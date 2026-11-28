@@ -106,7 +106,8 @@ struct GameConfig {
     msvc6::String paths[6];            // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
     std::uint32_t dwords120[5];        // +0x120..+0x130 0, 5, -2, 0x1c, 16 from GameConfig::GameConfig 0x40d170
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
-    std::uint32_t dword144;            // +0x144 15 from the constructor
+    std::uint32_t font_size;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
+                                       //       scales them by it; getter GameConfig::FontSize 0x4131a0)
     std::uint32_t lobby_pair148[2];    // +0x148 two values the lobby dialog reads and stores (0x413b80 / 0x413ba0)
     std::uint8_t byte150;              // +0x150 read by the main menu and the load dialog (0x413bc0)
     std::uint8_t unk151[3];

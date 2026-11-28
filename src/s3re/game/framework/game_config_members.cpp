@@ -131,7 +131,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->dwords120[3] = 0x1c;
     framework::MakeEmpty(&self->font_name, kFrameAllocator);
     framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
-    self->dword144 = 15;
+    self->font_size = 15;
     self->lobby_pair148[0] = 0;
     self->lobby_pair148[1] = 0;
     self->byte150 = 0;

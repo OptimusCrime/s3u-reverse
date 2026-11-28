@@ -418,6 +418,13 @@ SPECS += [
     Spec("GameConfig_Object3C", 0x00412110, "thiscall", []),
     Spec("GameConfig_String14", 0x00412120, "thiscall", []),
     Spec("GameConfig_HasDirectPlay", 0x004120e0, "thiscall", []),
+    Spec("GameConfig_FontSize", 0x004131a0, "thiscall", []),
+    # FindCD probed: recorded with the value its pointer argument (the
+    # function's own stack copy) points to.
+    Spec("GameConfig_FindCDByValue", 0x004131b0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, 4, 5, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD, rng.getrandbits(32)])],
+         callees={0x004131d0: (1, "thiscall", "probe", None,
+                               lambda m, ecx, args: (bytes(m.guest_read(args[0], 4)),))}),
 ]
 
 
@@ -2436,4 +2443,85 @@ SPECS += [
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
                   0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}),
+]
+
+
+# -- CConsoleThread::LeaveState, ReleaseDirectDraw, SetDisplayMode and
+# DrawData::~DrawData (console_thread_members.cpp, wip/console-r9). The
+# thread is the world. Its objects (+0x48 through its +4 subobject, +0x54,
+# +0x58, +0x5c, +0x9c, +0xa8, +0xac) are world objects with FAKE_VTABLE
+# (slot 0, the deleting destructor, 1 argument) or null; the CDirectDraw's
+# +4 is a fake COM interface (SetCooperativeLevel offset 0x50,
+# SetDisplayMode 0x54: HRESULTs from hresult_from). Probed: LeaveMenus,
+# LeaveGame, ReleaseDirectDraw (ours on their own), the assert,
+# DIUnacquire, the window's HWND getter, DDRestoreDisplayMode and the
+# exception constructor (the throw ends the run, compared).
+CTM_OBJECTS = SCRATCH + 30 * SCRATCH_SLOT_BYTES
+CTM_COM = CTM_OBJECTS + 0x800
+
+
+def ctm_thread(rng, pool, args):
+    fields = [(0x44, rng.choice([0, 1, 1, 0, 2, rng.getrandbits(32)]), 4),
+              (0xb1, rng.choice([0, 1, 1, 0x80]), 1), (CTM_COM, FAKE_VTABLE, 4)]
+    for n, offset in enumerate((0x48, 0x54, 0x58, 0x5c, 0x9c, 0xa8, 0xac)):
+        obj = CTM_OBJECTS + 0x40 * n
+        fields += [(offset, 0 if rng.random() < 0.2 else WORLD_BASE + obj, 4), (obj, FAKE_VTABLE, 4),
+                   (obj + 4, FAKE_VTABLE if offset == 0x48 else WORLD_BASE + CTM_COM, 4)]
+    return fields
+
+
+CTM_CALLEES = {
+    **EXCEPTION_CTORS,
+    0x00405600: (0, "thiscall", "probe"),   # CConsoleThread::LeaveMenus
+    0x00405990: (0, "thiscall", "probe"),   # CConsoleThread::LeaveGame
+    0x00405b40: (0, "thiscall", "probe"),   # CConsoleThread::ReleaseDirectDraw
+    0x006119b0: (1, "thiscall", "throw"),   # Win32::ThrowAssertmentFailed(text, file, line)
+    0x005b9fb0: (0, "thiscall", "probe"),   # CDirectInputDevice::DIUnacquire
+    0x00618250: (0, "thiscall", "probe"),   # Folded_GetMember4 (the window's HWND)
+    0x005bed50: (0, "thiscall", "probe"),   # CDirectDraw::DDRestoreDisplayMode
+}
+CTM_VIRTUALS = {0x00: 1, 0x50: (3, {}, {"com": True, "returns": hresult_from}),
+                0x54: (6, {}, {"com": True, "returns": hresult_from})}
+
+
+# The draw data's texts (+0xc65c0: 16 std::strings, +0xc66c0 the header
+# line's std::wstring, +0xc66d8: 20 message lines of 0x1c bytes, each a
+# std::wstring first): empty, shared (count 1..0xfe: decremented), frozen
+# (0xff) or own (count 0) buffers, freed with the emulator's operator
+# delete (compared). The CRT's vector destructor iterator runs.
+def dd_texts(rng, pool, args):
+    fields = []
+    buffers = SCRATCH + 40 * SCRATCH_SLOT_BYTES
+    def text(at, n, wide):
+        roll = rng.random()
+        if roll < 0.25:
+            return [(at + 4, 0, 4), (at + 8, 0, 4), (at + 0xc, 0, 4)]
+        block = buffers + 0x40 * n
+        count = rng.choice([0, 0, 1, 2, 0xfe, 0xff, rng.getrandbits(8)])
+        ptr = WORLD_BASE + block + (2 if wide else 1)
+        length = rng.randrange(8)
+        return [(at + 4, ptr, 4), (at + 8, length, 4), (at + 0xc, length + rng.randrange(8), 4),
+                (block + (1 if wide else 0), count, 1)]
+    for k in range(16):
+        fields += text(0xc65c0 + 0x10 * k, k, False)
+    fields += text(0xc66c0, 16, True)
+    for k in range(20):
+        fields += text(0xc66d8 + 0x1c * k, 17 + k, True)
+    return fields
+
+
+SPECS += [
+    Spec("CConsoleThread_LeaveState", 0x00405380, "thiscall", [], eax_mask=0, presets=ctm_thread,
+         callees=CTM_CALLEES, virtuals=CTM_VIRTUALS),
+    # The code after the try block is the false start 0x405b9d (covered up
+    # to its ret 0x405c1e). The catch block 0x405b87..0x405b9a is only
+    # reachable by a C++ exception (the in-process test throws one).
+    Spec("CConsoleThread_ReleaseDirectDraw", 0x00405b40, "thiscall", [], eax_mask=0, presets=ctm_thread,
+         callees={k: v for k, v in CTM_CALLEES.items() if k != 0x00405b40}, virtuals=CTM_VIRTUALS,
+         new_fails=0.1, new_fails_size=0x20, cover_until=0x00405c1f, exempt_blocks=(0x405b87, 0x405b8e, 0x405b94,
+                                                                                    0x405b9a)),
+    Spec("CConsoleThread_SetDisplayMode", 0x00405c80, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, rng.getrandbits(32)])], eax_mask=0xFF, presets=ctm_thread,
+         callees=CTM_CALLEES, virtuals=CTM_VIRTUALS, new_fails=0.1, new_fails_size=0x20),
+    Spec("DrawData_Destroy", 0x00405a50, "thiscall", [], eax_mask=0, presets=dd_texts),
 ]

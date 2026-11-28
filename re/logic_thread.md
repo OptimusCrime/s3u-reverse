@@ -160,7 +160,7 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
 - 0x42cf80 `Render_sub_42cf80` = **Win32::CEvent::Set** (SetEvent on +8, Win32 error throw).
 - 0x42c780 `UI_sub_42c780` in functions.csv is CDrawThread::FetchDrawData. The rename from the naming pass
   is apparently not in this checkout yet.
-- 0x405a50 `App_sub_405a50` is probably **DrawData::~DrawData** (OnExit calls it on +0x3d0 before
+- 0x405a50 `DrawData::~DrawData` (replaced in wip/console-r9) is **DrawData::~DrawData** (OnExit calls it on +0x3d0 before
   operator delete).
 - 0x4532f0 `WCSortedVectorBase_LobbyClient_CGroup::WCSortedVectorBase_LobbyClient_CGroup` is probably
   misnamed: UpdateLobby calls it on the lobby client object this+0x670 with argument 1 every step (a poll or

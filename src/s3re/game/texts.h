@@ -854,5 +854,7 @@ inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (L
 //
 // --- console-r9 ---
 inline constexpr GameText kGameParamGameSetup{0x6994b8};  // "GAMEPARAM: GameSetup" (GameSettings::NewGame)
+inline constexpr GameText kDDSetCooperativeLevel{0x695f70};  // "CDirectDraw::DDSetCooperativeLevel" (ReleaseDirectDraw)
+inline constexpr GameText kDDSetDisplayMode{0x695f50};       // "CDirectDraw::DDSetDisplayMode" (CConsoleThread::SetDisplayMode)
 // (end of the part)
 }  // namespace s3re::game::texts
