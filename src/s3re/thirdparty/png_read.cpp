@@ -46,10 +46,10 @@ void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRo
 void __cdecl png_read_image(PngStruct* png, std::uint8_t** image);
 void __cdecl png_read_end(PngStruct* png, PngInfo* info);
 
-S3RE_HOOK_UNVERIFIED(0x005a5180, png_read_info, PngInfoFn, Original_png_read_info, png_read_info);
-S3RE_HOOK_UNVERIFIED(0x005a5440, png_read_row, ReadRowFn, Original_png_read_row, png_read_row);
-S3RE_HOOK_UNVERIFIED(0x005a5890, png_read_image, ReadImageFn, Original_png_read_image, png_read_image);
-S3RE_HOOK_UNVERIFIED(0x005a58f0, png_read_end, PngInfoFn, Original_png_read_end, png_read_end);
+S3RE_HOOK(0x005a5180, png_read_info, PngInfoFn, Original_png_read_info, png_read_info);
+S3RE_HOOK(0x005a5440, png_read_row, ReadRowFn, Original_png_read_row, png_read_row);
+S3RE_HOOK(0x005a5890, png_read_image, ReadImageFn, Original_png_read_image, png_read_image);
+S3RE_HOOK(0x005a58f0, png_read_end, PngInfoFn, Original_png_read_end, png_read_end);
 
 namespace {
 

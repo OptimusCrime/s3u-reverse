@@ -333,12 +333,23 @@ zTXt, pCAL and png_set_pCAL (png_rutil_chunks2.cpp);
 png_do_read_transformations and png_do_gamma (png_rtran.cpp); PaintLib's
 CTextException constructor, CPNGDecoder constructor / destructors and
 CFileSource (constructor, destructors, Open, Close; paintlib2.cpp).
-Reimplemented, unverified (emulator specs with full coverage, no in-process
-test yet): png_read_info, png_read_row, png_read_image, png_read_end
-(png_read.cpp), png_read_start_row, png_read_finish_row. A whole-decode
-in-process test (PNG files made by the test, decoded by the six originals
-patched to their trampolines and by ours) hung in the original run's row
-phase on its first case; not found before the deadline (backlog).
+png_read_info, png_read_row, png_read_image, png_read_end (png_read.cpp),
+png_read_start_row and png_read_finish_row: emulator specs with full
+coverage, and since small-r9 (2026-11-28) verified by a whole-decode
+in-process test (thirdparty/png_read_tests.cpp, PngReadDecode_*: 3,000
+generated PNGs decoded by the six originals and by ours). The first
+version of that test (libs-r7) hung because the six hooks were
+S3RE_HOOK_UNVERIFIED: not installed in a plain `--test` run, their
+Original_ pointers held the functions' own addresses, and the ScopedJump
+"to the original" was a jump to itself. Two libpng 1.0.2 quirks the test
+had to absorb (the original has them too): it reads row-buffer bytes it
+never wrote (interlaced images with a filler after the pixels: the result
+depends on old heap contents), and it writes outside the row buffer that
+png_read_start_row sized for some transformation combinations (fillers and
+gray to RGB on 16-bit images, the missing FILLER term above; damaged
+files); the test gives every png_malloc block spare, patterned bytes
+before and after. png_do_expand_palette doesn't check palette indices
+(reads past a short palette).
 
 Findings:
 - png_handle_cHRM compares the blue point with the float 0.8f (0x65c5f4),
