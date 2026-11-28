@@ -65,6 +65,18 @@ PE_CALLEES = {
     0x00510470: (1, "thiscall", lambda h: h % 3),  # CGameData::SettlerStartHealth (verified): equal to the health byte often
 }
 
+def pe_widen_effect(machine, ecx, args, h):
+    """NarrowToWideString 0x60b840 (ECX = the out wstring on the caller's
+    stack, EDX = the text): probed, since its CRT conversion reaches
+    HeapReAlloc; the result is an empty wstring (allocator byte 0)."""
+    from unicorn.x86_const import UC_X86_REG_ECX
+    out = machine.uc.reg_read(UC_X86_REG_ECX)
+    machine.guest_write(out, bytes(16))
+    return out
+
+
+PE_CALLEES[0x0060b840] = (0, "stdcall", "probe", pe_widen_effect)
+
 # Per focus: more world/thread fields; filled by each part below.
 PE_MENU_PRESETS: dict = {}
 # Per focus: more globals (rng) -> [(address, value, size)].
@@ -408,6 +420,16 @@ def pe_keys_presets(rng, fields) -> None:
     text = pe_map_name_text(rng)
     _pe_case["map_name"] = len(text)
     fields += [(PE_MAP_NAME, 0, 1)] + [(PE_MAP_NAME + 1 + i, c, 1) for i, c in enumerate(text + bytes(1))]
+    # The chat input (+0x3f8, a wstring) with a short text after the prompt,
+    # or none; the notification lists, often only the last one filled.
+    t = LOGIC_THREAD
+    length = rng.randrange(12)
+    fields += [(t + 0x3fc, 0 if rng.random() < 0.2 else WORLD_BASE + PE_MAP_NAME + 0x102, 4), (t + 0x400, length, 4),
+               (t + 0x404, 31, 4), (t + 0x40c, rng.randrange(8), 4), (PE_MAP_NAME + 0x100, 0, 2)]
+    fields += [(PE_MAP_NAME + 0x102 + 2 * i, rng.randrange(0x20, 0x7f), 2) for i in range(length)]
+    fields += [(PE_MAP_NAME + 0x102 + 2 * length, 0, 2)]
+    if rng.random() < 0.5:
+        fields += [(0x2d320 + 0x4b0 * k, 0, 4) for k in range(rng.randrange(1, 4))]
 
 
 def pe_keys_globals(rng) -> list:
