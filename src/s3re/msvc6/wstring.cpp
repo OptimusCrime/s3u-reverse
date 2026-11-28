@@ -90,6 +90,18 @@
 // WString_AssignCopy (0x00523a40; operator=(const wstring&) ret 4, EAX =
 //   this; wip/logic-r8): the inlined assign(x, 0, npos) as in 0x428400,
 //   except that the copying branch calls _Grow(n, true) 0x4288a0.
+// WString_AssignRepeat (0x00428610; assign(n, ch) ret 8, EAX = this;
+//   wip/dialog-r9): std::_Xlen for n == npos (the global 0x655dcc) and for
+//   n > 0x7ffffffd; then the inlined _Grow(n, true): a shared buffer loses
+//   a reference and the string is emptied (n 0) or gets its own copy
+//   (_Copy(n)); an own one: n 0 _Tidy(true) 0x4286d0 and return; a
+//   capacity above 31 or below n _Tidy(true) + _Copy(n). Then n copies of
+//   the character's low 16 bits, len = n and the terminating zero.
+// WString_Concat (0x00429600; operator+(const wstring&, const wstring&),
+//   cdecl with the result first, EAX = result; wip/dialog-r9): as
+//   WString_ConcatWcs, with the right side's length (min with the literal
+//   -1) and its words (or the static empty string's) copied by
+//   UI_CopyWords 0x418fb0.
 
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -665,6 +677,81 @@ WString* __fastcall WString_AssignCopy(WString* self, void* /*edx*/, const WStri
     return self;
 }
 
+S3RE_HOOK(0x00428610, WString_AssignRepeat, WStringAssignRepeatFn, Original_WString_AssignRepeat,
+          WString_AssignRepeat);
+
+// Purpose: Standard wide string: assign(n, ch), the string becomes n copies
+// of one character (the edit field's password stars, probably).
+WString* __fastcall WString_AssignRepeat(WString* self, void* /*edx*/, std::uint32_t n, std::uint32_t ch) {
+    if (n == game::g_wstringNpos) {
+        GameXlen();
+    }
+    if (n > kMaxSize) {
+        GameXlen();
+    }
+    // The inlined _Grow(n, true).
+    if (IsShared(self->ptr)) {
+        if (n == 0) {
+            --RefCount(self->ptr);
+            self->ptr = nullptr;
+            self->len = 0;
+            self->res = 0;
+            return self;
+        }
+        CallCopy(self, n);
+    } else if (n == 0) {
+        CallTidy(self, 1);
+        return self;
+    } else if (self->res > kMinSize || self->res < n) {
+        CallTidy(self, 1);
+        CallCopy(self, n);
+    }
+    std::uint16_t* to = self->ptr;
+    for (std::uint32_t i = 0; i < n; ++i) {
+        to[i] = static_cast<std::uint16_t>(ch);
+    }
+    self->len = n;
+    self->ptr[n] = 0;
+    return self;
+}
+
+S3RE_HOOK(0x00429600, WString_Concat, WStringConcatFn, Original_WString_Concat, WString_Concat);
+
+// Purpose: Standard wide string: string + string as a new string.
+WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right) {
+    using WordsFn = void(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
+    const auto copyWords = reinterpret_cast<WordsFn>(0x00418fb0);  // UI_CopyWords
+    WString local{};
+    local.allocator = left->allocator;
+    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(&local, nullptr, left, 0, game::g_wstringNpos);
+    // The inlined append(right): n = min(right.len, npos) with the literal -1.
+    const std::uint32_t n = right->len;
+    if (0xFFFFFFFFu - local.len <= n) {
+        GameXlen();
+    }
+    if (n > 0) {
+        const std::uint32_t length = local.len + n;
+        if (CallGrow(&local, length, 0)) {
+            copyWords(local.ptr + local.len, CStr(right), n);
+            local.len = length;
+            local.ptr[length] = 0;
+        }
+    }
+    result->allocator = local.allocator;
+    result->ptr = nullptr;
+    result->len = 0;
+    result->res = 0;
+    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(result, nullptr, &local, 0, game::g_wstringNpos);
+    if (local.ptr != nullptr) {
+        if (IsShared(local.ptr)) {
+            --RefCount(local.ptr);
+        } else {
+            GameOperatorDelete(BlockOf(local.ptr));
+        }
+    }
+    return result;
+}
+
 // ---------------------------------------------------------------------------
 // Tests: operator delete replaced by a recording stub (the freed address,
 // relative to the case's buffer, and EAX fixed by the call); wide strings
@@ -814,12 +901,16 @@ struct WStringOps {
     WStringFromWcsFn fromWcs = nullptr;
     WStringConcatWcsFn concatWcs = nullptr;
     WStringAssignCopyFn assignCopy = nullptr;
+    WStringAssignRepeatFn assignRepeat = nullptr;
+    WStringConcatFn concat = nullptr;
 };
 
 // How many operations the random sequence picks from: the ones with a
 // function on both sides.
 int OperationCount(const WStringOps& ops) {
-    return ops.assignCopy != nullptr        ? 16
+    return ops.concat != nullptr            ? 18
+           : ops.assignRepeat != nullptr    ? 17
+           : ops.assignCopy != nullptr      ? 16
            : ops.concatWcs != nullptr       ? 15
            : ops.fromWcs != nullptr         ? 14
            : ops.substrConstruct != nullptr ? 13
@@ -885,7 +976,8 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
                               Original_WString_Split, Original_WString_AssignSubstr, Original_WString_Erase,
                               Original_WString_CopyConstruct, Original_WString_ConcatWcsLeft,
                               Original_WString_SubstrConstruct, Original_WString_FromWcs,
-                              Original_WString_ConcatWcs, Original_WString_AssignCopy};
+                              Original_WString_ConcatWcs, Original_WString_AssignCopy,
+                              Original_WString_AssignRepeat, Original_WString_Concat};
     std::vector<Source> sources(kSources);
     for (int k = 0; k < kSources; ++k) {
         const std::uint32_t length = ctx.rng().Below(k < 3 ? 3 : 80);
@@ -944,6 +1036,26 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
                     original.tidy(&a[i], nullptr, 1);
                     candidate.tidy(&b[i], nullptr, 1);
                     break;
+                case 17:
+                    // string + string constructed over slot i (its old
+                    // buffer leaks; both sides other slots, maybe the same).
+                    if (i != j) {
+                        const int k = static_cast<int>(ctx.rng().Below(kWSlots));
+                        if (k != i) {
+                            resultA = original.concat(&a[i], &a[j], &a[k]) == &a[i];
+                            resultB = candidate.concat(&b[i], &b[j], &b[k]) == &b[i];
+                        }
+                    }
+                    break;
+                case 16: {
+                    // n copies of a character (n sometimes npos or huge: _Xlen
+                    // throws, so only small counts here).
+                    const std::uint32_t ch = ctx.rng().Next32();
+                    const std::uint32_t count = n == 0xFFFFFFFFu ? 0 : n;
+                    resultA = original.assignRepeat(&a[i], nullptr, count, ch) == &a[i];
+                    resultB = candidate.assignRepeat(&b[i], nullptr, count, ch) == &b[i];
+                    break;
+                }
                 case 15:
                     // Slot j assigned to slot i (also onto itself).
                     resultA = original.assignCopy(&a[i], nullptr, &a[j]) == &a[i];
@@ -1039,7 +1151,7 @@ S3RE_TEST(WString_Operations_MatchOriginal) {
     CompareWStringOperations(ctx, {&WString_Tidy, &WString_Copy, &WString_Grow, &WString_Split, &WString_AssignSubstr,
                                    &WString_Erase, &WString_CopyConstruct, &WString_ConcatWcsLeft,
                                    &WString_SubstrConstruct, &WString_FromWcs, &WString_ConcatWcs,
-                                   &WString_AssignCopy},
+                                   &WString_AssignCopy, &WString_AssignRepeat, &WString_Concat},
                              400);
 }
 
@@ -1177,17 +1289,38 @@ WString* __fastcall WrongAssignCopy(WString* self, void* edx, const WString* x) 
     return self;
 }
 
+// Wrong: the last character is off by one.
+WString* __fastcall WrongAssignRepeat(WString* self, void* edx, std::uint32_t n, std::uint32_t ch) {
+    WString_AssignRepeat(self, edx, n, ch);
+    if (n != 0) {
+        self->ptr[n - 1] = static_cast<std::uint16_t>(ch + 1);
+    }
+    return self;
+}
+
+// Wrong: the right side's last character is left out.
+WString* __cdecl WrongConcat(WString* result, const WString* left, const WString* right) {
+    WString_Concat(result, left, right);
+    if (right->len > 0 && result->len > 0) {
+        result->len = result->len - 1;
+    }
+    return result;
+}
+
 }  // namespace
 
 S3RE_TEST(WString_LogicMembers_ComparisonDetectsWrongImplementation) {
     const WStringOps right{&WString_Tidy,           &WString_Copy,          &WString_Grow,
                            &WString_Split,          &WString_AssignSubstr,  &WString_Erase,
                            &WString_CopyConstruct,  &WString_ConcatWcsLeft, &WString_SubstrConstruct,
-                           &WString_FromWcs,        &WString_ConcatWcs,     &WString_AssignCopy};
-    WStringOps wrongs[3] = {right, right, right};
+                           &WString_FromWcs,        &WString_ConcatWcs,     &WString_AssignCopy,
+                           &WString_AssignRepeat,   &WString_Concat};
+    WStringOps wrongs[5] = {right, right, right, right, right};
     wrongs[0].fromWcs = &WrongFromWcs;
     wrongs[1].concatWcs = &WrongConcatWcs;
     wrongs[2].assignCopy = &WrongAssignCopy;
+    wrongs[3].assignRepeat = &WrongAssignRepeat;
+    wrongs[4].concat = &WrongConcat;
     for (const WStringOps& wrong : wrongs) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareWStringOperations(probe, wrong, 100);

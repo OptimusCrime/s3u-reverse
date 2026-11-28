@@ -2788,3 +2788,119 @@ SPECS += [
                   0x00436b90: (0, "thiscall", lambda h: 1 if h % 2 else 4)},  # TeamLayoutKind
          virtuals={4: 1}, exempt_blocks=(0x00434869, 0x004348f4, 0x0043497e)),
 ]
+
+
+# -- wip/dialog-r9 batch 1: the Watcom vector members of the list view's
+# columns / lines and a string vector (ui_list_vectors.cpp). The vector at
+# DLG_THIS (fake vtable: slot 1 the length notification, slot 2 the
+# equality), its data at DLG_COLUMNS; capacity, filled and length small
+# (often 0, sometimes negative or equal: a full vector), the growth step
+# small or 0; the element members probed (the copy constructor returning
+# this); operator new the emulator's bump allocator (sometimes failing).
+DLG9_VECTOR_CALLEES = {
+    0x40a580: (1, "thiscall", "probe"), 0x429a80: (1, "thiscall", "probe"), 0x429b50: (1, "thiscall", "probe"),
+    0x4275a0: (1, "thiscall", "this"), 0x4275e0: (0, "thiscall", "probe"), 0x427600: (1, "thiscall", "this"),
+    0x429730: (1, "thiscall", "probe"), 0x4277a0: (1, "thiscall", "this"), 0x4277d0: (0, "thiscall", "probe"),
+}
+
+
+def dlg9_callees_without(address):
+    callees = dict(DLG9_VECTOR_CALLEES)
+    del callees[address]
+    return callees
+
+
+def dlg9_vector(rng):
+    length = rng.choice([0, 0, 1, 2, 3, 5, 8, 0xFFFFFFFF, rng.getrandbits(32)])
+    capacity = length if rng.random() < 0.3 else rng.choice([0, 0, 1, 3, 8])
+    filled = rng.choice([0, 1, 2, 4, 8, 0xFFFFFFFF])
+    return [(DLG_THIS, FAKE_VTABLE, 4), (DLG_THIS + 8, WORLD_BASE + DLG_COLUMNS, 4), (DLG_THIS + 0xc, capacity, 4),
+            (DLG_THIS + 0x10, filled, 4), (DLG_THIS + 0x14, length, 4),
+            (DLG_THIS + 0x18, rng.choice([0, 0, 1, 2, 3, (-capacity) & 0xFFFFFFFF, 0xFFFFFFFE]), 4)]
+
+
+def dlg9_small_vector(rng):
+    """As dlg9_vector with a small length (insertAt's loop runs length -
+    index times)."""
+    out = dlg9_vector(rng)
+    length = rng.randrange(8)
+    out[4] = (DLG_THIS + 0x14, length, 4)
+    if rng.random() < 0.5:
+        out[2] = (DLG_THIS + 0xc, length, 4)
+    return out
+
+
+def dlg9_resize_count(rng, pool):
+    return rng.choice([0, 0, 1, 2, 3, 5, 9])
+
+
+def dlg9_start_index(rng):
+    return [(DLG_OTHER, rng.randint(-2, 9) & 0xFFFFFFFF, 4)]
+
+
+# Dead in the IndexChecks: the length clamp after growing an empty vector
+# (its length is 0 there; the bare resize leaves it).
+SPECS += [
+    *[dlg_spec(name, address, [dlg_column_index], callees=DLG9_VECTOR_CALLEES, virtuals={0x04: 1},
+               presets=dlg_presets(dlg9_vector), exempt_blocks=(dead,))
+      for name, address, dead in (("WCValOrderedVector_String_IndexCheck", 0x00428c80, 0x00428cc5),
+                                  ("WCValOrderedVector_CColumn_IndexCheck", 0x00429180, 0x004291c5),
+                                  ("WCValOrderedVector_CLine_IndexCheck", 0x00429510, 0x00429555))],
+    dlg_spec("WCBareVectorBase_CColumn_resize", 0x00429a80, [dlg9_resize_count], callees=dlg9_callees_without(0x429a80),
+             virtuals={}, presets=dlg_presets(dlg9_vector), new_fails=0.25),
+    dlg_spec("WCBareVectorBase_CLine_resize", 0x00429b50, [dlg9_resize_count], callees=dlg9_callees_without(0x429b50),
+             virtuals={}, presets=dlg_presets(dlg9_vector), new_fails=0.25),
+    dlg_spec("WCValOrderedVector_CColumn_insertAt", 0x00429210, [dlg_column_index, one_of(WORLD_BASE + DLG_OTHER)],
+             callees=DLG9_VECTOR_CALLEES, virtuals={}, presets=dlg_presets(dlg9_small_vector), new_fails=0.25),
+    dlg_spec("WCOrderedVectorBase_base_find", 0x004295a0, [anything, anything, one_of(WORLD_BASE + DLG_OTHER)],
+             callees=DLG9_VECTOR_CALLEES, virtuals={0x08: 2}, presets=dlg_presets(dlg9_small_vector, dlg9_start_index)),
+]
+
+
+# -- wip/dialog-r9 batch 1: the children of a CScreenGroup, PushModal,
+# PostCommand (ui_group_children.cpp). The group at DLG_THIS (fake vtable;
+# its element part through dlg_vb(4)); the children vector at +0xc with
+# its own part of the fake vtable (FAKE_VTABLE + 0x100: find is slot
+# 0x10c, its value pointer recorded by contents, the index written by an
+# effect), its data at DLG_COLUMNS; the child at DLG_OTHER (fake vtable),
+# sometimes the focus. dynamic_cast returns DLG_LINKS (a group whose focus
+# field is random). PostCommand's message: bytes 1..11 are the original's
+# uninitialized stack, so only the type byte of dword 0 is recorded
+# (options["masks"]).
+DLG9_FIND_SLOT = 0x100 + 0x0c
+
+
+def dlg9_find(machine, ecx, args, h):
+    machine.guest_write(args[2], ((h >> 16) % 6).to_bytes(4, "little"))
+
+
+DLG9_GROUP_CALLEES = dict(DLG_CALLEES)
+DLG9_GROUP_CALLEES.update({
+    0x429a00: (1, "thiscall", "probe"), 0x463b50: (1, "thiscall", dlg_pointer_or_null),
+    0x60b430: (1, "thiscall", "probe"), 0x61f9f0: (5, "cdecl", lambda h: WORLD_BASE + DLG_LINKS),
+    0x4298d0: (1, "thiscall", dlg_pointer_or_null, None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 1)),)),
+})
+DLG9_GROUP_VIRTUALS = {0x00: 1, 0x04: 1, 0x0c: 1, 0x10: 0, 0x1c: 0, DLG9_FIND_SLOT: (3, {0: 4, 2: 4})}
+
+
+def dlg9_group(rng):
+    v = DLG_THIS + 0xc
+    length = rng.choice([0, 0, 1, 2, 3, 5, 8, 0xFFFFFFFF])
+    capacity = length if rng.random() < 0.35 else rng.choice([0, 1, 3, 8, 12])
+    out = [(DLG_THIS, FAKE_VTABLE, 4), (v, FAKE_VTABLE + 0x100, 4), (v + 8, WORLD_BASE + DLG_COLUMNS, 4),
+           (v + 0xc, capacity, 4), (v + 0x10, rng.choice([0, 1, 4, 8]), 4), (v + 0x14, length, 4),
+           (v + 0x18, rng.choice([0, 0, 1, 2, 4, 0xFFFFFFFE]), 4), (DLG_OTHER, FAKE_VTABLE, 4)]
+    if rng.random() < 0.5:
+        out.append((DLG_THIS + 0x28, WORLD_BASE + DLG_OTHER, 4))
+    return out
+
+
+SPECS += [
+    *[dlg_spec(name, address, [one_of(WORLD_BASE + DLG_OTHER)], callees=DLG9_GROUP_CALLEES,
+               virtuals=DLG9_GROUP_VIRTUALS, virtual_effects={DLG9_FIND_SLOT: dlg9_find},
+               presets=dlg_presets(dlg_vb(4), dlg9_group))
+      for name, address in (("CScreenGroup_AddChild", 0x00416f10), ("CScreenGroup_RemoveChild", 0x00416fe0),
+                            ("CScreenGroup_PushModal", 0x00417920))],
+    dlg_spec("CScreenElement_PostCommand", 0x00416140, [anything, anything],
+             virtuals={0x7c: (5, {}, {"masks": {0: 0xFF, 1: 0, 2: 0}})}, presets=dlg_presets(DLG_ELEMENT)),
+]
