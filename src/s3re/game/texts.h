@@ -816,6 +816,9 @@ inline constexpr GameText kCampaignOthersVsAmazonsLog{0x730020};   // "xxx Campa
 // (end of the part)
 //
 // --- events-r8 part D (message menus, players, soldiers) ---
+inline constexpr GameText kEmptySaveSlot{0x72fff4};   // "-------------" the caption of a save slot without a valid save
+inline constexpr GameText kSaveSlotSeparator{0x730004};  // "  " between the two texts of a save slot's second caption line
+inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (LogicHandleInput)" a spell ("godly event") was chosen
 // (end of the part)
 //
 // --- events-r8 end ---
