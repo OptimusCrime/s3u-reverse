@@ -80,6 +80,12 @@ ProcessEvents calls it from a button in menu 0xb.
      - the 20 message lines, copied with `MessageLine::Assign` 0x523330
      - up to 100 map-effect draw records from `MapEffects::CollectVisible` 0x544390
      - +0x5c = ticks since the last fill
+     - (logic-r9, reimplemented in `src/s3re/game/logic/prepare_draw_data.cpp`, whose header lists the
+       steps and the side panel values per menu) the save captions (menu 7 page 2) with an inlined
+       `std::string::assign(x, 0, npos)` (ours calls the out-of-line 0x401d60, the same heap calls),
+       the panel values (CLogicThread +0x88, count +0x218) per menu, the statistics chart, the cells.
+       Quirk kept: in menu 4 page 18 the area search's position is GameConfig +0x74 (0x412300) when the
+       first map offset is farther than 5 (two uninitialized locals sharing that value's stack slot).
   4. It increments world+0x2d301.
   5. `PublishDrawData` 0x51f0e0 swaps the buffer into the shared slot (*(this+0x3cc)) with InterlockedExchange
      and sets the draw event +0x3d4 through 0x42cf80 = `Win32::CEvent::Set`.

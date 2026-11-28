@@ -638,12 +638,17 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
 |---|---|---|
 | 0x044 / 0x048 | mouse_x / mouse_y: the mouse position of the last MouseMove event (ProcessEvents); Step sets both to 1 after FinishInitialising (start_state 1) | V |
 | 0x04C | set to 1 by ExecuteCommands 0x10 when the local player's settler group 0 changed (`group_selection_changed`); ProcessEvents: 1 a group selected, 2 scrolling by right drag, 0 otherwise | S |
-| 0x054 | tooltip: game text id (group 8) of the hovered panel button, set by ProcessEvents' hover event | V |
+| 0x050 | caption_text: the side panel caption's text id; PrepareDrawData copies it to the draw data +0x274 and sets -1 (OnStart: -1) | V (logic-r9) |
+| 0x054 | tooltip: game text id (group 8) of the hovered panel button, set by ProcessEvents' hover event; PrepareDrawData copies it to the draw data's label +0x270 and sets -1 | V |
+| 0x058 / 0x05C | caption_format / caption_args[3]: the caption's format and values (draw data +0x284 / +0x288) | V (logic-r9) |
 | 0x074 | idle_steps: ProcessEvents calls since the last mouse event (ClearPendingUiRefresh clears it) | V |
 | 0x078 | hover_state: 0 a real event, 1 idle, 2 the hover event, 3 hover pending (exactly 10 idle calls) | V |
 | 0x07C / 0x080 | hover_x / hover_y: the mouse position when the hover started | V (writes) |
 | 0x088 | area_in_view: 1 when an area of the local player is in view (PrepareDrawData 0x521252); menus 2 and 3 need it | S |
 | 0x08C / 0x090 | area_high / area_low: that area's number >> 8 / & 0xff (the area word of the area commands) | S |
+| 0x088..0x217 | panel_values[100]: the side panel's values PrepareDrawData computes per menu and page (prepare_draw_data.cpp lists them); the first panel_value_count are copied to the draw data +0xa4 | V (logic-r9) |
+| 0x218 / 0x21C | panel_value_count (0: none this time, the last count is copied again) / published_panel_values (the last count) | V (logic-r9) |
+| 0x230 | chart_shown: PrepareDrawData's chart request of the last time (the draw data's +0x44); while set the statistics chart is rebuilt | V (logic-r9) |
 | 0x220 | pause_state: Step runs a tick only when it is not 1; 2 = one tick, then 1; set to 1 while g_worldUpdateDisabled; key P (single player) toggles it and opens menu 9; most events are ignored while set | V |
 | 0x250 | save_slot_captions[8][2]: two std::strings per save slot (menu 7 page 2; ReadSaveSlotInfo) | V |
 | 0x224 | save_request_tick: game tick of the last multiplayer save request (0xf7 sets, 0xf9 clears; 0xfa allows a new request 937 ticks later) | V |
@@ -889,6 +894,22 @@ The DrawData header fields they read: +0x24/+0x28 map column/row of cell
 | 0x1c | u8 | building: 255 - smoke amount | V |
 | 0x1d | u8 | building flags: bit 2 hides type 0x11's sprite | V |
 | 0x1e | u16 | not 0: a settler stands on the cell (the frame drawer calls QueueSettler) | V |
+| 0x20..0x2d | | that settler's animation (+0x20 u32), slot, frame, counter (u16 +0x26), step time, owner, type, health, flags, start health (CGameData::SettlerStartHealth) | V (writer, logic-r9) |
+
+Writer side (PrepareDrawData 0x522219..0x523020, logic-r9): +0x06 the tile's
+flags, +0x07 the tile's overlay value when its search mark is the current
+search generation (else 0), +0x05 the light (fog level * 9 with the redraw
+bit); a building: +0x0a its number, +0x0c race, +0x0d type, +0x0e/+0x0f the
+amounts of piles 0 and 1, +0x11 (pig/donkey farm) its byte +0x1d, +0x12 its
+byte +0x19 (+0x13 a workshop's +0x36), military: +0x1c hit points * 255 /
+full, +0x12..+0x17 swordsmen/pikemen and +0x18..+0x1b bowmen of the
+garrison (types; more run on into the next cells), +0x10 the progress
+(buildup 0..2, else 249 (buildup + 50 used) / (50 total + 4), at least 2),
++0x1d its request flags; a pile: +0x0a = (good + 256) << 7 + amount;
+nothing: +0x0c the tile's resources. A ship being built: +0x0d its saved
+animation + 1; a ferry: +0x0e passengers, +0x0f.. their types; a trade
+ship: cargo in +0x0e..+0x15. Cells outside the map: terrain 7, shading
+31, owner 0xff, the rest 0.
 
 DrawData header fields of the landscape renderer and the frame drawer
 (wip/landscape-r8): +0x00 sound volume, +0x04/+0x08 view position,

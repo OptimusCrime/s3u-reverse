@@ -907,5 +907,9 @@ inline constexpr GameText kDumpFirstByte{0x6a5e20};  // "%6u: %5u "
 inline constexpr GameText kDumpRecordStart{0x6a5e18};  // "\n%6u: "
 inline constexpr GameText kDumpByte{0x6a5e10};  // "%5u "
 inline constexpr GameText kDumpTileLine{0x6a5dcc};  // "World[%3u][%3u]: %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u\n"
+// CLogicThread::PrepareDrawData (0x51f110).
+inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" (out-of-memory check)
+inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
+inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
 // (end of logic-r9)
 }  // namespace s3re::game::texts

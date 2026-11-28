@@ -497,4 +497,18 @@ inline constexpr GameGlobal<const std::int8_t[]> g_goodsChoiceGrid{0x65a118};
 //
 // --- events-r8 end ---
 
+// --- logic-r9 ---
+// CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
+// in its order (36 signed bytes; the last two 0): menus 2 and 3 show the
+// player's goods, the area's settings and BuildingTypeAllowedForRace per
+// entry; entry chart_selection - 1 is the chart's good.
+inline constexpr GameGlobal<const std::int8_t[]> g_panelGoods{0x658d1c};
+// Per good its position in g_panelGoods + 1 (signed bytes; starts at
+// g_panelGoods' last entry): the storehouse's chosen good (menu 4, 18).
+inline constexpr GameGlobal<const std::int8_t[]> g_panelGoodsPosition{0x658d3f};
+// Per building type a graphics id (0x80000 + n, probably its icon):
+// menu 2 page 3 shows the six chosen consumers' (g_consumerBuildingType).
+inline constexpr GameGlobal<const std::uint32_t[]> g_buildingTypeIcon{0x659330};
+// (end of logic-r9)
+
 }  // namespace s3re::game

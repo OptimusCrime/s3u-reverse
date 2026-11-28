@@ -49,10 +49,12 @@ struct CLogicThread {
     std::int32_t mouse_y;              // +0x048
     std::uint32_t group_selection_changed;  // +0x04c set to 1 by ExecuteCommands 0x10 when the local player's carriers became units (new group 0);
                                             //        ProcessEvents: 1 = a settler group is selected, 2 = scrolling by right drag, 0 otherwise
-    std::int32_t unk050;               // +0x050 OnStart sets -1
-    std::uint32_t tooltip;             // +0x054 the tooltip text (game text id, group 8) of the hovered panel button, set by ProcessEvents' hover event
-    std::int32_t unk058;               // +0x058 OnStart sets 0
-    std::uint8_t unk05c[0x68 - 0x5c];
+    std::int32_t caption_text;         // +0x050 the side panel caption's text id: PrepareDrawData 0x51f7f2 hands it to the draw data
+                                       //        (+0x274, -1 = none) and sets -1; OnStart sets -1
+    std::uint32_t tooltip;             // +0x054 the tooltip text (game text id, group 8) of the hovered panel button, set by ProcessEvents' hover event;
+                                       //        PrepareDrawData hands it to the draw data's label (+0x270) and sets -1
+    std::int32_t caption_format;       // +0x058 the caption's format (draw data +0x284, with the three values); OnStart sets 0
+    std::int32_t caption_args[3];      // +0x05c the caption's values (draw data +0x288)
     std::int32_t unk068;               // +0x068 OnStart sets 0
     std::int32_t unk06c;               // +0x06c OnStart sets -1
     std::uint32_t tick;                // +0x070 the game tick (copied to g_gameTick at the end of each Step); SaveGame passes it to GameSettings::SaveSetup
@@ -61,18 +63,30 @@ struct CLogicThread {
     std::int32_t hover_x;              // +0x07c the mouse position when the hover started
     std::int32_t hover_y;              // +0x080
     std::uint32_t pending_ui_refresh;  // +0x084 turned into the world's refresh_ui (ui_state.cpp)
-    std::int32_t area_in_view;         // +0x088 1 when an area of the local player is in view (PrepareDrawData 0x521252 sets +0x88..+0x90; menus 2 and 3 need it)
-    std::int32_t area_high;            // +0x08c that area's number >> 8 (sent as the area word of the area commands)
-    std::int32_t area_low;             // +0x090 that area's number & 0xff
-    std::uint8_t unk094[0x218 - 0x94];
-    std::uint32_t unk218;              // +0x218 OnStart sets 0
-    std::uint32_t unk21c;              // +0x21c OnStart sets 0
+#pragma warning(push)
+#pragma warning(disable : 4201)  // nameless struct in a union
+    union {
+        // +0x088: the side panel's values for the menu shown (PrepareDrawData 0x51fb8a..0x521fe1 computes them
+        // per menu and copies the first panel_value_count to the draw data +0xa4); what each holds depends on
+        // the menu and its page (prepare_draw_data.cpp).
+        std::int32_t panel_values[(0x218 - 0x88) / 4];
+        struct {
+            std::int32_t area_in_view;  // +0x088 menus 2 and 3: 1 when an area of the local player is in view (PrepareDrawData 0x521252
+                                        //        sets +0x88..+0x90; the area menus need it)
+            std::int32_t area_high;     // +0x08c that area's number >> 8 (sent as the area word of the area commands)
+            std::int32_t area_low;      // +0x090 that area's number & 0xff
+        };
+    };
+#pragma warning(pop)
+    std::uint32_t panel_value_count;   // +0x218 the values PrepareDrawData computed this time (0: none, the last ones are copied again); OnStart sets 0
+    std::uint32_t published_panel_values;  // +0x21c the count of the last time (PrepareDrawData); OnStart sets 0
     std::uint32_t pause_state;         // +0x220 Step: 0 runs ticks, 1 paused (no tick; set while g_worldUpdateDisabled), 2 one tick then 1;
                                        //        key P (0x50) in single player toggles it (and opens menu 9); most events are ignored while set
     std::uint32_t save_request_tick;    // +0x224 ExecuteCommands 0xf7/0xfa: game tick of the last multiplayer save request (0 = none)
     std::uint32_t save_failures;        // +0x228 ExecuteCommands 0xf7/0xf9 (multiplayer save)
     std::uint32_t save_acks;            // +0x22c ExecuteCommands 0xf7/0xf8: players that saved
-    std::uint8_t unk230[4];
+    std::uint32_t chart_shown;          // +0x230 PrepareDrawData: the draw data's chart request (+0x44) of the last time; while set, the
+                                        //        statistics chart is built again each time
     std::uint8_t game_finished;         // +0x234 set by FinishGame (it runs once)
     std::uint8_t player_flags[20];      // +0x235 per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
     std::uint8_t unk249[3];
@@ -175,7 +189,10 @@ static_assert(offsetof(CLogicThread, timer) == 0x3bc);
 static_assert(offsetof(CLogicThread, wait_set) == 0x3dc);
 static_assert(offsetof(CLogicThread, step_time) == 0x650);
 static_assert(offsetof(CLogicThread, unk06c) == 0x6c);
-static_assert(offsetof(CLogicThread, unk21c) == 0x21c);
+static_assert(offsetof(CLogicThread, published_panel_values) == 0x21c);
+static_assert(offsetof(CLogicThread, panel_value_count) == 0x218);
+static_assert(offsetof(CLogicThread, caption_args) == 0x5c);
+static_assert(offsetof(CLogicThread, chart_shown) == 0x230);
 static_assert(offsetof(CLogicThread, unk668) == 0x668);
 
 // The logic thread fields of a CLogicThread pointer or of a test buffer.

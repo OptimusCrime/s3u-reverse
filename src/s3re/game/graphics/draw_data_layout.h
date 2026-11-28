@@ -37,15 +37,35 @@ struct DrawCell {
     std::uint8_t unk0c;           // +0x0c low nibble: a level 0..15 (QueueLandscapeObject's water animation)
     std::uint8_t building_type;   // +0x0d a building's type 1..0x38 (re/structs.md; the frame drawer 0x4b26c0
                                   //       sets it from a building seen under the fog)
-    std::uint8_t unk0e[2];
+    std::uint8_t pile_amounts[2]; // +0x0e a building: the amounts of its piles 0 and 1; a ferry: its passenger count, then
+                                  //       their types from +0x0f; a trade ship: cargo (PrepareDrawData 0x522b23 / 0x522875)
     std::uint8_t building_progress;  // +0x10 construction progress (a fog-seen building: bits 8..9 times 60)
     std::uint8_t unk11;
     std::uint8_t unk12;           // +0x12 worker animation flags (cleared for a fog-seen building)
-    std::uint8_t unk13[0x1d - 0x13];
+    std::uint8_t unk13;           // +0x13 workshops 0x1f, 0x2f, 0x30: the building's +0x36; a trade ship: cargo
+    std::uint8_t unk14;           // +0x14 a trade ship: cargo
+    std::uint8_t unk15;           // +0x15 a trade ship: cargo
+    std::uint8_t unk16[0x1c - 0x16];  // +0x16 military: soldier types (from +0x12 / +0x18)
+    std::uint8_t health_level;    // +0x1c military: hit points * 255 / the full hit points (PrepareDrawData 0x522cbf)
     std::uint8_t building_flags;  // +0x1d building flags (bit 1 cleared for a fog-seen building)
     std::uint16_t settler;        // +0x1e not 0: a settler stands on the cell (CDrawer::QueueSettler)
-    std::uint8_t unk20[0x30 - 0x20];
+    // +0x20..+0x2d: that settler's fields (PrepareDrawData 0x522637).
+    std::uint32_t settler_animation;  // +0x20 Settler +0x08
+    std::uint8_t settler_slot;        // +0x24 Settler +0x15
+    std::uint8_t settler_frame;       // +0x25 Settler +0x16
+    std::uint16_t settler_counter;    // +0x26 Settler +0x0c
+    std::uint8_t settler_step_time;   // +0x28 Settler +0x19
+    std::uint8_t settler_owner;       // +0x29
+    std::uint8_t settler_type;        // +0x2a
+    std::uint8_t settler_health;      // +0x2b
+    std::uint8_t settler_flags;       // +0x2c Settler +0x14
+    std::uint8_t settler_start_health;  // +0x2d CGameData::SettlerStartHealth 0x510470
+    std::uint16_t unk2e;              // +0x2e set to 0 only for cells outside the map
 };
+static_assert(offsetof(DrawCell, pile_amounts) == 0x0e);
+static_assert(offsetof(DrawCell, health_level) == 0x1c);
+static_assert(offsetof(DrawCell, settler_animation) == 0x20);
+static_assert(offsetof(DrawCell, settler_start_health) == 0x2d);
 static_assert(offsetof(DrawCell, settler) == 0x1e);
 static_assert(sizeof(DrawCell) == 0x30);
 
@@ -101,7 +121,7 @@ struct DrawDataView {
     std::uint32_t map_size;       // +0x02c the map's width in cells (the minimap's view rect is scaled by it)
     std::int32_t visible_columns; // +0x030 the renderer draws 2 * this - 18 triangles per row (- 19 in display mode 2)
     std::int32_t visible_rows;    // +0x034 and this - 10 rows
-    std::uint8_t unk038[0x3c - 0x38];
+    std::int32_t world_redraw;    // +0x038 the world's redraw flag (+0x2d264) before PrepareDrawData sets it to 1
     std::int32_t redraw_minimap;  // +0x03c 1: the whole minimap is copied (also the next frame)
     std::int32_t redraw_panel;    // +0x040 1: the side panel is drawn this frame (CDrawer::DrawPanel 0x4b4d00
                                   //        then also draws it in the next frame)
@@ -109,7 +129,8 @@ struct DrawDataView {
     std::uint32_t clock;          // +0x048 the animation clock (cycling animations are phased by it)
     const std::uint16_t* minimap; // +0x04c the minimap pixels (g_minimapWidth squared)
     const void* race_table;       // +0x050 copied to drawer +0x204 (Render::Entry204's table)
-    std::uint8_t unk054[0x5c - 0x54];
+    std::int32_t unk054;          // +0x054 CLogicThread +0x68 (PrepareDrawData)
+    std::int32_t unk058;          // +0x058 CLogicThread +0x6c
     std::int32_t sound_level;     // +0x05c -1: no settler sounds; else a settler's work sound plays when its
                                   //        high byte is <= this (CDrawer::QueueSettler 0x4c85a0)
     std::int32_t unk060;          // +0x060 a UI mode (1 and 4 draw markers in QueueLandscapeObject); the
@@ -118,7 +139,7 @@ struct DrawDataView {
                                   //        menu's page)
     std::int32_t unk068;          // +0x068 in mode 1: an item of that group
     std::int32_t unk06c;          // +0x06c in menu 2: its page 1..4 (DrawPanel)
-    std::uint8_t unk070[0x74 - 0x70];
+    std::int32_t unk070;          // +0x070 the world's +0x2d294
     std::uint32_t unk074;         // +0x074 in mode 4: 2..13 draw the marker; in menus 4, 5 and 7 the
                                   //        page (DrawPanel)
     std::int32_t unk078;          // +0x078 in menu 5, page 1: 0 draws the bars (DrawPanel)
@@ -138,9 +159,13 @@ struct DrawDataView {
             std::int32_t unk090;          // +0x090 in menu 8: a text id (DrawPanel)
             std::int32_t unk094;          // +0x094 a variant 0..3 of some selection sprites (probably the race)
             std::int32_t local_player;    // +0x098 the player whose settlers get hit areas (CDrawer::QueueSettler)
-            std::uint8_t unk09c[0xa4 - 0x9c];
+            std::int32_t local_mission_state;  // +0x09c the local player's mission_state (Player +0x134)
+            std::uint32_t logic_start_state;   // +0x0a0 g_logicStartState
+            // +0x0a4..: the logic thread's panel values (CLogicThread +0x88, PrepareDrawData 0x5220a6).
             std::int32_t unk0a4;          // +0x0a4 in mode 4: one of 11 values draws the marker
-            std::uint8_t unk0a8[0x264 - 0xa8];
+            std::uint8_t unk0a8[0x238 - 0xa8];
+            std::uint32_t ui_feedback[10];  // +0x238 the world's ui_feedback (+0x1539484), copied by PrepareDrawData
+            std::uint32_t ui_feedback_count;  // +0x260
         };
     };
 #pragma warning(pop)
@@ -206,6 +231,12 @@ static_assert(offsetof(DrawDataView, cursor) == 0x26c);
 static_assert(offsetof(DrawDataView, caption_args) == 0x288);
 static_assert(offsetof(DrawDataView, player_team) == 0x294);
 static_assert(offsetof(DrawDataView, extras) == 0xc690c);
+static_assert(offsetof(DrawDataView, world_redraw) == 0x38);
+static_assert(offsetof(DrawDataView, unk058) == 0x58);
+static_assert(offsetof(DrawDataView, unk070) == 0x70);
+static_assert(offsetof(DrawDataView, logic_start_state) == 0xa0);
+static_assert(offsetof(DrawDataView, ui_feedback) == 0x238);
+static_assert(offsetof(DrawDataView, ui_feedback_count) == 0x260);
 static_assert(offsetof(DrawDataView, extra_count) == 0xc771c);
 static_assert(sizeof(DrawDataView) == 0xc7720);
 

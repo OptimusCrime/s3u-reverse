@@ -3246,3 +3246,241 @@ SPECS += [
     Spec("CGameData_DumpTableToFile", 0x004ff6d0, "thiscall", [dump_start, dump_end, dump_kind], eax_mask=0,
          presets=dump_args_world, callees=DUMP_CALLEES, max_cases=800),
 ]
+
+
+# --- logic-r9: CLogicThread::PrepareDrawData (prepare_draw_data.cpp) ---
+# The fake thread at LOGIC_THREAD; its draw buffer at PDD_DRAW (or null:
+# operator new hands out PDD_DRAW through huge_new, DrawData::DrawData
+# runs; 1 case in 20 the allocation fails and Win32::ThrowOutOfMemory's
+# throw is compared). Every std::string / std::wstring both read is valid
+# (the thread's 16 save captions, chat and message lines, the draw
+# buffer's captions, chat and lines; buffers in scratch / msg_buffer,
+# sometimes shared, sometimes a frozen caption of 0xFFFFFFFF characters
+# for std::_Xlen). The view: a small screen (11..17 x 39..46 cells), a map
+# of 8..64 tiles, the camera chosen so that the cells overlap the map
+# (often with the view's centre on the map, for the area search of menus
+# 2 and 3); the map tiles get settlers 0..48 and buildings 1..24 / piles;
+# the prepared settlers 0..48 form chains that end (next below their own
+# number, often the one before: long garrisons); buildings 1..4 are a
+# military building, a mine, a site and a barracks (the selected building
+# is one of them or another prepared one); areas 1..8; the map offsets a
+# sorted table of small offsets. The screen size chosen by the presets
+# reaches pdd_globals through _PDD_CASE (presets run first).
+# Probed (verified on their own; they walk lists or tables that would
+# need their own presets): TakeDrawRequest, PublishDrawData,
+# MapEffects::CollectVisible, CheckBuildingSite, the three settler counts;
+# DebugLog. The rest runs: DrawData::DrawData, the string members,
+# MessageLine::Assign, BuildStatisticsChart, BuildingTypeAllowedForRace,
+# SettlerStartHealth, the GameConfig getter.
+# Dead blocks: 0x51f238 (a caption longer than npos); the inlined
+# assign's self-assignment branch 0x51f249..0x51f331 (the draw buffer's
+# strings are never the thread's); 0x51f417 / 0x51f45b, the count
+# decrements of the inlined _Tidy(true), entered only after the count
+# was found to be 0 or 0xFF.
+PDD_DRAW = 0x1a00000
+PDD_CAPTION_BUFFERS = SCRATCH                # 16 x 0x100: the thread's captions
+PDD_DRAW_CAPTION_BUFFERS = SCRATCH + 0x1000  # 16 x 0x100: the draw buffer's
+PDD_SETTLER_COUNT = 49
+PDD_BUILDING_COUNT = 24
+PDD_SPECIALS = {1: [0, 1, 2], 4: list(range(0, 20)) + [0, 0, 0, 18, 18, 18, 14, 4], 5: [0, 1, 1, 2, 3, 7, 8, 9],
+                7: [0, 2, 2, 5]}
+PDD_DEAD_BLOCKS = (0x51f238, 0x51f249, 0x51f252, 0x51f257, 0x51f25e, 0x51f265, 0x51f269, 0x51f290, 0x51f299,
+                   0x51f29b, 0x51f29f, 0x51f2c2, 0x51f2c7, 0x51f2ce, 0x51f2d5, 0x51f2d9, 0x51f2dd, 0x51f2ec,
+                   0x51f2f0, 0x51f2f4, 0x51f2fc, 0x51f301, 0x51f309, 0x51f313, 0x51f31e, 0x51f329, 0x51f331,
+                   0x51f417, 0x51f45b)
+_PDD_CASE = {}
+
+
+def pdd_caption(rng, offset, buffer, shared_ptr=None):
+    """string_fields, sometimes a frozen caption of 0xFFFFFFFF characters
+    (its copy reaches std::_Xlen before reading the text)."""
+    fields, ptr = string_fields(rng, offset, buffer, shared_ptr=shared_ptr)
+    if shared_ptr is None and rng.random() < 0.03:
+        fields += [(buffer, 0xff, 1), (offset + 4, WORLD_BASE + buffer + 1, 4), (offset + 8, 0xFFFFFFFF, 4)]
+        ptr = WORLD_BASE + buffer + 1
+    return fields, ptr
+
+
+def pdd_world(rng, pool, args):
+    t = LOGIC_THREAD
+    f = []
+    # --- strings
+    buffers = [msg_buffer(rng, f, k) for k in range(1 + rng.randrange(8))]
+    for line in range(20):
+        msg_string(rng, f, t + 0x414 + 0x1c * line, buffers)
+        f.append((t + 0x414 + 0x1c * line + 0x18, rng.choice([0, 1, rng.getrandbits(8)]), 1))
+    msg_string(rng, f, t + 0x3f8, buffers)
+    thread_ptrs = []
+    for k in range(16):
+        fields, ptr = pdd_caption(rng, t + 0x250 + 0x10 * k, PDD_CAPTION_BUFFERS + 0x100 * k)
+        f += fields
+        thread_ptrs.append(ptr)
+    draw_null = rng.random() < 0.2
+    f.append((t + 0x3d0, 0 if draw_null else WORLD_BASE + PDD_DRAW, 4))
+    if not draw_null:
+        for k in range(16):
+            fields, _ = pdd_caption(rng, PDD_DRAW + 0xc65c0 + 0x10 * k, PDD_DRAW_CAPTION_BUFFERS + 0x100 * k,
+                                    shared_ptr=thread_ptrs[k] or None)
+            f += fields
+        msg_string(rng, f, PDD_DRAW + 0xc66c0, buffers)
+        for line in range(20):
+            msg_string(rng, f, PDD_DRAW + 0xc66d8 + 0x1c * line, buffers)
+    f += [(t + 0x21c, rng.choice([0, 1, 8, 39, 75, rng.randrange(100)]), 4),
+          (t + 0x230, rng.choice([0, 0, 1, rng.getrandbits(32)]), 4),
+          (t + 0x410, rng.choice([0, 1]), 1)]
+    # --- the view (the screen size goes to pdd_globals)
+    width, height = rng.randrange(100), rng.randrange(60)
+    rows, columns = (height + 255) // 9 + 11, (width + 23) // 16 + 10
+    _PDD_CASE["screen"] = (width, height)
+    soldiers_page = rng.random() < 0.15  # menu 3 page 3 with the view's centre on the map
+    ms = rng.choice([24, 32] if soldiers_page else [8, 12, 16, 20, 24, 24, 32, 32, 40, 64])
+    if ms > 16 and (soldiers_page or rng.random() < 0.6):
+        centre_x, centre_y = rng.randrange(8, ms - 8), rng.randrange(8, ms - 8)
+        origin_row = centre_y - rows // 2
+        origin_column = centre_x - rows // 4 - columns // 2
+    else:
+        origin_row = rng.randint(-30, ms)
+        origin_column = rng.randint(-20, ms)
+    view_y = 200 + 9 * origin_row + rng.randint(0, 8)
+    half = int((ms - origin_row) / 2)
+    view_x = 208 + 16 * (origin_column + half) + rng.randint(0, 15)
+    if rng.random() < 0.04:
+        view_x, view_y = rng.getrandbits(32), rng.getrandbits(32)
+    local = rng.randrange(20)
+    f += [(0x2d25c, view_x & 0xFFFFFFFF, 4), (0x2d260, view_y & 0xFFFFFFFF, 4), (MAP_SIZE, ms, 4),
+          (0x2d2d4, local, 4), (0x110a580, rng.choice([rng.randrange(56), rng.getrandbits(32)]), 4)]
+    # --- the UI state
+    menu = rng.choice([1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7, 11, 11, 0, rng.getrandbits(32)])
+    if soldiers_page:
+        menu = 3
+    special = rng.choice(PDD_SPECIALS.get(menu, [0, rng.getrandbits(32)]))
+    f += [(0x2d284, menu, 4), (0x2d298, special, 4),
+          (0x2d288, rng.choice([1, 2, 3, 4, 0, rng.getrandbits(32)]), 4),   # selection param 1 / build page
+          (0x2d28c, rng.choice([1, 5, 0, rng.getrandbits(32)]), 4),
+          (0x2d290, rng.choice([1, 2, 3, 3, 4, 0, rng.getrandbits(32)]), 4),  # menu 2's page
+          (0x2d2a0, 3 if soldiers_page else rng.choice([1, 1, 1, 2, 3, 3, 3, 3, 4, 0, rng.getrandbits(32)]), 4),
+          (0x2d27c, rng.choice([0, 1, 1, 1]), 4), (0x2d280, rng.choice([0, 0, 1]), 4),
+          (0x2d244, rng.choice([0, 0, rng.randrange(1, 37), rng.randrange(40)]), 4),
+          (0x15394ac, rng.choice([0, 0, rng.randrange(11), 12]), 4)]
+    for k in range(6):
+        f.append((0x2d2b0 + 4 * k, rng.choice([0, rng.randrange(1, 50)]), 4))
+    for list_ in range(4):
+        f.append((0x2d320 + 0x4b0 * list_, rng.choice([0, 0, rng.getrandbits(32)]), 4))
+    if rng.random() < 0.3:
+        f += [(0x2d2e4, rng.randrange(ms), 4), (0x2d2e8, rng.randrange(ms), 4)]
+    # --- the map offsets: small and sorted by distance (offset 0 farther
+    # sometimes: the storehouse search's quirk, no area search)
+    for k in range(100):
+        distance = k // 6
+        if k == 0:
+            distance = rng.choice([0, 0, 0, 0, 0, 6, 9])
+        reach = k // 6 + 1
+        f += [(0x110a588 + 16 * k, rng.randint(-reach, reach) & 0xFFFFFFFF, 4),
+              (0x110a58c + 16 * k, rng.randint(-reach, reach) & 0xFFFFFFFF, 4), (0x110a590 + 16 * k, distance, 4)]
+    # --- players (the chat goes to everybody, the team, nobody or anyone)
+    chat = rng.choice(["random", "all", "team", "none"])
+    teams = [rng.randrange(4) for _ in range(20)]
+    for p in range(20):
+        r = PLAYER_RECORDS + p * PLAYER_RECORD_BYTES
+        recipient = {"random": rng.choice([0, 0, 1, 1, rng.getrandbits(32)]), "all": 1, "none": 0,
+                     "team": 1 if teams[p] == teams[local] else 0}[chat]
+        f += [(r, rng.choice([0, 1, 1, rng.getrandbits(32)]), 4), (r + 0xc, teams[p], 4), (r + 0x88, recipient, 4)]
+    r = PLAYER_RECORDS + local * PLAYER_RECORD_BYTES
+    f += [(r + 4, rng.choice([0, 0, 1, 1, 2, 2, 3, 3, 4, rng.getrandbits(32)]), 4),
+          (r + 0xb4, rng.choice([0xFFFFFFFF, 1, 100, rng.randrange(1, 1000), rng.getrandbits(32) | 1]), 4),
+          (r + 0x90, rng.choice([0, 50, 1000, rng.randrange(2000), rng.getrandbits(32)]), 4)]
+    for k in range(3):
+        f.append((r + 0xb8 + 4 * k, rng.choice([0, 0, 1, 2]), 4))
+    # --- settlers 0..48: chains that end (settler 1 often a mage of the
+    # local player: the group menu's one-mage check)
+    for s in range(PDD_SETTLER_COUNT):
+        r = SETTLERS + s * SETTLER_BYTES
+        owner = rng.choice([local, local, rng.randrange(20), 0xff])
+        art = rng.choice([0, 1, 2, 3, 5, 5, 8, 15, 22, 23, 30, 31, 32, 33, 34, 35, 36, 39, 40, 41, 43, 43, 44, 44,
+                          rng.randrange(48), rng.getrandbits(8)])
+        if s == 1 and rng.random() < 0.4:
+            owner, art = local, 36
+        job = rng.choice([0x145, 0x145, 0xae, rng.getrandbits(16), rng.getrandbits(16)])
+        nxt = 0 if s == 0 or rng.random() < 0.15 else rng.choice([s - 1, s - 1, rng.randrange(s)])
+        f += [(r, owner, 1), (r + 1, art, 1), (r + 0xe, job, 2), (r + 0x10, nxt, 2),
+              (r + 0x15, rng.choice([0, 1, 2, 5, 8, rng.getrandbits(8)]), 1)]
+    f.append((0x12a5e5c, rng.choice([0, 1, rng.randrange(60), 48, 48, 48]), 4))
+    # --- buildings 1..24 on the map; 1..4 a military building, a mine, a
+    # site and a barracks
+    arts = [15, 16, 18, 15, 7, 8, 9, 29, 37, 56, 19, 19, 23, 49, 31, 47, 48, 2, rng.getrandbits(8)]
+    special_arts = {1: [15, 16, 18], 2: [7, 8, 9, 29, 37, 56], 3: arts, 4: [19]}
+    for b in range(1, PDD_BUILDING_COUNT + 1):
+        r = BUILDINGS + b * BUILDING_BYTES
+        art = rng.choice(special_arts.get(b, arts))
+        buildup = rng.choice([0, 0, 0, 1, 2, 3, rng.getrandbits(8)])
+        if b in (1, 2, 4) and rng.random() < 0.8:
+            buildup = 0
+        if b == 3:
+            buildup = rng.choice([1, 2, 3, rng.getrandbits(8) | 1])
+        f += [(r, rng.choice([local, local, local, rng.randrange(20), 0xff]), 1),
+              (r + 2, rng.randrange(ms), 2), (r + 4, rng.randrange(ms), 2), (r + 6, art, 1),
+              (r + 8, rng.choice([0, rng.randrange(1, PDD_SETTLER_COUNT), PDD_SETTLER_COUNT - 1]), 2),
+              (r + 0xa, rng.randrange(ms), 2), (r + 0xc, rng.randrange(ms), 2),
+              (r + 0xe, rng.choice([0xff, rng.randrange(64), rng.getrandbits(16)]), 2),
+              (r + 0x21, buildup, 1), (r + 0x22, rng.randrange(40), 2), (r + 0x34, rng.randrange(1000), 2),
+              (r + 0x28, rng.choice([0, rng.getrandbits(16)]), 2)]
+        for k in range(8):
+            f.append((r + 0x19 + k, rng.choice([0, 1, 2, 3, rng.getrandbits(8)]), 1))
+    f.append((0x1499e60, rng.choice([0, 1, 4, 4, 8, rng.randrange(PDD_BUILDING_COUNT + 1)]), 4))
+    # --- areas 0..8
+    for a in range(9):
+        r = AREAS + a * 0x2e0
+        f += [(r, rng.choice([local, local, rng.randrange(20)]), 1),
+              (r + 0x12a, rng.choice([0, rng.randrange(1, PDD_SETTLER_COUNT), PDD_SETTLER_COUNT - 1]), 2),
+              (r + 0x23e, rng.choice([0, rng.randrange(20), rng.getrandbits(8)]), 1)]
+    # --- the tiles of the map (mostly one area)
+    main_area = rng.randint(1, 8)
+    for x in range(ms):
+        for y in range(ms):
+            r = TILES + (x * 0x300 + y) * 24
+            flags = rng.getrandbits(8)
+            obj = rng.randint(1, PDD_BUILDING_COUNT) if flags & 0x20 else rng.choice([0, 0, rng.getrandbits(16)])
+            f += [(r, rng.choice([0, 0, 0, rng.randint(1, PDD_SETTLER_COUNT - 1)]), 2), (r + 2, obj, 2),
+                  (r + 0xa, flags, 1),
+                  (r + 0x14, rng.choice([main_area] * 6 + [0, rng.randint(1, 8), 0x8001, rng.getrandbits(16)]), 2)]
+    return f
+
+
+def pdd_globals(rng, pool, args):
+    tick = rng.getrandbits(32)
+    last = rng.choice([tick, tick ^ rng.randrange(32), tick ^ rng.getrandbits(32), (tick - 1) & 0xFFFFFFFF])
+    width, height = _PDD_CASE["screen"]
+    g = [(0x7a7af0 + 0x74, rng.choice([0, 1, 2, 3, rng.randrange(64), rng.getrandbits(32)]), 4),  # GameConfig +0x74
+         (0x7dfd48, tick, 4), (0x7dfd4c, last, 4), (0x7dfd44, rng.getrandbits(32), 4),
+         (0x730f18, width, 4), (0x730f1c, height, 4),
+         (0x7deb49, rng.choice([0, 1, 1]), 1), (0x7acf80, rng.choice([0, 1, 1]), 4),
+         (0x7dfd68, rng.randrange(10), 4),
+         (0x7dfd6c, rng.choice([0, 1, 1, 2, 2, 3, 4, rng.randint(1, PDD_BUILDING_COUNT)]), 4),
+         (0x00655dc7, rng.choice([0, 0, 1, 0xfe, 0xff]), 1),
+         (0x0065539f, rng.choice([0, 0, 1, 0xfe, 0xff]), 1)]  # the count byte of the empty std::string
+    for group in range(10):
+        count = rng.choice([0, 1, 1, 2, rng.randrange(12), rng.randrange(30)])
+        g.append((0x7ad620 + 2 * group, count, 2))
+        for k in range(count):
+            g.append((0x7ad634 + 200 * group + 2 * k, 1 if k == 0 and rng.random() < 0.4
+                      else rng.randrange(PDD_SETTLER_COUNT), 2))
+    return g
+
+
+PDD_CALLEES = {
+    0x0051f0b0: (0, "thiscall", lambda h: 0 if h % 6 == 0 else 1 + (h >> 8) % 3),     # TakeDrawRequest
+    0x0051f0e0: (0, "thiscall", lambda h: h & 0xFFFFFFFF),                            # PublishDrawData
+    0x00544390: (8, "thiscall", lambda h: h % 101),                                   # MapEffects::CollectVisible
+    0x004d99e0: (5, "thiscall", lambda h: (h & 0xFFFFFF00) | [0, 0, 1, 5, 16, 17, 0x20, 0xff][h % 8]),  # CheckBuildingSite
+    0x0050e750: (1, "thiscall", lambda h: h % 12),                                    # CountAreaSettlersOfClass0
+    0x0050e820: (2, "thiscall", lambda h: h % 12),                                    # CountAreaSettlersOfType
+    0x0050e8f0: (5, "thiscall", lambda h: h % 20),                                    # CountListSettlersNear
+    0x00428720: (7, "cdecl", "probe", _os_keep_eax),                                  # DebugLog
+}
+
+SPECS += [
+    Spec("CLogicThread_PrepareDrawData", 0x0051f110, "logicthread",
+         [lambda rng, pool: rng.choice([0, 0, 1, 0x100, 0x101, rng.getrandbits(32)])],
+         presets=pdd_world, globals=pdd_globals, callees=PDD_CALLEES, huge_new=PDD_DRAW,
+         new_fails=0.05, new_fails_size=0xc7720, max_cases=2000, exempt_blocks=PDD_DEAD_BLOCKS),
+]

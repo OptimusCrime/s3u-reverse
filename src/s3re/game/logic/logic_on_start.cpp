@@ -331,8 +331,8 @@ void ResetGameState(CLogicThread* self) {
         line.lifetime = 0;
     }
     self->tick = 0;
-    self->unk218 = 0;
-    self->unk21c = 0;
+    self->panel_value_count = 0;
+    self->published_panel_values = 0;
     void* lock = g_graphicsDataLock.get();
     const auto wait = reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(
         (*static_cast<void* const* const*>(lock))[0]);
@@ -625,8 +625,8 @@ void StartTimers(CLogicThread* self) {
     AppendWaitable(list, U(self->timer));
     AppendWaitable(list, U(self->draw_request_event));
     Call(kPostThreadMessage, g_app.get() + 0xc, kAppMessageLogicStarted, self->setup_3a8, 0);  // raw-ok: the app's message thread part
-    self->unk058 = 0;
-    self->unk050 = -1;
+    self->caption_format = 0;
+    self->caption_text = -1;
     self->tooltip = 0xffffffffu;
     self->hover_state = 0;
     self->idle_steps = 0;
