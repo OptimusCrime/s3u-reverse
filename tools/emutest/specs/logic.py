@@ -3195,3 +3195,54 @@ SPECS += [
          presets=on_start_world, globals=on_start_globals, callees=OS_CALLEES, virtuals={0: 2, 1: 1},
          new_fails=0.15, new_fails_size=(0x153a128, 0x780, 8), huge_new=0),
 ]
+
+
+
+# --- logic-r9: CGameData::DumpTableToFile (sync_dump.cpp) ---
+# The CRT's fopen (null for the empty name of an unknown kind and in 1 of 5
+# calls), fprintf (the file and the text by
+# contents) and fclose are probed; sprintf runs. The table: 0..400 bytes
+# of the lazily random world; kind 0..8 with random upper bits;
+# a map of 0..5 rows for the tile dump; the high-water marks random.
+DUMP_TABLE = SCRATCH + 0xc000
+
+
+def dump_args_world(rng, pool, args):
+    return [(MAP_SIZE, rng.choice([0, 1, 2, 5]), 4), (0xe115dc, rng.getrandbits(32), 4),
+            (0x110a578, rng.getrandbits(32), 4), (0x1238858, rng.getrandbits(32), 4),
+            (0x12a5e5c, rng.getrandbits(32), 4), (0x1499e60, rng.getrandbits(32), 4)]
+
+
+def dump_start(rng, pool):
+    return WORLD_BASE + DUMP_TABLE
+
+
+def dump_end(rng, pool):
+    return WORLD_BASE + DUMP_TABLE + rng.choice([0, 1, 14, 15, 64, rng.randrange(400)])
+
+
+def _dump_text(m, address, size):
+    return m.guest_read(address, size).split(bytes(1))[0] if address else None
+
+
+def _dump_fopen(m, ecx, args, h):
+    """fopen: null for an empty name (as Windows' CRT) and in 1 of 5 calls."""
+    return 0 if not _dump_text(m, args[0], 100) or h % 5 == 0 else 0x5f11e000
+
+
+def dump_kind(rng, pool):
+    return rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8]) | (rng.choice([0, 0, rng.getrandbits(16)]) << 16)
+
+
+DUMP_CALLEES = {
+    0x00621543: (2, "cdecl", "probe", _dump_fopen,                       # fopen(path, mode)
+                 lambda m, ecx, args: (_dump_text(m, args[0], 100), _dump_text(m, args[1], 4))),
+    0x006214d6: (2, "cdecl", "probe", None,                              # fprintf(file, text)
+                 lambda m, ecx, args: (args[0], _dump_text(m, args[1], 200))),
+    0x00621459: (1, "cdecl", "probe"),                                   # fclose
+}
+
+SPECS += [
+    Spec("CGameData_DumpTableToFile", 0x004ff6d0, "thiscall", [dump_start, dump_end, dump_kind], eax_mask=0,
+         presets=dump_args_world, callees=DUMP_CALLEES, max_cases=800),
+]

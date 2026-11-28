@@ -207,6 +207,7 @@ add_library(s3re SHARED
     game/logic/save_slot_info.cpp
     game/logic/logic_on_start.cpp
     game/logic/logic_on_start_tests.cpp
+    game/logic/sync_dump.cpp
 
     # game/logic/commands/: ExecuteCommands and its parts
     game/logic/commands/command_helpers.cpp
