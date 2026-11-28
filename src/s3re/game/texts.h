@@ -851,4 +851,32 @@ inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (L
 // (end of the part)
 //
 // --- events-r8 end ---
+//
+// --- small-r9 (thirdparty/exception_handler.cpp): GetExceptionDescription's texts ---
+inline constexpr GameText kExceptionControlC{0x7a55f8};  // "a Control-C"
+inline constexpr GameText kExceptionControlBreak{0x7a55e8};  // "a Control-Break"
+inline constexpr GameText kExceptionMisalignment{0x7a55d0};  // "a Datatype Misalignment"
+inline constexpr GameText kExceptionBreakpoint{0x7a55c0};  // "a Breakpoint"
+inline constexpr GameText kExceptionAccessViolation{0x7a55ac};  // "an Access Violation"
+inline constexpr GameText kExceptionInPageError{0x7a5598};  // "an In Page Error"
+inline constexpr GameText kExceptionNoMemory{0x7a558c};  // "a No Memory"
+inline constexpr GameText kExceptionIllegalInstruction{0x7a5574};  // "an Illegal Instruction"
+inline constexpr GameText kExceptionNoncontinuable{0x7a5558};  // "a Noncontinuable Exception"
+inline constexpr GameText kExceptionInvalidDisposition{0x7a5540};  // "an Invalid Disposition"
+inline constexpr GameText kExceptionArrayBounds{0x7a5528};  // "a Array Bounds Exceeded"
+inline constexpr GameText kExceptionFloatDenormal{0x7a550c};  // "a Float Denormal Operand"
+inline constexpr GameText kExceptionFloatDivideByZero{0x7a54f4};  // "a Float Divide by Zero"
+inline constexpr GameText kExceptionFloatInexact{0x7a54dc};  // "a Float Inexact Result"
+inline constexpr GameText kExceptionFloatInvalid{0x7a54c0};  // "a Float Invalid Operation"
+inline constexpr GameText kExceptionFloatOverflow{0x7a54ac};  // "a Float Overflow"
+inline constexpr GameText kExceptionFloatStackCheck{0x7a5498};  // "a Float Stack Check"
+inline constexpr GameText kExceptionFloatUnderflow{0x7a5484};  // "a Float Underflow"
+inline constexpr GameText kExceptionIntegerDivideByZero{0x7a5468};  // "an Integer Divide by Zero"
+inline constexpr GameText kExceptionIntegerOverflow{0x7a5454};  // "an Integer Overflow"
+inline constexpr GameText kExceptionPrivileged{0x7a5438};  // "a Privileged Instruction"
+inline constexpr GameText kExceptionStackOverflow{0x7a5424};  // "a Stack Overflow"
+inline constexpr GameText kExceptionDllInitFailed{0x7a5408};  // "a DLL Initialization Failed"
+inline constexpr GameText kExceptionCpp{0x7a53ec};  // "a Microsoft C++ Exception"
+inline constexpr GameText kExceptionUnknown{0x7a53d4};  // "Unknown exception type"
+// (end of the part)
 }  // namespace s3re::game::texts

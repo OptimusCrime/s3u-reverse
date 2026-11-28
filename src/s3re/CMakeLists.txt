@@ -63,6 +63,7 @@ add_library(s3re SHARED
     thirdparty/png_rutil_chunks2.cpp
     thirdparty/png_read.cpp
     thirdparty/png_read_tests.cpp
+    thirdparty/exception_handler.cpp
     thirdparty/paintlib2.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_rutil_rows.cpp
