@@ -498,7 +498,126 @@ file names, what to do with code in unnamed files, and a `source_file`
 column in `re/functions.csv` filled from `tools/source_files.py`.
 
 
-## Session log (sessions 1-55, newest first)
+## Session log (sessions 1-56, newest first)
+
+### 2026-11-26 (56, round 3): framework errors, DirectDraw, UI GDI, settings load
+
+Round 3 (wip/framework-errors, wip/settings-load, wip/ddraw-render,
+wip/ui-gdi), stopped at a deadline set by the user and merged in a side
+worktree (s3re-merge-r3) while round 2's whole-game checks ran; verified
+1514 -> 1714.
+- **Framework errors**, 54 functions: CHResult, ThrowWin32Error,
+  ThrowHResult, CTimeout, CMMException, CMCIException and their throwers
+  (one shared message builder), 12 exception destructors, the CEvent /
+  CSemaphore / CMutex / Wait / PostMessage wrappers, CCDAudio
+  Open/Close/DoPlay (win32_throwers.cpp, win32_synchronize.cpp).
+- **DirectDraw**, 70 functions: a scripted fake DirectDraw
+  (test/fake_ddraw.*), all CDirectDraw and surface members, CGameDrawer's
+  surface management, CDisplayMode, the Watcom intrusive list code.
+  Quirk kept: RemoveSurface of an unlisted surface removes the first one.
+- **UI GDI**, 63 functions: fake GDI (in-process and emu.py),
+  ShowTooltip, CTextView/CListBox FillBackground, CProgressBar and
+  CStaticSurface Draw, 44 GameConfig functions (serial check digit reads
+  past its table, kept), old iostream lock/unlock/setf, CButton /
+  CVScrollBar / CDropdown members. 3 tiny functions unverified (see
+  Current focus).
+- **Settings load**, 15 verified: SetupLocalPlayer, LowestFreeNetId,
+  FindTeamForClan, CTeam clan helpers, GamePlayerSetup SetType /
+  AttachNetPlayer, index checks; LoadSaveGame and InitPlayerInfo
+  reimplemented, unverified. re/false_starts.tsv: 41 false function starts
+  that frontier.py now skips.
+- Merge fixes: two `kOpenParenthesis` texts (second renamed
+  kOpenParenthesisOnly); GameConfig::RandomRaceAmazons implemented by two
+  batches (kept game_config.cpp's); spec lists whose closing bracket the
+  conflict ate.
+- Evidence on the merged tree (Debug and Release build): inventory check
+  clean; `--test` 972/972; `--self-test` 34/34 + RAM check "separate";
+  quick `run.py --changed --require-coverage` (all 1718 specs selected):
+  0 mismatches except the unverified LoadSaveGame, 13 slow specs short of
+  coverage in quick mode.
+- Evidence completed afterwards (same day, main at e5d3a50): full emulator
+  suite `--full --require-coverage` (Release, 15 workers, 31 min): 1718
+  specs, 0 mismatches and 0 incomplete coverage except the unverified
+  GameSettings_LoadSaveGame (77/132 blocks, spec unfinished); whole-game
+  checks against the original (Debug): check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (1,000 ticks), scripted-seed127
+  replay (3,000 ticks): all identical; call counts recorded. Identical in
+  a whole-game check: 935 -> 1034.
+
+### 2026-11-26 (56, round 2): AI Step, sound effects, UI controls, settings
+
+Round 2 (wip/ai-step2, wip/sound-fx, wip/ui-controls, wip/settings-logic),
+merged serially; verified 1324 -> 1514. All four hit the 5-hour usage
+limit once and were resumed.
+- **Computer players (wip/ai-step2)**: CComputerPlayer::Step 0x550f80,
+  COMP_FoodForMines, ConsiderBuildings, WorkOnNote and three small ones.
+  Left in the AI: COMP_EmergencyPowersActStone / SendPrioritizeSite
+  (runtime look) and, behind them, UpdateMaterialShortages and
+  T_ECONOMY_AGENT::Run. Quirk kept: the Asians' large-temple condition uses
+  the Pyramid's countdown.
+- **Spec name-clash guard (wip/ai-step2)**: specs/__init__.py runs the
+  parts statement by statement and fails on a top-level name rebound with
+  a different value; the five old clashes renamed (docs/tools/emulator.md).
+- **Sound effects (wip/sound-fx)**, 56 functions: CSoundEffect (Play,
+  Load, Restore, PurgeStoppedDuplicates), CSoundFile / CMemorySoundFile,
+  the duplicates' dictionary, CDirectSoundException, basic CCDAudio.
+- **UI controls (wip/ui-controls)**, 104 functions: 61 deleting
+  destructors, CControl ctor/dtor/OnTimer, CGroupControl::Tick, buttons,
+  CScreen::PostMessage, App::WaitTime (the -debug switch g_debugSwitch).
+  Bug fixed in the verified CControl::SetTooltipTextId (callee argument
+  counts swapped; only worked because the stack balanced).
+- **Settings and logic (wip/settings-logic)**, 33 functions: std::wstring
+  _Copy/_Grow/_Split/assign, GamePlayerSetup copy/assign/Set (Set is now
+  S3RE_HOOK_ALWAYS with the --race override; S3RE_ORIGINAL_TOOLING_VERSION
+  8), the settings' Watcom vectors, BuildOffsetTable, InitAfterMapLoad,
+  ~CGameData.
+- Merging: re/functions.csv conflicts are resolved per row (the branch's
+  row when name/status changed, otherwise main's with the call counts).
+- Evidence on the merged main: Debug and Release build; inventory check
+  clean; `--self-test` 34/34 + RAM check "separate"; `--test` 942/942;
+  full emulator suite `--full --require-coverage`: 1514 functions, 0
+  mismatches, 0 incomplete; whole-game checks against the original
+  (check_save slots 1-3, check_random_map 384,0 and 448,3, scripted-seed127
+  replay): all identical; call counts recorded. Identical in a whole-game
+  check: 858 -> 935.
+
+### 2026-11-25 (56): AI agents and area lists, sound loader, UI Watcom containers
+
+Parallel round of four batch agents (wip/ai-agents, wip/ai-areas,
+wip/sound, wip/ui-watcom), merged serially; verified 1102 -> 1324.
+- **Computer players, agents (wip/ai-agents)**, 23 functions: the
+  expand-empire and map-worker agents' Run / MakeBuildOrders (the
+  55-case switch as a rule table), HasBuildingTypeNear, AdjustSoldierShares,
+  OnBuildingFinished, CentrumCheck, credits debug helpers. Quirks kept:
+  castle ordered only when an own castle is within 60 (inverted test); the
+  mill checks for waterworks; a finished gem mine tears down the owner's
+  gold mines and smelters; the expand agent always builds at the advanced
+  position.
+- **Computer players, area lists (wip/ai-areas)**, 13 functions:
+  FillAreaSiteLists, RefillAreaSiteList, AddArea, ProcessPendingEvents,
+  COMP_FoodForMinesOptimum, CComputerPlayer::Init and ctor, the AreaList
+  ctor/dtor and bitset ctor (manual rows). AddArea re-points the per-type
+  site tree pointers after the insert (open point closed). Event types
+  documented. Both AI agents had done OnBuildingFinished: the ai-agents one
+  kept at merge. Only CComputerPlayer::Step is left in the AI.
+- **Sound (wip/sound)**, 39 functions: CSoundData (ctor, Open,
+  DetachFromMedium, Close, Restore, volume), GetEffect / PurgeEffects, 26
+  DirectSound wrappers (framework/directx_sound.cpp, fake DirectSound in
+  test/fake_dsound.*). SND format in re/sound_formats.md. Quirks kept: the
+  effect cache key drops the file number; PurgeEffects spares only effects
+  used exactly 300,000 ms ago. New subsystem folder game/sound/.
+- **UI range (wip/ui-watcom)**, 152 functions: Watcom vectors with one
+  shared helper (watcom/vector_base.h), 37 deleting destructors, MSVC6
+  string/wstring members, 22 small control members, Dirk::CTeam.
+  GamePlayerSetup is RTTI's Dirk::CPlayer (rename in docs/todo/naming.md).
+- Evidence on the merged main: Debug and Release build; inventory check
+  clean; emulator `--self-test` 32/32 + RAM check "separate"; `--test`
+  894/894 (Debug); full emulator suite `--full --require-coverage`: 1324
+  functions, 0 mismatches, 0 incomplete coverage; whole-game checks against
+  the original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
+  and 448,3 (1,000 ticks), the scripted-seed127 replay (3,000 ticks): all
+  identical; call counts recorded. Identical in a whole-game check: 777 ->
+  858.
 
 ### 2026-11-25 (55, round 2): emulator fix, AI land side, settings, graphics loader
 

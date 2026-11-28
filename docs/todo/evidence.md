@@ -172,3 +172,9 @@ cast within ~8 tiles of the map edge (kept).
   combinations); a spec that picks the three terrains of each uncovered
   table entry would close it. DrawFrame's and RenderTerrain's catch (...)
   unlocks (as __finally) have no exception test yet.
+- **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
+  (found round 8, 2026-11-28):** it failed in two agents' full runs
+  (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
+  run alone. Probably heap-address or order dependent like
+  GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
+  with the same seed and look at what case 159 compares.

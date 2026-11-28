@@ -13,63 +13,44 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Next (updated in session 58). The user's priority (2026-11-24): function
+**Next (updated in session 59). The user's priority (2026-11-24): function
 batches (reimplement + verify), less cleanup; cleanup only where it blocks
 a batch. The user wants each round followed by the next right away.**
 
-**Round 7 is merged** (session 58 entry): main has cursor-r7, panel-r7,
-settlerdraw-r7 and libs-r7; all worktrees are removed. The round's
-evidence run is done (full emulator suite, self-test, whole-game checks
-against the original: all identical; session 58 entry).
+**Round 8 is merged** (session 59 entry): dialog-r8, logic-r8,
+console-r8, events-r8, landscape-r8 on main, all worktrees removed
+(use `tools/remove_worktree.py`, never a hand-made rmdir: the game
+folder was emptied once more this session and restored from the GOG
+zip). Round evidence done: full emulator suite, self-test, `--test`,
+whole-game checks against the original, call counts.
 
-**Round 8 is running (session 59, started 2026-11-28):** five worktree
-agents from a78aa0b, branches wip/landscape-r8 (CLandscapeSurface,
-Render_sub_54cbd0, Render_sub_4b26c0, DoFlip), wip/logic-r8
-(CLogicThread Step/OnStart/PrepareDrawData, tutorial, save slots,
-MessageQueue Push/Pop), wip/events-r8 (CLogicThread::ProcessEvents
-0x524fa0, 65 KB), wip/dialog-r8 (Dirk/dialog.cpp controls),
-wip/console-r8 (ConsoleInit/Console/DGlobals/GameParams, mainwindow).
-Worktrees at ..\s3re-<name>. They don't edit LOGBOOK.md or the progress
-files; merge them one at a time (re/functions.csv per row), regenerate
-progress, then the full emulator suite and the whole-game checks. If a
-session restarts mid-round: check each branch's last pushed commit.
-Jobs 1 and 5 below are in this round.
-
-**Next jobs, in order:**
-1. Render_sub_4b26c0 (the next piece of the frame drawer's tree after
-   DrawPanel and QueueSettler); it needs the landscape renderer
-   Render_sub_54cbd0 0x54cbd0 first (with the CLandscapeSurface ctor
-   0x54bd30 and the CGameDrawer ctor/dtor leftovers).
-2. **CRT "platform library" status: done** (session 58 entry): 300 crt
-   rows `platform`, 206 stay candidates (re/crt_dependencies.md); left:
-   name and verify the candidates (backlog `docs/todo/evidence.md`).
-3. The 28 odd static-initializer stubs that tools/static_inits.py's
-   classes don't cover.
-4. The png_read_* in-process test that hangs (backlog
-   `docs/todo/evidence.md`; libs-r7 verified them by the emulator); the
-   6 unverified libpng functions from libs-r7 (re/picture_code.md).
-5. Console/startup code: App_sub_40d700 and the rest of
-   CConsoleThread::OnStart's callees.
-6. Then the **decision point on network code** (so far skipped, user
+**Next: round 9, the non-network leftovers** (each agent's backlog is in
+docs/todo/; game code left: 1,617 functions, most of it lobby/network):
+1. Logic thread: CLogicThread::PrepareDrawData 0x51f110 (~4,000
+   instructions), CLogicThread::OnStart 0x53c9e0 (with its lobby block
+   0x53d0af..0x53d3fd), ReadSaveSlotInfo 0x50b670, the multiplayer save
+   helpers 0x50af70 / 0x50b3c0, DumpTableToFile 0x4ff6d0.
+2. Drawer: CDrawer::InitSurfaces 0x42e430 and its callees (CMouseSurface
+   ctor/Create/Hide, CTextSurface ctor, ShowPeerConnectionMessages
+   0x42de80, ShowTextScreen 0x42dbb0), CGameDrawer::EnumDevicesCallback
+   0x5b7430 (docs/todo/evidence.md "Frame drawer tree").
+3. dialog.cpp leftovers (docs/todo/ui.md): the GDI Draw functions,
+   GetClippedDC, Dialog::Init/GetLineHeight, the rest of CListView, the
+   control constructors.
+4. Console startup (docs/todo/known-differences.md, console-r8 section):
+   CConsoleThread::OnStart 0x40b3f0, the registry and iostream readers,
+   the CD/path helpers, GameSettings::NewGame (with the --random-map
+   tooling hook), Dirk/mainwindow.cpp.
+5. Small: the 28 odd static-initializer stubs, the 6 unverified libpng
+   functions and the hanging png_read_* test, the flaky
+   WatcomSortedFind test (docs/todo/evidence.md).
+6. Then the **decision point on network code** (skipped by the user's
    decision 2026-11-09): ask the user whether the lobby/net threads come
-   next or the AI (CComputerPlayer::Step 0x550f80).
-- Watcom leftovers: after libs-r7's 101 recategorizations, the rest are
-  misnamed game/lobby functions that inline vectors (rename them).
-  0x472eb0 stays original (folded DebugLog call).
-  GamePlayerSetup_Assign_MatchesOriginal is possibly flaky (heap-address
-  dependent; passed in all session-58 runs; backlog it if it fails).
+   next. After round 9 almost everything left in game code is
+   network/lobby (netdialogs, lobbyclient, Lobby, LobbyDialogs, Net,
+   protocol, LobbyManager, MenuNetThread, netsession: ~580 KB).
 
-Backlog of the rest: `TODO.md` and `docs/todo/*.md`. Session 56's
-leftover list is mostly done (LoadSaveGame, InitPlayerInfo, the tiny
-UI functions, SetDisplayMode/ChangeDisplayMode, ApplyScreenLayout,
-~CScreenGroup, CStaticText::SetText are verified since rounds 4-5); still
-open from it: the remaining rendering (CLandscapeSurface ctor 0x54bd30,
-CGameDrawer ctor/dtor, Render_sub_54cbd0), CCDAudio::Init and the CD
-window procedure, CListBox::UpdateLayout, the rest of GameConfig,
-DumpTableToFile, Logic_sub_4d6740 / 0x4d8400 (check their rows first).
-After that: SendPrioritizeSite 0x58e510 needs a runtime look; the
-live-vs-replay header hash difference from session 49 (backlog
-"Evidence and testing"); readability leftovers only when they block.
+Backlog of the rest: `TODO.md` and `docs/todo/*.md`.
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
 core gameplay first, no network/lobby code (2026-11-09); reimplementation
@@ -82,8 +63,8 @@ as `double` in the original's order with `_ftol` truncation (decided
 updates (`UpdateEnvironment` 0x4e7810, `UpdateEconomy` 0x4e05e0,
 `UpdateSettlers` 0x4e9670) and all their callees are ours and verified;
 so are ExecuteCommands 0x535990, CheckGameEnd 0x511c50 and all 32 spells.
-Left in Step: `CComputerPlayer::Step` 0x550f80 (the AI) and per-step
-UI/draw work. Jobs and spells with tests only: backlog "Evidence and
+Since round 8 CLogicThread::Step 0x53db30 and ProcessEvents 0x524fa0
+are ours too; left in the step: PrepareDrawData 0x51f110. Jobs and spells with tests only: backlog "Evidence and
 testing".
 
 ## Open questions and loose ends
@@ -141,6 +122,65 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-11-28 (59): round 8 (five worktree agents), merged, evidence
+
+Five agents from a78aa0b, merged one at a time; verified 12,829 ->
+12,962 functions, all code 54.05 % -> 58.61 % of the bytes (59.93 %
+excluding the platform library), identical in a whole-game check 11,693
+-> 11,742 (48.25 % of the bytes).
+- wip/dialog-r8 -> 4774546: 64 Dirk/dialog.cpp functions (setters,
+  getters, list selection, the screen message queue, list-view cells,
+  text-view layout, dropdown/edit text); shared in-process kit
+  game/ui/member_test_kit.h. Backlog docs/todo/ui.md (83 left).
+- wip/logic-r8 -> 5278423: CLogicThread::Step 0x53db30 (now
+  S3RE_HOOK_ALWAYS with the trace/recorder/--fast tooling;
+  S3RE_ORIGINAL_TOOLING_VERSION 9), MessageQueue Push/Pop (the recorder's
+  Push hook forwards to ours), tutorial (UpdateTutorial, AdvanceTutorialStep,
+  ShowTutorialText), TakeDrawRequest, UpdateLobby, OnExit, ChatInputChar,
+  three wstring helpers (13 functions). Quirk not copied: Step's F12
+  fast-forward reads an unwritten local in the original (ours keeps the
+  last wait's result), and the unwritten bytes of Step's net messages are
+  0 (docs/todo/known-differences.md). World +0x2d304/+0x2d308 renamed
+  tutorial_wait / tutorial_step.
+- wip/console-r8 -> aa1680b: 49 functions: GameSettings accessors,
+  ctor/dtor/Reset, player/team counts, GameConfig ctor/dtor/IsValidSerial
+  (blacklist by address only)/campaign ids, CConsoleThread state changes
+  (EnterMenus/EnterGame/LeaveGame/LeaveMenus, OnThreadMessage, OnExit).
+  Merge: specs/ui.py lost a closing bracket between the two appended
+  blocks (fixed).
+- wip/events-r8 -> 51be60d: CLogicThread::ProcessEvents 0x524fa0 (65 KB)
+  in game/logic/events/ (12 files; the agent ran four part agents in
+  sub-worktrees), re/process_events.md. Bounded emulator spec (15,855
+  cases, 0 mismatches, 2,759/3,445 blocks; focused runs per menu cover
+  every part), in-process test. Unattended runs queue no input events,
+  so the whole-game checks only cover its idle/hover path. -record
+  question answered (right drag becomes a ScrollCamera command). Merge:
+  the CLogicThread layout clashed with logic-r8: +0x44/+0x48 are
+  mouse_x/y (Step sets both to 1 after FinishInitialising, checked in
+  the asm), +0x220 pause_state (Step and key P).
+- wip/landscape-r8 -> 8836342: CLandscapeSurface::RenderTerrain 0x54cbd0
+  (was Render_sub_54cbd0; bounded spec 631/644 blocks), CDrawer::DrawFrame
+  0x4b26c0 (was Render_sub_4b26c0), Create, SetBlitFunction, DoFlip,
+  ~CGameDrawer (6 functions). Merge: g_dragStartX/Y declared by both it
+  and events-r8 (kept once, events-r8's g_dragSelecting/g_lastMouseX/Y
+  names).
+- **Game folder emptied again** removing landscape-r8's worktree: a Git
+  Bash `cmd //c rmdir ..\...` failed silently, `git worktree remove`
+  followed the junction. Restored from the GOG folder's `Settlers 3
+  Ultimate.zip` (1,640 files, S3.EXE SHA-256 matches). New
+  tools/remove_worktree.py (removes and checks the junction, then git
+  worktree remove); docs/tools/game_lock.md points to it.
+- Evidence on main 8836342+: full emulator suite (`--full
+  --require-coverage`, Release, 16 workers): 12,967 functions, 0
+  mismatches, 3 with incomplete coverage (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents specs); `--self-test` 41/41 + RAM
+  "separate"; `--test` 1234/1234; whole-game checks against the original
+  (Debug): check_save slots 1-3 (2,000 ticks), check_random_map 384,0 and
+  448,3 (1,000 ticks), scripted-seed127 replay (3,000 ticks): all
+  identical; call counts recorded (record_call_counts.py: 130 rows).
+- The repository moved on GitHub (s3u-reverse); pushes work through the
+  redirect, `origin` still has the old URL (the user may change it).
 
 ### 2026-11-27 (58): rounds 6 and 7 merged, milestone evidence
 
@@ -271,121 +311,3 @@ literal was removed, THIRD_PARTY_NOTICES.md added).
   ones are the static-initializer stubs, which run at every start);
   verified 12,461 functions, 45.51 % of the bytes.
 
-### 2026-11-26 (56, round 3): framework errors, DirectDraw, UI GDI, settings load
-
-Round 3 (wip/framework-errors, wip/settings-load, wip/ddraw-render,
-wip/ui-gdi), stopped at a deadline set by the user and merged in a side
-worktree (s3re-merge-r3) while round 2's whole-game checks ran; verified
-1514 -> 1714.
-- **Framework errors**, 54 functions: CHResult, ThrowWin32Error,
-  ThrowHResult, CTimeout, CMMException, CMCIException and their throwers
-  (one shared message builder), 12 exception destructors, the CEvent /
-  CSemaphore / CMutex / Wait / PostMessage wrappers, CCDAudio
-  Open/Close/DoPlay (win32_throwers.cpp, win32_synchronize.cpp).
-- **DirectDraw**, 70 functions: a scripted fake DirectDraw
-  (test/fake_ddraw.*), all CDirectDraw and surface members, CGameDrawer's
-  surface management, CDisplayMode, the Watcom intrusive list code.
-  Quirk kept: RemoveSurface of an unlisted surface removes the first one.
-- **UI GDI**, 63 functions: fake GDI (in-process and emu.py),
-  ShowTooltip, CTextView/CListBox FillBackground, CProgressBar and
-  CStaticSurface Draw, 44 GameConfig functions (serial check digit reads
-  past its table, kept), old iostream lock/unlock/setf, CButton /
-  CVScrollBar / CDropdown members. 3 tiny functions unverified (see
-  Current focus).
-- **Settings load**, 15 verified: SetupLocalPlayer, LowestFreeNetId,
-  FindTeamForClan, CTeam clan helpers, GamePlayerSetup SetType /
-  AttachNetPlayer, index checks; LoadSaveGame and InitPlayerInfo
-  reimplemented, unverified. re/false_starts.tsv: 41 false function starts
-  that frontier.py now skips.
-- Merge fixes: two `kOpenParenthesis` texts (second renamed
-  kOpenParenthesisOnly); GameConfig::RandomRaceAmazons implemented by two
-  batches (kept game_config.cpp's); spec lists whose closing bracket the
-  conflict ate.
-- Evidence on the merged tree (Debug and Release build): inventory check
-  clean; `--test` 972/972; `--self-test` 34/34 + RAM check "separate";
-  quick `run.py --changed --require-coverage` (all 1718 specs selected):
-  0 mismatches except the unverified LoadSaveGame, 13 slow specs short of
-  coverage in quick mode.
-- Evidence completed afterwards (same day, main at e5d3a50): full emulator
-  suite `--full --require-coverage` (Release, 15 workers, 31 min): 1718
-  specs, 0 mismatches and 0 incomplete coverage except the unverified
-  GameSettings_LoadSaveGame (77/132 blocks, spec unfinished); whole-game
-  checks against the original (Debug): check_save slots 1-3 (2,000
-  ticks), check_random_map 384,0 and 448,3 (1,000 ticks), scripted-seed127
-  replay (3,000 ticks): all identical; call counts recorded. Identical in
-  a whole-game check: 935 -> 1034.
-
-### 2026-11-26 (56, round 2): AI Step, sound effects, UI controls, settings
-
-Round 2 (wip/ai-step2, wip/sound-fx, wip/ui-controls, wip/settings-logic),
-merged serially; verified 1324 -> 1514. All four hit the 5-hour usage
-limit once and were resumed.
-- **Computer players (wip/ai-step2)**: CComputerPlayer::Step 0x550f80,
-  COMP_FoodForMines, ConsiderBuildings, WorkOnNote and three small ones.
-  Left in the AI: COMP_EmergencyPowersActStone / SendPrioritizeSite
-  (runtime look) and, behind them, UpdateMaterialShortages and
-  T_ECONOMY_AGENT::Run. Quirk kept: the Asians' large-temple condition uses
-  the Pyramid's countdown.
-- **Spec name-clash guard (wip/ai-step2)**: specs/__init__.py runs the
-  parts statement by statement and fails on a top-level name rebound with
-  a different value; the five old clashes renamed (docs/tools/emulator.md).
-- **Sound effects (wip/sound-fx)**, 56 functions: CSoundEffect (Play,
-  Load, Restore, PurgeStoppedDuplicates), CSoundFile / CMemorySoundFile,
-  the duplicates' dictionary, CDirectSoundException, basic CCDAudio.
-- **UI controls (wip/ui-controls)**, 104 functions: 61 deleting
-  destructors, CControl ctor/dtor/OnTimer, CGroupControl::Tick, buttons,
-  CScreen::PostMessage, App::WaitTime (the -debug switch g_debugSwitch).
-  Bug fixed in the verified CControl::SetTooltipTextId (callee argument
-  counts swapped; only worked because the stack balanced).
-- **Settings and logic (wip/settings-logic)**, 33 functions: std::wstring
-  _Copy/_Grow/_Split/assign, GamePlayerSetup copy/assign/Set (Set is now
-  S3RE_HOOK_ALWAYS with the --race override; S3RE_ORIGINAL_TOOLING_VERSION
-  8), the settings' Watcom vectors, BuildOffsetTable, InitAfterMapLoad,
-  ~CGameData.
-- Merging: re/functions.csv conflicts are resolved per row (the branch's
-  row when name/status changed, otherwise main's with the call counts).
-- Evidence on the merged main: Debug and Release build; inventory check
-  clean; `--self-test` 34/34 + RAM check "separate"; `--test` 942/942;
-  full emulator suite `--full --require-coverage`: 1514 functions, 0
-  mismatches, 0 incomplete; whole-game checks against the original
-  (check_save slots 1-3, check_random_map 384,0 and 448,3, scripted-seed127
-  replay): all identical; call counts recorded. Identical in a whole-game
-  check: 858 -> 935.
-
-### 2026-11-25 (56): AI agents and area lists, sound loader, UI Watcom containers
-
-Parallel round of four batch agents (wip/ai-agents, wip/ai-areas,
-wip/sound, wip/ui-watcom), merged serially; verified 1102 -> 1324.
-- **Computer players, agents (wip/ai-agents)**, 23 functions: the
-  expand-empire and map-worker agents' Run / MakeBuildOrders (the
-  55-case switch as a rule table), HasBuildingTypeNear, AdjustSoldierShares,
-  OnBuildingFinished, CentrumCheck, credits debug helpers. Quirks kept:
-  castle ordered only when an own castle is within 60 (inverted test); the
-  mill checks for waterworks; a finished gem mine tears down the owner's
-  gold mines and smelters; the expand agent always builds at the advanced
-  position.
-- **Computer players, area lists (wip/ai-areas)**, 13 functions:
-  FillAreaSiteLists, RefillAreaSiteList, AddArea, ProcessPendingEvents,
-  COMP_FoodForMinesOptimum, CComputerPlayer::Init and ctor, the AreaList
-  ctor/dtor and bitset ctor (manual rows). AddArea re-points the per-type
-  site tree pointers after the insert (open point closed). Event types
-  documented. Both AI agents had done OnBuildingFinished: the ai-agents one
-  kept at merge. Only CComputerPlayer::Step is left in the AI.
-- **Sound (wip/sound)**, 39 functions: CSoundData (ctor, Open,
-  DetachFromMedium, Close, Restore, volume), GetEffect / PurgeEffects, 26
-  DirectSound wrappers (framework/directx_sound.cpp, fake DirectSound in
-  test/fake_dsound.*). SND format in re/sound_formats.md. Quirks kept: the
-  effect cache key drops the file number; PurgeEffects spares only effects
-  used exactly 300,000 ms ago. New subsystem folder game/sound/.
-- **UI range (wip/ui-watcom)**, 152 functions: Watcom vectors with one
-  shared helper (watcom/vector_base.h), 37 deleting destructors, MSVC6
-  string/wstring members, 22 small control members, Dirk::CTeam.
-  GamePlayerSetup is RTTI's Dirk::CPlayer (rename in docs/todo/naming.md).
-- Evidence on the merged main: Debug and Release build; inventory check
-  clean; emulator `--self-test` 32/32 + RAM check "separate"; `--test`
-  894/894 (Debug); full emulator suite `--full --require-coverage`: 1324
-  functions, 0 mismatches, 0 incomplete coverage; whole-game checks against
-  the original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
-  and 448,3 (1,000 ticks), the scripted-seed127 replay (3,000 ticks): all
-  identical; call counts recorded. Identical in a whole-game check: 777 ->
-  858.
