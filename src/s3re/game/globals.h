@@ -835,4 +835,12 @@ inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
 //
 // --- events-r8 end ---
 
+// --- logic-r9 ---
+// CLogicThread::CommitMultiplayerSave / DiscardMultiplayerTempSave (0x50af70, 0x50b3c0).
+using DeleteFileAImport = int(__stdcall*)(const char* path);
+using MoveFileAImport = int(__stdcall*)(const char* existing, const char* target);
+inline constexpr GameGlobal<DeleteFileAImport> g_importDeleteFileA{0x6550a0};  // KERNEL32.dll
+inline constexpr GameGlobal<MoveFileAImport> g_importMoveFileA{0x6550c0};      // KERNEL32.dll
+// (end of logic-r9)
+
 }  // namespace s3re::game

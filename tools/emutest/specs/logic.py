@@ -2834,3 +2834,57 @@ SPECS += [
     Spec("CLogicThread_UpdateTutorial", 0x0053fbb0, "logicthread", [], eax_mask=0, presets=tutorial_goal_state,
          callees=TUTORIAL_GOAL_CALLEES),
 ]
+
+
+# --- logic-r9: StartTutorialWait (ui_state.cpp), CommitMultiplayerSave and
+# DiscardMultiplayerTempSave (multiplayer_save.cpp) ---
+# The multiplayer save helpers: GameSettings::GameGuid runs on
+# g_gameSettings (random GUID per case, save_slot_globals); UuidToStringA
+# (mostly a text, sometimes null), RpcStringFreeA, DeleteFileA and MoveFileA
+# are API probes (paths by contents, random success). g_gameFolder is empty
+# or "C:\Games\S3\" (a buffer in the world, count byte 0).
+MPS_FOLDER_TEXT = SCRATCH + 0x8200
+
+
+def mps_folder_world(rng, pool, args):
+    fields = [(MPS_FOLDER_TEXT, 0, 1)]
+    for i, byte in enumerate(b"C:\\Games\\S3\\\0"):
+        fields.append((MPS_FOLDER_TEXT + 1 + i, byte, 1))
+    return fields
+
+
+def mps_globals(rng, pool, args):
+    folder = WORLD_BASE + MPS_FOLDER_TEXT + 1 if rng.random() < 0.5 else 0
+    return save_slot_globals(rng, pool, args) + [
+        (SG_GAME_FOLDER, 0, 4), (SG_GAME_FOLDER + 4, folder, 4), (SG_GAME_FOLDER + 8, 12 if folder else 0, 4),
+        (SG_GAME_FOLDER + 12, 31 if folder else 0, 4)]
+
+
+# Dead blocks: 0x50b132, 0x50b2f3 and 0x50b556 are c_str()'s fallback to the
+# static "" for a string without buffer; each path is a fresh result of
+# operator+ with the non-empty "Save\", so it always has one. 0x50b632 is
+# the _Eos of the GUID text's inlined erase(0, npos): the length is 0 then,
+# so _Grow(0, false) returns false (as in SaveGameToSlot).
+SPECS += [
+    Spec("CGameData_StartTutorialWait", 0x00515af0, "thiscall", [], eax_mask=0),
+    Spec("CLogicThread_CommitMultiplayerSave", 0x0050af70, "logicthread", [], eax_mask=0xFF,
+         presets=mps_folder_world, globals=mps_globals, exempt_blocks=(0x50b132, 0x50b2f3)),
+    Spec("CLogicThread_DiscardMultiplayerTempSave", 0x0050b3c0, "logicthread", [], eax_mask=0xFF,
+         presets=mps_folder_world, globals=mps_globals, exempt_blocks=(0x50b556, 0x50b632)),
+]
+
+
+# --- logic-r9: CLogicThread::CLogicThread (logic_thread_ctor.cpp) ---
+# DirectX::CGameThread::CGameThread (0x5b5f60: a thread, events and a
+# critical section, not reimplemented) and Win32::CTimer::CTimer (0x60cc70:
+# a Win32 timer, not reimplemented) are probed as constructors returning
+# this; the CRT's vector constructor iterator runs the string constructor;
+# CObject and the list constructor run. The timer's operator new fails in
+# about one case in five (Win32::ThrowOutOfMemory, ending the run as a
+# throw). The chat wstring's allocator byte (+0x3f8) is an uninitialized
+# stack byte in the original (ours: 0), left out.
+SPECS += [
+    Spec("CLogicThread_Construct", 0x0053c5e0, "logicthread", [],
+         callees={0x005b5f60: (0, "thiscall", "this"), 0x0060cc70: (1, "thiscall", "this")},
+         new_fails=0.2, new_fails_size=0x30, ignore_bytes=(LOGIC_THREAD + 0x3f8,)),
+]

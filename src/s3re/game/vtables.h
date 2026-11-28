@@ -52,6 +52,7 @@ inline constexpr std::uint32_t kCWin32WaitableBag = 0x65733c;  // Win32::CWin32W
 inline constexpr std::uint32_t kWaitablePtrSList = 0x65732c;   // its WCPtrSList<CWin32Waitable> at +4
 inline constexpr std::uint32_t kWaitableValListBase = 0x657430;  // WCValListBase<CWin32Waitable*, ...>
 inline constexpr std::uint32_t kWaitableIsvSListBase = 0x657424;  // WCIsvSListBase<WCNIsvSLink<CWin32Waitable*>>
+inline constexpr std::uint32_t kWaitablePtrSListBase = 0x657344;  // WCPtrSList<CWin32Waitable> (CLogicThread ctor, before the bag's own; logic-r9)
 inline constexpr std::uint32_t kCEvent = 0x65d690;             // Win32::CEvent
 inline constexpr std::uint32_t kCEvent_sub4 = 0x65d684;        // its handle part at +4
 inline constexpr std::uint32_t kCFile = 0x65d9b8;              // Win32::CFile

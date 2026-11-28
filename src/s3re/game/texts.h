@@ -851,4 +851,13 @@ inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (L
 // (end of the part)
 //
 // --- events-r8 end ---
+//
+// --- logic-r9 ---
+// CLogicThread::CommitMultiplayerSave (0x50af70): the multiplayer save's names.
+inline constexpr GameText kMultiFolderPrefix{0x6a66e0};          // "Multi\"
+inline constexpr GameText kMultiplayerSaveExtension{0x699500};   // ".mps"
+// CLogicThread::CLogicThread (0x53c5e0) and OnStart (0x53c9e0): the out-of-memory checks.
+inline constexpr GameText kLogicInitFile{0x730564};   // the __FILE__ "E:/Siedler3/Volker/LogicInit.cpp" (backslashes)
+inline constexpr GameText kLpTimer{0x69b984};         // "lpTimer"
+// (end of logic-r9)
 }  // namespace s3re::game::texts

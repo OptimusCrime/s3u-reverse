@@ -152,15 +152,26 @@ def _api_get_drive_type(machine, uc, args):
     return (value % 7 if value & 0x700 else value & 0xFFFFFFFF), ("GetDriveTypeA", root)
 
 
-# The text pointer UuidToStringA hands out (never dereferenced by the game:
-# SaveGameToSlot only frees it again).
-RPC_STRING = 0x5EED0000
+# The text UuidToStringA hands out: world memory below specs.SCRATCH, after
+# FormatMessageA's text (logic-r9: CommitMultiplayerSave copies it into a
+# string; before, the pointer was never dereferenced).
+RPC_STRING = WORLD_BASE + 0x01F81000
 
 
 def _api_uuid_to_string(machine, uc, args):
-    """UuidToStringA(uuid, &text): records the 16 GUID bytes, stores
-    RPC_STRING as the text (RPC_S_OK)."""
+    """UuidToStringA(uuid, &text): records the 16 GUID bytes; mostly writes
+    the GUID's text ("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", lowercase) at
+    RPC_STRING and stores that pointer (RPC_S_OK); about one call in eight
+    stores null and returns RPC_S_OUT_OF_MEMORY (14), so the callers' null
+    checks are reached."""
     guid = machine.guest_read(args[0], 16)
+    h = _api_hash(machine, 0x55000000)
+    if (h & 7) == 0:
+        uc.mem_write(args[1], bytes(4))
+        return 14, ("UuidToStringA", guid)
+    d1, d2, d3 = struct.unpack("<IHH", guid[:8])
+    text = "%08x-%04x-%04x-%s-%s" % (d1, d2, d3, guid[8:10].hex(), guid[10:].hex())
+    machine.guest_write(RPC_STRING, text.encode() + b"\0")
     uc.mem_write(args[1], struct.pack("<I", RPC_STRING))
     return 0, ("UuidToStringA", guid)
 
@@ -212,6 +223,21 @@ def _api_create_file(machine, uc, args):
     h = _api_hash(machine, 0xCF000000)
     record = ("CreateFileA", _api_text(machine, args[0]), *args[1:])
     return (0xFFFFFFFF if _api_fails(h) else _api_value(h)), record
+
+
+def _api_delete_file(machine, uc, args):
+    """DeleteFileA(path): the path by contents; fails about one call in four
+    (logic-r9)."""
+    h = _api_hash(machine, 0xDE000000)
+    return (0 if _api_fails(h) else 1), ("DeleteFileA", _api_text(machine, args[0], 300))
+
+
+def _api_move_file(machine, uc, args):
+    """MoveFileA(existing, new): both paths by contents; fails about one call
+    in four (logic-r9)."""
+    h = _api_hash(machine, 0x30000000)
+    return (0 if _api_fails(h) else 1), ("MoveFileA", _api_text(machine, args[0], 300),
+                                         _api_text(machine, args[1], 300))
 
 
 def _api_get_last_error(machine, uc, args):
@@ -802,6 +828,8 @@ API_HANDLERS = {
     "RegEnumValueA": (8, _api_reg_enum_value),
     "RegQueryValueExA": (6, _api_reg_query_value),
     "RegSetValueExA": (6, _api_reg_set_value),
+    "DeleteFileA": (1, _api_delete_file),
+    "MoveFileA": (2, _api_move_file),
 }
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
