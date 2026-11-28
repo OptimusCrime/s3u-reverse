@@ -281,6 +281,7 @@ add_library(s3re SHARED
     game/ai/ai_work_area_finders.cpp
     game/ai/ai_world_events.cpp
     game/ai/ai_wrapped_pos.cpp
+    game/ai/ai_field_map.cpp
 
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
     game/fileformats/map_file.cpp
