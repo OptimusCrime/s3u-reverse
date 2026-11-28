@@ -18,6 +18,13 @@
 //   (failure: ThrowWin32Error, line 149). EAX = 0.
 //   Quirk kept: a region that isn't committed doesn't advance the walk, so
 //   it would loop forever (mapped views are always committed).
+// Win32::priv::GetSectionDetachFlag (0x0061b130): fastcall (ECX = an
+//   IMAGE_SECTION_HEADER, EDX = the module's IMAGE_NT_HEADERS) -> how
+//   DetachModule 0x61b190 treats the section, by its Characteristics
+//   (+0x24) in this order: executable (0x20000000) 0x100; the section that
+//   holds the resource directory (NT headers +0x88 == its VirtualAddress
+//   +0xc) 0x800; discardable (0x02000000) 0x1000; writable (0x80000000)
+//   0x400; readable (0x40000000) 0x200; else 0x1000.
 //
 // The throwers (0x610de0, 0x611050; Win32\Classes.cpp) never return; the
 // original's code after them leaves the function, ours returns as well.
@@ -29,11 +36,13 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "test/difftest.h"
 #include "msvc6/string.h"
 
 #include <windows.h>
 
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -137,6 +146,99 @@ std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t s
         address = regionEnd;
     }
     return 0;
+}
+
+namespace {
+
+constexpr std::uint32_t kSectionCharacteristics = 0x24;  // IMAGE_SECTION_HEADER::Characteristics
+constexpr std::uint32_t kSectionVirtualAddress = 0x0c;
+constexpr std::uint32_t kResourceDirectoryAddress = 0x88;  // IMAGE_NT_HEADERS: DataDirectory[2].VirtualAddress
+constexpr std::uint32_t kDetachExecutable = 0x100;
+constexpr std::uint32_t kDetachReadOnly = 0x200;
+constexpr std::uint32_t kDetachWritable = 0x400;
+constexpr std::uint32_t kDetachResources = 0x800;
+constexpr std::uint32_t kDetachSkip = 0x1000;
+
+std::uint32_t ReadDword(const std::uint8_t* p, std::uint32_t offset) {
+    std::uint32_t value;
+    std::memcpy(&value, p + offset, sizeof(value));
+    return value;
+}
+
+}  // namespace
+
+// Purpose: Decides how a section of a module is detached from its medium
+// (code, resources, writable or read-only data, or left alone).
+std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
+    const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
+    if ((flags & IMAGE_SCN_MEM_EXECUTE) != 0) {
+        return kDetachExecutable;
+    }
+    if (ReadDword(ntHeaders, kResourceDirectoryAddress) == ReadDword(section, kSectionVirtualAddress)) {
+        return kDetachResources;
+    }
+    if ((flags & IMAGE_SCN_MEM_DISCARDABLE) != 0) {
+        return kDetachSkip;
+    }
+    if ((flags & IMAGE_SCN_MEM_WRITE) != 0) {
+        return kDetachWritable;
+    }
+    return (flags & IMAGE_SCN_MEM_READ) != 0 ? kDetachReadOnly : kDetachSkip;
+}
+
+using SectionFlagFn = std::uint32_t(__fastcall*)(const std::uint8_t* section, const std::uint8_t* ntHeaders);
+S3RE_HOOK(0x0061b130, Win32_GetSectionDetachFlag, SectionFlagFn, Original_Win32_GetSectionDetachFlag,
+          Win32_GetSectionDetachFlag);
+
+namespace {
+
+// Random section headers and NT headers (the flags' bits mostly from the
+// four that matter, the addresses sometimes equal). Compared: EAX.
+int CompareSectionFlags(test::Context& ctx, SectionFlagFn candidate, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        std::uint8_t section[0x28];
+        std::uint8_t nt[0x90];
+        ctx.rng().Fill(section, sizeof(section));
+        ctx.rng().Fill(nt, sizeof(nt));
+        std::uint32_t flags = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : (ctx.rng().Below(16) << 28);
+        if (ctx.rng().Chance(1, 4)) {
+            flags |= IMAGE_SCN_MEM_DISCARDABLE;
+        }
+        std::memcpy(section + kSectionCharacteristics, &flags, 4);
+        if (ctx.rng().Chance(1, 3)) {
+            std::memcpy(nt + kResourceDirectoryAddress, section + kSectionVirtualAddress, 4);
+        }
+        const std::uint32_t expected = Original_Win32_GetSectionDetachFlag(section, nt);
+        if (!S3RE_EXPECT_EQ(expected, candidate(section, nt))) {
+            ctx.Fail(__FILE__, __LINE__, "  flags 0x%x", flags);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: tests writable before discardable.
+std::uint32_t __fastcall WrongSectionFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
+    const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
+    if ((flags & IMAGE_SCN_MEM_EXECUTE) == 0 && (flags & IMAGE_SCN_MEM_WRITE) != 0 &&
+        ReadDword(ntHeaders, kResourceDirectoryAddress) != ReadDword(section, kSectionVirtualAddress)) {
+        return kDetachWritable;
+    }
+    return Win32_GetSectionDetachFlag(section, ntHeaders);
+}
+
+}  // namespace
+
+S3RE_TEST(Win32SectionDetachFlag_MatchOriginal) {
+    CompareSectionFlags(ctx, &Win32_GetSectionDetachFlag, 5000);
+}
+
+S3RE_TEST(Win32SectionDetachFlag_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareSectionFlags(probe, &WrongSectionFlag, 2000) > 0);
 }
 
 }  // namespace s3re::game

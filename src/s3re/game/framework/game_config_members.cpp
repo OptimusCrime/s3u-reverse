@@ -102,10 +102,10 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->byte24 = 0;
     self->dword28 = 0;
     self->dword2c = 3;
-    self->byte30 = 0;
-    self->unk031[0] = 0;
+    self->has_direct_draw = 0;
+    self->has_direct_sound = 0;
     self->directplay = 0;
-    self->byte38 = 0;
+    self->has_direct_input = 0;
     reinterpret_cast<VectorConstructFn>(kStringVectorConstruct)(self->object3c, nullptr, kVectorCapacity, kVectorGrow);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCValOrderedVector_String;
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
@@ -131,7 +131,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->dwords120[3] = 0x1c;
     framework::MakeEmpty(&self->font_name, kFrameAllocator);
     framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
-    self->dword144 = 15;
+    self->font_size = 15;
     self->lobby_pair148[0] = 0;
     self->lobby_pair148[1] = 0;
     self->byte150 = 0;

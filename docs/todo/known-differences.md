@@ -139,22 +139,32 @@ LOGBOOK session entry).
   against computer players is easier to verify; online play may not matter
   today). Revisit when the single-player game is far along.
 
-## Console, startup and game-setup code left (wip/console-r8, 2026-11-28)
-- **GameSettings::NewGame 0x431ab0** stays a passthrough: the
-  `--random-map` tooling (src/s3re/tooling/random_map_start.cpp) hooks it
-  with S3RE_PASSTHROUGH. A replacement has to take that hook over
-  (S3RE_HOOK_ALWAYS, the tooling calling the original in original mode).
-  ~600 instructions: GUID (CoCreateGuid through 0x655378, an assert on
-  failure), rand() seed, start positions from chunks 1..3 with the inlined
-  int-vector access (growth), teams via 0x4a03a0/0x4a05c0/0x4a04d0.
-- **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees):** the
-  registry reader App_sub_40d700 (~2,400 instructions: Win32::CRegistryKey
-  calls per value, std::string temporaries), App_sub_40fb40 / 40fdec /
-  40ff70 / 40f4a0 / 410370 (registry, with catch handlers that delete the
-  thrown object and go on: needs SEH-based catching in our code), the
-  iostream file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT
-  inlines), the CD/path helpers App_sub_412c30 / 412830 / 4131d0 / 4137e0
-  and CConsoleThread::vf04 0x404b60, vf05 0x405380.
+## Console, startup and game-setup code left (wip/console-r8, updated wip/console-r9, 2026-11-28)
+- **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees), still
+  original after wip/console-r9:** the registry reader App_sub_40d700
+  (~2,400 instructions: Win32::CRegistryKey calls per value, std::string
+  temporaries), App_sub_40fb40 / 40fdec / 40ff70 / 40f4a0 / 410370
+  (registry, catch handlers that delete the thrown object and go on: the
+  SEH pattern of GameConfig::DetectDirectX / CConsoleThread::
+  ReleaseDirectDraw fits), the iostream file readers App_sub_405e50 /
+  406420 / 410da0 (MSVCIRT inlines; the vbase destructor 0x411520 too),
+  the CD/path helpers App_sub_412c30 / 412830 / 4137e0 and GameConfig::
+  FindCD 0x4131d0 (440 instructions; FindCDByValue is done), and
+  CConsoleThread::vf04 0x404b60 (617 instructions, the startup: creates
+  the objects named in console_thread_layout.h).
+- **CSiedlerMainWindow (mainwindow.cpp) left (wip/console-r9):** vf04,
+  vf05, vf09, vf11..vf18, vf29 and Window_sub_45cf20 / 45d2a0 call
+  ShowCursor, SetCursor, GetMessagePos or ClipCursor, which the emulator
+  has no API probes for yet (adding them changes emu.py, the harness:
+  do it in a round where the full suite runs anyway); vf26 0x45b0d0,
+  vf28 0x45c3a0, vf30 0x45c860 (the message switch, 699 instructions,
+  slot map decoded in main_window.cpp's comment for 0xa0..0xa6, 0x1c,
+  0x20, 0x7e, 0x85, 0x86, 0x100, 0x101), Window_sub_45dff0.
+- **Win32 leftovers:** CTimer::CTimer 0x60cc70, ~CTimer 0x60cfa0, Start
+  0x60d0a0, Stop 0x60d3e0, CMessageQueue::ProcessMessage 0x60d740,
+  CThread / CApplication::HandleUnhandledException, the Describe
+  functions, CCDAudio::CreateCallbackWindow 0x6157c0, DetachModule
+  0x61b190 (GetSectionDetachFlag is done).
 - **Network-side GameParams.cpp functions skipped by decision:**
   RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0 (called by
   GameSetup_sub_435820 / Net_sub_49f5a0), GameSetup_sub_4342a0 / 434690 /

@@ -883,4 +883,11 @@ inline constexpr GameText kExceptionUnknown{0x7a53d4};  // "Unknown exception ty
 inline constexpr GameText kLpHeading{0x698c6c};  // "lpHeading" (CListView::CColumn::CColumn's out-of-memory check)
 inline constexpr GameText kLpGroup{0x698c78};    // "lpGroup" (CListView::CLine::CLine's out-of-memory check)
 // --- dialog-r9 end ---
+// --- console-r9 ---
+inline constexpr GameText kGameParamGameSetup{0x6994b8};  // "GAMEPARAM: GameSetup" (GameSettings::NewGame)
+inline constexpr GameText kDDSetCooperativeLevel{0x695f70};  // "CDirectDraw::DDSetCooperativeLevel" (ReleaseDirectDraw)
+inline constexpr GameText kDDSetDisplayMode{0x695f50};       // "CDirectDraw::DDSetDisplayMode" (CConsoleThread::SetDisplayMode)
+inline constexpr GameText kUnexpectedDeviceData{0x69ab58};   // "Unexpected device data" (CSiedlerMainWindow::OnMouseData)
+inline constexpr GameText kMainWindowFile{0x69aac4};         // "E:\Siedler3\Dirk\mainwindow.cpp"
+// (end of the part)
 }  // namespace s3re::game::texts

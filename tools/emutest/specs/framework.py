@@ -398,8 +398,8 @@ SPECS += [
     Spec("GetMemberDword90", 0x00412360, "thiscall", []),
     Spec("GameConfig_SetDword28", 0x004120b0, "thiscall", [anything]),
     Spec("GameConfig_SetDword2C", 0x004120c0, "thiscall", [anything]),
-    Spec("GameConfig_Byte30", 0x004120d0, "thiscall", [], eax_mask=0xFF),
-    Spec("GameConfig_Byte38", 0x004120f0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasDirectDraw", 0x004120d0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasDirectInput", 0x004120f0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte39", 0x00412100, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte24", 0x00412270, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte58", 0x00412290, "thiscall", [], eax_mask=0xFF),
@@ -418,6 +418,13 @@ SPECS += [
     Spec("GameConfig_Object3C", 0x00412110, "thiscall", []),
     Spec("GameConfig_String14", 0x00412120, "thiscall", []),
     Spec("GameConfig_HasDirectPlay", 0x004120e0, "thiscall", []),
+    Spec("GameConfig_FontSize", 0x004131a0, "thiscall", []),
+    # FindCD probed: recorded with the value its pointer argument (the
+    # function's own stack copy) points to.
+    Spec("GameConfig_FindCDByValue", 0x004131b0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, 4, 5, 0xFFFFFFFF, 0xFFFFFFFE, 0xFFFFFFFD, rng.getrandbits(32)])],
+         callees={0x004131d0: (1, "thiscall", "probe", None,
+                               lambda m, ecx, args: (bytes(m.guest_read(args[0], 4)),))}),
 ]
 
 
@@ -2436,4 +2443,230 @@ SPECS += [
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
                   0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}),
+]
+
+
+# -- CConsoleThread::LeaveState, ReleaseDirectDraw, SetDisplayMode and
+# DrawData::~DrawData (console_thread_members.cpp, wip/console-r9). The
+# thread is the world. Its objects (+0x48 through its +4 subobject, +0x54,
+# +0x58, +0x5c, +0x9c, +0xa8, +0xac) are world objects with FAKE_VTABLE
+# (slot 0, the deleting destructor, 1 argument) or null; the CDirectDraw's
+# +4 is a fake COM interface (SetCooperativeLevel offset 0x50,
+# SetDisplayMode 0x54: HRESULTs from hresult_from). Probed: LeaveMenus,
+# LeaveGame, ReleaseDirectDraw (ours on their own), the assert,
+# DIUnacquire, the window's HWND getter, DDRestoreDisplayMode and the
+# exception constructor (the throw ends the run, compared).
+CTM_OBJECTS = SCRATCH + 30 * SCRATCH_SLOT_BYTES
+CTM_COM = CTM_OBJECTS + 0x800
+
+
+def ctm_thread(rng, pool, args):
+    fields = [(0x44, rng.choice([0, 1, 1, 0, 2, rng.getrandbits(32)]), 4),
+              (0xb1, rng.choice([0, 1, 1, 0x80]), 1), (CTM_COM, FAKE_VTABLE, 4)]
+    for n, offset in enumerate((0x48, 0x54, 0x58, 0x5c, 0x9c, 0xa8, 0xac)):
+        obj = CTM_OBJECTS + 0x40 * n
+        fields += [(offset, 0 if rng.random() < 0.2 else WORLD_BASE + obj, 4), (obj, FAKE_VTABLE, 4),
+                   (obj + 4, FAKE_VTABLE if offset == 0x48 else WORLD_BASE + CTM_COM, 4)]
+    return fields
+
+
+CTM_CALLEES = {
+    **EXCEPTION_CTORS,
+    0x00405600: (0, "thiscall", "probe"),   # CConsoleThread::LeaveMenus
+    0x00405990: (0, "thiscall", "probe"),   # CConsoleThread::LeaveGame
+    0x00405b40: (0, "thiscall", "probe"),   # CConsoleThread::ReleaseDirectDraw
+    0x006119b0: (1, "thiscall", "throw"),   # Win32::ThrowAssertmentFailed(text, file, line)
+    0x005b9fb0: (0, "thiscall", "probe"),   # CDirectInputDevice::DIUnacquire
+    0x00618250: (0, "thiscall", "probe"),   # Folded_GetMember4 (the window's HWND)
+    0x005bed50: (0, "thiscall", "probe"),   # CDirectDraw::DDRestoreDisplayMode
+}
+CTM_VIRTUALS = {0x00: 1, 0x50: (3, {}, {"com": True, "returns": hresult_from}),
+                0x54: (6, {}, {"com": True, "returns": hresult_from})}
+
+
+# The draw data's texts (+0xc65c0: 16 std::strings, +0xc66c0 the header
+# line's std::wstring, +0xc66d8: 20 message lines of 0x1c bytes, each a
+# std::wstring first): empty, shared (count 1..0xfe: decremented), frozen
+# (0xff) or own (count 0) buffers, freed with the emulator's operator
+# delete (compared). The CRT's vector destructor iterator runs.
+def dd_texts(rng, pool, args):
+    fields = []
+    buffers = SCRATCH + 40 * SCRATCH_SLOT_BYTES
+    def text(at, n, wide):
+        roll = rng.random()
+        if roll < 0.25:
+            return [(at + 4, 0, 4), (at + 8, 0, 4), (at + 0xc, 0, 4)]
+        block = buffers + 0x40 * n
+        count = rng.choice([0, 0, 1, 2, 0xfe, 0xff, rng.getrandbits(8)])
+        ptr = WORLD_BASE + block + (2 if wide else 1)
+        length = rng.randrange(8)
+        return [(at + 4, ptr, 4), (at + 8, length, 4), (at + 0xc, length + rng.randrange(8), 4),
+                (block + (1 if wide else 0), count, 1)]
+    for k in range(16):
+        fields += text(0xc65c0 + 0x10 * k, k, False)
+    fields += text(0xc66c0, 16, True)
+    for k in range(20):
+        fields += text(0xc66d8 + 0x1c * k, 17 + k, True)
+    return fields
+
+
+SPECS += [
+    Spec("CConsoleThread_LeaveState", 0x00405380, "thiscall", [], eax_mask=0, presets=ctm_thread,
+         callees=CTM_CALLEES, virtuals=CTM_VIRTUALS),
+    # The code after the try block is the false start 0x405b9d (covered up
+    # to its ret 0x405c1e). The catch block 0x405b87..0x405b9a is only
+    # reachable by a C++ exception (the in-process test throws one).
+    Spec("CConsoleThread_ReleaseDirectDraw", 0x00405b40, "thiscall", [], eax_mask=0, presets=ctm_thread,
+         callees={k: v for k, v in CTM_CALLEES.items() if k != 0x00405b40}, virtuals=CTM_VIRTUALS,
+         new_fails=0.1, new_fails_size=0x20, cover_until=0x00405c1f, exempt_blocks=(0x405b87, 0x405b8e, 0x405b94,
+                                                                                    0x405b9a)),
+    Spec("CConsoleThread_SetDisplayMode", 0x00405c80, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, rng.getrandbits(32)])], eax_mask=0xFF, presets=ctm_thread,
+         callees=CTM_CALLEES, virtuals=CTM_VIRTUALS, new_fails=0.1, new_fails_size=0x20),
+    Spec("DrawData_Destroy", 0x00405a50, "thiscall", [], eax_mask=0, presets=dd_texts),
+]
+
+
+# -- CSiedlerMainWindow's window procedure and input handlers
+# (main_window.cpp, wip/console-r9). The window is the world: the console
+# thread +8 a world object with FAKE_VTABLE (slot 3), the console queue +0xc
+# a world address (MessageQueue::Push probed: recorded with the message
+# bytes the original writes (type, modifiers, x, y; type and byte 2 for 0x20),
+# the dword count and the signal byte), the software cursor +0x40 a world
+# address or 0. The window's own vtable is FAKE_VTABLE (slot 30 the message
+# switch, 29 the software cursor off). Probed besides: ReleaseDirectDraw,
+# CGameMainWindow::OnClose, CMouseSurface::SetPosition, the two clipping
+# functions, PostMouseDelta (for OnMouseData and FlushMouseDelta), the assert.
+MW_THREAD = 0x200
+MW_DATA = 0x300
+
+
+def mw_window(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + MW_THREAD, 4), (MW_THREAD, FAKE_VTABLE, 4),
+            (0x0c, WORLD_BASE + 0x400, 4), (0x14, rng.getrandbits(8), 1),
+            (0x1c, rng.choice([0, 1, 1, 1, 0x80]), 1), (0x20, rng.choice([0, 1, 1, 2, rng.getrandbits(32)]), 4),
+            (0x25, rng.getrandbits(8), 1), (0x40, rng.choice([0, WORLD_BASE + 0x500]), 4),
+            (0x34, rng.choice([0, 0, 1, -1 & 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (0x38, rng.choice([0, 0, 1, -3 & 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (MW_DATA, rng.choice([0, 4, 8, 12, 13, 14, 15, 1, 2, 3, 5, 9, 16, rng.getrandbits(32)]), 4)]
+
+
+def mw_push_record(machine, ecx, args):
+    message = bytes(machine.guest_read(args[0], 0x14))
+    kept = message[0:1] + message[2:3] if message[0] == 0x20 else message[0:2] + message[8:12]
+    return (kept, args[1], args[2] & 0xFF)
+
+
+MW_CALLEES = {
+    0x004309c0: (3, "thiscall", "probe", None, mw_push_record),  # MessageQueue::Push
+    0x00405b40: (0, "thiscall", "probe"),   # CConsoleThread::ReleaseDirectDraw
+    0x005b5dc0: (1, "thiscall", "probe"),   # DirectX::CGameMainWindow::OnClose
+    0x004691e0: (2, "thiscall", "probe"),   # Dirk::CMouseSurface::SetPosition
+    0x0045cf20: (0, "thiscall", "probe"),   # Window_sub_45cf20
+    0x0045d2a0: (0, "thiscall", "probe"),   # Window_sub_45d2a0
+    0x006119b0: (1, "thiscall", "throw"),   # Win32::ThrowAssertmentFailed
+}
+MW_DELTA_CALLEES = {**MW_CALLEES, 0x0045cea0: (3, "thiscall", "probe")}  # PostMouseDelta
+MW_VIRTUALS = {0x0c: 0, 0x74: 2, 0x78: 4}
+
+
+def mw_globals(rng, pool, args):
+    return [(0x007a8dd0, rng.choice([0, 1, 5, rng.getrandbits(32)]), 4)]
+
+
+def mw_spec(name, address, args, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=mw_window, globals=mw_globals,
+                callees=kwargs.pop("callees", MW_CALLEES), virtuals=MW_VIRTUALS, **kwargs)
+
+
+SPECS += [
+    mw_spec("CSiedlerMainWindow_WindowProc", 0x0045c820, [anything, anything, anything, anything]),
+    mw_spec("CSiedlerMainWindow_OnClose", 0x0045c2c0, [anything]),
+    # The code after the try block is the false start 0x45c26a (covered up to
+    # its ret 0x45c2b4); the catch block 0x45c246..0x45c266 is only reachable
+    # by a C++ exception.
+    mw_spec("CSiedlerMainWindow_OnNcMouseMove", 0x0045c200, [anything, anything, anything, anything], eax_mask=0,
+            cover_until=0x0045c2b7, exempt_blocks=(0x45c246, 0x45c24d, 0x45c253, 0x45c267)),
+    mw_spec("CSiedlerMainWindow_OnNcLButtonDown", 0x0045c0a0, [anything, string_bool, anything, anything, anything],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcLButtonUp", 0x0045c0f0, [anything, anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcRButtonDown", 0x0045c140, [anything, string_bool, anything, anything, anything],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcRButtonUp", 0x0045c1a0, [anything, anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnMciNotify", 0x0045c350, [anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_PostMouseDelta", 0x0045cea0,
+            [lambda rng, pool: rng.choice([0, 0, 1, -1 & 0xFFFFFFFF, rng.getrandbits(32)]),
+             lambda rng, pool: rng.choice([0, 0, 2, -2 & 0xFFFFFFFF, rng.getrandbits(32)]), string_bool],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_FlushMouseDelta", 0x0045ce90, [], eax_mask=0, callees=MW_DELTA_CALLEES),
+    mw_spec("CSiedlerMainWindow_OnMouseData", 0x0045ce10, [lambda rng, pool: WORLD_BASE + MW_DATA], eax_mask=0,
+            callees=MW_DELTA_CALLEES),
+]
+
+
+# -- Win32::CMessageQueue::Run / RunWithIdle, CTimer::Create / StartPeriodic
+# (win32_timer_queue.cpp) and Win32::priv::GetSectionDetachFlag
+# (win32_detach.cpp), wip/console-r9. The object is the world (FAKE_VTABLE:
+# slot 1 the idle work). ProcessMessage is probed: it writes a value to its
+# out slot and returns 1 (the end) about one call in three. The timer's
+# creator callback is a fake code address (recorded as a stdcall call),
+# Set, CEvent::Create and the handle getter are probed, Start is recorded
+# with the 64-bit due time its pointer argument points to.
+TQ_CREATOR_SLOT = 0x3D0
+
+
+def tq_process_effect(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", 0x51070000 | (h & 0xFFFF)))
+
+
+def tq_object(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (0x20, rng.choice([0, FAKE_VTABLE + 0x1000 + TQ_CREATOR_SLOT]), 4)]
+
+
+TQ_CALLEES = {
+    0x0060d740: (1, "thiscall", lambda h: 1 if h % 3 == 0 else (h >> 8) % 3 * 2, tq_process_effect,
+                 lambda m, ecx, args: ()),                     # CMessageQueue::ProcessMessage
+    0x0060bf00: (2, "thiscall", "probe"),                      # CWin32Handle::Set
+    0x0060c530: (4, "thiscall", "probe"),                      # CEvent::Create
+    0x00618250: (0, "thiscall", "probe"),                      # Folded_GetMember4
+    0x0060d0a0: (3, "thiscall", "probe", None,
+                 lambda m, ecx, args: (bytes(m.guest_read(args[0], 8)), args[1], args[2])),  # CTimer::Start
+}
+TQ_VIRTUALS = {0x04: 0, TQ_CREATOR_SLOT: (3, {}, {"com": True})}
+
+SPECS += [
+    Spec("Win32_CMessageQueue_Run", 0x0060d6b0, "thiscall", [], presets=tq_object, callees=TQ_CALLEES,
+         virtuals=TQ_VIRTUALS),
+    Spec("Win32_CMessageQueue_RunWithIdle", 0x0060d6d0, "thiscall", [], presets=tq_object, callees=TQ_CALLEES,
+         virtuals=TQ_VIRTUALS),
+    Spec("Win32_CTimer_Create", 0x0060d040, "thiscall", [anything, anything, anything], presets=tq_object,
+         callees=TQ_CALLEES, virtuals=TQ_VIRTUALS),
+    Spec("Win32_CTimer_StartPeriodic", 0x0060d3a0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 20, 1000, 214748, 214749, rng.getrandbits(32)])],
+         presets=tq_object, callees=TQ_CALLEES, virtuals=TQ_VIRTUALS),
+    Spec("Win32_GetSectionDetachFlag", 0x0061b130, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x100, lambda rng, pool: WORLD_BASE + 0x200],
+         presets=lambda rng, pool, args: [
+             (0x124, rng.choice([rng.getrandbits(32), rng.randrange(16) << 28,
+                                 (rng.randrange(16) << 28) | 0x02000000]), 4)]
+         + ([(0x288, 0x1000, 4), (0x10c, 0x1000, 4)] if rng.random() < 0.3 else [])),
+]
+
+
+# -- GameConfig::DetectDirectX (game_config_directx.cpp, wip/console-r9): the
+# configuration is the world; the four DirectX objects are each function's
+# stack locals, so every callee is probed as stdcall (ECX not recorded; the
+# counts are the thiscall argument counts). The catch blocks (and the code
+# after each, which only a caught exception reaches) are exempt: only a C++
+# exception reaches them; the in-process test throws one in every block.
+DDX_CALLEES = {address: (count, "stdcall", "probe") for address, count in (
+    (0x005bead0, 1), (0x005c0700, 0), (0x005c1cc0, 0), (0x005b9d80, 0), (0x005b9ec0, 1), (0x005b9f70, 0),
+    (0x005bec00, 1), (0x005bec50, 0), (0x005c0770, 0), (0x00601270, 0), (0x005c07d0, 0), (0x005c1d20, 1),
+    (0x005c1da0, 0), (0x005b9e40, 0), (0x005c1d00, 0), (0x005c0740, 0), (0x005beb30, 0))}
+
+SPECS += [
+    Spec("GameConfig_DetectDirectX", 0x00411540, "thiscall", [], eax_mask=0, callees=DDX_CALLEES,
+         cover_until=0x004116c0,
+         exempt_blocks=(0x4115b6, 0x4115bd, 0x4115c3, 0x4115c9, 0x4115ef, 0x4115f6, 0x4115fc, 0x411602,
+                        0x41162f, 0x411636, 0x41163c, 0x411642, 0x4116ad, 0x4116b4, 0x4116ba)),
 ]

@@ -41,15 +41,15 @@
 //   Lobby_sub_45ae60(+0x44, 0), DirectX::CGameAppDraw::Shutdown 0x5b5cb0,
 //   g_graphicsDataLock (0x7a800c) and the objects +0x4c and +0x50 deleted
 //   through the vtable of their +4 subobject (slot 0, flags 1) and cleared,
-//   the object +0x60 destroyed (App_sub_405a50), freed (operator delete)
+//   the object +0x60 destroyed (DrawData::~DrawData 0x405a50), freed (operator delete)
 //   and cleared, slot 1 of the vtables at +4 of the events +0x78 and +0x64 (probably Close), then
 //   Net_sub_470170 on +0x9c in a multiplayer game
 //   (GameSettings::IsMultiplayer), else GameSettings::Reset. Called by
-//   CConsoleThread::vf05. Was App_sub_405990.
+//   CConsoleThread::LeaveState. Was App_sub_405990.
 // CConsoleThread::LeaveMenus (0x00405600): () DirectX::CGameAppDraw::
 //   Shutdown, then the menus' shared data +0xa4 destroyed
 //   (CMenuSharedData::~CMenuSharedData 0x467070), freed and cleared.
-//   Called by CConsoleThread::vf05. Was App_sub_405600.
+//   Called by CConsoleThread::LeaveState. Was App_sub_405600.
 // CConsoleThread::EnterMenus (0x00405450): (flag) ret 4: with +0xb2 (a
 //   network session) and the flag: Net_sub_4700e0 on +0x9c; the menus'
 //   shared data (operator new 0x2dc, CMenuSharedData's constructor
@@ -62,7 +62,7 @@
 //   0x5b5a40 on the thread and the window's Lobby_sub_45ae60(+0x44, 1).
 //   The original frees a block whose constructor throws (C++ unwinding);
 //   ours has no such frames (as in msvc6/string.h: only on the way to a
-//   fatal error). Called by CConsoleThread::vf05. Was App_sub_405450.
+//   fatal error). Called by CConsoleThread::LeaveState. Was App_sub_405450.
 // CConsoleThread::EnterGame (0x00405630): () builds a game's threads:
 //   +0xb4 = 1, ++(+0xb8); the two network queues (operator new 0x34,
 //   CEventQueue(0x1000) 0x430780) into +0x4c and +0x50 (null:
@@ -83,7 +83,7 @@
 //   whose upper bytes are the second queue's block address (the original's
 //   stack slot), +0x60, the events, +0xb8, +0xa8, +0xac), started and
 //   added; then DebugLog "CConsoleThread: Initialisierung abgeschlossen".
-//   No EH frames (see EnterMenus). Called by CConsoleThread::vf05. Was
+//   No EH frames (see EnterMenus). Called by CConsoleThread::LeaveState. Was
 //   App_sub_405630.
 //
 // The thread's exit and destruction (ECX = the thread's Win32::CThread part
@@ -107,6 +107,7 @@
 //   with bit 0 of flags. Was App_sub_40a820.
 
 #include "game/debug_log.h"
+#include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -124,69 +125,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-// A Win32::CEvent embedded in the console thread (0x14 bytes): LeaveGame
-// calls slot 1 of the vtable at its +4 (probably Close).
-struct EventObject {
-    std::uint32_t head;    // +0x00
-    std::uint32_t vtable;  // +0x04
-    std::uint8_t rest[0x14 - 8];
-};
-static_assert(sizeof(EventObject) == 0x14);
-
-// The fields of CConsoleThread these members read (the rest unknown).
-struct ConsoleThreadFields {
-    std::uint32_t vtable;       // +0x00 0x6553fc
-    std::uint8_t unk004[0x44 - 4];
-    std::uint32_t game_state;   // +0x44 0, 1 or 2 (vf07, SetGameState)
-    std::uint32_t value48;      // +0x48 passed to the menu draw thread (EnterMenus)
-    std::uint32_t object4c;     // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
-                                //       through its +4 subobject's vtable)
-    std::uint32_t object50;     // +0x50 the queue from the network thread (the same)
-    std::uint32_t value54;      // +0x54 the main window (vf06 returns it; Lobby_sub_45ae60, PostMessage)
-    std::uint32_t value58;      // +0x58 passed to the menu draw thread (EnterMenus)
-    std::uint8_t unk05c[0x60 - 0x5c];
-    std::uint32_t object60;     // +0x60 the draw slot (EnterGame passes its address); destroyed by
-                                //       App_sub_405a50 and freed by LeaveGame
-    EventObject event64;        // +0x64 the draw event (a Win32::CEvent; EnterGame)
-    EventObject event78;        // +0x78 the draw-request event
-    std::uint32_t value8c;      // +0x8c the draw thread (EnterGame; vf07 in state 1)
-    std::uint32_t logic_90;     // +0x90 the logic thread (EnterGame)
-    std::uint32_t value94;      // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
-    std::uint32_t menu_net;     // +0x98 the menu net thread (EnterMenus, with a network session)
-    std::uint32_t net9c;        // +0x9c passed to Net_sub_470170 by LeaveGame
-    std::uint32_t net_a0;       // +0xa0 the network (or echo) thread (EnterGame)
-    std::uint32_t menu_shared;  // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
-    std::uint32_t valueA8;      // +0xa8 CMenuSharedData's constructor arguments (EnterMenus)
-    std::uint32_t valueAC;      // +0xac
-    std::uint8_t ready_b0;      // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
-    std::uint8_t exiting_b1;    // +0xb1 set by OnExit
-    std::uint8_t network_b2;    // +0xb2 a network session (EnterMenus starts the menu net thread)
-    std::uint8_t unk0b3;
-    std::uint32_t steps_b4;     // +0xb4 CountStartupStep's counter
-    std::uint32_t step_key_b8;  // +0xb8 the value CountStartupStep counts
-    std::uint32_t value_bc;     // +0xbc 14 or 15 (SetGameState from state 1)
-};
-#pragma pack(pop)
-static_assert(offsetof(ConsoleThreadFields, object4c) == 0x4c);
-static_assert(offsetof(ConsoleThreadFields, object60) == 0x60);
-static_assert(offsetof(ConsoleThreadFields, event64) == 0x64);
-static_assert(offsetof(ConsoleThreadFields, event78) == 0x78);
-static_assert(offsetof(ConsoleThreadFields, logic_90) == 0x90);
-static_assert(offsetof(ConsoleThreadFields, net_a0) == 0xa0);
-static_assert(offsetof(ConsoleThreadFields, net9c) == 0x9c);
-static_assert(offsetof(ConsoleThreadFields, menu_shared) == 0xa4);
-static_assert(offsetof(ConsoleThreadFields, ready_b0) == 0xb0);
-static_assert(offsetof(ConsoleThreadFields, value_bc) == 0xbc);
-static_assert(sizeof(ConsoleThreadFields) == 0xc0);
-static_assert(offsetof(ConsoleThreadFields, value58) == 0x58);
-static_assert(offsetof(ConsoleThreadFields, menu_net) == 0x98);
-static_assert(offsetof(ConsoleThreadFields, valueAC) == 0xac);
-static_assert(offsetof(ConsoleThreadFields, network_b2) == 0xb2);
-static_assert(offsetof(ConsoleThreadFields, game_state) == 0x44);
-static_assert(offsetof(ConsoleThreadFields, value54) == 0x54);
-static_assert(offsetof(ConsoleThreadFields, value8c) == 0x8c);
-static_assert(offsetof(ConsoleThreadFields, value94) == 0x94);
 
 namespace {
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
@@ -199,7 +137,7 @@ constexpr std::uint32_t kStateOne = 1;
 // "false" flag (meaning unknown).
 std::uint32_t __fastcall CConsoleThread_vf06(const ConsoleThreadFields* self, void*, std::uint8_t* out) {
     *out = 0;
-    return self->value54;
+    return self->main_window;
 }
 
 // Purpose: A console-thread virtual returning one of two values by the
@@ -247,7 +185,7 @@ constexpr std::uintptr_t kWindowSetState = 0x0045ae60;      // Lobby_sub_45ae60 
 constexpr std::uintptr_t kPostMessage = 0x0060f9b0;         // Win32::CWindowBase::PostMessage (verified)
 constexpr std::uintptr_t kAppOnThreadMessage = 0x0060f940;  // Win32::CWindowedApp::OnThreadMessage
 constexpr std::uintptr_t kAppShutdown = 0x005b5cb0;         // DirectX::CGameAppDraw::Shutdown
-constexpr std::uintptr_t kDestroy405a50 = 0x00405a50;       // App_sub_405a50 (the +0x60 object's destructor)
+constexpr std::uintptr_t kDestroy405a50 = 0x00405a50;       // DrawData::~DrawData (ours, through its hook)
 constexpr std::uintptr_t kMenuSharedDestroy = 0x00467070;   // CMenuSharedData::~CMenuSharedData
 constexpr std::uintptr_t kNetLeave = 0x00470170;            // Net_sub_470170 (network code)
 constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;       // GameSettings::IsMultiplayer (ours)
@@ -300,7 +238,7 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
         return 1;
     }
     self->ready_b0 = 1;
-    return reinterpret_cast<MemberFn2>(kWindowSetState)(self->value54, nullptr, 1, 1);
+    return reinterpret_cast<MemberFn2>(kWindowSetState)(self->main_window, nullptr, 1, 1);
 }
 
 // Purpose: Switches the console thread between its states (0 and 1 are
@@ -308,12 +246,12 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
 std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, void*, std::uint32_t state,
                                                      std::uint32_t flag) {
     if (state == kStateClosing) {
-        return reinterpret_cast<MemberFn3>(kPostMessage)(self->value54, nullptr, kWmClose, 0, 0);
+        return reinterpret_cast<MemberFn3>(kPostMessage)(self->main_window, nullptr, kWmClose, 0, 0);
     }
     if (self->game_state == kStateOne) {
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
-    reinterpret_cast<MemberFn2>(kWindowSetState)(self->value54, nullptr, state, 0);
+    reinterpret_cast<MemberFn2>(kWindowSetState)(self->main_window, nullptr, state, 0);
     VirtualCall0(AddressOf(self), kSlotLeaveState);
     self->game_state = state;
     return VirtualCall0(AddressOf(self), kSlotEnterState);
@@ -347,7 +285,7 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, v
 // setup of a single-player game).
 void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
-    reinterpret_cast<MemberFn2>(kWindowSetState)(self->value54, nullptr, self->game_state, 0);
+    reinterpret_cast<MemberFn2>(kWindowSetState)(self->main_window, nullptr, self->game_state, 0);
     reinterpret_cast<MemberFn0>(kAppShutdown)(AddressOf(self), nullptr);
     void*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
@@ -371,7 +309,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     VirtualCall0(AddressOf(&self->event64.vtable), 1);
     const std::uintptr_t settings = g_gameSettings.address();
     if ((reinterpret_cast<MemberFn0>(kIsMultiplayer)(settings, nullptr) & 0xff) != 0) {
-        reinterpret_cast<MemberFn0>(kNetLeave)(self->net9c, nullptr);
+        reinterpret_cast<MemberFn0>(kNetLeave)(self->net_session, nullptr);
     } else {
         reinterpret_cast<MemberFn0>(kSettingsReset)(settings, nullptr);
     }
@@ -423,18 +361,18 @@ std::uintptr_t NewBlock(std::uint32_t bytes) {
 // net thread.
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std::uint32_t flag) {
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
-        reinterpret_cast<MemberFn0>(kNetMenusEntered)(self->net9c, nullptr);
+        reinterpret_cast<MemberFn0>(kNetMenusEntered)(self->net_session, nullptr);
     }
     std::uintptr_t block = NewBlock(kMenuSharedBytes);
-    self->menu_shared = block != 0 ? reinterpret_cast<MemberFn2>(kMenuSharedConstruct)(block, nullptr, self->valueA8,
-                                                                                         self->valueAC)
+    self->menu_shared = block != 0 ? reinterpret_cast<MemberFn2>(kMenuSharedConstruct)(block, nullptr, self->lobby,
+                                                                                         self->lobby_manager)
                                    : 0;
     if (self->menu_shared == 0) {
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
     }
     block = NewBlock(kMenuDrawBytes);
-    self->value94 = block != 0 ? reinterpret_cast<MemberFn6>(kMenuDrawConstruct)(block, nullptr, self->value48,
-                                                                                   self->value58, self->menu_shared,
+    self->value94 = block != 0 ? reinterpret_cast<MemberFn6>(kMenuDrawConstruct)(block, nullptr, self->console_queue,
+                                                                                   self->direct_draw, self->menu_shared,
                                                                                    flag, self->value_bc, 1)
                                : 0;
     if (self->value94 == 0) {
@@ -442,7 +380,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
     }
     if (self->network_b2 != 0) {
         block = NewBlock(kMenuNetBytes);
-        self->menu_net = block != 0 ? reinterpret_cast<MemberFn3>(kMenuNetConstruct)(block, nullptr, self->net9c,
+        self->menu_net = block != 0 ? reinterpret_cast<MemberFn3>(kMenuNetConstruct)(block, nullptr, self->net_session,
                                                                                        self->menu_shared, flag)
                                     : 0;
         if (self->menu_net == 0) {
@@ -452,7 +390,7 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
         reinterpret_cast<MemberFn1>(kAppAddThread)(AddressOf(self), nullptr, self->menu_net);
     }
     reinterpret_cast<MemberFn0>(kAppMenusStarted)(AddressOf(self), nullptr);
-    reinterpret_cast<MemberFn2>(kWindowSetState)(self->value54, nullptr, self->game_state, 1);
+    reinterpret_cast<MemberFn2>(kWindowSetState)(self->main_window, nullptr, self->game_state, 1);
 }
 
 namespace {
@@ -553,7 +491,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     if (self->net_a0 == 0) {
         ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
     }
-    reinterpret_cast<MemberFn4>(kNetSetConnections)(self->net_a0, nullptr, self->net9c, self->object4c,
+    reinterpret_cast<MemberFn4>(kNetSetConnections)(self->net_a0, nullptr, self->net_session, self->object4c,
                                                      self->object50, self->step_key_b8);
     StartAndAdd(self, self->net_a0);
     self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
@@ -562,12 +500,12 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     if (self->value8c == 0) {
         ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
     }
-    const bool lobby = self->valueA8 != 0 &&
-                       (reinterpret_cast<MemberFn0>(kLobbyQuery)(self->valueA8, nullptr) & 0xff) != 0;
+    const bool lobby = self->lobby != 0 &&
+                       (reinterpret_cast<MemberFn0>(kLobbyQuery)(self->lobby, nullptr) & 0xff) != 0;
     const std::uintptr_t drawSlot = AddressOf(&self->object60);
     reinterpret_cast<MemberFn7>(kDrawThreadSetup)(self->value8c, nullptr, static_cast<std::uint32_t>(drawSlot),
                                                   static_cast<std::uint32_t>(drawEvent),
-                                                  static_cast<std::uint32_t>(drawRequestEvent), self->value58,
+                                                  static_cast<std::uint32_t>(drawRequestEvent), self->direct_draw,
                                                   g_drawSetupByte.get(), self->step_key_b8, lobby ? 1 : 0);
     reinterpret_cast<MemberFn0>(kAppMenusStarted)(AddressOf(self), nullptr);
     self->logic_90 = NewObject(kLogicThreadBytes, [](std::uintptr_t b) {
@@ -580,12 +518,12 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     // queue's block address with the local player id written over its low
     // byte (CLogicThread::Setup keeps the byte).
     const std::uint32_t localPlayerSlot = (static_cast<std::uint32_t>(fromQueueBlock) & 0xffffff00u) | localPlayer;
-    reinterpret_cast<MemberFn10>(kLogicThreadSetup)(self->logic_90, nullptr, self->value48, self->object4c,
+    reinterpret_cast<MemberFn10>(kLogicThreadSetup)(self->logic_90, nullptr, self->console_queue, self->object4c,
                                                     self->object50, localPlayerSlot,
                                                     static_cast<std::uint32_t>(drawSlot),
                                                     static_cast<std::uint32_t>(drawEvent),
                                                     static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8,
-                                                    self->valueA8, self->valueAC);
+                                                    self->lobby, self->lobby_manager);
     StartAndAdd(self, self->logic_90);
     GameDebugLog(texts::kConsoleInitDone);
 }

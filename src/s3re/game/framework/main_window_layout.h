@@ -1,0 +1,71 @@
+#pragma once
+
+// The fields of CSiedlerMainWindow (RTTI name; the game's main window,
+// 0xc8 bytes, vtable 0x657238; Dirk\mainwindow.cpp) that our members use.
+// Built by CConsoleThread::vf04 (0x404c53) with the console thread and its
+// console queue; the constructor 0x45aca0 sets the defaults noted here.
+// Members in main_window.cpp.
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game {
+
+#pragma pack(push, 1)
+struct CSiedlerMainWindowFields {
+    std::uint32_t vtable;         // +0x00 0x657238
+    std::uint32_t hwnd;           // +0x04 the window handle (Win32::CWindowBase; Folded_GetMember4)
+    std::uint32_t console_thread; // +0x08 the CConsoleThread (constructor argument 1)
+    std::uint32_t console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
+                                  //       constructor argument 2)
+    std::uint32_t mouse;          // +0x10 the DirectInput mouse (acquired / unacquired by vf05); 0 at first
+    std::uint8_t modifiers;       // +0x14 the modifier keys held (vf11: bit 0 Shift, 1 Alt, 2 Ctrl); byte 1
+                                  //       of every input message
+    std::uint8_t unk015[3];
+    std::uint32_t unk18;          // +0x18 0x90c80000 from the constructor
+    std::uint8_t active;          // +0x1c input messages are posted only while set
+    std::uint8_t unk01d[3];
+    std::uint32_t mouse_mode;     // +0x20 1: the mouse buttons also clip the cursor (0x45cf20 / 0x45d2a0) and
+                                  //       closing is deferred while inactive (OnClose)
+    std::uint8_t close_pending;   // +0x24 set by OnClose instead of closing (mouse mode 1, inactive)
+    std::uint8_t signal_queue;    // +0x25 MessageQueue::Push's signal argument (1 from the constructor)
+    std::uint8_t unk026[2];
+    std::uint32_t unk28;          // +0x28 0x73 from the constructor (vf29 passes it on)
+    std::uint32_t cursor;         // +0x2c the cursor vf09 sets (SetCursor)
+    std::uint8_t unk30;           // +0x30 (vf05 posts a button-up message on deactivation when set)
+    std::uint8_t unk031[3];
+    std::int32_t mouse_dx;        // +0x34 the mouse movement collected from DirectInput (PostMouseDelta)
+    std::int32_t mouse_dy;        // +0x38
+    std::uint8_t unk03c[4];
+    std::uint32_t mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
+    std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor, vf04 / vf29)
+};
+#pragma pack(pop)
+static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
+static_assert(offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
+static_assert(offsetof(CSiedlerMainWindowFields, active) == 0x1c);
+static_assert(offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
+static_assert(offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
+static_assert(offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
+static_assert(offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
+static_assert(offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
+static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
+
+// The input message the window posts to the console queue (5 dwords; only
+// the bytes named here are written, the rest are the original's stack
+// leftovers).
+struct InputMessage {
+    std::uint8_t type;       // +0x00 0x10/0x11 left button down (double click), 0x12 up, 0x13/0x14 right
+                             //       button down, 0x15 up, 0x16 mouse move, 0x17 mouse movement (DirectInput),
+                             //       0x20 MCI notification
+    std::uint8_t modifiers;  // +0x01 the window's modifier keys
+    std::uint8_t value;      // +0x02 (0x20: the MCI notification flags)
+    std::uint8_t unk03[5];
+    std::int16_t x;          // +0x08
+    std::int16_t y;          // +0x0a
+    std::uint8_t unk0c[8];
+};
+static_assert(sizeof(InputMessage) == 0x14);
+static_assert(offsetof(InputMessage, x) == 0x08);
+
+}  // namespace s3re::game

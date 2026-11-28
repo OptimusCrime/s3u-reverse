@@ -26,9 +26,18 @@
 // GameConfig::HasDirectPlay (0x004120e0): () -> 1 if the dword at +0x34 is
 //   not 0, else 0 (CConsoleThread::OnStart logs "DirectPlay 6.0 nicht
 //   installiert" when it is 0).
+// GameConfig::FontSize (0x004131a0): () -> the dword +0x144 (Dialog::Init
+//   scales the dialog fonts by it). Was App_sub_4131a0.
+// GameConfig::FindCDByValue (0x004131b0): (int which) ret 4 -> EAX of
+//   GameConfig::FindCD 0x4131d0 called with the address of its own copy of
+//   `which` (FindCD may store the CD it found there; the copy is dropped).
+//   Callers: Menus::CDrawThread::IsCDPresent / PromptForCD, CLogicThread::
+//   OnStart, FindCD itself (for each CD of a group) and App_sub_409270. Was
+//   App_sub_4131b0.
 
 #include "game/globals.h"
 #include "hooks.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -111,13 +120,13 @@ std::uint32_t __fastcall GameConfig_SetDword2C(GameConfig* self, void*, std::uin
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Byte30(const GameConfig* self, void*) {
-    return self->byte30;
+std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*) {
+    return self->has_direct_draw;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Byte38(const GameConfig* self, void*) {
-    return self->byte38;
+std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*) {
+    return self->has_direct_input;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -213,6 +222,20 @@ std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*)
     return self->directplay != 0 ? 1 : 0;
 }
 
+// Purpose: The base height of the dialog fonts (15 unless the registry
+// says otherwise, probably).
+std::uint32_t __fastcall GameConfig_FontSize(const GameConfig* self, void*) {
+    return self->font_size;
+}
+
+// Purpose: Looks for the game CD `which` (or a group of them, -1..-3) by
+// value; GameConfig::FindCD 0x4131d0 does the work and may change its copy.
+std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which) {
+    constexpr std::uintptr_t kFindCD = 0x004131d0;  // GameConfig::FindCD (original)
+    using FindFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t* which);
+    return reinterpret_cast<FindFn>(kFindCD)(self, nullptr, &which);
+}
+
 
 S3RE_HOOK(0x004120a0, GameConfig_Dword28, ConfigFieldGetFn, Original_GameConfig_Dword28, GameConfig_Dword28);
 S3RE_HOOK(0x00412310, GameConfig_Dword78, ConfigFieldGetFn, Original_GameConfig_Dword78, GameConfig_Dword78);
@@ -224,8 +247,8 @@ S3RE_HOOK(0x00412350, GetMemberDword8C, FoldedGetFn, Original_GetMemberDword8C, 
 S3RE_HOOK(0x00412360, GetMemberDword90, FoldedGetFn, Original_GetMemberDword90, GetMemberDword90);
 S3RE_HOOK(0x004120b0, GameConfig_SetDword28, ConfigFieldSetFn, Original_GameConfig_SetDword28, GameConfig_SetDword28);
 S3RE_HOOK(0x004120c0, GameConfig_SetDword2C, ConfigFieldSetFn, Original_GameConfig_SetDword2C, GameConfig_SetDword2C);
-S3RE_HOOK(0x004120d0, GameConfig_Byte30, ConfigFieldGetFn, Original_GameConfig_Byte30, GameConfig_Byte30);
-S3RE_HOOK(0x004120f0, GameConfig_Byte38, ConfigFieldGetFn, Original_GameConfig_Byte38, GameConfig_Byte38);
+S3RE_HOOK(0x004120d0, GameConfig_HasDirectDraw, ConfigFieldGetFn, Original_GameConfig_HasDirectDraw, GameConfig_HasDirectDraw);
+S3RE_HOOK(0x004120f0, GameConfig_HasDirectInput, ConfigFieldGetFn, Original_GameConfig_HasDirectInput, GameConfig_HasDirectInput);
 S3RE_HOOK(0x00412100, GameConfig_Byte39, ConfigFieldGetFn, Original_GameConfig_Byte39, GameConfig_Byte39);
 S3RE_HOOK(0x00412270, GameConfig_Byte24, ConfigFieldGetFn, Original_GameConfig_Byte24, GameConfig_Byte24);
 S3RE_HOOK(0x00412290, GameConfig_Byte58, ConfigFieldGetFn, Original_GameConfig_Byte58, GameConfig_Byte58);
@@ -244,6 +267,10 @@ S3RE_HOOK(0x00414040, GameConfig_SetByte189, ConfigFieldSetFn, Original_GameConf
 S3RE_HOOK(0x00412110, GameConfig_Object3C, ConfigFieldGetFn, Original_GameConfig_Object3C, GameConfig_Object3C);
 S3RE_HOOK(0x00412120, GameConfig_String14, ConfigFieldGetFn, Original_GameConfig_String14, GameConfig_String14);
 S3RE_HOOK(0x004120e0, GameConfig_HasDirectPlay, ConfigFieldGetFn, Original_GameConfig_HasDirectPlay, GameConfig_HasDirectPlay);
+S3RE_HOOK(0x004131a0, GameConfig_FontSize, ConfigFieldGetFn, Original_GameConfig_FontSize, GameConfig_FontSize);
+using FindCDByValueFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t which);
+S3RE_HOOK(0x004131b0, GameConfig_FindCDByValue, FindCDByValueFn, Original_GameConfig_FindCDByValue,
+          GameConfig_FindCDByValue);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -284,8 +311,8 @@ std::vector<Accessor> Accessors() {
         {"GetMemberDword90", Kind::Folded, reinterpret_cast<const void*>(Original_GetMemberDword90), reinterpret_cast<const void*>(&GetMemberDword90)},
         {"GameConfig_SetDword28", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword28), reinterpret_cast<const void*>(&GameConfig_SetDword28)},
         {"GameConfig_SetDword2C", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword2C), reinterpret_cast<const void*>(&GameConfig_SetDword2C)},
-        {"GameConfig_Byte30", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte30), reinterpret_cast<const void*>(&GameConfig_Byte30)},
-        {"GameConfig_Byte38", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte38), reinterpret_cast<const void*>(&GameConfig_Byte38)},
+        {"GameConfig_HasDirectDraw", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectDraw), reinterpret_cast<const void*>(&GameConfig_HasDirectDraw)},
+        {"GameConfig_HasDirectInput", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectInput), reinterpret_cast<const void*>(&GameConfig_HasDirectInput)},
         {"GameConfig_Byte39", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte39), reinterpret_cast<const void*>(&GameConfig_Byte39)},
         {"GameConfig_Byte24", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte24), reinterpret_cast<const void*>(&GameConfig_Byte24)},
         {"GameConfig_Byte58", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte58), reinterpret_cast<const void*>(&GameConfig_Byte58)},
@@ -304,6 +331,7 @@ std::vector<Accessor> Accessors() {
         {"GameConfig_Object3C", Kind::Address, reinterpret_cast<const void*>(Original_GameConfig_Object3C), reinterpret_cast<const void*>(&GameConfig_Object3C)},
         {"GameConfig_String14", Kind::Address, reinterpret_cast<const void*>(Original_GameConfig_String14), reinterpret_cast<const void*>(&GameConfig_String14)},
         {"GameConfig_HasDirectPlay", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_HasDirectPlay), reinterpret_cast<const void*>(&GameConfig_HasDirectPlay)},
+        {"GameConfig_FontSize", Kind::Get32, reinterpret_cast<const void*>(Original_GameConfig_FontSize), reinterpret_cast<const void*>(&GameConfig_FontSize)},
     };
 }
 
@@ -350,7 +378,56 @@ bool CompareAccessors(test::Context& ctx, const std::vector<Accessor>& accessors
     return true;
 }
 
+// FindCDByValue with FindCD 0x4131d0 replaced by a recording stub that
+// reads the value through the pointer it gets, overwrites it (as FindCD
+// does when it finds a CD) and returns a mix of it: compared are EAX, the
+// stub's ECX and the value it read.
+std::uint32_t CompareFindCDByValue(test::Context& ctx, FindCDByValueFn candidate, int cases) {
+    std::uint32_t failures = 0;
+    std::vector<std::uint8_t> config(0x200);
+    for (int i = 0; i < cases; ++i) {
+        const auto which = static_cast<std::int32_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(8) - 3 : ctx.rng().Next32());
+        std::uint32_t results[2] = {};
+        std::vector<test::StubCall> calls[2];
+        for (int run = 0; run < 2; ++run) {
+            test::CalleeStubs stubs;
+            stubs.SetWorld(reinterpret_cast<CGameData*>(config.data()));
+            stubs.Install<1, 0x004131d0>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
+                auto* value = reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(args[0]));
+                const auto read = static_cast<std::uint32_t>(*value);
+                *value = 7;
+                return read * 2654435761u;
+            });
+            const FindCDByValueFn fn = run == 0 ? Original_GameConfig_FindCDByValue : candidate;
+            results[run] = fn(reinterpret_cast<GameConfig*>(config.data()), nullptr, which);
+            calls[run] = stubs.Take();
+            for (test::StubCall& call : calls[run]) {
+                call.args[0] = 0;  // the address of the function's own copy (its stack)
+            }
+        }
+        if (!S3RE_EXPECT_EQ(results[0], results[1]) || !S3RE_EXPECT(calls[0] == calls[1])) {
+            ctx.Fail(__FILE__, __LINE__, "  FindCDByValue(%d)", which);
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: passes which + 1.
+std::uint32_t __fastcall WrongFindCDByValue(GameConfig* self, void* edx, std::int32_t which) {
+    return GameConfig_FindCDByValue(self, edx, which + 1);
+}
+
 }  // namespace
+
+S3RE_TEST(GameConfigFindCDByValue_MatchesOriginal) {
+    CompareFindCDByValue(ctx, &GameConfig_FindCDByValue, 300);
+}
+
+S3RE_TEST(GameConfigFindCDByValue_ComparisonDetectsWrongImplementation) {
+    test::Context quiet("wrong", 5, true);
+    S3RE_EXPECT(CompareFindCDByValue(quiet, &WrongFindCDByValue, 50) > 0);
+}
 
 S3RE_TEST(GameConfigFields_MatchOriginal) {
     CompareAccessors(ctx, Accessors(), 300);

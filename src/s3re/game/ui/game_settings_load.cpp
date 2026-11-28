@@ -72,6 +72,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/game_settings_new_game.h"
 #include "game/ui/game_settings_vectors.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -177,8 +178,11 @@ void TakeMapName(GameSettings* self, const char* name) {
     local.Free();
 }
 
-// Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37).
-void CreateGameGuid(GameSettings* self) {
+}  // namespace
+
+// Step 5 without chunk 0x1a: a new GUID; a failure throws (0x432e36..0x432f37;
+// NewGame's 0x431b80..0x431c89 is the same code).
+void CreateGameGuid(GameSettings* self, std::uint32_t line) {
     if (g_importCoCreateGuid.get()(&self->game_guid) >= 0) {
         return;
     }
@@ -196,16 +200,18 @@ void CreateGameGuid(GameSettings* self) {
     const std::int32_t result = g_importCoCreateGuid.get()(&self->game_guid);
     using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::int32_t result,
                                       const msvc6::String* message);
-    reinterpret_cast<ThrowFn>(kThrowHResult)(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(),
-                                             kGuidErrorLine, result, &error.text);
+    reinterpret_cast<ThrowFn>(kThrowHResult)(texts::kErrorCheck.c_str(), texts::kGameParamsFile.c_str(), line,
+                                             result, &error.text);
 }
+
+namespace {
 
 // Step 5: chunks 0x1a, 0x1b and 0x1e.
 void TakeGameValues(GameSettings* self, const std::uint8_t* game, const std::uint8_t* options,
                     const std::uint8_t* objectives) {
     if (game == nullptr) {
         self->local_net_id = 0;
-        CreateGameGuid(self);
+        CreateGameGuid(self, kGuidErrorLine);
     } else {
         const auto* chunk = reinterpret_cast<const fileformats::SaveSetup1AChunk*>(game);
         self->local_net_id = chunk->local_player_id;

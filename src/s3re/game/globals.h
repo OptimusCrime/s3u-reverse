@@ -82,10 +82,14 @@ struct GameConfig {
     std::uint8_t unk025[3];
     std::uint32_t dword28;             // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
     std::uint32_t dword2c;             // +0x2c (set by 0x4120c0)
-    std::uint8_t byte30;               // +0x30 (0x4120d0, checked by CConsoleThread::OnStart)
-    std::uint8_t unk031[3];
-    std::uint32_t directplay;          // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0)
-    std::uint8_t byte38;               // +0x38 (0x4120f0, checked by CConsoleThread::OnStart)
+    std::uint8_t has_direct_draw;      // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
+                                       //       by CConsoleThread::OnStart)
+    std::uint8_t has_direct_sound;     // +0x31 DirectSound works (DetectDirectX)
+    std::uint8_t unk032[2];
+    std::uint32_t directplay;          // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0; DetectDirectX
+                                       //       stores the dword the DirectPlay object's +4 getter returns)
+    std::uint8_t has_direct_input;     // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
+                                       //       by CConsoleThread::OnStart)
     std::uint8_t byte39;               // +0x39 (0x412100)
     std::uint8_t unk03a[2];
     std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110
@@ -106,7 +110,8 @@ struct GameConfig {
     msvc6::String paths[6];            // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
     std::uint32_t dwords120[5];        // +0x120..+0x130 0, 5, -2, 0x1c, 16 from GameConfig::GameConfig 0x40d170
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
-    std::uint32_t dword144;            // +0x144 15 from the constructor
+    std::uint32_t font_size;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
+                                       //       scales them by it; getter GameConfig::FontSize 0x4131a0)
     std::uint32_t lobby_pair148[2];    // +0x148 two values the lobby dialog reads and stores (0x413b80 / 0x413ba0)
     std::uint8_t byte150;              // +0x150 read by the main menu and the load dialog (0x413bc0)
     std::uint8_t unk151[3];
@@ -839,5 +844,12 @@ inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
 // (end of the part)
 //
 // --- events-r8 end ---
+//
+// --- console-r9 ---
+// CSiedlerMainWindow::WindowProc 0x45c820: how deep window procedures are
+// nested (incremented around the dispatch) and the message being handled.
+inline constexpr GameGlobal<std::uint32_t> g_windowProcDepth{0x7a8dd0};
+inline constexpr GameGlobal<std::uint32_t> g_windowProcMessage{0x7a8dd4};
+// (end of the part)
 
 }  // namespace s3re::game

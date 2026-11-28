@@ -300,6 +300,7 @@ add_library(s3re SHARED
     game/ui/game_settings_players_tests.cpp
     game/ui/game_settings_load.cpp
     game/ui/game_settings_load_tests.cpp
+    game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
     game/ui/game_settings_vectors.cpp
     game/ui/game_settings_access.cpp
@@ -406,6 +407,10 @@ add_library(s3re SHARED
     game/framework/game_config_serial.cpp
     game/framework/game_config_members.cpp
     game/framework/console_thread_small.cpp
+    game/framework/console_thread_members.cpp
+    game/framework/main_window.cpp
+    game/framework/win32_timer_queue.cpp
+    game/framework/game_config_directx.cpp
     game/framework/misc_helpers.cpp
     game/framework/string_members.cpp
     game/framework/wait_times.cpp
