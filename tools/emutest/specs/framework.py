@@ -2071,3 +2071,346 @@ SPECS += [
          callees={0x0060b500: (1, "thiscall", "probe", gdl_get_effect), 0x0060b560: (0, "thiscall", "probe"),
                   0x005b8080: (1, "thiscall", "probe")}),
 ]
+
+
+# -- GameConfig::IsValidSerial (game_config_serial.cpp, wip/console-r8) -------
+# The serial is a std::string in scratch slot 5 (its buffer in slot 6):
+# mostly 24 digits with the dashes in place (sometimes another character or
+# length, a missing dash, no buffer), sometimes one of the three blacklisted
+# serials (read from S3.EXE; never quoted). The check digits are random, so
+# about one shaped case in a hundred passes both. Dead block 0x411d8c: the
+# inlined compare("") of a null blacklist entry (all three are non-null);
+# 0x411f3c: the inlined operator[]'s "no buffer" branch for character 13
+# (a string without a buffer already failed at the first dash).
+SERIAL_STRING = SCRATCH + 5 * SCRATCH_SLOT_BYTES
+SERIAL_BUFFER = SCRATCH + 6 * SCRATCH_SLOT_BYTES
+_SERIAL_BLACKLIST: list[bytes] = []
+
+
+def serial_blacklist() -> list[bytes]:
+    if not _SERIAL_BLACKLIST:
+        import struct
+
+        import pefile
+        pe = pefile.PE(S3_EXE_PATH, fast_load=True)
+        pointers = struct.unpack("<3I", pe.get_data(0x697108 - 0x400000, 12))
+        for p in pointers:
+            _SERIAL_BLACKLIST.append(pe.get_data(p - 0x400000, 64).split(b"\0")[0])
+    return _SERIAL_BLACKLIST
+
+
+def serial_world(rng, pool, args):
+    roll = rng.random()
+    if roll < 0.08:
+        text = rng.choice(serial_blacklist())
+    else:
+        length = 24 if rng.random() < 0.85 else rng.randrange(30)
+        chars = [rng.choice(b"0123456789") if rng.random() < 0.95 else rng.randint(1, 255) for _ in range(length)]
+        if length == 24:
+            for dash in (4, 9, 14, 19):
+                if rng.random() < 0.97:
+                    chars[dash] = ord("-")
+        text = bytes(chars)
+    fields = [(SERIAL_STRING, rng.getrandbits(8), 1)]
+    if rng.random() < 0.03:
+        fields += [(SERIAL_STRING + 4, 0, 4), (SERIAL_STRING + 8, rng.choice([0, 24]), 4), (SERIAL_STRING + 12, 0, 4)]
+        return fields
+    fields.append((SERIAL_BUFFER, rng.choice([0, 1, 0xff]), 1))
+    for i, c in enumerate(text):
+        fields.append((SERIAL_BUFFER + 1 + i, c, 1))
+    fields.append((SERIAL_BUFFER + 1 + len(text), 0, 1))
+    fields += [(SERIAL_STRING + 4, WORLD_BASE + SERIAL_BUFFER + 1, 4), (SERIAL_STRING + 8, len(text), 4),
+               (SERIAL_STRING + 12, max(len(text), 0x1f), 4)]
+    return fields
+
+
+def serial_atoi_text(machine, ecx, args):
+    """atoi's argument by contents (a stack buffer of each function's own)."""
+    return (machine.guest_read(args[0], 10),)
+
+
+SPECS += [
+    # The CRT's atoi (0x61f39d) is probed (its locale tables aren't set up in
+    # the emulator), its text recorded by contents.
+    Spec("GameConfig_IsValidSerial", 0x00411d10, "thiscall", [lambda rng, pool: WORLD_BASE + SERIAL_STRING],
+         eax_mask=0xff, presets=serial_world, exempt_blocks=(0x00411d8c, 0x00411f3c),
+         callees={0x0061f39d: (1, "cdecl", "probe", None, serial_atoi_text)}),
+]
+
+
+# -- GameConfig constructor / destructor, FontName, the campaign ids
+# (game_config_members.cpp, wip/console-r8). `this` is the world. ---------
+# The constructor: the two vector constructors (verified) run, the font
+# name's temporaries too. ignore_bytes: the strings' allocator bytes, an
+# uninitialized byte of the original's frame. The destructor: consistent
+# strings everywhere (string_fields, texts in scratch slots 10..23), the two
+# out-of-line vector destructors probed (dead block 0x40d6ce: the inlined
+# _Tidy(true) of +4 decrementing a shared count; the erase before it has
+# split a shared buffer). FontName: as GameConfig_StartMap
+# on +0x134 (the same inlined copy; dead: 0x41309f a length above npos, and
+# in the copy-to-itself case the _Xran call 0x4130b0 and the erase
+# 0x4130cb / 0x4130f2). The campaign ids: the sorted int vector +0x16c has
+# its real vtable (WCValSortedVector<int>, whose find and comparison run as
+# original code), 0..6 sorted small ids in scratch slot 24 with room for
+# one more (insertAt grows it otherwise, also tested).
+CONFIG_STRING_OFFSETS = (0x04, 0x14, 0x9c, 0xac, 0xc0, 0xd0, 0xe0, 0xf0, 0x100, 0x110, 0x134, 0x15c)
+CONFIG_IDS = SCRATCH + 24 * SCRATCH_SLOT_BYTES
+
+
+def config_all_strings(rng, pool, args):
+    fields = []
+    for n, offset in enumerate(CONFIG_STRING_OFFSETS):
+        more, _ = string_fields(rng, offset, SCRATCH + (10 + n) * SCRATCH_SLOT_BYTES)
+        fields += more
+    return fields
+
+
+def config_font_name(rng, pool, args):
+    fields, _ = string_fields(rng, 0x134, CONFIG_TEXT)
+    return fields
+
+
+def config_campaign_ids(rng, pool, args):
+    length = rng.randrange(7)
+    ids = sorted(rng.randrange(-2, 12) for _ in range(length))
+    capacity = length + rng.choice([0, 1, 1, 3])
+    fields = [(0x16c, 0x655a0c, 4), (0x170, 0, 4), (0x174, WORLD_BASE + CONFIG_IDS if capacity else 0, 4),
+              (0x178, capacity, 4), (0x17c, length, 4), (0x180, length, 4), (0x184, rng.choice([0, 5]), 4)]
+    for i, v in enumerate(ids):
+        fields.append((CONFIG_IDS + 4 * i, v & 0xFFFFFFFF, 4))
+    return fields
+
+
+def config_campaign_id(rng, pool):
+    return rng.randrange(-3, 13) & 0xFFFFFFFF
+
+
+SPECS += [
+    Spec("GameConfig_Construct", 0x0040d170, "thiscall", [], ignore_bytes=CONFIG_STRING_OFFSETS),
+    Spec("GameConfig_Destruct", 0x0040d470, "thiscall", [], eax_mask=0, presets=config_all_strings,
+         callees={0x004145f0: (0, "thiscall", "probe"),    # ~WCBareVectorBase<int>
+                  0x00414770: (0, "thiscall", "probe")},  # ~WCBareVectorBase<String>
+         exempt_blocks=(0x0040d6ce,)),
+    Spec("GameConfig_FontName", 0x00413070, "thiscall",
+         [lambda rng, pool: WORLD_BASE + (0x134 if rng.random() < 0.1 else CONFIG_OUT + 4 * rng.randrange(8))],
+         presets=config_font_name, globals=null_string_count,
+         exempt_blocks=(0x0041309f, 0x004130b0, 0x004130cb, 0x004130f2)),
+    Spec("GameConfig_HasCampaignId", 0x00413ee0, "thiscall", [config_campaign_id], eax_mask=0xFF,
+         presets=config_campaign_ids),
+    Spec("GameConfig_SetCampaignId", 0x00413f20, "thiscall", [config_campaign_id, string_bool], eax_mask=0,
+         presets=config_campaign_ids),
+]
+
+
+# -- CConsoleThread::vf06 / vf07, App_DecrementIndex, the string vector's
+# Equals, ostream_ApplyManipulator (console_thread_small.cpp, wip/console-r8).
+# `this` is the world; vf07's state +0x44 is 0, 1 or another value (the
+# assert is probed as a throw). Equals: two strings in scratch (string_world's
+# `this` and second string; a's text pointer is used without a null check,
+# as in the original, so a has a buffer whenever its length is not 0).
+# ApplyManipulator: the manipulator is a small verified function of S3.EXE
+# (App_DecrementIndex as a cdecl callee is not possible), so it is probed:
+# std::string::c_str 0x411fc0 (recorded with its stack argument).
+def cts_state(rng, pool, args):
+    return [(0x44, rng.choice([0, 0, 1, 1, 2, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("CConsoleThread_vf06", 0x00405b00, "thiscall", [scratch(0)], max_cases=200),
+    Spec("CConsoleThread_vf07", 0x00405b10, "thiscall", [], presets=cts_state,
+         callees={0x006119b0: (1, "thiscall", "throw")}),
+    Spec("App_DecrementIndex", 0x00409e50, "thiscall", [anything], max_cases=200),
+    Spec("WCValOrderedVector_String_Equals", 0x00409bd0, "stdcall",
+         [lambda rng, pool: WORLD_BASE + STRING_SELF, lambda rng, pool: WORLD_BASE + STRING_OTHER],
+         eax_mask=0xff, presets=string_world),
+    Spec("ostream_ApplyManipulator", 0x004063f0, "thiscall", [lambda rng, pool: 0x00411fc0],
+         callees={0x00411fc0: (1, "cdecl", "probe")}),
+]
+
+
+# -- CConsoleThread's state handling (console_thread_small.cpp,
+# wip/console-r8). The thread is the world: its vtable FAKE_VTABLE (slots 4
+# and 5, offsets 0x10 / 0x14), the embedded objects +0x68 / +0x7c too (slot
+# 1, offset 4), the objects +0x4c / +0x50 and g_graphicsDataLock (a global
+# set per case) world objects whose +4 subobject has FAKE_VTABLE (slot 0,
+# the deleting destructor with 1 argument), each sometimes null; +0x60 and
+# +0xa4 world objects or null (freed with the emulator's operator delete).
+# Every callee is probed (the window's Lobby_sub_45ae60, PostMessage, the
+# base class's OnThreadMessage, Shutdown, App_sub_405a50,
+# ~CMenuSharedData, Net_sub_470170, IsMultiplayer (0 or 1), Reset; in
+# OnThreadMessage, CountStartupStep and SetGameState). OnThreadMessage's
+# ECX is the world + 0x104 ("fastcall": args[0] in ECX).
+CST_OBJECTS = SCRATCH + 29 * SCRATCH_SLOT_BYTES
+
+
+def cst_thread(rng, pool, args):
+    fields = [(0, FAKE_VTABLE, 4), (0x68, FAKE_VTABLE, 4), (0x7c, FAKE_VTABLE, 4),
+              (0x44, rng.choice([0, 1, 1, 2, rng.getrandbits(32)]), 4), (0xb4, rng.randrange(5), 4)]
+    key = rng.randrange(3)
+    fields.append((0xb8, key, 4))
+    for n, offset in enumerate((0x4c, 0x50)):
+        obj = CST_OBJECTS + 0x40 * n
+        fields += [(offset, 0 if rng.random() < 0.2 else WORLD_BASE + obj, 4), (obj + 4, FAKE_VTABLE, 4)]
+    for n, offset in enumerate((0x60, 0xa4)):
+        fields.append((offset, 0 if rng.random() < 0.2 else WORLD_BASE + CST_OBJECTS + 0x100 + 0x40 * n, 4))
+    fields.append((CST_OBJECTS + 0x84, FAKE_VTABLE, 4))
+    return fields
+
+
+def cst_lock(rng, pool, args):
+    return [(0x007a800c, 0 if rng.random() < 0.3 else WORLD_BASE + CST_OBJECTS + 0x80, 4)]
+
+
+def cst_value(rng, pool):
+    return rng.choice([0, 1, 2, rng.randrange(4), rng.getrandbits(32)])
+
+
+def cst_message(rng, pool):
+    return rng.choice([0x800, 0x800, 0x801, 0x801, 0x7ff, 0x802, rng.getrandbits(32)])
+
+
+CST_CALLEES = {
+    0x0045ae60: (2, "thiscall", "probe"),  # Lobby_sub_45ae60 (the main window)
+    0x0060f9b0: (3, "thiscall", "probe"),  # Win32::CWindowBase::PostMessage
+    0x0060f940: (3, "thiscall", "probe"),  # Win32::CWindowedApp::OnThreadMessage
+    0x005b5cb0: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw::Shutdown
+    0x00405a50: (0, "thiscall", "probe"),  # App_sub_405a50
+    0x00467070: (0, "thiscall", "probe"),  # CMenuSharedData::~CMenuSharedData
+    0x00470170: (0, "thiscall", "probe"),  # Net_sub_470170
+    0x004318d0: (0, "thiscall", lambda h: h % 2),  # GameSettings::IsMultiplayer
+    0x00433810: (0, "thiscall", "probe"),  # GameSettings::Reset
+}
+CST_MESSAGE_CALLEES = {
+    **CST_CALLEES,
+    0x00405d90: (1, "thiscall", "probe"),  # CConsoleThread::CountStartupStep
+    0x00405de0: (2, "thiscall", "probe"),  # CConsoleThread::SetGameState
+}
+CST_VIRTUALS = {0: 1, 4: 0, 0x10: 0, 0x14: 0}
+
+SPECS += [
+    Spec("CConsoleThread_CountStartupStep", 0x00405d90, "thiscall", [cst_value], presets=cst_thread,
+         callees=CST_CALLEES),
+    Spec("CConsoleThread_SetGameState", 0x00405de0, "thiscall", [cst_value, string_bool], presets=cst_thread,
+         callees=CST_CALLEES, virtuals=CST_VIRTUALS),
+    Spec("CConsoleThread_OnThreadMessage", 0x00405c20, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x104, anything, cst_message, cst_value, string_bool],
+         presets=cst_thread, callees=CST_MESSAGE_CALLEES),
+    Spec("CConsoleThread_LeaveGame", 0x00405990, "thiscall", [], eax_mask=0, presets=cst_thread, globals=cst_lock,
+         callees=CST_CALLEES, virtuals=CST_VIRTUALS),
+    Spec("CConsoleThread_LeaveMenus", 0x00405600, "thiscall", [], eax_mask=0, presets=cst_thread,
+         callees=CST_CALLEES),
+]
+
+
+# -- CConsoleThread::EnterMenus (console_thread_small.cpp, wip/console-r8):
+# the thread as cst_thread (+0xb2 0 or 1); the three constructors probed
+# (`this` or, about one call in eight, 0, which reaches the out-of-memory
+# throw, probed as a throw), Net_sub_4700e0, the thread start 0x5b6130,
+# 0x5b56e0, 0x5b5a40 and the window's Lobby_sub_45ae60 probed.
+def cst_menus_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(0xb2, rng.choice([0, 1, 1, 0x80]), 1)]
+
+
+CST_MENUS_CALLEES = {
+    **CST_CALLEES,
+    0x004700e0: (0, "thiscall", "probe"),  # Net_sub_4700e0
+    0x00466dd0: (2, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # CMenuSharedData()
+    0x00492f50: (6, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu draw thread
+    0x0045eee0: (3, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu net thread
+    0x005b6130: (0, "thiscall", "probe"),  # starts a thread
+    0x005b56e0: (1, "thiscall", "probe"),  # adds a thread to the application
+    0x005b5a40: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw member
+    0x00610960: (1, "thiscall", "throw"),  # Win32::ThrowOutOfMemory
+}
+
+SPECS += [
+    # new_fails: one of the three blocks per case (operator new returning
+    # null; then the out-of-memory throw).
+    Spec("CConsoleThread_EnterMenus", 0x00405450, "thiscall", [string_bool], eax_mask=0, presets=cst_menus_thread,
+         callees=CST_MENUS_CALLEES, new_fails=0.2, new_fails_size=(0x2dc, 0x170, 0xfc)),
+]
+
+
+# -- CConsoleThread::EnterGame (console_thread_small.cpp, wip/console-r8):
+# the thread as cst_thread; every callee probed: the constructors return
+# `this` or, about one call in eight, 0 (then the out-of-memory throw), the
+# event and semaphore Create calls, LocalPlayerId (random), IsMultiplayer
+# (0 or 1), SetConnections, the thread starts and AddThread, the two Setup
+# calls (ours verified on their own), Lobby_sub_5dd3a0 (0 or 1),
+# CGameAppDraw::Initialize. new_fails: one of the blocks per case.
+def _cst_this_or_null(m, ecx, args, h):
+    return 0 if h % 8 == 0 else None
+
+
+CST_GAME_CALLEES = {
+    **CST_MENUS_CALLEES,
+    0x00430780: (1, "thiscall", "this", _cst_this_or_null),   # CEventQueue::CEventQueue(size)
+    0x0060c530: (4, "thiscall", "probe"),                    # Win32::CEvent::Create
+    0x00434cb0: (0, "thiscall", "probe"),                    # GameSettings::LocalPlayerId
+    0x0060c770: (0, "thiscall", "this", _cst_this_or_null),   # Win32::CSemaphore::CSemaphore
+    0x0060c7a0: (4, "thiscall", "probe"),                    # Win32::CSemaphore::Create
+    0x0046a0d0: (0, "thiscall", "this", _cst_this_or_null),   # CNetThread::CNetThread
+    0x0046f4e0: (0, "thiscall", "this", _cst_this_or_null),   # CNetBounceThread::CNetBounceThread
+    0x0046a070: (4, "thiscall", "probe"),                    # CNetThreadBase::SetConnections
+    0x0042c2d0: (0, "thiscall", "this", _cst_this_or_null),   # CDrawThread::CDrawThread
+    0x005dd3a0: (0, "thiscall", lambda h: h % 2),            # Lobby_sub_5dd3a0
+    0x0042c350: (7, "thiscall", "probe"),                    # CDrawThread::Setup
+    0x0053c5e0: (0, "thiscall", "this", _cst_this_or_null),   # CLogicThread::CLogicThread
+    0x0053c970: (10, "thiscall", "probe"),                   # CLogicThread::Setup
+}
+
+
+def cst_game_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(0xa8, rng.choice([0, WORLD_BASE + CST_OBJECTS + 0x200]), 4)]
+
+
+def cst_draw_byte(rng, pool, args):
+    return [(0x007a8008, rng.getrandbits(8), 1)]
+
+
+SPECS += [
+    Spec("CConsoleThread_EnterGame", 0x00405630, "thiscall", [], eax_mask=0, presets=cst_game_thread,
+         globals=cst_draw_byte, callees=CST_GAME_CALLEES, new_fails=0.2,
+         new_fails_size=(0x34, 0x14, 0x1278, 0x4074, 0x74, 0x678)),
+]
+
+
+# -- CConsoleThread::OnExit / ForwardUnhandledException / DestroyMembers /
+# the scalar deleting destructor (console_thread_small.cpp, wip/console-r8).
+# The thread is the world (cst_thread); ECX is the part each one gets
+# ("fastcall": args[0] = world + 0xd8 / 0xe8 / 0xdc); g_mouseTypeChanged is
+# a world object whose +4 subobject has FAKE_VTABLE (slot 0: its deleting
+# destructor), sometimes null. Every callee is probed (CGameApp::OnExit,
+# App_sub_40f4a0 on g_config, App_sub_407c30, HandleUnhandledException,
+# ~CWin32Waitable, ~CGameAppDraw, the thunk 0x5befd0, ~CThread,
+# DestroyMembers in the deleting destructor).
+def cst_mouse_event(rng, pool, args):
+    return [(0x007a7c90, 0 if rng.random() < 0.3 else WORLD_BASE + CST_OBJECTS + 0x300, 4)]
+
+
+def cst_exit_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(CST_OBJECTS + 0x304, FAKE_VTABLE, 4)]
+
+
+CST_EXIT_CALLEES = {
+    0x005b5530: (0, "thiscall", "probe"),  # DirectX::CGameApp::OnExit
+    0x0040f4a0: (0, "thiscall", "probe"),  # App_sub_40f4a0 (g_config)
+    0x00407c30: (0, "thiscall", "probe"),  # App_sub_407c30
+    0x0060f010: (2, "thiscall", "probe"),  # Win32::CApplication::HandleUnhandledException
+    0x0060bfe0: (0, "thiscall", "probe"),  # Win32::CWin32Waitable::~CWin32Waitable
+    0x005b59d0: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw::~CGameAppDraw
+    0x005befd0: (0, "thiscall", "probe"),  # JmpThunk_5befd0
+    0x0060dff0: (0, "thiscall", "probe"),  # Win32::CThread::~CThread
+}
+
+SPECS += [
+    Spec("CConsoleThread_OnExit", 0x00404b10, "fastcall", [lambda rng, pool: WORLD_BASE + 0xd8, anything],
+         eax_mask=0, presets=cst_exit_thread, globals=cst_mouse_event, callees=CST_EXIT_CALLEES, virtuals={0: 1}),
+    Spec("CConsoleThread_ForwardUnhandledException", 0x0040a7f0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES),
+    Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
+         eax_mask=0, callees=CST_EXIT_CALLEES),
+    Spec("CConsoleThread_ScalarDeletingDestructor", 0x0040a820, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0xdc, anything, string_bool],
+         callees={**CST_EXIT_CALLEES, 0x0040a860: (0, "thiscall", "probe")}),
+]

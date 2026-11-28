@@ -802,4 +802,22 @@ inline constexpr GameText kSuspiciousTodoCountLog{0x6a0088}; // "extrem verdäch
 // ------------------------------------------------------------ wip/dialog-r8 batch
 // Dirk\dialog.cpp (CScreenElement::PostMessage's assert).
 inline constexpr GameText kNotConnectedToScreen{0x697730};  // "Not connected to screen"
+// ------------------------------------------------------------ wip/console-r8 batch
+inline constexpr GameText kNetSendSlotInfosRequested{0x699678};  // "NET: SendSlotInfos requested"
+                                                                 // (GameSettings::RequestSlotInfos 0x437060)
+inline constexpr GameText kSiedler3Evt{0x6995dc};  // "siedler3.evt" (GameSettings::Reset 0x433810, the text +0x18)
+inline constexpr GameText kInvalidGameState{0x695f0c};  // "Invalid GameState" (CConsoleThread::vf07's assert)
+inline constexpr GameText kConsoleFile{0x695fc8};       // "E:\Siedler3\Dirk\Console.cpp"
+// CConsoleThread::EnterMenus's out-of-memory checks (Console.cpp lines 0x1c8 / 0x1cc / 0x1d2).
+inline constexpr GameText kLpMenuSharedData{0x696030};  // "lpMenuSharedData"
+inline constexpr GameText kLpMenuDrawThread{0x69601c};  // "lpMenuDrawThread"
+inline constexpr GameText kLpMenuNetThread{0x69600c};   // "lpMenuNetThread"
+// CConsoleThread::EnterGame's out-of-memory checks and its last log line.
+inline constexpr GameText kLpNetToQueue{0x6960d4};         // "lpNetToQueue"
+inline constexpr GameText kLpNetFromQueue{0x6960c4};       // "lpNetFromQueue"
+inline constexpr GameText kGraphicsDataLockName{0x6960a0};  // "Dirk::Globals::lpGraphicsDataLock"
+inline constexpr GameText kLpNetThread{0x696094};          // "lpNetThread"
+inline constexpr GameText kLpDrawThread{0x696084};         // "lpDrawThread"
+inline constexpr GameText kLpLogicThread{0x696074};        // "lpLogicThread"
+inline constexpr GameText kConsoleInitDone{0x696044};      // "CConsoleThread: Initialisierung abgeschlossen"
 }  // namespace s3re::game::texts

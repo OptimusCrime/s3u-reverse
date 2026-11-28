@@ -2496,3 +2496,295 @@ SPECS += [
              virtuals={0x00: 2, 0x04: 1}, exempt_blocks=(0x00422680, 0x0042273d, 0x004226f1),
              presets=dlg_presets(dlg_dropdown)),
 ]
+
+
+# -- GameSettings accessors (game_settings_access.cpp, wip/console-r8) --------
+# The settings object is the world (lazily random). The locked ones take the
+# settings' Win32::CLock (probed, GS_LOCK_CALLEES). RandomMapParams: the map
+# file +0x84 is a scratch pointer and GetChunk / ReleaseChunk are probed
+# (GS_CHUNK_CALLEES: chunk 5 or none); the five out pointers are scratch
+# slots. DeleteMapFile: the map file is none or an object whose vtable is
+# emu.FAKE_VTABLE (slot 0, the deleting destructor, recorded).
+GSA_MAP_FILE = SCRATCH + 0x5000
+
+
+def gsa_map_file(rng, pool, args):
+    if rng.random() < 0.25:
+        return [(0x84, 0, 4)]
+    return [(0x84, WORLD_BASE + GSA_MAP_FILE, 4), (GSA_MAP_FILE, FAKE_VTABLE, 4)]
+
+
+GSA_SETUPS = SCRATCH + 25 * SCRATCH_SLOT_BYTES
+
+
+def gsa_setups(rng, pool, args):
+    length = rng.choice([0, 1, 2, 3, 0x80000001])
+    return [(0x60, WORLD_BASE + GSA_SETUPS, 4), (0x6c, length, 4)]
+
+
+def gsa_party(h):
+    return 0xFFFFFFFF if h % 2 else h % 8
+
+
+SPECS += [
+    Spec("GameSettings_GetRandomSeed", 0x00437050, "thiscall", [], eax_mask=0xffff, max_cases=200),
+    Spec("GameSettings_IsSavegame", 0x004373c0, "thiscall", [], eax_mask=0xff, max_cases=200),
+    Spec("GameSettings_Option2A", 0x00435aa0, "thiscall", [], eax_mask=0xff, max_cases=200),
+    Spec("GameSettings_ByClan", 0x00435ab0, "thiscall", [], eax_mask=0xff, max_cases=200),
+    Spec("GameSettings_RandomRaceAmazons", 0x00437450, "thiscall", [], eax_mask=0xff, max_cases=200),
+    Spec("GameSettings_GoodsObjective", 0x00437460, "thiscall", [], eax_mask=0xff, max_cases=200),
+    Spec("GameSettings_String18", 0x00431880, "thiscall", [], callees=GS_LOCK_CALLEES, max_cases=200),
+    Spec("GameSettings_LocalPlayerId", 0x00434cb0, "thiscall", [], callees=GS_LOCK_CALLEES, max_cases=200),
+    Spec("GameSettings_TeamCount", 0x00435660, "thiscall", [], callees=GS_LOCK_CALLEES, max_cases=200),
+    # EAX: the lock's leftover (the caller ignores it).
+    Spec("GameSettings_SetValue80", 0x00435a70, "thiscall", [anything], eax_mask=0, callees=GS_LOCK_CALLEES,
+         max_cases=200),
+    Spec("GameSettings_RequestSlotInfos", 0x00437060, "thiscall", [], eax_mask=0, max_cases=200),
+    # EAX: GetChunk's leftovers (the caller ignores it).
+    Spec("GameSettings_RandomMapParams", 0x00436f80, "thiscall",
+         [scratch(0), scratch(1), scratch(2), scratch(3), scratch(4)], eax_mask=0, presets=random_map_settings,
+         callees=GS_CHUNK_CALLEES),
+    Spec("GameSettings_DeleteMapFile", 0x004373d0, "thiscall", [], eax_mask=0, presets=gsa_map_file,
+         virtuals={0: 1}),
+    Spec("GameSettings_ValueC8", 0x00436f70, "thiscall", [], max_cases=200),
+    # The setups in scratch slot 25 (0..3, or a huge length: element
+    # length-1 at a wrapped address, so the party getter is probed). Dead
+    # blocks: the inlined operator[]'s growth of an empty vector (0x431952..
+    # 0x431a5a; the length was checked before).
+    Spec("GameSettings_FirstSetupHasParty", 0x00431900, "thiscall", [], eax_mask=0xff,
+         presets=gsa_setups, callees={**GS_LOCK_CALLEES, 0x0049f590: (0, "thiscall", gsa_party)},
+         exempt_blocks=(0x00431952, 0x00431969, 0x00431971, 0x00431979, 0x00431985, 0x0043199c, 0x004319aa,
+                        0x004319b4, 0x004319d1, 0x004319dc, 0x004319ea, 0x004319f3, 0x004319f5, 0x00431a0f,
+                        0x00431a13, 0x00431a34, 0x00431a47, 0x00431a4c)),
+]
+
+
+# -- GameSettings constructor / Reset / destructor (game_settings_lifetime.cpp,
+# wip/console-r8) --------------------------------------------------------------
+# The settings object is the world. Reset: the two strings +0x18 / +0x2c are
+# consistent strings (string_fields; buffers in scratch slots 7 / 8), the
+# map file as for DeleteMapFile, the vector resizes probed; the net-id
+# block is freed with the game's operator delete (recorded). Dead blocks
+# 0x4338a4 / 0x43395f: the inlined string(const char*) constructors' null
+# branches (the texts are constants), with 0x4338c7 / 0x433982 inside them.
+# The destructor's dead blocks 0x40cffe / 0x40d060: the inlined erase(0,
+# npos)'s _Eos after _Grow(0), which is always false. The constructor: the critical
+# section's constructor, the lock, Reset, time and srand probed; the three
+# vector constructors (verified) run. ignore_bytes: the two strings'
+# allocator bytes are an uninitialized byte of the original's frame. The
+# destructor: the two out-of-line vector destructors, CTeam's deleting
+# destructor and the critical section's destructor probed; the team vector
+# has a block of 0..3 teams in scratch slot 9 or none.
+GSLT_STRING18_BUFFER = SCRATCH + 7 * SCRATCH_SLOT_BYTES
+GSLT_NAME_BUFFER = SCRATCH + 8 * SCRATCH_SLOT_BYTES
+GSLT_TEAMS = SCRATCH + 9 * SCRATCH_SLOT_BYTES
+GSLT_RESET_CALLEES = {
+    **GS_LOCK_CALLEES,
+    0x00437d00: (1, "thiscall", "probe"),  # WCValSortedVector<CTeam>::resize
+    0x00437820: (1, "thiscall", "probe"),  # WCValOrderedVector<CPlayer>::resize
+}
+
+
+def gslt_strings(rng):
+    fields, _ = string_fields(rng, 0x18, GSLT_STRING18_BUFFER)
+    other, _ = string_fields(rng, 0x2c, GSLT_NAME_BUFFER)
+    return fields + other
+
+
+def gslt_reset_world(rng, pool, args):
+    return gslt_strings(rng) + gsa_map_file(rng, pool, args) + [
+        (0xa0, rng.choice([0, 1, 5, 0xffffffff, rng.getrandbits(32)]), 4)]
+
+
+def gslt_destroy_world(rng, pool, args):
+    fields = gslt_strings(rng)
+    if rng.random() < 0.2:
+        fields.append((0x44, 0, 4))
+    else:
+        fields += [(0x44, WORLD_BASE + GSLT_TEAMS, 4), (0x4c, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("GameSettings_Reset", 0x00433810, "thiscall", [], eax_mask=0, presets=gslt_reset_world,
+         callees=GSLT_RESET_CALLEES, virtuals={0: 1}, exempt_blocks=(0x004338a4, 0x004338c7, 0x0043395f, 0x00433982)),
+    Spec("GameSettings_Construct", 0x00431780, "thiscall", [],
+         callees={**GS_LOCK_CALLEES,
+                  0x0060d650: (0, "thiscall", "this"),   # CCriticalSection::CCriticalSection
+                  0x00433810: (0, "thiscall", "probe"),  # GameSettings::Reset
+                  0x0061f6a7: (1, "cdecl", lambda h: h & 0x7fffffff),  # time
+                  0x0061f7f5: (1, "cdecl", "probe")},    # srand
+         ignore_bytes=(0x18, 0x2c)),
+    Spec("GameSettings_Destruct", 0x0040cf10, "thiscall", [], eax_mask=0, presets=gslt_destroy_world,
+         callees={0x00414590: (0, "thiscall", "probe"),  # ~WCBareVectorBase<int>
+                  0x004146d0: (0, "thiscall", "probe"),  # ~WCBareVectorBase<CPlayer>
+                  0x00414b90: (1, "thiscall", "probe"),  # CTeam's scalar deleting destructor
+                  0x0060d660: (0, "thiscall", "probe")},  # ~CCriticalSection
+         exempt_blocks=(0x0040cffe, 0x0040d060)),
+]
+
+
+# -- GameSettings::PlayerSetupById (game_settings_players.cpp, wip/console-r8)
+# As GameSettings_PlayerSetup (the same inlined operator[], vector presets,
+# element copies probed). The key setup is built on the stack by the real
+# GamePlayerSetup(id) (ours, verified); its destructor and the elements'
+# are probed as "stdcall" (ECX, the key's stack address in one frame or the
+# other, not recorded; the calls' order is). The vector's find (slot 3,
+# offset 0xc) records the key's id (+0x10), the occurrence and the index
+# by contents and writes an index (also out of range) through gv_find_effect.
+# Dead block 0x43551c: the length clamp after the growth (the length is 0
+# on that path).
+SPECS += [
+    Spec("GameSettings_PlayerSetupById", 0x00435390, "thiscall", [setup_index], presets=player_setup_vector,
+         callees={**GS_LOCK_CALLEES, 0x0049eaf0: (1, "thiscall", "this"),
+                  0x0049ec80: (0, "stdcall", "probe")},
+         virtuals={4: 1, 0x0c: (3, {0: ((0x10, 4),), 2: 4})}, virtual_effects={0x0c: gv_find_effect},
+         new_fails=0.1, new_fails_size=GS_SETUP_BYTES, exempt_blocks=(0x0043551c,)),
+]
+
+
+# -- GameSettings::SortedPlayerIdsOfType1 (game_settings_ids.cpp,
+# wip/console-r8). The settings are the world; 0..6 player setups (lazily
+# random fields; the type +0x5c is 1 half of the time) in scratch slot 26,
+# the result vector in scratch slot 27. The local sorted vector has its real
+# vtable (its find and comparison run as original code); the index check,
+# the getters, insertAt and base_copy (verified) run; the lock is probed.
+# Dead blocks: the inlined operator[]'s out-of-range and growth paths
+# (0x434d6a..0x434daf: the loop's index is below the length; only a length
+# of 0x80000000 or more, a loop of 2^31 rounds, would reach the clamp).
+GSI_SETUPS = SCRATCH + 26 * SCRATCH_SLOT_BYTES
+GSI_RESULT = SCRATCH + 27 * SCRATCH_SLOT_BYTES
+
+
+def gsi_setups(rng, pool, args):
+    count = rng.randrange(7)
+    fields = [(0x58, FAKE_VTABLE, 4), (0x60, WORLD_BASE + GSI_SETUPS, 4), (0x64, count, 4), (0x68, count, 4),
+              (0x6c, count, 4)]
+    for i in range(count):
+        base = GSI_SETUPS + 0xcc * i
+        fields += [(base + 0x5c, 1 if rng.random() < 0.5 else rng.randrange(4), 4),
+                   (base + 0x10, rng.randrange(8) if rng.random() < 0.8 else rng.getrandbits(32), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("GameSettings_SortedPlayerIdsOfType1", 0x00434cd0, "thiscall", [lambda rng, pool: WORLD_BASE + GSI_RESULT],
+         presets=gsi_setups, callees=GS_LOCK_CALLEES,
+         exempt_blocks=(0x00434d6a, 0x00434d6e, 0x00434d81, 0x00434d8e, 0x00434d92, 0x00434da5, 0x00434da9,
+                        0x00434dad, 0x00434daf)),
+]
+
+
+# -- GameSettings::HumanPlayerCount / ComputerPlayerCount / TeamAt
+# (game_settings_counts.cpp, wip/console-r8). The settings are the world.
+# The counts: 0..6 setups (lazily random, the type +0x5c 0..4) in scratch
+# slot 26 (as gsi_setups); their inlined operator[] only sees indexes below
+# the length, so its out-of-range and growth paths are dead (a length of
+# 0x80000000 or more would loop 2^31 times). TeamAt: the team vector +0x3c
+# set up like player_setup_vector's (FAKE_VTABLE, slot 1 the notification),
+# CTeam's copy constructor and destructor probed, operator new failing in
+# some cases.
+def gsc_setups(rng, pool, args):
+    count = rng.randrange(7)
+    fields = [(0x58, FAKE_VTABLE, 4), (0x60, WORLD_BASE + GSI_SETUPS, 4), (0x64, count, 4), (0x68, count, 4),
+              (0x6c, count, 4)]
+    for i in range(count):
+        fields.append((GSI_SETUPS + 0xcc * i + 0x5c, rng.randrange(5), 4))
+    return fields
+
+
+def gsc_team_vector(rng, pool, args):
+    capacity = rng.choice([0, 0, 1, 2, 4, rng.getrandbits(32)])
+    filled = rng.choice([0, 1, 2, -1, rng.randrange(5)])
+    length = rng.choice([0, 0, 1, 2, 3, 5, 0x80000000 + rng.randrange(3), rng.getrandbits(32)])
+    data = rng.choice([0, WORLD_BASE + GS_SETUPS])
+    return [(0x3c, FAKE_VTABLE, 4), (0x3c + 8, data, 4), (0x3c + 0xc, capacity, 4),
+            (0x3c + 0x10, filled & 0xFFFFFFFF, 4), (0x3c + 0x14, length, 4)]
+
+
+GSC_COUNT_DEAD_HUMANS = (0x435b24, 0x435b2c, 0x435b45, 0x435b4d, 0x435b55, 0x435b61, 0x435b78, 0x435b8a,
+                         0x435b94, 0x435bb1, 0x435bbc, 0x435bca, 0x435bd3, 0x435bd5, 0x435bef, 0x435bf3,
+                         0x435c14, 0x435c17, 0x435c1b, 0x435c2f, 0x435c33, 0x435c37, 0x435c39)
+
+GSC_COUNT_DEAD_COMPUTERS = (0x435cfc, 0x435d04, 0x435d1d, 0x435d25, 0x435d2d, 0x435d39, 0x435d50, 0x435d62,
+                            0x435d6c, 0x435d89, 0x435d94, 0x435da2, 0x435dab, 0x435dad, 0x435dc7, 0x435dcb,
+                            0x435dec, 0x435def, 0x435e03, 0x435e18, 0x435e1c, 0x435e20, 0x435e22)
+
+SPECS += [
+    Spec("GameSettings_HumanPlayerCount", 0x00435ac0, "thiscall", [], presets=gsc_setups,
+         callees=GS_LOCK_CALLEES, exempt_blocks=GSC_COUNT_DEAD_HUMANS),
+    Spec("GameSettings_ComputerPlayerCount", 0x00435ca0, "thiscall", [], presets=gsc_setups,
+         callees=GS_LOCK_CALLEES, exempt_blocks=GSC_COUNT_DEAD_COMPUTERS),
+    # Dead block 0x4357a7: the length clamp after the growth (the length is 0
+    # on that path).
+    Spec("GameSettings_TeamAt", 0x00435680, "thiscall", [setup_index], presets=gsc_team_vector,
+         callees={**GS_LOCK_CALLEES, 0x004a03a0: (1, "thiscall", "this"), 0x004a04d0: (0, "thiscall", "probe")},
+         virtuals={4: 1}, new_fails=0.1, new_fails_size=0x40, exempt_blocks=(0x004357a7,)),
+]
+
+
+# -- GameSettings::HasPlayerId (game_settings_players.cpp, wip/console-r8):
+# PlayerSetupById's key and find without the access; find's result is the
+# probe value (0, 1 or random).
+SPECS += [
+    Spec("GameSettings_HasPlayerId", 0x00435590, "thiscall", [setup_index], eax_mask=0xff,
+         presets=player_setup_vector, callees={**GS_LOCK_CALLEES, 0x0049ec80: (0, "stdcall", "probe")},
+         virtuals={0x0c: (3, {0: ((0x10, 4),), 2: 4})}),
+]
+
+
+# -- GameSettings::TeamLayoutKind / SetPlayerType (game_settings_counts.cpp,
+# wip/console-r8). The settings are the world. TeamLayoutKind: the team
+# vector +0x3c (FAKE_VTABLE, slot 1 the notification) with 0..3 teams (2
+# most of the time) in scratch slot 28, sometimes an empty vector without
+# capacity. The inlined operator[]'s clamp and growth are dead: with two
+# teams it is asked for 0 and 1, otherwise for indexes below the length
+# (0x436c84..0x436d2b, 0x436e2f..0x436f0b; a length of 0x80000000 or more
+# would loop 2^31 times); the team test GameSetup_sub_4a0950 (4 arguments) is probed with
+# a random AL (true 3 times in 4, so each "all teams pass" result occurs);
+# the index check (verified) runs; the two resizes are probed (1 or 0);
+# Option2A runs (ours). SetPlayerType: player_setup_vector's presets, the
+# setup's type 0..3 read by its getter (probed: 0..3), the network call
+# Net_sub_4717e0, SetType, the id getter, resize and TeamLayoutKind
+# probed.
+GSL_TEAM_BLOCK2 = SCRATCH + 28 * SCRATCH_SLOT_BYTES
+
+
+def gstl_teams(rng, pool, args):
+    count = 2 if rng.random() < 0.7 else rng.randrange(4)
+    capacity = rng.choice([count, 0, 4])
+    return [(0x3c, FAKE_VTABLE, 4), (0x3c + 8, WORLD_BASE + GSL_TEAM_BLOCK2, 4), (0x3c + 0xc, capacity, 4),
+            (0x3c + 0x10, min(count, 4), 4), (0x3c + 0x14, count, 4), (0x2a, rng.choice([0, 1]), 1)]
+
+
+def gstl_test(h):
+    return 0 if h % 4 == 0 else 1
+
+
+GSTL_LAYOUT_CALLEES = {
+    0x004a0950: (4, "thiscall", gstl_test),                    # GameSetup_sub_4a0950 (the team test)
+    0x004382a0: (1, "thiscall", lambda h: h % 2),              # a team vector resize (GameSetup_sub_4382a0)
+    0x00437d00: (1, "thiscall", lambda h: h % 2),              # WCValSortedVector<CTeam>::resize
+}
+
+SPECS += [
+    Spec("GameSettings_TeamLayoutKind", 0x00436b90, "thiscall", [], presets=gstl_teams, callees=GSTL_LAYOUT_CALLEES,
+         virtuals={4: 1},
+         exempt_blocks=(0x00436c84, 0x00436c88, 0x00436c9d, 0x00436ca9, 0x00436cad, 0x00436cbd, 0x00436cf2,
+                        0x00436cf6, 0x00436d0b, 0x00436d17, 0x00436d1b, 0x00436d2b, 0x00436e33, 0x00436e48,
+                        0x00436e59, 0x00436e5e, 0x00436e61, 0x00436e75, 0x00436e7d, 0x00436ebb, 0x00436ed0,
+                        0x00436ee1, 0x00436ee6, 0x00436ee9, 0x00436efd, 0x00436f05, 0x00436e2f, 0x00436e79,
+                        0x00436e81, 0x00436e83, 0x00436eb7, 0x00436f01, 0x00436f09, 0x00436f0b)),
+    # Dead blocks 0x434869 / 0x4348f4 / 0x43497e: the length clamps after
+    # the growth (the length is 0 on that path).
+    Spec("GameSettings_SetPlayerType", 0x004347f0, "thiscall", [setup_index, lambda rng, pool: rng.randrange(4)],
+         eax_mask=0, presets=player_setup_vector,
+         callees={**GS_LOCK_CALLEES,
+                  0x0049f350: (0, "thiscall", lambda h: h % 4),  # the type getter
+                  0x0049f4d0: (0, "thiscall", "probe"),           # the network id getter
+                  0x004717e0: (2, "thiscall", "probe"),           # Net_sub_4717e0
+                  0x0049f360: (1, "thiscall", "probe"),           # GamePlayerSetup::SetType
+                  0x00437820: (1, "thiscall", lambda h: h % 2),   # WCValOrderedVector<CPlayer>::resize
+                  0x00436b90: (0, "thiscall", lambda h: 1 if h % 2 else 4)},  # TeamLayoutKind
+         virtuals={4: 1}, exempt_blocks=(0x00434869, 0x004348f4, 0x0043497e)),
+]
