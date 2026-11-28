@@ -270,12 +270,12 @@ building_flags.cpp, settler_queries.cpp, dump (players 0 and 1).
 | 0x010 | i32 | start position x (= castle position in the dump) | V |
 | 0x014 | i32 | start position y | V |
 | 0x018 | i32 | 0 in ctor; player placement 0x5074B0; dump 1 | G |
-| 0x01C | i32 | -1 in ctor; dump: 0 for player 0, -1 for player 1; the player's network id: ExecuteCommands finds the player of network messages 3/5/6/8/0x22 by it and puts it in the kill message of 0xfe | S |
+| 0x01C | i32 | -1 in ctor; dump: 0 for player 0, -1 for player 1; the player's network id (`net_slot`): ExecuteCommands finds the player of network messages 3/5/6/8/0x22 by it and puts it in the kill message of 0xfe; the chat sends to bit net_slot | S |
 | 0x020 | u16[48] | heads of idle-settler lists per settler type (lists 5, 8, 0xF, 0x1E..0x23, 0x27 (+0x6E), 0x2B (+0x76) seen); see the overlap below | V |
 | 0x020..0x028 | u16 x5 | building request counters (+0x24 total, capped at 10; +0x20/+0x22/+0x26/+0x28 per bit, bit 7 = "set once") | V |
 | 0x080 | i32 | 0x80 in ctor | G |
 | 0x084 | i32 | site_stamp: 0xFFFF in ctor; counts down by one per new building site (AddBuildingSite 0x4DD280), at 60000 or below it restarts at 0xFFFF; the value goes to the site's work_y (+0x32), probably an order stamp | V (mechanics), G (meaning) |
-| 0x088 | i32 | UI (ProcessEvents/PrepareDrawData only) | G |
+| 0x088 | i32 | chat_recipient: 1 = the chat line goes to this player (ProcessEvents F5/F6 and menu 6) | V |
 | 0x08C | i32 | mana | V |
 | 0x090 | i32 | mana_total: 0 in ctor; only ever added to, together with the mana +0x8C (a new temple +8 in BuildingDone, each offering in UpdateEconomy); read by ExecuteCommands, PrepareDrawData, ProcessEvents; command 0x18 (PromoteSoldiers) pays promotions from it (+0xB4), and with flag 0x80 first sets it to that cost (a cheat or test path) | V (writes), S (meaning) |
 | 0x094 | i32[8] | mana needed per spell slot (1 in ctor, then S3.EXE 0x658E64[spell of the race's slot]) | V |
@@ -636,7 +636,16 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
 
 | Off | Meaning | Conf. |
 |---|---|---|
-| 0x04C | set to 1 by ExecuteCommands 0x10 when the local player's settler group 0 changed (`group_selection_changed`) | S |
+| 0x044 / 0x048 | mouse_x / mouse_y: the mouse position of the last MouseMove event (ProcessEvents) | V |
+| 0x04C | set to 1 by ExecuteCommands 0x10 when the local player's settler group 0 changed (`group_selection_changed`); ProcessEvents: 1 a group selected, 2 scrolling by right drag, 0 otherwise | S |
+| 0x054 | tooltip: game text id (group 8) of the hovered panel button, set by ProcessEvents' hover event | V |
+| 0x074 | idle_steps: ProcessEvents calls since the last mouse event (ClearPendingUiRefresh clears it) | V |
+| 0x078 | hover_state: 0 a real event, 1 idle, 2 the hover event, 3 hover pending (exactly 10 idle calls) | V |
+| 0x07C / 0x080 | hover_x / hover_y: the mouse position when the hover started | V (writes) |
+| 0x088 | area_in_view: 1 when an area of the local player is in view (PrepareDrawData 0x521252); menus 2 and 3 need it | S |
+| 0x08C / 0x090 | area_high / area_low: that area's number >> 8 / & 0xff (the area word of the area commands) | S |
+| 0x220 | paused: key P (single player) toggles it and opens menu 9; most events are ignored while set | V |
+| 0x250 | save_slot_captions[8][2]: two std::strings per save slot (menu 7 page 2; ReadSaveSlotInfo) | V |
 | 0x224 | save_request_tick: game tick of the last multiplayer save request (0xf7 sets, 0xf9 clears; 0xfa allows a new request 937 ticks later) | V |
 | 0x228 / 0x22C | save_failures / save_acks of the running multiplayer save (0xf7 clears, 0xf9 / 0xf8 count) | V |
 | 0x235 | u8[20] per player, cleared by 0xf2 / 0xfe / 0xff (then 0x5411B0) | V (writes), G (meaning) |
@@ -645,11 +654,15 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
 | 0x3B0 | step: the lockstep step the logic runs next (0 before the first) | V |
 | 0x3B4 | granted_step: the last StepGrant | V |
 | 0x3C4 / 0x3C8 | MessageQueue* logic -> network / network -> logic | V |
-| 0x3A8, 0x3B8 (u8), 0x3C0 | Setup 0x53c970 arguments 8, 4, 1 (`setup_3a8` / `setup_3b8` / `setup_3c0`; meaning unknown) | V (writes) |
+| 0x3A8, 0x3B8 (u8) | Setup 0x53c970 arguments 8, 4 (`setup_3a8` / `setup_3b8`; 0x3b8 is the local player's slot in the chat messages) | V (writes) |
+| 0x3C0 | ui_events: MessageQueue* of the draw thread's input events (Setup argument 1; ProcessEvents pops 5 dwords per event) | V |
+| 0x3F8 | chat_text (std::wstring), +0x408 chat_open (u8), +0x40C chat_prompt_length, +0x410 chat_dirty (u8) | V |
 | 0x3CC / 0x3D0 | draw_slot (the shared draw-data slot) / draw_data (the buffer being filled) | V (Setup), S |
 | 0x3D4 / 0x3D8 | draw_event / draw_request_event (Setup arguments 6, 7) | V (Setup), S |
 | 0x414 | MessageLine[20] (0x1c each: wstring, +0x10 lifetime, +0x14 kind, +0x18 dirty); ClearMessages 0x51e650, AgeMessages 0x51e680 | V |
 | 0x644 / 0x648 | message_count / message_index (ClearMessages: index = count - 1) | V |
+| 0x64C / 0x650 | previous_step_time / step_time: Step's timeGetTime values (edge scrolling) | V |
+| 0x664 | volume: -10000..0, keys numpad +/- (ProcessEvents), copied to the draw data by PrepareDrawData | V (writes), S |
 | 0x66C / 0x670 | lobby / lobby_client (Setup arguments 9, 10) | V (writes) |
 | 0x675 | desync_detected: set by 0xfb (SyncRandomCheck) | V |
 

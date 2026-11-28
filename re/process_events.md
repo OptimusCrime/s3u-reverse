@@ -203,3 +203,24 @@ own bytes of the frame's command buffer.
   storehouse goods (SetStorehouseGoods, then ChangeTransportOrder for the
   nearest area).
 - **Menu 11**: the finish button (FinishGame).
+
+## World UI fields as ProcessEvents uses them
+
+| Field | Meaning |
+|---|---|
+| +0x2d244 chart_selection | menu 3 page 4: the chosen good's grid index |
+| +0x2d27c refresh_ui | 1 = redraw the panel |
+| +0x2d280 draw_flag_2d280 | set by menu 3's tab 4 |
+| +0x2d284 ui_selection_mode | the open menu (1 build, 2 statistics, 3 settlers, 4 building, 5 group, 6 players, 7 save/load, 8 messages, 9 paused, 11 objectives) |
+| +0x2d288 / +0x2d28c ui_selection_param1/2 | menu 1: page / chosen item (0 = none) |
+| +0x2d290 ui_2d290[0] | menu 2 page 1..4; [1] cleared by the page 2 tab |
+| +0x2d298 ui_special_menu | the page of menus 4, 5 and 7 |
+| +0x2d29c ui_2d29c | menu 5: the chosen spell 1..8 (0 none) |
+| +0x2d2a0 ui_2d2a0 | menu 3 page 1..4 |
+| +0x2d2a4.. ui_2d2a4[0..8] | [0] menu 2 page 4 choice; [1] menu 4 trade grid line; [2] the statistic / condition category 1..9; [3..8] its six kinds |
+| +0x2d2e4 / +0x2d2e8 last_search_x/y | the tile under the mouse (PickHitArea, TileAtScreenPoint) or the minimap target |
+| +0x2d2f0 ui_cursor_mode | the building type to place |
+| +0x2d304 | 1 = the tutorial's wait ends (a click in its area) |
+
+GameSettings +0x2a (getter 0x435aa0): when set, menu 7's multiplayer save
+shows text 0x8012c instead of sending the request.
