@@ -473,6 +473,9 @@ inline constexpr GameGlobal<const std::int8_t[]> g_chartGoods{0x65a117};
 // (end of the part)
 //
 // --- events-r8 part C (building info) ---
+// The goods of the storehouse's goods choice (menu 4 page 18), 6 x 6 cells
+// row by row (ProcessEvents 0x5308e6; the same goods as g_tradeMenuGoods).
+inline constexpr GameGlobal<const std::int8_t[]> g_goodsChoiceGrid{0x65a118};
 // (end of the part)
 //
 // --- events-r8 part D (message menus, players, soldiers) ---

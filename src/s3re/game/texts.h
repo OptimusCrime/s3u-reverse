@@ -815,6 +815,7 @@ inline constexpr GameText kGoodsPriorityLog{0x730008};  // "xxx prio 1: %u - %u 
 // (end of the part)
 //
 // --- events-r8 part C (building info) ---
+inline constexpr GameText kStorehousePriorityLog{0x72ffb4};  // "xxx prio 2: %u - %u %u" (DebugLog, a storehouse good)
 // (end of the part)
 //
 // --- events-r8 part D (message menus, players, soldiers) ---
