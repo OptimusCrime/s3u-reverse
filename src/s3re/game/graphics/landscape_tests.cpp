@@ -278,7 +278,7 @@ constexpr std::size_t kBlocks = 8;
 constexpr std::size_t kBlockBytes = 0x8000;
 constexpr std::size_t kTexelMargin = 1 << 20;
 constexpr std::size_t kPixelBytes = 1835008;  // more than 660 rows of the largest pitch
-constexpr std::size_t kPixelMargin = 0x40000;  // rows above the surface (a negative apex row) and below
+constexpr std::size_t kPixelMargin = 262144;  // rows above the surface (a negative apex row) and below
 constexpr std::uint8_t kTerrains[] = {0x10, 0x30, 0x60, 0x61, 0x62, 0x63, 0x19, 0x1a, 0x1b, 0x00, 0x01,
                                       0x02, 0x03, 0x14, 0x41, 0x11, 0x21, 0x23, 0x81, 0x17, 0x91, 0x15,
                                       0x51, 0x70, 0x16, 0xa0, 0x18, 0x1c, 0x12, 0x22};
