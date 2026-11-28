@@ -2093,7 +2093,7 @@ def save_game_state(rng, pool, args):
                (SG_NAME + 0x20, 0, 1)]
     for i, byte in enumerate(name + b"\0"):
         fields.append((SG_NAME + 0x21 + i, byte, 1))
-    for i, byte in enumerate(b"C:\\Games\\S3\\\0"):
+    for i, byte in enumerate(b"C:\\Games\\S3\\0"):
         fields.append((SG_FOLDER_TEXT + 1 + i, byte, 1))
     folder = WORLD_BASE + SG_FOLDER_TEXT + 1 if rng.random() < 0.5 else 0
     exe = [(SG_GAME_FOLDER, 0, 4), (SG_GAME_FOLDER + 4, folder, 4), (SG_GAME_FOLDER + 8, 12 if folder else 0, 4),
@@ -2485,4 +2485,352 @@ SPECS += [
          [lambda rng, pool: WORLD_BASE + rng.choice([0x40, 0x40, 0x40, 0])],
          presets=msg_line_pair, globals=msg_null_count,
          exempt_blocks=(0x00523349, 0x00523354, 0x0052336f, 0x00523396)),
+]
+
+
+# MessageQueue_Pop / MessageQueue_Push (message_queue.cpp, wip/logic-r8):
+# the queue at world offset 0 (ECX), its ring (2..64 dwords) and the
+# pushed dwords in scratch slots, the event object's handle (+8) random.
+# The queue's count is near the capacity often enough that Push overflows
+# (the throw of a CEventQueueOverflow is compared); SetEvent fails about
+# one call in four (VERIFY's ThrowWin32Error).
+MQ_RING = SCRATCH + 6 * SCRATCH_SLOT_BYTES
+MQ_DWORDS = SCRATCH + 7 * SCRATCH_SLOT_BYTES
+MQ_EVENT = SCRATCH + 8 * SCRATCH_SLOT_BYTES
+
+
+def message_queue_fields(rng, pool, args):
+    capacity = 1 << rng.randrange(1, 7)
+    pushed = args[1] if len(args) > 1 else 0
+    if pushed >= 0x80000000:
+        pushed -= 1 << 32
+    roll = rng.random()
+    if roll < 0.3:
+        count = capacity - pushed + rng.choice([0, 1, -1])  # right at the overflow edge
+    elif roll < 0.9:
+        count = rng.randrange(capacity + 1)
+    else:
+        count = rng.getrandbits(32)
+    peak = rng.choice([0, count, count + 1, count - 1, rng.randrange(capacity + 2), rng.getrandbits(32)])
+    return [(0x14, WORLD_BASE + MQ_RING, 4), (0x18, capacity, 4), (0x1c, rng.randrange(capacity), 4),
+            (0x20, rng.randrange(capacity), 4), (0x24, count & 0xFFFFFFFF, 4), (0x28, WORLD_BASE + MQ_EVENT, 4),
+            (0x30, peak & 0xFFFFFFFF, 4)]
+
+
+def message_queue_push_count(rng, pool) -> int:
+    return rng.choice([0, 1, 2, 3, rng.randrange(8), rng.randrange(70), 0xFFFFFFFF, 0xFFFFFFFE])
+
+
+def message_queue_signal(rng, pool) -> int:
+    return rng.getrandbits(32) if rng.random() < 0.5 else rng.getrandbits(24) << 8
+
+
+SPECS += [
+    Spec("MessageQueue_Pop", 0x00430980, "thiscall", [], presets=message_queue_fields),
+    Spec("MessageQueue_Push", 0x004309c0, "thiscall",
+         [lambda rng, pool: WORLD_BASE + MQ_DWORDS, message_queue_push_count, message_queue_signal],
+         eax_mask=0, presets=message_queue_fields, new_fails=0.1,
+         # Dead: 0x430c58, the location's destruction after
+         # ThrowWin32Error (which always throws).
+         exempt_blocks=(0x00430c58,)),
+]
+
+
+# CLogicThread_Step_Impl (logic_step.cpp, wip/logic-r8): the fake thread
+# (LOGIC_THREAD) with its timer, wait set and draw-request event; every
+# callee that is a whole subsystem (the world updates, ExecuteCommands,
+# ProcessEvents, PrepareDrawData, CheckGameEnd, ...) probed, the string and
+# wide-string code, sprintf, NarrowToWideString, App::WaitTime and the
+# DebugLog stub run. The wait set's WaitFor returns ECX (the wait set), so a
+# timer or draw-request event at the wait set's address counts as
+# signalled. MessageQueue::Push is recorded with the message bytes the code
+# writes (the others are stack leftovers in the original). In the
+# fast-forward branch that reaches 0 (g_stepCountdown 1) the original's
+# "signalled" local is a stack leftover (ours keeps the last wait's result):
+# there the timer and the draw-request event are other objects, so neither
+# compares equal on either side.
+STEP_TIMER = LOGIC_THREAD + 0x800    # a waitable with FAKE_VTABLE (slot 0: Wait)
+STEP_LOCK = LOGIC_THREAD + 0x900     # the graphics-data semaphore (FAKE_VTABLE)
+STEP_FORMAT = LOGIC_THREAD + 0xa00   # the save reminder's format, "%d min"
+STEP_WAIT_SET = LOGIC_THREAD + 0x3dc
+
+
+def step_push_record(machine, ecx, args):
+    # The bytes Step writes: 0..2 (0x21, the command, the size), then the
+    # local player (byte 4 of 0xfc / 0xfd) or the sync data (4..8 of 0xfb).
+    data = machine.guest_read(args[0], 12)
+    written = (0, 1, 2, 4, 5, 6, 7, 8) if args[1] == 3 else (0, 1, 2) if data[1] == 0xf1 else (0, 1, 2, 4)
+    return (bytes(data[i] for i in written), args[1], args[2])
+
+
+STEP_WIDE = LOGIC_THREAD + 0xb00    # NarrowToWideString's result characters
+
+
+def step_widen(machine, ecx, args, h):
+    """NarrowToWideString (fastcall: ECX the wide result, EDX the narrow
+    string): modelled, since its mbstowcs reaches CRT heap code the emulator
+    doesn't run. The result: the narrow text's bytes as characters at
+    STEP_WIDE."""
+    from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EDX
+    ecx = machine.uc.reg_read(UC_X86_REG_ECX)  # (a stack address: not recorded)
+    narrow = machine.uc.reg_read(UC_X86_REG_EDX)
+    ptr, length = struct.unpack("<II", machine.guest_read(narrow + 4, 8))
+    text = machine.guest_read(ptr, length) if ptr else b""
+    wide = b"".join(struct.pack("<H", c) for c in text) + b"\0\0"
+    machine.guest_write(WORLD_BASE + STEP_WIDE, wide)
+    machine.guest_write(ecx, struct.pack("<IIII", 0, WORLD_BASE + STEP_WIDE, length, length))
+    return ecx
+
+
+def step_show_record(machine, ecx, args):
+    """ShowMessage(wstring by value, colour): the text by its characters."""
+    ptr, length = args[1], args[2]
+    return (args[0] & 0xff, machine.guest_read(ptr, 2 * length) if ptr else b"", length, args[3], args[4])
+
+
+STEP_CALLEES = {
+    0x0060b840: (0, "cdecl", "probe", step_widen),  # NarrowToWideString (modelled)
+    0x004fb650: (0, "thiscall", "probe"),   # CGameData::BuildMinimap
+    0x0051b4d0: (0, "thiscall", "probe"),   # CGameData::ClampCamera
+    0x004fce90: (0, "thiscall", "probe"),   # CGameData::FinishInitialising
+    0x00463100: (2, "thiscall", "this"),    # CWin32WaitableBag::WaitFor: the wait set itself
+    0x00524fa0: (0, "thiscall", "probe"),   # CLogicThread::ProcessEvents
+    0x00541170: (0, "thiscall", "probe"),   # CLogicThread::UpdateLobby
+    0x00535990: (0, "thiscall", lambda h: 1 if h % 4 else h & 0xffffffff),  # ExecuteCommands
+    0x004309c0: (3, "thiscall", "probe", None, step_push_record),  # MessageQueue::Push
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + STEP_FORMAT),  # CGraphicsData::TextAddress
+    0x0051e440: (5, "thiscall", "probe", None, step_show_record),  # CLogicThread::ShowMessage
+    0x004fb520: (1, "thiscall", "probe"),   # CGameData::UpdateMinimapSlice
+    0x0051a420: (0, "thiscall", "probe"),   # CGameData::UpdateAllBorderFlags
+    0x0051f110: (1, "thiscall", "probe"),   # CLogicThread::PrepareDrawData
+    0x004e7810: (0, "thiscall", "probe"),   # CGameData::UpdateEnvironment
+    0x004e05e0: (0, "thiscall", "probe"),   # CGameData::UpdateEconomy
+    0x004e9670: (0, "thiscall", "probe"),   # CGameData::UpdateSettlers
+    0x00550f80: (0, "thiscall", "probe"),   # CComputerPlayer::Step
+    0x0053fbb0: (0, "thiscall", "probe"),   # CLogicThread::UpdateTutorial
+    0x00511c50: (0, "thiscall", lambda h: (h & 0xffffff00) | [0, 1, 0xff, 2][h % 4]),  # CheckGameEnd (AL)
+    0x0051e680: (0, "thiscall", "probe"),   # CLogicThread::AgeMessages
+}
+
+
+def step_thread(rng, pool, args):
+    countdown = rng.choice([0, 0, 0, 0, 1, 2, rng.randrange(900)])
+    signalled = countdown != 1
+    t = LOGIC_THREAD
+    fields = [(t + 0x70, rng.choice([0, 0x100, 0x3f00, rng.getrandbits(32) & ~0xff, rng.getrandbits(32)]), 4),
+              (t + 0x220, rng.choice([0, 0, 1, 2, rng.getrandbits(32)]), 4),
+              (t + 0x3ac, rng.choice([0, 0, 0, 0, 1, 2, 3]), 4),
+              (t + 0x3bc, WORLD_BASE + (STEP_WAIT_SET if signalled and rng.random() < 0.7 else STEP_TIMER), 4),
+              (t + 0x3d8, WORLD_BASE + (STEP_WAIT_SET if signalled and rng.random() < 0.3 else STEP_LOCK), 4),
+              (STEP_WAIT_SET, FAKE_VTABLE, 4), (STEP_TIMER, FAKE_VTABLE, 4), (STEP_LOCK, FAKE_VTABLE, 4)]
+    for i, c in enumerate(b"%d min\0"):
+        fields.append((STEP_FORMAT + i, c, 1))
+    for p in range(20):
+        fields.append((t + 0x350 + 4 * p, 0 if rng.random() < 0.7 else rng.getrandbits(32), 4))
+    # The world: the game objectives, the map (small), the local player and
+    # its map reveal.
+    player = rng.randrange(20)
+    size = rng.choice([0, 1, 3, rng.randrange(12)])
+    tick = rng.choice([0, 28125, 56250, rng.randrange(100000)])
+    timeout, warning = rng.randrange(200), rng.randrange(20)
+    if rng.random() < 0.3:
+        tick = ((timeout * 60000 - warning * 60000) & 0xffffffff) >> 6
+    revealed = PLAYER_RECORDS + player * 0x148
+    fields += [(0x1195dcc, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+               (0x2d250, rng.choice([0, 0, 0, 1]), 1),
+               (MAP_SIZE, size, 4), (0x2d2d4, player, 4),
+               (0x2d248, timeout, 4), (0x2d24c, warning, 4),
+               (revealed + 0x124, rng.choice([0, 1]), 1),
+               (revealed + 0x128, (tick - rng.choice([0, 1, 234, 235, 236, rng.randrange(1000)])) & 0xffffffff, 4)]
+    step_thread.case = (countdown, tick)
+    return fields
+
+
+def step_globals(rng, pool, args):
+    countdown, tick = step_thread.case
+    last_save = (tick - rng.choice([0, 28125, 56250, 1, rng.randrange(100000)])) & 0xffffffff
+    return [(0x7dfd2c, countdown, 4),                                # g_stepCountdown
+            (0x7dfd44, rng.choice([0, 0, 0, 250, 1]), 4),            # g_logicStartState
+            (0x7deb55, rng.choice([0, 0, 0, 1]), 1),                 # g_worldUpdateDisabled
+            (0x7dfdb0, rng.choice([0, 0, 68, 69, 99, 70]), 4),       # g_campaignMission
+            (0x730f64, rng.choice([-1, -1, -1, 0, 1, 2]) & 0xffffffff, 4),  # g_gameOutcome
+            (0x7ace62, rng.choice([0, 0, 0, 1]), 2),                 # g_simulationPaused
+            (0x7dfd48, tick, 4),                                     # g_gameTick
+            (0x7dfd50, last_save, 4),                                # g_lastSaveTick
+            (0x7deb50, rng.randrange(5), 4),                         # g_global7deb50
+            (0x7a7a42, rng.choice([0, 0, 1]), 1),                    # g_gameSettings.option2a
+            (0x7ace60, rng.choice([0, 1, 126, 127, rng.randrange(128)]), 2),  # g_pileClaimsCursor
+            (0x7a800c, WORLD_BASE + STEP_LOCK, 4),                   # g_graphicsDataLock
+            (0x7e916c, rng.choice([0, 1]), 4)]                       # g_debugSwitch (App::WaitTime)
+
+
+SPECS += [
+    # Dead: the inlined string code of the two texts never sees a shared or
+    # frozen buffer of its own: the temporaries share the fresh buffer
+    # (count 2, then back to 0), so their frees 0x53e013/0x53e044 and
+    # 0x53e35b/0x53e38c can't run; the erase finds the buffer unshared (its
+    # _Split 0x53e0b4..0x53e108 and 0x53e400..0x53e450, _Xlen 0x53e48d, the
+    # shared branch 0x53e4a1..0x53e4aa), erases everything (_Grow(0, false)
+    # is false: 0x53e140; the second's non-zero length 0x53e4cf..0x53e4e3)
+    # and frees an unshared buffer (the count decrements 0x53e169/0x53e16d,
+    # 0x53e508/0x53e50c).
+    Spec("CLogicThread_Step_Impl", 0x0053db30, "logicthread", [], eax_mask=0,
+         presets=step_thread, globals=step_globals, callees=STEP_CALLEES, virtuals={0: 2},
+         exempt_blocks=(0x0053e013, 0x0053e044, 0x0053e0b4, 0x0053e0b9, 0x0053e0e6, 0x0053e108, 0x0053e140,
+                        0x0053e169, 0x0053e16d, 0x0053e35b, 0x0053e38c, 0x0053e400, 0x0053e405, 0x0053e430,
+                        0x0053e450, 0x0053e48d, 0x0053e4a1, 0x0053e4a6, 0x0053e4aa, 0x0053e4cf, 0x0053e4d5,
+                        0x0053e4e3, 0x0053e508, 0x0053e50c)),
+]
+
+
+# CLogicThread_ShowTutorialText / CLogicThread_AdvanceTutorialStep
+# (tutorial.cpp, wip/logic-r8): the text a wstring at TUTORIAL_STRING whose
+# characters (frozen count byte 0xff, so the lines copy them) follow a
+# guard of spaces; ClearMessages and ShowMessage probed (the line by its
+# characters, the allocator byte left out: a stack byte in the original),
+# the line strings built by the real wstring code. AdvanceTutorialStep: the
+# step one of the table's, TextAddress returns a narrow text in the world
+# (or null), NarrowToWideString modelled (step_widen), ShowTutorialText
+# probed with its text's characters.
+TUTORIAL_STRING = LOGIC_THREAD + 0xc00
+TUTORIAL_CHARS = LOGIC_THREAD + 0xd00   # guard at -0x10..-2, count byte at -1
+TUTORIAL_NARROW = LOGIC_THREAD + 0x1800
+
+
+def tutorial_text(rng, pool, args):
+    length = rng.choice([0, rng.randrange(80), rng.randrange(400), 75, 76, 150])
+    spaces = rng.random() < 0.85
+    fields = [(TUTORIAL_CHARS - 0x10 + 2 * i, 0x20, 2) for i in range(7)] + [(TUTORIAL_CHARS - 2, 0xff00, 2)]
+    for i in range(length):
+        c = 0x20 if spaces and rng.random() < 0.25 else rng.randint(0x61, 0x7a)
+        fields.append((TUTORIAL_CHARS + 2 * i, c, 2))
+    fields.append((TUTORIAL_CHARS + 2 * length, 0, 2))
+    ptr = 0 if length == 0 and rng.random() < 0.5 else WORLD_BASE + TUTORIAL_CHARS
+    fields += [(TUTORIAL_STRING + 4, ptr, 4), (TUTORIAL_STRING + 8, length, 4), (TUTORIAL_STRING + 0xc, length, 4)]
+    return fields
+
+
+def tutorial_line_record(machine, ecx, args):
+    ptr, length = args[1], args[2]
+    return (machine.guest_read(ptr, 2 * length) if ptr else b"", length, args[3], args[4])
+
+
+def tutorial_text_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", machine.guest_read(args[0] + 4, 8))
+    return (machine.guest_read(ptr, 2 * length) if ptr else b"", length, args[1])
+
+
+def tutorial_step_state(rng, pool, args):
+    step = rng.choice([0, 1, 3, 20, 55, 250, 340, 350])
+    fields = [(0x2d308, step, 4)]
+    length = rng.choice([0, 1, rng.randrange(120)])
+    for i in range(length):
+        fields.append((TUTORIAL_NARROW + i, rng.choice([0x20, rng.randint(0x61, 0x7a)]), 1))
+    fields.append((TUTORIAL_NARROW + length, 0, 1))
+    return fields
+
+
+SPECS += [
+    Spec("CLogicThread_ShowTutorialText", 0x00540400, "logicthread",
+         [lambda rng, pool: WORLD_BASE + TUTORIAL_STRING, lambda rng, pool: rng.choice([253, 253, 254, 0, 255])],
+         eax_mask=0, presets=tutorial_text,
+         callees={0x0051e650: (0, "thiscall", "probe"),                              # ClearMessages
+                  0x0051e440: (5, "thiscall", "probe", None, tutorial_line_record)}),  # ShowMessage
+    # Dead: the narrow string is back to an unshared buffer when it is
+    # erased (the temporaries that shared it are gone): its _Split
+    # 0x53faf0/0x53faf5, the true _Grow(0, false) 0x53fb52 and the count
+    # decrement of the final free 0x53fb74/0x53fb78 can't run.
+    Spec("CLogicThread_AdvanceTutorialStep", 0x0053f950, "logicthread", [], eax_mask=0,
+         presets=tutorial_step_state, exempt_blocks=(0x0053faf0, 0x0053faf5, 0x0053fb52, 0x0053fb74, 0x0053fb78),
+         callees={0x005faaa0: (2, "thiscall", lambda h: 0 if h % 8 == 0 else WORLD_BASE + TUTORIAL_NARROW),
+                  0x0060b840: (0, "cdecl", "probe", step_widen),                        # NarrowToWideString
+                  0x00540400: (2, "thiscall", "probe", None, tutorial_text_record)}),   # ShowTutorialText
+]
+
+
+# CLogicThread_TakeDrawRequest / UpdateLobby / OnExit
+# (logic_thread_calls.cpp, wip/logic-r8): their objects FAKE_VTABLE objects
+# behind the fake thread (or 0 for the lobby and the draw data), the
+# callees probed (CEvent::Reset runs: its ResetEvent is an API probe).
+CALLS_OBJECTS = LOGIC_THREAD + 0x1000
+
+
+def calls_thread(rng, pool, args):
+    t = LOGIC_THREAD
+    fields = [(CALLS_OBJECTS + 0x10 * k, FAKE_VTABLE, 4) for k in range(48)]
+    fields += [(t + 0x3d8, WORLD_BASE + CALLS_OBJECTS, 4),
+               (t + 0x66c, 0 if rng.random() < 0.25 else WORLD_BASE + CALLS_OBJECTS + 0x10, 4),
+               (t + 0x3d0, 0 if rng.random() < 0.25 else WORLD_BASE + CALLS_OBJECTS + 0x40, 4)]
+    for p in range(20):
+        fields.append((t + 0x350 + 4 * p, 0 if rng.random() < 0.5 else WORLD_BASE + CALLS_OBJECTS + 0x100 + 0x10 * p, 4))
+    return fields
+
+
+SPECS += [
+    Spec("CLogicThread_TakeDrawRequest", 0x0051f0b0, "logicthread", [], presets=calls_thread, virtuals={0: 2}),
+    Spec("CLogicThread_UpdateLobby", 0x00541170, "logicthread", [], eax_mask=0, presets=calls_thread,
+         callees={0x005dd3a0: (0, "thiscall", "probe"), 0x004532f0: (1, "thiscall", "probe"),
+                  0x00540980: (0, "thiscall", "probe"), 0x00540f40: (0, "thiscall", "probe")}),
+    Spec("CLogicThread_OnExit", 0x0053dab0, "logicthread", [], eax_mask=0, presets=calls_thread, virtuals={0: 1},
+         globals=lambda rng, pool, args: [(0x7a800c, rng.getrandbits(32), 4)],
+         callees={0x0060b560: (0, "thiscall", "probe"), 0x0053f5c0: (0, "thiscall", "probe"),
+                  0x0060d3e0: (0, "thiscall", "probe"), 0x0053e830: (1, "thiscall", "probe"),
+                  0x005b6470: (0, "thiscall", "probe"), 0x00405a50: (0, "thiscall", "probe")}),
+]
+
+
+# CLogicThread_ChatInputChar (message_lines.cpp, wip/logic-r8): the message
+# state of the ShowMessage specs (msg_state), the chat text sometimes full
+# (80 characters or more: then nothing is read from it); the real iswctype,
+# wstring assign(n, c) and operator+ run.
+def chat_char_state(rng, pool, args):
+    fields = msg_state(rng, pool, args)
+    if rng.random() < 0.15:
+        fields.append((LOGIC_THREAD + 0x3f8 + 8, rng.choice([80, 81, 200]), 4))
+    return fields
+
+
+SPECS += [
+    Spec("CLogicThread_ChatInputChar", 0x0051e2e0, "logicthread",
+         # (characters below 256 only: iswctype asks GetStringTypeW for the
+         # others, which the emulator doesn't run; the in-process test
+         # covers them)
+         [lambda rng, pool: rng.choice([0x61, 0x5a, 0x35, 0x20, 0x21, 0xe4, 9, 13, 0x7f, 0, rng.randrange(256),
+                                        rng.randrange(256) | (rng.getrandbits(16) << 16)])],
+         eax_mask=0xFF, presets=chat_char_state, globals=msg_null_count,
+         # Dead: the sum is a fresh buffer that the chat text then shares,
+         # so its free 0x51e3a9 can't run; the typed character's string is
+         # never shared (operator+ copies it), so its count decrement
+         # 0x51e3d0/0x51e3d4 can't either.
+         exempt_blocks=(0x0051e3a9, 0x0051e3d0, 0x0051e3d4)),
+]
+
+
+# CLogicThread_UpdateTutorial (tutorial.cpp, wip/logic-r8): the step one of
+# the goals' (or 0 or another value); every goal helper of the world and
+# AdvanceTutorialStep probed, the helpers returning small counts or flags
+# (sometimes large values); player 0's strength around the goal (170).
+TUTORIAL_GOAL_STEPS = [0, 1, 2, 3, 10, 20, 22, 30, 40, 50, 55, 60, 70, 80, 90, 95, 100, 110, 115, 120, 130, 135,
+                       140, 150, 155, 160, 170, 180, 190, 200, 210, 220, 225, 230, 240, 250, 320, 330, 340, 350,
+                       355, 360, 370, 380, 390, 400, 500, 505, 510, 520, 530, 540, 550, 560, 570, 580, 590, 600,
+                       5, 21, 601]
+
+
+def tutorial_goal_state(rng, pool, args):
+    return [(0x2d308, rng.choice(TUTORIAL_GOAL_STEPS), 4),
+            (PLAYER_RECORDS + 0x80, rng.choice([169, 170, 171, 0, rng.getrandbits(32)]), 4)]
+
+
+def tutorial_goal_value(h):
+    return [0, 1, 2, 3, 4, 5, 29, 30, 31, h & 0xffffffff][h % 10]
+
+
+TUTORIAL_GOAL_CALLEES = {address: (count, "thiscall", tutorial_goal_value) for address, count in (
+    (0x005157b0, 1), (0x005157d0, 1), (0x005157f0, 1), (0x00515810, 1), (0x00515830, 0), (0x00515850, 2),
+    (0x005158a0, 2), (0x005158f0, 0), (0x00515980, 0), (0x005159d0, 2), (0x00515a30, 2), (0x00515a80, 2),
+    (0x00515ad0, 1), (0x00515b00, 0), (0x004ff320, 4), (0x0053f950, 0))}
+
+SPECS += [
+    Spec("CLogicThread_UpdateTutorial", 0x0053fbb0, "logicthread", [], eax_mask=0, presets=tutorial_goal_state,
+         callees=TUTORIAL_GOAL_CALLEES),
 ]
