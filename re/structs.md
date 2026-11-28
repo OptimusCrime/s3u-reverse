@@ -689,6 +689,20 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
   string at +0x50 (0x45F060 probably its destructor). **S**.
 - **DDBLTFX** (DirectDraw): the SDK struct (`<ddraw.h>`), 0x64 bytes,
   dwFillColor at +0x50, as CScreenElement_FillBackground builds it.
+- **DirectX::CDirectInputDevice** (0x20 bytes, DirectX\Dxbase.cpp;
+  wip/drawer-r9, `framework/directx_input.cpp`): vtable +0, a
+  Win32::CWaitable at +4 (its CWin32Handle part at +8 holds the event
+  handle), +0x18 the IDirectInput (only during Create), +0x1c the
+  IDirectInputDevice. **DirectX::CDIMouse** adds +0x20, a Win32::CEvent*
+  (0x14 bytes) that DirectInput signals. **DirectX::CDirectInputException**
+  (0x20 bytes): CException, +0x18 the HRESULT, +0x1c the call's name.
+  **V** (emulator specs and in-process tests of all their members).
+- **Dirk::CMouseSurface** (0xC4 bytes, vtable 0x6574F8; wip/drawer-r9,
+  `graphics/mouse_surface.cpp`): a COverlaySurface (CSurface fields up to
+  +0x4C, rect +0x38), +0x4C CCriticalSection, +0x64 the target surface (a
+  virtual CSurface base), +0x68/+0x6C hotspot, +0x70/+0x74 the mouse
+  position (400, 300 at first), +0x78 the Show/Hide counter (1 at first),
+  +0x7C the target's rect (clip bounds), +0x8C a DDOVERLAYFX. **V**.
 
 ## Computer players (CComputerPlayer, notes, census)
 

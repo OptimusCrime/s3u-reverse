@@ -306,3 +306,135 @@ S3RE_TEST(TextSurface_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+
+// ---------------------------------------------------------------------------
+// wip/drawer-r9: the constructor, destructor and DestroyBitmapAndFonts. The
+// callees (CObject, the skip list's constructor and clear, Destroy for the
+// destructor) are recording stubs, DeleteObject a fake import that logs its
+// handle; the font dictionary's level-0 chain is a few fake nodes (the
+// pointer at a node's next field, the HFONT before it).
+// ---------------------------------------------------------------------------
+
+namespace s3re::game {
+
+std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(void* self, void* edx);
+using TextThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+extern TextThisFn Original_CTextSurface_Construct;
+extern TextThisFn Original_CTextSurface_Destroy;
+extern TextThisFn Original_CTextSurface_DestroyBitmapAndFonts;
+
+namespace {
+
+std::vector<std::uint32_t>* g_lifetimeLog = nullptr;
+
+int __stdcall FakeDeleteObject(void* object) {
+    g_lifetimeLog->insert(g_lifetimeLog->end(),
+                          {0xde1e7e, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object))});
+    return 1;
+}
+
+struct FontNode {
+    std::uint32_t key;
+    std::uint32_t font;  // the HFONT
+    void* next;          // the level-0 next pointer (points at the next node's `next`)
+};
+
+struct LifetimeRun {
+    std::vector<std::uint32_t> log;
+    std::uint8_t object[sizeof(CTextSurface)];
+    std::uint32_t eax = 0;
+};
+
+LifetimeRun RunLifetime(TextThisFn fn, std::uint32_t op, const std::uint8_t* start) {
+    LifetimeRun run;
+    std::memcpy(run.object, start, sizeof(run.object));
+    const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(run.object));
+    g_lifetimeLog = &run.log;
+    {
+        test::CalleeStubs stubs;
+        stubs.SetWorld(nullptr);
+        auto record = [&run, base](std::uint32_t tag) {
+            return [&run, base, tag](CGameData*, std::uint32_t self, const std::uint32_t* a) {
+                run.log.insert(run.log.end(), {tag, self - base, a[0], a[1], a[2]});
+                return tag ^ 0x7000;
+            };
+        };
+        stubs.Install<0, 0x00610320>(record(1));  // CObject::CObject
+        stubs.Install<0, 0x00610330>(record(2));  // CObject::~CObject
+        stubs.Install<3, 0x0060b9f0>(record(3));  // WCSkipNonTempBase(probability, levels, arg)
+        stubs.Install<0, 0x0060bd80>(record(4));  // WCSkipNonTempBase::clear
+        if (op != 2) {
+            stubs.Install<0, 0x004a7d30>(record(5));  // DestroyBitmapAndFonts
+        }
+        const void* deleteObject = reinterpret_cast<const void*>(&FakeDeleteObject);
+        test::PatchBytes(g_importDeleteObject.address(), &deleteObject, 4);
+        run.eax = fn(run.object, nullptr);
+        test::UnpatchBytes(g_importDeleteObject.address());
+    }
+    g_lifetimeLog = nullptr;
+    if (run.eax == base) {
+        run.eax = 0x5e1f5e1f;
+    }
+    return run;
+}
+
+void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destroy, TextThisFn destroyFonts,
+                     int cases) {
+    static FontNode nodes[6];
+    static void* header[1];
+    for (int n = 0; n < cases; ++n) {
+        test::Rng& rng = ctx.rng();
+        std::uint8_t start[sizeof(CTextSurface)];
+        rng.Fill(start, sizeof(start));
+        rng.Fill(nodes, sizeof(nodes));
+        const std::uint32_t count = rng.Below(7);
+        header[0] = count == 0 ? nullptr : &nodes[0].next;
+        for (std::uint32_t i = 0; i < count; ++i) {
+            nodes[i].next = i + 1 < count ? &nodes[i + 1].next : nullptr;
+        }
+        auto* const surface = reinterpret_cast<CTextSurface*>(start);
+        // The dictionary's header (+0x70) and count (+0x74).
+        void* const headerPointer = header;
+        std::memcpy(surface->fonts + 0x70, &headerPointer, 4);  // raw-ok: WCSkipNonTempBase +0x70 (the header node)
+        std::uint32_t entries = rng.Chance(1, 2) ? 0 : count;
+        std::memcpy(surface->fonts + 0x74, &entries, 4);  // raw-ok: WCSkipNonTempBase +0x74 (the count)
+        if (rng.Chance(1, 3)) {
+            surface->bitmap = 0;
+        }
+        const std::uint32_t op = rng.Below(3);
+        TextThisFn const originals[] = {Original_CTextSurface_Construct, Original_CTextSurface_Destroy,
+                                        Original_CTextSurface_DestroyBitmapAndFonts};
+        TextThisFn const candidates[] = {construct, destroy, destroyFonts};
+        const LifetimeRun a = RunLifetime(originals[op], op, start);
+        const LifetimeRun b = RunLifetime(candidates[op], op, start);
+        bool same = S3RE_EXPECT(a.log == b.log);
+        same = S3RE_EXPECT(std::memcmp(a.object, b.object, sizeof(a.object)) == 0) && same;
+        same = S3RE_EXPECT(a.eax == b.eax) && same;
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: op %u, %u fonts", n, op, count);
+            break;
+        }
+    }
+}
+
+// Wrong: deletes the wrong bitmap handle.
+std::uint32_t __fastcall WrongDestroyFonts(void* self, void* edx) {
+    static_cast<CTextSurface*>(self)->bitmap ^= 1;
+    return CTextSurface_DestroyBitmapAndFonts(self, edx);
+}
+
+}  // namespace
+
+S3RE_TEST(TextSurfaceLifetime_MatchesOriginal) {
+    CompareLifetime(ctx, &CTextSurface_Construct, &CTextSurface_Destroy, &CTextSurface_DestroyBitmapAndFonts, 3000);
+}
+
+S3RE_TEST(TextSurfaceLifetime_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareLifetime(probe, &CTextSurface_Construct, &CTextSurface_Destroy, &WrongDestroyFonts, 1000);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game

@@ -8083,6 +8083,7 @@ address	kind	evidence
 0x005b6710	rtti	virtual function (vtable entry)
 0x005b6ed0	rtti	virtual function (vtable entry)
 0x005b6f90	rtti	virtual function (vtable entry)
+0x005b7810	manual	EnumDisplayModes callback: pushed by DirectX::CGameDrawer::CreateOnDevice 0x5b6f60 (push 0x5b7810 at 0x5b6f74 and 0x5b6f9d) as the LPDDENUMMODESCALLBACK of DDEnumDisplayModes; body: sub esp, 0x6c ... ret 8 (Ghidra took it into 0x5b7670)
 0x005b7930	rtti	virtual function (vtable entry)
 0x005b7aa0	rtti	virtual function (vtable entry)
 0x005b7bf0	rtti	virtual function (vtable entry)

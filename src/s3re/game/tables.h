@@ -499,4 +499,18 @@ inline constexpr GameGlobal<const std::int8_t[]> g_goodsChoiceGrid{0x65a118};
 //
 // --- events-r8 end ---
 
+// wip/drawer-r9: DirectX::CDirectInputException::ErrorCodeToString
+// (0x5b98e0): the DirectInput result codes and their names ("DI_OK",
+// "DIERR_INPUTLOST", ...), 42 pairs (0x79e788..0x79e8d8); the first match
+// counts (several names share a code).
+inline constexpr GameGlobal<const DSErrorName[42]> g_diErrorNames{0x79e788};
+// DirectX::CDirectPlayException::ErrorCodeToString (0x5c0430): the DirectPlay
+// result codes and names ("DP_OK", "DPERR_*"), 46 pairs (0x7a03b0..0x7a0520).
+inline constexpr GameGlobal<const DSErrorName[46]> g_dpErrorNames{0x7a03b0};
+// DirectX::CDIMouse::Initialize (0x5ba230): DirectInput's GUID_SysMouse and
+// the mouse data format c_dfDIMouse (a DIDATAFORMAT, 24 bytes; dwSize 0x18
+// first), both statically linked from dinput.lib.
+// (GUID_SysMouse: g_guidSysMouse above.)
+inline constexpr GameGlobal<const std::uint32_t[6]> g_mouseDataFormat{0x62ef60};
+
 }  // namespace s3re::game

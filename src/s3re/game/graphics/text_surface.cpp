@@ -64,6 +64,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -246,6 +247,116 @@ std::uint32_t FontEntry(CTextSurface* surface, std::int32_t font) {
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// wip/drawer-r9: construction and destruction.
+//
+// CTextSurface::CTextSurface (0x004a77c0): CObject(); the font dictionary
+//   (+4): WCSkipNonTempBase(3, 8, 0) (0x60b9f0), vtable 0x6587f8
+//   (WCValSkipListDict<int, HFONT>); +0x84 = +0x88 = +0x8c = 0, byte +0x90 =
+//   0; vtable 0x6587f0. EAX = this. (font_key / font_value stay as they
+//   were.)
+// ~CTextSurface (0x004a7860): vtable 0x6587f0; Destroy() when there is a
+//   bitmap; the dictionary's destructor inlined: vtable 0x658814
+//   (WCSkipListBase<int, HFONT>), the Watcom "not empty" exception hook
+//   (0x59f200) when it has entries, clear (0x60bd80), vtable 0x655438
+//   (WCExcept); ~CObject. EAX = ~CObject's.
+// CTextSurface::Destroy (0x004a7d30): DeleteObject(bitmap), bitmap = 0;
+//   then a dictionary iterator (inlined) visits every node at level 0 from
+//   the header (+0x70 of the dictionary) and deletes its HFONT (the dword
+//   before the node's next pointer) with DeleteObject; when the walk ends
+//   the iterator is past the end; clear (0x60bd80). EAX = clear's.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::uintptr_t kObjectConstruct = 0x00610320;    // Win32::CObject::CObject
+constexpr std::uintptr_t kObjectDestroy = 0x00610330;      // Win32::CObject::~CObject
+constexpr std::uintptr_t kSkipBaseConstruct = 0x0060b9f0;  // WCSkipNonTempBase(probability, levels, arg) ret 0Ch
+constexpr std::uintptr_t kSkipClear = 0x0060bd80;          // WCSkipNonTempBase::clear
+constexpr std::uintptr_t kExceptionHook = 0x0059f200;      // NoOp: Watcom's (empty) exception hook
+constexpr std::uintptr_t kDestroy = 0x004a7d30;            // CTextSurface::Destroy
+constexpr std::uint32_t kFontsProbability = 3;
+constexpr std::uint32_t kFontsLevels = 8;
+
+using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c);
+
+// The font dictionary's skip-list base (WCSkipNonTempBase, 0x78 bytes).
+struct FontDictionary {
+    std::uint32_t vtable;  // +0x00
+    std::uint8_t unk04[0x70 - 0x04];
+    std::uint8_t** header;  // +0x70 the header node: its level-0 next pointer first
+    std::uint32_t count;    // +0x74
+};
+static_assert(sizeof(FontDictionary) == 0x78);
+
+FontDictionary* Fonts(CTextSurface* surface) { return reinterpret_cast<FontDictionary*>(surface->fonts); }
+
+}  // namespace
+
+std::uint32_t __fastcall CTextSurface_Construct(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* edx);
+std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(void* self, void* edx);
+using TextThisFn = decltype(&CTextSurface_Construct);
+
+S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_Construct, CTextSurface_Construct);
+
+// Purpose: constructor of the text surface (no bitmap yet, an empty font
+// dictionary).
+std::uint32_t __fastcall CTextSurface_Construct(void* self, void* /*edx*/) {
+    CTextSurface* const surface = Surface(self);
+    reinterpret_cast<ThisFn>(kObjectConstruct)(self, nullptr);
+    reinterpret_cast<Member3Fn>(kSkipBaseConstruct)(surface->fonts, nullptr, kFontsProbability, kFontsLevels, 0);
+    Fonts(surface)->vtable = vtables::kWCValSkipListDict_IntHFONT;
+    surface->bitmap = 0;
+    surface->bits = nullptr;
+    surface->pitch = 0;
+    surface->busy = 0;
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+}
+
+S3RE_HOOK(0x004a7860, CTextSurface_Destroy, TextThisFn, Original_CTextSurface_Destroy, CTextSurface_Destroy);
+
+// Purpose: destructor of the text surface (frees the bitmap and the fonts).
+std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* /*edx*/) {
+    CTextSurface* const surface = Surface(self);
+    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
+    if (surface->bitmap != 0) {
+        reinterpret_cast<ThisFn>(kDestroy)(self, nullptr);
+    }
+    FontDictionary* const fonts = Fonts(surface);
+    fonts->vtable = vtables::kWCSkipListBase_IntHFONT;
+    if (fonts->count != 0) {
+        reinterpret_cast<ThisFn>(kExceptionHook)(fonts, nullptr);
+    }
+    reinterpret_cast<ThisFn>(kSkipClear)(fonts, nullptr);
+    fonts->vtable = vtables::kWCExcept;
+    return reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+}
+
+S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts, TextThisFn, Original_CTextSurface_DestroyBitmapAndFonts,
+          CTextSurface_DestroyBitmapAndFonts);
+
+// Purpose: deletes the surface's bitmap and every font it created, and
+// empties the font dictionary.
+std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(void* self, void* /*edx*/) {
+    CTextSurface* const surface = Surface(self);
+    const auto deleteObject = g_importDeleteObject.get();
+    deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(surface->bitmap)));
+    surface->bitmap = 0;
+    FontDictionary* const fonts = Fonts(surface);
+    // The level-0 chain: each node pointer points at the node's next
+    // pointer; its HFONT is the dword before it.
+    for (std::uint8_t** node = reinterpret_cast<std::uint8_t**>(*fonts->header); node != nullptr;
+         node = reinterpret_cast<std::uint8_t**>(*node)) {
+        deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+            reinterpret_cast<const std::uint32_t*>(node)[-1])));
+    }
+    return reinterpret_cast<ThisFn>(kSkipClear)(fonts, nullptr);
+}
 
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
 

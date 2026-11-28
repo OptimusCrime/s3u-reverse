@@ -890,4 +890,28 @@ inline constexpr GameText kDDSetDisplayMode{0x695f50};       // "CDirectDraw::DD
 inline constexpr GameText kUnexpectedDeviceData{0x69ab58};   // "Unexpected device data" (CSiedlerMainWindow::OnMouseData)
 inline constexpr GameText kMainWindowFile{0x69aac4};         // "E:\Siedler3\Dirk\mainwindow.cpp"
 // (end of the part)
+// ------------------------------------------------------------ wip/drawer-r9 batch
+// The DirectInput wrappers (framework/directx_input.cpp).
+inline constexpr GameText kDirectInputError{0x79ec34};    // "DirectInput Error "
+inline constexpr GameText kDIOccuredAt{0x79ec48};         // " occured at "
+inline constexpr GameText kDIUnknownErrorCode{0x79ec58};  // "Unknown Error Code #"
+inline constexpr GameText kDISpecialReturnCode{0x79ec78};  // "Special return code from DirectInput: "
+inline constexpr GameText kDInputDll{0x79ed90};           // "dinput.dll"
+inline constexpr GameText kDirectInputCreateA{0x79ed5c};  // "DirectInputCreateA"
+inline constexpr GameText kDICreate1{0x79ed70};           // "CDirectInputDevice::Create.1"
+inline constexpr GameText kDICreate2{0x79ed3c};           // "CDirectInputDevice::Create.2"
+inline constexpr GameText kDICreate3{0x79ed1c};           // "CDirectInputDevice::Create.3"
+inline constexpr GameText kDICreate4{0x79ecfc};           // "CDirectInputDevice::Create.4"
+inline constexpr GameText kDIAcquire{0x79ed9c};           // "CDirectInputDevice::DIAcquire"
+inline constexpr GameText kDIUnacquire{0x79edbc};         // "CDirectInputDevice::DIUnacquire"
+inline constexpr GameText kDIGetDeviceData{0x79eddc};     // "CDirectInputDevice::DIGetDeviceData"
+inline constexpr GameText kDISetCooperativeLevel{0x79ee00};  // "CDirectInputDevice::DISetCooperativeLevel"
+inline constexpr GameText kDISetDataFormat{0x79ee2c};     // "CDirectInputFormat::DISetDataFormat"
+inline constexpr GameText kDISetEventNotification{0x79ee50};  // "CDirectInputDevice::DISetEventNotification"
+inline constexpr GameText kDISetProperty{0x79ee7c};       // "CDirectInputDevice::DISetProperty"
+inline constexpr GameText kLpEvent{0x6992c8};             // "lpEvent" (CDIMouse's out-of-memory report)
+inline constexpr GameText kDInputCpp{0x79eec0};
+// CDrawer::ShowTextScreen 0x42dbb0 (graphics/drawer_init_surfaces.cpp).
+inline constexpr GameText kSetBkModeTransparent{0x698fb8};  // "SetBkMode (hDC, TRANSPARENT)"
+inline constexpr GameText kDrawInitSurfacesFile{0x698fd8};  // "E:\Siedler3\Dirk\DrawInitSurfaces.cpp"           // "E:\Siedler3\DirectX\dinput.cpp"
 }  // namespace s3re::game::texts

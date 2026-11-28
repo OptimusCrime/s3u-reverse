@@ -129,6 +129,11 @@ SELF_TEST += [
          ignore_bytes=(0x04,)),
     Spec("WrongDSExceptionDescribe", 0x005c1930, "thiscall", [one_of(STRING_RESULT_PTR)],
          presets=sfx_exception, ignore_bytes=(STRING_RESULT,)),
+    # wip/drawer-r9: the DirectInput error texts' result allocator bytes.
+    Spec("WrongDIErrorCodeToStringByte", 0x005b98e0, "fastcall", [one_of(STRING_RESULT_PTR), di_code_arg],
+         ignore_bytes=(STRING_RESULT,)),
+    Spec("WrongDIGetDescriptionByte", 0x005b95c0, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=di_exception, ignore_bytes=(STRING_RESULT,)),
 ]
 
 # stubs-r5: each static-initializer stub class paired with its neighbour's

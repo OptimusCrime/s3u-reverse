@@ -177,3 +177,40 @@ cast within ~8 tiles of the map edge (kept).
   png_init_read_transformations / png_do_background / png_build_gamma_table
   (probably reached only with the GAMMA / BACKGROUND transformations,
   which the game's DoDecode doesn't ask for: check before writing them).
+- **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
+  0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
+  callee is verified now except ShowPeerConnectionMessages 0x42de80,
+  Net_sub_49d8f0 (mov eax,[ecx+2Ch]; ret), SurfaceCopy_SelectFastest
+  0x5c3740 and __RTDynamicCast 0x61f9f0, which it can call as they are).
+  Its three surface set-ups (config Byte5B: primary + offscreen back
+  surface with SetCaps 0x800; Byte5A: the same without SetCaps; else a
+  primary flip surface with its back buffer), the pixel-format check
+  against CGraphicsData::GetPixelFormat, the GFX/SND reopening and the
+  cursor/text/landscape surfaces follow; read the asm from 0x42e8b4 on.
+  An in-process test needs FakeDDraw surfaces plus stubs for the
+  CGraphicsData / CSoundData calls. Also left: ShowPeerConnectionMessages
+  0x42de80 (~400 instructions; lobby/peer texts from g_gameSettings, network
+  side), the SurfaceCopy family in DirectX\Dsound.cpp (SelectFastest,
+  Cpu_Detect / Cpu_GetSignature (cpuid under SEH) / Cpu_HasMmx,
+  SurfaceCopy_LockedCopy / CopyRectsFpu / CopyRectsMmx / MeasureTime:
+  QueryPerformanceCounter timing, so the emulator spec needs QPC probes;
+  the copies are bit copies through fild/fistp and movq), __RTDynamicCast
+  (a crt candidate), CGameThread::OnStart 0x5b6160 and CApplication::OnStart
+  0x5b8d40. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
+  terrain pairs and merge-chain combinations); a spec that picks the three
+  terrains of each uncovered table entry would close it. DrawFrame's and
+  RenderTerrain's catch (...) unlocks (as __finally) have no exception test
+  yet.
+- **Hooked functions whose loops jump back into their first five bytes
+  (found wip/drawer-r9):** CGameThread::Main 0x5b63d0 loops back to
+  0x5b63d4, inside the bytes Detours overwrites, so its Original_
+  trampoline can't run (its test puts the prologue back for the original's
+  call). Any other such function has the same problem in its tests; a
+  check (a scan of build/s3.asm for jumps into [start, start+5) of hooked
+  functions) would find them before a test crashes on it.
+- **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
+  (found round 8, 2026-11-28):** it failed in two agents' full runs
+  (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
+  run alone. Probably heap-address or order dependent like
+  GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
+  with the same seed and look at what case 159 compares.

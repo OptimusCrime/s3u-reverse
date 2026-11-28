@@ -2989,3 +2989,146 @@ SPECS += [
          exempt_blocks=(0x4b2951, 0x4b297e, 0x4b29d1, 0x4b29d6, 0x4b2a02, 0x4b2a27, 0x4b2a58, 0x4b2a6b,
                         0x4b2a70, 0x4b2a74, 0x4b2a97, 0x4b2a9c, 0x4b2aa8, 0x4b2ac4, 0x4b2ac8)),
 ]
+
+
+# -- wip/drawer-r9: CMouseSurface's lifetime, position and visibility and
+# CTextSurface's constructor / destructor (mouse_surface.cpp,
+# text_surface.cpp). The mouse surface at world 0: +0xc the owner
+# (CDirectDraw) at MSL_OWNER, +0x64 the target at MSL_TARGET (its vbptr
+# points at a vbtable whose [1] = 0x20: the CSurface base, rect +0x38);
+# rects and positions small numbers mostly. The section's Enter / Leave run
+# (API probes); the COverlaySurface calls, ~CSurface and DDGetCaps are
+# probed (UpdateOverlay's rects recorded by contents, DDGetCaps writes the
+# driver caps the case picks into its stack buffer).
+MSL_OWNER = SCRATCH + 97 * SCRATCH_SLOT_BYTES
+MSL_TARGET = SCRATCH + 98 * SCRATCH_SLOT_BYTES
+TSL_NODES = SCRATCH + 99 * SCRATCH_SLOT_BYTES
+
+
+def msl_small(rng):
+    return rng.choice([rng.randrange(-60, 900), rng.randrange(-60, 900), rng.getrandbits(32)]) & 0xFFFFFFFF
+
+
+def msl_world(rng, pool, args):
+    fields = [(0x0C, WORLD_BASE + MSL_OWNER, 4), (0x64, rng.choice([0, WORLD_BASE + MSL_TARGET] + [WORLD_BASE + MSL_TARGET] * 3), 4),
+              (0x78, rng.choice([0, 1, 2, 3, -1 & 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+              (0x68, rng.randrange(-8, 40) & 0xFFFFFFFF, 4), (0x6C, rng.randrange(-8, 40) & 0xFFFFFFFF, 4),
+              (0x70, msl_small(rng), 4), (0x74, msl_small(rng), 4),
+              (MSL_TARGET, WORLD_BASE + MSL_TARGET + 0x10, 4), (MSL_TARGET + 0x14, 0x20, 4)]
+    for k in range(4):
+        fields += [(0x38 + 4 * k, msl_small(rng), 4), (0x7C + 4 * k, msl_small(rng), 4),
+                   (MSL_TARGET + 0x20 + 0x38 + 4 * k, msl_small(rng), 4)]
+    return fields
+
+
+def msl_caps_effect(machine, ecx, args, h):
+    caps = (h & 0xFFFFFFFF) if h & 1 else ((h & 0x6800) | 0x800) & ~0x1E
+    key = ((h >> 32) & 0xFFFFFFFF) | (0x2000 if (h >> 13) & 3 else 0)
+    for offset, value in ((0x04, caps), (0x0C, key), (0x44, (h >> 20) & 3), (0x88, (h >> 22) & 1),
+                          (0x8C, (h >> 23) & 1)):
+        machine.guest_write(args[0] + offset, struct.pack("<I", value & 0xFFFFFFFF))
+    return 0
+
+
+def msl_rects(m, ecx, a):
+    return (bytes(m.guest_read(a[0], 16)), a[1], bytes(m.guest_read(a[2], 16)), a[3], a[4])
+
+
+MSL_CALLEES = {
+    0x005bfba0: (0, "thiscall", "this"),     # COverlaySurface::COverlaySurface
+    0x005bfbc0: (2, "thiscall", "probe"),    # COverlaySurface::Create(width, height)
+    0x005bfc50: (1, "thiscall", "probe"),    # COverlaySurface::Hide(target)
+    0x005bfc70: (5, "thiscall", "probe", None, msl_rects),  # COverlaySurface::UpdateOverlay
+    0x005bf240: (0, "thiscall", "probe"),    # CSurface::~CSurface
+    0x005bedb0: (2, "thiscall", "probe", msl_caps_effect, lambda m, ecx, a: ()),  # CDirectDraw::DDGetCaps
+}
+
+
+def msl_spec(name, address, args, callees=None):
+    return Spec(name, address, "thiscall", args, presets=msl_world, callees={**MSL_CALLEES, **(callees or {})})
+
+
+def tsl_world(rng, pool, args):
+    """A CTextSurface at world 0: bitmap +0x84 (or 0), the font
+    dictionary's header (+4 +0x70) with a level-0 chain of up to 6 nodes
+    (TSL_NODES, 0x10 apart; a node pointer points at its next field, its
+    HFONT the dword before), its count (+4 +0x74)."""
+    count = rng.randrange(7)
+    fields = [(0x84, rng.choice([0, rng.getrandbits(32), rng.getrandbits(32)]), 4),
+              (0x74, WORLD_BASE + TSL_NODES + 0x100, 4),
+              (TSL_NODES + 0x100, WORLD_BASE + TSL_NODES + 8 if count else 0, 4),
+              (0x78, rng.choice([0, count]), 4)]
+    for i in range(count):
+        fields += [(TSL_NODES + 0x10 * i + 4, rng.getrandbits(32), 4),
+                   (TSL_NODES + 0x10 * i + 8, WORLD_BASE + TSL_NODES + 0x10 * (i + 1) + 8 if i + 1 < count else 0, 4)]
+    return fields
+
+
+TSL_CALLEES = {0x00610320: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe"),
+               0x0060b9f0: (3, "thiscall", "probe"), 0x0060bd80: (0, "thiscall", "probe")}
+
+SPECS += [
+    msl_spec("CMouseSurface_Construct", 0x00468fe0, [], callees={0x0060d650: (0, "thiscall", "probe")}),
+    msl_spec("CMouseSurface_Destroy", 0x00469070, [], callees={0x0060d660: (0, "thiscall", "probe")}),
+    msl_spec("CMouseSurface_Create", 0x004690c0, [one_of(WORLD_BASE + MSL_TARGET), anything, anything, anything,
+                                                  anything]),
+    msl_spec("CMouseSurface_Show", 0x00469160, []),
+    msl_spec("CMouseSurface_Hide", 0x00469190, []),
+    # 0x4692ce is the catch (CAppNotActiveException**) block: only an
+    # exception of that type reaches it, and nothing in the game throws one.
+    Spec("CMouseSurface_SetPosition", 0x004691e0, "thiscall",
+         [lambda rng, pool: msl_small(rng), lambda rng, pool: msl_small(rng)], presets=msl_world,
+         callees=MSL_CALLEES, exempt_blocks=(0x004692ce,)),
+    msl_spec("CMouseSurface_IsOverlaySupported", 0x00469470, []),
+    Spec("CTextSurface_Construct", 0x004a77c0, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES),
+    Spec("CTextSurface_Destroy", 0x004a7860, "thiscall", [], presets=tsl_world,
+         callees={**TSL_CALLEES, 0x004a7d30: (0, "thiscall", "probe")}),
+    # Dead: 0x4a7dbd is the inlined iterator's "no dictionary or past the
+    # end" exit at the top of the loop (the dictionary is +4, and the walk
+    # leaves through the end-of-chain exit).
+    Spec("CTextSurface_DestroyBitmapAndFonts", 0x004a7d30, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES,
+         exempt_blocks=(0x004a7dbd,)),
+]
+
+
+# -- wip/drawer-r9: CDrawer::ShowTextScreen (drawer_init_surfaces.cpp). The
+# surface at STS_SURFACE (+8 its IDirectDrawSurface, a fake COM object:
+# GetDC 0x44 writes a DC into its stack out slot, ReleaseDC 0x68); the text
+# by value (args 1..4, buffer BY_VALUE_BUFFER); CheckResult, DoFlip and
+# ThrowWin32Error probed; SetBkMode, DrawTextA and GetLastError are API
+# probes.
+STS_SURFACE = SCRATCH + 100 * SCRATCH_SLOT_BYTES
+STS_IFACE = SCRATCH + 101 * SCRATCH_SLOT_BYTES
+
+
+def sts_world(rng, pool, args):
+    return by_value_string(rng, pool, args[1:]) + [(STS_SURFACE + 8, WORLD_BASE + STS_IFACE, 4),
+                                                   (STS_IFACE, FAKE_VTABLE, 4)]
+
+
+def sts_hresult(h):
+    return (0, 0, 0, 0x8876021C, 0x887601C2, 0x80004005, 1)[h % 7]
+
+
+def sts_write_dc(machine, ecx, args, h):
+    if args[1]:
+        machine.guest_write(args[1], struct.pack("<I", 0x5DC00000 | (h & 0xFFFF)))
+
+
+SPECS += [
+    Spec("CDrawer_ShowTextScreen", 0x0042dbb0, "thiscall",
+         [one_of(WORLD_BASE + STS_SURFACE), below(256),
+          one_of(0, WORLD_BASE + BY_VALUE_BUFFER + 1, WORLD_BASE + BY_VALUE_BUFFER + 1), below(0x60), below(0x80)],
+         presets=sts_world,
+         virtuals={0x44: (2, {1: ()}, {"com": True, "returns": sts_hresult}),
+                   0x68: (2, {}, {"com": True, "returns": sts_hresult})},
+         virtual_effects={0x44: sts_write_dc},
+         callees={0x005bf2e0: (2, "thiscall", "probe", lambda m, ecx, args, h: (0, 0, args[0])[h % 3]),
+                  0x0042cd70: (0, "thiscall", "probe"),
+                  0x00610de0: WIN32_THROWERS[0x00610de0]},
+         # Dead: 0x42dd14 destroys the VERIFY message after ThrowWin32Error,
+         # which never returns; 0x42de21 is the _Eos after the text's inlined
+         # erase(0, npos); 0x42de43 decrements the count of the text's buffer,
+         # which that erase has split.
+         exempt_blocks=(0x0042dd14, 0x0042de21, 0x0042de43)),
+]

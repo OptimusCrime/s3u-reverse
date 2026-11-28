@@ -2670,3 +2670,305 @@ SPECS += [
          exempt_blocks=(0x4115b6, 0x4115bd, 0x4115c3, 0x4115c9, 0x4115ef, 0x4115f6, 0x4115fc, 0x411602,
                         0x41162f, 0x411636, 0x41163c, 0x411642, 0x4116ad, 0x4116b4, 0x4116ba)),
 ]
+
+
+# -- wip/drawer-r9: the DirectInput wrappers (directx_input.cpp) ------------
+# The device (or mouse, or exception) at world 0: +0x18 the IDirectInput,
+# +0x1c the IDirectInputDevice (fake COM objects at DI_IFACE, 0x10 apart),
+# the mouse's event (+0x20) at DI_EVENT (its CWin32Handle part +4 a fake
+# game vtable). CheckResult runs (its failures throw through the probed
+# exception constructor); DirectInputCreateA is GetProcAddress' PROC_SLOT.
+DI_IFACE = SCRATCH + 90 * SCRATCH_SLOT_BYTES
+DI_EVENT = SCRATCH + 91 * SCRATCH_SLOT_BYTES
+DI_APP = SCRATCH + 92 * SCRATCH_SLOT_BYTES
+DI_BUF = SCRATCH + 93 * SCRATCH_SLOT_BYTES
+DI_CODES = (0x8007047E, 0x80070002, 0x80070005, 0x8007001E, 0x80004003, 0x80040208, 0x80004005, 1, 2, 3, 8, 0xC)
+DI_THROWERS = {0x005b9160: (3, "thiscall", "this")}  # CDirectInputException(hr, where, 1)
+
+
+def di_hresult(h):
+    """DI_OK half the time, else an error from the table, a success code or
+    a random value."""
+    if h & 1:
+        return 0
+    choice = (h >> 1) % 14
+    if choice < len(DI_CODES):
+        return DI_CODES[choice]
+    return (h >> 8) & 0xFFFFFFFF
+
+
+def di_code_arg(rng, pool):
+    return rng.choice((0, 0) + DI_CODES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+def di_world(rng, pool, args):
+    fields = string_world(rng, pool, args)
+    fields += [(DI_IFACE + 0x10 * k, FAKE_VTABLE, 4) for k in range(4)]
+    fields += [(0x18, rng.choice([0, WORLD_BASE + DI_IFACE]), 4),
+               (0x1C, rng.choice([0, WORLD_BASE + DI_IFACE + 0x10, WORLD_BASE + DI_IFACE + 0x10]), 4),
+               (0x20, rng.choice([0, WORLD_BASE + DI_EVENT, WORLD_BASE + DI_EVENT]), 4),
+               (DI_EVENT + 4, FAKE_VTABLE + DS_GAME_SLOTS, 4),
+               (DI_APP + 8, rng.getrandbits(32), 4)]
+    return fields
+
+
+def di_device_world(rng, pool, args):
+    """As di_world, with the device and the event always set (the wrappers
+    call the device, Initialize reads the event)."""
+    return di_world(rng, pool, args) + [(0x1C, WORLD_BASE + DI_IFACE + 0x10, 4),
+                                        (0x20, WORLD_BASE + DI_EVENT, 4)]
+
+
+def di_exception(rng, pool, args):
+    """A CDirectInputException: its code and the call's name (or null)."""
+    fields = string_world(rng, pool, args)
+    fields.append((0x18, di_code_arg(rng, pool), 4))
+    fields.append((0x1C, rng.choice([0, STRING_TEXT_PTR, STRING_TEXT_PTR]), 4))
+    return fields
+
+
+def di_globals(rng, pool, args):
+    return [(0x007E9168, WORLD_BASE + DI_APP, 4)]
+
+
+def di_com(*entries):
+    v = {DS_GAME_SLOTS + 0x00: 1, 0x08: (1, {}, {"com": True})}
+    for offset, count, pointers in entries:
+        v[offset] = (count, pointers, {"com": True, "returns": di_hresult})
+    return v
+
+
+def di_write(index, value):
+    """Virtual effect: *args[index] = value(h) (always: the callers' locals
+    are uninitialized otherwise)."""
+    def effect(machine, ecx, args, h):
+        if args[index]:
+            machine.guest_write(args[index], struct.pack("<I", value(h) & 0xFFFFFFFF))
+    return effect
+
+
+def di_spec(name, address, args, virtuals=None, effects=None, presets=di_device_world, callees=None,
+            new_fails_size=0x20, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=presets, globals=di_globals,
+                virtuals=virtuals or di_com(), virtual_effects=effects,
+                callees={**DI_THROWERS, **(callees or {})}, new_fails=0.1, new_fails_size=new_fails_size,
+                **kwargs)
+
+
+DI_GET_DATA = (0x28, 5, {3: 4})
+DI_COUNT_EFFECT = {0x28: di_write(3, lambda h: (h >> 4) & 3)}
+
+SPECS += [
+    # ignore_bytes: the result's allocator byte comes from an uninitialized
+    # local of the original (never read).
+    # Dead: 0x5b9ab8 is the _Eos after the inlined erase(0, npos) of the
+    # "Unknown Error Code #" temporary (_Grow(0) is false).
+    Spec("DirectX_CDirectInputException_ErrorCodeToString", 0x005b98e0, "fastcall",
+         [one_of(STRING_RESULT_PTR), di_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005b9ab8,)),
+    Spec("DirectX_CDirectInputException_GetDescription", 0x005b95c0, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=di_exception, ignore_bytes=(STRING_RESULT,)),
+    # Dead (as in DirectX_CDirectSoundException_Construct): 0x5b9288 / 0x5b92b2
+    # erase the message "" (length 0: no memmove, _Grow(0) false); 0x5b9306 /
+    # 0x5b930a split the description, whose buffer is unshared (GetDescription
+    # frees the temporary it was copied from); 0x5b9367 is the _Eos after its
+    # erase(0, npos).
+    Spec("DirectX_CDirectInputException_Construct", 0x005b9160, "thiscall",
+         [di_code_arg, text_or_null, mostly_derived], presets=string_world,
+         exempt_blocks=(0x005b9288, 0x005b92b2, 0x005b9306, 0x005b930a, 0x005b9367)),
+    # Dead: 0x5b9cdd is the _Eos after the inlined erase(0, npos) of the
+    # "... at " temporary; 0x5b9d1f / 0x5b9d23 decrement the count of the
+    # first temporary's buffer, which operator+ has just allocated (count 0).
+    Spec("DirectX_CDirectInputErrorHandler_CheckResult", 0x005b9bb0, "thiscall", [di_code_arg, text_or_null],
+         presets=string_world, callees=DI_THROWERS, new_fails=0.1, new_fails_size=0x20,
+         exempt_blocks=(0x005b9cdd, 0x005b9d1f, 0x005b9d23)),
+    di_spec("DirectX_CDirectInputDevice_Construct", 0x005b9d80, [], presets=di_world),
+    di_spec("DirectX_CDirectInputDevice_Destroy", 0x005b9e40, [], presets=di_world,
+            callees={0x0060bfe0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}),
+    di_spec("DirectX_CDirectInputDevice_Create", 0x005b9ec0, [one_of(WORLD_BASE + DI_BUF)], presets=di_world,
+            virtuals={**di_com((0x0C, 4, {1: 16, 2: ()})),
+                      DS_PROC_SLOT: (4, {2: ()}, {"com": True, "returns": di_hresult})},
+            effects={DS_PROC_SLOT: di_write(2, lambda h: WORLD_BASE + DI_IFACE),
+                     0x0C: di_write(2, lambda h: WORLD_BASE + DI_IFACE + 0x10 * (1 + (h >> 4) % 3))}),
+    di_spec("DirectX_CDirectInputDevice_Release", 0x005b9f70, []),
+    di_spec("DirectX_CDirectInputDevice_DIAcquire", 0x005b9f90, [], virtuals=di_com((0x1C, 1, {}))),
+    di_spec("DirectX_CDirectInputDevice_DIUnacquire", 0x005b9fb0, [], virtuals=di_com((0x20, 1, {}))),
+    di_spec("DirectX_CDirectInputDevice_DIGetDeviceData", 0x005b9fd0,
+            [anything, one_of(WORLD_BASE + DI_BUF), one_of(0, WORLD_BASE + DI_BUF + 0x40), anything],
+            virtuals=di_com(DI_GET_DATA), effects=DI_COUNT_EFFECT),
+    di_spec("DirectX_CDirectInputDevice_DISetCooperativeLevel", 0x005ba010, [anything, anything],
+            virtuals=di_com((0x34, 3, {}))),
+    di_spec("DirectX_CDirectInputFormat_DISetDataFormat", 0x005ba040, [anything], virtuals=di_com((0x2C, 2, {}))),
+    di_spec("DirectX_CDirectInputDevice_DISetEventNotification", 0x005ba070, [anything],
+            virtuals=di_com((0x30, 2, {}))),
+    di_spec("DirectX_CDirectInputDevice_DISetProperty", 0x005ba0a0, [anything, anything],
+            virtuals=di_com((0x18, 3, {}))),
+    # The event's Create (CreateEventA) and ThrowOutOfMemory (a failed new)
+    # are probed.
+    di_spec("DirectX_CDIMouse_Construct", 0x005ba0d0, [], presets=di_world, new_fails_size=0x14,
+            callees={0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "thiscall", "throw")}),
+    di_spec("DirectX_CDIMouse_Destroy", 0x005ba1c0, [], presets=di_world,
+            callees={0x005b9e40: (0, "thiscall", "probe")}),
+    di_spec("DirectX_CDIMouse_Initialize", 0x005ba230, [],
+            callees={0x005b9ec0: (1, "thiscall", "probe"), 0x005ba040: (1, "thiscall", "probe"),
+                     0x005ba070: (1, "thiscall", "probe")}),
+    di_spec("DirectX_CDIMouse_HasBufferedData", 0x005ba260, [], virtuals=di_com(DI_GET_DATA),
+            effects=DI_COUNT_EFFECT),
+    di_spec("DirectX_CDIMouse_ReadBufferedData", 0x005ba290, [one_of(WORLD_BASE + DI_BUF), anything, anything],
+            virtuals=di_com(DI_GET_DATA), effects=DI_COUNT_EFFECT),
+]
+
+
+# -- wip/drawer-r9: the drawer's device and display-mode lists
+# (directx_devices.cpp). A CDirectDrawDevice is 0x30 bytes (GUID, strings
+# at +0x10 / +0x20); the vector (WCValOrderedVector: +8 block, +0xc
+# capacity, +0x10 constructed count, +0x14 entries, +0x18 growth step) is
+# at world 0 for the resizes and at +0x40 / +0x5c of the drawer (world 0)
+# for the callbacks (both always set: a lazily random block pointer would
+# let the copies write anywhere, S3.EXE's code included). Its block
+# (DEV_DATA) holds consistent device records at indexes -2..7 (the negative
+# ones for a count of -1) whose strings get buffers 0x80 apart in
+# DEV_BUFFERS (some shared).
+DEV_DATA = SCRATCH + 94 * SCRATCH_SLOT_BYTES + 0x100
+DEV_BUFFERS = SCRATCH + 95 * SCRATCH_SLOT_BYTES
+DEV_GUID = SCRATCH + 96 * SCRATCH_SLOT_BYTES
+
+
+def dev_records(rng):
+    fields, ptrs = [], []
+    for i in range(-2, 8):
+        for j, member in enumerate((0x10, 0x20)):
+            f, ptr = string_fields(rng, DEV_DATA + 0x30 * i + member, DEV_BUFFERS + 0x80 * (2 * (i + 2) + j),
+                                   shared_ptr=rng.choice(ptrs) if ptrs else None)
+            fields += f
+            if ptr:
+                ptrs.append(ptr)
+    return fields
+
+
+def dev_vector(rng, at):
+    """Vector fields at world `at` (its block DEV_DATA or null)."""
+    constructed = rng.choice([0, 1, 2, 3, 4, 5, 6, -1 & 0xFFFFFFFF])
+    entries = rng.choice([constructed, constructed, rng.randrange(7), -1 & 0xFFFFFFFF])
+    capacity = rng.choice([entries, entries, 6, rng.randrange(8)])
+    return [(at + 8, rng.choice([WORLD_BASE + DEV_DATA] * 5 + [0]), 4), (at + 0xC, capacity, 4),
+            (at + 0x10, constructed, 4), (at + 0x14, entries, 4), (at + 0x18, rng.choice([5, 5, 0, 1]), 4)]
+
+
+def dev_resize_world(rng, pool, args):
+    return dev_vector(rng, 0) + dev_records(rng)
+
+
+def dev_enum_world(rng, pool, args):
+    return string_world(rng, pool, args) + dev_vector(rng, 0x40) + dev_vector(rng, 0x5c) + dev_records(rng)
+
+
+def dev_count(rng, pool):
+    return rng.choice([0, 1, 2, 3, 5, 6, 8, 10, 11])
+
+
+SPECS += [
+    Spec("DirectX_CDirectDrawDevice_DefaultConstruct", 0x005b6740, "thiscall", []),
+    # Dead (both inlined assign(x, 0, npos)): 0x5b6a1c / 0x5b6b20 cap a
+    # length above npos; 0x5b6a2b / 0x5b6b2f are the self-assignment's _Xran
+    # (the count is the length); 0x5b6ae3 / 0x5b6bf4 read the static empty
+    # string in the copying branch, which a source without buffer never
+    # reaches (its count equals its length, so it takes the sharing branch).
+    Spec("DirectX_CDirectDrawDevice_Assign", 0x005b69e0, "thiscall", [SELF_OR_OTHER],
+         presets=member_strings((0x10, 0x20), (0x10, 0x20)),
+         exempt_blocks=(0x005b6a1c, 0x005b6b20, 0x005b6a2b, 0x005b6b2f, 0x005b6ae3, 0x005b6bf4)),
+    # Dead: 0x5b85e0 caps a length above 0xFFFFFFFF.
+    Spec("DirectX_CDirectDrawDevice_CopyConstruct", 0x005b8560, "thiscall", [SELF_OR_OTHER],
+         presets=member_strings((0x10, 0x20), (0x10, 0x20)), exempt_blocks=(0x005b85e0,)),
+    # Dead (both strings): the _Eos after the inlined erase(0, npos)
+    # (0x5b770d, 0x5b77c3: _Grow(0) is false) and the count decrement of the
+    # free (0x5b772f, 0x5b77e2: erase has split a shared buffer).
+    Spec("DirectX_CDirectDrawDevice_Destroy", 0x005b7670, "thiscall", [], presets=member_strings((0x10, 0x20)),
+         exempt_blocks=(0x005b770d, 0x005b77c3, 0x005b772f, 0x005b77e2)),
+    # Dead: 0x5b81f3 decrements the count of an old name's buffer, which the
+    # out-of-line erase before it has split.
+    Spec("WCValOrderedVector_CDirectDrawDevice_Resize", 0x005b8080, "thiscall", [dev_count],
+         presets=dev_resize_world, new_fails=0.1, exempt_blocks=(0x005b81f3,)),
+    Spec("WCValOrderedVector_CDisplayMode_Resize", 0x005b8330, "thiscall", [dev_count],
+         presets=dev_resize_world, new_fails=0.1),
+    Spec("DirectX_CGameDrawer_EnumDevicesCallback", 0x005b7430, "stdcall",
+         [one_of(0, WORLD_BASE + DEV_GUID), text_or_null, text_or_null, one_of(WORLD_BASE)],
+         presets=dev_enum_world, new_fails=0.1,
+         exempt_blocks=(0x005b75c8, 0x005b7638)),  # the _Eos after the local's inlined erase(0, npos)
+    Spec("DirectX_CGameDrawer_EnumModesCallback", 0x005b7810, "stdcall",
+         [one_of(0, WORLD_BASE + DEV_GUID), one_of(WORLD_BASE)], presets=dev_enum_world, new_fails=0.1),
+]
+
+
+# -- wip/drawer-r9: CGameThread's requests and loop, CGameMainWindow's
+# handlers, GetApplication (directx_gamebase.cpp), and the DirectPlay error
+# names (directx_input.cpp). The thread at world 0 (+0x34 its critical
+# section at GT_SECTION: Enter/LeaveCriticalSection are API probes; +0x38
+# its event at GT_EVENT, a fake game object). Main's Step (slot 9), its
+# OnActivate (slot 10) and the event's wait (slot 0) are probes whose
+# effects sometimes set the quit or stop request (or an activation), so the
+# loop ends; CEvent::Set / Reset are probed.
+GT_SECTION = SCRATCH + 102 * SCRATCH_SLOT_BYTES
+GT_EVENT = SCRATCH + 103 * SCRATCH_SLOT_BYTES
+GT_APP = SCRATCH + 104 * SCRATCH_SLOT_BYTES
+GT_GAME_VTABLE = FAKE_VTABLE + DS_GAME_SLOTS
+
+
+def gt_world(rng, pool, args):
+    return [(0, GT_GAME_VTABLE, 4), (0x28, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1),
+            (0x29, rng.choice([0, 1, 1, rng.getrandbits(8)]), 1),
+            (0x2C, rng.choice([0, 0, 1, 2, 4, 6, 7, rng.getrandbits(32)]), 4),
+            (0x30, rng.getrandbits(8), 1), (0x34, WORLD_BASE + GT_SECTION, 4), (0x38, WORLD_BASE + GT_EVENT, 4),
+            (GT_EVENT, GT_GAME_VTABLE, 4), (GT_APP, GT_GAME_VTABLE, 4)]
+
+
+def gt_request_effect(machine, ecx, args, h):
+    """Sometimes sets a request bit of the thread at world 0."""
+    flags = struct.unpack("<I", machine.guest_read(WORLD_BASE + 0x2C, 4))[0]
+    flags |= (0, 0, 1, 4, 2, 0)[h % 6]
+    machine.guest_write(WORLD_BASE + 0x2C, struct.pack("<I", flags))
+
+
+def gt_globals(rng, pool, args):
+    return [(0x007E9168, rng.choice([WORLD_BASE + GT_APP, rng.getrandbits(32)]), 4),
+            (0x007E916C, rng.choice([0, 1]), 4)]
+
+
+GT_VIRTUALS = {DS_GAME_SLOTS + 0x24: 0, DS_GAME_SLOTS + 0x28: 1, DS_GAME_SLOTS + 0x00: 2, DS_GAME_SLOTS + 0x0C: 0}
+GT_EFFECTS = {DS_GAME_SLOTS + 0x24: gt_request_effect, DS_GAME_SLOTS + 0x28: gt_request_effect,
+              DS_GAME_SLOTS + 0x00: gt_request_effect}
+GT_EVENT_CALLS = {0x0042cf80: (0, "thiscall", "probe"), 0x00523110: (0, "thiscall", "probe")}
+
+
+def gt_spec(name, address, args, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=gt_world, globals=gt_globals, virtuals=GT_VIRTUALS,
+                virtual_effects=GT_EFFECTS, callees=GT_EVENT_CALLS, **kwargs)
+
+
+def gt_window(rng, pool):
+    return rng.getrandbits(32)
+
+
+DP_CODES = (0x88770005, 0x8877000A, 0x88770014, 0x88770118, 0x80004005, 0x80070057, 1, 0)
+
+
+def dp_code_arg(rng, pool):
+    return rng.choice(DP_CODES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+SPECS += [
+    gt_spec("DirectX_CGameThread_RequestQuit", 0x005b6490, []),
+    gt_spec("DirectX_CGameThread_SetActive", 0x005b64b0, [string_bool]),
+    gt_spec("DirectX_CGameThread_RequestStop", 0x005b64f0, [anything]),
+    gt_spec("DirectX_CGameThread_Main", 0x005b63d0, []),
+    gt_spec("DirectX_CGameMainWindow_OnClose", 0x005b5dc0, [gt_window]),
+    gt_spec("DirectX_CGameMainWindow_OnPaint", 0x005b5df0, [gt_window]),
+    gt_spec("DirectX_CGameMainWindow_OnSetCursor", 0x005b5e20, [gt_window, anything, anything, anything]),
+    gt_spec("DirectX_CGameMainWindow_OnSysCommand", 0x005b5e50,
+            [gt_window, lambda rng, pool: rng.choice([0xF100, 0xF105, 0xF060, 0xF020, rng.getrandbits(32)]),
+             anything, anything]),
+    Spec("DirectX_GetApplication", 0x005b8c00, "cdecl", [], globals=gt_globals),
+    # As DirectX_CDirectInputException_ErrorCodeToString (the same code):
+    # 0x5c0608 is the dead _Eos after the inlined erase(0, npos).
+    Spec("DirectX_CDirectPlayException_ErrorCodeToString", 0x005c0430, "fastcall",
+         [one_of(STRING_RESULT_PTR), dp_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005c0608,)),
+]

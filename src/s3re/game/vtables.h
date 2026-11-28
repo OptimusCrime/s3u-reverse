@@ -330,6 +330,18 @@ inline constexpr std::uint32_t kCDataSource = 0x65c608;
 // wip/console-r8: the game settings' and the configuration's vectors
 inline constexpr std::uint32_t kWCValSortedVector_CTeam = 0x656b80;   // WCValSortedVector<Dirk::CTeam> (settings +0x3c)
 inline constexpr std::uint32_t kWCVectorBase_CPlayer = 0x6559e4;      // WCVectorBase<Dirk::CPlayer> (~GameSettings)
+// wip/drawer-r9: the DirectInput wrappers (framework/directx_input.cpp)
+inline constexpr std::uint32_t kCDirectInputException = 0x65cc4c;   // DirectX::CDirectInputException
+inline constexpr std::uint32_t kCDirectInputDevice_construct = 0x65cc84;  // during the constructor
+inline constexpr std::uint32_t kCDirectInputDevice_waitable = 0x65cc74;   // its CWaitable part (+4)
+inline constexpr std::uint32_t kCDirectInputDevice = 0x65cc6c;      // DirectX::CDirectInputDevice
+inline constexpr std::uint32_t kCDirectInputDevice_handle = 0x65cc60;  // its CWin32Handle part (+8)
+inline constexpr std::uint32_t kCDIMouse = 0x65cca8;                // DirectX::CDIMouse
+inline constexpr std::uint32_t kCDIMouse_waitable = 0x65cc98;       // its CWaitable part (+4)
+inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin32Handle part (+8)
+inline constexpr std::uint32_t kCMouseSurface = 0x6574f8;           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
+inline constexpr std::uint32_t kCTextSurface = 0x6587f0;            // Dirk::CTextSurface (graphics/text_surface.cpp)
+inline constexpr std::uint32_t kWCValSkipListDict_IntHFONT = 0x6587f8;  // its font dictionary (+4)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -358,6 +370,7 @@ inline constexpr std::uint32_t kCHResult = 0x65d8e8;      // Win32::CHResult
 inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIException
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
+inline constexpr std::uint32_t kCDirectInputException = 0x65cc54;  // DirectX::CDirectInputException (wip/drawer-r9)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -406,6 +419,8 @@ inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
 // wip/console-r9: the catches of GameConfig::DetectDirectX 0x411540
 inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".PAVCDirectInputException@DirectX@@"
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
+// wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
+inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

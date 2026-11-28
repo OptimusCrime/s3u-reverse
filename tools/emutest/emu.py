@@ -415,6 +415,15 @@ def _api_mci_get_error_string(machine, uc, args):
     return (h >> 12) & 1, record
 
 
+def _api_paint(name, salt):
+    """BeginPaint / EndPaint(window, PAINTSTRUCT*): a DC or 0 (BeginPaint) /
+    TRUE; the structure (a stack local) is not recorded."""
+    def handler(machine, uc, args):
+        h = _api_hash(machine, salt)
+        return (0 if _api_fails(h) else _api_value(h) | 1), (name, args[0])
+    return handler
+
+
 def _api_success(name, salt, texts=()):
     """A Windows call that returns success (1, or a random non-zero value:
     a handle, a count) or 0 (failure, about one call in four); records its
@@ -785,7 +794,12 @@ API_HANDLERS = {
     "CreateFontIndirectA": (1, _api_create_font),
     "GetDC": (1, _api_success("GetDC", 0x5E000012)),
     "ReleaseDC": (2, _api_success("ReleaseDC", 0x5E000013)),
-    "DeleteObject": (1, _api_success("DeleteObject", 0x5E000014)),  # wip/dialog-r9 (Dialog::Shutdown)
+    "DeleteObject": (1, _api_success("DeleteObject", 0x5E000014)),  # wip/drawer-r9: CTextSurface's bitmap and fonts
+    # wip/drawer-r9: CGameMainWindow's handlers. Begin/EndPaint get a stack
+    # PAINTSTRUCT: recorded by the window only.
+    "DefWindowProcA": (4, _api_success("DefWindowProcA", 0x5E000015)),
+    "BeginPaint": (2, _api_paint("BeginPaint", 0x5E000016)),
+    "EndPaint": (2, _api_paint("EndPaint", 0x5E000017)),
     "CreateDIBSection": (6, _api_create_dib_section),
     "EnterCriticalSection": (1, _api_critical_section("EnterCriticalSection")),
     "InitializeCriticalSection": (1, _api_critical_section("InitializeCriticalSection")),
