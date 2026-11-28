@@ -2834,3 +2834,653 @@ SPECS += [
     Spec("CLogicThread_UpdateTutorial", 0x0053fbb0, "logicthread", [], eax_mask=0, presets=tutorial_goal_state,
          callees=TUTORIAL_GOAL_CALLEES),
 ]
+
+
+# --- logic-r9: StartTutorialWait (ui_state.cpp), CommitMultiplayerSave and
+# DiscardMultiplayerTempSave (multiplayer_save.cpp) ---
+# The multiplayer save helpers: GameSettings::GameGuid runs on
+# g_gameSettings (random GUID per case, save_slot_globals); UuidToStringA
+# (mostly a text, sometimes null), RpcStringFreeA, DeleteFileA and MoveFileA
+# are API probes (paths by contents, random success). g_gameFolder is empty
+# or "C:\Games\S3\" (a buffer in the world, count byte 0).
+MPS_FOLDER_TEXT = SCRATCH + 0x8200
+
+
+def mps_folder_world(rng, pool, args):
+    fields = [(MPS_FOLDER_TEXT, 0, 1)]
+    for i, byte in enumerate(b"C:\\Games\\S3\\\0"):
+        fields.append((MPS_FOLDER_TEXT + 1 + i, byte, 1))
+    return fields
+
+
+def mps_globals(rng, pool, args):
+    folder = WORLD_BASE + MPS_FOLDER_TEXT + 1 if rng.random() < 0.5 else 0
+    return save_slot_globals(rng, pool, args) + [
+        (SG_GAME_FOLDER, 0, 4), (SG_GAME_FOLDER + 4, folder, 4), (SG_GAME_FOLDER + 8, 12 if folder else 0, 4),
+        (SG_GAME_FOLDER + 12, 31 if folder else 0, 4)]
+
+
+# Dead blocks: 0x50b132, 0x50b2f3 and 0x50b556 are c_str()'s fallback to the
+# static "" for a string without buffer; each path is a fresh result of
+# operator+ with the non-empty "Save\", so it always has one. 0x50b632 is
+# the _Eos of the GUID text's inlined erase(0, npos): the length is 0 then,
+# so _Grow(0, false) returns false (as in SaveGameToSlot).
+SPECS += [
+    Spec("CGameData_StartTutorialWait", 0x00515af0, "thiscall", [], eax_mask=0),
+    Spec("CLogicThread_CommitMultiplayerSave", 0x0050af70, "logicthread", [], eax_mask=0xFF,
+         presets=mps_folder_world, globals=mps_globals, exempt_blocks=(0x50b132, 0x50b2f3)),
+    Spec("CLogicThread_DiscardMultiplayerTempSave", 0x0050b3c0, "logicthread", [], eax_mask=0xFF,
+         presets=mps_folder_world, globals=mps_globals, exempt_blocks=(0x50b556, 0x50b632)),
+]
+
+
+# --- logic-r9: CLogicThread::CLogicThread (logic_thread_ctor.cpp) ---
+# DirectX::CGameThread::CGameThread (0x5b5f60: a thread, events and a
+# critical section, not reimplemented) and Win32::CTimer::CTimer (0x60cc70:
+# a Win32 timer, not reimplemented) are probed as constructors returning
+# this; the CRT's vector constructor iterator runs the string constructor;
+# CObject and the list constructor run. The timer's operator new fails in
+# about one case in five (Win32::ThrowOutOfMemory, ending the run as a
+# throw). The chat wstring's allocator byte (+0x3f8) is an uninitialized
+# stack byte in the original (ours: 0), left out.
+SPECS += [
+    Spec("CLogicThread_Construct", 0x0053c5e0, "logicthread", [],
+         callees={0x005b5f60: (0, "thiscall", "this"), 0x0060cc70: (1, "thiscall", "this")},
+         new_fails=0.2, new_fails_size=0x30, ignore_bytes=(LOGIC_THREAD + 0x3f8,)),
+]
+
+
+# --- logic-r9: CLogicThread::ReadSaveSlotInfo (save_slot_info.cpp) ---
+# The savegame file is modelled at the CMapFile level: its constructor,
+# Open (the path recorded by contents), Close and destructor are probed (a
+# local CMapFile: ECX is recorded as "stack"), GetChunk returns chunk 0 in
+# the world (random version around 150 .. g_versionNumber, mission, race,
+# map name) or null. CGraphicsData::TextAddress returns a world text or
+# null; the CRT's localtime returns a world address and strftime writes a
+# text of 0..24 characters into the caller's buffer (recorded without the
+# buffer's address). sprintf runs. The three out strings are empty or hold
+# a text.
+RSI_BASE = SCRATCH + 0x8300
+RSI_HEADER = RSI_BASE
+RSI_OUT = RSI_BASE + 0x200
+RSI_TEXT = RSI_BASE + 0x400
+RSI_TM = RSI_BASE + 0x500
+
+
+def rsi_world(rng, pool, args):
+    fields = [(RSI_HEADER + 8, rng.choice([149, 150, 151, 160, 161, 0xa0, 0xff, rng.getrandbits(32)]), 4),
+              (RSI_HEADER + 0x14, rng.choice([-1, -1, 98, -2, rng.randrange(-5, 80), rng.randrange(80),
+                                              rng.getrandbits(32)]) & 0xFFFFFFFF, 4),
+              (RSI_HEADER + 0x18, rng.choice([0, 1, 2, 3, 4, -1, rng.getrandbits(32)]) & 0xFFFFFFFF, 4),
+              (RSI_HEADER + 0x1c, rng.getrandbits(32), 4)]
+    name = bytes(0x61 + rng.randrange(26) for _ in range(rng.randrange(0, 40)))
+    for i, byte in enumerate(name + b"\0"):
+        fields.append((RSI_HEADER + 0x20 + i, byte, 1))
+    text = bytes(0x41 + rng.randrange(26) for _ in range(rng.randrange(0, 20)))
+    for i, byte in enumerate(text + b"\0"):
+        fields.append((RSI_TEXT + i, byte, 1))
+    for k in range(3):
+        at = RSI_OUT + 0x10 * k
+        if rng.random() < 0.5:
+            fields += [(at, 0, 4), (at + 4, 0, 4), (at + 8, 0, 4), (at + 12, 0, 4)]
+        else:
+            buffer = RSI_BASE + 0x300 + 0x40 * k
+            old = bytes(0x30 + rng.randrange(10) for _ in range(rng.randrange(1, 20)))
+            fields += [(at, 0, 4), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(old), 4), (at + 12, 31, 4),
+                       (buffer, rng.choice([0, 0, 1, 0xff]), 1)]
+            for i, byte in enumerate(old + b"\0"):
+                fields.append((buffer + 1 + i, byte, 1))
+    return fields
+
+
+def rsi_globals(rng, pool, args):
+    return mps_globals(rng, pool, args) + [(0x006970f0, rng.choice([150, 160, 0xa0, 200]), 4)]
+
+
+def _rsi_string_text(m, address):
+    pointer, length = struct.unpack("<II", m.guest_read(address + 4, 8))
+    return bytes(m.guest_read(pointer, length)) if pointer else b""
+
+
+def _rsi_strftime(m, ecx, args, h):
+    text = bytes(0x20 + ((h >> (i % 56)) + 7 * i) % 90 for i in range((h >> 8) % 25))
+    m.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+RSI_CALLEES = {
+    0x004a5a70: (1, "thiscall", "this"),                       # CMapFile::CMapFile(rethrow)
+    0x004a5c80: (2, "thiscall", "probe", None,                 # Open(path, mode)
+                 lambda m, ecx, args: (_rsi_string_text(m, args[0]), args[1])),
+    0x004a60f0: (2, "thiscall", lambda h: 0 if h % 5 == 0 else WORLD_BASE + RSI_HEADER),  # GetChunk
+    0x004a5f40: (0, "thiscall", "probe"),                      # Close
+    0x004a5b50: (0, "thiscall", "probe"),                      # ~CMapFile
+    0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + RSI_TEXT),  # TextAddress
+    0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + RSI_TM),   # localtime
+    0x0062082c: (4, "cdecl", "probe", _rsi_strftime,           # strftime(buffer, size, format, tm)
+                 lambda m, ecx, args: (args[1], bytes(m.guest_read(args[2], 2)), args[3])),
+}
+
+
+def rsi_slot(rng, pool):
+    return rng.choice([0, 1, 5, 8, 9, 12, rng.randrange(-100, 1000) & 0xFFFFFFFF])
+
+
+# Dead block: 0x50b7c4, the null check of the inlined string(const char*)
+# on the slot name's stack buffer.
+SPECS += [
+    Spec("CLogicThread_ReadSaveSlotInfo", 0x0050b670, "logicthread",
+         [rsi_slot, anything, one_of(WORLD_BASE + RSI_OUT), one_of(WORLD_BASE + RSI_OUT + 0x10),
+          one_of(WORLD_BASE + RSI_OUT + 0x20)], eax_mask=0xFF,
+         presets=rsi_world, globals=rsi_globals, callees=RSI_CALLEES, exempt_blocks=(0x50b7c4,)),
+]
+
+
+
+# --- logic-r9: CLogicThread::OnStart (logic_on_start.cpp) ---
+# Everything that builds or loads the world is probed (CGameData's
+# constructor returns the lazily random world; LoadSaveGame, LoadMap (with
+# the slot -> player table by contents), GenerateRandomMap, the computer
+# players' constructor (null in 1 of 8), AI::LoadGlobals, the minimap and
+# border functions, StartMusic, SendGameStatusToLobby, ShowMessage (the text
+# by its characters; the wide string's allocator byte is a stack byte),
+# the timer, thread and message calls, the CD check (CD present in 1 of 3
+# calls, so the ten tries run out sometimes), GameSettings' and the config's
+# option getters (random), PlayerSetup (one of 20 setup records in the
+# world: types, races, parties, network ids, start slots and names), the
+# lobby client's group (written into OnStart's frame: a member vector of
+# 0..5 members in the world whose names match some players') and its
+# destructor, the vector's resize, and DebugLog (format and arguments, %s
+# by its text). The GamePlayerSetup members, the wide string constructor,
+# the member and name getters and the Watcom operator[] run. LoadSaveGame
+# and LoadMap set g_worldUpdateDisabled at random (the revealed-map path)
+# on a map of 0..4 rows. The wait set's link allocator is null or a probe.
+OS_BASE = SCRATCH + 0x9000
+OS_SETUPS = OS_BASE                  # 20 x 0xcc GamePlayerSetup records
+OS_NAMES = OS_BASE + 0x1000          # name texts (count byte, characters)
+OS_MEMBERS = OS_BASE + 0x1400        # up to 5 x 0x54 lobby members
+OS_CHUNK = OS_BASE + 0x1600          # the random-map chunk
+OS_LOBBY = OS_BASE + 0x1700          # the lobby object (+0xb0 online)
+OS_LOCK = OS_BASE + 0x1800           # the graphics lock (FAKE_VTABLE)
+OS_LINK = OS_BASE + 0x1900           # links from the probed allocator
+OS_ALLOCATOR = 0x0060b500            # (a function OnStart never calls, probed as the link allocator)
+OS_NAME_TEXTS = [b"", b"Ann", b"Bob", b"Cyrill"]
+
+
+def _os_string(fields, at, text_index):
+    """An MSVC 6 string at world offset `at` holding OS_NAME_TEXTS[i] (empty: no buffer)."""
+    text = OS_NAME_TEXTS[text_index]
+    if not text:
+        fields += [(at + k, 0, 4) for k in (0, 4, 8, 12)]
+        return
+    buffer = OS_NAMES + 0x10 * text_index
+    fields += [(at, 0, 4), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(text), 4), (at + 12, 31, 4)]
+
+
+def on_start_world(rng, pool, args):
+    t = LOGIC_THREAD
+    fields = []
+    for i, text in enumerate(OS_NAME_TEXTS):
+        if text:
+            buffer = OS_NAMES + 0x10 * i
+            fields.append((buffer, rng.choice([0, 0xff]), 1))  # unshared (copies share it) or frozen
+            for k, c in enumerate(text + b"\0"):
+                fields.append((buffer + 1 + k, c, 1))
+    for i in range(20):
+        at = OS_SETUPS + i * 0xcc
+        fields += [(at + k, 0, 4) for k in range(0, 0xcc, 4)]
+        fields += [(at + 0x5c, rng.choice([0, 1, 2, 3, 1, 2, rng.getrandbits(32)]), 4),
+                   (at + 0x64, rng.choice([0, 1, 2, 3, 0xff, 0xff, rng.getrandbits(32)]), 4),
+                   (at + 0x14, rng.choice([0, 1, 2, 5, rng.getrandbits(32)]), 4),
+                   (at + 0x10, rng.choice([0, 1, 2, 3, 7, rng.getrandbits(32)]), 4),
+                   (at + 0xa8, rng.choice([0, 3, 19, 20, 25, rng.getrandbits(32)]), 4),
+                   (at + 0xac, rng.randrange(800), 4), (at + 0xb0, rng.randrange(800), 4)]
+        _os_string(fields, at + 0x18, rng.randrange(len(OS_NAME_TEXTS)))
+    for m in range(5):
+        at = OS_MEMBERS + m * 0x54
+        fields += [(at + k, 0, 4) for k in range(0, 0x54, 4)]
+        fields.append((at + 4, rng.getrandbits(32), 4))
+        _os_string(fields, at + 0xc, rng.randrange(len(OS_NAME_TEXTS)))
+    fields += [(OS_CHUNK + 8, rng.randrange(1000), 4), (OS_CHUNK + 0x10, rng.randrange(10), 4),
+               (OS_CHUNK + 0x14, rng.getrandbits(32), 4),
+               (OS_LOBBY + 0xb0, rng.choice([0, 1, 1]), 1), (OS_LOCK, FAKE_VTABLE, 4)]
+    fields += [(t + 0x3a8, rng.getrandbits(32), 4), (t + 0x3b8, rng.choice([0, 1, 2, 3, 7]), 1),
+               (t + 0x3bc, rng.getrandbits(32), 4), (t + 0x3c4, rng.getrandbits(32), 4),
+               (t + 0x3d8, rng.getrandbits(32), 4),
+               (t + 0x3f0, rng.choice([0, 0, 0, OS_ALLOCATOR]), 4),
+               (t + 0x66c, rng.choice([0, WORLD_BASE + OS_LOBBY, WORLD_BASE + OS_LOBBY]), 4),
+               (t + 0x670, rng.getrandbits(32), 4)]
+    for p in range(20):
+        fields.append((t + 0x350 + 4 * p, rng.getrandbits(32), 4))
+    # The world: the local player (in range: its map_revealed is read), the
+    # objectives, the first-computer flag, a small map.
+    fields += [(0x2d2d4, rng.randrange(20), 4), (0x1195dcc, rng.choice([0, 0, 1]), 1),
+               (0x15394b0, rng.choice([0, 1]), 1), (MAP_SIZE, rng.choice([0, 1, 2, 3, 4]), 4)]
+    for p in range(20):
+        fields.append((PLAYER_RECORDS + p * 0x148 + 0x124, rng.choice([0, 0, 1]), 1))
+    return fields
+
+
+def on_start_globals(rng, pool, args):
+    return [(0x7a800c, WORLD_BASE + OS_LOCK, 4),                       # g_graphicsDataLock
+            (0x7dfdb0, rng.choice([0, 5, 0xff, 0xff]), 4),             # g_campaignMission
+            (0x7a7c10, rng.choice([1, 2, 3, rng.randrange(8)]), 4),    # the CD numbers
+            (0x7a7c18, rng.choice([1, 2, 3, 4, 5, rng.randrange(8)]), 4),
+            (0x7a7c1c, rng.choice([0, 1, 2, 3]), 4), (0x7a7c20, rng.choice([0, 1, 2, 3, 7]), 4),
+            (0x7a8014, rng.getrandbits(32), 4),                        # g_soundData
+            (0x7e9168, rng.getrandbits(32), 4),                        # g_app
+            (0x7dfd48, rng.getrandbits(32), 4),                        # g_gameTick
+            (0x7e916c, rng.choice([0, 1]), 4)]                         # g_debugSwitch (App::WaitTime)
+
+
+def _os_debug_log(m, ecx, args):
+    """DebugLog(format, ...): the format and as many arguments as it has
+    conversions (a %s by its text)."""
+    fmt = m.guest_read(args[0], 80).split(b"\0")[0]
+    record, k, i = [fmt], 1, 0
+    while i < len(fmt):
+        if fmt[i:i + 1] == b"%":
+            j = i + 1
+            while j < len(fmt) and fmt[j:j + 1] not in b"diuxXscp%":
+                j += 1
+            kind = fmt[j:j + 1]
+            if kind != b"%":
+                value = args[k] if k < len(args) else None
+                if kind == b"s" and value:
+                    value = m.guest_read(value, 80).split(b"\0")[0]
+                record.append(value)
+                k += 1
+            i = j
+        i += 1
+    return tuple(record)
+
+
+def _os_show_message(m, ecx, args):
+    ptr, length = args[1], args[2]
+    return (m.guest_read(ptr, 2 * length) if ptr else b"", length, args[4])
+
+
+def _os_load_map(m, ecx, args):
+    return (args[0], m.guest_read(args[1], 80))
+
+
+def _os_disable_updates(m, ecx, args, h):
+    m.guest_write(0x007deb55, bytes([1 if h % 4 == 0 else 0]))
+
+
+def _os_group(m, ecx, args, h):
+    """The lobby client's group, written into OnStart's frame: its member
+    vector at +0x9c (FAKE_VTABLE; data, capacity, count)."""
+    count = [0, 1, 2, 3, 5][h % 5]
+    vector = args[0] + 0x9c
+    m.guest_write(vector, struct.pack("<IIIIII", FAKE_VTABLE, 0, WORLD_BASE + OS_MEMBERS,
+                                      (h >> 8) & 1, 0, count))
+
+
+def _os_keep_eax(m, ecx, args, h):
+    """DebugLog keeps every register (a bare ret; our hook saves them all):
+    EAX comes back as it was (OnStart reloads only AX after the random-map
+    DebugLog)."""
+    from unicorn.x86_const import UC_X86_REG_EAX
+    return m.uc.reg_read(UC_X86_REG_EAX)
+
+
+def _os_computer(m, ecx, args, h):
+    return 0 if h % 8 == 0 else ecx
+
+
+OS_CALLEES = {
+    0x005b6160: (0, "thiscall", "probe"),                           # CGameThread::OnStart
+    0x004fc990: (0, "thiscall", lambda h: WORLD_BASE),              # CGameData::CGameData
+    0x00508fa0: (1, "thiscall", "probe", _os_disable_updates),      # LoadSaveGame
+    0x005166d0: (3, "thiscall", "probe"),                           # GenerateRandomMap
+    0x004feb40: (1, "thiscall", "probe"),                           # SeedRandom
+    0x004feb70: (0, "thiscall", lambda h: h & 0xffffffff),          # Random
+    0x004fd540: (2, "thiscall", "probe", _os_disable_updates, _os_load_map),  # LoadMap
+    0x004fd020: (0, "thiscall", "probe"),                           # InitAfterMapLoad
+    0x004ff3f0: (0, "thiscall", "probe"),                           # NextSearchGeneration
+    0x004ffa50: (0, "thiscall", "probe"),                           # RecountPlayerGoods
+    0x004ffbc0: (0, "thiscall", "probe"),                           # ChooseNewGameObjectives
+    0x004fb520: (1, "thiscall", "probe"),                           # UpdateMinimapSlice
+    0x0051a420: (0, "thiscall", "probe"),                           # UpdateAllBorderFlags
+    0x00550900: (4, "thiscall", "probe", _os_computer,              # CComputerPlayer(world, queue, i, first)
+                 lambda m, ecx, args: (args[0], args[1], args[2], args[3] & 0xff)),
+    0x00551210: (1, "thiscall", "probe"),                           # AI::LoadGlobals
+    0x0051e440: (5, "thiscall", "probe", None, _os_show_message),   # ShowMessage
+    0x0053f580: (1, "thiscall", "probe"),                           # StartMusic
+    0x00540500: (1, "thiscall", "probe"),                           # SendGameStatusToLobby
+    0x005ffa30: (0, "thiscall", "probe"),                           # CSoundData::GetVolume
+    0x0060e9d0: (1, "thiscall", "probe"),                           # CThread::SetPriority
+    0x0060d040: (3, "thiscall", "probe"),                           # CTimer::Create
+    0x0060d3a0: (1, "thiscall", "probe"),                           # CTimer::StartPeriodic
+    0x0060b430: (1, "thiscall", "probe"),                           # WCIsvList::insert
+    0x0060f480: (3, "thiscall", "probe"),                           # PostThreadMessage
+    0x004131b0: (1, "thiscall", lambda h: 1 if h % 3 == 0 else 0),  # the CD check
+    0x00412820: (0, "thiscall", lambda h: h & 1),                   # GameConfig::Byte5F (random music)
+    0x00412340: (0, "thiscall", lambda h: 0x5ee00000 | (h & 0xff0)),  # GameSettings: the map file
+    0x0049f540: (0, "thiscall", lambda h: [0, 1, 2, 5, 8, 20, 21][h % 7]),  # GameSettings: player count
+    0x004351e0: (1, "thiscall", "probe",                            # GameSettings::PlayerSetup(i)
+                 lambda m, ecx, args, h: WORLD_BASE + OS_SETUPS + (args[0] % 20) * 0xcc),
+    0x00435aa0: (0, "thiscall", lambda h: h & 0xff),                # GameSettings::Option2A
+    0x00437050: (0, "thiscall", lambda h: h & 0xffffffff),          # GetRandomSeed
+    0x004373c0: (0, "thiscall", lambda h: (h & 0xffffff00) | (h >> 40 & 1)),  # IsSavegame (AL)
+    0x004373d0: (0, "thiscall", "probe"),                           # DeleteMapFile
+    0x00437450: (0, "thiscall", lambda h: h & 0x101),               # RandomRaceAmazons (AL)
+    0x00437460: (0, "thiscall", lambda h: h & 0xff),                # GoodsObjective (AL)
+    0x004318d0: (0, "thiscall", lambda h: h & 0x101),               # IsMultiplayer (AL)
+    0x004a60f0: (2, "thiscall", lambda h: 0 if h % 3 else WORLD_BASE + OS_CHUNK),  # CMapFile::GetChunk
+    0x004a6310: (2, "thiscall", "probe"),                           # CMapFile::ReleaseChunk
+    0x00452390: (2, "thiscall", "probe", _os_group,                 # the lobby client's group (result*, 0)
+                 lambda m, ecx, args: ("frame", args[1])),
+    0x005dac50: (0, "thiscall", "probe"),                           # ~CGroup
+    0x0044d0d0: (1, "thiscall", lambda h: h & 1),                   # the member vector's resize
+    0x00428720: (6, "cdecl", "probe", _os_keep_eax, _os_debug_log),  # DebugLog
+    OS_ALLOCATOR: (0, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + OS_LINK + (h & 0x30)),
+}
+
+# Dead blocks: 0x53cfbb, the fix-up of a negative remainder in the Amazon
+# race draw (the value is masked to 16 bits, never negative); the clamping
+# paths of both inlined Watcom operator[] calls (0x53d16d..0x53d1c1,
+# 0x53d364..0x53d3b0): the first runs only while the index is below the
+# member count, the second right after that check, and nothing between
+# changes the count; the _Eos after _Grow in the inlined erase(0, npos) of
+# the three name strings (0x53d27e, 0x53d2ec, 0x53d4c6): the length is 0
+# then, so _Grow(0, false) returns false.
+OS_DEAD_BLOCKS = (0x53cfbb, 0x53d16d, 0x53d171, 0x53d186, 0x53d197, 0x53d19c, 0x53d19f, 0x53d1af, 0x53d1b3,
+                  0x53d1bb, 0x53d1bf, 0x53d1c1, 0x53d364, 0x53d368, 0x53d382, 0x53d38e, 0x53d393, 0x53d396,
+                  0x53d3a2, 0x53d3a6, 0x53d3aa, 0x53d3ae, 0x53d3b0, 0x53d27e, 0x53d2ec, 0x53d4c6)
+
+SPECS += [
+    Spec("CLogicThread_OnStart", 0x0053c9e0, "logicthread", [], eax_mask=0, exempt_blocks=OS_DEAD_BLOCKS,
+         presets=on_start_world, globals=on_start_globals, callees=OS_CALLEES, virtuals={0: 2, 1: 1},
+         new_fails=0.15, new_fails_size=(0x153a128, 0x780, 8), huge_new=0),
+]
+
+
+
+# --- logic-r9: CGameData::DumpTableToFile (sync_dump.cpp) ---
+# The CRT's fopen (null for the empty name of an unknown kind and in 1 of 5
+# calls), fprintf (the file and the text by
+# contents) and fclose are probed; sprintf runs. The table: 0..400 bytes
+# of the lazily random world; kind 0..8 with random upper bits;
+# a map of 0..5 rows for the tile dump; the high-water marks random.
+DUMP_TABLE = SCRATCH + 0xc000
+
+
+def dump_args_world(rng, pool, args):
+    return [(MAP_SIZE, rng.choice([0, 1, 2, 5]), 4), (0xe115dc, rng.getrandbits(32), 4),
+            (0x110a578, rng.getrandbits(32), 4), (0x1238858, rng.getrandbits(32), 4),
+            (0x12a5e5c, rng.getrandbits(32), 4), (0x1499e60, rng.getrandbits(32), 4)]
+
+
+def dump_start(rng, pool):
+    return WORLD_BASE + DUMP_TABLE
+
+
+def dump_end(rng, pool):
+    return WORLD_BASE + DUMP_TABLE + rng.choice([0, 1, 14, 15, 64, rng.randrange(400)])
+
+
+def _dump_text(m, address, size):
+    return m.guest_read(address, size).split(bytes(1))[0] if address else None
+
+
+def _dump_fopen(m, ecx, args, h):
+    """fopen: null for an empty name (as Windows' CRT) and in 1 of 5 calls."""
+    return 0 if not _dump_text(m, args[0], 100) or h % 5 == 0 else 0x5f11e000
+
+
+def dump_kind(rng, pool):
+    return rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8]) | (rng.choice([0, 0, rng.getrandbits(16)]) << 16)
+
+
+DUMP_CALLEES = {
+    0x00621543: (2, "cdecl", "probe", _dump_fopen,                       # fopen(path, mode)
+                 lambda m, ecx, args: (_dump_text(m, args[0], 100), _dump_text(m, args[1], 4))),
+    0x006214d6: (2, "cdecl", "probe", None,                              # fprintf(file, text)
+                 lambda m, ecx, args: (args[0], _dump_text(m, args[1], 200))),
+    0x00621459: (1, "cdecl", "probe"),                                   # fclose
+}
+
+SPECS += [
+    Spec("CGameData_DumpTableToFile", 0x004ff6d0, "thiscall", [dump_start, dump_end, dump_kind], eax_mask=0,
+         presets=dump_args_world, callees=DUMP_CALLEES, max_cases=800),
+]
+
+
+# --- logic-r9: CLogicThread::PrepareDrawData (prepare_draw_data.cpp) ---
+# The fake thread at LOGIC_THREAD; its draw buffer at PDD_DRAW (or null:
+# operator new hands out PDD_DRAW through huge_new, DrawData::DrawData
+# runs; 1 case in 20 the allocation fails and Win32::ThrowOutOfMemory's
+# throw is compared). Every std::string / std::wstring both read is valid
+# (the thread's 16 save captions, chat and message lines, the draw
+# buffer's captions, chat and lines; buffers in scratch / msg_buffer,
+# sometimes shared, sometimes a frozen caption of 0xFFFFFFFF characters
+# for std::_Xlen). The view: a small screen (11..17 x 39..46 cells), a map
+# of 8..64 tiles, the camera chosen so that the cells overlap the map
+# (often with the view's centre on the map, for the area search of menus
+# 2 and 3); the map tiles get settlers 0..48 and buildings 1..24 / piles;
+# the prepared settlers 0..48 form chains that end (next below their own
+# number, often the one before: long garrisons); buildings 1..4 are a
+# military building, a mine, a site and a barracks (the selected building
+# is one of them or another prepared one); areas 1..8; the map offsets a
+# sorted table of small offsets. The screen size chosen by the presets
+# reaches pdd_globals through _PDD_CASE (presets run first).
+# Probed (verified on their own; they walk lists or tables that would
+# need their own presets): TakeDrawRequest, PublishDrawData,
+# MapEffects::CollectVisible, CheckBuildingSite, the three settler counts;
+# DebugLog. The rest runs: DrawData::DrawData, the string members,
+# MessageLine::Assign, BuildStatisticsChart, BuildingTypeAllowedForRace,
+# SettlerStartHealth, the GameConfig getter.
+# Dead blocks: 0x51f238 (a caption longer than npos); the inlined
+# assign's self-assignment branch 0x51f249..0x51f331 (the draw buffer's
+# strings are never the thread's); 0x51f417 / 0x51f45b, the count
+# decrements of the inlined _Tidy(true), entered only after the count
+# was found to be 0 or 0xFF.
+PDD_DRAW = 0x1a00000
+PDD_CAPTION_BUFFERS = SCRATCH                # 16 x 0x100: the thread's captions
+PDD_DRAW_CAPTION_BUFFERS = SCRATCH + 0x1000  # 16 x 0x100: the draw buffer's
+PDD_SETTLER_COUNT = 49
+PDD_BUILDING_COUNT = 24
+PDD_SPECIALS = {1: [0, 1, 2], 4: list(range(0, 20)) + [0, 0, 0, 18, 18, 18, 14, 4], 5: [0, 1, 1, 2, 3, 7, 8, 9],
+                7: [0, 2, 2, 5]}
+PDD_DEAD_BLOCKS = (0x51f238, 0x51f249, 0x51f252, 0x51f257, 0x51f25e, 0x51f265, 0x51f269, 0x51f290, 0x51f299,
+                   0x51f29b, 0x51f29f, 0x51f2c2, 0x51f2c7, 0x51f2ce, 0x51f2d5, 0x51f2d9, 0x51f2dd, 0x51f2ec,
+                   0x51f2f0, 0x51f2f4, 0x51f2fc, 0x51f301, 0x51f309, 0x51f313, 0x51f31e, 0x51f329, 0x51f331,
+                   0x51f417, 0x51f45b)
+_PDD_CASE = {}
+
+
+def pdd_caption(rng, offset, buffer, shared_ptr=None):
+    """string_fields, sometimes a frozen caption of 0xFFFFFFFF characters
+    (its copy reaches std::_Xlen before reading the text)."""
+    fields, ptr = string_fields(rng, offset, buffer, shared_ptr=shared_ptr)
+    if shared_ptr is None and rng.random() < 0.03:
+        fields += [(buffer, 0xff, 1), (offset + 4, WORLD_BASE + buffer + 1, 4), (offset + 8, 0xFFFFFFFF, 4)]
+        ptr = WORLD_BASE + buffer + 1
+    return fields, ptr
+
+
+def pdd_world(rng, pool, args):
+    t = LOGIC_THREAD
+    f = []
+    # --- strings
+    buffers = [msg_buffer(rng, f, k) for k in range(1 + rng.randrange(8))]
+    for line in range(20):
+        msg_string(rng, f, t + 0x414 + 0x1c * line, buffers)
+        f.append((t + 0x414 + 0x1c * line + 0x18, rng.choice([0, 1, rng.getrandbits(8)]), 1))
+    msg_string(rng, f, t + 0x3f8, buffers)
+    thread_ptrs = []
+    for k in range(16):
+        fields, ptr = pdd_caption(rng, t + 0x250 + 0x10 * k, PDD_CAPTION_BUFFERS + 0x100 * k)
+        f += fields
+        thread_ptrs.append(ptr)
+    draw_null = rng.random() < 0.2
+    f.append((t + 0x3d0, 0 if draw_null else WORLD_BASE + PDD_DRAW, 4))
+    if not draw_null:
+        for k in range(16):
+            fields, _ = pdd_caption(rng, PDD_DRAW + 0xc65c0 + 0x10 * k, PDD_DRAW_CAPTION_BUFFERS + 0x100 * k,
+                                    shared_ptr=thread_ptrs[k] or None)
+            f += fields
+        msg_string(rng, f, PDD_DRAW + 0xc66c0, buffers)
+        for line in range(20):
+            msg_string(rng, f, PDD_DRAW + 0xc66d8 + 0x1c * line, buffers)
+    f += [(t + 0x21c, rng.choice([0, 1, 8, 39, 75, rng.randrange(100)]), 4),
+          (t + 0x230, rng.choice([0, 0, 1, rng.getrandbits(32)]), 4),
+          (t + 0x410, rng.choice([0, 1]), 1)]
+    # --- the view (the screen size goes to pdd_globals)
+    width, height = rng.randrange(100), rng.randrange(60)
+    rows, columns = (height + 255) // 9 + 11, (width + 23) // 16 + 10
+    _PDD_CASE["screen"] = (width, height)
+    soldiers_page = rng.random() < 0.15  # menu 3 page 3 with the view's centre on the map
+    ms = rng.choice([24, 32] if soldiers_page else [8, 12, 16, 20, 24, 24, 32, 32, 40, 64])
+    if ms > 16 and (soldiers_page or rng.random() < 0.6):
+        centre_x, centre_y = rng.randrange(8, ms - 8), rng.randrange(8, ms - 8)
+        origin_row = centre_y - rows // 2
+        origin_column = centre_x - rows // 4 - columns // 2
+    else:
+        origin_row = rng.randint(-30, ms)
+        origin_column = rng.randint(-20, ms)
+    view_y = 200 + 9 * origin_row + rng.randint(0, 8)
+    half = int((ms - origin_row) / 2)
+    view_x = 208 + 16 * (origin_column + half) + rng.randint(0, 15)
+    if rng.random() < 0.04:
+        view_x, view_y = rng.getrandbits(32), rng.getrandbits(32)
+    local = rng.randrange(20)
+    f += [(0x2d25c, view_x & 0xFFFFFFFF, 4), (0x2d260, view_y & 0xFFFFFFFF, 4), (MAP_SIZE, ms, 4),
+          (0x2d2d4, local, 4), (0x110a580, rng.choice([rng.randrange(56), rng.getrandbits(32)]), 4)]
+    # --- the UI state
+    menu = rng.choice([1, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 5, 5, 6, 7, 7, 11, 11, 0, rng.getrandbits(32)])
+    if soldiers_page:
+        menu = 3
+    special = rng.choice(PDD_SPECIALS.get(menu, [0, rng.getrandbits(32)]))
+    f += [(0x2d284, menu, 4), (0x2d298, special, 4),
+          (0x2d288, rng.choice([1, 2, 3, 4, 0, rng.getrandbits(32)]), 4),   # selection param 1 / build page
+          (0x2d28c, rng.choice([1, 5, 0, rng.getrandbits(32)]), 4),
+          (0x2d290, rng.choice([1, 2, 3, 3, 4, 0, rng.getrandbits(32)]), 4),  # menu 2's page
+          (0x2d2a0, 3 if soldiers_page else rng.choice([1, 1, 1, 2, 3, 3, 3, 3, 4, 0, rng.getrandbits(32)]), 4),
+          (0x2d27c, rng.choice([0, 1, 1, 1]), 4), (0x2d280, rng.choice([0, 0, 1]), 4),
+          (0x2d244, rng.choice([0, 0, rng.randrange(1, 37), rng.randrange(40)]), 4),
+          (0x15394ac, rng.choice([0, 0, rng.randrange(11), 12]), 4)]
+    for k in range(6):
+        f.append((0x2d2b0 + 4 * k, rng.choice([0, rng.randrange(1, 50)]), 4))
+    for list_ in range(4):
+        f.append((0x2d320 + 0x4b0 * list_, rng.choice([0, 0, rng.getrandbits(32)]), 4))
+    if rng.random() < 0.3:
+        f += [(0x2d2e4, rng.randrange(ms), 4), (0x2d2e8, rng.randrange(ms), 4)]
+    # --- the map offsets: small and sorted by distance (offset 0 farther
+    # sometimes: the storehouse search's quirk, no area search)
+    for k in range(100):
+        distance = k // 6
+        if k == 0:
+            distance = rng.choice([0, 0, 0, 0, 0, 6, 9])
+        reach = k // 6 + 1
+        f += [(0x110a588 + 16 * k, rng.randint(-reach, reach) & 0xFFFFFFFF, 4),
+              (0x110a58c + 16 * k, rng.randint(-reach, reach) & 0xFFFFFFFF, 4), (0x110a590 + 16 * k, distance, 4)]
+    # --- players (the chat goes to everybody, the team, nobody or anyone)
+    chat = rng.choice(["random", "all", "team", "none"])
+    teams = [rng.randrange(4) for _ in range(20)]
+    for p in range(20):
+        r = PLAYER_RECORDS + p * PLAYER_RECORD_BYTES
+        recipient = {"random": rng.choice([0, 0, 1, 1, rng.getrandbits(32)]), "all": 1, "none": 0,
+                     "team": 1 if teams[p] == teams[local] else 0}[chat]
+        f += [(r, rng.choice([0, 1, 1, rng.getrandbits(32)]), 4), (r + 0xc, teams[p], 4), (r + 0x88, recipient, 4)]
+    r = PLAYER_RECORDS + local * PLAYER_RECORD_BYTES
+    f += [(r + 4, rng.choice([0, 0, 1, 1, 2, 2, 3, 3, 4, rng.getrandbits(32)]), 4),
+          (r + 0xb4, rng.choice([0xFFFFFFFF, 1, 100, rng.randrange(1, 1000), rng.getrandbits(32) | 1]), 4),
+          (r + 0x90, rng.choice([0, 50, 1000, rng.randrange(2000), rng.getrandbits(32)]), 4)]
+    for k in range(3):
+        f.append((r + 0xb8 + 4 * k, rng.choice([0, 0, 1, 2]), 4))
+    # --- settlers 0..48: chains that end (settler 1 often a mage of the
+    # local player: the group menu's one-mage check)
+    for s in range(PDD_SETTLER_COUNT):
+        r = SETTLERS + s * SETTLER_BYTES
+        owner = rng.choice([local, local, rng.randrange(20), 0xff])
+        art = rng.choice([0, 1, 2, 3, 5, 5, 8, 15, 22, 23, 30, 31, 32, 33, 34, 35, 36, 39, 40, 41, 43, 43, 44, 44,
+                          rng.randrange(48), rng.getrandbits(8)])
+        if s == 1 and rng.random() < 0.4:
+            owner, art = local, 36
+        job = rng.choice([0x145, 0x145, 0xae, rng.getrandbits(16), rng.getrandbits(16)])
+        nxt = 0 if s == 0 or rng.random() < 0.15 else rng.choice([s - 1, s - 1, rng.randrange(s)])
+        f += [(r, owner, 1), (r + 1, art, 1), (r + 0xe, job, 2), (r + 0x10, nxt, 2),
+              (r + 0x15, rng.choice([0, 1, 2, 5, 8, rng.getrandbits(8)]), 1)]
+    f.append((0x12a5e5c, rng.choice([0, 1, rng.randrange(60), 48, 48, 48]), 4))
+    # --- buildings 1..24 on the map; 1..4 a military building, a mine, a
+    # site and a barracks
+    arts = [15, 16, 18, 15, 7, 8, 9, 29, 37, 56, 19, 19, 23, 49, 31, 47, 48, 2, rng.getrandbits(8)]
+    special_arts = {1: [15, 16, 18], 2: [7, 8, 9, 29, 37, 56], 3: arts, 4: [19]}
+    for b in range(1, PDD_BUILDING_COUNT + 1):
+        r = BUILDINGS + b * BUILDING_BYTES
+        art = rng.choice(special_arts.get(b, arts))
+        buildup = rng.choice([0, 0, 0, 1, 2, 3, rng.getrandbits(8)])
+        if b in (1, 2, 4) and rng.random() < 0.8:
+            buildup = 0
+        if b == 3:
+            buildup = rng.choice([1, 2, 3, rng.getrandbits(8) | 1])
+        f += [(r, rng.choice([local, local, local, rng.randrange(20), 0xff]), 1),
+              (r + 2, rng.randrange(ms), 2), (r + 4, rng.randrange(ms), 2), (r + 6, art, 1),
+              (r + 8, rng.choice([0, rng.randrange(1, PDD_SETTLER_COUNT), PDD_SETTLER_COUNT - 1]), 2),
+              (r + 0xa, rng.randrange(ms), 2), (r + 0xc, rng.randrange(ms), 2),
+              (r + 0xe, rng.choice([0xff, rng.randrange(64), rng.getrandbits(16)]), 2),
+              (r + 0x21, buildup, 1), (r + 0x22, rng.randrange(40), 2), (r + 0x34, rng.randrange(1000), 2),
+              (r + 0x28, rng.choice([0, rng.getrandbits(16)]), 2)]
+        for k in range(8):
+            f.append((r + 0x19 + k, rng.choice([0, 1, 2, 3, rng.getrandbits(8)]), 1))
+    f.append((0x1499e60, rng.choice([0, 1, 4, 4, 8, rng.randrange(PDD_BUILDING_COUNT + 1)]), 4))
+    # --- areas 0..8
+    for a in range(9):
+        r = AREAS + a * 0x2e0
+        f += [(r, rng.choice([local, local, rng.randrange(20)]), 1),
+              (r + 0x12a, rng.choice([0, rng.randrange(1, PDD_SETTLER_COUNT), PDD_SETTLER_COUNT - 1]), 2),
+              (r + 0x23e, rng.choice([0, rng.randrange(20), rng.getrandbits(8)]), 1)]
+    # --- the tiles of the map (mostly one area)
+    main_area = rng.randint(1, 8)
+    for x in range(ms):
+        for y in range(ms):
+            r = TILES + (x * 0x300 + y) * 24
+            flags = rng.getrandbits(8)
+            obj = rng.randint(1, PDD_BUILDING_COUNT) if flags & 0x20 else rng.choice([0, 0, rng.getrandbits(16)])
+            f += [(r, rng.choice([0, 0, 0, rng.randint(1, PDD_SETTLER_COUNT - 1)]), 2), (r + 2, obj, 2),
+                  (r + 0xa, flags, 1),
+                  (r + 0x14, rng.choice([main_area] * 6 + [0, rng.randint(1, 8), 0x8001, rng.getrandbits(16)]), 2)]
+    return f
+
+
+def pdd_globals(rng, pool, args):
+    tick = rng.getrandbits(32)
+    last = rng.choice([tick, tick ^ rng.randrange(32), tick ^ rng.getrandbits(32), (tick - 1) & 0xFFFFFFFF])
+    width, height = _PDD_CASE["screen"]
+    g = [(0x7a7af0 + 0x74, rng.choice([0, 1, 2, 3, rng.randrange(64), rng.getrandbits(32)]), 4),  # GameConfig +0x74
+         (0x7dfd48, tick, 4), (0x7dfd4c, last, 4), (0x7dfd44, rng.getrandbits(32), 4),
+         (0x730f18, width, 4), (0x730f1c, height, 4),
+         (0x7deb49, rng.choice([0, 1, 1]), 1), (0x7acf80, rng.choice([0, 1, 1]), 4),
+         (0x7dfd68, rng.randrange(10), 4),
+         (0x7dfd6c, rng.choice([0, 1, 1, 2, 2, 3, 4, rng.randint(1, PDD_BUILDING_COUNT)]), 4),
+         (0x00655dc7, rng.choice([0, 0, 1, 0xfe, 0xff]), 1),
+         (0x0065539f, rng.choice([0, 0, 1, 0xfe, 0xff]), 1)]  # the count byte of the empty std::string
+    for group in range(10):
+        count = rng.choice([0, 1, 1, 2, rng.randrange(12), rng.randrange(30)])
+        g.append((0x7ad620 + 2 * group, count, 2))
+        for k in range(count):
+            g.append((0x7ad634 + 200 * group + 2 * k, 1 if k == 0 and rng.random() < 0.4
+                      else rng.randrange(PDD_SETTLER_COUNT), 2))
+    return g
+
+
+PDD_CALLEES = {
+    0x0051f0b0: (0, "thiscall", lambda h: 0 if h % 6 == 0 else 1 + (h >> 8) % 3),     # TakeDrawRequest
+    0x0051f0e0: (0, "thiscall", lambda h: h & 0xFFFFFFFF),                            # PublishDrawData
+    0x00544390: (8, "thiscall", lambda h: h % 101),                                   # MapEffects::CollectVisible
+    0x004d99e0: (5, "thiscall", lambda h: (h & 0xFFFFFF00) | [0, 0, 1, 5, 16, 17, 0x20, 0xff][h % 8]),  # CheckBuildingSite
+    0x0050e750: (1, "thiscall", lambda h: h % 12),                                    # CountAreaSettlersOfClass0
+    0x0050e820: (2, "thiscall", lambda h: h % 12),                                    # CountAreaSettlersOfType
+    0x0050e8f0: (5, "thiscall", lambda h: h % 20),                                    # CountListSettlersNear
+    0x00428720: (7, "cdecl", "probe", _os_keep_eax),                                  # DebugLog
+}
+
+SPECS += [
+    Spec("CLogicThread_PrepareDrawData", 0x0051f110, "logicthread",
+         [lambda rng, pool: rng.choice([0, 0, 1, 0x100, 0x101, rng.getrandbits(32)])],
+         presets=pdd_world, globals=pdd_globals, callees=PDD_CALLEES, huge_new=PDD_DRAW,
+         new_fails=0.05, new_fails_size=0xc7720, max_cases=2000, exempt_blocks=PDD_DEAD_BLOCKS),
+]

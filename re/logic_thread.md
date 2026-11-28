@@ -80,6 +80,12 @@ ProcessEvents calls it from a button in menu 0xb.
      - the 20 message lines, copied with `MessageLine::Assign` 0x523330
      - up to 100 map-effect draw records from `MapEffects::CollectVisible` 0x544390
      - +0x5c = ticks since the last fill
+     - (logic-r9, reimplemented in `src/s3re/game/logic/prepare_draw_data.cpp`, whose header lists the
+       steps and the side panel values per menu) the save captions (menu 7 page 2) with an inlined
+       `std::string::assign(x, 0, npos)` (ours calls the out-of-line 0x401d60, the same heap calls),
+       the panel values (CLogicThread +0x88, count +0x218) per menu, the statistics chart, the cells.
+       Quirk kept: in menu 4 page 18 the area search's position is GameConfig +0x74 (0x412300) when the
+       first map offset is farther than 5 (two uninitialized locals sharing that value's stack slot).
   4. It increments world+0x2d301.
   5. `PublishDrawData` 0x51f0e0 swaps the buffer into the shared slot (*(this+0x3cc)) with InterlockedExchange
      and sets the draw event +0x3d4 through 0x42cf80 = `Win32::CEvent::Set`.
@@ -213,3 +219,36 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
   message lines +0x414, chat wstring +0x3f8, waitable bag +0x3dc (list +0x3e0), 16 status
   strings +0x250, then ~CGameThread (+0x34 critical section, +0x38 an owned object, +0x40 the
   CoInitialize flag) and ~CThread (+0x18 bit 2 = still running).
+
+## wip/logic-r9 (round 9): OnStart, the constructor, the save-slot and multiplayer save helpers
+
+- **CLogicThread::CLogicThread** 0x53c5e0 takes the full object in ECX (the
+  destructor gets object + 4). The waitable bag's list (+0x3e0) gets the
+  vtable of WCPtrSList<CWin32Waitable> (0x657344) before the bag's own
+  (0x65733c, list part 0x65732c); list +4 = 0x7f. The bag's +0xc is the
+  list's tail link (OnStart's inlined append sets it), +0x10 the entry
+  count, +0x14 an optional link allocator (fastcall size).
+- **OnStart** 0x53c9e0, savegame path: when objectives_enabled
+  (world +0x1195dcc) is set, no computer player is created and
+  computer_players[i] keeps its old value (ExecuteCommands 0xfe/0xff have
+  the same check). Map path: the random-map chunk 5 is +0x08 size, +0x10
+  symmetry, +0x14 seed (the whole dword reaches GenerateRandomMap and its
+  SeedRandom). The local player is the one whose setup network id
+  (GamePlayerSetup +0x10) equals Setup's byte +0x3b8. Races 0xff are drawn
+  with CGameData::Random: % 4 when GameSettings::RandomRaceAmazons, else % 3.
+- OnStart's CD check: up to ten tries (500 ms apart) for the CD number
+  0x7a7c10, then the installed CD 0x7a7c18; without it g_gameOutcome = 0 and
+  "needs the CD" plus one of "insert CD 1" ((0x7a7c20 & installed) == 0),
+  "CD 2" ((0x7a7c1c | 0x7a7c10) == 1), "the Mission CD" (== 2) or "the CD".
+  A multiplayer game whose g_campaignMission is 0xff shows "does not
+  recognize your CD as valid disc" (and clears the mission and outcome).
+  The menu's -map start sets all five CD words to -1 (0x493ae6).
+- **ReadSaveSlotInfo** 0x50b670 reads chunk 0's local_race as the second
+  caption (race texts 0x9002d..0x9002f, 0x90155) and mission_minus_one for
+  the label: -1 the map name, 98 the tutorial (0x900ef), 0..71 "%i. %s" in
+  campaigns of 8, 8, 8, 8, 8, 8, 12, 12 missions (texts 0x900d7..0x900d9,
+  0x9011f..0x90121, 0x9015b, 0x9015c); 72+ shows the date buffer (quirk).
+- **CommitMultiplayerSave** 0x50af70 names the save Save\Multi\<GUID>.mps
+  (UuidToStringA of GameSettings::GameGuid), deletes it and moves
+  Save\Multi\temp.mps there; **DiscardMultiplayerTempSave** 0x50b3c0 deletes
+  temp.mps. Neither uses Get/SetCurrentDirectory (the backlog said so).

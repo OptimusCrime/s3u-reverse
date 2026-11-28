@@ -1107,3 +1107,44 @@ S3RE_TEST(CGameData_TileAtScreenPoint_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game
+
+// logic-r9.
+//
+// CGameData::StartTutorialWait (0x00515af0): () thiscall: tutorial_wait
+//   (+0x2d304) = 100000. Called only by AdvanceTutorialStep 0x53f950 (the
+//   next lesson waits until the countdown TutorialWaitDone runs out or a
+//   click sets it to 1). EAX is left as it came (not used by the caller).
+
+namespace s3re::game {
+
+namespace {
+
+constexpr std::int32_t kTutorialWaitTicks = 100000;
+
+}  // namespace
+
+using StartTutorialWaitFn = void(__fastcall*)(CGameData* world, void* edx);
+
+// Purpose: Starts the pause before the tutorial's next lesson.
+void __fastcall CGameData_StartTutorialWait(CGameData* world, void*) {
+    world->tutorial_wait = kTutorialWaitTicks;
+}
+
+S3RE_HOOK(0x00515af0, CGameData_StartTutorialWait, StartTutorialWaitFn, Original_CGameData_StartTutorialWait,
+          CGameData_StartTutorialWait);
+
+S3RE_TEST(CGameData_StartTutorialWait_MatchesOriginal) {
+    test::WorldPair worlds(ctx, offsetof(CGameData, tutorial_step));
+    for (int i = 0; i < 100; ++i) {
+        const auto wait = static_cast<std::int32_t>(ctx.rng().Next32());
+        worlds.Both([&](CGameData* w) { w->tutorial_wait = wait; });
+        Original_CGameData_StartTutorialWait(worlds.original(), nullptr);
+        CGameData_StartTutorialWait(worlds.ours(), nullptr);
+        if (!worlds.Checkpoint(ctx)) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: wait %d", i, wait);
+            return;
+        }
+    }
+}
+
+}  // namespace s3re::game

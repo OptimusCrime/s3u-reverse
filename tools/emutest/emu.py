@@ -152,15 +152,26 @@ def _api_get_drive_type(machine, uc, args):
     return (value % 7 if value & 0x700 else value & 0xFFFFFFFF), ("GetDriveTypeA", root)
 
 
-# The text pointer UuidToStringA hands out (never dereferenced by the game:
-# SaveGameToSlot only frees it again).
-RPC_STRING = 0x5EED0000
+# The text UuidToStringA hands out: world memory below specs.SCRATCH, after
+# FormatMessageA's text (logic-r9: CommitMultiplayerSave copies it into a
+# string; before, the pointer was never dereferenced).
+RPC_STRING = WORLD_BASE + 0x01F81000
 
 
 def _api_uuid_to_string(machine, uc, args):
-    """UuidToStringA(uuid, &text): records the 16 GUID bytes, stores
-    RPC_STRING as the text (RPC_S_OK)."""
+    """UuidToStringA(uuid, &text): records the 16 GUID bytes; mostly writes
+    the GUID's text ("xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx", lowercase) at
+    RPC_STRING and stores that pointer (RPC_S_OK); about one call in eight
+    stores null and returns RPC_S_OUT_OF_MEMORY (14), so the callers' null
+    checks are reached."""
     guid = machine.guest_read(args[0], 16)
+    h = _api_hash(machine, 0x55000000)
+    if (h & 7) == 0:
+        uc.mem_write(args[1], bytes(4))
+        return 14, ("UuidToStringA", guid)
+    d1, d2, d3 = struct.unpack("<IHH", guid[:8])
+    text = "%08x-%04x-%04x-%s-%s" % (d1, d2, d3, guid[8:10].hex(), guid[10:].hex())
+    machine.guest_write(RPC_STRING, text.encode() + b"\0")
     uc.mem_write(args[1], struct.pack("<I", RPC_STRING))
     return 0, ("UuidToStringA", guid)
 
@@ -212,6 +223,21 @@ def _api_create_file(machine, uc, args):
     h = _api_hash(machine, 0xCF000000)
     record = ("CreateFileA", _api_text(machine, args[0]), *args[1:])
     return (0xFFFFFFFF if _api_fails(h) else _api_value(h)), record
+
+
+def _api_delete_file(machine, uc, args):
+    """DeleteFileA(path): the path by contents; fails about one call in four
+    (logic-r9)."""
+    h = _api_hash(machine, 0xDE000000)
+    return (0 if _api_fails(h) else 1), ("DeleteFileA", _api_text(machine, args[0], 300))
+
+
+def _api_move_file(machine, uc, args):
+    """MoveFileA(existing, new): both paths by contents; fails about one call
+    in four (logic-r9)."""
+    h = _api_hash(machine, 0x30000000)
+    return (0 if _api_fails(h) else 1), ("MoveFileA", _api_text(machine, args[0], 300),
+                                         _api_text(machine, args[1], 300))
 
 
 def _api_get_last_error(machine, uc, args):
@@ -817,6 +843,8 @@ API_HANDLERS = {
     "RegEnumValueA": (8, _api_reg_enum_value),
     "RegQueryValueExA": (6, _api_reg_query_value),
     "RegSetValueExA": (6, _api_reg_set_value),
+    "DeleteFileA": (1, _api_delete_file),
+    "MoveFileA": (2, _api_move_file),
 }
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
@@ -1044,6 +1072,7 @@ class Emulator:
         self.heap_next = 0
         self.new_fails = False  # this case: operator new returns null (Spec.new_fails)
         self.new_fails_size: int | None = None  # only for this block size (Spec.new_fails_size)
+        self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
         self._map_thread_block()
         # Virtual-call and API probes.
@@ -1099,6 +1128,7 @@ class Emulator:
         self.set_callees({})
         self.new_fails = False
         self.new_fails_size = None
+        self.huge_new = None
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -1211,7 +1241,10 @@ class Emulator:
         esp, ret, args = self._stack_args(uc, count)
         ecx = uc.reg_read(UC_X86_REG_ECX) if convention == "thiscall" else None
         recorded = tuple(args) if record is None else tuple(record(self, ecx, args))
-        self.probe_calls.append(("callee", address, ecx, *recorded))
+        # An object in the caller's frame (a local CMapFile) sits at different
+        # addresses in the two frames: recorded as "stack" (logic-r9).
+        shown_ecx = "stack" if ecx is not None and STACK_BASE <= ecx < STACK_BASE + STACK_SIZE else ecx
+        self.probe_calls.append(("callee", address, shown_ecx, *recorded))
         if returns == "throw":  # never returns: ends the run like _CxxThrowException
             self.thrown = (address,)
             uc.emu_stop()
@@ -1388,6 +1421,8 @@ class Emulator:
         if count < HEAP_SIZE - self.heap_next and not fails:
             block = WORLD_BASE + HEAP_OFFSET + self.heap_next
             self.heap_next += (count + 15) & ~15
+        elif count >= HEAP_SIZE and self.huge_new is not None and not fails:
+            block = WORLD_BASE + self.huge_new  # (Spec.huge_new: e.g. a new CGameData is the world)
         self.heap_calls.append(("new", count, block))
         self._return_from_cdecl(uc, block)
 

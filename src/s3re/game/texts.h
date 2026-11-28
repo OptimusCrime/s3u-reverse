@@ -914,4 +914,64 @@ inline constexpr GameText kDInputCpp{0x79eec0};
 // CDrawer::ShowTextScreen 0x42dbb0 (graphics/drawer_init_surfaces.cpp).
 inline constexpr GameText kSetBkModeTransparent{0x698fb8};  // "SetBkMode (hDC, TRANSPARENT)"
 inline constexpr GameText kDrawInitSurfacesFile{0x698fd8};  // "E:\Siedler3\Dirk\DrawInitSurfaces.cpp"           // "E:\Siedler3\DirectX\dinput.cpp"
+// --- logic-r9 ---
+// CLogicThread::CommitMultiplayerSave (0x50af70): the multiplayer save's names.
+inline constexpr GameText kMultiFolderPrefix{0x6a66e0};          // "Multi\"
+inline constexpr GameText kMultiplayerSaveExtension{0x699500};   // ".mps"
+// CLogicThread::CLogicThread (0x53c5e0) and OnStart (0x53c9e0): the out-of-memory checks.
+inline constexpr GameText kLogicInitFile{0x730564};   // the __FILE__ "E:/Siedler3/Volker/LogicInit.cpp" (backslashes)
+inline constexpr GameText kLpTimer{0x69b984};         // "lpTimer"
+// CLogicThread::ReadSaveSlotInfo (0x50b670).
+inline constexpr GameText kCheckingSaveFile{0x6a66e8};    // "LOGIC: Checking save file " (built, never logged)
+inline constexpr GameText kDateFormat{0x69ec40};          // "%c" (strftime of the save time)
+inline constexpr GameText kMissionLabelFormat{0x69ec38};  // "%i. %s" (mission number, campaign)
+// CLogicThread::OnStart (0x53c9e0).
+inline constexpr GameText kLpGameData{0x730a24};          // "lpGameData" (out-of-memory check)
+inline constexpr GameText kLpComputer{0x7309ec};          // "lpComputer [i]" (out-of-memory check)
+inline constexpr GameText kReadingPlayer{0x7309fc};       // "LOGIC: Reading Player %i, %i, %i, %i"
+inline constexpr GameText kCreateRandomWorld{0x7309cc};   // "Erstelle Zufallswelt %i %i %i"
+inline constexpr GameText kGameLogicSeed{0x7309ac};       // "LOGIC: GameLogic random seed %u"
+inline constexpr GameText kSlotLobbyId{0x730988};         // "LOGIC: Slot %i LobbyId %i Name %s"
+inline constexpr GameText kOptionViewAllSet{0x730964};    // "xxx loaded map: optionviewall SET"
+inline constexpr GameText kOptionViewAllNot{0x730940};    // "xxx loaded map: optionviewall nixda"
+inline constexpr GameText kObjectivesEnabled{0x73091c};   // "*** NGO enabled *** TimeOut: %u min"
+inline constexpr GameText kObjectiveGood{0x730904};       // "NGO Good: %u random: %u"
+inline constexpr GameText kObjectivesDisabled{0x7308ec};  // "*** NGO disabled ***"
+inline constexpr GameText kEverythingFine{0x7308cc};      // "Everything fine, actplayer= %u"
+inline constexpr GameText kPlayerTableHeader{0x7308b0};   // "use, alliance, race, x, y"
+inline constexpr GameText kPlayerTableRow{0x7308a0};      // " %u %u %u %u %u"
+inline constexpr GameText kLogicInitDone{0x730588};       // "CLogicThread: Initialisierung abgeschlossen"
+inline constexpr GameText kWideNeedsCd{0x730820};         // L"The Settlers III needs the CD in your CD drive to run properly."
+inline constexpr GameText kWideInsertCd1{0x7307c0};       // L"Please insert the CD 1 and restart the mission"
+inline constexpr GameText kWideInsertCd2{0x730760};       // L"Please insert the CD 2 and restart the mission"
+inline constexpr GameText kWideInsertMissionCd{0x7306f4}; // L"Please insert the Mission CD and restart the mission"
+inline constexpr GameText kWideInsertCd{0x730698};        // L"Please insert the CD and restart the mission"
+inline constexpr GameText kWideInvalidCd{0x730620};       // L"The Settlers III does not recognize your CD as valid disc."
+inline constexpr GameText kWideInsertCorrectCd{0x7305b4}; // L"Please insert the correct CD and restart the mission"
+// CGameData::DumpTableToFile (0x4ff6d0).
+inline constexpr GameText kPercentS{0x69a5c4};  // "%s"
+inline constexpr GameText kWriteMode{0x6a5e2c};  // "w"
+inline constexpr GameText kDumpWorldFile{0x6a5f28};  // "d:/Worldump.dmp"
+inline constexpr GameText kDumpWorldHeader{0x6a5f18};  // "WorldSize = %u\n"
+inline constexpr GameText kDumpEconomyFile{0x6a5f08};  // "d:/EconDump.dmp"
+inline constexpr GameText kDumpEconomyHeader{0x6a5eec};  // "maxusedeconomysector = %u\n"
+inline constexpr GameText kDumpTradeFile{0x6a5edc};  // "d:/TradDump.dmp"
+inline constexpr GameText kDumpTradeHeader{0x6a5ec8};  // "maxusedtrade = %u\n"
+inline constexpr GameText kDumpPlayerFile{0x6a5eb8};  // "d:/PlayDump.dmp"
+inline constexpr GameText kDumpPlayerHeader{0x6a5ea4};  // "maxplayers = %u\n"
+inline constexpr GameText kDumpPileFile{0x6a5e94};  // "d:/PileDump.dmp"
+inline constexpr GameText kDumpPileHeader{0x6a5e80};  // "maxusedpile = %u\n"
+inline constexpr GameText kDumpSettlerFile{0x6a5e70};  // "d:/SettDump.dmp"
+inline constexpr GameText kDumpSettlerHeader{0x6a5e58};  // "maxusedsettler = %u\n"
+inline constexpr GameText kDumpBuildingFile{0x6a5e48};  // "d:/BuilDump.dmp"
+inline constexpr GameText kDumpBuildingHeader{0x6a5e30};  // "maxusedbuilding = %u\n"
+inline constexpr GameText kDumpFirstByte{0x6a5e20};  // "%6u: %5u "
+inline constexpr GameText kDumpRecordStart{0x6a5e18};  // "\n%6u: "
+inline constexpr GameText kDumpByte{0x6a5e10};  // "%5u "
+inline constexpr GameText kDumpTileLine{0x6a5dcc};  // "World[%3u][%3u]: %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u %5u\n"
+// CLogicThread::PrepareDrawData (0x51f110).
+inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" (out-of-memory check)
+inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
+inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
+// (end of logic-r9)
 }  // namespace s3re::game::texts

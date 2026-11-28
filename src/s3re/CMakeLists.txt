@@ -205,6 +205,14 @@ add_library(s3re SHARED
     game/logic/logic_step.cpp
     game/logic/tutorial.cpp
     game/logic/logic_thread_calls.cpp
+    game/logic/multiplayer_save.cpp
+    game/logic/logic_thread_ctor.cpp
+    game/logic/save_slot_info.cpp
+    game/logic/logic_on_start.cpp
+    game/logic/logic_on_start_tests.cpp
+    game/logic/sync_dump.cpp
+    game/logic/prepare_draw_data.cpp
+    game/logic/prepare_draw_data_tests.cpp
 
     # game/logic/commands/: ExecuteCommands and its parts
     game/logic/commands/command_helpers.cpp
