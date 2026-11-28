@@ -739,9 +739,9 @@ void* __fastcall CLandscapeSurface_Construct(void* self, void* /*edx*/, void* gr
     reinterpret_cast<SurfaceFn>(kOffscreenSurfaceConstruct)(self, nullptr);
     BaseGuard guard{self};
     CLandscapeSurface* const landscape = AsLandscape(self);
-    landscape->unk50 = 0;
-    landscape->unk54 = 0;
-    landscape->unk84 = 0;
+    landscape->width = 0;
+    landscape->height = 0;
+    landscape->blit = nullptr;
     landscape->unk88 = 0;
     landscape->unk8c = 0;
     landscape->graphics = graphics;

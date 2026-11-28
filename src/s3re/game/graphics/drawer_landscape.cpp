@@ -42,11 +42,11 @@
 //     AmbientSoundPan(16).
 //   - stones 0x73..0x7f, 0x23..0x43, 1..0x14, 0x15..0x1c, 0x1d..0x22:
 //     one shadow/sprite id pair each, frame object - first (1..0x14: 36 -
-//     object for 13..16 when cell.unk02 <= 7).
-//   - 0: the water animations: with cell.unk02 == 0x50 one of six time
+//     object for 13..16 when cell.terrain <= 7).
+//   - 0: the water animations: with cell.terrain == 0x50 one of six time
 //     windows of a hash of the map position, lift and p-clock
 //     (WaterWindow below, ids 0x1006a..0x1006c, sound 0x48); then with
-//     unk02 2..7 and no animation word, a window of a second hash per level
+//     terrain 2..7 and no animation word, a window of a second hash per level
 //     (unk0c) and sprite 0x60007 at row 2 * row - 10 (sound 0x4f).
 //   Then the tail: in UI mode 4 (data->unk060) a marker (0x1005b, frame
 //   marker - 1) at row 3; in mode 1 with a group/item (+0x64/+0x68) and a
@@ -312,10 +312,10 @@ void QueueWave(Drawing& d) {
 
 void QueueWater(Drawing& d) {
     const std::int32_t param = static_cast<std::int32_t>(d.param);
-    if (d.cell->unk02 == kWaterTerrainA && param > kWaterParamMin) {
+    if (d.cell->terrain == kWaterTerrainA && param > kWaterParamMin) {
         QueueWaterWindow(d);
     }
-    if (d.cell->unk02 >= kWaveTerrainMin && d.cell->unk02 <= kWaveTerrainMax && d.cell->animation == 0 &&
+    if (d.cell->terrain >= kWaveTerrainMin && d.cell->terrain <= kWaveTerrainMax && d.cell->animation == 0 &&
         param > kWaterParamMin) {
         QueueWave(d);
     }
@@ -347,7 +347,7 @@ struct ObjectRange {
 constexpr ObjectRange kStoneObjects = {0x73, 0x7f, 0x1001e, 0x1001f};
 constexpr ObjectRange kRangeObjects[] = {
     {0x23, 0x43, 0x1001a, 0x1001b},
-    {0x01, 0x14, 0x1001c, 0x1001d},  // (frame mirrored for 13..16 on unk02 <= 7)
+    {0x01, 0x14, 0x1001c, 0x1001d},  // (frame mirrored for 13..16 on terrain <= 7)
     {0x15, 0x1c, 0x1001d, 0x1001e},
     {0x1d, 0x22, 0x1001b, 0x1001c},
 };
@@ -431,7 +431,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
                 continue;
             }
             std::int32_t frame = static_cast<std::int32_t>(object - range.first);
-            if (range.first == 0x01 && In(object, 13, 16) && d.cell->unk02 <= 7) {
+            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {
                 frame = 36 - static_cast<std::int32_t>(object);
             }
             d.ShadowAndSprite(range.shadow, frame, range.sprite, frame);
@@ -769,7 +769,7 @@ void CompareQueueLandscapeObject(test::Context& ctx, QueueLandscapeObjectFn cand
         rng.Fill(&cell, sizeof(cell));
         // Values the branches test.
         if (rng.Chance(1, 2)) {
-            cell.unk02 = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0x50 : rng.Below(10));
+            cell.terrain = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0x50 : rng.Below(10));
         }
         if (rng.Chance(1, 3)) {
             cell.animation = 0;

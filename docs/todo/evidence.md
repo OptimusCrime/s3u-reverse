@@ -37,8 +37,10 @@ LOGBOOK session entry).
   and the display-mode callback 0x5b7810 (not in the function lists yet)
   need the WCValOrderedVector<CDirectDrawDevice/CDisplayMode> code
   (0x5b8080 resize, 0x5b8330, 0x5b8560, 0x5b69e0, 0x5b7ec0/0x5b7f40) and
-  ~CDirectDrawDevice 0x5b7670 first; Render_sub_54cbd0 (the landscape
-  drawing, ~2000 lines, locks the surface with CSurface::Lock) is large.
+  ~CDirectDrawDevice 0x5b7670 first (the destructor 0x5b6d70 is done,
+  wip/landscape-r8; so are the landscape renderer 0x54cbd0, now
+  CLandscapeSurface::RenderTerrain, and the frame drawer 0x4b26c0, now
+  CDrawer::DrawFrame: both bounded emulator specs, see their rows).
   The panel texts are done (wip/text-r6: Dirk::CTextSurface, the CDrawer
   text helpers 0x4d65e0..0x4d78d0, InitPanelFonts, the message texts,
   BlitVisibleArea, WideToNarrowString); left in the frame drawer's tree:
@@ -46,8 +48,7 @@ LOGBOOK session entry).
   times identically; a recording with its menus open would cover more),
   Render_sub_4c85a0 (the
   settler drawer, 38 KB, 11,250 instructions; its dumpbin listing desyncs
-  on a jump table, so frontier.py never lists it), Render_sub_4b26c0 (needs
-  both and 0x54cbd0), CDrawer::SetMouseCursor 0x42cb60 (its callees are
+  on a jump table, so frontier.py never lists it), CDrawer::SetMouseCursor 0x42cb60 (its callees are
   done now; it has a catch(...) around DrawSprite that unlocks the mouse
   surface and rethrows, which needs an exception test), CDrawThread::Draw /
   FetchDrawData (0x42c710 / 0x42c780). CTextSurface's constructor,
@@ -161,3 +162,13 @@ cast within ~8 tiles of the map edge (kept).
   ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has
   no ExecuteCommands handler. Check what the network side / ExecuteCommands
   really does with them (a UI-only test in-game).
+- **Frame drawer tree left after wip/landscape-r8:** CDrawer::InitSurfaces
+  0x42e430 (1,588 instructions; callees not done yet: CMouseSurface ctor /
+  Create / Hide 0x468fe0 / 0x4690c0 / 0x469190, CTextSurface ctor
+  0x4a77c0, ShowPeerConnectionMessages 0x42de80, Net_sub_49d8f0,
+  SurfaceCopy_SelectFastest 0x5c3740, CRT_sub_61f9f0) and
+  CGameDrawer::EnumDevicesCallback 0x5b7430. RenderTerrain's emulator spec
+  is bounded (631/644 blocks: rare terrain pairs and merge-chain
+  combinations); a spec that picks the three terrains of each uncovered
+  table entry would close it. DrawFrame's and RenderTerrain's catch (...)
+  unlocks (as __finally) have no exception test yet.

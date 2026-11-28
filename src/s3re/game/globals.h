@@ -158,6 +158,15 @@ struct PixelFormat {
 };
 static_assert(sizeof(PixelFormat) == 0x18);
 
+// The bit masks of the three colour channels (DDPIXELFORMAT's, stored by
+// CLandscapeSurface::Create 0x54bec0 right after g_pixelFormat).
+struct PixelMasks {
+    std::uint32_t blue;   // +0x00
+    std::uint32_t green;  // +0x04
+    std::uint32_t red;    // +0x08
+};
+static_assert(sizeof(PixelMasks) == 12);
+
 // The pixel-format masks of the 16-bit shading code (Dirk\graphicsdata.cpp),
 // set at the end of CGraphicsData::Open (0x5fa011..0x5fa0fe): per k = 1..5
 // the mask that keeps, after x >> k, only the bits that stayed inside their
@@ -360,6 +369,8 @@ inline constexpr GameGlobal<std::uint8_t> g_drawSetupByte{0x7a8008};
 inline constexpr GameGlobal<void*> g_mouseTypeChanged{0x7a7c90};
 // The screen's pixel format (shifts at 0x7dfba0, scales at 0x7dfbac).
 inline constexpr GameGlobal<PixelFormat> g_pixelFormat{0x7dfba0};
+// The landscape surface's colour masks (CLandscapeSurface::Create 0x54bec0).
+inline constexpr GameGlobal<PixelMasks> g_pixelMasks{0x7dfbb8};
 // Width and height of the game view in pixels.
 inline constexpr GameGlobal<std::uint32_t> g_screenWidth{0x730f18};
 inline constexpr GameGlobal<std::uint32_t> g_screenHeight{0x730f1c};

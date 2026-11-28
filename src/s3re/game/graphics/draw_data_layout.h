@@ -21,18 +21,32 @@ namespace s3re::game {
 // One visible map cell (48 bytes).
 struct DrawCell {
     std::uint8_t lift;            // +0x00 drawn this many pixels higher (the terrain height)
-    std::uint8_t unk01;
-    std::uint8_t unk02;           // +0x02 compared with 0x50, 2..7 and 7 by QueueLandscapeObject (probably the terrain)
+    std::uint8_t shading;         // +0x01 the terrain's brightness factor (times the light, +0x05 low 6 bits;
+                                  //       the landscape renderer 0x54cbd0)
+    std::uint8_t terrain;         // +0x02 the terrain type (picks the landscape texture, 0x54cbd0; 0x50 and
+                                  //       2..7 are waters for QueueLandscapeObject)
     std::uint8_t object;          // +0x03 the landscape object (tile byte 7)
     std::uint8_t owner;           // +0x04 player (0xff: none)
-    std::uint8_t direction;       // +0x05 low 6 bits: the sprites' parameter / 4
+    std::uint8_t direction;       // +0x05 low 6 bits: the light (the sprites' parameter / 4; times +0x01 the
+                                  //       terrain's shade in 0x54cbd0); bit 7: the cell changed (its
+                                  //       triangles are drawn again)
     std::uint8_t unk06;
     std::uint8_t marker;          // +0x07 1..0x20: a marker drawn on the cell (QueueLandscapeObject's tail)
     std::uint16_t seen_object;    // +0x08 (0xf800 bits 0x1800: an object seen under the fog, low byte)
     std::uint16_t animation;      // +0x0a low 7 bits: the frame + 1 (0 = nothing), bits 7..14: the object type
     std::uint8_t unk0c;           // +0x0c low nibble: a level 0..15 (QueueLandscapeObject's water animation)
-    std::uint8_t unk0d[0x30 - 0x0d];
+    std::uint8_t building_type;   // +0x0d a building's type 1..0x38 (re/structs.md; the frame drawer 0x4b26c0
+                                  //       sets it from a building seen under the fog)
+    std::uint8_t unk0e[2];
+    std::uint8_t building_progress;  // +0x10 construction progress (a fog-seen building: bits 8..9 times 60)
+    std::uint8_t unk11;
+    std::uint8_t unk12;           // +0x12 worker animation flags (cleared for a fog-seen building)
+    std::uint8_t unk13[0x1d - 0x13];
+    std::uint8_t building_flags;  // +0x1d building flags (bit 1 cleared for a fog-seen building)
+    std::uint16_t settler;        // +0x1e not 0: a settler stands on the cell (CDrawer::QueueSettler)
+    std::uint8_t unk20[0x30 - 0x20];
 };
+static_assert(offsetof(DrawCell, settler) == 0x1e);
 static_assert(sizeof(DrawCell) == 0x30);
 
 constexpr std::uint32_t kDrawCellRows = 130;
@@ -57,16 +71,45 @@ struct DrawMessageLine {
 static_assert(sizeof(DrawMessageLine) == 0x1c);
 constexpr std::size_t kDrawMessageLines = 20;
 
+// One extra sprite of the draw data (+0xc690c, drawn by the frame drawer
+// 0x4b26c0 after the cells; probably flying objects and effects).
+struct DrawExtraSprite {
+    std::int32_t x, y;            // +0x00 map pixel position (minus the view position)
+    std::int32_t unk08;
+    std::int32_t row;             // +0x0c the draw queue row (minus origin_row, doubled)
+    std::uint32_t animation;      // +0x10 animation id (-1: none)
+    std::int32_t frame;           // +0x14
+    std::uint32_t colour;         // +0x18 0xff: no colour layer; else the palette (+ 0x10000)
+    std::int32_t param;           // +0x1c drawn when above 0x48 (the light, as the cells' param)
+    std::uint32_t sound;          // +0x20 a sound effect id (-1: none)
+};
+static_assert(sizeof(DrawExtraSprite) == 0x24);
+constexpr std::size_t kDrawExtraSprites = 100;
+
 struct DrawDataView {
-    std::uint8_t unk000[0x24];
+    std::uint32_t sound_volume;   // +0x000 the sound volume (the frame drawer calls CSoundData::SetVolume on a change)
+    std::int32_t view_x;          // +0x004 the view's position (the landscape renderer 0x54cbd0 redraws what
+    std::int32_t view_y;          // +0x008  changed since drawn_view_x/y)
+    std::int32_t drawn_view_x;    // +0x00c the position of the last drawn frame (the frame drawer 0x4b26c0
+    std::int32_t drawn_view_y;    // +0x010  sets 10,000,000 to have everything drawn)
+    std::int32_t grid_x;          // +0x014 pixel offset of the cell grid in the landscape surface
+    std::int32_t grid_y;          // +0x018 (rows wrap at the surface height - 40)
+    std::int32_t scroll_add_x;    // +0x01c added to grid_x / grid_y for the surface's scroll position
+    std::int32_t scroll_add_y;    // +0x020
     std::int32_t origin_column;   // +0x024 map column of cell column 0
     std::int32_t origin_row;      // +0x028 map row of cell row 0
-    std::uint8_t unk02c[0x40 - 0x2c];
+    std::uint32_t map_size;       // +0x02c the map's width in cells (the minimap's view rect is scaled by it)
+    std::int32_t visible_columns; // +0x030 the renderer draws 2 * this - 18 triangles per row (- 19 in display mode 2)
+    std::int32_t visible_rows;    // +0x034 and this - 10 rows
+    std::uint8_t unk038[0x3c - 0x38];
+    std::int32_t redraw_minimap;  // +0x03c 1: the whole minimap is copied (also the next frame)
     std::int32_t redraw_panel;    // +0x040 1: the side panel is drawn this frame (CDrawer::DrawPanel 0x4b4d00
                                   //        then also draws it in the next frame)
-    std::uint8_t unk044[0x48 - 0x44];
+    std::int32_t unk044;          // +0x044 set to 1 with +0x3c/+0x40 on a full redraw
     std::uint32_t clock;          // +0x048 the animation clock (cycling animations are phased by it)
-    std::uint8_t unk04c[0x5c - 0x4c];
+    const std::uint16_t* minimap; // +0x04c the minimap pixels (g_minimapWidth squared)
+    const void* race_table;       // +0x050 copied to drawer +0x204 (Render::Entry204's table)
+    std::uint8_t unk054[0x5c - 0x54];
     std::int32_t sound_level;     // +0x05c -1: no settler sounds; else a settler's work sound plays when its
                                   //        high byte is <= this (CDrawer::QueueSettler 0x4c85a0)
     std::int32_t unk060;          // +0x060 a UI mode (1 and 4 draw markers in QueueLandscapeObject); the
@@ -103,7 +146,14 @@ struct DrawDataView {
 #pragma warning(pop)
     std::int32_t selected_column; // +0x264 the cell (column, row) the selection sprites are drawn at
     std::int32_t selected_row;    // +0x268
-    std::uint8_t unk26c[0x294 - 0x26c];
+    std::int32_t cursor;          // +0x26c the mouse cursor (CDrawer::SetMouseCursor on a change)
+    std::int32_t label_text;      // +0x270 a text id for the label (-1: keep the last one)
+    std::int32_t caption_text;    // +0x274 the side panel caption's text id (-1: none)
+    std::int32_t label_shown;     // +0x278 the label is drawn
+    std::int32_t label_x;         // +0x27c the label's position (screen pixels)
+    std::int32_t label_y;         // +0x280
+    std::int32_t caption_format;  // +0x284 0: the caption is plain text, else a format with the three values
+    std::int32_t caption_args[3]; // +0x288
     std::int32_t player_team[20]; // +0x294 per player: a thief of another team is drawn as a carrier
                                   //        (CDrawer::QueueSettler; indexed by any owner byte)
     std::uint8_t unk2e4[0x2ec - 0x2e4];
@@ -118,8 +168,15 @@ struct DrawDataView {
     msvc6::String panel_captions[8][2];   // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
     DrawMessageHeader message_header;     // +0xc66c0 the line above the messages
     DrawMessageLine messages[kDrawMessageLines];  // +0xc66d8 (CDrawer::RenderMessageTexts 0x4d82b0)
+    std::uint8_t unkc6908[0xc690c - 0xc6908];
+    DrawExtraSprite extras[kDrawExtraSprites];    // +0xc690c
+    std::uint32_t extra_count;                    // +0xc771c
 };
+static_assert(offsetof(DrawDataView, view_x) == 0x04);
+static_assert(offsetof(DrawDataView, scroll_add_y) == 0x20);
 static_assert(offsetof(DrawDataView, origin_column) == 0x24);
+static_assert(offsetof(DrawDataView, visible_columns) == 0x30);
+static_assert(offsetof(DrawDataView, visible_rows) == 0x34);
 static_assert(offsetof(DrawDataView, clock) == 0x48);
 static_assert(offsetof(DrawDataView, sound_level) == 0x5c);
 static_assert(offsetof(DrawDataView, unk060) == 0x60);
@@ -142,6 +199,15 @@ static_assert(offsetof(DrawDataView, cells) == 0x500);
 static_assert(offsetof(DrawDataView, panel_captions) == 0xc65c0);
 static_assert(offsetof(DrawDataView, message_header) == 0xc66c0);
 static_assert(offsetof(DrawDataView, messages) == 0xc66d8);
+static_assert(offsetof(DrawDataView, map_size) == 0x2c);
+static_assert(offsetof(DrawDataView, redraw_minimap) == 0x3c);
+static_assert(offsetof(DrawDataView, minimap) == 0x4c);
+static_assert(offsetof(DrawDataView, cursor) == 0x26c);
+static_assert(offsetof(DrawDataView, caption_args) == 0x288);
+static_assert(offsetof(DrawDataView, player_team) == 0x294);
+static_assert(offsetof(DrawDataView, extras) == 0xc690c);
+static_assert(offsetof(DrawDataView, extra_count) == 0xc771c);
+static_assert(sizeof(DrawDataView) == 0xc7720);
 
 #pragma pack(pop)
 

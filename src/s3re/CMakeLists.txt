@@ -358,6 +358,12 @@ add_library(s3re SHARED
     game/graphics/landscape_colours.cpp
     game/graphics/mouse_surface.cpp
     game/graphics/screen_layout.cpp
+    game/graphics/landscape_surface.cpp
+    game/graphics/landscape_render.cpp
+    game/graphics/landscape_tests.cpp
+    game/graphics/drawer_flip.cpp
+    game/graphics/frame_drawer.cpp
+    game/graphics/frame_drawer_tests.cpp
 
     # game/net/: CNetThread, lobby protocol buffer
     game/net/lobby_memory_block.cpp
@@ -375,6 +381,7 @@ add_library(s3re SHARED
     game/framework/directx_draw_thread.cpp
     game/framework/directx_drawer.cpp
     game/framework/directx_drawer_lifetime.cpp
+    game/framework/directx_drawer_destroy.cpp
     game/framework/directx_drawer_tests.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp

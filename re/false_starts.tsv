@@ -46,3 +46,4 @@
 0x00427cab	(UI range)	re/ui_classes.md
 0x0049859c	Menus::priv::CDrawer::InitSurfaces	re/ui_classes.md
 0x00460b2a	Menus::CNetThread::OpenSession	catch continuation inside 0x4605f0 (libs-r7 Watcom classification)
+0x0042ce04	CDrawer::DoFlip 0x42cd70	the continuation after the catch of CDirectDrawException* at 0x42cde2 (returns 0x42ce01), replaced with DoFlip (drawer_flip.cpp)

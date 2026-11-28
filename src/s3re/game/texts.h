@@ -276,6 +276,8 @@ inline constexpr GameText kShipSinks{0x6a5ac0};         // "Schiff sinkt !!!"
 inline constexpr GameText kShipHit{0x6a5aac};           // "Schiff getroffen %u"
 inline constexpr GameText kEffectOverflow{0x730ed4};    // "EFFECT: Effect overflow"
 inline constexpr GameText kTooManyColours{0x731278};    // "Error ! zu viele Farben"
+inline constexpr GameText kLandscapeDivisionByZero{0x731290};  // "Division durch 0 bei %u %u"
+inline constexpr GameText kDoFlipCrash{0x698f38};       // "CRASH in DoFlip %i"
 // Spells (godly events)
 inline constexpr GameText kManaNeeded{0x7311d0};        // "xxx Godevent mana needed: %u at slot: %u"
 inline constexpr GameText kRevealMapDone{0x7310c0};     // "xxx GE done: optionviewall SET"
