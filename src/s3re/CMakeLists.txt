@@ -26,6 +26,7 @@ add_library(s3re SHARED
     msvc6/static_stub_floats.cpp
     msvc6/static_stub_guards.cpp
     msvc6/static_stub_strings.cpp
+    msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp

@@ -5,21 +5,17 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
-- **Static-initializer stubs left over (stubs-r5, 2026-11-26).**
-  `python tools/static_inits.py scan` lists them as class `other` (plus
-  the ctor stubs): 28 compiler rows, ~1.5 KB. The constructor stubs
-  (`mov ecx, g; jmp ctor`, 9; `push 10; push 5; mov ecx, g; call
-  WCValOrderedVector_HFONT ctor 0x427d60`, `push 3; push 8; ... 0x616020`)
-  would fit JumpWithThis/CallWithThis and the emulator's callee probes,
-  but an in-process test can't re-run a container constructor on the
-  live global safely (save/restore the object and compare what the
-  constructor writes, ignoring heap addresses). Also: the eh vector
-  constructor/destructor iterator calls (0x546950/0x546980, 0x58f8c0/
-  0x58f8f0, 0x58f940/0x58f970: stdcall 0x61ff7f / 0x61f18a), the guarded
-  destructor stubs 0x4155f0 / 0x615bb0, the constant stores 0x58f860
-  (`= 500`) / 0x5a0930 (`= 0`), 0x60b9e0 (`g = rand()`), and the
-  iostream initializers of the CRT (0x61ca0a.., 0x61d61c..).
-- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
+- **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
+  28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
+  StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
+  Detours follows such a jump into the DLL, so it can't be hooked; it is a
+  forwarder, nothing to reimplement). Left: the eh vector iterators'
+  element constructors 0x5469a0 (PlayerInfo) and 0x58f910 (AiVector) are
+  missing from the function lists (add them as `manual` rows of
+  re/extra_functions.tsv together with other list changes; the specs of
+  0x546980 / 0x58f8f0 use cover_until for them, and 0x615bb0's for a
+  function at 0x615bd0), and the CRT's iostream initializers (0x61ca14,
+  0x61ca85, 0x61d626, 0x61d697; crt rows, candidates for `platform`).- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
   Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
   `crt_dependencies.py apply` when a candidate turns out OS-only (file
