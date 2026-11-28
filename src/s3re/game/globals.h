@@ -355,6 +355,9 @@ inline constexpr GameGlobal<void*> g_graphicsDataLock{0x7a800c};
 // A byte CConsoleThread::EnterGame passes to CDrawThread::Setup (read only
 // there; no code writes it).
 inline constexpr GameGlobal<std::uint8_t> g_drawSetupByte{0x7a8008};
+// Dirk::Globals::lpMouseTypeChanged: a Win32::CEvent* CConsoleThread::OnStart
+// creates and OnExit 0x404b10 deletes.
+inline constexpr GameGlobal<void*> g_mouseTypeChanged{0x7a7c90};
 // The screen's pixel format (shifts at 0x7dfba0, scales at 0x7dfbac).
 inline constexpr GameGlobal<PixelFormat> g_pixelFormat{0x7dfba0};
 // Width and height of the game view in pixels.

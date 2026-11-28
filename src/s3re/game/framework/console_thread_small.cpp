@@ -85,6 +85,26 @@
 //   added; then DebugLog "CConsoleThread: Initialisierung abgeschlossen".
 //   No EH frames (see EnterMenus). Called by CConsoleThread::vf05. Was
 //   App_sub_405630.
+//
+// The thread's exit and destruction (ECX = the thread's Win32::CThread part
+// at +0xd8 or the part at +0xdc, as the vtables pass them):
+// CConsoleThread::OnExit (0x00404b10; ECX = thread + 0xd8): the byte +0xb1
+//   = 1, DirectX::CGameApp::OnExit 0x5b5530 on the thread + 0x40,
+//   App_sub_40f4a0 on g_config (probably the registry write), the event
+//   g_mouseTypeChanged (0x7a7c90) deleted through its +4 subobject and
+//   cleared, then App_sub_407c30 on the thread.
+// CConsoleThread::ForwardUnhandledException (0x0040a7f0; ECX = thread +
+//   0xe8): (a, b) ret 8 -> Win32::CApplication::HandleUnhandledException
+//   0x60f010 on the thread + 0xd8. Was App_sub_40a7f0.
+// CConsoleThread::DestroyMembers (0x0040a860; ECX = thread + 0xdc): the
+//   three Win32::CWin32Waitable members at +0xc4, +0x7c and +0x68 destroyed
+//   (0x60bfe0; the events' parts), then ~CGameAppDraw 0x5b59d0 on the
+//   thread + 0x4c. Was App_sub_40a860.
+// CConsoleThread's scalar deleting destructor (0x0040a820; ECX = thread +
+//   0xdc): (flags) ret 4 -> the thread: DestroyMembers, the jump thunk
+//   0x5befd0 on the thread + 0x104 (the message target's destructor),
+//   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
+//   with bit 0 of flags. Was App_sub_40a820.
 
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -140,7 +160,7 @@ struct ConsoleThreadFields {
     std::uint32_t valueA8;      // +0xa8 CMenuSharedData's constructor arguments (EnterMenus)
     std::uint32_t valueAC;      // +0xac
     std::uint8_t ready_b0;      // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
-    std::uint8_t unk0b1;
+    std::uint8_t exiting_b1;    // +0xb1 set by OnExit
     std::uint8_t network_b2;    // +0xb2 a network session (EnterMenus starts the menu net thread)
     std::uint8_t unk0b3;
     std::uint32_t steps_b4;     // +0xb4 CountStartupStep's counter
@@ -574,6 +594,89 @@ using EnterGameFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
 S3RE_HOOK(0x00405630, CConsoleThread_EnterGame, EnterGameFn, Original_CConsoleThread_EnterGame,
           CConsoleThread_EnterGame);
 
+namespace {
+
+constexpr std::uintptr_t kGameAppOnExit = 0x005b5530;         // DirectX::CGameApp::OnExit
+constexpr std::uintptr_t kConfigOnExit = 0x0040f4a0;          // App_sub_40f4a0 (on g_config)
+constexpr std::uintptr_t kConsoleOnExitTail = 0x00407c30;     // App_sub_407c30 (on the thread)
+constexpr std::uintptr_t kHandleUnhandled = 0x0060f010;       // Win32::CApplication::HandleUnhandledException
+constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;       // Win32::CWin32Waitable::~CWin32Waitable (verified)
+constexpr std::uintptr_t kGameAppDrawDestroy = 0x005b59d0;    // DirectX::CGameAppDraw::~CGameAppDraw
+constexpr std::uintptr_t kMessageTargetDestroy = 0x005befd0;  // JmpThunk_5befd0
+constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;         // Win32::CThread::~CThread (verified)
+constexpr std::uint32_t kOnExitPart = 0xd8;    // OnExit's ECX: the thread + 0xd8
+constexpr std::uint32_t kForwardPart = 0xe8;   // ForwardUnhandledException's ECX: the thread + 0xe8
+constexpr std::uint32_t kMembersPart = 0xdc;   // DestroyMembers' ECX: the thread + 0xdc
+constexpr std::uint32_t kGameAppPart = 0x40;   // the DirectX::CGameApp part
+constexpr std::uint32_t kGameAppDrawPart = 0x4c;
+constexpr std::uint32_t kWaitableC4 = 0xc4;
+constexpr std::uint32_t kMessageTargetPart = 0x104;
+
+ConsoleThreadFields* ThreadFrom(std::uintptr_t part, std::uint32_t offset) {
+    return reinterpret_cast<ConsoleThreadFields*>(part - offset);
+}
+
+}  // namespace
+
+// Purpose: The console thread's exit: stops the application, saves the
+// configuration (probably) and frees the mouse event.
+void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
+    ConsoleThreadFields* self = ThreadFrom(part, kOnExitPart);
+    self->exiting_b1 = 1;
+    reinterpret_cast<MemberFn0>(kGameAppOnExit)(AddressOf(self) + kGameAppPart, nullptr);
+    reinterpret_cast<MemberFn0>(kConfigOnExit)(g_config.address(), nullptr);
+    void*& mouseEvent = g_mouseTypeChanged.get();
+    if (mouseEvent != nullptr) {
+        DeleteThroughSubobject4(reinterpret_cast<std::uintptr_t>(mouseEvent));
+    }
+    mouseEvent = nullptr;
+    reinterpret_cast<MemberFn0>(kConsoleOnExitTail)(AddressOf(self), nullptr);
+}
+
+// Purpose: Passes an exception nobody caught on to the application's
+// handler.
+std::uint32_t __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, void*, std::uint32_t a,
+                                                                  std::uint32_t b) {
+    ConsoleThreadFields* self = ThreadFrom(part, kForwardPart);
+    return reinterpret_cast<MemberFn2>(kHandleUnhandled)(AddressOf(self) + kOnExitPart, nullptr, a, b);
+}
+
+// Purpose: Destroys the console thread's members (the events and the
+// application base).
+void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
+    ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
+    reinterpret_cast<MemberFn0>(kWaitableDestroy)(AddressOf(self) + kWaitableC4, nullptr);
+    reinterpret_cast<MemberFn0>(kWaitableDestroy)(AddressOf(&self->event78.vtable), nullptr);
+    reinterpret_cast<MemberFn0>(kWaitableDestroy)(AddressOf(&self->event64.vtable), nullptr);
+    reinterpret_cast<MemberFn0>(kGameAppDrawDestroy)(AddressOf(self) + kGameAppDrawPart, nullptr);
+}
+
+// Purpose: Destroys the console thread and frees it when asked.
+ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(std::uintptr_t part, void*,
+                                                                        std::uint32_t flags) {
+    using DestroyMembersFn = void(__fastcall*)(std::uintptr_t part, void* edx);
+    constexpr std::uintptr_t kDestroyMembers = 0x0040a860;  // ours, through its hook
+    ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
+    reinterpret_cast<DestroyMembersFn>(kDestroyMembers)(part, nullptr);
+    reinterpret_cast<MemberFn0>(kMessageTargetDestroy)(AddressOf(self) + kMessageTargetPart, nullptr);
+    reinterpret_cast<MemberFn0>(kThreadDestroy)(part, nullptr);
+    if ((flags & 1) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return self;
+}
+
+using PartFn = void(__fastcall*)(std::uintptr_t part, void* edx);
+using ForwardFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t a, std::uint32_t b);
+using DeletingFn = ConsoleThreadFields*(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t flags);
+S3RE_HOOK(0x00404b10, CConsoleThread_OnExit, PartFn, Original_CConsoleThread_OnExit, CConsoleThread_OnExit);
+S3RE_HOOK(0x0040a7f0, CConsoleThread_ForwardUnhandledException, ForwardFn,
+          Original_CConsoleThread_ForwardUnhandledException, CConsoleThread_ForwardUnhandledException);
+S3RE_HOOK(0x0040a860, CConsoleThread_DestroyMembers, PartFn, Original_CConsoleThread_DestroyMembers,
+          CConsoleThread_DestroyMembers);
+S3RE_HOOK(0x0040a820, CConsoleThread_ScalarDeletingDestructor, DeletingFn,
+          Original_CConsoleThread_ScalarDeletingDestructor, CConsoleThread_ScalarDeletingDestructor);
+
 using EnterMenusFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t flag);
 S3RE_HOOK(0x00405450, CConsoleThread_EnterMenus, EnterMenusFn, Original_CConsoleThread_EnterMenus,
           CConsoleThread_EnterMenus);
@@ -765,7 +868,7 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     put(0x50, (mask & 2) != 0 ? 0 : g_stateBase + 0x110);
     put(0x60, (mask & 4) != 0 ? 0 : g_stateBase + 0x130);
     put(0xa4, (mask & 8) != 0 ? 0 : g_stateBase + 0x140);
-    for (std::size_t at : {std::size_t{0x104}, std::size_t{0x114}, std::size_t{0x124}}) {
+    for (std::size_t at : {std::size_t{0x104}, std::size_t{0x114}, std::size_t{0x124}, std::size_t{0x154}}) {
         put(at, reinterpret_cast<std::uintptr_t>(kSubobjectVtable));
     }
     void*& lock = g_graphicsDataLock.get();
@@ -773,6 +876,7 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<void*>(g_stateBase + 0x120);
     test::PatchJump(kOperatorDeleteAddress, reinterpret_cast<const void*>(&FakeOperatorDelete));
     test::PatchJump(kOperatorNewAddress, reinterpret_cast<const void*>(&FakeOperatorNew));
+    void* savedMouse = nullptr;
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(image));
@@ -829,6 +933,17 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         stubs.Install<7, kDrawThreadSetup>();
         stubs.Install<0, kLogicThreadConstruct>(gameConstructor(6));
         stubs.Install<10, kLogicThreadSetup>();
+        stubs.Install<0, kGameAppOnExit>();
+        stubs.Install<0, kConfigOnExit>();
+        stubs.Install<0, kConsoleOnExitTail>();
+        stubs.Install<2, kHandleUnhandled>();
+        stubs.Install<0, kWaitableDestroy>();
+        stubs.Install<0, kGameAppDrawDestroy>();
+        stubs.Install<0, kMessageTargetDestroy>();
+        stubs.Install<0, kThreadDestroy>();
+        void*& mouseEvent = g_mouseTypeChanged.get();
+        savedMouse = mouseEvent;
+        mouseEvent = (mask & 32) != 0 ? nullptr : reinterpret_cast<void*>(g_stateBase + 0x150);
         out.eax = call(image, original);
         out.calls = stubs.Take();
     }
@@ -854,6 +969,8 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
             }
         }
     }
+    out.log.push_back(g_mouseTypeChanged.get() == nullptr ? 0 : Rel(reinterpret_cast<std::uintptr_t>(g_mouseTypeChanged.get())));
+    g_mouseTypeChanged.get() = savedMouse;
     test::UnpatchJump(kOperatorNewAddress);
     test::UnpatchJump(kOperatorDeleteAddress);
     out.log.push_back(lock == nullptr ? 0 : Rel(reinterpret_cast<std::uintptr_t>(lock)));
@@ -879,6 +996,10 @@ struct StateFunctions {
     LeaveFn leaveMenus;
     EnterMenusFn enterMenus;
     EnterGameFn enterGame;
+    PartFn onExit;
+    ForwardFn forward;
+    PartFn destroyMembers;
+    DeletingFn deleting;
 };
 
 const StateFunctions& OriginalStateFunctions() {
@@ -886,7 +1007,10 @@ const StateFunctions& OriginalStateFunctions() {
                                           Original_CConsoleThread_SetGameState,
                                           Original_CConsoleThread_OnThreadMessage, Original_CConsoleThread_LeaveGame,
                                           Original_CConsoleThread_LeaveMenus, Original_CConsoleThread_EnterMenus,
-                                          Original_CConsoleThread_EnterGame};
+                                          Original_CConsoleThread_EnterGame, Original_CConsoleThread_OnExit,
+                                          Original_CConsoleThread_ForwardUnhandledException,
+                                          Original_CConsoleThread_DestroyMembers,
+                                          Original_CConsoleThread_ScalarDeletingDestructor};
     return functions;
 }
 
@@ -899,7 +1023,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
         put(0xb4, ctx.rng().Below(5));
         const std::uint32_t key = ctx.rng().Below(3);
         put(0xb8, key);
-        const std::uint32_t which = ctx.rng().Below(7);
+        const std::uint32_t which = ctx.rng().Below(11);
         const std::uint32_t a = ctx.rng().Chance(1, 2) ? key : ctx.rng().Below(4);
         const std::uint32_t b = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
         const std::uint32_t message = 0x7ff + ctx.rng().Below(4);
@@ -924,9 +1048,21 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                 case 5:
                     f.enterMenus(thread, nullptr, b);
                     return 0;
-                default:
+                case 6:
                     f.enterGame(thread, nullptr);
                     return 0;
+                case 7:
+                    f.onExit(reinterpret_cast<std::uintptr_t>(image) + kOnExitPart, nullptr);
+                    return 0;
+                case 8:
+                    return f.forward(reinterpret_cast<std::uintptr_t>(image) + kForwardPart, nullptr, a, b);
+                case 9:
+                    f.destroyMembers(reinterpret_cast<std::uintptr_t>(image) + kMembersPart, nullptr);
+                    return 0;
+                default:
+                    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+                               f.deleting(reinterpret_cast<std::uintptr_t>(image) + kMembersPart, nullptr, b)) -
+                           reinterpret_cast<std::uintptr_t>(image));
                 }
             }, false);
         };
@@ -975,7 +1111,8 @@ S3RE_TEST(ConsoleThreadState_MatchOriginal) {
     CompareState(ctx,
                  {&CConsoleThread_CountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
                   &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
-                  &CConsoleThread_EnterGame},
+                  &CConsoleThread_EnterGame, &CConsoleThread_OnExit, &CConsoleThread_ForwardUnhandledException,
+                  &CConsoleThread_DestroyMembers, &CConsoleThread_ScalarDeletingDestructor},
                  2000);
 }
 
@@ -984,7 +1121,8 @@ S3RE_TEST(ConsoleThreadState_ComparisonDetectsWrongImplementation) {
     CompareState(probe,
                  {&WrongCountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
                   &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
-                  &CConsoleThread_EnterGame},
+                  &CConsoleThread_EnterGame, &CConsoleThread_OnExit, &CConsoleThread_ForwardUnhandledException,
+                  &CConsoleThread_DestroyMembers, &CConsoleThread_ScalarDeletingDestructor},
                  500);
     S3RE_EXPECT(probe.failures() > 0);
 }

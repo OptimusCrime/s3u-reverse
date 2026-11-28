@@ -864,3 +864,4 @@ address,name,type,status,notes
 0x00696074,texts::kLpLogicThread,char[],identified,"String ""lpLogicThread"" (CConsoleThread::EnterGame). Declared in src/s3re/game/texts.h."
 0x00696044,texts::kConsoleInitDone,char[],identified,"String ""CConsoleThread: Initialisierung abgeschlossen"" (CConsoleThread::EnterGame). Declared in src/s3re/game/texts.h."
 0x007a8008,g_drawSetupByte,std::uint8_t,classified,"A byte CConsoleThread::EnterGame 0x405630 passes to CDrawThread::Setup (no code writes it). Declared in src/s3re/game/globals.h; used by framework/console_thread_small.cpp."
+0x007a7c90,g_mouseTypeChanged,void*,classified,"Dirk::Globals::lpMouseTypeChanged (its out-of-memory text): a Win32::CEvent created by CConsoleThread::OnStart, deleted by CConsoleThread::OnExit 0x404b10. Declared in src/s3re/game/globals.h; used by framework/console_thread_small.cpp."

@@ -2373,3 +2373,44 @@ SPECS += [
          globals=cst_draw_byte, callees=CST_GAME_CALLEES, new_fails=0.2,
          new_fails_size=(0x34, 0x14, 0x1278, 0x4074, 0x74, 0x678)),
 ]
+
+
+# -- CConsoleThread::OnExit / ForwardUnhandledException / DestroyMembers /
+# the scalar deleting destructor (console_thread_small.cpp, wip/console-r8).
+# The thread is the world (cst_thread); ECX is the part each one gets
+# ("fastcall": args[0] = world + 0xd8 / 0xe8 / 0xdc); g_mouseTypeChanged is
+# a world object whose +4 subobject has FAKE_VTABLE (slot 0: its deleting
+# destructor), sometimes null. Every callee is probed (CGameApp::OnExit,
+# App_sub_40f4a0 on g_config, App_sub_407c30, HandleUnhandledException,
+# ~CWin32Waitable, ~CGameAppDraw, the thunk 0x5befd0, ~CThread,
+# DestroyMembers in the deleting destructor).
+def cst_mouse_event(rng, pool, args):
+    return [(0x007a7c90, 0 if rng.random() < 0.3 else WORLD_BASE + CST_OBJECTS + 0x300, 4)]
+
+
+def cst_exit_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(CST_OBJECTS + 0x304, FAKE_VTABLE, 4)]
+
+
+CST_EXIT_CALLEES = {
+    0x005b5530: (0, "thiscall", "probe"),  # DirectX::CGameApp::OnExit
+    0x0040f4a0: (0, "thiscall", "probe"),  # App_sub_40f4a0 (g_config)
+    0x00407c30: (0, "thiscall", "probe"),  # App_sub_407c30
+    0x0060f010: (2, "thiscall", "probe"),  # Win32::CApplication::HandleUnhandledException
+    0x0060bfe0: (0, "thiscall", "probe"),  # Win32::CWin32Waitable::~CWin32Waitable
+    0x005b59d0: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw::~CGameAppDraw
+    0x005befd0: (0, "thiscall", "probe"),  # JmpThunk_5befd0
+    0x0060dff0: (0, "thiscall", "probe"),  # Win32::CThread::~CThread
+}
+
+SPECS += [
+    Spec("CConsoleThread_OnExit", 0x00404b10, "fastcall", [lambda rng, pool: WORLD_BASE + 0xd8, anything],
+         eax_mask=0, presets=cst_exit_thread, globals=cst_mouse_event, callees=CST_EXIT_CALLEES, virtuals={0: 1}),
+    Spec("CConsoleThread_ForwardUnhandledException", 0x0040a7f0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES),
+    Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
+         eax_mask=0, callees=CST_EXIT_CALLEES),
+    Spec("CConsoleThread_ScalarDeletingDestructor", 0x0040a820, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0xdc, anything, string_bool],
+         callees={**CST_EXIT_CALLEES, 0x0040a860: (0, "thiscall", "probe")}),
+]
