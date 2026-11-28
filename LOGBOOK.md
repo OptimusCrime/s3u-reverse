@@ -24,6 +24,13 @@ folder was emptied once more this session and restored from the GOG
 zip). Round evidence done: full emulator suite, self-test, `--test`,
 whole-game checks against the original, call counts.
 
+**Round 9 is running (started 2026-11-28, from 036cda0):** branches
+wip/logic-r9 (item 1), wip/drawer-r9 (2), wip/dialog-r9 (3),
+wip/console-r9 (4), wip/small-r9 (5 plus the frontier's library
+functions); worktrees ..\s3re-<name>. Merge one at a time, remove
+worktrees with tools/remove_worktree.py, then the round's evidence. If a
+session restarts mid-round: check each branch's last pushed commit.
+
 **Next: round 9, the non-network leftovers** (each agent's backlog is in
 docs/todo/; game code left: 1,617 functions, most of it lobby/network):
 1. Logic thread: CLogicThread::PrepareDrawData 0x51f110 (~4,000
