@@ -42,7 +42,7 @@
 //   g_graphicsDataLock (0x7a800c) and the objects +0x4c and +0x50 deleted
 //   through the vtable of their +4 subobject (slot 0, flags 1) and cleared,
 //   the object +0x60 destroyed (App_sub_405a50), freed (operator delete)
-//   and cleared, slot 1 of the embedded objects +0x7c and +0x68, then
+//   and cleared, slot 1 of the vtables at +4 of the events +0x78 and +0x64 (probably Close), then
 //   Net_sub_470170 on +0x9c in a multiplayer game
 //   (GameSettings::IsMultiplayer), else GameSettings::Reset. Called by
 //   CConsoleThread::vf05. Was App_sub_405990.
@@ -63,7 +63,30 @@
 //   The original frees a block whose constructor throws (C++ unwinding);
 //   ours has no such frames (as in msvc6/string.h: only on the way to a
 //   fatal error). Called by CConsoleThread::vf05. Was App_sub_405450.
+// CConsoleThread::EnterGame (0x00405630): () builds a game's threads:
+//   +0xb4 = 1, ++(+0xb8); the two network queues (operator new 0x34,
+//   CEventQueue(0x1000) 0x430780) into +0x4c and +0x50 (null:
+//   ThrowOutOfMemory, lines 0x1f5 / 0x1f6, after both); the events +0x78
+//   (CEvent::Create(0, 0, 1, 0)) and +0x64 (0, 0, 0, 0); the local player
+//   id (GameSettings::LocalPlayerId); g_graphicsDataLock (0x14,
+//   CSemaphore 0x60c770, line 0x200) created (CSemaphore::Create(0, 0, 1,
+//   0)); a CNetThread (0x1278, 0x46a0d0) in a multiplayer game, else a
+//   CNetBounceThread (0x4074, 0x46f4e0), into +0xa0 (line 0x20e), connected
+//   (0x46a070 with +0x9c, +0x4c, +0x50, +0xb8), started and added to the
+//   application (0x5b6130, 0x5b56e0); the draw thread (0x74, 0x42c2d0)
+//   into +0x8c (line 0x214), set up (CDrawThread::Setup 0x42c350 with
+//   +0x60, the events +0x64 and +0x78, +0x58, the byte g_7a8008, +0xb8, and
+//   1 when +0xa8 is set and Lobby_sub_5dd3a0 on it returns true);
+//   CGameAppDraw::Initialize 0x5b5a40; the logic thread (0x678, 0x53c5e0)
+//   into +0x90 (line 0x21a), set up (CLogicThread::Setup 0x53c970 with
+//   +0x48, the two queues, the local player id in the low byte of a dword
+//   whose upper bytes are the second queue's block address (the original's
+//   stack slot), +0x60, the events, +0xb8, +0xa8, +0xac), started and
+//   added; then DebugLog "CConsoleThread: Initialisierung abgeschlossen".
+//   No EH frames (see EnterMenus). Called by CConsoleThread::vf05. Was
+//   App_sub_405630.
 
+#include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -82,29 +105,37 @@
 namespace s3re::game {
 
 #pragma pack(push, 1)
+// A Win32::CEvent embedded in the console thread (0x14 bytes): LeaveGame
+// calls slot 1 of the vtable at its +4 (probably Close).
+struct EventObject {
+    std::uint32_t head;    // +0x00
+    std::uint32_t vtable;  // +0x04
+    std::uint8_t rest[0x14 - 8];
+};
+static_assert(sizeof(EventObject) == 0x14);
+
 // The fields of CConsoleThread these members read (the rest unknown).
 struct ConsoleThreadFields {
     std::uint32_t vtable;       // +0x00 0x6553fc
     std::uint8_t unk004[0x44 - 4];
     std::uint32_t game_state;   // +0x44 0, 1 or 2 (vf07, SetGameState)
     std::uint32_t value48;      // +0x48 passed to the menu draw thread (EnterMenus)
-    std::uint32_t object4c;     // +0x4c deleted by LeaveGame (through its +4 subobject's vtable)
-    std::uint32_t object50;     // +0x50 the same
+    std::uint32_t object4c;     // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
+                                //       through its +4 subobject's vtable)
+    std::uint32_t object50;     // +0x50 the queue from the network thread (the same)
     std::uint32_t value54;      // +0x54 the main window (vf06 returns it; Lobby_sub_45ae60, PostMessage)
     std::uint32_t value58;      // +0x58 passed to the menu draw thread (EnterMenus)
     std::uint8_t unk05c[0x60 - 0x5c];
-    std::uint32_t object60;     // +0x60 destroyed by App_sub_405a50 and freed by LeaveGame
-    std::uint8_t unk064[0x68 - 0x64];
-    std::uint32_t embedded68;   // +0x68 an embedded object's vtable (slot 1 called by LeaveGame)
-    std::uint8_t unk06c[0x7c - 0x6c];
-    std::uint32_t embedded7c;   // +0x7c the same
-    std::uint8_t unk080[0x8c - 0x80];
-    std::uint32_t value8c;      // +0x8c (vf07, state 1)
-    std::uint8_t unk090[0x94 - 0x90];
+    std::uint32_t object60;     // +0x60 the draw slot (EnterGame passes its address); destroyed by
+                                //       App_sub_405a50 and freed by LeaveGame
+    EventObject event64;        // +0x64 the draw event (a Win32::CEvent; EnterGame)
+    EventObject event78;        // +0x78 the draw-request event
+    std::uint32_t value8c;      // +0x8c the draw thread (EnterGame; vf07 in state 1)
+    std::uint32_t logic_90;     // +0x90 the logic thread (EnterGame)
     std::uint32_t value94;      // +0x94 the menu draw thread (EnterMenus; vf07 in state 0)
     std::uint32_t menu_net;     // +0x98 the menu net thread (EnterMenus, with a network session)
     std::uint32_t net9c;        // +0x9c passed to Net_sub_470170 by LeaveGame
-    std::uint8_t unk0a0[0xa4 - 0xa0];
+    std::uint32_t net_a0;       // +0xa0 the network (or echo) thread (EnterGame)
     std::uint32_t menu_shared;  // +0xa4 a CMenuSharedData (EnterMenus, LeaveMenus)
     std::uint32_t valueA8;      // +0xa8 CMenuSharedData's constructor arguments (EnterMenus)
     std::uint32_t valueAC;      // +0xac
@@ -119,8 +150,10 @@ struct ConsoleThreadFields {
 #pragma pack(pop)
 static_assert(offsetof(ConsoleThreadFields, object4c) == 0x4c);
 static_assert(offsetof(ConsoleThreadFields, object60) == 0x60);
-static_assert(offsetof(ConsoleThreadFields, embedded68) == 0x68);
-static_assert(offsetof(ConsoleThreadFields, embedded7c) == 0x7c);
+static_assert(offsetof(ConsoleThreadFields, event64) == 0x64);
+static_assert(offsetof(ConsoleThreadFields, event78) == 0x78);
+static_assert(offsetof(ConsoleThreadFields, logic_90) == 0x90);
+static_assert(offsetof(ConsoleThreadFields, net_a0) == 0xa0);
 static_assert(offsetof(ConsoleThreadFields, net9c) == 0x9c);
 static_assert(offsetof(ConsoleThreadFields, menu_shared) == 0xa4);
 static_assert(offsetof(ConsoleThreadFields, ready_b0) == 0xb0);
@@ -314,8 +347,8 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->object60)));
     }
     self->object60 = 0;
-    VirtualCall0(AddressOf(&self->embedded7c), 1);
-    VirtualCall0(AddressOf(&self->embedded68), 1);
+    VirtualCall0(AddressOf(&self->event78.vtable), 1);
+    VirtualCall0(AddressOf(&self->event64.vtable), 1);
     const std::uintptr_t settings = g_gameSettings.address();
     if ((reinterpret_cast<MemberFn0>(kIsMultiplayer)(settings, nullptr) & 0xff) != 0) {
         reinterpret_cast<MemberFn0>(kNetLeave)(self->net9c, nullptr);
@@ -401,6 +434,145 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
     reinterpret_cast<MemberFn0>(kAppMenusStarted)(AddressOf(self), nullptr);
     reinterpret_cast<MemberFn2>(kWindowSetState)(self->value54, nullptr, self->game_state, 1);
 }
+
+namespace {
+
+constexpr std::uintptr_t kEventQueueConstruct = 0x00430780;  // CEventQueue::CEventQueue(size)
+constexpr std::uintptr_t kEventCreate = 0x0060c530;          // Win32::CEvent::Create (verified)
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;        // GameSettings::LocalPlayerId (ours)
+constexpr std::uintptr_t kSemaphoreConstruct = 0x0060c770;   // Win32::CSemaphore::CSemaphore (verified)
+constexpr std::uintptr_t kSemaphoreCreate = 0x0060c7a0;      // Win32::CSemaphore::Create (verified)
+constexpr std::uintptr_t kNetThreadConstruct = 0x0046a0d0;   // CNetThread::CNetThread
+constexpr std::uintptr_t kBounceThreadConstruct = 0x0046f4e0;  // CNetBounceThread::CNetBounceThread
+constexpr std::uintptr_t kNetSetConnections = 0x0046a070;    // CNetThreadBase::SetConnections
+constexpr std::uintptr_t kDrawThreadConstruct = 0x0042c2d0;  // CDrawThread::CDrawThread (verified)
+constexpr std::uintptr_t kLobbyQuery = 0x005dd3a0;           // Lobby_sub_5dd3a0 (on +0xa8)
+constexpr std::uintptr_t kDrawThreadSetup = 0x0042c350;      // CDrawThread::Setup (verified)
+constexpr std::uintptr_t kLogicThreadConstruct = 0x0053c5e0;  // CLogicThread::CLogicThread
+constexpr std::uintptr_t kLogicThreadSetup = 0x0053c970;     // CLogicThread::Setup (verified)
+constexpr std::uint32_t kQueueBytes = 0x34;
+constexpr std::uint32_t kQueueSize = 0x1000;
+constexpr std::uint32_t kSemaphoreBytes = 0x14;
+constexpr std::uint32_t kNetThreadBytes = 0x1278;
+constexpr std::uint32_t kBounceThreadBytes = 0x4074;
+constexpr std::uint32_t kDrawThreadBytes = 0x74;
+constexpr std::uint32_t kLogicThreadBytes = 0x678;
+constexpr std::int32_t kToQueueLine = 0x1f5;
+constexpr std::int32_t kFromQueueLine = 0x1f6;
+constexpr std::int32_t kGraphicsLockLine = 0x200;
+constexpr std::int32_t kNetThreadLine = 0x20e;
+constexpr std::int32_t kDrawThreadLine = 0x214;
+constexpr std::int32_t kLogicThreadLine = 0x21a;
+
+using MemberFn4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c, std::uint32_t d);
+using MemberFn7 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
+                                             std::uint32_t g);
+using MemberFn10 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                              std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
+                                              std::uint32_t g, std::uint32_t h, std::uint32_t i, std::uint32_t j);
+
+// A block from operator new, constructed by `construct` unless null.
+template <typename Construct>
+std::uint32_t NewObject(std::uint32_t bytes, Construct construct) {
+    const std::uintptr_t block = NewBlock(bytes);
+    return block != 0 ? construct(block) : 0;
+}
+
+void StartAndAdd(ConsoleThreadFields* self, std::uint32_t thread) {
+    reinterpret_cast<MemberFn0>(kThreadStart)(thread, nullptr);
+    reinterpret_cast<MemberFn1>(kAppAddThread)(AddressOf(self), nullptr, thread);
+}
+
+}  // namespace
+
+// Purpose: Builds the threads of a game when the console thread enters it:
+// the network queues, the events, the graphics lock, the network (or
+// single-player echo) thread, the draw thread and the logic thread.
+void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
+    self->steps_b4 = 1;
+    ++self->step_key_b8;
+    std::uintptr_t fromQueueBlock = 0;
+    auto makeQueue = [](std::uintptr_t block) {
+        return reinterpret_cast<MemberFn1>(kEventQueueConstruct)(block, nullptr, kQueueSize);
+    };
+    self->object4c = NewObject(kQueueBytes, makeQueue);
+    fromQueueBlock = NewBlock(kQueueBytes);
+    self->object50 = fromQueueBlock != 0 ? makeQueue(fromQueueBlock) : 0;
+    if (self->object4c == 0) {
+        ThrowOutOfMemory(texts::kLpNetToQueue, kToQueueLine);
+    }
+    if (self->object50 == 0) {
+        ThrowOutOfMemory(texts::kLpNetFromQueue, kFromQueueLine);
+    }
+    const std::uintptr_t drawRequestEvent = AddressOf(&self->event78);
+    const std::uintptr_t drawEvent = AddressOf(&self->event64);
+    reinterpret_cast<MemberFn4>(kEventCreate)(drawRequestEvent, nullptr, 0, 0, 1, 0);
+    reinterpret_cast<MemberFn4>(kEventCreate)(drawEvent, nullptr, 0, 0, 0, 0);
+    const std::uint32_t localPlayer =
+        reinterpret_cast<MemberFn0>(kLocalPlayerId)(g_gameSettings.address(), nullptr) & 0xff;
+    void*& graphicsLock = g_graphicsDataLock.get();
+    graphicsLock = reinterpret_cast<void*>(static_cast<std::uintptr_t>(NewObject(kSemaphoreBytes, [](std::uintptr_t b) {
+        return reinterpret_cast<MemberFn0>(kSemaphoreConstruct)(b, nullptr);
+    })));
+    if (graphicsLock == nullptr) {
+        ThrowOutOfMemory(texts::kGraphicsDataLockName, kGraphicsLockLine);
+    }
+    reinterpret_cast<MemberFn4>(kSemaphoreCreate)(reinterpret_cast<std::uintptr_t>(graphicsLock), nullptr, 0, 0, 1, 0);
+    const bool multiplayer = (reinterpret_cast<MemberFn0>(kIsMultiplayer)(g_gameSettings.address(), nullptr) & 0xff) != 0;
+    if (multiplayer) {
+        self->net_a0 = NewObject(kNetThreadBytes, [](std::uintptr_t b) {
+            return reinterpret_cast<MemberFn0>(kNetThreadConstruct)(b, nullptr);
+        });
+    } else {
+        self->net_a0 = NewObject(kBounceThreadBytes, [](std::uintptr_t b) {
+            return reinterpret_cast<MemberFn0>(kBounceThreadConstruct)(b, nullptr);
+        });
+    }
+    if (self->net_a0 == 0) {
+        ThrowOutOfMemory(texts::kLpNetThread, kNetThreadLine);
+    }
+    reinterpret_cast<MemberFn4>(kNetSetConnections)(self->net_a0, nullptr, self->net9c, self->object4c,
+                                                     self->object50, self->step_key_b8);
+    StartAndAdd(self, self->net_a0);
+    self->value8c = NewObject(kDrawThreadBytes, [](std::uintptr_t b) {
+        return reinterpret_cast<MemberFn0>(kDrawThreadConstruct)(b, nullptr);
+    });
+    if (self->value8c == 0) {
+        ThrowOutOfMemory(texts::kLpDrawThread, kDrawThreadLine);
+    }
+    const bool lobby = self->valueA8 != 0 &&
+                       (reinterpret_cast<MemberFn0>(kLobbyQuery)(self->valueA8, nullptr) & 0xff) != 0;
+    const std::uintptr_t drawSlot = AddressOf(&self->object60);
+    reinterpret_cast<MemberFn7>(kDrawThreadSetup)(self->value8c, nullptr, static_cast<std::uint32_t>(drawSlot),
+                                                  static_cast<std::uint32_t>(drawEvent),
+                                                  static_cast<std::uint32_t>(drawRequestEvent), self->value58,
+                                                  g_drawSetupByte.get(), self->step_key_b8, lobby ? 1 : 0);
+    reinterpret_cast<MemberFn0>(kAppMenusStarted)(AddressOf(self), nullptr);
+    self->logic_90 = NewObject(kLogicThreadBytes, [](std::uintptr_t b) {
+        return reinterpret_cast<MemberFn0>(kLogicThreadConstruct)(b, nullptr);
+    });
+    if (self->logic_90 == 0) {
+        ThrowOutOfMemory(texts::kLpLogicThread, kLogicThreadLine);
+    }
+    // 0x40592d: the original passes the stack slot that held the second
+    // queue's block address with the local player id written over its low
+    // byte (CLogicThread::Setup keeps the byte).
+    const std::uint32_t localPlayerSlot = (static_cast<std::uint32_t>(fromQueueBlock) & 0xffffff00u) | localPlayer;
+    reinterpret_cast<MemberFn10>(kLogicThreadSetup)(self->logic_90, nullptr, self->value48, self->object4c,
+                                                    self->object50, localPlayerSlot,
+                                                    static_cast<std::uint32_t>(drawSlot),
+                                                    static_cast<std::uint32_t>(drawEvent),
+                                                    static_cast<std::uint32_t>(drawRequestEvent), self->step_key_b8,
+                                                    self->valueA8, self->valueAC);
+    StartAndAdd(self, self->logic_90);
+    GameDebugLog(texts::kConsoleInitDone);
+}
+
+using EnterGameFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
+S3RE_HOOK(0x00405630, CConsoleThread_EnterGame, EnterGameFn, Original_CConsoleThread_EnterGame,
+          CConsoleThread_EnterGame);
 
 using EnterMenusFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx, std::uint32_t flag);
 S3RE_HOOK(0x00405450, CConsoleThread_EnterMenus, EnterMenusFn, Original_CConsoleThread_EnterMenus,
@@ -631,6 +803,32 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         stubs.Install<1, kAppAddThread>();
         stubs.Install<0, kAppMenusStarted>();
         stubs.Install<1, kThrowOutOfMemory>();
+        // EnterGame: its constructors return `this` unless bit 1 or 2 of the
+        // second mask byte says they fail.
+        const std::uint8_t mask2 = start[0x1fc];
+        auto gameConstructor = [mask2](std::uint32_t bit) {
+            return [mask2, bit](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+                return (mask2 >> bit & 1) != 0 ? 0u
+                                               : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world) + self);
+            };
+        };
+        stubs.Install<1, kEventQueueConstruct>(gameConstructor(0));
+        stubs.Install<4, kEventCreate>();
+        stubs.Install<0, kLocalPlayerId>([mask2](CGameData*, std::uint32_t, const std::uint32_t*) {
+            return 0x12345600u + mask2;
+        });
+        stubs.Install<0, kSemaphoreConstruct>(gameConstructor(1));
+        stubs.Install<4, kSemaphoreCreate>();
+        stubs.Install<0, kNetThreadConstruct>(gameConstructor(2));
+        stubs.Install<0, kBounceThreadConstruct>(gameConstructor(3));
+        stubs.Install<4, kNetSetConnections>();
+        stubs.Install<0, kDrawThreadConstruct>(gameConstructor(4));
+        stubs.Install<0, kLobbyQuery>([mask2](CGameData*, std::uint32_t, const std::uint32_t*) {
+            return static_cast<std::uint32_t>(mask2 >> 5 & 1);
+        });
+        stubs.Install<7, kDrawThreadSetup>();
+        stubs.Install<0, kLogicThreadConstruct>(gameConstructor(6));
+        stubs.Install<10, kLogicThreadSetup>();
         out.eax = call(image, original);
         out.calls = stubs.Take();
     }
@@ -641,6 +839,14 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         const std::uintptr_t self = g_stateBase + c.self;
         if (self < g_stateBase || self >= g_stateBase + kFakeThreadBytes) {
             c.self = static_cast<std::uint32_t>(self);
+        }
+        if (c.callee == kLogicThreadSetup) {
+            // The local player id over the low byte of the second queue's
+            // block address (the fake operator new's second block): the
+            // byte, and whether the rest is that block's.
+            const std::uint32_t block = static_cast<std::uint32_t>(g_stateBase + kFakeHeap + 0x10);
+            const std::uint32_t slot = c.args[3];
+            c.args[3] = (slot & 0xff) | ((slot & 0xffffff00u) == (block & 0xffffff00u) ? 0x100u : 0x200u);
         }
         for (std::uint32_t& arg : c.args) {
             if (arg >= g_stateBase && arg < g_stateBase + kFakeThreadBytes) {
@@ -672,13 +878,15 @@ struct StateFunctions {
     LeaveFn leaveGame;
     LeaveFn leaveMenus;
     EnterMenusFn enterMenus;
+    EnterGameFn enterGame;
 };
 
 const StateFunctions& OriginalStateFunctions() {
     static const StateFunctions functions{Original_CConsoleThread_CountStartupStep,
                                           Original_CConsoleThread_SetGameState,
                                           Original_CConsoleThread_OnThreadMessage, Original_CConsoleThread_LeaveGame,
-                                          Original_CConsoleThread_LeaveMenus, Original_CConsoleThread_EnterMenus};
+                                          Original_CConsoleThread_LeaveMenus, Original_CConsoleThread_EnterMenus,
+                                          Original_CConsoleThread_EnterGame};
     return functions;
 }
 
@@ -691,7 +899,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
         put(0xb4, ctx.rng().Below(5));
         const std::uint32_t key = ctx.rng().Below(3);
         put(0xb8, key);
-        const std::uint32_t which = ctx.rng().Below(6);
+        const std::uint32_t which = ctx.rng().Below(7);
         const std::uint32_t a = ctx.rng().Chance(1, 2) ? key : ctx.rng().Below(4);
         const std::uint32_t b = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
         const std::uint32_t message = 0x7ff + ctx.rng().Below(4);
@@ -713,8 +921,11 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                 case 4:
                     f.leaveMenus(thread, nullptr);
                     return 0;
-                default:
+                case 5:
                     f.enterMenus(thread, nullptr, b);
+                    return 0;
+                default:
+                    f.enterGame(thread, nullptr);
                     return 0;
                 }
             }, false);
@@ -726,12 +937,17 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
         same = S3RE_EXPECT(expected.log == actual.log) && same;
         if (!S3RE_EXPECT(expected.calls == actual.calls)) {
             same = false;
-            for (std::size_t k = 0; k < expected.calls.size() || k < actual.calls.size(); ++k) {
+            std::size_t first = 0;
+            while (first < expected.calls.size() && first < actual.calls.size() &&
+                   expected.calls[first] == actual.calls[first]) {
+                ++first;
+            }
+            for (std::size_t k = first; k < first + 2 && (k < expected.calls.size() || k < actual.calls.size()); ++k) {
                 const auto show = [&](const char* who, const std::vector<test::StubCall>& calls) {
                     if (k < calls.size()) {
-                        ctx.Fail(__FILE__, __LINE__, "  %s call %u: 0x%x ecx 0x%x args 0x%x 0x%x 0x%x", who,
+                        ctx.Fail(__FILE__, __LINE__, "  %s call %u: 0x%x ecx 0x%x args 0x%x 0x%x 0x%x 0x%x", who,
                                  static_cast<unsigned>(k), static_cast<unsigned>(calls[k].callee), calls[k].self,
-                                 calls[k].args[0], calls[k].args[1], calls[k].args[2]);
+                                 calls[k].args[0], calls[k].args[1], calls[k].args[2], calls[k].args[3]);
                     }
                 };
                 show("original", expected.calls);
@@ -758,7 +974,8 @@ std::uint32_t __fastcall WrongCountStartupStep(ConsoleThreadFields* self, void* 
 S3RE_TEST(ConsoleThreadState_MatchOriginal) {
     CompareState(ctx,
                  {&CConsoleThread_CountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
-                  &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus},
+                  &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
+                  &CConsoleThread_EnterGame},
                  2000);
 }
 
@@ -766,7 +983,8 @@ S3RE_TEST(ConsoleThreadState_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareState(probe,
                  {&WrongCountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
-                  &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus},
+                  &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
+                  &CConsoleThread_EnterGame},
                  500);
     S3RE_EXPECT(probe.failures() > 0);
 }

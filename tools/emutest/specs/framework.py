@@ -2329,3 +2329,47 @@ SPECS += [
     Spec("CConsoleThread_EnterMenus", 0x00405450, "thiscall", [string_bool], eax_mask=0, presets=cst_menus_thread,
          callees=CST_MENUS_CALLEES, new_fails=0.2, new_fails_size=(0x2dc, 0x170, 0xfc)),
 ]
+
+
+# -- CConsoleThread::EnterGame (console_thread_small.cpp, wip/console-r8):
+# the thread as cst_thread; every callee probed: the constructors return
+# `this` or, about one call in eight, 0 (then the out-of-memory throw), the
+# event and semaphore Create calls, LocalPlayerId (random), IsMultiplayer
+# (0 or 1), SetConnections, the thread starts and AddThread, the two Setup
+# calls (ours verified on their own), Lobby_sub_5dd3a0 (0 or 1),
+# CGameAppDraw::Initialize. new_fails: one of the blocks per case.
+def _cst_this_or_null(m, ecx, args, h):
+    return 0 if h % 8 == 0 else None
+
+
+CST_GAME_CALLEES = {
+    **CST_MENUS_CALLEES,
+    0x00430780: (1, "thiscall", "this", _cst_this_or_null),   # CEventQueue::CEventQueue(size)
+    0x0060c530: (4, "thiscall", "probe"),                    # Win32::CEvent::Create
+    0x00434cb0: (0, "thiscall", "probe"),                    # GameSettings::LocalPlayerId
+    0x0060c770: (0, "thiscall", "this", _cst_this_or_null),   # Win32::CSemaphore::CSemaphore
+    0x0060c7a0: (4, "thiscall", "probe"),                    # Win32::CSemaphore::Create
+    0x0046a0d0: (0, "thiscall", "this", _cst_this_or_null),   # CNetThread::CNetThread
+    0x0046f4e0: (0, "thiscall", "this", _cst_this_or_null),   # CNetBounceThread::CNetBounceThread
+    0x0046a070: (4, "thiscall", "probe"),                    # CNetThreadBase::SetConnections
+    0x0042c2d0: (0, "thiscall", "this", _cst_this_or_null),   # CDrawThread::CDrawThread
+    0x005dd3a0: (0, "thiscall", lambda h: h % 2),            # Lobby_sub_5dd3a0
+    0x0042c350: (7, "thiscall", "probe"),                    # CDrawThread::Setup
+    0x0053c5e0: (0, "thiscall", "this", _cst_this_or_null),   # CLogicThread::CLogicThread
+    0x0053c970: (10, "thiscall", "probe"),                   # CLogicThread::Setup
+}
+
+
+def cst_game_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(0xa8, rng.choice([0, WORLD_BASE + CST_OBJECTS + 0x200]), 4)]
+
+
+def cst_draw_byte(rng, pool, args):
+    return [(0x007a8008, rng.getrandbits(8), 1)]
+
+
+SPECS += [
+    Spec("CConsoleThread_EnterGame", 0x00405630, "thiscall", [], eax_mask=0, presets=cst_game_thread,
+         globals=cst_draw_byte, callees=CST_GAME_CALLEES, new_fails=0.2,
+         new_fails_size=(0x34, 0x14, 0x1278, 0x4074, 0x74, 0x678)),
+]
