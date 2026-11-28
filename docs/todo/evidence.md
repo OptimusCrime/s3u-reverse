@@ -161,3 +161,19 @@ cast within ~8 tiles of the map edge (kept).
   combinations); a spec that picks the three terrains of each uncovered
   table entry would close it. DrawFrame's and RenderTerrain's catch (...)
   unlocks (as __finally) have no exception test yet.
+
+- **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
+  The throwers std::bitset::_Xran 0x559550 / 0x58b520 / 0x596570 and
+  logic_error / out_of_range::_Doraise 0x5597a0 / 0x559830 throw an object
+  on their own stack: the emulator records _CxxThrowException with the
+  object's address, so ours would need the same frame offset (or the
+  harness would compare the thrown object by contents and type). The rest
+  of Dawson's crash report (hprintf, PrintTime, RecordModuleList,
+  ShowModuleInfo, RecordSystemInformation, RecordExceptionInfo) needs API
+  probes for wvsprintfA, lstrlenA, GetLocalTime and the module/system
+  calls. PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
+  CPNGDecoder::DoDecode (the whole-decode test thirdparty/png_read_tests.cpp
+  is a start), png_create_read_struct (setjmp), and
+  png_init_read_transformations / png_do_background / png_build_gamma_table
+  (probably reached only with the GAMMA / BACKGROUND transformations,
+  which the game's DoDecode doesn't ask for: check before writing them).
