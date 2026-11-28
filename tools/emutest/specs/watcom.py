@@ -255,6 +255,10 @@ SPECS += [
     Spec("ChunkDescriptionInsertAt", 0x00499980, "thiscall", [INSERT_INDEX, scratch(3)],
          presets=plain_vector_state, new_fails=0.15),
 ]
+SPECS += [  # small-r9: the WCValSortedVector<Lobby::CGamePlayerStatus> copy (0x18-byte elements)
+    Spec("GamePlayerStatusInsertAt", 0x005419f0, "thiscall", [INSERT_INDEX, scratch(3)],
+         presets=plain_vector_state, new_fails=0.15),
+]
 
 
 # -- string vector insertAt / removeAt (string_vector.cpp, session 56) ------

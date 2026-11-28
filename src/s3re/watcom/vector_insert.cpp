@@ -20,6 +20,8 @@
 //   value copied to `index`. length and filled grow by one. EAX = 1.
 //     0x00428d10 4-byte elements (pointers, ids; shared by 31 callers)
 //     0x00499980 GameChunkDescription (0x120 bytes)
+//     0x005419f0 Lobby::CGamePlayerStatus (0x18 bytes; WCValSortedVector,
+//                small-r9: the same code with the resize inlined)
 
 #include "watcom/vector_base.h"
 
@@ -35,6 +37,7 @@ namespace s3re::watcom {
 namespace {
 
 constexpr std::uint32_t kChunkDescriptionSize = 0x120;
+constexpr std::uint32_t kGamePlayerStatusSize = 0x18;
 
 void CopyElement(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
     std::memmove(reinterpret_cast<void*>(to), reinterpret_cast<const void*>(from), size);
@@ -127,12 +130,20 @@ std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::
     return InsertAt(self, index, value, kChunkDescriptionSize);
 }
 
+// Purpose: Inserts a player status into the game setup's sorted vector of
+// Lobby::CGamePlayerStatus records (Volker\LogicInit.cpp).
+std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+    return InsertAt(self, index, value, kGamePlayerStatusSize);
+}
+
 S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, ResizeFn, Original_ChunkDescriptionBareResize,
           ChunkDescriptionBareResize);
 S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, ResizeFn, Original_ChunkDescriptionResize, ChunkDescriptionResize);
 S3RE_HOOK(0x00428d10, WordVectorInsertAt, InsertAtFn, Original_WordVectorInsertAt, WordVectorInsertAt);
 S3RE_HOOK(0x00499980, ChunkDescriptionInsertAt, InsertAtFn, Original_ChunkDescriptionInsertAt,
           ChunkDescriptionInsertAt);
+S3RE_HOOK(0x005419f0, GamePlayerStatusInsertAt, InsertAtFn, Original_GamePlayerStatusInsertAt,
+          GamePlayerStatusInsertAt);
 
 // ---------------------------------------------------------------------------
 // Tests: the same random vector twice (own blocks from the game's heap with
@@ -258,7 +269,8 @@ S3RE_TEST(WatcomVectorInsertResize_MatchOriginal) {
     CompareResize(ctx, Original_ChunkDescriptionBareResize, &ChunkDescriptionBareResize, 1000) &&
         CompareResize(ctx, Original_ChunkDescriptionResize, &ChunkDescriptionResize, 1000) &&
         CompareInsert(ctx, Original_WordVectorInsertAt, &WordVectorInsertAt, 4, 2000) &&
-        CompareInsert(ctx, Original_ChunkDescriptionInsertAt, &ChunkDescriptionInsertAt, kChunkDescriptionSize, 1000);
+        CompareInsert(ctx, Original_ChunkDescriptionInsertAt, &ChunkDescriptionInsertAt, kChunkDescriptionSize, 1000) &&
+        CompareInsert(ctx, Original_GamePlayerStatusInsertAt, &GamePlayerStatusInsertAt, kGamePlayerStatusSize, 1500);
 }
 
 S3RE_TEST(WatcomVectorInsertResize_ComparisonDetectsWrongImplementation) {
