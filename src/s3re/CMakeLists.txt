@@ -400,6 +400,7 @@ add_library(s3re SHARED
     game/framework/console_thread_small.cpp
     game/framework/console_thread_members.cpp
     game/framework/main_window.cpp
+    game/framework/win32_timer_queue.cpp
     game/framework/misc_helpers.cpp
     game/framework/string_members.cpp
     game/framework/wait_times.cpp

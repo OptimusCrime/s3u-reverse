@@ -2602,3 +2602,52 @@ SPECS += [
     mw_spec("CSiedlerMainWindow_OnMouseData", 0x0045ce10, [lambda rng, pool: WORLD_BASE + MW_DATA], eax_mask=0,
             callees=MW_DELTA_CALLEES),
 ]
+
+
+# -- Win32::CMessageQueue::Run / RunWithIdle, CTimer::Create / StartPeriodic
+# (win32_timer_queue.cpp) and Win32::priv::GetSectionDetachFlag
+# (win32_detach.cpp), wip/console-r9. The object is the world (FAKE_VTABLE:
+# slot 1 the idle work). ProcessMessage is probed: it writes a value to its
+# out slot and returns 1 (the end) about one call in three. The timer's
+# creator callback is a fake code address (recorded as a stdcall call),
+# Set, CEvent::Create and the handle getter are probed, Start is recorded
+# with the 64-bit due time its pointer argument points to.
+TQ_CREATOR_SLOT = 0x3D0
+
+
+def tq_process_effect(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", 0x51070000 | (h & 0xFFFF)))
+
+
+def tq_object(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (0x20, rng.choice([0, FAKE_VTABLE + 0x1000 + TQ_CREATOR_SLOT]), 4)]
+
+
+TQ_CALLEES = {
+    0x0060d740: (1, "thiscall", lambda h: 1 if h % 3 == 0 else (h >> 8) % 3 * 2, tq_process_effect,
+                 lambda m, ecx, args: ()),                     # CMessageQueue::ProcessMessage
+    0x0060bf00: (2, "thiscall", "probe"),                      # CWin32Handle::Set
+    0x0060c530: (4, "thiscall", "probe"),                      # CEvent::Create
+    0x00618250: (0, "thiscall", "probe"),                      # Folded_GetMember4
+    0x0060d0a0: (3, "thiscall", "probe", None,
+                 lambda m, ecx, args: (bytes(m.guest_read(args[0], 8)), args[1], args[2])),  # CTimer::Start
+}
+TQ_VIRTUALS = {0x04: 0, TQ_CREATOR_SLOT: (3, {}, {"com": True})}
+
+SPECS += [
+    Spec("Win32_CMessageQueue_Run", 0x0060d6b0, "thiscall", [], presets=tq_object, callees=TQ_CALLEES,
+         virtuals=TQ_VIRTUALS),
+    Spec("Win32_CMessageQueue_RunWithIdle", 0x0060d6d0, "thiscall", [], presets=tq_object, callees=TQ_CALLEES,
+         virtuals=TQ_VIRTUALS),
+    Spec("Win32_CTimer_Create", 0x0060d040, "thiscall", [anything, anything, anything], presets=tq_object,
+         callees=TQ_CALLEES, virtuals=TQ_VIRTUALS),
+    Spec("Win32_CTimer_StartPeriodic", 0x0060d3a0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 20, 1000, 214748, 214749, rng.getrandbits(32)])],
+         presets=tq_object, callees=TQ_CALLEES, virtuals=TQ_VIRTUALS),
+    Spec("Win32_GetSectionDetachFlag", 0x0061b130, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x100, lambda rng, pool: WORLD_BASE + 0x200],
+         presets=lambda rng, pool, args: [
+             (0x124, rng.choice([rng.getrandbits(32), rng.randrange(16) << 28,
+                                 (rng.randrange(16) << 28) | 0x02000000]), 4)]
+         + ([(0x288, 0x1000, 4), (0x10c, 0x1000, 4)] if rng.random() < 0.3 else [])),
+]
