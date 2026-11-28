@@ -455,6 +455,128 @@ PE_CALLEES.update({
 # (end of the part)
 #
 # --- part D (message menus, players, soldiers) ---
+# Menus 8 and 7 (events_message_menus.cpp), 6 (events_players.cpp) and 5
+# (events_soldiers.cpp). Probed: SaveGameToSlot and ReadSaveSlotInfo (they
+# write and read savegame files), the latter recorded without its three
+# out-string addresses (stack locals that differ between the frames) and
+# filling them with a plausible text (a frozen buffer in the thread's
+# spare memory) when it returns "valid"; the graphics text lookup returns
+# the narrow "Desync!" 0x73021c (no conversions).
+PE_D_PLAYERS = 0x11943dc
+PE_D_PLAYER = 0x148
+PE_D_SETTLERS = 0x12a5e60
+PE_D_TILES = 0x67444
+PE_D_GROUP_CHANGED = 0x007ad5f8
+PE_D_GROUP_COUNTS = 0x007ad620
+PE_D_GROUP_LISTS = 0x007ad634
+PE_D_TEXTS = LOGIC_THREAD + 0x6000   # the probe's slot texts (thread memory nothing else uses)
+
+
+def pe_d_field(fields, offset, default=0):
+    for o, v, _ in reversed(fields):
+        if o == offset:
+            return v
+    return default
+
+
+def pe_d_slot_info(machine, ecx, args, h):
+    valid = h & 1 if (h >> 1) & 3 else (h & 0xFF)
+    if valid & 0xFF:
+        for k, out in enumerate(args[2:5]):
+            n = (h >> (8 + 4 * k)) & 7
+            if n == 0:
+                continue  # stays empty
+            buffer = WORLD_BASE + PE_D_TEXTS + 0x100 * ((h >> 20) & 7) + 0x20 * k
+            text = bytes(0x41 + ((h >> (12 + k)) + i) % 26 for i in range(n))
+            machine.guest_write(buffer, b"\xff" + text + b"\0")
+            machine.guest_write(out + 4, (buffer + 1).to_bytes(4, "little") + n.to_bytes(4, "little")
+                                + n.to_bytes(4, "little"))
+    return valid
+
+
+PE_CALLEES.update({
+    0x0050ac40: (2, "thiscall", lambda h: h & 3),   # CLogicThread::SaveGameToSlot (verified; files) -> AL
+    0x0050b670: (5, "thiscall", "probe", pe_d_slot_info,  # CLogicThread::ReadSaveSlotInfo (files) -> AL
+                 lambda m, ecx, args: (args[0], args[1])),
+    0x005faaa0: (2, "thiscall", lambda h: 0x0073021c),  # CGraphicsData::TextAddress -> "Desync!"
+})
+
+
+def pe_d_menu8(rng, fields):
+    fields += [(0x2d314, rng.randrange(400), 4), (0x2d318, rng.randrange(400), 4)]
+
+
+def pe_d_menu7(rng, fields):
+    fields += [(0x2d298, rng.choice([0, 0, 0, 1, 1, 2, 2, 2, 3, 4, 5, 6, rng.getrandbits(32)]), 4),
+               (0x1195dcc, rng.choice([0, 1, rng.getrandbits(8)]), 1),
+               (LOGIC_THREAD + 0x224, rng.choice([0, 0, 1000, 1500, 2000, 2937, 2938, 3000, rng.getrandbits(32)]), 4)]
+    fields += msg_state(rng, None, None)  # the message lines ShowMessage writes (specs/logic.py)
+    for k in range(16):  # the slot captions: empty strings
+        fields += [(LOGIC_THREAD + 0x250 + 0x10 * k + 4, 0, 4), (LOGIC_THREAD + 0x258 + 0x10 * k, 0, 8)]
+
+
+def pe_d_menu6(rng, fields):
+    local = pe_d_field(fields, LOCAL_PLAYER)
+    for p in range(20):
+        base = PE_D_PLAYERS + PE_D_PLAYER * p
+        active = 1 if p == local else rng.choice([0, 0, 1, 1, rng.getrandbits(32)])
+        fields += [(base, active, 4), (base + 0xc, rng.choice([0, 1, 2, rng.getrandbits(32)]), 4),
+                   (base + 0x88, rng.choice([0, 1, 1, rng.getrandbits(32)]), 4)]
+
+
+def pe_d_menu5(rng, fields):
+    local = pe_d_field(fields, LOCAL_PLAYER)
+    page = rng.choice([0, 1, 1, 1, 2, 3, 4, 5, 6, 7, 8, rng.getrandbits(32)])
+    _pe_case["d_page"] = page
+    fields += [(0x2d298, page, 4), (0x2d29c, rng.choice([0, 0, 0, 0, 1, 5]), 4)]
+    p = PE_D_PLAYERS + PE_D_PLAYER * local
+    fields += [(p + 4, rng.choice([0, 1, 2, 3, 3, 4, rng.getrandbits(32)]), 4), (p + 0x8c, rng.randrange(60), 4)]
+    fields += [(p + 0x94 + 4 * k, rng.choice([0, 10, 20, 30, 50, 0xFFFFFFFF]), 4) for k in range(8)]
+    fields += [(PE_D_PLAYERS + 0x134, rng.choice([0, 0x1000, rng.getrandbits(32)]), 4)]
+    # The settlers the groups name (pe_d_globals5 picks them from 1..40).
+    types = [0x24, 0x2c, 0x2b, 0x29, 0x28, 0x16, 0x17]
+    kind = rng.choice(types)
+    for n in range(1, 41):
+        x, y = rng.randrange(300), rng.randrange(300)
+        art = kind if rng.random() < 0.7 else rng.choice(types + [rng.getrandbits(8)])
+        owner = local if rng.random() < 0.8 else rng.getrandbits(8)
+        fields += [(PE_D_SETTLERS + 64 * n, owner, 1), (PE_D_SETTLERS + 64 * n + 1, art, 1),
+                   (PE_D_SETTLERS + 64 * n + 4, x, 2), (PE_D_SETTLERS + 64 * n + 6, y, 2),
+                   (PE_D_TILES + (x * 0x300 + y) * 24 + 6, rng.choice([5, 6, 5, 2, rng.getrandbits(8)]), 1)]
+    if page == 1 and rng.random() < 0.8:  # settler 1: the local player's mage (pe_d_globals5 makes it the group)
+        fields += [(PE_D_SETTLERS + 64, local, 1), (PE_D_SETTLERS + 65, 0x24, 1)]
+        if rng.random() < 0.5:  # on a spell button, often the hover event, no spell chosen, races 0..3
+            cell, origin_x, origin_y = _pe_case["layout"][1][7], _pe_case["layout"][1][8], _pe_case["layout"][1][9]
+            fields += [(LOGIC_THREAD + PE_MOUSE_X, origin_x + cell * rng.randint(4, 15) + rng.randrange(cell), 4),
+                       (LOGIC_THREAD + PE_MOUSE_Y, origin_y + cell * rng.randint(28, 91) + rng.randrange(cell), 4),
+                       (LOGIC_THREAD + PE_IDLE, rng.choice([0, 9, 9]), 4), (0x2d29c, 0, 4),
+                       (p + 4, rng.randrange(4), 4)]
+
+
+def pe_d_globals5(rng):
+    fields = [(0x007DFD68, rng.choice([0, 1, 2, 3, 9, 0xFFFFFFFF]), 4),   # g_currentSettlerGroup
+              (0x007DFDB0, rng.choice([0, 0, 67]), 4)]                   # g_campaignMission
+    mage = _pe_case.get("d_page") == 1 and rng.random() < 0.8
+    for g in range(10):
+        count = 1 if mage else rng.choice([0, 1, 1, 2, 3, 5, 9])
+        fields += [(PE_D_GROUP_CHANGED + 4 * g, rng.choice([0, 0, 1]), 4), (PE_D_GROUP_COUNTS + 2 * g, count, 2)]
+        fields += [(PE_D_GROUP_LISTS + 200 * g + 2 * i, 1 if mage else rng.randrange(1, 41), 2)
+                   for i in range(count)]
+    return fields
+
+
+def pe_d_globals7(rng):
+    return [(0x007DFD48, rng.choice([0, 2000, 3000, rng.getrandbits(32)]), 4),  # g_gameTick
+            (0x007A7A42, rng.choice([0, 0, 1]), 1)                               # g_gameSettings option2a
+            ] + ec_interlocked_stubs(rng, None, None)  # the texts' CRT locks (specs/logic.py)
+
+
+PE_MENU_PRESETS.update({"menu5": pe_d_menu5, "menu6": pe_d_menu6, "menu7": pe_d_menu7, "menu8": pe_d_menu8})
+PE_MENU_GLOBALS.update({
+    "menu5": pe_d_globals5,
+    "menu6": lambda rng: [(0x007ACFA4, rng.choice([2, 8, 12, 13, 15, 16, 20]), 4)],  # g_strengthDivisor
+    "menu7": pe_d_globals7,
+})
 # (end of the part)
 #
 # --- frame, keys, map ---

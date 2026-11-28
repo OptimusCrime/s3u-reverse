@@ -70,7 +70,9 @@ struct CLogicThread {
     std::uint8_t player_flags[20];      // +0x235 per player, cleared by ExecuteCommands 0xf2/0xfe/0xff
     std::uint8_t unk249[3];
     std::uint32_t last_game_end_check;  // +0x24c game tick of the last CheckGameEnd evaluation (every 50 ticks)
-    std::uint8_t unk250[0x350 - 0x250];
+    // +0x250: the save menu's eight slots (menu 7 page 2, ProcessEvents): two MSVC 6
+    // std::strings each, the caption lines DrawPanel shows (ReadSaveSlotInfo's texts).
+    std::uint8_t save_slot_captions[8][2][0x10];
     std::uint32_t computer_players[20];  // +0x350 CComputerPlayer* per player (0 = none); ExecuteCommands 0xfe/0xff create one
     CGameData* world;          // +0x3a0 the world (CGameData)
     std::uint8_t unk3a4[4];
@@ -137,6 +139,7 @@ static_assert(offsetof(CLogicThread, game_finished) == 0x234);
 static_assert(offsetof(CLogicThread, music_stopped) == 0x654);
 static_assert(offsetof(CLogicThread, music_playlist) == 0x660);
 static_assert(offsetof(CLogicThread, last_game_end_check) == 0x24c);
+static_assert(offsetof(CLogicThread, save_slot_captions) == 0x250);
 static_assert(offsetof(CLogicThread, computer_players) == 0x350);
 static_assert(offsetof(CLogicThread, step) == 0x3b0);
 static_assert(offsetof(CLogicThread, granted_step) == 0x3b4);
