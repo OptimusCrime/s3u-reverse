@@ -260,13 +260,19 @@ struct DestroyNodePair {
     std::uint32_t pairSize;
 };
 
-const DestroyNodePair kDestroyNodePairs[] = {
-    {Original_SkipDestroyNode_499d60, &SkipDestroyNode_499d60, 0x499d60, 0x14},
-    {Original_SkipDestroyNode_458ff0, &SkipDestroyNode_458ff0, 0x458ff0, 0x14},
-    {Original_SkipDestroyNode_4591b0, &SkipDestroyNode_4591b0, 0x4591b0, 0x20},
-    {Original_SkipDestroyNode_472dc0, &SkipDestroyNode_472dc0, 0x472dc0, 0x20},
-    {Original_SkipDestroyNode_60a760, &SkipDestroyNode_60a760, 0x60a760, 0x28},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<DestroyNodePair>& DestroyNodePairs() {
+    static const std::vector<DestroyNodePair> table = {
+        {Original_SkipDestroyNode_499d60, &SkipDestroyNode_499d60, 0x499d60, 0x14},
+        {Original_SkipDestroyNode_458ff0, &SkipDestroyNode_458ff0, 0x458ff0, 0x14},
+        {Original_SkipDestroyNode_4591b0, &SkipDestroyNode_4591b0, 0x4591b0, 0x20},
+        {Original_SkipDestroyNode_472dc0, &SkipDestroyNode_472dc0, 0x472dc0, 0x20},
+        {Original_SkipDestroyNode_60a760, &SkipDestroyNode_60a760, 0x60a760, 0x28},
+    };
+    return table;
+}
 
 std::vector<std::uint32_t> g_deallocations;
 std::uint32_t g_deallocBlock = 0;
@@ -336,7 +342,7 @@ std::uint32_t __fastcall WrongDestroyNode(std::uint32_t self, void*, std::uint32
 }  // namespace
 
 S3RE_TEST(WatcomSkipDestroyNode_MatchOriginal) {
-    for (const DestroyNodePair& pair : kDestroyNodePairs) {
+    for (const DestroyNodePair& pair : DestroyNodePairs()) {
         if (!CompareDestroyNode(ctx, pair, 300)) {
             return;
         }

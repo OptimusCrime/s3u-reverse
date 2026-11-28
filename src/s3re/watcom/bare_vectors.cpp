@@ -714,105 +714,123 @@ std::uint32_t __fastcall Ours473290OnVector(VectorBase* vector, void*) {
     return VectorDestructor_473290(reinterpret_cast<VectorBase*>(reinterpret_cast<std::uintptr_t>(vector) - 4), nullptr);
 }
 
-const DestructorPair kDestructors[] = {
-    {Original_VectorDestructor_4143b0, &VectorDestructor_4143b0, 0x4143b0},
-    {Original_VectorDestructor_427de0, &VectorDestructor_427de0, 0x427de0},
-    {Original_VectorDestructor_427e40, &VectorDestructor_427e40, 0x427e40},
-    {Original_VectorDestructor_437570, &VectorDestructor_437570, 0x437570},
-    {Original_VectorDestructor_44caa0, &VectorDestructor_44caa0, 0x44caa0},
-    {Original_VectorDestructor_44cca0, &VectorDestructor_44cca0, 0x44cca0},
-    {Original_VectorDestructor_457a10, &VectorDestructor_457a10, 0x457a10},
-    {Original_VectorDestructor_462870, &VectorDestructor_462870, 0x462870},
-    {Original_VectorDestructor_462b00, &VectorDestructor_462b00, 0x462b00},
-    {Original_VectorDestructor_4721c0, &VectorDestructor_4721c0, 0x4721c0},
-    {Original_VectorDestructor_472240, &VectorDestructor_472240, 0x472240},
-    {Original_VectorDestructor_4722e0, &VectorDestructor_4722e0, 0x4722e0},
-    {Original_VectorDestructor_472360, &VectorDestructor_472360, 0x472360},
-    {Original_VectorDestructor_472440, &VectorDestructor_472440, 0x472440},
-    {Original_VectorDestructor_4990c0, &VectorDestructor_4990c0, 0x4990c0},
-    {Original_VectorDestructor_4992f0, &VectorDestructor_4992f0, 0x4992f0},
-    {Original_VectorDestructor_44e240, &VectorDestructor_44e240, 0x44e240},
-    {Original_VectorDestructor_462eb0, &VectorDestructor_462eb0, 0x462eb0},
-    {Original_VectorDestructor_462f10, &VectorDestructor_462f10, 0x462f10},
-    {Original_VectorDestructor_466190, &VectorDestructor_466190, 0x466190},
-    {Original_VectorDestructor_472660, &VectorDestructor_472660, 0x472660},
-    {Original_VectorDestructor_472bb0, &VectorDestructor_472bb0, 0x472bb0},
-    {Original_VectorDestructor_472c10, &VectorDestructor_472c10, 0x472c10},
-    {Original_VectorDestructor_472e00, &VectorDestructor_472e00, 0x472e00},
-    {Original_VectorDestructor_473000, &VectorDestructor_473000, 0x473000},
-    {Original_VectorDestructor_473060, &VectorDestructor_473060, 0x473060},
-    {Original_VectorDestructor_4a1140, &VectorDestructor_4a1140, 0x4a1140},
-    {Original_VectorDestructor_4141a0, &VectorDestructor_4141a0, 0x4141a0},
-    {Original_VectorDestructor_4a11a0, &VectorDestructor_4a11a0, 0x4a11a0},
-    {Original_VectorDestructor_414240, &VectorDestructor_414240, 0x414240},
-    {Original_VectorDestructor_4145f0, &VectorDestructor_4145f0, 0x4145f0},
-    {Original_VectorDestructor_42f8c0, &VectorDestructor_42f8c0, 0x42f8c0},
-    {Original_VectorDestructor_499630, &VectorDestructor_499630, 0x499630},
-    {Original_VectorDestructor_49b7f0, &VectorDestructor_49b7f0, 0x49b7f0},
-    {Original_VectorDestructor_541690, &VectorDestructor_541690, 0x541690},
-    {Original_VectorDestructor_5b7c10, &VectorDestructor_5b7c10, 0x5b7c10},
-    {Original_VectorDestructor_5de270, &VectorDestructor_5de270, 0x5de270},
-    {Original_VectorDestructor_5de2d0, &VectorDestructor_5de2d0, 0x5de2d0},
-    {Original_VectorDestructor_5f3de0, &VectorDestructor_5f3de0, 0x5f3de0},
-    {Original_VectorDestructor_61aab0, &VectorDestructor_61aab0, 0x61aab0},
-    {Original_VectorDestructor_5bdf70, &VectorDestructor_5bdf70, 0x5bdf70},
-    {Original_VectorDestructor_4146d0, &VectorDestructor_4146d0, 0x4146d0},
-    {Original_VectorDestructor_5bdbd0, &VectorDestructor_5bdbd0, 0x5bdbd0},
-    {&Original473290OnVector, &Ours473290OnVector, 0x473290},
-};
-const ConstructorPair kConstructors[] = {
-    {Original_VectorConstructor_437630, &VectorConstructor_437630, 0x437630},
-    {Original_VectorConstructor_44ce10, &VectorConstructor_44ce10, 0x44ce10},
-    {Original_VectorConstructor_462c70, &VectorConstructor_462c70, 0x462c70},
-    {Original_VectorConstructor_466110, &VectorConstructor_466110, 0x466110},
-    {Original_VectorConstructor_472700, &VectorConstructor_472700, 0x472700},
-    {Original_VectorConstructor_4727a0, &VectorConstructor_4727a0, 0x4727a0},
-    {Original_VectorConstructor_4728a0, &VectorConstructor_4728a0, 0x4728a0},
-    {Original_VectorConstructor_472920, &VectorConstructor_472920, 0x472920},
-    {Original_VectorConstructor_44ce90, &VectorConstructor_44ce90, 0x44ce90},
-    {Original_VectorConstructor_457fb0, &VectorConstructor_457fb0, 0x457fb0},
-    {Original_VectorConstructor_457f20, &VectorConstructor_457f20, 0x457f20},
-    {Original_VectorConstructor_458500, &VectorConstructor_458500, 0x458500},
-    {Original_VectorConstructor_457ea0, &VectorConstructor_457ea0, 0x457ea0},
-    {Original_VectorConstructor_472820, &VectorConstructor_472820, 0x472820},
-    {Original_VectorConstructor_462cf0, &VectorConstructor_462cf0, 0x462cf0},
-    {Original_VectorConstructor_414410, &VectorConstructor_414410, 0x414410},
-    {Original_VectorConstructor_427d60, &VectorConstructor_427d60, 0x427d60},
-    {Original_VectorConstructor_468330, &VectorConstructor_468330, 0x468330},
-    {Original_VectorConstructor_499580, &VectorConstructor_499580, 0x499580},
-    {Original_VectorConstructor_609f50, &VectorConstructor_609f50, 0x609f50},
-    {Original_VectorConstructor_414510, &VectorConstructor_414510, 0x414510},
-    {Original_VectorConstructor_4993f0, &VectorConstructor_4993f0, 0x4993f0},
-    {Original_VectorConstructor_5fda00, &VectorConstructor_5fda00, 0x5fda00},
-    {Original_VectorConstructor_5dde00, &VectorConstructor_5dde00, 0x5dde00},
-    {Original_VectorConstructor_5de010, &VectorConstructor_5de010, 0x5de010},
-    {Original_VectorConstructor_5de090, &VectorConstructor_5de090, 0x5de090},
-    {Original_VectorConstructor_5f3f40, &VectorConstructor_5f3f40, 0x5f3f40},
-    {Original_VectorConstructor_5b7ec0, &VectorConstructor_5b7ec0, 0x5b7ec0},
-    {Original_VectorConstructor_5b7f40, &VectorConstructor_5b7f40, 0x5b7f40},
-    {Original_VectorConstructor_5dde80, &VectorConstructor_5dde80, 0x5dde80},
-    {Original_VectorConstructor_609ff0, &VectorConstructor_609ff0, 0x609ff0},
-    {Original_VectorConstructor_609e50, &VectorConstructor_609e50, 0x609e50},
-    {Original_VectorConstructor_60a070, &VectorConstructor_60a070, 0x60a070},
-    {Original_VectorConstructor_5ddf90, &VectorConstructor_5ddf90, 0x5ddf90},
-    {Original_VectorConstructor_5ddf10, &VectorConstructor_5ddf10, 0x5ddf10},
-};
-const BareConstructorPair kBareConstructors[] = {
-    {Original_BareVectorConstructor_437c90, &BareVectorConstructor_437c90, 0x437c90},
-    {Original_BareVectorConstructor_458a60, &BareVectorConstructor_458a60, 0x458a60},
-    {Original_BareVectorConstructor_4586f0, &BareVectorConstructor_4586f0, 0x4586f0},
-    {Original_BareVectorConstructor_4377a0, &BareVectorConstructor_4377a0, 0x4377a0},
-    {Original_BareVectorConstructor_428c10, &BareVectorConstructor_428c10, 0x428c10},
-    {Original_BareVectorConstructor_428e70, &BareVectorConstructor_428e70, 0x428e70},
-    {Original_BareVectorConstructor_429080, &BareVectorConstructor_429080, 0x429080},
-    {Original_BareVectorConstructor_429410, &BareVectorConstructor_429410, 0x429410},
-    {Original_BareVectorConstructor_5de130, &BareVectorConstructor_5de130, 0x5de130},
-    {Original_BareVectorConstructor_4683b0, &BareVectorConstructor_4683b0, 0x4683b0},
-    {Original_BareVectorConstructor_499690, &BareVectorConstructor_499690, 0x499690},
-    {Original_BareVectorConstructor_5de330, &BareVectorConstructor_5de330, 0x5de330},
-    {Original_BareVectorConstructor_5df8d0, &BareVectorConstructor_5df8d0, 0x5df8d0},
-    {Original_BareVectorConstructor_5de570, &BareVectorConstructor_5de570, 0x5de570},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<DestructorPair>& Destructors() {
+    static const std::vector<DestructorPair> table = {
+        {Original_VectorDestructor_4143b0, &VectorDestructor_4143b0, 0x4143b0},
+        {Original_VectorDestructor_427de0, &VectorDestructor_427de0, 0x427de0},
+        {Original_VectorDestructor_427e40, &VectorDestructor_427e40, 0x427e40},
+        {Original_VectorDestructor_437570, &VectorDestructor_437570, 0x437570},
+        {Original_VectorDestructor_44caa0, &VectorDestructor_44caa0, 0x44caa0},
+        {Original_VectorDestructor_44cca0, &VectorDestructor_44cca0, 0x44cca0},
+        {Original_VectorDestructor_457a10, &VectorDestructor_457a10, 0x457a10},
+        {Original_VectorDestructor_462870, &VectorDestructor_462870, 0x462870},
+        {Original_VectorDestructor_462b00, &VectorDestructor_462b00, 0x462b00},
+        {Original_VectorDestructor_4721c0, &VectorDestructor_4721c0, 0x4721c0},
+        {Original_VectorDestructor_472240, &VectorDestructor_472240, 0x472240},
+        {Original_VectorDestructor_4722e0, &VectorDestructor_4722e0, 0x4722e0},
+        {Original_VectorDestructor_472360, &VectorDestructor_472360, 0x472360},
+        {Original_VectorDestructor_472440, &VectorDestructor_472440, 0x472440},
+        {Original_VectorDestructor_4990c0, &VectorDestructor_4990c0, 0x4990c0},
+        {Original_VectorDestructor_4992f0, &VectorDestructor_4992f0, 0x4992f0},
+        {Original_VectorDestructor_44e240, &VectorDestructor_44e240, 0x44e240},
+        {Original_VectorDestructor_462eb0, &VectorDestructor_462eb0, 0x462eb0},
+        {Original_VectorDestructor_462f10, &VectorDestructor_462f10, 0x462f10},
+        {Original_VectorDestructor_466190, &VectorDestructor_466190, 0x466190},
+        {Original_VectorDestructor_472660, &VectorDestructor_472660, 0x472660},
+        {Original_VectorDestructor_472bb0, &VectorDestructor_472bb0, 0x472bb0},
+        {Original_VectorDestructor_472c10, &VectorDestructor_472c10, 0x472c10},
+        {Original_VectorDestructor_472e00, &VectorDestructor_472e00, 0x472e00},
+        {Original_VectorDestructor_473000, &VectorDestructor_473000, 0x473000},
+        {Original_VectorDestructor_473060, &VectorDestructor_473060, 0x473060},
+        {Original_VectorDestructor_4a1140, &VectorDestructor_4a1140, 0x4a1140},
+        {Original_VectorDestructor_4141a0, &VectorDestructor_4141a0, 0x4141a0},
+        {Original_VectorDestructor_4a11a0, &VectorDestructor_4a11a0, 0x4a11a0},
+        {Original_VectorDestructor_414240, &VectorDestructor_414240, 0x414240},
+        {Original_VectorDestructor_4145f0, &VectorDestructor_4145f0, 0x4145f0},
+        {Original_VectorDestructor_42f8c0, &VectorDestructor_42f8c0, 0x42f8c0},
+        {Original_VectorDestructor_499630, &VectorDestructor_499630, 0x499630},
+        {Original_VectorDestructor_49b7f0, &VectorDestructor_49b7f0, 0x49b7f0},
+        {Original_VectorDestructor_541690, &VectorDestructor_541690, 0x541690},
+        {Original_VectorDestructor_5b7c10, &VectorDestructor_5b7c10, 0x5b7c10},
+        {Original_VectorDestructor_5de270, &VectorDestructor_5de270, 0x5de270},
+        {Original_VectorDestructor_5de2d0, &VectorDestructor_5de2d0, 0x5de2d0},
+        {Original_VectorDestructor_5f3de0, &VectorDestructor_5f3de0, 0x5f3de0},
+        {Original_VectorDestructor_61aab0, &VectorDestructor_61aab0, 0x61aab0},
+        {Original_VectorDestructor_5bdf70, &VectorDestructor_5bdf70, 0x5bdf70},
+        {Original_VectorDestructor_4146d0, &VectorDestructor_4146d0, 0x4146d0},
+        {Original_VectorDestructor_5bdbd0, &VectorDestructor_5bdbd0, 0x5bdbd0},
+        {&Original473290OnVector, &Ours473290OnVector, 0x473290},
+    };
+    return table;
+}
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<ConstructorPair>& Constructors() {
+    static const std::vector<ConstructorPair> table = {
+        {Original_VectorConstructor_437630, &VectorConstructor_437630, 0x437630},
+        {Original_VectorConstructor_44ce10, &VectorConstructor_44ce10, 0x44ce10},
+        {Original_VectorConstructor_462c70, &VectorConstructor_462c70, 0x462c70},
+        {Original_VectorConstructor_466110, &VectorConstructor_466110, 0x466110},
+        {Original_VectorConstructor_472700, &VectorConstructor_472700, 0x472700},
+        {Original_VectorConstructor_4727a0, &VectorConstructor_4727a0, 0x4727a0},
+        {Original_VectorConstructor_4728a0, &VectorConstructor_4728a0, 0x4728a0},
+        {Original_VectorConstructor_472920, &VectorConstructor_472920, 0x472920},
+        {Original_VectorConstructor_44ce90, &VectorConstructor_44ce90, 0x44ce90},
+        {Original_VectorConstructor_457fb0, &VectorConstructor_457fb0, 0x457fb0},
+        {Original_VectorConstructor_457f20, &VectorConstructor_457f20, 0x457f20},
+        {Original_VectorConstructor_458500, &VectorConstructor_458500, 0x458500},
+        {Original_VectorConstructor_457ea0, &VectorConstructor_457ea0, 0x457ea0},
+        {Original_VectorConstructor_472820, &VectorConstructor_472820, 0x472820},
+        {Original_VectorConstructor_462cf0, &VectorConstructor_462cf0, 0x462cf0},
+        {Original_VectorConstructor_414410, &VectorConstructor_414410, 0x414410},
+        {Original_VectorConstructor_427d60, &VectorConstructor_427d60, 0x427d60},
+        {Original_VectorConstructor_468330, &VectorConstructor_468330, 0x468330},
+        {Original_VectorConstructor_499580, &VectorConstructor_499580, 0x499580},
+        {Original_VectorConstructor_609f50, &VectorConstructor_609f50, 0x609f50},
+        {Original_VectorConstructor_414510, &VectorConstructor_414510, 0x414510},
+        {Original_VectorConstructor_4993f0, &VectorConstructor_4993f0, 0x4993f0},
+        {Original_VectorConstructor_5fda00, &VectorConstructor_5fda00, 0x5fda00},
+        {Original_VectorConstructor_5dde00, &VectorConstructor_5dde00, 0x5dde00},
+        {Original_VectorConstructor_5de010, &VectorConstructor_5de010, 0x5de010},
+        {Original_VectorConstructor_5de090, &VectorConstructor_5de090, 0x5de090},
+        {Original_VectorConstructor_5f3f40, &VectorConstructor_5f3f40, 0x5f3f40},
+        {Original_VectorConstructor_5b7ec0, &VectorConstructor_5b7ec0, 0x5b7ec0},
+        {Original_VectorConstructor_5b7f40, &VectorConstructor_5b7f40, 0x5b7f40},
+        {Original_VectorConstructor_5dde80, &VectorConstructor_5dde80, 0x5dde80},
+        {Original_VectorConstructor_609ff0, &VectorConstructor_609ff0, 0x609ff0},
+        {Original_VectorConstructor_609e50, &VectorConstructor_609e50, 0x609e50},
+        {Original_VectorConstructor_60a070, &VectorConstructor_60a070, 0x60a070},
+        {Original_VectorConstructor_5ddf90, &VectorConstructor_5ddf90, 0x5ddf90},
+        {Original_VectorConstructor_5ddf10, &VectorConstructor_5ddf10, 0x5ddf10},
+    };
+    return table;
+}
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<BareConstructorPair>& BareConstructors() {
+    static const std::vector<BareConstructorPair> table = {
+        {Original_BareVectorConstructor_437c90, &BareVectorConstructor_437c90, 0x437c90},
+        {Original_BareVectorConstructor_458a60, &BareVectorConstructor_458a60, 0x458a60},
+        {Original_BareVectorConstructor_4586f0, &BareVectorConstructor_4586f0, 0x4586f0},
+        {Original_BareVectorConstructor_4377a0, &BareVectorConstructor_4377a0, 0x4377a0},
+        {Original_BareVectorConstructor_428c10, &BareVectorConstructor_428c10, 0x428c10},
+        {Original_BareVectorConstructor_428e70, &BareVectorConstructor_428e70, 0x428e70},
+        {Original_BareVectorConstructor_429080, &BareVectorConstructor_429080, 0x429080},
+        {Original_BareVectorConstructor_429410, &BareVectorConstructor_429410, 0x429410},
+        {Original_BareVectorConstructor_5de130, &BareVectorConstructor_5de130, 0x5de130},
+        {Original_BareVectorConstructor_4683b0, &BareVectorConstructor_4683b0, 0x4683b0},
+        {Original_BareVectorConstructor_499690, &BareVectorConstructor_499690, 0x499690},
+        {Original_BareVectorConstructor_5de330, &BareVectorConstructor_5de330, 0x5de330},
+        {Original_BareVectorConstructor_5df8d0, &BareVectorConstructor_5df8d0, 0x5df8d0},
+        {Original_BareVectorConstructor_5de570, &BareVectorConstructor_5de570, 0x5de570},
+    };
+    return table;
+}
 
 std::uint32_t RandomCapacity(test::Rng& rng) {
     if (rng.Chance(1, 4)) {
@@ -983,19 +1001,19 @@ S3RE_TEST(WatcomVectorCopies_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(WatcomVectorDestructors_MatchOriginal) {
-    for (const DestructorPair& pair : kDestructors) {
+    for (const DestructorPair& pair : Destructors()) {
         if (!CompareDestructors(ctx, pair, 300)) {
             return;
         }
     }
 }
 S3RE_TEST(WatcomVectorConstructors_MatchOriginal) {
-    for (const ConstructorPair& pair : kConstructors) {
+    for (const ConstructorPair& pair : Constructors()) {
         if (!CompareConstructors(ctx, pair, 300)) {
             return;
         }
     }
-    for (const BareConstructorPair& pair : kBareConstructors) {
+    for (const BareConstructorPair& pair : BareConstructors()) {
         if (!CompareBareConstructors(ctx, pair, 300)) {
             return;
         }

@@ -432,12 +432,18 @@ bool CompareNewNodes(test::Context& ctx, const NodePair& f, int cases) {
     return true;
 }
 
-const NodePair kNodePairs[] = {
-    {Original_SkipNewNode_472e60, &SkipNewNode_472e60, 0x472e60, false, 0x0c},
-    {Original_SkipNewNode_472c70, &SkipNewNode_472c70, 0x472c70, false, 0x20},
-    {Original_SkipNewNode_60a6d0, &SkipNewNode_60a6d0, 0x60a6d0, false, 0x04},
-    {Original_SkipNewNode_459030, &SkipNewNode_459030, 0x459030, true, 0x20},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<NodePair>& NodePairs() {
+    static const std::vector<NodePair> table = {
+        {Original_SkipNewNode_472e60, &SkipNewNode_472e60, 0x472e60, false, 0x0c},
+        {Original_SkipNewNode_472c70, &SkipNewNode_472c70, 0x472c70, false, 0x20},
+        {Original_SkipNewNode_60a6d0, &SkipNewNode_60a6d0, 0x60a6d0, false, 0x04},
+        {Original_SkipNewNode_459030, &SkipNewNode_459030, 0x459030, true, 0x20},
+    };
+    return table;
+}
 
 // Wrong: the request vector's length not copied.
 std::uint32_t __fastcall WrongNewNode(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
@@ -617,7 +623,7 @@ std::uint32_t __fastcall WrongIterValue(std::uint32_t self, void* edx, std::uint
 }  // namespace
 
 S3RE_TEST(WatcomSkipNewNodes2_MatchOriginal) {
-    for (const NodePair& pair : kNodePairs) {
+    for (const NodePair& pair : NodePairs()) {
         if (!CompareNewNodes(ctx, pair, 1500)) {
             return;
         }

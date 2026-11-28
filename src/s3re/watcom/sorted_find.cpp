@@ -216,36 +216,46 @@ S3RE_HOOK(0x005de970, OrderedFind_5de970, SortedFindFn, Original_OrderedFind_5de
 // with repeats), a fake vtable whose comparisons compare those keys (and
 // record their calls as element indexes), the searched key 0..9, every mode
 // 0..4 and a random index. Compared: EAX, *index and the calls.
+//
+// Two things made WatcomSortedFind_MatchOriginal flaky in full `--test`
+// runs (round 8, 0x499b30 cases 159 and 372) and are fixed here (small-r9):
+// a start index of -2 or -1 makes both versions read the elements before
+// data[0] (as the original does), which lay outside the test's block, in
+// heap memory that the first run's call log could reuse before the second
+// run (now two elements of margin, filled by the test); and the pairs
+// captured the Original_ pointers at DLL start-up, before the hooks were
+// installed, so "original" was the hooked address, i.e. ours (now read when
+// the test runs: the trampolines).
 // ---------------------------------------------------------------------------
 
 namespace {
 
 struct FindPair {
-    SortedFindFn original;
+    SortedFindFn* original;  // the Original_ variable (read when the test runs)
     SortedFindFn ours;
     std::uint32_t address;
     std::uint32_t elementSize;
 };
 
 const FindPair kFindPairs[] = {
-    {Original_SortedFind_437eb0, &SortedFind_437eb0, 0x437eb0, 0x40},
-    {Original_SortedFind_44d330, &SortedFind_44d330, 0x44d330, 0x54},
-    {Original_SortedFind_44d730, &SortedFind_44d730, 0x44d730, 0x11c},
-    {Original_SortedFind_44d850, &SortedFind_44d850, 0x44d850, 0x10},
-    {Original_SortedFind_4585f0, &SortedFind_4585f0, 0x4585f0, 0x04},
-    {Original_SortedFind_463840, &SortedFind_463840, 0x463840, 0x60},
-    {Original_SortedFind_541790, &SortedFind_541790, 0x541790, 0x18},
-    {Original_SortedFind_5bdd60, &SortedFind_5bdd60, 0x5bdd60, 0x08},
-    {Original_SortedFind_5e0280, &SortedFind_5e0280, 0x5e0280, 0x20},
-    {Original_OrderedFind_5b83e0, &OrderedFind_5b83e0, 0x5b83e0, 0x6c},
-    {Original_OrderedFind_5b8290, &OrderedFind_5b8290, 0x5b8290, 0x30},
-    {Original_OrderedFind_499b30, &OrderedFind_499b30, 0x499b30, 0x120},
-    {Original_OrderedFind_468550, &OrderedFind_468550, 0x468550, 0x40},
-    {Original_OrderedFind_40a220, &OrderedFind_40a220, 0x40a220, 0x10},
-    {Original_OrderedFind_437c30, &OrderedFind_437c30, 0x437c30, 0xcc},
-    {Original_OrderedFind_44dc30, &OrderedFind_44dc30, 0x44dc30, 0x17c},
-    {Original_OrderedFind_462e60, &OrderedFind_462e60, 0x462e60, 0x2},
-    {Original_OrderedFind_5de970, &OrderedFind_5de970, 0x5de970, 0x18},
+    {&Original_SortedFind_437eb0, &SortedFind_437eb0, 0x437eb0, 0x40},
+    {&Original_SortedFind_44d330, &SortedFind_44d330, 0x44d330, 0x54},
+    {&Original_SortedFind_44d730, &SortedFind_44d730, 0x44d730, 0x11c},
+    {&Original_SortedFind_44d850, &SortedFind_44d850, 0x44d850, 0x10},
+    {&Original_SortedFind_4585f0, &SortedFind_4585f0, 0x4585f0, 0x04},
+    {&Original_SortedFind_463840, &SortedFind_463840, 0x463840, 0x60},
+    {&Original_SortedFind_541790, &SortedFind_541790, 0x541790, 0x18},
+    {&Original_SortedFind_5bdd60, &SortedFind_5bdd60, 0x5bdd60, 0x08},
+    {&Original_SortedFind_5e0280, &SortedFind_5e0280, 0x5e0280, 0x20},
+    {&Original_OrderedFind_5b83e0, &OrderedFind_5b83e0, 0x5b83e0, 0x6c},
+    {&Original_OrderedFind_5b8290, &OrderedFind_5b8290, 0x5b8290, 0x30},
+    {&Original_OrderedFind_499b30, &OrderedFind_499b30, 0x499b30, 0x120},
+    {&Original_OrderedFind_468550, &OrderedFind_468550, 0x468550, 0x40},
+    {&Original_OrderedFind_40a220, &OrderedFind_40a220, 0x40a220, 0x10},
+    {&Original_OrderedFind_437c30, &OrderedFind_437c30, 0x437c30, 0xcc},
+    {&Original_OrderedFind_44dc30, &OrderedFind_44dc30, 0x44dc30, 0x17c},
+    {&Original_OrderedFind_462e60, &OrderedFind_462e60, 0x462e60, 0x2},
+    {&Original_OrderedFind_5de970, &OrderedFind_5de970, 0x5de970, 0x18},
 };
 
 std::vector<std::uint32_t> g_calls;
@@ -266,14 +276,21 @@ const std::uint32_t kFakeVtable[5] = {0, 0, reinterpret_cast<std::uint32_t>(&Fak
                                       reinterpret_cast<std::uint32_t>(&FakeLessThan)};
 
 bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
-    std::vector<std::uint8_t> block(9 * pair.elementSize + 4);
+    // Two elements of margin before data[0]: start indexes down to -2 read them.
+    constexpr std::uint32_t kMargin = 2;
+    std::vector<std::uint8_t> block((kMargin + 9) * pair.elementSize + 4);
+    std::uint8_t* const data = block.data() + kMargin * pair.elementSize;
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(block.data(), block.size());
         const std::uint32_t length = ctx.rng().Below(9);
+        for (std::uint32_t k = 0; k < kMargin; ++k) {  // small keys before the data too
+            const std::uint32_t before = ctx.rng().Below(10);
+            std::memcpy(block.data() + k * pair.elementSize, &before, 4);
+        }
         std::uint32_t key = 0;
         for (std::uint32_t k = 0; k < 9; ++k) {
             key += ctx.rng().Below(3);
-            std::memcpy(block.data() + k * pair.elementSize, &key, 4);
+            std::memcpy(data + k * pair.elementSize, &key, 4);
         }
         // The searched element sits behind the vector's elements.
         const std::uint32_t searched = ctx.rng().Below(10) + (ctx.rng().Chance(1, 8) ? 100 : 0);
@@ -281,7 +298,7 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
         std::memcpy(elementBytes, &searched, 4);
         const std::int32_t mode = ctx.rng().Range(0, 4);
         const std::int32_t startIndex = ctx.rng().Range(-2, 10);
-        g_base = reinterpret_cast<std::uint32_t>(block.data());
+        g_base = reinterpret_cast<std::uint32_t>(data);
         auto run = [&](SortedFindFn fn, std::int32_t& index) {
             VectorBase vector{};
             vector.vtable = reinterpret_cast<std::uint32_t>(kFakeVtable);
@@ -295,7 +312,7 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
             return calls;
         };
         std::int32_t ia = 0, ib = 0;
-        const auto ra = run(pair.original, ia);
+        const auto ra = run(*pair.original, ia);
         const auto rb = run(pair.ours, ib);
         if (!S3RE_EXPECT(ra == rb) || !S3RE_EXPECT_EQ(ia, ib)) {
             ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: length %u, key %u, mode %d", pair.address, i, length,
@@ -316,6 +333,8 @@ std::uint32_t __fastcall WrongFind(VectorBase* self, void*, std::uint32_t elemen
 
 S3RE_TEST(WatcomSortedFind_MatchOriginal) {
     for (const FindPair& pair : kFindPairs) {
+        // The hooks are installed in test runs: the original is the trampoline.
+        S3RE_EXPECT(reinterpret_cast<std::uint32_t>(*pair.original) != pair.address);
         if (!CompareFind(ctx, pair, 1000)) {
             return;
         }
@@ -324,7 +343,7 @@ S3RE_TEST(WatcomSortedFind_MatchOriginal) {
 
 S3RE_TEST(WatcomSortedFind_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareFind(probe, {Original_SortedFind_44d850, &WrongFind, 0x44d850, 0x10}, 300);
+    CompareFind(probe, {&Original_SortedFind_44d850, &WrongFind, 0x44d850, 0x10}, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

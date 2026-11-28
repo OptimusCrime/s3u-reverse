@@ -214,30 +214,36 @@ struct SListPair {
     std::uint32_t address;
 };
 
-const SListPair kSListPairs[] = {
-    {Original_SListDestructor_427ea0, &SListDestructor_427ea0, 0x427ea0},
-    {Original_SListDestructor_427f10, &SListDestructor_427f10, 0x427f10},
-    {Original_SListDestructor_428290, &SListDestructor_428290, 0x428290},
-    {Original_SListDestructor_4628f0, &SListDestructor_4628f0, 0x4628f0},
-    {Original_SListDestructor_462bc0, &SListDestructor_462bc0, 0x462bc0},
-    {Original_SListDestructor_462f80, &SListDestructor_462f80, 0x462f80},
-    {Original_SListDestructor_5b7950, &SListDestructor_5b7950, 0x5b7950},
-    {Original_SListDestructor_5b79c0, &SListDestructor_5b79c0, 0x5b79c0},
-    {Original_SListDestructor_5b7a30, &SListDestructor_5b7a30, 0x5b7a30},
-    {Original_SListDestructor_5b7d90, &SListDestructor_5b7d90, 0x5b7d90},
-    {Original_SListDestructor_5b7e50, &SListDestructor_5b7e50, 0x5b7e50},
-    {Original_SListDestructor_5ddaf0, &SListDestructor_5ddaf0, 0x5ddaf0},
-    {Original_SListDestructor_5ddd70, &SListDestructor_5ddd70, 0x5ddd70},
-    {Original_SListDestructor_5dfe80, &SListDestructor_5dfe80, 0x5dfe80},
-    {Original_IsvSListDestructor_428fd0, &IsvSListDestructor_428fd0, 0x428fd0},
-    {Original_IsvSListDestructor_428fe0, &IsvSListDestructor_428fe0, 0x428fe0},
-    {Original_IsvSListDestructor_428ff0, &IsvSListDestructor_428ff0, 0x428ff0},
-    {Original_IsvSListDestructor_462f70, &IsvSListDestructor_462f70, 0x462f70},
-    {Original_IsvSListDestructor_5b7fd0, &IsvSListDestructor_5b7fd0, 0x5b7fd0},
-    {Original_IsvSListDestructor_5b7fe0, &IsvSListDestructor_5b7fe0, 0x5b7fe0},
-    {Original_IsvSListDestructor_5b8030, &IsvSListDestructor_5b8030, 0x5b8030},
-    {Original_IsvSListDestructor_5dfe30, &IsvSListDestructor_5dfe30, 0x5dfe30},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<SListPair>& SListPairs() {
+    static const std::vector<SListPair> table = {
+        {Original_SListDestructor_427ea0, &SListDestructor_427ea0, 0x427ea0},
+        {Original_SListDestructor_427f10, &SListDestructor_427f10, 0x427f10},
+        {Original_SListDestructor_428290, &SListDestructor_428290, 0x428290},
+        {Original_SListDestructor_4628f0, &SListDestructor_4628f0, 0x4628f0},
+        {Original_SListDestructor_462bc0, &SListDestructor_462bc0, 0x462bc0},
+        {Original_SListDestructor_462f80, &SListDestructor_462f80, 0x462f80},
+        {Original_SListDestructor_5b7950, &SListDestructor_5b7950, 0x5b7950},
+        {Original_SListDestructor_5b79c0, &SListDestructor_5b79c0, 0x5b79c0},
+        {Original_SListDestructor_5b7a30, &SListDestructor_5b7a30, 0x5b7a30},
+        {Original_SListDestructor_5b7d90, &SListDestructor_5b7d90, 0x5b7d90},
+        {Original_SListDestructor_5b7e50, &SListDestructor_5b7e50, 0x5b7e50},
+        {Original_SListDestructor_5ddaf0, &SListDestructor_5ddaf0, 0x5ddaf0},
+        {Original_SListDestructor_5ddd70, &SListDestructor_5ddd70, 0x5ddd70},
+        {Original_SListDestructor_5dfe80, &SListDestructor_5dfe80, 0x5dfe80},
+        {Original_IsvSListDestructor_428fd0, &IsvSListDestructor_428fd0, 0x428fd0},
+        {Original_IsvSListDestructor_428fe0, &IsvSListDestructor_428fe0, 0x428fe0},
+        {Original_IsvSListDestructor_428ff0, &IsvSListDestructor_428ff0, 0x428ff0},
+        {Original_IsvSListDestructor_462f70, &IsvSListDestructor_462f70, 0x462f70},
+        {Original_IsvSListDestructor_5b7fd0, &IsvSListDestructor_5b7fd0, 0x5b7fd0},
+        {Original_IsvSListDestructor_5b7fe0, &IsvSListDestructor_5b7fe0, 0x5b7fe0},
+        {Original_IsvSListDestructor_5b8030, &IsvSListDestructor_5b8030, 0x5b8030},
+        {Original_IsvSListDestructor_5dfe30, &IsvSListDestructor_5dfe30, 0x5dfe30},
+    };
+    return table;
+}
 
 std::uint32_t g_stubResult = 0;
 std::vector<std::uint32_t> g_vtablesAtCalls;
@@ -300,7 +306,7 @@ std::uint32_t __fastcall WrongIsvDestructor(SListObject* self, void*) {
 }  // namespace
 
 S3RE_TEST(WatcomSListDestructors_MatchOriginal) {
-    for (const SListPair& pair : kSListPairs) {
+    for (const SListPair& pair : SListPairs()) {
         if (!CompareSList(ctx, pair, 200)) {
             return;
         }

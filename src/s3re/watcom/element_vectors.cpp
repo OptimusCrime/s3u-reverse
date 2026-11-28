@@ -386,36 +386,42 @@ struct ElementPair {
     std::uint32_t elementSize;
 };
 
-const ElementPair kElementPairs[] = {
-    {Original_ElementVectorDestructor_44c4e0, &ElementVectorDestructor_44c4e0, 0x44c4e0, kLobbyPlayerSize},
-    {Original_ElementVectorDestructor_44d290, &ElementVectorDestructor_44d290, 0x44d290, kLobbyPlayerSize},
-    {Original_ElementVectorDestructor_5de3b0, &ElementVectorDestructor_5de3b0, 0x5de3b0, kLobbyPlayerSize},
-    {Original_ElementVectorDestructor_5de450, &ElementVectorDestructor_5de450, 0x5de450, kLobbyPlayerSize},
-    {Original_ElementVectorDestructor_44c580, &ElementVectorDestructor_44c580, 0x44c580, kGroupSize},
-    {Original_ElementVectorDestructor_44d690, &ElementVectorDestructor_44d690, 0x44d690, kGroupSize},
-    {Original_ElementVectorDestructor_458770, &ElementVectorDestructor_458770, 0x458770, kGroupSize},
-    {Original_ElementVectorDestructor_458980, &ElementVectorDestructor_458980, 0x458980, kGroupSize},
-    {Original_ElementVectorDestructor_44cbe0, &ElementVectorDestructor_44cbe0, 0x44cbe0, kChatMessageSize},
-    {Original_ElementVectorDestructor_44dd10, &ElementVectorDestructor_44dd10, 0x44dd10, kChatMessageSize},
-    {Original_ElementVectorDestructor_44de40, &ElementVectorDestructor_44de40, 0x44de40, kChatMessageSize},
-    {Original_ElementVectorDestructor_458d80, &ElementVectorDestructor_458d80, 0x458d80, kChatMessageSize},
-    {Original_ElementVectorDestructor_609940, &ElementVectorDestructor_609940, 0x609940, kGenericMessageSize},
-    {Original_ElementVectorDestructor_60a130, &ElementVectorDestructor_60a130, 0x60a130, kGenericMessageSize},
-    {Original_ElementVectorDestructor_60a590, &ElementVectorDestructor_60a590, 0x60a590, kGenericMessageSize},
-    {Original_ElementVectorDestructor_60a630, &ElementVectorDestructor_60a630, 0x60a630, kGenericMessageSize},
-    {Original_ElementVectorDestructor_44cb20, &ElementVectorDestructor_44cb20, 0x44cb20, kPrivateChatSize},
-    {Original_ElementVectorDestructor_44db90, &ElementVectorDestructor_44db90, 0x44db90, kPrivateChatSize},
-    {Original_ElementVectorDestructor_5dfd90, &ElementVectorDestructor_5dfd90, 0x5dfd90, kPrivateChatSize},
-    {Original_ElementVectorDestructor_4627b0, &ElementVectorDestructor_4627b0, 0x4627b0, kConnectionShortcutSize},
-    {Original_ElementVectorDestructor_468420, &ElementVectorDestructor_468420, 0x468420, kConnectionShortcutSize},
-    {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10, kConnectionShortcutSize},
-    {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, kPlayerIndexSize},
-    {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, kMessageBlockSize},
-    {Original_ElementVectorDestructor_427fe0, &ElementVectorDestructor_427fe0, 0x427fe0, kColumnSize},
-    {Original_ElementVectorDestructor_4290f0, &ElementVectorDestructor_4290f0, 0x4290f0, kColumnSize},
-    {Original_ElementVectorDestructor_428070, &ElementVectorDestructor_428070, 0x428070, kLineSize},
-    {Original_ElementVectorDestructor_429480, &ElementVectorDestructor_429480, 0x429480, kLineSize},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<ElementPair>& ElementPairs() {
+    static const std::vector<ElementPair> table = {
+        {Original_ElementVectorDestructor_44c4e0, &ElementVectorDestructor_44c4e0, 0x44c4e0, kLobbyPlayerSize},
+        {Original_ElementVectorDestructor_44d290, &ElementVectorDestructor_44d290, 0x44d290, kLobbyPlayerSize},
+        {Original_ElementVectorDestructor_5de3b0, &ElementVectorDestructor_5de3b0, 0x5de3b0, kLobbyPlayerSize},
+        {Original_ElementVectorDestructor_5de450, &ElementVectorDestructor_5de450, 0x5de450, kLobbyPlayerSize},
+        {Original_ElementVectorDestructor_44c580, &ElementVectorDestructor_44c580, 0x44c580, kGroupSize},
+        {Original_ElementVectorDestructor_44d690, &ElementVectorDestructor_44d690, 0x44d690, kGroupSize},
+        {Original_ElementVectorDestructor_458770, &ElementVectorDestructor_458770, 0x458770, kGroupSize},
+        {Original_ElementVectorDestructor_458980, &ElementVectorDestructor_458980, 0x458980, kGroupSize},
+        {Original_ElementVectorDestructor_44cbe0, &ElementVectorDestructor_44cbe0, 0x44cbe0, kChatMessageSize},
+        {Original_ElementVectorDestructor_44dd10, &ElementVectorDestructor_44dd10, 0x44dd10, kChatMessageSize},
+        {Original_ElementVectorDestructor_44de40, &ElementVectorDestructor_44de40, 0x44de40, kChatMessageSize},
+        {Original_ElementVectorDestructor_458d80, &ElementVectorDestructor_458d80, 0x458d80, kChatMessageSize},
+        {Original_ElementVectorDestructor_609940, &ElementVectorDestructor_609940, 0x609940, kGenericMessageSize},
+        {Original_ElementVectorDestructor_60a130, &ElementVectorDestructor_60a130, 0x60a130, kGenericMessageSize},
+        {Original_ElementVectorDestructor_60a590, &ElementVectorDestructor_60a590, 0x60a590, kGenericMessageSize},
+        {Original_ElementVectorDestructor_60a630, &ElementVectorDestructor_60a630, 0x60a630, kGenericMessageSize},
+        {Original_ElementVectorDestructor_44cb20, &ElementVectorDestructor_44cb20, 0x44cb20, kPrivateChatSize},
+        {Original_ElementVectorDestructor_44db90, &ElementVectorDestructor_44db90, 0x44db90, kPrivateChatSize},
+        {Original_ElementVectorDestructor_5dfd90, &ElementVectorDestructor_5dfd90, 0x5dfd90, kPrivateChatSize},
+        {Original_ElementVectorDestructor_4627b0, &ElementVectorDestructor_4627b0, 0x4627b0, kConnectionShortcutSize},
+        {Original_ElementVectorDestructor_468420, &ElementVectorDestructor_468420, 0x468420, kConnectionShortcutSize},
+        {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10, kConnectionShortcutSize},
+        {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, kPlayerIndexSize},
+        {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, kMessageBlockSize},
+        {Original_ElementVectorDestructor_427fe0, &ElementVectorDestructor_427fe0, 0x427fe0, kColumnSize},
+        {Original_ElementVectorDestructor_4290f0, &ElementVectorDestructor_4290f0, 0x4290f0, kColumnSize},
+        {Original_ElementVectorDestructor_428070, &ElementVectorDestructor_428070, 0x428070, kLineSize},
+        {Original_ElementVectorDestructor_429480, &ElementVectorDestructor_429480, 0x429480, kLineSize},
+    };
+    return table;
+}
 
 constexpr int kMaxElements = 6;
 
@@ -509,25 +515,31 @@ struct StringElementPair {
     int strings;
 };
 
-const StringElementPair kStringElementPairs[] = {
-    {Original_ElementVectorDestructor_4629a0, &ElementVectorDestructor_4629a0, 0x4629a0, kRunningSessionSize, {0x50}, 1},
-    {Original_ElementVectorDestructor_463730, &ElementVectorDestructor_463730, 0x463730, kRunningSessionSize, {0x50}, 1},
-    {Original_ElementVectorDestructor_5bde60, &ElementVectorDestructor_5bde60, 0x5bde60, kRunningSessionSize, {0x50}, 1},
-    {Original_ElementVectorDestructor_5dd760, &ElementVectorDestructor_5dd760, 0x5dd760, kImageDescriptionSize, {0x8}, 1},
-    {Original_ElementVectorDestructor_5dd8a0, &ElementVectorDestructor_5dd8a0, 0x5dd8a0, kSocketAddressSize, {0x14}, 1},
-    {Original_ElementVectorDestructor_5dd9c0, &ElementVectorDestructor_5dd9c0, 0x5dd9c0, kServerDataSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_5df7a0, &ElementVectorDestructor_5df7a0, 0x5df7a0, kServerDataSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_5ddba0, &ElementVectorDestructor_5ddba0, 0x5ddba0, kLobbyServerSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_5e0390, &ElementVectorDestructor_5e0390, 0x5e0390, kLobbyServerSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_4633d0, &ElementVectorDestructor_4633d0, 0x4633d0, kRunningSessionSize, {0x50}, 1},
-    {Original_ElementVectorDestructor_5de5e0, &ElementVectorDestructor_5de5e0, 0x5de5e0, kImageDescriptionSize, {0x8}, 1},
-    {Original_ElementVectorDestructor_5deb60, &ElementVectorDestructor_5deb60, 0x5deb60, kSocketAddressSize, {0x14}, 1},
-    {Original_ElementVectorDestructor_5dff70, &ElementVectorDestructor_5dff70, 0x5dff70, kLobbyServerSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_5de9d0, &ElementVectorDestructor_5de9d0, 0x5de9d0, kImageDescriptionSize, {0x8}, 1},
-    {Original_ElementVectorDestructor_5df1a0, &ElementVectorDestructor_5df1a0, 0x5df1a0, kSocketAddressSize, {0x14}, 1},
-    {Original_ElementVectorDestructor_5e0170, &ElementVectorDestructor_5e0170, 0x5e0170, kLobbyServerSize, {0x10, 0x0}, 2},
-    {Original_ElementVectorDestructor_5b7ac0, &ElementVectorDestructor_5b7ac0, 0x5b7ac0, kDirectDrawDeviceSize, {0x20, 0x10}, 2},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<StringElementPair>& StringElementPairs() {
+    static const std::vector<StringElementPair> table = {
+        {Original_ElementVectorDestructor_4629a0, &ElementVectorDestructor_4629a0, 0x4629a0, kRunningSessionSize, {0x50}, 1},
+        {Original_ElementVectorDestructor_463730, &ElementVectorDestructor_463730, 0x463730, kRunningSessionSize, {0x50}, 1},
+        {Original_ElementVectorDestructor_5bde60, &ElementVectorDestructor_5bde60, 0x5bde60, kRunningSessionSize, {0x50}, 1},
+        {Original_ElementVectorDestructor_5dd760, &ElementVectorDestructor_5dd760, 0x5dd760, kImageDescriptionSize, {0x8}, 1},
+        {Original_ElementVectorDestructor_5dd8a0, &ElementVectorDestructor_5dd8a0, 0x5dd8a0, kSocketAddressSize, {0x14}, 1},
+        {Original_ElementVectorDestructor_5dd9c0, &ElementVectorDestructor_5dd9c0, 0x5dd9c0, kServerDataSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5df7a0, &ElementVectorDestructor_5df7a0, 0x5df7a0, kServerDataSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5ddba0, &ElementVectorDestructor_5ddba0, 0x5ddba0, kLobbyServerSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5e0390, &ElementVectorDestructor_5e0390, 0x5e0390, kLobbyServerSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_4633d0, &ElementVectorDestructor_4633d0, 0x4633d0, kRunningSessionSize, {0x50}, 1},
+        {Original_ElementVectorDestructor_5de5e0, &ElementVectorDestructor_5de5e0, 0x5de5e0, kImageDescriptionSize, {0x8}, 1},
+        {Original_ElementVectorDestructor_5deb60, &ElementVectorDestructor_5deb60, 0x5deb60, kSocketAddressSize, {0x14}, 1},
+        {Original_ElementVectorDestructor_5dff70, &ElementVectorDestructor_5dff70, 0x5dff70, kLobbyServerSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5de9d0, &ElementVectorDestructor_5de9d0, 0x5de9d0, kImageDescriptionSize, {0x8}, 1},
+        {Original_ElementVectorDestructor_5df1a0, &ElementVectorDestructor_5df1a0, 0x5df1a0, kSocketAddressSize, {0x14}, 1},
+        {Original_ElementVectorDestructor_5e0170, &ElementVectorDestructor_5e0170, 0x5e0170, kLobbyServerSize, {0x10, 0x0}, 2},
+        {Original_ElementVectorDestructor_5b7ac0, &ElementVectorDestructor_5b7ac0, 0x5b7ac0, kDirectDrawDeviceSize, {0x20, 0x10}, 2},
+    };
+    return table;
+}
 
 constexpr std::uint32_t kSharedBytes = 24;  // count byte, up to 20 characters, the zero
 
@@ -608,12 +620,12 @@ std::uint32_t __fastcall WrongStringElements(VectorBase* self, void*) {
 }  // namespace
 
 S3RE_TEST(WatcomElementVectorDestructors_MatchOriginal) {
-    for (const ElementPair& pair : kElementPairs) {
+    for (const ElementPair& pair : ElementPairs()) {
         if (!CompareElementDestructor(ctx, pair, 300)) {
             return;
         }
     }
-    for (const StringElementPair& pair : kStringElementPairs) {
+    for (const StringElementPair& pair : StringElementPairs()) {
         if (!CompareStringElements(ctx, pair, 300)) {
             return;
         }

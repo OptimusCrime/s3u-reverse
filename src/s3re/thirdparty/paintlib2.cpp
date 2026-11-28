@@ -296,11 +296,16 @@ struct Functions {
     OpenFn sourceOpen;
 };
 
-const Functions kOriginals{Original_CTextException_Construct, Original_CPNGDecoder_Construct,
-                           Original_CPNGDecoder_Destroy,      Original_CPNGDecoder_DeletingDestructor,
-                           Original_CFileSource_Construct,    Original_CFileSource_Destroy,
-                           Original_CFileSource_DeletingDestructor, Original_CFileSource_Close,
-                           Original_CFileSource_Open};
+// Read when the test runs: at namespace scope this would copy the Original_
+// pointers at DLL start-up, before the hooks are installed (the hooked
+// addresses, i.e. ours).
+Functions Originals() {
+    return Functions{Original_CTextException_Construct, Original_CPNGDecoder_Construct,
+                     Original_CPNGDecoder_Destroy,      Original_CPNGDecoder_DeletingDestructor,
+                     Original_CFileSource_Construct,    Original_CFileSource_Destroy,
+                     Original_CFileSource_DeletingDestructor, Original_CFileSource_Close,
+                     Original_CFileSource_Open};
+}
 const Functions kOurs{&CTextException_Construct, &CPNGDecoder_Construct, &CPNGDecoder_Destroy,
                       &CPNGDecoder_DeletingDestructor, &CFileSource_Construct, &CFileSource_Destroy,
                       &CFileSource_DeletingDestructor, &CFileSource_Close, &CFileSource_Open};
@@ -377,7 +382,7 @@ bool Compare(test::Context& ctx, const Functions& candidate, int cases) {
         const char* text = kTexts[ctx.rng().Below(4)];
         const std::uint32_t flags = ctx.rng().Next32();
         const std::uint64_t seed = ctx.rng().Next64();
-        const Run a = RunOne(kOriginals, op, initial, code, text, flags, seed);
+        const Run a = RunOne(Originals(), op, initial, code, text, flags, seed);
         const Run b = RunOne(candidate, op, initial, code, text, flags, seed);
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT_MEM_EQ(a.object, b.object, sizeof(a.object)) ||
             !S3RE_EXPECT(a.text == b.text) || !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT(a.imports == b.imports) ||
