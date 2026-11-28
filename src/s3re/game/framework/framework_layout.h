@@ -319,21 +319,31 @@ struct CPalette {
 struct CLandscapeSurface {
     CSurface surface;  // +0x00
     std::uint8_t unk4c[0x50 - 0x4c];
-    std::uint32_t unk50;  // +0x50 0 after the constructor
-    std::uint32_t unk54;  // +0x54 0 after the constructor
-    std::uint8_t unk58[0x84 - 0x58];
-    std::uint32_t unk84;  // +0x84 0 after the constructor
+    std::int32_t width;        // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
+    std::int32_t height;       // +0x54 (rows wrap at height - 40, the band below is never shown)
+    std::int32_t view_width;   // +0x58 right - left of Create's rect (+0x74)
+    std::int32_t view_height;  // +0x5c bottom - top
+    std::int32_t origin_x;     // +0x60 8: the terrain is drawn this many pixels right of the cell grid
+    std::int32_t origin_y;     // +0x64 31: and this many down (the highest lift)
+    std::int32_t scroll_x;     // +0x68 the view's pixel position in the wrapped surface (set by the
+    std::int32_t scroll_y;     // +0x6c  renderer 0x54cbd0, read by BlitVisibleArea 0x54c9d0)
+    std::uint32_t blit_context;  // +0x70 Create's third argument, passed to the blit function in EDX
+    std::int32_t rect[4];      // +0x74 Create's rect (left, top, right, bottom)
+    void* blit;                // +0x84 the blit function (SetBlitFunction 0x54c930; 0 after the constructor)
     std::uint32_t unk88;  // +0x88 0 after the constructor
     std::uint32_t unk8c;  // +0x8c 0 after the constructor
     void* graphics;    // +0x90 the CGraphicsData (game/graphics/gfx_layout.h)
-    void* table94;     // +0x94 new(0x364) (freed by the destructor)
+    void* table94;     // +0x94 new(0x364): per landscape texture 0..216 where its texels start in +0x9c
     void* unk98;       // +0x98 (not freed by the destructor)
-    void* table9c;     // +0x9c new(1,000,000)
+    void* table9c;     // +0x9c new(1,000,000): the textures as colour slots, each after a type byte
     void* colours;     // +0xa0 new(0x202): uint16 colour slots 0..256 (Landscape_FindOrAddColour)
-    void* tableA4;     // +0xa4 new(0x10000)
+    void* tableA4;     // +0xa4 new(0x10000): per colour slot 128 shades of it (uint16 pixels)
 };
-static_assert(offsetof(CLandscapeSurface, unk50) == 0x50);
-static_assert(offsetof(CLandscapeSurface, unk84) == 0x84);
+static_assert(offsetof(CLandscapeSurface, width) == 0x50);
+static_assert(offsetof(CLandscapeSurface, origin_x) == 0x60);
+static_assert(offsetof(CLandscapeSurface, blit_context) == 0x70);
+static_assert(offsetof(CLandscapeSurface, rect) == 0x74);
+static_assert(offsetof(CLandscapeSurface, blit) == 0x84);
 static_assert(offsetof(CLandscapeSurface, graphics) == 0x90);
 static_assert(offsetof(CLandscapeSurface, table94) == 0x94);
 static_assert(offsetof(CLandscapeSurface, table9c) == 0x9c);

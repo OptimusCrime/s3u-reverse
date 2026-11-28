@@ -384,6 +384,8 @@ inline constexpr std::uintptr_t kCFileNotFoundPointer = 0x69f908;  // ".PAVCFile
 inline constexpr std::uintptr_t kCDirectSoundExceptionPointer = 0x697510;
 // wip/ui-gdi batch: ".?AVCDropdown@@" (CListBox::FillBackground 0x420340 asks typeid(*parent) == it)
 inline constexpr std::uintptr_t kCDropdown = 0x6985a8;
+// wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
+inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

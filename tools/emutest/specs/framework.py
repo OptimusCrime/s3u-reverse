@@ -2071,3 +2071,26 @@ SPECS += [
          callees={0x0060b500: (1, "thiscall", "probe", gdl_get_effect), 0x0060b560: (0, "thiscall", "probe"),
                   0x005b8080: (1, "thiscall", "probe")}),
 ]
+
+
+# -- DirectX::CGameDrawer::~CGameDrawer (directx_drawer_destroy.cpp, wip/landscape-r8)
+# The drawer at world 0: interface +0x04 set or not, the vectors' blocks
+# (+0x64 modes, +0x48 devices) world pointers or 0, 0..4 devices (or a
+# negative count), the lists' links set or not. Every callee (all verified)
+# is probed; operator delete is the harness's. Shutdown's throw path (the
+# unwind actions) is covered by the in-process test.
+def gdd_presets(rng, pool, args):
+    return [(0x04, rng.choice([0, rng.getrandbits(32)]), 4),
+            (0x5c + 8, rng.choice([0, WORLD_BASE + 0x8000]), 4),
+            (0x40 + 8, rng.choice([0, WORLD_BASE + 0x9000]), 4),
+            (0x40 + 0x10, rng.choice([0, 1, 2, 4, -3 & 0xFFFFFFFF]), 4),
+            (0x28 + 8, rng.choice([0, rng.getrandbits(32)]), 4),
+            (0x10 + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("DirectX_CGameDrawer_Destroy_5b6d70", 0x005b6d70, "thiscall", [], presets=gdd_presets,
+         callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
+                  0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}),
+]

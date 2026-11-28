@@ -142,6 +142,15 @@ struct PixelFormat {
 };
 static_assert(sizeof(PixelFormat) == 0x18);
 
+// The bit masks of the three colour channels (DDPIXELFORMAT's, stored by
+// CLandscapeSurface::Create 0x54bec0 right after g_pixelFormat).
+struct PixelMasks {
+    std::uint32_t blue;   // +0x00
+    std::uint32_t green;  // +0x04
+    std::uint32_t red;    // +0x08
+};
+static_assert(sizeof(PixelMasks) == 12);
+
 // The pixel-format masks of the 16-bit shading code (Dirk\graphicsdata.cpp),
 // set at the end of CGraphicsData::Open (0x5fa011..0x5fa0fe): per k = 1..5
 // the mask that keeps, after x >> k, only the bits that stayed inside their
@@ -290,6 +299,10 @@ inline constexpr GameGlobal<std::int32_t> g_hitAreaReadHalf{0x7dfd64};    // 0 o
 inline constexpr GameGlobal<std::int32_t> g_unk7dfd34{0x7dfd34};
 inline constexpr GameGlobal<std::int32_t> g_unk7dfd38{0x7dfd38};
 inline constexpr GameGlobal<std::int32_t> g_unk7dfd3c{0x7dfd3c};
+// The start corner of a drag selection (the frame drawer 0x4b26c0 draws the rectangle to
+// (g_unk7dfd38, g_unk7dfd3c) while g_unk7dfd34 is set).
+inline constexpr GameGlobal<std::int32_t> g_dragStartY{0x7dfb98};
+inline constexpr GameGlobal<std::int32_t> g_dragStartX{0x7dfb9c};
 inline constexpr GameGlobal<std::int32_t> g_unk7dfd40{0x7dfd40};
 // Set by CGameData::CGameData 0x4fc990 (meaning unknown): 0x7dfd70..0x7dfd7c
 // = 0, 0x730f4c = 1, 0x730f50 = 3, 0x7deb4c = 0.
@@ -338,6 +351,8 @@ inline constexpr GameGlobal<gfx::CGraphicsData*> g_gfxData{0x7a8010};
 inline constexpr GameGlobal<void*> g_graphicsDataLock{0x7a800c};
 // The screen's pixel format (shifts at 0x7dfba0, scales at 0x7dfbac).
 inline constexpr GameGlobal<PixelFormat> g_pixelFormat{0x7dfba0};
+// The landscape surface's colour masks (CLandscapeSurface::Create 0x54bec0).
+inline constexpr GameGlobal<PixelMasks> g_pixelMasks{0x7dfbb8};
 // Width and height of the game view in pixels.
 inline constexpr GameGlobal<std::uint32_t> g_screenWidth{0x730f18};
 inline constexpr GameGlobal<std::uint32_t> g_screenHeight{0x730f1c};

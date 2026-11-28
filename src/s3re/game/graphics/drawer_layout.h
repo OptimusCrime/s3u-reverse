@@ -81,12 +81,15 @@ struct CDrawer {
     std::uint16_t* pixels_a4;                         // +0x0a4 a locked 16-bit surface (statistics bars)
     std::uint8_t unk0a8[0xec - 0xa8];
     std::uint16_t* pixels_ec;                         // +0x0ec another one (debug text glyphs)
-    std::int32_t unk0f0;                              // +0x0f0 set to -1 by ApplyScreenLayout 0x4c6d40
-    std::uint8_t unk0f4[0xf8 - 0xf4];
+    std::int32_t unk0f0;                              // +0x0f0 set to -1 by ApplyScreenLayout 0x4c6d40; the cursor
+                                                      //        last set by the frame drawer 0x4b26c0
+    std::int32_t minimap_copied;                      // +0x0f4 1: the frame drawer copied the whole minimap last frame
     std::int32_t panel_redraw;                        // +0x0f8 1: the side panel is drawn again next frame
                                                       //        (CDrawer::DrawPanel 0x4b4d00)
     std::int32_t panel_buttons_redraw;                // +0x0fc 1: the buttons below the panel are drawn again
-    std::uint8_t unk100[0x20c - 0x100];
+    std::uint8_t unk100[0x204 - 0x100];
+    const void* race_table;                           // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
+    std::int32_t label_text;                          // +0x208 the label's text id (the frame drawer 0x4b26c0)
     DrawQueue<ShadowRecord, 4000> shadows;            // +0x00020c
     DrawQueue<SpriteRecord, 8000> sprites;            // +0x014260
     DrawQueue<ColourRecord, 4000> colour_layers;      // +0x04b534
@@ -109,7 +112,9 @@ struct CDrawer {
     std::int32_t panel_text_top;                      // +0x05f688  top, right, bottom; the text helpers
     std::int32_t panel_text_right;                    // +0x05f68c  0x4d6a30..0x4d78d0 set it, pass it to
     std::int32_t panel_text_bottom;                   // +0x05f690  DrawTextF and re-read it; text_panels.cpp)
-    std::int32_t unk05f694[8];                        // +0x05f694 cleared by InitPanelFonts
+    std::int32_t unk05f694[8];                        // +0x05f694 cleared by InitPanelFonts; the frame drawer's
+                                                      //   minimap view rect (x, y, width, height) and at
+                                                      //   [4..7] the one of the previous frame
     std::int32_t unk05f6b4;                           // +0x05f6b4 set to -1 by the constructor 0x42c820
     void* graphics;                                   // +0x05f6b8 the CGraphicsData the sprites come from
                                                       //           (CDrawer::QueueCellObject 0x4d5a50)
@@ -137,6 +142,9 @@ static_assert(sizeof(void*) == 4, "32-bit build only");
 static_assert(offsetof(CDrawer, window) == 0xc);
 static_assert(offsetof(CDrawer, has_surfaces) == 0x7c);
 static_assert(offsetof(CDrawer, unk0f0) == 0xf0);
+static_assert(offsetof(CDrawer, minimap_copied) == 0xf4);
+static_assert(offsetof(CDrawer, race_table) == 0x204);
+static_assert(offsetof(CDrawer, label_text) == 0x208);
 static_assert(offsetof(CDrawer, surface_descriptor) == 0x80);
 static_assert(offsetof(CDrawer, panel_redraw) == 0xf8);
 static_assert(offsetof(CDrawer, panel_buttons_redraw) == 0xfc);

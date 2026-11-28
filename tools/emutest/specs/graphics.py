@@ -2568,3 +2568,424 @@ SPECS += [
          [lambda rng, pool: rng.choice([rng.randrange(60), rng.getrandbits(32)])],
          cover_until=0x004b1bc1),  # the alignment and the jump table 0x4b1bc4 follow the last ret
 ]
+
+
+# -- CLandscapeSurface::Create / SetBlitFunction (landscape_surface.cpp, wip/landscape-r8)
+# The surface at world 0 with its four tables in free world space
+# (LSC_TABLES); COffscreenSurface::Create and DDBlt (both verified) are
+# probed (DDBlt's DDBLTFX by its two fields set), CheckResult (verified) is
+# probed passing the HRESULT through, so the retry after DDERR_SURFACELOST
+# runs. GetSurfaceDesc (COM slot 0x58 of +0x08) writes masks chosen by h:
+# RGB565, RGB555 and odd masks. The graphics object (+0x90) has views[0] =
+# WORLD_BASE and a landscape texture table whose 217 entries point at six
+# images, one per type (1, 2, 3, 4, 5, another), with RLE words from a few
+# colours (the colour search stays short); expensive types (1 and 5) are
+# rare per case. Real LandscapeTexturePointer / TextureRleData /
+# TextureExtraByte / FindOrAddColour run (all verified).
+LSC_GFX = 0x01600000
+LSC_TABLE = LSC_GFX + 0x1000
+LSC_IMAGES = LSC_GFX + 0x2000      # six images, 0x9000 bytes apart
+LSC_TABLES = 0x01700000
+LSC_T94, LSC_TA0, LSC_TA4, LSC_T9C = LSC_TABLES, LSC_TABLES + 0x400, LSC_TABLES + 0x1000, LSC_TABLES + 0x20000
+LSC_SURFACE = LSC_GFX + 0x800
+LSC_TYPES = (1, 2, 3, 4, 5, 7)
+LSC_RLE_WORDS = {1: 129 * 128 + 1, 2: 33 * 32 + 1, 3: 33 * 32 + 1, 4: 33 * 32 + 1, 5: 65 * 256 + 1, 7: 4}
+
+
+def lsc_presets(rng, pool, args):
+    fields = [(8, WORLD_BASE + LSC_SURFACE, 4), (LSC_SURFACE, FAKE_VTABLE, 4), (0x90, WORLD_BASE + LSC_GFX, 4),
+              (0x94, WORLD_BASE + LSC_T94, 4), (0x9c, WORLD_BASE + LSC_T9C, 4), (0xa0, WORLD_BASE + LSC_TA0, 4),
+              (0xa4, WORLD_BASE + LSC_TA4, 4), (LSC_GFX + 0x264, WORLD_BASE, 4), (LSC_GFX + 0x6c4, WORLD_BASE + LSC_TABLE, 4)]
+    colours = [rng.getrandbits(16) for _ in range(rng.randrange(1, 7))] + [0]
+    for n, kind in enumerate(LSC_TYPES):
+        image = LSC_IMAGES + 0x9000 * n
+        extra = rng.randrange(4)
+        fields += [(image + 4, extra + 1, 1), (image + 5, kind, 1)]
+        rle = (image + 5 + extra + 1 + 1) & ~1
+        fields += [(rle + 2 * i, rng.choice(colours), 2) for i in range(LSC_RLE_WORDS[kind])]
+    expensive = rng.randrange(3)
+    for i in range(217):
+        kind = rng.choice((2, 3, 4, 7, 7, 7))
+        if expensive and rng.random() < 0.02:
+            kind = rng.choice((1, 5))
+            expensive -= 1
+        fields.append((LSC_TABLE + 8 + 4 * i, LSC_IMAGES + 0x9000 * LSC_TYPES.index(kind), 4))
+    return fields
+
+
+def lsc_surface_desc(machine, ecx, args, h):
+    red, green, blue = [(0xF800, 0x7E0, 0x1F), (0xF800, 0x7E0, 0x1F), (0x7C00, 0x3E0, 0x1F), (0x7C00, 0x3E0, 0x1F),
+                        (0xF800, 0x3E0, 0x1F), (0x7C00, 0x7E0, 0x3E), (0xF800, 0x7E0, 0x7C00),
+                        (h >> 8 & 0xFFFF, h >> 24 & 0xFFFF, h >> 40 & 0xFFFF)][h % 8]
+    machine.guest_write(args[1] + 0x58, struct.pack("<3I", red, green, blue))
+
+
+def lsc_hresult(h):
+    return [0, 0, 0, 0x887601C2][h % 4]
+
+
+def lsc_blt_record(machine, ecx, args):
+    return (*args[:4], bytes(machine.guest_read(args[4], 4)), bytes(machine.guest_read(args[4] + 0x50, 4)))
+
+
+LSC_CALLEES = {0x005bfaf0: (2, "thiscall", "probe"),
+               0x005bf0c0: (5, "thiscall", "probe", None, lsc_blt_record),
+               0x005bf2e0: (2, "thiscall", "probe", lambda machine, ecx, args, h: args[0])}
+
+SPECS += [
+    Spec("CLandscapeSurface_Create", 0x0054bec0, "thiscall",
+         [lambda rng, pool: rng.randrange(1, 3000), lambda rng, pool: rng.randrange(41, 3000),
+          lambda rng, pool: rng.getrandbits(32), lambda rng, pool: rng.randrange(-50, 200),
+          lambda rng, pool: rng.randrange(-50, 200), lambda rng, pool: rng.randrange(0, 2000),
+          lambda rng, pool: rng.randrange(0, 2000)],
+         presets=lsc_presets, callees=LSC_CALLEES,
+         virtuals={0x58: (2, {1: ((0, 0x58), (0x64, 8))}, {"com": True, "returns": lsc_hresult})},
+         virtual_effects={0x58: lsc_surface_desc}, max_cases=40),
+    Spec("CLandscapeSurface_SetBlitFunction", 0x0054c930, "thiscall", [lambda rng, pool: rng.getrandbits(32)]),
+]
+
+
+# -- CLandscapeSurface::RenderTerrain (landscape_render.cpp, wip/landscape-r8)
+# The surface at world 0 (height 41..700, origin 8 / 31 or small others),
+# its texture starts table94 pointing into eight 0x8000-byte blocks of
+# lazily random texels (type byte per block: 1, 2, 5 or others), the shade
+# table +0xa4 lazily random. The draw data at LSR_DATA: few rows and
+# triangles, cells (columns 0..39, rows 0..19) with lifts from 0..7 or
+# 20..27 (two vertices exactly 8 apart would divide by zero, as in the
+# game: DebugLog then the idiv faults; those DebugLog blocks are exempt),
+# terrains from a set that reaches the merges and the pair tables, light
+# bytes with the changed bit sometimes; view positions equal, a little or
+# far apart. CSurface::Lock (verified) is probed: it writes the pitch and
+# the pixel pointer (LSR_PIXELS, in the world) into the descriptor;
+# CheckResult (verified) passes the HRESULT through, Unlock (COM slot 0x80
+# of +0x08) returns DD_OK or DDERR_SURFACELOST.
+LSR_DATA = 0x00100000
+LSR_PIXELS = 0x00400000
+LSR_TABLE94 = 0x01800000
+LSR_TEXTURES = 0x01810000
+LSR_SURFACE_IFACE = 0x01808000
+LSR_SHADES = 0x01900000
+LSR_TERRAINS = (0x10, 0x30, 0x60, 0x61, 0x62, 0x63, 0x19, 0x1a, 0x1b, 0x00, 0x01, 0x02, 0x03, 0x14, 0x41, 0x11,
+                0x21, 0x23, 0x81, 0x17, 0x91, 0x15, 0x51, 0x70, 0x16, 0xa0, 0x18, 0x1c, 0x12, 0x22)
+
+
+# Terrains of one texture, the transition pairs (single, doubled) and the
+# families that get merged when a triangle has three terrains.
+LSR_SINGLES = (0x70, 0x30, 0x10, 0x16, 0x11, 0x21, 0x20, 0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x14,
+               0x41, 0x40, 0x15, 0x51, 0x50, 0x80, 0x23, 0x81, 0x90, 0x17, 0x91, 0xa0, 0x18, 0x19, 0x1a, 0x1b,
+               0x1c, 0x60, 0x33)
+LSR_PAIRS = ((0x00, 0x30), (0x00, 0x01), (0x30, 0x10), (0x30, 0x60), (0x30, 0x61), (0x30, 0x62), (0x30, 0x63),
+             (0x10, 0x16), (0x10, 0x11), (0x10, 0x14), (0x10, 0x15), (0x10, 0x60), (0x10, 0x61), (0x10, 0x62),
+             (0x10, 0x63), (0x10, 0x70), (0x10, 0x17), (0x10, 0xa0), (0x10, 0x18), (0x10, 0x1c), (0x10, 0x19),
+             (0x10, 0x1a), (0x10, 0x1b), (0x11, 0x21), (0x21, 0x20), (0x20, 0x23), (0x14, 0x41), (0x41, 0x40),
+             (0x15, 0x51), (0x51, 0x50), (0x01, 0x02), (0x02, 0x03), (0x03, 0x04), (0x04, 0x05), (0x05, 0x06),
+             (0x06, 0x07), (0x12, 0x10), (0x13, 0x10), (0x22, 0x20), (0x23, 0x81), (0x81, 0x80), (0x17, 0x91),
+             (0x91, 0x90))
+LSR_FAMILIES = ((0x60, 0x61, 0x62, 0x63, 0x10, 0x30), (0x19, 0x1a, 0x1b, 0x10), (0x60, 0x61, 0x10, 0x30, 0x19),
+                (0x62, 0x63, 0x1a, 0x1b, 0x10))
+
+
+def lsr_terrain_set(rng):
+    pick = rng.random()
+    if pick < 0.3:
+        return list(rng.choice(LSR_PAIRS))
+    if pick < 0.75:
+        return rng.sample(rng.choice(LSR_FAMILIES), 3)
+    if pick < 0.9:
+        return [rng.choice(LSR_SINGLES)]
+    return rng.sample(LSR_TERRAINS, rng.randrange(1, 6))
+
+
+def lsr_presets(rng, pool, args):
+    height = rng.choice([rng.randrange(41, 120), rng.randrange(300, 700)])
+    fields = [(8, WORLD_BASE + LSR_SURFACE_IFACE, 4), (LSR_SURFACE_IFACE, FAKE_VTABLE, 4), (0x54, height, 4),
+              (0x60, rng.choice([8, 8, rng.randrange(20)]), 4), (0x64, rng.choice([31, 31, rng.randrange(60)]), 4),
+              (0x94, WORLD_BASE + LSR_TABLE94, 4), (0xa4, WORLD_BASE + LSR_SHADES, 4)]
+    for block in range(8):
+        fields.append((LSR_TEXTURES + 0x8000 * block, rng.choice([1, 2, 5, 3, 0, rng.getrandbits(8)]), 1))
+    for i in range(217):
+        fields.append((LSR_TABLE94 + 4 * i, WORLD_BASE + LSR_TEXTURES + 0x8000 * rng.randrange(8), 4))
+    d = LSR_DATA
+    view_x, view_y = rng.randrange(-300, 300), rng.randrange(-300, 300)
+
+    def near(v):
+        return rng.choice([v, v, v + rng.randrange(-40, 41), v + rng.randrange(-2000, 2000)])
+
+    fields += [(d + 4, view_x, 4), (d + 8, view_y, 4), (d + 0xc, near(view_x), 4), (d + 0x10, near(view_y), 4),
+               (d + 0x14, rng.randrange(0, 50), 4),
+               (d + 0x18, rng.choice([rng.randrange(-60, 0), rng.randrange(0, 2 * height), rng.randrange(height)]), 4),
+               (d + 0x1c, rng.getrandbits(32), 4), (d + 0x20, rng.getrandbits(32), 4),
+               (d + 0x24, rng.getrandbits(32), 4), (d + 0x28, rng.getrandbits(32), 4),
+               (d + 0x30, rng.randrange(9, 22), 4), (d + 0x34, rng.randrange(10, 16), 4)]
+    high = rng.random() < 0.5
+    strips = [lsr_terrain_set(rng) for _ in range(20)]  # two columns each: more combinations per case
+    for c in range(40):
+        for r in range(20):
+            cell = d + 0x500 + (c * 130 + r) * 0x30
+            lift = rng.randrange(8) + (20 if high and rng.random() < 0.3 else 0)
+            light = rng.getrandbits(8) & (0xFF if rng.random() < 0.1 else 0x7F)
+            fields += [(cell, lift, 1), (cell + 1, rng.getrandbits(8), 1), (cell + 2, rng.choice(strips[c // 2]), 1),
+                       (cell + 5, light, 1)]
+    return fields
+
+
+def lsr_globals(rng, pool, args):
+    return [(0x00730F18, rng.choice([rng.randrange(100, 1100), 640, 800]), 4),
+            (0x00730F1C, rng.choice([rng.randrange(100, 800), 480, 600]), 4),
+            (0x00730F08, rng.randrange(1, 4), 4)]
+
+
+def lsr_lock_effect(machine, ecx, args, h):
+    pitch = 600 + 2 * (h % 900)
+    machine.guest_write(args[1] + 0x10, struct.pack("<i", pitch))
+    machine.guest_write(args[1] + 0x24, struct.pack("<I", WORLD_BASE + LSR_PIXELS))
+
+
+LSR_CALLEES = {0x005bf050: (3, "thiscall", "probe", lsr_lock_effect,
+                            lambda machine, ecx, args: (args[0], args[2], bytes(machine.guest_read(args[1], 4)))),
+               0x005bf2e0: (2, "thiscall", "probe", lambda machine, ecx, args, h: args[0])}
+
+SPECS += [
+    Spec("CLandscapeSurface_RenderTerrain", 0x0054cbd0, "thiscall", [one_of(WORLD_BASE + LSR_DATA)],
+         presets=lsr_presets, globals=lsr_globals, callees=LSR_CALLEES,
+         # Bounded (large function, ~2,100 instructions): a full run (560 cases, ~12 min) covers 631/644
+         # blocks; the rest are rare terrain pairs and merge-chain combinations. Main evidence: the
+         # in-process CLandscapeSurface_RenderTerrain_* tests. Quick runs: 60 cases.
+         virtuals={0x80: (2, {}, {"com": True, "returns": lsc_hresult})}, eax_mask=0, max_cases=600, quick_cases=60,
+         # DebugLog before a division by zero (0x54d026, 0x54d045, 0x54d225, 0x54d246: the idiv after it
+         # faults, as in the game) and the catch (...) funclet (0x54d382..: unlock and rethrow, only on an
+         # exception; in-process tests cover the unlock).
+         exempt_blocks=(0x54d026, 0x54d045, 0x54d225, 0x54d246, 0x54d382, 0x54d3b1, 0x54d3cb)),
+]
+
+
+# -- CDrawer::DoFlip (drawer_flip.cpp, wip/landscape-r8) ---------------------
+# The drawer at world 0; Flip and DDWaitForVerticalBlank (verified) probed;
+# the flip callback +0x5f6f8 points at the probe slot 0x88 (3 stack
+# arguments, the rect recorded by contents, EDX recorded by an effect); the
+# back surface (a vbtable at DOFLIP_VBTABLE with a random base offset) or
+# none; the config bytes +0x5a / +0x5c random. The catch blocks
+# (0x42cde2: a CDirectDrawException from the wait; 0x42ce65: catch (...)
+# with its DebugLog and rethrow) only run on C++ exceptions, which end an
+# emulator run: the in-process CDrawer_DoFlip_* tests cover them.
+DOFLIP_BACK = 0x00010000
+DOFLIP_VBTABLE = 0x00010100
+VIRTUAL_CODE_SLOT_88 = FAKE_VTABLE + 0x1000 + 0x88
+
+
+def doflip_presets(rng, pool, args):
+    fields = [(0x5f6c0, rng.getrandbits(32), 4), (0x5f6c8, rng.getrandbits(32), 4),
+              (0x5f6f8, VIRTUAL_CODE_SLOT_88, 4),
+              (0x5f6c4, rng.choice([0, WORLD_BASE + DOFLIP_BACK]), 4),
+              (DOFLIP_BACK, WORLD_BASE + DOFLIP_VBTABLE, 4), (DOFLIP_VBTABLE + 4, rng.randrange(-64, 64) * 4, 4)]
+    return fields
+
+
+def doflip_globals(rng, pool, args):
+    return [(0x007A7AF0 + 0x5A, rng.choice([0, 1, rng.getrandbits(8)]), 1),
+            (0x007A7AF0 + 0x5C, rng.choice([0, 1, rng.getrandbits(8)]), 1),
+            (0x00730F0C, rng.getrandbits(32), 4), (0x00730F10, rng.getrandbits(32), 4)]
+
+
+def doflip_record_edx(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.probe_calls.append(("edx", machine.uc.reg_read(UC_X86_REG_EDX), args[1] == args[2]))
+
+
+SPECS += [
+    Spec("CDrawer_DoFlip", 0x0042cd70, "thiscall", [], presets=doflip_presets, globals=doflip_globals,
+         callees={0x005bf710: (1, "thiscall", "probe"), 0x005bee00: (2, "thiscall", "probe")},
+         virtuals={0x88: (3, {1: 16, 2: 16})}, virtual_effects={0x88: doflip_record_edx},
+         cover_until=0x0042ce8b, exempt_blocks=(0x42cde2, 0x42cde9, 0x42cdef, 0x42ce01, 0x42ce65)),
+]
+
+
+# -- CDrawer::DrawFrame (frame_drawer.cpp, wip/landscape-r8) -----------------
+# Bounded (the frame drawer, ~2,270 instructions; main evidence: the
+# in-process CDrawer_DrawFrame_* tests). The drawer at world 0, the draw
+# data at LFD_DATA (the visible cells, extras, view, label and caption
+# fields random), a pixel buffer LFD_PIXELS (the Lock probe writes it and
+# the pitch into the descriptor +0x80), the minimap pixels, animation
+# blocks and texts in the world. Every callee except the game's string
+# members, Point16, IsValid and memmove is probed; stack pointers (results,
+# rects, positions, images, the caption string) are recorded by contents
+# (lfd_record: per argument "v" value, n bytes, "s" a C string, "S" a
+# std::string, "x" left out), ECX only where it is not a stack temporary.
+LFD_DATA = 0x00060000
+LFD_PIXELS = 0x00130000
+LFD_MINIMAP = 0x00240000
+LFD_ANIMS = 0x00250000
+LFD_TEXTS = 0x00251000
+LFD_SURFACE = 0x00252000
+
+
+def lfd_cstr(machine, address):
+    if address == 0:
+        return b"<null>"
+    out = bytearray()
+    while len(out) < 80:
+        c = machine.guest_read(address + len(out), 1)[0]
+        if c == 0:
+            break
+        out.append(c)
+    return bytes(out)
+
+
+def lfd_record(layout, ecx_bytes=None):
+    def record(machine, ecx, args):
+        from unicorn.x86_const import UC_X86_REG_ECX
+        out = []
+        if ecx_bytes:
+            out.append(bytes(machine.guest_read(machine.uc.reg_read(UC_X86_REG_ECX), ecx_bytes)))
+        for kind, value in zip(layout, args):
+            if kind == "v":
+                out.append(value)
+            elif kind == "x":
+                out.append(None)
+            elif kind == "s":
+                out.append(lfd_cstr(machine, value))
+            elif kind == "S":
+                ptr, length = struct.unpack("<II", bytes(machine.guest_read(value + 4, 8)))
+                out.append((lfd_cstr(machine, ptr), length))
+            else:
+                out.append(bytes(machine.guest_read(value, kind)) if value else None)
+        return tuple(out)
+    return record
+
+
+def lfd_drawtextf_record(machine, ecx, args):
+    out = [args[0], args[2], bytes(machine.guest_read(args[3], 16)), args[4], lfd_cstr(machine, args[5])]
+    if args[4] == 0:  # only the caption passes values
+        out += list(args[6:9])
+    return tuple(out)
+
+
+def lfd_out_anim(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", WORLD_BASE + LFD_ANIMS + 0x100 * (args[1] % 8)))
+    return args[0]
+
+
+def lfd_out_random(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    return args[0]
+
+
+def lfd_text(machine, ecx, args, h):
+    if args[0] % 8 == 6:
+        return 0
+    return WORLD_BASE + LFD_TEXTS + (0 if args[0] > 0x10000 else 0x40 * (args[0] % 4))
+
+
+def lfd_fill_queues(machine, ecx, args, h):
+    # The landscape object queue (called for every cell) puts entries into
+    # the queues (counts of two rows), so the queue drawing runs; the
+    # records' chains are preset.
+    machine.guest_write(WORLD_BASE + 0x13e74 + 4 * (h % 250), struct.pack("<i", 1 + (h >> 8) % 3))
+    machine.guest_write(WORLD_BASE + 0x4b148 + 4 * ((h >> 12) % 250), struct.pack("<i", 1 + (h >> 20) % 3))
+    return None
+
+
+def lfd_lock(machine, ecx, args, h):
+    machine.guest_write(args[1] + 0x10, struct.pack("<i", 1600 + 2 * (h % 100)))
+    machine.guest_write(args[1] + 0x24, struct.pack("<I", WORLD_BASE + LFD_PIXELS + 0x8000))
+
+
+LFD_CALLEES = {
+    0x0042c810: (0, "thiscall", "probe"),
+    0x004c7490: (1, "thiscall", lambda h: 1 if h % 12 == 0 else 0),
+    0x0054cbd0: (1, "thiscall", "probe"), 0x0054c9d0: (0, "thiscall", "probe"),
+    0x005bf050: (3, "thiscall", "probe", lfd_lock, lfd_record(("v", 0x6c, "v"))),
+    0x005ff9f0: (1, "thiscall", "probe"), 0x004d82b0: (1, "thiscall", "probe"), 0x004d8400: (1, "thiscall", "probe"),
+    0x004d65e0: (4, "thiscall", "probe"), 0x004d6740: (4, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", "probe", lfd_text),
+    0x004a8090: (5, "thiscall", "probe", None, lfd_record(("x", "v", 16, "v", "S"))),
+    0x004a87d0: (9, "cdecl", "probe", None, lfd_drawtextf_record),
+    0x0042cb60: (1, "thiscall", "probe"), 0x004b4d00: (1, "thiscall", "probe"),
+    0x005faaf0: (2, "thiscall", "probe", lfd_out_anim, lfd_record(("x", "v"))),
+    0x005fab50: (2, "thiscall", "probe", lfd_out_random, lfd_record(("x", "v"))),
+    0x005fac10: (2, "thiscall", "probe"),
+    0x005fc5a0: (2, "stdcall", "probe", lfd_out_random, lfd_record(("x", "v"), ecx_bytes=4)),
+    0x004d7e10: (5, "thiscall", "probe"), 0x004d8170: (5, "thiscall", "probe"),
+    0x004d8050: (6, "thiscall", "probe"), 0x004d3050: (6, "thiscall", "probe", lfd_fill_queues),
+    0x004d5a50: (5, "thiscall", "probe"), 0x004a9960: (5, "thiscall", "probe"), 0x004c85a0: (5, "thiscall", "probe"),
+    0x005ff4d0: (0, "thiscall", "probe"), 0x005ff4f0: (2, "thiscall", "probe"), 0x005c2fc0: (3, "thiscall", "probe"),
+    0x005fcdc0: (5, "stdcall", "probe", None, lfd_record(("v", 4, 16, "v", "v"), ecx_bytes=4)),
+    0x005fc5f0: (4, "stdcall", "probe", None, lfd_record(("v", 4, 16, "v"), ecx_bytes=4)),
+    0x005fadb0: (5, "stdcall", "probe", None, lfd_record(("v", 4, 16, "v", "v"), ecx_bytes=4)),
+    0x004c7730: (1, "thiscall", "probe"), 0x0042cd70: (0, "thiscall", "probe"),
+    0x005bf2e0: (2, "thiscall", "probe", lambda machine, ecx, args, h: args[0]),
+}
+
+
+def lfd_presets(rng, pool, args):
+    d = LFD_DATA
+    f = [(0x5f6c8, WORLD_BASE + LFD_SURFACE, 4), (LFD_SURFACE + 8, WORLD_BASE + LFD_SURFACE + 0x40, 4),
+         (LFD_SURFACE + 0x40, FAKE_VTABLE, 4), (0x5f6e0, WORLD_BASE + LFD_SURFACE + 0x80, 4),
+         (0x5f6b8, WORLD_BASE + LFD_SURFACE + 0xc0, 4), (0x5f6bc, WORLD_BASE + LFD_SURFACE + 0x100, 4),
+         (0x5f6cc, WORLD_BASE + LFD_SURFACE + 0x140, 4), (0x5f6d0, WORLD_BASE + LFD_SURFACE + 0x180, 4),
+         (0xf4, rng.choice([0, 1]), 4), (0xf0, rng.randrange(3), 4), (0x5f6b4, rng.randrange(2), 4),
+         (0x5f654, rng.randrange(100), 4), (0x5f658, rng.randrange(100), 4),
+         (0x5f65c, rng.randrange(100, 200), 4), (0x5f660, rng.randrange(100, 200), 4), (0x208, rng.randrange(4), 4)]
+    f += [(0x5f694 + 4 * i, rng.randrange(-5, 40) & 0xFFFFFFFF, 4) for i in range(8)]
+    for row in range(250):
+        f += [(0x13e74 + 4 * row, rng.randrange(3), 4), (0x4b148 + 4 * row, rng.randrange(3), 4)]
+    for i in range(300):
+        f += [(0x20c + 0x14 * i, rng.randrange(300), 4), (0x14260 + 0x1c * i, rng.randrange(300), 4),
+              (0x14260 + 0x1c * i + 0x14, rng.choice([0, rng.randrange(300)]), 4),
+              (0x14260 + 0x1c * i + 0x18, rng.choice([0, rng.getrandbits(32)]), 4)]
+    columns, rows = rng.randrange(10, 26), rng.choice([rng.randrange(11, 26), rng.randrange(41, 70)])
+    f += [(d + 0x30, columns, 4), (d + 0x34, rows, 4), (d + 0x2c, rng.randrange(64, 385), 4),
+          (d + 0x24, rng.randrange(-20, 200) & 0xFFFFFFFF, 4), (d + 0x28, rng.randrange(-20, 200) & 0xFFFFFFFF, 4),
+          (d + 4, rng.randrange(-500, 500) & 0xFFFFFFFF, 4), (d + 8, rng.randrange(-500, 500) & 0xFFFFFFFF, 4),
+          (d + 0x20, rng.randrange(-50, 50) & 0xFFFFFFFF, 4), (d + 0x3c, rng.choice([0, 1]), 4),
+          (d + 0x4c, WORLD_BASE + LFD_MINIMAP, 4), (d + 0x26c, rng.randrange(3), 4), (d + 0, rng.randrange(2), 4),
+          (d + 0x274, rng.choice([-1, rng.randrange(7)]) & 0xFFFFFFFF, 4), (d + 0x284, rng.choice([0, 1]), 4),
+          (d + 0x270, rng.choice([-1, rng.randrange(4)]) & 0xFFFFFFFF, 4), (d + 0x278, rng.choice([0, 1]), 4),
+          (d + 0x27c, rng.randrange(800), 4), (d + 0x280, rng.randrange(600), 4),
+          (d + 0xc771c, rng.randrange(8), 4)]
+    for i in range(8):
+        e = d + 0xc690c + 0x24 * i
+        f += [(e + 0x10, rng.choice([0xFFFFFFFF, rng.randrange(8)]), 4), (e + 0x14, rng.randrange(-2, 10) & 0xFFFFFFFF, 4),
+              (e + 0x18, rng.choice([0xFF, rng.randrange(20)]), 4), (e + 0x1c, rng.randrange(256), 4),
+              (e + 0x20, rng.choice([0xFFFFFFFF, rng.randrange(100)]), 4)]
+    for c in range(columns + rows // 2 + 5):
+        for r in range(rows + 4):
+            cell = d + 0x500 + (c * 130 + r) * 0x30
+            f += [(cell, rng.randrange(40), 1), (cell + 2, rng.choice([rng.randrange(16), rng.getrandbits(8)]), 1),
+                  (cell + 3, rng.choice([0, 0, 0xf8 + rng.randrange(6), rng.getrandbits(8)]), 1),
+                  (cell + 5, rng.getrandbits(8), 1), (cell + 8, rng.getrandbits(16), 2),
+                  (cell + 0xa, rng.choice([0, rng.getrandbits(16)]), 2),
+                  (cell + 0x1e, rng.choice([0, rng.getrandbits(16)]), 2)]
+    for a in range(8):
+        f.append((LFD_ANIMS + 0x100 * a + 7, rng.randrange(40), 1))
+    for t, text in enumerate([b"Caption text", b"FMT %d %d %d", b"", b"Label"]):
+        f += [(LFD_TEXTS + 0x40 * t + i, b, 1) for i, b in enumerate(text + b"\0")]
+    return f
+
+
+def lfd_globals(rng, pool, args):
+    g = [(0x00730F24, rng.randrange(136, 217), 4), (0x00730F28, rng.randrange(20, 129), 4),
+         (0x00730F2C, rng.randrange(41), 4), (0x00730F30, rng.randrange(41), 4), (0x00730F34, rng.randrange(100, 231), 4),
+         (0x00730F18, rng.randrange(400, 641), 4), (0x00730F1C, rng.randrange(300, 481), 4),
+         (0x00730F0C, rng.randrange(640, 801), 4), (0x00730F10, rng.randrange(480, 601), 4),
+         (0x00730F08, rng.randrange(1, 4), 4), (0x007DFD34, rng.choice([0, 1]), 4),
+         (0x007DFB9C, rng.randrange(640), 4), (0x007DFB98, rng.randrange(450), 4),
+         (0x007DFD38, rng.randrange(640), 4), (0x007DFD3C, rng.randrange(450), 4),
+         (0x007DEB54, rng.choice([0, 1]), 1), (0x00730F64, rng.choice([-1, 0, 1, 2, 3]) & 0xFFFFFFFF, 4),
+         (0x007DFD48, rng.getrandbits(32), 4), (0x00730F20, 437, 4), (0x007DFD58, 0, 4)]
+    g += [(0x007AD4F8 + 4 * i, rng.randrange(4), 4) for i in range(64)]
+    return g
+
+
+SPECS += [
+    Spec("CDrawer_DrawFrame", 0x004b26c0, "thiscall",
+         [one_of(WORLD_BASE + LFD_DATA), lambda rng, pool: rng.choice([0, 0, 0, 1])],
+         presets=lfd_presets, globals=lfd_globals, callees=LFD_CALLEES,
+         virtuals={0x80: (2, {}, {"com": True, "returns": lsc_hresult})}, eax_mask=0,
+         max_cases=600, quick_cases=100,
+         # Dead for the caption's fixed sequence of string operations (the copies share one buffer, so
+         # the erase never splits a shared one, the temporaries never free theirs and the result is
+         # empty): the split, _Xlen, _Copy and the shared-count branches of the inlined code.
+         exempt_blocks=(0x4b2951, 0x4b297e, 0x4b29d1, 0x4b29d6, 0x4b2a02, 0x4b2a27, 0x4b2a58, 0x4b2a6b,
+                        0x4b2a70, 0x4b2a74, 0x4b2a97, 0x4b2a9c, 0x4b2aa8, 0x4b2ac4, 0x4b2ac8)),
+]

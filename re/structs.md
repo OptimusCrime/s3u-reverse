@@ -856,12 +856,13 @@ The DrawData header fields they read: +0x24/+0x28 map column/row of cell
 | Off | Size | Meaning | Conf. |
 |---|---|---|---|
 | 0x00 | u8 | lift: drawn this many pixels higher | V |
-| 0x02 | u8 | compared with 0x50 (water animation A), 2..7 (B), <= 7 (objects 13..16) | S |
+| 0x01 | u8 | shading: the terrain's brightness factor (times the light +0x05; the landscape renderer 0x54cbd0) | V |
+| 0x02 | u8 | terrain type: picks the landscape texture (RenderTerrain 0x54cbd0: single, transition pair, merged families); compared with 0x50 (water animation A), 2..7 (B), <= 7 (objects 13..16); the frame drawer 0x4b26c0 sets 0x1c (build mark) / back to 0x10 | V |
 | 0x03 | u8 | landscape object (tile byte 7) | V |
 | 0x04 | u8 | owner (0xff none) | V |
-| 0x05 | u8 | low 6 bits: the sprites' parameter / 4 (> 72 enables hit areas, smoke, water) | V |
+| 0x05 | u8 | low 6 bits: the light, the sprites' parameter / 4 (> 72 enables hit areas, smoke, water; <= 72: drawn from the fog memory +0x08); bit 6 with object 0 and terrain >= 0x10: landscape object 0xfe; bit 7: changed (RenderTerrain redraws its triangles) | V |
 | 0x07 | u8 | cell marker 1..0x20 | V |
-| 0x08 | u16 | seen object (0xf800 bits 0x1800: an object, low byte) | S |
+| 0x08 | u16 | seen object (0xf800 bits: 0x1800 an object (low byte), 0x1000 a cell object, 0x800 a building, written into +0x0a/+0x0c..+0x1d by the frame drawer 0x4b26c0); bit 10 (byte +0x09 bit 2): build mark (terrain 0x1c) | S |
 | 0x0a | u16 | animated object (frame + 1 in bits 0..6, type in 7..14); for a building cell its number (compared with g_selectedBuilding) | V |
 | 0x0c | u8 | building: race 0..3; water: level (low nibble) | V |
 | 0x0d | u8 | building type 1..0x38 | V |
@@ -871,3 +872,18 @@ The DrawData header fields they read: +0x24/+0x28 map column/row of cell
 | 0x12..0x17 | u8[6] | building: worker animation flags; +0x13 is also the stock (types 0x1f, 0x2f, 0x30) | V |
 | 0x1c | u8 | building: 255 - smoke amount | V |
 | 0x1d | u8 | building flags: bit 2 hides type 0x11's sprite | V |
+| 0x1e | u16 | not 0: a settler stands on the cell (the frame drawer calls QueueSettler) | V |
+
+DrawData header fields of the landscape renderer and the frame drawer
+(wip/landscape-r8): +0x00 sound volume, +0x04/+0x08 view position,
++0x0c/+0x10 the position last drawn (10,000,000 forces a full redraw),
++0x14/+0x18 the cell grid's pixel offset in the landscape surface,
++0x1c/+0x20 added for its scroll position, +0x2c map width, +0x30/+0x34
+visible columns/rows, +0x3c redraw the minimap, +0x44 a redraw flag,
++0x4c minimap pixels, +0x50 Render::Entry204's table, +0x26c cursor,
++0x270..+0x290 label and panel caption (text ids, position, format
+values), +0xc690c 100 extra sprites of 0x24 bytes (+0xc771c count).
+CLandscapeSurface (framework_layout.h): +0x50/+0x54 size, +0x58/+0x5c the
+view rect's size, +0x60/+0x64 origin 8/31, +0x68/+0x6c scroll, +0x70 blit
+context, +0x74 rect, +0x84 blit function, +0x94 texture starts, +0x9c
+texels, +0xa0 colour slots, +0xa4 128 shades per slot. Conf.: V.
