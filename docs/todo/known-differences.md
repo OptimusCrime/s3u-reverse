@@ -131,7 +131,7 @@ LOGBOOK session entry).
   thrown object and go on: needs SEH-based catching in our code), the
   iostream file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT
   inlines), the CD/path helpers App_sub_412c30 / 412830 / 4131d0 / 4137e0
-  and CConsoleThread::vf04 0x404b60, vf05 0x405380, EnterGame 0x405630.
+  and CConsoleThread::vf04 0x404b60, vf05 0x405380.
 - **Network-side GameParams.cpp functions skipped by decision:**
   RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0 (called by
   GameSetup_sub_435820 / Net_sub_49f5a0), GameSetup_sub_4342a0 / 434690 /
