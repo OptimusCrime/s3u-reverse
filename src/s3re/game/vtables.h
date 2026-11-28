@@ -339,6 +339,9 @@ inline constexpr std::uint32_t kCDirectInputDevice_handle = 0x65cc60;  // its CW
 inline constexpr std::uint32_t kCDIMouse = 0x65cca8;                // DirectX::CDIMouse
 inline constexpr std::uint32_t kCDIMouse_waitable = 0x65cc98;       // its CWaitable part (+4)
 inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin32Handle part (+8)
+inline constexpr std::uint32_t kCMouseSurface = 0x6574f8;           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
+inline constexpr std::uint32_t kCTextSurface = 0x6587f0;            // Dirk::CTextSurface (graphics/text_surface.cpp)
+inline constexpr std::uint32_t kWCValSkipListDict_IntHFONT = 0x6587f8;  // its font dictionary (+4)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -412,6 +415,8 @@ inline constexpr std::uintptr_t kCControl = 0x697cb8;        // ".?AVCControl@@"
 inline constexpr std::uintptr_t kCProgressBar = 0x6987f0;    // ".?AVCProgressBar@@"
 // wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
 inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
+// wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
+inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

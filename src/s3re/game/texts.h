@@ -871,5 +871,8 @@ inline constexpr GameText kDISetDataFormat{0x79ee2c};     // "CDirectInputFormat
 inline constexpr GameText kDISetEventNotification{0x79ee50};  // "CDirectInputDevice::DISetEventNotification"
 inline constexpr GameText kDISetProperty{0x79ee7c};       // "CDirectInputDevice::DISetProperty"
 inline constexpr GameText kLpEvent{0x6992c8};             // "lpEvent" (CDIMouse's out-of-memory report)
-inline constexpr GameText kDInputCpp{0x79eec0};           // "E:\Siedler3\DirectX\dinput.cpp"
+inline constexpr GameText kDInputCpp{0x79eec0};
+// CDrawer::ShowTextScreen 0x42dbb0 (graphics/drawer_init_surfaces.cpp).
+inline constexpr GameText kSetBkModeTransparent{0x698fb8};  // "SetBkMode (hDC, TRANSPARENT)"
+inline constexpr GameText kDrawInitSurfacesFile{0x698fd8};  // "E:\Siedler3\Dirk\DrawInitSurfaces.cpp"           // "E:\Siedler3\DirectX\dinput.cpp"
 }  // namespace s3re::game::texts

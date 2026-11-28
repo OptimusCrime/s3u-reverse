@@ -771,6 +771,12 @@ using CreateDIBSectionImport = void*(__stdcall*)(void* dc, const void* info, std
 inline constexpr GameGlobal<GetDCImport> g_importGetDC{0x6552b4};          // USER32.dll
 inline constexpr GameGlobal<ReleaseDCImport> g_importReleaseDC{0x6552d8};  // USER32.dll
 inline constexpr GameGlobal<CreateDIBSectionImport> g_importCreateDIBSection{0x655060};
+// wip/drawer-r9: CMouseSurface::SetPosition 0x4691e0 (USER32) and
+// CTextSurface::Destroy 0x4a7d30 (GDI32).
+using IntersectRectImport = int(__stdcall*)(void* out, const void* a, const void* b);
+using DeleteObjectImport = int(__stdcall*)(void* object);
+inline constexpr GameGlobal<IntersectRectImport> g_importIntersectRect{0x6552fc};  // USER32.dll
+inline constexpr GameGlobal<DeleteObjectImport> g_importDeleteObject{0x65505c};
 // The critical-section imports (Win32::CCriticalSection::Enter / Leave
 // 0x60d670 / 0x60d680; they return void, EAX is passed on).
 using CriticalSectionImport = std::uint32_t(__stdcall*)(void* section);
