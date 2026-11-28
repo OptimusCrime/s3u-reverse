@@ -1218,7 +1218,10 @@ class Emulator:
         esp, ret, args = self._stack_args(uc, count)
         ecx = uc.reg_read(UC_X86_REG_ECX) if convention == "thiscall" else None
         recorded = tuple(args) if record is None else tuple(record(self, ecx, args))
-        self.probe_calls.append(("callee", address, ecx, *recorded))
+        # An object in the caller's frame (a local CMapFile) sits at different
+        # addresses in the two frames: recorded as "stack" (logic-r9).
+        shown_ecx = "stack" if ecx is not None and STACK_BASE <= ecx < STACK_BASE + STACK_SIZE else ecx
+        self.probe_calls.append(("callee", address, shown_ecx, *recorded))
         if returns == "throw":  # never returns: ends the run like _CxxThrowException
             self.thrown = (address,)
             uc.emu_stop()

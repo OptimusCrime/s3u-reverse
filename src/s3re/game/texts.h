@@ -859,5 +859,9 @@ inline constexpr GameText kMultiplayerSaveExtension{0x699500};   // ".mps"
 // CLogicThread::CLogicThread (0x53c5e0) and OnStart (0x53c9e0): the out-of-memory checks.
 inline constexpr GameText kLogicInitFile{0x730564};   // the __FILE__ "E:/Siedler3/Volker/LogicInit.cpp" (backslashes)
 inline constexpr GameText kLpTimer{0x69b984};         // "lpTimer"
+// CLogicThread::ReadSaveSlotInfo (0x50b670).
+inline constexpr GameText kCheckingSaveFile{0x6a66e8};    // "LOGIC: Checking save file " (built, never logged)
+inline constexpr GameText kDateFormat{0x69ec40};          // "%c" (strftime of the save time)
+inline constexpr GameText kMissionLabelFormat{0x69ec38};  // "%i. %s" (mission number, campaign)
 // (end of logic-r9)
 }  // namespace s3re::game::texts

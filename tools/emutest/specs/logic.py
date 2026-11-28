@@ -2888,3 +2888,89 @@ SPECS += [
          callees={0x005b5f60: (0, "thiscall", "this"), 0x0060cc70: (1, "thiscall", "this")},
          new_fails=0.2, new_fails_size=0x30, ignore_bytes=(LOGIC_THREAD + 0x3f8,)),
 ]
+
+
+# --- logic-r9: CLogicThread::ReadSaveSlotInfo (save_slot_info.cpp) ---
+# The savegame file is modelled at the CMapFile level: its constructor,
+# Open (the path recorded by contents), Close and destructor are probed (a
+# local CMapFile: ECX is recorded as "stack"), GetChunk returns chunk 0 in
+# the world (random version around 150 .. g_versionNumber, mission, race,
+# map name) or null. CGraphicsData::TextAddress returns a world text or
+# null; the CRT's localtime returns a world address and strftime writes a
+# text of 0..24 characters into the caller's buffer (recorded without the
+# buffer's address). sprintf runs. The three out strings are empty or hold
+# a text.
+RSI_BASE = SCRATCH + 0x8300
+RSI_HEADER = RSI_BASE
+RSI_OUT = RSI_BASE + 0x200
+RSI_TEXT = RSI_BASE + 0x400
+RSI_TM = RSI_BASE + 0x500
+
+
+def rsi_world(rng, pool, args):
+    fields = [(RSI_HEADER + 8, rng.choice([149, 150, 151, 160, 161, 0xa0, 0xff, rng.getrandbits(32)]), 4),
+              (RSI_HEADER + 0x14, rng.choice([-1, -1, 98, -2, rng.randrange(-5, 80), rng.randrange(80),
+                                              rng.getrandbits(32)]) & 0xFFFFFFFF, 4),
+              (RSI_HEADER + 0x18, rng.choice([0, 1, 2, 3, 4, -1, rng.getrandbits(32)]) & 0xFFFFFFFF, 4),
+              (RSI_HEADER + 0x1c, rng.getrandbits(32), 4)]
+    name = bytes(0x61 + rng.randrange(26) for _ in range(rng.randrange(0, 40)))
+    for i, byte in enumerate(name + b"\0"):
+        fields.append((RSI_HEADER + 0x20 + i, byte, 1))
+    text = bytes(0x41 + rng.randrange(26) for _ in range(rng.randrange(0, 20)))
+    for i, byte in enumerate(text + b"\0"):
+        fields.append((RSI_TEXT + i, byte, 1))
+    for k in range(3):
+        at = RSI_OUT + 0x10 * k
+        if rng.random() < 0.5:
+            fields += [(at, 0, 4), (at + 4, 0, 4), (at + 8, 0, 4), (at + 12, 0, 4)]
+        else:
+            buffer = RSI_BASE + 0x300 + 0x40 * k
+            old = bytes(0x30 + rng.randrange(10) for _ in range(rng.randrange(1, 20)))
+            fields += [(at, 0, 4), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(old), 4), (at + 12, 31, 4),
+                       (buffer, rng.choice([0, 0, 1, 0xff]), 1)]
+            for i, byte in enumerate(old + b"\0"):
+                fields.append((buffer + 1 + i, byte, 1))
+    return fields
+
+
+def rsi_globals(rng, pool, args):
+    return mps_globals(rng, pool, args) + [(0x006970f0, rng.choice([150, 160, 0xa0, 200]), 4)]
+
+
+def _rsi_string_text(m, address):
+    pointer, length = struct.unpack("<II", m.guest_read(address + 4, 8))
+    return bytes(m.guest_read(pointer, length)) if pointer else b""
+
+
+def _rsi_strftime(m, ecx, args, h):
+    text = bytes(0x20 + ((h >> (i % 56)) + 7 * i) % 90 for i in range((h >> 8) % 25))
+    m.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+RSI_CALLEES = {
+    0x004a5a70: (1, "thiscall", "this"),                       # CMapFile::CMapFile(rethrow)
+    0x004a5c80: (2, "thiscall", "probe", None,                 # Open(path, mode)
+                 lambda m, ecx, args: (_rsi_string_text(m, args[0]), args[1])),
+    0x004a60f0: (2, "thiscall", lambda h: 0 if h % 5 == 0 else WORLD_BASE + RSI_HEADER),  # GetChunk
+    0x004a5f40: (0, "thiscall", "probe"),                      # Close
+    0x004a5b50: (0, "thiscall", "probe"),                      # ~CMapFile
+    0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + RSI_TEXT),  # TextAddress
+    0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + RSI_TM),   # localtime
+    0x0062082c: (4, "cdecl", "probe", _rsi_strftime,           # strftime(buffer, size, format, tm)
+                 lambda m, ecx, args: (args[1], bytes(m.guest_read(args[2], 2)), args[3])),
+}
+
+
+def rsi_slot(rng, pool):
+    return rng.choice([0, 1, 5, 8, 9, 12, rng.randrange(-100, 1000) & 0xFFFFFFFF])
+
+
+# Dead block: 0x50b7c4, the null check of the inlined string(const char*)
+# on the slot name's stack buffer.
+SPECS += [
+    Spec("CLogicThread_ReadSaveSlotInfo", 0x0050b670, "logicthread",
+         [rsi_slot, anything, one_of(WORLD_BASE + RSI_OUT), one_of(WORLD_BASE + RSI_OUT + 0x10),
+          one_of(WORLD_BASE + RSI_OUT + 0x20)], eax_mask=0xFF,
+         presets=rsi_world, globals=rsi_globals, callees=RSI_CALLEES, exempt_blocks=(0x50b7c4,)),
+]
