@@ -10,9 +10,9 @@
 //      for the graphics-data semaphore (vtable slot 0 of *0x7a800c,
 //      (App::WaitTime(7), 1)), BuildMinimap, redraw 0, camera_drawn 10^7 /
 //      10^7, minimap_ready 1, refresh_ui 1, ClampCamera, g_logicStartState 0.
-//   2. start_state (+0x3ac): 1 FinishInitialising, then 0 and started[] 1;
+//   2. start_state (+0x3ac): 1 FinishInitialising, then 0 and mouse_x/mouse_y 1;
 //      2 the no-op 0x59f200, then 3. Nothing else while it is not 0.
-//   3. step_time_previous = step_time, step_time = timeGetTime().
+//   3. previous_step_time = step_time, step_time = timeGetTime().
 //   4. The wait: without a fast-forward countdown (g_stepCountdown 0)
 //      g_fastForwarding = 0 and the wait set (+0x3dc) WaitFor(App::WaitTime
 //      (4), 1), which returns the signalled object (with --fast a poll,
@@ -460,8 +460,8 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
     if (self->start_state == kStartFinishInitialising) {
         CallWorld(self->world, kFinishInitialising);
         self->start_state = 0;
-        self->started[0] = 1;
-        self->started[1] = 1;
+        self->mouse_x = 1;
+        self->mouse_y = 1;
     } else if (self->start_state == kStartNoOp) {
         CallWorld(self->world, kNoOp);
         self->start_state = kStartAfterNoOp;
@@ -469,7 +469,7 @@ void __fastcall CLogicThread_Step_Impl(CLogicThread* self, void* /*edx*/) {
     if (self->start_state != 0) {
         return;
     }
-    self->step_time_previous = self->step_time;
+    self->previous_step_time = self->step_time;
     self->step_time = g_importTimeGetTime.get()();
     WaitForTick(self);
     CallThread(self, kProcessEvents);

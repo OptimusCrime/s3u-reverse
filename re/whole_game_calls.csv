@@ -39524,6 +39524,7 @@ address,name,source,ticks,calls,commit,date,note
 0x00524f90,StaticDtor_7ac5c0,save:slot 1.sav,2000,1,c99bb55,2026-11-27,
 0x00524f90,StaticDtor_7ac5c0,save:slot 2.sav,2000,1,c99bb55,2026-11-27,
 0x00524f90,StaticDtor_7ac5c0,save:slot 3.sav,2000,1,c99bb55,2026-11-27,
+0x00524fa0,CLogicThread::ProcessEvents,save:slot 1.sav,2000,2000,d0bab0f,2026-11-28,
 0x00534d30,std::wstring::wstring_copy,"random:384,0 seed 1234",1000,0,c99bb55,2026-11-27,
 0x00534d30,std::wstring::wstring_copy,"random:448,3 seed 1234",1000,0,c99bb55,2026-11-27,
 0x00534d30,std::wstring::wstring_copy,replay:scripted-seed127,3000,0,c99bb55,2026-11-27,seed 1234

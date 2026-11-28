@@ -470,4 +470,31 @@ struct TutorialStep {
 static_assert(sizeof(TutorialStep) == 16);
 inline constexpr GameGlobal<const TutorialStep[]> g_tutorialSteps{0x72faf0};
 
+// wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
+// --- events-r8 frame ---
+// (end of the part)
+//
+// --- events-r8 part A (build menu, settler menus) ---
+// The goods of the settler menu's history chart grid (page 4), indexed by
+// world chart_selection (1 + cell; index 0 is 0); signed bytes. The
+// grid's seventh column/row indexes read on past the 34 goods. Passed as
+// the "type" of BuildingTypeAllowedForRace 0x4ffd60 (so its types are
+// goods). ProcessEvents 0x52e155.
+inline constexpr GameGlobal<const std::int8_t[]> g_chartGoods{0x65a117};
+// (end of the part)
+//
+// --- events-r8 part B (statistics) ---
+// (end of the part)
+//
+// --- events-r8 part C (building info) ---
+// The goods of the storehouse's goods choice (menu 4 page 18), 6 x 6 cells
+// row by row (ProcessEvents 0x5308e6; the same goods as g_tradeMenuGoods).
+inline constexpr GameGlobal<const std::int8_t[]> g_goodsChoiceGrid{0x65a118};
+// (end of the part)
+//
+// --- events-r8 part D (message menus, players, soldiers) ---
+// (end of the part)
+//
+// --- events-r8 end ---
+
 }  // namespace s3re::game

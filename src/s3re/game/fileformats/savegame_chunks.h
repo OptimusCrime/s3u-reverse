@@ -102,8 +102,8 @@ struct SaveGeneralChunk {       // chunk 1
     std::uint32_t active_players;     // +0x1848 g_strengthDivisor (the number of active players)
     std::int32_t game_outcome;        // +0x184c g_gameOutcome
     std::int32_t mission_minus_one;   // +0x1850 g_campaignMission - 1
-    std::int32_t unk2d304;            // +0x1854
-    std::int32_t unk2d308;            // +0x1858
+    std::int32_t tutorial_wait;            // +0x1854
+    std::int32_t tutorial_step;            // +0x1858
     std::uint32_t presence_max_player;  // +0x185c
 };
 static_assert(offsetof(SaveGeneralChunk, camera_x) == 0x10);

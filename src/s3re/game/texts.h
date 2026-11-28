@@ -820,4 +820,33 @@ inline constexpr GameText kLpNetThread{0x696094};          // "lpNetThread"
 inline constexpr GameText kLpDrawThread{0x696084};         // "lpDrawThread"
 inline constexpr GameText kLpLogicThread{0x696074};        // "lpLogicThread"
 inline constexpr GameText kConsoleInitDone{0x696044};      // "CConsoleThread: Initialisierung abgeschlossen"
+
+// wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
+// --- events-r8 frame ---
+inline constexpr GameText kSendingGodlyEvent{0x72ff8c};          // "xxx Sending NetMessage GodlyEvent #%u"
+inline constexpr GameGlobal<const wchar_t[3]> kChatPromptSuffix{0x7300f4};   // L": " after the player name in the chat input
+inline constexpr GameText kCampaignAmazonsVsOthers{0x7300c4};      // "Activating campaign Amazon vs Others %u (%u)"
+inline constexpr GameText kCampaignAmazonsVsOthersLog{0x73008c};   // "xxx Campaign manually enabled: Amazon vs Others %u (%u)"
+inline constexpr GameText kCampaignOthersVsAmazons{0x73005c};      // "Activating campaign Others vs Amazons %u (%u)"
+inline constexpr GameText kCampaignOthersVsAmazonsLog{0x730020};   // "xxx Campaign manually enabled: Others vs Amazons %u (%u)"
+// (end of the part)
+//
+// --- events-r8 part A (build menu, settler menus) ---
+// (end of the part)
+//
+// --- events-r8 part B (statistics) ---
+inline constexpr GameText kGoodsPriorityLog{0x730008};  // "xxx prio 1: %u - %u %u" (DebugLog of the area menu's page 4)
+// (end of the part)
+//
+// --- events-r8 part C (building info) ---
+inline constexpr GameText kStorehousePriorityLog{0x72ffb4};  // "xxx prio 2: %u - %u %u" (DebugLog, a storehouse good)
+// (end of the part)
+//
+// --- events-r8 part D (message menus, players, soldiers) ---
+inline constexpr GameText kEmptySaveSlot{0x72fff4};   // "-------------" the caption of a save slot without a valid save
+inline constexpr GameText kSaveSlotSeparator{0x730004};  // "  " between the two texts of a save slot's second caption line
+inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (LogicHandleInput)" a spell ("godly event") was chosen
+// (end of the part)
+//
+// --- events-r8 end ---
 }  // namespace s3re::game::texts

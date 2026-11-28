@@ -167,3 +167,16 @@ LOGBOOK session entry).
 - **CConsoleThread::EnterMenus 0x405450:** the original's EH frames free a
   block whose constructor throws; ours has none (only on the way to a
   fatal error, as the string temporaries in msvc6/string.h).
+- **CGameData::PushUiFeedback with an out-of-range count (wip/events-r8):**
+  with world +0x15394ac outside 0..10 the original faults at 0x4febef,
+  our replacement doesn't (found by the ProcessEvents specs on random
+  worlds; the specs keep the count in range). Never in a real game.
+- **ProcessEvents frame leftovers (wip/events-r8):** the command bytes the
+  original never writes (byte 3, the tails), the chat message bytes 6/7,
+  F5's slot158, the work-area and area-search tiles read before they are
+  written in a call are the caller's stack in the original, 0 in ours
+  (re/process_events.md "Locals that live across events").
+- **ProcessEvents CountMilitaryBuildings overflow (wip/events-r8):** an
+  owner >= 20 writes past the 20 counts into the frame's chat buffer in
+  the original; ours has room for 256 (no overflow). Can't happen in a
+  real game.

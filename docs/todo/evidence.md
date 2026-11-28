@@ -156,3 +156,8 @@ cast within ~8 tiles of the map edge (kept).
   reached through ScopedJumps to their trampolines) hung in the original
   run's row phase on its first case; find out why (a jump over a Detours
   hook into the trampoline, or the test's file) and finish it.
+- **ProcessEvents open questions (wip/events-r8):** menu 2 pushes command
+  id 9 with an area payload {1 or 2, player, area} (2 dwords) that
+  ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has
+  no ExecuteCommands handler. Check what the network side / ExecuteCommands
+  really does with them (a UI-only test in-game).
