@@ -84,7 +84,7 @@ constexpr std::int32_t kTutorial = 98;            // mission 99 minus one
 
 // The race names (game texts) of races 0..3.
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
-constexpr std::uint32_t kTutorialText = 0x900ef;
+constexpr std::uint32_t kTutorialText = 0x900ef;  // a game text id (raw-ok)
 
 // The campaigns: missions below `end` (counting from 0) belong to the one
 // with text `text`, numbered from `first`.
