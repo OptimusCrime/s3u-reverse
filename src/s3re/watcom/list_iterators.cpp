@@ -271,23 +271,35 @@ struct IterPair {
     SkipListIterConstructFn ours;
 };
 
-const IsvPair kIsvPairs[] = {
-    {Original_IsvListConstructor_41b080, &IsvListConstructor_41b080},
-    {Original_IsvListConstructor_428bd0, &IsvListConstructor_428bd0},
-    {Original_IsvListConstructor_428bf0, &IsvListConstructor_428bf0},
-    {Original_IsvListConstructor_5de110, &IsvListConstructor_5de110},
-    {Original_IsvListConstructor_53ea60, &IsvListConstructor_53ea60},
-};
-const IterPair kIterPairs[] = {
-    {Original_SkipListIterConstructor_4726e0, &SkipListIterConstructor_4726e0},
-    {Original_SkipListIterConstructor_472780, &SkipListIterConstructor_472780},
-    {Original_SkipListIterConstructor_499600, &SkipListIterConstructor_499600},
-    {Original_SkipListIterConstructor_5c34f0, &SkipListIterConstructor_5c34f0},
-    {Original_SkipListIterConstructor_5ffc60, &SkipListIterConstructor_5ffc60},
-    {Original_SkipListIterConstructor_609fd0, &SkipListIterConstructor_609fd0},
-    {Original_ListIterConstructor_463be0, &ListIterConstructor_463be0},
-    {Original_ListIterConstructor_5b7d10, &ListIterConstructor_5b7d10},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<IsvPair>& IsvPairs() {
+    static const std::vector<IsvPair> table = {
+        {Original_IsvListConstructor_41b080, &IsvListConstructor_41b080},
+        {Original_IsvListConstructor_428bd0, &IsvListConstructor_428bd0},
+        {Original_IsvListConstructor_428bf0, &IsvListConstructor_428bf0},
+        {Original_IsvListConstructor_5de110, &IsvListConstructor_5de110},
+        {Original_IsvListConstructor_53ea60, &IsvListConstructor_53ea60},
+    };
+    return table;
+}
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<IterPair>& IterPairs() {
+    static const std::vector<IterPair> table = {
+        {Original_SkipListIterConstructor_4726e0, &SkipListIterConstructor_4726e0},
+        {Original_SkipListIterConstructor_472780, &SkipListIterConstructor_472780},
+        {Original_SkipListIterConstructor_499600, &SkipListIterConstructor_499600},
+        {Original_SkipListIterConstructor_5c34f0, &SkipListIterConstructor_5c34f0},
+        {Original_SkipListIterConstructor_5ffc60, &SkipListIterConstructor_5ffc60},
+        {Original_SkipListIterConstructor_609fd0, &SkipListIterConstructor_609fd0},
+        {Original_ListIterConstructor_463be0, &ListIterConstructor_463be0},
+        {Original_ListIterConstructor_5b7d10, &ListIterConstructor_5b7d10},
+    };
+    return table;
+}
 
 bool CompareIsv(test::Context& ctx, const IsvPair& pair, int cases) {
     for (int i = 0; i < cases; ++i) {
@@ -387,12 +399,12 @@ SkipListIterBase* __fastcall WrongIter(SkipListIterBase* self, void*, std::uint3
 }  // namespace
 
 S3RE_TEST(WatcomListIteratorConstructors_MatchOriginal) {
-    for (const IsvPair& pair : kIsvPairs) {
+    for (const IsvPair& pair : IsvPairs()) {
         if (!CompareIsv(ctx, pair, 200)) {
             return;
         }
     }
-    for (const IterPair& pair : kIterPairs) {
+    for (const IterPair& pair : IterPairs()) {
         if (!CompareIter(ctx, pair, 200)) {
             return;
         }

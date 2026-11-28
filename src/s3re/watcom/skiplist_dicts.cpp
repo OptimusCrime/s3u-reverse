@@ -301,38 +301,44 @@ struct DestructorCase {
     SkipListDestroyFn ours;
 };
 
-const DestructorCase kDestructorCases[] = {
-    {Original_SkipListDestructor_5c3450, &SkipListDestructor_5c3450},
-    {Original_SkipListDestructor_5ffa60, &SkipListDestructor_5ffa60},
-    {Original_SkipListDestructor_5ffb60, &SkipListDestructor_5ffb60},
-    {Original_SkipListDestructor_5ffac0, &SkipListDestructor_5ffac0},
-    {Original_SkipListDestructor_5ffc00, &SkipListDestructor_5ffc00},
-    {Original_SkipListDestructor_5c33e0, &SkipListDestructor_5c33e0},
-    {Original_SkipListDestructor_428120, &SkipListDestructor_428120},
-    {Original_SkipListDestructor_4283a0, &SkipListDestructor_4283a0},
-    {Original_SkipListDestructor_457bb0, &SkipListDestructor_457bb0},
-    {Original_SkipListDestructor_457cb0, &SkipListDestructor_457cb0},
-    {Original_SkipListDestructor_45d500, &SkipListDestructor_45d500},
-    {Original_SkipListDestructor_472120, &SkipListDestructor_472120},
-    {Original_SkipListDestructor_472580, &SkipListDestructor_472580},
-    {Original_SkipListDestructor_472600, &SkipListDestructor_472600},
-    {Original_SkipListDestructor_499290, &SkipListDestructor_499290},
-    {Original_SkipListDestructor_4a6a40, &SkipListDestructor_4a6a40},
-    {Original_SkipListDestructor_4a6b40, &SkipListDestructor_4a6b40},
-    {Original_SkipListDestructor_4a6c40, &SkipListDestructor_4a6c40},
-    {Original_SkipListDestructor_4a6ce0, &SkipListDestructor_4a6ce0},
-    {Original_SkipListDestructor_4a8e10, &SkipListDestructor_4a8e10},
-    {Original_SkipListDestructor_4a8eb0, &SkipListDestructor_4a8eb0},
-    {Original_SkipListDestructor_609bb0, &SkipListDestructor_609bb0},
-    {Original_SkipListDestructor_616050, &SkipListDestructor_616050},
-    {Original_SkipListDestructor_616150, &SkipListDestructor_616150},
-    {Original_SkipListDestructor_609aa0, &SkipListDestructor_609aa0},
-    {Original_SkipListDestructor_457a90, &SkipListDestructor_457a90},
-    {Original_SkipListDestructor_499150, &SkipListDestructor_499150},
-    {Original_SkipListDestructor_457d90, &SkipListDestructor_457d90},
-    {Original_SkipListDestructor_472060, &SkipListDestructor_472060},
-    {Original_SkipListDestructor_45d580, &SkipListDestructor_45d580},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<DestructorCase>& DestructorCases() {
+    static const std::vector<DestructorCase> table = {
+        {Original_SkipListDestructor_5c3450, &SkipListDestructor_5c3450},
+        {Original_SkipListDestructor_5ffa60, &SkipListDestructor_5ffa60},
+        {Original_SkipListDestructor_5ffb60, &SkipListDestructor_5ffb60},
+        {Original_SkipListDestructor_5ffac0, &SkipListDestructor_5ffac0},
+        {Original_SkipListDestructor_5ffc00, &SkipListDestructor_5ffc00},
+        {Original_SkipListDestructor_5c33e0, &SkipListDestructor_5c33e0},
+        {Original_SkipListDestructor_428120, &SkipListDestructor_428120},
+        {Original_SkipListDestructor_4283a0, &SkipListDestructor_4283a0},
+        {Original_SkipListDestructor_457bb0, &SkipListDestructor_457bb0},
+        {Original_SkipListDestructor_457cb0, &SkipListDestructor_457cb0},
+        {Original_SkipListDestructor_45d500, &SkipListDestructor_45d500},
+        {Original_SkipListDestructor_472120, &SkipListDestructor_472120},
+        {Original_SkipListDestructor_472580, &SkipListDestructor_472580},
+        {Original_SkipListDestructor_472600, &SkipListDestructor_472600},
+        {Original_SkipListDestructor_499290, &SkipListDestructor_499290},
+        {Original_SkipListDestructor_4a6a40, &SkipListDestructor_4a6a40},
+        {Original_SkipListDestructor_4a6b40, &SkipListDestructor_4a6b40},
+        {Original_SkipListDestructor_4a6c40, &SkipListDestructor_4a6c40},
+        {Original_SkipListDestructor_4a6ce0, &SkipListDestructor_4a6ce0},
+        {Original_SkipListDestructor_4a8e10, &SkipListDestructor_4a8e10},
+        {Original_SkipListDestructor_4a8eb0, &SkipListDestructor_4a8eb0},
+        {Original_SkipListDestructor_609bb0, &SkipListDestructor_609bb0},
+        {Original_SkipListDestructor_616050, &SkipListDestructor_616050},
+        {Original_SkipListDestructor_616150, &SkipListDestructor_616150},
+        {Original_SkipListDestructor_609aa0, &SkipListDestructor_609aa0},
+        {Original_SkipListDestructor_457a90, &SkipListDestructor_457a90},
+        {Original_SkipListDestructor_499150, &SkipListDestructor_499150},
+        {Original_SkipListDestructor_457d90, &SkipListDestructor_457d90},
+        {Original_SkipListDestructor_472060, &SkipListDestructor_472060},
+        {Original_SkipListDestructor_45d580, &SkipListDestructor_45d580},
+    };
+    return table;
+}
 
 std::uint32_t g_clearResult = 0;
 
@@ -407,7 +413,7 @@ std::uint32_t __fastcall WrongKeyValue(std::uint32_t self, void*) {
 }  // namespace
 
 S3RE_TEST(SoundSkipLists_MatchOriginal) {
-    for (const DestructorCase& c : kDestructorCases) {
+    for (const DestructorCase& c : DestructorCases()) {
         if (!CompareDestructor(ctx, c, 200)) {
             return;
         }

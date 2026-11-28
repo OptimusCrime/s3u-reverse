@@ -56,8 +56,8 @@ void __cdecl png_read_start_row(PngStruct* png);
 S3RE_HOOK(0x005afc40, png_read_filter_row, FilterRowFn, Original_png_read_filter_row, png_read_filter_row);
 S3RE_HOOK(0x005af4d0, png_combine_row, CombineRowFn, Original_png_combine_row, png_combine_row);
 S3RE_HOOK(0x005af7f0, png_do_read_interlace, ReadInterlaceFn, Original_png_do_read_interlace, png_do_read_interlace);
-S3RE_HOOK_UNVERIFIED(0x005afe20, png_read_finish_row, PngRowFn, Original_png_read_finish_row, png_read_finish_row);
-S3RE_HOOK_UNVERIFIED(0x005b01c0, png_read_start_row, PngRowFn, Original_png_read_start_row, png_read_start_row);
+S3RE_HOOK(0x005afe20, png_read_finish_row, PngRowFn, Original_png_read_finish_row, png_read_finish_row);
+S3RE_HOOK(0x005b01c0, png_read_start_row, PngRowFn, Original_png_read_start_row, png_read_start_row);
 
 namespace {
 

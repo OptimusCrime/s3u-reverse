@@ -218,6 +218,9 @@ def check() -> int:
     import style_lint  # enum narrowing casts (docs/coding_style.md "Checks"; the other rules are report-only)
     errors.extend(style_lint.enforced_findings())
 
+    import original_capture_lint  # tables that copy Original_ before the hooks are installed
+    errors.extend(original_capture_lint.findings())
+
     for error in errors:
         print(f"error: {error}")
     print(f"inventory check: {len(rows)} rows, {len(code_hooks)} hooks, "

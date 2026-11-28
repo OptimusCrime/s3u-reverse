@@ -26,6 +26,7 @@ add_library(s3re SHARED
     msvc6/static_stub_floats.cpp
     msvc6/static_stub_guards.cpp
     msvc6/static_stub_strings.cpp
+    msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp
@@ -61,6 +62,8 @@ add_library(s3re SHARED
     thirdparty/png_rutil_chunks.cpp
     thirdparty/png_rutil_chunks2.cpp
     thirdparty/png_read.cpp
+    thirdparty/png_read_tests.cpp
+    thirdparty/exception_handler.cpp
     thirdparty/paintlib2.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_rutil_rows.cpp
@@ -279,6 +282,7 @@ add_library(s3re SHARED
     game/ai/ai_work_area_finders.cpp
     game/ai/ai_world_events.cpp
     game/ai/ai_wrapped_pos.cpp
+    game/ai/ai_field_map.cpp
 
     # game/fileformats/: the map and savegame container (Dirk::CMapFile)
     game/fileformats/map_file.cpp

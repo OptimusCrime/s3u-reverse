@@ -222,6 +222,13 @@ workshops), see `re/enums.md`.
   `noqa-style` exempts a line). They become enforced once the counts are
   down to the lines that should stay.
 
+- `python tools/original_capture_lint.py` (2026-11-28, part of
+  `inventory.py check`): no namespace-scope initializer may copy an
+  `Original_X` pointer. Such tables are built before `hooks::InstallAll`
+  (DllMain) sets the trampolines, so they hold the hooked address and a
+  test "against the original" runs ours twice; 18 test tables did that
+  until wip/small-r9. Use `&Original_X` or a function-local table.
+
 ## Typed access and globals (decided 2026-11-09 / 2026-11-22)
 
 Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).

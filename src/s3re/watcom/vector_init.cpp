@@ -249,29 +249,35 @@ struct Case {
     std::uint32_t elementSize;
 };
 
-const Case kCases[] = {
-    {Original_InitUpTo_428e50, &InitUpTo_428e50, 4},     {Original_InitUpTo_40a1d0, &InitUpTo_40a1d0, 16},
-    {Original_InitUpTo_429040, &InitUpTo_429040, 0x20},  {Original_InitUpTo_4293d0, &InitUpTo_4293d0, 0x14},
-    {Original_InitUpTo_414650, &InitUpTo_414650, 0xcc},  {Original_InitUpTo_414b10, &InitUpTo_414b10, 0x40},
-    {Original_InitUpTo_463350, &InitUpTo_463350, 0x60},
-    {Original_InitUpTo_462d70, &InitUpTo_462d70, 0x40},
-    {Original_InitUpTo_44dee0, &InitUpTo_44dee0, 0xc},
-    {Original_InitUpTo_44dc90, &InitUpTo_44dc90, 0x20},
-    {Original_InitUpTo_44d960, &InitUpTo_44d960, 0x17c},
-    {Original_InitUpTo_44d460, &InitUpTo_44d460, 0x11c},
-    {Original_InitUpTo_44d050, &InitUpTo_44d050, 0x54},
-    {Original_InitUpTo_5deae0, &InitUpTo_5deae0, 0x24},
-    {Original_InitUpTo_5de4f0, &InitUpTo_5de4f0, 0x18},
-    {Original_InitUpTo_60ad90, &InitUpTo_60ad90, 0x24},
-    {Original_InitUpTo_541710, &InitUpTo_541710, 0x18},
-    {Original_InitUpTo_60a0f0, &InitUpTo_60a0f0, 0x14},
-    {Original_InitUpTo_5dff30, &InitUpTo_5dff30, 0x20},
-    {Original_InitUpTo_5bdc70, &InitUpTo_5bdc70, 0x8},
-    {Original_InitUpTo_5b82f0, &InitUpTo_5b82f0, 0x6c},
-    {Original_InitUpTo_5b8040, &InitUpTo_5b8040, 0x30},
-    {Original_InitUpTo_60a7e0, &InitUpTo_60a7e0, 0xc},
-    {Original_InitUpTo_5df410, &InitUpTo_5df410, 0x20},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<Case>& Cases() {
+    static const std::vector<Case> table = {
+        {Original_InitUpTo_428e50, &InitUpTo_428e50, 4},     {Original_InitUpTo_40a1d0, &InitUpTo_40a1d0, 16},
+        {Original_InitUpTo_429040, &InitUpTo_429040, 0x20},  {Original_InitUpTo_4293d0, &InitUpTo_4293d0, 0x14},
+        {Original_InitUpTo_414650, &InitUpTo_414650, 0xcc},  {Original_InitUpTo_414b10, &InitUpTo_414b10, 0x40},
+        {Original_InitUpTo_463350, &InitUpTo_463350, 0x60},
+        {Original_InitUpTo_462d70, &InitUpTo_462d70, 0x40},
+        {Original_InitUpTo_44dee0, &InitUpTo_44dee0, 0xc},
+        {Original_InitUpTo_44dc90, &InitUpTo_44dc90, 0x20},
+        {Original_InitUpTo_44d960, &InitUpTo_44d960, 0x17c},
+        {Original_InitUpTo_44d460, &InitUpTo_44d460, 0x11c},
+        {Original_InitUpTo_44d050, &InitUpTo_44d050, 0x54},
+        {Original_InitUpTo_5deae0, &InitUpTo_5deae0, 0x24},
+        {Original_InitUpTo_5de4f0, &InitUpTo_5de4f0, 0x18},
+        {Original_InitUpTo_60ad90, &InitUpTo_60ad90, 0x24},
+        {Original_InitUpTo_541710, &InitUpTo_541710, 0x18},
+        {Original_InitUpTo_60a0f0, &InitUpTo_60a0f0, 0x14},
+        {Original_InitUpTo_5dff30, &InitUpTo_5dff30, 0x20},
+        {Original_InitUpTo_5bdc70, &InitUpTo_5bdc70, 0x8},
+        {Original_InitUpTo_5b82f0, &InitUpTo_5b82f0, 0x6c},
+        {Original_InitUpTo_5b8040, &InitUpTo_5b8040, 0x30},
+        {Original_InitUpTo_60a7e0, &InitUpTo_60a7e0, 0xc},
+        {Original_InitUpTo_5df410, &InitUpTo_5df410, 0x20},
+    };
+    return table;
+}
 
 constexpr std::uint32_t kElements = 10;
 
@@ -362,7 +368,7 @@ void __fastcall WrongPlayerInit(VectorBase* self, void* edx, std::int32_t n) {
 }  // namespace
 
 S3RE_TEST(WatcomVectorInitUpTo_MatchOriginal) {
-    for (const Case& c : kCases) {
+    for (const Case& c : Cases()) {
         if (!Compare(ctx, c, 300)) {
             return;
         }

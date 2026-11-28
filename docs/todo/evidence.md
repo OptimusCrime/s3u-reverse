@@ -5,21 +5,17 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
-- **Static-initializer stubs left over (stubs-r5, 2026-11-26).**
-  `python tools/static_inits.py scan` lists them as class `other` (plus
-  the ctor stubs): 28 compiler rows, ~1.5 KB. The constructor stubs
-  (`mov ecx, g; jmp ctor`, 9; `push 10; push 5; mov ecx, g; call
-  WCValOrderedVector_HFONT ctor 0x427d60`, `push 3; push 8; ... 0x616020`)
-  would fit JumpWithThis/CallWithThis and the emulator's callee probes,
-  but an in-process test can't re-run a container constructor on the
-  live global safely (save/restore the object and compare what the
-  constructor writes, ignoring heap addresses). Also: the eh vector
-  constructor/destructor iterator calls (0x546950/0x546980, 0x58f8c0/
-  0x58f8f0, 0x58f940/0x58f970: stdcall 0x61ff7f / 0x61f18a), the guarded
-  destructor stubs 0x4155f0 / 0x615bb0, the constant stores 0x58f860
-  (`= 500`) / 0x5a0930 (`= 0`), 0x60b9e0 (`g = rand()`), and the
-  iostream initializers of the CRT (0x61ca0a.., 0x61d61c..).
-- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
+- **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
+  28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
+  StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
+  Detours follows such a jump into the DLL, so it can't be hooked; it is a
+  forwarder, nothing to reimplement). Left: the eh vector iterators'
+  element constructors 0x5469a0 (PlayerInfo) and 0x58f910 (AiVector) are
+  missing from the function lists (add them as `manual` rows of
+  re/extra_functions.tsv together with other list changes; the specs of
+  0x546980 / 0x58f8f0 use cover_until for them, and 0x615bb0's for a
+  function at 0x615bd0), and the CRT's iostream initializers (0x61ca14,
+  0x61ca85, 0x61d626, 0x61d697; crt rows, candidates for `platform`).- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
   Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
   `crt_dependencies.py apply` when a candidate turns out OS-only (file
@@ -150,13 +146,6 @@ cast within ~8 tiles of the map edge (kept).
   `manual` row of re/extra_functions.tsv (changes every spec's harness
   fingerprint, so together with other list changes).
 
-- libpng reading (wip/libs-r7): png_read_info / row / image / end 0x5a5180 /
-  0x5a5440 / 0x5a5890 / 0x5a58f0 and png_read_start_row / finish_row
-  0x5b01c0 / 0x5afe20 are reimplemented with full emulator evidence but no
-  in-process test. A whole-decode test (generated PNGs, the six originals
-  reached through ScopedJumps to their trampolines) hung in the original
-  run's row phase on its first case; find out why (a jump over a Detours
-  hook into the trampoline, or the test's file) and finish it.
 - **ProcessEvents open questions (wip/events-r8):** menu 2 pushes command
   id 9 with an area payload {1 or 2, player, area} (2 dwords) that
   ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has
@@ -172,9 +161,19 @@ cast within ~8 tiles of the map edge (kept).
   combinations); a spec that picks the three terrains of each uncovered
   table entry would close it. DrawFrame's and RenderTerrain's catch (...)
   unlocks (as __finally) have no exception test yet.
-- **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
-  (found round 8, 2026-11-28):** it failed in two agents' full runs
-  (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
-  run alone. Probably heap-address or order dependent like
-  GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
-  with the same seed and look at what case 159 compares.
+
+- **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
+  The throwers std::bitset::_Xran 0x559550 / 0x58b520 / 0x596570 and
+  logic_error / out_of_range::_Doraise 0x5597a0 / 0x559830 throw an object
+  on their own stack: the emulator records _CxxThrowException with the
+  object's address, so ours would need the same frame offset (or the
+  harness would compare the thrown object by contents and type). The rest
+  of Dawson's crash report (hprintf, PrintTime, RecordModuleList,
+  ShowModuleInfo, RecordSystemInformation, RecordExceptionInfo) needs API
+  probes for wvsprintfA, lstrlenA, GetLocalTime and the module/system
+  calls. PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
+  CPNGDecoder::DoDecode (the whole-decode test thirdparty/png_read_tests.cpp
+  is a start), png_create_read_struct (setjmp), and
+  png_init_read_transformations / png_do_background / png_build_gamma_table
+  (probably reached only with the GAMMA / BACKGROUND transformations,
+  which the game's DoDecode doesn't ask for: check before writing them).

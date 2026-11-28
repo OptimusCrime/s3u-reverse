@@ -2046,3 +2046,31 @@ SPECS += [
                  lambda rng, pool: rng.choice((0, 1, 4, 7, 8, rng.getrandbits(32)))],
                 presets=gm_presets),
 ]
+
+
+# -- small-r9: Dawson's ExceptionHandler.cpp helpers (exception_handler.cpp) --
+EXCEPTION_HANDLER_CODES = (0x40010005, 0x40010008, 0x80000002, 0x80000003, 0xC0000005, 0xC0000006, 0xC0000017,
+                           0xC000001D, 0xC0000025, 0xC0000026, 0xC000008C, 0xC000008D, 0xC000008E, 0xC000008F,
+                           0xC0000090, 0xC0000091, 0xC0000092, 0xC0000093, 0xC0000094, 0xC0000095, 0xC0000096,
+                           0xC00000FD, 0xC0000142, 0xE06D7363)
+
+
+def exception_handler_code(rng, pool) -> int:
+    if rng.random() < 0.2:
+        return rng.getrandbits(32)
+    return (rng.choice(EXCEPTION_HANDLER_CODES) + rng.choice((0, 0, 0, 1, -1))) & 0xFFFFFFFF
+
+
+def exception_handler_path(rng, pool, args):
+    """A path at STRING_TEXT (args[0] points at it): letters and backslashes."""
+    length = rng.randrange(40)
+    fields = [(STRING_TEXT + i, ord("\\") if rng.random() < 0.2 else rng.randint(0x21, 0x7e), 1)
+              for i in range(length)]
+    return fields + [(STRING_TEXT + length, 0, 1)]
+
+
+SPECS += [
+    Spec("Win32_GetExceptionDescription", 0x0061c2c0, "fastcall", [exception_handler_code, anything]),
+    Spec("Win32_GetFilePart", 0x0061c4a0, "fastcall", [one_of(STRING_TEXT_PTR), anything],
+         presets=exception_handler_path),
+]

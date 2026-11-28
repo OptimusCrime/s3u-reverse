@@ -446,24 +446,30 @@ struct InlineCase {
     VectorCallbackFn ours;
 };
 
-const InlineCase kInlineCases[] = {
-    {Original_UShortVectorEquivalent, &UShortVectorEquivalent},
-    {Original_StringVectorLessThan, &StringVectorLessThan},
-    {Original_ChunkDescriptionEquivalent, &ChunkDescriptionEquivalent},
-    {Original_SkipDictKeyLess_457a70, &SkipDictKeyLess_457a70},
-    {Original_SkipDictKeyLess_4a6b20, &SkipDictKeyLess_4a6b20},
-    {Original_SkipDictKeyLess_428100, &SkipDictKeyLess_428100},
-    {Original_SkipDictKeyEqual_4a6b00, &SkipDictKeyEqual_4a6b00},
-    {Original_SkipDictKeyEqual_5c33a0, &SkipDictKeyEqual_5c33a0},
-    {Original_SkipDictKeyLess_5c33c0, &SkipDictKeyLess_5c33c0},
-    {Original_SkipDictKeyEqual_6099e0, &SkipDictKeyEqual_6099e0},
-    {Original_SkipDictKeyLess_609a00, &SkipDictKeyLess_609a00},
-    {Original_SkipDictKeyEqual_4723c0, &SkipDictKeyEqual_4723c0},
-    {Original_SkipDictKeyLess_4723e0, &SkipDictKeyLess_4723e0},
-    {Original_BoolListEquivalent, &BoolListEquivalent},
-    {Original_MessageListEquivalent, &MessageListEquivalent},
-    {Original_IntVectorLessThan, &IntVectorLessThan},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<InlineCase>& InlineCases() {
+    static const std::vector<InlineCase> table = {
+        {Original_UShortVectorEquivalent, &UShortVectorEquivalent},
+        {Original_StringVectorLessThan, &StringVectorLessThan},
+        {Original_ChunkDescriptionEquivalent, &ChunkDescriptionEquivalent},
+        {Original_SkipDictKeyLess_457a70, &SkipDictKeyLess_457a70},
+        {Original_SkipDictKeyLess_4a6b20, &SkipDictKeyLess_4a6b20},
+        {Original_SkipDictKeyLess_428100, &SkipDictKeyLess_428100},
+        {Original_SkipDictKeyEqual_4a6b00, &SkipDictKeyEqual_4a6b00},
+        {Original_SkipDictKeyEqual_5c33a0, &SkipDictKeyEqual_5c33a0},
+        {Original_SkipDictKeyLess_5c33c0, &SkipDictKeyLess_5c33c0},
+        {Original_SkipDictKeyEqual_6099e0, &SkipDictKeyEqual_6099e0},
+        {Original_SkipDictKeyLess_609a00, &SkipDictKeyLess_609a00},
+        {Original_SkipDictKeyEqual_4723c0, &SkipDictKeyEqual_4723c0},
+        {Original_SkipDictKeyLess_4723e0, &SkipDictKeyLess_4723e0},
+        {Original_BoolListEquivalent, &BoolListEquivalent},
+        {Original_MessageListEquivalent, &MessageListEquivalent},
+        {Original_IntVectorLessThan, &IntVectorLessThan},
+    };
+    return table;
+}
 
 constexpr std::size_t kBuffer = 0x160;
 constexpr std::size_t kKeyOffset = 0x30;  // a and b point this far into their buffers (keys up to 0x28 before)
@@ -557,33 +563,39 @@ struct MemberCase {
     bool (*compare)(test::Context&, VectorCallbackFn, VectorCallbackFn, int);
 };
 
-const MemberCase kMemberCases[] = {
-    {Original_VectorCallback_44cb00, &VectorCallback_44cb00, &CompareMember<0x005dc780>},
-    {Original_VectorCallback_44cbc0, &VectorCallback_44cbc0, &CompareMember<0x005dc460>},
-    {Original_VectorCallback_462960, &VectorCallback_462960, &CompareMember<0x005bb340>},
-    {Original_VectorCallback_462980, &VectorCallback_462980, &CompareMember<0x005bb3a0>},
-    {Original_VectorCallback_4682f0, &VectorCallback_4682f0, &CompareMember<0x005ba970>},
-    {Original_VectorCallback_541650, &VectorCallback_541650, &CompareMember<0x005ec200>},
-    {Original_VectorCallback_541670, &VectorCallback_541670, &CompareMember<0x005ec250>},
-    {Original_VectorCallback_5b7aa0, &VectorCallback_5b7aa0, &CompareMember<0x005b69c0>},
-    {Original_VectorCallback_5b7bf0, &VectorCallback_5b7bf0, &CompareMember<0x005b6c60>},
-    {Original_VectorCallback_5bdbb0, &VectorCallback_5bdbb0, &CompareMember<0x005bd260>},
-    {Original_VectorCallback_5dd740, &VectorCallback_5dd740, &CompareMember<0x005ebfd0>},
-    {Original_VectorCallback_5dd880, &VectorCallback_5dd880, &CompareMember<0x005ed220>},
-    {Original_VectorCallback_5ddb80, &VectorCallback_5ddb80, &CompareMember<0x005c4830>},
-    {Original_VectorCallback_609920, &VectorCallback_609920, &CompareMember<0x006027d0>},
-    {Original_VectorCallback_472180, &VectorCallback_472180, &CompareMember<0x0049d990>},
-    {Original_VectorCallback_4721a0, &VectorCallback_4721a0, &CompareMember<0x0049d9c0>},
-    {Original_VectorCallback_472220, &VectorCallback_472220, &CompareMember<0x0049d7f0>},
-    {Original_VectorCallback_4722a0, &VectorCallback_4722a0, &CompareMember<0x0049d940>},
-    {Original_VectorCallback_4722c0, &VectorCallback_4722c0, &CompareMember<0x0049d900>},
-    {Original_VectorCallback_472340, &VectorCallback_472340, &CompareMember<0x0049d9f0>},
-    {Original_VectorCallback_5b7930, &VectorCallback_5b7930, &CompareMember<0x0060ec00>},
-    {Original_VectorCallback_462ac0, &VectorCallback_462ac0, &CompareMember<0x005c0f80>},
-    {Original_VectorCallback_462ae0, &VectorCallback_462ae0, &CompareMember<0x005c0fa0>},
-    {Original_VectorCallback_5f3da0, &VectorCallback_5f3da0, &CompareMember<0x005ed220>},
-    {Original_VectorCallback_5f3dc0, &VectorCallback_5f3dc0, &CompareMember<0x005ed3e0>},
-};
+// A function-local table (built on the first call, when the test runs): at
+// namespace scope it would copy the Original_ pointers at DLL start-up,
+// before the hooks are installed, i.e. the hooked addresses (ours).
+const std::vector<MemberCase>& MemberCases() {
+    static const std::vector<MemberCase> table = {
+        {Original_VectorCallback_44cb00, &VectorCallback_44cb00, &CompareMember<0x005dc780>},
+        {Original_VectorCallback_44cbc0, &VectorCallback_44cbc0, &CompareMember<0x005dc460>},
+        {Original_VectorCallback_462960, &VectorCallback_462960, &CompareMember<0x005bb340>},
+        {Original_VectorCallback_462980, &VectorCallback_462980, &CompareMember<0x005bb3a0>},
+        {Original_VectorCallback_4682f0, &VectorCallback_4682f0, &CompareMember<0x005ba970>},
+        {Original_VectorCallback_541650, &VectorCallback_541650, &CompareMember<0x005ec200>},
+        {Original_VectorCallback_541670, &VectorCallback_541670, &CompareMember<0x005ec250>},
+        {Original_VectorCallback_5b7aa0, &VectorCallback_5b7aa0, &CompareMember<0x005b69c0>},
+        {Original_VectorCallback_5b7bf0, &VectorCallback_5b7bf0, &CompareMember<0x005b6c60>},
+        {Original_VectorCallback_5bdbb0, &VectorCallback_5bdbb0, &CompareMember<0x005bd260>},
+        {Original_VectorCallback_5dd740, &VectorCallback_5dd740, &CompareMember<0x005ebfd0>},
+        {Original_VectorCallback_5dd880, &VectorCallback_5dd880, &CompareMember<0x005ed220>},
+        {Original_VectorCallback_5ddb80, &VectorCallback_5ddb80, &CompareMember<0x005c4830>},
+        {Original_VectorCallback_609920, &VectorCallback_609920, &CompareMember<0x006027d0>},
+        {Original_VectorCallback_472180, &VectorCallback_472180, &CompareMember<0x0049d990>},
+        {Original_VectorCallback_4721a0, &VectorCallback_4721a0, &CompareMember<0x0049d9c0>},
+        {Original_VectorCallback_472220, &VectorCallback_472220, &CompareMember<0x0049d7f0>},
+        {Original_VectorCallback_4722a0, &VectorCallback_4722a0, &CompareMember<0x0049d940>},
+        {Original_VectorCallback_4722c0, &VectorCallback_4722c0, &CompareMember<0x0049d900>},
+        {Original_VectorCallback_472340, &VectorCallback_472340, &CompareMember<0x0049d9f0>},
+        {Original_VectorCallback_5b7930, &VectorCallback_5b7930, &CompareMember<0x0060ec00>},
+        {Original_VectorCallback_462ac0, &VectorCallback_462ac0, &CompareMember<0x005c0f80>},
+        {Original_VectorCallback_462ae0, &VectorCallback_462ae0, &CompareMember<0x005c0fa0>},
+        {Original_VectorCallback_5f3da0, &VectorCallback_5f3da0, &CompareMember<0x005ed220>},
+        {Original_VectorCallback_5f3dc0, &VectorCallback_5f3dc0, &CompareMember<0x005ed3e0>},
+    };
+    return table;
+}
 
 // Wrong: the pointer form without dereferencing / AL not zero-extended.
 std::uint32_t __stdcall WrongPointerCallback(std::uint32_t a, std::uint32_t b) {
@@ -639,7 +651,7 @@ std::uint32_t __stdcall WrongKeyCallback(std::uint32_t a, std::uint32_t b) {
 }
 
 S3RE_TEST(WatcomMemberCallbacks_MatchOriginal) {
-    for (const MemberCase& c : kMemberCases) {
+    for (const MemberCase& c : MemberCases()) {
         if (!c.compare(ctx, c.original, c.ours, 200)) {
             return;
         }
@@ -666,7 +678,7 @@ S3RE_TEST(WatcomMemberCallbacks_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(WatcomInlineCallbacks_MatchOriginal) {
-    for (const InlineCase& c : kInlineCases) {
+    for (const InlineCase& c : InlineCases()) {
         if (!CompareInline(ctx, c, 3000)) {
             return;
         }

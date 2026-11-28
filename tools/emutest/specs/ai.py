@@ -6327,3 +6327,131 @@ SPECS += [
     Spec("CCentrumCheckAgent_Run", 0x00560e00, "thiscall", [], eax_mask=0, presets=centrum_world,
          globals=centrum_globals, callees=CENTRUM_CALLEES),
 ]
+
+
+# -- small-r9: AI::FieldMap, the second MSVC6 std::_Tree instance of the AI ---
+# -- (ai_field_map.cpp): the finders' map<u8, cell, greater<u8>> --------------
+# The site tree helpers above lay the map out (same layout); the keys are
+# stored as 255 - key, which turns their ascending order (equal keys to the
+# right) into greater<u8>'s. The map's nil node is g_aiFieldMapNil.
+FIELD_MAP_NIL_GLOBAL = 0x007e80a8
+FIELD_MAP_REFS_GLOBAL = 0x007e80ac
+
+
+def field_map_model(rng, count):
+    head, nil, nodes = site_tree_model(rng, count)
+    for node in nodes:
+        node.key = 255 - node.key
+    return head, nil, nodes
+
+
+def field_map_key(rng, nodes, chance):
+    return rng.choice([n.key for n in nodes]) if nodes and rng.random() < chance else 255 - rng.randrange(9)
+
+
+def field_map_globals(rng, pool, args):
+    return [(FIELD_MAP_NIL_GLOBAL, WORLD_BASE + SITE_TREE_NIL, 4),
+            (FIELD_MAP_REFS_GLOBAL, rng.choice((1, 1, 2, 3, 40)), 4)]
+
+
+def field_map_new_globals(rng, pool, args):
+    if rng.random() < 0.4:
+        return [(FIELD_MAP_NIL_GLOBAL, 0, 4), (FIELD_MAP_REFS_GLOBAL, 0, 4)]
+    return field_map_globals(rng, pool, args)
+
+
+def field_map_world(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, site_tree_size(rng))
+    return site_tree_fields(rng, head, nil, nodes, multi=1 if rng.random() < 0.3 else rng.choice((0, 2)))
+
+
+def field_map_iterator(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, max(1, site_tree_size(rng)))
+    node = head if rng.random() < 0.15 else rng.choice(nodes)
+    return site_tree_fields(rng, head, nil, nodes) + [(SITE_TREE_VALUE, node.address, 4)]
+
+
+def field_map_insert_world(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, site_tree_size(rng))
+    key = field_map_key(rng, nodes, 0.6)
+    return (site_tree_fields(rng, head, nil, nodes, multi=rng.choice((0, 0, 1)))
+            + [(SITE_TREE_VALUE, key, 1), (SITE_TREE_VALUE + 1, rng.getrandbits(40), 5)])
+
+
+def field_map_erase_world(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, max(1, site_tree_size(rng)))
+    args[1] = rng.choice(nodes).address
+    return site_tree_fields(rng, head, nil, nodes)
+
+
+def field_map_range_world(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, site_tree_size(rng))
+    ends = [*nodes, head]
+    if rng.random() < 0.4:
+        first, last = 0, len(nodes)
+    else:
+        first = rng.randrange(len(ends))
+        last = rng.randrange(first, len(ends))
+    args[1], args[2] = ends[first].address, ends[last].address
+    return site_tree_fields(rng, head, nil, nodes)
+
+
+def field_map_subtree_world(rng, pool, args):
+    head, nil, nodes = field_map_model(rng, site_tree_size(rng))
+    args[0] = rng.choice(nodes).address if nodes and rng.random() < 0.85 else nil.address
+    if nodes and rng.random() < 0.4:
+        args[0] = head.parent.address
+    return site_tree_fields(rng, head, nil, nodes)
+
+
+def field_map_insert_below_world(rng, pool, args):
+    """_Insert(out, x, y, value): y where insert's search ends (greater:
+    a bigger key goes left), or a node without a left child and a non-nil
+    x, or the head of an empty map."""
+    head, nil, nodes = field_map_model(rng, site_tree_size(rng))
+    key = field_map_key(rng, nodes, 0.5)
+    y, x = head, head.parent
+    while x is not nil:
+        y = x
+        x = x.left if key > x.key else x.right
+    x = nil
+    no_left = [n for n in nodes if n.left is nil]
+    if no_left and rng.random() < 0.15:
+        y = rng.choice(no_left)
+        x = rng.choice(nodes)
+    args[1], args[2] = x.address, y.address
+    return (site_tree_fields(rng, head, nil, nodes)
+            + [(SITE_TREE_VALUE, key, 1), (SITE_TREE_VALUE + 1, rng.getrandbits(40), 5)])
+
+
+SPECS += [
+    Spec("AI_FieldMap_iterator_Inc", 0x0059d000, "fastcall", [scratch(12)], eax_mask=0,
+         presets=field_map_iterator, globals=field_map_globals, callees=LOCKIT_PROBES),
+    Spec("AI_FieldMap_iterator_Dec", 0x0059cf40, "fastcall", [scratch(12)], eax_mask=0,
+         presets=field_map_iterator, globals=field_map_globals, callees=LOCKIT_PROBES),
+    Spec("AI_FieldMap_Init", 0x0059cb70, "thiscall", [], eax_mask=0,
+         globals=field_map_new_globals, callees=LOCKIT_PROBES),
+    Spec("AI_FieldMap_Destruct", 0x0059b030, "thiscall", [], eax_mask=0,
+         presets=field_map_world, globals=field_map_globals, callees=LOCKIT_PROBES),
+    # ignore_bytes: bytes 5..7 of the result pair are the padding of the
+    # original's stack temporary (as AI_SiteTree_insert's).
+    Spec("AI_FieldMap_insert", 0x0059c330, "thiscall", [scratch(11), scratch(12)],
+         presets=field_map_insert_world, globals=field_map_globals, callees=LOCKIT_PROBES,
+         ignore_bytes=(SITE_TREE_OUT + 5, SITE_TREE_OUT + 6, SITE_TREE_OUT + 7)),
+    Spec("AI_FieldMap_erase_range", 0x0059c470, "thiscall", [scratch(11), anything, anything],
+         presets=field_map_range_world, globals=field_map_globals, callees=LOCKIT_PROBES),
+    # Dead in a valid red-black tree: the same six blocks as in
+    # AI_SiteTree_erase (the bytes are the same; see there).
+    Spec("AI_FieldMap_erase", 0x0059c5c0, "thiscall", [scratch(11), anything],
+         presets=field_map_erase_world, globals=field_map_globals, callees=LOCKIT_PROBES, case_scale=2,
+         exempt_blocks=(0x0059c70e, 0x0059c760, 0x0059c916, 0x0059c928, 0x0059ca00, 0x0059ca10)),
+    Spec("AI_FieldMap_EraseSubtree", 0x0059cae0, "thiscall", [anything], eax_mask=0,
+         presets=field_map_subtree_world, globals=field_map_globals, callees=LOCKIT_PROBES),
+    # Dead in a valid red-black tree: the four blocks of AI_SiteTree_InsertBelow
+    # (the inner rotation of the root / of a node on the other side; 4 bytes
+    # later here, the key comparison is longer).
+    Spec("AI_FieldMap_InsertBelow", 0x0059cc20, "thiscall", [scratch(11), anything, anything, scratch(12)],
+         presets=field_map_insert_below_world, globals=field_map_globals, callees=LOCKIT_PROBES, case_scale=2,
+         exempt_blocks=(0x0059cd55, 0x0059cd65, 0x0059ce50, 0x0059ce62)),
+    Spec("AI_FieldMap_BuyNode", 0x0059cf20, "thiscall", [anything, anything]),
+]

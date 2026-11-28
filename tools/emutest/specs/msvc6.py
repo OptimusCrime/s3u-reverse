@@ -11231,3 +11231,87 @@ SPECS += [
          exempt_blocks=(_address + 0xdd, _address + 0xfa, _address + 0xfe))
     for _address, _name, _dest, _left in STATIC_STUB_CONCAT
 ]
+
+
+# -- small-r9: the static-initializer stubs static_inits.py's classes don't
+# cover (msvc6/static_stub_others.cpp). Like the generated ones above, every
+# call they make is probed (constructors, destructors, the CRT's eh vector
+# iterators 0x61ff7f / 0x61f18a, rand 0x61f802, the iostream destructors,
+# CThread::Execute) and compared with its arguments and ECX; the guard
+# bytes and constant stores are compared as written bytes.
+OTHER_STUB_CTOR_JUMPS = [  # (address, our name, constructor, global)
+    (0x40ce60, "StaticInit_7a7c80", 0x523540, 0x7a7c80),
+    (0x40cea0, "StaticInit_7a7af0", 0x40d170, 0x7a7af0),
+    (0x40cee0, "StaticInit_7a7a18", 0x431780, 0x7a7a18),
+    (0x40d0b0, "StaticInit_7a7a00", 0x6154c0, 0x7a7a00),
+    (0x470e00, "StaticInit_7a7a18_470e00", 0x4318a0, 0x7a7a18),
+    (0x58e160, "StaticInit_7e33f8", 0x597070, 0x7e33f8),
+    (0x58f820, "StaticInit_7e5ef8", 0x55b6b0, 0x7e5ef8),
+    (0x58f840, "StaticInit_7e5de8", 0x590870, 0x7e5de8),
+    (0x58f880, "StaticInit_7e58c8", 0x593f40, 0x7e58c8),
+    (0x58f8a0, "StaticInit_7e37d0", 0x591c10, 0x7e37d0),
+    # the constructors with two constant arguments (ret 8)
+    (0x4155d0, "StaticInit_7a8048", 0x427d60, 2),
+    (0x615b90, "StaticInit_7e9180", 0x616020, 2),
+]
+SPECS += [
+    Spec(_name, _address, "stdcall", [], max_cases=3,
+         callees={_ctor: (2 if _global == 2 else 0, "thiscall", "probe")})
+    for _address, _name, _ctor, _global in OTHER_STUB_CTOR_JUMPS
+]
+
+
+def other_stub_guards(*guards):
+    def generate(rng, pool, args):
+        return [(guard, rng.choice([0, 1, rng.randrange(256)]), 1) for guard in guards]
+    return generate
+
+
+SPECS += [
+    # The guarded destructor stubs return nothing (exit() ignores EAX; the
+    # original leaves AL = 1 with the caller's upper bytes when skipped).
+    Spec("StaticDtor_at_4155f0", 0x004155f0, "stdcall", [], eax_mask=0, max_cases=40,
+         globals=other_stub_guards(0x7a8040), callees={0x00427de0: (0, "thiscall", "probe")}),
+    Spec("StaticDtor_at_615bb0", 0x00615bb0, "stdcall", [], eax_mask=0, max_cases=40,
+         globals=other_stub_guards(0x7e9200), callees={0x00616050: (0, "thiscall", "probe")},
+         cover_until=0x615bcf),  # 0x615bd0 starts a function missing from the lists
+    Spec("StaticInitEntry_at_61e6a0", 0x0061e6a0, "stdcall", [], max_cases=60,
+         globals=other_stub_guards(0x7e9724, 0x7e9725),
+         callees={0x0061e6ca: (0, "cdecl", "probe"), 0x0061e6d6: (0, "cdecl", "probe")}),
+    Spec("StaticInit_7acfa8", 0x00546950, "stdcall", [], max_cases=3, callees={0x0061ff7f: (5, "stdcall", "probe")}),
+    Spec("StaticInit_7e3688", 0x0058f8c0, "stdcall", [], max_cases=3, callees={0x0061ff7f: (5, "stdcall", "probe")}),
+    Spec("StaticInit_7e7a20", 0x0058f940, "stdcall", [], max_cases=3, callees={0x0061ff7f: (5, "stdcall", "probe")}),
+    # cover_until: the element constructors after them (0x5469a0, 0x58f910)
+    # are missing from the function lists.
+    Spec("StaticDtor_at_546980", 0x00546980, "stdcall", [], max_cases=3, cover_until=0x546994,
+         callees={0x0061f18a: (4, "stdcall", "probe")}),
+    Spec("StaticDtor_at_58f8f0", 0x0058f8f0, "stdcall", [], max_cases=3, cover_until=0x58f904,
+         callees={0x0061f18a: (4, "stdcall", "probe")}),
+    Spec("StaticDtor_at_58f970", 0x0058f970, "stdcall", [], max_cases=3, callees={0x0061f18a: (4, "stdcall", "probe")}),
+    Spec("StaticInit_at_58f860", 0x0058f860, "stdcall", [], eax_mask=0, max_cases=3),
+    Spec("Credits_FontCache_FontCache", 0x005a0930, "stdcall", [], eax_mask=0, max_cases=3),
+    Spec("StaticInit_at_60b9e0", 0x0060b9e0, "stdcall", [], max_cases=20, callees={0x0061f802: (0, "cdecl", "probe")}),
+    Spec("StaticDtor_at_61ca65", 0x0061ca65, "stdcall", [], max_cases=3,
+         callees={0x0061c88b: (0, "thiscall", "probe"), 0x0061cb9e: (0, "thiscall", "probe")}),
+    Spec("StaticDtor_at_61d677", 0x0061d677, "stdcall", [], max_cases=3,
+         callees={0x0061c88b: (0, "thiscall", "probe"), 0x0061cb9e: (0, "thiscall", "probe")}),
+    # PlayerInfo::~PlayerInfo: std::string::~string inlined on this + 8; the
+    # same two blocks are dead as in String_Destroy (0x401c19 / 0x401c3a):
+    # erase() removes every character, so its _Grow(0, false) is false, and
+    # after _Split the buffer is unshared, so the release never decrements.
+    Spec("PlayerInfo_Destroy", 0x005469c0, "thiscall", [], eax_mask=0, presets=member_strings((8,)),
+         exempt_blocks=(0x00546a7c, 0x00546a9d)),
+]
+
+
+def vbase_thread(rng, pool, args):
+    # this = world + 0x100: the vbtable pointer at this - 12, its second
+    # entry the offset of the virtual base.
+    offset = rng.choice([0, 12, 0x20, 0xb8, -0x40, rng.randrange(-0x80, 0x80)])
+    return [(0xf4, WORLD_BASE + 0x200, 4), (0x204, offset & 0xFFFFFFFF, 4)]
+
+
+SPECS += [
+    Spec("CThread_ExecuteVbase", 0x0060f000, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
+         presets=vbase_thread, max_cases=40, callees={0x0060e2d0: (0, "thiscall", "probe")}),
+]
