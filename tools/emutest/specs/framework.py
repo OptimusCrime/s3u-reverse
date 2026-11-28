@@ -398,8 +398,8 @@ SPECS += [
     Spec("GetMemberDword90", 0x00412360, "thiscall", []),
     Spec("GameConfig_SetDword28", 0x004120b0, "thiscall", [anything]),
     Spec("GameConfig_SetDword2C", 0x004120c0, "thiscall", [anything]),
-    Spec("GameConfig_Byte30", 0x004120d0, "thiscall", [], eax_mask=0xFF),
-    Spec("GameConfig_Byte38", 0x004120f0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasDirectDraw", 0x004120d0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasDirectInput", 0x004120f0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte39", 0x00412100, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte24", 0x00412270, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_Byte58", 0x00412290, "thiscall", [], eax_mask=0xFF),
@@ -2650,4 +2650,23 @@ SPECS += [
              (0x124, rng.choice([rng.getrandbits(32), rng.randrange(16) << 28,
                                  (rng.randrange(16) << 28) | 0x02000000]), 4)]
          + ([(0x288, 0x1000, 4), (0x10c, 0x1000, 4)] if rng.random() < 0.3 else [])),
+]
+
+
+# -- GameConfig::DetectDirectX (game_config_directx.cpp, wip/console-r9): the
+# configuration is the world; the four DirectX objects are each function's
+# stack locals, so every callee is probed as stdcall (ECX not recorded; the
+# counts are the thiscall argument counts). The catch blocks (and the code
+# after each, which only a caught exception reaches) are exempt: only a C++
+# exception reaches them; the in-process test throws one in every block.
+DDX_CALLEES = {address: (count, "stdcall", "probe") for address, count in (
+    (0x005bead0, 1), (0x005c0700, 0), (0x005c1cc0, 0), (0x005b9d80, 0), (0x005b9ec0, 1), (0x005b9f70, 0),
+    (0x005bec00, 1), (0x005bec50, 0), (0x005c0770, 0), (0x00601270, 0), (0x005c07d0, 0), (0x005c1d20, 1),
+    (0x005c1da0, 0), (0x005b9e40, 0), (0x005c1d00, 0), (0x005c0740, 0), (0x005beb30, 0))}
+
+SPECS += [
+    Spec("GameConfig_DetectDirectX", 0x00411540, "thiscall", [], eax_mask=0, callees=DDX_CALLEES,
+         cover_until=0x004116c0,
+         exempt_blocks=(0x4115b6, 0x4115bd, 0x4115c3, 0x4115c9, 0x4115ef, 0x4115f6, 0x4115fc, 0x411602,
+                        0x41162f, 0x411636, 0x41163c, 0x411642, 0x4116ad, 0x4116b4, 0x4116ba)),
 ]

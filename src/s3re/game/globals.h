@@ -82,10 +82,14 @@ struct GameConfig {
     std::uint8_t unk025[3];
     std::uint32_t dword28;             // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
     std::uint32_t dword2c;             // +0x2c (set by 0x4120c0)
-    std::uint8_t byte30;               // +0x30 (0x4120d0, checked by CConsoleThread::OnStart)
-    std::uint8_t unk031[3];
-    std::uint32_t directplay;          // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0)
-    std::uint8_t byte38;               // +0x38 (0x4120f0, checked by CConsoleThread::OnStart)
+    std::uint8_t has_direct_draw;      // +0x30 DirectDraw works (GameConfig::DetectDirectX; getter 0x4120d0, checked
+                                       //       by CConsoleThread::OnStart)
+    std::uint8_t has_direct_sound;     // +0x31 DirectSound works (DetectDirectX)
+    std::uint8_t unk032[2];
+    std::uint32_t directplay;          // +0x34 non-zero when DirectPlay 6 is installed (0x4120e0; DetectDirectX
+                                       //       stores the dword the DirectPlay object's +4 getter returns)
+    std::uint8_t has_direct_input;     // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
+                                       //       by CConsoleThread::OnStart)
     std::uint8_t byte39;               // +0x39 (0x412100)
     std::uint8_t unk03a[2];
     std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110

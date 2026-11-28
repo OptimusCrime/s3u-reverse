@@ -120,13 +120,13 @@ std::uint32_t __fastcall GameConfig_SetDword2C(GameConfig* self, void*, std::uin
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Byte30(const GameConfig* self, void*) {
-    return self->byte30;
+std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*) {
+    return self->has_direct_draw;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
-std::uint32_t __fastcall GameConfig_Byte38(const GameConfig* self, void*) {
-    return self->byte38;
+std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*) {
+    return self->has_direct_input;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -247,8 +247,8 @@ S3RE_HOOK(0x00412350, GetMemberDword8C, FoldedGetFn, Original_GetMemberDword8C, 
 S3RE_HOOK(0x00412360, GetMemberDword90, FoldedGetFn, Original_GetMemberDword90, GetMemberDword90);
 S3RE_HOOK(0x004120b0, GameConfig_SetDword28, ConfigFieldSetFn, Original_GameConfig_SetDword28, GameConfig_SetDword28);
 S3RE_HOOK(0x004120c0, GameConfig_SetDword2C, ConfigFieldSetFn, Original_GameConfig_SetDword2C, GameConfig_SetDword2C);
-S3RE_HOOK(0x004120d0, GameConfig_Byte30, ConfigFieldGetFn, Original_GameConfig_Byte30, GameConfig_Byte30);
-S3RE_HOOK(0x004120f0, GameConfig_Byte38, ConfigFieldGetFn, Original_GameConfig_Byte38, GameConfig_Byte38);
+S3RE_HOOK(0x004120d0, GameConfig_HasDirectDraw, ConfigFieldGetFn, Original_GameConfig_HasDirectDraw, GameConfig_HasDirectDraw);
+S3RE_HOOK(0x004120f0, GameConfig_HasDirectInput, ConfigFieldGetFn, Original_GameConfig_HasDirectInput, GameConfig_HasDirectInput);
 S3RE_HOOK(0x00412100, GameConfig_Byte39, ConfigFieldGetFn, Original_GameConfig_Byte39, GameConfig_Byte39);
 S3RE_HOOK(0x00412270, GameConfig_Byte24, ConfigFieldGetFn, Original_GameConfig_Byte24, GameConfig_Byte24);
 S3RE_HOOK(0x00412290, GameConfig_Byte58, ConfigFieldGetFn, Original_GameConfig_Byte58, GameConfig_Byte58);
@@ -311,8 +311,8 @@ std::vector<Accessor> Accessors() {
         {"GetMemberDword90", Kind::Folded, reinterpret_cast<const void*>(Original_GetMemberDword90), reinterpret_cast<const void*>(&GetMemberDword90)},
         {"GameConfig_SetDword28", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword28), reinterpret_cast<const void*>(&GameConfig_SetDword28)},
         {"GameConfig_SetDword2C", Kind::Set32, reinterpret_cast<const void*>(Original_GameConfig_SetDword2C), reinterpret_cast<const void*>(&GameConfig_SetDword2C)},
-        {"GameConfig_Byte30", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte30), reinterpret_cast<const void*>(&GameConfig_Byte30)},
-        {"GameConfig_Byte38", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte38), reinterpret_cast<const void*>(&GameConfig_Byte38)},
+        {"GameConfig_HasDirectDraw", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectDraw), reinterpret_cast<const void*>(&GameConfig_HasDirectDraw)},
+        {"GameConfig_HasDirectInput", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_HasDirectInput), reinterpret_cast<const void*>(&GameConfig_HasDirectInput)},
         {"GameConfig_Byte39", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte39), reinterpret_cast<const void*>(&GameConfig_Byte39)},
         {"GameConfig_Byte24", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte24), reinterpret_cast<const void*>(&GameConfig_Byte24)},
         {"GameConfig_Byte58", Kind::Get8, reinterpret_cast<const void*>(Original_GameConfig_Byte58), reinterpret_cast<const void*>(&GameConfig_Byte58)},

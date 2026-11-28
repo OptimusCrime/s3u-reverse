@@ -377,6 +377,8 @@ inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x68ec98;  // Win32::CMC
 inline constexpr std::uintptr_t kCMMExceptionPointer = 0x682f68;   // Win32::CMMException* (ThrowMMError)
 // wip/logic-r8
 inline constexpr std::uintptr_t kCEventQueueOverflowPointer = 0x66ed88;  // CEventQueueOverflow* (MessageQueue::Push)
+// wip/console-r9
+inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::CDirectInputException* (0x5b9bb0)
 }  // namespace throw_info
 
 // Type descriptors (catch types).
@@ -401,6 +403,9 @@ inline constexpr std::uintptr_t kCControl = 0x697cb8;        // ".?AVCControl@@"
 inline constexpr std::uintptr_t kCProgressBar = 0x6987f0;    // ".?AVCProgressBar@@"
 // wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
 inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
+// wip/console-r9: the catches of GameConfig::DetectDirectX 0x411540
+inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".PAVCDirectInputException@DirectX@@"
+inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

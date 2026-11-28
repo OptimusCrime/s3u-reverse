@@ -4721,24 +4721,24 @@ address,name,source,ticks,calls,commit,date,note
 0x004120c0,GameConfig::SetDword2C,save:slot 1.sav,2000,0,50be077,2026-11-28,
 0x004120c0,GameConfig::SetDword2C,save:slot 2.sav,2000,0,50be077,2026-11-28,
 0x004120c0,GameConfig::SetDword2C,save:slot 3.sav,2000,0,50be077,2026-11-28,
-0x004120d0,GameConfig::Byte30,"random:384,0 seed 1234",1000,71,c99bb55,2026-11-27,
-0x004120d0,GameConfig::Byte30,"random:448,3 seed 1234",1000,69,ec7653e,2026-11-27,
-0x004120d0,GameConfig::Byte30,replay:scripted-seed127,3000,71,c99bb55,2026-11-27,seed 1234
-0x004120d0,GameConfig::Byte30,save:slot 1.sav,2000,74,ec7653e,2026-11-27,
-0x004120d0,GameConfig::Byte30,save:slot 2.sav,2000,78,ec7653e,2026-11-27,
-0x004120d0,GameConfig::Byte30,save:slot 3.sav,2000,72,3d0d027,2026-11-27,
+0x004120d0,GameConfig::HasDirectDraw,"random:384,0 seed 1234",1000,71,c99bb55,2026-11-27,
+0x004120d0,GameConfig::HasDirectDraw,"random:448,3 seed 1234",1000,69,ec7653e,2026-11-27,
+0x004120d0,GameConfig::HasDirectDraw,replay:scripted-seed127,3000,71,c99bb55,2026-11-27,seed 1234
+0x004120d0,GameConfig::HasDirectDraw,save:slot 1.sav,2000,74,ec7653e,2026-11-27,
+0x004120d0,GameConfig::HasDirectDraw,save:slot 2.sav,2000,78,ec7653e,2026-11-27,
+0x004120d0,GameConfig::HasDirectDraw,save:slot 3.sav,2000,72,3d0d027,2026-11-27,
 0x004120e0,GameConfig::HasDirectPlay,"random:384,0 seed 1234",1000,2,50be077,2026-11-28,
 0x004120e0,GameConfig::HasDirectPlay,"random:448,3 seed 1234",1000,2,50be077,2026-11-28,
 0x004120e0,GameConfig::HasDirectPlay,replay:scripted-seed127,3000,2,50be077,2026-11-28,seed 127
 0x004120e0,GameConfig::HasDirectPlay,save:slot 1.sav,2000,2,50be077,2026-11-28,
 0x004120e0,GameConfig::HasDirectPlay,save:slot 2.sav,2000,2,50be077,2026-11-28,
 0x004120e0,GameConfig::HasDirectPlay,save:slot 3.sav,2000,2,50be077,2026-11-28,
-0x004120f0,GameConfig::Byte38,"random:384,0 seed 1234",1000,2,50be077,2026-11-28,
-0x004120f0,GameConfig::Byte38,"random:448,3 seed 1234",1000,2,50be077,2026-11-28,
-0x004120f0,GameConfig::Byte38,replay:scripted-seed127,3000,2,50be077,2026-11-28,seed 127
-0x004120f0,GameConfig::Byte38,save:slot 1.sav,2000,2,50be077,2026-11-28,
-0x004120f0,GameConfig::Byte38,save:slot 2.sav,2000,2,50be077,2026-11-28,
-0x004120f0,GameConfig::Byte38,save:slot 3.sav,2000,2,50be077,2026-11-28,
+0x004120f0,GameConfig::HasDirectInput,"random:384,0 seed 1234",1000,2,50be077,2026-11-28,
+0x004120f0,GameConfig::HasDirectInput,"random:448,3 seed 1234",1000,2,50be077,2026-11-28,
+0x004120f0,GameConfig::HasDirectInput,replay:scripted-seed127,3000,2,50be077,2026-11-28,seed 127
+0x004120f0,GameConfig::HasDirectInput,save:slot 1.sav,2000,2,50be077,2026-11-28,
+0x004120f0,GameConfig::HasDirectInput,save:slot 2.sav,2000,2,50be077,2026-11-28,
+0x004120f0,GameConfig::HasDirectInput,save:slot 3.sav,2000,2,50be077,2026-11-28,
 0x00412100,GameConfig::Byte39,"random:384,0 seed 1234",1000,2,50be077,2026-11-28,
 0x00412100,GameConfig::Byte39,"random:448,3 seed 1234",1000,2,50be077,2026-11-28,
 0x00412100,GameConfig::Byte39,replay:scripted-seed127,3000,2,50be077,2026-11-28,seed 127

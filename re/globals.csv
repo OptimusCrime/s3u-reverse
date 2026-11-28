@@ -908,3 +908,7 @@ address,name,type,status,notes
 0x007a8dd4,g_windowProcMessage,uint32_t,identified,"The message CSiedlerMainWindow::WindowProc 0x45c820 is handling (stored before the dispatch). Declared in src/s3re/game/globals.h; used by main_window.cpp."
 0x0069ab58,texts::kUnexpectedDeviceData,char[],identified,"String ""Unexpected device data"" (CSiedlerMainWindow::OnMouseData 0x45ce10's assert) Declared in src/s3re/game/texts.h; used by main_window.cpp."
 0x0069aac4,texts::kMainWindowFile,char[],identified,"String ""E:\Siedler3\Dirk\mainwindow.cpp"" (the mainwindow.cpp asserts) Declared in src/s3re/game/texts.h; used by main_window.cpp."
+0x0065b388,g_guidSysMouse,const uint8_t[16],identified,"GUID_SysMouse (GameConfig::DetectDirectX 0x411540 creates the DirectInput mouse with it). Declared in src/s3re/game/tables.h; used by game_config_directx.cpp."
+0x00681ac0,throw_info::kDirectInputException,ThrowInfo,identified,"ThrowInfo of DirectX::CDirectInputException* (thrown by 0x5b9bb0). Declared in src/s3re/game/vtables.h; used by game_config_directx.cpp (test)."
+0x00695ce8,type_descriptor::kCDirectInputExceptionPointer,TypeDescriptor,identified,"Type descriptor "".PAVCDirectInputException@DirectX@@"" (GameConfig::DetectDirectX's first catch) Declared in src/s3re/game/vtables.h; used by game_config_directx.cpp."
+0x00697540,type_descriptor::kCDirectPlayExceptionPointer,TypeDescriptor,identified,"Type descriptor "".PAVCDirectPlayException@DirectX@@"" (GameConfig::DetectDirectX's third catch) Declared in src/s3re/game/vtables.h; used by game_config_directx.cpp."
