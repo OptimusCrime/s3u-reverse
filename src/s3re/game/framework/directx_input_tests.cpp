@@ -32,6 +32,7 @@ namespace s3re::game {
 using msvc6::String;
 
 String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
+String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void* edx, String* result);
 void* __fastcall DirectX_CDirectInputException_Construct(void* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
@@ -57,6 +58,7 @@ using ReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std
     std::uint32_t name##_address();
 // The trampolines (hooks.h) and our functions of the device tests.
 extern ErrorCodeFn Original_DirectX_CDirectInputException_ErrorCodeToString;
+extern ErrorCodeFn Original_DirectX_CDirectPlayException_ErrorCodeToString;
 extern DescribeFn Original_DirectX_CDirectInputException_GetDescription;
 extern ExceptionCtorFn Original_DirectX_CDirectInputException_Construct;
 extern CheckFn Original_DirectX_CDirectInputErrorHandler_CheckResult;
@@ -132,6 +134,7 @@ Thrown GuardedCheck(CheckFn fn, std::int32_t hr, const char* where) {
 
 struct ErrorFunctions {
     ErrorCodeFn errorCode;
+    ErrorCodeFn playErrorCode;
     DescribeFn describe;
     ExceptionCtorFn construct;
     CheckFn check;
@@ -139,12 +142,14 @@ struct ErrorFunctions {
 
 ErrorFunctions OriginalErrors() {
     return {Original_DirectX_CDirectInputException_ErrorCodeToString,
+            Original_DirectX_CDirectPlayException_ErrorCodeToString,
             Original_DirectX_CDirectInputException_GetDescription, Original_DirectX_CDirectInputException_Construct,
             Original_DirectX_CDirectInputErrorHandler_CheckResult};
 }
 
 ErrorFunctions OurErrors() {
-    return {&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectInputException_GetDescription,
+    return {&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectPlayException_ErrorCodeToString,
+            &DirectX_CDirectInputException_GetDescription,
             &DirectX_CDirectInputException_Construct, &DirectX_CDirectInputErrorHandler_CheckResult};
 }
 
@@ -161,7 +166,17 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
         where[whereLength] = 0;
         const char* const whereArg = rng.Chance(1, 8) ? nullptr : where;
         bool same = true;
-        switch (rng.Below(4)) {
+        switch (rng.Below(5)) {
+            case 4: {  // the DirectPlay names (codes from both tables' ranges and random)
+                const std::int32_t playCode = rng.Chance(1, 2) ? code : static_cast<std::int32_t>(0x88770000u | rng.Below(0x200));
+                String a{}, b{};
+                original.playErrorCode(&a, playCode);
+                candidate.playErrorCode(&b, playCode);
+                same = S3RE_EXPECT(Describe(a) == Describe(b));
+                Free(&a);
+                Free(&b);
+                break;
+            }
             case 0: {
                 String a{}, b{};
                 const String* ra = original.errorCode(&a, code);

@@ -2664,3 +2664,78 @@ SPECS += [
     Spec("DirectX_CGameDrawer_EnumModesCallback", 0x005b7810, "stdcall",
          [one_of(0, WORLD_BASE + DEV_GUID), one_of(WORLD_BASE)], presets=dev_enum_world, new_fails=0.1),
 ]
+
+
+# -- wip/drawer-r9: CGameThread's requests and loop, CGameMainWindow's
+# handlers, GetApplication (directx_gamebase.cpp), and the DirectPlay error
+# names (directx_input.cpp). The thread at world 0 (+0x34 its critical
+# section at GT_SECTION: Enter/LeaveCriticalSection are API probes; +0x38
+# its event at GT_EVENT, a fake game object). Main's Step (slot 9), its
+# OnActivate (slot 10) and the event's wait (slot 0) are probes whose
+# effects sometimes set the quit or stop request (or an activation), so the
+# loop ends; CEvent::Set / Reset are probed.
+GT_SECTION = SCRATCH + 102 * SCRATCH_SLOT_BYTES
+GT_EVENT = SCRATCH + 103 * SCRATCH_SLOT_BYTES
+GT_APP = SCRATCH + 104 * SCRATCH_SLOT_BYTES
+GT_GAME_VTABLE = FAKE_VTABLE + DS_GAME_SLOTS
+
+
+def gt_world(rng, pool, args):
+    return [(0, GT_GAME_VTABLE, 4), (0x28, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1),
+            (0x29, rng.choice([0, 1, 1, rng.getrandbits(8)]), 1),
+            (0x2C, rng.choice([0, 0, 1, 2, 4, 6, 7, rng.getrandbits(32)]), 4),
+            (0x30, rng.getrandbits(8), 1), (0x34, WORLD_BASE + GT_SECTION, 4), (0x38, WORLD_BASE + GT_EVENT, 4),
+            (GT_EVENT, GT_GAME_VTABLE, 4), (GT_APP, GT_GAME_VTABLE, 4)]
+
+
+def gt_request_effect(machine, ecx, args, h):
+    """Sometimes sets a request bit of the thread at world 0."""
+    flags = struct.unpack("<I", machine.guest_read(WORLD_BASE + 0x2C, 4))[0]
+    flags |= (0, 0, 1, 4, 2, 0)[h % 6]
+    machine.guest_write(WORLD_BASE + 0x2C, struct.pack("<I", flags))
+
+
+def gt_globals(rng, pool, args):
+    return [(0x007E9168, rng.choice([WORLD_BASE + GT_APP, rng.getrandbits(32)]), 4),
+            (0x007E916C, rng.choice([0, 1]), 4)]
+
+
+GT_VIRTUALS = {DS_GAME_SLOTS + 0x24: 0, DS_GAME_SLOTS + 0x28: 1, DS_GAME_SLOTS + 0x00: 2, DS_GAME_SLOTS + 0x0C: 0}
+GT_EFFECTS = {DS_GAME_SLOTS + 0x24: gt_request_effect, DS_GAME_SLOTS + 0x28: gt_request_effect,
+              DS_GAME_SLOTS + 0x00: gt_request_effect}
+GT_EVENT_CALLS = {0x0042cf80: (0, "thiscall", "probe"), 0x00523110: (0, "thiscall", "probe")}
+
+
+def gt_spec(name, address, args, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=gt_world, globals=gt_globals, virtuals=GT_VIRTUALS,
+                virtual_effects=GT_EFFECTS, callees=GT_EVENT_CALLS, **kwargs)
+
+
+def gt_window(rng, pool):
+    return rng.getrandbits(32)
+
+
+DP_CODES = (0x88770005, 0x8877000A, 0x88770014, 0x88770118, 0x80004005, 0x80070057, 1, 0)
+
+
+def dp_code_arg(rng, pool):
+    return rng.choice(DP_CODES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+SPECS += [
+    gt_spec("DirectX_CGameThread_RequestQuit", 0x005b6490, []),
+    gt_spec("DirectX_CGameThread_SetActive", 0x005b64b0, [string_bool]),
+    gt_spec("DirectX_CGameThread_RequestStop", 0x005b64f0, [anything]),
+    gt_spec("DirectX_CGameThread_Main", 0x005b63d0, []),
+    gt_spec("DirectX_CGameMainWindow_OnClose", 0x005b5dc0, [gt_window]),
+    gt_spec("DirectX_CGameMainWindow_OnPaint", 0x005b5df0, [gt_window]),
+    gt_spec("DirectX_CGameMainWindow_OnSetCursor", 0x005b5e20, [gt_window, anything, anything, anything]),
+    gt_spec("DirectX_CGameMainWindow_OnSysCommand", 0x005b5e50,
+            [gt_window, lambda rng, pool: rng.choice([0xF100, 0xF105, 0xF060, 0xF020, rng.getrandbits(32)]),
+             anything, anything]),
+    Spec("DirectX_GetApplication", 0x005b8c00, "cdecl", [], globals=gt_globals),
+    # As DirectX_CDirectInputException_ErrorCodeToString (the same code):
+    # 0x5c0608 is the dead _Eos after the inlined erase(0, npos).
+    Spec("DirectX_CDirectPlayException_ErrorCodeToString", 0x005c0430, "fastcall",
+         [one_of(STRING_RESULT_PTR), dp_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005c0608,)),
+]

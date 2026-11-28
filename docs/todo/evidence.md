@@ -166,7 +166,7 @@ cast within ~8 tiles of the map edge (kept).
   0x42e430 (1,588 instructions; callees not done yet: CMouseSurface ctor /
   Create / Hide 0x468fe0 / 0x4690c0 / 0x469190, CTextSurface ctor
   0x4a77c0, ShowPeerConnectionMessages 0x42de80, Net_sub_49d8f0,
-  SurfaceCopy_SelectFastest 0x5c3740, CRT_sub_61f9f0) and
+  SurfaceCopy_SelectFastest 0x5c3740, __RTDynamicCast 0x61f9f0) and
   CGameDrawer::EnumDevicesCallback 0x5b7430. RenderTerrain's emulator spec
   is bounded (631/644 blocks: rare terrain pairs and merge-chain
   combinations); a spec that picks the three terrains of each uncovered

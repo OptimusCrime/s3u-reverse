@@ -777,6 +777,13 @@ using IntersectRectImport = int(__stdcall*)(void* out, const void* a, const void
 using DeleteObjectImport = int(__stdcall*)(void* object);
 inline constexpr GameGlobal<IntersectRectImport> g_importIntersectRect{0x6552fc};  // USER32.dll
 inline constexpr GameGlobal<DeleteObjectImport> g_importDeleteObject{0x65505c};
+// DirectX::CGameMainWindow's handlers (Gamebase.cpp 0x5b5dc0..0x5b5e50; USER32).
+using DefWindowProcAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
+                                                       std::uint32_t lParam);
+using PaintImport = std::uint32_t(__stdcall*)(void* window, void* paint);
+inline constexpr GameGlobal<DefWindowProcAImport> g_importDefWindowProcA{0x655324};  // USER32.dll
+inline constexpr GameGlobal<PaintImport> g_importBeginPaint{0x65532c};               // USER32.dll
+inline constexpr GameGlobal<PaintImport> g_importEndPaint{0x655328};                 // USER32.dll
 // The critical-section imports (Win32::CCriticalSection::Enter / Leave
 // 0x60d670 / 0x60d680; they return void, EAX is passed on).
 using CriticalSectionImport = std::uint32_t(__stdcall*)(void* section);

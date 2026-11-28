@@ -22,6 +22,9 @@
 //   the first entry of the (code, name) table 0x79e788..0x79e8d8 with that
 //   code gives the name; else "Unknown Error Code #" + _itoa(code, 16)
 //   (0x6213aa into a 16-byte buffer, operator+ 0x401c70). EAX = result.
+// CDirectPlayException::ErrorCodeToString (0x005c0430, Ddraw.cpp; was
+//   Render_sub_5c0430): the same code with the DirectPlay table
+//   0x7a03b0..0x7a0520 (46 pairs, DP_OK, DPERR_*).
 // CDirectInputErrorHandler::CheckResult (0x005b9bb0): (hr, where) ret 8,
 //   `this` unused: hr == 0: nothing; hr < 0: a CDirectInputException (0x20
 //   bytes, operator new; constructor with (hr, where, 1)) is thrown
@@ -332,15 +335,14 @@ String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void
     return result;
 }
 
-S3RE_HOOK(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString, DIErrorCodeToStringFn,
-          Original_DirectX_CDirectInputException_ErrorCodeToString,
-          DirectX_CDirectInputException_ErrorCodeToString);
+namespace {
 
-// Purpose: the name of a DirectInput result code ("DIERR_INPUTLOST", ...),
-// or "Unknown Error Code #<hex>".
-String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code) {
+// The (code, name) lookup both ErrorCodeToStrings compile to (identical
+// code apart from the table).
+template <std::size_t N>
+String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)[N]) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized (see the header)
-    for (const DSErrorName& entry : g_diErrorNames.get()) {
+    for (const DSErrorName& entry : table) {
         if (entry.code != static_cast<std::uint32_t>(code)) {
             continue;
         }
@@ -380,6 +382,31 @@ String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* resul
     CallEraseAndFree(&whole);
     EraseAndFree(&unknown);
     return result;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005b98e0, DirectX_CDirectInputException_ErrorCodeToString, DIErrorCodeToStringFn,
+          Original_DirectX_CDirectInputException_ErrorCodeToString,
+          DirectX_CDirectInputException_ErrorCodeToString);
+
+// Purpose: the name of a DirectInput result code ("DIERR_INPUTLOST", ...),
+// or "Unknown Error Code #<hex>".
+String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code) {
+    return NameOfCode(result, code, g_diErrorNames.get());
+}
+
+String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
+
+S3RE_HOOK(0x005c0430, DirectX_CDirectPlayException_ErrorCodeToString, DIErrorCodeToStringFn,
+          Original_DirectX_CDirectPlayException_ErrorCodeToString,
+          DirectX_CDirectPlayException_ErrorCodeToString);
+
+// Purpose: the name of a DirectPlay result code ("DPERR_SENDTOOBIG", ...),
+// or "Unknown Error Code #<hex>" (network error reports and the lobby
+// dialogs).
+String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code) {
+    return NameOfCode(result, code, g_dpErrorNames.get());
 }
 
 S3RE_HOOK(0x005b9bb0, DirectX_CDirectInputErrorHandler_CheckResult, DICheckResultFn,
