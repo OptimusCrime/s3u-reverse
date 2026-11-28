@@ -184,7 +184,7 @@ void __fastcall CLogicThread_ProcessEvents(CLogicThread* self, void*) {
     events::Run_(self, frame);
 }
 
-S3RE_HOOK_UNVERIFIED(0x00524fa0, CLogicThread_ProcessEvents, ProcessEventsFn, Original_CLogicThread_ProcessEvents,
-                     CLogicThread_ProcessEvents);
+S3RE_HOOK(0x00524fa0, CLogicThread_ProcessEvents, ProcessEventsFn, Original_CLogicThread_ProcessEvents,
+          CLogicThread_ProcessEvents);
 
 }  // namespace s3re::game

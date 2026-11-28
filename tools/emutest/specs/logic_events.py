@@ -791,5 +791,9 @@ SPECS += [
          callees=PE_CALLEES, eax_mask=0, virtuals={0xc: 2},
          # The jump table 0x534c00 and its index 0x534cbc follow the last ret.
          cover_until=0x00534c00,
-         case_scale=8),
+         # Bounded spec (policy for large functions): the default mixture
+         # (2000 x 8 cases, 2026-11-28) covers 2759 of 3445 blocks with 0
+         # mismatches; the focused runs (PE_FOCUS) of each part covered all
+         # of its blocks (re/process_events.md); quick runs do 900 cases.
+         case_scale=8, quick_cases=900),
 ]
