@@ -2300,3 +2300,32 @@ SPECS += [
     Spec("CConsoleThread_LeaveMenus", 0x00405600, "thiscall", [], eax_mask=0, presets=cst_thread,
          callees=CST_CALLEES),
 ]
+
+
+# -- CConsoleThread::EnterMenus (console_thread_small.cpp, wip/console-r8):
+# the thread as cst_thread (+0xb2 0 or 1); the three constructors probed
+# (`this` or, about one call in eight, 0, which reaches the out-of-memory
+# throw, probed as a throw), Net_sub_4700e0, the thread start 0x5b6130,
+# 0x5b56e0, 0x5b5a40 and the window's Lobby_sub_45ae60 probed.
+def cst_menus_thread(rng, pool, args):
+    return cst_thread(rng, pool, args) + [(0xb2, rng.choice([0, 1, 1, 0x80]), 1)]
+
+
+CST_MENUS_CALLEES = {
+    **CST_CALLEES,
+    0x004700e0: (0, "thiscall", "probe"),  # Net_sub_4700e0
+    0x00466dd0: (2, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # CMenuSharedData()
+    0x00492f50: (6, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu draw thread
+    0x0045eee0: (3, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu net thread
+    0x005b6130: (0, "thiscall", "probe"),  # starts a thread
+    0x005b56e0: (1, "thiscall", "probe"),  # adds a thread to the application
+    0x005b5a40: (0, "thiscall", "probe"),  # DirectX::CGameAppDraw member
+    0x00610960: (1, "thiscall", "throw"),  # Win32::ThrowOutOfMemory
+}
+
+SPECS += [
+    # new_fails: one of the three blocks per case (operator new returning
+    # null; then the out-of-memory throw).
+    Spec("CConsoleThread_EnterMenus", 0x00405450, "thiscall", [string_bool], eax_mask=0, presets=cst_menus_thread,
+         callees=CST_MENUS_CALLEES, new_fails=0.2, new_fails_size=(0x2dc, 0x170, 0xfc)),
+]

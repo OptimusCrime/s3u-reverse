@@ -853,3 +853,6 @@ address,name,type,status,notes
 0x006995dc,texts::kSiedler3Evt,char[],identified,"String ""siedler3.evt"" (GameSettings::Reset puts it into the settings string +0x18). Declared in src/s3re/game/texts.h."
 0x00695f0c,texts::kInvalidGameState,char[],identified,"String ""Invalid GameState"" (CConsoleThread::vf07's assert). Declared in src/s3re/game/texts.h."
 0x00695fc8,texts::kConsoleFile,char[],identified,"String ""E:\Siedler3\Dirk\Console.cpp"" (the Console.cpp asserts). Declared in src/s3re/game/texts.h."
+0x00696030,texts::kLpMenuSharedData,char[],identified,"String ""lpMenuSharedData"" (CConsoleThread::EnterMenus' out-of-memory check). Declared in src/s3re/game/texts.h."
+0x0069601c,texts::kLpMenuDrawThread,char[],identified,"String ""lpMenuDrawThread"" (CConsoleThread::EnterMenus' out-of-memory check). Declared in src/s3re/game/texts.h."
+0x0069600c,texts::kLpMenuNetThread,char[],identified,"String ""lpMenuNetThread"" (CConsoleThread::EnterMenus' out-of-memory check). Declared in src/s3re/game/texts.h."

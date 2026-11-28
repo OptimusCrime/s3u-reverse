@@ -801,4 +801,8 @@ inline constexpr GameText kNetSendSlotInfosRequested{0x699678};  // "NET: SendSl
 inline constexpr GameText kSiedler3Evt{0x6995dc};  // "siedler3.evt" (GameSettings::Reset 0x433810, the text +0x18)
 inline constexpr GameText kInvalidGameState{0x695f0c};  // "Invalid GameState" (CConsoleThread::vf07's assert)
 inline constexpr GameText kConsoleFile{0x695fc8};       // "E:\Siedler3\Dirk\Console.cpp"
+// CConsoleThread::EnterMenus's out-of-memory checks (Console.cpp lines 0x1c8 / 0x1cc / 0x1d2).
+inline constexpr GameText kLpMenuSharedData{0x696030};  // "lpMenuSharedData"
+inline constexpr GameText kLpMenuDrawThread{0x69601c};  // "lpMenuDrawThread"
+inline constexpr GameText kLpMenuNetThread{0x69600c};   // "lpMenuNetThread"
 }  // namespace s3re::game::texts
