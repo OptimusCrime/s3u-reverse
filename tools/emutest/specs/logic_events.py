@@ -205,6 +205,68 @@ def pe_globals_for(focus: str):
 # ---------------------------------------------------------------- parts
 # Each part of the function adds its presets/globals/callees here.
 # --- part A (build menu, settler menus) ---
+PE_A_PLAYERS = 0x11943dc   # CGameData::players, 0x148 bytes each
+PE_A_PLAYER_SIZE = 0x148
+PE_A_AREAS = 0xe145e8      # CGameData::areas, 0x2e0 bytes each
+
+
+def pe_a_players(rng, fields) -> None:
+    """Race, mana and promotion state of players 0..3 (the local player is one of them)."""
+    for p in range(4):
+        base = PE_A_PLAYERS + p * PE_A_PLAYER_SIZE
+        cost = rng.choice([0, 10, 100, rng.getrandbits(32)])
+        fields += [(base + 0x04, rng.choice([0, 1, 2, 3, 3, rng.randrange(6)]), 4),
+                   (base + 0x90, rng.choice([0, cost, cost + 1, max(cost - 1, 0), rng.getrandbits(32)]), 4),
+                   (base + 0xb4, cost, 4)]
+        fields += [(base + 0xb8 + 4 * k, rng.choice([0, 1, 2, 2, rng.getrandbits(32)]), 4) for k in range(3)]
+
+
+def pe_a_hover(rng, fields) -> None:
+    """Often the hover event instead of the clicks (no events, the 10th idle call)."""
+    if rng.random() < 0.4:
+        fields += [(LOGIC_THREAD + PE_IDLE, 9, 4), (PE_EVENTS + 0x20, 0, 4), (PE_EVENTS + 0x24, 0, 4)]
+
+
+def pe_a_menu1(rng, fields) -> None:
+    fields += [(0x15394ac, rng.randrange(10), 4),                           # the UI feedback list's count (0..10)
+               (0x2d288, rng.choice([1, 2, 3, 4, 1, 2, 3, 4, 0, 5]), 4),  # ui_selection_param1: the page
+               (0x2d300, rng.randrange(1, 200), 1)]                       # search_generation (no wrap)
+    pe_a_players(rng, fields)
+    pe_a_hover(rng, fields)
+
+
+def pe_a_menu1_globals(rng) -> list:
+    return [(0x007DFDB0, rng.choice([0, 55, 55, 3]), 4)]  # g_campaignMission (55: no forester)
+
+
+def pe_a_menu3(rng, fields) -> None:
+    t = LOGIC_THREAD
+    hi, lo = rng.randrange(16), rng.randrange(256)
+    fields += [(0x15394ac, rng.randrange(10), 4),                         # the UI feedback list's count (0..10)
+               (0x2d2a0, rng.choice([1, 2, 3, 4, 2, 3, 4, 0, 5]), 4),  # ui_2d2a0: the page
+               (t + 0x88, rng.choice([1, 1, 1, 0, rng.getrandbits(32)]), 4),  # ui_088: an area is held
+               (t + 0x8c, hi, 4), (t + 0x90, lo, 4),                   # the area number (hi, lo)
+               (PE_A_AREAS + ((hi << 8) + lo) * 0x2e0 + 0x241, rng.choice([0, 1, rng.getrandbits(8)]), 1),
+               (0x2d25c, rng.choice([0, 300, rng.randrange(-5000, 50000), rng.getrandbits(32)]) & 0xffffffff, 4),
+               (0x2d260, rng.choice([0, 300, rng.randrange(-5000, 50000), rng.getrandbits(32)]) & 0xffffffff, 4)]
+    pe_a_players(rng, fields)
+    pe_a_hover(rng, fields)
+
+
+def pe_a_menu3_globals(rng) -> list:
+    return [(0x00730F18, rng.choice([640, 800, 1024, rng.getrandbits(32)]), 4),  # g_screenWidth
+            (0x00730F1C, rng.choice([480, 600, 768, rng.getrandbits(32)]), 4)]   # g_screenHeight
+
+
+PE_MENU_PRESETS["menu1"] = pe_a_menu1
+PE_MENU_GLOBALS["menu1"] = pe_a_menu1_globals
+PE_MENU_PRESETS["menu3"] = pe_a_menu3
+PE_MENU_GLOBALS["menu3"] = pe_a_menu3_globals
+PE_CALLEES.update({
+    # CLogicThread::SelectSettlersOfType (verified): walks up to 19,995 ring
+    # offsets over the map; recorded with its arguments.
+    0x00542b60: (2, "thiscall", "probe"),
+})
 # (end of the part)
 #
 # --- part B (statistics) ---
