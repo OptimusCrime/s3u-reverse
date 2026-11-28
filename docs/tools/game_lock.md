@@ -33,7 +33,11 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `DWM8And16BitMitigation` compatibility layer S3.EXE needs by path, and
   without it DirectDraw fails (`DDERR_UNSUPPORTED` in
   `CDirectDraw::DDSetDisplayMode`, an "Error!" box).
-  **Removing a worktree: delete the junction first** (`cmd /c rmdir
+  **Removing a worktree: use `python tools/remove_worktree.py <path>`**
+  (it removes the junction, checks it is gone and that the main S3.EXE is
+  still there, then runs `git worktree remove`; a Git Bash `cmd //c rmdir`
+  with a wrong path failed silently on 2026-11-28 and the game folder was
+  emptied again). By hand: **delete the junction first** (`cmd /c rmdir
   <worktree>\Settlers3Ultimate`, which removes only the link), then
   `git worktree remove`. `git worktree remove --force` follows the
   junction and deletes the main checkout's game files (happened
