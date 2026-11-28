@@ -131,6 +131,75 @@ button up selects the settlers in the box (hit areas of the draw
 thread, g_hitAreas); right button up sends the group (MoveUnits 9, 13
 Shift, 14 Ctrl = attack, 15 Alt).
 
-## Menus
+## Menus (the panel handlers, one file each)
 
-(Filled from the part agents' reports.)
+Every button acts on a real click (usually PushUiFeedback 0x3d first)
+and sets its tooltip (+0x54, text 0x8xxxx) on the hover event; the hover
+conditions sometimes differ from the click conditions (kept). Commands
+are pushed only while g_gameOutcome != 0 (signal 1); each writes only its
+own bytes of the frame's command buffer.
+
+- **Menu 1, build menu** (events_build_menu.cpp, 0x526e14..0x528a38): a
+  table of the 61 buttons in the original's order (taken from the code
+  with a small interpreter of it; all rectangles, none overlap): 4 page
+  tabs (ui_selection_param1 = 1..4, param2 = 0, ClearSelection) and 57
+  building items (param2 = item 1..12, ui_cursor_mode = the building type,
+  NextSearchGeneration, ClearSelection); race-specific items follow the
+  local player's race; in campaign mission 55 the forester can't be
+  chosen. Tooltip quirks: the Amazon sulfur mine and temples point at
+  other buildings' texts (0x1d, 0x2c, 0x2b).
+- **Menu 2, statistics / areas** (events_statistics.cpp, 0x528a38..0x52c237):
+  page tabs (ui_2d290[0] = 1..4; tab 2 clears ui_2d290[1]); pages 2..4
+  need thread area_in_view. Page 2: per tool/weapon ChangeGoodsPriority (7,
+  up/down, feedback 0x2f/0x30) and SetGoodsSetting (8, slider = column -
+  20); page 3: nine condition categories (ui_2d2a4[2] and the six kinds
+  ui_2d2a4[3..8] by race 0..3) and six sliders SetAreaCondition (0x11);
+  page 4: the 30 goods of the transport order (ui_2d2a4[0] =
+  GoodsPriorityPosition; good 1 writes a DebugLog) and ChangeTransportOrder
+  (0x0a) operations 1..6. Two buttons push command 9 as {0x21, 9, 8, ?, 1
+  or 2, player, area BE} (2 dwords): ExecuteCommands runs id 9 as MoveUnits,
+  which doesn't fit this payload (open question).
+- **Menu 3, settler menus** (events_settler_menus.cpp, 0x52c237..0x52e1b0):
+  tabs (ui_2d2a0 = 1..4; tab 4 also draw_flag_2d280 = 1); page 2: the
+  area's three shares (ChangeToolSettings 0x0b kinds 1..3), selecting the
+  geologists / thieves / pioneers around the screen centre
+  (SelectSettlersOfType, three ranges each), turning 5 or 1 carriers into
+  specialists or back (ConvertCarriers 0x10 at the screen-centre tile);
+  page 3: promotions (PromoteSoldiers 0x18, when mana_total >=
+  promotion_cost and the level isn't 2), the tool percentages (kinds 4..9,
+  by 5 or 1) and the area switch (kind 10); page 4: the good of the
+  history chart (chart_selection, g_chartGoods 0x65a117; the grid's 7th
+  column/row read the next entries). Tooltips have Amazon variants.
+- **Menu 8, messages** and **menu 7, save/load** (events_message_menus.cpp,
+  0x52e1b0..0x52ea09): menu 8 "back" centres the camera on jump_return_x/y.
+  Menu 7 page 0: quit (page 1), save (single player: the 8 slot captions
+  thread +0x250 from ReadSaveSlotInfo, page 2; multiplayer: text 0x8012d
+  when the last request is too recent, 0x8012c with GameSettings +0x2a,
+  else SaveAllowed 0xfa, page 5), objectives (menu 11); page 1: yes =
+  FinishGame; page 2: SaveGameToSlot(0, k + 1), page 3 (then
+  g_lastSaveTick) or 4.
+- **Menu 6, players** (events_players.cpp, 0x52ea09..0x52ec5a): the team
+  button (recipients exactly the team -> everybody, else the team; it
+  stores that test in the frame's slot158, which key F5 reads later) and
+  one line per player (toggle the chat recipient; with g_strengthDivisor
+  <= 12 lines 12..14 too).
+- **Menu 5, settler groups** (events_soldiers.cpp, 0x52ec5a..0x52fe70), by
+  the page UpdateGroupMenu chose: 0 HoldPosition 0x1b (after
+  SetSettlerGroup if the group changed); 1 the priest's 8 spells (choose:
+  ui_2d29c, DebugLog; mission 67 tests player 0's mission_state bit
+  0x1000); 2 UnloadShip 0x16 / 3 command 0x1a (no ExecuteCommands handler)
+  / 4 LoadShip 0x19 for ships on water and type-41 settlers; 5..7
+  MoveUnitsMode2 0x0e to the group's average position.
+- **Menu 4, building info** (events_building_info.cpp, 0x52fe70..0x532f4f),
+  by ui_special_menu: 0/3 garrison buttons of towers/castles
+  (ChangeGarrison ops 1..8), working toggle (SetBuildingWorking), site
+  priority (0xf5/0xf6), destroy (the last military building shows text
+  0x80152 first), the work area (DrawWorkAreaOverlay, page 2), shortcuts
+  to menus 2/3 for barracks, smiths and residences, the input goods (the
+  goods statistics); 1 destroy yes/no (DestroyBuilding); 4/5 trade mode,
+  route points (pages 6..13 / 17) and the goods grid and orders
+  (SetTradeRoute kinds 2, 8..11); 14 the war machine workshops
+  (SetWorkshopProduction); 15 the shipyard (ships, slipway page 16); 18 the
+  storehouse goods (SetStorehouseGoods, then ChangeTransportOrder for the
+  nearest area).
+- **Menu 11**: the finish button (FinishGame).

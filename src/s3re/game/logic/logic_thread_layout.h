@@ -57,9 +57,9 @@ struct CLogicThread {
     std::int32_t hover_x;              // +0x07c the mouse position when the hover started
     std::int32_t hover_y;              // +0x080
     std::uint32_t pending_ui_refresh;  // +0x084 turned into the world's refresh_ui (ui_state.cpp)
-    std::int32_t ui_088;               // +0x088 (ProcessEvents menus 2 and 3)
-    std::int32_t ui_08c;               // +0x08c (ProcessEvents menus 2 and 3: a command argument)
-    std::int32_t ui_090;               // +0x090 (ProcessEvents menus 2 and 3: a command argument)
+    std::int32_t area_in_view;         // +0x088 1 when an area of the local player is in view (PrepareDrawData 0x521252 sets +0x88..+0x90; menus 2 and 3 need it)
+    std::int32_t area_high;            // +0x08c that area's number >> 8 (sent as the area word of the area commands)
+    std::int32_t area_low;             // +0x090 that area's number & 0xff
     std::uint8_t unk094[0x220 - 0x94];
     std::uint32_t paused;              // +0x220 key P (0x50) in single player toggles it (and opens menu 9); most events are ignored while set
     std::uint32_t save_request_tick;    // +0x224 ExecuteCommands 0xf7/0xfa: game tick of the last multiplayer save request (0 = none)
@@ -125,7 +125,7 @@ static_assert(offsetof(CLogicThread, mouse_x) == 0x44);
 static_assert(offsetof(CLogicThread, tooltip) == 0x54);
 static_assert(offsetof(CLogicThread, hover_state) == 0x78);
 static_assert(offsetof(CLogicThread, hover_y) == 0x80);
-static_assert(offsetof(CLogicThread, ui_090) == 0x90);
+static_assert(offsetof(CLogicThread, area_low) == 0x90);
 static_assert(offsetof(CLogicThread, paused) == 0x220);
 static_assert(offsetof(CLogicThread, chat_text) == 0x3f8);
 static_assert(offsetof(CLogicThread, chat_open) == 0x408);

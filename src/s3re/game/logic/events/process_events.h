@@ -117,6 +117,10 @@ struct FrameLocals {
     // candidate tile; reused when the search doesn't run (events_map.cpp).
     std::uint32_t work_area_x;
     std::uint32_t work_area_y;
+    // The area search of the storehouse's goods choice ([F+0x15c],
+    // [F+0x160], events_building_info.cpp): the last tile searched.
+    std::uint32_t area_search_x;
+    std::uint32_t area_search_y;
     // The owner of the attacked tile (RightUp, [F+0x164], a byte).
     std::uint8_t target_owner;
     // [F+0x158]: written by the players menu (menu 6, events_players.cpp)

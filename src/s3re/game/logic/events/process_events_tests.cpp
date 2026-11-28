@@ -319,7 +319,7 @@ void PrepareThread(CGameData* w, const Case& c) {
     thread->mouse_x = c.mouseX;
     thread->mouse_y = c.mouseY;
     thread->volume = -500;
-    thread->ui_088 = 1;
+    thread->area_in_view = 1;
     thread->message_count = 20;  // ShowMessage runs (verified) on the empty lines
     auto* eventRing = reinterpret_cast<std::uint32_t*>(At(w, kEventRingOffset));
     auto* netRing = reinterpret_cast<std::uint32_t*>(At(w, kNetRingOffset));
@@ -360,6 +360,15 @@ void InstallStubs(test::CalleeStubs& stubs, const std::uint8_t* multiplayer) {
     stubs.Install<3, 0x0060f480>();  // Win32::CMessagedThread::PostThreadMessage
     stubs.Install<2, callee::kSaveGameToSlot>();
     stubs.Install<1, 0x0049ded0>();  // the display mode setter (F1..F3)
+    // CountMilitaryBuildings(out int[20]): the local player has one or two.
+    stubs.Install<1, callee::kCountMilitaryBuildings>([](CGameData* w, std::uint32_t, const std::uint32_t* a) {
+        auto* counts = reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(a[0]));
+        for (int p = 0; p < 20; ++p) {
+            counts[p] = 0;
+        }
+        counts[w->local_player] = 1 + (w->command_attempts & 1);
+        return 0u;
+    });
     stubs.Install<2, callee::kTextAddress>([](CGameData*, std::uint32_t, const std::uint32_t*) {
         static const char kText[] = "text";
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kText));
@@ -397,6 +406,14 @@ Outcome RunSide(test::CalleeStubs& stubs, CGameData* world, ProcessEventsFn func
         const std::uint32_t absolute = call.self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
         if (call.self >= kBufferBytes) {
             call.self = absolute;
+        }
+        // Arguments pointing into the stack (out arrays) differ between the sides.
+        const auto* tib = reinterpret_cast<const NT_TIB*>(NtCurrentTeb());
+        for (std::uint32_t& arg : call.args) {
+            if (arg >= reinterpret_cast<std::uintptr_t>(tib->StackLimit) &&
+                arg < reinterpret_cast<std::uintptr_t>(tib->StackBase)) {
+                arg = 0;
+            }
         }
     }
     out.globals = SaveGlobals();

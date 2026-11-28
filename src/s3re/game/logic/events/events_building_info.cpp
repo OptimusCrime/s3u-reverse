@@ -388,19 +388,19 @@ std::int32_t GoodsChoiceAt(std::int32_t column, std::int32_t row) {
 }
 
 // The tile of the last area search: the original keeps it in its frame
-// ([F+0x15c] / [F+0x160]) and reads it back when the search doesn't run.
+// ([F+0x15c] / [F+0x160], FrameLocals::area_search_x/y) and reads it back
+// when the search doesn't run.
 struct SearchTile {
     std::uint32_t x;
     std::uint32_t y;
 };
-SearchTile g_lastSearchTile;
 
 // 0x530984..0x530a3a: the area of the nearest tile around the building
 // (world offsets up to distance 5) that belongs to one; without one, the
 // last tile searched. With offsets[0].distance > 5 (never in a real game:
 // offsets[0] is the centre) the tile of the previous search.
-std::uint16_t NearestArea(CGameData* world, std::int32_t number) {
-    SearchTile tile = g_lastSearchTile;
+std::uint16_t NearestArea(Run& run, CGameData* world, std::int32_t number) {
+    SearchTile tile{run.frame->area_search_x, run.frame->area_search_y};
     const MapOffset* offset = world->offsets;
     if (offset->distance <= kNearestAreaDistance) {
         const Building& building = BuildingAt(world, number);
@@ -409,7 +409,8 @@ std::uint16_t NearestArea(CGameData* world, std::int32_t number) {
         for (;; ++offset) {
             tile.x = static_cast<std::uint32_t>(offset->dx) + baseX;
             tile.y = static_cast<std::uint32_t>(offset->dy) + baseY;
-            g_lastSearchTile = tile;
+            run.frame->area_search_x = tile.x;
+            run.frame->area_search_y = tile.y;
             const std::uint32_t size = world->map_size;
             if (tile.x < size && tile.y < size && world->tiles[tile.x][tile.y].area != 0) {
                 break;
@@ -470,10 +471,10 @@ void GoodsChoicePage(Run& run) {
     command[6] = LocalByte(world);
     command[7] = static_cast<std::uint8_t>(good);
     Send(run, 2);
-    const std::uint16_t area = NearestArea(world, Selected());
+    const std::uint16_t area = NearestArea(run, world, Selected());
     using LogFn = void(__cdecl*)(const char*, ...);
-    reinterpret_cast<LogFn>(kDebugLog)(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->ui_08c,
-                                       thread->ui_090);
+    reinterpret_cast<LogFn>(kDebugLog)(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
+                                       thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
     command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
     command[4] = static_cast<std::uint8_t>(good);

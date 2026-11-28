@@ -4,8 +4,8 @@
 // Purpose: the buttons of the area menu's four pages (world ui_2d290[0];
 // drawn by CDrawer::DrawPanel, panel_statistics.cpp). The four tabs at the
 // top choose the page. Pages 2..4 act on the area PrepareDrawData found
-// near the camera (CLogicThread ui_088 = 1 when there is one, its number in
-// ui_08c (high byte) and ui_090 (low byte), 0x521252); their commands carry
+// near the camera (CLogicThread area_in_view = 1 when there is one, its number in
+// area_high (high byte) and area_low (low byte), 0x521252); their commands carry
 // the area number and the local player and are pushed only while
 // g_gameOutcome != 0:
 //   page 1  the goods counts: no buttons
@@ -85,7 +85,7 @@ std::int32_t& Ui2d2a4(Run& run, std::int32_t index) {
 
 // The area number of the commands and of GoodsPriorityPosition.
 std::uint32_t AreaNumber(const CLogicThread* thread) {
-    return (static_cast<std::uint32_t>(thread->ui_08c) << 8) + static_cast<std::uint32_t>(thread->ui_090);
+    return (static_cast<std::uint32_t>(thread->area_high) << 8) + static_cast<std::uint32_t>(thread->area_low);
 }
 
 // {0x21, id, 12, ?, a, b, player, area high, area low}, pushed (3 dwords)
@@ -98,8 +98,8 @@ void PushAreaCommand(Run& run, CommandId id, std::uint8_t a, std::uint8_t b) {
     command[4] = a;
     command[5] = b;
     command[6] = Byte(run.world()->local_player);
-    command[7] = Byte(run.thread->ui_08c);
-    command[8] = Byte(run.thread->ui_090);
+    command[7] = Byte(run.thread->area_high);
+    command[8] = Byte(run.thread->area_low);
     if (g_gameOutcome != 0) {
         PushCommand(run, 3, kSignal);
     }
@@ -121,8 +121,8 @@ void Command9Button(Run& run, std::uint32_t feedback, std::uint8_t which) {
     command[2] = kCommand9Size;
     command[4] = which;
     command[5] = Byte(run.world()->local_player);
-    command[6] = Byte(run.thread->ui_08c);
-    command[7] = Byte(run.thread->ui_090);
+    command[6] = Byte(run.thread->area_high);
+    command[7] = Byte(run.thread->area_low);
     if (g_gameOutcome != 0) {
         PushCommand(run, 2, kSignal);
     }
@@ -330,8 +330,8 @@ void GoodsMap(Run& run) {
             using LogFn = void(__cdecl*)(const char*, ...);
             reinterpret_cast<LogFn>(kDebugLog)(texts::kGoodsPriorityLog.c_str(),
                                                static_cast<std::uint32_t>(Ui2d2a4(run, kTransportChoice)),
-                                               static_cast<std::uint32_t>(thread->ui_08c),
-                                               static_cast<std::uint32_t>(thread->ui_090));
+                                               static_cast<std::uint32_t>(thread->area_high),
+                                               static_cast<std::uint32_t>(thread->area_low));
         }
         RefreshUi(run);
         CallThread<callee::kClearSelection>(thread);
@@ -373,7 +373,7 @@ void TransportButtons(Run& run) {
 
 // The page is open and there is an area to act on.
 bool PageWithArea(Run& run, std::int32_t page) {
-    return run.world()->ui_2d290[0] == page && run.thread->ui_088 != 0;
+    return run.world()->ui_2d290[0] == page && run.thread->area_in_view != 0;
 }
 
 }  // namespace

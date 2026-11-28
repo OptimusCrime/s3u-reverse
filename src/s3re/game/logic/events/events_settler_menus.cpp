@@ -4,8 +4,8 @@
 // Purpose: the settler pages of the side panel (drawn by
 // panel_settlers.cpp). Four tabs (rows 11..18) choose the page (world
 // ui_2d2a0; the fourth also sets draw_flag_2d280). Pages 2 and 3 work on
-// the area the thread holds (thread ui_088 != 0; area number
-// ui_08c * 256 + ui_090) and send commands (pushed only while
+// the area the thread holds (thread area_in_view != 0; area number
+// area_high * 256 + area_low) and send commands (pushed only while
 // g_gameOutcome != 0):
 //   page 2  the three shares of the area (ChangeToolSettings kinds 1..3,
 //           one step more or less); the specialists: the local player's
@@ -94,8 +94,8 @@ void ToolSettingsCommand(Run& run, std::uint8_t kind, std::uint8_t value) {
     command[4] = kind;
     command[5] = value;
     command[6] = static_cast<std::uint8_t>(run.world()->local_player);
-    command[7] = static_cast<std::uint8_t>(run.thread->ui_08c);
-    command[8] = static_cast<std::uint8_t>(run.thread->ui_090);
+    command[7] = static_cast<std::uint8_t>(run.thread->area_high);
+    command[8] = static_cast<std::uint8_t>(run.thread->area_low);
     SendCommand(run, 3);
 }
 
@@ -330,8 +330,8 @@ constexpr Rect kSwitchRect = {16, 37, 86, 91};
 constexpr std::uint8_t kSwitchKind = 10;
 
 std::uint8_t SwitchOfArea(const Run& run) {
-    const std::uint32_t area = (static_cast<std::uint32_t>(run.thread->ui_08c) << 8) +
-                               static_cast<std::uint32_t>(run.thread->ui_090);
+    const std::uint32_t area = (static_cast<std::uint32_t>(run.thread->area_high) << 8) +
+                               static_cast<std::uint32_t>(run.thread->area_low);
     return run.world()->areas[area].setting_241;
 }
 
@@ -387,12 +387,12 @@ void SettlerMenusClick(Run& run) {
         return;
     }
     Tabs(run);
-    if (run.world()->ui_2d2a0 == kPageShares && run.thread->ui_088 != 0) {  // 0x52c39c
+    if (run.world()->ui_2d2a0 == kPageShares && run.thread->area_in_view != 0) {  // 0x52c39c
         Shares(run);
         SelectSpecialists(run);
         ConvertCarriers(run);
     }
-    if (run.world()->ui_2d2a0 == kPageSoldiers && run.thread->ui_088 != 0) {  // 0x52d60f
+    if (run.world()->ui_2d2a0 == kPageSoldiers && run.thread->area_in_view != 0) {  // 0x52d60f
         Promotions(run);
         Percentages(run);
         AreaSwitch(run);
