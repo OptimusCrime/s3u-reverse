@@ -220,6 +220,7 @@ add_library(s3re SHARED
     game/logic/events/events_soldiers.cpp
     game/logic/events/events_statistics.cpp
     game/logic/events/process_events.cpp
+    game/logic/events/process_events_tests.cpp
 
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp

@@ -88,7 +88,7 @@ def pe_event(type_: int, rng) -> list:
     data = bytearray(rng.getrandbits(8) for _ in range(20))
     data[0] = type_
     if type_ == 0x01:  # a key: mostly the ones the switch knows
-        data[4] = rng.choice([9, 13, 0x1b, 0x20, 0x24, 0x25, 0x26, 0x27, 0x28, 0x31, 0x35, 0x39, 0x41, 0x42, 0x43,
+        data[4] = rng.choice([9, 13, 0x1b, 0x1b, 0x1b, 0x20, 0x24, 0x25, 0x26, 0x27, 0x28, 0x31, 0x35, 0x39, 0x41, 0x42, 0x43,
                               0x44, 0x45, 0x46, 0x47, 0x49, 0x4a, 0x4b, 0x4f, 0x50, 0x51, 0x52, 0x53, 0x54, 0x55,
                               0x56, 0x57, 0x58, 0x59, 0x5a, 0x6b, 0x6d, 0x70, 0x71, 0x72, 0x74, 0x75, 0x76, 0x77,
                               0x7b, rng.getrandbits(8)])
@@ -136,8 +136,8 @@ def pe_mouse(rng, layout, where: str) -> tuple:
     width, height, sidebar, minimap, l2c, l30, l34, cell, origin_x, origin_y = layout
     if where == "panel":
         return origin_x + rng.randrange(40 * cell + 2), origin_y + rng.randrange(106 * cell + 2)
-    if where == "minimap":
-        return rng.randrange(sidebar + 20), rng.randrange(l34)
+    if where == "minimap":  # sometimes far left / down (the clamps of the tile)
+        return rng.choice([rng.randrange(sidebar + 20), rng.randrange(l2c, l2c + 30)]), rng.randrange(l34)
     if where == "map":
         return sidebar + rng.randrange(width - sidebar), rng.randrange(height)
     return rng.choice([0, width - 1, rng.randrange(width)]), rng.choice([0, height - 1, rng.randrange(height)])
@@ -199,7 +199,9 @@ def pe_presets_for(focus: str):
         fields += [(PE_EVENT_RING + 4 * i, d, 4) for i, d in enumerate(dwords)]
         fields += pe_queue(PE_EVENTS, PE_EVENT_RING, len(dwords)) + pe_queue(PE_TO_NET, PE_NET_RING, 0)
         fields += [(0x2d284, menu, 4), (MAP_SIZE, rng.choice([64, 128, 256, 384]), 4),
-                   (LOCAL_PLAYER, rng.randrange(4), 4), (0x2d27c, 0, 4)]
+                   (LOCAL_PLAYER, rng.randrange(4), 4), (0x2d27c, 0, 4),
+                   (0x15394ac, rng.randrange(10), 4),  # the UI feedback count (the original faults when out of range)
+                   (0x1195dcc, 0 if rng.random() < 0.6 else 1, 1)]  # objectives_enabled
         extra = PE_MENU_PRESETS.get(focus)
         if extra:
             extra(rng, fields)
