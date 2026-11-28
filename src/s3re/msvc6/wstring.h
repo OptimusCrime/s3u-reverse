@@ -88,4 +88,15 @@ using WStringAssignCopyFn = WString*(__fastcall*)(WString* self, void* edx, cons
 WString* __fastcall WString_AssignCopy(WString* self, void* edx, const WString* x);
 extern WStringAssignCopyFn Original_WString_AssignCopy;
 
+// assign(n, ch) (0x00428610), ret 8, EAX = this (wip/dialog-r9).
+using WStringAssignRepeatFn = WString*(__fastcall*)(WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
+WString* __fastcall WString_AssignRepeat(WString* self, void* edx, std::uint32_t n, std::uint32_t ch);
+extern WStringAssignRepeatFn Original_WString_AssignRepeat;
+
+// operator+(const wstring& left, const wstring& right) (0x00429600), cdecl,
+// the result object first; EAX = result (wip/dialog-r9).
+using WStringConcatFn = WString*(__cdecl*)(WString* result, const WString* left, const WString* right);
+WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right);
+extern WStringConcatFn Original_WString_Concat;
+
 }  // namespace s3re::msvc6

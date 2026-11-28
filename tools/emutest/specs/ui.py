@@ -2788,3 +2788,276 @@ SPECS += [
                   0x00436b90: (0, "thiscall", lambda h: 1 if h % 2 else 4)},  # TeamLayoutKind
          virtuals={4: 1}, exempt_blocks=(0x00434869, 0x004348f4, 0x0043497e)),
 ]
+
+
+# -- wip/dialog-r9 batch 1: the Watcom vector members of the list view's
+# columns / lines and a string vector (ui_list_vectors.cpp). The vector at
+# DLG_THIS (fake vtable: slot 1 the length notification, slot 2 the
+# equality), its data at DLG_COLUMNS; capacity, filled and length small
+# (often 0, sometimes negative or equal: a full vector), the growth step
+# small or 0; the element members probed (the copy constructor returning
+# this); operator new the emulator's bump allocator (sometimes failing).
+DLG9_VECTOR_CALLEES = {
+    0x40a580: (1, "thiscall", "probe"), 0x429a80: (1, "thiscall", "probe"), 0x429b50: (1, "thiscall", "probe"),
+    0x4275a0: (1, "thiscall", "this"), 0x4275e0: (0, "thiscall", "probe"), 0x427600: (1, "thiscall", "this"),
+    0x429730: (1, "thiscall", "probe"), 0x4277a0: (1, "thiscall", "this"), 0x4277d0: (0, "thiscall", "probe"),
+}
+
+
+def dlg9_callees_without(address):
+    callees = dict(DLG9_VECTOR_CALLEES)
+    del callees[address]
+    return callees
+
+
+def dlg9_vector(rng):
+    length = rng.choice([0, 0, 1, 2, 3, 5, 8, 0xFFFFFFFF, rng.getrandbits(32)])
+    capacity = length if rng.random() < 0.3 else rng.choice([0, 0, 1, 3, 8])
+    filled = rng.choice([0, 1, 2, 4, 8, 0xFFFFFFFF])
+    return [(DLG_THIS, FAKE_VTABLE, 4), (DLG_THIS + 8, WORLD_BASE + DLG_COLUMNS, 4), (DLG_THIS + 0xc, capacity, 4),
+            (DLG_THIS + 0x10, filled, 4), (DLG_THIS + 0x14, length, 4),
+            (DLG_THIS + 0x18, rng.choice([0, 0, 1, 2, 3, (-capacity) & 0xFFFFFFFF, 0xFFFFFFFE]), 4)]
+
+
+def dlg9_small_vector(rng):
+    """As dlg9_vector with a small length (insertAt's loop runs length -
+    index times)."""
+    out = dlg9_vector(rng)
+    length = rng.randrange(8)
+    out[4] = (DLG_THIS + 0x14, length, 4)
+    if rng.random() < 0.5:
+        out[2] = (DLG_THIS + 0xc, length, 4)
+    return out
+
+
+def dlg9_resize_count(rng, pool):
+    return rng.choice([0, 0, 1, 2, 3, 5, 9])
+
+
+def dlg9_start_index(rng):
+    return [(DLG_OTHER, rng.randint(-2, 9) & 0xFFFFFFFF, 4)]
+
+
+# Dead in the IndexChecks: the length clamp after growing an empty vector
+# (its length is 0 there; the bare resize leaves it).
+SPECS += [
+    *[dlg_spec(name, address, [dlg_column_index], callees=DLG9_VECTOR_CALLEES, virtuals={0x04: 1},
+               presets=dlg_presets(dlg9_vector), exempt_blocks=(dead,))
+      for name, address, dead in (("WCValOrderedVector_String_IndexCheck", 0x00428c80, 0x00428cc5),
+                                  ("WCValOrderedVector_CColumn_IndexCheck", 0x00429180, 0x004291c5),
+                                  ("WCValOrderedVector_CLine_IndexCheck", 0x00429510, 0x00429555))],
+    dlg_spec("WCBareVectorBase_CColumn_resize", 0x00429a80, [dlg9_resize_count], callees=dlg9_callees_without(0x429a80),
+             virtuals={}, presets=dlg_presets(dlg9_vector), new_fails=0.25),
+    dlg_spec("WCBareVectorBase_CLine_resize", 0x00429b50, [dlg9_resize_count], callees=dlg9_callees_without(0x429b50),
+             virtuals={}, presets=dlg_presets(dlg9_vector), new_fails=0.25),
+    dlg_spec("WCValOrderedVector_CColumn_insertAt", 0x00429210, [dlg_column_index, one_of(WORLD_BASE + DLG_OTHER)],
+             callees=DLG9_VECTOR_CALLEES, virtuals={}, presets=dlg_presets(dlg9_small_vector), new_fails=0.25),
+    dlg_spec("WCOrderedVectorBase_base_find", 0x004295a0, [anything, anything, one_of(WORLD_BASE + DLG_OTHER)],
+             callees=DLG9_VECTOR_CALLEES, virtuals={0x08: 2}, presets=dlg_presets(dlg9_small_vector, dlg9_start_index)),
+]
+
+
+# -- wip/dialog-r9 batch 1: the children of a CScreenGroup, PushModal,
+# PostCommand (ui_group_children.cpp). The group at DLG_THIS (fake vtable;
+# its element part through dlg_vb(4)); the children vector at +0xc with
+# its own part of the fake vtable (FAKE_VTABLE + 0x100: find is slot
+# 0x10c, its value pointer recorded by contents, the index written by an
+# effect), its data at DLG_COLUMNS; the child at DLG_OTHER (fake vtable),
+# sometimes the focus. dynamic_cast returns DLG_LINKS (a group whose focus
+# field is random). PostCommand's message: bytes 1..11 are the original's
+# uninitialized stack, so only the type byte of dword 0 is recorded
+# (options["masks"]).
+DLG9_FIND_SLOT = 0x100 + 0x0c
+
+
+def dlg9_find(machine, ecx, args, h):
+    machine.guest_write(args[2], ((h >> 16) % 6).to_bytes(4, "little"))
+
+
+DLG9_GROUP_CALLEES = dict(DLG_CALLEES)
+DLG9_GROUP_CALLEES.update({
+    0x429a00: (1, "thiscall", "probe"), 0x463b50: (1, "thiscall", dlg_pointer_or_null),
+    0x60b430: (1, "thiscall", "probe"), 0x61f9f0: (5, "cdecl", lambda h: WORLD_BASE + DLG_LINKS),
+    0x4298d0: (1, "thiscall", dlg_pointer_or_null, None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 1)),)),
+})
+DLG9_GROUP_VIRTUALS = {0x00: 1, 0x04: 1, 0x0c: 1, 0x10: 0, 0x1c: 0, DLG9_FIND_SLOT: (3, {0: 4, 2: 4})}
+
+
+def dlg9_group(rng):
+    v = DLG_THIS + 0xc
+    length = rng.choice([0, 0, 1, 2, 3, 5, 8, 0xFFFFFFFF])
+    capacity = length if rng.random() < 0.35 else rng.choice([0, 1, 3, 8, 12])
+    out = [(DLG_THIS, FAKE_VTABLE, 4), (v, FAKE_VTABLE + 0x100, 4), (v + 8, WORLD_BASE + DLG_COLUMNS, 4),
+           (v + 0xc, capacity, 4), (v + 0x10, rng.choice([0, 1, 4, 8]), 4), (v + 0x14, length, 4),
+           (v + 0x18, rng.choice([0, 0, 1, 2, 4, 0xFFFFFFFE]), 4), (DLG_OTHER, FAKE_VTABLE, 4)]
+    if rng.random() < 0.5:
+        out.append((DLG_THIS + 0x28, WORLD_BASE + DLG_OTHER, 4))
+    return out
+
+
+SPECS += [
+    *[dlg_spec(name, address, [one_of(WORLD_BASE + DLG_OTHER)], callees=DLG9_GROUP_CALLEES,
+               virtuals=DLG9_GROUP_VIRTUALS, virtual_effects={DLG9_FIND_SLOT: dlg9_find},
+               presets=dlg_presets(dlg_vb(4), dlg9_group))
+      for name, address in (("CScreenGroup_AddChild", 0x00416f10), ("CScreenGroup_RemoveChild", 0x00416fe0),
+                            ("CScreenGroup_PushModal", 0x00417920))],
+    dlg_spec("CScreenElement_PostCommand", 0x00416140, [anything, anything],
+             virtuals={0x7c: (5, {}, {"masks": {0: 0xFF, 1: 0, 2: 0}})}, presets=dlg_presets(DLG_ELEMENT)),
+]
+
+
+# -- wip/dialog-r9 batch 2: the image Draws (ui_image_draws.cpp). `this` at
+# DLG_THIS (the buttons' element through dlg_vb(-0x64) / dlg_vb(-0x5c)),
+# the CSurface at DLG_OTHER with its IDirectDrawSurface (+8) at DLG_LINKS
+# (fake vtable: Unlock 0x80 a COM probe returning DD_OK, DDERR_SURFACELOST
+# or another error), the clip rect at DLG_OTHER + 0x40. Lock is probed: it
+# writes a surface pointer into the (stack) description. Callees whose
+# pointer arguments are stack locals record their values or contents;
+# DrawSprite's `this` is a stack local holding the sprite (its contents
+# recorded) or BodyImage's result. AnimationPointer leads to a table at
+# DLG9_TABLE (count byte +7, offsets +8). The ids and frames -1 or small.
+DLG9_TABLE_POINTER = DLG_OTHER + 0x80
+DLG9_TABLE = DLG_OTHER + 0xa0
+
+
+def dlg9_lock_effect(machine, ecx, args, h):
+    machine.guest_write(args[1] + 0x24, struct.pack("<I", h & 0xFFFFFFFF))
+
+
+def dlg9_sprite_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_ECX
+    this = machine.uc.reg_read(UC_X86_REG_ECX)
+    if 0x00200000 <= this < 0x00300000:  # emu.STACK_BASE ..: a local holding the sprite
+        this = ("contents", bytes(machine.guest_read(this, 4)))
+    return (this, bytes(machine.guest_read(args[0], 0x28)), bytes(machine.guest_read(args[1], 4)), *args[2:])
+
+
+DLG9_DRAW_CALLEES = dict(DLG_CALLEES)
+DLG9_DRAW_CALLEES.update({
+    0x5bf050: (3, "thiscall", "probe", dlg9_lock_effect,
+               lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 0x6c)), a[2])),             # CSurface::Lock
+    0x5fac70: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[1],)),                   # GuiImagePointer
+    0x5faaf0: (2, "thiscall", lambda h: WORLD_BASE + DLG9_TABLE_POINTER, None,
+               lambda m, ecx, a: (a[1],)),                                                  # AnimationPointer
+    0x5fac10: (2, "thiscall", "probe"),                                                     # PalettePointer
+    0x5fad50: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[1], a[2])),              # GetSequenceFrame
+    0x5fd9a0: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),                         # SequenceFrame::BodyImage
+    0x5fadb0: (5, "stdcall", "probe", None, dlg9_sprite_record),                           # GfxDword::DrawSprite
+    0x5f64c0: (7, "thiscall", "probe", None,
+               lambda m, ecx, a: (bytes(m.guest_read(a[0], 0x28)), *a[1:])),               # DrawGuiImage
+    0x5fc540: (1, "stdcall", "probe"),                                                      # GfxDword::Construct
+    0x415af0: (3, "thiscall", "probe"),                                                     # CScreenElement::DrawRect
+    0x41a990: (0, "thiscall", "probe"), 0x41a9a0: (0, "thiscall", "probe"),                 # IsPressed / IsChecked
+})
+del DLG9_DRAW_CALLEES[DLG_METHOD_PROBE]  # 0x41abd0 is the buttons' empty fallback here: it runs
+DLG9_DRAW_VIRTUALS = {0x80: (2, {}, {"com": True, "returns": ms_com_result})}
+
+
+def dlg9_id(rng):
+    return rng.choice([0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 3, 5, rng.getrandbits(31)])
+
+
+def dlg9_draw_world(fields):
+    def part(rng):
+        out = [(DLG_OTHER + 8, WORLD_BASE + DLG_LINKS, 4), (DLG_LINKS, FAKE_VTABLE, 4),
+               (DLG9_TABLE_POINTER, WORLD_BASE + DLG9_TABLE, 4), (DLG9_TABLE + 7, rng.randrange(6), 1)]
+        out += [(DLG9_TABLE + 8 + 4 * k, rng.randrange(0x100), 4) for k in range(6)]
+        out += [(DLG_THIS + offset, dlg9_id(rng), 4) for offset in fields]
+        return out
+    return part
+
+
+def dlg9_button(rng):
+    return [(DLG_THIS - 0x1c, rng.randrange(4), 4), (DLG_THIS - 0x5c + 0x100 + 0x1d, rng.randrange(2), 1)]
+
+
+# Exempt in each: the catch (...) handler (unlock, rethrow), reached only
+# by a C++ exception from the drawing calls.
+def dlg9_draw_spec(name, address, presets, exempt):
+    return dlg_spec(name, address, [one_of(WORLD_BASE + DLG_OTHER), one_of(WORLD_BASE + DLG_OTHER + 0x40), anything],
+                    callees=DLG9_DRAW_CALLEES, virtuals=DLG9_DRAW_VIRTUALS, presets=presets, exempt_blocks=exempt)
+
+
+SPECS += [
+    dlg9_draw_spec("CStaticImage_Draw", 0x0041d7d0, dlg_presets(dlg9_draw_world((0x20,))), (0x0041d89d, 0x0041d8c6, 0x0041d8e0)),
+    dlg9_draw_spec("CStaticFrame_Draw", 0x0041d9e0, dlg_presets(dlg9_draw_world((0x20, 0x24))), (0x0041dac8, 0x0041daf1, 0x0041db0b)),
+    dlg9_draw_spec("CStaticColorIndexedFrame_Draw", 0x0041dbe0, dlg_presets(dlg9_draw_world((0x20, 0x24, 0x28))), ()),
+    dlg9_draw_spec("CAnimatedButton_Draw", 0x0041b2b0,
+                   dlg_presets(dlg_vb(-0x64), dlg9_draw_world((-0x18, -0x14, -0x10, -0xc, -8)), dlg9_button),
+                   (0x0041b3ab, 0x0041b3d4, 0x0041b3ee)),
+    dlg9_draw_spec("CImageButton_Draw", 0x0041ad70,
+                   dlg_presets(dlg_vb(-0x5c), dlg9_draw_world((-0x14, -0x10, -0xc, -8)), dlg9_button),
+                   (0x0041afb7, 0x0041afe0, 0x0041affa)),
+]
+
+
+# -- wip/dialog-r9 batch 3: CListView's CColumn and CLine constructors
+# (ui_list_parts.cpp). The object at DLG_THIS; operator new the bump
+# allocator (sometimes failing: ThrowOutOfMemory ends the run as a
+# throw); the CStaticText / CScreenGroup constructors probed (EAX = this;
+# their rect a stack local, recorded by contents), making the block a fake
+# object (its vtable, or a vbptr to an element part with the fake vtable).
+def dlg9_fake_object(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", FAKE_VTABLE))
+
+
+def dlg9_fake_group(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, struct.pack("<I", WORLD_BASE + MEMBER_VBTABLE))
+    machine.guest_write(WORLD_BASE + MEMBER_VBTABLE + 4, struct.pack("<I", 0x100))
+    machine.guest_write(ecx + 4 + 0x100, struct.pack("<I", FAKE_VTABLE))
+
+
+DLG9_PART_CALLEES = {
+    0x41c3e0: (3, "thiscall", "this", dlg9_fake_object, lambda m, ecx, a: (bytes(m.guest_read(a[0], 16)), a[1], a[2])),
+    0x416c70: (2, "thiscall", "this", dlg9_fake_group, lambda m, ecx, a: (bytes(m.guest_read(a[0], 16)), a[1])),
+    0x610960: (1, "thiscall", "throw"),  # Win32::ThrowOutOfMemory (fastcall: the expression in ECX)
+}
+
+SPECS += [
+    dlg_spec("CListView_CColumn_CColumn", 0x004274c0, [anything] * 5, callees=DLG9_PART_CALLEES,
+             virtuals={0x18: 1}, new_fails=0.2),
+    dlg_spec("CListView_CLine_CLine", 0x004276d0, [anything] * 3, callees=DLG9_PART_CALLEES,
+             virtuals={0x18: 1}, new_fails=0.2),
+]
+
+
+# -- wip/dialog-r9 batch 3: CListView::SetCellTextColor (ui_list_view_cells.cpp),
+# as SetCellUpDown with column types 1..5 (2 and 4 skip the cell).
+# Dead: 0x4247d5 / 0x424844, the inlined operator[]'s length clamp after
+# growing an empty vector (its length is 0 there).
+def dlg9_text_columns(rng):
+    out = dlg_columns(rng)
+    return out + [(DLG_COLUMNS + 0x20 * k + 4, rng.randint(1, 5), 4) for k in range(8)]
+
+
+DLG9_COLOUR_CALLEES = dict(DLG_CELL_CALLEES)
+DLG9_COLOUR_CALLEES[0x41ca30] = (1, "thiscall", "probe")  # CStaticText::SetColor
+
+SPECS += [
+    dlg_spec("CListView_SetCellTextColor", 0x00424780, [dlg_small_or_any, dlg_column_index, anything],
+             callees=DLG9_COLOUR_CALLEES, virtuals={0x04: 1}, eax_mask=0, presets=dlg_presets(dlg9_text_columns),
+             exempt_blocks=(0x004247d5, 0x00424844)),
+]
+
+
+# -- wip/dialog-r9 batch 3: Dialog::Shutdown (ui_dialog_globals.cpp). The
+# font vector g_dialogFontHandles (0x7a8048) with the fake vtable, its data
+# in DLG_COLUMNS, small lengths (empty too), capacity and filled small;
+# DeleteObject an API probe; PtrVector::resize probed.
+def dlg9_font_globals(rng, pool, args):
+    length = rng.choice([0, 0, 1, 2, 3, 5, 8])
+    return [(0x7a8048, FAKE_VTABLE, 4), (0x7a8050, WORLD_BASE + DLG_COLUMNS, 4),
+            (0x7a8054, rng.choice([0, 0, 1, 4, 9]), 4), (0x7a8058, rng.randint(-3, 8) & 0xFFFFFFFF, 4),
+            (0x7a805c, length, 4)]
+
+
+SPECS += [
+    # Exempt: the operator[] check's out-of-range branches. The loop index
+    # is below the length (unsigned), so they need a length above 2^31
+    # (the clamp to length - 1, a loop of that many DeleteObjects) or an
+    # empty vector inside the loop (dead: nothing in it changes the length).
+    Spec("Dialog_Shutdown", 0x00416760, "cdecl", [], globals=dlg9_font_globals,
+         callees={0x429a00: (1, "thiscall", "probe")}, virtuals={0x04: 1},
+         exempt_blocks=(0x00416784, 0x00416788, 0x004167a5, 0x004167b4, 0x004167bc, 0x004167c2, 0x004167d7,
+                        0x004167db, 0x004167df, 0x004167e3, 0x004167e5)),
+]

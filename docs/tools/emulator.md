@@ -77,7 +77,11 @@ fake clock). COM methods: a `Spec.virtuals` entry `(count, pointers,
 {"com": True, "returns": f})` records the call without ECX (stdcall,
 interface as the first argument) and lets `f(h)` pick EAX (e.g. a set of
 HRESULTs); a pointer argument's recorded bytes can be `((offset, size),
-...)` for structures with uninitialized fields. `Spec.callees` probes
+...)` for structures with uninitialized fields. A by-value stack argument can be recorded
+in part with `{"masks": {arg: mask}}` in a slot's options (wip/dialog-r9:
+CScreenElement::PostCommand passes a message whose bytes 1..11 are
+uninitialized stack; the in-process kit records such a slot with its own
+stub, see ui_group_children.cpp). `Spec.callees` probes
 calls of S3.EXE functions that are not reimplemented and can't run in
 the emulator (exception constructors, the CRT's free): recorded with
 their arguments, returning `this` or a probe value. Take a callee's

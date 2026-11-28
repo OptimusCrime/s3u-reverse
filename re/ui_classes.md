@@ -95,6 +95,11 @@ they go back down through OnMessage -> dispatch -> slot 22 of the dialog.
   allowed), line height +0x3f4, text rect +0x3fc..+0x408, scroll range/pos/page
   +0x40c/+0x410/+0x414, selection +0x418, max items +0x41c, items (string
   vector) +0x420 (count +0x434).
+- **CListView::CColumn** (0x20 bytes, constructor 0x4274c0): +0/+4/+0xc
+  constructor arguments 1, 3, 5 (meaning open), +8 width, +0x1c the header
+  (a CStaticText, font 0x25). **CListView::CLine** (0x14, constructor
+  0x4276d0): +0/+4 arguments, +0xc a flag byte, +0x10 the CScreenGroup
+  holding the line's cells (wip/dialog-r9).
 - **CTextView**: scrollbar +0xc0, text rect +0x3f0.., lines +0x408, visible rows
   +0x404, text +0x410, max lines +0x420 (-1 = unlimited; the lobby chat).
 
