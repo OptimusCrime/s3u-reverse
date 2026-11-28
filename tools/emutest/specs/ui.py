@@ -2049,3 +2049,450 @@ SPECS += [
          # the buffer is unshared or frozen).
          exempt_blocks=(0x00418aed, 0x00418b0a, 0x00418b0e)),
 ]
+
+
+# -- wip/dialog-r8 batch 1: small members of dialog.cpp (ui_dialog_setters.cpp)
+#
+# `this` at DLG_THIS (world offset; fields on both sides lazily random). An
+# element part with the fake vtable sits at this (dlg_element) or behind a
+# vbptr at this + delta (dlg_vb: vbtable in scratch slot 6, displacement
+# 0x100). Every S3.EXE callee is probed (DLG_CALLEES); the allocator and
+# the member-function pointer of NewLink / CFunctor2::Invoke point at
+# trivial S3.EXE functions used as probe addresses (DLG_ALLOC_PROBE: 0
+# arguments, ECX recorded; DLG_METHOD_PROBE: 2 arguments).
+DLG_THIS = MEMBER_THIS
+DLG_OTHER = MEMBER_A
+DLG_LINKS = MEMBER_B
+DLG_ALLOC_PROBE = 0x004289d0   # UI_sub_4289d0 (mov eax, 7FFFFFFDh; ret), not called by these functions
+DLG_METHOD_PROBE = 0x0041abd0  # Win32::CMessageQueue::vf02 (ret 0Ch), not called by these functions
+
+
+def dlg_pointer_or_null(h):
+    return 0 if h % 4 == 0 else WORLD_BASE + DLG_LINKS + 4 * ((h >> 8) % 8)
+
+
+def dlg_pointer(h):
+    return WORLD_BASE + DLG_LINKS + 4 * ((h >> 8) % 8)
+
+
+def dlg_check_result(h):
+    return DDERR_SURFACELOST if h % 3 == 0 else hresult_from(h >> 2)
+
+
+DLG_CALLEES = {
+    0x416190: (2, "thiscall", "probe"), 0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", "probe"),
+    0x413d70: (1, "thiscall", "probe"), 0x420eb0: (0, "thiscall", "probe"), 0x41e330: (1, "thiscall", "probe"),
+    0x418810: (1, "thiscall", "probe"), 0x425b50: (0, "thiscall", "probe"), 0x4242a0: (1, "thiscall", "probe"),
+    0x4243b0: (1, "thiscall", "probe"), 0x4252c0: (0, "thiscall", "probe"), 0x4258f0: (0, "thiscall", "probe"),
+    0x60bab0: (1, "thiscall", dlg_pointer_or_null), 0x60bbe0: (1, "thiscall", dlg_pointer),
+    0x429a80: (1, "thiscall", "probe"), 0x429b50: (1, "thiscall", "probe"),
+    0x5bf2e0: (2, "thiscall", dlg_check_result), 0x6119b0: (1, "thiscall", "throw"),
+    DLG_ALLOC_PROBE: (0, "thiscall", dlg_pointer_or_null), DLG_METHOD_PROBE: (2, "thiscall", "probe"),
+}
+DLG_VIRTUALS = {0x00: 1, 0x1c: 0, 0x7c: 5}
+
+
+def dlg_vb(delta, at=DLG_THIS, displacement=0x100):
+    """A vbptr at `at` + delta whose virtual base (with the fake vtable) is
+    `displacement` bytes after it."""
+    return [(at + delta, WORLD_BASE + MEMBER_VBTABLE, 4), (MEMBER_VBTABLE + 4, displacement, 4),
+            (at + delta + displacement, FAKE_VTABLE, 4)]
+
+
+def dlg_presets(*parts):
+    """Presets from fixed lists and callables (rng -> list)."""
+    def presets(rng, pool, args):
+        out = []
+        for part in parts:
+            out += part(rng) if callable(part) else part
+        return out
+    return presets
+
+
+def dlg_spec(name, address, args, presets=None, **kwargs):
+    kwargs.setdefault("callees", DLG_CALLEES)
+    kwargs.setdefault("virtuals", DLG_VIRTUALS)
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
+                presets=presets, **kwargs)
+
+
+def dlg_small_or_any(rng, pool):
+    return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+
+
+def dlg_count(offset):
+    return lambda rng: [(DLG_THIS + offset, rng.randint(-2, 5) & 0xFFFFFFFF, 4)]
+
+
+def dlg_field_choice(offset, *values):
+    return lambda rng: [(DLG_THIS + offset, rng.choice(values), 4)]
+
+
+DLG_ELEMENT = [(DLG_THIS, FAKE_VTABLE, 4)]
+DLG_PARENT = [WORLD_BASE + DLG_OTHER] * 3 + [0]
+
+SPECS += [
+    dlg_spec("CScreen_GetScreen", 0x00417f90, []),
+    dlg_spec("CButton_IsChecked", 0x0041a9a0, [], eax_mask=0xFF),
+    dlg_spec("CStaticSurface_GetSurface", 0x0041df30, []),
+    dlg_spec("CListBox_GetItems", 0x0041f240, []),
+    dlg_spec("CListBox_GetSelection", 0x0041f3a0, []),
+    dlg_spec("CListView_GetFullyVisibleLineCount", 0x00424570, []),
+    dlg_spec("CListView_GetLineCount", 0x00424580, []),
+    dlg_spec("CListView_GetDefaultLineHeight", 0x004245b0, []),
+    dlg_spec("CImageButton_SetGfxFile", 0x0041acb0, [anything]),
+    dlg_spec("CStaticText_SetFont", 0x0041ca50, [anything]),
+    dlg_spec("CColumn_SetTooltipTextId", 0x004276a0, [anything]),
+    dlg_spec("CDialog_SetDefaultButton", 0x00427920, [anything]),
+    dlg_spec("CDialog_SetCancelButton", 0x00427930, [anything]),
+    dlg_spec("CStaticText_SetHighlight", 0x0041ca20, [anything], presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CStaticText_SetColor", 0x0041ca30, [anything], presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CStaticImage_SetImage", 0x0041d7c0, [anything], presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CStaticFrame_SetFrame", 0x0041d9c0, [anything, anything], presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CStaticColorIndexedFrame_SetFrame", 0x0041dbc0, [anything] * 3, presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CImageButton_SetImages", 0x0041acc0, [anything] * 4, presets=dlg_presets(dlg_vb(4))),
+    dlg_spec("CTextButton_SetStyle", 0x0041b960, [anything], presets=dlg_presets(dlg_vb(4))),
+    dlg_spec("CEditControl_OnFocusChanged", 0x00419b10, [anything], presets=dlg_presets(dlg_vb(-0x6c))),
+    dlg_spec("CScreen_InitDialogs", 0x00417f30, [anything, anything], presets=dlg_presets(dlg_vb(4))),
+    dlg_spec("CTextView_SetMaxLines", 0x00420d40, [dlg_small_or_any],
+             presets=dlg_presets(dlg_field_choice(0x420, 0, 1, 2, 3))),
+    dlg_spec("CTextView_Clear", 0x00420730, []),
+    dlg_spec("CTextView_ScrollTo", 0x00420d60, [anything], presets=dlg_presets(dlg_vb(4))),
+    dlg_spec("CListView_ScrollTo", 0x00425110, [anything], presets=dlg_presets(dlg_vb(4))),
+    dlg_spec("CStaticText_SetTextId", 0x0041c9f0, [anything], presets=dlg_presets(DLG_ELEMENT)),
+    dlg_spec("CDropdown_SetEnabled", 0x00422460, [dlg_small_or_any],
+             presets=dlg_presets([(DLG_THIS + 0x1c8, FAKE_VTABLE, 4)])),
+    # 0x41a57d passes a null `this` to the functor: dead, `this` was just
+    # dereferenced (+0x3c).
+    dlg_spec("CEditControl_NotifyRejectedChar", 0x0041a570, [], exempt_blocks=(0x0041a57d,),
+             presets=dlg_presets(dlg_vb(4), dlg_field_choice(0x3c, 0, WORLD_BASE + DLG_OTHER),
+                                 [(DLG_OTHER, FAKE_VTABLE, 4)])),
+    # The bound object at DLG_OTHER: its vbptr (+4) -> a vbtable with small
+    # entries; the method a probe; the vbtable index 0 or 4.
+    dlg_spec("CFunctor2_Invoke", 0x004281a0, [anything, anything],
+             presets=dlg_presets(lambda rng: [
+                 (DLG_THIS + 4, WORLD_BASE + DLG_OTHER, 4), (DLG_OTHER + 4, WORLD_BASE + MEMBER_VBTABLE, 4),
+                 (MEMBER_VBTABLE, rng.randint(-0x80, 0x80) & 0xFFFFFFFF, 4),
+                 (MEMBER_VBTABLE + 4, rng.randint(-0x80, 0x80) & 0xFFFFFFFF, 4),
+                 (DLG_THIS + 8, DLG_METHOD_PROBE, 4), (DLG_THIS + 0xc, rng.randint(-0x40, 0x40) & 0xFFFFFFFF, 4),
+                 (DLG_THIS + 0x10, rng.choice([0, 4]), 4)])),
+    dlg_spec("CListView_OnResized", 0x004268c0, [anything, anything]),
+    dlg_spec("CListView_Clear", 0x00423a20, [], presets=dlg_presets(dlg_count(0xdc), dlg_count(0xf8))),
+    dlg_spec("CListView_RemoveAllLines", 0x00423a70, [], presets=dlg_presets(dlg_count(0xf8))),
+    # 0x424e92: base_insert failed (only out of memory; find just failed, so
+    # no duplicate): reads address 0.
+    dlg_spec("CListView_GetCell", 0x00424e60, [anything, anything], exempt_blocks=(0x00424e92,)),
+    dlg_spec("WCSkipListBase_insert", 0x00428180, [anything]),
+    dlg_spec("WCValOrderedVector_CColumn_resize", 0x00429940, [dlg_small_or_any],
+             presets=dlg_presets(dlg_field_choice(0x14, 0, 1, 2, 3, 4, 5))),
+    dlg_spec("WCValOrderedVector_CLine_resize", 0x00429960, [dlg_small_or_any],
+             presets=dlg_presets(dlg_field_choice(0x14, 0, 1, 2, 3, 4, 5))),
+    dlg_spec("WCValSList_bool_NewLink", 0x004298d0, [one_of(WORLD_BASE + DLG_OTHER, WORLD_BASE + DLG_OTHER + 3)],
+             presets=dlg_presets(dlg_field_choice(0x10, 0, DLG_ALLOC_PROBE)), new_fails=0.3),
+    Spec("DirectX_CSurface_DDGetDC", 0x00419ae0, "thiscall", [anything], presets=surface_objects,
+         virtuals={0x44: (2, {}, {"com": True, "returns": hresult_from})}, callees=DLG_CALLEES),
+    Spec("CScreenElement_ReleaseDC", 0x00416080, "fastcall", [anything, anything, one_of(WORLD_BASE), anything],
+         presets=surface_objects, virtuals={0x68: (2, {}, {"com": True, "returns": hresult_from})},
+         callees=DLG_CALLEES),
+    dlg_spec("CScreenElement_PostMessage", 0x004160f0, [anything] * 5,
+             presets=dlg_presets(dlg_vb(4, at=DLG_OTHER), dlg_field_choice(0x18, *DLG_PARENT))),
+]
+
+
+# -- wip/dialog-r8 batch 2: list selection and cell getters
+# (ui_list_selection.cpp), the screen queue and PopModal (ui_screen_queue.cpp).
+# Same objects as batch 1. The selection fields small, -1 or near the top
+# line, sometimes huge (the end of the visible range wraps). The vector's
+# find (slot 3) writes the index through its third argument (a stack local,
+# recorded by its contents). The queue links (from get(0), DLG_LINKS) hold
+# 0 or one of two elements with the fake vtable (their low bytes 0 and 1,
+# for the bool list).
+DLG_LIST_CALLEES = dict(DLG_CALLEES)
+DLG_LIST_CALLEES.update({0x61f9f0: (5, "cdecl", "probe"), 0x426f60: (1, "thiscall", "probe"),
+                         0x425110: (1, "thiscall", "probe"), 0x420d60: (1, "thiscall", "probe"),
+                         0x417f50: (0, "thiscall", "probe"),
+                         0x60b500: (1, "thiscall", dlg_pointer_or_null), 0x415850: (5, "thiscall", "probe")})
+DLG_SELECT_CALLEES = dict(DLG_LIST_CALLEES)
+DLG_SELECT_CALLEES[0x41f3b0] = (2, "thiscall", "probe")  # CListBox::SetSelection (not for its own spec)
+DLG_QUEUE_CALLEES = dict(DLG_LIST_CALLEES)
+DLG_QUEUE_CALLEES[0x60b500] = (1, "thiscall", dlg_pointer)
+DLG_FOCUS = [0, WORLD_BASE + DLG_OTHER, WORLD_BASE + DLG_OTHER + 0x101]
+
+
+def dlg_selection(selection, top, visible):
+    def part(rng):
+        t = rng.getrandbits(32) if rng.random() < 0.1 else rng.randint(-3, 8)
+        v = rng.getrandbits(32) if rng.random() < 0.1 else rng.randint(-2, 5)
+        s = -1 if rng.random() < 0.15 else rng.getrandbits(32) if rng.random() < 0.1 else t + rng.randint(-4, 8)
+        return [(DLG_THIS + top, t & 0xFFFFFFFF, 4), (DLG_THIS + visible, v & 0xFFFFFFFF, 4),
+                (DLG_THIS + selection, s & 0xFFFFFFFF, 4)]
+    return part
+
+
+def dlg_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], ((h >> 16) % 5).to_bytes(4, "little"))
+
+
+def dlg_flag_byte(rng, pool):
+    return rng.choice([0, 1, 0x100, rng.getrandbits(32)])
+
+
+def dlg_focus_links(rng):
+    return [(DLG_LINKS + 4 * k, rng.choice(DLG_FOCUS), 4) for k in range(10)] + \
+           [(DLG_OTHER, FAKE_VTABLE, 4), (DLG_OTHER + 0x101, FAKE_VTABLE, 4)]
+
+
+SPECS += [
+    *[dlg_spec(name, address, [dlg_small_or_any, dlg_small_or_any], callees=DLG_LIST_CALLEES)
+      for name, address in (("CListView_GetCellEdit", 0x00424eb0), ("CListView_GetCellStaticText", 0x00424f10),
+                            ("CListView_GetCellImageButton", 0x00424f70), ("CListView_GetCellStaticFrame", 0x00424fd0),
+                            ("CListView_GetCellUpDown", 0x00425030))],
+    dlg_spec("CListView_SelectLine", 0x00425090, [dlg_small_or_any, dlg_flag_byte], callees=DLG_LIST_CALLEES,
+             presets=dlg_presets(dlg_vb(4), dlg_selection(0x194, 0x190, 0x188))),
+    # The list box takes the selection from its argument (stored first).
+    dlg_spec("CListBox_SetSelection", 0x0041f3b0,
+             [lambda rng, pool: rng.choice([0xFFFFFFFF, rng.getrandbits(32)] + list(range(-4, 10))) & 0xFFFFFFFF,
+              dlg_flag_byte], callees=DLG_LIST_CALLEES,
+             presets=dlg_presets(dlg_vb(4), lambda rng: [(DLG_THIS + 0x410, rng.choice([0, 1, 3, 0x7FFFFFFF]), 4),
+                                                         (DLG_THIS + 0x414, rng.choice([0, 1, 2, 3, 5, 0x7FFFFFFF]), 4)])),
+    dlg_spec("CListBox_SelectString", 0x0041f4f0, [anything, dlg_flag_byte], callees=DLG_SELECT_CALLEES,
+             virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: dlg_find_index},
+             presets=dlg_presets([(DLG_THIS + 0x420, FAKE_VTABLE, 4)], dlg_field_choice(0x434, 0, 0, 1, 3))),
+    # 0x417e12: HasQueuedMessages was true but the queue had no link: an
+    # uninitialized message would be dispatched (can't happen).
+    dlg_spec("CScreen_ProcessQueuedMessage", 0x00417df0, [], callees=DLG_QUEUE_CALLEES, exempt_blocks=(0x00417e12,),
+             virtuals={0x04: 1}, presets=dlg_presets(dlg_vb(4), [(DLG_THIS + 0x7c, FAKE_VTABLE, 4)])),
+    dlg_spec("CScreen_OnMessage", 0x00417e70, [anything] * 5, callees=DLG_LIST_CALLEES, virtuals={0x04: 1},
+             presets=dlg_presets(dlg_vb(-0x94), [(DLG_THIS - 0x1c, FAKE_VTABLE, 4)])),
+    dlg_spec("CScreenGroup_PopModal", 0x00417a30, [anything], callees=DLG_LIST_CALLEES, virtuals={0x04: 1, 0x0c: 1},
+             presets=dlg_presets([(DLG_THIS + o, FAKE_VTABLE, 4) for o in (0, 0x34, 0x4c, 0x64)], dlg_focus_links)),
+]
+
+
+# -- wip/dialog-r8 batch 3: CListView cell setters by column and the scroll
+# bar layout (ui_list_view_cells.cpp). The column vector at this + 0xc8
+# (fake vtable; its data in scratch, column types 5..8; capacity and length
+# small, often 0); the line count small. UpdateScrollBar: the element and
+# the bar's element through vbptrs +4 / +0x19c (one vbtable, displacement
+# 0x100); the counts and the top line small or huge. SetRect's rect is a
+# stack local: recorded by its contents.
+DLG_COLUMNS = SCRATCH + 7 * SCRATCH_SLOT_BYTES
+DLG_CELL_CALLEES = dict(DLG_LIST_CALLEES)
+DLG_CELL_CALLEES.update({0x422bf0: (2, "thiscall", "probe"), 0x422b90: (1, "thiscall", "probe"),
+                         0x423160: (2, "thiscall", "probe"), 0x4276a0: (1, "thiscall", "probe"),
+                         0x418330: (1, "thiscall", "probe"), 0x41e380: (3, "thiscall", "probe"),
+                         0x4156e0: (1, "thiscall", "probe", None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 16)),)),
+                         0x417090: (2, "thiscall", "probe")})
+DLG_SCROLL_CALLEES = dict(DLG_CELL_CALLEES)
+del DLG_SCROLL_CALLEES[0x425b50]  # UpdateScrollBar itself
+# Dead: the inlined operator[] clamps the length to 1 after growing an
+# empty vector (its length is 0 there, and the bare resize leaves it).
+DLG_CLAMP_DEAD = {0x00424c70: (0x00424cc2,), 0x00424d70: (0x00424dc2,), 0x00423fe0: (0x00424037,)}
+
+
+def dlg_columns(rng):
+    out = [(DLG_THIS + 0xc8, FAKE_VTABLE, 4), (DLG_THIS + 0xc8 + 8, WORLD_BASE + DLG_COLUMNS, 4),
+           (DLG_THIS + 0xc8 + 0xc, rng.choice([0, 0, 1, 3, 8]), 4),
+           (DLG_THIS + 0xc8 + 0x14, rng.choice([0, 0, 1, 2, 5, 8]), 4),
+           (DLG_THIS + 0xf8, rng.randrange(5), 4)]
+    out += [(DLG_COLUMNS + 0x20 * k + 4, rng.randint(5, 8), 4) for k in range(8)]
+    return out
+
+
+def dlg_column_index(rng, pool):
+    return rng.getrandbits(32) if rng.random() < 0.1 else rng.randint(-2, 9) & 0xFFFFFFFF
+
+
+def dlg_scroll_counts(rng):
+    def count():
+        return rng.getrandbits(32) if rng.random() < 0.1 else rng.randrange(12)
+    top = rng.getrandbits(32) if rng.random() < 0.1 else rng.randint(-2, 3) & 0xFFFFFFFF
+    return [(DLG_THIS + 0xf8, count(), 4), (DLG_THIS + 0x18c, count(), 4), (DLG_THIS + 0x190, top, 4),
+            (DLG_THIS + 0x4f2, rng.randrange(3), 1)]
+
+
+SPECS += [
+    dlg_spec("CListView_SetCellUpDown", 0x00424c70, exempt_blocks=DLG_CLAMP_DEAD[0x00424c70], args=[dlg_small_or_any, dlg_column_index, anything, anything, anything],
+             callees=DLG_CELL_CALLEES, virtuals={0x04: 1}, eax_mask=0, presets=dlg_presets(dlg_columns)),
+    dlg_spec("CListView_SetCellProgress", 0x00424d70, exempt_blocks=DLG_CLAMP_DEAD[0x00424d70], args=[dlg_small_or_any, dlg_column_index, anything, anything],
+             callees=DLG_CELL_CALLEES, virtuals={0x04: 1}, eax_mask=0, presets=dlg_presets(dlg_columns)),
+    dlg_spec("CListView_SetColumnTooltip", 0x00423fe0, exempt_blocks=DLG_CLAMP_DEAD[0x00423fe0], args=[dlg_column_index, anything],
+             callees=DLG_CELL_CALLEES, virtuals={0x04: 1}, eax_mask=0, presets=dlg_presets(dlg_columns)),
+    # 0x425c72: the scroll bar's address (this + 0x198) tested for null: dead.
+    dlg_spec("CListView_UpdateScrollBar", 0x00425b50, [], callees=DLG_SCROLL_CALLEES, exempt_blocks=(0x00425c72,),
+             presets=dlg_presets(dlg_vb(4), [(DLG_THIS + 0x19c, WORLD_BASE + MEMBER_VBTABLE, 4)], dlg_scroll_counts)),
+]
+
+
+# -- wip/dialog-r8 batch 4: text view layout, list box clicks
+# (ui_text_view_layout.cpp). Counts small or huge, line heights never 0 (a
+# division), rects small; OnResized's rect at DLG_OTHER. The list box's
+# listener none or an object with the fake vtable (slot 0: 2 arguments).
+DLG_TEXT_CALLEES = dict(DLG_CELL_CALLEES)
+DLG_TEXT_CALLEES.update({0x420d90: (0, "thiscall", "probe"), 0x418380: (5, "thiscall", "probe")})
+DLG_UPDATE_CALLEES = dict(DLG_TEXT_CALLEES)
+del DLG_UPDATE_CALLEES[0x420d90]  # UpdateLayout itself
+
+
+def dlg_small_count(rng):
+    return (rng.getrandbits(31) if rng.random() < 0.1 else rng.randint(-3, 14)) & 0xFFFFFFFF
+
+
+def dlg_line_height(rng):
+    return (-rng.randint(1, 9) if rng.random() < 0.12 else rng.randint(1, 16)) & 0xFFFFFFFF
+
+
+def dlg_text_view(at):
+    def part(rng):
+        return [(at + o, dlg_small_count(rng), 4) for o in (0x400, 0x404, 0x408)] + \
+               [(at + 0x40c, dlg_line_height(rng), 4), (at + 0xc4, WORLD_BASE + MEMBER_VBTABLE, 4)]
+    return part
+
+
+def dlg_rect_at(at):
+    return lambda rng: [(at + 4 * k, rng.randint(-20, 200) & 0xFFFFFFFF, 4) for k in range(4)]
+
+
+def dlg_click_position(rng, pool):
+    return (rng.randint(-5, 120) & 0xFFFF) | ((rng.randint(-5, 120) & 0xFFFF) << 16)
+
+
+def dlg_list_box(rng):
+    rect = [rng.randint(-5, 20), rng.randint(-5, 20), rng.randint(20, 120), rng.randint(20, 120)]
+    return [(DLG_THIS - 0x48 + 4 * k, v & 0xFFFFFFFF, 4) for k, v in enumerate(rect)] + [
+        (DLG_THIS - 0x438, rng.choice([0, 0, 0, 1]), 1), (DLG_THIS - 0x50, dlg_line_height(rng), 4),
+        (DLG_THIS - 0x34, rng.randint(-3, 10) & 0xFFFFFFFF, 4), (DLG_THIS - 0x10, rng.randrange(20), 4),
+        (DLG_THIS - 0x390, rng.choice([0, WORLD_BASE + DLG_OTHER, WORLD_BASE + DLG_OTHER]), 4),
+        (DLG_OTHER, FAKE_VTABLE, 4)]
+
+
+SPECS += [
+    # 0x420df1, 0x420e50: the scroll bar (a member, this + 0xc0) tested for null: dead.
+    dlg_spec("CTextView_UpdateLayout", 0x00420d90, [], callees=DLG_UPDATE_CALLEES,
+             exempt_blocks=(0x00420df1, 0x00420e50), presets=dlg_presets(dlg_vb(4), dlg_text_view(DLG_THIS))),
+    dlg_spec("CTextView_OnResized", 0x00421bb0, [one_of(WORLD_BASE + DLG_OTHER), anything], callees=DLG_TEXT_CALLEES,
+             presets=dlg_presets(dlg_text_view(DLG_THIS - 0x434), dlg_rect_at(DLG_OTHER),
+                                 [(MEMBER_VBTABLE + 4, 0x100, 4)])),
+    # 0x420480: the list box's own address (this - 0x444) tested for null: dead.
+    dlg_spec("CListBox_OnLButtonDown", 0x004203f0, [anything, anything, dlg_click_position, anything, anything],
+             callees=DLG_TEXT_CALLEES, virtuals={0x00: 2, 0x1c: 0}, exempt_blocks=(0x00420480,),
+             presets=dlg_presets(dlg_vb(-0x440), dlg_list_box)),
+]
+
+
+# -- wip/dialog-r8 batch 5: LayoutColumns (ui_list_view_cells.cpp), the
+# scroll bar's click and the animated button's timer (ui_control_input.cpp).
+# The scroll bar's track sometimes 0 high (x87 division by zero: inf/NaN
+# through _ftol); OnTimer's states -1..5 (out-of-range ones index the
+# sequence ids without a check), its jump table (0x41b2a0) after the code.
+DLG_INPUT_CALLEES = dict(DLG_TEXT_CALLEES)
+DLG_INPUT_CALLEES.update({0x427650: (3, "thiscall", "probe"), 0x41a990: (0, "thiscall", "probe"),
+                          0x41a9a0: (0, "thiscall", "probe"), 0x5fad20: (1, "thiscall", "probe")})
+
+
+def dlg_layout_columns(rng):
+    out = dlg_columns(rng)
+    out += [(DLG_COLUMNS + 0x20 * k + 8, rng.randint(-5, 60) & 0xFFFFFFFF, 4) for k in range(8)]
+    out += [(DLG_THIS + 0x4e0, rng.randint(-10, 50) & 0xFFFFFFFF, 4),
+            (DLG_THIS + 0x4e8, rng.randint(-10, 200) & 0xFFFFFFFF, 4)]
+    return out
+
+
+def dlg_scroll_track(rng):
+    top = rng.randint(-5, 60)
+    bottom = top if rng.random() < 0.1 else top + rng.randint(-3, 160)
+
+    def value():
+        return rng.getrandbits(32) if rng.random() < 0.12 else rng.randint(-3, 40) & 0xFFFFFFFF
+    track = [rng.randint(-5, 20), top, rng.randint(20, 120), bottom]
+    return [(DLG_THIS - 0x24 + 4 * k, v & 0xFFFFFFFF, 4) for k, v in enumerate(track)] + [
+        (DLG_THIS - 0x14, 0 if rng.random() < 0.12 else value(), 4), (DLG_THIS - 0x0c, value(), 4),
+        (DLG_THIS - 0x10, rng.randrange(20), 4),
+        (DLG_THIS - 0x240, rng.choice([0, WORLD_BASE + DLG_OTHER, WORLD_BASE + DLG_OTHER]), 4),
+        (DLG_OTHER, FAKE_VTABLE, 4)]
+
+
+def dlg_track_click(rng, pool):
+    return (rng.randint(-5, 120) & 0xFFFF) | ((rng.randint(-5, 220) & 0xFFFF) << 16)
+
+
+def dlg_animated_button(rng):
+    out = [(DLG_THIS - 0x1c, rng.randint(-1, 5) & 0xFFFFFFFF, 4),
+           (DLG_THIS - 0x18, 0x80000000 if rng.random() < 0.1 else rng.randint(-2, 3) & 0xFFFFFFFF, 4)]
+    out += [(DLG_THIS - 0x14 + 4 * k, 0xFFFFFFFF if rng.random() < 0.35 else rng.randrange(50), 4)
+            for k in range(-1, 6)]
+    return out
+
+
+SPECS += [
+    dlg_spec("CListView_LayoutColumns", 0x00425150, [], callees=DLG_INPUT_CALLEES, virtuals={0x04: 1}, eax_mask=0,
+             # Dead: the column index runs below the column count, which is
+             # the vector's length, so both operator[] checks never fail (all
+             # their out-of-range and empty-vector blocks).
+             exempt_blocks=(0x42519d, 0x4251a1, 0x4251bb, 0x4251c7, 0x4251cc, 0x4251cf, 0x4251df, 0x4251e3, 0x4251e7,
+                            0x4251eb, 0x4251ed, 0x42521a, 0x42521e, 0x425238, 0x425244, 0x425249, 0x42524c, 0x42525c,
+                            0x425260, 0x425264, 0x425268, 0x42526a),
+             presets=dlg_presets(dlg_vb(4), dlg_layout_columns)),
+    dlg_spec("CVScrollBar_OnLButtonDown", 0x0041e470, [anything, anything, dlg_track_click, anything, anything],
+             callees=DLG_INPUT_CALLEES, virtuals={0x00: 2, 0x1c: 0},
+             presets=dlg_presets(dlg_vb(-0x2f0), dlg_scroll_track)),
+    dlg_spec("CAnimatedButton_OnTimer", 0x0041b1b0, [], callees=DLG_INPUT_CALLEES, cover_until=0x0041b2a0,
+             presets=dlg_presets(dlg_vb(-0x64), dlg_animated_button)),
+]
+
+
+# -- wip/dialog-r8 batch 6: CEditControl::SetText, CDropdown::OnListSelect
+# (ui_dropdown_text.cpp). NarrowToWideString (fastcall, no stack arguments)
+# is probed: it fills the caller's local 16-bit string (ECX) with no buffer
+# or one whose count byte is 0, 0xff or shared, and returns the local
+# (recorded by its contents at SetTextW: a stack address); its source (EDX)
+# is recorded. The dropdown's list box
+# items (from the GetItems probe) are a string vector in scratch.
+DLG_WIDE_BUFFER = DLG_LINKS + 0x12
+
+
+def dlg_widen(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_ECX
+    local = machine.uc.reg_read(UC_X86_REG_ECX)
+    choice = h % 6
+    words = [h & 0xFF, 0 if choice == 0 else WORLD_BASE + DLG_WIDE_BUFFER, (h >> 8) % 9, 0]
+    machine.guest_write(local, b"".join(w.to_bytes(4, "little") for w in words))
+    if choice:
+        machine.guest_write(WORLD_BASE + DLG_WIDE_BUFFER - 1, bytes([[0, 0xFF, 1, 2, 0xFE][choice - 1]]))
+    return local  # the result object, as NarrowToWideString returns it
+
+
+def dlg_widen_source(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.uc.reg_read(UC_X86_REG_EDX),)
+
+
+DLG_STRINGS = SCRATCH + 7 * SCRATCH_SLOT_BYTES + 0x800
+DLG_DROPDOWN_CALLEES = dict(DLG_INPUT_CALLEES)
+DLG_DROPDOWN_CALLEES.update({0x60b840: (0, "stdcall", "probe", dlg_widen, dlg_widen_source),
+                             0x418d40: (1, "thiscall", "probe", None,
+                                        lambda m, ecx, args: (ecx, bytes(m.guest_read(args[0], 16)))),
+                             0x41f240: (0, "thiscall", lambda h: WORLD_BASE + DLG_STRINGS),
+                             0x40a580: (1, "thiscall", "probe"), 0x418b40: (1, "thiscall", "probe")})
+DLG_SETTEXT_CALLEES = dict(DLG_DROPDOWN_CALLEES)
+del DLG_SETTEXT_CALLEES[0x418b40]  # SetText itself
+
+
+def dlg_dropdown(rng):
+    return [(DLG_THIS + 0x38, FAKE_VTABLE, 4), (DLG_THIS + 0x1cc, WORLD_BASE + MEMBER_VBTABLE, 4),
+            (DLG_THIS + 4, WORLD_BASE + MEMBER_VBTABLE, 4), (MEMBER_VBTABLE + 4, 0x100, 4),
+            (DLG_THIS + 0xb4, rng.choice([0, WORLD_BASE + DLG_OTHER, WORLD_BASE + DLG_OTHER]), 4),
+            (DLG_OTHER, FAKE_VTABLE, 4),
+            (DLG_STRINGS, FAKE_VTABLE, 4), (DLG_STRINGS + 8, WORLD_BASE + DLG_STRINGS + 0x40, 4),
+            (DLG_STRINGS + 0xc, rng.choice([0, 0, 1, 4]), 4), (DLG_STRINGS + 0x14, rng.choice([0, 0, 1, 2, 5]), 4)]
+
+
+SPECS += [
+    dlg_spec("CEditControl_SetText", 0x00418b40, [anything], callees=DLG_SETTEXT_CALLEES),
+    # Dead: 0x422680 and 0x42273d test the list box member and `this` for
+    # null; 0x4226f1 clamps the length after growing an empty vector
+    # (DLG_CLAMP_DEAD).
+    dlg_spec("CDropdown_OnListSelect", 0x00422670, [anything, dlg_column_index], callees=DLG_DROPDOWN_CALLEES,
+             virtuals={0x00: 2, 0x04: 1}, exempt_blocks=(0x00422680, 0x0042273d, 0x004226f1),
+             presets=dlg_presets(dlg_dropdown)),
+]
