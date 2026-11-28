@@ -1057,6 +1057,7 @@ class Emulator:
         self.heap_next = 0
         self.new_fails = False  # this case: operator new returns null (Spec.new_fails)
         self.new_fails_size: int | None = None  # only for this block size (Spec.new_fails_size)
+        self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
         self._map_thread_block()
         # Virtual-call and API probes.
@@ -1112,6 +1113,7 @@ class Emulator:
         self.set_callees({})
         self.new_fails = False
         self.new_fails_size = None
+        self.huge_new = None
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -1398,6 +1400,8 @@ class Emulator:
         if count < HEAP_SIZE - self.heap_next and not fails:
             block = WORLD_BASE + HEAP_OFFSET + self.heap_next
             self.heap_next += (count + 15) & ~15
+        elif count >= HEAP_SIZE and self.huge_new is not None and not fails:
+            block = WORLD_BASE + self.huge_new  # (Spec.huge_new: e.g. a new CGameData is the world)
         self.heap_calls.append(("new", count, block))
         self._return_from_cdecl(uc, block)
 

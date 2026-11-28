@@ -841,6 +841,14 @@ using DeleteFileAImport = int(__stdcall*)(const char* path);
 using MoveFileAImport = int(__stdcall*)(const char* existing, const char* target);
 inline constexpr GameGlobal<DeleteFileAImport> g_importDeleteFileA{0x6550a0};  // KERNEL32.dll
 inline constexpr GameGlobal<MoveFileAImport> g_importMoveFileA{0x6550c0};      // KERNEL32.dll
+// CLogicThread::OnStart (0x53c9e0).
+inline constexpr GameGlobal<std::int32_t> g_configDword80{0x7acf80};  // GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d)
+inline constexpr GameGlobal<std::uint8_t> g_flag7deb48{0x7deb48};     // 1 at game start (no other use found)
+inline constexpr GameGlobal<void*> g_soundData{0x7a8014};             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
+// CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
+inline constexpr GameGlobal<std::int32_t> g_cdTriedFirst{0x7a7c10};   // OnStart waits up to 5 s for this CD
+inline constexpr GameGlobal<std::int32_t> g_cdUnk1c{0x7a7c1c};        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
+inline constexpr GameGlobal<std::int32_t> g_cdUnk20{0x7a7c20};        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
 }  // namespace s3re::game

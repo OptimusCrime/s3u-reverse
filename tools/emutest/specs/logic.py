@@ -2974,3 +2974,224 @@ SPECS += [
           one_of(WORLD_BASE + RSI_OUT + 0x20)], eax_mask=0xFF,
          presets=rsi_world, globals=rsi_globals, callees=RSI_CALLEES, exempt_blocks=(0x50b7c4,)),
 ]
+
+
+
+# --- logic-r9: CLogicThread::OnStart (logic_on_start.cpp) ---
+# Everything that builds or loads the world is probed (CGameData's
+# constructor returns the lazily random world; LoadSaveGame, LoadMap (with
+# the slot -> player table by contents), GenerateRandomMap, the computer
+# players' constructor (null in 1 of 8), AI::LoadGlobals, the minimap and
+# border functions, StartMusic, SendGameStatusToLobby, ShowMessage (the text
+# by its characters; the wide string's allocator byte is a stack byte),
+# the timer, thread and message calls, the CD check (CD present in 1 of 3
+# calls, so the ten tries run out sometimes), GameSettings' and the config's
+# option getters (random), PlayerSetup (one of 20 setup records in the
+# world: types, races, parties, network ids, start slots and names), the
+# lobby client's group (written into OnStart's frame: a member vector of
+# 0..5 members in the world whose names match some players') and its
+# destructor, the vector's resize, and DebugLog (format and arguments, %s
+# by its text). The GamePlayerSetup members, the wide string constructor,
+# the member and name getters and the Watcom operator[] run. LoadSaveGame
+# and LoadMap set g_worldUpdateDisabled at random (the revealed-map path)
+# on a map of 0..4 rows. The wait set's link allocator is null or a probe.
+OS_BASE = SCRATCH + 0x9000
+OS_SETUPS = OS_BASE                  # 20 x 0xcc GamePlayerSetup records
+OS_NAMES = OS_BASE + 0x1000          # name texts (count byte, characters)
+OS_MEMBERS = OS_BASE + 0x1400        # up to 5 x 0x54 lobby members
+OS_CHUNK = OS_BASE + 0x1600          # the random-map chunk
+OS_LOBBY = OS_BASE + 0x1700          # the lobby object (+0xb0 online)
+OS_LOCK = OS_BASE + 0x1800           # the graphics lock (FAKE_VTABLE)
+OS_LINK = OS_BASE + 0x1900           # links from the probed allocator
+OS_ALLOCATOR = 0x0060b500            # (a function OnStart never calls, probed as the link allocator)
+OS_NAME_TEXTS = [b"", b"Ann", b"Bob", b"Cyrill"]
+
+
+def _os_string(fields, at, text_index):
+    """An MSVC 6 string at world offset `at` holding OS_NAME_TEXTS[i] (empty: no buffer)."""
+    text = OS_NAME_TEXTS[text_index]
+    if not text:
+        fields += [(at + k, 0, 4) for k in (0, 4, 8, 12)]
+        return
+    buffer = OS_NAMES + 0x10 * text_index
+    fields += [(at, 0, 4), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(text), 4), (at + 12, 31, 4)]
+
+
+def on_start_world(rng, pool, args):
+    t = LOGIC_THREAD
+    fields = []
+    for i, text in enumerate(OS_NAME_TEXTS):
+        if text:
+            buffer = OS_NAMES + 0x10 * i
+            fields.append((buffer, rng.choice([0, 0xff]), 1))  # unshared (copies share it) or frozen
+            for k, c in enumerate(text + b"\0"):
+                fields.append((buffer + 1 + k, c, 1))
+    for i in range(20):
+        at = OS_SETUPS + i * 0xcc
+        fields += [(at + k, 0, 4) for k in range(0, 0xcc, 4)]
+        fields += [(at + 0x5c, rng.choice([0, 1, 2, 3, 1, 2, rng.getrandbits(32)]), 4),
+                   (at + 0x64, rng.choice([0, 1, 2, 3, 0xff, 0xff, rng.getrandbits(32)]), 4),
+                   (at + 0x14, rng.choice([0, 1, 2, 5, rng.getrandbits(32)]), 4),
+                   (at + 0x10, rng.choice([0, 1, 2, 3, 7, rng.getrandbits(32)]), 4),
+                   (at + 0xa8, rng.choice([0, 3, 19, 20, 25, rng.getrandbits(32)]), 4),
+                   (at + 0xac, rng.randrange(800), 4), (at + 0xb0, rng.randrange(800), 4)]
+        _os_string(fields, at + 0x18, rng.randrange(len(OS_NAME_TEXTS)))
+    for m in range(5):
+        at = OS_MEMBERS + m * 0x54
+        fields += [(at + k, 0, 4) for k in range(0, 0x54, 4)]
+        fields.append((at + 4, rng.getrandbits(32), 4))
+        _os_string(fields, at + 0xc, rng.randrange(len(OS_NAME_TEXTS)))
+    fields += [(OS_CHUNK + 8, rng.randrange(1000), 4), (OS_CHUNK + 0x10, rng.randrange(10), 4),
+               (OS_CHUNK + 0x14, rng.getrandbits(32), 4),
+               (OS_LOBBY + 0xb0, rng.choice([0, 1, 1]), 1), (OS_LOCK, FAKE_VTABLE, 4)]
+    fields += [(t + 0x3a8, rng.getrandbits(32), 4), (t + 0x3b8, rng.choice([0, 1, 2, 3, 7]), 1),
+               (t + 0x3bc, rng.getrandbits(32), 4), (t + 0x3c4, rng.getrandbits(32), 4),
+               (t + 0x3d8, rng.getrandbits(32), 4),
+               (t + 0x3f0, rng.choice([0, 0, 0, OS_ALLOCATOR]), 4),
+               (t + 0x66c, rng.choice([0, WORLD_BASE + OS_LOBBY, WORLD_BASE + OS_LOBBY]), 4),
+               (t + 0x670, rng.getrandbits(32), 4)]
+    for p in range(20):
+        fields.append((t + 0x350 + 4 * p, rng.getrandbits(32), 4))
+    # The world: the local player (in range: its map_revealed is read), the
+    # objectives, the first-computer flag, a small map.
+    fields += [(0x2d2d4, rng.randrange(20), 4), (0x1195dcc, rng.choice([0, 0, 1]), 1),
+               (0x15394b0, rng.choice([0, 1]), 1), (MAP_SIZE, rng.choice([0, 1, 2, 3, 4]), 4)]
+    for p in range(20):
+        fields.append((PLAYER_RECORDS + p * 0x148 + 0x124, rng.choice([0, 0, 1]), 1))
+    return fields
+
+
+def on_start_globals(rng, pool, args):
+    return [(0x7a800c, WORLD_BASE + OS_LOCK, 4),                       # g_graphicsDataLock
+            (0x7dfdb0, rng.choice([0, 5, 0xff, 0xff]), 4),             # g_campaignMission
+            (0x7a7c10, rng.choice([1, 2, 3, rng.randrange(8)]), 4),    # the CD numbers
+            (0x7a7c18, rng.choice([1, 2, 3, 4, 5, rng.randrange(8)]), 4),
+            (0x7a7c1c, rng.choice([0, 1, 2, 3]), 4), (0x7a7c20, rng.choice([0, 1, 2, 3, 7]), 4),
+            (0x7a8014, rng.getrandbits(32), 4),                        # g_soundData
+            (0x7e9168, rng.getrandbits(32), 4),                        # g_app
+            (0x7dfd48, rng.getrandbits(32), 4),                        # g_gameTick
+            (0x7e916c, rng.choice([0, 1]), 4)]                         # g_debugSwitch (App::WaitTime)
+
+
+def _os_debug_log(m, ecx, args):
+    """DebugLog(format, ...): the format and as many arguments as it has
+    conversions (a %s by its text)."""
+    fmt = m.guest_read(args[0], 80).split(b"\0")[0]
+    record, k, i = [fmt], 1, 0
+    while i < len(fmt):
+        if fmt[i:i + 1] == b"%":
+            j = i + 1
+            while j < len(fmt) and fmt[j:j + 1] not in b"diuxXscp%":
+                j += 1
+            kind = fmt[j:j + 1]
+            if kind != b"%":
+                value = args[k] if k < len(args) else None
+                if kind == b"s" and value:
+                    value = m.guest_read(value, 80).split(b"\0")[0]
+                record.append(value)
+                k += 1
+            i = j
+        i += 1
+    return tuple(record)
+
+
+def _os_show_message(m, ecx, args):
+    ptr, length = args[1], args[2]
+    return (m.guest_read(ptr, 2 * length) if ptr else b"", length, args[4])
+
+
+def _os_load_map(m, ecx, args):
+    return (args[0], m.guest_read(args[1], 80))
+
+
+def _os_disable_updates(m, ecx, args, h):
+    m.guest_write(0x007deb55, bytes([1 if h % 4 == 0 else 0]))
+
+
+def _os_group(m, ecx, args, h):
+    """The lobby client's group, written into OnStart's frame: its member
+    vector at +0x9c (FAKE_VTABLE; data, capacity, count)."""
+    count = [0, 1, 2, 3, 5][h % 5]
+    vector = args[0] + 0x9c
+    m.guest_write(vector, struct.pack("<IIIIII", FAKE_VTABLE, 0, WORLD_BASE + OS_MEMBERS,
+                                      (h >> 8) & 1, 0, count))
+
+
+def _os_keep_eax(m, ecx, args, h):
+    """DebugLog keeps every register (a bare ret; our hook saves them all):
+    EAX comes back as it was (OnStart reloads only AX after the random-map
+    DebugLog)."""
+    from unicorn.x86_const import UC_X86_REG_EAX
+    return m.uc.reg_read(UC_X86_REG_EAX)
+
+
+def _os_computer(m, ecx, args, h):
+    return 0 if h % 8 == 0 else ecx
+
+
+OS_CALLEES = {
+    0x005b6160: (0, "thiscall", "probe"),                           # CGameThread::OnStart
+    0x004fc990: (0, "thiscall", lambda h: WORLD_BASE),              # CGameData::CGameData
+    0x00508fa0: (1, "thiscall", "probe", _os_disable_updates),      # LoadSaveGame
+    0x005166d0: (3, "thiscall", "probe"),                           # GenerateRandomMap
+    0x004feb40: (1, "thiscall", "probe"),                           # SeedRandom
+    0x004feb70: (0, "thiscall", lambda h: h & 0xffffffff),          # Random
+    0x004fd540: (2, "thiscall", "probe", _os_disable_updates, _os_load_map),  # LoadMap
+    0x004fd020: (0, "thiscall", "probe"),                           # InitAfterMapLoad
+    0x004ff3f0: (0, "thiscall", "probe"),                           # NextSearchGeneration
+    0x004ffa50: (0, "thiscall", "probe"),                           # RecountPlayerGoods
+    0x004ffbc0: (0, "thiscall", "probe"),                           # ChooseNewGameObjectives
+    0x004fb520: (1, "thiscall", "probe"),                           # UpdateMinimapSlice
+    0x0051a420: (0, "thiscall", "probe"),                           # UpdateAllBorderFlags
+    0x00550900: (4, "thiscall", "probe", _os_computer,              # CComputerPlayer(world, queue, i, first)
+                 lambda m, ecx, args: (args[0], args[1], args[2], args[3] & 0xff)),
+    0x00551210: (1, "thiscall", "probe"),                           # AI::LoadGlobals
+    0x0051e440: (5, "thiscall", "probe", None, _os_show_message),   # ShowMessage
+    0x0053f580: (1, "thiscall", "probe"),                           # StartMusic
+    0x00540500: (1, "thiscall", "probe"),                           # SendGameStatusToLobby
+    0x005ffa30: (0, "thiscall", "probe"),                           # CSoundData::GetVolume
+    0x0060e9d0: (1, "thiscall", "probe"),                           # CThread::SetPriority
+    0x0060d040: (3, "thiscall", "probe"),                           # CTimer::Create
+    0x0060d3a0: (1, "thiscall", "probe"),                           # CTimer::StartPeriodic
+    0x0060b430: (1, "thiscall", "probe"),                           # WCIsvList::insert
+    0x0060f480: (3, "thiscall", "probe"),                           # PostThreadMessage
+    0x004131b0: (1, "thiscall", lambda h: 1 if h % 3 == 0 else 0),  # the CD check
+    0x00412820: (0, "thiscall", lambda h: h & 1),                   # GameConfig::Byte5F (random music)
+    0x00412340: (0, "thiscall", lambda h: 0x5ee00000 | (h & 0xff0)),  # GameSettings: the map file
+    0x0049f540: (0, "thiscall", lambda h: [0, 1, 2, 5, 8, 20, 21][h % 7]),  # GameSettings: player count
+    0x004351e0: (1, "thiscall", "probe",                            # GameSettings::PlayerSetup(i)
+                 lambda m, ecx, args, h: WORLD_BASE + OS_SETUPS + (args[0] % 20) * 0xcc),
+    0x00435aa0: (0, "thiscall", lambda h: h & 0xff),                # GameSettings::Option2A
+    0x00437050: (0, "thiscall", lambda h: h & 0xffffffff),          # GetRandomSeed
+    0x004373c0: (0, "thiscall", lambda h: (h & 0xffffff00) | (h >> 40 & 1)),  # IsSavegame (AL)
+    0x004373d0: (0, "thiscall", "probe"),                           # DeleteMapFile
+    0x00437450: (0, "thiscall", lambda h: h & 0x101),               # RandomRaceAmazons (AL)
+    0x00437460: (0, "thiscall", lambda h: h & 0xff),                # GoodsObjective (AL)
+    0x004318d0: (0, "thiscall", lambda h: h & 0x101),               # IsMultiplayer (AL)
+    0x004a60f0: (2, "thiscall", lambda h: 0 if h % 3 else WORLD_BASE + OS_CHUNK),  # CMapFile::GetChunk
+    0x004a6310: (2, "thiscall", "probe"),                           # CMapFile::ReleaseChunk
+    0x00452390: (2, "thiscall", "probe", _os_group,                 # the lobby client's group (result*, 0)
+                 lambda m, ecx, args: ("frame", args[1])),
+    0x005dac50: (0, "thiscall", "probe"),                           # ~CGroup
+    0x0044d0d0: (1, "thiscall", lambda h: h & 1),                   # the member vector's resize
+    0x00428720: (6, "cdecl", "probe", _os_keep_eax, _os_debug_log),  # DebugLog
+    OS_ALLOCATOR: (0, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + OS_LINK + (h & 0x30)),
+}
+
+# Dead blocks: 0x53cfbb, the fix-up of a negative remainder in the Amazon
+# race draw (the value is masked to 16 bits, never negative); the clamping
+# paths of both inlined Watcom operator[] calls (0x53d16d..0x53d1c1,
+# 0x53d364..0x53d3b0): the first runs only while the index is below the
+# member count, the second right after that check, and nothing between
+# changes the count; the _Eos after _Grow in the inlined erase(0, npos) of
+# the three name strings (0x53d27e, 0x53d2ec, 0x53d4c6): the length is 0
+# then, so _Grow(0, false) returns false.
+OS_DEAD_BLOCKS = (0x53cfbb, 0x53d16d, 0x53d171, 0x53d186, 0x53d197, 0x53d19c, 0x53d19f, 0x53d1af, 0x53d1b3,
+                  0x53d1bb, 0x53d1bf, 0x53d1c1, 0x53d364, 0x53d368, 0x53d382, 0x53d38e, 0x53d393, 0x53d396,
+                  0x53d3a2, 0x53d3a6, 0x53d3aa, 0x53d3ae, 0x53d3b0, 0x53d27e, 0x53d2ec, 0x53d4c6)
+
+SPECS += [
+    Spec("CLogicThread_OnStart", 0x0053c9e0, "logicthread", [], eax_mask=0, exempt_blocks=OS_DEAD_BLOCKS,
+         presets=on_start_world, globals=on_start_globals, callees=OS_CALLEES, virtuals={0: 2, 1: 1},
+         new_fails=0.15, new_fails_size=(0x153a128, 0x780, 8), huge_new=0),
+]

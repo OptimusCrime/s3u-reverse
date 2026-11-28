@@ -49,9 +49,12 @@ struct CLogicThread {
     std::int32_t mouse_y;              // +0x048
     std::uint32_t group_selection_changed;  // +0x04c set to 1 by ExecuteCommands 0x10 when the local player's carriers became units (new group 0);
                                             //        ProcessEvents: 1 = a settler group is selected, 2 = scrolling by right drag, 0 otherwise
-    std::uint8_t unk050[4];
+    std::int32_t unk050;               // +0x050 OnStart sets -1
     std::uint32_t tooltip;             // +0x054 the tooltip text (game text id, group 8) of the hovered panel button, set by ProcessEvents' hover event
-    std::uint8_t unk058[0x18];
+    std::int32_t unk058;               // +0x058 OnStart sets 0
+    std::uint8_t unk05c[0x68 - 0x5c];
+    std::int32_t unk068;               // +0x068 OnStart sets 0
+    std::int32_t unk06c;               // +0x06c OnStart sets -1
     std::uint32_t tick;                // +0x070 the game tick (copied to g_gameTick at the end of each Step); SaveGame passes it to GameSettings::SaveSetup
     std::uint32_t idle_steps;          // +0x074 ProcessEvents calls since the last mouse move; cleared by ClearPendingUiRefresh (ui_state.cpp)
     std::int32_t hover_state;          // +0x078 ProcessEvents: 0 a real event, 1 idle, 2 the hover event, 3 hover pending (events::kHover*)
@@ -61,7 +64,9 @@ struct CLogicThread {
     std::int32_t area_in_view;         // +0x088 1 when an area of the local player is in view (PrepareDrawData 0x521252 sets +0x88..+0x90; menus 2 and 3 need it)
     std::int32_t area_high;            // +0x08c that area's number >> 8 (sent as the area word of the area commands)
     std::int32_t area_low;             // +0x090 that area's number & 0xff
-    std::uint8_t unk094[0x220 - 0x94];
+    std::uint8_t unk094[0x218 - 0x94];
+    std::uint32_t unk218;              // +0x218 OnStart sets 0
+    std::uint32_t unk21c;              // +0x21c OnStart sets 0
     std::uint32_t pause_state;         // +0x220 Step: 0 runs ticks, 1 paused (no tick; set while g_worldUpdateDisabled), 2 one tick then 1;
                                        //        key P (0x50) in single player toggles it (and opens menu 9); most events are ignored while set
     std::uint32_t save_request_tick;    // +0x224 ExecuteCommands 0xf7/0xfa: game tick of the last multiplayer save request (0 = none)
@@ -110,7 +115,7 @@ struct CLogicThread {
     std::int32_t music_fixed_playlist;  // +0x65c StartMusic's playlist; -1 = cycle through the four
     std::int32_t music_playlist;  // +0x660 the playlist playing (one per race)
     std::int32_t volume;          // +0x664 -10000..0 (hundredths of dB, probably the sound volume): keys 0x6b/0x6d, PrepareDrawData copies it
-    std::uint8_t unk668[0x66c - 0x668];
+    std::uint32_t unk668;         // +0x668 OnStart sets 0
     void* lobby;               // +0x66c the lobby object (Setup argument 9)
     void* lobby_client;        // +0x670 the lobby client (Setup argument 10)
     std::uint8_t unk674;
@@ -169,6 +174,9 @@ static_assert(offsetof(CLogicThread, start_state) == 0x3ac);
 static_assert(offsetof(CLogicThread, timer) == 0x3bc);
 static_assert(offsetof(CLogicThread, wait_set) == 0x3dc);
 static_assert(offsetof(CLogicThread, step_time) == 0x650);
+static_assert(offsetof(CLogicThread, unk06c) == 0x6c);
+static_assert(offsetof(CLogicThread, unk21c) == 0x21c);
+static_assert(offsetof(CLogicThread, unk668) == 0x668);
 
 // The logic thread fields of a CLogicThread pointer or of a test buffer.
 template <typename T>
