@@ -330,6 +330,15 @@ inline constexpr std::uint32_t kCDataSource = 0x65c608;
 // wip/console-r8: the game settings' and the configuration's vectors
 inline constexpr std::uint32_t kWCValSortedVector_CTeam = 0x656b80;   // WCValSortedVector<Dirk::CTeam> (settings +0x3c)
 inline constexpr std::uint32_t kWCVectorBase_CPlayer = 0x6559e4;      // WCVectorBase<Dirk::CPlayer> (~GameSettings)
+// wip/drawer-r9: the DirectInput wrappers (framework/directx_input.cpp)
+inline constexpr std::uint32_t kCDirectInputException = 0x65cc4c;   // DirectX::CDirectInputException
+inline constexpr std::uint32_t kCDirectInputDevice_construct = 0x65cc84;  // during the constructor
+inline constexpr std::uint32_t kCDirectInputDevice_waitable = 0x65cc74;   // its CWaitable part (+4)
+inline constexpr std::uint32_t kCDirectInputDevice = 0x65cc6c;      // DirectX::CDirectInputDevice
+inline constexpr std::uint32_t kCDirectInputDevice_handle = 0x65cc60;  // its CWin32Handle part (+8)
+inline constexpr std::uint32_t kCDIMouse = 0x65cca8;                // DirectX::CDIMouse
+inline constexpr std::uint32_t kCDIMouse_waitable = 0x65cc98;       // its CWaitable part (+4)
+inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin32Handle part (+8)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -358,6 +367,7 @@ inline constexpr std::uint32_t kCHResult = 0x65d8e8;      // Win32::CHResult
 inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIException
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
+inline constexpr std::uint32_t kCDirectInputException = 0x65cc54;  // DirectX::CDirectInputException (wip/drawer-r9)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -377,6 +387,7 @@ inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x68ec98;  // Win32::CMC
 inline constexpr std::uintptr_t kCMMExceptionPointer = 0x682f68;   // Win32::CMMException* (ThrowMMError)
 // wip/logic-r8
 inline constexpr std::uintptr_t kCEventQueueOverflowPointer = 0x66ed88;  // CEventQueueOverflow* (MessageQueue::Push)
+inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::CDirectInputException* (wip/drawer-r9)
 }  // namespace throw_info
 
 // Type descriptors (catch types).
