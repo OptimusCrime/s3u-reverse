@@ -115,3 +115,32 @@ LOGBOOK session entry).
   DirectPlay, CLM* messages): skipped since 2026-11-09 (single player
   against computer players is easier to verify; online play may not matter
   today). Revisit when the single-player game is far along.
+
+## Console, startup and game-setup code left (wip/console-r8, 2026-11-28)
+- **GameSettings::NewGame 0x431ab0** stays a passthrough: the
+  `--random-map` tooling (src/s3re/tooling/random_map_start.cpp) hooks it
+  with S3RE_PASSTHROUGH. A replacement has to take that hook over
+  (S3RE_HOOK_ALWAYS, the tooling calling the original in original mode).
+  ~600 instructions: GUID (CoCreateGuid through 0x655378, an assert on
+  failure), rand() seed, start positions from chunks 1..3 with the inlined
+  int-vector access (growth), teams via 0x4a03a0/0x4a05c0/0x4a04d0.
+- **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees):** the
+  registry reader App_sub_40d700 (~2,400 instructions: Win32::CRegistryKey
+  calls per value, std::string temporaries), App_sub_40fb40 / 40fdec /
+  40ff70 / 40f4a0 / 410370 (registry, with catch handlers that delete the
+  thrown object and go on: needs SEH-based catching in our code), the
+  iostream file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT
+  inlines), the CD/path helpers App_sub_412c30 / 412830 / 4131d0 / 4137e0
+  and CConsoleThread::vf04 0x404b60, vf05 0x405380, EnterGame 0x405630.
+- **Network-side GameParams.cpp functions skipped by decision:**
+  RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0 (called by
+  GameSetup_sub_435820 / Net_sub_49f5a0), GameSetup_sub_4342a0 / 434690 /
+  434a00 / 434ec0 / 435820 / 435e90, GameConfig lobby accessors
+  App_sub_412380 / 4125c0.
+- **Unverified callees used as original code:** GameSetup_sub_4a0950 (a
+  CTeam query: min/max humans and computers, Dirk/nethelp.cpp) and
+  GameSetup_sub_4382a0 (a team vector resize) from
+  GameSettings::TeamLayoutKind.
+- **CConsoleThread::EnterMenus 0x405450:** the original's EH frames free a
+  block whose constructor throws; ours has none (only on the way to a
+  fatal error, as the string temporaries in msvc6/string.h).
