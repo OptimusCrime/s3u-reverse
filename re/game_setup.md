@@ -73,7 +73,9 @@ can't be set: they come from the generator, size and seed.
 ## The -map start and our --random-map
 
 The `-map` start reads chunk 3 (setup 0) of the given map file into the
-two party vectors, then calls NewGame. `random_map_start.cpp` replaces the
+two party vectors, then calls NewGame (ours since wip/console-r9,
+`game_settings_new_game.cpp`). `random_map_start.cpp` (an S3RE_HOOK_ALWAYS
+hook on NewGame) replaces the
 map file by a random one (as the dialog builds it), and optionally the
 start goods (arg 9), the party vectors (`--computers N`: N+1 parties of
 one player each; you in party 0) and, through the `GamePlayerSetup::Set`

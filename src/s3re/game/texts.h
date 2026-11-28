@@ -851,4 +851,8 @@ inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (L
 // (end of the part)
 //
 // --- events-r8 end ---
+//
+// --- console-r9 ---
+inline constexpr GameText kGameParamGameSetup{0x6994b8};  // "GAMEPARAM: GameSetup" (GameSettings::NewGame)
+// (end of the part)
 }  // namespace s3re::game::texts

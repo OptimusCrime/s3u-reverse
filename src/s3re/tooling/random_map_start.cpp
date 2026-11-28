@@ -39,7 +39,8 @@
 // 0x14) builds the player setup from a map file (0x4a67c0 reads its chunk 3,
 // which a random map doesn't have: players per party, and computers per
 // party = the same minus one human in party 0) and then calls NewGame with
-// that file (start goods argument 0). This pass-through hook on NewGame,
+// that file (start goods argument 0). This hook on NewGame (S3RE_HOOK_ALWAYS:
+// it then runs our GameSettings_NewGame, or the original in original mode),
 // only for that call site (return address 0x493a56) and only once:
 // - builds a random map file exactly like the dialog and passes it instead
 //   of the -map file;
@@ -63,6 +64,7 @@
 
 #include "tooling/random_map_start.h"
 
+#include "game/ui/game_settings_new_game.h"
 #include "hooks.h"
 #include "log.h"
 
@@ -121,7 +123,9 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
                                             void* a7, std::uint32_t a8, std::uint32_t startGoods,
                                             std::uint32_t a10, std::uint32_t a11,
                                             std::uint32_t a12, std::uint32_t a13);
-S3RE_PASSTHROUGH(0x00431ab0, GameSettings_NewGame, NewGameFn, Original_GameSettings_NewGame,
+// Our NewGame (game_settings_new_game.cpp) is the replacement; the hook stays
+// installed in original mode too and then calls the original.
+S3RE_HOOK_ALWAYS(0x00431ab0, GameSettings_NewGame, NewGameFn, Original_GameSettings_NewGame,
                  Hooked_GameSettings_NewGame);
 
 const auto GameOperatorNew = reinterpret_cast<OperatorNewFn>(0x0061efb9);
@@ -320,8 +324,17 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
             applied = true;
         }
     }
-    Original_GameSettings_NewGame(self, edx, a1, a2, a3, playersPerParty, computersPerParty,
-                                  mapFile, a7, a8, startGoods, a10, a11, a12, a13);
+    if (hooks::OriginalMode()) {
+        Original_GameSettings_NewGame(self, edx, a1, a2, a3, playersPerParty, computersPerParty,
+                                      mapFile, a7, a8, startGoods, a10, a11, a12, a13);
+    } else {
+        game::GameSettings_NewGame(reinterpret_cast<game::GameSettings*>(self), edx, a1, a2, a3,
+                                   reinterpret_cast<watcom::VectorBase*>(playersPerParty),
+                                   reinterpret_cast<watcom::VectorBase*>(computersPerParty),
+                                   reinterpret_cast<game::fileformats::CMapFile*>(mapFile),
+                                   static_cast<const msvc6::String*>(a7), static_cast<std::int32_t>(a8),
+                                   startGoods, a10, a11, a12, a13);
+    }
     g_humanRaceDuringNewGame = recording::kRandomRace;
     if (applied) {
         g_applied = params;

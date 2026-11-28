@@ -140,13 +140,6 @@ LOGBOOK session entry).
   today). Revisit when the single-player game is far along.
 
 ## Console, startup and game-setup code left (wip/console-r8, 2026-11-28)
-- **GameSettings::NewGame 0x431ab0** stays a passthrough: the
-  `--random-map` tooling (src/s3re/tooling/random_map_start.cpp) hooks it
-  with S3RE_PASSTHROUGH. A replacement has to take that hook over
-  (S3RE_HOOK_ALWAYS, the tooling calling the original in original mode).
-  ~600 instructions: GUID (CoCreateGuid through 0x655378, an assert on
-  failure), rand() seed, start positions from chunks 1..3 with the inlined
-  int-vector access (growth), teams via 0x4a03a0/0x4a05c0/0x4a04d0.
 - **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees):** the
   registry reader App_sub_40d700 (~2,400 instructions: Win32::CRegistryKey
   calls per value, std::string temporaries), App_sub_40fb40 / 40fdec /

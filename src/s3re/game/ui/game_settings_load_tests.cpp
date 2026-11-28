@@ -1,4 +1,6 @@
-// Tests of GameSettings::LoadSaveGame (game_settings_load.cpp) and the
+// Tests of GameSettings::LoadSaveGame (game_settings_load.cpp), NewGame
+// (game_settings_new_game.cpp: on every map under Settlers3Ultimate\Map, read
+// only, and a missing one, with random party vectors and options) and the
 // local-player code (game_settings_local_player.cpp), and of the vector
 // index checks of game_settings_vectors.cpp: the original against ours on
 // two identical settings objects of our own (never on g_gameSettings),
@@ -30,6 +32,8 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/game_settings_new_game.h"
+#include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
@@ -40,6 +44,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <algorithm>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -116,6 +121,8 @@ constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;
 constexpr std::uintptr_t kIntInsertAt = 0x00428d10;
 constexpr std::uintptr_t kWriteChunk = 0x004a6540;
 constexpr std::uintptr_t kReadNetPlayerData = 0x0049fbc0;
+constexpr std::uintptr_t kGetChunkAddress = 0x004a60f0;
+constexpr std::uintptr_t kReleaseChunkAddress = 0x004a6310;
 
 template <typename R = std::uint32_t, typename... Args>
 R Call(std::uintptr_t address, const void* self, Args... args) {
@@ -837,7 +844,198 @@ std::uint32_t __fastcall WrongIsHost(GameSettings* self, void* edx) {
     return GameSettings_IsMultiplayer(self, edx);
 }
 
+// ---------------------------------------------------------------------------
+// NewGame (game_settings_new_game.cpp)
+// ---------------------------------------------------------------------------
+
+using NewGameFn = void(__fastcall*)(GameSettings* self, void* edx, std::uint32_t multiplayer, std::uint32_t option2a,
+                                    std::uint32_t byClan, VectorBase* players, VectorBase* computers,
+                                    CMapFile* mapFile, const msvc6::String* mapName, std::int32_t setupIndex,
+                                    std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t amazons,
+                                    std::uint32_t goodsObjective, std::uint32_t ngoTimeout);
+
+// The original NewGame (the trampoline of the tooling's hook).
+NewGameFn OriginalNewGame() {
+    std::uintptr_t address = 0;
+    const void* original = nullptr;
+    if (!hooks::FindHook("GameSettings_NewGame", &address, &original)) {
+        return nullptr;
+    }
+    return reinterpret_cast<NewGameFn>(const_cast<void*>(original));
+}
+
+// A party vector (WCValOrderedVector<int> with the vtable of the real
+// g_gameSettings' net-id vector) holding `values`, with spare capacity.
+class PartyVector {
+public:
+    PartyVector(const std::vector<std::int32_t>& values, std::uint32_t spare) {
+        vector_.vtable = g_gameSettings->net_ids.vtable;
+        vector_.capacity = static_cast<std::uint32_t>(values.size()) + spare;
+        vector_.data = vector_.capacity == 0 ? 0 : Addr(msvc6::GameOperatorNew(vector_.capacity * 4));
+        if (vector_.data != 0) {
+            std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector_.data)), 0, vector_.capacity * 4);
+        }
+        for (std::size_t i = 0; i < values.size(); ++i) {
+            std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector_.data + 4 * i)), &values[i], 4);
+        }
+        vector_.filled = static_cast<std::int32_t>(values.size());
+        vector_.length = static_cast<std::uint32_t>(values.size());
+        vector_.grow = 5;
+    }
+    ~PartyVector() { Call(kIntResize, &vector_, 0); }
+    PartyVector(const PartyVector&) = delete;
+    PartyVector& operator=(const PartyVector&) = delete;
+    VectorBase* get() { return &vector_; }
+
+private:
+    VectorBase vector_{};
+};
+
+std::uint32_t StartPositionsOf(const std::string& path) {
+    CMapFile* file = OpenMapFile(path, fileformats::kOpenRead);
+    std::uint32_t count = 20;
+    if (const auto* info = Call<const std::uint8_t*>(kGetChunkAddress, file, 1, 0); info != nullptr) {
+        std::memcpy(&count, info + 0xc, 4);
+        Call<void>(kReleaseChunkAddress, file, 1, 0);
+    }
+    DeleteMapFile(file);
+    return count;
+}
+
+void CompareNewGame(test::Context& ctx, NewGameFn candidate, const std::string& path, test::Rng& rng) {
+    const NewGameFn original = OriginalNewGame();
+    if (original == nullptr) {
+        ctx.Fail(__FILE__, __LINE__, "no hook GameSettings_NewGame");
+        return;
+    }
+    // At most as many players as start positions (the random draw of a
+    // start position would never end otherwise, in both). With a chunk-3
+    // setup, at most half as many: its slots name parties of the map's own
+    // setup, and each player whose party has no slot left takes the next
+    // index past the players, read from chunk 2 (past its end for more
+    // players, which both read as leftover heap bytes of their own copy).
+    const std::int32_t setupIndex = rng.Chance(1, 2) ? -1 : static_cast<std::int32_t>(rng.Below(2));
+    const std::uint32_t positions = setupIndex < 0 ? StartPositionsOf(path) : StartPositionsOf(path) / 2;
+    const std::uint32_t parties = 1 + rng.Below(4);
+    std::vector<std::int32_t> players;
+    std::vector<std::int32_t> computers;
+    std::uint32_t total = 0;
+    for (std::uint32_t p = 0; p < parties; ++p) {
+        const std::uint32_t n = total < positions ? rng.Below(std::min<std::uint32_t>(positions - total, 3) + 1) : 0;
+        total += n;
+        players.push_back(static_cast<std::int32_t>(n));
+        computers.push_back(static_cast<std::int32_t>(rng.Below(n + 2)));
+    }
+    const std::uint32_t computerParties = rng.Chance(3, 4) ? parties : rng.Below(parties + 1);
+    computers.resize(computerParties);
+    // A shorter computers vector has spare room (zeroed): its operator[]
+    // then makes an entry in the room. Without room it would allocate a
+    // new block and both versions would read that block's leftover heap
+    // bytes (the emulator spec covers that path).
+    const std::uint32_t spare = rng.Below(2) + (computerParties < parties ? 1 : 0);
+    const std::uint32_t multiplayer = rng.Chance(1, 3) ? 1 : 0;
+    const std::uint32_t goods = rng.Below(4);
+    const std::uint32_t option2a = rng.Below(2);
+    const std::uint32_t byClan = rng.Below(2);
+    const std::uint32_t valueC8 = rng.Next32();
+    const std::uint32_t amazons = rng.Below(2);
+    const std::uint32_t objective = rng.Below(2);
+    const std::uint32_t timeout = rng.Below(200);
+    msvc6::String name;
+    const std::string mapName = path.substr(path.find_last_of('\\') + 1);
+    msvc6::String_FromChars(&name, nullptr, mapName.c_str(), static_cast<std::uint32_t>(mapName.size()));
+
+    TestSettings a;
+    TestSettings b;
+    PartyVector playersA(players, 1);
+    PartyVector computersA(computers, spare);
+    PartyVector playersB(players, 1);
+    PartyVector computersB(computers, spare);
+    CMapFile* fileA = OpenMapFile(path, fileformats::kOpenRead);
+    CMapFile* fileB = OpenMapFile(path, fileformats::kOpenRead);
+    DebugLogRecorder log;
+    const RandomState random = RandomState::Save();
+    g_guidCounter = 0;
+    original(a.get(), nullptr, multiplayer, option2a, byClan, playersA.get(), computersA.get(), fileA, &name,
+             setupIndex, goods, valueC8, amazons, objective, timeout);
+    const std::vector<DebugLogCall> logA = Logs(log);
+    const RandomState randomA = RandomState::Save();
+    random.Restore();
+    g_guidCounter = 0;
+    candidate(b.get(), nullptr, multiplayer, option2a, byClan, playersB.get(), computersB.get(), fileB, &name,
+              setupIndex, goods, valueC8, amazons, objective, timeout);
+    const std::vector<DebugLogCall> logB = Logs(log);
+    S3RE_EXPECT(RandomState::Save() == randomA);
+    CompareDescriptions(ctx, path.c_str(), Describe(a.get()), Describe(b.get()));
+    std::vector<std::uint32_t> vectorsA;
+    std::vector<std::uint32_t> vectorsB;
+    AppendInts(vectorsA, *playersA.get());
+    AppendInts(vectorsA, *computersA.get());
+    AppendInts(vectorsB, *playersB.get());
+    AppendInts(vectorsB, *computersB.get());
+    CompareDescriptions(ctx, "party vectors", vectorsA, vectorsB);
+    if (logA != logB) {
+        ctx.Fail(__FILE__, __LINE__, "%s: DebugLog calls differ (%u / %u)", path.c_str(),
+                 static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
+    }
+    for (CMapFile* file : {fileA, fileB}) {
+        file->chunks.value_slot = 0;
+        file->references.value_slot = 0;
+    }
+    CompareFiles(ctx, fileA, fileB);
+    msvc6::String_Destroy(&name, nullptr);
+}
+
+void RunNewGameCases(test::Context& ctx, NewGameFn candidate, std::size_t maxFiles, int rounds) {
+    if (!ModelUsable()) {
+        ctx.Fail(__FILE__, __LINE__, "g_gameSettings has no vector vtables (not constructed)");
+        return;
+    }
+    GlobalSettingsGuard guard;
+    FakeGuids guids;
+    std::vector<std::string> files;
+    ListFiles(GameFolder() + "\\Map", files);
+    std::vector<std::string> maps;
+    for (const std::string& file : files) {
+        if (file.size() > 4 && _stricmp(file.c_str() + file.size() - 4, ".map") == 0) {
+            maps.push_back(file);
+        }
+    }
+    if (maps.size() > maxFiles) {
+        maps.resize(maxFiles);
+    }
+    maps.push_back(GameFolder() + "\\Map\\does-not-exist.map");
+    for (int round = 0; round < rounds; ++round) {
+        for (const std::string& path : maps) {
+            CompareNewGame(ctx, candidate, path, ctx.rng());
+        }
+    }
+}
+
+// Wrong: the last player setup's type changed.
+void __fastcall WrongNewGame(GameSettings* self, void* edx, std::uint32_t multiplayer, std::uint32_t option2a,
+                             std::uint32_t byClan, VectorBase* players, VectorBase* computers, CMapFile* mapFile,
+                             const msvc6::String* mapName, std::int32_t setupIndex, std::uint32_t startGoods,
+                             std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective,
+                             std::uint32_t ngoTimeout) {
+    GameSettings_NewGame(self, edx, multiplayer, option2a, byClan, players, computers, mapFile, mapName, setupIndex,
+                         startGoods, valueC8, amazons, goodsObjective, ngoTimeout);
+    if (self->player_setups.length > 0) {
+        self->player_setups.data[self->player_setups.length - 1].type ^= 2;
+    }
+}
+
 }  // namespace
+
+S3RE_TEST(GameSettings_NewGame_MatchesOriginal) {
+    RunNewGameCases(ctx, &GameSettings_NewGame, 400, 3);
+}
+
+S3RE_TEST(GameSettings_NewGame_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    RunNewGameCases(probe, &WrongNewGame, 6, 1);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 S3RE_TEST(GameSettingsFlags_MatchOriginal) {
     CompareFlags(ctx, &GameSettings_IsHost, &GameSettings_IsMultiplayer, 200);

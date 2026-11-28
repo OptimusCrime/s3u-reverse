@@ -2788,3 +2788,124 @@ SPECS += [
                   0x00436b90: (0, "thiscall", lambda h: 1 if h % 2 else 4)},  # TeamLayoutKind
          virtuals={4: 1}, exempt_blocks=(0x00434869, 0x004348f4, 0x0043497e)),
 ]
+
+
+# -- GameSettings::NewGame (game_settings_new_game.cpp, wip/console-r9). The
+# world is g_gameSettings: the team vector +0x3c and the player setups +0x58
+# as for LoadSaveGame (FAKE_VTABLE; the team vector's find, slot 3, writes a
+# random position, also outside 0..length, to reach the clamps), the map
+# name +0x2c empty or a world buffer. The two party vectors are world
+# objects (FAKE_VTABLE: slot 1 is the notify of the inlined operator[]),
+# the computers vector sometimes shorter or empty (its growth through
+# 0x437fe0 runs). The map file's GetChunk returns chunks 1, 2, 3 at fixed
+# world offsets or none; chunk 1's start positions are never fewer than
+# the players (the random draw would loop forever, as in the game), chunk
+# 3's slots name parties and types. Probed: the lock, rand, ReleaseChunk,
+# Set (on the local setup: stdcall; its fifth argument by the low byte,
+# the original pushes EDX's upper bytes with it), AddPlayerId (local team),
+# SetupLocalPlayer, ThrowHResult (the GUID failure) and the vector element
+# members as for LoadSaveGame. The local start-position vector, the setup's
+# and team's constructors, the vector code and the map name copy run.
+NG_PLAYERS = 0x40000
+NG_COMPUTERS = 0x40040
+NG_MAP_NAME = 0x40080
+NG_PLAYERS_DATA = 0x41000
+NG_COMPUTERS_DATA = 0x41800
+NG_MAP_NAME_BUFFER = 0x42000
+NG_CHUNK_AT = {1: 0x30000, 2: 0x31000, 3: 0x32000}
+
+
+def ng_get_chunk(machine, ecx, args, h):
+    at = NG_CHUNK_AT.get(args[0])
+    if at is None or h % 4 == 0:
+        return 0
+    return WORLD_BASE + at
+
+
+def ng_team_find(machine, ecx, args, h):
+    if ecx != WORLD_BASE + GSL_TEAMS or args[2] == 0:
+        return
+    length = struct.unpack("<I", bytes(machine.guest_read(WORLD_BASE + GSL_TEAMS + 0x14, 4)))[0]
+    index = (0, 0, 1, length, length, length + 1, -1, (h >> 8) % 4)[h % 8]
+    machine.guest_write(args[2], struct.pack("<i", index))
+
+
+def ng_set_record(machine, ecx, args):
+    return (*args[:4], args[4] & 0xFF, *args[5:])
+
+
+NEW_GAME_CALLEES = {
+    **GSL_ELEMENT_CALLEES, **GS_LOCK_CALLEES,
+    0x0049ec80: (0, "stdcall", "probe"),                    # ~GamePlayerSetup (the local)
+    0x004a04d0: (0, "stdcall", "probe"),                    # ~CTeam (the local)
+    0x0061f802: (0, "cdecl", lambda h: (h >> 8) & 0x7FFF),  # rand
+    0x004a60f0: (2, "thiscall", "probe", ng_get_chunk),     # Dirk::CMapFile::GetChunk
+    0x004a6310: (2, "thiscall", "probe"),                   # ReleaseChunk
+    0x00611050: (3, "thiscall", "throw", None, gsl_throw_hresult_record),  # Win32::ThrowHResult
+    0x0049f120: (9, "stdcall", "probe", None, ng_set_record),  # GamePlayerSetup::Set
+    0x004a06d0: (1, "stdcall", "probe"),                    # CTeam::AddPlayerId
+    0x00433e50: (2, "thiscall", "probe"),                   # SetupLocalPlayer
+}
+
+
+def ng_int_vector(at, data, length, entries, capacity_extra):
+    fields = [(at, FAKE_VTABLE, 4), (at + 8, WORLD_BASE + data if length + capacity_extra else 0, 4),
+              (at + 0xc, length + capacity_extra, 4), (at + 0x10, length, 4), (at + 0x14, length, 4),
+              (at + 0x18, 5, 4)]
+    return fields + [(data + 4 * k, value & 0xFFFFFFFF, 4) for k, value in enumerate(entries)]
+
+
+def ng_settings(rng, pool, args):
+    fields = gsl_vector(GSL_TEAMS, GSL_TEAM_BLOCK, 0.4)(rng, pool, args)
+    fields += gsl_vector(GSL_PLAYERS, GS_SETUPS, 0.4)(rng, pool, args)
+    if rng.random() < 0.3:
+        fields += [(0x2c + 4, 0, 4), (0x2c + 8, 0, 4), (0x2c + 0xc, 0, 4)]
+    else:
+        length = rng.randrange(40)
+        fields += [(0x2c + 4, WORLD_BASE + 0x35001, 4), (0x2c + 8, length, 4),
+                   (0x2c + 0xc, length + rng.randrange(40), 4), (0x35001 + length, 0, 1)]
+    name, _ = string_fields(rng, NG_MAP_NAME, NG_MAP_NAME_BUFFER)
+    fields += name
+    parties = rng.choice([0, 1, 1, 2, 2, 3, 4, 5])
+    players = [rng.choice([0, 1, 1, 2, 3, 4]) for _ in range(parties)]
+    if parties and rng.random() < 0.05:
+        players[rng.randrange(parties)] = -1
+    computers = [rng.randrange(max(p, 0) + 2) for p in players]
+    computer_parties = parties if rng.random() < 0.7 else rng.randrange(parties + 1)
+    fields += ng_int_vector(NG_PLAYERS, NG_PLAYERS_DATA, parties, players, rng.choice([0, 0, 2]))
+    fields += ng_int_vector(NG_COMPUTERS, NG_COMPUTERS_DATA, computer_parties, computers[:computer_parties],
+                            rng.choice([0, 0, 1, 2]))
+    total = sum(p for p in players if p > 0)
+    info = NG_CHUNK_AT[1]
+    fields += [(info + 0xc, rng.choice([max(total, 1), total + 1, total + 3, 20]), 4),
+               (info + 0x10, rng.choice([0, 1, 2, 3, rng.getrandbits(32)]), 4),
+               (0x74, 0, 4)]  # overwritten by the start goods argument first
+    positions = NG_CHUNK_AT[2]
+    for k in range(24):
+        fields.append((positions + 0x2d * k + 8, rng.choice([0, 1, 2, 3, 0xff, 0xff, rng.getrandbits(32)]), 4))
+    setups = NG_CHUNK_AT[3]
+    for k in range(max(total, 1) + 2):
+        fields += [(setups + 0x29 + 2 * k, rng.choice([rng.randrange(max(parties, 1)), rng.randrange(8)]), 1),
+                   (setups + 0x2a + 2 * k, rng.choice([0, 1, 2, 2, 3, rng.getrandbits(8)]), 1)]
+    return fields
+
+
+SPECS += [
+    # Dead blocks: the cleanup after ThrowHResult 0x431ca1 (it never
+    # returns); the players vector's out-of-range paths 0x431e39..0x431e7c
+    # (the party is below its length) and the computers' index below 0
+    # 0x431ee2 (the party is never negative); the team vector's length clamp
+    # after its growth 0x432159 (the length equalled the old capacity).
+    # new_fails: the computers vector's resize(1) (4 bytes) fails sometimes.
+    Spec("GameSettings_NewGame", 0x00431ab0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 0, 1, 0x100]), string_bool, string_bool,
+          lambda rng, pool: WORLD_BASE + NG_PLAYERS, lambda rng, pool: WORLD_BASE + NG_COMPUTERS,
+          lambda rng, pool: WORLD_BASE + 0x50000, lambda rng, pool: WORLD_BASE + NG_MAP_NAME,
+          lambda rng, pool: rng.choice([-1, -1, 0, 1, 2]) & 0xFFFFFFFF,
+          lambda rng, pool: rng.choice([0, 0, 1, 2, 3]), anything, string_bool, string_bool, anything],
+         eax_mask=0, presets=ng_settings, callees=NEW_GAME_CALLEES,
+         virtuals={4: 1, 0x0c: (3, {0: ((0, 4),), 2: 4})}, virtual_effects={0x0c: ng_team_find},
+         new_fails=0.1, new_fails_size=4,
+         exempt_blocks=(0x431ca1, 0x431e39, 0x431e3d, 0x431e54, 0x431e61, 0x431e72, 0x431e76, 0x431e7a, 0x431e7c,
+                        0x431ee2, 0x432159)),
+]

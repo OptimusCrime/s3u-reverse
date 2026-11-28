@@ -296,6 +296,7 @@ add_library(s3re SHARED
     game/ui/game_settings_players_tests.cpp
     game/ui/game_settings_load.cpp
     game/ui/game_settings_load_tests.cpp
+    game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
     game/ui/game_settings_vectors.cpp
     game/ui/game_settings_access.cpp
