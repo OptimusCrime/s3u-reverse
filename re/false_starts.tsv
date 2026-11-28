@@ -48,3 +48,4 @@
 0x00460b2a	Menus::CNetThread::OpenSession	catch continuation inside 0x4605f0 (libs-r7 Watcom classification)
 0x0042ce04	CDrawer::DoFlip 0x42cd70	the continuation after the catch of CDirectDrawException* at 0x42cde2 (returns 0x42ce01), replaced with DoFlip (drawer_flip.cpp)
 0x00405b9d	CConsoleThread::ReleaseDirectDraw 0x405b40	the code after the try block (catch of CDirectDrawException* at 0x405b87 returns 0x405b9a), replaced with ReleaseDirectDraw (console_thread_members.cpp)
+0x0045c26a	CSiedlerMainWindow::OnNcMouseMove 0x45c200	the code after the try block (catch of CDirectDrawException* at 0x45c246 returns 0x45c267), replaced with OnNcMouseMove (main_window.cpp)

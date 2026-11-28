@@ -904,3 +904,7 @@ address,name,type,status,notes
 0x006994b8,texts::kGameParamGameSetup,char[],identified,"String ""GAMEPARAM: GameSetup"" (GameSettings::NewGame 0x431ab0's DebugLog) Declared in src/s3re/game/texts.h; used by game_settings_new_game.cpp."
 0x00695f70,texts::kDDSetCooperativeLevel,char[],identified,"String ""CDirectDraw::DDSetCooperativeLevel"" (CConsoleThread::ReleaseDirectDraw 0x405b40's failure) Declared in src/s3re/game/texts.h; used by console_thread_members.cpp."
 0x00695f50,texts::kDDSetDisplayMode,char[],identified,"String ""CDirectDraw::DDSetDisplayMode"" (CConsoleThread::SetDisplayMode 0x405c80) Declared in src/s3re/game/texts.h; used by console_thread_members.cpp."
+0x007a8dd0,g_windowProcDepth,uint32_t,identified,"The nesting depth of CSiedlerMainWindow::WindowProc 0x45c820 (incremented before the dispatch through vtable slot 30, decremented after). Declared in src/s3re/game/globals.h; used by main_window.cpp."
+0x007a8dd4,g_windowProcMessage,uint32_t,identified,"The message CSiedlerMainWindow::WindowProc 0x45c820 is handling (stored before the dispatch). Declared in src/s3re/game/globals.h; used by main_window.cpp."
+0x0069ab58,texts::kUnexpectedDeviceData,char[],identified,"String ""Unexpected device data"" (CSiedlerMainWindow::OnMouseData 0x45ce10's assert) Declared in src/s3re/game/texts.h; used by main_window.cpp."
+0x0069aac4,texts::kMainWindowFile,char[],identified,"String ""E:\Siedler3\Dirk\mainwindow.cpp"" (the mainwindow.cpp asserts) Declared in src/s3re/game/texts.h; used by main_window.cpp."

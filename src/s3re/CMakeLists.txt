@@ -399,6 +399,7 @@ add_library(s3re SHARED
     game/framework/game_config_members.cpp
     game/framework/console_thread_small.cpp
     game/framework/console_thread_members.cpp
+    game/framework/main_window.cpp
     game/framework/misc_helpers.cpp
     game/framework/string_members.cpp
     game/framework/wait_times.cpp

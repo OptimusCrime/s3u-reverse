@@ -835,5 +835,12 @@ inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
 // (end of the part)
 //
 // --- events-r8 end ---
+//
+// --- console-r9 ---
+// CSiedlerMainWindow::WindowProc 0x45c820: how deep window procedures are
+// nested (incremented around the dispatch) and the message being handled.
+inline constexpr GameGlobal<std::uint32_t> g_windowProcDepth{0x7a8dd0};
+inline constexpr GameGlobal<std::uint32_t> g_windowProcMessage{0x7a8dd4};
+// (end of the part)
 
 }  // namespace s3re::game

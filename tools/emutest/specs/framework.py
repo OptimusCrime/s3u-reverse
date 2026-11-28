@@ -2525,3 +2525,80 @@ SPECS += [
          callees=CTM_CALLEES, virtuals=CTM_VIRTUALS, new_fails=0.1, new_fails_size=0x20),
     Spec("DrawData_Destroy", 0x00405a50, "thiscall", [], eax_mask=0, presets=dd_texts),
 ]
+
+
+# -- CSiedlerMainWindow's window procedure and input handlers
+# (main_window.cpp, wip/console-r9). The window is the world: the console
+# thread +8 a world object with FAKE_VTABLE (slot 3), the console queue +0xc
+# a world address (MessageQueue::Push probed: recorded with the message
+# bytes the original writes (type, modifiers, x, y; type and byte 2 for 0x20),
+# the dword count and the signal byte), the software cursor +0x40 a world
+# address or 0. The window's own vtable is FAKE_VTABLE (slot 30 the message
+# switch, 29 the software cursor off). Probed besides: ReleaseDirectDraw,
+# CGameMainWindow::OnClose, CMouseSurface::SetPosition, the two clipping
+# functions, PostMouseDelta (for OnMouseData and FlushMouseDelta), the assert.
+MW_THREAD = 0x200
+MW_DATA = 0x300
+
+
+def mw_window(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + MW_THREAD, 4), (MW_THREAD, FAKE_VTABLE, 4),
+            (0x0c, WORLD_BASE + 0x400, 4), (0x14, rng.getrandbits(8), 1),
+            (0x1c, rng.choice([0, 1, 1, 1, 0x80]), 1), (0x20, rng.choice([0, 1, 1, 2, rng.getrandbits(32)]), 4),
+            (0x25, rng.getrandbits(8), 1), (0x40, rng.choice([0, WORLD_BASE + 0x500]), 4),
+            (0x34, rng.choice([0, 0, 1, -1 & 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (0x38, rng.choice([0, 0, 1, -3 & 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (MW_DATA, rng.choice([0, 4, 8, 12, 13, 14, 15, 1, 2, 3, 5, 9, 16, rng.getrandbits(32)]), 4)]
+
+
+def mw_push_record(machine, ecx, args):
+    message = bytes(machine.guest_read(args[0], 0x14))
+    kept = message[0:1] + message[2:3] if message[0] == 0x20 else message[0:2] + message[8:12]
+    return (kept, args[1], args[2] & 0xFF)
+
+
+MW_CALLEES = {
+    0x004309c0: (3, "thiscall", "probe", None, mw_push_record),  # MessageQueue::Push
+    0x00405b40: (0, "thiscall", "probe"),   # CConsoleThread::ReleaseDirectDraw
+    0x005b5dc0: (1, "thiscall", "probe"),   # DirectX::CGameMainWindow::OnClose
+    0x004691e0: (2, "thiscall", "probe"),   # Dirk::CMouseSurface::SetPosition
+    0x0045cf20: (0, "thiscall", "probe"),   # Window_sub_45cf20
+    0x0045d2a0: (0, "thiscall", "probe"),   # Window_sub_45d2a0
+    0x006119b0: (1, "thiscall", "throw"),   # Win32::ThrowAssertmentFailed
+}
+MW_DELTA_CALLEES = {**MW_CALLEES, 0x0045cea0: (3, "thiscall", "probe")}  # PostMouseDelta
+MW_VIRTUALS = {0x0c: 0, 0x74: 2, 0x78: 4}
+
+
+def mw_globals(rng, pool, args):
+    return [(0x007a8dd0, rng.choice([0, 1, 5, rng.getrandbits(32)]), 4)]
+
+
+def mw_spec(name, address, args, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=mw_window, globals=mw_globals,
+                callees=kwargs.pop("callees", MW_CALLEES), virtuals=MW_VIRTUALS, **kwargs)
+
+
+SPECS += [
+    mw_spec("CSiedlerMainWindow_WindowProc", 0x0045c820, [anything, anything, anything, anything]),
+    mw_spec("CSiedlerMainWindow_OnClose", 0x0045c2c0, [anything]),
+    # The code after the try block is the false start 0x45c26a (covered up to
+    # its ret 0x45c2b4); the catch block 0x45c246..0x45c266 is only reachable
+    # by a C++ exception.
+    mw_spec("CSiedlerMainWindow_OnNcMouseMove", 0x0045c200, [anything, anything, anything, anything], eax_mask=0,
+            cover_until=0x0045c2b7, exempt_blocks=(0x45c246, 0x45c24d, 0x45c253, 0x45c267)),
+    mw_spec("CSiedlerMainWindow_OnNcLButtonDown", 0x0045c0a0, [anything, string_bool, anything, anything, anything],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcLButtonUp", 0x0045c0f0, [anything, anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcRButtonDown", 0x0045c140, [anything, string_bool, anything, anything, anything],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnNcRButtonUp", 0x0045c1a0, [anything, anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_OnMciNotify", 0x0045c350, [anything, anything, anything], eax_mask=0),
+    mw_spec("CSiedlerMainWindow_PostMouseDelta", 0x0045cea0,
+            [lambda rng, pool: rng.choice([0, 0, 1, -1 & 0xFFFFFFFF, rng.getrandbits(32)]),
+             lambda rng, pool: rng.choice([0, 0, 2, -2 & 0xFFFFFFFF, rng.getrandbits(32)]), string_bool],
+            eax_mask=0),
+    mw_spec("CSiedlerMainWindow_FlushMouseDelta", 0x0045ce90, [], eax_mask=0, callees=MW_DELTA_CALLEES),
+    mw_spec("CSiedlerMainWindow_OnMouseData", 0x0045ce10, [lambda rng, pool: WORLD_BASE + MW_DATA], eax_mask=0,
+            callees=MW_DELTA_CALLEES),
+]
