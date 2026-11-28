@@ -38,17 +38,22 @@ LOGBOOK session entry).
   an earlier sprintf text in the original). The emulator spec and the
   in-process test avoid both on purpose.
 
-- **Logic thread functions still original (wip/logic-r8 scope, left
-  over):** CLogicThread::OnStart 0x53c9e0 (1,100 instructions; its lobby
-  block 0x53d0af..0x53d3fd with Watcom vectors and string compares has to
-  be reimplemented too), PrepareDrawData 0x51f110 (4,000 instructions),
-  the multiplayer save helpers CommitMultiplayerSave 0x50af70 /
-  DiscardMultiplayerTempSave 0x50b3c0 (string paths, Get/SetCurrentDirectory,
-  DeleteFileA), ReadSaveSlotInfo 0x50b670, CGameData::DumpTableToFile
-  0x4ff6d0 (sync dump), and the lobby members (SendGameStatusToLobby,
-  PollLobbyStatus, PollLobbyChat, CheckLobbyConnections, the two Watcom
-  vectors of LogicInit.cpp). Step calls OnStart's world through the
-  original; ProcessEvents belongs to events-r8.
+- **Logic thread functions still original (after wip/logic-r9):** the
+  lobby members (SendGameStatusToLobby 0x540500, PollLobbyStatus,
+  PollLobbyChat, CheckLobbyConnections, the two Watcom vectors of
+  LogicInit.cpp: WCValOrderedVector<CChatMessage>::index 0x5415b0,
+  WCValSortedVector<CGamePlayerStatus>::insertAt 0x5419f0) and the lobby
+  callees OnStart calls as originals (0x452390 the lobby client's group,
+  ~CGroup 0x5dac50, the member getters 0x5da3b0 / 0x618250, 0x5dd3a0, the
+  member vector's resize 0x44d0d0, GamePlayerSetup's name copy 0x5db260).
+  OnStart (wip/logic-r9) has no exception unwinding of its player setup,
+  lobby group and name strings, and passes 0..1 as CComputerPlayer's 4th
+  argument where the original leaves ECX's upper bytes from operator new
+  (the constructor reads the byte).
+- **CLogicThread constructor (wip/logic-r9, logic_thread_ctor.cpp):** the
+  chat wstring's allocator byte (+0x3f8) is an uninitialized stack byte in
+  the original, 0 in ours; no unwinding of the members built so far when a
+  base constructor throws.
 
 ## Libraries and the standalone build
 - **C runtime functions the game code calls, and which behaviour must be
