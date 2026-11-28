@@ -2583,3 +2583,84 @@ SPECS += [
     di_spec("DirectX_CDIMouse_ReadBufferedData", 0x005ba290, [one_of(WORLD_BASE + DI_BUF), anything, anything],
             virtuals=di_com(DI_GET_DATA), effects=DI_COUNT_EFFECT),
 ]
+
+
+# -- wip/drawer-r9: the drawer's device and display-mode lists
+# (directx_devices.cpp). A CDirectDrawDevice is 0x30 bytes (GUID, strings
+# at +0x10 / +0x20); the vector (WCValOrderedVector: +8 block, +0xc
+# capacity, +0x10 constructed count, +0x14 entries, +0x18 growth step) is
+# at world 0 for the resizes and at +0x40 / +0x5c of the drawer (world 0)
+# for the callbacks (both always set: a lazily random block pointer would
+# let the copies write anywhere, S3.EXE's code included). Its block
+# (DEV_DATA) holds consistent device records at indexes -2..7 (the negative
+# ones for a count of -1) whose strings get buffers 0x80 apart in
+# DEV_BUFFERS (some shared).
+DEV_DATA = SCRATCH + 94 * SCRATCH_SLOT_BYTES + 0x100
+DEV_BUFFERS = SCRATCH + 95 * SCRATCH_SLOT_BYTES
+DEV_GUID = SCRATCH + 96 * SCRATCH_SLOT_BYTES
+
+
+def dev_records(rng):
+    fields, ptrs = [], []
+    for i in range(-2, 8):
+        for j, member in enumerate((0x10, 0x20)):
+            f, ptr = string_fields(rng, DEV_DATA + 0x30 * i + member, DEV_BUFFERS + 0x80 * (2 * (i + 2) + j),
+                                   shared_ptr=rng.choice(ptrs) if ptrs else None)
+            fields += f
+            if ptr:
+                ptrs.append(ptr)
+    return fields
+
+
+def dev_vector(rng, at):
+    """Vector fields at world `at` (its block DEV_DATA or null)."""
+    constructed = rng.choice([0, 1, 2, 3, 4, 5, 6, -1 & 0xFFFFFFFF])
+    entries = rng.choice([constructed, constructed, rng.randrange(7), -1 & 0xFFFFFFFF])
+    capacity = rng.choice([entries, entries, 6, rng.randrange(8)])
+    return [(at + 8, rng.choice([WORLD_BASE + DEV_DATA] * 5 + [0]), 4), (at + 0xC, capacity, 4),
+            (at + 0x10, constructed, 4), (at + 0x14, entries, 4), (at + 0x18, rng.choice([5, 5, 0, 1]), 4)]
+
+
+def dev_resize_world(rng, pool, args):
+    return dev_vector(rng, 0) + dev_records(rng)
+
+
+def dev_enum_world(rng, pool, args):
+    return string_world(rng, pool, args) + dev_vector(rng, 0x40) + dev_vector(rng, 0x5c) + dev_records(rng)
+
+
+def dev_count(rng, pool):
+    return rng.choice([0, 1, 2, 3, 5, 6, 8, 10, 11])
+
+
+SPECS += [
+    Spec("DirectX_CDirectDrawDevice_DefaultConstruct", 0x005b6740, "thiscall", []),
+    # Dead (both inlined assign(x, 0, npos)): 0x5b6a1c / 0x5b6b20 cap a
+    # length above npos; 0x5b6a2b / 0x5b6b2f are the self-assignment's _Xran
+    # (the count is the length); 0x5b6ae3 / 0x5b6bf4 read the static empty
+    # string in the copying branch, which a source without buffer never
+    # reaches (its count equals its length, so it takes the sharing branch).
+    Spec("DirectX_CDirectDrawDevice_Assign", 0x005b69e0, "thiscall", [SELF_OR_OTHER],
+         presets=member_strings((0x10, 0x20), (0x10, 0x20)),
+         exempt_blocks=(0x005b6a1c, 0x005b6b20, 0x005b6a2b, 0x005b6b2f, 0x005b6ae3, 0x005b6bf4)),
+    # Dead: 0x5b85e0 caps a length above 0xFFFFFFFF.
+    Spec("DirectX_CDirectDrawDevice_CopyConstruct", 0x005b8560, "thiscall", [SELF_OR_OTHER],
+         presets=member_strings((0x10, 0x20), (0x10, 0x20)), exempt_blocks=(0x005b85e0,)),
+    # Dead (both strings): the _Eos after the inlined erase(0, npos)
+    # (0x5b770d, 0x5b77c3: _Grow(0) is false) and the count decrement of the
+    # free (0x5b772f, 0x5b77e2: erase has split a shared buffer).
+    Spec("DirectX_CDirectDrawDevice_Destroy", 0x005b7670, "thiscall", [], presets=member_strings((0x10, 0x20)),
+         exempt_blocks=(0x005b770d, 0x005b77c3, 0x005b772f, 0x005b77e2)),
+    # Dead: 0x5b81f3 decrements the count of an old name's buffer, which the
+    # out-of-line erase before it has split.
+    Spec("WCValOrderedVector_CDirectDrawDevice_Resize", 0x005b8080, "thiscall", [dev_count],
+         presets=dev_resize_world, new_fails=0.1, exempt_blocks=(0x005b81f3,)),
+    Spec("WCValOrderedVector_CDisplayMode_Resize", 0x005b8330, "thiscall", [dev_count],
+         presets=dev_resize_world, new_fails=0.1),
+    Spec("DirectX_CGameDrawer_EnumDevicesCallback", 0x005b7430, "stdcall",
+         [one_of(0, WORLD_BASE + DEV_GUID), text_or_null, text_or_null, one_of(WORLD_BASE)],
+         presets=dev_enum_world, new_fails=0.1,
+         exempt_blocks=(0x005b75c8, 0x005b7638)),  # the _Eos after the local's inlined erase(0, npos)
+    Spec("DirectX_CGameDrawer_EnumModesCallback", 0x005b7810, "stdcall",
+         [one_of(0, WORLD_BASE + DEV_GUID), one_of(WORLD_BASE)], presets=dev_enum_world, new_fails=0.1),
+]

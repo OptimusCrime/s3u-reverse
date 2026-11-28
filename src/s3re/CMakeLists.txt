@@ -383,6 +383,8 @@ add_library(s3re SHARED
     game/framework/directx_drawer_lifetime.cpp
     game/framework/directx_drawer_destroy.cpp
     game/framework/directx_drawer_tests.cpp
+    game/framework/directx_devices.cpp
+    game/framework/directx_devices_tests.cpp
     game/framework/directx_input.cpp
     game/framework/directx_input_tests.cpp
     game/framework/directx_sound.cpp
