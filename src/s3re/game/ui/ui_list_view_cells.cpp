@@ -43,6 +43,11 @@
 //   (x, the element's top, header height +0x180)) and x += its width (+8),
 //   until x passes the right edge. Both accesses of a column go through the
 //   operator[] check (width first). EAX not used.
+// CListView::SetCellTextColor (0x00424780; wip/dialog-r9): (line, col,
+//   colour) ret 0xc: unless the column's type (looked up twice, each with
+//   the operator[] check) is 4 or 2: the cell (key (line << 16) + col)
+//   dynamic_cast to CStaticText gets CStaticText::SetColor 0x41ca30(colour)
+//   (no null check). EAX not used by its 8 callers.
 
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -73,9 +78,12 @@ constexpr std::uintptr_t kScrollSetRange = 0x0041e380;     // CVScrollBar::SetRa
 constexpr std::uintptr_t kElementSetRect = 0x004156e0;     // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kGroupShowChild = 0x00417090;     // CScreenGroup::ShowChild (ours)
 constexpr std::uintptr_t kColumnSetPosition = 0x00427650;  // CListView::CColumn::SetPosition (ours)
+constexpr std::uintptr_t kStaticTextSetColor = 0x0041ca30;  // CStaticText::SetColor (ours)
 
 constexpr std::uint32_t kColumnUpDown = 6;    // CColumn type: CUpDown cells
 constexpr std::uint32_t kColumnProgress = 7;  // CColumn type: CProgressBar cells
+constexpr std::uint32_t kColumnType2 = 2;     // CColumn types whose cells have no text colour
+constexpr std::uint32_t kColumnType4 = 4;
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kVectorLengthChanged = 0x04;  // the vector's slot 1
 constexpr LONG kClientInset = 4;
@@ -283,6 +291,25 @@ void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*) {
     }
 }
 
+// Purpose: Sets the text colour of a list view cell (not for the column
+// types 2 and 4).
+void __fastcall CListView_SetCellTextColor(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                           std::uint32_t colour) {
+    if (Field<std::uint32_t>(Column(self, static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType4) {
+        return;
+    }
+    if (Field<std::uint32_t>(Column(self, static_cast<std::int32_t>(column)), off::kColumnType) == kColumnType2) {
+        return;
+    }
+    const std::uint32_t text = CellAs(self, (line << 16) + column, type_descriptor::kCStaticText);
+    reinterpret_cast<Thiscall1>(kStaticTextSetColor)(text, nullptr, colour);
+}
+
+using SetColourFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+                                      std::uint32_t colour);
+S3RE_HOOK(0x00424780, CListView_SetCellTextColor, SetColourFn, Original_CListView_SetCellTextColor,
+          CListView_SetCellTextColor);
+
 using LayoutFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 S3RE_HOOK(0x00425150, CListView_LayoutColumns, LayoutFn, Original_CListView_LayoutColumns, CListView_LayoutColumns);
 S3RE_HOOK(0x00424c70, CListView_SetCellUpDown, SetUpDownFn, Original_CListView_SetCellUpDown, CListView_SetCellUpDown);
@@ -363,6 +390,7 @@ struct Members {
     SetTooltipFn tooltip = &CListView_SetColumnTooltip;
     UpdateFn update = &CListView_UpdateScrollBar;
     LayoutFn layout = &CListView_LayoutColumns;
+    SetColourFn colour = &CListView_SetCellTextColor;
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -379,7 +407,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<kScrollSetRange, 3>()
         .This<kElementSetRect, 1>()
         .This<kGroupShowChild, 2>()
-        .This<kColumnSetPosition, 3>();
+        .This<kColumnSetPosition, 3>()
+        .This<kStaticTextSetColor, 1>();
     const SetUpDownFn originalUpDown = Original_CListView_SetCellUpDown;
     kit::Compare(
         ctx, "SetCellUpDown", cases, Columns,
@@ -391,6 +420,26 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t line = r.Below(4), column = Index(r), a = r.Next32(), c = r.Next32();
             ours.upDown(base + kThis, nullptr, line, column, a, c, r.Next32());
+            return 0u;
+        },
+        0, &Effect);
+    // SetCellTextColor: column types 1..5 (sometimes 2 or 4).
+    kit::Compare(
+        ctx, "SetCellTextColor", cases,
+        [](test::Rng& r, std::uint8_t* b) {
+            Columns(r, b);
+            for (int k = 0; k < 8; ++k) {
+                kit::Put(b, kColumnData + kColumnBytes * k + off::kColumnType, 1 + r.Below(5));
+            }
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t line = r.Below(4), column = Index(r);
+            Original_CListView_SetCellTextColor(base + kThis, nullptr, line, column, r.Next32());
+            return 0u;
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t line = r.Below(4), column = Index(r);
+            ours.colour(base + kThis, nullptr, line, column, r.Next32());
             return 0u;
         },
         0, &Effect);
@@ -467,6 +516,10 @@ void __fastcall WrongLayout(std::uintptr_t self, void* edx) {
     CListView_LayoutColumns(self, edx);
     Field<RECT>(self, off::kClientRect).right -= 1;
 }
+void __fastcall WrongColour(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,
+                            std::uint32_t colour) {
+    CListView_SetCellTextColor(self, edx, column, line, colour);  // line and column swapped
+}
 std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx) {
     const std::uint32_t result = CListView_UpdateScrollBar(self, edx);
     Field<RECT>(self, off::kClientRect).right -= 1;
@@ -480,9 +533,11 @@ S3RE_TEST(UiListViewCells_MatchOriginal) {
 }
 
 S3RE_TEST(UiListViewCells_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 4; ++k) {
+    for (int k = 0; k < 5; ++k) {
         Members wrong;
-        if (k == 3) {
+        if (k == 4) {
+            wrong.colour = &WrongColour;
+        } else if (k == 3) {
             wrong.layout = &WrongLayout;
         } else if (k == 0) {
             wrong.upDown = &WrongUpDown;

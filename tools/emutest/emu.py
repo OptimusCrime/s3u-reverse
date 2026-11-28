@@ -785,6 +785,7 @@ API_HANDLERS = {
     "CreateFontIndirectA": (1, _api_create_font),
     "GetDC": (1, _api_success("GetDC", 0x5E000012)),
     "ReleaseDC": (2, _api_success("ReleaseDC", 0x5E000013)),
+    "DeleteObject": (1, _api_success("DeleteObject", 0x5E000014)),  # wip/dialog-r9 (Dialog::Shutdown)
     "CreateDIBSection": (6, _api_create_dib_section),
     "EnterCriticalSection": (1, _api_critical_section("EnterCriticalSection")),
     "InitializeCriticalSection": (1, _api_critical_section("InitializeCriticalSection")),

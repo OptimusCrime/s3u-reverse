@@ -420,6 +420,9 @@ inline constexpr GameGlobal<std::uint32_t[]> g_dialogFonts{0x7a809c};         //
 inline constexpr GameGlobal<std::uint32_t> g_dialogGraphicsData{0x7a8238};    // CGraphicsData* (texts, GUI images)
 inline constexpr GameGlobal<std::uint32_t> g_dialogSurface{0x7a823c};         // the DirectDraw surface used for GDI
 inline constexpr GameGlobal<std::uint32_t> g_dialogPen{0x7a8240};             // HPEN (cursor and frames)
+// wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
+// pointer vector (watcom::VectorBase layout) that Dialog::Shutdown deletes.
+inline constexpr GameGlobal<std::uint32_t[7]> g_dialogFontHandles{0x7a8048};
 // An object in .data whose address the credits screen stores as a text
 // style's default (probably a font or palette; contents not known).
 inline constexpr GameGlobal<std::uint8_t[]> g_creditsDefaultStyle{0x69fff0};
@@ -749,6 +752,8 @@ inline constexpr GameGlobal<SetBkModeImport> g_importSetBkMode{0x655054};
 inline constexpr GameGlobal<SetTextColorImport> g_importSetTextColor{0x655058};
 inline constexpr GameGlobal<SetBkColorImport> g_importSetBkColor{0x655078};
 inline constexpr GameGlobal<TextOutAImport> g_importTextOutA{0x655068};
+using DeleteObjectImport = int(__stdcall*)(void* object);  // wip/dialog-r9 (Dialog::Shutdown)
+inline constexpr GameGlobal<DeleteObjectImport> g_importDeleteObject{0x65505c};
 // wip/text-r6 batch: the text surface (Dirk\Text.cpp: CTextSurface::DrawText
 // 0x4a8090, Lock 0x4a8bd0; test/fake_gdi.h fakes them).
 using CreateCompatibleDCImport = void*(__stdcall*)(void* dc);

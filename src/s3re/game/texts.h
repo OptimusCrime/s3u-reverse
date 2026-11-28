@@ -851,4 +851,8 @@ inline constexpr GameText kSpellChosenLog{0x72ffcc};  // "xxx GE to exec: #%u (L
 // (end of the part)
 //
 // --- events-r8 end ---
+// --- dialog-r9 (Dirk\dialog.cpp) ---
+inline constexpr GameText kLpHeading{0x698c6c};  // "lpHeading" (CListView::CColumn::CColumn's out-of-memory check)
+inline constexpr GameText kLpGroup{0x698c78};    // "lpGroup" (CListView::CLine::CLine's out-of-memory check)
+// --- dialog-r9 end ---
 }  // namespace s3re::game::texts
