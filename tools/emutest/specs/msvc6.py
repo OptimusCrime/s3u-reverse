@@ -11722,3 +11722,11 @@ SPECS += [
     Spec("LengthError_Doraise", 0x0061e5f5, "thiscall", [], presets=error_objects, globals=null_string_count,
          thrown_object=DORAISE_THROWN),
 ]
+
+# -- libs-r11: two small STL helpers (msvc6/stl_helpers.cpp) --
+SPECS += [
+    Spec("CharTraits_Move", 0x00459650, "stdcall", [crs_pointer(CRS_A), crs_move_source, crs_count],
+         presets=crs_texts),
+    Spec("Construct8", 0x00596650, "fastcall", [one_of(0, WORLD_BASE + CRS_A, WORLD_BASE + CRS_A + 4),
+                                                one_of(WORLD_BASE + CRS_B)], eax_mask=0, presets=crs_texts),
+]

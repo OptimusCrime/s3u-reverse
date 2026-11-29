@@ -39,6 +39,7 @@ add_library(s3re SHARED
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
+    msvc6/stl_helpers.cpp
     msvc6/string_search.cpp
     msvc6/wstring.cpp
 
