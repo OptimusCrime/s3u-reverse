@@ -158,3 +158,10 @@ SELF_TEST += [
     Spec("WrongFinishRow", 0x005afe20, "stdcall", zi_args(prf_rows, "png"), presets=zi_presets,
          callees=PRF_CALLEES, eax_mask=0, ignore_bytes=PRF_NEXT_OUT, max_cases=400),
 ]
+
+SELF_TEST += [
+    # Spec.thrown_object (libs-r10): the same throw info and vtable (the
+    # first dword, all the old record compared), but another message.
+    Spec("OutOfRange_Doraise", 0x00559550, "thiscall", [], presets=error_objects,
+         globals=null_string_count, thrown_object=XRAN_THROWN, max_cases=50),
+]

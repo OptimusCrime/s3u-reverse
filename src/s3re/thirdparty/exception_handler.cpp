@@ -1,8 +1,8 @@
 // Two helpers of Bruce Dawson's public ExceptionHandler.cpp (1998), the
 // crash report (errorlog.txt) compiled into S3.EXE as Win32::priv
 // (re/functions.csv; the rest of it, hprintf, PrintTime, RecordModuleList,
-// ShowModuleInfo, RecordSystemInformation and RecordExceptionInfo, is still
-// original: it needs wvsprintfA / lstrlenA probes in the emulator).
+// ShowModuleInfo, RecordSystemInformation and RecordExceptionInfo, is in
+// exception_report.cpp).
 //
 // GetFilePart (0x0061c4a0): fastcall (const char* path): the text after the
 //   last backslash (CRT strrchr 0x622aa0), or the whole path.

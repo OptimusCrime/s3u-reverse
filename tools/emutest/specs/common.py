@@ -119,6 +119,12 @@ class Spec:
     # fake heap (otherwise such a block is null), e.g. 0 for a new CGameData
     # (logic-r9: CLogicThread::OnStart).
     huge_new: int | None = None
+    # An object thrown by value (_CxxThrowException's first argument points
+    # into the thrower's frame): record these (offset, size) byte ranges of
+    # it by contents instead of its first dword; leave out bytes the thrower
+    # never initializes (padding, a copied uninitialized allocator byte) and
+    # say why at the spec (libs-r10).
+    thrown_object: tuple[tuple[int, int], ...] = ()
     # Calls of S3.EXE functions that are recorded instead of run (see
     # emu.Emulator.set_callees): {address: (stack argument count,
     # "cdecl"/"stdcall"/"thiscall", "this"/"probe")}. Only for callees that

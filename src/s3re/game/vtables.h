@@ -393,6 +393,9 @@ inline constexpr std::uintptr_t kCMMExceptionPointer = 0x682f68;   // Win32::CMM
 inline constexpr std::uintptr_t kCEventQueueOverflowPointer = 0x66ed88;  // CEventQueueOverflow* (MessageQueue::Push)
 // wip/console-r9
 inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::CDirectInputException* (0x5b9bb0)
+// libs-r10: thrown by value by std::bitset::_Xran and the _Doraise virtuals
+inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
+inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
 }  // namespace throw_info
 
 // Type descriptors (catch types).

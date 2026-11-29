@@ -31,8 +31,9 @@ address) and must match. std::_Xlen and std::_Xran (which throw a C++
 exception in the game) are recorded as ("throw", address) and end the run;
 the stack and callee-saved registers are then not compared.
 _CxxThrowException (CXX_THROW) is a thrower too; it is recorded with the
-thrown object pointer (read through its first argument, which points into
-the frame of the function that throws) and the throw info.
+first dword of the thrown object (read through its first argument, which
+points into the frame of the function that throws) and the throw info, or,
+with Spec.thrown_object, with the object's contents (given byte ranges).
 
 Callee probes (Spec.callees): calls of chosen S3.EXE functions that are not
 reimplemented (and whose own code the emulator can't run, e.g. constructors
@@ -323,9 +324,12 @@ def _api_virtual_query(machine, uc, args):
     if address >= 0x80000000:
         return 0, ("VirtualQuery", address, size)  # kernel space: fails, as in Windows
     if not low <= address < high:
-        # Outside the area: one inaccessible region up to 0x80000000
-        # (nothing is touched).
-        machine.guest_write(info, struct.pack("<7I", page, page, 0x01, 0x80000000 - page, 0x1000, 0x01, 0x20000))
+        # Outside the area: one inaccessible region up to the area or
+        # 0x80000000 (nothing is touched).
+        # (libs-r10: below the area the region ends at it, so that an
+        # address-space walk such as RecordModuleList's reaches the area.)
+        end = low if address < low else 0x80000000
+        machine.guest_write(info, struct.pack("<7I", page, page, 0x01, end - page, 0x1000, 0x01, 0x20000))
         machine.last_protect = 0x01
         return 28, ("VirtualQuery", address, size)
     base = max(low, page - ((h >> 4) % 3) * 0x1000)
@@ -847,6 +851,249 @@ API_HANDLERS = {
     "MoveFileA": (2, _api_move_file),
 }
 
+
+# -- the crash report (Dawson's ExceptionHandler.cpp, libs-r10) --------------
+# wvsprintfA / wsprintfA format like USER32 (no floating point; at most 1024
+# characters), lstrlenA / lstrcpyA work on the guest's text; the recorded
+# values are texts and numbers, never the callers' stack addresses.
+
+_WSPRINTF_LIMIT = 1024
+
+
+def _api_guest_text(machine, address, limit=_WSPRINTF_LIMIT):
+    """The C text at a guest address (at most `limit` bytes)."""
+    out = bytearray()
+    while len(out) < limit:
+        chunk = machine.guest_read(address + len(out), 64)
+        end = chunk.find(b"\0")
+        if end >= 0:
+            out += chunk[:end]
+            break
+        out += chunk
+    return bytes(out[:limit])
+
+
+def _wsprintf(machine, fmt: bytes, next_arg) -> bytes:
+    """USER32's wsprintf formatting: %[-][#][0][width][.precision][l|h]
+    c, C, d, i, u, x, X, s, S, %%."""
+    out = bytearray()
+    i = 0
+    while i < len(fmt):
+        c = fmt[i]
+        if c != 0x25:  # '%'
+            out.append(c)
+            i += 1
+            continue
+        i += 1
+        left = alt = zero = False
+        while i < len(fmt) and fmt[i] in b"-#0":
+            left |= fmt[i] == 0x2D
+            alt |= fmt[i] == 0x23
+            zero |= fmt[i] == 0x30
+            i += 1
+        width = 0
+        while i < len(fmt) and 0x30 <= fmt[i] <= 0x39:
+            width = width * 10 + fmt[i] - 0x30
+            i += 1
+        precision = None
+        if i < len(fmt) and fmt[i] == 0x2E:
+            i += 1
+            precision = 0
+            while i < len(fmt) and 0x30 <= fmt[i] <= 0x39:
+                precision = precision * 10 + fmt[i] - 0x30
+                i += 1
+        short = False
+        while i < len(fmt) and fmt[i] in b"lhI":
+            short |= fmt[i] == 0x68
+            i += 1
+        if i >= len(fmt):
+            break
+        kind = chr(fmt[i])
+        i += 1
+        if kind in "sS":
+            pointer = next_arg()
+            text = b"(null)" if pointer == 0 else _api_guest_text(machine, pointer)
+            if precision is not None:
+                text = text[:precision]
+        elif kind in "cC":
+            text = bytes([next_arg() & 0xFF])
+        elif kind in "diuxX":
+            value = next_arg() & (0xFFFF if short else 0xFFFFFFFF)
+            negative = False
+            if kind in "di":
+                bits = 16 if short else 32
+                if value >> (bits - 1):
+                    value -= 1 << bits
+                negative = value < 0
+                value = abs(value)
+            digits = ("%x" % value if kind == "x" else "%X" % value if kind == "X" else "%d" % value).encode()
+            if precision is not None:
+                digits = digits.rjust(precision, b"0")
+            prefix = b"-" if negative else (b"0x" if alt and kind == "x" and value else
+                                             b"0X" if alt and kind == "X" and value else b"")
+            if zero and not left and precision is None:
+                digits = digits.rjust(width - len(prefix), b"0")
+            text = prefix + digits
+        else:
+            text = kind.encode()  # %% and unknown types: the character itself
+        if len(text) < width:
+            text = text.ljust(width) if left else text.rjust(width)
+        out += text
+    return bytes(out[:_WSPRINTF_LIMIT - 1])
+
+
+def _api_varargs(machine, address):
+    position = [address]
+
+    def next_arg():
+        value = struct.unpack("<I", machine.guest_read(position[0], 4))[0]
+        position[0] += 4
+        return value
+    return next_arg
+
+
+def _api_wvsprintf(machine, uc, args):
+    """wvsprintfA(buffer, format, va_list)."""
+    buffer, fmt, va = args
+    fmt_text = _api_guest_text(machine, fmt)
+    text = _wsprintf(machine, fmt_text, _api_varargs(machine, va))
+    machine.guest_write(buffer, text + b"\0")
+    return len(text), ("wvsprintfA", fmt_text, text)
+
+
+# cdecl API functions (the caller pops): name -> stack argument dwords read.
+API_CDECL = {"wsprintfA": 12}
+
+
+def _api_wsprintf(machine, uc, args):
+    """wsprintfA(buffer, format, ...) (cdecl)."""
+    buffer, fmt = args[0], args[1]
+    fmt_text = _api_guest_text(machine, fmt)
+    rest = iter(args[2:])
+    text = _wsprintf(machine, fmt_text, lambda: next(rest))
+    machine.guest_write(buffer, text + b"\0")
+    return len(text), ("wsprintfA", fmt_text, text)
+
+
+def _api_lstrlen(machine, uc, args):
+    text = _api_guest_text(machine, args[0], 4096) if args[0] else b""
+    return len(text), ("lstrlenA", text)
+
+
+def _api_lstrcpy(machine, uc, args):
+    text = _api_guest_text(machine, args[1], 4096)
+    machine.guest_write(args[0], text + b"\0")
+    return args[0], ("lstrcpyA", text)
+
+
+def _api_write_file(machine, uc, args):
+    """WriteFile(file, buffer, size, done, overlapped) (libs-r10: records the
+    bytes written, at most 4 KB, and the pointers only by where they lie, so
+    a stack buffer compares by contents); fails or not; `done` (when given)
+    gets a random count."""
+    h = _api_hash(machine, 0x3F000000)
+    file, buffer, size, done, overlapped = args
+    data = machine.guest_read(buffer, min(size, 4096)) if buffer and size < 0x80000000 else None
+    if done != 0:
+        machine.guest_write(done, struct.pack("<I", (h >> 16) & 0xFFFFFFFF))
+    record = ("WriteFile", file, _api_reg_pointer(buffer), data, size, _api_reg_pointer(done), overlapped)
+    return (0 if _api_fails(h) else _api_value(h) | 1), record
+
+
+_MODULE_PATHS = (b"C:\\S3\\S3.EXE", b"C:\\Games\\S3\\bin\\s3_multi.exe", b"noext", b"D:\\a.b\\c")
+
+
+def _api_get_module_file_name(machine, uc, args):
+    """GetModuleFileNameA(module, buffer, size): 0 about one call in four,
+    else one of a few paths (with and without extension and folders)."""
+    module, buffer, size = args
+    h = _api_hash(machine, 0x5E000150)
+    record = ("GetModuleFileNameA", _api_reg_pointer(module) if module else 0, size)
+    if _api_fails(h):
+        return 0, record
+    text = _MODULE_PATHS[(h >> 8) % len(_MODULE_PATHS)]
+    machine.guest_write(buffer, text + b"\0")
+    return len(text), record
+
+
+def _api_get_file_time(machine, uc, args):
+    file, creation, access, write = args
+    h = _api_hash(machine, 0x5E000151)
+    record = ("GetFileTime", file, creation != 0, access != 0, write != 0)
+    if _api_fails(h):
+        return 0, record
+    if write:
+        machine.guest_write(write, struct.pack("<Q", _mix(h)))
+    return 1, record
+
+
+def _api_file_time_to_local(machine, uc, args):
+    """FileTimeToLocalFileTime(time, local): local = time + an hour (or the
+    call fails, about one in eight); the input recorded by value."""
+    value = struct.unpack("<Q", machine.guest_read(args[0], 8))[0]
+    h = _api_hash(machine, 0x5E000152)
+    if h & 7 == 0:
+        return 0, ("FileTimeToLocalFileTime", value)
+    machine.guest_write(args[1], struct.pack("<Q", (value + 36000000000) & 0xFFFFFFFFFFFFFFFF))
+    return 1, ("FileTimeToLocalFileTime", value)
+
+
+def _api_file_time_to_dos(machine, uc, args):
+    """FileTimeToDosDateTime(time, date*, time*): two random WORDs (only the
+    words are written), or fails about one call in eight."""
+    value = struct.unpack("<Q", machine.guest_read(args[0], 8))[0]
+    h = _api_hash(machine, 0x5E000153)
+    if h & 7 == 0:
+        return 0, ("FileTimeToDosDateTime", value)
+    machine.guest_write(args[1], struct.pack("<H", (h >> 8) & 0xFFFF))
+    machine.guest_write(args[2], struct.pack("<H", (h >> 24) & 0xFFFF))
+    return 1, ("FileTimeToDosDateTime", value)
+
+
+def _api_get_system_time_as_file_time(machine, uc, args):
+    h = _api_hash(machine, 0x5E000154)
+    machine.guest_write(args[0], struct.pack("<Q", _mix(h)))
+    return 0, ("GetSystemTimeAsFileTime",)
+
+
+def _api_get_user_name(machine, uc, args):
+    """GetUserNameA(buffer, size*): fails about one call in four, else a name
+    of 0..11 letters with *size = its length + 1."""
+    buffer, size = args
+    h = _api_hash(machine, 0x5E000155)
+    available = struct.unpack("<I", machine.guest_read(size, 4))[0]
+    record = ("GetUserNameA", available)
+    if _api_fails(h):
+        return 0, record
+    name = bytes(0x61 + (_mix(h + k) % 26) for k in range((h >> 8) % 12))
+    machine.guest_write(buffer, name + b"\0")
+    machine.guest_write(size, struct.pack("<I", len(name) + 1))
+    return 1, record
+
+
+def _api_global_memory_status(machine, uc, args):
+    """GlobalMemoryStatus(status): records dwLength, fills the other 28 bytes."""
+    h = _api_hash(machine, 0x5E000156)
+    length = struct.unpack("<I", machine.guest_read(args[0], 4))[0]
+    machine.guest_write(args[0] + 4, bytes(_mix(h + k) & 0xFF for k in range(28)))
+    return 0, ("GlobalMemoryStatus", length)
+
+
+API_HANDLERS.update({
+    "wvsprintfA": (3, _api_wvsprintf),
+    "wsprintfA": (12, _api_wsprintf),
+    "lstrlenA": (1, _api_lstrlen),
+    "lstrcpyA": (2, _api_lstrcpy),
+    "WriteFile": (5, _api_write_file),
+    "GetModuleFileNameA": (3, _api_get_module_file_name),
+    "GetFileTime": (4, _api_get_file_time),
+    "FileTimeToLocalFileTime": (2, _api_file_time_to_local),
+    "FileTimeToDosDateTime": (3, _api_file_time_to_dos),
+    "GetSystemTimeAsFileTime": (1, _api_get_system_time_as_file_time),
+    "GetUserNameA": (2, _api_get_user_name),
+    "GlobalMemoryStatus": (1, _api_global_memory_status),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 
@@ -1074,6 +1321,7 @@ class Emulator:
         self.new_fails_size: int | None = None  # only for this block size (Spec.new_fails_size)
         self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
+        self.thrown_object: tuple = ()  # byte ranges of a thrown object recorded by contents (Spec.thrown_object)
         self._map_thread_block()
         # Virtual-call and API probes.
         self.virtuals: dict[int, int | tuple[int, tuple[int, ...]]] = {}
@@ -1129,6 +1377,7 @@ class Emulator:
         self.new_fails = False
         self.new_fails_size = None
         self.huge_new = None
+        self.thrown_object = ()
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -1269,7 +1518,8 @@ class Emulator:
         esp, ret, args = self._stack_args(uc, count)
         eax, record = handler(self, uc, args)
         self.probe_calls.append(record)
-        self._finish_probe(uc, esp, ret, count, eax)
+        # A cdecl function (API_CDECL: wsprintfA) leaves its arguments to the caller.
+        self._finish_probe(uc, esp, ret, 0 if name in API_CDECL else count, eax)
 
     def _map_thread_block(self) -> None:
         """A data segment for FS whose base is TEB_BASE. Unicorn can't set the
@@ -1438,6 +1688,14 @@ class Emulator:
             esp = uc.reg_read(UC_X86_REG_ESP)
             pointer, info = struct.unpack("<II", bytes(uc.mem_read(esp + 4, 8)))
             self.thrown = (address, struct.unpack("<I", self.guest_read(pointer, 4))[0], info)
+            if self.thrown_object:
+                # Spec.thrown_object (libs-r10): an object thrown by value
+                # lies in the thrower's own frame, at an address that differs
+                # between two correct implementations; record its contents
+                # (the given byte ranges, which leave out uninitialized
+                # padding) instead of its first dword.
+                self.thrown = (address, info, *(bytes(self.guest_read(pointer + offset, size))
+                                                 for offset, size in self.thrown_object))
         uc.emu_stop()
 
     def _on_block(self, uc, address, size, user_data):

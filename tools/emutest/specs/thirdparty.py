@@ -2074,3 +2074,97 @@ SPECS += [
     Spec("Win32_GetFilePart", 0x0061c4a0, "fastcall", [one_of(STRING_TEXT_PTR), anything],
          presets=exception_handler_path),
 ]
+
+# -- libs-r10: Dawson's crash report (exception_report.cpp) ------------------
+# Its Windows calls go to the API probes of libs-r10 (wvsprintfA/wsprintfA
+# format like USER32, lstrlenA/lstrcpyA, WriteFile by contents, ...). The
+# blocks of the __except handlers (ShowModuleInfo's module read, the code
+# bytes and the stack dump of RecordExceptionInfo) only run for a fault,
+# which the emulator doesn't dispatch: exempt here, run by the in-process
+# ExceptionReport_MatchOriginal (faulting e_lfanew, unreadable code bytes,
+# a dump below the committed stack).
+CR_FORMAT = 0x01E60000   # world offsets
+CR_TEXT = 0x01E60100
+CR_OUTPUT = 0x01E61000
+CR_MODULE = 0x01E62000
+CR_POINTERS = 0x01E64000
+CR_RECORD = 0x01E64100
+CR_CONTEXT = 0x01E64200
+CR_CODE = 0x01E66000
+CR_STACK = 0x01E68000
+CR_MESSAGE = 0x01E6C000
+CR_TEB_STACK_BASE = 0x00300004   # emu.TEB_BASE + 4: NT_TIB::StackBase (fs:[4])
+CR_WRITTEN = 0x007e9224          # g_crashReportWritten
+CR_FORMATS = (b"%s|%d|%08x|%c|%u|%-5s|%%", b"%04x:%08x %5d %-3c", b"plain text\r\n", b"%s, %d.", b"%02x ")
+
+
+def cr_text_fields(offset, text):
+    return [(offset + i, b, 1) for i, b in enumerate(text)] + [(offset + len(text), 0, 1)]
+
+
+def cr_hprintf_presets(rng, pool, args):
+    text = bytes(rng.choice(b"abc XYZ") for _ in range(rng.randrange(12)))
+    return cr_text_fields(CR_FORMAT, rng.choice(CR_FORMATS)) + cr_text_fields(CR_TEXT, text)
+
+
+def cr_module_presets(rng, pool, args):
+    """A module at CR_MODULE: MZ (mostly), e_lfanew inside the block, PE
+    (mostly), a random time stamp."""
+    fields = []
+    if rng.random() < 0.8:
+        fields += [(CR_MODULE, 0x5A4D, 2)]
+    lfanew = 0x40 + 8 * rng.randrange(64)
+    fields += [(CR_MODULE + 0x3c, lfanew, 4)]
+    if rng.random() < 0.8:
+        fields += [(CR_MODULE + lfanew, 0x4550, 4)]
+    return fields
+
+
+def cr_exception_presets(rng, pool, args):
+    """EXCEPTION_POINTERS at CR_POINTERS: a record (mostly an access
+    violation with 0..3 parameters) and a context whose EIP points at code
+    bytes and ESP at a stack in the world."""
+    code = rng.choice((0xC0000005, 0xC0000005, 0xC0000094, 0xE06D7363, rng.getrandbits(32)))
+    fields = [(CR_POINTERS, WORLD_BASE + CR_RECORD, 4), (CR_POINTERS + 4, WORLD_BASE + CR_CONTEXT, 4),
+              (CR_RECORD, code, 4), (CR_RECORD + 0x10, rng.choice((0, 1, 2, 2, 3)), 4),
+              (CR_RECORD + 0x14, rng.choice((0, 1, rng.getrandbits(32))), 4),
+              (CR_CONTEXT + 0xb8, WORLD_BASE + CR_CODE + rng.randrange(0x100), 4),
+              (CR_CONTEXT + 0xc4, WORLD_BASE + CR_STACK + 4 * rng.randrange(0x100) + rng.randrange(4), 4)]
+    text = bytes(rng.choice(b"CLogicThread ") for _ in range(rng.randrange(16)))
+    return fields + cr_text_fields(CR_MESSAGE, text)
+
+
+def cr_exception_globals(rng, pool, args):
+    """g_crashReportWritten (mostly 0) and the thread's stack base: above the
+    context's ESP by 0..0x2400 bytes (the dump is cut at 0x800 dwords), at
+    it or below it."""
+    esp = WORLD_BASE + CR_STACK + 0x400
+    base = rng.choice((esp + rng.randrange(0x40), esp + rng.randrange(0x2400), esp + 0x3000, esp - 4, 0))
+    return [(CR_WRITTEN, 1 if rng.random() < 0.1 else 0, 4), (CR_TEB_STACK_BASE, base, 4)]
+
+
+def cr_exception_presets_fixed_esp(rng, pool, args):
+    fields = cr_exception_presets(rng, pool, args)
+    return [f for f in fields if f[0] != CR_CONTEXT + 0xc4] + [(CR_CONTEXT + 0xc4, WORLD_BASE + CR_STACK + 0x400, 4)]
+
+
+SPECS += [
+    Spec("Win32_hprintf", 0x0061be90, "stdcall",
+         [anything, one_of(WORLD_BASE + CR_FORMAT), one_of(WORLD_BASE + CR_TEXT), anything, anything, anything,
+          anything, one_of(WORLD_BASE + CR_TEXT)], presets=cr_hprintf_presets, eax_mask=0),
+    Spec("Win32_PrintTime", 0x0061c110, "fastcall",
+         [one_of(WORLD_BASE + CR_OUTPUT), anything, anything, anything], eax_mask=0),
+    Spec("Win32_ShowModuleInfo", 0x0061bf80, "fastcall", [anything, one_of(WORLD_BASE + CR_MODULE)],
+         presets=cr_module_presets, eax_mask=0,
+         exempt_blocks=(0x0061c0e6, 0x0061c0ec)),  # the __except filter and handler
+    Spec("Win32_RecordSystemInformation", 0x0061c1b0, "fastcall", [anything], eax_mask=0),
+    # The walk ends in 32,768 failing VirtualQuery calls above 0x80000000.
+    Spec("Win32_RecordModuleList", 0x0061bee0, "fastcall", [anything], eax_mask=0, max_cases=24),
+    Spec("Win32_RecordExceptionInfo", 0x0061b990, "stdcall",
+         [one_of(WORLD_BASE + CR_POINTERS), one_of(WORLD_BASE + CR_MESSAGE)],
+         presets=cr_exception_presets_fixed_esp, globals=cr_exception_globals, max_cases=60,
+         # the __except filters and handlers of the code bytes and the stack
+         # dump; and 0x61bd80 / 0x61bdbf, the negative branch of the signed
+         # `count % 8` (the count only grows from 0: dead)
+         exempt_blocks=(0x0061bca3, 0x0061bca9, 0x0061be47, 0x0061be4d, 0x0061bd80, 0x0061bdbf)),
+]

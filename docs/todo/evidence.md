@@ -9,14 +9,16 @@ LOGBOOK session entry).
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
   Detours follows such a jump into the DLL, so it can't be hooked; it is a
-  forwarder, nothing to reimplement). Left: the eh vector iterators'
-  element constructors 0x5469a0 (PlayerInfo) and 0x58f910 (AiVector) are
-  missing from the function lists (add them as `manual` rows of
-  re/extra_functions.tsv together with other list changes; the specs of
-  0x546980 / 0x58f8f0 use cover_until for them, and 0x615bb0's for a
-  function at 0x615bd0), and the CRT's iostream initializers (0x61ca14,
-  0x61ca85, 0x61d626, 0x61d697; crt rows, candidates for `platform`).- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
+  forwarder, nothing to reimplement). (The eh vector element constructors
+  0x5469a0 / 0x58f910 are done, libs-r10, manual rows of
+  re/extra_functions.tsv; the iostream initializers 0x61ca14, 0x61ca85,
+  0x61d626, 0x61d697 are named and `platform`.) Left: 0x615bb0's spec uses
+  cover_until for a function at 0x615bd0 that is missing from the lists.
+- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
+  Done (libs-r10): strlen, strcmp, strncmp, strncpy, strchr, strrchr,
+  memset, memchr, memmove (msvc6/crt_strings.cpp), _xtoa, _itoa, _ultoa
+  (msvc6/crt_convert.cpp).
   Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
   `crt_dependencies.py apply` when a candidate turns out OS-only (file
   search, thread start, ...), and verify the rest (_ftol, new/delete,
@@ -163,20 +165,21 @@ cast within ~8 tiles of the map edge (kept).
   unlocks (as __finally) have no exception test yet.
 
 - **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
-  The throwers std::bitset::_Xran 0x559550 / 0x58b520 / 0x596570 and
-  logic_error / out_of_range::_Doraise 0x5597a0 / 0x559830 throw an object
-  on their own stack: the emulator records _CxxThrowException with the
-  object's address, so ours would need the same frame offset (or the
-  harness would compare the thrown object by contents and type). The rest
-  of Dawson's crash report (hprintf, PrintTime, RecordModuleList,
-  ShowModuleInfo, RecordSystemInformation, RecordExceptionInfo) needs API
-  probes for wvsprintfA, lstrlenA, GetLocalTime and the module/system
-  calls. PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
+  (The throwers std::bitset::_Xran and the _Doraise virtuals are done,
+  libs-r10: Spec.thrown_object; so is the rest of Dawson's crash report.)
+  PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
   CPNGDecoder::DoDecode (the whole-decode test thirdparty/png_read_tests.cpp
   is a start), png_create_read_struct (setjmp), and
   png_init_read_transformations / png_do_background / png_build_gamma_table
-  (probably reached only with the GAMMA / BACKGROUND transformations,
-  which the game's DoDecode doesn't ask for: check before writing them).
+  (checked libs-r10: png_read_start_row 0x5b01c0 calls
+  png_init_read_transformations on every decode, but png_build_gamma_table
+  is only called under PNG_GAMMA 0x2000 (0x5a6345) and png_do_background
+  under PNG_BACKGROUND 0x80; the game's DoDecode never sets either, so both
+  are unreachable in the game: emulator-only evidence would do. Still
+  open: MakeBmpFromFile / MakeBmp / raiseError need probes for the CRT's
+  fopen 0x621543 / fprintf 0x6214d6 / fclose 0x621459 (stack text
+  arguments by contents) and their catch (...) rethrows; raiseError throws
+  a CTextException by value (Spec.thrown_object).
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,
