@@ -3482,3 +3482,83 @@ SPECS += [
          exempt_blocks=(0x61b847, 0x61b906, 0x61b888, 0x61b89e, 0x61b8a5, 0x61b8aa, 0x61b8d3, 0x61b8db, 0x61b8dd, 0x61b8e1, 0x61b912,
                         0x61b916, 0x61b91a, 0x61b924, 0x61b928, 0x61b92e)),
 ]
+
+
+# -- GameConfig::FindCDDrive (game_config_cd.cpp, console-r11): the result
+# string at world +0x200, the file name a std::string at +0x400 (buffer
+# +0x500, from string_fields: sometimes without buffer, shared or odd);
+# GetDriveTypeA is an API probe (root recorded); the CRT's _access
+# (0x61f874, cdecl) is probed, recorded with the path's text and the mode,
+# "exists" (0) about one call in twenty, so a case finds one of the 45
+# roots or none. The string helpers (0x408e50 and the members) run.
+def fcd_access_record(machine, ecx, args):
+    return (tp_cstring(machine, args[0]), args[1])
+
+
+FCD_CALLEES = {0x0061f874: (2, "cdecl", lambda h: 0 if h % 20 == 0 else 0xFFFFFFFF, None, fcd_access_record)}
+
+SPECS += [
+    Spec("GameConfig_FindCDDrive", 0x004137e0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x200, lambda rng, pool: WORLD_BASE + 0x400],
+         presets=lambda rng, pool, args: string_fields(rng, 0x400, 0x500)[0], globals=empty_text,
+         callees=FCD_CALLEES,
+         # Dead (exempt): 0x41385e / 0x4138c0, the "" for a path without
+         # buffer (root + file always has the root's three characters);
+         # 0x413925, the inlined erase's _Eos after _Grow (erasing all
+         # leaves 0 characters, for which _Grow returns false); 0x413949,
+         # an instruction nothing jumps to (the dropped test of the write
+         # check).
+         exempt_blocks=(0x41385e, 0x4138c0, 0x413925, 0x413949)),
+]
+
+
+# -- GameConfig::GetCDVideoDirectory (game_config_cd.cpp, console-r11): the
+# configuration is the world, its six path strings from string_fields
+# (buffers in CONFIG_TEXT), +0x88 zero or not; the result at CONFIG_OUT;
+# PathIndexForFileKind (on g_config), PathString, GfxGroup61, the string
+# members, the assert (which > 3) and the release DebugLog run.
+def cvd_config(rng, pool, args):
+    fields = []
+    for i in range(6):
+        fields += string_fields(rng, 0xc0 + 0x10 * i, CONFIG_TEXT + 0x80 * i)[0]
+    fields.append((0x88, rng.choice([0, 0, rng.getrandbits(32)]), 4))
+    return fields
+
+
+SPECS += [
+    Spec("GameConfig_GetCDVideoDirectory", 0x00412c30, "thiscall",
+         [lambda rng, pool: WORLD_BASE + CONFIG_OUT,
+          lambda rng, pool: rng.getrandbits(32) if rng.random() < 0.08 else rng.randrange(4)],
+         presets=cvd_config, globals=null_string_count),
+]
+
+
+# -- GameConfig::SetCDDrive (game_config_cd.cpp, console-r11): the
+# configuration is the world, its six paths and the argument (at +0x400,
+# buffer +0x500, sometimes sharing the first path's buffer) from
+# string_fields; the argument is sometimes one of the paths itself.
+def scd_config(rng, pool, args):
+    fields = []
+    first = None
+    for i in range(6):
+        more, ptr = string_fields(rng, 0xc0 + 0x10 * i, CONFIG_TEXT + 0x80 * i)
+        fields += more
+        first = first or ptr
+    fields += string_fields(rng, 0x400, 0x500, shared_ptr=first)[0]
+    return fields
+
+
+# The inlined assigns read npos from its static member (0x655390): a small
+# value there sometimes, so their min(npos, length) takes npos (always
+# written: globals keep what an earlier case wrote).
+def scd_globals(rng, pool, args):
+    npos = 0xFFFFFFFF if rng.random() < 0.8 else rng.randrange(4)
+    return null_string_count(rng, pool, args) + [(0x00655390, npos, 4)]
+
+
+SPECS += [
+    Spec("GameConfig_SetCDDrive", 0x00412830, "thiscall",
+         [lambda rng, pool: rng.getrandbits(32) if rng.random() < 0.08 else rng.randrange(7),
+          lambda rng, pool: WORLD_BASE + (0x400 if rng.random() < 0.7 else 0xc0 + 0x10 * rng.randrange(6))],
+         eax_mask=0, presets=scd_config, globals=scd_globals),
+]
