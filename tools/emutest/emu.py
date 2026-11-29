@@ -583,6 +583,47 @@ def _api_text_out(machine, uc, args):
     return ok, ("TextOutA", dc, x, y, _api_counted_text(machine, text, length), length)
 
 
+# -- wip/dialog-r10: the dialog controls' GDI text calls --------------------
+
+def _api_get_text_metrics(machine, uc, args):
+    """GetTextMetricsA(dc, metrics): writes a TEXTMETRICA (0x38 bytes; the
+    first five fields text-like, sometimes any) even when it fails (FALSE
+    about one call in eight)."""
+    dc, metrics = args
+    h = _api_hash(machine, 0x5E000120)
+    words = []
+    for k in range(14):
+        v = _mix(h + k)
+        words.append(v & 0xFFFFFFFF if k >= 5 or v & 0xF00 == 0 else (v >> 12) % 31)
+    if metrics:
+        machine.guest_write(metrics, struct.pack("<14I", *words))
+    return (0 if (h >> 40) & 7 == 0 else 1), ("GetTextMetricsA", dc, metrics != 0)
+
+
+def _api_get_text_extent_ex_point(machine, uc, args):
+    """GetTextExtentExPointA(dc, text, length, maxExtent, fit*, dx*, size*):
+    writes a fit count 0..length (sometimes any) and a size; dx is not
+    written; FALSE about one call in eight."""
+    dc, text, length, max_extent, fit, dx, size = args
+    h = _api_hash(machine, 0x5E000121)
+    n = length if 0 < length < 1000 else 0
+    count = (h >> 28) & 0xFFFFFFFF if (h >> 24) & 15 == 0 else ((h >> 8) & 0xFFFF) % (n + 1)
+    if fit:
+        machine.guest_write(fit, struct.pack("<I", count))
+    if size:
+        machine.guest_write(size, struct.pack("<II", ((h >> 24) & 0xFFFF) % 701, ((h >> 40) & 0xFF) % 41))
+    ok = 0 if (h >> 50) & 7 == 0 else 1
+    return ok, ("GetTextExtentExPointA", dc, _api_counted_text(machine, text, length), length, max_extent,
+                fit != 0, dx != 0, size != 0)
+
+
+def _api_get_device_caps(machine, uc, args):
+    """GetDeviceCaps(dc, index): a dpi-like value, sometimes any."""
+    h = _api_hash(machine, 0x5E000122)
+    value = (h >> 8) & 0xFFFFFFFF if (h >> 40) & 7 == 0 else 60 + ((h >> 8) & 0xFF) % 81
+    return value, ("GetDeviceCaps", *args)
+
+
 def _api_peek_message(machine, uc, args):
     """PeekMessageA(msg, window, first, last, remove) (wip/menus-r5): the
     message buffer is a stack local (recorded by presence); returns
@@ -1059,6 +1100,15 @@ API_HANDLERS = {
     "GetCursorPos": (1, _api_get_cursor_pos),
     "ClipCursor": (1, _api_clip_cursor),
     "MultiByteToWideChar": (6, _api_multi_byte_to_wide_char),
+    # wip/dialog-r10: the dialog controls' GDI text calls.
+    "CreateRectRgn": (4, _api_success("CreateRectRgn", 0x5E000123)),
+    "SelectClipRgn": (2, _api_success("SelectClipRgn", 0x5E000124)),
+    "GetTextMetricsA": (2, _api_get_text_metrics),
+    "GetTextExtentExPointA": (7, _api_get_text_extent_ex_point),
+    "MoveToEx": (4, _api_success("MoveToEx", 0x5E000125)),
+    "LineTo": (3, _api_success("LineTo", 0x5E000126)),
+    "CreatePen": (3, _api_success("CreatePen", 0x5E000127)),
+    "GetDeviceCaps": (2, _api_get_device_caps),
 }
 
 

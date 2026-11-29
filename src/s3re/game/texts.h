@@ -1076,4 +1076,44 @@ inline constexpr GameText kVerifyGetCursorPos{0x69ab80};       // "GetCursorPos 
 inline constexpr GameText kVerifyClipCursor{0x69ab70};         // "ClipCursor (&r)"
 inline constexpr GameText kVerifyUnclipCursor{0x69ab94};       // "ClipCursor (NULL)"
 // (end of console-r10)
+// ------------------------------------------------------------ wip/dialog-r10 batch
+// Dirk\dialog.cpp: the VERIFY expressions of the GDI text code
+// (ui_text_draws.cpp, ui_dialog_fonts.cpp, ui_edit_text.cpp).
+inline constexpr GameText kRetvalNotError{0x6976c8};     // "retval != ERROR"
+inline constexpr GameText kRegionNotNull{0x6976d8};      // "hRGN != NULL"
+inline constexpr GameText kDlgFontFailed{0x697748};      // "DLG: Font creation failed. Using default font"
+inline constexpr GameText kGetTextMetrics{0x6977ac};     // "::GetTextMetrics (hDC, &tm)"
+inline constexpr GameText kSelectListBoxFont{0x6977c8};  // "::SelectObject (hDC, GetFont (iFontTypeListBox)) != NULL"
+// "::GetTextExtentExPoint (hDC, sDrawBuffer.c_str (), sDrawBuffer.length (), rExtents.right - ..."
+inline constexpr GameText kGetTextExtentExPoint{0x697cfc};
+inline constexpr GameText kSelectEditFont{0x697d7c};     // "::SelectObject (hDC, GetFont (iFontTypeEdit)) != NULL"
+inline constexpr GameText kSelectPen{0x697db4};          // "::SelectObject (hDC, hPen)"
+inline constexpr GameText kPenNotNull{0x697dd0};         // "hPen != NULL"
+inline constexpr GameText kEditTextColor{0x697de0};      // "::SetTextColor (hDC, GetFontColor (iFontTypeEdit)) != CLR_INVALID"
+inline constexpr GameText kFontIdTextColor{0x697ecc};    // "::SetTextColor (hDC, GetFontColor (iFontId)) != CLR_INVALID"
+// "::SetTextColor (hDC, GetFontColor (iFontTypeButtonShadow)) != CLR_INVALID"
+inline constexpr GameText kButtonShadowTextColor{0x697f08};
+inline constexpr GameText kSelectFontId{0x697f54};       // "::SelectObject (hDC, GetFont (iFontId)) != NULL"
+inline constexpr GameText kOwnTextColor{0x697fc4};       // "::SetTextColor (hDC, textcolor) != CLR_INVALID"
+inline constexpr GameText kFontTextColor{0x697ff4};      // "::SetTextColor (hDC, GetFontColor (iFont)) != CLR_INVALID"
+// "::SetTextColor (hDC, GetFontColor (iFontTypeTooltipShadow)) != CLR_INVALID"
+inline constexpr GameText kTooltipShadowTextColor{0x698030};
+// "::SetTextColor (hDC, GetFontColor (iFontTypeHeaderShadow)) != CLR_INVALID"
+inline constexpr GameText kHeaderShadowTextColor{0x69807c};
+inline constexpr GameText kSelectFontType{0x6980c8};         // "::SelectObject (hDC, GetFont (iFont)) != NULL"
+// "::SetTextColor (hDC, GetFontColor (iFontTypeStaticText)) != CLR_INVALID"
+inline constexpr GameText kStaticTextColor{0x6980f8};
+inline constexpr GameText kSelectStaticTextFont{0x698140};  // "::SelectObject (hDC, GetFont (iFontTypeStaticText)) != NULL"
+// "::SetTextColor (hDC, GetFontColor (iFontTypeStaticTextSelected)) != CLR_INVALID"
+inline constexpr GameText kStaticTextSelectedColor{0x69817c};
+// "::SelectObject (hDC, GetFont (iFontTypeStaticTextSelected)) != NULL"
+inline constexpr GameText kSelectStaticTextSelectedFont{0x6981cc};
+// "::SetTextColor (hDC, GetFontColor (iFontTypeListBox)) != CLR_INVALID"
+inline constexpr GameText kListBoxTextColor{0x698498};
+inline constexpr GameText kSelectListBoxFontNoScope{0x6984e0};  // "SelectObject (hDC, GetFont (iFontTypeListBox)) != NULL"
+// "::SetTextColor (hDC, GetFontColor (iFontTypeListBoxSelected)) != CLR_INVALID"
+inline constexpr GameText kListBoxSelectedTextColor{0x698518};
+// "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL"
+inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
+// (end of dialog-r10)
 }  // namespace s3re::game::texts

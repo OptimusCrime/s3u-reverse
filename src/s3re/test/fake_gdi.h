@@ -19,6 +19,12 @@
 // text surface, Dirk\Text.cpp) are faked as well. With `failures` set,
 // every fake fails now and then the way its VERIFY check tests (null,
 // 0 or CLR_INVALID); without it the results are drawn as before.
+//
+// wip/dialog-r10: with dialog calls enabled (before Install), the GDI calls
+// of the dialog controls' text code are faked too: CreateRectRgn,
+// SelectClipRgn, DeleteObject, GetTextMetricsA (fills the TEXTMETRICA even
+// when it fails), GetTextExtentExPointA, MoveToEx, LineTo, CreatePen and
+// GetDeviceCaps.
 
 #include "test/difftest.h"
 
@@ -35,6 +41,7 @@ public:
     FakeGdi& operator=(const FakeGdi&) = delete;
 
     // Patches the slots and makes this the active fake.
+    void EnableDialogCalls() { dialog_ = true; }
     void Install();
     void Uninstall();
 
@@ -45,6 +52,7 @@ public:
     std::vector<std::uint32_t> log_;
     bool installed_ = false;
     bool failures_ = false;
+    bool dialog_ = false;
 };
 
 }  // namespace s3re::test

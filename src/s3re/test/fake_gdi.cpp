@@ -30,6 +30,15 @@ enum CallId : std::uint32_t {
     kCallGetDC,
     kCallReleaseDC,
     kCallCreateDIBSection,
+    kCallCreateRectRgn,
+    kCallSelectClipRgn,
+    kCallDeleteObject,
+    kCallGetTextMetrics,
+    kCallGetTextExtentExPoint,
+    kCallMoveToEx,
+    kCallLineTo,
+    kCallCreatePen,
+    kCallGetDeviceCaps,
 };
 
 // With failures on: true for about one call in eight.
@@ -209,6 +218,88 @@ void* __stdcall FakeCreateDIBSection(void* dc, const void* info, std::uint32_t u
     return reinterpret_cast<void*>(g_active->rng_.Next32() | 1);
 }
 
+// wip/dialog-r10: the dialog controls' calls (EnableDialogCalls).
+void* __stdcall FakeCreateRectRgn(std::int32_t left, std::int32_t top, std::int32_t right, std::int32_t bottom) {
+    Log({kCallCreateRectRgn, static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top),
+         static_cast<std::uint32_t>(right), static_cast<std::uint32_t>(bottom)});
+    if (Fails()) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(g_active->rng_.Next32() | 1);
+}
+
+std::int32_t __stdcall FakeSelectClipRgn(void* dc, void* region) {
+    Log({kCallSelectClipRgn, U(dc), U(region)});
+    if (Fails()) {
+        return 0;  // ERROR
+    }
+    return g_active->rng_.Range(1, 3);
+}
+
+int __stdcall FakeDeleteObject(void* object) {
+    Log({kCallDeleteObject, U(object)});
+    return Fails() ? 0 : 1;
+}
+
+// GetTextMetricsA(dc, metrics): text-like metrics (the TEXTMETRICA is
+// filled even when the call fails, so callers that go on read the same).
+int __stdcall FakeGetTextMetrics(void* dc, void* metrics) {
+    Log({kCallGetTextMetrics, U(dc)});
+    Rng& rng = g_active->rng_;
+    std::uint8_t bytes[56];
+    rng.Fill(bytes, sizeof(bytes));
+    std::int32_t fields[5];
+    for (std::int32_t& field : fields) {
+        field = rng.Chance(1, 16) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 30);
+    }
+    std::memcpy(bytes, fields, sizeof(fields));  // height, ascent, descent, internal and external leading
+    std::memcpy(metrics, bytes, sizeof(bytes));
+    return Fails() ? 0 : 1;
+}
+
+// GetTextExtentExPointA(dc, text, length, maxExtent, fit*, dx*, size*):
+// a fit count 0..length (sometimes anything), a size; dx is not written.
+int __stdcall FakeGetTextExtentExPoint(void* dc, const char* text, std::int32_t length, std::int32_t maxExtent,
+                                       std::int32_t* fit, std::int32_t* dx, void* size) {
+    Log({kCallGetTextExtentExPoint, U(dc), static_cast<std::uint32_t>(length), static_cast<std::uint32_t>(maxExtent),
+         fit != nullptr ? 1u : 0u, dx != nullptr ? 1u : 0u, size != nullptr ? 1u : 0u});
+    LogText(text, length);
+    Rng& rng = g_active->rng_;
+    if (fit != nullptr) {
+        *fit = rng.Chance(1, 16) ? static_cast<std::int32_t>(rng.Next32())
+                                 : rng.Range(0, length > 0 && length < 1000 ? length : 0);
+    }
+    if (size != nullptr) {
+        const std::int32_t extent[2] = {rng.Range(0, 700), rng.Range(0, 40)};
+        std::memcpy(size, extent, sizeof(extent));
+    }
+    return Fails() ? 0 : 1;
+}
+
+int __stdcall FakeMoveToEx(void* dc, std::int32_t x, std::int32_t y, void* point) {
+    Log({kCallMoveToEx, U(dc), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), U(point)});
+    return Fails() ? 0 : 1;
+}
+
+int __stdcall FakeLineTo(void* dc, std::int32_t x, std::int32_t y) {
+    Log({kCallLineTo, U(dc), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)});
+    return Fails() ? 0 : 1;
+}
+
+void* __stdcall FakeCreatePen(std::int32_t style, std::int32_t width, std::uint32_t colour) {
+    Log({kCallCreatePen, static_cast<std::uint32_t>(style), static_cast<std::uint32_t>(width), colour});
+    if (Fails()) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(g_active->rng_.Next32() | 1);
+}
+
+std::int32_t __stdcall FakeGetDeviceCaps(void* dc, std::int32_t index) {
+    Log({kCallGetDeviceCaps, U(dc), static_cast<std::uint32_t>(index)});
+    return g_active->rng_.Chance(1, 8) ? static_cast<std::int32_t>(g_active->rng_.Next32())
+                                       : g_active->rng_.Range(60, 140);
+}
+
 struct Slot {
     std::uintptr_t address;
     const void* fake;
@@ -232,6 +323,18 @@ const Slot kSlots[] = {
     {g_importCreateDIBSection.address(), reinterpret_cast<const void*>(&FakeCreateDIBSection)},
 };
 
+const Slot kDialogSlots[] = {
+    {g_importCreateRectRgn.address(), reinterpret_cast<const void*>(&FakeCreateRectRgn)},
+    {g_importSelectClipRgn.address(), reinterpret_cast<const void*>(&FakeSelectClipRgn)},
+    {g_importDeleteObject.address(), reinterpret_cast<const void*>(&FakeDeleteObject)},
+    {g_importGetTextMetricsA.address(), reinterpret_cast<const void*>(&FakeGetTextMetrics)},
+    {g_importGetTextExtentExPointA.address(), reinterpret_cast<const void*>(&FakeGetTextExtentExPoint)},
+    {g_importMoveToEx.address(), reinterpret_cast<const void*>(&FakeMoveToEx)},
+    {g_importLineTo.address(), reinterpret_cast<const void*>(&FakeLineTo)},
+    {g_importCreatePen.address(), reinterpret_cast<const void*>(&FakeCreatePen)},
+    {g_importGetDeviceCaps.address(), reinterpret_cast<const void*>(&FakeGetDeviceCaps)},
+};
+
 }  // namespace
 
 void FakeGdi::Install() {
@@ -239,12 +342,22 @@ void FakeGdi::Install() {
     for (const Slot& slot : kSlots) {
         PatchBytes(slot.address, &slot.fake, sizeof(slot.fake));
     }
+    if (dialog_) {
+        for (const Slot& slot : kDialogSlots) {
+            PatchBytes(slot.address, &slot.fake, sizeof(slot.fake));
+        }
+    }
     installed_ = true;
 }
 
 void FakeGdi::Uninstall() {
     if (!installed_) {
         return;
+    }
+    if (dialog_) {
+        for (const Slot& slot : kDialogSlots) {
+            UnpatchBytes(slot.address);
+        }
     }
     for (const Slot& slot : kSlots) {
         UnpatchBytes(slot.address);

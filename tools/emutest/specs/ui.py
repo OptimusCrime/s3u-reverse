@@ -3659,3 +3659,390 @@ SPECS += [
          presets=dlg_presets(lvc_scroll_world), callees=LVC_SCROLL_CALLEES, virtuals={0x18: 1},
          exempt_blocks=(0x0041e1b0,)),  # the up button's address (this + 0xb8) tested for null: dead
 ]
+
+
+# -- wip/dialog-r10: the GDI text code (ui_text_draws.cpp, ui_dialog_fonts.cpp,
+# ui_edit_text.cpp). The surfaces at DLGT_SURFACES (a few addresses: the
+# VERIFY messages' allocator byte is the low byte of the surface or clip
+# pointer) share one IDirectDrawSurface (FAKE_VTABLE: GetDC 0x44 writes a DC,
+# ReleaseDC 0x68) and owner; GDI calls are API probes; a failed VERIFY ends
+# the run in Win32::ThrowWin32Error's throw (the exception object compared).
+# Dialog::Font / Color read random tables. --
+DLGT_SURFACES = (GDI_SURFACE, GDI_SURFACE + 0x105, GDI_SURFACE + 0x2a9)
+DLGT_CLIPS = (GDI_RECT, GDI_RECT + 0x37)
+
+
+def dlgt_surface_fields(rng):
+    out = [(GDI_IFACE, FAKE_VTABLE, 4), (GDI_OWNER, FAKE_VTABLE, 4)]
+    for surface in DLGT_SURFACES:
+        out += [(surface + 8, WORLD_BASE + GDI_IFACE, 4), (surface + 0xc, WORLD_BASE + GDI_OWNER, 4)]
+    return out
+
+
+def dlgt_globals(rng, pool, args):
+    """The font table (16 fonts) and the colour table (14 colours)."""
+    return ([(0x007a809c + 4 * i, rng.choice([0, rng.getrandbits(32)]), 4) for i in range(16)] +
+            [(0x007a8064 + 4 * i, rng.getrandbits(32), 4) for i in range(14)] +
+            [(0x007a823c, WORLD_BASE + rng.choice(DLGT_SURFACES), 4)])
+
+
+def dlgt_coord(rng, pool):
+    return rng.choice([0, rng.randint(-20, 700), rng.randint(-20, 700), rng.getrandbits(32)]) & 0xFFFFFFFF
+
+
+DLGT_VIRTUALS = {0x00: 1, 0x0c: 0,
+                 0x44: (2, {1: 0}, {"com": True, "returns": hresult_from}),
+                 0x68: (2, {}, {"com": True, "returns": hresult_from})}
+DLGT_VIRTUAL_EFFECTS = {0x44: gdi_write_dc}
+DLGT_CALLEES = {**EXCEPTION_CTORS}
+
+
+def dlgt_label_state(rng, pool, args):
+    """A CStaticText at GDI_THIS: rect, own colour flag and colour,
+    highlight, text, format, font type."""
+    out = dlgt_surface_fields(rng) + gdi_rect_fields(rng, GDI_THIS + 8)
+    for offset in DLGT_CLIPS:
+        out += gdi_rect_fields(rng, offset)
+    out += [(GDI_THIS + 0x20, rng.choice([0, 0, 1, 0x80]), 1), (GDI_THIS + 0x24, rng.getrandbits(32), 4),
+            (GDI_THIS + 0x38, rng.choice([0, 0, 1, 0xff]), 1), (GDI_THIS + 0x3c, rng.getrandbits(32), 4),
+            (GDI_THIS + 0x40, rng.choice([5, 5, 5, 5, 5, 5, 7, 7, 7, 12, 12, 12, 0, 1, 2, 6, 11, 13]), 4)]
+    fields, _ = string_fields(rng, GDI_THIS + 0x28, GDI_TEXT)
+    return out + fields
+
+
+# The blocks after a VERIFY's Win32::ThrowWin32Error (destroying its
+# message) run only if the throw returned: exempt (DLGT_AFTER_THROW).
+DLGT_AFTER_THROW = {
+    "CScreenElement_GetClippedDC": (0x00415e26, 0x00415f48, 0x0041603f),
+    "CStaticText_Draw": (0x0041cbe9, 0x0041cd27, 0x0041ce4a, 0x0041cf6d, 0x0041d090, 0x0041d1b7, 0x0041d32a,
+                         0x0041d4ae, 0x0041d5fa, 0x0041d62b, 0x0041d71e),
+    "Dialog_GetLineHeight": (0x00416a42, 0x00416b82, 0x00416bad, 0x00416bb7, 0x00416bbb, 0x00416bc1, 0x00416bca),
+}
+
+SPECS += [
+    Spec("CScreenElement_GetClippedDC", 0x00415cd0, "fastcall",
+         [anything, anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          dlgt_coord, dlgt_coord, dlgt_coord, dlgt_coord],
+         presets=lambda rng, pool, args: dlgt_surface_fields(rng),
+         exempt_blocks=DLGT_AFTER_THROW["CScreenElement_GetClippedDC"],
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+    Spec("CStaticText_Draw", 0x0041ca70, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          one_of(*[WORLD_BASE + c for c in DLGT_CLIPS]), anything],
+         presets=dlgt_label_state, globals=dlgt_globals, case_scale=3,
+         exempt_blocks=DLGT_AFTER_THROW["CStaticText_Draw"],
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+    Spec("Dialog_GetLineHeight", 0x004168d0, "fastcall", [anything, anything, anything],
+         presets=lambda rng, pool, args: dlgt_surface_fields(rng), globals=dlgt_globals,
+         exempt_blocks=DLGT_AFTER_THROW["Dialog_GetLineHeight"],
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+]
+
+
+def dlgt_text_view_state(rng, pool, args):
+    """A CTextView at GDI_THIS: vbptr +4 to its element, client rect, line
+    height (never 0), line limit (often none), format, a text with some
+    newlines."""
+    out = dlgt_surface_fields(rng) + gdi_rect_fields(rng, GDI_THIS + 0x3f0)
+    out += [(GDI_THIS + 4, WORLD_BASE + GDI_TABLE, 4), (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS + 4)) & 0xFFFFFFFF, 4),
+            (GDI_THIS + 0x40c, rng.choice([rng.randint(1, 30), rng.randint(1, 30), rng.randint(-5, -1)]) & 0xFFFFFFFF,
+             4),
+            (GDI_THIS + 0x420, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randint(0, 12), rng.getrandbits(32)]), 4),
+            (GDI_THIS + 0x428, rng.getrandbits(32), 4)]
+    fields, ptr = string_fields(rng, GDI_THIS + 0x410, GDI_TEXT)
+    out += fields
+    length = next(v for o, v, w in fields if o == GDI_THIS + 0x418)
+    if ptr == WORLD_BASE + GDI_TEXT + 1 and length:
+        for _ in range(rng.randrange(4)):
+            out.append((GDI_TEXT + 1 + rng.randrange(length), 0x0A, 1))
+    return out
+
+
+DLGT_AFTER_THROW["CTextView_Reflow"] = (0x00421015,)
+# Also dead in Reflow: 0x4210f3 (the newline string without a buffer: it
+# always has one after assign(1, newline)) and 0x4211bd (its inlined
+# destructor's _Grow(0, false) is never true: erase(0, npos) keeps nothing).
+DLGT_REFLOW_DEAD = (0x004210f3, 0x004211bd)
+
+SPECS += [
+    # The code after its ret 4 (0x421260) is another function.
+    Spec("DirectX_CSurface_ReleaseDC", 0x00421210, "fastcall",
+         [one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]), anything, anything], cover_until=0x00421252,
+         presets=lambda rng, pool, args: dlgt_surface_fields(rng),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+    Spec("CTextView_Reflow", 0x00420eb0, "fastcall", [one_of(WORLD_BASE + GDI_THIS), anything],
+         presets=dlgt_text_view_state, globals=dlgt_globals,
+         exempt_blocks=DLGT_AFTER_THROW["CTextView_Reflow"] + DLGT_REFLOW_DEAD,
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees=DLGT_CALLEES),
+]
+
+
+def dlgt_text_view_draw_state(rng, pool, args):
+    """CTextView::Draw's `this` at GDI_THIS (the view + 0x434): vbptr
+    this - 0x430 to the element, client rect, first line, line height,
+    format, text, the clip rects."""
+    out = dlgt_surface_fields(rng) + gdi_rect_fields(rng, GDI_THIS - 0x44)
+    for offset in DLGT_CLIPS:
+        out += gdi_rect_fields(rng, offset)
+    out += [(GDI_THIS - 0x430, WORLD_BASE + GDI_TABLE, 4),
+            (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS - 0x430)) & 0xFFFFFFFF, 4),
+            (GDI_THIS - 0x34, rng.choice([0, rng.randint(0, 20), rng.getrandbits(32)]), 4),
+            (GDI_THIS - 0x28, rng.choice([rng.randint(1, 30), rng.getrandbits(32)]), 4),
+            (GDI_THIS - 0xc, rng.getrandbits(32), 4)]
+    fields, _ = string_fields(rng, GDI_THIS - 0x24, GDI_TEXT)
+    return out + fields
+
+
+DLGT_AFTER_THROW["CTextView_Draw"] = (0x0042145c, 0x00421557, 0x0042164d, 0x0042174a, 0x00421859, 0x0042196d)
+
+SPECS += [
+    Spec("CTextView_Draw", 0x004212b0, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          one_of(*[WORLD_BASE + c for c in DLGT_CLIPS]), anything],
+         presets=dlgt_text_view_draw_state, globals=dlgt_globals, case_scale=2,
+         exempt_blocks=DLGT_AFTER_THROW["CTextView_Draw"],
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
+         callees={**DLGT_CALLEES, 0x417480: GDI_DRAW_CALLEES[0x417480]}),
+]
+
+
+DLGT_ITEMS = GDI_TEXT + 0x800  # the list box's item strings (16 bytes each)
+DLGT_ITEM_TEXT = GDI_TEXT + 0xc00  # their characters (0x40 each)
+
+
+def dlgt_list_box_state(rng, pool, args):
+    """CListBox::Draw's `this` at GDI_THIS (the element part): vbptr
+    this - 0x440, the from-top flag, line height, item rect, first visible
+    (at most the count: IndexCheck's out-of-range path is not this spec's),
+    visible rows, selection, the item vector (this - 0x24: items at +8,
+    count +0x14), the clip rects."""
+    out = dlgt_surface_fields(rng) + gdi_rect_fields(rng, GDI_THIS - 0x48)
+    for offset in DLGT_CLIPS:  # mostly the whole screen: the item box is then rarely empty
+        if rng.random() < 0.7:
+            out += [(offset + 4 * k, v, 4) for k, v in enumerate((0, 0, 1024, 768))]
+        else:
+            out += gdi_rect_fields(rng, offset)
+    count = rng.choice([0, 1, 2, 5, 5, 8, 8, rng.randrange(9)])
+    first = rng.randint(0, count)
+    out += [(GDI_THIS - 0x440, WORLD_BASE + GDI_TABLE, 4),
+            (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS - 0x440)) & 0xFFFFFFFF, 4),
+            (GDI_THIS - 0x54, rng.choice([0, 0, 1, 0x80]), 1),
+            (GDI_THIS - 0x50, rng.choice([rng.randint(0, 30), rng.getrandbits(32)]), 4),
+            (GDI_THIS - 0x34, first, 4),
+            (GDI_THIS - 0x30, rng.choice([0, 1, 3, 9, rng.randrange(12)]), 4),
+            (GDI_THIS - 0x2c, rng.choice([0, 1, 2, first, first, first, first, first, first, first + 1,
+                                          0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (GDI_THIS - 0x24, FAKE_VTABLE, 4), (GDI_THIS - 0x24 + 8, WORLD_BASE + DLGT_ITEMS, 4),
+            (GDI_THIS - 0x10, count, 4)]
+    for k in range(count):
+        item = DLGT_ITEMS + 16 * k
+        length = rng.choice([0, 1, 5, 12, 0x30])
+        text = DLGT_ITEM_TEXT + 0x40 * k
+        out += [(item + 4, 0 if length == 0 and rng.random() < 0.5 else WORLD_BASE + text + 1, 4),
+                (item + 8, length, 4), (item + 12, length, 4)]
+        out += [(text + 1 + i, rng.randint(0x20, 0x7e), 1) for i in range(length)] + [(text + 1 + length, 0, 1)]
+    return out
+
+
+# CListBox::Draw: after-throw blocks, and 0x41f89a, the compiler's null
+# test of the "" literal 0x7a7868 (never taken).
+DLGT_AFTER_THROW["CListBox_Draw"] = (0x0041f89a, 0x0041f8e2, 0x0041f9f5, 0x0041fb03, 0x0041fc19, 0x0041fd8b,
+                                     0x0041fecf, 0x0042000c, 0x00420140, 0x0042016d, 0x004202bb)
+
+SPECS += [
+    Spec("CListBox_Draw", 0x0041f700, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          one_of(*[WORLD_BASE + c for c in DLGT_CLIPS]), anything],
+         presets=dlgt_list_box_state, globals=dlgt_globals, case_scale=3,
+         exempt_blocks=DLGT_AFTER_THROW["CListBox_Draw"],
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
+         callees={**DLGT_CALLEES, 0x417480: GDI_DRAW_CALLEES[0x417480]}),
+]
+
+
+def dlgt_text_button_state(rng, pool, args):
+    """CTextButton::Draw's `this` at GDI_THIS (the element part): vbptr
+    this - 0x70, the pressed/checked bytes of the button part (this - 0x74),
+    the text (this - 0x18), the font id (this - 8), the area rects."""
+    out = dlgt_surface_fields(rng)
+    for offset in DLGT_CLIPS:
+        out += gdi_rect_fields(rng, offset)
+    out += [(GDI_THIS - 0x70, WORLD_BASE + GDI_TABLE, 4),
+            (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS - 0x70)) & 0xFFFFFFFF, 4),
+            (GDI_THIS - 0x74 + 0x49, rng.choice([0, 0, 1]), 1), (GDI_THIS - 0x74 + 0x4a, rng.choice([0, 0, 1]), 1),
+            (GDI_THIS - 0x8, rng.choice([10, 10, 0, 1, 2, 5, 8, 9, 11, 13]), 4)]
+    fields, _ = string_fields(rng, GDI_THIS - 0x18, GDI_TEXT)
+    return out + fields
+
+
+SPECS += [
+    Spec("CTextButton_Draw", 0x0041b980, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          one_of(*[WORLD_BASE + c for c in DLGT_CLIPS]), anything],
+         presets=dlgt_text_button_state, globals=dlgt_globals, case_scale=2,
+         # After-throw blocks, and 0x41ba97, the "" literal's null test.
+         exempt_blocks=(0x0041ba97, 0x0041badf, 0x0041bc07, 0x0041bd30, 0x0041be48, 0x0041bfd1, 0x0041c0fe,
+                        0x0041c22b, 0x0041c356),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
+         callees={**DLGT_CALLEES, 0x41ad70: (3, "thiscall", "probe", None, gdi_rect_record(1))}),
+]
+
+
+# -- CEditControl's keys and characters (ui_edit_text.cpp): `this` (the
+# element part) at GDI_THIS, the control at this - 0x70, vbptr this - 0x6c
+# to the element (FAKE_VTABLE: Invalidate 0x1c), the change functor a fake
+# object; ScrollToCursor is probed. --
+DLGT_FUNCTOR = GDI_REGION + 0x4800
+
+
+def dlgt_edit_state(rng, pool, args):
+    out = [(GDI_THIS - 0x6c, WORLD_BASE + GDI_TABLE, 4),
+           (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS - 0x6c)) & 0xFFFFFFFF, 4), (GDI_ELEMENT, FAKE_VTABLE, 4),
+           (DLGT_FUNCTOR, FAKE_VTABLE, 4),
+           (GDI_THIS - 0x64, rng.choice([0, 0, 0, 1]), 1), (GDI_THIS - 0x38, rng.choice([0, WORLD_BASE + DLGT_FUNCTOR]), 4),
+           (GDI_THIS - 0x2c, rng.choice([0, 1, 1]), 1), (GDI_THIS - 0x28, rng.choice([0, 0, 0, 1]), 1)]
+    fields, _ = wstring_fields(rng, GDI_THIS - 0x24, GDI_TEXT)
+    out += fields
+    length = next(v for o, v, w in fields if o == GDI_THIS - 0x24 + 8)
+    cursor = rng.choice([0, length, length - 1, rng.randint(0, max(length, 0)), length + 1, rng.getrandbits(32)])
+    return out + [(GDI_THIS - 0x10, cursor & 0xFFFFFFFF, 4)]
+
+
+def dlgt_key(rng, pool):
+    return rng.choice([0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x2d, 0x2e, 0x2e, 0x2e, 0x22, 0x2f, 0x41, 0x90,
+                       rng.getrandbits(32)])
+
+
+SPECS += [
+    Spec("CEditControl_OnKeyDown", 0x00418fe0, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(1, 0x101, 0xab01), dlgt_key, anything, anything, anything],
+         presets=dlgt_edit_state, cover_until=0x00419255,
+         # Dead: 0x419088 (_Grow(0, true) for L"" is false), 0x41917b (the
+         # joined text is always shared by the assign, so its release only
+         # decrements), 0x4191dc/0x4191e0 (the tail, a part of the text, is
+         # never shared, so it is always freed).
+         exempt_blocks=(0x00419088, 0x0041917b, 0x004191dc, 0x004191e0),
+         virtuals={0x00: 1, 0x1c: 0}, callees={0x419630: (0, "thiscall", "probe")}),
+]
+
+
+def dlgt_char_state(rng, pool, args):
+    out = dlgt_edit_state(rng, pool, args)
+    length = next(v for o, v, w in out if o == GDI_THIS - 0x24 + 8)
+    return out + [(GDI_THIS - 0x2b, rng.choice([0, 0, 1]), 1), (GDI_THIS - 0x2a, rng.choice([0, 1]), 1),
+                  (GDI_THIS - 0x8, rng.choice([0, length, length + 1, 0x20, rng.getrandbits(32)]) & 0xFFFFFFFF, 4)]
+
+
+def dlgt_char_word(rng, pool):
+    """Message dword 1: the backspace byte (+4) and the character's low word
+    (+6): letters, digits, controls, Latin-1, 0xffff (the CRT's table path
+    only: characters from 0x100 on would call GetStringTypeW)."""
+    char = rng.choice([0x41, 0x7a, 0x35, 0x20, 0x2e, 0x08, 0x0d, 0x7f, 0xe4, 0xdf, 0xa0, 0xffff,
+                       rng.randrange(0x100)])
+    low = rng.choice([8, 8, 0, rng.getrandbits(8)])
+    return (char << 16) | (rng.getrandbits(8) << 8) | low
+
+
+SPECS += [
+    Spec("CEditControl_OnChar", 0x00419280, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(3, 0x103), dlgt_char_word, anything, anything, anything],
+         presets=dlgt_char_state,
+         # MB_CUR_MAX 1 or 2; the CRT's ctype table pointer (0x7a5f84) half
+         # the time at random world words, so that characters 0x80..0xff get
+         # classes (the C locale gives them none).
+         globals=lambda rng, pool, args: [(0x007a5808, rng.choice([1, 1, 2]), 4)] + (
+             [(0x007a5f84, WORLD_BASE + GDI_REGION + 0x8000, 4)] if rng.random() < 0.5 else []),
+         # Dead: 0x4195dd (the control part's null test), 0x41953c (the
+         # joined text is shared by the assign: its release decrements),
+         # 0x4195a0/0x4195a4 (the tail, a later part of the text, is never
+         # shared: it is freed).
+         exempt_blocks=(0x004195dd, 0x0041953c, 0x004195a0, 0x004195a4),
+         virtuals={0x00: 1, 0x1c: 0},
+         callees={0x419630: (0, "thiscall", "probe"), 0x41a570: (0, "thiscall", "probe")}),
+]
+
+
+def dlgt_scroll_state(rng, pool, args):
+    """CEditControl::ScrollToCursor's control at GDI_THIS: vbptr +4 (the
+    element at GDI_ELEMENT; its rect gives the width), the wide text +0x4c,
+    first visible +0x5c, cursor +0x60 (at most a little past the end: from
+    far past it the scroll would walk there in steps of 3)."""
+    out = dlgt_surface_fields(rng) + gdi_rect_fields(rng, GDI_ELEMENT + 8)
+    out += [(GDI_THIS + 4, WORLD_BASE + GDI_TABLE, 4), (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS + 4)) & 0xFFFFFFFF, 4)]
+    # The text: no zero characters (WideToNarrowString would loop for ever),
+    # ASCII, Latin-1 and some above 0xff (wcstombs's -1).
+    length = rng.choice([0, 1, 3, 10, 25, rng.randrange(60)])
+    out += [(GDI_THIS + 0x4c, rng.getrandbits(8), 1), (GDI_THIS + 0x4c + 4, WORLD_BASE + GDI_TEXT + 2, 4),
+            (GDI_THIS + 0x4c + 8, length, 4), (GDI_THIS + 0x4c + 12, length, 4), (GDI_TEXT + 1, 0, 1)]
+    for k in range(length):
+        roll = rng.random()
+        word = rng.randrange(0x20, 0x7f) if roll < 0.8 else (rng.randrange(0x80, 0x100) if roll < 0.95
+                                                              else rng.randrange(0x100, 0x10000))
+        out.append((GDI_TEXT + 2 + 2 * k, word, 2))
+    out.append((GDI_TEXT + 2 + 2 * length, 0, 2))
+    cursor = rng.randint(0, length + 4)
+    first = rng.choice([0, cursor, cursor, cursor, cursor + 2, max(cursor - 10, 0), rng.randint(0, length + 4),
+                        -3 & 0xFFFFFFFF])
+    return out + [(GDI_THIS + 0x5c, first & 0xFFFFFFFF, 4), (GDI_THIS + 0x60, cursor, 4)]
+
+
+SPECS += [
+    # The CRT's wcstombs is probed as in WideToNarrowString's spec.
+    Spec("CEditControl_ScrollToCursor", 0x00419630, "fastcall", [one_of(WORLD_BASE + GDI_THIS), anything],
+         presets=dlgt_scroll_state, globals=dlgt_globals, case_scale=3,
+         # After-throw blocks 0x41976e and 0x4199a0; dead 0x419871 (a
+         # non-empty copy without a buffer). The step back (0x4199fc) needs
+         # first == cursor and a negative fit count from the probe.
+         exempt_blocks=(0x0041976e, 0x004199a0, 0x00419871),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS, callees={**DLGT_CALLEES, **W2N_CALLEES}),
+]
+
+
+def dlgt_wide_text(rng, offset, buffer):
+    """A wide string at world `offset`, characters at `buffer` + 2 (count
+    byte 0): no zero characters (WideToNarrowString would loop for ever),
+    ASCII, Latin-1, a few above 0xff. Returns (fields, length)."""
+    length = rng.choice([0, 1, 3, 10, 25, rng.randrange(60)])
+    out = [(offset, rng.getrandbits(8), 1), (offset + 4, WORLD_BASE + buffer + 2, 4), (offset + 8, length, 4),
+           (offset + 12, length, 4), (buffer + 1, 0, 1)]
+    for k in range(length):
+        roll = rng.random()
+        word = rng.randrange(0x20, 0x7f) if roll < 0.8 else (rng.randrange(0x80, 0x100) if roll < 0.95
+                                                              else rng.randrange(0x100, 0x10000))
+        out.append((buffer + 2 + 2 * k, word, 2))
+    out.append((buffer + 2 + 2 * length, 0, 2))
+    return out, length
+
+
+def dlgt_edit_draw_state(rng, pool, args):
+    """CEditControl::Draw's `this` at GDI_THIS (the element part): vbptr
+    this - 0x6c to the element (its focus byte), the password byte, the
+    text, first visible (within the text: past it substr throws), cursor."""
+    out = dlgt_surface_fields(rng)
+    for offset in DLGT_CLIPS:
+        out += gdi_rect_fields(rng, offset)
+    out += [(GDI_THIS - 0x6c, WORLD_BASE + GDI_TABLE, 4),
+            (GDI_TABLE + 4, (GDI_ELEMENT - (GDI_THIS - 0x6c)) & 0xFFFFFFFF, 4),
+            (GDI_ELEMENT + 0x1c, rng.choice([0, 1, 1, 1]), 1), (GDI_THIS - 0x29, rng.choice([0, 0, 1]), 1)]
+    fields, length = dlgt_wide_text(rng, GDI_THIS - 0x24, GDI_TEXT)
+    first = rng.choice([0, 0, rng.randint(0, length), length])
+    cursor = rng.choice([first, first + 1, rng.randint(first, length + 2), rng.randint(0, length), length])
+    return out + fields + [(GDI_THIS - 0x14, first, 4), (GDI_THIS - 0x10, cursor, 4)]
+
+
+def dlgt_pen_globals(rng, pool, args):
+    return dlgt_globals(rng, pool, args) + [(0x007a8240, rng.choice([0, rng.getrandbits(32) | 1,
+                                                                     rng.getrandbits(32) | 1]), 4)]
+
+
+SPECS += [
+    Spec("CEditControl_Draw", 0x00419b80, "fastcall",
+         [one_of(WORLD_BASE + GDI_THIS), anything, one_of(*[WORLD_BASE + s for s in DLGT_SURFACES]),
+          one_of(*[WORLD_BASE + c for c in DLGT_CLIPS]), anything],
+         presets=dlgt_edit_draw_state, globals=dlgt_pen_globals, case_scale=2,
+         # After-throw blocks (a VERIFY's message destroyed after the throw).
+         exempt_blocks=(0x00419de2, 0x00419eec, 0x00419fe4, 0x0041a17c, 0x0041a27e, 0x0041a372, 0x0041a482,
+                        0x0041a511),
+         virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
+         callees={**DLGT_CALLEES, **W2N_CALLEES, 0x4187d0: (3, "thiscall", "probe", None, gdi_rect_record(1))}),
+]

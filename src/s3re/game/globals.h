@@ -786,6 +786,27 @@ inline constexpr GameGlobal<CreateDIBSectionImport> g_importCreateDIBSection{0x6
 using IntersectRectImport = int(__stdcall*)(void* out, const void* a, const void* b);
 inline constexpr GameGlobal<IntersectRectImport> g_importIntersectRect{0x6552fc};  // USER32.dll
 // (DeleteObject: g_importDeleteObject above.)
+// wip/dialog-r10: the GDI text code of Dirk\dialog.cpp (ui_text_draws.cpp,
+// ui_dialog_fonts.cpp, ui_edit_text.cpp; test/fake_gdi.h fakes them).
+using CreateRectRgnImport = void*(__stdcall*)(std::int32_t left, std::int32_t top, std::int32_t right,
+                                              std::int32_t bottom);
+using SelectClipRgnImport = std::int32_t(__stdcall*)(void* dc, void* region);
+using GetTextMetricsAImport = int(__stdcall*)(void* dc, void* metrics);
+using GetTextExtentExPointAImport = int(__stdcall*)(void* dc, const char* text, std::int32_t length,
+                                                    std::int32_t maxExtent, std::int32_t* fit, std::int32_t* dx,
+                                                    void* size);
+using MoveToExImport = int(__stdcall*)(void* dc, std::int32_t x, std::int32_t y, void* point);
+using LineToImport = int(__stdcall*)(void* dc, std::int32_t x, std::int32_t y);
+using CreatePenImport = void*(__stdcall*)(std::int32_t style, std::int32_t width, std::uint32_t colour);
+using GetDeviceCapsImport = std::int32_t(__stdcall*)(void* dc, std::int32_t index);
+inline constexpr GameGlobal<CreateRectRgnImport> g_importCreateRectRgn{0x655048};
+inline constexpr GameGlobal<SelectClipRgnImport> g_importSelectClipRgn{0x65504c};
+inline constexpr GameGlobal<GetTextMetricsAImport> g_importGetTextMetricsA{0x655034};
+inline constexpr GameGlobal<GetTextExtentExPointAImport> g_importGetTextExtentExPointA{0x655074};
+inline constexpr GameGlobal<MoveToExImport> g_importMoveToEx{0x655070};
+inline constexpr GameGlobal<LineToImport> g_importLineTo{0x65502c};
+inline constexpr GameGlobal<CreatePenImport> g_importCreatePen{0x655050};
+inline constexpr GameGlobal<GetDeviceCapsImport> g_importGetDeviceCaps{0x655044};
 // DirectX::CGameMainWindow's handlers (Gamebase.cpp 0x5b5dc0..0x5b5e50; USER32).
 using DefWindowProcAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
                                                        std::uint32_t lParam);
@@ -974,5 +995,9 @@ using ClipCursorImport = std::int32_t(__stdcall*)(const void* rect);  // const R
 inline constexpr GameGlobal<GetCursorPosImport> g_importGetCursorPos{0x6552c4};  // USER32.dll
 inline constexpr GameGlobal<ClipCursorImport> g_importClipCursor{0x6552c0};      // USER32.dll
 // (end of console-r10)
+// wip/dialog-r10: the CRT's MB_CUR_MAX (__mb_cur_max; 1 in the single-byte
+// locale; CEditControl::OnChar accepts non-ASCII characters only when it
+// isn't 1).
+// (end of dialog-r10)
 
 }  // namespace s3re::game
