@@ -3758,3 +3758,29 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x14, 0, 4)] if rng.random() < 0.5 else [],
          eax_mask=0),
 ]
+
+
+# -- framework-r11: the exception copy constructors and two folded getters
+# (win32_exception_copies.cpp). The copy is built at world 0 from the
+# exception at STRING_OTHER (its message at +8, member_strings); the getter
+# copies the string at +0x1c of world 0 into STRING_RESULT.
+# Dead (all three): the inlined assign's cap of a length above 0xFFFFFFFF
+# (start + 0x5f / 0x2c) and its self-assignment path (the target is a new
+# object or the result, never the source's own string; the blocks from
+# start + 0x66 / 0x33 to the split after it). 0x6107fd is the padding after
+# CException's last jmp (a function nobody calls starts at 0x610800).
+# null_string_count (a full count on the static empty string) reaches the
+# copy of a string without a buffer.
+SPECS += [
+    Spec("Win32_CException_CopyConstruct", 0x00610690, "thiscall", [one_of(STRING_OTHER_PTR), mostly_derived],
+         presets=member_strings((), (0x08,)), globals=null_string_count,
+         exempt_blocks=tuple(0x00610690 + d for d in (0x5f, 0x66, 0x70, 0x75, 0x85, 0x87, 0x8b, 0xb3,
+                                                                    0xbb)) + (0x006107fd,)),
+    Spec("Win32_CRunTimeError_CopyConstruct", 0x00610510, "thiscall", [one_of(STRING_OTHER_PTR), mostly_derived],
+         presets=member_strings((), (0x08,)), globals=null_string_count,
+         exempt_blocks=tuple(0x00610510 + d for d in (0x5f, 0x66, 0x70, 0x75, 0x85, 0x87, 0x8b, 0xb3, 0xbb))),
+    Spec("GetMemberString1c", 0x00613910, "thiscall", [one_of(STRING_RESULT_PTR)], presets=member_strings((0x1c,)),
+         globals=null_string_count,
+         exempt_blocks=tuple(0x00613910 + d for d in (0x2c, 0x33, 0x3d, 0x42, 0x52, 0x54, 0x58, 0x7f, 0x87))),
+    Spec("GetMemberDword18", 0x00613900, "thiscall", []),
+]
