@@ -3640,3 +3640,22 @@ SPECS += [
              [LVC_RECT, anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(30)]), lvc_most],
              0x00656900),
 ]
+
+
+# -- wip/listview-r10 batch 6: the CVScrollBar constructor
+# (ui_control_constructors.cpp), with the objects of batch 5 and the up and
+# down buttons' vbptrs (+0xbc, +0x13c) to MEMBER_VBTABLE.
+LVC_SCROLL_CALLEES = dict(LVC_CALLEES)
+del LVC_SCROLL_CALLEES[0x41df70]
+
+
+def lvc_scroll_world(rng):
+    return lvc_world(0x00656494)(rng) + [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0xbc, 0x13c)]
+
+
+SPECS += [
+    Spec("CVScrollBar_Construct", 0x0041df70, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, LVC_RECT, anything, lvc_most],
+         presets=dlg_presets(lvc_scroll_world), callees=LVC_SCROLL_CALLEES, virtuals={0x18: 1},
+         exempt_blocks=(0x0041e1b0,)),  # the up button's address (this + 0xb8) tested for null: dead
+]

@@ -364,6 +364,10 @@ inline constexpr std::uint32_t kListViewLines = 0x6568d4;         // WCValOrdere
 inline constexpr std::uint32_t kListViewCells = 0x6568b8;         // WCValSkipListDict<int, CScreenElement*> (+0x100)
 inline constexpr std::uint32_t kListViewScrollFunctor = 0x6568b0;  // the scroll bar's callback object (+0x4b0)
 inline constexpr std::uint32_t kListViewCellFunctor = 0x6568a8;    // the cells' callback object (+0x4c8)
+inline constexpr std::uint32_t kCVScrollBar = 0x656480;             // CVScrollBar
+inline constexpr std::uint32_t kCVScrollBar_group = 0x656474;
+inline constexpr std::uint32_t kCVScrollBar_element = 0x6563f0;
+inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its buttons' callback object (+0x2b8)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -402,6 +406,8 @@ inline constexpr std::uint32_t kCUpDown = 0x65675c;
 inline constexpr std::uint32_t kCUpDown_group = 0x656754;
 inline constexpr std::uint32_t kCListView = 0x656900;
 inline constexpr std::uint32_t kCListView_group = 0x6568f8;
+inline constexpr std::uint32_t kCVScrollBar = 0x656494;
+inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
