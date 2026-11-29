@@ -359,6 +359,7 @@ add_library(s3re SHARED
     game/ui/ui_surface_draws.cpp
     game/ui/ui_dialog_init.cpp
     game/ui/ui_scroll_callbacks.cpp
+    game/ui/ui_text_button_text.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/building_slots.cpp

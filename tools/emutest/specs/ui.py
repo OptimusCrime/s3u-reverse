@@ -4337,3 +4337,27 @@ SPECS += [
          presets=scb_listener_presets(0xbc), virtuals=SCB_VIRTUALS, callees=SCB_CALLEES,
          exempt_blocks=(0x00427207,)),  # a null `this`: dead
 ]
+
+
+# -- wip/dialog-r11: CTextButton::SetText (ui_text_button_text.cpp): the
+# button at DLG_THIS (element behind +4), its text (+0x5c) and the argument
+# (DLG_OTHER, sometimes sharing the text's buffer, sometimes the text
+# itself) as string_fields; operator new the bump allocator.
+TBT_TEXT = SCRATCH + 10 * SCRATCH_SLOT_BYTES
+TBT_OTHER = SCRATCH + 11 * SCRATCH_SLOT_BYTES
+
+
+def tbt_presets(rng, pool, args):
+    fields, ptr = string_fields(rng, DLG_THIS + 0x5c, TBT_TEXT)
+    other, _ = string_fields(rng, DLG_OTHER, TBT_OTHER, shared_ptr=ptr)
+    return dlg_vb(4) + fields + other
+
+
+SPECS += [
+    dlg_spec("CTextButton_SetText", 0x0041b810,
+             [lambda rng, pool: WORLD_BASE + (DLG_THIS + 0x5c if rng.random() < 0.15 else DLG_OTHER)],
+             presets=tbt_presets, virtuals={0x1c: 0},
+             # Dead: a length above npos (0x41b82f) and, in the
+             # self-assignment, erase(length)'s _Xran (0x41b83a).
+             exempt_blocks=(0x0041b82f, 0x0041b83a)),
+]
