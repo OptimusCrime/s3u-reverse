@@ -1617,4 +1617,90 @@ S3RE_TEST(DeletingDestructors_ComparisonDetectsWrongImplementation) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// The complete-object destructor of a local ifstream (0x00411520, console-r11,
+// was App_sub_411520; the unwind action 0x630c2e of the iostream file readers
+// in Dirk\ConsoleInit.cpp jumps to it): p = this + 8; ifstream::~ifstream(p)
+// (0x61cd79, MSVCIRT); ios::~ios(p) (0x61cb9e, the virtual base); EAX = what
+// ~ios leaves (callers don't use it). The same shape as the virtual-base
+// destructors above, with ios in place of CScreenElement.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::uintptr_t kIfstreamDestructor = 0x0061cd79;  // ifstream::~ifstream
+constexpr std::uintptr_t kIosDestructor = 0x0061cb9e;       // ios::~ios
+constexpr std::uint32_t kIfstreamOffset = 8;
+
+}  // namespace
+
+std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*);
+S3RE_HOOK(0x00411520, IfstreamCompleteDestructor, CompleteDestructorFn, Original_IfstreamCompleteDestructor,
+          IfstreamCompleteDestructor);
+
+// Purpose: destroys a local input file stream when an exception unwinds the
+// configuration readers (the stream, then its ios virtual base).
+std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*) {
+    const std::uintptr_t stream = self + kIfstreamOffset;
+    CallDestructor(kIfstreamDestructor, stream);
+    return CallDestructor(kIosDestructor, stream);
+}
+
+namespace {
+
+struct IfstreamRun {
+    std::uintptr_t eax;
+    std::vector<test::StubCall> calls;
+    std::vector<std::uint8_t> bytes;
+};
+
+// Both runs use the same buffer (the stubs' results don't depend on it).
+IfstreamRun RunIfstreamCase(const std::uint8_t* initial, CompleteDestructorFn fn) {
+    static std::uint8_t buffer[0x100];
+    std::memcpy(buffer, initial, sizeof(buffer));
+    std::uint8_t* const object = buffer;
+    IfstreamRun run{};
+    {
+        test::CalleeStubs stubs;
+        stubs.Install<0, kIfstreamDestructor>();
+        stubs.Install<0, kIosDestructor>();
+        stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));
+        run.eax = fn(reinterpret_cast<std::uintptr_t>(object), nullptr);
+        run.calls = stubs.Take();
+    }
+    run.bytes.assign(object, object + sizeof(buffer));
+    return run;
+}
+
+bool CompareIfstream(test::Context& ctx, CompleteDestructorFn fn, int cases) {
+    std::uint8_t initial[0x100];
+    for (int i = 0; i < cases; ++i) {
+        ctx.rng().Fill(initial, sizeof(initial));
+        const IfstreamRun a = RunIfstreamCase(initial, Original_IfstreamCompleteDestructor);
+        const IfstreamRun b = RunIfstreamCase(initial, fn);
+        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT(a.bytes == b.bytes)) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong: the destructors in the other order.
+std::uint32_t __fastcall WrongIfstreamDestructor(std::uintptr_t self, void*) {
+    CallDestructor(kIosDestructor, self + kIfstreamOffset);
+    return CallDestructor(kIfstreamDestructor, self + kIfstreamOffset);
+}
+
+}  // namespace
+
+S3RE_TEST(IfstreamDestructor_MatchOriginal) {
+    CompareIfstream(ctx, &IfstreamCompleteDestructor, 100);
+}
+
+S3RE_TEST(IfstreamDestructor_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(!CompareIfstream(probe, &WrongIfstreamDestructor, 20));
+}
+
 }  // namespace s3re::msvc6

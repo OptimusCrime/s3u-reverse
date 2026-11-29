@@ -331,4 +331,114 @@ S3RE_TEST(MessageQueue_ComparisonDetectsWrongImplementation) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// CEventQueue::Wait (0x00430ca0, vtable slot 3; console-r11, was
+// CEventQueue::vf03): thiscall (timeout, throwOnTimeout) ret 8. When the
+// queue is empty (+0x24 count 0) and the flag's low byte is set, it calls
+// vtable slot 0 (Win32::CWin32Waitable::Wait 0x60c060, the event's wait:
+// throws a CTimeout when the time runs out) with the same two arguments
+// until the count is no longer 0. EAX = the count read last. Quirk kept:
+// with the flag clear it doesn't wait at all.
+// ---------------------------------------------------------------------------
+
+using WaitFn = std::int32_t(__fastcall*)(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+
+std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag);
+
+S3RE_HOOK(0x00430ca0, CEventQueue_Wait, WaitFn, Original_CEventQueue_Wait, CEventQueue_Wait);
+
+// Purpose: blocks until a message queue holds something (the logic and
+// network threads wait on their queues this way).
+std::int32_t __fastcall CEventQueue_Wait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout,
+                                         std::uint32_t flag) {
+    if (self->count != 0 || static_cast<std::uint8_t>(flag) == 0) {
+        return self->count;
+    }
+    const auto waitForEvent = reinterpret_cast<WaitFn>(self->vtable[0]);
+    while (self->count == 0) {
+        waitForEvent(self, nullptr, timeout, flag);
+    }
+    return self->count;
+}
+
+namespace {
+
+// Tests: a queue whose vtable slot 0 is a recording fake: it logs its
+// arguments and sets the count on a random call (from a script).
+struct WaitScript {
+    test::Rng rng{1};
+    std::vector<std::uint32_t> log;
+};
+WaitScript* g_waitScript = nullptr;
+
+std::int32_t __fastcall FakeEventWait(MessageQueue* self, void* /*edx*/, std::uint32_t timeout, std::uint32_t flag) {
+    g_waitScript->log.insert(g_waitScript->log.end(), {timeout, flag});
+    if (g_waitScript->rng.Chance(1, 3)) {
+        self->count = g_waitScript->rng.Chance(1, 4) ? -1 : static_cast<std::int32_t>(g_waitScript->rng.Below(9));
+    }
+    return static_cast<std::int32_t>(g_waitScript->rng.Next32());
+}
+
+struct WaitOutcome {
+    std::int32_t eax = 0;
+    MessageQueue queue{};
+    std::vector<std::uint32_t> log;
+};
+
+WaitOutcome RunWait(WaitFn fn, const MessageQueue& image, std::uint32_t timeout, std::uint32_t flag,
+                    std::uint64_t seed) {
+    static void* const vtable[4] = {reinterpret_cast<void*>(&FakeEventWait), nullptr, nullptr, nullptr};
+    WaitOutcome out;
+    WaitScript script;
+    script.rng = test::Rng(seed);
+    g_waitScript = &script;
+    out.queue = image;
+    out.queue.vtable = vtable;
+    out.eax = fn(&out.queue, nullptr, timeout, flag);
+    out.log = std::move(script.log);
+    g_waitScript = nullptr;
+    return out;
+}
+
+int CompareWait(test::Context& ctx, WaitFn fn, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        MessageQueue image{};
+        rng.Fill(&image, sizeof(image));
+        image.count = rng.Chance(2, 3) ? 0 : static_cast<std::int32_t>(rng.Next32() % 5) - 1;
+        const std::uint32_t timeout = rng.Next32();
+        const std::uint32_t flag = (rng.Next32() & 0xFFFFFF00u) | (rng.Chance(1, 3) ? 0 : rng.Below(256));
+        const std::uint64_t seed = rng.Next64();
+        const WaitOutcome expected = RunWait(Original_CEventQueue_Wait, image, timeout, flag, seed);
+        const WaitOutcome actual = RunWait(fn, image, timeout, flag, seed);
+        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
+        same = S3RE_EXPECT(expected.log == actual.log) && same;
+        same = S3RE_EXPECT_MEM_EQ(&expected.queue, &actual.queue, sizeof(MessageQueue)) && same;
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: count %d flag 0x%x", i, image.count, flag);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: tests the whole flag dword instead of its low byte.
+std::int32_t __fastcall WrongWait(MessageQueue* self, void* edx, std::uint32_t timeout, std::uint32_t flag) {
+    return CEventQueue_Wait(self, edx, timeout, flag != 0 ? 1 : 0);
+}
+
+}  // namespace
+
+S3RE_TEST(CEventQueueWait_MatchOriginal) {
+    CompareWait(ctx, &CEventQueue_Wait, 3000);
+}
+
+S3RE_TEST(CEventQueueWait_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareWait(probe, &WrongWait, 1000) > 0);
+}
+
 }  // namespace s3re::game

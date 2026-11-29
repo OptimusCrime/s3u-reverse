@@ -3430,3 +3430,197 @@ SPECS += [
          presets=mwch_window, callees=MWCH_CALLEES, virtuals=MWI_VIRTUALS,
          globals=lambda rng, pool, args: mw_globals(rng, pool, args) + [(0x007a5808, rng.choice([1, 2]), 4)]),
 ]
+
+
+# -- Win32::priv::ChecksumBlock and Win32::ChecksumModuleCode
+# (win32_checksum.cpp, console-r11). ChecksumBlock: a block in the world
+# (lazily random dwords), sizes mostly small (below 4: no loop), random
+# seeds; EAX (the xor half) is compared, the sum half in EDX only by the
+# in-process test (Win32Checksum_MatchOriginal) since run.py compares no
+# EDX. ChecksumModuleCode: the module is the world (a PE header with
+# random sections, code sections near the 2,000,000-byte limit) or <= 0
+# (the ThrowHResult, which runs); ChecksumBlock is probed (fastcall: EDX
+# recorded, EDX:EAX from the probe), so each section's chained seed is
+# compared; GetSectionDetachFlag runs (verified).
+def _cs_block_effect(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.uc.reg_write(UC_X86_REG_EDX, (h >> 32) & 0xFFFFFFFF)
+    return h & 0xFFFFFFFF
+
+
+CS_CALLEES = {0x0061b6a0: (2, "thiscall", "probe", _cs_block_effect, lambda m, ecx, args: (*_dm_edx(m, ecx, args), *args))}
+CS_LIMIT = 2000000
+
+
+def cs_world(rng, pool, args):
+    sections = rng.randrange(7)
+    optional = rng.choice([0xE0, 0x60])
+    fields = [(0x3C, DM_NT, 4), (DM_NT + 6, sections, 2), (DM_NT + 0x14, optional, 2),
+              (DM_NT + 0x88, 0x3000, 4)]
+    for i in range(sections):
+        section = DM_NT + 0x18 + optional + i * 0x28
+        kind = rng.choice([0x20000000, 0x20000000, 0x02000000, 0x80000000, 0x40000000, 0])
+        size = rng.choice([CS_LIMIT, CS_LIMIT + 1, CS_LIMIT + rng.randrange(1, 5000), rng.randrange(CS_LIMIT),
+                           rng.getrandbits(32)])
+        fields += [(section + 8, size, 4), (section + 0x0C, rng.choice([0x1000, 0x3000, rng.getrandbits(20)]), 4),
+                   (section + 0x24, kind | rng.getrandbits(25), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("Win32_ChecksumBlock", 0x0061b6a0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x100 + rng.randrange(64),
+          lambda rng, pool: rng.choice([rng.randrange(4), rng.randrange(400), rng.randrange(4, 9)]),
+          anything, anything]),
+    Spec("Win32_ChecksumModuleCode", 0x0061b6e0, "fastcall",
+         [lambda rng, pool: rng.choice([WORLD_BASE] * 6 + [0, 0x80000000 | rng.getrandbits(31)])],
+         presets=cs_world, globals=empty_text, callees=CS_CALLEES,
+         # Dead (exempt): the code after ThrowHResult (which always
+         # throws), destroying the location; and 0x61b847, the delete of
+         # the first temporary: the location shares its buffer (assign
+         # shares a fresh buffer), so its count is never 0 there.
+         exempt_blocks=(0x61b847, 0x61b906, 0x61b888, 0x61b89e, 0x61b8a5, 0x61b8aa, 0x61b8d3, 0x61b8db, 0x61b8dd, 0x61b8e1, 0x61b912,
+                        0x61b916, 0x61b91a, 0x61b924, 0x61b928, 0x61b92e)),
+]
+
+
+# -- GameConfig::FindCDDrive (game_config_cd.cpp, console-r11): the result
+# string at world +0x200, the file name a std::string at +0x400 (buffer
+# +0x500, from string_fields: sometimes without buffer, shared or odd);
+# GetDriveTypeA is an API probe (root recorded); the CRT's _access
+# (0x61f874, cdecl) is probed, recorded with the path's text and the mode,
+# "exists" (0) about one call in twenty, so a case finds one of the 45
+# roots or none. The string helpers (0x408e50 and the members) run.
+def fcd_access_record(machine, ecx, args):
+    return (tp_cstring(machine, args[0]), args[1])
+
+
+FCD_CALLEES = {0x0061f874: (2, "cdecl", lambda h: 0 if h % 20 == 0 else 0xFFFFFFFF, None, fcd_access_record)}
+
+SPECS += [
+    Spec("GameConfig_FindCDDrive", 0x004137e0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x200, lambda rng, pool: WORLD_BASE + 0x400],
+         presets=lambda rng, pool, args: string_fields(rng, 0x400, 0x500)[0], globals=empty_text,
+         callees=FCD_CALLEES,
+         # Dead (exempt): 0x41385e / 0x4138c0, the "" for a path without
+         # buffer (root + file always has the root's three characters);
+         # 0x413925, the inlined erase's _Eos after _Grow (erasing all
+         # leaves 0 characters, for which _Grow returns false); 0x413949,
+         # an instruction nothing jumps to (the dropped test of the write
+         # check).
+         exempt_blocks=(0x41385e, 0x4138c0, 0x413925, 0x413949)),
+]
+
+
+# -- GameConfig::GetCDVideoDirectory (game_config_cd.cpp, console-r11): the
+# configuration is the world, its six path strings from string_fields
+# (buffers in CONFIG_TEXT), +0x88 zero or not; the result at CONFIG_OUT;
+# PathIndexForFileKind (on g_config), PathString, GfxGroup61, the string
+# members, the assert (which > 3) and the release DebugLog run.
+def cvd_config(rng, pool, args):
+    fields = []
+    for i in range(6):
+        fields += string_fields(rng, 0xc0 + 0x10 * i, CONFIG_TEXT + 0x80 * i)[0]
+    fields.append((0x88, rng.choice([0, 0, rng.getrandbits(32)]), 4))
+    return fields
+
+
+SPECS += [
+    Spec("GameConfig_GetCDVideoDirectory", 0x00412c30, "thiscall",
+         [lambda rng, pool: WORLD_BASE + CONFIG_OUT,
+          lambda rng, pool: rng.getrandbits(32) if rng.random() < 0.08 else rng.randrange(4)],
+         presets=cvd_config, globals=null_string_count),
+]
+
+
+# -- GameConfig::SetCDDrive (game_config_cd.cpp, console-r11): the
+# configuration is the world, its six paths and the argument (at +0x400,
+# buffer +0x500, sometimes sharing the first path's buffer) from
+# string_fields; the argument is sometimes one of the paths itself.
+def scd_config(rng, pool, args):
+    fields = []
+    first = None
+    for i in range(6):
+        more, ptr = string_fields(rng, 0xc0 + 0x10 * i, CONFIG_TEXT + 0x80 * i)
+        fields += more
+        first = first or ptr
+    fields += string_fields(rng, 0x400, 0x500, shared_ptr=first)[0]
+    return fields
+
+
+# The inlined assigns read npos from its static member (0x655390): a small
+# value there sometimes, so their min(npos, length) takes npos (always
+# written: globals keep what an earlier case wrote).
+def scd_globals(rng, pool, args):
+    npos = 0xFFFFFFFF if rng.random() < 0.8 else rng.randrange(4)
+    return null_string_count(rng, pool, args) + [(0x00655390, npos, 4)]
+
+
+SPECS += [
+    Spec("GameConfig_SetCDDrive", 0x00412830, "thiscall",
+         [lambda rng, pool: rng.getrandbits(32) if rng.random() < 0.08 else rng.randrange(7),
+          lambda rng, pool: WORLD_BASE + (0x400 if rng.random() < 0.7 else 0xc0 + 0x10 * rng.randrange(6))],
+         eax_mask=0, presets=scd_config, globals=scd_globals),
+]
+
+
+# -- GameConfig::FindCD (game_config_cd.cpp, console-r11): the
+# configuration is the world (+0x150 / +0x158 zero or not), *which at
+# CONFIG_OUT. FindCDByValue (0x4131b0) is probed (found about one call in
+# three); FindCDDrive (fastcall result, file) is probed, recorded with the
+# file string's text, and gives "" (no buffer) or "D:\\" (a buffer at
+# CONFIG_TEXT with its count byte); SetCDDrive is probed, recorded with
+# *which and the root's text; compare and != (0x40a0e0, 0x413ad0) run.
+def fcd_string_text(machine, address):
+    ptr, length = struct.unpack("<II", bytes(machine.guest_read(address + 4, 8)))
+    return bytes(machine.guest_read(ptr, min(length, 64))) if ptr else None
+
+
+def fcd_drive_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (fcd_string_text(machine, machine.uc.reg_read(UC_X86_REG_EDX)),)
+
+
+def fcd_drive_effect(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(WORLD_BASE + CONFIG_TEXT, bytes([0]) + b"D:\\\x00")
+        machine.guest_write(ecx, struct.pack("<IIII", h & 0xFF, WORLD_BASE + CONFIG_TEXT + 1, 3, 3))
+    else:
+        machine.guest_write(ecx, struct.pack("<IIII", h & 0xFF, 0, 0, 0))
+    return ecx
+
+
+FIND_CD_CALLEES = {
+    0x004131b0: (1, "thiscall", lambda h: 1 if h % 3 == 0 else 0),                       # FindCDByValue
+    0x004137e0: (0, "thiscall", "probe", fcd_drive_effect, fcd_drive_record),           # FindCDDrive
+    0x00412830: (2, "thiscall", "probe", None,
+                 lambda m, ecx, args: (args[0], fcd_string_text(m, args[1]))),          # SetCDDrive
+}
+
+SPECS += [
+    Spec("GameConfig_FindCD", 0x004131d0, "thiscall", [lambda rng, pool: WORLD_BASE + CONFIG_OUT],
+         eax_mask=0xFF, callees=FIND_CD_CALLEES, globals=null_string_count,
+         # Dead (exempt): the "" assigns for a null marker text (the texts
+         # are constants, `test eax,eax` on their addresses).
+         exempt_blocks=(0x413593, 0x4135f6, 0x4136a6, 0x4136bf),
+         presets=lambda rng, pool, args: [
+             (CONFIG_OUT, rng.getrandbits(32) if rng.random() < 0.1 else (rng.randrange(11) - 4) & 0xFFFFFFFF, 4),
+             (0x150, rng.choice([0, 1, rng.getrandbits(8)]), 1), (0x158, rng.choice([0, 1, rng.getrandbits(8)]), 1)]),
+]
+
+
+# -- CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp,
+# console-r11): the window is the world (+0x40 a software cursor or 0, +0x28
+# -1 sometimes), g_app (0x7e9168) a world object (its instance +8 lazily
+# random); LoadCursorA (fails one call in four: the real ThrowWin32Error
+# throws), SetCursor and GetLastError are API probes; DebugLog runs.
+SPECS += [
+    Spec("CSiedlerMainWindow_OnDisplayChange", 0x0045b0d0, "thiscall", [anything, anything, anything, anything],
+         eax_mask=0, globals=lambda rng, pool, args: [(0x007e9168, WORLD_BASE + 0x600, 4)] + empty_text(rng, pool, args),
+         presets=lambda rng, pool, args: [
+             (0x40, rng.choice([0, 0, WORLD_BASE + 0x500]), 4),
+             (0x28, rng.choice([0xFFFFFFFF, 0x73, rng.getrandbits(32)]), 4)],
+         # Dead (exempt): the code after ThrowWin32Error (never returns),
+         # destroying the locations.
+         exempt_blocks=(0x45b1eb, 0x45b329)),
+]

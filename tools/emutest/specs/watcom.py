@@ -851,3 +851,13 @@ SPECS += [Spec("StringVector_BaseCopy", 0x0040a380, "fastcall",
                eax_mask=0, presets=string_vector_state, globals=name_null_string_count, new_fails=0.1,
                exempt_blocks=(0x0040a425, 0x0040a42c, 0x0040a436, 0x0040a43b, 0x0040a44b, 0x0040a44d, 0x0040a451,
                               0x0040a479, 0x0040a481))]
+
+# WCValSkipListDict<K, V>::insert(&key, &value) (skiplist_base.cpp,
+# console-r11): key and value in the world; base_insert probed, recorded
+# with the pair's two dwords (the pair is a stack local).
+SKIP_PAIR_CALLEES = {0x0060bbe0: (1, "thiscall", "probe", None,
+                                  lambda m, ecx, args: (bytes(m.guest_read(args[0], 8)),))}
+SPECS += [Spec(f"SkipDictInsert_{a:x}", a, "thiscall",
+               [lambda rng, pool: WORLD_BASE + 0x200, lambda rng, pool: WORLD_BASE + 0x300],
+               callees=SKIP_PAIR_CALLEES)
+          for a in (0x6160b0,)]

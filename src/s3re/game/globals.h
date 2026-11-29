@@ -988,6 +988,9 @@ inline constexpr GameGlobal<GetMessagePosImport> g_importGetMessagePos{0x6552b0}
 inline constexpr GameGlobal<ShowCursorImport> g_importShowCursor{0x6552f8};          // USER32.dll
 inline constexpr GameGlobal<SetCursorImport> g_importSetCursor{0x6552ac};            // USER32.dll
 inline constexpr GameGlobal<ClientToScreenImport> g_importClientToScreen{0x6552bc};  // USER32.dll
+// CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
+using LoadCursorAImport = void*(__stdcall*)(void* instance, const char* name);
+inline constexpr GameGlobal<LoadCursorAImport> g_importLoadCursorA{0x6552b8};        // USER32.dll
 // The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
 inline constexpr GameGlobal<std::int32_t> g_mbCurMax{0x7a5808};
 using GetCursorPosImport = std::int32_t(__stdcall*)(void* point);     // POINT*

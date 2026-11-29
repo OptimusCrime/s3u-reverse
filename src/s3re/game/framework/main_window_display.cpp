@@ -1,0 +1,268 @@
+// CSiedlerMainWindow::OnDisplayChange (Dirk\mainwindow.cpp; console-r11,
+// was CSiedlerMainWindow::vf26; layout: main_window_layout.h).
+//
+// OnDisplayChange (0x0045b0d0; slot 26, WM_DISPLAYCHANGE): thiscall (hwnd,
+//   bits per pixel, width, height) ret 0x10. DebugLog("BASE: OnDisplayChange
+//   to %ux%ux%u", width, height, bits). Without a software cursor (+0x40):
+//   +0x2c = LoadCursorA(0, IDC_ARROW), VERIFY("hCursor != NULL", line 138);
+//   SetCursor(+0x2c); then, when +0x28 is not -1, +0x2c =
+//   LoadCursorA(the application's instance (g_app +8), MAKEINTRESOURCE(the
+//   low word of +0x28)), VERIFY(line 144). Finally SetCursor(+0x2c) (with a
+//   software cursor only this). EAX: SetCursor's result (not used).
+//
+// The VERIFY locations are "" built as the original builds them (line 138:
+// through two constructed temporaries, line 144: _Tidy + assign + the copy
+// constructor); their allocator byte is the low byte of the bits argument
+// (the compiler used that stack slot), reproduced. The code after
+// ThrowWin32Error (0x610de0, never returns), which destroys them, is not
+// reached.
+
+#include "game/framework/exception_strings.h"
+#include "game/framework/main_window_layout.h"
+#include "game/globals.h"
+#include "game/texts.h"
+#include "hooks.h"
+#include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/fake_win32.h"
+
+#include <windows.h>
+
+#include <cstdarg>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+namespace {
+
+using msvc6::String;
+using Self = CSiedlerMainWindowFields;
+
+constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
+constexpr std::uintptr_t kDebugLog = 0x00428720;
+
+constexpr std::uint32_t kArrowCursor = 0x7f00;  // IDC_ARROW
+constexpr std::uint32_t kNoCursorResource = 0xFFFFFFFFu;
+constexpr std::uint32_t kAppInstance = 8;  // g_app +8: the HINSTANCE
+constexpr std::uint32_t kLineArrow = 138;  // Dirk\mainwindow.cpp
+constexpr std::uint32_t kLineGameCursor = 144;
+
+using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
+                                            std::uint32_t error, const String* location);
+using DebugLogFn = void(__cdecl*)(const char* format, ...);
+
+void ThrowCursorVerify(std::uint32_t line, const String* location) {
+    const std::uint32_t error = g_importGetLastError.get()();
+    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyCursorNotNull.c_str(),
+                                                          texts::kMainWindowFile.c_str(), line, error, location);
+}
+
+// Line 144's location: _Tidy + assign(text, n), the copy constructor
+// (0x4078a0), assign, both temporaries freed.
+void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t allocator) {
+    String fromText;
+    framework::MakeEmpty(&fromText, allocator);
+    msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+    String copy;
+    msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
+    msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&copy, nullptr, 1);
+    msvc6::String_Tidy(&fromText, nullptr, 1);
+}
+
+void* CursorHandle(const Self* self) {
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->cursor));
+}
+
+}  // namespace
+
+std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void* edx, std::uint32_t hwnd,
+                                                            std::uint32_t bits, std::uint32_t width,
+                                                            std::uint32_t height);
+using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
+
+S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
+          Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
+
+// Purpose: the screen mode changed (e.g. the game switched to full screen):
+// loads the Windows cursor again and sets it, unless the game draws its own.
+std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, std::uint32_t, std::uint32_t bits,
+                                                            std::uint32_t width, std::uint32_t height) {
+    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kDisplayChangeLog.c_str(), width, height, bits);
+    const auto allocator = static_cast<std::uint8_t>(bits);
+    if (self->mouse_surface == 0) {
+        self->cursor = reinterpret_cast<std::uintptr_t>(
+            g_importLoadCursorA.get()(nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kArrowCursor))));
+        if (self->cursor == 0) {
+            String location;
+            framework::MakeEmpty(&location, allocator);
+            framework::AssignThroughConstructors(&location, texts::kEmpty.c_str(), &allocator);
+            ThrowCursorVerify(kLineArrow, &location);
+            framework::CallEraseAndFree(&location);  // not reached
+        }
+        g_importSetCursor.get()(CursorHandle(self));
+        if (self->unk28 != kNoCursorResource) {
+            void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
+            const std::uintptr_t resource = static_cast<std::uint16_t>(self->unk28);
+            self->cursor = reinterpret_cast<std::uintptr_t>(
+                g_importLoadCursorA.get()(instance, reinterpret_cast<const char*>(resource)));
+            if (self->cursor == 0) {
+                String location;
+                framework::MakeEmpty(&location, allocator);
+                AssignThroughAssignAndCopy(&location, texts::kEmpty.c_str(), allocator);
+                ThrowCursorVerify(kLineGameCursor, &location);
+                framework::CallEraseAndFree(&location);  // not reached
+            }
+        }
+    }
+    return reinterpret_cast<std::uintptr_t>(g_importSetCursor.get()(CursorHandle(self)));
+}
+
+// ---------------------------------------------------------------------------
+// Tests: LoadCursorA, SetCursor and GetLastError are recording fakes
+// (LoadCursorA fails about one call in five: the VERIFY throws, caught),
+// DebugLog a recording fake, g_app a fake application. Compared: EAX, the
+// window's bytes, the calls and the throw (with the location's bytes).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+struct DisplayScript {
+    test::Rng rng{1};
+    std::vector<std::uint32_t> log;
+};
+DisplayScript* g_display = nullptr;
+std::uint8_t g_fakeApp[16];
+
+void* __stdcall FakeLoadCursor(void* instance, const char* name) {
+    g_display->log.insert(g_display->log.end(),
+                          {0x10adu, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(instance)),
+                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name))});
+    if (g_display->rng.Chance(1, 5)) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x50000 + g_display->rng.Below(0x1000)));
+}
+
+void* __stdcall FakeDisplaySetCursor(void* cursor) {
+    g_display->log.insert(g_display->log.end(),
+                          {0x5e7u, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cursor))});
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(g_display->rng.Next32()));
+}
+
+std::uint32_t __stdcall FakeDisplayLastError() {
+    g_display->log.push_back(0x1a5u);
+    return 1400;
+}
+
+void __cdecl FakeDisplayLog(const char* format, ...) {
+    va_list list;
+    va_start(list, format);
+    const std::uint32_t a = va_arg(list, std::uint32_t);
+    const std::uint32_t b = va_arg(list, std::uint32_t);
+    const std::uint32_t c = va_arg(list, std::uint32_t);
+    va_end(list);
+    g_display->log.insert(g_display->log.end(),
+                          {0x109u, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(format)), a, b, c});
+}
+
+struct DisplayOutcome {
+    std::uint32_t eax = 0;
+    std::vector<std::uint8_t> window;
+    std::vector<std::uint32_t> log;
+    test::CaughtException caught;
+};
+
+std::uint32_t RunDisplayGuarded(OnDisplayChangeFn fn, Self* self, const std::uint32_t* a,
+                                test::CaughtException* caught) {
+    __try {
+        return fn(self, nullptr, a[0], a[1], a[2], a[3]);
+    } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
+        return 0xdead;
+    }
+}
+
+template <typename T>
+void PatchImport(const GameGlobal<T>& slot, T fake) {
+    test::PatchBytes(slot.address(), &fake, sizeof(fake));
+}
+
+DisplayOutcome RunDisplay(OnDisplayChangeFn fn, const std::vector<std::uint8_t>& start, const std::uint32_t* args,
+                          std::uint64_t seed) {
+    DisplayOutcome out;
+    out.window = start;
+    DisplayScript script;
+    script.rng = test::Rng(seed);
+    g_display = &script;
+    std::uint8_t* const savedApp = g_app.get();
+    g_app.get() = g_fakeApp;
+    PatchImport(g_importLoadCursorA, &FakeLoadCursor);
+    PatchImport(g_importSetCursor, &FakeDisplaySetCursor);
+    PatchImport(g_importGetLastError, &FakeDisplayLastError);
+    {
+        test::ScopedJump log(kDebugLog, reinterpret_cast<const void*>(&FakeDisplayLog));
+        out.eax = RunDisplayGuarded(fn, reinterpret_cast<Self*>(out.window.data()), args, &out.caught);
+    }
+    test::UnpatchBytes(g_importGetLastError.address());
+    test::UnpatchBytes(g_importSetCursor.address());
+    test::UnpatchBytes(g_importLoadCursorA.address());
+    g_app.get() = savedApp;
+    out.log = std::move(script.log);
+    g_display = nullptr;
+    return out;
+}
+
+int CompareDisplay(test::Context& ctx, OnDisplayChangeFn fn, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::vector<std::uint8_t> start(0xc8);
+        rng.Fill(start.data(), start.size());
+        rng.Fill(g_fakeApp, sizeof(g_fakeApp));
+        auto* self = reinterpret_cast<Self*>(start.data());
+        if (rng.Chance(2, 3)) {
+            self->mouse_surface = 0;
+        }
+        if (rng.Chance(1, 3)) {
+            self->unk28 = kNoCursorResource;
+        }
+        std::uint32_t args[4];
+        rng.Fill(args, sizeof(args));
+        const std::uint64_t seed = rng.Next64();
+        const DisplayOutcome expected = RunDisplay(Original_CSiedlerMainWindow_OnDisplayChange, start, args, seed);
+        const DisplayOutcome actual = RunDisplay(fn, start, args, seed);
+        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
+        same = S3RE_EXPECT(expected.window == actual.window) && same;
+        same = S3RE_EXPECT(expected.log == actual.log) && same;
+        same = S3RE_EXPECT(expected.caught == actual.caught) && same;
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: the width and the height swapped in the log.
+std::uint32_t __fastcall WrongDisplayChange(Self* self, void* edx, std::uint32_t hwnd, std::uint32_t bits,
+                                            std::uint32_t width, std::uint32_t height) {
+    return CSiedlerMainWindow_OnDisplayChange(self, edx, hwnd, bits, height, width);
+}
+
+}  // namespace
+
+S3RE_TEST(MainWindowDisplayChange_MatchOriginal) {
+    CompareDisplay(ctx, &CSiedlerMainWindow_OnDisplayChange, 2000);
+}
+
+S3RE_TEST(MainWindowDisplayChange_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareDisplay(probe, &WrongDisplayChange, 400) > 0);
+}
+
+}  // namespace s3re::game

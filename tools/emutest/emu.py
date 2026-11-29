@@ -1341,6 +1341,11 @@ API_HANDLERS.update({
     "GlobalMemoryStatus": (1, _api_global_memory_status),
 })
 
+# console-r11: CSiedlerMainWindow::OnDisplayChange (salts 0x5E11xxxx).
+API_HANDLERS.update({
+    "LoadCursorA": (2, _api_success("LoadCursorA", 0x5E110001)),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 

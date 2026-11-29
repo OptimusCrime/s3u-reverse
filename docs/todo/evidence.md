@@ -5,6 +5,12 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
+- **EDX results in the emulator (console-r11).** run.py compares EAX only;
+  Win32::priv::ChecksumBlock 0x61b6a0 and Win32::ChecksumModuleCode
+  0x61b6e0 return EDX:EAX (the sum half in EDX is compared in-process only,
+  Win32Checksum_MatchOriginal). A `Spec.edx_mask` (Outcome.edx in emu.py,
+  compared in run.first_difference) would close it, together with the CRT's
+  64-bit helpers.
 - **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:

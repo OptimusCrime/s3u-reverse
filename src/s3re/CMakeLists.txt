@@ -481,6 +481,9 @@ add_library(s3re SHARED
     game/framework/win32_cdaudio_window.cpp
     game/framework/win32_detach_module.cpp
     game/framework/main_window_input.cpp
+    game/framework/win32_checksum.cpp
+    game/framework/game_config_cd.cpp
+    game/framework/main_window_display.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
