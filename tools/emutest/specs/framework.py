@@ -3430,3 +3430,43 @@ SPECS += [
          presets=mwch_window, callees=MWCH_CALLEES, virtuals=MWI_VIRTUALS,
          globals=lambda rng, pool, args: mw_globals(rng, pool, args) + [(0x007a5808, rng.choice([1, 2]), 4)]),
 ]
+
+
+# -- framework-r11: the exceptions' Describe functions and CFileNotFound
+# (win32_describe.cpp). The object is at world 0: its message (+8) and the
+# file name (+0x18) get buffers in scratch slots 5 and 6 (member_strings);
+# the result goes to STRING_RESULT. The five "<text> + message" functions
+# and COutOfMemory's give the result the low byte of its own address as
+# allocator byte (compared); CFileNotFound's is an uninitialized stack byte
+# of the original (ignore_bytes; never read: MSVC 6.0's allocator is an
+# empty class).
+FNF_STRINGS = member_strings((0x08, 0x18))
+
+# Dead (all six): the _Eos after the inlined erase(0, npos) of the sum and
+# of the head (start + 0x178 / + 0x1e1; COutOfMemory's head: 0x6129e8): the
+# new length is 0, for which _Grow returns false.
+SPECS += [
+    Spec(_name, _address, "thiscall", [one_of(STRING_RESULT_PTR)], presets=FNF_STRINGS,
+         exempt_blocks=((0x006129e8,) if _address == 0x00612890 else (_address + 0x178, _address + 0x1e1)))
+    for _name, _address in (("Win32_CException_Describe", 0x00611b90), ("Win32_CRunTimeError_Describe", 0x00614c90),
+                            ("Win32_CProgrammingError_Describe", 0x00614f00),
+                            ("Win32_CTimeout_Describe", 0x00615270),
+                            ("DirectX_CAppNotActiveException_GetDescription", 0x005b89e0),
+                            ("Win32_COutOfMemory_Describe", 0x00612890))
+]
+
+SPECS += [
+    # Dead: 0x612463 / 0x612467 decrement the count of " not found!" after
+    # erase() (0x407b10), which has split it, so the count is always 0.
+    Spec("Win32_CFileNotFound_Describe", 0x006121f0, "thiscall", [one_of(STRING_RESULT_PTR)], presets=FNF_STRINGS,
+         ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x00612463, 0x00612467)),
+    # Dead: 0x611ed9 / 0x611edd the same for the message after erase(), and
+    # 0x612001 the _Eos after erase(0, npos) of the description (length 0).
+    Spec("Win32_CFileNotFound_Construct", 0x00611db0, "thiscall", [text_or_null, mostly_derived],
+         presets=string_world, globals=empty_text, exempt_blocks=(0x00611ed9, 0x00611edd, 0x00612001)),
+    # Dead (both strings): the _Eos after erase(0, npos) (0x6120fd, 0x61218f)
+    # and the count decrement of a buffer the split has just made unshared
+    # (0x61211f, 0x6121b1), as in the message destructors.
+    Spec("Win32_CFileNotFound_Destroy", 0x00612060, "thiscall", [], eax_mask=0, presets=FNF_STRINGS,
+         exempt_blocks=(0x006120fd, 0x0061211f, 0x0061218f, 0x006121b1)),
+]

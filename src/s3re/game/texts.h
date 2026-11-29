@@ -1116,4 +1116,15 @@ inline constexpr GameText kListBoxSelectedTextColor{0x698518};
 // "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL"
 inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
 // (end of dialog-r10)
+// framework-r11: the exceptions' Describe texts (framework/win32_describe.cpp)
+inline constexpr GameText kUnspecifiedExceptionAt{0x7a4618};  // "Unspecified exception occured at "
+inline constexpr GameText kRunTimeErrorAt{0x7a4990};          // "CRunTimeError Runtime Error! at: "
+inline constexpr GameText kProgrammingErrorAt{0x7a49b4};  // "CProgrammingError A programming error occurred at: "
+inline constexpr GameText kTimeoutAt{0x7a4a08};               // "CTimeout Timeout elapsed at: "
+inline constexpr GameText kAppNotActiveAt{0x79e730};  // "CAppNotActiveException Application is not active at: "
+// "Not enough memory! Please check/increase your virtual memory settings and disk space!"
+inline constexpr GameText kNotEnoughMemory{0x7a46ac};
+inline constexpr GameText kFileTextHead{0x7a4664};  // "File "
+inline constexpr GameText kNotFound{0x7a1ad8};      // " not found!"
+// (end of framework-r11)
 }  // namespace s3re::game::texts
