@@ -4292,3 +4292,48 @@ SPECS += [
          exempt_blocks=(0x004163c8, 0x004165fe),
          virtuals=DLGI_VIRTUALS, virtual_effects={**DLGT_VIRTUAL_EFFECTS, 0x58: dlgi_pixel_format}),
 ]
+
+
+# -- wip/dialog-r11: the scroll callbacks (ui_scroll_callbacks.cpp; four
+# function starts added to re/extra_functions.tsv). The element behind the
+# vbptr at +4, the buttons' elements behind +0xbc / +0x13c (dlg_vb), the
+# listener an object with the fake vtable (slot 0: 2 arguments) or none.
+# The list box's and text view's EAX is unchanged for an unchanged value
+# (unread by their only caller): not compared.
+SCB_VIRTUALS = {0x00: 2, 0x1c: 0}
+SCB_CALLEES = {0x41e290: (1, "thiscall", "probe"), 0x4252c0: (0, "thiscall", "probe"),
+               0x4258f0: (0, "thiscall", "probe")}
+
+
+def scb_listener_presets(listener_at, value_at=None):
+    def presets(rng, pool, args):
+        out = dlg_vb(4) + [(DLG_OTHER, FAKE_VTABLE, 4),
+                           (DLG_THIS + listener_at, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4)]
+        if value_at is not None:
+            out.append((DLG_THIS + value_at, rng.choice([args[3], args[3], rng.randrange(4)]), 4))
+        return out
+    return presets
+
+
+def scb_value(rng, pool):
+    return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+
+
+SPECS += [
+    Spec("CVScrollBar_OnButtonClicked", 0x0041e410, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything,
+          one_of(WORLD_BASE + DLG_THIS + 0x1bc, WORLD_BASE + DLG_THIS + 0x23c, 0, WORLD_BASE + DLG_OTHER)],
+         presets=lambda rng, pool, args: dlg_vb(0xbc) + dlg_vb(0x13c), callees=SCB_CALLEES),
+    Spec("CListBox_OnScrollBarMoved", 0x0041f6b0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                scb_value],
+         presets=scb_listener_presets(0xb8, 0x410), virtuals=SCB_VIRTUALS, eax_mask=0,
+         exempt_blocks=(0x0041f6d3,)),  # a null `this` (CFunctor2::Invoke passes its owner): dead
+    Spec("CTextView_OnScrollBarMoved", 0x00421260, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                 scb_value],
+         presets=scb_listener_presets(0xb4, 0x400), virtuals=SCB_VIRTUALS, eax_mask=0,
+         exempt_blocks=(0x00421283,)),  # a null `this`: dead
+    Spec("CListView_OnScrollBarMoved", 0x004271e0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                 scb_value],
+         presets=scb_listener_presets(0xbc), virtuals=SCB_VIRTUALS, callees=SCB_CALLEES,
+         exempt_blocks=(0x00427207,)),  # a null `this`: dead
+]
