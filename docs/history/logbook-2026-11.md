@@ -498,7 +498,98 @@ file names, what to do with code in unnamed files, and a `source_file`
 column in `re/functions.csv` filled from `tools/source_files.py`.
 
 
-## Session log (sessions 1-57, newest first)
+## Session log (sessions 1-58, newest first)
+
+### 2026-11-27 (58): rounds 6 and 7 merged, milestone evidence
+
+Merged into main, one at a time (re/functions.csv three-way per row
+against the merge base; no row was changed on both sides except
+0x60b6a0):
+- wip/watcom-r6 -> a8c84fc (241 Watcom instantiations): conflicts only in
+  the generated progress files; the build then failed on four vtable
+  constants (kWCValListBase_CScreenElementP/_bool/_MsgConsole,
+  kWCIsvSListBase_MsgConsole) that menus-r5 had already put in vtables.h
+  (same values): the branch's copies dropped. `--test` 1086/1086,
+  emutest `--changed` 395 functions, 0 mismatches.
+- wip/png-r6 -> 6437c8e (28 verified, 2 unverified): re/globals.csv both
+  sides' rows kept (no duplicate addresses). `--test` 1097/1097, emutest
+  `--changed` 78 functions, 0 mismatches.
+- wip/text-r6 -> ec7653e (34 functions): its WideToNarrowString 0x60b6a0
+  (framework/wide_to_narrow.cpp + tests + spec) duplicated main's
+  (framework/wide_strings.cpp, menus-r5; same logic, main's has the
+  emulator spec with the wcstombs probe and the self-test pairing): the
+  branch's files, CMake lines and spec dropped, main's row kept, so
+  0x60b6a0 is hooked once. specs/framework.py, re/globals.csv and
+  docs/tools/emulator.md combined. `--test` 1119/1119 (the branch's
+  earlier 992/993 did not reproduce); emutest `--changed` (harness
+  changed, so all specs, quick) 0 mismatches.
+- Milestone evidence on the merged main: full emulator suite (`--full
+  --require-coverage`, Release, 15 workers, 44 min): 12,763 functions,
+  0 mismatches, 0 incomplete coverage; `--self-test` 40/40 + RAM
+  "separate". Whole-game checks against the original (Debug): check_save
+  slots 1-3 (2,000 ticks), check_random_map 384,0 and 448,3 (1,000
+  ticks), scripted-seed127 replay (3,000 ticks): all identical; call
+  counts recorded (record_call_counts.py: 34 rows updated).
+- Numbers (progress.py): verified 12,764 functions (74.20 %), game code
+  41.1 % verified (headline), all code 48.5 % of the bytes; identical in
+  a whole-game check 11,665 functions (39.48 % of the bytes).
+- wip/cursor-r7 -> ef65f96 (27 verified: SetMouseCursor 0x42cb60, CDrawer
+  surfaces/lifetime, CGameThread/CGameDrawThread, CDrawThread steps,
+  CGameDrawer ctor/Shutdown, two Watcom vector ctors): drawer_layout.h
+  combined (text-r6 panel fields + int32 unk05f6b4 + cursor-r7's tail),
+  one kDDUnlock, specs appended; `--test` 1153/1153, emutest `--changed`
+  27 functions 0 mismatches; verified 12,791 (48.57 % of the bytes); no
+  whole-game check yet for 28.
+- wip/panel-r7 -> e5c5e18 (CDrawer::DrawPanel 0x4b4d00 in six panel_*.cpp
+  files, BuildingAnimationSlot 0x4b1a00): conflicts only texts.h and
+  specs/graphics.py (both appended); `--test` 1157/1157, emutest
+  `--changed` 0 mismatches, CDrawer_DrawPanel `--full` 8000 cases 0
+  mismatches 852/868 blocks (bounded spec); check_save slot 1 (2,000
+  ticks) identical to the original, DrawPanel 529 calls; verified 12,793
+  (51.75 % of the bytes), identical in a whole-game check 11,691 (42.75 %).
+- wip/settlerdraw-r7 -> e863d96 (CDrawer::QueueSettler 0x4c85a0, was
+  Render_sub_4c85a0): draw_data_layout.h combined (panel-r7's union kept;
+  sound_level +0x5c, local_player +0x98 in the union, player_team +0x294),
+  texts.h / re/globals.csv appended; `--test` 1159/1159, emutest
+  CDrawer_QueueSettler 8000 cases 0 mismatches 547/547 blocks;
+  check_save slot 1 identical, 14,479 calls; verified 12,794 (53.46 % of
+  the bytes), identical in a whole-game check 11,692 (44.46 %).
+- wip/libs-r7 -> c99bb55 (37 Watcom/libpng/PaintLib functions verified,
+  6 libpng unverified, 101 rows renamed/recategorized, SetErrorMode API
+  probe, WrongFinishRow self-test pairing). Duplicate: the Watcom vector
+  constructors 0x5b7ec0 / 0x5b7f40 were in both main (cursor-r7) and the
+  branch, in the same file bare_vectors.cpp with identical code: the
+  branch's functions, hooks, table entries, specs and vtable constants
+  dropped, main's kept (verified_by gains the branch's
+  wrong-implementation test). re/functions.csv three-way: only those two
+  and 0x5b69c0 (CDirectDrawDevice::IsEqual: main's verified row, the
+  branch's category game) changed on both sides. Debug + Release build,
+  `--test` 1167/1167 (it took 48 min while the full emulator suite ran
+  next to it), emutest `--changed` 0 mismatches. Worktree removed.
+- Round 7 evidence on c99bb55: full emulator suite (`--full
+  --require-coverage`, Release, 16 workers, 36 min): 12,834 functions,
+  0 mismatches, 1 with incomplete coverage (CDrawer_DrawPanel, bounded
+  spec, 852/868 blocks as designed); `--self-test` 41/41 + RAM
+  "separate". Whole-game checks against the original (Debug; the
+  original's traces from the cache): check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (1,000 ticks),
+  scripted-seed127 replay (3,000 ticks): all identical;
+  record_call_counts.py: 28 rows updated.
+- Numbers (progress.py): verified 12,829 functions, game code 45.5 %
+  verified (headline; 37.5 % in a whole game), all code 54.05 % of the
+  bytes; identical in a whole-game check 11,693 functions (44.46 %).
+
+- **CRT "platform library" status** (CLAUDE.md "Library and compiler
+  code"): new inventory status `platform` (category crt only, hook none;
+  understood, never reimplemented/verified). `tools/crt_dependencies.py`
+  splits the 506 crt rows by the call graph of build/s3.asm: 206
+  candidates (115 referenced from non-crt code, plus their OS-free crt
+  callees and named rows), 300 `platform` (startup/exit, heap internals,
+  locks, low-level I/O, locale, SEH runtime, iostream internals); list
+  and reasons in re/crt_dependencies.md. inventory.py stats and
+  progress.py/progress.html show it apart (grey, third bar "excluding the
+  platform library"): all code verified 54.05% of bytes, 55.26% excluding
+  the platform library (49,800 bytes).
 
 ### 2026-11-26/27 (57): merges of rounds 4-5, static-initializer stubs, milestone evidence
 

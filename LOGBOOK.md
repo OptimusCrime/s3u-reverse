@@ -13,58 +13,45 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Next (updated in session 59). The user's priority (2026-11-24): function
+**Next (updated in session 60). The user's priority (2026-11-24): function
 batches (reimplement + verify), less cleanup; cleanup only where it blocks
 a batch. The user wants each round followed by the next right away.**
+**Network decision (2026-11-29):** non-network leftovers first; ask the
+user about network/lobby code again once they are done.
 
-**Round 8 is merged** (session 59 entry): dialog-r8, logic-r8,
-console-r8, events-r8, landscape-r8 on main, all worktrees removed
-(use `tools/remove_worktree.py`, never a hand-made rmdir: the game
-folder was emptied once more this session and restored from the GOG
-zip). Round evidence done: full emulator suite, self-test, `--test`,
-whole-game checks against the original, call counts.
+**Rounds 8-11 are merged with full round evidence** (session entries
+below and in the archive). All round-11 worktrees are removed (use
+`tools/remove_worktree.py`, never a hand-made rmdir).
 
-**Rounds 9 and 10 are merged** (session 59 entries); evidence done for
-both. All worktrees are removed.
+**Round 12 is running (started 2026-11-29, session 60)**: four worktree
+agents from 84ce4f0, in `../s3re-wt-<name>-r12` on branches
+`wip/<name>-r12`, emulator salts 0x5E21..0x5E24xxxx:
+1. console: the serial-string functions 0x40fb40 / 0x40fdec / 0x40ff70,
+   0x40f4a0, 0x410370, the registry reader 0x40d700, the iostream readers
+   0x405e50 / 0x406420 / 0x410da0, CConsoleThread vf04 / OnStart, main
+   window vf28 / vf30, Window_sub_45dff0, MsgWaitFor, the CD window
+   procedure 0x615bd0 and CTimer TimeProc 0x60d640 (missing starts).
+2. framework: the two HandleUnhandledException, CStructuredException,
+   the SE translator 0x610380, CGameThread ctor, CMessagedThread::Start,
+   DetachFromMedium, CCDAudio::Init, then perhaps CThread::Execute.
+3. dialog: the rest of dialog.cpp (SetTextW, SetMaxLength, SetEnabled,
+   list/text/dropdown setters, three destructors, OnKeyDown, the
+   CStaticText setter renames), CDrawThread::OnStart, the game-setup
+   `Net_sub_*` around 0x4a0890.
+4. libs: operator new/delete and malloc family (in-process evidence),
+   `_output` / `_input`, strftime, RTTI runtime, `_Xlen` / `_Xran`,
+   setjmp/longjmp, the rest of PaintLib/libpng, the CRT rule for every
+   remaining crt row, the postponed credits renames.
+The agents commit on their branches only. Merge one at a time (watch for
+duplicate hooks of the same address, duplicate import declarations and
+API probes, duplicate Wrong*/Fake* helper names, and Python blocks that
+need their closing bracket between the two halves), then the round
+evidence as for round 11. If a session restarts mid-round: check
+`git log` on each branch and resume. After round 12 the game code left
+is essentially lobby/network (~1,000 functions): ask the user.
 
-**Round 11 is running (started 2026-11-29, session 60).** The user's
-decision (2026-11-29): non-network leftovers first, ask about network
-code again once they are done. Five worktree agents from 80ccf47, in
-`../s3re-wt-<name>-r11` on branches `wip/<name>-r11`: console (ConsoleInit,
-Console, mainwindow, GameParams, Registry, Detach, LogicInit), framework
-(Win32/Classes.cpp, DirectX/Gamebase.cpp), drawer (Ddraw, Dsound,
-SoundData, graphicsdata), dialog (rest of dialog.cpp + small
-Rainer/Pathing/eventqueue leftovers), libs (Credits, stl/thirdparty/
-watcom, the CRT rule). Emulator salts per agent 0x5E11..0x5E15xxxx. The
-agents commit on their branches only; merge one at a time, then the
-round evidence (as for round 10), progress.py, logbook. If a session
-restarts mid-round: check `git log` on each branch and resume.
-
-Non-network leftovers (the
-agents' backlog items in docs/todo/ui.md, known-differences.md console
-section, evidence.md):
-1. Console startup readers still original: App_sub_40d700 (registry),
-   0x40fb40 / 0x40ff70 (the serial string with the rand() keystream, to
-   reimplement exactly), 0x40f4a0, 0x410370, the iostream readers
-   0x405e50 / 0x406420 / 0x410da0, FindCD 0x4131d0 and its helpers,
-   CConsoleThread vf04 0x404b60 and OnStart 0x40b3f0; main window vf26,
-   vf28, vf30, Window_sub_45dff0; HandleUnhandledException and the
-   Describe functions; CD window procedure 0x615bd0 and CTimer TimeProc
-   0x60d640 (missing starts).
-2. UI: CVScrollBar::Draw 0x41e580 (x87, Lock, catch-rethrow), Dialog::Init
-   0x416190, the CStaticText field rename (+0x3c / +0x40), the remaining
-   constructors (CEditControl, CStaticSurface, CListBox, CTextView,
-   CDropdown), the missing starts 0x421260 and 0x4271e0.
-3. Drawer/DirectX: __RTDynamicCast, CThread::OnStart 0x610370,
-   CWindowedApp::OnStart 0x60f880, EnumDevicesCallback 0x5b7430.
-4. Libraries: PaintLib MakeBmpFromFile/MakeBmp/raiseError/DoDecode,
-   png_create_read_struct, png_init_read_transformations (gamma and
-   background are unreachable in the game), the remaining CRT candidates
-   (64-bit helpers need EDX compared, _ftol, rand, sprintf family).
-5. The **decision point on network code** (skipped by the user's
-   decision 2026-11-09): the rest of game code is lobby/network
-   (netdialogs, lobbyclient, Lobby, LobbyDialogs, Net, protocol,
-   LobbyManager, MenuNetThread, netsession: ~580 KB). Ask the user.
+Blocked: the AI functions that send SendPrioritizeSite (message byte 6
+uninitialized; needs a runtime observation).
 
 Backlog of the rest: `TODO.md` and `docs/todo/*.md`.
 
@@ -138,6 +125,57 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-11-29 (60): round 11 (non-network leftovers), merged, evidence
+
+The user decided: non-network leftovers first, network later. Five agents
+from 80ccf47; verified 13,209 -> 13,376 functions, all code 63.58 % ->
+65.23 % of the bytes (67.14 % excluding the platform library, which grew
+304 -> 414 rows), identical in a whole-game check 11,878 -> 11,953
+(51.40 %).
+- wip/drawer-r11 -> 0367bad: 8 functions: CEventQueueOverflow
+  (ctor/dtor/Describe), CMapFile::ReadPartySetup 0x4a67c0, the skip-list
+  pair inserts 0x4a6aa0 / 0x4a6ba0 and node 0x4a6d40,
+  CDrawer::ShowPeerConnectionMessages 0x42de80. The rest of its files is
+  DirectPlay/lobby (backlog).
+- wip/dialog-r11 -> 6a83c6e: 20 functions: the CStaticSurface /
+  CEditControl / CTextView / CListBox / CDropdown constructors with
+  unwinding, CVScrollBar::Draw (catch(...) as an SEH filter) and
+  FillBackground, Dialog::Init, four missed scroll callbacks (new
+  starts), CEventQueue ctor/dtor, AI::HasBasicEconomy,
+  CTextButton::SetText, std::wstring::assign_ptr_n (was Net_sub_4a0f50);
+  CStaticText fields renamed format / font_type.
+- wip/console-r11 -> d7ee18b: 12 functions: ChecksumBlock /
+  ChecksumModuleCode, CEventQueue::Wait, FindCD / FindCDDrive /
+  SetCDDrive / GetCDVideoDirectory, OnDisplayChange, the CD audio window
+  dictionary insert 0x6160b0. Merge: it had hooked 0x4a6aa0 / 0x4a6ba0
+  too (drawer's kept).
+- wip/libs-r11 -> 792edd1: 67 functions: CRT (_ftol, 64-bit helpers,
+  rand/srand, sprintf/vsprintf/sscanf, string/char helpers, exception
+  classes, eh vector iterators), the credits screen (30), PaintLib
+  MakeBmp; 110 CRT rows `platform` (tools/crt_dependencies.py DECIDED);
+  new S3RE_HOOK_NAKED, Spec.out_registers / eax / st0.
+- wip/framework-r11 -> 7094206: 65 functions: the framework exceptions'
+  Describe texts, CWindow / CMainWindow / CGameMainWindow and their window
+  procedures, CGameApp / CGameAppDraw, CThread::OnStart, the thread
+  procedure, CMessagedThread, CWindowedApp, the app constructors and
+  destructors. CThread::Execute stays original for now
+  (known-differences.md). Merge: LoadCursorA declared and probed by
+  console-r11 too (console's kept).
+- Merge fixes 84ce4f0: two `WrongDescribe` helpers broke the self-test's
+  map lookup (renamed WrongOverflowDescribe); the DestroyLink spec left
+  the list's deallocator pointer random, and the original's call into
+  random bytes made Unicorn itself crash with a host access violation
+  (now 0 or a probe slot); run.py names the spec a worker failed on.
+- Evidence on 84ce4f0: full emulator suite (`--full --require-coverage`):
+  13,375 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents specs); `--self-test` 45/45 + RAM
+  "separate"; `--test` 1422/1422; whole-game checks against the
+  original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
+  and 448,3, scripted-seed127 (3,000 ticks) and
+  random768-seed4321-input7 (1,500 ticks) replays: all identical; call
+  counts recorded.
+- Round 12 started right after (current focus).
 
 ### 2026-11-29 (59, part 3): round 10 merged, evidence
 
@@ -288,95 +326,3 @@ excluding the platform library), identical in a whole-game check 11,693
   identical; call counts recorded (record_call_counts.py: 130 rows).
 - The repository moved on GitHub (s3u-reverse); pushes work through the
   redirect, `origin` still has the old URL (the user may change it).
-
-### 2026-11-27 (58): rounds 6 and 7 merged, milestone evidence
-
-Merged into main, one at a time (re/functions.csv three-way per row
-against the merge base; no row was changed on both sides except
-0x60b6a0):
-- wip/watcom-r6 -> a8c84fc (241 Watcom instantiations): conflicts only in
-  the generated progress files; the build then failed on four vtable
-  constants (kWCValListBase_CScreenElementP/_bool/_MsgConsole,
-  kWCIsvSListBase_MsgConsole) that menus-r5 had already put in vtables.h
-  (same values): the branch's copies dropped. `--test` 1086/1086,
-  emutest `--changed` 395 functions, 0 mismatches.
-- wip/png-r6 -> 6437c8e (28 verified, 2 unverified): re/globals.csv both
-  sides' rows kept (no duplicate addresses). `--test` 1097/1097, emutest
-  `--changed` 78 functions, 0 mismatches.
-- wip/text-r6 -> ec7653e (34 functions): its WideToNarrowString 0x60b6a0
-  (framework/wide_to_narrow.cpp + tests + spec) duplicated main's
-  (framework/wide_strings.cpp, menus-r5; same logic, main's has the
-  emulator spec with the wcstombs probe and the self-test pairing): the
-  branch's files, CMake lines and spec dropped, main's row kept, so
-  0x60b6a0 is hooked once. specs/framework.py, re/globals.csv and
-  docs/tools/emulator.md combined. `--test` 1119/1119 (the branch's
-  earlier 992/993 did not reproduce); emutest `--changed` (harness
-  changed, so all specs, quick) 0 mismatches.
-- Milestone evidence on the merged main: full emulator suite (`--full
-  --require-coverage`, Release, 15 workers, 44 min): 12,763 functions,
-  0 mismatches, 0 incomplete coverage; `--self-test` 40/40 + RAM
-  "separate". Whole-game checks against the original (Debug): check_save
-  slots 1-3 (2,000 ticks), check_random_map 384,0 and 448,3 (1,000
-  ticks), scripted-seed127 replay (3,000 ticks): all identical; call
-  counts recorded (record_call_counts.py: 34 rows updated).
-- Numbers (progress.py): verified 12,764 functions (74.20 %), game code
-  41.1 % verified (headline), all code 48.5 % of the bytes; identical in
-  a whole-game check 11,665 functions (39.48 % of the bytes).
-- wip/cursor-r7 -> ef65f96 (27 verified: SetMouseCursor 0x42cb60, CDrawer
-  surfaces/lifetime, CGameThread/CGameDrawThread, CDrawThread steps,
-  CGameDrawer ctor/Shutdown, two Watcom vector ctors): drawer_layout.h
-  combined (text-r6 panel fields + int32 unk05f6b4 + cursor-r7's tail),
-  one kDDUnlock, specs appended; `--test` 1153/1153, emutest `--changed`
-  27 functions 0 mismatches; verified 12,791 (48.57 % of the bytes); no
-  whole-game check yet for 28.
-- wip/panel-r7 -> e5c5e18 (CDrawer::DrawPanel 0x4b4d00 in six panel_*.cpp
-  files, BuildingAnimationSlot 0x4b1a00): conflicts only texts.h and
-  specs/graphics.py (both appended); `--test` 1157/1157, emutest
-  `--changed` 0 mismatches, CDrawer_DrawPanel `--full` 8000 cases 0
-  mismatches 852/868 blocks (bounded spec); check_save slot 1 (2,000
-  ticks) identical to the original, DrawPanel 529 calls; verified 12,793
-  (51.75 % of the bytes), identical in a whole-game check 11,691 (42.75 %).
-- wip/settlerdraw-r7 -> e863d96 (CDrawer::QueueSettler 0x4c85a0, was
-  Render_sub_4c85a0): draw_data_layout.h combined (panel-r7's union kept;
-  sound_level +0x5c, local_player +0x98 in the union, player_team +0x294),
-  texts.h / re/globals.csv appended; `--test` 1159/1159, emutest
-  CDrawer_QueueSettler 8000 cases 0 mismatches 547/547 blocks;
-  check_save slot 1 identical, 14,479 calls; verified 12,794 (53.46 % of
-  the bytes), identical in a whole-game check 11,692 (44.46 %).
-- wip/libs-r7 -> c99bb55 (37 Watcom/libpng/PaintLib functions verified,
-  6 libpng unverified, 101 rows renamed/recategorized, SetErrorMode API
-  probe, WrongFinishRow self-test pairing). Duplicate: the Watcom vector
-  constructors 0x5b7ec0 / 0x5b7f40 were in both main (cursor-r7) and the
-  branch, in the same file bare_vectors.cpp with identical code: the
-  branch's functions, hooks, table entries, specs and vtable constants
-  dropped, main's kept (verified_by gains the branch's
-  wrong-implementation test). re/functions.csv three-way: only those two
-  and 0x5b69c0 (CDirectDrawDevice::IsEqual: main's verified row, the
-  branch's category game) changed on both sides. Debug + Release build,
-  `--test` 1167/1167 (it took 48 min while the full emulator suite ran
-  next to it), emutest `--changed` 0 mismatches. Worktree removed.
-- Round 7 evidence on c99bb55: full emulator suite (`--full
-  --require-coverage`, Release, 16 workers, 36 min): 12,834 functions,
-  0 mismatches, 1 with incomplete coverage (CDrawer_DrawPanel, bounded
-  spec, 852/868 blocks as designed); `--self-test` 41/41 + RAM
-  "separate". Whole-game checks against the original (Debug; the
-  original's traces from the cache): check_save slots 1-3 (2,000
-  ticks), check_random_map 384,0 and 448,3 (1,000 ticks),
-  scripted-seed127 replay (3,000 ticks): all identical;
-  record_call_counts.py: 28 rows updated.
-- Numbers (progress.py): verified 12,829 functions, game code 45.5 %
-  verified (headline; 37.5 % in a whole game), all code 54.05 % of the
-  bytes; identical in a whole-game check 11,693 functions (44.46 %).
-
-- **CRT "platform library" status** (CLAUDE.md "Library and compiler
-  code"): new inventory status `platform` (category crt only, hook none;
-  understood, never reimplemented/verified). `tools/crt_dependencies.py`
-  splits the 506 crt rows by the call graph of build/s3.asm: 206
-  candidates (115 referenced from non-crt code, plus their OS-free crt
-  callees and named rows), 300 `platform` (startup/exit, heap internals,
-  locks, low-level I/O, locale, SEH runtime, iostream internals); list
-  and reasons in re/crt_dependencies.md. inventory.py stats and
-  progress.py/progress.html show it apart (grey, third bar "excluding the
-  platform library"): all code verified 54.05% of bytes, 55.26% excluding
-  the platform library (49,800 bytes).
-
