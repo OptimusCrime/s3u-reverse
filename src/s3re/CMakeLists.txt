@@ -248,6 +248,7 @@ add_library(s3re SHARED
     game/ai/ai_agent_slots.cpp
     game/ai/ai_agents.cpp
     game/ai/ai_area_events.cpp
+    game/ai/ai_has_basic_economy.cpp
     game/ai/ai_area_records.cpp
     game/ai/ai_area_site_lists.cpp
     game/ai/ai_army.cpp

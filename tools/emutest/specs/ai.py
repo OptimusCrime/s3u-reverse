@@ -6455,3 +6455,12 @@ SPECS += [
          exempt_blocks=(0x0059cd55, 0x0059cd65, 0x0059ce50, 0x0059ce62)),
     Spec("AI_FieldMap_BuyNode", 0x0059cf20, "thiscall", [anything, anything]),
 ]
+
+
+# -- wip/dialog-r11: AI::HasBasicEconomy (ai_has_basic_economy.cpp):
+# g_aiPlayerData at scratch 0, its basic_economy (+0xc) any value.
+SPECS += [
+    Spec("AI_HasBasicEconomy", 0x005720b0, "cdecl", [],
+         presets=lambda rng, pool, args: [(SCRATCH + 0xc, rng.choice([0, 1, rng.getrandbits(32)]), 4)],
+         globals=ai_player_data),
+]
