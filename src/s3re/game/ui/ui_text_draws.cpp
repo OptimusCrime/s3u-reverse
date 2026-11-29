@@ -177,7 +177,7 @@ void TextColourChecked(HDC dc, std::uint32_t colour, const char* expression, std
 
 void DrawLabelText(HDC dc, const ui::CStaticText* label, RECT* box) {
     if (label->text.len != 0) {
-        g_importDrawTextA.get()(dc, Chars(label->text), static_cast<std::int32_t>(label->text.len), box, label->font);
+        g_importDrawTextA.get()(dc, Chars(label->text), static_cast<std::int32_t>(label->text.len), box, label->format);
     }
 }
 
@@ -216,7 +216,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
         ThrowVerify(texts::kVerifyRetval, kLineStaticBkMode, allocator);
     }
 
-    if (self->style == kFontStaticText) {
+    if (self->font_type == kFontStaticText) {
         if (self->unk38 != 0) {
             SelectFontChecked(dc, Font(kFontStaticTextSelected), texts::kSelectStaticTextSelectedFont,
                               kLineHighlightFont, allocator);
@@ -227,9 +227,9 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
             TextColourChecked(dc, Color(kFontStaticText), texts::kStaticTextColor, kLinePlainColour, allocator);
         }
     } else {
-        SelectFontChecked(dc, Font(self->style), texts::kSelectFontType, kLineTypeFont, allocator);
-        if (self->style == kFontHeader || self->style == kFontTooltip) {
-            const bool header = self->style == kFontHeader;
+        SelectFontChecked(dc, Font(self->font_type), texts::kSelectFontType, kLineTypeFont, allocator);
+        if (self->font_type == kFontHeader || self->font_type == kFontTooltip) {
+            const bool header = self->font_type == kFontHeader;
             const std::int32_t down = header ? 2 : 1;
             RECT shadow{box.left + 1, box.top + down, box.right + 1, box.bottom + down};
             IntersectRect(&shadow, &shadow, clip);
@@ -242,7 +242,7 @@ std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, std::uint
             }
             DrawLabelText(dc, self, &shadow);
         }
-        TextColourChecked(dc, Color(self->style), texts::kFontTextColor, kLineTypeColour, allocator);
+        TextColourChecked(dc, Color(self->font_type), texts::kFontTextColor, kLineTypeColour, allocator);
     }
 
     if (self->unk20 != 0) {

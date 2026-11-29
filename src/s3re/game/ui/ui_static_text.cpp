@@ -48,8 +48,8 @@ namespace {
 
 // A label without its own font uses font id 36 (0x24);
 // style 5 (meaning not known) is every new label's.
-constexpr std::uint32_t kDefaultFont = 36;
-constexpr std::uint32_t kDefaultStyle = 5;
+constexpr std::uint32_t kDefaultFormat = 36;  // DT_VCENTER | DT_SINGLELINE
+constexpr std::uint32_t kDefaultFontType = 5;
 
 using msvc6::String;
 using ui::CStaticText;
@@ -93,8 +93,8 @@ void* __fastcall CStaticText_Construct(void* self, void* /*edx*/, const RECT* re
     const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(rect));
     msvc6::String_FromSubstr(&label->text, nullptr, text, 0, msvc6::detail::Npos(), &allocator);
     label->unk38 = 0;
-    label->font = font != 0 ? font : kDefaultFont;
-    label->style = kDefaultStyle;
+    label->format = font != 0 ? font : kDefaultFormat;
+    label->font_type = kDefaultFontType;
     label->element.vtable = vtables::kCStaticText;
     label->element.flag1f = 1;
     return self;
@@ -105,7 +105,7 @@ S3RE_HOOK(0x0041ca60, CStaticText_SetStyle, SetStyleFn, Original_CStaticText_Set
 // Purpose: Sets a text label's style (probably the alignment; the tooltip
 // uses 0xc).
 std::uint32_t __fastcall CStaticText_SetStyle(void* self, void* /*edx*/, std::uint32_t style) {
-    TextOf(self)->style = style;
+    TextOf(self)->font_type = style;
     return style;
 }
 

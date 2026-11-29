@@ -157,7 +157,7 @@ constexpr std::int32_t kStaticTextOwnColour = 0x20;
 constexpr std::int32_t kStaticTextColour = 0x24;
 constexpr std::int32_t kStaticTextText = 0x28;
 constexpr std::int32_t kStaticTextHighlight = 0x38;
-constexpr std::int32_t kStaticTextFont = 0x3c;
+constexpr std::int32_t kStaticTextFormat = 0x3c;  // CStaticText::format (the DrawTextA format)
 constexpr std::int32_t kStaticImage = 0x20;         // also the frames' fields +0x20..+0x28
 constexpr std::int32_t kColumnTooltip = 0x10;
 constexpr std::int32_t kDialogDefault = 0xb8;
@@ -277,7 +277,7 @@ std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void*, std
 
 // Purpose: Selects the font of a static text.
 std::uint32_t __fastcall CStaticText_SetFont(std::uintptr_t self, void*, std::uint32_t font) {
-    return StoreDword(self, off::kStaticTextFont, font);
+    return StoreDword(self, off::kStaticTextFormat, font);
 }
 
 // Purpose: Sets the text id of a list view column's tooltip (the same code

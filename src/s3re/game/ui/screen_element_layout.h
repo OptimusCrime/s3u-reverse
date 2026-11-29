@@ -51,16 +51,18 @@ struct CStaticText {
     std::uint8_t unk38;         // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     std::uint8_t unk39[3];
     // 0x3c the DrawTextA format of Draw (wip/dialog-r10; 0x24 = DT_VCENTER |
-    // DT_SINGLELINE when 0 is passed). Not a font: rename pending (backlog).
-    std::uint32_t font;
-    // 0x40 the Dialog font and colour index of Draw (5 = static text, 6 its
-    // highlighted form, 7 a header with a shadow, 0xc a tooltip with a shadow).
-    std::uint32_t style;
+    // DT_SINGLELINE when 0 is passed). Was `font` (renamed in wip/dialog-r11).
+    std::uint32_t format;
+    // 0x40 the Dialog font and colour index of Draw (the iFontType of the
+    // original's VERIFY texts; 5 = static text, 6 its highlighted form, 7 a
+    // header with a shadow, 0xc a tooltip with a shadow). Was `style`.
+    std::uint32_t font_type;
 };
 static_assert(offsetof(CStaticText, text_colour) == 0x24);
 static_assert(offsetof(CStaticText, text) == 0x28);
 static_assert(offsetof(CStaticText, unk38) == 0x38);
-static_assert(offsetof(CStaticText, font) == 0x3c);
+static_assert(offsetof(CStaticText, format) == 0x3c);
+static_assert(offsetof(CStaticText, font_type) == 0x40);
 static_assert(sizeof(CStaticText) == 0x44);
 
 // CScreenGroup (the container of child elements; RTTI: virtual base

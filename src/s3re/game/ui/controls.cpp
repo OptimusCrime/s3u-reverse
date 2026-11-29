@@ -225,8 +225,8 @@ constexpr std::uint32_t kTextButtonStyle = 4;
 constexpr std::uint32_t kTextButtonPressedFrame = 1;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 constexpr std::uint32_t kAllTextIds = 0xffffffffu;  // TextAddress's second argument
-constexpr std::uint32_t kStaticTextDefaultFont = 0x24;
-constexpr std::uint32_t kStaticTextDefaultStyle = 5;
+constexpr std::uint32_t kStaticTextDefaultFormat = 0x24;
+constexpr std::uint32_t kStaticTextDefaultFontType = 5;
 
 constexpr std::uintptr_t kElementConstruct = 0x00415610;      // CScreenElement::CScreenElement (ours)
 constexpr std::uintptr_t kElementConstructRect = 0x00415660;  // CScreenElement::CScreenElement(rect) (ours)
@@ -560,8 +560,8 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(std::uintptr_t self, void*
     label->unk20 = 0;
     EmptyString(label->text, reinterpret_cast<std::uint32_t>(rect));
     label->unk38 = 0;
-    label->font = font != 0 ? font : kStaticTextDefaultFont;
-    label->style = kStaticTextDefaultStyle;
+    label->format = font != 0 ? font : kStaticTextDefaultFormat;
+    label->font_type = kStaticTextDefaultFontType;
     label->element.vtable = vtables::kCStaticText;
     label->element.flag1f = 1;
     const char* text = TextById(self, textId);
