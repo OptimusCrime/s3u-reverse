@@ -11730,3 +11730,29 @@ SPECS += [
     Spec("Construct8", 0x00596650, "fastcall", [one_of(0, WORLD_BASE + CRS_A, WORLD_BASE + CRS_A + 4),
                                                 one_of(WORLD_BASE + CRS_B)], eax_mask=0, presets=crs_texts),
 ]
+
+# -- libs-r11: the eh vector iterators (msvc6/crt_eh_vector.cpp) --
+# The element constructor and destructor are probes (two code addresses of
+# S3.EXE, recorded with ECX); exceptions are not emulated, so the __finally
+# parts (0x61f1f2, 0x61ffe9: their own starts) and __ArrayUnwind's filter
+# and handler (0x61f246, 0x61f250) are left out.
+EHV_CTOR = 0x0059f200
+EHV_DTOR = 0x00401000
+EHV_PROBES = {EHV_CTOR: (0, "thiscall", "probe"), EHV_DTOR: (0, "thiscall", "probe")}
+
+
+def ehv_count(rng, pool):
+    return rng.randint(-2, 9) & 0xFFFFFFFF
+
+
+SPECS += [
+    Spec("EhVector_Construct", 0x0061ff7f, "stdcall",
+         [one_of(WORLD_BASE + 0x100), between(1, 12), ehv_count, one_of(EHV_CTOR), one_of(EHV_DTOR)],
+         eax_mask=0, callees=EHV_PROBES),
+    Spec("EhVector_Destroy", 0x0061f18a, "stdcall",
+         [one_of(WORLD_BASE + 0x100), between(1, 12), ehv_count, one_of(EHV_DTOR)], eax_mask=0,
+         callees=EHV_PROBES),
+    Spec("EhVector_ArrayUnwind", 0x0061f20a, "stdcall",
+         [one_of(WORLD_BASE + 0x200), between(1, 12), ehv_count, one_of(EHV_DTOR)], eax_mask=0,
+         callees=EHV_PROBES, exempt_blocks=(0x0061f246, 0x0061f250, 0x0061f268, 0x0061f276)),  # + the filter
+]

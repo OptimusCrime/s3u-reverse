@@ -30,6 +30,7 @@ add_library(s3re SHARED
     msvc6/deleting_destructors.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
+    msvc6/crt_eh_vector.cpp
     msvc6/crt_format.cpp
     msvc6/crt_misc.cpp
     msvc6/crt_random.cpp
