@@ -3132,3 +3132,177 @@ SPECS += [
          # which that erase has split.
          exempt_blocks=(0x0042dd14, 0x0042de21, 0x0042de43)),
 ]
+
+
+# -- wip/drawer-r10: CDrawer::InitSurfaces (drawer_surface_setup.cpp). The
+# drawer is the world at 0. Every surface, graphics and sound call is a
+# probed callee (recorded with its arguments; stack buffers by contents or
+# left out): the constructors return `this` and give the new object a fake
+# vtable (slots at IS_OBJECT_SLOTS: 0 the deleting destructor, 1
+# CLandscapeSurface's release), an IDirectDrawSurface at +8 (COM Unlock
+# 0x80) and, for the primary / flip surfaces, a vbtable whose virtual base
+# (+0x20) has the same; Lock fills the description (one of two pixel
+# formats, which GetPixelFormat also hands out, so both paths of the format
+# compare run; a pitch that is or isn't twice the width); __RTDynamicCast
+# returns its object. The two lock objects (g_graphicsDataLock,
+# g_mouseTypeChanged) have Wait at IS_LOCK_SLOTS. The config bytes 59, 5A,
+# 5B, 5C, 5D, the detach flag (+0x2c), the language (+0x28), +0x84,
+# +0x158 / +0x159 and g_campaignMission vary.
+IS_OBJECT_SLOTS = 0x100
+IS_LOCK_SLOTS = 0x200
+IS_IFACE = SCRATCH + 70 * SCRATCH_SLOT_BYTES      # the fake IDirectDrawSurface
+IS_VBTABLE = IS_IFACE + 0x40                      # vbtable: [1] = 0x20
+IS_BACKBUFFER = IS_IFACE + 0x80                   # GetBackBuffer's object
+IS_LOCKS = IS_IFACE + 0x100                       # two lock objects, 0x20 apart
+IS_FORMATS = ((0x20, 0x40, 0x10, 0xF800, 0x7E0, 0x1F, 0, 0), (0x20, 0x40, 0x10, 0x7C00, 0x3E0, 0x1F, 0, 0))
+
+
+def is_object(vbase=False):
+    """Constructor effect: the fake vtable, the interface at +8 (with a
+    virtual base at +0x20 the same there)."""
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx, struct.pack("<I", (WORLD_BASE + IS_VBTABLE) if vbase
+                                             else FAKE_VTABLE + IS_OBJECT_SLOTS))
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + IS_IFACE))
+        if vbase:
+            machine.guest_write(ecx + 0x20, struct.pack("<I", FAKE_VTABLE + IS_OBJECT_SLOTS))
+            machine.guest_write(ecx + 0x28, struct.pack("<I", WORLD_BASE + IS_IFACE))
+    return effect
+
+
+def is_lock_desc(machine, ecx, args, h):
+    """CSurface::Lock(rect, desc, flags): a description."""
+    desc = args[1]
+    width = (h >> 4) & 0x3FF
+    pitch = width * 2 if h & 1 else ((h >> 16) & 0x7FF)
+    machine.guest_write(desc + 8, struct.pack("<III", (h >> 28) & 0x3FF, width, pitch))
+    machine.guest_write(desc + 0x24, struct.pack("<I", WORLD_BASE + SCRATCH + ((h >> 40) & 0xFF0)))
+    machine.guest_write(desc + 0x48, struct.pack("<8I", *IS_FORMATS[(h >> 2) & 1]))
+    machine.guest_write(desc + 0x68, struct.pack("<I", (h >> 48) & 0xFFFF))
+
+
+def is_pixel_format(machine, ecx, args, h):
+    """CGraphicsData::GetPixelFormat(out) -> out: one of the two formats."""
+    machine.guest_write(args[0], struct.pack("<8I", *IS_FORMATS[h & 1]))
+    return args[0]
+
+
+def is_point(machine, ecx, args, h):
+    """Point16(x, y) on ECX -> ECX."""
+    machine.guest_write(ecx, struct.pack("<HH", args[0] & 0xFFFF, args[1] & 0xFFFF))
+    return ecx
+
+
+def is_with_edx(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.uc.reg_read(UC_X86_REG_EDX),)
+
+
+def is_check_result(h):
+    return 0x887601C2 if h % 5 == 0 else 0
+
+
+def is_skip_stack(machine, ecx, args):
+    return ()
+
+
+IS_CALLEES = {
+    0x005bf790: (1, "thiscall", "this", is_object(vbase=True)),   # CPrimarySurface(int)
+    0x005bf800: (0, "thiscall", "probe"),                         # CPrimarySurface::Create
+    0x005bf890: (2, "thiscall", "this", is_object(vbase=True)),   # CPrimaryFlipSurface(int, int)
+    0x005bf9b0: (0, "thiscall", "probe"),                         # CPrimaryFlipSurface::Create
+    0x005bf670: (0, "thiscall", lambda h: WORLD_BASE + IS_BACKBUFFER),  # CFlipSurface::GetBackBuffer
+    0x005bfab0: (0, "thiscall", "this", is_object()),             # COffscreenSurface()
+    0x005bfaf0: (2, "thiscall", "probe"),                         # COffscreenSurface::Create(w, h)
+    0x005bf2b0: (1, "thiscall", "probe"),                         # SetDirectDraw
+    0x005bf3d0: (1, "thiscall", "probe"),                         # SetCaps
+    0x005bf3e0: (1, "thiscall", "probe", None,
+                 lambda m, ecx, a: (bytes(m.guest_read(a[0], 32)),)),  # SetPixelFormat(the primary's format)
+    0x005bf050: (3, "thiscall", lambda h: 0, is_lock_desc, lambda m, ecx, a: (a[0], a[2])),  # CSurface::Lock
+    0x005bf2e0: (2, "thiscall", is_check_result),                 # CSurface::CheckResult
+    0x0061f9f0: (5, "cdecl", "probe", lambda m, ecx, a, h: a[0]),  # __RTDynamicCast
+    0x00468fe0: (0, "thiscall", "this", is_object()),             # CMouseSurface()
+    0x00469470: (0, "thiscall", lambda h: ((h >> 8) & 0xFFFFFF00) | (h & 1)),  # IsOverlaySupported (AL)
+    0x004690c0: (5, "thiscall", "probe"),                         # CMouseSurface::Create
+    0x0042cb60: (1, "thiscall", "probe"),                         # SetMouseCursor
+    0x0042cd70: (0, "thiscall", "probe"),                         # DoFlip
+    0x0042de80: (2, "thiscall", "probe"),                         # ShowPeerConnectionMessages
+    0x004c6f60: (0, "thiscall", "probe"),                         # InitPanelFonts
+    0x005b7000: (1, "thiscall", "probe"),                         # CGameDrawer::AddSurface
+    0x005b7040: (1, "thiscall", "probe"),                         # CGameDrawer::SetPrimarySurface
+    0x0060e9d0: (1, "thiscall", "probe"),                         # CThread::SetPriority
+    0x005c3740: (0, "thiscall", "probe", None, is_with_edx),      # SurfaceCopy_SelectFastest(ECX, EDX)
+    0x005f6fd0: (4, "thiscall", "probe", None,
+                 lambda m, ecx, a: (bytes(m.guest_read(a[0], 32)), a[1], a[2], a[3])),  # CGraphicsData::Open
+    0x005fa690: (0, "thiscall", "probe"),                         # CGraphicsData::Close
+    0x005fa730: (1, "thiscall", "probe", is_pixel_format, is_skip_stack),  # GetPixelFormat
+    0x005fa7c0: (1, "thiscall", "probe"),                         # DetachFromMedium
+    0x005faa50: (0, "thiscall", lambda h: h % 4),                 # LanguageCount
+    0x005faa60: (1, "thiscall", "probe"),                         # SetLanguage
+    0x005faa70: (1, "thiscall", "probe"),                         # SetShadowMethod
+    0x005fac70: (2, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (a[1],)),  # GuiImagePointer
+    0x005f64c0: (7, "thiscall", "probe", None, lambda m, ecx, a: a[1:]),  # GfxDword::DrawGuiImage
+    0x005fdab0: (2, "thiscall", "this", is_point),                # Point16(x, y)
+    0x005fe760: (4, "thiscall", "probe"),                         # CSoundData::Open
+    0x005ff230: (1, "thiscall", "probe"),                         # CSoundData::DetachFromMedium
+    0x0054bd30: (1, "thiscall", "this", is_object()),             # CLandscapeSurface(graphics)
+    0x0054bec0: (7, "thiscall", "probe"),                         # CLandscapeSurface::Create
+    0x0054c930: (1, "thiscall", "probe"),                         # SetBlitFunction
+    0x004a77c0: (0, "thiscall", "this", is_object()),             # CTextSurface()
+    0x004a78f0: (2, "thiscall", "probe"),                         # CTextSurface::Create
+    0x00610960: (1, "thiscall", "throw"),                         # ThrowOutOfMemory
+}
+
+IS_VIRTUALS = {0x80: (2, {}, {"com": True, "returns": lambda h: 0}),   # IDirectDrawSurface::Unlock
+               IS_OBJECT_SLOTS: 1, IS_OBJECT_SLOTS + 4: 0,            # delete(1), release
+               IS_LOCK_SLOTS: 2}                                      # Wait(timeout, flag)
+
+
+def is_world(rng, pool, args):
+    fields = [(IS_IFACE, FAKE_VTABLE, 4), (IS_VBTABLE, 0, 4), (IS_VBTABLE + 4, 0x20, 4),
+              (IS_BACKBUFFER, FAKE_VTABLE + IS_OBJECT_SLOTS, 4), (IS_BACKBUFFER + 8, WORLD_BASE + IS_IFACE, 4)]
+    for k in range(2):
+        fields += [(IS_LOCKS + 0x20 * k, FAKE_VTABLE + IS_LOCK_SLOTS, 4),
+                   (IS_LOCKS + 0x20 * k + 8, 0x5EC00000 + k, 4)]
+    return fields
+
+
+def is_globals(rng, pool, args):
+    config = 0x007a7af0
+    fields = [(config + offset, rng.choice([0, 0, 1, 1, rng.getrandbits(8)]), 1)
+              for offset in (0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x158, 0x159)]
+    fields += [(config + 0x2c, rng.choice([0, 1, 2, 2, 3, rng.getrandbits(32)]), 4),
+               (config + 0x28, rng.choice([0, 1, 2, 3, 7, rng.getrandbits(32)]), 4),
+               (config + 0x84, rng.getrandbits(32), 4),
+               (0x007dfdb0, rng.choice([0, 1, 12, 24, 25, 40, 48, 49, 60, 72, 73, rng.getrandbits(32)]), 4),
+               (0x007a800c, WORLD_BASE + IS_LOCKS, 4), (0x007a7c90, WORLD_BASE + IS_LOCKS + 0x20, 4)]
+    return fields + empty_text(rng, pool, args)
+
+
+SPECS += [
+    Spec("CDrawer_InitSurfaces", 0x0042e430, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 0x100, 0xAB000001, rng.getrandbits(32)])],
+         presets=is_world, globals=is_globals, callees=IS_CALLEES, virtuals=IS_VIRTUALS, new_fails=0.1,
+         new_fails_size=(0x50, 0x60, 0xc4, 0xa8, 0x94),
+         # Exempt: the back surface's out-of-memory checks (0x42e5b5 / 0x42e5c5,
+         # 0x42e6eb / 0x42e6fb: its size 0x50 is the primary's, which fails
+         # first; the in-process test covers them); 0x42eb25 (no primary while
+         # not flipping: its out-of-memory check threw before); the mouse
+         # surface's catch (CDirectDrawException*) (0x42eeb1..0x42eef3: only through an
+         # exception; in-process test); in the inlined strings of the
+         # semaphore VERIFY the branches a fresh empty string never takes
+         # (0x42f38d _Xlen, 0x42f399..0x42f3a8 an existing buffer, 0x42f430 a
+         # length above npos, 0x42f447 / 0x42f463 / 0x42f4ea / 0x42f506 a
+         # null buffer of a non-empty string, 0x42f490..0x42f49e and
+         # 0x42f533..0x42f541 a frozen or shared-limit count, 0x42f4d6 npos
+         # below the length, 0x42f57e / 0x42f5ab freeing a buffer the
+         # location still shares); and 0x42f5f5..0x42f703, the location
+         # destroyed after ThrowWin32Error as if it returned.
+         exempt_blocks=(0x42e5b5, 0x42e5c5, 0x42e6eb, 0x42e6fb, 0x42eb25, 0x42eeb1, 0x42eeb8, 0x42eebe, 0x42eed6,
+                        0x42eedc, 0x42eef3, 0x42f38d, 0x42f399, 0x42f3a0, 0x42f3a4, 0x42f3a8, 0x42f430, 0x42f447,
+                        0x42f463, 0x42f490, 0x42f49c, 0x42f49e, 0x42f4d6, 0x42f4ea, 0x42f506, 0x42f533, 0x42f53f,
+                        0x42f541, 0x42f57e, 0x42f5ab, 0x42f5f5, 0x42f608, 0x42f60f, 0x42f614, 0x42f642, 0x42f662,
+                        0x42f665, 0x42f66f, 0x42f674, 0x42f678, 0x42f695, 0x42f69a, 0x42f6a1, 0x42f6a8, 0x42f6ac,
+                        0x42f6b0, 0x42f6b7, 0x42f6bb, 0x42f6bf, 0x42f6c7, 0x42f6cc, 0x42f6d8, 0x42f6df, 0x42f6e2,
+                        0x42f6e6, 0x42f6f0, 0x42f6f4, 0x42f6fa, 0x42f703)),
+]

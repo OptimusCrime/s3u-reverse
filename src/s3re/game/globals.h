@@ -902,6 +902,10 @@ inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentiumII{0x7e8c1c};  // 1: fa
 inline constexpr GameGlobal<std::uint32_t> g_cpuHasMmx{0x7e8c20};       // Cpu_HasMmx's result
 inline constexpr GameGlobal<std::uint32_t> g_cpuidUsable{0x7a12ac};     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
 inline constexpr GameGlobal<const char*> g_cpuName{0x7a12b0};           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
+// CDrawer::InitSurfaces (0x42e430).
+inline constexpr GameGlobal<std::int32_t> g_landscapeExtraWidth{0x730f44};   // 32: the landscape surface is this much wider than the view
+inline constexpr GameGlobal<std::int32_t> g_landscapeExtraHeight{0x730f48};  // 102: and this much higher
+inline constexpr GameGlobal<std::uint32_t> g_gfxGroupSet{0x7a7ff8};          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
 // (end of drawer-r10)
 
 }  // namespace s3re::game

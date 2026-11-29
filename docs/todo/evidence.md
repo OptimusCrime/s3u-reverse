@@ -151,17 +151,6 @@ cast within ~8 tiles of the map edge (kept).
   ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has
   no ExecuteCommands handler. Check what the network side / ExecuteCommands
   really does with them (a UI-only test in-game).
-- **Frame drawer tree left after wip/landscape-r8:** CDrawer::InitSurfaces
-  0x42e430 (1,588 instructions; callees not done yet: CMouseSurface ctor /
-  Create / Hide 0x468fe0 / 0x4690c0 / 0x469190, CTextSurface ctor
-  0x4a77c0, ShowPeerConnectionMessages 0x42de80, Net_sub_49d8f0,
-  SurfaceCopy_SelectFastest 0x5c3740, CRT_sub_61f9f0) and
-  CGameDrawer::EnumDevicesCallback 0x5b7430. RenderTerrain's emulator spec
-  is bounded (631/644 blocks: rare terrain pairs and merge-chain
-  combinations); a spec that picks the three terrains of each uncovered
-  table entry would close it. DrawFrame's and RenderTerrain's catch (...)
-  unlocks (as __finally) have no exception test yet.
-
 - **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
   The throwers std::bitset::_Xran 0x559550 / 0x58b520 / 0x596570 and
   logic_error / out_of_range::_Doraise 0x5597a0 / 0x559830 throw an object
@@ -177,26 +166,16 @@ cast within ~8 tiles of the map edge (kept).
   png_init_read_transformations / png_do_background / png_build_gamma_table
   (probably reached only with the GAMMA / BACKGROUND transformations,
   which the game's DoDecode doesn't ask for: check before writing them).
-- **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
-  0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
-  callee is verified now except ShowPeerConnectionMessages 0x42de80,
-  Net_sub_49d8f0 (mov eax,[ecx+2Ch]; ret), SurfaceCopy_SelectFastest
-  0x5c3740 and __RTDynamicCast 0x61f9f0, which it can call as they are).
-  Its three surface set-ups (config Byte5B: primary + offscreen back
-  surface with SetCaps 0x800; Byte5A: the same without SetCaps; else a
-  primary flip surface with its back buffer), the pixel-format check
-  against CGraphicsData::GetPixelFormat, the GFX/SND reopening and the
-  cursor/text/landscape surfaces follow; read the asm from 0x42e8b4 on.
-  An in-process test needs FakeDDraw surfaces plus stubs for the
-  CGraphicsData / CSoundData calls. Also left: ShowPeerConnectionMessages
-  0x42de80 (~400 instructions; lobby/peer texts from g_gameSettings, network
-  side), the SurfaceCopy family in DirectX\Dsound.cpp (SelectFastest,
-  Cpu_Detect / Cpu_GetSignature (cpuid under SEH) / Cpu_HasMmx,
-  SurfaceCopy_LockedCopy / CopyRectsFpu / CopyRectsMmx / MeasureTime:
-  QueryPerformanceCounter timing, so the emulator spec needs QPC probes;
-  the copies are bit copies through fild/fistp and movq), __RTDynamicCast
-  (a crt candidate), CGameThread::OnStart 0x5b6160 and CApplication::OnStart
-  0x5b8d40. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
+- **Frame drawer tree left after wip/drawer-r10:** CDrawer::InitSurfaces,
+  the SurfaceCopy family and the thread OnStarts are done (wip/drawer-r10).
+  Left: ShowPeerConnectionMessages 0x42de80 (~400 instructions; lobby/peer
+  texts from g_gameSettings, network side), __RTDynamicCast 0x61f9f0 (a crt
+  candidate: called directly by InitSurfaces and the UI code; the RTTI walk
+  with its SI/MI/VI helpers), GetMemberDword2C 0x49d8f0 (a 4-byte folded
+  getter, not hooked yet), Win32::CThread::OnStart 0x610370 /
+  CWindowedApp::OnStart 0x60f880 (the base start-ups the OnStarts call;
+  _set_se_translator, PeekMessageA). CGameDrawer::EnumDevicesCallback
+  0x5b7430. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
   terrain pairs and merge-chain combinations); a spec that picks the three
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test

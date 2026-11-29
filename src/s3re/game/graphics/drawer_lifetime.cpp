@@ -110,7 +110,7 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     self->cursor_id = kNoCursor;
     self->text_surface = nullptr;
     self->flip_callback = nullptr;
-    self->unk05f6fc = 0;
+    self->landscape_blit = 0;
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
     self->graphics = NewConstructed(kGraphicsDataSize, kGraphicsConstruct);
     if (self->graphics == nullptr) {

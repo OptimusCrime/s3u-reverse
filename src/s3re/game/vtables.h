@@ -422,6 +422,9 @@ inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
 // wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
 inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
+// wip/drawer-r10: CDrawer::InitSurfaces' dynamic_cast of its back surface
+inline constexpr std::uintptr_t kCSimpleSurface = 0x699168;     // ".?AVCSimpleSurface@DirectX@@"
+inline constexpr std::uintptr_t kCOffscreenSurface = 0x699190;  // ".?AVCOffscreenSurface@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game
