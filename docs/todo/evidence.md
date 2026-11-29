@@ -22,17 +22,16 @@ LOGBOOK session entry).
   Done (libs-r11): the 64-bit helpers, _ftol, rand / srand, isdigit,
   isspace, atol, atoi, wcslen, wcscpy, strcpy, type_info ==,
   _set_se_translator, _ltoa, vsprintf / sprintf / sscanf, the exception
-  class and std::length_error; 110 rows platform by decision
+  class, std::length_error, the __non_rtti_object / bad_cast constructors,
+  the eh vector iterators and __ArrayUnwind; 110 rows platform by decision
   (crt_dependencies.py DECIDED; re/crt_dependencies.md "Decided").
   Left (the `report` candidates): operator new / delete, malloc, calloc,
   free (the emulator intercepts new / delete at their addresses: an
   in-process check, e.g. blocks from ours freed by the original and back);
   the engines _output 0x624cb0 (with _cfltcvt and the float helpers) and
-  _input 0x629011; strftime 0x62082c; the eh vector iterators 0x61f18a /
-  0x61f20a / 0x61ff7f (and the false starts 0x61f1f2 / 0x61ffe9, their
-  __finally parts); the RTTI runtime (__RTDynamicCast 0x61f9f0, __RTtypeid
-  0x61f911, the Find*TargetTypeInstance helpers 0x61fb53..0x61fdf8,
-  bad_cast / bad_typeid constructors 0x61f8ba / 0x61fb07); std::_Xlen /
+  _input 0x629011; strftime 0x62082c; the RTTI runtime (__RTDynamicCast
+  0x61f9f0, __RTtypeid 0x61f911, the Find*TargetTypeInstance helpers
+  0x61fb53..0x61fdf8); std::_Xlen /
   _Xran (also intercepted by the emulator); setjmp / longjmp, _chkstk,
   __EH_prolog, _CxxThrowException (compiler support).
 - **DirectDraw renderer, what is left (wip/ddraw-render, 2026-11-26).**

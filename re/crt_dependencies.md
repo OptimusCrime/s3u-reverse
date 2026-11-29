@@ -98,4 +98,10 @@ float conversions, strftime 0x62082c, the exception classes, the eh vector
 iterators, the RTTI runtime, operator new / delete / malloc / calloc /
 free (the emulator models new / delete at their addresses, so they need an
 in-process-only check), setjmp / longjmp.
+Later in libs-r11: the CRT's `exception` class (ctor from text, copy, dtor),
+std::length_error (copy, dtor, deleting dtor, _Doraise) and logic_error's
+constructor from a string, __non_rtti_object and bad_cast constructors
+(msvc6/exception_classes.cpp), the eh vector constructor / destructor
+iterators and __ArrayUnwind (msvc6/crt_eh_vector.cpp; their __finally
+blocks 0x61f1f2 / 0x61ffe9 are false starts).
 
