@@ -407,3 +407,53 @@ SPECS += [
          [anything, anything, between(0, 120), one_of(WORLD_BASE + MF_CHUNK_ARG)],
          eax_mask=0, callees=MF_WRITE_PROBES, new_fails=0.03),
 ]
+
+# --- drawer-r11: CMapFile::ReadPartySetup (map_party_setup.cpp) ---
+# ECX = the world (the CMapFile's contents don't matter: GetChunk and
+# ReleaseChunk are probed). GetChunk hands out chunk 1 (scratch 0, its
+# slot count at +0xc) or chunk 3 (scratch 1, two bytes per slot from
+# +0x29). The two vectors are in scratch 2 (+0, +0x40) with FAKE_VTABLE
+# (operator[] on an empty vector calls slot 1), their blocks in scratch 3
+# and 4; the bool in scratch 5. insertAt / resize / operator[] run as they
+# are (ours); operator new fails for one small size in some cases (an
+# insertAt's growth or the trimming resize; the vectors may stay empty). Dead: the out-of-range part of the inlined
+# operator[] in the trimming loop (0x4a68d2..0x4a6920: the index runs from
+# length - 1 down to 0).
+RPS_CHUNK1 = SCRATCH
+RPS_CHUNK3 = SCRATCH + SCRATCH_SLOT_BYTES
+RPS_PARTIES = SCRATCH + 2 * SCRATCH_SLOT_BYTES
+RPS_COMPUTERS = RPS_PARTIES + 0x40
+RPS_FLAG = SCRATCH + 5 * SCRATCH_SLOT_BYTES
+
+
+def rps_world(rng, pool, args):
+    slots = rng.choice([0xFFFFFFFF, 0, rng.randint(1, 8), rng.randint(1, 8), rng.randint(1, 20)])
+    fields = [(RPS_CHUNK1 + 0x0c, slots, 4)]
+    for k in range(24):
+        party = rng.choice([0xff, rng.randrange(256), rng.randrange(8), rng.randrange(8), rng.randrange(4)])
+        kind = rng.choice([2, 2, rng.randrange(4)])
+        fields += [(RPS_CHUNK3 + 0x29 + 2 * k, party, 1), (RPS_CHUNK3 + 0x2a + 2 * k, kind, 1)]
+    for vector, block in ((RPS_PARTIES, SCRATCH + 3 * SCRATCH_SLOT_BYTES),
+                          (RPS_COMPUTERS, SCRATCH + 4 * SCRATCH_SLOT_BYTES)):
+        capacity = rng.randrange(9)
+        fields += [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + block if capacity else 0, 4),
+                   (vector + 0xc, capacity, 4), (vector + 0x10, rng.randint(-1, capacity) & 0xFFFFFFFF, 4),
+                   (vector + 0x14, rng.randrange(capacity + 1), 4),
+                   (vector + 0x18, rng.choice([0, 1, 2, 5, rng.randrange(8)]), 4)]
+    fields += [(RPS_FLAG, rng.randrange(3), 1)]
+    return fields
+
+
+def _rps_get_chunk(m, ecx, args, h):
+    return WORLD_BASE + (RPS_CHUNK1 if args[0] == 1 else RPS_CHUNK3)
+
+
+SPECS += [
+    Spec("CMapFile_ReadPartySetup", 0x004a67c0, "thiscall",
+         [lambda rng, pool: rng.randrange(10), one_of(WORLD_BASE + RPS_PARTIES), one_of(WORLD_BASE + RPS_COMPUTERS),
+          one_of(WORLD_BASE + RPS_FLAG)],
+         presets=rps_world, virtuals={0x04: 1}, new_fails=0.2, new_fails_size=(4, 8, 12, 16),
+         callees={0x004a60f0: (2, "thiscall", "probe", _rps_get_chunk), 0x004a6310: (2, "thiscall", "probe")},
+         exempt_blocks=(0x004a68d2, 0x004a68d6, 0x004a68f0, 0x004a68fc, 0x004a6901, 0x004a6904,
+                        0x004a6910, 0x004a6914, 0x004a6918, 0x004a691c, 0x004a691e)),
+]

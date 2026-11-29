@@ -206,6 +206,7 @@ add_library(s3re SHARED
     game/logic/ui_state.cpp
     game/logic/victory_conditions.cpp
     game/logic/message_queue.cpp
+    game/logic/event_queue_overflow.cpp
     game/logic/logic_step.cpp
     game/logic/tutorial.cpp
     game/logic/logic_thread_calls.cpp
@@ -303,6 +304,7 @@ add_library(s3re SHARED
     game/fileformats/map_file_stream.cpp
     game/fileformats/map_file_stream_tests.cpp
     game/fileformats/map_file_tests.cpp
+    game/fileformats/map_party_setup.cpp
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
     game/ui/controls.cpp
@@ -395,6 +397,7 @@ add_library(s3re SHARED
     game/graphics/landscape_tests.cpp
     game/graphics/drawer_flip.cpp
     game/graphics/drawer_init_surfaces.cpp
+    game/graphics/drawer_peer_messages.cpp
     game/graphics/drawer_surface_setup.cpp
     game/graphics/drawer_surface_setup_tests.cpp
     game/graphics/frame_drawer.cpp

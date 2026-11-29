@@ -1116,4 +1116,6 @@ inline constexpr GameText kListBoxSelectedTextColor{0x698518};
 // "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL"
 inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
 // (end of dialog-r10)
+// drawer-r11
+inline constexpr GameText kEventQueueOverflowAt{0x69926c};  // "CEventQueueOverflow Die Queue ist voll at: "
 }  // namespace s3re::game::texts

@@ -18,6 +18,10 @@
 //     assign(source, 0, npos) with the low byte of the node's address as its
 //     allocator byte (the compiler reused `level`'s stack slot for the node,
 //     as in 0x458e20). The allocator gets the size in ECX and EDX.
+//   0x004a6d40 (drawer-r11): slot 3 of 16 vtables of dictionaries with an
+//     8-byte pair (identical code folded: <unsigned int, int>, <unsigned
+//     int, void*>, <HWND, CCDAudio*>, ...), pair 8: two dwords copied. The
+//     allocator gets the caller's EDX.
 // WCValSkipListDict<unsigned int, WCValOrderedVector<String>>::
 //   WCValSkipListDict (0x00457c10): (a, b) ret 8: WCSkipNonTempBase(a, b,
 //   0), the base vtable 0x65721c, a WCValOrderedVector<String>(10, 5) at
@@ -74,6 +78,7 @@ std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void* ed
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void* edx, std::uint32_t from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
 std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void* edx, std::uint32_t result);
+std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level);
 
 S3RE_HOOK(0x00472e60, SkipNewNode_472e60, NewNodeFn, Original_SkipNewNode_472e60, SkipNewNode_472e60);
 S3RE_HOOK(0x00472c70, SkipNewNode_472c70, NewNodeFn, Original_SkipNewNode_472c70, SkipNewNode_472c70);
@@ -84,6 +89,7 @@ S3RE_HOOK(0x00457c10, SkipDictConstructor_457c10, DictConstructFn, Original_Skip
 S3RE_HOOK(0x004732f0, VectorBaseCopy_4732f0, BaseCopyFn, Original_VectorBaseCopy_4732f0, VectorBaseCopy_4732f0);
 S3RE_HOOK(0x00609a20, SkipDictCopy_609a20, OneArgFn, Original_SkipDictCopy_609a20, SkipDictCopy_609a20);
 S3RE_HOOK(0x00472ef0, SkipIterValue_472ef0, OneArgFn, Original_SkipIterValue_472ef0, SkipIterValue_472ef0);
+S3RE_HOOK(0x004a6d40, SkipNewNode_4a6d40, NewNodeFn, Original_SkipNewNode_4a6d40, SkipNewNode_4a6d40);
 
 namespace {
 
@@ -147,6 +153,20 @@ std::uint32_t __fastcall SkipNewNode_472e60(std::uint32_t self, void* edx, std::
     for (std::uint32_t k = 0; k < kPair; k += 4) {
         Dword(node + k) = Dword(pair + k);
     }
+    return node + kPair;
+}
+
+// Purpose: Creates a node of the dictionaries with 4-byte keys and values
+// (the map file's chunk dictionaries, the CD audio's windows, ...: a copy
+// of the key and the value).
+std::uint32_t __fastcall SkipNewNode_4a6d40(std::uint32_t self, void* edx, std::uint32_t pair, std::int32_t level) {
+    constexpr std::uint32_t kPair = 0x08;
+    const std::uint32_t node = AllocateNode(self, edx, NodeSize(level, kPair));
+    if (node == 0) {
+        return 0;
+    }
+    Dword(node) = Dword(pair);
+    Dword(node + 4) = Dword(pair + 4);
     return node + kPair;
 }
 
@@ -441,6 +461,7 @@ const std::vector<NodePair>& NodePairs() {
         {Original_SkipNewNode_472c70, &SkipNewNode_472c70, 0x472c70, false, 0x20},
         {Original_SkipNewNode_60a6d0, &SkipNewNode_60a6d0, 0x60a6d0, false, 0x04},
         {Original_SkipNewNode_459030, &SkipNewNode_459030, 0x459030, true, 0x20},
+        {Original_SkipNewNode_4a6d40, &SkipNewNode_4a6d40, 0x4a6d40, false, 0x08},
     };
     return table;
 }
