@@ -52,3 +52,9 @@ from `build/s3.asm`); `apply` writes the status. Of the 506 crt rows:
 candidates, verify the list (some, e.g. the file-search wrappers around
 FindFirstFile or the thread start around CreateThread, may turn out to be
 platform after all), and verify the remaining candidates.
+
+**Verified so far:** libs-r10 (2026-11-29): strlen, strcmp, strncmp,
+strncpy, strchr, strrchr, memset, memchr, memmove (msvc6/crt_strings.cpp,
+specs Crt_* in specs/msvc6.py, in-process CrtStrings_MatchOriginal); the
+iostream initializers of cout / cerr (0x61ca14, 0x61ca85, 0x61d626,
+0x61d697) were set to `platform` by hand (C runtime start-up).

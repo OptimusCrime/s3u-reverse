@@ -11349,3 +11349,63 @@ SPECS += [
     Spec("OutOfRange_Doraise", 0x00559830, "thiscall", [], presets=error_objects,
          globals=null_string_count, thrown_object=DORAISE_THROWN),
 ]
+
+# -- libs-r10: the eh vector element constructors (msvc6/eh_vector_elements.cpp)
+SPECS += [
+    Spec("PlayerScore_ConstructVector", 0x005469a0, "thiscall", [], max_cases=50),
+    Spec("AiPairVector_Construct", 0x0058f910, "thiscall", [], max_cases=50),
+]
+
+# -- libs-r10: the CRT's string and memory functions (msvc6/crt_strings.cpp) --
+# Two text blocks (letters, high bytes, some zeros; the second often starts
+# like the first), pointers at offsets 0..7 from aligned addresses (the
+# originals' alignment paths), lengths up to 300 (their dword loops).
+CRS_A = 0x01E70000
+CRS_B = 0x01E71000
+
+
+def crs_texts(rng, pool, args):
+    alphabet = (0x61, 0x62, 0x63, 0x80, 0xFF)
+    a = [0 if rng.random() < 0.025 else rng.choice(alphabet) for _ in range(400)]
+    b = [0 if rng.random() < 0.025 else rng.choice(alphabet) for _ in range(400)]
+    if rng.random() < 0.5:
+        same = rng.randrange(60)
+        b[:same] = a[:same]
+    a[399] = b[399] = 0
+    return [(CRS_A + i, v, 1) for i, v in enumerate(a)] + [(CRS_B + i, v, 1) for i, v in enumerate(b)]
+
+
+def crs_pointer(base):
+    return lambda rng, pool: WORLD_BASE + base + rng.randrange(8)
+
+
+def crs_count(rng, pool):
+    return 0 if rng.random() < 0.1 else rng.randrange(16 if rng.random() < 0.5 else 300)
+
+
+def crs_char(rng, pool):
+    return 0 if rng.random() < 0.15 else rng.choice((0x61, 0x62, 0x63, 0x80, 0xFF, rng.getrandbits(32)))
+
+
+def crs_move_source(rng, pool):
+    return WORLD_BASE + (CRS_A + rng.randrange(80) if rng.random() < 0.5 else CRS_B + rng.randrange(8))
+
+
+SPECS += [
+    Spec("Crt_strlen", 0x00622c50, "stdcall", [crs_pointer(CRS_A)], presets=crs_texts),
+    Spec("Crt_strcmp", 0x00624ab0, "stdcall", [crs_pointer(CRS_A), crs_pointer(CRS_B)], presets=crs_texts,
+         exempt_blocks=(0x00624af3,)),  # an alignment nop between two exits
+    Spec("Crt_strncmp", 0x006213d0, "stdcall", [crs_pointer(CRS_A), crs_pointer(CRS_B), crs_count],
+         presets=crs_texts),
+    Spec("Crt_strncpy", 0x00621a80, "stdcall", [crs_pointer(CRS_A), crs_pointer(CRS_B), crs_count],
+         presets=crs_texts),
+    Spec("Crt_strchr", 0x0062de10, "stdcall", [crs_pointer(CRS_A), crs_char], presets=crs_texts),
+    Spec("Crt_strrchr", 0x00622aa0, "stdcall", [crs_pointer(CRS_A), crs_char], presets=crs_texts),
+    Spec("Crt_memset", 0x00627cd0, "stdcall", [crs_pointer(CRS_A), crs_char, crs_count], presets=crs_texts),
+    Spec("Crt_memchr", 0x0061f3b0, "stdcall", [crs_pointer(CRS_A), crs_char, crs_count], presets=crs_texts),
+    Spec("Crt_memmove", 0x0061e860, "stdcall", [crs_pointer(CRS_A), crs_move_source, crs_count],
+         presets=crs_texts,
+         # not code: alignment padding (nop, lea ecx,[ecx]) and the jump
+         # tables 0x61e8c0 / 0x61e93c that the analysis reads as instructions
+         exempt_blocks=(0x0061e8bb, 0x0061e8c3, 0x0061e8f9, 0x0061e91f, 0x0061e939, 0x0061e942)),
+]

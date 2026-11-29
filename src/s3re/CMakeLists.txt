@@ -28,6 +28,8 @@ add_library(s3re SHARED
     msvc6/static_stub_strings.cpp
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
+    msvc6/crt_strings.cpp
+    msvc6/eh_vector_elements.cpp
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
@@ -64,6 +66,7 @@ add_library(s3re SHARED
     thirdparty/png_read.cpp
     thirdparty/png_read_tests.cpp
     thirdparty/exception_handler.cpp
+    thirdparty/exception_report.cpp
     thirdparty/paintlib2.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_rutil_rows.cpp

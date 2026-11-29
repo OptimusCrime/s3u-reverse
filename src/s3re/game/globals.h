@@ -880,4 +880,33 @@ inline constexpr GameGlobal<std::int32_t> g_cdUnk1c{0x7a7c1c};        // or-ed w
 inline constexpr GameGlobal<std::int32_t> g_cdUnk20{0x7a7c20};        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
+// --- libs-r10 ---
+// Win32::RecordExceptionInfo and its helpers (Dawson's crash report,
+// thirdparty/exception_handler.cpp).
+using GetModuleFileNameAImport = std::uint32_t(__stdcall*)(const void* module, char* buffer, std::uint32_t size);
+using WvsprintfAImport = int(__stdcall*)(char* buffer, const char* format, char* arguments);
+using WsprintfAImport = int(__cdecl*)(char* buffer, const char* format, ...);
+using LstrlenAImport = int(__stdcall*)(const char* text);
+using LstrcpyAImport = char*(__stdcall*)(char* to, const char* from);
+using GetFileTimeImport = int(__stdcall*)(void* file, void* creation, void* access, void* write);
+using FileTimeToLocalFileTimeImport = int(__stdcall*)(const void* time, void* local);
+using FileTimeToDosDateTimeImport = int(__stdcall*)(const void* time, std::uint16_t* date, std::uint16_t* timeOfDay);
+using GetSystemTimeAsFileTimeImport = void(__stdcall*)(void* time);
+using GetUserNameAImport = int(__stdcall*)(char* buffer, std::uint32_t* size);
+using GlobalMemoryStatusImport = void(__stdcall*)(void* status);
+inline constexpr GameGlobal<GetModuleFileNameAImport> g_importGetModuleFileNameA{0x6550ac};  // KERNEL32.dll
+inline constexpr GameGlobal<WvsprintfAImport> g_importWvsprintfA{0x655310};  // USER32.dll
+inline constexpr GameGlobal<WsprintfAImport> g_importWsprintfA{0x6552d0};  // USER32.dll
+inline constexpr GameGlobal<LstrlenAImport> g_importLstrlenA{0x655208};  // KERNEL32.dll
+inline constexpr GameGlobal<LstrcpyAImport> g_importLstrcpyA{0x655204};  // KERNEL32.dll
+inline constexpr GameGlobal<GetFileTimeImport> g_importGetFileTime{0x65520c};  // KERNEL32.dll
+inline constexpr GameGlobal<FileTimeToLocalFileTimeImport> g_importFileTimeToLocalFileTime{0x655214};  // KERNEL32.dll
+inline constexpr GameGlobal<FileTimeToDosDateTimeImport> g_importFileTimeToDosDateTime{0x655210};  // KERNEL32.dll
+inline constexpr GameGlobal<GetSystemTimeAsFileTimeImport> g_importGetSystemTimeAsFileTime{0x65521c};  // KERNEL32.dll
+inline constexpr GameGlobal<GetUserNameAImport> g_importGetUserNameA{0x65500c};  // ADVAPI32.dll
+inline constexpr GameGlobal<GlobalMemoryStatusImport> g_importGlobalMemoryStatus{0x655218};  // KERNEL32.dll
+// Set by RecordExceptionInfo 0x61b990: the report is written only once.
+inline constexpr GameGlobal<std::uint32_t> g_crashReportWritten{0x7e9224};
+// (end of libs-r10)
+
 }  // namespace s3re::game

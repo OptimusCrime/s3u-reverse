@@ -106,7 +106,17 @@ SEH and read everything in the filter: the unwinding after `__except`
 destroys the thrown object too (msvc6/exceptions.cpp). In-process, a game C++ exception can be
 caught with SEH (`__try`/`__except`, code 0xE06D7363; ExceptionInformation
 [1] is the address of the thrown value), see directx_surface.cpp.
-`run.py --self-test` checks that the
+libs-r10 added the crash report's probes: wvsprintfA and wsprintfA
+format like USER32 (`emu._wsprintf`: %c %d %i %u %x %X %s with flags,
+width, precision; no floating point; at most 1024 characters) and record
+the text produced; wsprintfA is cdecl (`emu.API_CDECL`: the probe reads its
+arguments and pops none); lstrlenA / lstrcpyA work on the guest's text;
+WriteFile records the bytes written (pointers only as world addresses or
+"local"); GetModuleFileNameA, GetFileTime, FileTimeToLocalFileTime,
+FileTimeToDosDateTime (writes only the two WORDs), GetSystemTimeAsFileTime,
+GetUserNameA and GlobalMemoryStatus. VirtualQuery below the DETACH area now
+reports a region up to the area (not up to 0x80000000), so an
+address-space walk (RecordModuleList) reaches it. `run.py --self-test` checks that the
 harness catches deliberately wrong pairings; `--all-uncovered` lists
 every uncovered block (to write the dead-block reasons at a spec). Our replacements must not
 rely on DLL startup code (the emulator doesn't run it); call the game's

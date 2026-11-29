@@ -9,14 +9,15 @@ LOGBOOK session entry).
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
   Detours follows such a jump into the DLL, so it can't be hooked; it is a
-  forwarder, nothing to reimplement). Left: the eh vector iterators'
-  element constructors 0x5469a0 (PlayerInfo) and 0x58f910 (AiVector) are
-  missing from the function lists (add them as `manual` rows of
-  re/extra_functions.tsv together with other list changes; the specs of
-  0x546980 / 0x58f8f0 use cover_until for them, and 0x615bb0's for a
-  function at 0x615bd0), and the CRT's iostream initializers (0x61ca14,
-  0x61ca85, 0x61d626, 0x61d697; crt rows, candidates for `platform`).- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
+  forwarder, nothing to reimplement). (The eh vector element constructors
+  0x5469a0 / 0x58f910 are done, libs-r10, manual rows of
+  re/extra_functions.tsv; the iostream initializers 0x61ca14, 0x61ca85,
+  0x61d626, 0x61d697 are named and `platform`.) Left: 0x615bb0's spec uses
+  cover_until for a function at 0x615bd0 that is missing from the lists.
+- **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
+  Done (libs-r10): strlen, strcmp, strncmp, strncpy, strchr, strrchr,
+  memset, memchr, memmove (msvc6/crt_strings.cpp).
   Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
   `crt_dependencies.py apply` when a candidate turns out OS-only (file
   search, thread start, ...), and verify the rest (_ftol, new/delete,
@@ -164,11 +165,8 @@ cast within ~8 tiles of the map edge (kept).
 
 - **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
   (The throwers std::bitset::_Xran and the _Doraise virtuals are done,
-  libs-r10: Spec.thrown_object.) The rest
-  of Dawson's crash report (hprintf, PrintTime, RecordModuleList,
-  ShowModuleInfo, RecordSystemInformation, RecordExceptionInfo) needs API
-  probes for wvsprintfA, lstrlenA, GetLocalTime and the module/system
-  calls. PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
+  libs-r10: Spec.thrown_object; so is the rest of Dawson's crash report.)
+  PaintLib CPicDecoder::MakeBmpFromFile / MakeBmp / raiseError /
   CPNGDecoder::DoDecode (the whole-decode test thirdparty/png_read_tests.cpp
   is a start), png_create_read_struct (setjmp), and
   png_init_read_transformations / png_do_background / png_build_gamma_table

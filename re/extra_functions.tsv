@@ -8345,3 +8345,5 @@ address	kind	evidence
 0x0061e6a0	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x69596c); body: test byte ptr [0x7e9724], 1 ; jne 0x61e6b0 ; or byte ptr [0x7e9724], 1 ; call 0x61e6ca ...
 0x0061f061	rtti	virtual function (vtable entry)
 0x00621660	rtti	virtual function (vtable entry)
+0x005469a0	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7acfa8 0x546950 (push 0x5469a0); body: push ecx ; mov eax,ecx ; mov cl,[esp+3] ; mov [eax+8],cl ... ret
+0x0058f910	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7e3688 0x58f8c0 and StaticInit_7e7a20 0x58f940 (push 0x58f910); body: push ecx ; mov al,[esp+3] ; mov [ecx],al ... ret
