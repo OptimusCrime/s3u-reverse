@@ -25,10 +25,21 @@ LOGBOOK session entry).
   Done (libs-r10): strlen, strcmp, strncmp, strncpy, strchr, strrchr,
   memset, memchr, memmove (msvc6/crt_strings.cpp), _xtoa, _itoa, _ultoa
   (msvc6/crt_convert.cpp).
-  Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
-  `crt_dependencies.py apply` when a candidate turns out OS-only (file
-  search, thread start, ...), and verify the rest (_ftol, new/delete,
-  memmove, string and sprintf family, rand, 64-bit helpers).
+  Done (libs-r11): the 64-bit helpers, _ftol, rand / srand, isdigit,
+  isspace, atol, atoi, wcslen, wcscpy, strcpy, type_info ==,
+  _set_se_translator, _ltoa, vsprintf / sprintf / sscanf, the exception
+  class, std::length_error, the __non_rtti_object / bad_cast constructors,
+  the eh vector iterators and __ArrayUnwind; 110 rows platform by decision
+  (crt_dependencies.py DECIDED; re/crt_dependencies.md "Decided").
+  Left (the `report` candidates): operator new / delete, malloc, calloc,
+  free (the emulator intercepts new / delete at their addresses: an
+  in-process check, e.g. blocks from ours freed by the original and back);
+  the engines _output 0x624cb0 (with _cfltcvt and the float helpers) and
+  _input 0x629011; strftime 0x62082c; the RTTI runtime (__RTDynamicCast
+  0x61f9f0, __RTtypeid 0x61f911, the Find*TargetTypeInstance helpers
+  0x61fb53..0x61fdf8); std::_Xlen /
+  _Xran (also intercepted by the emulator); setjmp / longjmp, _chkstk,
+  __EH_prolog, _CxxThrowException (compiler support).
 - **DirectDraw renderer, what is left (wip/ddraw-render, 2026-11-26).**
   The fake DirectDraw (`test/fake_ddraw.*`) and the emulator setup
   (`ddw_*` / `dgd_*` in specs/framework.py: COM probes, import slots of

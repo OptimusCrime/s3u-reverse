@@ -299,6 +299,10 @@ inline constexpr std::uint32_t kCTimeout = 0x65d930;       // Win32::CTimeout
 // Standard library
 inline constexpr std::uint32_t kStdLogicError = 0x65a548;  // std::logic_error
 inline constexpr std::uint32_t kStdOutOfRange = 0x65a538;  // std::out_of_range
+inline constexpr std::uint32_t kStdLengthError = 0x65db54;  // std::length_error (libs-r11)
+inline constexpr std::uint32_t kCrtException = 0x65de1c;  // the C runtime's exception (libs-r11)
+inline constexpr std::uint32_t kNonRttiObject = 0x65dbf4;  // __non_rtti_object (libs-r11)
+inline constexpr std::uint32_t kBadCast = 0x65dc80;        // bad_cast (libs-r11)
 // ---- wip/ddraw-render: DirectDraw wrappers (Ddraw.cpp). The classes with
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
@@ -390,6 +394,9 @@ inline constexpr std::uint32_t kCDropdownArrowFunctor = 0x6566a0;   // its arrow
 inline constexpr std::uint32_t kCDropdownListFunctor = 0x656698;    // its list's callback object (+0x648)
 inline constexpr std::uint32_t kCEventQueue = 0x656b44;             // CEventQueue (our MessageQueue)
 inline constexpr std::uint32_t kCEventQueue_handle = 0x656b38;      // its CWin32Handle part (+4)
+// libs-r11: the credits scroller (cpp::exo::text::_t_Scroller) and its base cmy::impuls::Taktbar
+inline constexpr std::uint32_t kCreditsScroller = 0x65a8f8;
+inline constexpr std::uint32_t kCmyTaktbar = 0x65a900;
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -464,6 +471,9 @@ inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::C
 // libs-r10: thrown by value by std::bitset::_Xran and the _Doraise virtuals
 inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
 inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
+// libs-r11: the credits code's cmy::exceptions::Exception, thrown by value (1 byte, never initialized)
+inline constexpr std::uintptr_t kCmyException = 0x680a10;
+inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_error (its _Doraise)
 }  // namespace throw_info
 
 // Type descriptors (catch types).

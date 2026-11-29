@@ -4361,3 +4361,500 @@ SPECS += [
              # self-assignment, erase(length)'s _Xran (0x41b83a).
              exempt_blocks=(0x0041b82f, 0x0041b83a)),
 ]
+# -- libs-r11: the credits text layout (ui/credits_layout.cpp) --
+#
+# The layout (or scanner, scroller, view) at world +0 (ECX); text pieces at
+# CTL_PIECES (0x40 apart), their texts at CTL_TEXTS (0x100 apart), file
+# data at CTL_DATA. The CRT's free 0x621b7e is probed; TextStueck::Measure
+# 0x5a1cc0 (GDI, not part of this batch) is probed with an effect that
+# gives the piece a size and ascent. sscanf (<LEFT=n>) runs.
+
+CTL_PIECES = 0x1000
+CTL_TEXTS = 0x3000
+CTL_DATA = 0x8000
+CTL_TOKEN = 0x9000
+CTL_FACES = (0x0069FFF0, 0x0069FFE8, 0x00733434)
+CTL_FREE = {0x00621b7e: (1, "cdecl", "probe")}
+CTL_WORDS = (b"Blue", b"Byte", b"Siedler", b"a", b"", b"Gr\xfc\xdfe", b"x" * 70, b"y" * 90)
+
+
+def ctl_piece_address(k):
+    return WORLD_BASE + CTL_PIECES + 0x40 * k
+
+
+def ctl_style(rng, base, similar=None):
+    """A TextStyle at world offset `base`: often like `similar` (a list of
+    the face / flags / height values) so that comparisons find equal fonts."""
+    if similar and rng.random() < 0.7:
+        face, flags, height = similar
+    else:
+        face = rng.choice(CTL_FACES)
+        flags = rng.choice((0, 1, 2, 4, 7))
+        height = rng.choice((12, 24, 36, 48, 18))
+    return [(base, face, 4), (base + 4, flags, 4), (base + 8, height, 4),
+            (base + 0xc, rng.getrandbits(32), 4)], [face, flags, height]
+
+
+def ctl_text(rng, k):
+    word = rng.choice(CTL_WORDS)
+    return [(CTL_TEXTS + 0x100 * k + i, v, 1) for i, v in enumerate(word + b"\0")]
+
+
+def ctl_chain(rng, count, first_offset=0, same_style=None):
+    """`count` pieces linked from piece `first_offset`, the last one's next
+    null; returns (fields, the style values of the last)."""
+    fields = []
+    style = same_style
+    for i in range(count):
+        k = first_offset + i
+        base = CTL_PIECES + 0x40 * k
+        nxt = ctl_piece_address(k + 1) if i + 1 < count else 0
+        fields += [(base, nxt, 4), (base + 4, WORLD_BASE + CTL_TEXTS + 0x100 * k, 4)]
+        fields += [(base + 8 + 4 * j, rng.randint(-50, 700) & 0xFFFFFFFF, 4) for j in range(5)]
+        style_fields, style = ctl_style(rng, base + 0x1c, style)
+        fields += style_fields + ctl_text(rng, k)
+    return fields, style
+
+
+def ctl_layout(rng, pool, args):
+    """A layout at world +0 with a chain head -> n pieces; line start
+    somewhere in it, tail the last; pen, line and style fields near the
+    values the game uses."""
+    count = rng.randrange(6)
+    fields, style = ctl_chain(rng, count + 1)
+    tail = ctl_piece_address(count)
+    fields += [(0, ctl_piece_address(0), 4), (4, tail, 4), (8, ctl_piece_address(rng.randrange(count + 1)), 4)]
+    fields += [(0xc + 4 * j, rng.randint(-20, 640) & 0xFFFFFFFF, 4) for j in range(4)]
+    current, _ = ctl_style(rng, 0x1c, style)
+    defaults, _ = ctl_style(rng, 0x34)
+    fields += current + defaults
+    fields += [(0x4c, rng.randint(0, 40), 4), (0x50, rng.choice((0, 1, 1, 1)), 1), (0x54, rng.randrange(101), 4),
+               (0x58, rng.randint(-10, 300) & 0xFFFFFFFF, 4), (0x5c, rng.choice((0, 0, 1)), 1),
+               (0x5d, rng.choice((0, 0, 1)), 1)]
+    return fields
+
+
+def ctl_append_presets(rng, pool, args):
+    """A layout and a new piece (owned through the pointer at CTL_TOKEN)
+    often like the tail (same y and font: the merge), texts around the
+    160-byte limit."""
+    fields = ctl_layout(rng, pool, args)
+    tail_values = {offset: value for offset, value, size in fields if size == 4}
+    tail = tail_values[4] - WORLD_BASE
+    k = 20
+    base = CTL_PIECES + 0x40 * k
+    fields += [(CTL_TOKEN, ctl_piece_address(k), 4), (base, 0, 4), (base + 4, WORLD_BASE + CTL_TEXTS + 0x100 * k, 4)]
+    fields += [(base + 8 + 4 * j, rng.randint(0, 300), 4) for j in range(5)] + ctl_text(rng, k)
+    same = rng.random() < 0.7
+    for offset in (0xc, 0x1c, 0x20, 0x24):
+        value = tail_values.get(tail + offset, 0) if same and rng.random() < 0.95 else rng.getrandbits(32)
+        fields.append((base + offset, value, 4))
+    fields.append((base + 0x28, rng.getrandbits(32), 4))
+    return fields
+
+
+CTL_TAGS = (b"<BODY>", b"<BR>", b"<P>", b"<B>", b"</B>", b"<I>", b"</I>", b"<U>", b"</U>", b"<SUB>", b"</SUB>",
+            b"<H2>", b"</H2>", b"<H3>", b"</H3>", b"<H1>", b"</H1>", b"<RED>", b"<GREEN>", b"<BLUE>", b"<YELLOW>",
+            b"<ORANGE>", b"<WHITE>", b"<BLACK>", b"<HANDSCHRIFT>", b"<DRUCKSCHRIFT>", b"</BODY>", b"<MITTE>",
+            b"<LINKS-MITTE>", b"<CENTER>", b"</CENTER>", b"<MAX-10-FRAMES>", b"<MAX-15-FRAMES>", b"<MAX-20-FRAMES>",
+            b"<MAX-30-FRAMES>", b"<MAX-40-FRAMES>", b"<MAX-60-FRAMES>", b"<MAX-80-FRAMES>", b"<MAX-IMAL-FRAMES>",
+            b"<LEFT=40>", b"<LEFT=-5>", b"<LEFT=" + b"9" * 80 + b">", b"<LEFT=", b"<LEF", b"&uuml;", b"&lt;",
+            b"&nbsp;", b"&x;", b"&Auml;", b"\n", b"\r", b"\r\n", b" ", b"  ", b"\t", b"Siedler", b"<BOD", b"<BODY",
+            b"<BODYX>", b"<b>")
+
+
+def ctl_token_length(rng, pool):
+    """AddToken's length: one of a tag's (or a word's) lengths, sometimes
+    one off."""
+    length = len(rng.choice(CTL_TAGS + CTL_WORDS))
+    return max(0, length + rng.choice((-1, 1))) if rng.random() < 0.1 else length
+
+
+def ctl_token_presets(rng, pool, args):
+    """A layout and at CTL_TOKEN a token of the length args[1]: mostly a tag
+    or word of that length, else letters."""
+    fields = ctl_layout(rng, pool, args)
+    length = args[1]
+    fitting = [t for t in CTL_TAGS + CTL_WORDS if len(t) == length]
+    if fitting and rng.random() < 0.9:
+        token = rng.choice(fitting)
+    else:
+        token = bytes(rng.choice(b"<>&;ab9 =") for _ in range(length))
+    fields += [(CTL_TOKEN + i, v, 1) for i, v in enumerate(token + b"\0")]
+    return fields
+
+
+def ctl_measure_effect(machine, ecx, args, h):
+    """TextStueck::Measure: the piece gets a width, height and ascent."""
+    machine.guest_write(ecx + 0x10, struct.pack("<iii", h & 0x3ff, (h >> 10) & 0x3f, (h >> 16) & 0x3f))
+
+
+CTL_MEASURE = {0x005a1cc0: (1, "thiscall", "probe", ctl_measure_effect), **CTL_FREE}
+CTL_THROW = ((0, 0),)  # cmy::exceptions::Exception: one uninitialized byte, nothing compared
+
+
+def ctl_scanner_presets(rng, pool, args):
+    """A scanner at world +0 over a text at CTL_DATA: words, blanks, line
+    breaks, tags and entities (some without their closing character)."""
+    pieces = (b" ", b"  ", b"\t", b"\r\n", b"\n", b"<B>", b"<LEFT=4", b"&uuml;", b"&amp", b"Wort", b"a<b",
+              b"x&y", b"\x80\xff", b"<", b"&", b";", b">")
+    text = b"".join(rng.choice(pieces) for _ in range(rng.randrange(1, 12)))
+    start = rng.randrange(min(4, len(text)) + 1)
+    end = max(start, len(text) - (rng.randrange(3) if rng.random() < 0.3 else 0))
+    fields = [(CTL_DATA + i, v, 1) for i, v in enumerate(text)]
+    return fields + [(4, WORLD_BASE + CTL_DATA + start, 4), (8, WORLD_BASE + CTL_DATA + end, 4)]
+
+
+def ctl_file_data_presets(rng, pool, args):
+    """A FileData at CTL_DATA (bytes, size) and the owner / source pointers
+    at CTL_TOKEN and world +0 (sometimes null)."""
+    data = WORLD_BASE + CTL_DATA
+    return [(CTL_TOKEN, data if rng.random() < 0.85 else 0, 4), (CTL_DATA, WORLD_BASE + CTL_TEXTS, 4),
+            (CTL_DATA + 4, rng.randrange(1000), 4), (0, data if rng.random() < 0.85 else 0, 4)]
+
+
+def ctl_font_cache_presets(rng, pool, args):
+    """The cache head at world +0 and a chain of 0..5 entries; holders and
+    fonts sometimes null."""
+    count = rng.randrange(6)
+    fields = [(0, ctl_piece_address(0) if count else 0, 4)]
+    for k in range(count):
+        base = CTL_PIECES + 0x40 * k
+        holder = 0 if rng.random() < 0.2 else WORLD_BASE + CTL_TEXTS + 0x10 * k
+        fields += [(base + 0x14, ctl_piece_address(k + 1) if k + 1 < count else 0, 4), (base + 0x10, holder, 4),
+                   (CTL_TEXTS + 0x10 * k, 0 if rng.random() < 0.2 else rng.getrandbits(32), 4)]
+    return fields
+
+
+def ctl_style_pair(rng, pool, args):
+    a, style = ctl_style(rng, CTL_PIECES)
+    b, _ = ctl_style(rng, CTL_PIECES + 0x40, style)
+    return a + b
+
+
+def ctl_double(value):
+    return struct.unpack("<Q", struct.pack("<d", value))[0]
+
+
+def ctl_scroll_presets(rng, pool, args):
+    """A scroller at world +0: its layout at CTL_DATA with a tail piece;
+    offsets near the bottom of the text, sometimes NaN or infinite."""
+    tail = ctl_piece_address(0)
+    y, height = rng.randint(-100, 3000), rng.randint(0, 60)
+    bottom = float(y + height)
+    offset = rng.choice((-bottom, -bottom - 0.5, -bottom + 0.5, -bottom - 1.0, 0.0, -0.0, float("nan"),
+                         float("-inf"), -1e9, rng.uniform(-4000, 100)))
+    speed = rng.choice((-1.0, -0.5, 2.0, float("inf")))
+    return [(4, WORLD_BASE + CTL_DATA, 4), (CTL_DATA + 4, tail, 4), (CTL_PIECES + 0xc, y & 0xFFFFFFFF, 4),
+            (CTL_PIECES + 0x14, height, 4), (8, ctl_double(offset), 8), (0x10, ctl_double(speed), 8)]
+
+
+CTL_ENTITIES = (b"&lt;", b"&uuml;", b"&auml;", b"&ouml;", b"&Uuml;", b"&Auml;", b"&Ouml;", b"&nbsp;", b"&amp;",
+                b"&uuml", b"&lt;;", b"")
+
+
+def ctl_entity_length(rng, pool):
+    length = len(rng.choice(CTL_ENTITIES))
+    return max(0, length + rng.choice((-1, 1))) if rng.random() < 0.1 else length
+
+
+def ctl_entity_presets(rng, pool, args):
+    fitting = [t for t in CTL_ENTITIES if len(t) == args[1]]
+    if fitting and rng.random() < 0.9:
+        token = rng.choice(fitting)
+    else:
+        token = bytes(rng.choice(b"&;lt") for _ in range(args[1]))
+    return [(CTL_TOKEN + i, v, 1) for i, v in enumerate(token + b"\0")]
+
+
+def ctl_width(rng, pool):
+    return rng.choice((640, 800, 1024, 0, 7)) if rng.random() < 0.8 else rng.randint(-100, 2000) & 0xFFFFFFFF
+
+
+def ctl_chain_presets(most):
+    return lambda rng, pool, args: ctl_chain(rng, rng.randrange(1, most))[0]
+
+
+CTL_TOKEN_POINTER = one_of(WORLD_BASE + CTL_TOKEN)
+CTL_PIECE_0 = one_of(WORLD_BASE + CTL_PIECES)
+
+SPECS += [
+    Spec("Credits_Scanner_Construct", 0x0059fee0, "thiscall", [CTL_TOKEN_POINTER], presets=ctl_file_data_presets),
+    Spec("Credits_Scanner_NextToken", 0x0059fe00, "thiscall", [], eax_mask=0xFF, presets=ctl_scanner_presets),
+    Spec("Credits_DecodeEntity", 0x005a0b40, "stdcall", [CTL_TOKEN_POINTER, ctl_entity_length], eax_mask=0xFF,
+         presets=ctl_entity_presets),
+    Spec("Credits_TextStyle_SameFont", 0x005a1dc0, "fastcall",
+         [CTL_PIECE_0, anything, one_of(WORLD_BASE + CTL_PIECES + 0x40)], presets=ctl_style_pair),
+    Spec("Credits_TextLayout_AppendPiece", 0x005a0990, "thiscall", [CTL_TOKEN_POINTER], eax_mask=0,
+         presets=ctl_append_presets, thrown_object=CTL_THROW),
+    Spec("Credits_TextLayout_NewLine", 0x005a0ce0, "thiscall", [], eax_mask=0, presets=ctl_layout),
+    Spec("Credits_TextLayout_AlignBaseline", 0x005a1f40, "thiscall", [], eax_mask=0, presets=ctl_layout),
+    Spec("Credits_TextLayout_AddToken", 0x005a0d20, "thiscall",
+         [CTL_TOKEN_POINTER, ctl_token_length, anything, ctl_width, anything], eax_mask=0,
+         presets=ctl_token_presets, callees=CTL_MEASURE, thrown_object=CTL_THROW, new_fails=0.05,
+         new_fails_size=0x34),
+    Spec("Credits_TextLayout_Construct", 0x005a1e80, "thiscall", [], new_fails=0.2),
+    # 0x5a19f8: the catch (...) around the deletion loop (only reachable by
+    # an exception); 0x5a1a2e: dead, the loop leaves the next pointer null.
+    Spec("Credits_TextStueck_Destroy", 0x005a19a0, "fastcall", [CTL_PIECE_0], eax_mask=0,
+         presets=ctl_chain_presets(6), exempt_blocks=(0x005a19f8, 0x005a1a2e)),
+    Spec("Credits_TextStueck_DeletingDestroy", 0x005a1910, "fastcall", [CTL_PIECE_0, anything, anything],
+         presets=ctl_chain_presets(4)),
+    Spec("Credits_CharOwner_Destroy", 0x005a1a50, "thiscall", [], eax_mask=0),
+    Spec("Credits_FontCache_Destroy", 0x005a1a60, "thiscall", [], eax_mask=0, presets=ctl_font_cache_presets),
+    Spec("Credits_FileData_Destroy", 0x005a2140, "fastcall", [one_of(WORLD_BASE + CTL_DATA)], eax_mask=0,
+         presets=ctl_file_data_presets, callees=CTL_FREE),
+    Spec("Credits_FileDataOwner_Destroy", 0x005a2120, "thiscall", [], eax_mask=0, presets=ctl_file_data_presets,
+         callees=CTL_FREE),
+    Spec("Credits_Scanner_Destroy", 0x005a2150, "thiscall", [], eax_mask=0, presets=ctl_file_data_presets,
+         callees=CTL_FREE),
+    Spec("Credits_Scroller_Construct", 0x005a1b70, "thiscall", [anything, anything]),
+    Spec("Credits_Scroller_Tick", 0x005a1bb0, "thiscall", [anything], eax_mask=0, presets=ctl_scroll_presets),
+    Spec("Credits_CreditsView_Construct", 0x005a3fa0, "thiscall", []),
+    Spec("Credits_CreditsView_ClearSurface", 0x005a4220, "thiscall", [], eax_mask=0),
+]
+
+# -- libs-r11: the credits text's fonts and drawing (ui/credits_fonts.cpp) --
+#
+# Pieces and styles as for the layout above (ctl_*); the font cache head
+# 0x7e8630 points at a chain of entries in the world (CTF_CACHE, 0x20
+# apart), their HFONT holders at CTF_HOLDERS. GDI calls are API probes
+# (GetCurrentObject and CreateFontA since libs-r11); failures throw a
+# cmy::exceptions::Exception (thrown_object: nothing to compare).
+
+CTF_CACHE = 0x5000
+CTF_HOLDERS = 0x6000
+CTF_CACHE_HEAD = 0x007e8630
+CTF_SLOT = 0x7000
+
+
+def ctf_cache(rng, piece_style):
+    """0..4 cache entries, one often with the piece's font; returns fields
+    and the head value."""
+    count = rng.randrange(5)
+    fields = []
+    for k in range(count):
+        base = CTF_CACHE + 0x20 * k
+        style, _ = ctl_style(rng, base, piece_style if rng.random() < 0.4 else None)
+        fields += style + [(base + 0x10, WORLD_BASE + CTF_HOLDERS + 4 * k, 4),
+                           (base + 0x14, WORLD_BASE + CTF_CACHE + 0x20 * (k + 1) if k + 1 < count else 0, 4),
+                           (CTF_HOLDERS + 4 * k, rng.getrandbits(32), 4)]
+    return fields, (WORLD_BASE + CTF_CACHE if count else 0)
+
+
+def ctf_style_presets(rng, pool, args):
+    style, _ = ctl_style(rng, CTL_PIECES)
+    return style + [(CTL_PIECES + 0x10, rng.getrandbits(32), 4), (CTL_PIECES + 0x14, rng.getrandbits(32), 4),
+                    (0, WORLD_BASE + CTF_CACHE if rng.random() < 0.5 else 0, 4)]
+
+
+def ctf_draw_presets(rng, pool, args):
+    fields, _ = ctl_chain(rng, 1)
+    font = rng.getrandbits(32)
+    current = font if rng.random() < 0.4 else rng.getrandbits(32)
+    return fields + [(CTL_PIECES + 0x2c, WORLD_BASE + CTF_HOLDERS, 4), (CTF_HOLDERS, font, 4), (CTF_SLOT, current, 4)]
+
+
+def ctf_scroller_presets(rng, pool, args):
+    """A scroller at world +0 whose layout (CTL_DATA) has a head piece and a
+    chain of 0..5 pieces with fonts; offsets with fractions and signs; a
+    rectangle at CTF_SLOT around the pieces."""
+    count = rng.randrange(6)
+    fields, _ = ctl_chain(rng, count + 1)
+    for k in range(count + 1):
+        base = CTL_PIECES + 0x40 * k
+        fields += [(base + 0x2c, WORLD_BASE + CTF_HOLDERS + 4 * (k % 2), 4)]
+    fields += [(CTF_HOLDERS, rng.getrandbits(32), 4), (CTF_HOLDERS + 4, rng.getrandbits(32), 4)]
+    offset = rng.choice((0.0, -0.5, -1.0, -12.75, -300.25, 2.5, -1e10, 5e9)) if rng.random() < 0.7 \
+        else rng.uniform(-800, 50)
+    rect = [rng.randint(-50, 100), rng.randint(-50, 300), rng.randint(0, 700), rng.randint(0, 500)]
+    fields += [(4, WORLD_BASE + CTL_DATA, 4), (CTL_DATA, ctl_piece_address(0), 4), (8, ctl_double(offset), 8)]
+    fields += [(CTF_SLOT + 4 * k, v & 0xFFFFFFFF, 4) for k, v in enumerate(rect)]
+    return fields
+
+
+def _ctf_measure_spec():
+    """Measure reads the cache head from S3.EXE's .data: a stub-free way is
+    a `globals` entry with a fixed world address (CTF_CACHE) or null, drawn
+    by itself; the presets then fill the entries."""
+    def presets(rng, pool, args):
+        fields, style = ctl_chain(rng, 1)
+        cache, _ = ctf_cache(rng, style)
+        return fields + cache
+
+    def globals(rng, pool, args):
+        return [(CTF_CACHE_HEAD, WORLD_BASE + CTF_CACHE if rng.random() < 0.8 else 0, 4)]
+
+    return presets, globals
+
+
+CTF_MEASURE_PRESETS, CTF_MEASURE_GLOBALS = _ctf_measure_spec()
+CTF_SLOT_POINTER = one_of(WORLD_BASE + CTF_SLOT)
+
+SPECS += [
+    # 0x5a1acc: a holder that already holds a font (dead: it was just cleared).
+    Spec("Credits_TextStyle_CreateFont", 0x005a1aa0, "stdcall", [CTL_PIECE_0], eax_mask=0,
+         presets=ctf_style_presets, thrown_object=CTL_THROW, new_fails=0.1, exempt_blocks=(0x005a1acc,)),
+    Spec("Credits_FontCache_Add", 0x005a1df0, "fastcall", [one_of(WORLD_BASE), anything, CTL_PIECE_0],
+         presets=ctf_style_presets, thrown_object=CTL_THROW, new_fails=0.1, new_fails_size=0x18),
+    Spec("Credits_TextStueck_Measure", 0x005a1cc0, "fastcall", [CTL_PIECE_0, anything, anything], eax_mask=0,
+         presets=CTF_MEASURE_PRESETS, globals=CTF_MEASURE_GLOBALS, thrown_object=CTL_THROW),
+    Spec("Credits_TextStueck_Draw", 0x005a1930, "fastcall", [CTL_PIECE_0, anything, anything, CTF_SLOT_POINTER],
+         eax_mask=0, presets=ctf_draw_presets),
+    Spec("Credits_Scroller_Draw", 0x005a1bf0, "thiscall", [anything, CTF_SLOT_POINTER], eax_mask=0,
+         presets=ctf_scroller_presets),
+]
+
+SPECS += [
+    Spec("Credits_TextLayout_Destroy", 0x00492600, "thiscall", [], eax_mask=0,
+         presets=lambda rng, pool, args: ctl_chain(rng, rng.randrange(1, 5))[0]
+         + [(0, ctl_piece_address(0) if rng.random() < 0.85 else 0, 4)]),
+]
+
+# -- libs-r11: the credits view's frame (ui/credits_view.cpp) --
+# The view at world +0, its CSurface at CTV_SURFACE (interface SURFACE_IFACE
+# with the fake vtable: GetDC 0x44 writes a DC, ReleaseDC 0x68), the
+# scroller at CTV_SCROLLER. CheckResult, Timer::Update and Scroller::Draw
+# are probed (their own specs cover them); Scroller::Draw's rectangle is a
+# stack array, recorded by contents.
+
+CTV_SURFACE = 0x400
+CTV_SCROLLER = 0x500
+
+
+def ctv_write_dc(machine, ecx, args, h):
+    if args[1] != 0:
+        machine.guest_write(args[1], struct.pack("<I", (h >> 8) & 0xFFFFFFFF))
+
+
+def ctv_rect_record(machine, ecx, args):
+    return (args[0], bytes(machine.guest_read(args[1], 16)))
+
+
+def ctv_presets(rng, pool, args):
+    return [(0, WORLD_BASE + CTV_SURFACE, 4), (CTV_SURFACE + 8, SURFACE_IFACE, 4),
+            (SURFACE_IFACE - WORLD_BASE, FAKE_VTABLE, 4), (0x68, WORLD_BASE + CTV_SCROLLER, 4),
+            (0x6c, rng.choice((640, 800, rng.getrandbits(32))), 4), (0x70, rng.choice((480, 600, rng.getrandbits(32))), 4)]
+
+
+SPECS += [
+    Spec("Credits_CreditsView_Draw", 0x005a4160, "thiscall", [], eax_mask=0, presets=ctv_presets,
+         virtuals={0x44: (2, {1: 0}, {"com": True, "returns": hresult_from}),  # &dc: a stack local, not compared
+                   0x68: (2, {}, {"com": True, "returns": hresult_from})},
+         virtual_effects={0x44: ctv_write_dc},
+         callees={0x5bf2e0: (2, "thiscall", dlg_check_result), 0x59f250: (1, "thiscall", "probe"),
+                  0x5a1bf0: (2, "thiscall", "probe", None, ctv_rect_record)}),
+]
+
+# -- libs-r11: reading the credits file (ui/credits_view.cpp) --
+# FileData::FileData: the CRT's stdio probed (fopen gives a FILE in the
+# world whose error flag is lazily random, or null; malloc a world block or
+# null). CreditsText::Load: the text at world +0 (notLoaded often 1, the
+# layout from TextLayout's constructor run first by the presets? no: random
+# fields near the game's), FileData's constructor probed with an effect
+# that gives it a small credits text; the scanner, AddToken and the
+# scroller run (Measure probed as for AddToken).
+
+CTD_FILE = 0x2000
+CTD_NAME = 0x2100
+CTD_TEXT = 0x2200
+CTD_CREDITS = (b"<BODY><H1>Die Siedler III</H1>\n<P>Blue Byte &uuml;ber alles<BR><LEFT=40>Wort  Wort</BODY>",
+               b"x <BODY>a\r\n<CENTER>b</CENTER><RED>c", b"", b"<BODY>" + b"w " * 30)
+
+
+def ctd_fopen(h):
+    return 0 if h & 7 == 0 else WORLD_BASE + CTD_FILE
+
+
+def ctd_malloc(h):
+    return 0 if h & 15 == 0 else WORLD_BASE + CTD_TEXT
+
+
+def ctd_name_record(machine, ecx, args):
+    return (bytes(machine.guest_read(args[0], 16)), bytes(machine.guest_read(args[1], 2)))
+
+
+CTD_STDIO = {
+    0x00621543: (2, "cdecl", ctd_fopen, None, ctd_name_record),     # fopen
+    0x00621993: (3, "cdecl", "probe"),                              # fseek
+    0x00621810: (1, "cdecl", lambda h: (h >> 8) % 3000),            # ftell
+    0x00621784: (1, "cdecl", ctd_malloc),                           # malloc
+    0x0062166d: (4, "cdecl", lambda h: (h >> 8) % 3000),            # fread
+    0x00621459: (1, "cdecl", "probe"),                              # fclose
+}
+
+
+def ctd_file_presets(rng, pool, args):
+    name = b"data.dat\0"
+    return [(CTD_NAME + i, v, 1) for i, v in enumerate(name)]
+
+
+def ctd_file_data_effect(machine, ecx, args, h):
+    """FileData::FileData probed: the data at CTD_TEXT, one of the texts."""
+    if ecx == 0:
+        return  # its owner's allocation failed: the original goes on with null
+    text = CTD_CREDITS[(h >> 8) % len(CTD_CREDITS)]
+    machine.guest_write(WORLD_BASE + CTD_TEXT, text)
+    machine.guest_write(ecx, struct.pack("<II", WORLD_BASE + CTD_TEXT, len(text)))
+
+
+def ctd_load_presets(rng, pool, args):
+    """A CreditsText at world +0: notLoaded (mostly 1), then a layout as
+    ctl_layout's shifted to +4 (its pieces stay where they are), the frame
+    limit one of the tags' values."""
+    fields = [(offset + 4 if offset < 0x60 else offset, value, size)
+              for offset, value, size in ctl_layout(rng, pool, args)]
+    return fields + [(0, 1 if rng.random() < 0.9 else 0, 1), (0x58, rng.choice((25, 12, 0, 100)), 4)]
+
+
+CTD_LOAD_CALLEES = {0x0059fcd0: (1, "thiscall", "this", ctd_file_data_effect), **CTL_MEASURE}
+
+SPECS += [
+    Spec("Credits_FileData_Construct", 0x0059fcd0, "fastcall", [one_of(WORLD_BASE), anything,
+                                                                 one_of(WORLD_BASE + CTD_NAME)],
+         eax_mask=0, presets=ctd_file_presets, callees=CTD_STDIO, thrown_object=CTL_THROW),
+    Spec("Credits_CreditsText_Load", 0x005a1f70, "thiscall",
+         [one_of(WORLD_BASE + CTD_NAME), anything, ctl_width, anything], eax_mask=0,
+         presets=ctd_load_presets, callees=CTD_LOAD_CALLEES, thrown_object=CTL_THROW,
+         new_fails=0.1, new_fails_size=(8, 0x28),
+         # the catch of cmy::exceptions::Exception 0x5a20d6 (and its funclet
+         # tail 0x5a2100): only reachable through a C++ exception; 0x5a20b0:
+         # the file owner still set at the end (dead: the scanner took it)
+         exempt_blocks=(0x005a20b0, 0x005a20d6, 0x005a2100, 0x005a2107, 0x005a2111),
+         quick_cases=400),
+]
+
+# -- libs-r11: CreditsView::Init (ui/credits_view.cpp) --
+# The view at world +0, the surface argument at CTV_SURFACE (as for Draw);
+# GetSurfaceDesc (slot 0x58) writes a width and height into the stack
+# DDSURFACEDESC (recorded by its 0x6c bytes: zeroed with its size), GetDC
+# writes a DC. CheckResult, CreditsText::Load (its file name by contents)
+# and Timer::Restart are probed; the std::string code runs.
+
+def ctv_write_desc(machine, ecx, args, h):
+    if args[1] != 0:
+        machine.guest_write(args[1] + 8, struct.pack("<II", (h >> 8) & 0x7ff, (h >> 20) & 0x7ff))
+
+
+def ctv_load_record(machine, ecx, args):
+    return (bytes(machine.guest_read(args[0], 24)), *args[1:])
+
+
+def ctv_init_presets(rng, pool, args):
+    return [(CTV_SURFACE + 8, SURFACE_IFACE, 4), (SURFACE_IFACE - WORLD_BASE, FAKE_VTABLE, 4),
+            (0x68, WORLD_BASE + CTV_SCROLLER, 4)]
+
+
+SPECS += [
+    # 0x5a40a2: the path string without a buffer (Load gets ""): dead, the
+    # concatenation always allocates one (it crashes if that fails).
+    Spec("Credits_CreditsView_Init", 0x005a3fc0, "thiscall", [one_of(WORLD_BASE + CTV_SURFACE)], eax_mask=0,
+         presets=ctv_init_presets, exempt_blocks=(0x005a40a2,),
+         virtuals={0x58: (2, {1: 0x6c}, {"com": True, "returns": hresult_from}),
+                   0x44: (2, {1: 0}, {"com": True, "returns": hresult_from}),  # &dc: a stack local
+                   0x68: (2, {}, {"com": True, "returns": hresult_from})},
+         virtual_effects={0x58: ctv_write_desc, 0x44: ctv_write_dc},
+         callees={0x5bf2e0: (2, "thiscall", dlg_check_result), 0x5a1f70: (4, "thiscall", "probe", None,
+                                                                          ctv_load_record),
+                  0x59f2a0: (1, "thiscall", "probe")}),
+]

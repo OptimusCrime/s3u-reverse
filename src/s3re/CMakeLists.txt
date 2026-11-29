@@ -28,12 +28,19 @@ add_library(s3re SHARED
     msvc6/static_stub_strings.cpp
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
+    msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
+    msvc6/crt_eh_vector.cpp
+    msvc6/crt_format.cpp
+    msvc6/crt_misc.cpp
+    msvc6/crt_random.cpp
     msvc6/crt_strings.cpp
     msvc6/eh_vector_elements.cpp
+    msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
+    msvc6/stl_helpers.cpp
     msvc6/string_search.cpp
     msvc6/wstring.cpp
     msvc6/wstring_assign_chars.cpp
@@ -70,6 +77,7 @@ add_library(s3re SHARED
     thirdparty/exception_handler.cpp
     thirdparty/exception_report.cpp
     thirdparty/paintlib2.cpp
+    thirdparty/paintlib_make_bmp.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_rutil_rows.cpp
     thirdparty/png_set.cpp
@@ -312,6 +320,12 @@ add_library(s3re SHARED
     # game/ui/: CScreenElement and the controls, menu and settings layouts
     game/ui/controls.cpp
     game/ui/credits_debug.cpp
+    game/ui/credits_fonts.cpp
+    game/ui/credits_fonts_tests.cpp
+    game/ui/credits_layout.cpp
+    game/ui/credits_layout_tests.cpp
+    game/ui/credits_view.cpp
+    game/ui/credits_view_tests.cpp
     game/ui/game_settings.cpp
     game/ui/game_settings_players.cpp
     game/ui/game_settings_players_tests.cpp

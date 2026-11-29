@@ -2168,3 +2168,20 @@ SPECS += [
          # `count % 8` (the count only grows from 0: dead)
          exempt_blocks=(0x0061bca3, 0x0061bca9, 0x0061be47, 0x0061be4d, 0x0061bd80, 0x0061bdbf)),
 ]
+
+# -- libs-r11: PaintLib's CPicDecoder::MakeBmp (thirdparty/paintlib_make_bmp.cpp) --
+# The decoder at world +0 with the fake vtable; DoDecode (slot 0xc) is a
+# probe whose effect sometimes allocates a palette (a world block).
+
+def pmb_do_decode_effect(machine, ecx, args, h):
+    if h & 1:
+        machine.guest_write(ecx + 0xc, struct.pack("<I", WORLD_BASE + 0x3000 + ((h >> 4) & 0xff0)))
+
+
+SPECS += [
+    Spec("CPicDecoder_MakeBmp", 0x005a4ba0, "thiscall", [anything, anything, anything], eax_mask=0,
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4)], virtuals={0xc: 0},
+         virtual_effects={0xc: pmb_do_decode_effect},
+         # the catch (...) 0x5a4c14: only reachable by a C++ exception from DoDecode
+         exempt_blocks=(0x005a4c14, 0x005a4c23, 0x005a4c2c)),
+]

@@ -39,6 +39,8 @@ enum CallId : std::uint32_t {
     kCallLineTo,
     kCallCreatePen,
     kCallGetDeviceCaps,
+    kCallGetCurrentObject,  // libs-r11
+    kCallCreateFontA,
 };
 
 // With failures on: true for about one call in eight.
@@ -300,6 +302,30 @@ std::int32_t __stdcall FakeGetDeviceCaps(void* dc, std::int32_t index) {
                                        : g_active->rng_.Range(60, 140);
 }
 
+void* __stdcall FakeGetCurrentObject(void* dc, std::uint32_t type) {
+    Log({kCallGetCurrentObject, U(dc), type});
+    if (g_active->rng_.Chance(1, 8)) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(g_active->rng_.Next32() | 1);
+}
+
+void* __stdcall FakeCreateFontA(std::int32_t height, std::int32_t width, std::int32_t escapement,
+                                std::int32_t orientation, std::int32_t weight, std::uint32_t italic,
+                                std::uint32_t underline, std::uint32_t strikeOut, std::uint32_t charSet,
+                                std::uint32_t outPrecision, std::uint32_t clipPrecision, std::uint32_t quality,
+                                std::uint32_t pitchAndFamily, const char* face) {
+    Log({kCallCreateFontA, static_cast<std::uint32_t>(height), static_cast<std::uint32_t>(width),
+         static_cast<std::uint32_t>(escapement), static_cast<std::uint32_t>(orientation),
+         static_cast<std::uint32_t>(weight), italic, underline, strikeOut, charSet, outPrecision, clipPrecision,
+         quality, pitchAndFamily});
+    LogText(face, face != nullptr ? static_cast<std::int32_t>(std::strlen(face)) : 0);
+    if (Fails()) {
+        return nullptr;
+    }
+    return reinterpret_cast<void*>(g_active->rng_.Next32() | 1);
+}
+
 struct Slot {
     std::uintptr_t address;
     const void* fake;
@@ -335,6 +361,11 @@ const Slot kDialogSlots[] = {
     {g_importGetDeviceCaps.address(), reinterpret_cast<const void*>(&FakeGetDeviceCaps)},
 };
 
+const Slot kCreditsSlots[] = {
+    {g_importGetCurrentObject.address(), reinterpret_cast<const void*>(&FakeGetCurrentObject)},
+    {g_importCreateFontA.address(), reinterpret_cast<const void*>(&FakeCreateFontA)},
+};
+
 }  // namespace
 
 void FakeGdi::Install() {
@@ -347,12 +378,22 @@ void FakeGdi::Install() {
             PatchBytes(slot.address, &slot.fake, sizeof(slot.fake));
         }
     }
+    if (credits_) {
+        for (const Slot& slot : kCreditsSlots) {
+            PatchBytes(slot.address, &slot.fake, sizeof(slot.fake));
+        }
+    }
     installed_ = true;
 }
 
 void FakeGdi::Uninstall() {
     if (!installed_) {
         return;
+    }
+    if (credits_) {
+        for (const Slot& slot : kCreditsSlots) {
+            UnpatchBytes(slot.address);
+        }
     }
     if (dialog_) {
         for (const Slot& slot : kDialogSlots) {

@@ -1,0 +1,22 @@
+#pragma once
+// The credits code's timer (cmy::impuls::Timer; ui/credits_debug.cpp).
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game::cmy {
+
+#pragma pack(push, 1)
+// cmy::impuls::Timer (our name; embedded at +0x18 of the credits' Taktbar).
+struct Timer {
+    void* owner;            // 0x0 an object with one virtual, called on each tick (vf0(now))
+    std::int32_t interval;  // 0x4
+    std::int32_t next;      // 0x8 the next time it fires
+    std::uint8_t catch_up;  // 0xc Update fires until next is past now
+    std::uint8_t clamp;     // 0xd Update pulls a late next up to now
+};
+#pragma pack(pop)
+static_assert(offsetof(Timer, next) == 8);
+static_assert(offsetof(Timer, clamp) == 0xd);
+
+}  // namespace s3re::game::cmy

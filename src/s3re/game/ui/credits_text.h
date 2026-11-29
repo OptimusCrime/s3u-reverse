@@ -1,0 +1,129 @@
+#pragma once
+// The credits screen's text objects (Blue Byte's Credits\cpp_exo_text*.cpp,
+// cmy_scanning.cpp; libs-r11). The credits text is an HTML-like file in
+// DATA.DAT's folder ("data.dat"): tags (<BODY>, <BR>, <H1>, <RED>,
+// <CENTER>, <LEFT=n>, ...), entities (&uuml; ...) and words. The scanner
+// cuts it into blank runs and tokens, the layout turns them into a chain of
+// text pieces ("TextStueck") with positions and fonts, and the scroller
+// moves the chain up the screen. Field names are ours; offsets from the
+// code (re/structs.md "Credits").
+
+#include <cstddef>
+#include <cstdint>
+
+#include "game/ui/credits_debug.h"
+
+namespace s3re::game::credits {
+
+#pragma pack(push, 1)
+
+// A font description; also the element of the font cache (a list at
+// 0x7e8630, g_creditsFontCache) once it owns an HFONT.
+struct TextStyle {
+    const char* face;      // +0x00 font face ("Times New Roman", "Arial")
+    std::uint32_t flags;   // +0x04 kBold | kItalic | kUnderline
+    std::int32_t height;   // +0x08 CreateFontA's height
+    std::uint32_t color;   // +0x0c COLORREF
+    void** font;           // +0x10 a new(4) holder of the HFONT (cache entries only)
+    TextStyle* next;       // +0x14 the next cache entry
+};
+static_assert(sizeof(TextStyle) == 0x18);
+
+// One piece of text with its position, size and style ("TextStueck").
+struct TextPiece {
+    TextPiece* next;        // +0x00 the chain of the whole text
+    char* text;             // +0x04 new[]-allocated
+    std::int32_t x;         // +0x08
+    std::int32_t y;         // +0x0c
+    std::int32_t width;     // +0x10 GetTextExtentPoint32A
+    std::int32_t height;    // +0x14
+    std::int32_t ascent;    // +0x18 GetTextMetricsA tmAscent
+    TextStyle style;        // +0x1c
+};
+static_assert(sizeof(TextPiece) == 0x34);
+static_assert(offsetof(TextPiece, style) == 0x1c);
+
+// The layout state while the text is read, and the chain of pieces.
+struct TextLayout {
+    TextPiece* head;          // +0x00 an empty piece; the text starts at head->next
+    TextPiece* tail;          // +0x04 the last piece
+    TextPiece* lineStart;     // +0x08 the piece before the current line
+    std::int32_t x;           // +0x0c the pen position
+    std::int32_t y;           // +0x10
+    std::int32_t unknown14;   // +0x14 never written
+    std::int32_t lineHeight;  // +0x18 the highest piece of the line
+    TextStyle current;        // +0x1c the style of the next piece
+    TextStyle defaults;       // +0x34 the style at the start (height 24)
+    std::int32_t lineAscent;  // +0x4c the largest ascent of the line
+    std::uint8_t inBody;      // +0x50 between <BODY> and </BODY>
+    std::uint8_t pad51[3];
+    std::int32_t frameLimit;  // +0x54 <MAX-n-FRAMES> (25 at the start)
+    std::int32_t indent;      // +0x58 <LEFT=n>: x of a new line
+    std::uint8_t centering;   // +0x5c inside <CENTER>
+    std::uint8_t noMerge;     // +0x5d the next piece starts a new piece (no merging)
+    std::uint8_t pad5e[2];
+};
+static_assert(sizeof(TextLayout) == 0x60);
+static_assert(offsetof(TextLayout, current) == 0x1c);
+static_assert(offsetof(TextLayout, lineAscent) == 0x4c);
+static_assert(offsetof(TextLayout, noMerge) == 0x5d);
+
+// The loaded file: a malloc'd copy of its bytes.
+struct FileData {
+    char* bytes;          // +0x00
+    std::int32_t size;    // +0x04
+};
+static_assert(sizeof(FileData) == 8);
+
+// cmy_scanning.cpp's tokenizer over a FileData it owns.
+struct Scanner {
+    FileData* data;              // +0x00
+    const char* cursor;          // +0x04
+    const char* end;             // +0x08
+    const char* token;           // +0x0c the token NextToken found
+    std::int32_t tokenLength;    // +0x10
+    const char* blank;           // +0x14 the blank run before it
+    std::int32_t blankLength;    // +0x18
+};
+static_assert(sizeof(Scanner) == 0x1c);
+
+// cpp::exo::text::_t_Scroller (RTTI): a cmy::impuls::Taktbar ("clockable")
+// that scrolls the layout; its timer calls Tick.
+struct Scroller {
+    const void* vtable;   // +0x00 0x65a8f8 (Taktbar's 0x65a900 while constructing)
+    TextLayout* layout;   // +0x04
+    double offset;        // +0x08 how far the text is scrolled (negative: up)
+    double speed;         // +0x10 added per tick (-1.0)
+    cmy::Timer timer;     // +0x18 (interval at +0x1c)
+    std::uint8_t pad26[2];
+};
+static_assert(sizeof(Scroller) == 0x28);
+static_assert(offsetof(Scroller, timer) == 0x18);
+
+// The text part of the credits view (CreditsView + 4).
+struct CreditsText {
+    std::uint8_t notLoaded;  // +0x00 1 until Load ran
+    std::uint8_t pad01[3];
+    TextLayout layout;       // +0x04
+    Scroller* scroller;      // +0x64
+};
+static_assert(sizeof(CreditsText) == 0x68);
+
+// The credits dialog's view: a surface, the text and the surface's size.
+struct CreditsView {
+    void* surface;           // +0x00 DirectX::CSurface*
+    CreditsText text;        // +0x04
+    std::int32_t width;      // +0x6c the surface's (GetSurfaceDesc dwWidth)
+    std::int32_t height;     // +0x70 (dwHeight)
+};
+static_assert(offsetof(CreditsView, width) == 0x6c);
+static_assert(offsetof(CreditsView, height) == 0x70);
+
+#pragma pack(pop)
+
+// TextStyle::flags
+inline constexpr std::uint32_t kBold = 1;
+inline constexpr std::uint32_t kItalic = 2;
+inline constexpr std::uint32_t kUnderline = 4;
+
+}  // namespace s3re::game::credits

@@ -25,6 +25,9 @@
 // SelectClipRgn, DeleteObject, GetTextMetricsA (fills the TEXTMETRICA even
 // when it fails), GetTextExtentExPointA, MoveToEx, LineTo, CreatePen and
 // GetDeviceCaps.
+//
+// libs-r11: with credits calls enabled (before Install), GetCurrentObject
+// and CreateFontA (the credits text, ui/credits_fonts.cpp) are faked too.
 
 #include "test/difftest.h"
 
@@ -42,6 +45,7 @@ public:
 
     // Patches the slots and makes this the active fake.
     void EnableDialogCalls() { dialog_ = true; }
+    void EnableCreditsCalls() { credits_ = true; }
     void Install();
     void Uninstall();
 
@@ -53,6 +57,7 @@ public:
     bool installed_ = false;
     bool failures_ = false;
     bool dialog_ = false;
+    bool credits_ = false;
 };
 
 }  // namespace s3re::test

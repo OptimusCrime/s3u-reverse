@@ -187,6 +187,13 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
     S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::ReplacedAlways, FnType, \
                      original, &replacement, nullptr)
 
+// A replacement with a register calling convention (a __declspec(naked)
+// thunk: _allshl takes EDX:EAX and CL, _ftol ST(0)), which a counting thunk
+// would break. Installed like S3RE_HOOK, not counted (libs-r11).
+#define S3RE_HOOK_NAKED(address, name, FnType, original, replacement)              \
+    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::Replaced, FnType,      \
+                     original, &replacement, nullptr)
+
 // Same, for a wrapper that observes the original (for example logs its
 // arguments) and then calls it. Not a reimplementation. Not counted.
 #define S3RE_PASSTHROUGH(address, name, FnType, original, wrapper)                 \

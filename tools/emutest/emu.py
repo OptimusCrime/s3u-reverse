@@ -71,6 +71,7 @@ _CONVERSION = re.compile(rb"%[-+ #0]*(?:\d+|\*)?(?:\.(?:\d+|\*))?[hlL]*([a-zA-Z%
 STACK_BASE = 0x00200000
 STACK_SIZE = 0x00100000
 RETURN_ADDRESS = 0x00010000  # sentinel: emulation stops when it is reached
+ST0_PRELUDE, ST0_DATA = 0x100, 0x200  # in the sentinel page: Emulator.call's st0 loader
 OPERATOR_NEW = 0x0061efb9
 OPERATOR_DELETE = 0x0061e4ef
 CXX_THROW = 0x0061f027  # _CxxThrowException(object, throw info)
@@ -1346,6 +1347,25 @@ API_HANDLERS.update({
     "LoadCursorA": (2, _api_success("LoadCursorA", 0x5E110001)),
 })
 
+# libs-r11: the credits text's fonts (ui/credits_fonts.cpp).
+def _api_get_current_object(machine, uc, args):
+    """GetCurrentObject(dc, type): a handle, null about one call in eight."""
+    h = _api_hash(machine, 0x5E150001)
+    return (0 if (h >> 40) & 7 == 0 else _api_value(h) | 1), ("GetCurrentObject", *args)
+
+
+def _api_create_font_a(machine, uc, args):
+    """CreateFontA(height, ... 13 values ..., face): records the values and
+    the face by contents; a font handle, null about one call in four."""
+    h = _api_hash(machine, 0x5E150002)
+    return (0 if _api_fails(h) else _api_value(h) | 1), ("CreateFontA", *args[:13], _api_text(machine, args[13]))
+
+
+API_HANDLERS.update({
+    "GetCurrentObject": (2, _api_get_current_object),
+    "CreateFontA": (14, _api_create_font_a),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 
@@ -1533,6 +1553,10 @@ class Outcome:
     thrown: int | tuple | None = None  # the thrower called, if any (see _on_throw)
     probe_calls: list[tuple] = field(default_factory=list)  # virtual and API calls, in order
     spec_error: str | None = None    # a call the spec didn't declare
+    # Registers after the call that Spec.out_registers may compare (libs-r11:
+    # the 64-bit helpers return EDX:EAX, _ftol pops ST(0)): edx, ecx, fptop
+    # (the x87 stack top, FPSW bits 11..13) and fpcw (the control word).
+    registers: dict[str, int] = field(default_factory=dict)
 
 
 class Emulator:
@@ -2008,9 +2032,12 @@ class Emulator:
 
     def call(self, address: int, ecx: int, edx: int, args: list[int],
              registers: dict[str, int], cover: tuple[int, int] = (0, 0),
-             max_instructions: int = MAX_INSTRUCTIONS) -> Outcome:
+             max_instructions: int = MAX_INSTRUCTIONS, st0: bytes | None = None) -> Outcome:
         """Calls `address` the way the game does (arguments on the stack, then a
-        return address), records the outcome and undoes the writes."""
+        return address), records the outcome and undoes the writes. `st0`
+        (10 bytes, an x87 extended value) is loaded into ST(0) first, by a
+        prelude `fld tword ptr [...]; jmp address` in the sentinel page
+        (libs-r11: _ftol takes its argument there)."""
         uc = self.uc
         esp = STACK_BASE + STACK_SIZE - 0x1000
         for arg in reversed(args):
@@ -2046,8 +2073,16 @@ class Emulator:
         self.cpuid_count = 0
         self.spec_error = None
         outcome = Outcome()
+        start = address
+        if st0 is not None:
+            data, prelude = RETURN_ADDRESS + ST0_DATA, RETURN_ADDRESS + ST0_PRELUDE
+            uc.mem_write(data, bytes(st0[:10]).ljust(10, bytes(1)))
+            jump = (address - (prelude + 11)) & 0xFFFFFFFF
+            uc.mem_write(prelude, bytes((0xDB, 0x2D)) + struct.pack("<I", data) + bytes((0xE9,)) + struct.pack("<I", jump))
+            uc.ctl_flush_tb()  # the prelude page's translated code is stale
+            start = prelude
         try:
-            uc.emu_start(address, RETURN_ADDRESS, count=max_instructions)
+            uc.emu_start(start, RETURN_ADDRESS, count=max_instructions)
             pc = uc.reg_read(UC_X86_REG_EIP)
             if pc != RETURN_ADDRESS and self.thrown is None:
                 outcome.fault = f"did not return within {max_instructions} instructions"
@@ -2061,6 +2096,9 @@ class Emulator:
         outcome.spec_error = self.spec_error
         outcome.popped = uc.reg_read(UC_X86_REG_ESP) - esp
         outcome.saved = {name: uc.reg_read(reg) for name, reg in CALLEE_SAVED.items()}
+        outcome.registers = {"edx": uc.reg_read(UC_X86_REG_EDX), "ecx": uc.reg_read(UC_X86_REG_ECX),
+                             "fptop": (uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7,
+                             "fpcw": uc.reg_read(UC_X86_REG_FPCW)}
         undo, self.undo = self.undo, None
         for a, old in undo.items():
             if self.compared(a):

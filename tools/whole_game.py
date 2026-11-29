@@ -61,7 +61,7 @@ COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "not
 SOURCE_RE = re.compile(r"(replay|save|random):\S.*")
 
 # S3RE_HOOK(address, name, FnType, original, replacement) and variants.
-HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_UNVERIFIED)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)\s*,"
+HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)\s*,"
                      r"\s*[^,]+,\s*\w+\s*,\s*([\w:]+)\s*\)")
 
 # Evidence categories of a verified function.
