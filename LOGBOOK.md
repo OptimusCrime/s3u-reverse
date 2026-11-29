@@ -24,12 +24,19 @@ folder was emptied once more this session and restored from the GOG
 zip). Round evidence done: full emulator suite, self-test, `--test`,
 whole-game checks against the original, call counts.
 
-**Round 9 is running (started 2026-11-28, from 036cda0):** branches
-wip/logic-r9 (item 1), wip/drawer-r9 (2), wip/dialog-r9 (3),
-wip/console-r9 (4), wip/small-r9 (5 plus the frontier's library
-functions); worktrees ..\s3re-<name>. Merge one at a time, remove
-worktrees with tools/remove_worktree.py, then the round's evidence. If a
-session restarts mid-round: check each branch's last pushed commit.
+**Round 9 is merged** (session 59 entry, part 2); evidence done.
+**Round 10 is running (started 2026-11-29, from a3861f7):** branches
+wip/drawer-r10 (CDrawer::InitSurfaces, SurfaceCopy family, CGameThread /
+CApplication OnStart, a scan for hooks whose loops jump into their first
+5 bytes), wip/dialog-r10 (GetClippedDC, the GDI text Draws, Dialog::Init /
+GetLineHeight, Reflow, edit control), wip/listview-r10 (rest of
+CListView, control constructors), wip/console-r10 (registry and iostream
+readers, CConsoleThread::OnStart, mainwindow rest, Win32 leftovers),
+wip/libs-r10 (throwers, crash report, PaintLib/libpng rest, CRT
+candidates). All five hit the usage limit once early on and were resumed.
+Worktrees ..\s3re-<name>; merge one at a time, remove with
+tools/remove_worktree.py, then the round's evidence. After round 10: the
+decision point on network code (item 6 below).
 
 **Next: round 9, the non-network leftovers** (each agent's backlog is in
 docs/todo/; game code left: 1,617 functions, most of it lobby/network):
@@ -129,6 +136,50 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-11-28/29 (59, part 2): round 9 merged, evidence
+
+Five agents from 036cda0; verified 12,962 -> 13,112 functions, all code
+58.61 % -> 61.08 % of the bytes (62.46 % excluding the platform
+library), identical in a whole-game check 11,742 -> 11,819 (49.60 %).
+- wip/small-r9: the 28 leftover static-initializer stubs, the six
+  libpng png_read_* (the old test hung because unverified hooks aren't
+  installed in plain `--test`, so Original_ jumped to itself), AI::FieldMap
+  (10 std::_Tree members), crash-report helpers, a Watcom insertAt.
+  **Found: 18 in-process test tables compared ours with ours** (they
+  copied Original_ pointers at DLL start, before InstallAll): fixed, 73
+  tests now run against the real originals; new lint
+  tools/original_capture_lint.py in `inventory.py check`.
+  WatcomSortedFind's flakiness: start indexes -2/-1 read reused heap
+  memory (block margin added).
+- wip/dialog-r9: 22 dialog.cpp functions (CListView vectors, AddChild /
+  RemoveChild / PushModal, PostCommand with partly recorded by-value
+  arguments in emu.py, image-control Draws, CColumn/CLine ctors,
+  Dialog::Shutdown).
+- wip/console-r9: 31 functions: GameSettings::NewGame (the --random-map
+  hook is now S3RE_HOOK_ALWAYS; S3RE_ORIGINAL_TOOLING_VERSION 10), the
+  main window's message handlers, console members, CTimer Create /
+  StartPeriodic, CMessageQueue Run, GameConfig::DetectDirectX.
+- wip/drawer-r9: 59 functions: DirectInput wrappers, device and mode
+  lists (EnumModesCallback 0x5b7810 a new manual start), CMouseSurface,
+  CTextSurface lifetime, ShowTextScreen, CGameThread / CGameMainWindow
+  members. Duplicates with console-r9 / dialog-r9 declared once
+  (g_importDeleteObject, g_guidSysMouse, kDirectInputException).
+  CGameThread::Main's loop jumps into its first 5 bytes, so its Original_
+  trampoline can't run (backlog: scan for more).
+- wip/logic-r9: 8 functions: CLogicThread::PrepareDrawData 0x51f110
+  (620/620 live blocks; 22 of 2,000 emulator cases fault in both and
+  aren't compared), OnStart 0x53c9e0, the constructor 0x53c5e0,
+  ReadSaveSlotInfo, the multiplayer save helpers, DumpTableToFile,
+  StartTutorialWait. Emulator: DeleteFileA/MoveFileA probes, real GUID
+  text from UuidToStringA, Spec.huge_new.
+- Evidence on a3861f7: full emulator suite (`--full --require-coverage`,
+  16 workers): 13,111 functions, 0 mismatches, 3 incomplete (the bounded
+  DrawPanel, RenderTerrain, ProcessEvents specs); `--self-test` 43/43 +
+  RAM "separate"; `--test` 1294/1294; whole-game checks against the
+  original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
+  and 448,3, scripted-seed127 (3,000 ticks) and random768-seed4321-input7
+  (1,500 ticks) replays: all identical; call counts recorded.
 
 ### 2026-11-28 (59): round 8 (five worktree agents), merged, evidence
 
