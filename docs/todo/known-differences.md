@@ -143,6 +143,19 @@ LOGBOOK session entry).
   DirectPlay, CLM* messages): skipped since 2026-11-09 (single player
   against computer players is easier to verify; online play may not matter
   today). Revisit when the single-player game is far along.
+- **DirectX/Sound leftovers that are network code (wip/drawer-r11):** the
+  rest of the drawer agents' source files is DirectPlay or lobby code:
+  CDirectPlayException's constructor 0x5bfdb0 and Describe 0x5c0110
+  (ErrorCodeToString 0x5c0430 is ours), CDirectPlay ctor/dtors and the DP*
+  wrappers 0x5c0700..0x5c0af0, CPlayer 0x5c0b50..0x5c0fa0, the lobby
+  error classes of the SoundData.cpp range (CDataError::Describe 0x600500,
+  CSyncError 0x600720..0x600870, CReparseError 0x600a90..0x600be0 and
+  their throwers 0x5fff00 / 0x600170, called only by lobby code),
+  CHelperThread / CLobbyServer / CLobbySession 0x5c43c0..0x5c5040. The
+  exception classes are small (the shapes of win32_throwers.cpp) if the
+  network decision changes. Also left on purpose: the skip-list
+  base_destroy_node 0x4a8f10 (like 0x472eb0, its pair destructor is
+  folded into DebugLog's `ret` and called with a stack word as format).
 
 ## Console, startup and game-setup code left (wip/console-r8, updated wip/console-r9 and wip/console-r10, 2026-11-29)
 - **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees), still
