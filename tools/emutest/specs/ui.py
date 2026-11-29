@@ -4150,3 +4150,72 @@ SPECS += [
          exempt_blocks=(0x0041ed5c, 0x0041ed80, 0x0041ed82, 0x0041ed86, 0x0041edb0, 0x0041edba, 0x0041eede),
          virtuals={**DLGT_VIRTUALS, 0x18: 1}, virtual_effects=DLGT_VIRTUAL_EFFECTS),
 ]
+
+
+# -- wip/dialog-r11: CVScrollBar::Draw and CDialog::FillBackground
+# (ui_surface_draws.cpp). `this` is the control's element (DLG_THIS; its
+# fields before it); the surface GDI_SURFACE with the fake interface
+# (Unlock, COM slot 0x80, returns HRESULTs); the group draws, Lock,
+# CheckResult, GraphicsData, GuiImagePointer (a fixed image address; its
+# out argument is a dead stack slot of the original: not recorded) and
+# DrawGuiImage probed (stack arguments by their 16 bytes). The catch (...)
+# funclets (unlock, rethrow) run only on an exception: exempt, compared
+# in-process (UiSurfaceDraws).
+SFD_IMAGE = DLG_LINKS + 0x80
+
+
+def sfd_gui_record(machine, ecx, args):
+    return (args[1],)
+
+
+SFD_CALLEES = {
+    0x417480: (3, "thiscall", "probe"), 0x417460: (2, "thiscall", "probe"),
+    0x5bf050: (3, "thiscall", "probe", None, lv_stack_bytes), 0x5bf2e0: (2, "thiscall", dlg_check_result),
+    0x4168c0: (0, "cdecl", "probe"),
+    0x5fac70: (2, "thiscall", lambda h: WORLD_BASE + SFD_IMAGE, None, sfd_gui_record),
+    0x5f64c0: (7, "thiscall", "probe", None, lv_stack_bytes), 0x5f6460: (0, "thiscall", "probe"),
+}
+SFD_VIRTUALS = {0x80: (2, {}, {"com": True, "returns": hresult_from})}
+
+
+def sfd_surface(rng):
+    return [(GDI_SURFACE + 8, WORLD_BASE + GDI_IFACE, 4), (GDI_IFACE, FAKE_VTABLE, 4)]
+
+
+def sfd_scroll_presets(rng, pool, args):
+    """The scroll bar's track, range, position and page (often range 4 and
+    an odd track height: thumbs on .5), the vbptr at this-0x2f0."""
+    out = sfd_surface(rng) + gdi_rect_fields(rng, DLG_THIS - 0x24) + dlg_vb(-0x2f0)
+    pick = rng.randrange(8)
+    if pick == 0:
+        values = (0, rng.getrandbits(32), rng.getrandbits(32))
+    elif pick < 4:
+        top = rng.randrange(300)
+        out += [(DLG_THIS - 0x20, top, 4), (DLG_THIS - 0x18, top + 2 * rng.randrange(60) + 1, 4)]
+        values = (4, rng.randint(-1, 5) & 0xFFFFFFFF, rng.randint(0, 5))
+    elif pick < 7:
+        r = rng.randint(1, 200)
+        values = (r, rng.randint(-5, r + 5) & 0xFFFFFFFF, rng.randint(-3, r + 5) & 0xFFFFFFFF)
+    else:
+        values = (rng.getrandbits(32) | 1, rng.getrandbits(32), rng.getrandbits(32))
+    out += [(DLG_THIS - 0x14 + 4 * k, v, 4) for k, v in enumerate(values)]
+    out += gdi_rect_fields(rng, DLG_OTHER) + gdi_rect_fields(rng, DLG_OTHER + 0x10)
+    return out
+
+
+def sfd_dialog_presets(rng, pool, args):
+    return sfd_surface(rng) + dlg_vb(-0xc0) + gdi_rect_fields(rng, DLG_THIS - 0xc0 + 0x100 + 8) + \
+        gdi_rect_fields(rng, DLG_OTHER)
+
+
+SPECS += [
+    Spec("CVScrollBar_Draw", 0x0041e580, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, one_of(WORLD_BASE + GDI_SURFACE), one_of(WORLD_BASE + DLG_OTHER),
+          one_of(WORLD_BASE + DLG_OTHER + 0x10)],
+         presets=sfd_scroll_presets, callees=SFD_CALLEES, virtuals=SFD_VIRTUALS,
+         exempt_blocks=(0x0041e8e2, 0x0041e90e, 0x0041e928)),  # the catch funclet
+    Spec("CDialog_FillBackground", 0x00427b80, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, one_of(WORLD_BASE + GDI_SURFACE), one_of(WORLD_BASE + DLG_OTHER)],
+         presets=sfd_dialog_presets, callees=SFD_CALLEES, virtuals=SFD_VIRTUALS,
+         exempt_blocks=(0x00427cab, 0x00427cd4, 0x00427cee)),  # the catch funclet
+]

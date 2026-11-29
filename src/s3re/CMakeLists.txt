@@ -353,6 +353,7 @@ add_library(s3re SHARED
     game/ui/ui_text_draws_tests.cpp
     game/ui/ui_text_control_constructors.cpp
     game/ui/ui_text_control_constructors_tests.cpp
+    game/ui/ui_surface_draws.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/building_slots.cpp
