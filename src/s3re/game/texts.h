@@ -1127,5 +1127,8 @@ inline constexpr GameText kNotEnoughMemory{0x7a46ac};
 inline constexpr GameText kFileTextHead{0x7a4664};  // "File "
 inline constexpr GameText kNotFound{0x7a1ad8};      // " not found!"
 inline constexpr GameText kCWindowClassName{0x7a4598};  // "CWindow" (CWindow::GetWindowClass)
+inline constexpr GameText kWindowedAppOnException{0x7a4564};  // "CWindowedApp::OnException" (a DebugLog)
+inline constexpr GameText kThreadStarted{0x7a4460};  // "Thread gestartet" (a DebugLog)
+inline constexpr GameText kThreadEnded{0x7a4450};    // "Thread beendet" (a DebugLog)
 // (end of framework-r11)
 }  // namespace s3re::game::texts

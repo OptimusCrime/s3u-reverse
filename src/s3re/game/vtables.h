@@ -373,6 +373,30 @@ inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
 inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
 // framework-r11: Win32::CFileNotFound (framework/win32_describe.cpp)
 inline constexpr std::uint32_t kCFileNotFound = 0x65d8a4;  // Win32::CFileNotFound
+// WCPtrSListIter<DirectX::CGameThread> (CGameApp's walks over its threads; framework/directx_game_app.cpp)
+inline constexpr std::uint32_t kGameThreadListIter = 0x65c938;
+// framework-r11: the application classes' vtables as their destructors
+// store them (framework/win32_app_destructors.cpp): the primary one, the
+// CThread virtual base's two (its own and its CWin32Handle part's) and the
+// CMessageQueue virtual base's.
+inline constexpr std::uint32_t kCGameApp = 0x65c8c0;              // DirectX::CGameApp
+inline constexpr std::uint32_t kCGameApp_thread = 0x65c898;
+inline constexpr std::uint32_t kCGameApp_handle = 0x65c88c;
+inline constexpr std::uint32_t kCGameApp_queue = 0x65c87c;
+inline constexpr std::uint32_t kCGameAppDraw = 0x65c98c;          // DirectX::CGameAppDraw
+inline constexpr std::uint32_t kCGameAppDraw_thread = 0x65c964;
+inline constexpr std::uint32_t kCGameAppDraw_handle = 0x65c958;
+inline constexpr std::uint32_t kCGameAppDraw_queue = 0x65c948;
+inline constexpr std::uint32_t kCMessagedThread_thread = 0x65d7b8;  // Win32::CMessagedThread
+inline constexpr std::uint32_t kCMessagedThread_handle = 0x65d7ac;
+inline constexpr std::uint32_t kCMessagedThread_queue = 0x65d79c;
+inline constexpr std::uint32_t kCWindowedApp = 0x65d830;          // Win32::CWindowedApp
+inline constexpr std::uint32_t kCWindowedApp_thread = 0x65d808;
+inline constexpr std::uint32_t kCWindowedApp_handle = 0x65d7fc;
+inline constexpr std::uint32_t kCWindowedApp_queue = 0x65d7ec;
+// CWin32WaitableBag<DirectX::CGameThread> and its WCPtrSList<CGameThread>
+inline constexpr std::uint32_t kGameThreadBag = 0x65c8ec;
+inline constexpr std::uint32_t kGameThreadPtrSList = 0x65c8dc;
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -439,6 +463,10 @@ inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::C
 // libs-r10: thrown by value by std::bitset::_Xran and the _Doraise virtuals
 inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
 inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
+// framework-r11: what CWindowedApp::OnException rethrows (framework/win32_app_start.cpp)
+inline constexpr std::uintptr_t kCExceptionPointer = 0x68e728;  // Win32::CException*
+inline constexpr std::uintptr_t kInt = 0x68e718;                // int
+inline constexpr std::uintptr_t kChar = 0x68e708;               // char
 }  // namespace throw_info
 
 // Type descriptors (catch types).

@@ -1235,3 +1235,6 @@ address,name,type,status,notes
 0x007e9170,g_windowObjectOffset,int32_t,identified,"Offset in a framework window's extra bytes where its C++ object pointer is kept (the class's own cbWndExtra; set by Win32::CWindow::CreateEx 0x60ff00, read by the window procedure 0x610040) (framework-r11). Declared in src/s3re/game/globals.h; used by win32_windows.cpp."
 0x007e9174,g_windowBeingCreated,void*,identified,"The Win32::CWindow being created (set by CreateEx, attached and cleared by the window procedure 0x610040 on the window's first message) (framework-r11). Declared in src/s3re/game/globals.h; used by win32_windows.cpp."
 0x007a4598,texts::kCWindowClassName,char[],identified,"String ""CWindow"" (the framework windows' class name; framework-r11). Declared in src/s3re/game/texts.h; used by win32_windows.cpp."
+0x007a4564,texts::kWindowedAppOnException,char[],identified,"String ""CWindowedApp::OnException"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
+0x007a4460,texts::kThreadStarted,char[],identified,"String ""Thread gestartet"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
+0x007a4450,texts::kThreadEnded,char[],identified,"String ""Thread beendet"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
