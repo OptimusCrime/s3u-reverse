@@ -3784,3 +3784,35 @@ SPECS += [
          exempt_blocks=tuple(0x00613910 + d for d in (0x2c, 0x33, 0x3d, 0x42, 0x52, 0x54, 0x58, 0x7f, 0x87))),
     Spec("GetMemberDword18", 0x00613900, "thiscall", []),
 ]
+
+
+# -- framework-r11: CGameAppDraw::Initialize (directx_game_app.cpp). The
+# application at world 0 (ga_world); its slot 6 (GetMainWindow) returns
+# the window GA_WINDOW or null, slot 7 the draw thread GA_THREADS or null
+# (null: ThrowOutOfMemory, ends the run as a throw). The window's slot 1
+# (Create) records the title string's pointer, length and capacity (its
+# allocator byte is uninitialized in the original); the thread's slot 11 is
+# a probe. Show, the HWND getter, AddThread and CGameApp::Initialize are
+# probed.
+def gai_world(rng, pool, args):
+    return ga_world(rng, pool, args) + [(GA_THREADS, FAKE_VTABLE + DS_GAME_SLOTS, 4)]
+
+
+GAI_VIRTUALS = {**GA_VIRTUALS,
+                0x18: (1, {}, {"returns": lambda h: 0 if h % 8 == 0 else WORLD_BASE + GA_WINDOW}),
+                0x1C: (0, {}, {"returns": lambda h: 0 if h % 8 == 0 else WORLD_BASE + GA_THREADS}),
+                DS_GAME_SLOTS + 0x04: (1, {0: ((4, 12),)}), DS_GAME_SLOTS + 0x2C: 1}
+GAI_CALLEES = {0x00610960: (1, "thiscall", "throw"), 0x0060fe40: (0, "thiscall", "probe"),
+               0x00618250: (0, "thiscall", "probe"), 0x005b56e0: (1, "thiscall", "probe"),
+               0x005b5550: (0, "thiscall", "probe")}
+
+SPECS += [
+    # Dead: 0x5b5b7e frees the first title temporary, whose buffer the title
+    # still shares (count 1, so it is only decremented); 0x5b5bc6 / 0x5b5bcb
+    # split the title when Create kept a share of it (the probe doesn't; the
+    # game's CGameMainWindow::Create only reads it); 0x5b5c29 is the _Eos
+    # after erase(0, npos) (length 0); 0x5b5c52 / 0x5b5c56 decrement the
+    # count of the buffer the split has made unshared.
+    Spec("DirectX_CGameAppDraw_Initialize", 0x005b5a40, "thiscall", [], presets=gai_world, virtuals=GAI_VIRTUALS,
+         callees=GAI_CALLEES, exempt_blocks=(0x005b5b7e, 0x005b5bc6, 0x005b5bcb, 0x005b5c29, 0x005b5c52, 0x005b5c56)),
+]

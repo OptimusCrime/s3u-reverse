@@ -1238,3 +1238,5 @@ address,name,type,status,notes
 0x007a4564,texts::kWindowedAppOnException,char[],identified,"String ""CWindowedApp::OnException"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
 0x007a4460,texts::kThreadStarted,char[],identified,"String ""Thread gestartet"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
 0x007a4450,texts::kThreadEnded,char[],identified,"String ""Thread beendet"" (a DebugLog; framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_start.cpp."
+0x00695fa8,texts::kLpMainWindow,char[],identified,"String ""lpMainWindow"" (framework-r11). Declared in src/s3re/game/texts.h; used by directx_game_app.cpp."
+0x0079dee4,texts::kGameWindowTitle,char[],identified,"String ""another finest directx game by volker und dirk ..."" (the game window title; framework-r11). Declared in src/s3re/game/texts.h; used by directx_game_app.cpp."

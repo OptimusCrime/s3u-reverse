@@ -41,6 +41,17 @@
 //   != 0) and there is one (+0x3c): CWindowBase::Destroy (0x60fbf0, DestroyWindow), its
 //   deleting destructor (slot 0 with 1), +0x3c = 0, +0x40 = 1. EAX: not
 //   used (OnExit goes on with CoUninitialize).
+// DirectX::CGameAppDraw::Initialize (0x005b5a40, primary slot 4): without a
+//   main window (+0x3c), slot 6 (GetMainWindow(&ownsWindow +0x40)) makes
+//   one; none: ThrowOutOfMemory("lpMainWindow", Gamebase.cpp, 193)
+//   (0x610960). The draw thread from slot 7; none: the same with
+//   "lpDrawThread", line 197. If the window is the application's own, it is
+//   created (its slot 1) with the title "another finest directx game by
+//   volker und dirk ..." (0x79dee4; through two temporaries, the allocator
+//   bytes uninitialized stack bytes, all freed). Then CWindowBase::Show
+//   (0x60fe40), the draw thread's slot 11 (StartWithWindow) with the HWND
+//   (Folded_GetMember4 0x618250), AddThread (0x5b56e0) and
+//   CGameApp::Initialize (0x5b5550). EAX: Initialize's.
 //
 // The walks build a WCPtrSListIter<CGameThread> on the stack as the
 // compiler inlines its constructor (vtable 0x65c938, the list or null when
@@ -48,7 +59,9 @@
 // WCIsvSListIter::operator+= (0x60b5f0); the current element without a
 // list or link is null after the library's error hook (0x59f200).
 
+#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
+#include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -112,6 +125,17 @@ constexpr std::uint32_t kSlotStopThreads = 3;
 constexpr std::uint32_t kSlotInitialize = 4;
 constexpr std::uint32_t kSlotShutdown = 5;
 constexpr std::uint32_t kSlotDelete = 0;
+constexpr std::uint32_t kSlotGetMainWindow = 6;
+constexpr std::uint32_t kSlotGetDrawThread = 7;
+constexpr std::uint32_t kWindowSlotCreate = 1;
+constexpr std::uint32_t kThreadSlotStartWithWindow = 11;
+constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
+constexpr std::uintptr_t kWindowShow = 0x0060fe40;        // Win32::CWindowBase::Show
+constexpr std::uintptr_t kWindowHandle = 0x00618250;      // Folded_GetMember4 (the HWND at +4)
+constexpr std::uintptr_t kGameAppAddThread = 0x005b56e0;
+constexpr std::uintptr_t kGameAppInitialize = 0x005b5550;
+constexpr std::int32_t kLineMainWindow = 193;
+constexpr std::int32_t kLineDrawThread = 197;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -174,6 +198,7 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(void* self, void* edx, std::
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* edx, std::uint32_t thread);
 std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* edx);
 
 S3RE_HOOK(0x005b5510, DirectX_CGameApp_OnStart, ThreadPartFn, Original_DirectX_CGameApp_OnStart,
           DirectX_CGameApp_OnStart);
@@ -191,6 +216,8 @@ S3RE_HOOK(0x005b5a30, DirectX_CGameAppDraw_OnStart, ThreadPartFn, Original_Direc
           DirectX_CGameAppDraw_OnStart);
 S3RE_HOOK(0x005b5cb0, DirectX_CGameAppDraw_Shutdown, AppMemberFn, Original_DirectX_CGameAppDraw_Shutdown,
           DirectX_CGameAppDraw_Shutdown);
+S3RE_HOOK(0x005b5a40, DirectX_CGameAppDraw_Initialize, AppMemberFn, Original_DirectX_CGameAppDraw_Initialize,
+          DirectX_CGameAppDraw_Initialize);
 
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
@@ -272,6 +299,46 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* /*edx*/
         app->ownsWindow = 1;
     }
     return eax;  // not used by the caller
+}
+
+// Purpose: start-up of the drawing application: gets (and if it is its
+// own, creates) the main window, shows it, starts the draw thread on it,
+// and adds the thread to the application's threads.
+std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx*/) {
+    GameAppView* const app = AsApp(self);
+    using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
+    if (app->mainWindow == nullptr) {
+        const auto owns = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&app->ownsWindow));
+        app->mainWindow =
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Slot<Arg1Fn>(self, kSlotGetMainWindow)(self, nullptr, owns)));
+        if (app->mainWindow == nullptr) {
+            CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpMainWindow.c_str(), texts::kGamebaseFile.c_str(),
+                                               kLineMainWindow);
+        }
+    }
+    void* const drawThread =
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Slot<ThisFn>(self, kSlotGetDrawThread)(self, nullptr)));
+    if (drawThread == nullptr) {
+        CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpDrawThread.c_str(), texts::kGamebaseFile.c_str(),
+                                           kLineDrawThread);
+    }
+    if (app->ownsWindow != 0) {
+        const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes (all freed)
+        msvc6::String title;
+        framework::MakeEmpty(&title, allocator);
+        framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str(), allocator);
+        void* const window = app->mainWindow;
+        Slot<Arg1Fn>(window, kWindowSlotCreate)(window, nullptr,
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&title)));
+        msvc6::String_Split(&title, nullptr);
+        framework::EraseAndFree(&title);
+    }
+    CallAt<ThisFn>(kWindowShow)(app->mainWindow, nullptr);
+    const std::uint32_t handle = CallAt<ThisFn>(kWindowHandle)(app->mainWindow, nullptr);
+    Slot<Arg1Fn>(drawThread, kThreadSlotStartWithWindow)(drawThread, nullptr, handle);
+    CallAt<Arg1Fn>(kGameAppAddThread)(self, nullptr,
+                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawThread)));
+    return CallAt<ThisFn>(kGameAppInitialize)(self, nullptr);
 }
 
 // ---------------------------------------------------------------------------
@@ -487,6 +554,117 @@ S3RE_TEST(DirectXGameApp_ComparisonDetectsWrongImplementation) {
         Compare(probe, wrong, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }
+}
+
+
+// CGameAppDraw::Initialize: the application (arena) with fake slots 6 / 7,
+// the window (fake slot 1, Create: the title recorded by contents) and the
+// draw thread (fake slot 11); Show, the HWND getter, AddThread and
+// CGameApp::Initialize are stubs. Both slots always return objects (a null
+// one ends in ThrowOutOfMemory: the emulator spec covers that).
+namespace {
+
+std::uint8_t g_ownsAfter = 0;
+
+std::uint32_t __fastcall FakeCreate(void* self, void*, std::uint32_t title) {
+    const auto* s = reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(title));
+    std::uint32_t h = 2166136261u;
+    for (std::uint32_t k = 0; s->ptr != nullptr && k < s->len; ++k) {
+        h = (h ^ static_cast<std::uint8_t>(s->ptr[k])) * 16777619u;
+    }
+    g_log->insert(g_log->end(), {0x201, Offset(self), s->len, h});
+    return 0x6201;
+}
+std::uint32_t __fastcall FakeGetMainWindow(void* self, void*, std::uint32_t owns) {
+    auto* const flag = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(owns));
+    g_log->insert(g_log->end(), {0x106, Offset(self), Offset(flag)});
+    *flag = g_ownsAfter;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena + kWindowAt));
+}
+std::uint32_t __fastcall FakeGetDrawThread(void* self, void*) {
+    g_log->insert(g_log->end(), {0x107, Offset(self)});
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena + kThreadsAt));
+}
+std::uint32_t __fastcall FakeStartWithWindow(void* self, void*, std::uint32_t window) {
+    g_log->insert(g_log->end(), {0x10b, Offset(self), window});
+    return 0x610b;
+}
+void* const kInitAppVtable[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                reinterpret_cast<void*>(&FakeGetMainWindow),
+                                reinterpret_cast<void*>(&FakeGetDrawThread)};
+void* const kInitWindowVtable[] = {nullptr, reinterpret_cast<void*>(&FakeCreate)};
+void* const kInitThreadVtable[] = {nullptr, nullptr, nullptr, nullptr, nullptr, nullptr,
+                                   nullptr, nullptr, nullptr, nullptr, nullptr,
+                                   reinterpret_cast<void*>(&FakeStartWithWindow)};
+
+bool CompareInitializeOnce(test::Context& ctx, AppMemberFn ours, int index) {
+    test::Rng& rng = ctx.rng();
+    alignas(4) std::uint8_t input[kArenaBytes];
+    rng.Fill(input, sizeof(input));
+    const bool hasWindow = rng.Chance(1, 2);
+    g_ownsAfter = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+    Outcome out[2];
+    for (int run = 0; run < 2; ++run) {
+        std::memcpy(g_testArena, input, kArenaBytes);
+        g_arena = g_testArena;
+        *reinterpret_cast<void* const**>(g_arena + kAppAt) = kInitAppVtable;
+        *reinterpret_cast<void* const**>(g_arena + kWindowAt) = kInitWindowVtable;
+        *reinterpret_cast<void* const**>(g_arena + kThreadsAt) = kInitThreadVtable;
+        *reinterpret_cast<void**>(g_arena + kAppAt + 0x3c) = hasWindow ? g_arena + kWindowAt : nullptr;
+        g_log = &out[run].log;
+        {
+            test::CalleeStubs stubs;
+            stubs.SetWorld(reinterpret_cast<CGameData*>(g_arena));
+            stubs.Install<0, kWindowShow>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x7a01u; });
+            stubs.Install<0, kWindowHandle>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
+                return 0x7b00u + self;
+            });
+            stubs.Install<1, kGameAppAddThread>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+                return 0x7c01u;
+            });
+            stubs.Install<0, kGameAppInitialize>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+                return 0x7d01u;
+            });
+            out[run].eax = (run == 0 ? Original_DirectX_CGameAppDraw_Initialize : ours)(g_arena + kAppAt, nullptr);
+            out[run].calls = stubs.Take();
+        }
+        g_log = nullptr;
+        std::memcpy(out[run].arena, g_arena, kArenaBytes);
+    }
+    bool same = S3RE_EXPECT_EQ(out[0].eax, out[1].eax);
+    same &= S3RE_EXPECT(out[0].log == out[1].log);
+    same &= S3RE_EXPECT(out[0].calls == out[1].calls);
+    same &= S3RE_EXPECT_MEM_EQ(out[0].arena, out[1].arena, kArenaBytes);
+    if (!same) {
+        ctx.Fail(__FILE__, __LINE__, "  initialize case %d, window %d, owns %u", index, hasWindow ? 1 : 0,
+                 g_ownsAfter);
+    }
+    return same;
+}
+
+void CompareInitialize(test::Context& ctx, AppMemberFn ours, int cases) {
+    for (int i = 0; i < cases; ++i) {
+        if (!CompareInitializeOnce(ctx, ours, i)) {
+            return;
+        }
+    }
+}
+
+std::uint32_t __fastcall WrongDrawInitialize(void* self, void* edx) {
+    AsApp(self)->ownsWindow = 0;  // wrong: the window is never created
+    return DirectX_CGameAppDraw_Initialize(self, edx);
+}
+
+}  // namespace
+
+S3RE_TEST(DirectXGameAppDrawInitialize_MatchOriginal) {
+    CompareInitialize(ctx, &DirectX_CGameAppDraw_Initialize, 5000);
+}
+
+S3RE_TEST(DirectXGameAppDrawInitialize_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareInitialize(probe, &WrongDrawInitialize, 500);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

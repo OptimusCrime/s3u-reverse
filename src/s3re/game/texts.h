@@ -1130,5 +1130,8 @@ inline constexpr GameText kCWindowClassName{0x7a4598};  // "CWindow" (CWindow::G
 inline constexpr GameText kWindowedAppOnException{0x7a4564};  // "CWindowedApp::OnException" (a DebugLog)
 inline constexpr GameText kThreadStarted{0x7a4460};  // "Thread gestartet" (a DebugLog)
 inline constexpr GameText kThreadEnded{0x7a4450};    // "Thread beendet" (a DebugLog)
+inline constexpr GameText kLpMainWindow{0x695fa8};  // "lpMainWindow" (CGameAppDraw::Initialize)
+// "another finest directx game by volker und dirk ..." (the game window's title)
+inline constexpr GameText kGameWindowTitle{0x79dee4};
 // (end of framework-r11)
 }  // namespace s3re::game::texts
