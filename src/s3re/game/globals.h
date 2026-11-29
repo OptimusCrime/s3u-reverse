@@ -431,6 +431,14 @@ inline constexpr GameGlobal<std::uint32_t[7]> g_dialogFontHandles{0x7a8048};
 // An object in .data whose address the credits screen stores as a text
 // style's default (probably a font or palette; contents not known).
 inline constexpr GameGlobal<std::uint8_t[]> g_creditsDefaultStyle{0x69fff0};
+}  // namespace s3re::game
+namespace s3re::game::credits {
+struct TextStyle;
+}  // namespace s3re::game::credits
+namespace s3re::game {
+// The credits text's font cache (libs-r11): a list of TextStyles with their
+// HFONTs (ui/credits_text.h; FontCache::Add 0x5a1df0, ~FontCache 0x5a1a60).
+inline constexpr GameGlobal<credits::TextStyle*> g_creditsFontCache{0x7e8630};
 
 // ------------------------------------------------------------ computer players
 // The AI code reaches the game through globals set before each player's
@@ -802,6 +810,15 @@ using GetDeviceCapsImport = std::int32_t(__stdcall*)(void* dc, std::int32_t inde
 inline constexpr GameGlobal<CreateRectRgnImport> g_importCreateRectRgn{0x655048};
 inline constexpr GameGlobal<SelectClipRgnImport> g_importSelectClipRgn{0x65504c};
 inline constexpr GameGlobal<GetTextMetricsAImport> g_importGetTextMetricsA{0x655034};
+// libs-r11: the credits text's fonts (ui/credits_fonts.cpp).
+using GetCurrentObjectImport = void*(__stdcall*)(void* dc, std::uint32_t type);
+using CreateFontAImport = void*(__stdcall*)(std::int32_t height, std::int32_t width, std::int32_t escapement,
+                                            std::int32_t orientation, std::int32_t weight, std::uint32_t italic,
+                                            std::uint32_t underline, std::uint32_t strikeOut, std::uint32_t charSet,
+                                            std::uint32_t outPrecision, std::uint32_t clipPrecision,
+                                            std::uint32_t quality, std::uint32_t pitchAndFamily, const char* face);
+inline constexpr GameGlobal<GetCurrentObjectImport> g_importGetCurrentObject{0x655084};
+inline constexpr GameGlobal<CreateFontAImport> g_importCreateFontA{0x65507c};
 inline constexpr GameGlobal<GetTextExtentExPointAImport> g_importGetTextExtentExPointA{0x655074};
 inline constexpr GameGlobal<MoveToExImport> g_importMoveToEx{0x655070};
 inline constexpr GameGlobal<LineToImport> g_importLineTo{0x65502c};
@@ -990,6 +1007,9 @@ inline constexpr GameGlobal<SetCursorImport> g_importSetCursor{0x6552ac};       
 inline constexpr GameGlobal<ClientToScreenImport> g_importClientToScreen{0x6552bc};  // USER32.dll
 // The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
 inline constexpr GameGlobal<std::int32_t> g_mbCurMax{0x7a5808};
+// The CRT's _pctype: the character-class table (C locale: 0x7a5f8a, so that
+// index -1, EOF, works), read by isdigit / isspace / atol (libs-r11).
+inline constexpr GameGlobal<const std::uint16_t*> g_pctype{0x7a5f80};
 using GetCursorPosImport = std::int32_t(__stdcall*)(void* point);     // POINT*
 using ClipCursorImport = std::int32_t(__stdcall*)(const void* rect);  // const RECT* or null
 inline constexpr GameGlobal<GetCursorPosImport> g_importGetCursorPos{0x6552c4};  // USER32.dll

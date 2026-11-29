@@ -371,6 +371,9 @@ inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its but
 // console-r10: Win32::CTimer (framework/win32_timer.cpp)
 inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
 inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
+// libs-r11: the credits scroller (cpp::exo::text::_t_Scroller) and its base cmy::impuls::Taktbar
+inline constexpr std::uint32_t kCreditsScroller = 0x65a8f8;
+inline constexpr std::uint32_t kCmyTaktbar = 0x65a900;
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -435,6 +438,8 @@ inline constexpr std::uintptr_t kDirectInputException = 0x681ac0;  // DirectX::C
 // libs-r10: thrown by value by std::bitset::_Xran and the _Doraise virtuals
 inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
 inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
+// libs-r11: the credits code's cmy::exceptions::Exception, thrown by value (1 byte, never initialized)
+inline constexpr std::uintptr_t kCmyException = 0x680a10;
 }  // namespace throw_info
 
 // Type descriptors (catch types).

@@ -32,6 +32,7 @@
 //   0x0059f2a0 Restart(now) ret 4: next = now + interval; EAX = next.
 
 #include "game/texts.h"
+#include "game/ui/credits_debug.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -65,20 +66,6 @@ void PrintFileLine(const char* file, std::uint32_t line) { reinterpret_cast<File
 
 }  // namespace
 
-namespace cmy {
-#pragma pack(push, 1)
-// cmy::impuls::Timer (our name; embedded at +0x18 of the credits' Taktbar).
-struct Timer {
-    void* owner;            // 0x0 an object with one virtual, called on each tick (vf0(now))
-    std::int32_t interval;  // 0x4
-    std::int32_t next;      // 0x8 the next time it fires
-    std::uint8_t catch_up;  // 0xc Update fires until next is past now
-    std::uint8_t clamp;     // 0xd Update pulls a late next up to now
-};
-#pragma pack(pop)
-static_assert(offsetof(Timer, next) == 8);
-static_assert(offsetof(Timer, clamp) == 0xd);
-}  // namespace cmy
 
 using ReportFn = void(__fastcall*)(const char* message, const char* file, std::uint32_t line);
 using ReportExceptionFn = void(__fastcall*)(void* exception, const char* message, const char* file,

@@ -91,7 +91,7 @@ DECIDED = {
     0x62d4b5: ("siglookup", "system"), 0x61e6e3: ("std::_Lockit::_Lockit", "system"),
     0x61e77f: ("std::_Lockit::~_Lockit", "system"), 0x62552d: ("_errno", "system"),
     0x625536: ("__doserrno", "system"),
-    0x62079d: (None, "locale"), 0x620677: (None, "locale"), 0x622308: ("wcstombs", "locale"),
+    0x62079d: ("mblen", "locale"), 0x620677: (None, "locale"), 0x622308: ("wcstombs", "locale"),
     0x622587: ("mbstowcs", "locale"), 0x622543: ("_mbstrlen", "locale"), 0x61febf: (None, "locale"),
     0x61f783: ("_mbsrchr", "locale"), 0x62b8f4: ("_mbschr", "locale"), 0x6256cf: ("_isctype", "locale"),
     0x61fe44: ("iswctype", "locale"), 0x61fe38: ("iswascii", "locale"),

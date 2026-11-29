@@ -8353,3 +8353,4 @@ address	kind	evidence
 0x00621660	rtti	virtual function (vtable entry)
 0x005469a0	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7acfa8 0x546950 (push 0x5469a0); body: push ecx ; mov eax,ecx ; mov cl,[esp+3] ; mov [eax+8],cl ... ret
 0x0058f910	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7e3688 0x58f8c0 and StaticInit_7e7a20 0x58f940 (push 0x58f910); body: push ecx ; mov al,[esp+3] ; mov [ecx],al ... ret
+0x005a1a60	manual	the credits font cache destructor, tail-jump target of the atexit stub StaticDtor_7e8630 0x5a0950 (jmp 0x5a1a60); body: push esi ; mov esi,[ecx] ; test esi,esi ... DeleteObject ... ret

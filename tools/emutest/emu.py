@@ -1342,6 +1342,26 @@ API_HANDLERS.update({
     "GlobalMemoryStatus": (1, _api_global_memory_status),
 })
 
+
+# libs-r11: the credits text's fonts (ui/credits_fonts.cpp).
+def _api_get_current_object(machine, uc, args):
+    """GetCurrentObject(dc, type): a handle, null about one call in eight."""
+    h = _api_hash(machine, 0x5E150001)
+    return (0 if (h >> 40) & 7 == 0 else _api_value(h) | 1), ("GetCurrentObject", *args)
+
+
+def _api_create_font_a(machine, uc, args):
+    """CreateFontA(height, ... 13 values ..., face): records the values and
+    the face by contents; a font handle, null about one call in four."""
+    h = _api_hash(machine, 0x5E150002)
+    return (0 if _api_fails(h) else _api_value(h) | 1), ("CreateFontA", *args[:13], _api_text(machine, args[13]))
+
+
+API_HANDLERS.update({
+    "GetCurrentObject": (2, _api_get_current_object),
+    "CreateFontA": (14, _api_create_font_a),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 

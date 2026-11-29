@@ -88,3 +88,14 @@ libs-r11 (2026-11-29): the 64-bit helpers `_alldiv`, `_allmul`, `_aulldiv`,
 `_aullrem`, `_allshl` and `_ftol` (msvc6/crt_arith.cpp; `_allshl` and `_ftol`
 are naked thunks, S3RE_HOOK_NAKED, since they take registers / ST(0)),
 `rand` and `srand` (msvc6/crt_random.cpp; 0x62293a is `_getptd`).
+Also libs-r11: isdigit, isspace, atol, atoi, wcslen, wcscpy, strcpy,
+type_info::operator== (named operator_equals in the inventory),
+_set_se_translator, _ltoa (msvc6/crt_misc.cpp, crt_convert.cpp), and the
+format entry points vsprintf, sprintf and sscanf (msvc6/crt_format.cpp;
+sprintf / sscanf as naked thunks so that any number of arguments passes).
+Still original: the engines _output 0x624cb0 and _input 0x629011 with the
+float conversions, strftime 0x62082c, the exception classes, the eh vector
+iterators, the RTTI runtime, operator new / delete / malloc / calloc /
+free (the emulator models new / delete at their addresses, so they need an
+in-process-only check), setjmp / longjmp.
+

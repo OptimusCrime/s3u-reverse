@@ -949,3 +949,20 @@ CLandscapeSurface (framework_layout.h): +0x50/+0x54 size, +0x58/+0x5c the
 view rect's size, +0x60/+0x64 origin 8/31, +0x68/+0x6c scroll, +0x70 blit
 context, +0x74 rect, +0x84 blit function, +0x94 texture starts, +0x9c
 texels, +0xa0 colour slots, +0xa4 128 shades per slot. Conf.: V.
+
+## Credits text (Blue Byte's Credits\*.cpp; libs-r11)
+
+C++ structs in `src/s3re/game/ui/credits_text.h` (offsets `static_assert`ed).
+
+| Struct | Size | Fields |
+|---|---|---|
+| TextStyle (font description, font cache entry) | 0x18 | +0 face, +4 flags (1 bold, 2 italic, 4 underline), +8 height, +0xc COLORREF, +0x10 HFONT holder (new(4)), +0x14 next cache entry |
+| TextPiece ("TextStueck") | 0x34 | +0 next, +4 text, +8 x, +0xc y, +0x10 width, +0x14 height, +0x18 ascent, +0x1c TextStyle |
+| TextLayout | 0x60 | +0 head (empty piece), +4 tail, +8 piece before the current line, +0xc pen x, +0x10 pen y (starts at 480), +0x14 never written, +0x18 line height, +0x1c current style, +0x34 default style (height 24), +0x4c line ascent, +0x50 in body, +0x54 frame limit (25; the scroller's timer interval), +0x58 indent (<LEFT=n>), +0x5c centering, +0x5d no merge |
+| FileData | 8 | +0 malloc'd bytes, +4 size |
+| Scanner | 0x1c | +0 FileData, +4 cursor, +8 end, +0xc token, +0x10 token length, +0x14 blank run, +0x18 its length |
+| _t_Scroller | 0x28 | +0 vtable 0x65a8f8, +4 layout, +8 offset (double), +0x10 speed (double, -1.0), +0x18 cmy::impuls::Timer |
+| CreditsText | 0x68 | +0 not loaded, +4 TextLayout, +0x64 scroller |
+| CreditsView | 0x74 | +0 CSurface, +4 CreditsText, +0x6c surface width, +0x70 height |
+
+The font cache head is the global 0x7e8630 (g_creditsFontCache).

@@ -11493,3 +11493,216 @@ SPECS += [
     Spec("Crt_srand", 0x0061f7f5, "stdcall", [anything], eax_mask=0, callees=CRT_GETPTD),
     Spec("Crt_rand", 0x0061f802, "stdcall", [], callees=CRT_GETPTD),
 ]
+
+# -- libs-r11: small CRT functions (msvc6/crt_misc.cpp, crt_convert.cpp) --
+# __mb_cur_max (0x7a5808) 1 or 2 (then _isctype 0x6256cf runs: characters
+# -1..255 only, others go to GetStringTypeA); texts in the world.
+
+CRM_TEXT = 0x01E72000
+CRM_TEXT_B = 0x01E73000
+CRM_MB_CUR_MAX = 0x007A5808
+
+
+def crm_mb_cur_max(rng, pool, args):
+    return [(CRM_MB_CUR_MAX, 2 if rng.random() < 0.25 else 1, 4)]
+
+
+def crm_char(rng, pool):
+    return rng.randint(-1, 255) & 0xFFFFFFFF
+
+
+def crm_number_texts(rng, pool, args):
+    alphabet = b" \t\n-+0159ax\x80\xa0"
+    text = [rng.choice(b"0123456789") if rng.random() < 0.35 else rng.choice(alphabet) for _ in range(80)]
+    text[79] = 0
+    if rng.random() < 0.15:
+        text[rng.randrange(80)] = 0
+    return [(CRM_TEXT + i, v, 1) for i, v in enumerate(text)]
+
+
+def crm_wide_texts(rng, pool, args):
+    words = [0 if rng.random() < 0.05 else rng.getrandbits(16) for _ in range(80)]
+    words[79] = 0
+    return [(CRM_TEXT_B + 2 * i, v, 2) for i, v in enumerate(words)]
+
+
+def crm_type_names(rng, pool, args):
+    """Two type_info objects: names after +8 from a small alphabet, the
+    byte at +8 random (skipped by the comparison), often equal."""
+    name = [rng.choice(b"AV?@x") for _ in range(16)]
+    name[15 - rng.randrange(6)] = 0
+    other = list(name)
+    if rng.random() < 0.5:
+        other[1 + rng.randrange(8)] ^= 1
+    fields = [(CRM_TEXT + 8 + i, v, 1) for i, v in enumerate([rng.getrandbits(8)] + name)]
+    fields += [(CRM_TEXT_B + 8 + i, v, 1) for i, v in enumerate([rng.getrandbits(8)] + other)]
+    return fields
+
+
+def crm_pointer(base, spread=4):
+    return lambda rng, pool: WORLD_BASE + base + rng.randrange(spread)
+
+
+SPECS += [
+    Spec("Crt_ltoa", 0x006212f7, "stdcall", [crt_value, scratch(0), crt_radix]),
+    Spec("Crt_isdigit", 0x0061f824, "stdcall", [crm_char], globals=crm_mb_cur_max),
+    Spec("Crt_isspace", 0x0061f84c, "stdcall", [crm_char], globals=crm_mb_cur_max),
+    Spec("Crt_atol", 0x0061f312, "stdcall", [crm_pointer(CRM_TEXT)], presets=crm_number_texts,
+         globals=crm_mb_cur_max),
+    Spec("Crt_atoi", 0x0061f39d, "stdcall", [crm_pointer(CRM_TEXT)], presets=crm_number_texts,
+         globals=crm_mb_cur_max),
+    Spec("Crt_wcslen", 0x0061fe1b, "stdcall", [crm_pointer(CRM_TEXT_B, 8)], presets=crm_wide_texts),
+    Spec("Crt_wcscpy", 0x00621582, "stdcall", [crm_pointer(CRM_TEXT), crm_pointer(CRM_TEXT_B, 8)],
+         presets=crm_wide_texts),
+    Spec("Crt_strcpy", 0x00627330, "stdcall", [crm_pointer(CRM_TEXT_B), crm_pointer(CRM_TEXT)],
+         presets=crm_number_texts,
+         exempt_blocks=(0x00627337,)),  # alignment padding before strcat (lea esp,[esp+0]; mov edi,edi)
+    Spec("TypeInfo_Equals", 0x0061f00c, "fastcall",
+         [one_of(WORLD_BASE + CRM_TEXT), anything, one_of(WORLD_BASE + CRM_TEXT_B)], presets=crm_type_names),
+    Spec("Crt_set_se_translator", 0x00622a47, "stdcall", [anything], callees=CRT_GETPTD),
+]
+
+# -- libs-r11: sprintf / vsprintf / sscanf (msvc6/crt_format.cpp) --
+# The format engines _output / _input run in the emulator; a format with up
+# to four conversions (flags, widths, '*', precisions, l/h) and its
+# arguments (integers, doubles, texts) in the world. Floating point needs
+# the CRT's conversion table (CRT_FLOAT_CONVERSIONS, specs/graphics.py).
+
+CRF_BUFFER = 0x01E74000
+CRF_FORMAT = 0x01E75000
+CRF_ARGS = 0x01E75800
+CRF_TEXTS = 0x01E76000
+CRF_SCAN_OUT = 0x01E77000
+CRF_TEXT_VALUES = (b"", b"abc", b"Siedler", b"\xe4\xf6\xfc", b"a b c")
+CRF_DOUBLES = (0.0, -0.0, 1.5, -2.25, 1e30, 123456.789, 1e-30, 0.5, 999999.5)
+
+
+def crf_format(rng):
+    """A format text and the kinds of its arguments (0 int, 1 double, 2 text,
+    3 a '*' width: small, or _output pads for up to 2^31 characters)."""
+    conversions = "diuxXocspefgGE%"
+    flags = ("", "", "-", "+", " ", "#", "0", "-0", "+ ")
+    out, kinds = [], []
+    for _ in range(1 + rng.randrange(4)):
+        if rng.random() < 0.5:
+            out.append(chr(97 + rng.randrange(26)))
+        conversion = conversions[rng.randrange(len(conversions))]
+        out.append("%")
+        if conversion != "%":
+            out.append(rng.choice(flags))
+            if rng.random() < 1 / 3:
+                if rng.random() < 0.25:
+                    out.append("*")
+                    kinds.append(3)
+                else:
+                    out.append(str(1 + rng.randrange(9)))
+            if conversion != "c" and rng.random() < 1 / 3:
+                out.append("." + str(rng.randrange(10)))
+            if conversion in "diuxXo" and rng.random() < 0.2:
+                out.append(rng.choice("lh"))
+            kinds.append(1 if conversion in "efgGE" else 2 if conversion == "s" else 0)
+        out.append(conversion)
+    return "".join(out).encode("latin-1"), kinds
+
+
+def crf_argument_words(rng, kinds):
+    words = []
+    for kind in kinds:
+        if kind == 1:
+            if rng.random() < 0.5:
+                value = rng.choice(CRF_DOUBLES)
+            else:
+                value = (rng.getrandbits(32) - (1 << 31)) / 1000
+            words += list(struct.unpack("<II", struct.pack("<d", value)))
+        elif kind == 2:
+            words.append(WORLD_BASE + CRF_TEXTS + 16 * rng.randrange(len(CRF_TEXT_VALUES)))
+        elif kind == 3:
+            words.append(rng.randrange(-12, 13) & 0xFFFFFFFF)
+        else:
+            words.append(rng.randrange(100) if rng.random() < 0.25 else rng.getrandbits(32))
+    return words
+
+
+def crf_texts():
+    fields = []
+    for k, text in enumerate(CRF_TEXT_VALUES):
+        fields += [(CRF_TEXTS + 16 * k + i, v, 1) for i, v in enumerate(text + b"\0")]
+    return fields
+
+
+def crf_format_presets(rng, pool, args):
+    """The format at CRF_FORMAT and its argument words at CRF_ARGS."""
+    fmt, kinds = crf_format(rng)
+    words = crf_argument_words(rng, kinds)
+    fields = [(CRF_FORMAT + i, v, 1) for i, v in enumerate(fmt + b"\0")]
+    fields += [(CRF_ARGS + 4 * i, w, 4) for i, w in enumerate(words)]
+    return fields + crf_texts()
+
+
+def crf_globals(rng, pool, args):
+    return CRT_FLOAT_CONVERSIONS
+
+
+def crf_sprintf_word(rng, pool):
+    """A sprintf argument on the stack: an integer, or a pointer to a text
+    (the presets point %s / %c conversions at what fits: see below)."""
+    if rng.random() < 0.3:
+        return WORLD_BASE + CRF_TEXTS + 16 * rng.randrange(len(CRF_TEXT_VALUES))
+    return rng.randrange(100) if rng.random() < 0.3 else rng.getrandbits(32)
+
+
+def crf_sprintf_presets(rng, pool, args):
+    """For sprintf, whose arguments are the spec's stack arguments: a format
+    at CRF_FORMAT whose %s conversions only take words that point at texts
+    (the others become %x) and without doubles (a double needs two words)."""
+    fmt, kinds = crf_format(rng)
+    fmt = bytearray(fmt.translate(bytes.maketrans(b"efgGE*", b"dixXu7")))
+    words = args[2:]
+    k = 0
+    i = 0
+    while i < len(fmt):
+        if fmt[i] == 0x25:  # '%'
+            j = i + 1
+            while j < len(fmt) and fmt[j] in b"-+ #0123456789.*lh":
+                k += fmt[i + 1:j + 1].count(b"*")
+                j += 1
+            if j < len(fmt) and fmt[j] != 0x25:
+                if fmt[j] == 0x73 and not (k < len(words) and WORLD_BASE + CRF_TEXTS <= words[k] < WORLD_BASE + CRF_TEXTS + 0x100):
+                    fmt[j] = 0x78  # 's' -> 'x'
+                k += 1
+            i = j + 1
+        else:
+            i += 1
+    return [(CRF_FORMAT + i, v, 1) for i, v in enumerate(bytes(fmt) + b"\0")] + crf_texts()
+
+
+CRF_SCAN_FORMATS = (b"%d %x %s;%c%u", b"%d%n", b"%3d %2x", b"%s %s", b"%*d %x %c", b"x%d", b"%i %o %5s")
+
+
+def crf_scan_presets(rng, pool, args):
+    """A text like sprintf("%d %x %s;%c%u") (sometimes cut or with a stray
+    '-') at CRF_TEXTS + 0x100 and one of the scan formats at CRF_FORMAT."""
+    text = bytearray(b"%d %x %s;%c%u" % (rng.getrandbits(32) - (1 << 31), rng.getrandbits(32),
+                                         rng.choice(CRF_TEXT_VALUES), 97 + rng.randrange(26),
+                                         rng.getrandbits(32)))
+    if rng.random() < 0.25:
+        text[rng.randrange(min(20, len(text)))] = 0 if rng.random() < 0.5 else 0x2D
+    fmt = rng.choice(CRF_SCAN_FORMATS)
+    fields = [(CRF_TEXTS + 0x100 + i, v, 1) for i, v in enumerate(bytes(text) + b"\0")]
+    return fields + [(CRF_FORMAT + i, v, 1) for i, v in enumerate(fmt + b"\0")]
+
+
+SPECS += [
+    # The terminator through _flsbuf (0x621447 / 0x61f2be) only when more
+    # than 2^31 - 1 characters were written: unreachable.
+    Spec("Crt_vsprintf", 0x00621408, "stdcall",
+         [crm_pointer(CRF_BUFFER), one_of(WORLD_BASE + CRF_FORMAT), one_of(WORLD_BASE + CRF_ARGS)],
+         presets=crf_format_presets, globals=crf_globals, exempt_blocks=(0x00621447,)),
+    Spec("Crt_sprintf", 0x0061f27e, "stdcall",
+         [crm_pointer(CRF_BUFFER), one_of(WORLD_BASE + CRF_FORMAT)] + [crf_sprintf_word] * 6,
+         presets=crf_sprintf_presets, globals=crf_globals, exempt_blocks=(0x0061f2be,)),
+    Spec("Crt_sscanf", 0x00621a4c, "stdcall",
+         [one_of(WORLD_BASE + CRF_TEXTS + 0x100), one_of(WORLD_BASE + CRF_FORMAT)]
+         + [one_of(WORLD_BASE + CRF_SCAN_OUT + 0x40 * k) for k in range(5)],
+         presets=crf_scan_presets),
+]

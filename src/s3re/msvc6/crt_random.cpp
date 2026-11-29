@@ -11,6 +11,7 @@
 //   congruential generator state * 214013 + 2531011, bits 16..30.
 
 #include "hooks.h"
+#include "msvc6/crt_thread_data.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -18,18 +19,6 @@
 namespace s3re::msvc6 {
 
 namespace {
-
-// The CRT's per-thread data (only the field used here).
-#pragma pack(push, 1)
-struct ThreadData {
-    std::uint8_t unknown00[0x14];
-    std::uint32_t holdrand;  // +0x14
-};
-#pragma pack(pop)
-static_assert(offsetof(ThreadData, holdrand) == 0x14);
-
-using GetPtdFn = ThreadData*(__cdecl*)();
-const auto CrtGetPtd = reinterpret_cast<GetPtdFn>(0x0062293a);  // _getptd
 
 constexpr std::uint32_t kMultiplier = 214013;
 constexpr std::uint32_t kIncrement = 2531011;

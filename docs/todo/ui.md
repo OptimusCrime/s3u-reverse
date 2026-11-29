@@ -60,3 +60,17 @@
     throws (CDialog 0x427850: the CScreenElement virtual base); a
     __try/__finally per step reproduces it (as NewObject in
     ui_list_parts.cpp does for operator new + constructor).
+- **Credits screen, what is left (libs-r11).** Done: the scanner, layout,
+  fonts, scroller, FileData, CreditsText::Load and CreditsView::Draw
+  (ui/credits_*.cpp). Left: CreditsView::Init 0x5a3fc0 (GetSurfaceDesc /
+  GetDC loops, the path g_gameFolder + "data.dat" through
+  std::string::string_concat_cstr, Load, the string's erase / _Tidy,
+  ReleaseDC, the timer's flags and Restart); cmy::impuls::Now 0x59f2b0 is
+  a `jmp [GetTickCount]` forwarder (Detours can't hook it, nothing to
+  reimplement). Renames postponed (framework_helpers.cpp is shared):
+  `Credits::TextStyle_5a0960` -> `Credits::TextStyle::TextStyle` and the
+  global `g_creditsDefaultStyle` (0x69fff0 is the text "Times New Roman",
+  texts::kTimesNewRoman). The ProtectCD_RunEmbeddedCheck rows in
+  cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
+  as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
+
