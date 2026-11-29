@@ -36,6 +36,7 @@ add_library(s3re SHARED
     msvc6/string.cpp
     msvc6/string_search.cpp
     msvc6/wstring.cpp
+    msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
     watcom/bare_vectors.cpp
