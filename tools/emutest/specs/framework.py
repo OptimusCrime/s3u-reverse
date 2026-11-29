@@ -3684,3 +3684,77 @@ SPECS += [
     Spec("Win32_CThread_ThreadProcedure", 0x0060ec20, "stdcall", [one_of(WORLD_BASE)],
          presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4)], virtuals={0x1C: 0}),
 ]
+
+
+# -- framework-r11: the application classes' destructors
+# (win32_app_destructors.cpp). The object is at world AD_OBJECT, its
+# vbptr (+4; +0 for CMessagedThread) points at AD_VBTABLE (entries near
+# the real 0x3c / 0x68), its thread list (+0x24) has 0..4 links in
+# AD_LINKS whose threads' CWin32Handle part (+4) has the fake vtable, the
+# started event (CMessagedThread +4) likewise. The destructors these call
+# are probes (except the one under test); get (0x60b500) and the list's
+# real slot 1 (base_destroy_link) run.
+AD_OBJECT = SCRATCH + 100 * SCRATCH_SLOT_BYTES
+AD_VBTABLE = SCRATCH + 101 * SCRATCH_SLOT_BYTES
+AD_LINKS = SCRATCH + 102 * SCRATCH_SLOT_BYTES
+AD_THREADS = SCRATCH + 103 * SCRATCH_SLOT_BYTES
+AD_EVENT = SCRATCH + 104 * SCRATCH_SLOT_BYTES
+# (~CObject 0x610330 and its thunk run: ~CObject keeps EAX, which the bag
+# destructor returns.)
+AD_DESTRUCTORS = (0x0060dff0, 0x0060b5a0, 0x0059f200, 0x005b53d0, 0x0060f7c0, 0x0060f340, 0x005b59d0, 0x0060ed50)
+
+
+def ad_clear_effect(machine, ecx, args, h):
+    """clearAndDestroy (probed): sometimes leaves a last link, so that the
+    bag's WCValListBase part reaches its error hook."""
+    if h % 3 == 0:
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + AD_LINKS))
+
+
+def ad_world(vbptr_at):
+    def preset(rng, pool, args):
+        count = rng.randrange(5)
+        fields = [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
+                  (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4),
+                  (AD_OBJECT + 0x24 + 0x08, WORLD_BASE + AD_LINKS + 8 * (count - 1) if count else 0, 4),
+                  (AD_OBJECT + 0x24 + 0x0C, count, 4), (AD_OBJECT + 0x24 + 0x10, 0, 4),
+                  (AD_OBJECT + 0x24 + 0x14, 0, 4), (AD_EVENT + 4, FAKE_VTABLE, 4)]
+        if vbptr_at == 0:
+            fields.append((AD_OBJECT + 4, 0 if rng.random() < 0.3 else WORLD_BASE + AD_EVENT, 4))
+        for i in range(count):
+            fields += [(AD_LINKS + 8 * i, WORLD_BASE + AD_LINKS + 8 * ((i + 1) % count), 4),
+                       (AD_LINKS + 8 * i + 4, 0 if rng.random() < 0.1 else WORLD_BASE + AD_THREADS + 0x10 * i, 4),
+                       (AD_THREADS + 0x10 * i + 4, FAKE_VTABLE, 4)]
+        return fields
+    return preset
+
+
+def ad_spec(name, address, self_offset, args=(), vbptr_at=4, **kwargs):
+    callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS if a != address}
+    callees[0x0060b560] = (0, "thiscall", "probe", ad_clear_effect)
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + AD_OBJECT + self_offset), anything, *args],
+                presets=ad_world(vbptr_at), callees=callees, virtuals={0x00: 1}, **kwargs)
+
+
+def ad_flags(rng, pool):
+    return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+
+
+SPECS += [
+    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44),
+    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20),
+    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c),
+    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0),
+    ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24),
+    ad_spec("DirectX_CGameApp_DeletingDestructor", 0x005b8760, 0x44, [ad_flags]),
+    ad_spec("DirectX_CGameAppDraw_DeletingDestructor", 0x005b8830, 0x4c, [ad_flags]),
+    ad_spec("DirectX_CApplication_DeletingDestructor", 0x005b9100, 0x28, [ad_flags]),
+    ad_spec("Win32_CMessagedThread_DeletingDestructor", 0x00610210, 0x10, [ad_flags]),
+    ad_spec("Win32_CWindowedApp_DeletingDestructor", 0x006102b0, 0x24, [ad_flags]),
+    ad_spec("Win32_CApplication_DeletingDestructor", 0x006101a0, 0x14, [ad_flags]),
+    # EAX without a link: the caller's (ignored: the list walks drop it).
+    Spec("WCValListBase_CGameThread_DestroyLink", 0x005b7ff0, "thiscall",
+         [lambda rng, pool: 0 if rng.random() < 0.2 else WORLD_BASE + AD_LINKS],
+         presets=lambda rng, pool, args: [(0x14, 0, 4)] if rng.random() < 0.5 else [],
+         eax_mask=0),
+]
