@@ -27,7 +27,20 @@ whole-game checks against the original, call counts.
 **Rounds 9 and 10 are merged** (session 59 entries); evidence done for
 both. All worktrees are removed.
 
-**Next: round 11, or the network decision.** Non-network leftovers (the
+**Round 11 is running (started 2026-11-29, session 60).** The user's
+decision (2026-11-29): non-network leftovers first, ask about network
+code again once they are done. Five worktree agents from 80ccf47, in
+`../s3re-wt-<name>-r11` on branches `wip/<name>-r11`: console (ConsoleInit,
+Console, mainwindow, GameParams, Registry, Detach, LogicInit), framework
+(Win32/Classes.cpp, DirectX/Gamebase.cpp), drawer (Ddraw, Dsound,
+SoundData, graphicsdata), dialog (rest of dialog.cpp + small
+Rainer/Pathing/eventqueue leftovers), libs (Credits, stl/thirdparty/
+watcom, the CRT rule). Emulator salts per agent 0x5E11..0x5E15xxxx. The
+agents commit on their branches only; merge one at a time, then the
+round evidence (as for round 10), progress.py, logbook. If a session
+restarts mid-round: check `git log` on each branch and resume.
+
+Non-network leftovers (the
 agents' backlog items in docs/todo/ui.md, known-differences.md console
 section, evidence.md):
 1. Console startup readers still original: App_sub_40d700 (registry),
