@@ -3576,3 +3576,67 @@ SPECS += [
                             0x00426502, 0x0042660a, 0x00426762, 0x00426281, 0x00426525, 0x0042662d, 0x004265ef,
                             0x0042674b)),
 ]
+
+
+# -- wip/listview-r10 batch 5: the CDialog, CProgressBar, CUpDown and
+# CListView constructors (ui_control_constructors.cpp). The object at
+# DLG_THIS; every base and member constructor probed (returning this; the
+# rects and captions they get are stack objects, recorded by contents, the
+# captions without their padding); the vbptr at +4 S3.EXE's vbtable of the
+# class (when "most derived" is 0 it is not written), the members' vbptrs
+# (+0x19c, +0x4f8, +0x100, +0x180) to MEMBER_VBTABLE, CProgressBar's text
+# a fake object. The unwinding (a throwing callee) is compared in-process
+# only: here a throw ends the run.
+LVC_CALLEES = dict(DLG_CELL_CALLEES)
+LVC_CALLEES.update({
+    0x415610: (0, "thiscall", "this"), 0x4156b0: (0, "thiscall", "probe"),
+    0x41a5a0: (5, "thiscall", "this"), 0x41e210: (0, "thiscall", "probe"),
+    0x41c3e0: (3, "thiscall", "this", None, lv_caption_cell_record), 0x41c580: (0, "thiscall", "probe"),
+    0x41abe0: (7, "thiscall", "this", None, lv_stack_bytes), 0x41e270: (0, "thiscall", "probe"),
+    0x416f10: (1, "thiscall", "probe"), 0x417be0: (1, "thiscall", "probe"), 0x422c20: (0, "thiscall", "probe"),
+    0x4168d0: (1, "thiscall", "probe"), 0x429080: (1, "thiscall", "this"), 0x429410: (1, "thiscall", "this"),
+    0x60b9f0: (3, "thiscall", "this"), 0x41df70: (3, "thiscall", "this", None, lv_stack_bytes),
+    0x416c70: (2, "thiscall", "this", None, lv_stack_bytes), 0x4252c0: (0, "thiscall", "probe"),
+})
+LVC_CALLEES.pop(0x401d60, None)  # the captions' assigns run
+
+
+def lvc_world(vbtable):
+    def part(rng):
+        out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4), (DLG_THIS + 0xb4, FAKE_VTABLE, 4)]
+        out += [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0x19c, 0x4f8, 0x100, 0x180)]
+        out += [(DLG_THIS + at + 0x100, FAKE_VTABLE, 4) for at in (0x19c, 0x4f8)]
+        out += [(DLG_OTHER + 4 * k, (rng.randint(-50, 700) if rng.random() < 0.9 else rng.getrandbits(32)) & 0xFFFFFFFF,
+                 4) for k in range(4)]
+        return out
+    return part
+
+
+def lvc_most(rng, pool):
+    return rng.choice([0, 1, 1, 0x100, rng.getrandbits(32)])
+
+
+def lvc_coordinate(rng, pool):
+    return (rng.randint(-50, 700) if rng.random() < 0.9 else rng.getrandbits(32)) & 0xFFFFFFFF
+
+
+def lvc_spec(name, address, args, vbtable, exempt=()):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
+                presets=dlg_presets(lvc_world(vbtable)), callees=LVC_CALLEES, virtuals={0x18: 1},
+                exempt_blocks=exempt)
+
+
+LVC_RECT = one_of(WORLD_BASE + DLG_OTHER)
+
+SPECS += [
+    lvc_spec("CDialog_Construct", 0x00427850, [lvc_coordinate] * 4 + [anything, lvc_most], 0x006569f4),
+    # Dead: the empty caption's erase (0x42308a, 0x4230b4; 0x4229c4,
+    # 0x4229ee) and the null tests of the buttons' addresses (this + 0xfc,
+    # + 0x17c: 0x422b25, 0x422b45).
+    lvc_spec("CProgressBar_Construct", 0x00422ef0, [LVC_RECT, lvc_most], 0x00656804, exempt=(0x0042308a, 0x004230b4)),
+    lvc_spec("CUpDown_Construct", 0x00422830, [LVC_RECT, anything, anything, lvc_most], 0x0065675c,
+             exempt=(0x004229c4, 0x004229ee, 0x00422b25, 0x00422b45)),
+    lvc_spec("CListView_Construct", 0x00423540,
+             [LVC_RECT, anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(30)]), lvc_most],
+             0x00656900),
+]

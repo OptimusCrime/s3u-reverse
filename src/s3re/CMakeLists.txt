@@ -341,6 +341,7 @@ add_library(s3re SHARED
     game/ui/ui_list_view_lines.cpp
     game/ui/ui_list_view_columns.cpp
     game/ui/ui_list_view_cell_create.cpp
+    game/ui/ui_control_constructors.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/building_slots.cpp

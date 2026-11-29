@@ -52,6 +52,7 @@
 
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
+#include "game/ui/ui_captions.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -71,6 +72,8 @@ namespace {
 
 using namespace ui::list_view;  // NOLINT: the list view's access helpers
 using msvc6::String;
+using ui::DestroyCaption;
+using ui::MakeCaption;
 
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;   // CStaticText::CStaticText (ours)
 constexpr std::uintptr_t kStaticImageConstruct = 0x0041d7a0;  // CStaticImage::CStaticImage
@@ -83,7 +86,6 @@ constexpr std::uintptr_t kUpDownConstruct = 0x00422830;       // CUpDown::CUpDow
 constexpr std::uintptr_t kProgressConstruct = 0x00422ef0;     // CProgressBar::CProgressBar
 constexpr std::uintptr_t kSetTooltip = 0x00418330;            // CControl::SetTooltipTextId (ours)
 constexpr std::uintptr_t kStringFromChars = 0x00401a10;       // string(const char*, n) (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
 constexpr std::uint32_t kStaticTextBytes = 0x44;
@@ -158,11 +160,6 @@ std::uint32_t Call(std::uint32_t block, const Construct& c) {
     }
 }
 
-void DestroyCaption(String* caption) {
-    msvc6::detail::Erase(caption, 0, msvc6::detail::Npos());
-    msvc6::detail::TidyFreeReturningEax(caption);
-}
-
 // The constructor on the block; if it throws, the caption (if any) is
 // destroyed and the block freed, as the original's unwind actions do.
 std::uint32_t ConstructGuarded(std::uint32_t block, const Construct& c, String* caption) {
@@ -178,25 +175,6 @@ std::uint32_t ConstructGuarded(std::uint32_t block, const Construct& c, String* 
         }
     }
     return object;
-}
-
-String EmptyString(std::uint32_t allocatorFrom) {
-    String s{};
-    s.allocator = static_cast<std::uint8_t>(allocatorFrom);
-    msvc6::String_Tidy(&s, nullptr, 0);
-    return s;
-}
-
-// The empty caption as the original builds it (see the header).
-void MakeCaption(String* caption, std::uint32_t allocatorFrom) {
-    *caption = EmptyString(allocatorFrom);
-    String empty = EmptyString(allocatorFrom);
-    msvc6::String_AssignChars(&empty, nullptr, texts::kEmpty.c_str(), msvc6::detail::Length(texts::kEmpty.c_str()));
-    String copy = EmptyString(allocatorFrom);
-    CallAt<msvc6::StringAssignSubstrFn>(kStringAssignSubstr)(&copy, nullptr, &empty, 0, kWhole);
-    msvc6::String_AssignSubstr(caption, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&empty, nullptr, 1);
 }
 
 std::uintptr_t ElementOrNull(std::uint32_t control) {
