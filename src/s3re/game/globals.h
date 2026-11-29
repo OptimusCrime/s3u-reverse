@@ -880,4 +880,13 @@ inline constexpr GameGlobal<std::int32_t> g_cdUnk1c{0x7a7c1c};        // or-ed w
 inline constexpr GameGlobal<std::int32_t> g_cdUnk20{0x7a7c20};        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
+// --- drawer-r10 ---
+// DirectX::CGameThread::OnStart / CApplication::OnStart (0x5b6160 / 0x5b8d40):
+// CoInitializeEx through GetProcAddress(GetModuleHandleA("ole32")), else CoInitialize.
+using GetModuleHandleAImport = void*(__stdcall*)(const char* name);
+using CoInitializeImport = std::int32_t(__stdcall*)(void* reserved);
+inline constexpr GameGlobal<GetModuleHandleAImport> g_importGetModuleHandleA{0x6551ac};  // KERNEL32.dll
+inline constexpr GameGlobal<CoInitializeImport> g_importCoInitialize{0x65537c};          // ole32.dll
+// (end of drawer-r10)
+
 }  // namespace s3re::game

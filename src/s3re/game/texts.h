@@ -974,4 +974,12 @@ inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" 
 inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
 inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
 // (end of logic-r9)
+// --- drawer-r10 ---
+// DirectX::CGameThread::OnStart / CApplication::OnStart: VERIFY(hKernel != NULL)
+// (DirectX\Gamebase.cpp line 369, DirectX\Dxbase.cpp line 75).
+inline constexpr GameText kOle32{0x79dfa8};               // "ole32"
+inline constexpr GameText kCoInitializeEx{0x79df88};      // "CoInitializeEx"
+inline constexpr GameText kVerifyKernelNotNull{0x79df98}; // "hKernel != NULL"
+inline constexpr GameText kDxbaseFile{0x79e768};          // "E:\Siedler3\DirectX\Dxbase.cpp"
+// (end of drawer-r10)
 }  // namespace s3re::game::texts

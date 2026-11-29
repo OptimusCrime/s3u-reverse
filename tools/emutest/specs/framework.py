@@ -2972,3 +2972,42 @@ SPECS += [
     Spec("DirectX_CDirectPlayException_ErrorCodeToString", 0x005c0430, "fastcall",
          [one_of(STRING_RESULT_PTR), dp_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005c0608,)),
 ]
+
+
+# -- wip/drawer-r10: CGameThread::OnStart, CApplication::OnStart, SetActive,
+# IsActive (directx_com_start.cpp). GetModuleHandleA / CoInitialize are API
+# probes; CoInitializeEx is GetProcAddress' PROC_SLOT (a COM-style call with
+# 2 arguments). CThread::OnStart's thunk and CWindowedApp::OnStart are
+# probed callees (the base start-ups, not part of this batch). A failed
+# GetModuleHandleA runs the real ThrowWin32Error, which ends in
+# _CxxThrowException.
+def com_hresult(h):
+    return [0, 1, 0x80010106, h & 0xFFFFFFFF][(h >> 3) & 3]
+
+
+COM_START_CALLEES = {
+    0x0060e5d0: (0, "thiscall", "probe"),  # Win32::CThread::OnStart (jmp thunk)
+    0x0060f880: (0, "thiscall", "probe"),  # Win32::CWindowedApp::OnStart
+}
+
+
+def com_start_spec(name, address, exempt):
+    # Dead (exempt): as sync_spec's, the free of the location's first
+    # temporary (its buffer is shared with the location by then) and the
+    # code after ThrowWin32Error, which destroys the location as if the
+    # throw returned.
+    return Spec(name, address, "thiscall", [], presets=sync_world, globals=empty_text, callees=COM_START_CALLEES,
+                virtuals={DS_PROC_SLOT: (2, {}, {"com": True, "returns": com_hresult})}, exempt_blocks=exempt)
+
+
+SPECS += [
+    com_start_spec("DirectX_CGameThread_OnStart", 0x005b6160,
+                   (0x5b626a, 0x5b62c1, 0x5b62d7, 0x5b62de, 0x5b62e3, 0x5b630f, 0x5b6317, 0x5b6319, 0x5b631d,
+                    0x5b6343, 0x5b634f, 0x5b6357, 0x5b6365, 0x5b636f, 0x5b6373, 0x5b6379, 0x5b6382)),
+    com_start_spec("DirectX_CApplication_OnStart", 0x005b8d40,
+                   (0x5b8e47, 0x5b8e9b, 0x5b8eb1, 0x5b8eb8, 0x5b8ebd, 0x5b8ee7, 0x5b8eef, 0x5b8ef1, 0x5b8ef5,
+                    0x5b8f1b, 0x5b8f27, 0x5b8f2d, 0x5b8f39, 0x5b8f43, 0x5b8f47, 0x5b8f4d, 0x5b8f56)),
+    # AL only: EAX's upper bytes are the caller's (see directx_com_start.cpp).
+    Spec("DirectX_CApplication_SetActive", 0x005b8c30, "thiscall", [anything], eax_mask=0xFF),
+    Spec("DirectX_CApplication_IsActive", 0x005b8c40, "thiscall", [], eax_mask=0xFF),
+]

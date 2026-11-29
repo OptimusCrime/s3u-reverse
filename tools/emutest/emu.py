@@ -589,6 +589,63 @@ def _api_peek_message(machine, uc, args):
     return eax, ("PeekMessageA", args[0] != 0, *args[1:])
 
 
+# --- wip/drawer-r10: the COM start-up of the threads (GetModuleHandleA,
+# CoInitialize) and the SurfaceCopy timing (QueryPerformanceFrequency /
+# QueryPerformanceCounter, GetTickCount). The clocks are fixed by the case
+# and the number of probe calls so far, so both functions see the same
+# times as long as they make the same calls; per case a frequency and a
+# step per call (with jitter) make the measured routines' sums cross the
+# 0.2 s limit after 1..50 calls in varying order.
+def _api_get_module_handle(machine, uc, args):
+    """GetModuleHandleA(name): null (about one call in four) or FAKE_MODULE."""
+    h = _api_hash(machine, 0x5E000110)
+    return (0 if _api_fails(h) else FAKE_MODULE), ("GetModuleHandleA", _api_text(machine, args[0]))
+
+
+def _api_co_initialize(machine, uc, args):
+    """CoInitialize(reserved): an HRESULT fixed by the case (S_OK, S_FALSE,
+    RPC_E_CHANGED_MODE or any value)."""
+    h = _api_hash(machine, 0x5E000111)
+    value = [0, 1, 0x80010106, (h >> 8) & 0xFFFFFFFF][(h >> 4) & 3]
+    return value, ("CoInitialize", args[0])
+
+
+def _api_clock_frequency(machine):
+    """The case's performance-counter frequency (counts per second)."""
+    return 1000 + _mix((machine.seed << 32) ^ 0x5E000112) % 10_000_000
+
+
+def _api_query_performance_frequency(machine, uc, args):
+    """QueryPerformanceFrequency(out): FALSE (no counter, out untouched) in
+    about one case in four, else the case's frequency."""
+    if (_mix((machine.seed << 32) ^ 0x5E000113) & 3) == 0:
+        return 0, ("QueryPerformanceFrequency",)
+    machine.guest_write(args[0], struct.pack("<Q", _api_clock_frequency(machine)))
+    return 1, ("QueryPerformanceFrequency",)
+
+
+def _api_clock(machine, salt, rate):
+    """A counter value for probe call n: the case's base + n * step +
+    jitter, with a step of about 0.0005..0.25 s at `rate` counts/s."""
+    n = len(machine.probe_calls)
+    case = _mix((machine.seed << 32) ^ salt)
+    step = max(1, int(rate * (0.0005 + (case % 1000) / 4000)))
+    jitter = _mix((machine.seed << 32) ^ (salt + 1 + n)) % (step + 1)
+    return (case >> 16) % (1 << 40) + n * step + jitter
+
+
+def _api_query_performance_counter(machine, uc, args):
+    """QueryPerformanceCounter(out): the case's clock (TRUE)."""
+    value = _api_clock(machine, 0x5E000114, _api_clock_frequency(machine))
+    machine.guest_write(args[0], struct.pack("<Q", value & 0xFFFFFFFFFFFFFFFF))
+    return 1, ("QueryPerformanceCounter",)
+
+
+def _api_get_tick_count(machine, uc, args):
+    """GetTickCount(): the case's millisecond clock (wraps at 32 bits)."""
+    return _api_clock(machine, 0x5E000116, 1000) & 0xFFFFFFFF, ("GetTickCount",)
+
+
 def _api_co_uninitialize(machine, uc, args):
     """CoUninitialize() (wip/menus-r5): recorded, returns nothing (EAX 0)."""
     return 0, ("CoUninitialize",)
@@ -845,6 +902,12 @@ API_HANDLERS = {
     "RegSetValueExA": (6, _api_reg_set_value),
     "DeleteFileA": (1, _api_delete_file),
     "MoveFileA": (2, _api_move_file),
+    # wip/drawer-r10
+    "GetModuleHandleA": (1, _api_get_module_handle),
+    "CoInitialize": (1, _api_co_initialize),
+    "QueryPerformanceFrequency": (1, _api_query_performance_frequency),
+    "QueryPerformanceCounter": (1, _api_query_performance_counter),
+    "GetTickCount": (0, _api_get_tick_count),
 }
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
