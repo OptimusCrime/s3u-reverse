@@ -3499,3 +3499,80 @@ SPECS += [
              presets=dlg_presets(lv_caption_world), callees=LV_COLUMN_CALLEES, virtuals=LV_VIRTUALS, eax_mask=0,
              exempt_blocks=(0x00423ec4, 0x00423edb, 0x00423f2c, 0x00423f31, 0x00423f8d, 0x00423faa, 0x00423faf)),
 ]
+
+
+# -- wip/listview-r10 batch 4: CreateCell (ui_list_view_cell_create.cpp).
+# The list view of batch 1 (lv_lines_world: every line has a group), the
+# column types 0..10 (9 and 10: no control). operator new is the bump
+# allocator (sometimes failing: the out-of-memory throws end the run, the
+# throw probed); the control constructors are probed and make the block an
+# object (fake vtable, a vbptr to an element with the fake vtable); their
+# stack arguments (the rect, the caption) recorded by their 16 bytes; the
+# string members run.
+
+
+def lv_stack_bytes(machine, ecx, args):
+    return tuple(bytes(machine.guest_read(a, 16)) if GS_STACK[0] <= a < GS_STACK[1] else a for a in args)
+
+
+def lv_make_control(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<II", FAKE_VTABLE, WORLD_BASE + MEMBER_VBTABLE))
+    machine.guest_write(ecx + 0x59c, struct.pack("<I", FAKE_VTABLE))
+
+
+LV_CELL_CALLEES = dict(LV_LINE_CALLEES)
+del LV_CELL_CALLEES[0x401d60]  # the captions' assigns run
+del LV_CELL_CALLEES[0x425ca0]
+for _address, _count in ((0x41c3e0, 3), (0x41d7a0, 2), (0x41d960, 3), (0x41db90, 4), (0x418820, 9), (0x41abe0, 7),
+                         (0x41b470, 5), (0x422830, 4), (0x422ef0, 2)):
+    LV_CELL_CALLEES[_address] = (_count, "thiscall", "this", lv_make_control, lv_stack_bytes)
+LV_CELL_CALLEES[0x610960] = (1, "thiscall", "throw")  # Win32::ThrowOutOfMemory (fastcall: ECX the expression)
+
+
+def lv_edit_record(machine, ecx, args):
+    # The string argument's first dword: its allocator byte (0x68, from
+    # string("")'s argument) and three bytes of padding, which are stack
+    # leftovers in the original: only the byte is recorded.
+    return lv_stack_bytes(machine, ecx, list(args[:4]) + [args[4] & 0xFF] + list(args[5:]))
+
+
+LV_CELL_CALLEES[0x418820] = (9, "thiscall", "this", lv_make_control, lv_edit_record)
+
+
+def lv_caption_cell_record(machine, ecx, args):
+    # The caption (argument 2, a stack string): its allocator byte's three
+    # padding bytes are stack leftovers in the original, left out.
+    recorded = list(lv_stack_bytes(machine, ecx, args))
+    caption = bytes(machine.guest_read(args[1], 16))
+    recorded[1] = caption[:1] + caption[4:]
+    return tuple(recorded)
+
+
+for _address in (0x41c3e0, 0x41b470):
+    LV_CELL_CALLEES[_address] = LV_CELL_CALLEES[_address][:4] + (lv_caption_cell_record,)
+# The resizes fail mostly, so that an empty vector stays empty through the
+# called IndexChecks and the inlined checks' own growth runs.
+for _address in (0x429a80, 0x429940, 0x429b50, 0x429960):
+    LV_CELL_CALLEES[_address] = (1, "thiscall", lambda h: 1 if h % 5 == 0 else 0)
+
+
+def lv_cell_world(rng):
+    return lv_lines_world(rng) + [(LV_COLUMNS + 0x20 * k + 4, rng.randrange(11), 4) for k in range(8)] +         [(LV_GROUP, FAKE_VTABLE, 4)]
+
+
+# Dead blocks (exempt): the empty captions' erase (0x425f44, 0x425f6e,
+# 0x42643f, 0x426469); negative column or line indexes (callers pass counts
+# and indexes below them: 0x4261a9, 0x42625e, 0x4263d2, 0x426502, 0x42660a,
+# 0x426762); a null control after the out-of-memory throw, which never
+# returns (0x426281, 0x426525, 0x42662d); the bare checks' length clamp
+# after growing an empty vector (0x4265ef, 0x42674b). case_scale: an empty
+# column vector with capacity 0 reaches the inlined checks' growth only
+# when every called IndexCheck's resize failed before.
+SPECS += [
+    dlg_spec("CListView_CreateCell", 0x00425ca0, [lambda rng, pool: rng.randrange(6), lambda rng, pool: rng.randrange(6)],
+             presets=dlg_presets(lv_cell_world), callees=LV_CELL_CALLEES, virtuals={**LV_VIRTUALS, 0x18: 1},
+             eax_mask=0, new_fails=0.1, case_scale=4,
+             exempt_blocks=(0x00425f44, 0x00425f6e, 0x0042643f, 0x00426469, 0x004261a9, 0x0042625e, 0x004263d2,
+                            0x00426502, 0x0042660a, 0x00426762, 0x00426281, 0x00426525, 0x0042662d, 0x004265ef,
+                            0x0042674b)),
+]

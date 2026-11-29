@@ -974,4 +974,11 @@ inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" 
 inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
 inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
 // (end of logic-r9)
+// --- listview-r10 (Dirk\dialog.cpp): CListView::CreateCell's out-of-memory checks ---
+inline constexpr GameText kLpCell{0x698b84};    // "lpCell"
+inline constexpr GameText kLpUpDown{0x698b8c};  // "lpUpDown"
+inline constexpr GameText kLpButton{0x698b98};  // "lpButton"
+inline constexpr GameText kLpEdit{0x698ba4};    // "lpEdit"
+inline constexpr GameText kLpText{0x698bac};    // "lpText"
+// --- listview-r10 end ---
 }  // namespace s3re::game::texts

@@ -1038,3 +1038,8 @@ address,name,type,status,notes
 0x00698210,type_descriptor::kCStaticImage,type descriptor,identified,"RTTI type descriptor "".?AVCStaticImage@@"" (dynamic_cast operand of CListView::SetCellImage). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
 0x00698250,type_descriptor::kCStaticColorIndexedFrame,type descriptor,identified,"RTTI type descriptor "".?AVCStaticColorIndexedFrame@@"" (dynamic_cast operand of CListView::SetCellFrame). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
 0x00656950,vtables::kListViewCellsIter,vtable,identified,"vtable of WCValSkipListDictIter<int, CScreenElement*> (the iterator CListView::OnCellClicked 0x427240 builds over its cells). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
+0x00698b84,texts::kLpCell,char[],identified,"String ""lpCell"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
+0x00698b8c,texts::kLpUpDown,char[],identified,"String ""lpUpDown"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
+0x00698b98,texts::kLpButton,char[],identified,"String ""lpButton"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
+0x00698ba4,texts::kLpEdit,char[],identified,"String ""lpEdit"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
+0x00698bac,texts::kLpText,char[],identified,"String ""lpText"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
