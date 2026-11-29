@@ -1133,5 +1133,8 @@ inline constexpr GameText kThreadEnded{0x7a4450};    // "Thread beendet" (a Debu
 inline constexpr GameText kLpMainWindow{0x695fa8};  // "lpMainWindow" (CGameAppDraw::Initialize)
 // "another finest directx game by volker und dirk ..." (the game window's title)
 inline constexpr GameText kGameWindowTitle{0x79dee4};
+inline constexpr GameText kSuppressingTimeout{0x79dea8};  // "GAMEBASE: Suppressing Timeout error during thread shutdown"
+inline constexpr GameText kLeavingDanglingThread{0x79de7c};  // "GAMEBASE: Leaving dangling thread behind"
+inline constexpr GameText kOnlyOneApplication{0x7a4474};  // "Only one instance of CApplication allowed"
 // (end of framework-r11)
 }  // namespace s3re::game::texts

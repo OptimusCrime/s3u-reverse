@@ -1020,6 +1020,10 @@ inline constexpr GameGlobal<SetWindowLongAImport> g_importSetWindowLongA{0x65533
 // message, then cleared).
 inline constexpr GameGlobal<std::int32_t> g_windowObjectOffset{0x7e9170};
 inline constexpr GameGlobal<void*> g_windowBeingCreated{0x7e9174};
+using GetCurrentThreadImport = void*(__stdcall*)();
+inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6551e4};  // KERNEL32.dll
+// DirectX::CGameApp::StopThreads runs (its re-entry guard).
+inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
 // (end of framework-r11)
 
 }  // namespace s3re::game

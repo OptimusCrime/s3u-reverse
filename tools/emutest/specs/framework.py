@@ -3816,3 +3816,72 @@ SPECS += [
     Spec("DirectX_CGameAppDraw_Initialize", 0x005b5a40, "thiscall", [], presets=gai_world, virtuals=GAI_VIRTUALS,
          callees=GAI_CALLEES, exempt_blocks=(0x005b5b7e, 0x005b5bc6, 0x005b5bcb, 0x005b5c29, 0x005b5c52, 0x005b5c56)),
 ]
+
+
+# -- framework-r11: CGameApp::StopThreads (directx_game_app.cpp). ga_world
+# plus: the threads' vtable is the fake one (slot 0: Wait(timeout, all)),
+# their CWin32Handle part (+4) the game-slot block (slot 0: the deleting
+# destructor), +0x18 a random "running" bit; the list's vtable is the fake
+# one + 0x100 (slot 1: destroy the link); the re-entry flag 0x7e8c08 0 or
+# 1. RequestQuit, GetTimeout and clearAndDestroy are probed; the iterator
+# constructor, its advance and get run.
+# Dead here: the catch block 0x5b582e..0x5b585d (a CTimeout* thrown by a
+# wait): the emulator ends a run at a throw; DirectXGameAppStopThreads_
+# MatchOriginal throws real CTimeouts from the waits and compares the
+# catch. 0x5b5764 is the iterator's list for a null bag (an object at
+# -0x20); 0x5b57bc / 0x5b5808 the error hook without a current link,
+# which can't follow a successful advance.
+def gst_world(rng, pool, args):
+    fields = ga_world(rng, pool, args) + [(0x24, FAKE_VTABLE + 0x100, 4)]
+    for i in range(5):
+        fields += [(GA_THREADS + 0x10 * i, FAKE_VTABLE, 4), (GA_THREADS + 0x10 * i + 4, FAKE_VTABLE + DS_GAME_SLOTS, 4),
+                   (GA_THREADS + 0x10 * i + 0x18, rng.choice([0, 0, 4, rng.getrandbits(8)]), 1)]
+    return fields
+
+
+SPECS += [
+    Spec("DirectX_CGameApp_StopThreads", 0x005b5730, "thiscall", [], eax_mask=0, presets=gst_world,
+         globals=lambda rng, pool, args: [(0x007E8C08, 1 if rng.random() < 0.1 else 0, 1)],
+         virtuals={0x00: 2, 0x104: 1, DS_GAME_SLOTS + 0x00: 1},
+         callees={0x005b6490: (0, "thiscall", "probe"), 0x005b8c10: (0, "thiscall", "probe"),
+                  0x0060b560: (0, "thiscall", "probe")},
+         exempt_blocks=(0x005b5764, 0x005b57bc, 0x005b5808, 0x005b582e, 0x005b5842, 0x005b5848, 0x005b584e)),
+]
+
+
+# -- framework-r11: the application classes' constructors
+# (win32_app_constructors.cpp). The object at AD_OBJECT, the vbptr the
+# stores read (+4; +0 for CMessagedThread) at AD_VBTABLE (entries near the
+# real ones). The virtual bases' constructors, CObject(), CWin32Handle::Set
+# and the base constructors other than the one under test are probed;
+# ThrowAssertmentFailed ends the run as a throw. g_app 0x7e9168 is null or
+# not (the "only one application" assertion). GetCurrentThread /
+# GetCurrentThreadId are API probes.
+AC_CALLEES = {0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
+              0x00610320: (0, "thiscall", "probe"), 0x0060bf00: (2, "thiscall", "probe"),
+              0x006119b0: (1, "thiscall", "throw"), 0x0060ec50: (2, "thiscall", "probe"),
+              0x0060f290: (3, "thiscall", "probe"), 0x0060f6b0: (4, "thiscall", "probe"),
+              0x005b8c50: (4, "thiscall", "probe"), 0x005b52a0: (4, "thiscall", "probe")}
+
+
+def ac_world(vbptr_at):
+    def preset(rng, pool, args):
+        return [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
+                (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4)]
+    return preset
+
+
+def ac_spec(name, address, args, vbptr_at=4):
+    callees = {a: v for a, v in AC_CALLEES.items() if a != address}
+    return Spec(name, address, "thiscall", args, presets=ac_world(vbptr_at), callees=callees,
+                globals=lambda rng, pool, a: [(0x007E9168, 0 if rng.random() < 0.7 else rng.getrandbits(32) | 1, 4)])
+
+
+SPECS += [
+    ac_spec("Win32_CMessagedThread_Construct", 0x0060f290, [anything, anything, mostly_derived], vbptr_at=0),
+    ac_spec("Win32_CApplication_Construct", 0x0060ec50, [anything, mostly_derived]),
+    ac_spec("Win32_CWindowedApp_Construct", 0x0060f6b0, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CApplication_Construct", 0x005b8c50, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CGameApp_Construct", 0x005b52a0, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CGameAppDraw_Construct", 0x005b58d0, [anything, anything, anything, mostly_derived]),
+]

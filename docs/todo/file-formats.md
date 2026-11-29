@@ -73,8 +73,10 @@ LOGBOOK session entry).
   0x5a0d20..0x5b50ad really ends at the credits code (~0x5a4220).
   More from the DirectX/Win32 rounds: missing starts 0x5b7810 (the
   EnumDisplayModes callback), the six surface-copy candidates around
-  0x5c3a40..0x5c40f0 (re/directx_framework.md), 0x60ec20, 0x610380,
-  0x610040, 0x6101a0, 0x615bd0, 0x615bb0, 0x618a30
+  0x5c3a40..0x5c40f0 (re/directx_framework.md), 0x615bd0, 0x615bb0,
+  0x618a30 (0x60ec20, 0x610380, 0x610040 and 0x6101a0 are in
+  re/extra_functions.tsv since framework-r11; 0x610800, a 3-instruction
+  function after CException's copy constructor, has no caller found yet)
   (re/win32_framework.md); false starts 0x5c45e3 (after a catch of
   0x5c4520), 0x615601 (`CCDAudio::Init_tail`). Source-file ranges
   around DirectX\ are shifted by about one file (netsession.cpp's last

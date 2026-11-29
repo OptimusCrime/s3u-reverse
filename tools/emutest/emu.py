@@ -1382,6 +1382,9 @@ API_HANDLERS.update({
     "PostQuitMessage": (1, _api_post_quit_message),
     "GetWindowLongA": (2, _api_get_window_long),
     "SetWindowLongA": (3, _api_success("SetWindowLongA", 0x5E120007)),
+    # (CApplication's constructor: the current thread's pseudo handle and id)
+    "GetCurrentThread": (0, lambda machine, uc, args: (0xFFFFFFFE, ("GetCurrentThread",))),
+    "GetCurrentThreadId": (0, lambda machine, uc, args: (_api_hash(machine, 0x5E120008) & 0xFFFF, ("GetCurrentThreadId",))),
 })
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,

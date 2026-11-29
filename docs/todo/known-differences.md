@@ -172,9 +172,10 @@ LOGBOOK session entry).
   (ShowCursor, SetCursor, GetMessagePos, ClientToScreen, GetCursorPos,
   ClipCursor).
 - **Win32 leftovers after wip/console-r10:** CThread /
-  CApplication::HandleUnhandledException 0x60e5e0, the Describe functions
-  (CStructuredException::Describe 0x614870 and CFileNotFound::Describe
-  0x6121f0 use an ostrstream), the CD callback window's procedure 0x615bd0
+  CApplication::HandleUnhandledException 0x60e5e0 / 0x60f010 (catch
+  blocks of their own, string building), CStructuredException::Describe
+  0x614870 (an ostrstream; CFileNotFound::Describe 0x6121f0 and the other
+  Describe functions were done in framework-r11), the CD callback window's procedure 0x615bd0
   (not in the inventory: Ghidra found no function there; it looks up the
   CCDAudio in the HWND map 0x7e9180 and calls DoPlay / DoStop /
   GetTrackCount), CTimer's TimeProc 0x60d640 (also no function start;
@@ -210,3 +211,23 @@ LOGBOOK session entry).
   owner >= 20 writes past the 20 counts into the frame's chat buffer in
   the original; ours has room for 256 (no overflow). Can't happen in a
   real game.
+- **Framework classes left after framework-r11:** Win32::CThread::Execute
+  0x60e2d0 stays original on purpose: it is the body of every thread
+  (OnStart, Main, OnExit) under a try block with four catch clauses
+  (CException*, a CStructuredException copied by value into the static
+  0x7e8e30, `...` and STL exceptions, each passing a kind to slot 8
+  HandleUnhandledException); it is hookable (the hooks are installed in
+  DllMain before any thread starts, and no branch enters its first five
+  bytes), but our replacement would need the C++ catch-by-value semantics
+  of the original frame (the copy constructor 0x6103c0 and the guarded
+  static initialization at 0x60e353), so it waits until
+  HandleUnhandledException and the CStructuredException members
+  (constructor 0x614610, copy 0x6103c0, Describe 0x614870) are done. Also
+  left: the SE translator 0x610380 (throws a CStructuredException by
+  value), CGameThread::CGameThread 0x5b5f60, CMessagedThread::Start
+  0x60f390 (an operator new with unwinding), CApplication::DetachFromMedium
+  0x60edb0, CCDAudio::Init 0x615520 (+ its false start 0x615601),
+  Win32_sub_614c40 (an iostream destructor sequence, probably platform).
+  framework-r11's in-process tests stub CObject's destructor, so the EAX
+  of ~CWin32WaitableBag (0x60b5a0's, passed through ~CObject) is compared
+  by the emulator spec only.

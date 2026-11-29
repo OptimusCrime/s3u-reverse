@@ -375,6 +375,8 @@ inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle p
 inline constexpr std::uint32_t kCFileNotFound = 0x65d8a4;  // Win32::CFileNotFound
 // WCPtrSListIter<DirectX::CGameThread> (CGameApp's walks over its threads; framework/directx_game_app.cpp)
 inline constexpr std::uint32_t kGameThreadListIter = 0x65c938;
+// WCValListIterBase<CGameThread*>'s derived iterator (CGameApp::StopThreads)
+inline constexpr std::uint32_t kGameThreadValListIter = 0x65c940;
 // framework-r11: the application classes' vtables as their destructors
 // store them (framework/win32_app_destructors.cpp): the primary one, the
 // CThread virtual base's two (its own and its CWin32Handle part's) and the
@@ -397,6 +399,11 @@ inline constexpr std::uint32_t kCWindowedApp_queue = 0x65d7ec;
 // CWin32WaitableBag<DirectX::CGameThread> and its WCPtrSList<CGameThread>
 inline constexpr std::uint32_t kGameThreadBag = 0x65c8ec;
 inline constexpr std::uint32_t kGameThreadPtrSList = 0x65c8dc;
+inline constexpr std::uint32_t kGameThreadBagList = 0x65c8f4;  // the bag's list as CGameApp's constructor first stores it
+inline constexpr std::uint32_t kDirectXCApplication = 0x65cc08;  // DirectX::CApplication
+inline constexpr std::uint32_t kDirectXCApplication_thread = 0x65cbe0;
+inline constexpr std::uint32_t kDirectXCApplication_handle = 0x65cbd4;
+inline constexpr std::uint32_t kDirectXCApplication_queue = 0x65cbc4;
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -439,6 +446,19 @@ inline constexpr std::uint32_t kCVScrollBar = 0x656494;
 inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
 // framework-r11
 inline constexpr std::uint32_t kCFileNotFound = 0x65d8ac;  // Win32::CFileNotFound
+// The application classes' vbptrs (+4; +0 for CMessagedThread) and their
+// CMessagedThread base's (+0xc), as the most derived constructor sets them
+// (framework/win32_app_constructors.cpp).
+inline constexpr std::uint32_t kCMessagedThread = 0x65d7dc;         // Win32::CMessagedThread
+inline constexpr std::uint32_t kWin32CApplication = 0x65d790;       // Win32::CApplication
+inline constexpr std::uint32_t kCWindowedApp = 0x65d844;            // Win32::CWindowedApp
+inline constexpr std::uint32_t kCWindowedApp_messaged = 0x65d838;
+inline constexpr std::uint32_t kDirectXCApplication = 0x65cc20;     // DirectX::CApplication
+inline constexpr std::uint32_t kDirectXCApplication_messaged = 0x65cc14;
+inline constexpr std::uint32_t kCGameApp = 0x65c90c;                // DirectX::CGameApp
+inline constexpr std::uint32_t kCGameApp_messaged = 0x65c900;
+inline constexpr std::uint32_t kCGameAppDraw = 0x65c9b8;            // DirectX::CGameAppDraw
+inline constexpr std::uint32_t kCGameAppDraw_messaged = 0x65c9ac;
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
