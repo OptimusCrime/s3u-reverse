@@ -3450,3 +3450,52 @@ SPECS += [
              callees={**LV_LINE_CALLEES, 0x4252c0: (0, "thiscall", "probe")}, virtuals=LV_VIRTUALS,
              exempt_blocks=(0x0042415f, 0x00424201, 0x0042420c, 0x00424222)),
 ]
+
+
+# -- wip/listview-r10 batch 3: AddColumn, AddColumnWithTextId
+# (ui_list_view_columns.cpp). The list view of batch 1; the CColumn
+# constructor, insertAt and ~CColumn probed (the temporary column and the
+# caption are stack objects: recorded as "stack", the caption by its
+# allocator byte, length and text); TextAddress returns a text in scratch
+# or null; the string members run (S3.EXE's code, the bump allocator).
+LV_CAPTION_TEXT = DLG_COLUMNS + 0x780
+
+
+def lv_caption_record(machine, ecx, args):
+    allocator, ptr, length = struct.unpack("<B3xII", machine.guest_read(args[1], 12))
+    text = bytes(machine.guest_read(ptr, length)) if ptr else b""
+    return (args[0], lv_stack_or(args[1]), allocator, length, text, *args[2:])
+
+
+def lv_caption_world(rng):
+    text = rng.choice([b"", b"Name", b"a much longer column caption"])
+    return lv_world(rng) + [(LV_CAPTION_TEXT + k, c, 1) for k, c in enumerate(text + b"\0")] + \
+        [(DLG_THIS + 0x4f4, FAKE_VTABLE, 4), (DLG_THIS + 0x4f2, rng.randrange(3), 1)]
+
+
+LV_COLUMN_CALLEES = dict(LV_CALLEES)
+LV_COLUMN_CALLEES.update({
+    0x4274c0: (5, "thiscall", "this", None, lv_caption_record),
+    0x429210: (2, "thiscall", "probe", None, lambda m, ecx, args: (args[0], lv_stack_or(args[1]))),
+    0x425ca0: (2, "thiscall", "probe"),
+    0x5faaa0: (2, "thiscall", lambda h: 0 if h % 3 == 0 else WORLD_BASE + LV_CAPTION_TEXT),
+})
+del LV_COLUMN_CALLEES[0x401d60]  # the caption's assign runs
+
+# Dead blocks (exempt), both: the bare index check's length clamp after
+# growth (0x423cc5, 0x423ec4) and its negative index (0x423cdc, 0x423edb:
+# the index is the column count). The caption's inlined destructor:
+# AddColumn's caption is empty, so its erase never runs (0x423bfa,
+# 0x423c24, 0x423c2e); AddColumnWithTextId's caption is never shared or
+# frozen (its temporary released its reference; 0x423f2c, 0x423f31,
+# 0x423faa, 0x423faf) and erase(0, npos) leaves 0 characters, so _Grow(0)
+# is false and _Eos never runs (0x423f8d).
+SPECS += [
+    dlg_spec("CListView_AddColumn", 0x00423ab0, [lambda rng, pool: rng.randrange(9), anything, anything, anything],
+             presets=dlg_presets(lv_caption_world), callees=LV_COLUMN_CALLEES, virtuals=LV_VIRTUALS, eax_mask=0,
+             exempt_blocks=(0x00423bfa, 0x00423c24, 0x00423c2e, 0x00423cc5, 0x00423cdc)),
+    dlg_spec("CListView_AddColumnWithTextId", 0x00423d30,
+             [anything, lambda rng, pool: rng.randrange(9), anything, anything, anything],
+             presets=dlg_presets(lv_caption_world), callees=LV_COLUMN_CALLEES, virtuals=LV_VIRTUALS, eax_mask=0,
+             exempt_blocks=(0x00423ec4, 0x00423edb, 0x00423f2c, 0x00423f31, 0x00423f8d, 0x00423faa, 0x00423faf)),
+]
