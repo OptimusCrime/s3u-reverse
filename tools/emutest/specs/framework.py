@@ -3624,3 +3624,456 @@ SPECS += [
          # destroying the locations.
          exempt_blocks=(0x45b1eb, 0x45b329)),
 ]
+# -- framework-r11: the exceptions' Describe functions and CFileNotFound
+# (win32_describe.cpp). The object is at world 0: its message (+8) and the
+# file name (+0x18) get buffers in scratch slots 5 and 6 (member_strings);
+# the result goes to STRING_RESULT. The five "<text> + message" functions
+# and COutOfMemory's give the result the low byte of its own address as
+# allocator byte (compared); CFileNotFound's is an uninitialized stack byte
+# of the original (ignore_bytes; never read: MSVC 6.0's allocator is an
+# empty class).
+FNF_STRINGS = member_strings((0x08, 0x18))
+
+# Dead (all six): the _Eos after the inlined erase(0, npos) of the sum and
+# of the head (start + 0x178 / + 0x1e1; COutOfMemory's head: 0x6129e8): the
+# new length is 0, for which _Grow returns false.
+SPECS += [
+    Spec(_name, _address, "thiscall", [one_of(STRING_RESULT_PTR)], presets=FNF_STRINGS,
+         exempt_blocks=((0x006129e8,) if _address == 0x00612890 else (_address + 0x178, _address + 0x1e1)))
+    for _name, _address in (("Win32_CException_Describe", 0x00611b90), ("Win32_CRunTimeError_Describe", 0x00614c90),
+                            ("Win32_CProgrammingError_Describe", 0x00614f00),
+                            ("Win32_CTimeout_Describe", 0x00615270),
+                            ("DirectX_CAppNotActiveException_GetDescription", 0x005b89e0),
+                            ("Win32_COutOfMemory_Describe", 0x00612890))
+]
+
+SPECS += [
+    # Dead: 0x612463 / 0x612467 decrement the count of " not found!" after
+    # erase() (0x407b10), which has split it, so the count is always 0.
+    Spec("Win32_CFileNotFound_Describe", 0x006121f0, "thiscall", [one_of(STRING_RESULT_PTR)], presets=FNF_STRINGS,
+         ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x00612463, 0x00612467)),
+    # Dead: 0x611ed9 / 0x611edd the same for the message after erase(), and
+    # 0x612001 the _Eos after erase(0, npos) of the description (length 0).
+    Spec("Win32_CFileNotFound_Construct", 0x00611db0, "thiscall", [text_or_null, mostly_derived],
+         presets=string_world, globals=empty_text, exempt_blocks=(0x00611ed9, 0x00611edd, 0x00612001)),
+    # Dead (both strings): the _Eos after erase(0, npos) (0x6120fd, 0x61218f)
+    # and the count decrement of a buffer the split has just made unshared
+    # (0x61211f, 0x6121b1), as in the message destructors.
+    Spec("Win32_CFileNotFound_Destroy", 0x00612060, "thiscall", [], eax_mask=0, presets=FNF_STRINGS,
+         exempt_blocks=(0x006120fd, 0x0061211f, 0x0061218f, 0x006121b1)),
+]
+
+
+# -- framework-r11: the window classes (win32_windows.cpp). The window
+# object is at world 0 with the fake vtable (slots by byte offset: 8
+# GetWindowClass, 0xc WindowProc, 0x10 OnDestroy, 0x14 OnActivateApp, 0x18
+# OnClose, 0x1c OnEraseBackground, 0x20 OnPaint, 0x24 OnSetCursor, 0x28
+# OnSysCommand). GetWindowClass's probe returns WIN_CLASS, a WNDCLASSA
+# with lazily random fields and a class name that is text or null; a
+# CREATESTRUCT argument is at WIN_CREATE (its name text or null); the
+# application g_app (0x7e9168) at WIN_APP (hInstance at +8; its slot 2 is
+# a probe). RegisterClassA, CreateWindowExA, LoadIconA, LoadCursorA,
+# GetSystemMetrics, PostQuitMessage, GetWindowLongA (0 or the world base)
+# and SetWindowLongA are API probes (emu.py).
+WIN_CLASS = SCRATCH + 109 * SCRATCH_SLOT_BYTES
+WIN_CREATE = SCRATCH + 110 * SCRATCH_SLOT_BYTES
+WIN_APP = SCRATCH + 111 * SCRATCH_SLOT_BYTES
+WIN_TITLE = SCRATCH + 108 * SCRATCH_SLOT_BYTES
+WIN_TITLE_BUFFER = SCRATCH + 107 * SCRATCH_SLOT_BYTES
+WIN_MESSAGES = (0x2, 0xF, 0x10, 0x14, 0x1C, 0x20, 0x112, 0, 1, 0xE, 0x13, 0x15, 0x1B, 0x1D, 0x1F, 0x21, 0x111,
+                0x113, 0x200)
+
+
+def win_world(rng, pool, args):
+    fields = [(0, FAKE_VTABLE, 4), (WIN_APP, FAKE_VTABLE + DS_GAME_SLOTS, 4),
+              (WIN_CLASS + 0x24, text_or_null(rng, pool), 4), (WIN_CREATE + 0x24, text_or_null(rng, pool), 4)]
+    title, _ = string_fields(rng, WIN_TITLE, WIN_TITLE_BUFFER)
+    text = rng.randrange(0x40)
+    fields += title + [(STRING_TEXT + i, rng.randint(1, 255), 1) for i in range(text)] + [(STRING_TEXT + text, 0, 1)]
+    return fields
+
+
+def win_globals(rng, pool, args):
+    return [(0x007E9168, WORLD_BASE + WIN_APP, 4),
+            (0x007E9170, rng.choice([0, 4, 8, 0x20, rng.getrandbits(32)]), 4),
+            (0x007E9174, WORLD_BASE if rng.random() < 0.95 else 0, 4),
+            (0x007E8BE8, rng.choice([0, WORLD_BASE, rng.getrandbits(32)]), 4)]
+
+
+def win_message(rng, pool):
+    return rng.choice(WIN_MESSAGES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+# GetWindowClass's argument is a stack buffer (recorded as 0: its address
+# differs between the two functions).
+WIN_VIRTUALS = {0x08: (1, {}, {"returns": lambda h: WORLD_BASE + WIN_CLASS, "masks": {0: 0}}), 0x0C: 4, 0x10: 1, 0x14: 3, 0x18: 1,
+                0x1C: 2, 0x20: 1, 0x24: 4, 0x28: 4, DS_GAME_SLOTS + 0x08: 1}
+
+
+def win_spec(name, address, args, convention="thiscall", **kwargs):
+    return Spec(name, address, convention, args, presets=win_world, globals=win_globals, virtuals=WIN_VIRTUALS,
+                **kwargs)
+
+
+WIN_PROC_ARGS = [anything, win_message, anything, anything]
+SPECS += [
+    win_spec("Win32_CWindow_Create", 0x0060fea0, [one_of(WORLD_BASE + WIN_TITLE)]),
+    win_spec("Win32_CWindow_CreateEx", 0x0060ff00, [one_of(WORLD_BASE + WIN_CREATE)]),
+    win_spec("Win32_CWindow_GetWindowClass", 0x0060ffa0, [one_of(WORLD_BASE + WIN_CREATE)]),
+    win_spec("Win32_CWindow_WindowProc", 0x00610020, WIN_PROC_ARGS),
+    win_spec("Win32_CWindow_StaticWindowProc", 0x00610040, WIN_PROC_ARGS, convention="stdcall"),
+    # EAX: what PostQuitMessage leaves (callers ignore it).
+    win_spec("Win32_CMainWindow_OnDestroy", 0x006100d0, [anything], eax_mask=0),
+    win_spec("Win32_CMainWindow_WindowProc", 0x006100e0, WIN_PROC_ARGS),
+    win_spec("DirectX_CDirectXMainWindow_OnActivateApp", 0x005b9000,
+             [anything, lambda rng, pool: rng.choice([0, 1, 0x100, rng.getrandbits(32)]), anything]),
+    win_spec("DirectX_CDirectXMainWindow_WindowProc", 0x005b9020, WIN_PROC_ARGS),
+    win_spec("DirectX_CGameMainWindow_Create", 0x005b5d50, [one_of(WORLD_BASE + WIN_TITLE)]),
+    win_spec("DirectX_CGameMainWindow_WindowProc", 0x005b5ea0, WIN_PROC_ARGS),
+    # EAX (the destructors): the caller's, passed through ~CObject; the
+    # scalar deleting destructors (their only callers) set EAX themselves.
+    win_spec("Win32_CWindowBase_Destructor", 0x0060f9a0, [], eax_mask=0),
+    win_spec("Win32_CWindow_Destructor", 0x0060fe90, [], eax_mask=0),
+    win_spec("DirectX_CGameMainWindow_Destructor", 0x005b5d30, [], eax_mask=0),
+]
+
+
+# -- framework-r11: CGameApp / CGameAppDraw members (directx_game_app.cpp).
+# The application is at world 0 (the fake vtable: slots 3 StopThreads, 4
+# Initialize, 5 Shutdown), its thread list at +0x24 with 0..5 links in
+# GA_LINKS (a ring; sometimes a link without element), the threads in
+# GA_THREADS, the main window at GA_WINDOW (fake vtable, slot 0 the
+# deleting destructor). CGameThread::SetActive, CApplication::OnStart and
+# CWindowBase::Destroy are probed; the list walk (0x60b5f0), base_new_link
+# (the bump allocator), insert, IsActive, CApplication::SetActive and the
+# CoUninitialize thunk run.
+GA_LINKS = SCRATCH + 105 * SCRATCH_SLOT_BYTES
+GA_THREADS = SCRATCH + 106 * SCRATCH_SLOT_BYTES
+GA_WINDOW = SCRATCH + 107 * SCRATCH_SLOT_BYTES
+
+
+def ga_world(rng, pool, args):
+    count = rng.randrange(6)
+    fields = [(0, FAKE_VTABLE, 4), (0x1C, rng.choice([0, 1, rng.getrandbits(8)]), 1),
+              (0x24 + 0x08, WORLD_BASE + GA_LINKS + 8 * (count - 1) if count else 0, 4), (0x24 + 0x0C, count, 4),
+              (0x24 + 0x10, 0, 4),
+              (0x3C, 0 if rng.random() < 0.25 else WORLD_BASE + GA_WINDOW, 4),
+              (0x40, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1), (GA_WINDOW, FAKE_VTABLE + DS_GAME_SLOTS, 4)]
+    for i in range(count):
+        fields += [(GA_LINKS + 8 * i, WORLD_BASE + GA_LINKS + 8 * ((i + 1) % count), 4),
+                   (GA_LINKS + 8 * i + 4, 0 if rng.random() < 0.06 else WORLD_BASE + GA_THREADS + 0x10 * i, 4)]
+    return fields
+
+
+GA_VIRTUALS = {0x0C: 0, 0x10: 0, 0x14: 0, DS_GAME_SLOTS + 0x00: 1}
+
+
+def ga_set_active_record(machine, ecx, args):
+    """CGameThread::SetActive's bool: only its low byte (the pushed dword's
+    upper bytes are what IsActive / the caller left in EAX; SetActive reads
+    only the byte)."""
+    return (ecx, args[0] & 0xFF)
+
+
+GA_CALLEES = {0x005b64b0: (1, "thiscall", "probe", None, ga_set_active_record),
+              0x005b8d40: (0, "thiscall", "probe"), 0x0060fbf0: (0, "thiscall", "probe")}
+
+
+def ga_spec(name, address, ecx_offset, args, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + ecx_offset), anything] + args, presets=ga_world,
+                virtuals=GA_VIRTUALS, callees=GA_CALLEES, **kwargs)
+
+
+SPECS += [
+    ga_spec("DirectX_CGameApp_OnStart", 0x005b5510, 0x40, []),
+    # EAX: CoUninitialize's (a void probe value); OnExit's caller, Execute,
+    # ignores it.
+    ga_spec("DirectX_CGameApp_OnExit", 0x005b5530, 0x40, [], eax_mask=0),
+    # Dead (Initialize, SetActive): 0x5b5577 / 0x5b5648 is the iterator's
+    # list for a null bag (the object would be at -0x20); 0x5b55ca /
+    # 0x5b569e the error hook for an iterator without list or current link,
+    # which can't follow a successful advance. EAX of Initialize: the last
+    # advance's 0.
+    ga_spec("DirectX_CGameApp_Initialize", 0x005b5550, 0, [], exempt_blocks=(0x005b5577, 0x005b55ca)),
+    ga_spec("DirectX_CGameApp_Shutdown", 0x005b5610, 0, []),
+    # EAX: CApplication::SetActive's AL (its upper bytes are the caller's,
+    # as at DirectX_CApplication_SetActive).
+    ga_spec("DirectX_CGameApp_SetActive", 0x005b5620, 0, [lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)])],
+            eax_mask=0xFF, exempt_blocks=(0x005b5648, 0x005b569e)),
+    ga_spec("DirectX_CGameApp_AddThread", 0x005b56e0, 0, [one_of(WORLD_BASE + GA_THREADS + 0x40)], new_fails=0.2),
+    ga_spec("DirectX_CGameAppDraw_OnStart", 0x005b5a30, 0x48, []),
+    # EAX: not used by the caller (CGameApp::OnExit goes on with
+    # CoUninitialize).
+    ga_spec("DirectX_CGameAppDraw_Shutdown", 0x005b5cb0, 0, [], eax_mask=0),
+]
+
+
+# -- framework-r11: thread and application start-up (win32_app_start.cpp).
+# A CMessagedThread member's `this` is world + 0xc; the object's first dword
+# points at its vbtable AS_VBTABLE (entries 1 and 2: the CThread and
+# CMessageQueue parts), +4 its started event (or null). _set_se_translator,
+# the CThread::OnStart thunk, CEvent::Set, CMessageQueue::Run and
+# ChecksumModuleCode are probed; PeekMessageA is an API probe. OnException
+# rethrows by value (thrown_object: the 4-byte value). OnThreadMessage's
+# object is at world 0 (`this` = world + 0x4c), slot 1 a probe.
+AS_VBTABLE = SCRATCH + 105 * SCRATCH_SLOT_BYTES
+
+
+def as_world(rng, pool, args):
+    return [(0, rng.choice([WORLD_BASE + AS_VBTABLE, FAKE_VTABLE]), 4),
+            (4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x100, 4),
+            (AS_VBTABLE, 0, 4), (AS_VBTABLE + 4, rng.randrange(0x40) - 8, 4),
+            (AS_VBTABLE + 8, rng.randrange(0x40) - 8, 4),
+            (0x114, rng.getrandbits(32), 4), (0x214, rng.getrandbits(32), 4)]
+
+
+def as_equal_world(rng, pool, args):
+    fields = as_world(rng, pool, args)
+    if rng.random() < 0.5:
+        fields.append((0x214, struct_dword_of(fields, 0x114), 4))
+    return fields
+
+
+def struct_dword_of(fields, offset):
+    return next(v for o, v, n in reversed(fields) if o == offset)
+
+
+AS_CALLEES = {0x00622a47: (1, "cdecl", "probe"), 0x0060e5d0: (0, "thiscall", "probe"),
+              0x0042cf80: (0, "thiscall", "probe"), 0x0060d6b0: (0, "thiscall", "probe"),
+              0x0061b6e0: (0, "thiscall", "probe")}
+
+
+def as_spec(name, address, args, ecx, **kwargs):
+    kwargs.setdefault("presets", as_world)
+    return Spec(name, address, "fastcall", [one_of(ecx), anything] + args, callees=AS_CALLEES,
+                virtuals={0x04: 2}, **kwargs)
+
+
+SPECS += [
+    as_spec("Win32_CThread_OnStart", 0x00610370, [], WORLD_BASE + 0x20),
+    as_spec("Win32_CMessagedThread_OnStart", 0x0060f430, [], WORLD_BASE + 0xc),
+    as_spec("Win32_CMessagedThread_Main", 0x0060f470, [], WORLD_BASE + 0xc),
+    as_spec("Win32_CWindowedApp_OnStart", 0x0060f880, [], WORLD_BASE + 0x50),
+    as_spec("Win32_CWindowedApp_OnException", 0x0060f8b0,
+            [lambda rng, pool: rng.choice([0, 1, 2, 3, 4, rng.getrandbits(32)]), anything], WORLD_BASE,
+            thrown_object=((0, 4),)),
+    # EAX: the caller's for other messages (CMessageQueue::ProcessMessage
+    # ignores it); the in-process test compares OnException's for 0x600.
+    as_spec("Win32_CWindowedApp_OnThreadMessage", 0x0060f940,
+            [lambda rng, pool: rng.choice([0x600, 0x600, 0x5FF, 0x601, 0, rng.getrandbits(32)]), anything,
+             anything], WORLD_BASE + 0x4c, eax_mask=0,
+            presets=lambda rng, pool, args: as_world(rng, pool, args) + [(0, FAKE_VTABLE, 4)]),
+    as_spec("Win32_CThread_Equal", 0x0060ec00, [one_of(WORLD_BASE + 0x200)], WORLD_BASE + 0x100,
+            presets=as_equal_world),
+    # EDX (the checksum's high half) is not compared by the emulator; the
+    # in-process test Win32AppStart_MatchOriginal compares EDX:EAX.
+    as_spec("Win32_CApplication_ChecksumCode", 0x0060eff0, [], WORLD_BASE),
+]
+
+SPECS += [
+    # The thread procedure (stdcall CThread*): its slot 7 (Execute) is a
+    # probe (the object at world 0 with the fake vtable).
+    Spec("Win32_CThread_ThreadProcedure", 0x0060ec20, "stdcall", [one_of(WORLD_BASE)],
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4)], virtuals={0x1C: 0}),
+]
+
+
+# -- framework-r11: the application classes' destructors
+# (win32_app_destructors.cpp). The object is at world AD_OBJECT, its
+# vbptr (+4; +0 for CMessagedThread) points at AD_VBTABLE (entries near
+# the real 0x3c / 0x68), its thread list (+0x24) has 0..4 links in
+# AD_LINKS whose threads' CWin32Handle part (+4) has the fake vtable, the
+# started event (CMessagedThread +4) likewise. The destructors these call
+# are probes (except the one under test); get (0x60b500) and the list's
+# real slot 1 (base_destroy_link) run.
+AD_OBJECT = SCRATCH + 100 * SCRATCH_SLOT_BYTES
+AD_VBTABLE = SCRATCH + 101 * SCRATCH_SLOT_BYTES
+AD_LINKS = SCRATCH + 102 * SCRATCH_SLOT_BYTES
+AD_THREADS = SCRATCH + 103 * SCRATCH_SLOT_BYTES
+AD_EVENT = SCRATCH + 104 * SCRATCH_SLOT_BYTES
+# (~CObject 0x610330 and its thunk run: ~CObject keeps EAX, which the bag
+# destructor returns.)
+AD_DESTRUCTORS = (0x0060dff0, 0x0060b5a0, 0x0059f200, 0x005b53d0, 0x0060f7c0, 0x0060f340, 0x005b59d0, 0x0060ed50)
+
+
+def ad_clear_effect(machine, ecx, args, h):
+    """clearAndDestroy (probed): sometimes leaves a last link, so that the
+    bag's WCValListBase part reaches its error hook."""
+    if h % 3 == 0:
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + AD_LINKS))
+
+
+def ad_world(vbptr_at):
+    def preset(rng, pool, args):
+        count = rng.randrange(5)
+        fields = [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
+                  (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4),
+                  (AD_OBJECT + 0x24 + 0x08, WORLD_BASE + AD_LINKS + 8 * (count - 1) if count else 0, 4),
+                  (AD_OBJECT + 0x24 + 0x0C, count, 4), (AD_OBJECT + 0x24 + 0x10, 0, 4),
+                  (AD_OBJECT + 0x24 + 0x14, 0, 4), (AD_EVENT + 4, FAKE_VTABLE, 4)]
+        if vbptr_at == 0:
+            fields.append((AD_OBJECT + 4, 0 if rng.random() < 0.3 else WORLD_BASE + AD_EVENT, 4))
+        for i in range(count):
+            fields += [(AD_LINKS + 8 * i, WORLD_BASE + AD_LINKS + 8 * ((i + 1) % count), 4),
+                       (AD_LINKS + 8 * i + 4, 0 if rng.random() < 0.1 else WORLD_BASE + AD_THREADS + 0x10 * i, 4),
+                       (AD_THREADS + 0x10 * i + 4, FAKE_VTABLE, 4)]
+        return fields
+    return preset
+
+
+def ad_spec(name, address, self_offset, args=(), vbptr_at=4, **kwargs):
+    callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS if a != address}
+    callees[0x0060b560] = (0, "thiscall", "probe", ad_clear_effect)
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + AD_OBJECT + self_offset), anything, *args],
+                presets=ad_world(vbptr_at), callees=callees, virtuals={0x00: 1}, **kwargs)
+
+
+def ad_flags(rng, pool):
+    return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+
+
+SPECS += [
+    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44),
+    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20),
+    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c),
+    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0),
+    ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24),
+    ad_spec("DirectX_CGameApp_DeletingDestructor", 0x005b8760, 0x44, [ad_flags]),
+    ad_spec("DirectX_CGameAppDraw_DeletingDestructor", 0x005b8830, 0x4c, [ad_flags]),
+    ad_spec("DirectX_CApplication_DeletingDestructor", 0x005b9100, 0x28, [ad_flags]),
+    ad_spec("Win32_CMessagedThread_DeletingDestructor", 0x00610210, 0x10, [ad_flags]),
+    ad_spec("Win32_CWindowedApp_DeletingDestructor", 0x006102b0, 0x24, [ad_flags]),
+    ad_spec("Win32_CApplication_DeletingDestructor", 0x006101a0, 0x14, [ad_flags]),
+    # EAX without a link: the caller's (ignored: the list walks drop it).
+    Spec("WCValListBase_CGameThread_DestroyLink", 0x005b7ff0, "thiscall",
+         [lambda rng, pool: 0 if rng.random() < 0.2 else WORLD_BASE + AD_LINKS],
+         presets=lambda rng, pool, args: [(0x14, 0, 4)] if rng.random() < 0.5 else [],
+         eax_mask=0),
+]
+
+
+# -- framework-r11: the exception copy constructors and two folded getters
+# (win32_exception_copies.cpp). The copy is built at world 0 from the
+# exception at STRING_OTHER (its message at +8, member_strings); the getter
+# copies the string at +0x1c of world 0 into STRING_RESULT.
+# Dead (all three): the inlined assign's cap of a length above 0xFFFFFFFF
+# (start + 0x5f / 0x2c) and its self-assignment path (the target is a new
+# object or the result, never the source's own string; the blocks from
+# start + 0x66 / 0x33 to the split after it). 0x6107fd is the padding after
+# CException's last jmp (a function nobody calls starts at 0x610800).
+# null_string_count (a full count on the static empty string) reaches the
+# copy of a string without a buffer.
+SPECS += [
+    Spec("Win32_CException_CopyConstruct", 0x00610690, "thiscall", [one_of(STRING_OTHER_PTR), mostly_derived],
+         presets=member_strings((), (0x08,)), globals=null_string_count,
+         exempt_blocks=tuple(0x00610690 + d for d in (0x5f, 0x66, 0x70, 0x75, 0x85, 0x87, 0x8b, 0xb3,
+                                                                    0xbb)) + (0x006107fd,)),
+    Spec("Win32_CRunTimeError_CopyConstruct", 0x00610510, "thiscall", [one_of(STRING_OTHER_PTR), mostly_derived],
+         presets=member_strings((), (0x08,)), globals=null_string_count,
+         exempt_blocks=tuple(0x00610510 + d for d in (0x5f, 0x66, 0x70, 0x75, 0x85, 0x87, 0x8b, 0xb3, 0xbb))),
+    Spec("GetMemberString1c", 0x00613910, "thiscall", [one_of(STRING_RESULT_PTR)], presets=member_strings((0x1c,)),
+         globals=null_string_count,
+         exempt_blocks=tuple(0x00613910 + d for d in (0x2c, 0x33, 0x3d, 0x42, 0x52, 0x54, 0x58, 0x7f, 0x87))),
+    Spec("GetMemberDword18", 0x00613900, "thiscall", []),
+]
+
+
+# -- framework-r11: CGameAppDraw::Initialize (directx_game_app.cpp). The
+# application at world 0 (ga_world); its slot 6 (GetMainWindow) returns
+# the window GA_WINDOW or null, slot 7 the draw thread GA_THREADS or null
+# (null: ThrowOutOfMemory, ends the run as a throw). The window's slot 1
+# (Create) records the title string's pointer, length and capacity (its
+# allocator byte is uninitialized in the original); the thread's slot 11 is
+# a probe. Show, the HWND getter, AddThread and CGameApp::Initialize are
+# probed.
+def gai_world(rng, pool, args):
+    return ga_world(rng, pool, args) + [(GA_THREADS, FAKE_VTABLE + DS_GAME_SLOTS, 4)]
+
+
+GAI_VIRTUALS = {**GA_VIRTUALS,
+                0x18: (1, {}, {"returns": lambda h: 0 if h % 8 == 0 else WORLD_BASE + GA_WINDOW}),
+                0x1C: (0, {}, {"returns": lambda h: 0 if h % 8 == 0 else WORLD_BASE + GA_THREADS}),
+                DS_GAME_SLOTS + 0x04: (1, {0: ((4, 12),)}), DS_GAME_SLOTS + 0x2C: 1}
+GAI_CALLEES = {0x00610960: (1, "thiscall", "throw"), 0x0060fe40: (0, "thiscall", "probe"),
+               0x00618250: (0, "thiscall", "probe"), 0x005b56e0: (1, "thiscall", "probe"),
+               0x005b5550: (0, "thiscall", "probe")}
+
+SPECS += [
+    # Dead: 0x5b5b7e frees the first title temporary, whose buffer the title
+    # still shares (count 1, so it is only decremented); 0x5b5bc6 / 0x5b5bcb
+    # split the title when Create kept a share of it (the probe doesn't; the
+    # game's CGameMainWindow::Create only reads it); 0x5b5c29 is the _Eos
+    # after erase(0, npos) (length 0); 0x5b5c52 / 0x5b5c56 decrement the
+    # count of the buffer the split has made unshared.
+    Spec("DirectX_CGameAppDraw_Initialize", 0x005b5a40, "thiscall", [], presets=gai_world, virtuals=GAI_VIRTUALS,
+         callees=GAI_CALLEES, exempt_blocks=(0x005b5b7e, 0x005b5bc6, 0x005b5bcb, 0x005b5c29, 0x005b5c52, 0x005b5c56)),
+]
+
+
+# -- framework-r11: CGameApp::StopThreads (directx_game_app.cpp). ga_world
+# plus: the threads' vtable is the fake one (slot 0: Wait(timeout, all)),
+# their CWin32Handle part (+4) the game-slot block (slot 0: the deleting
+# destructor), +0x18 a random "running" bit; the list's vtable is the fake
+# one + 0x100 (slot 1: destroy the link); the re-entry flag 0x7e8c08 0 or
+# 1. RequestQuit, GetTimeout and clearAndDestroy are probed; the iterator
+# constructor, its advance and get run.
+# Dead here: the catch block 0x5b582e..0x5b585d (a CTimeout* thrown by a
+# wait): the emulator ends a run at a throw; DirectXGameAppStopThreads_
+# MatchOriginal throws real CTimeouts from the waits and compares the
+# catch. 0x5b5764 is the iterator's list for a null bag (an object at
+# -0x20); 0x5b57bc / 0x5b5808 the error hook without a current link,
+# which can't follow a successful advance.
+def gst_world(rng, pool, args):
+    fields = ga_world(rng, pool, args) + [(0x24, FAKE_VTABLE + 0x100, 4)]
+    for i in range(5):
+        fields += [(GA_THREADS + 0x10 * i, FAKE_VTABLE, 4), (GA_THREADS + 0x10 * i + 4, FAKE_VTABLE + DS_GAME_SLOTS, 4),
+                   (GA_THREADS + 0x10 * i + 0x18, rng.choice([0, 0, 4, rng.getrandbits(8)]), 1)]
+    return fields
+
+
+SPECS += [
+    Spec("DirectX_CGameApp_StopThreads", 0x005b5730, "thiscall", [], eax_mask=0, presets=gst_world,
+         globals=lambda rng, pool, args: [(0x007E8C08, 1 if rng.random() < 0.1 else 0, 1)],
+         virtuals={0x00: 2, 0x104: 1, DS_GAME_SLOTS + 0x00: 1},
+         callees={0x005b6490: (0, "thiscall", "probe"), 0x005b8c10: (0, "thiscall", "probe"),
+                  0x0060b560: (0, "thiscall", "probe")},
+         exempt_blocks=(0x005b5764, 0x005b57bc, 0x005b5808, 0x005b582e, 0x005b5842, 0x005b5848, 0x005b584e)),
+]
+
+
+# -- framework-r11: the application classes' constructors
+# (win32_app_constructors.cpp). The object at AD_OBJECT, the vbptr the
+# stores read (+4; +0 for CMessagedThread) at AD_VBTABLE (entries near the
+# real ones). The virtual bases' constructors, CObject(), CWin32Handle::Set
+# and the base constructors other than the one under test are probed;
+# ThrowAssertmentFailed ends the run as a throw. g_app 0x7e9168 is null or
+# not (the "only one application" assertion). GetCurrentThread /
+# GetCurrentThreadId are API probes.
+AC_CALLEES = {0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
+              0x00610320: (0, "thiscall", "probe"), 0x0060bf00: (2, "thiscall", "probe"),
+              0x006119b0: (1, "thiscall", "throw"), 0x0060ec50: (2, "thiscall", "probe"),
+              0x0060f290: (3, "thiscall", "probe"), 0x0060f6b0: (4, "thiscall", "probe"),
+              0x005b8c50: (4, "thiscall", "probe"), 0x005b52a0: (4, "thiscall", "probe")}
+
+
+def ac_world(vbptr_at):
+    def preset(rng, pool, args):
+        return [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
+                (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4)]
+    return preset
+
+
+def ac_spec(name, address, args, vbptr_at=4):
+    callees = {a: v for a, v in AC_CALLEES.items() if a != address}
+    return Spec(name, address, "thiscall", args, presets=ac_world(vbptr_at), callees=callees,
+                globals=lambda rng, pool, a: [(0x007E9168, 0 if rng.random() < 0.7 else rng.getrandbits(32) | 1, 4)])
+
+
+SPECS += [
+    ac_spec("Win32_CMessagedThread_Construct", 0x0060f290, [anything, anything, mostly_derived], vbptr_at=0),
+    ac_spec("Win32_CApplication_Construct", 0x0060ec50, [anything, mostly_derived]),
+    ac_spec("Win32_CWindowedApp_Construct", 0x0060f6b0, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CApplication_Construct", 0x005b8c50, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CGameApp_Construct", 0x005b52a0, [anything, anything, anything, mostly_derived]),
+    ac_spec("DirectX_CGameAppDraw_Construct", 0x005b58d0, [anything, anything, anything, mostly_derived]),
+]

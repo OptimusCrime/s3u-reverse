@@ -1207,4 +1207,25 @@ inline constexpr GameText kWindowsRefuses{0x7334c8};  // "windows streikt" (a GD
 inline constexpr GameText kStringTooLong{0x733260};  // "Sring zu lang" (sic)
 inline constexpr GameText kCreditsDiversesSource{0x733270};  // "E:\Siedler3\Credits\cpp_exo_text__diverses.h"
 inline constexpr GameText kCreditsFileName{0x7334e4};  // "data.dat"
+// framework-r11: the exceptions' Describe texts (framework/win32_describe.cpp)
+inline constexpr GameText kUnspecifiedExceptionAt{0x7a4618};  // "Unspecified exception occured at "
+inline constexpr GameText kRunTimeErrorAt{0x7a4990};          // "CRunTimeError Runtime Error! at: "
+inline constexpr GameText kProgrammingErrorAt{0x7a49b4};  // "CProgrammingError A programming error occurred at: "
+inline constexpr GameText kTimeoutAt{0x7a4a08};               // "CTimeout Timeout elapsed at: "
+inline constexpr GameText kAppNotActiveAt{0x79e730};  // "CAppNotActiveException Application is not active at: "
+// "Not enough memory! Please check/increase your virtual memory settings and disk space!"
+inline constexpr GameText kNotEnoughMemory{0x7a46ac};
+inline constexpr GameText kFileTextHead{0x7a4664};  // "File "
+inline constexpr GameText kNotFound{0x7a1ad8};      // " not found!"
+inline constexpr GameText kCWindowClassName{0x7a4598};  // "CWindow" (CWindow::GetWindowClass)
+inline constexpr GameText kWindowedAppOnException{0x7a4564};  // "CWindowedApp::OnException" (a DebugLog)
+inline constexpr GameText kThreadStarted{0x7a4460};  // "Thread gestartet" (a DebugLog)
+inline constexpr GameText kThreadEnded{0x7a4450};    // "Thread beendet" (a DebugLog)
+inline constexpr GameText kLpMainWindow{0x695fa8};  // "lpMainWindow" (CGameAppDraw::Initialize)
+// "another finest directx game by volker und dirk ..." (the game window's title)
+inline constexpr GameText kGameWindowTitle{0x79dee4};
+inline constexpr GameText kSuppressingTimeout{0x79dea8};  // "GAMEBASE: Suppressing Timeout error during thread shutdown"
+inline constexpr GameText kLeavingDanglingThread{0x79de7c};  // "GAMEBASE: Leaving dangling thread behind"
+inline constexpr GameText kOnlyOneApplication{0x7a4474};  // "Only one instance of CApplication allowed"
+// (end of framework-r11)
 }  // namespace s3re::game::texts

@@ -1365,6 +1365,51 @@ API_HANDLERS.update({
     "GetCurrentObject": (2, _api_get_current_object),
     "CreateFontA": (14, _api_create_font_a),
 })
+# --- framework-r11: the Win32 window classes (win32_windows.cpp).
+def _api_register_class(machine, uc, args):
+    """RegisterClassA(wc): records the WNDCLASSA's 40 bytes with the class
+    name by contents (the structure is a stack local); returns an atom or 0
+    (about one call in four)."""
+    h = _api_hash(machine, 0x5E120001)
+    wc = bytes(machine.guest_read(args[0], 40))
+    name = struct.unpack_from("<I", wc, 36)[0]
+    return (0 if _api_fails(h) else (h >> 8) & 0xFFFF | 1), ("RegisterClassA", wc[:36], _api_text(machine, name))
+
+
+def _api_get_system_metrics(machine, uc, args):
+    """GetSystemMetrics(index): a value fixed by the hash (a screen size,
+    0, or any value)."""
+    h = _api_hash(machine, 0x5E120002)
+    value = [640, 800, 1024, 0, (h >> 8) & 0xFFFFFFFF][(h >> 4) % 5]
+    return value, ("GetSystemMetrics", args[0])
+
+
+def _api_post_quit_message(machine, uc, args):
+    """PostQuitMessage(code): records the code (returns nothing: EAX is a
+    hash value)."""
+    return _api_hash(machine, 0x5E120003) & 0xFFFFFFFF, ("PostQuitMessage", args[0])
+
+
+def _api_get_window_long(machine, uc, args):
+    """GetWindowLongA(window, index): 0 (no object attached yet) or the
+    world base (the window object specs put at world offset 0), about half
+    each."""
+    h = _api_hash(machine, 0x5E120004)
+    return (0 if h & 0x10 else WORLD_BASE), ("GetWindowLongA", args[0], args[1])
+
+
+API_HANDLERS.update({
+    "RegisterClassA": (1, _api_register_class),
+    "LoadIconA": (2, _api_success("LoadIconA", 0x5E120005)),
+    # LoadCursorA: the console-r11 probe above (salt 0x5E110001) serves both.
+    "GetSystemMetrics": (1, _api_get_system_metrics),
+    "PostQuitMessage": (1, _api_post_quit_message),
+    "GetWindowLongA": (2, _api_get_window_long),
+    "SetWindowLongA": (3, _api_success("SetWindowLongA", 0x5E120007)),
+    # (CApplication's constructor: the current thread's pseudo handle and id)
+    "GetCurrentThread": (0, lambda machine, uc, args: (0xFFFFFFFE, ("GetCurrentThread",))),
+    "GetCurrentThreadId": (0, lambda machine, uc, args: (_api_hash(machine, 0x5E120008) & 0xFFFF, ("GetCurrentThreadId",))),
+})
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
