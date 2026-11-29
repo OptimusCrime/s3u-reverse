@@ -36,6 +36,7 @@ add_library(s3re SHARED
     msvc6/string.cpp
     msvc6/string_search.cpp
     msvc6/wstring.cpp
+    msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
     watcom/bare_vectors.cpp
@@ -207,6 +208,7 @@ add_library(s3re SHARED
     game/logic/victory_conditions.cpp
     game/logic/message_queue.cpp
     game/logic/event_queue_overflow.cpp
+    game/logic/message_queue_lifetime.cpp
     game/logic/logic_step.cpp
     game/logic/tutorial.cpp
     game/logic/logic_thread_calls.cpp
@@ -247,6 +249,7 @@ add_library(s3re SHARED
     game/ai/ai_agent_slots.cpp
     game/ai/ai_agents.cpp
     game/ai/ai_area_events.cpp
+    game/ai/ai_has_basic_economy.cpp
     game/ai/ai_area_records.cpp
     game/ai/ai_area_site_lists.cpp
     game/ai/ai_army.cpp
@@ -353,6 +356,12 @@ add_library(s3re SHARED
     game/ui/ui_text_reflow.cpp
     game/ui/ui_edit_text.cpp
     game/ui/ui_text_draws_tests.cpp
+    game/ui/ui_text_control_constructors.cpp
+    game/ui/ui_text_control_constructors_tests.cpp
+    game/ui/ui_surface_draws.cpp
+    game/ui/ui_dialog_init.cpp
+    game/ui/ui_scroll_callbacks.cpp
+    game/ui/ui_text_button_text.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/building_slots.cpp

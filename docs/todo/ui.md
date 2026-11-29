@@ -60,3 +60,29 @@
     throws (CDialog 0x427850: the CScreenElement virtual base); a
     __try/__finally per step reproduces it (as NewObject in
     ui_list_parts.cpp does for operator new + constructor).
+
+- **wip/dialog-r11 did** the CStaticSurface / CEditControl / CTextView /
+  CListBox / CDropdown constructors (with unwinding) and ~CStaticSurface
+  (ui_text_control_constructors.cpp), CVScrollBar::Draw and
+  CDialog::FillBackground (ui_surface_draws.cpp; catch (...) as an SEH
+  filter, known-differences.md), Dialog::Init (ui_dialog_init.cpp), the four
+  missed scroll callbacks 0x41e410 / 0x41f6b0 / 0x421260 / 0x4271e0
+  (ui_scroll_callbacks.cpp, re/extra_functions.tsv), CTextButton::SetText,
+  and renamed CStaticText's fields to `format` / `font_type`. Still open in
+  dialog.cpp (all `identified`, analysed in their notes):
+  - CEditControl::SetTextW 0x418d40 and SetMaxLength 0x418e50 (wstring
+    assign / substr inlined: SetMaxLength keeps the LAST n characters,
+    tmp.assign(text, length - n, npos), then text = tmp with the inlined
+    share-or-copy; the wstring helpers 0x4286d0 / 0x4288a0 / 0x418fb0).
+  - CGroupControl::SetEnabled 0x41a680 (dynamic_cast of every child to
+    CControl through __RTDynamicCast 0x61f9f0, still original).
+  - CListBox::SetItems 0x41f0f0 / AddItem 0x41f250, CTextView::SetText
+    0x420890 / AppendLine 0x420a40, CDropdown::SetSelection 0x422120 /
+    SetItems 0x4221d0, CProgressBar::SetProgress 0x423160 (sprintf "%i").
+  - The destructors ~CListBox 0x421fc0, ~CListView 0x423870, ~CDropdown
+    0x42b380; CDialog::OnKeyDown 0x427940 (Tab / Enter / Escape).
+  - The functions renamed by the field rename should follow:
+    CStaticText_SetFont 0x41ca50 sets `format` (rename to SetFormat),
+    CStaticText_SetStyle 0x41ca60 sets `font_type` (SetFontType).
+  - CDrawThread::OnStart 0x42c390 (source_file dialog.cpp, but drawer
+    code: left to the drawer work).

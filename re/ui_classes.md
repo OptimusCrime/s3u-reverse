@@ -89,7 +89,8 @@ they go back down through OnMessage -> dispatch -> slot 22 of the dialog.
   +0x20 off-screen surface.
 - **CVScrollBar**: range +0x2e0, position +0x2e4, page +0x2e8, scroll functor
   +0xb4 (CScrollFunctor of the owner), buttons +0xb8 (up) / +0x138 (down).
-  **0x41e410 is a function start missing from the lists** (button callback:
+  **0x41e410 was a function start missing from the lists** (added to
+  re/extra_functions.tsv in wip/dialog-r11: CVScrollBar::OnButtonClicked; button callback:
   ScrollBy(-1/+1)); add it to `re/extra_functions.tsv` as manual.
 - **CListBox**: scrollbar +0xc0, flags +0x3f0 (fixed range) / +0x3f1 (scrollbar
   allowed), line height +0x3f4, text rect +0x3fc..+0x408, scroll range/pos/page
@@ -196,7 +197,9 @@ the implementations in this range:
   -> `CControl::OnIdle` (slot 21); Net_sub_5bf050 is the CSurface lock that
   CDialog::FillBackground uses (DirectX/netsession.cpp is the CSurface code,
   "Net" is a mis-survey).
-- **Missed function starts** (not in ghidra_functions/extra_functions/
+- **Missed function starts** (added to re/extra_functions.tsv in
+  wip/dialog-r11 together with 0x41e410 and CListBox::OnScrollBarMoved
+  0x41f6b0, all four reimplemented in ui_scroll_callbacks.cpp; were not in ghidra_functions/extra_functions/
   functions.csv): 0x421260 (`CTextView::OnScrollBarMoved`, (sender, line)
   ret 8: stores the first line +0x400, notifies listener +0xb4, invalidates;
   its address is loaded at 0x4205d9 in the CTextView constructor) and

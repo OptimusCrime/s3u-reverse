@@ -4046,3 +4046,318 @@ SPECS += [
          virtuals=DLGT_VIRTUALS, virtual_effects=DLGT_VIRTUAL_EFFECTS,
          callees={**DLGT_CALLEES, **W2N_CALLEES, 0x4187d0: (3, "thiscall", "probe", None, gdi_rect_record(1))}),
 ]
+
+
+# -- wip/dialog-r11: the text control constructors and ~CStaticSurface
+# (ui_text_control_constructors.cpp). The object at DLG_THIS; the base and
+# member constructors probed (returning this; rects recorded by their 16
+# bytes), as LVC_CALLEES; the vbptr at +4 S3.EXE's vbtable of the class,
+# the members' vbptrs (+0xbc, +0xc4, +0x14c, +0x1cc) to MEMBER_VBTABLE. The
+# unwinding (a throwing callee) is compared in-process only.
+def tcc_blt_record(machine, ecx, args):
+    # DDBlt's DDBLTFX (argument 5, on the stack): only dwSize and
+    # dwFillColor are written, the rest is the caller's stack.
+    fx = args[4]
+    return tuple(args[:4]) + (bytes(machine.guest_read(fx, 4)), bytes(machine.guest_read(fx + 0x50, 4)))
+
+
+TCC_CALLEES = dict(LVC_CALLEES)
+TCC_CALLEES.update({
+    0x41c3c0: (1, "thiscall", "this", None, lv_stack_bytes), 0x415660: (1, "thiscall", "this", None, lv_stack_bytes),
+    0x417fe0: (5, "thiscall", "this"), 0x4180a0: (0, "thiscall", "probe"),
+    0x41eff0: (0, "thiscall", "probe"), 0x41e380: (3, "thiscall", "probe"), 0x420d90: (0, "thiscall", "probe"),
+    0x4168d0: (1, "thiscall", lambda h: 1 + h % 40),  # a line height (never 0: the constructors divide by it)
+    0x418820: (9, "thiscall", "this", None, lv_edit_record), 0x421f30: (0, "thiscall", "probe"),
+    0x41ea20: (6, "thiscall", "this"), 0x421fa0: (0, "thiscall", "probe"), 0x41f550: (0, "thiscall", "probe"),
+    0x428c10: (1, "thiscall", "this"), 0x409d50: (0, "thiscall", "probe"),
+    0x60b840: (0, "thiscall", "probe"),  # NarrowToWideString (fastcall; EDX, the text's stack address, not recorded)
+    0x5bfab0: (0, "thiscall", "this"), 0x5bfaf0: (2, "thiscall", "probe"), 0x5bf2b0: (1, "thiscall", "probe"),
+    0x601270: (0, "thiscall", "probe"), 0x61f9f0: (5, "cdecl", "probe"), 0x5b7000: (1, "thiscall", "probe"),
+    0x5b70c0: (1, "thiscall", "probe"), 0x5bf0c0: (5, "thiscall", "probe", None, tcc_blt_record),
+    0x416870: (0, "cdecl", "probe"), 0x610960: (1, "thiscall", "throw"),
+})
+
+
+def tcc_world(vbtable):
+    def part(rng):
+        out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4), (DLG_THIS + 0xb8, FAKE_VTABLE, 4)]
+        out += [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0xbc, 0xc4, 0x14c, 0x1cc)]
+        out += [(DLG_THIS + at + 0x100, FAKE_VTABLE, 4) for at in (0xbc, 0xc4, 0x14c, 0x1cc)]
+        out += [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)]
+        return out
+    return part
+
+
+def tcc_spec(name, address, args, vbtable, exempt=()):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
+                presets=dlg_presets(tcc_world(vbtable)), callees=TCC_CALLEES, virtuals={0x00: 1, 0x18: 1},
+                exempt_blocks=exempt)
+
+
+TCC_TEXT = DLG_LINKS + 0x40  # a text argument's buffer (count byte first)
+
+
+def tcc_text_presets(rng, pool, args):
+    """CEditControl's text argument (args 6..9: allocator, ptr, length,
+    capacity): its count byte and characters when it has a buffer."""
+    out = tcc_world(0x00655dc0)(rng)
+    if args[7]:
+        length = args[8]
+        out.append((TCC_TEXT, rng.choice([0, 0, 1, 2, 0xff]), 1))
+        out += [(TCC_TEXT + 1 + i, 0x61 + rng.randrange(26), 1) for i in range(length)]
+        out.append((TCC_TEXT + 1 + length, 0, 1))
+    return out
+
+
+def tcc_text_length(rng, pool):
+    return rng.choice([0, 1, 5, 11, rng.randrange(24)])
+
+
+SPECS += [
+    Spec("CStaticSurface_Construct", 0x0041dd60, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, LVC_RECT],
+         presets=dlg_presets(tcc_world(0)), callees=TCC_CALLEES, new_fails=0.2),
+    Spec("CStaticSurface_Destroy", 0x0041dea0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything],
+         presets=lambda rng, pool, args: [(DLG_THIS + 0x20, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
+                                          (DLG_OTHER, FAKE_VTABLE, 4)],
+         callees={**TCC_CALLEES, 0x4156b0: (0, "thiscall", "probe")}, virtuals={0x00: 1}),
+    Spec("CEditControl_Construct", 0x00418820, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 +
+         [anything, one_of(0, WORLD_BASE + TCC_TEXT + 1), tcc_text_length, tcc_text_length, lvc_most],
+         presets=tcc_text_presets, callees={k: v for k, v in TCC_CALLEES.items() if k != 0x418820},
+         # Dead in the argument's inlined destructor: erase(0, npos) leaves
+         # length 0, whose _Grow(0, false) never succeeds (0x4189bf), and
+         # the split before it leaves no shared buffer to count down
+         # (0x4189de).
+         exempt_blocks=(0x004189bf, 0x004189de)),
+    tcc_spec("CTextView_Construct", 0x00420510, [LVC_RECT, anything, lvc_most], 0x006565f4),
+    # Dead: the field's address (this + 0xb8) tested for null (0x421ed1).
+    tcc_spec("CDropdown_Construct", 0x00421c90, [LVC_RECT, lvc_most], 0x006566ac, exempt=(0x00421ed1,)),
+]
+
+
+# CListBox's constructor: the objects of the specs above, and the dialog
+# surface of the GDI text specs (dlgt_*: the line height computed through
+# its DC, GetTextMetricsA probed).
+TCC_LISTBOX_CALLEES = {k: v for k, v in TCC_CALLEES.items() if k not in (0x416870, 0x41ea20)}
+TCC_LISTBOX_CALLEES.update(DLGT_CALLEES)
+
+SPECS += [
+    Spec("CListBox_Construct", 0x0041ea20, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 + [anything, lvc_most],
+         presets=lambda rng, pool, args: tcc_world(0x00656544)(rng) + dlgt_surface_fields(rng),
+         globals=dlgt_globals, callees=TCC_LISTBOX_CALLEES,
+         # After-throw blocks (the VERIFY messages destroyed after the throw).
+         exempt_blocks=(0x0041ed5c, 0x0041ed80, 0x0041ed82, 0x0041ed86, 0x0041edb0, 0x0041edba, 0x0041eede),
+         virtuals={**DLGT_VIRTUALS, 0x18: 1}, virtual_effects=DLGT_VIRTUAL_EFFECTS),
+]
+
+
+# -- wip/dialog-r11: CVScrollBar::Draw and CDialog::FillBackground
+# (ui_surface_draws.cpp). `this` is the control's element (DLG_THIS; its
+# fields before it); the surface GDI_SURFACE with the fake interface
+# (Unlock, COM slot 0x80, returns HRESULTs); the group draws, Lock,
+# CheckResult, GraphicsData, GuiImagePointer (a fixed image address; its
+# out argument is a dead stack slot of the original: not recorded) and
+# DrawGuiImage probed (stack arguments by their 16 bytes). The catch (...)
+# funclets (unlock, rethrow) run only on an exception: exempt, compared
+# in-process (UiSurfaceDraws).
+SFD_IMAGE = DLG_LINKS + 0x80
+
+
+def sfd_gui_record(machine, ecx, args):
+    return (args[1],)
+
+
+SFD_CALLEES = {
+    0x417480: (3, "thiscall", "probe"), 0x417460: (2, "thiscall", "probe"),
+    0x5bf050: (3, "thiscall", "probe", None, lv_stack_bytes), 0x5bf2e0: (2, "thiscall", dlg_check_result),
+    0x4168c0: (0, "cdecl", "probe"),
+    0x5fac70: (2, "thiscall", lambda h: WORLD_BASE + SFD_IMAGE, None, sfd_gui_record),
+    0x5f64c0: (7, "thiscall", "probe", None, lv_stack_bytes), 0x5f6460: (0, "thiscall", "probe"),
+}
+SFD_VIRTUALS = {0x80: (2, {}, {"com": True, "returns": hresult_from})}
+
+
+def sfd_surface(rng):
+    return [(GDI_SURFACE + 8, WORLD_BASE + GDI_IFACE, 4), (GDI_IFACE, FAKE_VTABLE, 4)]
+
+
+def sfd_scroll_presets(rng, pool, args):
+    """The scroll bar's track, range, position and page (often range 4 and
+    an odd track height: thumbs on .5), the vbptr at this-0x2f0."""
+    out = sfd_surface(rng) + gdi_rect_fields(rng, DLG_THIS - 0x24) + dlg_vb(-0x2f0)
+    pick = rng.randrange(8)
+    if pick == 0:
+        values = (0, rng.getrandbits(32), rng.getrandbits(32))
+    elif pick < 4:
+        top = rng.randrange(300)
+        out += [(DLG_THIS - 0x20, top, 4), (DLG_THIS - 0x18, top + 2 * rng.randrange(60) + 1, 4)]
+        values = (4, rng.randint(-1, 5) & 0xFFFFFFFF, rng.randint(0, 5))
+    elif pick < 7:
+        r = rng.randint(1, 200)
+        values = (r, rng.randint(-5, r + 5) & 0xFFFFFFFF, rng.randint(-3, r + 5) & 0xFFFFFFFF)
+    else:
+        values = (rng.getrandbits(32) | 1, rng.getrandbits(32), rng.getrandbits(32))
+    out += [(DLG_THIS - 0x14 + 4 * k, v, 4) for k, v in enumerate(values)]
+    out += gdi_rect_fields(rng, DLG_OTHER) + gdi_rect_fields(rng, DLG_OTHER + 0x10)
+    return out
+
+
+def sfd_dialog_presets(rng, pool, args):
+    return sfd_surface(rng) + dlg_vb(-0xc0) + gdi_rect_fields(rng, DLG_THIS - 0xc0 + 0x100 + 8) + \
+        gdi_rect_fields(rng, DLG_OTHER)
+
+
+SPECS += [
+    Spec("CVScrollBar_Draw", 0x0041e580, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, one_of(WORLD_BASE + GDI_SURFACE), one_of(WORLD_BASE + DLG_OTHER),
+          one_of(WORLD_BASE + DLG_OTHER + 0x10)],
+         presets=sfd_scroll_presets, callees=SFD_CALLEES, virtuals=SFD_VIRTUALS,
+         exempt_blocks=(0x0041e8e2, 0x0041e90e, 0x0041e928)),  # the catch funclet
+    Spec("CDialog_FillBackground", 0x00427b80, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, one_of(WORLD_BASE + GDI_SURFACE), one_of(WORLD_BASE + DLG_OTHER)],
+         presets=sfd_dialog_presets, callees=SFD_CALLEES, virtuals=SFD_VIRTUALS,
+         exempt_blocks=(0x00427cab, 0x00427cd4, 0x00427cee)),  # the catch funclet
+]
+
+
+# -- wip/dialog-r11: Dialog::Init (ui_dialog_init.cpp). The surface
+# GDI_SURFACE with the fake interface: GetSurfaceDesc (COM slot 0x58) writes
+# a pixel format, GetDC 0x44 a DC, ReleaseDC 0x68; the GDI calls are API
+# probes; CheckResult, GameConfig's getters (FontName writes a string whose
+# buffer is in the world), insertAt (index and the font by value), resize
+# and the error hook probed. The font vector g_dialogFontHandles (0x7a8048)
+# set by globals, its block in the world; the VERIFY's throw ends the run.
+DLGI_FONTS = DLG_LINKS + 0x100
+DLGI_NAME = DLG_LINKS + 0x300
+DLGI_NAMES = (b"Arial", b"", b"MS UI Gothic", b"Times New Roman Bold Italic")
+
+
+def dlgi_pixel_format(machine, ecx, args, h):
+    machine.guest_write(args[1] + 0x48, struct.pack("<8I", *[_mix_value(h, k) for k in range(8)]))
+
+
+def _mix_value(h, k):
+    return ((h * (2 * k + 1)) ^ (h >> (3 + k))) & 0xFFFFFFFF
+
+
+def dlgi_font_name(machine, ecx, args, h):
+    out = args[0]
+    pick = h % 5
+    if pick == 4:
+        machine.guest_write(out, struct.pack("<IIII", h & 0xFF, 0, 0, 0))
+    else:
+        name = DLGI_NAMES[pick]
+        machine.guest_write(WORLD_BASE + DLGI_NAME, b"\0" + name + b"\0")
+        machine.guest_write(out, struct.pack("<IIII", h & 0xFF, WORLD_BASE + DLGI_NAME + 1, len(name), len(name)))
+    return out
+
+
+def dlgi_insert_record(machine, ecx, args):
+    return (args[0], struct.unpack("<I", bytes(machine.guest_read(args[1], 4)))[0])
+
+
+def dlgi_globals(rng, pool, args):
+    data = 0 if rng.random() < 0.1 else WORLD_BASE + DLGI_FONTS
+    capacity = 0 if data == 0 else rng.randrange(8)
+    length = 0 if data == 0 else rng.choice([capacity, capacity, rng.randrange(capacity + 1), 0xFFFFFFFF])
+    grow = rng.choice([0, 5, 5, 0xFFFFFFF0 | rng.randrange(16)])
+    if data and rng.random() < 0.1:
+        # length -1 == capacity: the index check makes the index 0, the
+        # growth clamps the length to the new (wrapped, small) capacity, so
+        # the tail moves up (0x416686..0x4166bc).
+        capacity = length = 0xFFFFFFFF
+        grow = rng.randint(2, 8)
+    return [(0x007a8048 + 8, data, 4), (0x007a8048 + 0xc, capacity, 4), (0x007a8048 + 0x10, rng.randrange(8), 4),
+            (0x007a8048 + 0x14, length, 4), (0x007a8048 + 0x18, grow, 4)]
+
+
+DLGI_CALLEES = {
+    **EXCEPTION_CTORS,
+    0x5bf2e0: (2, "thiscall", dlg_check_result),
+    0x413070: (1, "thiscall", "probe", dlgi_font_name, lambda machine, ecx, args: ()),  # out: a stack slot
+    0x4131a0: (0, "thiscall", lambda h: h if h % 8 == 0 else 8 + h % 20),
+    0x4120a0: (0, "thiscall", lambda h: 7 if h % 3 == 0 else h % 10),
+    0x428d10: (2, "thiscall", "probe", None, dlgi_insert_record),
+    0x429a00: (1, "thiscall", lambda h: h % 3 != 0),
+    0x59f200: (0, "thiscall", "probe"),
+}
+DLGI_VIRTUALS = {**DLGT_VIRTUALS, 0x58: (2, {1: 0}, {"com": True, "returns": hresult_from})}
+
+SPECS += [
+    Spec("Dialog_Init", 0x00416190, "fastcall", [anything, anything, one_of(WORLD_BASE + GDI_SURFACE), anything],
+         presets=lambda rng, pool, args: sfd_surface(rng), globals=dlgi_globals, callees=DLGI_CALLEES,
+         # 0x4163c8: after the VERIFY's throw (its message erased); 0x4165fe:
+         # the insert's index above the length (they are equal: dead).
+         exempt_blocks=(0x004163c8, 0x004165fe),
+         virtuals=DLGI_VIRTUALS, virtual_effects={**DLGT_VIRTUAL_EFFECTS, 0x58: dlgi_pixel_format}),
+]
+
+
+# -- wip/dialog-r11: the scroll callbacks (ui_scroll_callbacks.cpp; four
+# function starts added to re/extra_functions.tsv). The element behind the
+# vbptr at +4, the buttons' elements behind +0xbc / +0x13c (dlg_vb), the
+# listener an object with the fake vtable (slot 0: 2 arguments) or none.
+# The list box's and text view's EAX is unchanged for an unchanged value
+# (unread by their only caller): not compared.
+SCB_VIRTUALS = {0x00: 2, 0x1c: 0}
+SCB_CALLEES = {0x41e290: (1, "thiscall", "probe"), 0x4252c0: (0, "thiscall", "probe"),
+               0x4258f0: (0, "thiscall", "probe")}
+
+
+def scb_listener_presets(listener_at, value_at=None):
+    def presets(rng, pool, args):
+        out = dlg_vb(4) + [(DLG_OTHER, FAKE_VTABLE, 4),
+                           (DLG_THIS + listener_at, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4)]
+        if value_at is not None:
+            out.append((DLG_THIS + value_at, rng.choice([args[3], args[3], rng.randrange(4)]), 4))
+        return out
+    return presets
+
+
+def scb_value(rng, pool):
+    return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
+
+
+SPECS += [
+    Spec("CVScrollBar_OnButtonClicked", 0x0041e410, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything,
+          one_of(WORLD_BASE + DLG_THIS + 0x1bc, WORLD_BASE + DLG_THIS + 0x23c, 0, WORLD_BASE + DLG_OTHER)],
+         presets=lambda rng, pool, args: dlg_vb(0xbc) + dlg_vb(0x13c), callees=SCB_CALLEES),
+    Spec("CListBox_OnScrollBarMoved", 0x0041f6b0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                scb_value],
+         presets=scb_listener_presets(0xb8, 0x410), virtuals=SCB_VIRTUALS, eax_mask=0,
+         exempt_blocks=(0x0041f6d3,)),  # a null `this` (CFunctor2::Invoke passes its owner): dead
+    Spec("CTextView_OnScrollBarMoved", 0x00421260, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                 scb_value],
+         presets=scb_listener_presets(0xb4, 0x400), virtuals=SCB_VIRTUALS, eax_mask=0,
+         exempt_blocks=(0x00421283,)),  # a null `this`: dead
+    Spec("CListView_OnScrollBarMoved", 0x004271e0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+                                                                 scb_value],
+         presets=scb_listener_presets(0xbc), virtuals=SCB_VIRTUALS, callees=SCB_CALLEES,
+         exempt_blocks=(0x00427207,)),  # a null `this`: dead
+]
+
+
+# -- wip/dialog-r11: CTextButton::SetText (ui_text_button_text.cpp): the
+# button at DLG_THIS (element behind +4), its text (+0x5c) and the argument
+# (DLG_OTHER, sometimes sharing the text's buffer, sometimes the text
+# itself) as string_fields; operator new the bump allocator.
+TBT_TEXT = SCRATCH + 10 * SCRATCH_SLOT_BYTES
+TBT_OTHER = SCRATCH + 11 * SCRATCH_SLOT_BYTES
+
+
+def tbt_presets(rng, pool, args):
+    fields, ptr = string_fields(rng, DLG_THIS + 0x5c, TBT_TEXT)
+    other, _ = string_fields(rng, DLG_OTHER, TBT_OTHER, shared_ptr=ptr)
+    return dlg_vb(4) + fields + other
+
+
+SPECS += [
+    dlg_spec("CTextButton_SetText", 0x0041b810,
+             [lambda rng, pool: WORLD_BASE + (DLG_THIS + 0x5c if rng.random() < 0.15 else DLG_OTHER)],
+             presets=tbt_presets, virtuals={0x1c: 0},
+             # Dead: a length above npos (0x41b82f) and, in the
+             # self-assignment, erase(length)'s _Xran (0x41b83a).
+             exempt_blocks=(0x0041b82f, 0x0041b83a)),
+]

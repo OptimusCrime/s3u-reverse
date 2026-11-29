@@ -1118,4 +1118,10 @@ inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
 // (end of dialog-r10)
 // drawer-r11
 inline constexpr GameText kEventQueueOverflowAt{0x69926c};  // "CEventQueueOverflow Die Queue ist voll at: "
+// wip/dialog-r11
+inline constexpr GameText kLpSurface{0x6982e4};  // "lpSurface" (CStaticSurface's out-of-memory check)
+inline constexpr GameText kEventQueueFile{0x6992dc};     // "E:\Siedler3\Dirk\eventqueue.cpp"
+inline constexpr GameText kLpaQueue{0x6992d0};           // "lpaQueue"
+inline constexpr GameText kLpCriticalSection{0x6992b4};  // "lpCriticalSection"
+inline constexpr GameText kQueueMaxQueued{0x6992fc};     // "QUEUE: iMaxQueued: %u"
 }  // namespace s3re::game::texts

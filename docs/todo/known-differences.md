@@ -82,6 +82,15 @@ LOGBOOK session entry).
   GPLv3-compatible); our layout-compatible versions stay in
   `src/s3re/watcom/`.
 
+- **catch (...) { unlock; throw; } as SEH filters (wip/dialog-r11,
+  game/ui/ui_surface_draws.cpp):** CVScrollBar::Draw 0x41e580 and
+  CDialog::FillBackground 0x427b80 unlock the dialog surface in an SEH
+  filter that returns EXCEPTION_CONTINUE_SEARCH (as directx_surface_copy.cpp
+  and directx_draw_thread.cpp): the exception continues unchanged (no
+  rethrow of our own), but the unlock runs before the frames inside the
+  try are unwound, not after. None of the callees inside those try blocks
+  has unwind actions, so the order can't be observed there.
+
 - **UI control constructors without SEH unwinding (session 57,
   game/ui/controls.cpp):** CControl, CButton, CImageButton, CTextButton,
   CAnimatedButton, CScreenGroup, CGroupControl and CScreen constructors

@@ -8353,3 +8353,7 @@ address	kind	evidence
 0x00621660	rtti	virtual function (vtable entry)
 0x005469a0	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7acfa8 0x546950 (push 0x5469a0); body: push ecx ; mov eax,ecx ; mov cl,[esp+3] ; mov [eax+8],cl ... ret
 0x0058f910	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7e3688 0x58f8c0 and StaticInit_7e7a20 0x58f940 (push 0x58f910); body: push ecx ; mov al,[esp+3] ; mov [ecx],al ... ret
+0x0041e410	manual	CVScrollBar's button callback: its address is stored by the CVScrollBar constructor 0x41df70 (loaded at 0x41e0f3: mov ecx, 0x41e410; the callback object at +0x2b8); body: lea eax,[ecx+0xb8] ; ... call 0x41e290 ; ret 4
+0x0041f6b0	manual	CListBox's scroll callback: its address is loaded at 0x41eaff in the CListBox constructor 0x41ea20 (mov eax, 0x41f6b0; the callback object at +0x3d8); body: mov edx,[esp+8] ; push esi ; ... ret 8
+0x00421260	manual	CTextView's scroll callback: its address is loaded at 0x4205d9 in the CTextView constructor 0x420510 (mov ecx, 0x421260; the callback object at +0x3d8); body: mov edx,[esp+8] ; push esi ; ... ret 8
+0x004271e0	manual	CListView's scroll callback: its address is loaded at 0x4236a1 in the CListView constructor 0x423540 (the callback object at +0x4b0); body: mov eax,[esp+8] ; push esi ; mov esi,ecx ; mov [esi+0x190],eax ; ... ret 8
