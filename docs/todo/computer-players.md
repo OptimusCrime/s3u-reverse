@@ -51,7 +51,8 @@ LOGBOOK session entry).
   57 (wip/ai-step2) did CComputerPlayer::Step 0x550f80,
   COMP_FoodForMines 0x5724e0, T_DO_BUILD_HOUSE_AGENT::WorkOnNote
   0x5655c0, BLACK_BOARD_AGENT::DeleteThis 0x56faf0 and the empty virtual
-  0x55ec00. Blocked only by COMP_EmergencyPowersActStone (and so by
+  0x55ec00 (wip/dialog-r11: AI::HasBasicEconomy 0x5720b0 done, so
+  UpdateMaterialShortages needs only these). Blocked only by COMP_EmergencyPowersActStone (and so by
   SendPrioritizeSite): T_ECONOMY_AGENT::UpdateMaterialShortages 0x56aa60
   and Run 0x567890 (ConsiderBuildings 0x56a1a0 done; check in a game
   whether the Asians' large-temple gate on the Pyramid's countdown is
