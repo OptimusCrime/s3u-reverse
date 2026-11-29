@@ -58,3 +58,7 @@ strncpy, strchr, strrchr, memset, memchr, memmove (msvc6/crt_strings.cpp,
 specs Crt_* in specs/msvc6.py, in-process CrtStrings_MatchOriginal); the
 iostream initializers of cout / cerr (0x61ca14, 0x61ca85, 0x61d626,
 0x61d697) were set to `platform` by hand (C runtime start-up).
+libs-r11 (2026-11-29): the 64-bit helpers `_alldiv`, `_allmul`, `_aulldiv`,
+`_aullrem`, `_allshl` and `_ftol` (msvc6/crt_arith.cpp; `_allshl` and `_ftol`
+are naked thunks, S3RE_HOOK_NAKED, since they take registers / ST(0)),
+`rand` and `srand` (msvc6/crt_random.cpp; 0x62293a is `_getptd`).

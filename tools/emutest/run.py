@@ -72,7 +72,8 @@ ROOT = emu.ROOT
 
 
 def first_difference(original: emu.Outcome, ours: emu.Outcome, mask: int,
-                     ignored: frozenset[int] = frozenset()) -> str | None:
+                     ignored: frozenset[int] = frozenset(),
+                     out_registers: tuple[str, ...] = ()) -> str | None:
     if original.spec_error or ours.spec_error:
         return f"spec error: {original.spec_error or ours.spec_error}"
     if (original.fault is None) != (ours.fault is None):
@@ -98,6 +99,9 @@ def first_difference(original: emu.Outcome, ours: emu.Outcome, mask: int,
         return f"stack: original pops {original.popped} bytes, ours {ours.popped}"
     if not thrown and mask and (original.eax & mask) != (ours.eax & mask):
         return f"EAX: original {original.eax:#010x}, ours {ours.eax:#010x} (mask {mask:#x})"
+    for name in out_registers:  # Spec.out_registers
+        if not thrown and original.registers[name] != ours.registers[name]:
+            return f"{name}: original {original.registers[name]:#x}, ours {ours.registers[name]:#x}"
     if original.debug_logs != ours.debug_logs:
         def show(calls):
             return "; ".join("(" + ", ".join(f"{v:#x}" for v in call) + ")" for call in calls) or "none"
@@ -256,6 +260,9 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
                     presets[emu.WORLD_BASE + offset + i] = (value >> (8 * i)) & 0xFF
         registers = {name: rng.getrandbits(32) for name in ("eax", *emu.CALLEE_SAVED)}
         edx = spec.edx(rng, pool) if spec.edx else rng.getrandbits(32)
+        if spec.eax:  # drawn after the others, so specs without it keep their inputs
+            registers["eax"] = spec.eax(rng, pool) & 0xFFFFFFFF
+        st0 = spec.st0(rng, pool) if spec.st0 else None
         stack_args = args
         if spec.convention == "fastcall":
             # The first two arguments go in ECX and EDX, the rest on the stack.
@@ -288,13 +295,13 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
             continue  # another part of the spec runs this case
         limit =spec.max_instructions or emu.MAX_INSTRUCTIONS
         a = machine.call(spec.original, ecx, edx, stack_args, registers,
-                         cover=(original.start, original.end), max_instructions=limit)
-        b = machine.call(ours, ecx, edx, stack_args, registers, max_instructions=limit)
+                         cover=(original.start, original.end), max_instructions=limit, st0=st0)
+        b = machine.call(ours, ecx, edx, stack_args, registers, max_instructions=limit, st0=st0)
         if a.fault and b.fault and not (a.spec_error or b.spec_error):
             result["invalid"] += 1
             continue
         result["cases"] += 1
-        problem = first_difference(a, b, spec.eax_mask, ignored)
+        problem = first_difference(a, b, spec.eax_mask, ignored, spec.out_registers)
         if problem is None and a.thrown is None:
             for name, value in registers.items():
                 if name != "eax" and a.saved[name] != value:

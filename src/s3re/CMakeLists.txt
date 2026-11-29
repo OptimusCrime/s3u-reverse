@@ -28,7 +28,9 @@ add_library(s3re SHARED
     msvc6/static_stub_strings.cpp
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
+    msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
+    msvc6/crt_random.cpp
     msvc6/crt_strings.cpp
     msvc6/eh_vector_elements.cpp
     msvc6/exceptions.cpp

@@ -11428,3 +11428,68 @@ SPECS += [
     Spec("Crt_itoa", 0x00621380, "stdcall", [crt_value, scratch(0), crt_radix]),
     Spec("Crt_ultoa", 0x006213aa, "stdcall", [crt_value, scratch(0), crt_radix]),
 ]
+
+# -- libs-r11: the CRT's 64-bit helpers and _ftol (msvc6/crt_arith.cpp) --
+# EDX:EAX results (out_registers); _allshl takes EDX:EAX and CL, _ftol ST(0)
+# (Spec.eax / Spec.st0). A zero divisor faults in both (an invalid case).
+
+
+def cra_dword(rng, pool):
+    r = rng.random()
+    if r < 0.2:
+        return rng.choice((0, 1, 2, 3, 7, 10, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF))
+    if r < 0.4:
+        return rng.randrange(64)
+    return rng.getrandbits(32) >> rng.randrange(32)
+
+
+def cra_extended(rng, pool):
+    """An x87 extended value: from a double (near integers, rounding edges,
+    the int64 limits, infinities, NaN) or a raw 80-bit pattern."""
+    kind = rng.randrange(8)
+    if kind == 0:
+        return bytes(rng.getrandbits(8) for _ in range(10))
+    if kind == 1:  # large exponents around the int64 range, often normalized
+        mantissa = rng.getrandbits(64) | (1 << 63 if rng.random() < 0.8 else 0)
+        exponent = (0x8000 if rng.random() < 0.5 else 0) | (16383 + 58 + rng.randrange(8))
+        return struct.pack("<QH", mantissa, exponent)
+    if kind == 2:
+        value = rng.choice((0.0, -0.0, 0.5, -0.5, 0.49999999999999994, 1.5, -1.5, 2.5, 9.2233720368547758e18,
+                            -9.2233720368547758e18, 9.2233720368547748e18, 1e300, -1e300, 4294967295.5,
+                            2147483648.0, -2147483649.0, float("inf"), float("-inf"), float("nan"), 5e-324))
+    else:
+        whole = float((rng.getrandbits(64) - (1 << 63)) >> rng.randrange(64))
+        fraction = 0.0 if rng.random() < 0.25 else rng.randrange(1 << 20) / (1 << 20)
+        value = whole + fraction if rng.random() < 0.5 else whole - fraction
+    bits = struct.unpack("<Q", struct.pack("<d", value))[0]
+    sign, exponent, fraction = bits >> 63, (bits >> 52) & 0x7FF, bits & ((1 << 52) - 1)
+    if exponent == 0x7FF:
+        return struct.pack("<QH", (1 << 63) | (fraction << 11), sign << 15 | 0x7FFF)
+    if exponent == 0:
+        if fraction == 0:
+            return struct.pack("<QH", 0, sign << 15)
+        shift = 53 - fraction.bit_length()  # normalize a double denormal
+        return struct.pack("<QH", fraction << (11 + shift), sign << 15 | (16383 - 1022 - shift))
+    return struct.pack("<QH", (1 << 63) | (fraction << 11), sign << 15 | (exponent - 1023 + 16383))
+
+
+SPECS += [
+    Spec("Crt_alldiv", 0x006226f0, "stdcall", [cra_dword] * 4, out_registers=("edx",)),
+    Spec("Crt_allmul", 0x00622a60, "stdcall", [cra_dword] * 4, out_registers=("edx",)),
+    Spec("Crt_aulldiv", 0x00627fa0, "stdcall", [cra_dword] * 4, out_registers=("edx",)),
+    Spec("Crt_aullrem", 0x00628010, "stdcall", [cra_dword] * 4, out_registers=("edx",)),
+    Spec("Crt_allshl", 0x0062c190, "stdcall", [], eax=cra_dword, edx=cra_dword, out_registers=("edx", "ecx")),
+    Spec("Crt_ftol", 0x0061fe98, "stdcall", [], st0=cra_extended, out_registers=("edx", "ecx", "fptop", "fpcw")),
+]
+
+# -- libs-r11: the CRT's rand / srand (msvc6/crt_random.cpp) --
+# _getptd (TlsGetValue, allocates on a thread's first use) is probed: it
+# returns a fixed world block whose +0x14 (the state) is lazily random.
+
+CRT_PTD = 0x1f70000
+CRT_GETPTD = {0x0062293a: (0, "cdecl", lambda h: WORLD_BASE + CRT_PTD)}
+
+SPECS += [
+    Spec("Crt_srand", 0x0061f7f5, "stdcall", [anything], eax_mask=0, callees=CRT_GETPTD),
+    Spec("Crt_rand", 0x0061f802, "stdcall", [], callees=CRT_GETPTD),
+]

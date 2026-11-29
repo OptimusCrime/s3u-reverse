@@ -141,6 +141,15 @@ class Spec:
     # Peak memory of a worker running this spec, in MB, when far above the
     # usual (run.py WORKER_MEMORY_MB); lowers the default worker count.
     memory_mb: int | None = None
+    # Registers compared after the call besides EAX and the callee-saved ones
+    # (libs-r11): "edx" (EDX:EAX results of the 64-bit helpers), "ecx",
+    # "fptop" (x87 stack top) and "fpcw" (x87 control word).
+    out_registers: tuple[str, ...] = ()
+    # EAX at the call (register arguments, e.g. _allshl's EDX:EAX); otherwise random.
+    eax: Generator | None = None
+    # (rng, pool) -> 10 bytes: an x87 extended value loaded into ST(0) before
+    # the call (_ftol's argument); otherwise the x87 stack is empty.
+    st0: Callable | None = None
 
 
 MAP_SIZE = 0x2d2d0

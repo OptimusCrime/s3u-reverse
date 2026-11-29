@@ -30,7 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import whole_game  # noqa: E402
 INVENTORY = os.path.join(ROOT, "re", "functions.csv")
-HOOK_RE = re.compile(r"S3RE_HOOK(?:_ALWAYS)?\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
+HOOK_RE = re.compile(r"S3RE_HOOK(?:_ALWAYS|_NAKED)?\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
 PENDING = re.compile(r"\s*Whole-game check not run yet \([^)]*\)\.")
 CALLS = re.compile(r"\bcalls (\w+) (\d+)$")
 

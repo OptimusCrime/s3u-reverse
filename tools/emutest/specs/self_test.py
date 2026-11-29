@@ -165,3 +165,9 @@ SELF_TEST += [
     Spec("OutOfRange_Doraise", 0x00559550, "thiscall", [], presets=error_objects,
          globals=null_string_count, thrown_object=XRAN_THROWN, max_cases=50),
 ]
+
+SELF_TEST += [
+    # Spec.out_registers (libs-r11): signed against unsigned 64-bit division
+    # with EAX left out, so only the EDX comparison can catch it.
+    Spec("Crt_alldiv", 0x00627fa0, "stdcall", [cra_dword] * 4, eax_mask=0, out_registers=("edx",)),
+]

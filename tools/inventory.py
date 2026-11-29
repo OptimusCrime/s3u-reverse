@@ -88,7 +88,7 @@ HOOKS = ("none", "passthrough", "replaced", "unverified")
 
 ADDRESS_RE = re.compile(r"0x[0-9a-f]{8}")
 NAME_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*(::~?[A-Za-z_][A-Za-z0-9_]*)*")
-HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_UNVERIFIED|PASSTHROUGH)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
+HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|PASSTHROUGH)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)")
 TEST_RE = re.compile(r"S3RE_TEST\(\s*(\w+)\s*\)")
 
 
