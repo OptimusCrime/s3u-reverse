@@ -35,6 +35,7 @@ add_library(s3re SHARED
     msvc6/crt_random.cpp
     msvc6/crt_strings.cpp
     msvc6/eh_vector_elements.cpp
+    msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
@@ -317,6 +318,7 @@ add_library(s3re SHARED
     game/ui/credits_layout.cpp
     game/ui/credits_layout_tests.cpp
     game/ui/credits_view.cpp
+    game/ui/credits_view_tests.cpp
     game/ui/game_settings.cpp
     game/ui/game_settings_players.cpp
     game/ui/game_settings_players_tests.cpp

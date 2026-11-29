@@ -59,6 +59,7 @@ HANDLED = {
     0x00559ED0: "recursion; emulator spec AI_SiteTree_EraseSubtree runs the original's",
     0x0055ABC0: "recursion; emulator spec AI_SiteTree_CopySubtree runs the original's",
     0x0059CAE0: "recursion; emulator spec AI_FieldMap_EraseSubtree runs the original's",
+    0x005A19A0: "recursion; emulator spec Credits_TextStueck_Destroy runs the original's",
 }
 
 

@@ -11706,3 +11706,19 @@ SPECS += [
          + [one_of(WORLD_BASE + CRF_SCAN_OUT + 0x40 * k) for k in range(5)],
          presets=crf_scan_presets),
 ]
+
+# -- libs-r11: the CRT's exception class and std::length_error (msvc6/exception_classes.cpp) --
+SPECS += [
+    Spec("Exception_FromText", 0x006215c3, "thiscall", [one_of(WORLD_BASE + STRING_OTHER + 4)],
+         presets=error_objects, new_fails=0.2),
+    Spec("Exception_Copy", 0x00621600, "thiscall", [SELF_OR_OTHER], presets=error_objects, new_fails=0.2),
+    Spec("Exception_Destroy", 0x0062164a, "thiscall", [], eax_mask=0, presets=error_objects),
+    Spec("LogicError_FromString", 0x0061e554, "thiscall", [one_of(WORLD_BASE + STRING_OTHER + 0xc)],
+         presets=error_objects, globals=null_string_count),
+    Spec("LengthError_Copy", 0x0061e62e, "thiscall", [SELF_OR_OTHER], presets=error_objects,
+         globals=null_string_count),
+    Spec("LengthError_Destroy", 0x0061e5b8, "thiscall", [], eax_mask=0, presets=error_objects),
+    Spec("LengthError_DeletingDestructor", 0x0061e612, "thiscall", [string_bool], presets=error_objects),
+    Spec("LengthError_Doraise", 0x0061e5f5, "thiscall", [], presets=error_objects, globals=null_string_count,
+         thrown_object=DORAISE_THROWN),
+]

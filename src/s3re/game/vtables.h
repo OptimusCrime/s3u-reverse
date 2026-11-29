@@ -299,6 +299,8 @@ inline constexpr std::uint32_t kCTimeout = 0x65d930;       // Win32::CTimeout
 // Standard library
 inline constexpr std::uint32_t kStdLogicError = 0x65a548;  // std::logic_error
 inline constexpr std::uint32_t kStdOutOfRange = 0x65a538;  // std::out_of_range
+inline constexpr std::uint32_t kStdLengthError = 0x65db54;  // std::length_error (libs-r11)
+inline constexpr std::uint32_t kCrtException = 0x65de1c;  // the C runtime's exception (libs-r11)
 // ---- wip/ddraw-render: DirectDraw wrappers (Ddraw.cpp). The classes with
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
@@ -440,6 +442,7 @@ inline constexpr std::uintptr_t kStdOutOfRange = 0x67ef00;  // std::out_of_range
 inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
 // libs-r11: the credits code's cmy::exceptions::Exception, thrown by value (1 byte, never initialized)
 inline constexpr std::uintptr_t kCmyException = 0x680a10;
+inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_error (its _Doraise)
 }  // namespace throw_info
 
 // Type descriptors (catch types).

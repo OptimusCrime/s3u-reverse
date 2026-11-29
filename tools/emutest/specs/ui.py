@@ -4509,3 +4509,38 @@ SPECS += [
          exempt_blocks=(0x005a20b0, 0x005a20d6, 0x005a2100, 0x005a2107, 0x005a2111),
          quick_cases=400),
 ]
+
+# -- libs-r11: CreditsView::Init (ui/credits_view.cpp) --
+# The view at world +0, the surface argument at CTV_SURFACE (as for Draw);
+# GetSurfaceDesc (slot 0x58) writes a width and height into the stack
+# DDSURFACEDESC (recorded by its 0x6c bytes: zeroed with its size), GetDC
+# writes a DC. CheckResult, CreditsText::Load (its file name by contents)
+# and Timer::Restart are probed; the std::string code runs.
+
+def ctv_write_desc(machine, ecx, args, h):
+    if args[1] != 0:
+        machine.guest_write(args[1] + 8, struct.pack("<II", (h >> 8) & 0x7ff, (h >> 20) & 0x7ff))
+
+
+def ctv_load_record(machine, ecx, args):
+    return (bytes(machine.guest_read(args[0], 24)), *args[1:])
+
+
+def ctv_init_presets(rng, pool, args):
+    return [(CTV_SURFACE + 8, SURFACE_IFACE, 4), (SURFACE_IFACE - WORLD_BASE, FAKE_VTABLE, 4),
+            (0x68, WORLD_BASE + CTV_SCROLLER, 4)]
+
+
+SPECS += [
+    # 0x5a40a2: the path string without a buffer (Load gets ""): dead, the
+    # concatenation always allocates one (it crashes if that fails).
+    Spec("Credits_CreditsView_Init", 0x005a3fc0, "thiscall", [one_of(WORLD_BASE + CTV_SURFACE)], eax_mask=0,
+         presets=ctv_init_presets, exempt_blocks=(0x005a40a2,),
+         virtuals={0x58: (2, {1: 0x6c}, {"com": True, "returns": hresult_from}),
+                   0x44: (2, {1: 0}, {"com": True, "returns": hresult_from}),  # &dc: a stack local
+                   0x68: (2, {}, {"com": True, "returns": hresult_from})},
+         virtual_effects={0x58: ctv_write_desc, 0x44: ctv_write_dc},
+         callees={0x5bf2e0: (2, "thiscall", dlg_check_result), 0x5a1f70: (4, "thiscall", "probe", None,
+                                                                          ctv_load_record),
+                  0x59f2a0: (1, "thiscall", "probe")}),
+]

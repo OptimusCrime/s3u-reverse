@@ -28,15 +28,27 @@
 //              original's order (the try block's objects first, the report,
 //              then the file owner), which differs only for an exception
 //              nobody catches.
+//   0x005a3fc0 CreditsView::Init(CSurface*) ret 4: stores the surface, the
+//              time (cmy::impuls::Now), the surface's width and height
+//              (GetSurfaceDesc, slot 0x58, CheckResult "CSurface::
+//              DDGetSurfaceDesc", once more after DDERR_SURFACELOST), its DC
+//              (as Draw), Load of g_gameFolder + "data.dat" (a std::string
+//              built by string_concat_cstr 0x401c70 and freed by erase +
+//              _Tidy; unwinding: ~string / _Tidy_free), the DC given back,
+//              then the scroller's timer: no catch-up, clamp, Restart(time);
+//              EAX = Restart's.
 // EAX of Draw and FileData is not used by the callers; Load's AL neither
 // (CreditsView::Init).
 
 #include "game/framework/framework_layout.h"
+#include "game/globals.h"
+#include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 
 #include <windows.h>
 
@@ -92,6 +104,9 @@ S3RE_HOOK(0x005a4160, Credits_CreditsView_Draw, ViewFn, Original_Credits_Credits
 S3RE_HOOK(0x0059fcd0, Credits_FileData_Construct, FileDataConstructFn, Original_Credits_FileData_Construct,
           Credits_FileData_Construct);
 S3RE_HOOK(0x005a1f70, Credits_CreditsText_Load, LoadFn, Original_Credits_CreditsText_Load, Credits_CreditsText_Load);
+using InitFn = std::uint32_t(__fastcall*)(CreditsView* self, void* edx, CSurface* surface);
+std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* edx, CSurface* surface);
+S3RE_HOOK(0x005a3fc0, Credits_CreditsView_Init, InitFn, Original_Credits_CreditsView_Init, Credits_CreditsView_Init);
 
 // Purpose: Draws one frame of the credits: advances the scrolling by the
 // time and draws the visible text onto the dialog's surface.
@@ -335,6 +350,118 @@ std::uint32_t __fastcall Credits_CreditsText_Load(CreditsText* self, void* /*edx
         FreeOwner(owner);  // the FileData owner (state 0), also after a throw
     }
     return 1;
+}
+
+namespace {
+
+constexpr std::uintptr_t kGetSurfaceDescSlot = 0x58;
+constexpr std::uintptr_t kConcatChars = 0x00401c70;   // std::string::string_concat_cstr
+constexpr std::uintptr_t kStringErase = 0x00407b10;   // std::string::erase
+constexpr std::uintptr_t kStringTidy = 0x00402170;    // std::string::_Tidy
+constexpr std::uintptr_t kStringDestroy = 0x00401b60; // std::string::~string
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;
+constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
+constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
+constexpr std::uint32_t kSurfaceDescBytes = 0x6c;     // DDSURFACEDESC
+
+#pragma pack(push, 1)
+struct SurfaceDesc {  // DDSURFACEDESC (only the size and the dimensions are used)
+    std::uint32_t size;    // +0x00
+    std::uint32_t flags;   // +0x04
+    std::uint32_t height;  // +0x08
+    std::uint32_t width;   // +0x0c
+    std::uint8_t rest[kSurfaceDescBytes - 0x10];
+};
+#pragma pack(pop)
+static_assert(sizeof(SurfaceDesc) == kSurfaceDescBytes);
+
+using GetSurfaceDescFn = std::int32_t(__stdcall*)(void* iface, SurfaceDesc* desc);
+using ConcatCharsFn = msvc6::String*(__fastcall*)(msvc6::String* self, const msvc6::String* left, const char* right);
+using StringEraseFn = msvc6::String*(__fastcall*)(msvc6::String* self, void* edx, std::uint32_t position,
+                                                 std::uint32_t count);
+using StringTidyFn = void(__fastcall*)(msvc6::String* self, void* edx, std::uint32_t built);
+using StringFn = void(__fastcall*)(msvc6::String* self, void* edx);
+using LoadTextFn = std::uint32_t(__fastcall*)(CreditsText* self, void* edx, const char* file, void* dc,
+                                              std::int32_t width, std::int32_t height);
+using TimerRestartFn = std::uint32_t(__fastcall*)(cmy::Timer* self, void* edx, std::int32_t now);
+
+// Init's unwind states of the path string (unwind map 0x680e00).
+enum class PathState { None, Built, Erasing };
+
+void* GetDCRetrying(CSurface* surface) {
+    void* dc;
+    for (;;) {
+        void* const iface = surface->simple.surface;
+        std::int32_t hr = Slot<GetDCFn>(iface, kGetDCSlot)(iface, &dc);
+        if (hr == 0) {
+            break;
+        }
+        if (hr != kWasStillDrawing) {
+            hr = Check(surface, hr, texts::kDDGetDC);
+        }
+        if (hr == 0) {
+            break;
+        }
+    }
+    return dc;
+}
+
+void ReleaseDC(CSurface* surface, void* dc) {
+    void* iface = surface->simple.surface;
+    if (Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC) == kSurfaceLost) {
+        iface = surface->simple.surface;
+        Check(surface, Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc), texts::kDDReleaseDC);
+    }
+}
+
+void LoadText(CreditsView* self, void* dc, msvc6::String* path, PathState* state) {
+    reinterpret_cast<ConcatCharsFn>(kConcatChars)(path, &g_gameFolder.get(), texts::kCreditsFileName.c_str());
+    *state = PathState::Built;
+    const char* const name = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
+    reinterpret_cast<LoadTextFn>(kLoad)(&self->text, nullptr, name, dc, self->width, self->height);
+    *state = PathState::Erasing;
+    reinterpret_cast<StringEraseFn>(kStringErase)(path, nullptr, 0, g_stringNpos.get());
+    *state = PathState::None;
+    reinterpret_cast<StringTidyFn>(kStringTidy)(path, nullptr, 1);
+}
+
+}  // namespace
+
+// Purpose: Prepares the credits view on the dialog's surface: its size,
+// the credits text laid out (DATA.DAT's folder + "data.dat"), the
+// scroller's timer started.
+std::uint32_t __fastcall Credits_CreditsView_Init(CreditsView* self, void* /*edx*/, CSurface* surface) {
+    self->surface = surface;
+    const std::int32_t now = reinterpret_cast<NowFn>(kNow)();
+    SurfaceDesc desc{};
+    desc.size = kSurfaceDescBytes;
+    void* iface = surface->simple.surface;
+    if (Check(surface, Slot<GetSurfaceDescFn>(iface, kGetSurfaceDescSlot)(iface, &desc), texts::kDDGetSurfaceDesc) ==
+        kSurfaceLost) {
+        iface = surface->simple.surface;
+        Check(surface, Slot<GetSurfaceDescFn>(iface, kGetSurfaceDescSlot)(iface, &desc), texts::kDDGetSurfaceDesc);
+    }
+    self->width = static_cast<std::int32_t>(desc.width);
+    self->height = static_cast<std::int32_t>(desc.height);
+    void* const dc = GetDCRetrying(static_cast<CSurface*>(self->surface));
+    msvc6::String path;
+    PathState state = PathState::None;
+    __try {
+        LoadText(self, dc, &path, &state);
+    } __finally {
+        if (_abnormal_termination()) {
+            if (state == PathState::Built) {
+                reinterpret_cast<StringFn>(kStringDestroy)(&path, nullptr);
+            } else if (state == PathState::Erasing) {
+                reinterpret_cast<StringFn>(kStringTidyFree)(&path, nullptr);
+            }
+        }
+    }
+    ReleaseDC(static_cast<CSurface*>(self->surface), dc);
+    cmy::Timer* const timer = &self->text.scroller->timer;
+    timer->catch_up = 0;
+    timer->clamp = 1;
+    return reinterpret_cast<TimerRestartFn>(kTimerRestart)(timer, nullptr, now);
 }
 
 }  // namespace s3re::game::credits
