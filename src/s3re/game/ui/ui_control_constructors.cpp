@@ -196,8 +196,8 @@ constexpr std::int32_t kProgressBackColour = 0xfc;
 constexpr std::int32_t kProgressValue = 0x100;
 constexpr std::int32_t kProgressMaximum = 0x104;
 constexpr std::uint32_t kProgressFont = 0x24;
-constexpr std::uint32_t kBarColour = 0xe67800;
-constexpr std::uint32_t kBackColour = 0xc82828;
+constexpr std::uint32_t kBarColour = 0xe67800;   // raw-ok: a colour (0x00bbggrr), not an offset
+constexpr std::uint32_t kBackColour = 0xc82828;  // raw-ok: a colour
 
 // CUpDown's.
 constexpr std::int32_t kUpDownElement = 0x224;
