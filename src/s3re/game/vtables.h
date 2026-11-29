@@ -301,6 +301,8 @@ inline constexpr std::uint32_t kStdLogicError = 0x65a548;  // std::logic_error
 inline constexpr std::uint32_t kStdOutOfRange = 0x65a538;  // std::out_of_range
 inline constexpr std::uint32_t kStdLengthError = 0x65db54;  // std::length_error (libs-r11)
 inline constexpr std::uint32_t kCrtException = 0x65de1c;  // the C runtime's exception (libs-r11)
+inline constexpr std::uint32_t kNonRttiObject = 0x65dbf4;  // __non_rtti_object (libs-r11)
+inline constexpr std::uint32_t kBadCast = 0x65dc80;        // bad_cast (libs-r11)
 // ---- wip/ddraw-render: DirectDraw wrappers (Ddraw.cpp). The classes with
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.

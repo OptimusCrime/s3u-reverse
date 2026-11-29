@@ -23,6 +23,11 @@
 //              0x402170, ~exception.
 //   0x0061e612 scalar deleting destructor (flags) ret 4.
 //   0x0061e5f5 _Doraise(): throws a copy by value (throw info 0x690650).
+// The RTTI runtime's errors (exception's layout):
+//   0x0061f8ba __non_rtti_object(const char* what) ret 4 (__RTtypeid):
+//              exception(&what), vtable 0x65dbf4; EAX = this.
+//   0x0061fb07 bad_cast(const char* const& what) ret 4 (__RTDynamicCast):
+//              exception(what), vtable 0x65dc80; EAX = this.
 
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -94,6 +99,9 @@ void* __fastcall LengthError_Copy(void* self, void* edx, const void* x);
 void __fastcall LengthError_Destroy(void* self, void* edx);
 void* __fastcall LengthError_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
 void __fastcall LengthError_Doraise(void* self, void* edx);
+using FromTextValueFn = void*(__fastcall*)(void* self, void* edx, const char* what);
+void* __fastcall NonRttiObject_Construct(void* self, void* edx, const char* what);
+void* __fastcall BadCast_Construct(void* self, void* edx, const char* const* what);
 
 S3RE_HOOK(0x006215c3, Exception_FromText, FromTextFn, Original_Exception_FromText, Exception_FromText);
 S3RE_HOOK(0x00621600, Exception_Copy, CopyFn, Original_Exception_Copy, Exception_Copy);
@@ -104,6 +112,9 @@ S3RE_HOOK(0x0061e5b8, LengthError_Destroy, DestroyFn, Original_LengthError_Destr
 S3RE_HOOK(0x0061e612, LengthError_DeletingDestructor, DeletingFn, Original_LengthError_DeletingDestructor,
           LengthError_DeletingDestructor);
 S3RE_HOOK(0x0061e5f5, LengthError_Doraise, DestroyFn, Original_LengthError_Doraise, LengthError_Doraise);
+S3RE_HOOK(0x0061f8ba, NonRttiObject_Construct, FromTextValueFn, Original_NonRttiObject_Construct,
+          NonRttiObject_Construct);
+S3RE_HOOK(0x0061fb07, BadCast_Construct, FromTextFn, Original_BadCast_Construct, BadCast_Construct);
 
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).
@@ -184,6 +195,22 @@ void __fastcall LengthError_Doraise(void* self, void* /*edx*/) {
     __assume(0);
 }
 
+// Purpose: Constructor of the error __RTtypeid throws for an object
+// without run-time type information.
+void* __fastcall NonRttiObject_Construct(void* self, void* /*edx*/, const char* what) {
+    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, &what);
+    static_cast<Exception*>(self)->vtable = game::vtables::kNonRttiObject;
+    return self;
+}
+
+// Purpose: Constructor of the error a failed dynamic_cast to a reference
+// throws (bad_cast).
+void* __fastcall BadCast_Construct(void* self, void* /*edx*/, const char* const* what) {
+    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, what);
+    static_cast<Exception*>(self)->vtable = game::vtables::kBadCast;
+    return self;
+}
+
 // ---------------------------------------------------------------------------
 // Tests: random texts and messages (empty, short, shared buffers), the
 // "free the text" flag set or not, the copy onto a random object; the
@@ -225,6 +252,8 @@ bool SameError(test::Context& ctx, const StdError& a, const StdError& b, bool wi
 }
 
 struct ErrorOps {
+    FromTextValueFn nonRtti;
+    FromTextFn badCast;
     FromTextFn fromText;
     CopyFn exceptionCopy;
     DestroyFn exceptionDestroy;
@@ -255,12 +284,12 @@ bool RaiseCaught(DestroyFn doraise, const StdError* error, StdError* out, std::u
 }
 
 void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
-    const ErrorOps original{Original_Exception_FromText,  Original_Exception_Copy,  Original_Exception_Destroy,
+    const ErrorOps original{Original_NonRttiObject_Construct, Original_BadCast_Construct, Original_Exception_FromText,  Original_Exception_Copy,  Original_Exception_Destroy,
                             Original_LogicError_FromString, Original_LengthError_Copy, Original_LengthError_Destroy,
                             Original_LengthError_Doraise};
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
-        const int op = static_cast<int>(rng.Below(5));
+        const int op = static_cast<int>(rng.Below(7));
         StdError source;
         FillError(rng, source);
         source.base.vtable = game::vtables::kStdLengthError;
@@ -285,6 +314,12 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             case 1: ops.exceptionCopy(&r, nullptr, &source); break;
             case 2: ops.fromString(&r, nullptr, &source.message); break;
             case 3: ops.lengthCopy(&r, nullptr, &source); break;
+            case 5: ops.nonRtti(&r, nullptr, kTexts[i % 4]); break;
+            case 6: {
+                const char* text = kTexts[i % 4];
+                ops.badCast(&r, nullptr, &text);
+                break;
+            }
             default: {
                 std::uintptr_t info = 0;
                 const bool threw = RaiseCaught(ops.doraise, &source, &r, &info);
@@ -293,7 +328,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             }
             }
         }
-        same &= SameError(ctx, results[0], results[1], op >= 2, op == 4);
+        same &= SameError(ctx, results[0], results[1], op >= 2 && op <= 4, op == 4);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: op %d", i, op);
             return;
@@ -302,7 +337,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
         // a thrown copy was destroyed by the unwinding already).
         for (int k = 0; k < 2 && op != 4; ++k) {
             const ErrorOps& ops = k == 0 ? original : candidate;
-            if (op >= 2) {
+            if (op >= 2 && op <= 4) {
                 ops.lengthDestroy(&results[k], nullptr);
             } else {
                 ops.exceptionDestroy(&results[k], nullptr);
@@ -310,7 +345,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             same &= S3RE_EXPECT_EQ(results[k].base.vtable,
                                    op >= 2 ? game::vtables::kCrtException : game::vtables::kCrtException);
         }
-        if (op >= 2 && op != 4) {
+        if (op == 2 || op == 3) {
             same &= S3RE_EXPECT_EQ(results[0].message.len, results[1].message.len);
         }
         if (!same) {
@@ -330,7 +365,7 @@ void* __fastcall WrongExceptionCopy(void* self, void* edx, const void* x) {
 
 S3RE_TEST(ExceptionClasses_MatchOriginal) {
     CompareErrors(ctx,
-                  {&Exception_FromText, &Exception_Copy, &Exception_Destroy, &LogicError_FromString,
+                  {&NonRttiObject_Construct, &BadCast_Construct, &Exception_FromText, &Exception_Copy, &Exception_Destroy, &LogicError_FromString,
                    &LengthError_Copy, &LengthError_Destroy, &LengthError_Doraise},
                   3000);
 }
@@ -338,7 +373,7 @@ S3RE_TEST(ExceptionClasses_MatchOriginal) {
 S3RE_TEST(ExceptionClasses_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareErrors(probe,
-                  {&Exception_FromText, &WrongExceptionCopy, &Exception_Destroy, &LogicError_FromString,
+                  {&NonRttiObject_Construct, &BadCast_Construct, &Exception_FromText, &WrongExceptionCopy, &Exception_Destroy, &LogicError_FromString,
                    &LengthError_Copy, &LengthError_Destroy, &LengthError_Doraise},
                   500);
     S3RE_EXPECT(probe.failures() > 0);

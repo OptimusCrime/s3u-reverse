@@ -11756,3 +11756,11 @@ SPECS += [
          [one_of(WORLD_BASE + 0x200), between(1, 12), ehv_count, one_of(EHV_DTOR)], eax_mask=0,
          callees=EHV_PROBES, exempt_blocks=(0x0061f246, 0x0061f250, 0x0061f268, 0x0061f276)),  # + the filter
 ]
+
+# -- libs-r11: the RTTI runtime's error constructors (msvc6/exception_classes.cpp) --
+SPECS += [
+    Spec("NonRttiObject_Construct", 0x0061f8ba, "thiscall", [one_of(STRING_TEXT_PTR)], presets=error_objects,
+         new_fails=0.2),
+    Spec("BadCast_Construct", 0x0061fb07, "thiscall", [one_of(WORLD_BASE + STRING_OTHER + 4)],
+         presets=error_objects, new_fails=0.2),
+]
