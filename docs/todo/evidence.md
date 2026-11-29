@@ -172,7 +172,9 @@ cast within ~8 tiles of the map edge (kept).
   texts from g_gameSettings, network side), __RTDynamicCast 0x61f9f0 (a crt
   candidate: called directly by InitSurfaces and the UI code; the RTTI walk
   with its SI/MI/VI helpers), GetMemberDword2C 0x49d8f0 (a 4-byte folded
-  getter, not hooked yet), Win32::CThread::OnStart 0x610370 /
+  getter, not hooked yet: InitSurfaces pushes ECX after `sete cl` as
+  DetachFromMedium's argument, so its upper bytes are the getter's ECX;
+  hooking it needs ECX kept or the tests masking that argument), Win32::CThread::OnStart 0x610370 /
   CWindowedApp::OnStart 0x60f880 (the base start-ups the OnStarts call;
   _set_se_translator, PeekMessageA). CGameDrawer::EnumDevicesCallback
   0x5b7430. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
