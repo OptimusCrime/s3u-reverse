@@ -1015,4 +1015,41 @@ inline constexpr GameText kLpButton{0x698b98};  // "lpButton"
 inline constexpr GameText kLpEdit{0x698ba4};    // "lpEdit"
 inline constexpr GameText kLpText{0x698bac};    // "lpText"
 // --- listview-r10 end ---
+// --- drawer-r10 ---
+// DirectX::CGameThread::OnStart / CApplication::OnStart: VERIFY(hKernel != NULL)
+// (DirectX\Gamebase.cpp line 369, DirectX\Dxbase.cpp line 75).
+inline constexpr GameText kOle32{0x79dfa8};               // "ole32"
+inline constexpr GameText kCoInitializeEx{0x79df88};      // "CoInitializeEx"
+inline constexpr GameText kVerifyKernelNotNull{0x79df98}; // "hKernel != NULL"
+inline constexpr GameText kDxbaseFile{0x79e768};          // "E:\Siedler3\DirectX\Dxbase.cpp"
+// Cpu_Detect (0x5c3810): the CPU names it stores in g_cpuName.
+inline constexpr GameText kCpuIntelPentium{0x7a1340};  // "Intel Pentium"
+inline constexpr GameText kCpuIntelPentiumPro{0x7a132c};  // "Intel Pentium Pro"
+inline constexpr GameText kCpuIntelPentiumII{0x7a1318};  // "Intel Pentium II"
+inline constexpr GameText kCpuAmd486{0x7a12e8};  // "AMD 486/Am5x86"
+inline constexpr GameText kCpuAmdK5Model0{0x7a12f8};  // "AMD K5 Model 0"
+inline constexpr GameText kCpuAmdK5Model1{0x7a1308};  // "AMD K5 Model 1"
+inline constexpr GameText kCpuAmdK5Model2{0x7a12d8};  // "AMD K5 Model 2"
+inline constexpr GameText kCpuAmdK5Model3{0x7a12c0};  // "AMD K5 Model 3"
+inline constexpr GameText kCpuAmdK6{0x7a12d0};  // "AMD K6"
+// CDrawer::InitSurfaces (0x42e430): its DebugLog formats and out-of-memory texts.
+inline constexpr GameText kDrawFlags{0x6991cc};  // "DRAW: Flags %i %i %i %i"
+inline constexpr GameText kLpBack{0x6991b8};  // "lpBack"
+inline constexpr GameText kLpFlipPrimary{0x699158};  // "lpFlipPrimary"
+inline constexpr GameText kDrawReopening{0x699138};  // "DRAW: Reopening graphics files"
+inline constexpr GameText kDrawDetachFlags{0x699120};  // "DRAW: DetachFlags %u"
+inline constexpr GameText kDrawOpen1{0x699110};  // "DRAW: Open.1"
+inline constexpr GameText kDrawOpen2{0x699100};  // "DRAW: Open.2"
+inline constexpr GameText kDrawOpen3{0x6990f0};  // "DRAW: Open.3"
+inline constexpr GameText kDrawOpen4{0x6990e0};  // "DRAW: Open.4"
+inline constexpr GameText kDrawOpen5{0x6990d0};  // "DRAW: Open.5"
+inline constexpr GameText kDrawOpen6{0x6990c0};  // "DRAW: Open.6"
+inline constexpr GameText kDrawOpen7{0x6990b0};  // "DRAW: Open.7"
+inline constexpr GameText kDrawOpen23{0x6990a0};  // "DRAW: Open.23"
+inline constexpr GameText kLpMouseSurface{0x699090};  // "lpMouseSurface"
+inline constexpr GameText kLpLandscape{0x699084};  // "lpLandscape"
+inline constexpr GameText kLpTextSurface{0x699074};  // "lpTextSurface"
+inline constexpr GameText kProtectionLog{0x699020};  // "PROTECTION: %i %i %i %i %i %i %i"
+inline constexpr GameText kDrawCreationError{0x699004};  // "DRAW: Error during creation"
+// (end of drawer-r10)
 }  // namespace s3re::game::texts

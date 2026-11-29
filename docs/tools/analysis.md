@@ -55,6 +55,18 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   `dumpbin /disasm /range:<start>,<end> S3.EXE` (VS `dumpbin.exe` in
   `VC\Tools\MSVC\14.50.35717\bin\Hostx64\x86`). The function end is the next
   start in `re/ghidra_functions.tsv` / `re/extra_functions.tsv`.
+- **Branches into a hooked prologue** (wip/drawer-r10): `python
+  tools/prologue_branches.py` lists every hooked function (inventory hook
+  not `none`) with a direct branch into the instructions its hook
+  overwrites (the first 5 bytes rounded up to whole instructions; "inside":
+  the Original_ trampoline can't run it, e.g. CGameThread::Main's loop to
+  0x5b63d4), or a branch from inside the function to its own start
+  ("start": recursion or a loop that reaches our replacement, so an
+  in-process test through Original_ runs ours after the first step).
+  Findings already handled are listed in its `HANDLED` table with how,
+  data that dumpbin decoded as code in `NOT_CODE`; exit code 1 on an
+  unhandled one. Run it after hooking a new function; `--all-hooks` shows
+  what the not yet hooked functions would add.
 - **Very large decompilations** (e.g. `UpdateSettlers`, 340k characters) are
   too big for the context window. Analyze the saved tool output with a
   script (callees, strings, field offsets) instead of reading it whole.

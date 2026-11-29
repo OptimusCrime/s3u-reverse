@@ -390,6 +390,8 @@ add_library(s3re SHARED
     game/graphics/landscape_tests.cpp
     game/graphics/drawer_flip.cpp
     game/graphics/drawer_init_surfaces.cpp
+    game/graphics/drawer_surface_setup.cpp
+    game/graphics/drawer_surface_setup_tests.cpp
     game/graphics/frame_drawer.cpp
     game/graphics/frame_drawer_tests.cpp
 
@@ -415,6 +417,9 @@ add_library(s3re SHARED
     game/framework/directx_devices_tests.cpp
     game/framework/directx_gamebase.cpp
     game/framework/directx_gamebase_tests.cpp
+    game/framework/directx_com_start.cpp
+    game/framework/directx_surface_copy.cpp
+    game/framework/directx_surface_copy_tests.cpp
     game/framework/directx_input.cpp
     game/framework/directx_input_tests.cpp
     game/framework/directx_sound.cpp

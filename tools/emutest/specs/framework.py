@@ -2972,3 +2972,202 @@ SPECS += [
     Spec("DirectX_CDirectPlayException_ErrorCodeToString", 0x005c0430, "fastcall",
          [one_of(STRING_RESULT_PTR), dp_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005c0608,)),
 ]
+
+
+# -- wip/drawer-r10: CGameThread::OnStart, CApplication::OnStart, SetActive,
+# IsActive (directx_com_start.cpp). GetModuleHandleA / CoInitialize are API
+# probes; CoInitializeEx is GetProcAddress' PROC_SLOT (a COM-style call with
+# 2 arguments). CThread::OnStart's thunk and CWindowedApp::OnStart are
+# probed callees (the base start-ups, not part of this batch). A failed
+# GetModuleHandleA runs the real ThrowWin32Error, which ends in
+# _CxxThrowException.
+def com_hresult(h):
+    return [0, 1, 0x80010106, h & 0xFFFFFFFF][(h >> 3) & 3]
+
+
+COM_START_CALLEES = {
+    0x0060e5d0: (0, "thiscall", "probe"),  # Win32::CThread::OnStart (jmp thunk)
+    0x0060f880: (0, "thiscall", "probe"),  # Win32::CWindowedApp::OnStart
+}
+
+
+def com_start_spec(name, address, exempt):
+    # Dead (exempt): as sync_spec's, the free of the location's first
+    # temporary (its buffer is shared with the location by then) and the
+    # code after ThrowWin32Error, which destroys the location as if the
+    # throw returned.
+    return Spec(name, address, "thiscall", [], presets=sync_world, globals=empty_text, callees=COM_START_CALLEES,
+                virtuals={DS_PROC_SLOT: (2, {}, {"com": True, "returns": com_hresult})}, exempt_blocks=exempt)
+
+
+SPECS += [
+    com_start_spec("DirectX_CGameThread_OnStart", 0x005b6160,
+                   (0x5b626a, 0x5b62c1, 0x5b62d7, 0x5b62de, 0x5b62e3, 0x5b630f, 0x5b6317, 0x5b6319, 0x5b631d,
+                    0x5b6343, 0x5b634f, 0x5b6357, 0x5b6365, 0x5b636f, 0x5b6373, 0x5b6379, 0x5b6382)),
+    com_start_spec("DirectX_CApplication_OnStart", 0x005b8d40,
+                   (0x5b8e47, 0x5b8e9b, 0x5b8eb1, 0x5b8eb8, 0x5b8ebd, 0x5b8ee7, 0x5b8eef, 0x5b8ef1, 0x5b8ef5,
+                    0x5b8f1b, 0x5b8f27, 0x5b8f2d, 0x5b8f39, 0x5b8f43, 0x5b8f47, 0x5b8f4d, 0x5b8f56)),
+    # AL only: EAX's upper bytes are the caller's (see directx_com_start.cpp).
+    Spec("DirectX_CApplication_SetActive", 0x005b8c30, "thiscall", [anything], eax_mask=0xFF),
+    Spec("DirectX_CApplication_IsActive", 0x005b8c40, "thiscall", [], eax_mask=0xFF),
+]
+
+
+# -- wip/drawer-r10: the SurfaceCopy benchmark (directx_surface_copy.cpp).
+# cpuid is the emulator's hook (emu.Emulator._on_cpuid: values fixed by the
+# case and the count, sometimes ECX == 1 and sometimes the MMX bit). Two
+# CSurfaces at SC_SURFACES (+0x40 apart), their IDirectDrawSurface fakes,
+# a common owner (game slot 0x0c: CheckResult's restore on a lost
+# surface). IDirectDrawSurface::Lock (COM 0x64) fills the description: a
+# small size, a pitch, bits in a buffer per interface (sometimes the same
+# buffer for both, so overlapping copies are compared too) and a bit
+# count. Rectangle lists at SC_RECTS (source) / SC_RECTS + 0x100
+# (destination). Not reachable here (exempt): the __except blocks of
+# Cpu_GetSignature / Cpu_HasMmx (cpuid or emms faulting on CPUs without
+# them) and LockedCopy's catch (...) handlers (the emulator ends a run at
+# the throw; the in-process test SurfaceCopy_LockedCopyUnlocksOnException
+# covers them).
+SC = 0x1B00000
+SC_SURFACES = SC
+SC_IFACES = SC + 0x100
+SC_OWNER = SC + 0x200
+SC_RECTS = SC + 0x400
+SC_OUT = SC + 0x800
+SC_BITS = SC + 0x1000          # buffers 0x4000 apart
+SC_ROW_SRC = SC + 0x20000      # the row copies' own buffers
+SC_ROW_DST = SC + 0x30000
+SC_ROUTINE_SLOT = 0x3E0         # MeasureTime's routine as a virtual probe
+
+
+def sc_rect_fields(rng, at, count, small=False):
+    fields = []
+    for k in range(count):
+        left, top = rng.randrange(0, 41), rng.randrange(0, 11)
+        width = rng.choice([0, 1, 3, 11, 12, 16, 23, 24, 47, 64, 100]) if not small else rng.randrange(0, 13)
+        if rng.random() < 0.3:
+            width = rng.randrange(0, 101)
+        height = rng.choice([0, 1, 2, 3, 6])
+        for i, v in enumerate((left, top, left + width, top + height)):
+            fields.append((at + 16 * k + 4 * i, v, 4))
+        for i in range(4):   # the destination rectangle (right / bottom unused)
+            fields.append((at + 0x100 + 16 * k + 4 * i, rng.randrange(0, 41) if i < 2 else rng.getrandbits(32), 4))
+    return fields
+
+
+def sc_surface_world(rng, pool, args):
+    fields = [(SC_OWNER, FAKE_VTABLE, 4)]
+    for k in range(2):
+        surface, iface = SC_SURFACES + 0x40 * k, SC_IFACES + 0x40 * k
+        fields += [(surface + 8, WORLD_BASE + iface, 4), (surface + 0xC, WORLD_BASE + SC_OWNER, 4),
+                   (surface + 0x10, rng.choice([1, 2, 3, 3, 0, 4, rng.getrandbits(32)]), 4),
+                   (iface, FAKE_VTABLE, 4)]
+    if rng.random() < 0.2:   # both surfaces use the same interface (and buffer)
+        fields.append((SC_SURFACES + 0x40 + 8, WORLD_BASE + SC_IFACES, 4))
+    return fields + sc_rect_fields(rng, SC_RECTS, 3)
+
+
+def sc_lock_desc(machine, ecx, args, h):
+    """IDirectDrawSurface::Lock(rect, desc, flags, event): a description."""
+    desc = args[2]
+    which = 0 if args[0] == WORLD_BASE + SC_IFACES else 1
+    for offset, value in ((8, h & 15), (0xC, (h >> 4) & 63), (0x10, (64, 128, 256, 96)[(h >> 10) & 3]),
+                          (0x24, WORLD_BASE + SC_BITS + 0x4000 * which + ((h >> 12) & 31)),
+                          (0x54, (8, 16, 24, 32, 32, 16, 8, (h >> 20) & 0xFF)[(h >> 17) & 7])):
+        machine.guest_write(desc + offset, struct.pack("<I", value))
+
+
+def sc_hresult(h):
+    """DD_OK mostly (Lock and the blits retry until they get it), sometimes
+    still drawing, lost, another error or a success code."""
+    return hresult_from(h)
+
+
+SC_COM = {0x0c: 0,
+          # Blt (rectangles by contents: MeasureTime's is on its stack; fx:
+          # size, DDFX, ROP) and BltFast (the source rectangle).
+          0x14: (6, {1: 16, 3: 16, 5: ((0, 12),)}, {"com": True, "returns": sc_hresult}),
+          0x1c: (6, {4: 16}, {"com": True, "returns": sc_hresult}),
+          0x34: (2, {}, {"com": True, "returns": sc_hresult}),               # GetBltStatus
+          0x64: (5, {2: ((0, 4),)}, {"com": True, "returns": sc_hresult}),   # Lock (desc: dwSize)
+          0x80: (2, {}, {"com": True, "returns": sc_hresult})}               # Unlock
+SC_EFFECTS = {0x64: sc_lock_desc}
+SC_COM_OK = {offset: (entry if not isinstance(entry, tuple) else
+                      (entry[0], entry[1], {**entry[2], "returns": lambda h: 0}))
+             for offset, entry in SC_COM.items()}
+
+
+def sc_surface(k):
+    return lambda rng, pool: WORLD_BASE + SC_SURFACES + 0x40 * k
+
+
+def sc_count(rng, pool):
+    return rng.choice([1, 1, 2, 3, 0])
+
+
+def sc_spec(name, address, args, **kwargs):
+    return Spec(name, address, "fastcall", args, presets=sc_surface_world, virtuals=SC_COM,
+                virtual_effects=SC_EFFECTS, callees=EXCEPTION_CTORS, **kwargs)
+
+
+def sc_row_world(rng, pool, args):
+    return sc_rect_fields(rng, SC_RECTS, 3)
+
+
+def sc_bits(base, overlap_chance=0.0):
+    def generate(rng, pool):
+        if rng.random() < overlap_chance:   # inside the source buffer: an overlapping copy
+            return WORLD_BASE + SC_ROW_SRC + 0x2000 + rng.randrange(-24, 25)
+        return WORLD_BASE + base + 0x2000 + rng.randrange(0, 16)
+    return generate
+
+
+def sc_pitch(rng, pool):
+    return rng.choice([64, 128, 256, 512, 96, 200, -128, -256])
+
+
+def sc_row_spec(name, address, exempt=()):
+    return Spec(name, address, "fastcall",
+                [sc_bits(SC_ROW_SRC), sc_pitch, sc_bits(SC_ROW_DST, 0.15), sc_pitch, one_of(1, 2, 3, 4),
+                 sc_count, one_of(WORLD_BASE + SC_RECTS), one_of(WORLD_BASE + SC_RECTS + 0x100)],
+                presets=sc_row_world, exempt_blocks=exempt)
+
+
+SPECS += [
+    # 0x5c393e / 0x5c3944: the __except filter and handler (cpuid faulting).
+    Spec("Cpu_GetSignature", 0x005c3900, "cdecl", [], exempt_blocks=(0x5c393e, 0x5c3944)),
+    # 0x5c39ae / 0x5c39b4: cpuid faulting; 0x5c3a09 / 0x5c3a0f: emms faulting.
+    Spec("Cpu_HasMmx", 0x005c3970, "cdecl", [], exempt_blocks=(0x5c39ae, 0x5c39b4, 0x5c3a09, 0x5c3a0f)),
+    # Dead (exempt): the AMD K5 / K6 names (signature & 0xff0 = 0x500, 0x510,
+    # 0x520, 0x530, 0x560 is family 5, which returned before the switch).
+    Spec("Cpu_Detect", 0x005c3810, "cdecl", [], eax_mask=0,
+         exempt_blocks=(0x5c38ac, 0x5c38b7, 0x5c38cd, 0x5c38e5, 0x5c38f0)),
+    sc_row_spec("SurfaceCopy_CopyRectsMovs", 0x005c3a60),
+    # Dead (exempt): the negative-remainder fix-ups of the alignment (the
+    # destination address and 16 - remainder are below 2^31 here; for the
+    # game's surfaces too), and the head clamped to the row (the head is
+    # below 16, the row at least 46 bytes).
+    sc_row_spec("SurfaceCopy_CopyRectsFpu", 0x005c3d60, (0x5c3dd6, 0x5c3de9, 0x5c3df5)),
+    sc_row_spec("SurfaceCopy_CopyRectsMmx", 0x005c3f00, (0x5c3f76, 0x5c3f89, 0x5c3f95)),
+    sc_spec("SurfaceCopy_LockedCopy", 0x005c3b40,
+            [sc_surface(0), sc_surface(1), sc_count, one_of(WORLD_BASE + SC_RECTS),
+             one_of(WORLD_BASE + SC_RECTS + 0x100), one_of(0x005c3a60, 0x005c3d60, 0x005c3f00)]),
+    sc_spec("SurfaceCopy_Movs", 0x005c3a40, [sc_surface(0), sc_surface(1), sc_count, one_of(WORLD_BASE + SC_RECTS),
+                                             one_of(WORLD_BASE + SC_RECTS + 0x100)]),
+    sc_spec("SurfaceCopy_Fpu", 0x005c3d40, [sc_surface(0), sc_surface(1), sc_count, one_of(WORLD_BASE + SC_RECTS),
+                                            one_of(WORLD_BASE + SC_RECTS + 0x100)]),
+    sc_spec("SurfaceCopy_Mmx", 0x005c3ee0, [sc_surface(0), sc_surface(1), sc_count, one_of(WORLD_BASE + SC_RECTS),
+                                            one_of(WORLD_BASE + SC_RECTS + 0x100)]),
+    sc_spec("SurfaceCopy_Blt", 0x005c4070, [sc_surface(0), sc_surface(1), sc_count, one_of(WORLD_BASE + SC_RECTS),
+                                            one_of(WORLD_BASE + SC_RECTS + 0x100)]),
+    sc_spec("SurfaceCopy_BltFast", 0x005c40f0, [sc_surface(0), sc_surface(1), sc_count,
+                                                one_of(WORLD_BASE + SC_RECTS), one_of(WORLD_BASE + SC_RECTS + 0x100)]),
+    Spec("SurfaceCopy_MeasureTime", 0x005c4140, "fastcall",
+         [one_of(FAKE_VTABLE + 0x1000 + SC_ROUTINE_SLOT), sc_surface(0), sc_surface(1),
+          one_of(WORLD_BASE + SC_OUT)],
+         presets=sc_surface_world, virtuals={**SC_COM, SC_ROUTINE_SLOT: (3, {1: 16, 2: 16})},
+         virtual_effects=SC_EFFECTS, callees=EXCEPTION_CTORS),
+    # DD_OK only: its hundreds of DirectDraw calls would almost always meet
+    # an error that throws (the error paths are the callees' specs').
+    Spec("SurfaceCopy_SelectFastest", 0x005c3740, "fastcall", [sc_surface(0), sc_surface(1)],
+         presets=sc_surface_world, virtuals=SC_COM_OK, virtual_effects=SC_EFFECTS, callees=EXCEPTION_CTORS),
+]

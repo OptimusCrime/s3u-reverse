@@ -54,9 +54,9 @@ from dataclasses import dataclass, field
 
 import capstone
 import pefile
-from unicorn import (UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_MEM_READ,
+from unicorn import (UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_MEM_READ,
                      UC_HOOK_MEM_WRITE, UC_MODE_32, Uc, UcError)
-from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_ECX,
+from unicorn.x86_const import (UC_X86_INS_CPUID, UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_ECX,
                                UC_X86_REG_EDI, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESI,
                                UC_X86_REG_ESP, UC_X86_REG_FPCW, UC_X86_REG_FS, UC_X86_REG_GDTR,
                                UC_X86_REG_DS, UC_X86_REG_EFLAGS, UC_X86_REG_ES, UC_X86_REG_FPSW,
@@ -593,6 +593,63 @@ def _api_peek_message(machine, uc, args):
     return eax, ("PeekMessageA", args[0] != 0, *args[1:])
 
 
+# --- wip/drawer-r10: the COM start-up of the threads (GetModuleHandleA,
+# CoInitialize) and the SurfaceCopy timing (QueryPerformanceFrequency /
+# QueryPerformanceCounter, GetTickCount). The clocks are fixed by the case
+# and the number of probe calls so far, so both functions see the same
+# times as long as they make the same calls; per case a frequency and a
+# step per call (with jitter) make the measured routines' sums cross the
+# 0.2 s limit after 1..50 calls in varying order.
+def _api_get_module_handle(machine, uc, args):
+    """GetModuleHandleA(name): null (about one call in four) or FAKE_MODULE."""
+    h = _api_hash(machine, 0x5E000110)
+    return (0 if _api_fails(h) else FAKE_MODULE), ("GetModuleHandleA", _api_text(machine, args[0]))
+
+
+def _api_co_initialize(machine, uc, args):
+    """CoInitialize(reserved): an HRESULT fixed by the case (S_OK, S_FALSE,
+    RPC_E_CHANGED_MODE or any value)."""
+    h = _api_hash(machine, 0x5E000111)
+    value = [0, 1, 0x80010106, (h >> 8) & 0xFFFFFFFF][(h >> 4) & 3]
+    return value, ("CoInitialize", args[0])
+
+
+def _api_clock_frequency(machine):
+    """The case's performance-counter frequency (counts per second)."""
+    return 1000 + _mix((machine.seed << 32) ^ 0x5E000112) % 10_000_000
+
+
+def _api_query_performance_frequency(machine, uc, args):
+    """QueryPerformanceFrequency(out): FALSE (no counter, out untouched) in
+    about one case in four, else the case's frequency."""
+    if (_mix((machine.seed << 32) ^ 0x5E000113) & 3) == 0:
+        return 0, ("QueryPerformanceFrequency",)
+    machine.guest_write(args[0], struct.pack("<Q", _api_clock_frequency(machine)))
+    return 1, ("QueryPerformanceFrequency",)
+
+
+def _api_clock(machine, salt, rate):
+    """A counter value for probe call n: the case's base + n * step +
+    jitter, with a step of about 0.0005..0.25 s at `rate` counts/s."""
+    n = len(machine.probe_calls)
+    case = _mix((machine.seed << 32) ^ salt)
+    step = max(1, int(rate * (0.0005 + (case % 1000) / 4000)))
+    jitter = _mix((machine.seed << 32) ^ (salt + 1 + n)) % (step + 1)
+    return (case >> 16) % (1 << 40) + n * step + jitter
+
+
+def _api_query_performance_counter(machine, uc, args):
+    """QueryPerformanceCounter(out): the case's clock (TRUE)."""
+    value = _api_clock(machine, 0x5E000114, _api_clock_frequency(machine))
+    machine.guest_write(args[0], struct.pack("<Q", value & 0xFFFFFFFFFFFFFFFF))
+    return 1, ("QueryPerformanceCounter",)
+
+
+def _api_get_tick_count(machine, uc, args):
+    """GetTickCount(): the case's millisecond clock (wraps at 32 bits)."""
+    return _api_clock(machine, 0x5E000116, 1000) & 0xFFFFFFFF, ("GetTickCount",)
+
+
 def _api_co_uninitialize(machine, uc, args):
     """CoUninitialize() (wip/menus-r5): recorded, returns nothing (EAX 0)."""
     return 0, ("CoUninitialize",)
@@ -849,6 +906,12 @@ API_HANDLERS = {
     "RegSetValueExA": (6, _api_reg_set_value),
     "DeleteFileA": (1, _api_delete_file),
     "MoveFileA": (2, _api_move_file),
+    # wip/drawer-r10
+    "GetModuleHandleA": (1, _api_get_module_handle),
+    "CoInitialize": (1, _api_co_initialize),
+    "QueryPerformanceFrequency": (1, _api_query_performance_frequency),
+    "QueryPerformanceCounter": (1, _api_query_performance_counter),
+    "GetTickCount": (0, _api_get_tick_count),
 }
 
 
@@ -1336,6 +1399,10 @@ class Emulator:
         self.uc.mem_write(VIRTUAL_CODE, b"\xc3" * 0x2000)
         self.uc.hook_add(UC_HOOK_CODE, self._on_virtual, begin=VIRTUAL_CODE, end=VIRTUAL_CODE + 0xFFF)
         self.uc.hook_add(UC_HOOK_CODE, self._on_api, begin=API_CODE, end=API_CODE + 0xFFF)
+        # cpuid (wip/drawer-r10): values fixed by the case and the number of
+        # cpuid instructions run so far (Cpu_GetSignature, Cpu_HasMmx).
+        self.cpuid_count = 0
+        self.uc.hook_add(UC_HOOK_INSN, self._on_cpuid, None, 1, 0, UC_X86_INS_CPUID)
         self.api_names: list[str] = []
         for path in (exe_path, dll_path):
             self._bind_imports(path)
@@ -1343,6 +1410,27 @@ class Emulator:
         # (see reset).
         self._pristine = [(base, bytes(self.uc.mem_read(base, size)))
                           for base, size in (self.exe_range, self.dll_range)]
+
+    # cpuid(1) signatures: Pentium, Pentium Pro, Pentium II, another family 6
+    # model, AMD 486 (family 4), another family 4, a random one.
+    CPUID_SIGNATURES = (0x543, 0x611, 0x633, 0x652, 0x401, 0x435, None)
+
+    def _on_cpuid(self, uc, user_data):
+        """cpuid: EAX/EBX/ECX/EDX fixed by the case and the count of cpuid
+        instructions so far (the leaf is ignored): ECX is 1 in about one case
+        in eight (Cpu_HasMmx's quirk), EDX has the MMX bit about half the
+        time. Returns 1: Unicorn skips its own cpuid."""
+        h = _mix((self.seed << 32) ^ (0x5E000118 + self.cpuid_count))
+        self.cpuid_count += 1
+        signature = self.CPUID_SIGNATURES[h % 7]
+        eax = (h >> 8) & 0xFFFFFFFF if signature is None else signature | ((h >> 8) & 0xFFFFC000)
+        ecx = 1 if (h >> 40) & 7 == 0 else (h >> 20) & 0xFFFFFFFF
+        edx = ((h >> 24) & 0xFF7FFFFF) | ((h >> 44) & 1) << 23
+        uc.reg_write(UC_X86_REG_EAX, eax)
+        uc.reg_write(UC_X86_REG_EBX, (h >> 28) & 0xFFFFFFFF)
+        uc.reg_write(UC_X86_REG_ECX, ecx)
+        uc.reg_write(UC_X86_REG_EDX, edx)
+        return 1
 
     def reset(self) -> None:
         """Back to the state right after loading: S3.EXE and s3re.dll as in
@@ -1766,6 +1854,7 @@ class Emulator:
         self.heap_next = 0
         self.thrown = None
         self.probe_calls = []
+        self.cpuid_count = 0
         self.spec_error = None
         outcome = Outcome()
         try:

@@ -908,5 +908,32 @@ inline constexpr GameGlobal<GlobalMemoryStatusImport> g_importGlobalMemoryStatus
 // Set by RecordExceptionInfo 0x61b990: the report is written only once.
 inline constexpr GameGlobal<std::uint32_t> g_crashReportWritten{0x7e9224};
 // (end of libs-r10)
+// --- drawer-r10 ---
+// DirectX::CGameThread::OnStart / CApplication::OnStart (0x5b6160 / 0x5b8d40):
+// CoInitializeEx through GetProcAddress(GetModuleHandleA("ole32")), else CoInitialize.
+using GetModuleHandleAImport = void*(__stdcall*)(const char* name);
+using CoInitializeImport = std::int32_t(__stdcall*)(void* reserved);
+inline constexpr GameGlobal<GetModuleHandleAImport> g_importGetModuleHandleA{0x6551ac};  // KERNEL32.dll
+inline constexpr GameGlobal<CoInitializeImport> g_importCoInitialize{0x65537c};          // ole32.dll
+// SurfaceCopy_MeasureTime (0x5c4140): the timers.
+using QueryPerformanceImport = int(__stdcall*)(std::int64_t* value);  // (LARGE_INTEGER*)
+using GetTickCountImport = std::uint32_t(__stdcall*)();
+inline constexpr GameGlobal<QueryPerformanceImport> g_importQueryPerformanceCounter{0x6551b8};    // KERNEL32.dll
+inline constexpr GameGlobal<QueryPerformanceImport> g_importQueryPerformanceFrequency{0x6551bc};  // KERNEL32.dll
+inline constexpr GameGlobal<GetTickCountImport> g_importGetTickCount{0x6550b4};                   // KERNEL32.dll
+// Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
+// CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
+inline constexpr GameGlobal<std::uint32_t> g_cpuSignature{0x7e8c10};    // cpuid(1) EAX & 0x3fff, 0 without cpuid
+inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentium{0x7e8c14};    // 1: family 5
+inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentiumPro{0x7e8c18}; // 1: family 6 model 1
+inline constexpr GameGlobal<std::uint32_t> g_cpuIsPentiumII{0x7e8c1c};  // 1: family 6 model 3
+inline constexpr GameGlobal<std::uint32_t> g_cpuHasMmx{0x7e8c20};       // Cpu_HasMmx's result
+inline constexpr GameGlobal<std::uint32_t> g_cpuidUsable{0x7a12ac};     // 1 at start; 0 when cpuid faulted (see Cpu_HasMmx)
+inline constexpr GameGlobal<const char*> g_cpuName{0x7a12b0};           // "Unknown CPU" (0x7a12b4) or a name Cpu_Detect set
+// CDrawer::InitSurfaces (0x42e430).
+inline constexpr GameGlobal<std::int32_t> g_landscapeExtraWidth{0x730f44};   // 32: the landscape surface is this much wider than the view
+inline constexpr GameGlobal<std::int32_t> g_landscapeExtraHeight{0x730f48};  // 102: and this much higher
+inline constexpr GameGlobal<std::uint32_t> g_gfxGroupSet{0x7a7ff8};          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
+// (end of drawer-r10)
 
 }  // namespace s3re::game

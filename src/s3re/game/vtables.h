@@ -465,6 +465,9 @@ inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0
 inline constexpr std::uintptr_t kCTextButton = 0x697eb0;               // ".?AVCTextButton@@"
 inline constexpr std::uintptr_t kCStaticImage = 0x698210;              // ".?AVCStaticImage@@"
 inline constexpr std::uintptr_t kCStaticColorIndexedFrame = 0x698250;  // ".?AVCStaticColorIndexedFrame@@"
+// wip/drawer-r10: CDrawer::InitSurfaces' dynamic_cast of its back surface
+inline constexpr std::uintptr_t kCSimpleSurface = 0x699168;     // ".?AVCSimpleSurface@DirectX@@"
+inline constexpr std::uintptr_t kCOffscreenSurface = 0x699190;  // ".?AVCOffscreenSurface@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

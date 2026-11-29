@@ -131,9 +131,14 @@ struct CDrawer {
     void* mouse_surface;                              // +0x05f6d8 the Dirk::CMouseSurface of the software cursor
     std::int32_t cursor_id;                           // +0x05f6dc the current mouse cursor (0..8; -1 none), SetMouseCursor 0x42cb60
     void* text_surface;                               // +0x05f6e0 the Dirk::CTextSurface the panel texts are drawn into
-    std::uint8_t unk05f6e4[0x5f6f8 - 0x5f6e4];
-    void* flip_callback;                              // +0x05f6f8 called by DoFlip 0x42cd70 on draw_surface (set by InitSurfaces)
-    std::uint32_t unk05f6fc;                          // +0x05f6fc zeroed by the constructor
+    std::uint8_t flipping;                            // +0x05f6e4 1: primary_surface is a flip chain (InitSurfaces 0x42e430)
+    std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
+    std::int32_t landscape_view[4];                   // +0x05f6e8 the landscape surface's view rect (left = g_sidebarWidth,
+                                                      //   top = g_layout7dfd58, + g_screenWidth / Height; InitSurfaces)
+    void* flip_callback;                              // +0x05f6f8 called by DoFlip 0x42cd70 on draw_surface (set by InitSurfaces:
+                                                      //   SurfaceCopy_SelectFastest's routine)
+    std::uint32_t landscape_blit;                     // +0x05f6fc the landscape surface's copy routine (SelectFastest;
+                                                      //   CLandscapeSurface::SetBlitFunction), zeroed by the constructor
 };
 
 #pragma pack(pop)
@@ -184,6 +189,9 @@ static_assert(offsetof(CDrawer, unk05f6b4) == 0x5f6b4);
 static_assert(offsetof(CDrawer, draw_thread) == 0x5f6d0);
 static_assert(offsetof(CDrawer, lobby) == 0x5f6d4);
 static_assert(offsetof(CDrawer, flip_callback) == 0x5f6f8);
+static_assert(offsetof(CDrawer, flipping) == 0x5f6e4);
+static_assert(offsetof(CDrawer, landscape_view) == 0x5f6e8);
+static_assert(offsetof(CDrawer, landscape_blit) == 0x5f6fc);
 static_assert(sizeof(CDrawer) == 0x5f700);
 
 template <typename T>

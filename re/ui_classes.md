@@ -360,7 +360,10 @@ scalar_deleting_destructor/~CDrawer, and CEventQueueOverflow ctor/sdd/dtor.
    +0x4b544 4000 GfxDword, +0x5f6b8 CGraphicsData*, +0x5f6bc CSoundData*, +0x5f6c0..+0x5f6cc
    surfaces (primary, back/flip...), +0x5f6d0 ctor arg, +0x5f6d4 lobby flag, +0x5f6d5 software
    cursor flag, +0x5f6d8 mouse surface, +0x5f6dc current cursor id (-1 none), +0x5f6e0 object
-   deleted on release, +0x5f6f8 flip callback (member function pointer) on +0x5f6c8.
+   deleted on release (the CTextSurface), +0x5f6e4 flipping (1: +0x5f6c0 is a CPrimaryFlipSurface),
+   +0x5f6e8 the landscape surface's view rect (left g_sidebarWidth, top g_layout7dfd58, + screen
+   width / height), +0x5f6f8 flip callback on +0x5f6c8 and +0x5f6fc the landscape surface's blit
+   routine (both SurfaceCopy_SelectFastest routines; all set by InitSurfaces 0x42e430, wip/drawer-r10).
    **Draw queues (session 54, verified):** +0x20c shadows (4000 x 0x14), +0x14260 sprites
    (8000 x 0x1c), +0x4b534 player-colour layers (4000 x 0x14), each followed by tails[250],
    counts[250] and used; the rows are drawn in order by 0x4b26c0 (shadows, then sprites with

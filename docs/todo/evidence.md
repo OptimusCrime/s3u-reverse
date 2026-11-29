@@ -153,17 +153,6 @@ cast within ~8 tiles of the map edge (kept).
   ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has
   no ExecuteCommands handler. Check what the network side / ExecuteCommands
   really does with them (a UI-only test in-game).
-- **Frame drawer tree left after wip/landscape-r8:** CDrawer::InitSurfaces
-  0x42e430 (1,588 instructions; callees not done yet: CMouseSurface ctor /
-  Create / Hide 0x468fe0 / 0x4690c0 / 0x469190, CTextSurface ctor
-  0x4a77c0, ShowPeerConnectionMessages 0x42de80, Net_sub_49d8f0,
-  SurfaceCopy_SelectFastest 0x5c3740, CRT_sub_61f9f0) and
-  CGameDrawer::EnumDevicesCallback 0x5b7430. RenderTerrain's emulator spec
-  is bounded (631/644 blocks: rare terrain pairs and merge-chain
-  combinations); a spec that picks the three terrains of each uncovered
-  table entry would close it. DrawFrame's and RenderTerrain's catch (...)
-  unlocks (as __finally) have no exception test yet.
-
 - **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
   (The throwers std::bitset::_Xran and the _Doraise virtuals are done,
   libs-r10: Spec.thrown_object; so is the rest of Dawson's crash report.)
@@ -200,17 +189,24 @@ cast within ~8 tiles of the map edge (kept).
   the copies are bit copies through fild/fistp and movq), __RTDynamicCast
   (a crt candidate), CGameThread::OnStart 0x5b6160 and CApplication::OnStart
   0x5b8d40. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
+  (probably reached only with the GAMMA / BACKGROUND transformations,
+  which the game's DoDecode doesn't ask for: check before writing them).
+- **Frame drawer tree left after wip/drawer-r10:** CDrawer::InitSurfaces,
+  the SurfaceCopy family and the thread OnStarts are done (wip/drawer-r10).
+  Left: ShowPeerConnectionMessages 0x42de80 (~400 instructions; lobby/peer
+  texts from g_gameSettings, network side), __RTDynamicCast 0x61f9f0 (a crt
+  candidate: called directly by InitSurfaces and the UI code; the RTTI walk
+  with its SI/MI/VI helpers), GetMemberDword2C 0x49d8f0 (a 4-byte folded
+  getter, not hooked yet: InitSurfaces pushes ECX after `sete cl` as
+  DetachFromMedium's argument, so its upper bytes are the getter's ECX;
+  hooking it needs ECX kept or the tests masking that argument), Win32::CThread::OnStart 0x610370 /
+  CWindowedApp::OnStart 0x60f880 (the base start-ups the OnStarts call;
+  _set_se_translator, PeekMessageA). CGameDrawer::EnumDevicesCallback
+  0x5b7430. RenderTerrain's emulator spec is bounded (631/644 blocks: rare
   terrain pairs and merge-chain combinations); a spec that picks the three
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
-- **Hooked functions whose loops jump back into their first five bytes
-  (found wip/drawer-r9):** CGameThread::Main 0x5b63d0 loops back to
-  0x5b63d4, inside the bytes Detours overwrites, so its Original_
-  trampoline can't run (its test puts the prologue back for the original's
-  call). Any other such function has the same problem in its tests; a
-  check (a scan of build/s3.asm for jumps into [start, start+5) of hooked
-  functions) would find them before a test crashes on it.
 - **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
   (found round 8, 2026-11-28):** it failed in two agents' full runs
   (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
