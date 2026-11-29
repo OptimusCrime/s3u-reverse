@@ -546,7 +546,18 @@ CControl 0x3C bytes (vtable 0x655D28, tooltip fields +0x08..+0x34,
 vtordisp +0x38; constructor around 0x418000). Their methods get the
 CScreenElement part as `this`. CStaticText (0x44 bytes): text +0x28,
 font +0x3C, style +0x40. **V** (verified replacements in
-screen_element.cpp, ui_static_text.cpp; constructors).
+screen_element.cpp, ui_static_text.cpp; constructors). wip/dialog-r10
+(CStaticText::Draw 0x41ca70): +0x20 byte "own text colour", +0x24 that
+colour, +0x38 highlighted, +0x3C is the DrawTextA format (0x24 =
+DT_VCENTER | DT_SINGLELINE by default; the C++ field is still named
+`font`), +0x40 the Dialog font/colour index (5 static text, 6
+highlighted, 7 header with shadow, 12 tooltip with shadow; field `style`).
+Text views (Reflow/Draw): +0x3F0 client rect, +0x400 first line, +0x408
+lines, +0x40C line height, +0x410 text, +0x420 line limit (-1 none),
++0x428 DrawTextA format. Edit control (from the control's start): +0x44
+cursor keys on, +0x45 ASCII only, +0x46 any character, +0x48 clear on
+Delete, +0x4C text (wstring), +0x5C first visible, +0x60 cursor, +0x68
+maximum length (ui_edit_text.cpp).
 
 ## Menus::CDrawThread
 

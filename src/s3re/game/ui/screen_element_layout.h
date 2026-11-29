@@ -44,14 +44,20 @@ static_assert(offsetof(CScreenElement, flag1f) == 0x1f);
 // its own vtable) with a text, 0x44 bytes.
 struct CStaticText {
     CScreenElement element;     // 0x00
-    std::uint8_t unk20;         // 0x20 set to 0
-    std::uint8_t unk21[7];
+    std::uint8_t unk20;         // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
+    std::uint8_t unk21[3];
+    std::uint32_t text_colour;  // 0x24 Draw's colour when unk20 is set (CStaticText::SetTextColor 0x41ca30)
     msvc6::String text;         // 0x28
-    std::uint8_t unk38;         // 0x38 set to 0
+    std::uint8_t unk38;         // 0x38 set to 0; highlighted (CStaticText::SetHighlight 0x41ca20)
     std::uint8_t unk39[3];
-    std::uint32_t font;         // 0x3c 0x24 when 0 is passed
-    std::uint32_t style;        // 0x40 alignment or style (5 by default; the tooltip sets 0xc)
+    // 0x3c the DrawTextA format of Draw (wip/dialog-r10; 0x24 = DT_VCENTER |
+    // DT_SINGLELINE when 0 is passed). Not a font: rename pending (backlog).
+    std::uint32_t font;
+    // 0x40 the Dialog font and colour index of Draw (5 = static text, 6 its
+    // highlighted form, 7 a header with a shadow, 0xc a tooltip with a shadow).
+    std::uint32_t style;
 };
+static_assert(offsetof(CStaticText, text_colour) == 0x24);
 static_assert(offsetof(CStaticText, text) == 0x28);
 static_assert(offsetof(CStaticText, unk38) == 0x38);
 static_assert(offsetof(CStaticText, font) == 0x3c);
