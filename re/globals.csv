@@ -1241,3 +1241,9 @@ address,name,type,status,notes
 0x00698298,type_descriptor::kCDirectDraw,type descriptor,identified,"RTTI type descriptor "".?AVCDirectDraw@DirectX@@"" (dynamic_cast source in CStaticSurface's constructor/destructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp."
 0x006982c0,type_descriptor::kCGameDrawer,type descriptor,identified,"RTTI type descriptor "".?AVCGameDrawer@DirectX@@"" (dynamic_cast target in CStaticSurface's constructor/destructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp."
 0x006982e4,texts::kLpSurface,text,identified,"""lpSurface"" (CStaticSurface's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_text_control_constructors.cpp."
+0x006992dc,texts::kEventQueueFile,text,identified,"""E:\Siedler3\Dirk\eventqueue.cpp"" (the queue constructor's out-of-memory reports). Declared in src/s3re/game/texts.h; used by message_queue_lifetime.cpp."
+0x006992d0,texts::kLpaQueue,text,identified,"""lpaQueue"" (CEventQueue::CEventQueue's out-of-memory check). Declared in src/s3re/game/texts.h; used by message_queue_lifetime.cpp."
+0x006992b4,texts::kLpCriticalSection,text,identified,"""lpCriticalSection"" (CEventQueue::CEventQueue's out-of-memory check). Declared in src/s3re/game/texts.h; used by message_queue_lifetime.cpp."
+0x006992fc,texts::kQueueMaxQueued,text,identified,"""QUEUE: iMaxQueued: %u"" (CEventQueue::~CEventQueue's DebugLog). Declared in src/s3re/game/texts.h; used by message_queue_lifetime.cpp."
+0x00656b44,vtables::kCEventQueue,vtable,identified,CEventQueue (our MessageQueue; stored by its constructor and destructor). Declared in src/s3re/game/vtables.h; used by message_queue_lifetime.cpp.
+0x00656b38,vtables::kCEventQueue_handle,vtable,identified,CEventQueue's CWin32Handle part (+4). Declared in src/s3re/game/vtables.h; used by message_queue_lifetime.cpp.

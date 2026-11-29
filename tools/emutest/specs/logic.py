@@ -3484,3 +3484,33 @@ SPECS += [
          presets=pdd_world, globals=pdd_globals, callees=PDD_CALLEES, huge_new=PDD_DRAW,
          new_fails=0.05, new_fails_size=0xc7720, max_cases=2000, exempt_blocks=PDD_DEAD_BLOCKS),
 ]
+
+
+# -- wip/dialog-r11: CEventQueue's constructor and destructor
+# (message_queue_lifetime.cpp). The queue at world offset 0 (ECX; the
+# destructor gets its +4 part); its base and member constructors and
+# destructors probed (the event constructor returns this), operator new
+# the bump allocator failing now and then (the out-of-memory throws end the
+# run), the event's +4 part an object with the fake vtable (its deleting
+# destructor slot 0 probed) or none.
+EQ_CALLEES = {
+    0x60bf50: (2, "thiscall", "this"), 0x60bfe0: (0, "thiscall", "probe"), 0x60c510: (0, "thiscall", "this"),
+    0x60c530: (4, "thiscall", "probe"), 0x618250: (0, "thiscall", "probe"), 0x60bf00: (2, "thiscall", "probe"),
+    0x60d650: (0, "thiscall", "this"), 0x60d660: (0, "thiscall", "probe"), 0x610960: (1, "thiscall", "throw"),
+}
+
+
+def event_queue_fields(rng, pool, args):
+    out = [(0x30, rng.getrandbits(32), 4), (0x14, rng.choice([0, WORLD_BASE + MQ_RING]), 4),
+           (0x2c, rng.choice([0, WORLD_BASE + MQ_DWORDS]), 4), (0x28, rng.choice([0, WORLD_BASE + MQ_EVENT]), 4),
+           (MQ_EVENT + 4, FAKE_VTABLE, 4)]
+    return out
+
+
+SPECS += [
+    Spec("CEventQueue_Construct", 0x00430780, "thiscall",
+         [lambda rng, pool: rng.choice([1, 64, 1 << rng.randrange(16), rng.getrandbits(32)])],
+         callees=EQ_CALLEES, new_fails=0.3, new_fails_size=(0x14, 0x18)),  # the event and the lock (the ring fails when huge)
+    Spec("CEventQueue_Destroy", 0x004308e0, "fastcall", [one_of(WORLD_BASE + 4), anything],
+         presets=event_queue_fields, callees=EQ_CALLEES, virtuals={0x00: 1}),
+]

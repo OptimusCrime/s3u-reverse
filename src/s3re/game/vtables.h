@@ -386,6 +386,8 @@ inline constexpr std::uint32_t kCDropdown = 0x656690;               // CDropdown
 inline constexpr std::uint32_t kCDropdown_group = 0x656684;         // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCDropdownArrowFunctor = 0x6566a0;   // its arrow's callback object (+0x630)
 inline constexpr std::uint32_t kCDropdownListFunctor = 0x656698;    // its list's callback object (+0x648)
+inline constexpr std::uint32_t kCEventQueue = 0x656b44;             // CEventQueue (our MessageQueue)
+inline constexpr std::uint32_t kCEventQueue_handle = 0x656b38;      // its CWin32Handle part (+4)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
