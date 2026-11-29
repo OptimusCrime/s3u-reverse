@@ -83,7 +83,7 @@ constexpr std::int32_t kColumnHeader = 0x1c;
 // CLine fields.
 constexpr std::int32_t kLineHeight = 0x04;
 constexpr std::int32_t kLineY = 0x08;
-constexpr std::int32_t kLineDisabled = 0x0c;  // byte: the line cannot be selected
+constexpr std::int32_t kLineHidden = 0x0c;    // byte: the line is hidden (LayoutLines) and cannot be selected
 constexpr std::int32_t kLineGroup = 0x10;
 }  // namespace off
 

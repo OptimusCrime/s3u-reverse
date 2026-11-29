@@ -24,7 +24,7 @@
 //   CStaticColorIndexedFrame::SetFrame 0x41dbc0(a, b, c).
 // CListView::SetSelection (0x00426f60): (line) ret 4: with a selection
 //   (+0x194 != -1) every column of type (checked) 0 gets its cell of the
-//   selected line SetHighlight(0) (0x41ca20). A line (not -1) whose disabled
+//   selected line SetHighlight(0) (0x41ca20). A line (not -1) whose hidden
 //   byte (+0xc; ordered) is set becomes -1. +0x194 = line; unless the
 //   no-highlight byte +0x4f1 is set or the line is -1, every column of type
 //   (bare) 0 gets SetHighlight(1). Then the selection listener (+0xb4) with
@@ -266,7 +266,7 @@ void __fastcall CListView_SetSelection(std::uintptr_t self, void*, std::uint32_t
             }
         }
     }
-    if (line != kNoLine && Field<std::uint8_t>(LineOrdered(self, line), off::kLineDisabled) != 0) {
+    if (line != kNoLine && Field<std::uint8_t>(LineOrdered(self, line), off::kLineHidden) != 0) {
         line = kNoLine;
     }
     Field<std::uint32_t>(self, off::kSelection) = line;
@@ -562,7 +562,7 @@ void ListView(test::Rng& r, std::uint8_t* b) {
         const std::size_t line = kLineData + kLineBytes * k;
         kit::Put(b, line + off::kLineHeight, Small(r, -5, 40));
         kit::Put(b, line + off::kLineY, Small(r, -10, 200));
-        b[line + off::kLineDisabled] = static_cast<std::uint8_t>(r.Chance(1, 3) ? r.Below(3) : 0);
+        b[line + off::kLineHidden] = static_cast<std::uint8_t>(r.Chance(1, 3) ? r.Below(3) : 0);
         if (r.Chance(1, 4)) {
             kit::Put(b, line + off::kLineGroup, 0);
         } else {

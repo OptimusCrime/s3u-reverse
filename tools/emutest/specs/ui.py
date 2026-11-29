@@ -3374,3 +3374,79 @@ SPECS += [
     lv_handler_spec("CListView_OnLButtonDown", 0x004268d0, exempt_blocks=LV_IN_LOOP[0x004268d0]),
     lv_handler_spec("CListView_OnMessage13", 0x00426bb0, exempt_blocks=LV_IN_LOOP[0x00426bb0] + (0x00426ee4,)),
 ]
+
+
+# -- wip/listview-r10 batch 2: LayoutLines and AddLine (ui_list_view_lines.cpp).
+# The list view of batch 1 (lv_world) with every line's group set (a line
+# always has one: CLine's constructor throws otherwise; LayoutLines'
+# SetRect reads it without a test), small heights, the element's rect
+# small, the default line height never 0 (it divides), the line vector's
+# growth step 0, small or -1 (the capacity wraps: the only way AddLine's
+# index differs from the new length). AddLine's CLine temporary is a stack
+# object: its constructor's probe writes the fields; pointers to it are
+# recorded as "stack".
+
+
+def lv_stack_or(value):
+    return "stack" if GS_STACK[0] <= value < GS_STACK[1] else value
+
+
+def lv_line_construct(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<IIIB3xI", args[0], args[1], 0, args[2] & 0xFF, 0))
+
+
+def lv_lines_world(rng):
+    out = lv_world(rng)
+    out += [(LV_LINES + 0x14 * k + 0x10, WORLD_BASE + LV_GROUP, 4) for k in range(8)]
+    out += [(LV_LINES + 0x14 * k + 4, lv_small(rng, 1, 40), 4) for k in range(8)]
+    element = DLG_THIS + 0x59c
+    out += [(element + 8 + 4 * k, (rng.randint(-20, 100) if k % 2 == 0 else rng.randint(-20, 300)) & 0xFFFFFFFF, 4)
+            for k in range(4)]
+    out += [(DLG_THIS + 0x180, lv_small(rng, 0, 30), 4), (DLG_THIS + 0x4f2, rng.randrange(3), 1),
+            (DLG_THIS + 0x184, rng.choice([rng.randint(1, 30), rng.randint(-30, -1) & 0xFFFFFFFF]), 4),
+            (DLG_THIS + 0xe4 + 0x18, rng.choice([0, 0, 1, 2, 0xFFFFFFFF]), 4)]
+    length = rng.choice([0, 1, 2, 5])
+    out += [(DLG_THIS + 0xe4 + 0x14, length, 4),
+            (DLG_THIS + 0xe4 + 0xc, length if rng.random() < 0.5 else rng.choice([0, 3, 8]), 4),
+            (DLG_THIS + 0xdc, rng.randrange(4), 4)]
+    return out
+
+
+LV_LINE_CALLEES = dict(LV_CALLEES)
+LV_LINE_CALLEES.update({
+    0x4276d0: (3, "thiscall", "this", lv_line_construct),
+    0x4277a0: (1, "thiscall", "this", None, lambda m, ecx, args: (lv_stack_or(args[0]),)),
+    0x427800: (1, "thiscall", "this", None, lambda m, ecx, args: (lv_stack_or(args[0]),)),
+    0x425ca0: (2, "thiscall", "probe"),
+})
+del LV_LINE_CALLEES[0x4252c0]
+
+
+def lv_height(rng, pool):
+    return 0xFFFFFFFF if rng.random() < 0.3 else rng.getrandbits(32)
+
+
+# Dead blocks (exempt). LayoutLines: every inlined operator[] check's
+# out-of-range code (all three loops run below the line count, which is the
+# vector's length) and the null tests of a line's group (0x425443,
+# 0x425708: never null, see above). AddLine: 0x42415f, a negative line
+# count (a vector of 2^31 lines); 0x424201..0x424222, the loop shifting
+# lines up: the index is the old length and a clamped length is below it,
+# so length - 2 < index always.
+LV_LAYOUT_LINES_DEAD = (
+    0x4253e5, 0x4253e9, 0x4253fe, 0x42540b, 0x42540f, 0x425423, 0x425427, 0x42542b, 0x42542d, 0x425443, 0x4254d7,
+    0x4254db, 0x4254f0, 0x4254fd, 0x425501, 0x425515, 0x425519, 0x42551d, 0x42551f, 0x42554b, 0x42554f, 0x425564,
+    0x425571, 0x425575, 0x425589, 0x42558d, 0x425591, 0x425593, 0x4255b9, 0x4255bd, 0x4255d2, 0x4255df, 0x4255f3,
+    0x4255f7, 0x4255fb, 0x4255fd, 0x425634, 0x425638, 0x42564d, 0x42565a, 0x42565e, 0x425672, 0x425676, 0x42567a,
+    0x42567c, 0x4256a6, 0x4256aa, 0x4256c4, 0x4256d0, 0x4256d5, 0x4256d8, 0x4256e4, 0x4256e8, 0x4256ec, 0x4256f0,
+    0x4256f2, 0x425708, 0x425727, 0x42572b, 0x425745, 0x425751, 0x425756, 0x425759, 0x425765, 0x425769, 0x42576d,
+    0x425771, 0x425773, 0x4257e7, 0x4257eb, 0x425800, 0x425811, 0x425816, 0x425819, 0x425829, 0x42582d, 0x425831,
+    0x425835, 0x425837)
+
+SPECS += [
+    dlg_spec("CListView_LayoutLines", 0x004252c0, [], presets=dlg_presets(lv_lines_world), callees=LV_LINE_CALLEES,
+             virtuals=LV_VIRTUALS, exempt_blocks=LV_LAYOUT_LINES_DEAD),
+    dlg_spec("CListView_AddLine", 0x004240f0, [lv_height, anything], presets=dlg_presets(lv_lines_world),
+             callees={**LV_LINE_CALLEES, 0x4252c0: (0, "thiscall", "probe")}, virtuals=LV_VIRTUALS,
+             exempt_blocks=(0x0042415f, 0x00424201, 0x0042420c, 0x00424222)),
+]
