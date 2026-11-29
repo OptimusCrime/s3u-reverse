@@ -1125,6 +1125,8 @@ inline constexpr GameText kMarkerAmazonsCD{0x697654};  // "S3QOTA1.DAT" (GameCon
 inline constexpr GameText kMarkerMissionCD{0x697660};  // "S3MCD1.DAT" (GameConfig::FindCD)
 inline constexpr GameText kMarkerCD2{0x69766c};  // "S3CD2.DAT" (GameConfig::FindCD)
 inline constexpr GameText kMarkerCD1{0x697678};  // "S3CD1.DAT" (GameConfig::FindCD)
+inline constexpr GameText kVerifyCursorNotNull{0x69aab4};  // "hCursor != NULL"
+inline constexpr GameText kDisplayChangeLog{0x69aae4};     // "BASE: OnDisplayChange to %ux%ux%u"
 inline constexpr GameText kSetCDDriveLog{0x697594};          // "DGLOB: SetCDDrive %i %s"
 inline constexpr GameText kGetCDVideoDirectoryLog{0x6975ac};  // "DGLOB: GetCDVideoDirectory %i %s"
 inline constexpr GameText kInvalidVideo{0x6975d0};            // "Invalid Video"

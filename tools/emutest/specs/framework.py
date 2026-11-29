@@ -3607,3 +3607,20 @@ SPECS += [
              (CONFIG_OUT, rng.getrandbits(32) if rng.random() < 0.1 else (rng.randrange(11) - 4) & 0xFFFFFFFF, 4),
              (0x150, rng.choice([0, 1, rng.getrandbits(8)]), 1), (0x158, rng.choice([0, 1, rng.getrandbits(8)]), 1)]),
 ]
+
+
+# -- CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp,
+# console-r11): the window is the world (+0x40 a software cursor or 0, +0x28
+# -1 sometimes), g_app (0x7e9168) a world object (its instance +8 lazily
+# random); LoadCursorA (fails one call in four: the real ThrowWin32Error
+# throws), SetCursor and GetLastError are API probes; DebugLog runs.
+SPECS += [
+    Spec("CSiedlerMainWindow_OnDisplayChange", 0x0045b0d0, "thiscall", [anything, anything, anything, anything],
+         eax_mask=0, globals=lambda rng, pool, args: [(0x007e9168, WORLD_BASE + 0x600, 4)] + empty_text(rng, pool, args),
+         presets=lambda rng, pool, args: [
+             (0x40, rng.choice([0, 0, WORLD_BASE + 0x500]), 4),
+             (0x28, rng.choice([0xFFFFFFFF, 0x73, rng.getrandbits(32)]), 4)],
+         # Dead (exempt): the code after ThrowWin32Error (never returns),
+         # destroying the locations.
+         exempt_blocks=(0x45b1eb, 0x45b329)),
+]

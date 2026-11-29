@@ -155,18 +155,15 @@ LOGBOOK session entry).
   0x40fe72 is two nops, so it copies the bytes undecoded): reimplement
   exactly, never skip; their catch handlers delete the thrown object and
   go on: the SEH pattern of GameConfig::DetectDirectX fits), the iostream
-  file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT inlines; the
-  vbase destructor 0x411520 too), GameConfig::FindCD 0x4131d0 (440
-  instructions) and its helpers, now named: GameConfig::SetCDDrive
-  0x412830, GameConfig::GetCDVideoDirectory 0x412c30,
-  GameConfig::FindCDDrive 0x4137e0 (each uses unverified string helpers
-  0x408e50 / 0x412b00 / 0x414050 / 0x413be0 first), and
+  file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT inlines; their
+  ifstream vbase destructor 0x411520 is done, console-r11), and
   CConsoleThread::vf04 0x404b60 (617 instructions, the startup: creates
   the objects named in console_thread_layout.h). The emulator has the
   probes these need except the CRT's _access (0x61f874 runs) and
   GetDriveTypeA's per-root answers (already there).
-- **CSiedlerMainWindow (mainwindow.cpp) left after wip/console-r10:**
-  vf26 0x45b0d0, vf28 0x45c3a0, vf30 0x45c860 (the message switch, 699 instructions;
+- **CSiedlerMainWindow (mainwindow.cpp) left after wip/console-r11:**
+  vf28 0x45c3a0 (the cursor resource: a WCValSkipListDict<int, HICON> cache
+  at +0x48, find 0x60bab0 / insert 0x60bbe0, LoadCursorA, ShowCursor), vf30 0x45c860 (the message switch, 699 instructions;
   which slots return their result: only 9 and 25, the others give 0),
   Window_sub_45dff0. The emulator has probes for every cursor call now
   (ShowCursor, SetCursor, GetMessagePos, ClientToScreen, GetCursorPos,
