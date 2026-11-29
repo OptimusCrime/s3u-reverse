@@ -2972,3 +2972,194 @@ SPECS += [
     Spec("DirectX_CDirectPlayException_ErrorCodeToString", 0x005c0430, "fastcall",
          [one_of(STRING_RESULT_PTR), dp_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005c0608,)),
 ]
+
+
+# -- Win32::CTimer constructor / destructor / Start / Stop and
+# CMessageQueue::ProcessMessage (win32_timer.cpp, console-r10). The timer is
+# the world (0x30 bytes); the Windows calls are API probes (GetModuleHandleA,
+# GetProcAddress, timeBeginPeriod / EndPeriod / SetEvent / KillEvent,
+# GetMessageA, TranslateMessage, DispatchMessageA). The Kernel32 function
+# pointers at +0x28 / +0x2c are probe code addresses (stdcall, recorded);
+# the event at +0x1c is a world object whose +4 part's vtable is
+# FAKE_VTABLE (slot 0: the deleting destructor); the queue's vtable is
+# FAKE_VTABLE (slot 2: the thread message). CWaitable / CEvent's
+# constructors, ~CWin32Waitable and Stop run (originals on both sides). A
+# failed check runs the real thrower and ends in _CxxThrowException.
+CT_SET_SLOT = 0x3D4
+CT_CANCEL_SLOT = 0x3D8
+CT_EVENT = 0x200
+CT_DUE = 0x100
+
+
+def ct_object(rng, pool, args):
+    due = rng.choice([rng.randrange(3000) * 10000 + rng.randrange(10000), rng.getrandbits(64),
+                      (1 << 64) - rng.getrandbits(32), 0x7FFFFFFF * 10000 - 1 + rng.randrange(3),
+                      rng.choice(pool) * 10000 if pool else 0])
+    return [(0x04, rng.getrandbits(32), 4), (0x08, rng.getrandbits(32), 4), (0x0C, rng.choice([0, 1]), 4),
+            (0x10, 0, 4),  # no waiter list (~CWin32Waitable deletes it)
+            (0x14, rng.choice([0, 0, rng.randrange(16), rng.getrandbits(32)]), 4),
+            (0x18, rng.choice([0, rng.getrandbits(32)]), 4),
+            (0x1C, rng.choice([0, WORLD_BASE + CT_EVENT]), 4),
+            (0x20, rng.choice([0, rng.getrandbits(32) | 1]), 4),
+            (0x28, FAKE_VTABLE + 0x1000 + CT_SET_SLOT, 4), (0x2C, FAKE_VTABLE + 0x1000 + CT_CANCEL_SLOT, 4),
+            (CT_EVENT + 4, FAKE_VTABLE, 4), (CT_DUE, due & 0xFFFFFFFFFFFFFFFF, 8)]
+
+
+def ct_queue(rng, pool, args):
+    return [(0x00, FAKE_VTABLE, 4), (0x04, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+def ct_period(rng, pool):
+    return rng.choice([0, 0, rng.randrange(3000), rng.getrandbits(32)])
+
+
+def ct_returns(h):
+    return 0 if h % 5 == 0 else (h >> 8) & 0xFFFFFFFF | 1
+
+
+CT_VIRTUALS = {0x00: 1, 0x08: 3,
+               CT_SET_SLOT: (6, {}, {"com": True, "returns": ct_returns}),
+               CT_CANCEL_SLOT: (1, {}, {"com": True, "returns": ct_returns})}
+
+# Dead (exempt), as at sync_spec: the first block of each list is the free
+# of the location's first temporary (always shared by then); the others are
+# the code after the ThrowWin32Error call, which destroys the location as if
+# the throw returned. Stop's coverage ends at TimeProc 0x60d640, which
+# follows it without a known function start.
+SPECS += [
+    Spec("Win32_CTimer_Construct", 0x0060cc70, "thiscall", [ct_period], presets=ct_object, globals=empty_text,
+         virtuals=CT_VIRTUALS, new_fails=0.1,
+         exempt_blocks=(0x60cda4, 0x60cdfa, 0x60ce0d, 0x60ce14, 0x60ce19, 0x60ce4b, 0x60ce53, 0x60ce55, 0x60ce59,
+                        0x60ce7e, 0x60ce89, 0x60ce91, 0x60ce99, 0x60cea1, 0x60cea6, 0x60ceac)),
+    Spec("Win32_CTimer_Destroy", 0x0060cfa0, "fastcall", [lambda rng, pool: WORLD_BASE + 4], presets=ct_object,
+         globals=empty_text, virtuals=CT_VIRTUALS),
+    Spec("Win32_CTimer_Start", 0x0060d0a0, "thiscall",
+         [lambda rng, pool: WORLD_BASE + CT_DUE, ct_period, lambda rng, pool: rng.choice([0, 1])],
+         presets=ct_object, globals=empty_text, virtuals=CT_VIRTUALS,
+         exempt_blocks=(0x60d1b0, 0x60d207, 0x60d21d, 0x60d224, 0x60d229, 0x60d251, 0x60d259, 0x60d25b, 0x60d25f,
+                        0x60d285, 0x60d291, 0x60d295, 0x60d29d, 0x60d2a7, 0x60d2ab, 0x60d2b4)),
+    Spec("Win32_CTimer_Stop", 0x0060d3e0, "thiscall", [], presets=ct_object, globals=empty_text,
+         virtuals=CT_VIRTUALS, cover_until=0x0060d640,
+         exempt_blocks=(0x60d4de, 0x60d535, 0x60d54c, 0x60d553, 0x60d558, 0x60d580, 0x60d588, 0x60d58a, 0x60d58e,
+                        0x60d5b4, 0x60d5c0, 0x60d5c4, 0x60d5c9, 0x60d5d3, 0x60d5d7, 0x60d5ed)),
+    Spec("Win32_CMessageQueue_ProcessMessage", 0x0060d740, "thiscall",
+         [lambda rng, pool: rng.choice([0, WORLD_BASE + 0x40])], presets=ct_queue, globals=empty_text,
+         virtuals=CT_VIRTUALS,
+         exempt_blocks=(0x60d84a, 0x60d8a5, 0x60d8bb, 0x60d8c2, 0x60d8c7, 0x60d8f1, 0x60d8f9, 0x60d8fb, 0x60d8ff,
+                        0x60d925, 0x60d931, 0x60d937, 0x60d943, 0x60d94d, 0x60d951, 0x60d957, 0x60d960)),
+]
+
+
+# -- CCDAudio::CreateCallbackWindow and Win32::DetachModule (console-r10:
+# win32_cdaudio_window.cpp, win32_detach_module.cpp). RegisterClassExA,
+# CreateWindowExA, GetModuleFileNameA and GetDriveTypeA are API probes.
+# DetachModule's module is the world (a PE header with random sections) or
+# an invalid handle; DetachMemory 0x61ab60 (fastcall start, size) is probed
+# with EDX recorded and a negative result about one call in eight (then the
+# real ThrowHResult runs); GetSectionDetachFlag and the release DebugLog (a
+# bare ret) run.
+def _dm_edx(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.uc.reg_read(UC_X86_REG_EDX),)
+
+
+DM_CALLEES = {0x0061ab60: (0, "thiscall", lambda h: 0x80004005 if h % 8 == 0 else h % 3, None, _dm_edx)}
+DM_NT = 0x80
+
+
+def dm_module(rng, pool):
+    return rng.choice([WORLD_BASE] * 6 + [0, 0x80000000 | rng.getrandbits(31)])
+
+
+def dm_flags(rng, pool):
+    flags = rng.getrandbits(32)
+    return flags | 0x1F if rng.random() < 0.3 else flags
+
+
+def dm_world(rng, pool, args):
+    sections = rng.randrange(7)
+    fields = [(0x3C, DM_NT, 4), (DM_NT + 6, sections, 2), (DM_NT + 0x14, 0xE0, 2),
+              (DM_NT + 0x54, rng.getrandbits(16), 4), (DM_NT + 0x88, rng.choice([0x1000, 0x2000, 0x3000]), 4)]
+    for i in range(sections):
+        section = DM_NT + 0x18 + 0xE0 + i * 0x28
+        kind = rng.choice([0x20000000, 0x02000000, 0x80000000, 0x40000000, 0])
+        fields += [(section + 8, rng.getrandbits(16), 4), (section + 0x0C, rng.choice([0x1000, 0x2000, 0x3000]), 4),
+                   (section + 0x24, kind | rng.getrandbits(25), 4)]
+    return fields
+
+
+# Dead (exempt): the code after each ThrowWin32Error / ThrowHResult call,
+# which destroys the location as if the throw returned.
+SPECS += [
+    Spec("Win32_CCDAudio_CreateCallbackWindow", 0x006157c0, "thiscall", [], eax_mask=0,
+         presets=lambda rng, pool, args: [(4, rng.getrandbits(32), 4)], globals=empty_text,
+         exempt_blocks=(0x615947, 0x61596e, 0x615970, 0x615974, 0x61599d, 0x6159a7, 0x615aed, 0x615b0f, 0x615b11,
+                        0x615b15, 0x615b3e, 0x615b48)),
+    Spec("Win32_DetachModule", 0x0061b190, "stdcall", [dm_module, dm_flags], presets=dm_world,
+         globals=empty_text, callees=DM_CALLEES,
+         exempt_blocks=(0x61b2c7, 0x61b460, 0x61b5e4, 0x61b60b, 0x61b615, 0x61b619, 0x61b62b, 0x61b634)),
+]
+
+
+# -- CSiedlerMainWindow's client-area buttons, keys, activation, destroy and
+# cursor members (main_window_input.cpp, console-r10), on the mw_window
+# world. Push's record keeps byte 4 (the virtual key) of the key messages 1
+# / 2; ShowCursor, SetCursor, GetMessagePos and ClientToScreen are API
+# probes (a failed ClientToScreen runs the real ThrowWin32Error);
+# CMainWindow::OnDestroy, CDirectXMainWindow::OnActivateApp,
+# CGameMainWindow::WindowProc, DIAcquire / DIUnacquire and CEvent::Set (on
+# the lpMouseTypeChanged event, a global) are probed; slot 28 is a virtual.
+# Dead (exempt) in the button handlers: the code after ThrowWin32Error,
+# which destroys the location as if the throw returned.
+def mwi_push_record(machine, ecx, args):
+    message = bytes(machine.guest_read(args[0], 0x14))
+    kept = message[0:2] + (message[4:5] if message[0] <= 2 else b"") + message[8:12]
+    return (kept, args[1], args[2] & 0xFF)
+
+
+MWI_CALLEES = {
+    **MW_CALLEES,
+    0x004309c0: (3, "thiscall", "probe", None, mwi_push_record),  # MessageQueue::Push
+    0x006100d0: (1, "thiscall", "probe"),  # Win32::CMainWindow::OnDestroy
+    0x005b9000: (3, "thiscall", "probe"),  # DirectX::CDirectXMainWindow::OnActivateApp
+    0x005b5ea0: (4, "thiscall", "probe"),  # DirectX::CGameMainWindow::WindowProc
+    0x005b9f90: (0, "thiscall", "probe"),  # DirectX::CDirectInputDevice::DIAcquire
+    0x005b9fb0: (0, "thiscall", "probe"),  # DirectX::CDirectInputDevice::DIUnacquire
+    0x0042cf80: (0, "thiscall", "probe"),  # Win32::CEvent::Set
+}
+MWI_VIRTUALS = {**MW_VIRTUALS, 0x70: 2}
+
+
+def mwi_window(rng, pool, args):
+    return mw_window(rng, pool, args) + [
+        (0x10, rng.choice([0, rng.getrandbits(32)]), 4), (0x30, rng.choice([0, 1, 0x40]), 1),
+        (0x44, rng.choice([0, 1, 0x10]), 1), (0x2c, rng.getrandbits(32), 4), (0x28, rng.getrandbits(32), 4)]
+
+
+def mwi_key(rng, pool):
+    return rng.choice([0x10, 0x11, 0x12, 0x13, 0x0f, rng.getrandbits(32)])
+
+
+def mwi_spec(name, address, args, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=mwi_window, globals=kwargs.pop("globals", mw_globals),
+                callees=MWI_CALLEES, virtuals=MWI_VIRTUALS, **kwargs)
+
+
+SPECS += [
+    mwi_spec("CSiedlerMainWindow_OnDestroy", 0x0045c300, [anything]),
+    mwi_spec("CSiedlerMainWindow_OnActivateApp", 0x0045c780, [anything, string_bool, anything]),
+    mwi_spec("CSiedlerMainWindow_OnSetCursor", 0x0045c330, [anything, anything, anything, anything]),
+    mwi_spec("CSiedlerMainWindow_OnKey", 0x0045b370, [anything, mwi_key, string_bool, anything, anything],
+             eax_mask=0),
+    mwi_spec("CSiedlerMainWindow_OnSysKey", 0x0045b530, [anything, mwi_key, string_bool, anything, anything]),
+    mwi_spec("CSiedlerMainWindow_OnLButtonDown", 0x0045b630, [anything, string_bool, anything, anything, anything],
+             eax_mask=0, exempt_blocks=(0x45b79b, 0x45b7ba, 0x45b7bc, 0x45b7c1, 0x45b7eb, 0x45b7f7), globals=lambda rng, pool, args: mw_globals(rng, pool, args) + empty_text(rng, pool, args)),
+    mwi_spec("CSiedlerMainWindow_OnLButtonUp", 0x0045b850, [anything, anything, anything, anything], eax_mask=0, exempt_blocks=(0x45b998, 0x45b9b7, 0x45b9b9, 0x45b9be, 0x45b9e8, 0x45b9f4),
+             globals=lambda rng, pool, args: mw_globals(rng, pool, args) + empty_text(rng, pool, args)),
+    mwi_spec("CSiedlerMainWindow_OnRButtonDown", 0x0045ba50, [anything, string_bool, anything, anything, anything],
+             eax_mask=0, exempt_blocks=(0x45bba9, 0x45bbc8, 0x45bbca, 0x45bbcf, 0x45bbf9, 0x45bc05), globals=lambda rng, pool, args: mw_globals(rng, pool, args) + empty_text(rng, pool, args)),
+    mwi_spec("CSiedlerMainWindow_OnRButtonUp", 0x0045bc70, [anything, anything, anything, anything], eax_mask=0, exempt_blocks=(0x45bdb8, 0x45bdd7, 0x45bdd9, 0x45bdde, 0x45be08, 0x45be14),
+             globals=lambda rng, pool, args: mw_globals(rng, pool, args) + empty_text(rng, pool, args)),
+    mwi_spec("CSiedlerMainWindow_SetSoftwareCursor", 0x0045c700,
+             [anything, lambda rng, pool: rng.choice([0, WORLD_BASE + 0x500])]),
+]

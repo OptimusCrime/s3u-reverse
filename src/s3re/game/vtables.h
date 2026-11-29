@@ -343,6 +343,9 @@ inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin3
 inline constexpr std::uint32_t kCMouseSurface = 0x6574f8;           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
 inline constexpr std::uint32_t kCTextSurface = 0x6587f0;            // Dirk::CTextSurface (graphics/text_surface.cpp)
 inline constexpr std::uint32_t kWCValSkipListDict_IntHFONT = 0x6587f8;  // its font dictionary (+4)
+// console-r10: Win32::CTimer (framework/win32_timer.cpp)
+inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
+inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a

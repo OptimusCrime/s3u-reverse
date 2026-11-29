@@ -755,6 +755,99 @@ def _api_interlocked_step(name, step):
 # name -> (stack argument dwords, handler(emulator, uc, args) -> (EAX, record)). The
 # record holds what the call saw (rectangle contents, not pointers, which
 # differ between the original's and our stack frames).
+
+# -- console-r10: CTimer, CMessageQueue::ProcessMessage, CCDAudio's callback
+# window, DetachModule, the main window's cursor calls (salts 0x5E00014x).
+def _api_mm_result(name, salt):
+    """A multimedia call returning an MMRESULT: 0 (TIMERR_NOERROR), or 97
+    (TIMERR_NOCANDO) about one call in four; records its arguments."""
+    def handler(machine, uc, args):
+        h = _api_hash(machine, salt)
+        return (97 if _api_fails(h) else 0), (name, *args)
+    return handler
+
+
+def _api_get_message(machine, uc, args):
+    """GetMessageA(msg, window, first, last): writes a MSG (hwnd null about
+    half the time, the rest from the hash) and returns -1 (one call in
+    eight), 0 (WM_QUIT, one in eight) or a positive value; the buffer is a
+    stack local (recorded by presence)."""
+    h = _api_hash(machine, 0x5E000141)
+    hwnd = 0 if h & 0x100 else (_mix(h ^ 1) & 0xFFFFFFFF) | 1
+    message = struct.pack("<7I", hwnd, *(_mix(h + i) & 0xFFFFFFFF for i in range(2, 8)))
+    machine.guest_write(args[0], message)
+    kind = (h >> 4) & 7
+    eax = 0xFFFFFFFF if kind == 0 else (0 if kind == 1 else ((h >> 12) & 0xFFFF) + 1)
+    return eax, ("GetMessageA", args[0] != 0, *args[1:])
+
+
+def _api_message_call(name, salt):
+    """TranslateMessage / DispatchMessageA(msg): records the MSG's 28 bytes
+    (a stack local), returns a value."""
+    def handler(machine, uc, args):
+        h = _api_hash(machine, salt)
+        return _api_value(h), (name, bytes(machine.guest_read(args[0], 28)))
+    return handler
+
+
+def _api_register_class_ex(machine, uc, args):
+    """RegisterClassExA(wc): records the WNDCLASSEXA's 48 bytes with the
+    class name by contents (the structure is a stack local); returns an atom
+    or 0."""
+    h = _api_hash(machine, 0x5E000144)
+    wc = bytes(machine.guest_read(args[0], 48))
+    name = struct.unpack_from("<I", wc, 40)[0]
+    record = ("RegisterClassExA", wc[:40], _api_text(machine, name), wc[44:])
+    return (0 if _api_fails(h) else (h >> 8) & 0xFFFF | 1), record
+
+
+def _api_get_module_file_name(machine, uc, args):
+    """GetModuleFileNameA(module, buffer, size): fails (0) about one call in
+    four; otherwise writes min(size, length + 1) bytes of a path (a drive
+    letter path or a UNC path, by the hash), without a terminator when it
+    is cut, and returns the count."""
+    h = _api_hash(machine, 0x5E000145)
+    module, buffer, size = args
+    record = ("GetModuleFileNameA", module, size)
+    if _api_fails(h):
+        return 0, record
+    path = (rb"\srv\s3\S3.EXE" if (h >> 8) & 3 == 0 else
+            bytes([0x41 + (h >> 12) % 26]) + rb":\Games\S3.EXE")
+    data = path + bytes(1)
+    count = min(size, len(data))
+    machine.guest_write(buffer, data[:count])
+    return (count if count < len(data) else len(path)), record
+
+
+
+def _api_get_message_pos(machine, uc, args):
+    """GetMessagePos(): a position (two 16-bit screen coordinates) fixed by
+    the hash."""
+    h = _api_hash(machine, 0x5E00014B)
+    return (h >> 8) & 0xFFFFFFFF, ("GetMessagePos",)
+
+
+def _api_show_cursor(machine, uc, args):
+    """ShowCursor(show): records the flag, returns a display count."""
+    h = _api_hash(machine, 0x5E00014C)
+    return ((h >> 8) % 5 - 2) & 0xFFFFFFFF, ("ShowCursor", args[0])
+
+
+def _api_client_to_screen(machine, uc, args):
+    """ClientToScreen(window, point): records the window and the POINT (a
+    stack local, by contents); fails (0) about one call in four, otherwise
+    adds an offset fixed by the hash to both coordinates."""
+    h = _api_hash(machine, 0x5E00014D)
+    x, y = struct.unpack("<ii", bytes(machine.guest_read(args[1], 8)))
+    record = ("ClientToScreen", args[0], x, y)
+    if _api_fails(h):
+        return 0, record
+    dx, dy = (h >> 8) % 2000 - 300, (h >> 24) % 1500 - 200
+    machine.guest_write(args[1], struct.pack("<ii", (x + dx + 2**31) % 2**32 - 2**31,
+                                             (y + dy + 2**31) % 2**32 - 2**31))
+    return 1, record
+
+
 API_HANDLERS = {
     "IntersectRect": (3, _api_intersect_rect),
     "IsRectEmpty": (1, _api_is_rect_empty),
@@ -845,6 +938,22 @@ API_HANDLERS = {
     "RegSetValueExA": (6, _api_reg_set_value),
     "DeleteFileA": (1, _api_delete_file),
     "MoveFileA": (2, _api_move_file),
+    # console-r10
+    "GetModuleHandleA": (1, _api_success("GetModuleHandleA", 0x5E000140, texts=(0,))),
+    "timeBeginPeriod": (1, _api_mm_result("timeBeginPeriod", 0x5E000146)),
+    "timeEndPeriod": (1, _api_mm_result("timeEndPeriod", 0x5E000147)),
+    "timeKillEvent": (1, _api_mm_result("timeKillEvent", 0x5E000148)),
+    "timeSetEvent": (5, _api_success("timeSetEvent", 0x5E000149)),
+    "GetMessageA": (4, _api_get_message),
+    "TranslateMessage": (1, _api_message_call("TranslateMessage", 0x5E000142)),
+    "DispatchMessageA": (1, _api_message_call("DispatchMessageA", 0x5E000143)),
+    "RegisterClassExA": (1, _api_register_class_ex),
+    "CreateWindowExA": (12, _api_success("CreateWindowExA", 0x5E00014A, texts=(1, 2))),
+    "GetModuleFileNameA": (3, _api_get_module_file_name),
+    "GetMessagePos": (0, _api_get_message_pos),
+    "ShowCursor": (1, _api_show_cursor),
+    "SetCursor": (1, _api_success("SetCursor", 0x5E00014E)),
+    "ClientToScreen": (2, _api_client_to_screen),
 }
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,

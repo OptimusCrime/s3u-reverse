@@ -466,4 +466,24 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 
 #pragma pack(pop)
 
+// Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
+// win32_timer.cpp): a CWaitable whose handle is a waitable timer, or, where
+// Windows has none, a multimedia timer that sets an event. The function
+// pointers are Kernel32's, looked up by the constructor.
+struct CTimer {
+    std::uint32_t vtable;                 // +0x00 0x65d6e4
+    CWin32Handle handle;                  // +0x04 vtable 0x65d6d8, the timer handle at +8
+    std::uint32_t waiters;                // +0x10 (CWaitable's) a list ~CWin32Waitable deletes (0: none)
+    std::uint32_t resolution;             // +0x14 the constructor's argument: timeBeginPeriod's (multimedia timers)
+    std::uint32_t timer_id;               // +0x18 timeSetEvent's id, 0 when stopped
+    std::uint32_t event;                  // +0x1c the Win32::CEvent the multimedia timer sets
+    std::uint32_t create_waitable_timer;  // +0x20 CreateWaitableTimerA, or 0 (then multimedia timers)
+    std::uint32_t open_waitable_timer;    // +0x24 OpenWaitableTimerA
+    std::uint32_t set_waitable_timer;     // +0x28 SetWaitableTimer
+    std::uint32_t cancel_waitable_timer;  // +0x2c CancelWaitableTimer
+};
+static_assert(sizeof(CTimer) == 0x30);
+static_assert(offsetof(CTimer, resolution) == 0x14);
+static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
+
 }  // namespace s3re::game::framework

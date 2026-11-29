@@ -974,4 +974,26 @@ inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" 
 inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
 inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
 // (end of logic-r9)
+// --- console-r10: Win32::CTimer, CMessageQueue::ProcessMessage, CCDAudio::CreateCallbackWindow, DetachModule.
+inline constexpr GameText kVerifyKernel{0x79df98};             // "hKernel != NULL"
+inline constexpr GameText kKernel32{0x7a4188};                 // "Kernel32"
+inline constexpr GameText kCreateWaitableTimerA{0x7a4170};     // "CreateWaitableTimerA"
+inline constexpr GameText kOpenWaitableTimerA{0x7a415c};       // "OpenWaitableTimerA"
+inline constexpr GameText kSetWaitableTimer{0x7a4148};         // "SetWaitableTimer"
+inline constexpr GameText kCancelWaitableTimer{0x7a4134};      // "CancelWaitableTimer"
+inline constexpr GameText kAssertDueTime32Bit{0x7a420c};       // "For due times of more than 32bit use Windows NT"
+inline constexpr GameText kAssertDueTimePeriod{0x7a41d8};      // "For different due time and period use Windows NT"
+inline constexpr GameText kTimeSetEventLog{0x7a41a8};          // "%u = timeSetEvent (%u, 0, TimeProc, this, %u)"
+inline constexpr GameText kVerifyTimerId{0x7a4194};            // "iTimerId != NULL"
+inline constexpr GameText kVerifyGetMessage{0x7a4284};         // "retval != -1"
+inline constexpr GameText kVerifyRegisterClassEx{0x7a4aa0};    // "RegisterClassEx (&wc)"
+inline constexpr GameText kVerifyCDWindow{0x7a4a88};           // "hWnd != NULL"
+inline constexpr GameText kCDAudioTitle{0x7a4a98};             // "CDAUDIO"
+inline constexpr GameText kCDAudioWindowClass{0x7a4ab8};       // "CDAUDIO CALLBACKWINDOW"
+inline constexpr GameText kVerifyRetval{0x6976c0};             // "retval"
+inline constexpr GameText kNotDetachingSection{0x7a50a0};      // "Not detaching a section"
+inline constexpr GameText kNotDetachingHeader{0x7a50b8};       // "Not detaching the module header"
+inline constexpr GameText kVerifyClientToScreen{0x69ab08};     // "::ClientToScreen (hWnd, &p)"
+inline constexpr GameText kActivateAppLog{0x69ab44};           // "WM_ACTIVATEAPP %i"
+// (end of console-r10)
 }  // namespace s3re::game::texts

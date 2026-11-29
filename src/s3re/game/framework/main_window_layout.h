@@ -18,8 +18,8 @@ struct CSiedlerMainWindowFields {
     std::uint32_t console_thread; // +0x08 the CConsoleThread (constructor argument 1)
     std::uint32_t console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)
-    std::uint32_t mouse;          // +0x10 the DirectInput mouse (acquired / unacquired by vf05); 0 at first
-    std::uint8_t modifiers;       // +0x14 the modifier keys held (vf11: bit 0 Shift, 1 Alt, 2 Ctrl); byte 1
+    std::uint32_t mouse;          // +0x10 the DirectInput mouse (acquired / unacquired by OnActivateApp); 0 at first
+    std::uint8_t modifiers;       // +0x14 the modifier keys held (OnKey: bit 0 Shift, 1 Alt, 2 Ctrl); byte 1
                                   //       of every input message
     std::uint8_t unk015[3];
     std::uint32_t unk18;          // +0x18 0x90c80000 from the constructor
@@ -30,15 +30,15 @@ struct CSiedlerMainWindowFields {
     std::uint8_t close_pending;   // +0x24 set by OnClose instead of closing (mouse mode 1, inactive)
     std::uint8_t signal_queue;    // +0x25 MessageQueue::Push's signal argument (1 from the constructor)
     std::uint8_t unk026[2];
-    std::uint32_t unk28;          // +0x28 0x73 from the constructor (vf29 passes it on)
-    std::uint32_t cursor;         // +0x2c the cursor vf09 sets (SetCursor)
-    std::uint8_t unk30;           // +0x30 (vf05 posts a button-up message on deactivation when set)
+    std::uint32_t unk28;          // +0x28 0x73 from the constructor (SetSoftwareCursor passes it to slot 28)
+    std::uint32_t cursor;         // +0x2c the cursor OnSetCursor sets (SetCursor)
+    std::uint8_t unk30;           // +0x30 the right button is held with the clip (set by 0x45cf20; OnActivateApp posts a right-up message when set)
     std::uint8_t unk031[3];
     std::int32_t mouse_dx;        // +0x34 the mouse movement collected from DirectInput (PostMouseDelta)
     std::int32_t mouse_dy;        // +0x38
     std::uint8_t unk03c[4];
     std::uint32_t mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
-    std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor, vf04 / vf29)
+    std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
 };
 #pragma pack(pop)
 static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
@@ -57,10 +57,12 @@ static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
 struct InputMessage {
     std::uint8_t type;       // +0x00 0x10/0x11 left button down (double click), 0x12 up, 0x13/0x14 right
                              //       button down, 0x15 up, 0x16 mouse move, 0x17 mouse movement (DirectInput),
-                             //       0x20 MCI notification
+                             //       0x20 MCI notification; 1 / 2 key down / up (main_window_input.cpp)
     std::uint8_t modifiers;  // +0x01 the window's modifier keys
     std::uint8_t value;      // +0x02 (0x20: the MCI notification flags)
-    std::uint8_t unk03[5];
+    std::uint8_t unk03;
+    std::uint8_t key;        // +0x04 1 / 2 (key down / up): the virtual key
+    std::uint8_t unk05[3];
     std::int16_t x;          // +0x08
     std::int16_t y;          // +0x0a
     std::uint8_t unk0c[8];
