@@ -371,6 +371,8 @@ inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its but
 // console-r10: Win32::CTimer (framework/win32_timer.cpp)
 inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
 inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
+// drawer-r11: CEventQueueOverflow (logic/event_queue_overflow.cpp)
+inline constexpr std::uint32_t kCEventQueueOverflow = 0x656b24;  // CEventQueueOverflow
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -411,6 +413,8 @@ inline constexpr std::uint32_t kCListView = 0x656900;
 inline constexpr std::uint32_t kCListView_group = 0x6568f8;
 inline constexpr std::uint32_t kCVScrollBar = 0x656494;
 inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
+// drawer-r11
+inline constexpr std::uint32_t kCEventQueueOverflow = 0x656b2c;  // CEventQueueOverflow
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.

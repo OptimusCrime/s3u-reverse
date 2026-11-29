@@ -711,6 +711,15 @@ SPECS += [Spec(f"SkipListConstructor_{a:x}", a, "thiscall", [anything, anything,
 SPECS += [Spec("SkipDictConstructor_616020", 0x00616020, "thiscall", [anything, anything], callees=SKIP_BASE_CALLEES)]
 SPECS += [Spec(f"SkipInsert_{a:x}", a, "thiscall", [anything], callees={0x0060bbe0: (1, "thiscall", "probe")})
           for a in (0x609b90, 0x472400)]
+# drawer-r11: insert(key, value) of the map file's dictionaries: the pair is
+# a stack temporary of each function, so base_insert's probe records its
+# contents (and EDX, which base_new_node hands on to an allocator).
+SKIP_PAIR_INSERT_CALLEES = {0x0060bbe0: (1, "thiscall", "probe", None,
+                                         lambda m, ecx, args: (m.guest_read(args[0], 8), probe_reg(m, "EDX")))}
+SPECS += [Spec(f"SkipInsertPair_{a:x}", a, "thiscall",
+               [lambda rng, pool: WORLD_BASE + 4 * rng.randrange(16), lambda rng, pool: WORLD_BASE + 4 * rng.randrange(16)],
+               callees=SKIP_PAIR_INSERT_CALLEES)
+          for a in (0x4a6aa0, 0x4a6ba0)]
 
 # List constructors (list_iterators.cpp). cover_until: a static initializer
 # follows 0x53ea60 inside Ghidra's function.
@@ -786,6 +795,9 @@ SPECS += [Spec("SkipNewNode_60a6d0", 0x0060a6d0, "thiscall", NODES2_ARGS, preset
                virtuals=ISV_VIRTUALS, new_fails=0.2, callees={0x00601470: (1, "thiscall", "probe")})]
 SPECS += [Spec("SkipNewNode_459030", 0x00459030, "thiscall", NODES2_ARGS, presets=nodes2_world(True),
                virtuals=ISV_VIRTUALS, new_fails=0.2, globals=name_null_string_count)]
+# drawer-r11: the folded base_new_node of the dictionaries with 8-byte pairs.
+SPECS += [Spec("SkipNewNode_4a6d40", 0x004a6d40, "thiscall", NODES2_ARGS, presets=nodes2_world(False),
+               virtuals=ISV_VIRTUALS, new_fails=0.2)]
 SPECS += [Spec("SkipDictConstructor_457c10", 0x00457c10, "thiscall", [anything, anything], callees=SKIP_BASE_CALLEES,
                new_fails=0.2)]
 

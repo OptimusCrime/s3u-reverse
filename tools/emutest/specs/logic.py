@@ -3484,3 +3484,16 @@ SPECS += [
          presets=pdd_world, globals=pdd_globals, callees=PDD_CALLEES, huge_new=PDD_DRAW,
          new_fails=0.05, new_fails_size=0xc7720, max_cases=2000, exempt_blocks=PDD_DEAD_BLOCKS),
 ]
+
+# CEventQueueOverflow (event_queue_overflow.cpp, drawer-r11): the exception
+# of MessageQueue::Push. The constructor and the destructor have the shapes
+# of CTimeout's and of the message destructors (framework.py, the same
+# dead blocks). Describe: dead are the _Eos blocks after erase(0, npos) of
+# its two temporaries (the new length is 0, for which _Grow returns false).
+SPECS += [
+    Spec("CEventQueueOverflow_Construct", 0x00430410, "thiscall", [message_ptr, mostly_derived],
+         presets=string_world),
+    message_destructor_spec("CEventQueueOverflow_Destroy", 0x00430460),
+    Spec("CEventQueueOverflow_Describe", 0x00430560, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=code_exception, exempt_blocks=(0x004306d8, 0x00430741)),
+]

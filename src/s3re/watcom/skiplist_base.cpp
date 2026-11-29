@@ -18,6 +18,12 @@
 //   (0x60bbe0) != 0.
 //   0x00609b90 <unsigned int, Lobby::CLMMessageBlock> (pair 0x28)
 //   0x00472400 <unsigned long, CNetSession::CSyncInfo> (pair 0xc)
+// WCValSkipListDict<unsigned int, V>::insert (drawer-r11), (const K& key,
+//   const V& value) ret 8: the pair {key, value} built on the stack,
+//   base_insert(&pair) (0x60bbe0; EDX = the value, left over from the
+//   copy) != 0. Template instantiations with the same bytes:
+//   0x004a6aa0 <unsigned int, int>   (the map file's chunk sizes, CMapFile::AddChunk)
+//   0x004a6ba0 <unsigned int, void*> (its chunk buffers)
 
 #include "game/vtables.h"
 #include "hooks.h"
@@ -53,6 +59,8 @@ using SkipBaseConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self,
 using SkipDictConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
                                                           std::uint32_t b);
 using SkipInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t value);
+using SkipInsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* key,
+                                                    const std::uint32_t* value);
 
 namespace {
 
@@ -73,6 +81,14 @@ SkipNonTempBase* ConstructDerived(SkipNonTempBase* self, std::uint32_t a, std::u
 
 std::uint32_t InsertValue(std::uint32_t self, std::uint32_t value, std::uint32_t pairSize) {
     return reinterpret_cast<InsertFn>(kBaseInsert)(self, nullptr, value - pairSize) != 0 ? 1 : 0;
+}
+
+std::uint32_t InsertPair(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
+    const std::uint32_t pair[2] = {*key, *value};
+    // EDX as the original leaves it (the value; base_new_node passes it on
+    // to a dictionary allocator).
+    void* const edx = reinterpret_cast<void*>(static_cast<std::uintptr_t>(pair[1]));
+    return reinterpret_cast<InsertFn>(kBaseInsert)(self, edx, reinterpret_cast<std::uint32_t>(pair)) != 0 ? 1 : 0;
 }
 
 }  // namespace
@@ -120,6 +136,17 @@ std::uint32_t __fastcall SkipInsert_472400(std::uint32_t self, void*, std::uint3
     return InsertValue(self, value, 0x0c);
 }
 
+// Purpose: Inserts a key and a value into the map file's dictionaries of
+// chunk sizes and chunk buffers.
+std::uint32_t __fastcall SkipInsertPair_4a6aa0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value) {
+    return InsertPair(self, key, value);
+}
+std::uint32_t __fastcall SkipInsertPair_4a6ba0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value) {
+    return InsertPair(self, key, value);
+}
+
 S3RE_HOOK(0x0060b9f0, WCSkipNonTempBase_Construct, SkipBaseConstructFn, Original_WCSkipNonTempBase_Construct,
           WCSkipNonTempBase_Construct);
 S3RE_HOOK(0x00609f20, SkipListConstructor_609f20, SkipBaseConstructFn, Original_SkipListConstructor_609f20,
@@ -132,6 +159,10 @@ S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_
           SkipDictConstructor_616020);
 S3RE_HOOK(0x00609b90, SkipInsert_609b90, SkipInsertFn, Original_SkipInsert_609b90, SkipInsert_609b90);
 S3RE_HOOK(0x00472400, SkipInsert_472400, SkipInsertFn, Original_SkipInsert_472400, SkipInsert_472400);
+S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, SkipInsertPairFn, Original_SkipInsertPair_4a6aa0,
+          SkipInsertPair_4a6aa0);
+S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, SkipInsertPairFn, Original_SkipInsertPair_4a6ba0,
+          SkipInsertPair_4a6ba0);
 
 // ---------------------------------------------------------------------------
 // Tests: random objects and arguments; base_init, the base constructor (for
@@ -242,6 +273,53 @@ bool CompareInsert(test::Context& ctx, SkipInsertFn original, SkipInsertFn ours,
     return true;
 }
 
+// The pair inserts: base_insert's stub records the pair by contents (its
+// address is a stack slot of each function).
+std::vector<std::uint32_t> g_pairs;
+
+bool CompareInsertPair(test::Context& ctx, SkipInsertPairFn original, SkipInsertPairFn ours, int cases) {
+    for (int i = 0; i < cases; ++i) {
+        std::uint8_t initial[sizeof(SkipNonTempBase)];
+        ctx.rng().Fill(initial, sizeof(initial));
+        const std::uint32_t key = ctx.rng().Next32(), value = ctx.rng().Next32();
+        g_stubResult = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
+        Run runs[2];
+        std::vector<std::uint32_t> pairs[2];
+        const SkipInsertPairFn fns[2] = {original, ours};
+        for (int k = 0; k < 2; ++k) {
+            Run& run = runs[k];
+            std::memcpy(run.bytes, initial, sizeof(run.bytes));
+            g_pairs.clear();
+            {
+                test::CalleeStubs stubs;
+                stubs.Install<1, kBaseInsert>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
+                    const auto* pair = reinterpret_cast<const std::uint32_t*>(args[0]);
+                    g_pairs.insert(g_pairs.end(), {pair[0], pair[1]});
+                    return g_stubResult;
+                });
+                stubs.SetWorld(reinterpret_cast<game::CGameData*>(run.bytes));
+                run.eax = fns[k](reinterpret_cast<std::uint32_t>(run.bytes), nullptr, &key, &value);
+                run.calls = stubs.Take();
+            }
+            for (auto& call : run.calls) {
+                std::memset(&call.args[0], 0, sizeof(call.args[0]));  // the pair's stack address
+            }
+            pairs[k] = g_pairs;
+        }
+        if (!SameRuns(ctx, runs[0], runs[1], i) || !S3RE_EXPECT(pairs[0] == pairs[1])) {
+            ctx.Fail(__FILE__, __LINE__, "  pair insert case %d", i);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong: the pair's halves swapped.
+std::uint32_t __fastcall WrongInsertPair(std::uint32_t self, void*, const std::uint32_t* key,
+                                         const std::uint32_t* value) {
+    return InsertPair(self, value, key);
+}
+
 // Wrong: +0x58 not set / the insert's result passed through.
 SkipNonTempBase* __fastcall WrongConstruct(SkipNonTempBase* self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c) {
@@ -262,7 +340,9 @@ S3RE_TEST(WatcomSkipListBase_MatchOriginal) {
         CompareConstruct(ctx, Original_SkipListConstructor_609ed0, &SkipListConstructor_609ed0, true, 100) &&
         CompareConstruct(ctx, Original_SkipListConstructor_458030, &SkipListConstructor_458030, true, 100) &&
         CompareDictConstruct(ctx, 100) && CompareInsert(ctx, Original_SkipInsert_609b90, &SkipInsert_609b90, 300) &&
-        CompareInsert(ctx, Original_SkipInsert_472400, &SkipInsert_472400, 300);
+        CompareInsert(ctx, Original_SkipInsert_472400, &SkipInsert_472400, 300) &&
+        CompareInsertPair(ctx, Original_SkipInsertPair_4a6aa0, &SkipInsertPair_4a6aa0, 300) &&
+        CompareInsertPair(ctx, Original_SkipInsertPair_4a6ba0, &SkipInsertPair_4a6ba0, 300);
 }
 
 S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
@@ -274,6 +354,11 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareInsert(probe, Original_SkipInsert_609b90, &WrongInsert, 50);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        CompareInsertPair(probe, Original_SkipInsertPair_4a6aa0, &WrongInsertPair, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }
