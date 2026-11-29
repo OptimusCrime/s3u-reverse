@@ -3562,3 +3562,48 @@ SPECS += [
           lambda rng, pool: WORLD_BASE + (0x400 if rng.random() < 0.7 else 0xc0 + 0x10 * rng.randrange(6))],
          eax_mask=0, presets=scd_config, globals=scd_globals),
 ]
+
+
+# -- GameConfig::FindCD (game_config_cd.cpp, console-r11): the
+# configuration is the world (+0x150 / +0x158 zero or not), *which at
+# CONFIG_OUT. FindCDByValue (0x4131b0) is probed (found about one call in
+# three); FindCDDrive (fastcall result, file) is probed, recorded with the
+# file string's text, and gives "" (no buffer) or "D:\\" (a buffer at
+# CONFIG_TEXT with its count byte); SetCDDrive is probed, recorded with
+# *which and the root's text; compare and != (0x40a0e0, 0x413ad0) run.
+def fcd_string_text(machine, address):
+    ptr, length = struct.unpack("<II", bytes(machine.guest_read(address + 4, 8)))
+    return bytes(machine.guest_read(ptr, min(length, 64))) if ptr else None
+
+
+def fcd_drive_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (fcd_string_text(machine, machine.uc.reg_read(UC_X86_REG_EDX)),)
+
+
+def fcd_drive_effect(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(WORLD_BASE + CONFIG_TEXT, bytes([0]) + b"D:\\\x00")
+        machine.guest_write(ecx, struct.pack("<IIII", h & 0xFF, WORLD_BASE + CONFIG_TEXT + 1, 3, 3))
+    else:
+        machine.guest_write(ecx, struct.pack("<IIII", h & 0xFF, 0, 0, 0))
+    return ecx
+
+
+FIND_CD_CALLEES = {
+    0x004131b0: (1, "thiscall", lambda h: 1 if h % 3 == 0 else 0),                       # FindCDByValue
+    0x004137e0: (0, "thiscall", "probe", fcd_drive_effect, fcd_drive_record),           # FindCDDrive
+    0x00412830: (2, "thiscall", "probe", None,
+                 lambda m, ecx, args: (args[0], fcd_string_text(m, args[1]))),          # SetCDDrive
+}
+
+SPECS += [
+    Spec("GameConfig_FindCD", 0x004131d0, "thiscall", [lambda rng, pool: WORLD_BASE + CONFIG_OUT],
+         eax_mask=0xFF, callees=FIND_CD_CALLEES, globals=null_string_count,
+         # Dead (exempt): the "" assigns for a null marker text (the texts
+         # are constants, `test eax,eax` on their addresses).
+         exempt_blocks=(0x413593, 0x4135f6, 0x4136a6, 0x4136bf),
+         presets=lambda rng, pool, args: [
+             (CONFIG_OUT, rng.getrandbits(32) if rng.random() < 0.1 else (rng.randrange(11) - 4) & 0xFFFFFFFF, 4),
+             (0x150, rng.choice([0, 1, rng.getrandbits(8)]), 1), (0x158, rng.choice([0, 1, rng.getrandbits(8)]), 1)]),
+]

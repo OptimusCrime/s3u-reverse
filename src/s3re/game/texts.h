@@ -1118,6 +1118,13 @@ inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
 // (end of dialog-r10)
 // console-r11:
 inline constexpr GameText kCDRootTemplate{0x697684};  // bytes 2e 5c 5c 00 (FindCDDrive's root; its first character replaced)
+inline constexpr GameText kMarkerGoldCD2{0x697630};  // "S3GOLD2.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerGoldCD1{0x69763c};  // "S3GOLD1.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerPlusCD{0x697648};  // "S3PLUS1.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerAmazonsCD{0x697654};  // "S3QOTA1.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerMissionCD{0x697660};  // "S3MCD1.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerCD2{0x69766c};  // "S3CD2.DAT" (GameConfig::FindCD)
+inline constexpr GameText kMarkerCD1{0x697678};  // "S3CD1.DAT" (GameConfig::FindCD)
 inline constexpr GameText kSetCDDriveLog{0x697594};          // "DGLOB: SetCDDrive %i %s"
 inline constexpr GameText kGetCDVideoDirectoryLog{0x6975ac};  // "DGLOB: GetCDVideoDirectory %i %s"
 inline constexpr GameText kInvalidVideo{0x6975d0};            // "Invalid Video"

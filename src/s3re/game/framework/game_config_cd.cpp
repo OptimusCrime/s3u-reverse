@@ -47,7 +47,9 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstring>
+#include <initializer_list>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace s3re::game {
@@ -610,6 +612,253 @@ S3RE_TEST(GameConfigSetCDDrive_MatchOriginal) {
 S3RE_TEST(GameConfigSetCDDrive_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareSetCDDrive(probe, &WrongSetCDDrive, 400) > 0);
+}
+
+// ---------------------------------------------------------------------------
+// GameConfig::FindCD (0x004131d0): thiscall (int* which) ret 4 -> AL (the
+// callers test AL only; ours returns 0 / 1).
+//   *which -1, -2, -3: a group; its CDs are tried one by one through
+//   FindCDByValue (0x4131b0, which calls FindCD again with a copy) until one
+//   is found, and *which becomes that CD: -1: 0, 1, 2 (only with +0x150 set),
+//   3 (only with +0x158 set); -2: 0, 3 (with +0x158); -3: 4, 5. AL = the
+//   last search's result (0 when +0x150 / +0x158 skip the last ones).
+//   Any other value: the CD's marker file (0 "S3CD1.DAT", 1 "S3CD2.DAT", 2
+//   "S3MCD1.DAT", 3 "S3QOTA1.DAT" with "S3PLUS1.DAT" as a second one, 4
+//   "S3GOLD1.DAT", 5 "S3GOLD2.DAT", others none) is looked for with
+//   FindCDDrive (0x4137e0); if that gives "" and there is a second file,
+//   FindCDDrive again with it. SetCDDrive(*which, root) (0x412830); AL =
+//   the root != "" (0x413ad0).
+// The three strings' allocator bytes: the first two get the low byte of the
+// `which` pointer (the compiler used its stack slot for them), the root an
+// uninitialized local (0 in ours; none of them leaves the function).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::uintptr_t kFindCDByValue = 0x004131b0;  // GameConfig::FindCDByValue (thiscall which)
+constexpr std::uintptr_t kFindCDDrive = 0x004137e0;
+constexpr std::uintptr_t kSetCDDrive = 0x00412830;
+constexpr std::uintptr_t kCompareText = 0x0040a0e0;   // std::string::compare(const char*)
+constexpr std::uintptr_t kNotEqualText = 0x00413ad0;  // operator!=(const string&, const char*)
+
+constexpr std::int32_t kGroupMain = -1;    // CD 1, CD 2, the mission CD, the Amazons CD
+constexpr std::int32_t kGroupAmazons = -2;  // CD 1, the Amazons CD
+constexpr std::int32_t kGroupGold = -3;    // the two Gold Edition CDs
+constexpr std::int32_t kCD1 = 0;
+constexpr std::int32_t kCD2 = 1;
+constexpr std::int32_t kMissionCD = 2;
+constexpr std::int32_t kAmazonsCD = 3;
+constexpr std::int32_t kGoldCD1 = 4;
+constexpr std::int32_t kGoldCD2 = 5;
+
+using FindByValueFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t which);
+using FindCDDriveCallFn = String*(__fastcall*)(String* result, const String* file);
+using SetCDDriveCallFn = String*(__fastcall*)(GameConfig* self, void* edx, std::int32_t which, const String* path);
+using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
+using NotEqualTextFn = std::uint32_t(__fastcall*)(const String* left, const char* right);
+
+bool FindByValue(GameConfig* config, std::int32_t which) {
+    return static_cast<std::uint8_t>(reinterpret_cast<FindByValueFn>(kFindCDByValue)(config, nullptr, which)) != 0;
+}
+
+bool NotEmptyText(const String* s) {
+    return static_cast<std::uint8_t>(reinterpret_cast<NotEqualTextFn>(kNotEqualText)(s, texts::kEmpty.c_str())) != 0;
+}
+
+// Tries the CDs of a group in order (each only when its flag allows), sets
+// *which to the first one found; the last search's result.
+bool FindInGroup(GameConfig* config, std::int32_t* which, std::initializer_list<std::pair<std::int32_t, bool>> cds) {
+    bool found = false;
+    for (const auto& [cd, allowed] : cds) {
+        if (!allowed) {
+            continue;
+        }
+        found = FindByValue(config, cd);
+        if (found) {
+            *which = cd;
+            break;
+        }
+    }
+    return found;
+}
+
+// target = string(text) through a temporary (0x407a50, the allocator byte
+// at `allocator`), assign (0x401d60) and _Tidy(true).
+void AssignFromText(String* target, const char* text, const std::uint8_t* allocator) {
+    String temporary;
+    msvc6::String_FromText(&temporary, nullptr, text, allocator);
+    msvc6::String_AssignSubstr(target, nullptr, &temporary, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&temporary, nullptr, 1);
+}
+
+}  // namespace
+
+std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void* edx, std::int32_t* which);
+using FindCDFn = decltype(&GameConfig_FindCD);
+
+S3RE_HOOK(0x004131d0, GameConfig_FindCD, FindCDFn, Original_GameConfig_FindCD, GameConfig_FindCD);
+
+// Purpose: looks for one of the game's CDs (or the first CD of a group) in
+// the drives and remembers where it is (the start-up and the "insert CD"
+// prompt use it).
+std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
+    const auto pointerByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(which));
+    String file;
+    framework::MakeEmpty(&file, pointerByte);
+    String secondFile;
+    framework::MakeEmpty(&secondFile, pointerByte);
+    const std::uint8_t rootAllocator = 0;
+    String root;
+    msvc6::String_Default(&root, nullptr, &rootAllocator);
+
+    const std::int32_t value = *which;
+    if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
+        bool found = false;
+        if (value == kGroupMain) {
+            found = FindInGroup(self, which, {{kCD1, true}, {kCD2, true}, {kMissionCD, self->byte150 != 0},
+                                              {kAmazonsCD, self->random_race_amazons != 0}});
+        } else if (value == kGroupAmazons) {
+            found = FindInGroup(self, which, {{kCD1, true}, {kAmazonsCD, self->random_race_amazons != 0}});
+        } else {
+            found = FindInGroup(self, which, {{kGoldCD1, true}, {kGoldCD2, true}});
+        }
+        // 0x4132b8 / 0x413353 / 0x4133e4: the strings with the out-of-line erase.
+        framework::CallEraseAndFree(&root);
+        framework::CallEraseAndFree(&secondFile);
+        framework::CallEraseAndFree(&file);
+        return found ? 1 : 0;
+    }
+
+    switch (value) {
+    case kCD1: AssignFromText(&file, texts::kMarkerCD1.c_str(), &pointerByte); break;
+    case kCD2: AssignFromText(&file, texts::kMarkerCD2.c_str(), &pointerByte); break;
+    case kMissionCD: AssignFromText(&file, texts::kMarkerMissionCD.c_str(), &pointerByte); break;
+    case kAmazonsCD:
+        AssignFromText(&file, texts::kMarkerAmazonsCD.c_str(), &pointerByte);
+        AssignFromText(&secondFile, texts::kMarkerPlusCD.c_str(), &pointerByte);
+        break;
+    case kGoldCD1: AssignFromText(&file, texts::kMarkerGoldCD1.c_str(), &pointerByte); break;
+    case kGoldCD2: AssignFromText(&file, texts::kMarkerGoldCD2.c_str(), &pointerByte); break;
+    default: break;
+    }
+    {
+        String found;
+        reinterpret_cast<FindCDDriveCallFn>(kFindCDDrive)(&found, &file);
+        msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
+        framework::CallEraseAndFree(&found);
+    }
+    const bool rootEmpty =
+        reinterpret_cast<CompareTextFn>(kCompareText)(&root, nullptr, texts::kEmpty.c_str()) == 0;
+    if (rootEmpty && NotEmptyText(&secondFile)) {
+        String found;
+        reinterpret_cast<FindCDDriveCallFn>(kFindCDDrive)(&found, &secondFile);
+        msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
+        msvc6::String_Destroy(&found, nullptr);
+    }
+    reinterpret_cast<SetCDDriveCallFn>(kSetCDDrive)(self, nullptr, *which, &root);
+    const bool result = NotEmptyText(&root);
+    msvc6::String_Destroy(&root, nullptr);
+    msvc6::String_Destroy(&secondFile, nullptr);
+    msvc6::String_Destroy(&file, nullptr);
+    return result ? 1 : 0;
+}
+
+namespace {
+
+// Tests: FindCDDrive and SetCDDrive replaced by recording fakes
+// (FindCDDrive gives "X:\\" or "" by a script; the log keeps the file names
+// and SetCDDrive's arguments), FindCDByValue runs (verified) and recurses
+// into the function under test's original or ours alike (both through
+// 0x4131d0, which is hooked: the original's group searches reach ours for
+// the single CDs, so each side's single-CD path is compared by the direct
+// cases). Compared: AL, *which, the log.
+struct FindCDScript {
+    test::Rng rng{1};
+    std::vector<std::string> log;
+};
+FindCDScript* g_findCDScript = nullptr;
+
+String* __fastcall FakeFindCDDrive(String* result, const String* file) {
+    const std::string name = file->ptr != nullptr ? std::string(file->ptr, file->len) : std::string();
+    g_findCDScript->log.push_back("find " + name);
+    framework::MakeEmpty(result, 0);
+    const char* text = g_findCDScript->rng.Chance(1, 3) ? "D:\\\\" : "";
+    msvc6::String_AssignChars(result, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+    return result;
+}
+
+String* __fastcall FakeSetCDDrive(GameConfig*, void*, std::int32_t which, const String* path) {
+    const std::string text = path->ptr != nullptr ? std::string(path->ptr, path->len) : std::string();
+    g_findCDScript->log.push_back("set " + std::to_string(which) + " " + text);
+    return nullptr;
+}
+
+struct FindCDOutcome {
+    std::uint32_t al = 0;
+    std::int32_t which = 0;
+    std::vector<std::string> log;
+};
+
+FindCDOutcome RunFindCD(FindCDFn fn, GameConfig* config, std::int32_t which, std::uint64_t seed) {
+    FindCDOutcome out;
+    FindCDScript script;
+    script.rng = test::Rng(seed);
+    g_findCDScript = &script;
+    {
+        test::ScopedJump find(kFindCDDrive, reinterpret_cast<const void*>(&FakeFindCDDrive));
+        test::ScopedJump set(kSetCDDrive, reinterpret_cast<const void*>(&FakeSetCDDrive));
+        out.al = fn(config, nullptr, &which) & 0xff;
+    }
+    out.which = which;
+    out.log = std::move(script.log);
+    g_findCDScript = nullptr;
+    return out;
+}
+
+int CompareFindCD(test::Context& ctx, FindCDFn fn, int cases) {
+    static GameConfig config;
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        config.byte150 = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        config.random_race_amazons = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        const std::int32_t which = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32())
+                                                     : static_cast<std::int32_t>(rng.Below(11)) - 4;
+        const std::uint64_t seed = rng.Next64();
+        const FindCDOutcome expected = RunFindCD(Original_GameConfig_FindCD, &config, which, seed);
+        const FindCDOutcome actual = RunFindCD(fn, &config, which, seed);
+        bool same = S3RE_EXPECT_EQ(expected.al, actual.al);
+        same = S3RE_EXPECT_EQ(expected.which, actual.which) && same;
+        same = S3RE_EXPECT(expected.log == actual.log) && same;
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: which %d", i, which);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: the Amazons CD's second marker file is not tried.
+std::uint32_t __fastcall WrongFindCD(GameConfig* self, void* edx, std::int32_t* which) {
+    if (*which == kAmazonsCD) {
+        std::int32_t other = kCD2;
+        const std::uint32_t result = GameConfig_FindCD(self, edx, &other);
+        return result;
+    }
+    return GameConfig_FindCD(self, edx, which);
+}
+
+}  // namespace
+
+S3RE_TEST(GameConfigFindCD_MatchOriginal) {
+    CompareFindCD(ctx, &GameConfig_FindCD, 2000);
+}
+
+S3RE_TEST(GameConfigFindCD_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareFindCD(probe, &WrongFindCD, 400) > 0);
 }
 
 }  // namespace s3re::game
