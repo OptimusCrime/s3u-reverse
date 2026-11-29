@@ -540,7 +540,10 @@ def _worker_run(task: tuple) -> tuple[int, int, dict, float, int]:
     self_test, index, cases, seed, part, first, last, quick, budget = task
     spec = (specs.SELF_TEST if self_test else specs.SPECS)[index]
     started = time.time()
-    result = run_spec(_machine, spec, cases, seed, first, last, quick, budget)
+    try:
+        result = run_spec(_machine, spec, cases, seed, first, last, quick, budget)
+    except Exception as e:  # name the spec (a worker's traceback alone doesn't)
+        raise RuntimeError(f"spec {spec.ours} (cases {first}..{last}): {e!r}") from e
     return index, part, result, time.time() - started, peak_memory()
 
 

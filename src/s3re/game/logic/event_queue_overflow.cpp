@@ -275,7 +275,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the result's allocator byte is 0.
-String* __fastcall WrongDescribe(void* self, void* edx, String* result) {
+String* __fastcall WrongOverflowDescribe(void* self, void* edx, String* result) {
     CEventQueueOverflow_Describe(self, edx, result);
     result->allocator = 0;
     return result;
@@ -296,7 +296,7 @@ S3RE_TEST(EventQueueOverflow_MatchOriginal) {
 S3RE_TEST(EventQueueOverflow_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, {&CEventQueueOverflow_Construct, &CEventQueueOverflow_Destroy, &WrongDescribe}, 600);
+        Compare(probe, {&CEventQueueOverflow_Construct, &CEventQueueOverflow_Destroy, &WrongOverflowDescribe}, 600);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {

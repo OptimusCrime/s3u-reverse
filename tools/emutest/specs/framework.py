@@ -3891,6 +3891,7 @@ AD_VBTABLE = SCRATCH + 101 * SCRATCH_SLOT_BYTES
 AD_LINKS = SCRATCH + 102 * SCRATCH_SLOT_BYTES
 AD_THREADS = SCRATCH + 103 * SCRATCH_SLOT_BYTES
 AD_EVENT = SCRATCH + 104 * SCRATCH_SLOT_BYTES
+AD_DEALLOC_SLOT = 0x3B4  # the thread list's deallocator probe (VIRTUAL_CODE + slot)
 # (~CObject 0x610330 and its thunk run: ~CObject keeps EAX, which the bag
 # destructor returns.)
 AD_DESTRUCTORS = (0x0060dff0, 0x0060b5a0, 0x0059f200, 0x005b53d0, 0x0060f7c0, 0x0060f340, 0x005b59d0, 0x0060ed50)
@@ -3945,10 +3946,14 @@ SPECS += [
     ad_spec("Win32_CWindowedApp_DeletingDestructor", 0x006102b0, 0x24, [ad_flags]),
     ad_spec("Win32_CApplication_DeletingDestructor", 0x006101a0, 0x14, [ad_flags]),
     # EAX without a link: the caller's (ignored: the list walks drop it).
+    # The list's deallocator (+0x14): 0 (operator delete) or a probe slot
+    # (__fastcall link, 8: no stack arguments). A random value there made
+    # the original call into the lazy world's random bytes, whose stores
+    # into the running block crashed Unicorn itself (merge of round 11).
     Spec("WCValListBase_CGameThread_DestroyLink", 0x005b7ff0, "thiscall",
          [lambda rng, pool: 0 if rng.random() < 0.2 else WORLD_BASE + AD_LINKS],
-         presets=lambda rng, pool, args: [(0x14, 0, 4)] if rng.random() < 0.5 else [],
-         eax_mask=0),
+         presets=lambda rng, pool, args: [(0x14, rng.choice([0, FAKE_VTABLE + 0x1000 + AD_DEALLOC_SLOT]), 4)],
+         virtuals={AD_DEALLOC_SLOT: 0}, eax_mask=0),
 ]
 
 
