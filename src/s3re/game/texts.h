@@ -1008,4 +1008,11 @@ inline constexpr GameText kCrashOccurredAt{0x7a53bc};  // "Error occurred at %s.
 inline constexpr GameText kCrashRunBy{0x7a53a8};  // "%s, run by %s.\r\n"
 inline constexpr GameText kCrashProcessors{0x7a538c};  // "%d processor(s), type %d.\r\n"
 inline constexpr GameText kCrashMemory{0x7a536c};  // "%d MBytes physical memory.\r\n"
+// --- listview-r10 (Dirk\dialog.cpp): CListView::CreateCell's out-of-memory checks ---
+inline constexpr GameText kLpCell{0x698b84};    // "lpCell"
+inline constexpr GameText kLpUpDown{0x698b8c};  // "lpUpDown"
+inline constexpr GameText kLpButton{0x698b98};  // "lpButton"
+inline constexpr GameText kLpEdit{0x698ba4};    // "lpEdit"
+inline constexpr GameText kLpText{0x698bac};    // "lpText"
+// --- listview-r10 end ---
 }  // namespace s3re::game::texts

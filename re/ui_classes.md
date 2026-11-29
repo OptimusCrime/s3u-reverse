@@ -268,7 +268,7 @@ row/header group +0x4f4.
   types: 0 static text, 1 CStaticImage, 2 CEditControl, 3/4 image (4: with
   text) buttons, 5 CStaticFrame, 6 CUpDown, 7 CProgressBar, 8
   CStaticColorIndexedFrame.
-- CLine (0x14 bytes): +0 index, +4 height, +8 y, byte +0xc flag, +0x10 row
+- CLine (0x14 bytes): +0 index, +4 height, +8 y, byte +0xc hidden (LayoutLines hides the line, SetSelection refuses it; wip/listview-r10), +0x10 row
   CScreenGroup.
 - Copy constructors and assignments of both transfer ownership of the owned
   pointer (auto_ptr style), which the Watcom vectors rely on.

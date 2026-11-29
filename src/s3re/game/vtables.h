@@ -343,6 +343,31 @@ inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin3
 inline constexpr std::uint32_t kCMouseSurface = 0x6574f8;           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
 inline constexpr std::uint32_t kCTextSurface = 0x6587f0;            // Dirk::CTextSurface (graphics/text_surface.cpp)
 inline constexpr std::uint32_t kWCValSkipListDict_IntHFONT = 0x6587f8;  // its font dictionary (+4)
+// wip/listview-r10: WCValSkipListDictIter<int, CScreenElement*> (CListView::OnCellClicked's iterator)
+inline constexpr std::uint32_t kListViewCellsIter = 0x656950;
+// wip/listview-r10: the control constructors (ui_control_constructors.cpp).
+inline constexpr std::uint32_t kCDialog = 0x6569e8;               // CDialog
+inline constexpr std::uint32_t kCDialog_group = 0x6569dc;         // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCDialog_element = 0x656958;       // its CScreenElement part
+inline constexpr std::uint32_t kCProgressBar = 0x6567f8;          // CProgressBar
+inline constexpr std::uint32_t kCProgressBar_group = 0x6567ec;
+inline constexpr std::uint32_t kCProgressBar_element = 0x656768;
+inline constexpr std::uint32_t kCUpDown = 0x656748;               // CUpDown
+inline constexpr std::uint32_t kCUpDown_group = 0x65673c;
+inline constexpr std::uint32_t kCUpDown_element = 0x6566b8;
+inline constexpr std::uint32_t kCUpDownButtonFunctor = 0x656750;  // its buttons' callback object (+0x208)
+inline constexpr std::uint32_t kCListView = 0x6568a0;             // CListView
+inline constexpr std::uint32_t kCListView_group = 0x656894;
+inline constexpr std::uint32_t kCListView_element = 0x656810;
+inline constexpr std::uint32_t kListViewColumns = 0x6568e8;       // WCValOrderedVector<CListView::CColumn> (+0xc8)
+inline constexpr std::uint32_t kListViewLines = 0x6568d4;         // WCValOrderedVector<CListView::CLine> (+0xe4)
+inline constexpr std::uint32_t kListViewCells = 0x6568b8;         // WCValSkipListDict<int, CScreenElement*> (+0x100)
+inline constexpr std::uint32_t kListViewScrollFunctor = 0x6568b0;  // the scroll bar's callback object (+0x4b0)
+inline constexpr std::uint32_t kListViewCellFunctor = 0x6568a8;    // the cells' callback object (+0x4c8)
+inline constexpr std::uint32_t kCVScrollBar = 0x656480;             // CVScrollBar
+inline constexpr std::uint32_t kCVScrollBar_group = 0x656474;
+inline constexpr std::uint32_t kCVScrollBar_element = 0x6563f0;
+inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its buttons' callback object (+0x2b8)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -372,6 +397,17 @@ inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIExcepti
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
 inline constexpr std::uint32_t kCDirectInputException = 0x65cc54;  // DirectX::CDirectInputException (wip/drawer-r9)
+// wip/listview-r10: the controls' vbtables (+4) and their group parts' (+0x3c).
+inline constexpr std::uint32_t kCDialog = 0x6569f4;
+inline constexpr std::uint32_t kCDialog_group = 0x6569ec;
+inline constexpr std::uint32_t kCProgressBar = 0x656804;
+inline constexpr std::uint32_t kCProgressBar_group = 0x6567fc;
+inline constexpr std::uint32_t kCUpDown = 0x65675c;
+inline constexpr std::uint32_t kCUpDown_group = 0x656754;
+inline constexpr std::uint32_t kCListView = 0x656900;
+inline constexpr std::uint32_t kCListView_group = 0x6568f8;
+inline constexpr std::uint32_t kCVScrollBar = 0x656494;
+inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -425,6 +461,10 @@ inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
 // wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
 inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
+// wip/listview-r10: dynamic_cast operands of the CListView cell setters.
+inline constexpr std::uintptr_t kCTextButton = 0x697eb0;               // ".?AVCTextButton@@"
+inline constexpr std::uintptr_t kCStaticImage = 0x698210;              // ".?AVCStaticImage@@"
+inline constexpr std::uintptr_t kCStaticColorIndexedFrame = 0x698250;  // ".?AVCStaticColorIndexedFrame@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

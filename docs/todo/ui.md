@@ -17,16 +17,21 @@
     0x420eb0, CEditControl::ScrollToCursor 0x419630 / OnChar 0x419280 /
     OnKeyDown 0x418fe0: use the fake GDI (test/fake_gdi.h, emu.py's GDI
     probes; DeleteObject is probed since wip/dialog-r9).
-  - CListView: CreateCell 0x425ca0, LayoutLines 0x4252c0, LayoutCells
-    0x4258f0, SetSelection 0x426f60, OnLButtonDown 0x4268d0, OnMessage13
-    0x426bb0, AddColumn(WithTextId) 0x423ab0/0x423d30, AddLine, RemoveLine,
-    RemoveColumn, OnCellClicked, SetCellText/Image/Frame (each has its own
-    variant of the inlined Watcom operator[] check: some call IndexCheck
-    0x429180, some resize through 0x429940 instead of 0x429a80; copy each
-    variant exactly, see ColumnIndex in ui_list_view_cells.cpp).
-  - The constructors (CEditControl, CStaticSurface, CVScrollBar, CListBox,
-    CTextView, CDropdown, CUpDown, CProgressBar, CListView, CDialog): their
-    unwind actions destroy the constructed bases when a later constructor
-    throws (CDialog 0x427850: the CScreenElement virtual base); a
-    __try/__finally per step reproduces it (as NewObject in
-    ui_list_parts.cpp does for operator new + constructor).
+  - The constructors still open (wip/listview-r10 did CDialog,
+    CProgressBar, CUpDown, CListView and CVScrollBar in
+    ui_control_constructors.cpp, CListView's other members in
+    ui_list_view_*.cpp): CEditControl 0x418820, CStaticSurface 0x41dd60 (and
+    ~CStaticSurface 0x41dea0), CListBox 0x41ea20, CTextView 0x420510,
+    CDropdown 0x421c90. Their unwind actions destroy the parts built so far
+    when a later constructor throws; reproduce them as
+    ui_control_constructors.cpp does (a volatile state and one __finally,
+    unwound in the original's order; the frame handler's `mov eax,
+    FuncInfo` leads to the unwind map with the states and their actions),
+    and compare them in-process with a stub that throws a game exception
+    (its Effect calls Win32::ThrowOutOfMemory). The older constructors in
+    controls.cpp (CControl, CButton, ... CScreen) still have no unwinding
+    (known-differences.md).
+  - CListView::OnScrollBarMoved 0x4271e0 is a function start missing from
+    the lists (re/ui_classes.md); adding it to re/extra_functions.tsv
+    changes every spec fingerprint, so do it together with another
+    harness change.
