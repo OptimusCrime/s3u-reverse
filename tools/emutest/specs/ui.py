@@ -4219,3 +4219,76 @@ SPECS += [
          presets=sfd_dialog_presets, callees=SFD_CALLEES, virtuals=SFD_VIRTUALS,
          exempt_blocks=(0x00427cab, 0x00427cd4, 0x00427cee)),  # the catch funclet
 ]
+
+
+# -- wip/dialog-r11: Dialog::Init (ui_dialog_init.cpp). The surface
+# GDI_SURFACE with the fake interface: GetSurfaceDesc (COM slot 0x58) writes
+# a pixel format, GetDC 0x44 a DC, ReleaseDC 0x68; the GDI calls are API
+# probes; CheckResult, GameConfig's getters (FontName writes a string whose
+# buffer is in the world), insertAt (index and the font by value), resize
+# and the error hook probed. The font vector g_dialogFontHandles (0x7a8048)
+# set by globals, its block in the world; the VERIFY's throw ends the run.
+DLGI_FONTS = DLG_LINKS + 0x100
+DLGI_NAME = DLG_LINKS + 0x300
+DLGI_NAMES = (b"Arial", b"", b"MS UI Gothic", b"Times New Roman Bold Italic")
+
+
+def dlgi_pixel_format(machine, ecx, args, h):
+    machine.guest_write(args[1] + 0x48, struct.pack("<8I", *[_mix_value(h, k) for k in range(8)]))
+
+
+def _mix_value(h, k):
+    return ((h * (2 * k + 1)) ^ (h >> (3 + k))) & 0xFFFFFFFF
+
+
+def dlgi_font_name(machine, ecx, args, h):
+    out = args[0]
+    pick = h % 5
+    if pick == 4:
+        machine.guest_write(out, struct.pack("<IIII", h & 0xFF, 0, 0, 0))
+    else:
+        name = DLGI_NAMES[pick]
+        machine.guest_write(WORLD_BASE + DLGI_NAME, b"\0" + name + b"\0")
+        machine.guest_write(out, struct.pack("<IIII", h & 0xFF, WORLD_BASE + DLGI_NAME + 1, len(name), len(name)))
+    return out
+
+
+def dlgi_insert_record(machine, ecx, args):
+    return (args[0], struct.unpack("<I", bytes(machine.guest_read(args[1], 4)))[0])
+
+
+def dlgi_globals(rng, pool, args):
+    data = 0 if rng.random() < 0.1 else WORLD_BASE + DLGI_FONTS
+    capacity = 0 if data == 0 else rng.randrange(8)
+    length = 0 if data == 0 else rng.choice([capacity, capacity, rng.randrange(capacity + 1), 0xFFFFFFFF])
+    grow = rng.choice([0, 5, 5, 0xFFFFFFF0 | rng.randrange(16)])
+    if data and rng.random() < 0.1:
+        # length -1 == capacity: the index check makes the index 0, the
+        # growth clamps the length to the new (wrapped, small) capacity, so
+        # the tail moves up (0x416686..0x4166bc).
+        capacity = length = 0xFFFFFFFF
+        grow = rng.randint(2, 8)
+    return [(0x007a8048 + 8, data, 4), (0x007a8048 + 0xc, capacity, 4), (0x007a8048 + 0x10, rng.randrange(8), 4),
+            (0x007a8048 + 0x14, length, 4), (0x007a8048 + 0x18, grow, 4)]
+
+
+DLGI_CALLEES = {
+    **EXCEPTION_CTORS,
+    0x5bf2e0: (2, "thiscall", dlg_check_result),
+    0x413070: (1, "thiscall", "probe", dlgi_font_name, lambda machine, ecx, args: ()),  # out: a stack slot
+    0x4131a0: (0, "thiscall", lambda h: h if h % 8 == 0 else 8 + h % 20),
+    0x4120a0: (0, "thiscall", lambda h: 7 if h % 3 == 0 else h % 10),
+    0x428d10: (2, "thiscall", "probe", None, dlgi_insert_record),
+    0x429a00: (1, "thiscall", lambda h: h % 3 != 0),
+    0x59f200: (0, "thiscall", "probe"),
+}
+DLGI_VIRTUALS = {**DLGT_VIRTUALS, 0x58: (2, {1: 0}, {"com": True, "returns": hresult_from})}
+
+SPECS += [
+    Spec("Dialog_Init", 0x00416190, "fastcall", [anything, anything, one_of(WORLD_BASE + GDI_SURFACE), anything],
+         presets=lambda rng, pool, args: sfd_surface(rng), globals=dlgi_globals, callees=DLGI_CALLEES,
+         # 0x4163c8: after the VERIFY's throw (its message erased); 0x4165fe:
+         # the insert's index above the length (they are equal: dead).
+         exempt_blocks=(0x004163c8, 0x004165fe),
+         virtuals=DLGI_VIRTUALS, virtual_effects={**DLGT_VIRTUAL_EFFECTS, 0x58: dlgi_pixel_format}),
+]
