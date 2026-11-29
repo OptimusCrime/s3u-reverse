@@ -343,6 +343,8 @@ inline constexpr std::uint32_t kCDIMouse_handle = 0x65cc8c;         // its CWin3
 inline constexpr std::uint32_t kCMouseSurface = 0x6574f8;           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
 inline constexpr std::uint32_t kCTextSurface = 0x6587f0;            // Dirk::CTextSurface (graphics/text_surface.cpp)
 inline constexpr std::uint32_t kWCValSkipListDict_IntHFONT = 0x6587f8;  // its font dictionary (+4)
+// wip/listview-r10: WCValSkipListDictIter<int, CScreenElement*> (CListView::OnCellClicked's iterator)
+inline constexpr std::uint32_t kListViewCellsIter = 0x656950;
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -422,6 +424,10 @@ inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"
 // wip/drawer-r9: ".PAPAVCAppNotActiveException@DirectX@@" (CMouseSurface::SetPosition's catch)
 inline constexpr std::uintptr_t kCAppNotActiveExceptionPointerPointer = 0x69c3a0;
+// wip/listview-r10: dynamic_cast operands of the CListView cell setters.
+inline constexpr std::uintptr_t kCTextButton = 0x697eb0;               // ".?AVCTextButton@@"
+inline constexpr std::uintptr_t kCStaticImage = 0x698210;              // ".?AVCStaticImage@@"
+inline constexpr std::uintptr_t kCStaticColorIndexedFrame = 0x698250;  // ".?AVCStaticColorIndexedFrame@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

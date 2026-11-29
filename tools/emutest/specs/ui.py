@@ -3182,3 +3182,195 @@ SPECS += [
          exempt_blocks=(0x431ca1, 0x431e39, 0x431e3d, 0x431e54, 0x431e61, 0x431e72, 0x431e76, 0x431e7a, 0x431e7c,
                         0x431ee2, 0x432159)),
 ]
+
+
+# -- wip/listview-r10 batch 1: CListView cell setters, selection, hit tests,
+# cell layout and removal (ui_list_view_setters.cpp). The list view at
+# DLG_THIS; its element (the virtual base, fake vtable) at DLG_THIS + 0x59c
+# behind the vbptr +4; the column and line vectors (fake vtables, slot 1
+# probed) with their data in scratch slot 7, lengths and capacities small
+# (often 0); columns of types 0..9, small (sometimes huge) x and widths,
+# lines with small y, heights and disabled bytes; the dictionary slots
+# (find: one of them or none) holding a fake cell or 0; listeners 0 or
+# fake objects whose slot 0 is probed (FAKE_VTABLE + 0x100: 2 arguments,
+# + 0x200: 3); line groups with a vbptr. The skip-list iterator of
+# OnCellClicked (a stack object) is walked by an effect over LV_NODES.
+# The IndexChecks run (S3.EXE's code; their resizes are probed).
+LV_COLUMNS = DLG_COLUMNS
+LV_LINES = DLG_COLUMNS + 0x200
+LV_SLOTS = DLG_COLUMNS + 0x400
+LV_CELL = DLG_COLUMNS + 0x480
+LV_LISTENER2 = DLG_COLUMNS + 0x4c0
+LV_LISTENER3 = DLG_COLUMNS + 0x4e0
+LV_GROUP = DLG_COLUMNS + 0x500
+LV_NODES = DLG_COLUMNS + 0x600
+LV_NODE_COUNT = DLG_COLUMNS + 0x6f0
+LV_TEXT = DLG_COLUMNS + 0x700     # SetCellText's string
+LV_VIRTUALS = {0x00: 1, 0x04: 1, 0x100: 2, 0x200: 3}
+
+
+def lv_slot_or_null(h):
+    return 0 if h % 4 == 0 else WORLD_BASE + LV_SLOTS + 4 + 4 * ((h >> 8) % 8)
+
+
+def lv_iterate(machine, ecx, args, h):
+    step = int.from_bytes(machine.guest_read(ecx + 4, 4), "little")
+    machine.guest_write(ecx + 4, ((step + 1) & 0xFFFFFFFF).to_bytes(4, "little"))
+    count = int.from_bytes(machine.guest_read(WORLD_BASE + LV_NODE_COUNT, 4), "little")
+    if step >= count:
+        machine.guest_write(ecx + 0xc, bytes(4))
+        return 0
+    machine.guest_write(ecx + 0xc, (WORLD_BASE + LV_NODES + 0x10 * step + 8).to_bytes(4, "little"))
+    return 1
+
+
+LV_CALLEES = dict(DLG_CELL_CALLEES)
+LV_CALLEES.update({
+    0x60bab0: (1, "thiscall", lv_slot_or_null), 0x60bbe0: (1, "thiscall", lambda h: WORLD_BASE + LV_SLOTS + 4),
+    0x60be20: (1, "thiscall", "probe"), 0x429940: (1, "thiscall", "probe"), 0x429960: (1, "thiscall", "probe"),
+    0x41b810: (1, "thiscall", "probe"), 0x418b40: (1, "thiscall", "probe"), 0x401d60: (3, "thiscall", "probe"),
+    # CStaticText::SetText's string by value: its allocator byte (the low
+    # byte of a stack address in the original, 0 in ours) is not recorded.
+    0x41c810: (4, "thiscall", "probe", None, lambda m, ecx, args: tuple(args[1:])),
+    0x41d7c0: (1, "thiscall", "probe"), 0x41acb0: (1, "thiscall", "probe"), 0x41d9c0: (2, "thiscall", "probe"),
+    0x41dbc0: (3, "thiscall", "probe"), 0x41ca20: (1, "thiscall", "probe"), 0x418380: (5, "thiscall", "probe"),
+    0x415c80: (5, "thiscall", "probe"), 0x427600: (1, "thiscall", "this"), 0x4275e0: (0, "thiscall", "probe"),
+    0x427800: (1, "thiscall", "this"), 0x4277d0: (0, "thiscall", "probe"), 0x425150: (0, "thiscall", "probe"),
+    0x499df0: (0, "thiscall", "probe", lv_iterate),
+})
+
+
+def lv_callees_without(address):
+    callees = dict(LV_CALLEES)
+    del callees[address]
+    return callees
+
+
+def lv_small(rng, low, high):
+    return (rng.getrandbits(32) if rng.random() < 0.1 else rng.randint(low, high)) & 0xFFFFFFFF
+
+
+def lv_world(rng):
+    out = dlg_vb(4, displacement=0x598)
+    for vector, data in ((0xc8, LV_COLUMNS), (0xe4, LV_LINES)):
+        out += [(DLG_THIS + vector, FAKE_VTABLE, 4), (DLG_THIS + vector + 8, WORLD_BASE + data, 4),
+                (DLG_THIS + vector + 0xc, rng.choice([0, 0, 1, 3, 8]), 4),
+                (DLG_THIS + vector + 0x10, rng.choice([0, 1, 3, 8]), 4),
+                (DLG_THIS + vector + 0x14, rng.choice([0, 0, 1, 2, 5, 8]), 4)]
+    column_listeners = rng.random() < 0.6  # all or none (OnCellClicked tests one entry, calls another)
+    for k in range(8):
+        column = LV_COLUMNS + 0x20 * k
+        out += [(column + 4, rng.randrange(10), 4), (column + 8, lv_small(rng, -5, 60), 4),
+                (column + 0x14, lv_small(rng, -10, 200), 4),
+                (column + 0x18, WORLD_BASE + LV_LISTENER3 if column_listeners else 0, 4)]
+        line = LV_LINES + 0x14 * k
+        out += [(line + 4, lv_small(rng, -5, 40), 4), (line + 8, lv_small(rng, -10, 200), 4),
+                (line + 0xc, rng.choice([0, 0, 1, 2]), 1),
+                (line + 0x10, rng.choice([0, WORLD_BASE + LV_GROUP, WORLD_BASE + LV_GROUP]), 4)]
+        out += [(LV_SLOTS + 4 * k, rng.choice([0, WORLD_BASE + LV_CELL, WORLD_BASE + LV_CELL]), 4),
+                (LV_NODES + 0x10 * k, ((rng.randint(-2, 4) << 16) + rng.randrange(0x20000)) & 0xFFFFFFFF, 4),
+                (LV_NODES + 0x10 * k + 4, 0x1000 + rng.randrange(4), 4)]
+    out += [(LV_SLOTS + 32, 0, 4), (LV_NODE_COUNT, rng.randrange(9), 4), (LV_CELL, FAKE_VTABLE, 4),
+            (LV_LISTENER2, FAKE_VTABLE + 0x100, 4), (LV_LISTENER3, FAKE_VTABLE + 0x200, 4),
+            (LV_GROUP + 4, WORLD_BASE + MEMBER_VBTABLE, 4), (DLG_THIS + 0x38, FAKE_VTABLE, 4)]
+    for listener in (0xb4, 0xb8, 0xc0):
+        value = WORLD_BASE + (LV_LISTENER3 if listener == 0xc0 else LV_LISTENER2)
+        out.append((DLG_THIS + listener, rng.choice([0, value, value]), 4))
+    out += [(DLG_THIS + 0x190, lv_small(rng, -2, 6), 4),
+            (DLG_THIS + 0x194, rng.choice([0xFFFFFFFF, lv_small(rng, -2, 8)]), 4),
+            (DLG_THIS + 0x4f1, rng.choice([0, 0, 1, 2]), 1)]
+    out += [(DLG_THIS + 0x4e0 + 4 * k, (rng.randint(-20, 100) if k < 2 else rng.randint(0, 400)) & 0xFFFFFFFF, 4)
+            for k in range(4)]
+    return out
+
+
+def lv_cell_or_index(rng, pool):
+    return 0x1000 + rng.randrange(5) if rng.random() < 0.5 else dlg_column_index(rng, pool)
+
+
+def lv_line_or_none(rng, pool):
+    return 0xFFFFFFFF if rng.random() < 0.25 else dlg_column_index(rng, pool)
+
+
+def lv_point(rng):
+    def coordinate():
+        return rng.getrandbits(16) if rng.random() < 0.1 else rng.randrange(300)
+    return coordinate() | (coordinate() << 16)
+
+
+def lv_message(rng, pool):
+    return rng.getrandbits(32)
+
+
+def lv_handler_spec(name, address, **kwargs):
+    """A message handler: `this` the element part (DLG_THIS + 0x59c), the
+    message 5 dwords, the point in its third."""
+    return Spec(name, address, "fastcall",
+                [one_of(WORLD_BASE + DLG_THIS + 0x59c), anything, lv_message, lv_message,
+                 lambda rng, pool: lv_point(rng), lv_message, lv_message],
+                presets=dlg_presets(lv_world), callees=LV_CALLEES, virtuals=LV_VIRTUALS, eax_mask=0xFF, **kwargs)
+
+
+def lv_spec(name, address, args, **kwargs):
+    kwargs.setdefault("callees", LV_CALLEES)
+    kwargs.setdefault("eax_mask", 0)
+    return dlg_spec(name, address, args, presets=dlg_presets(lv_world, [(LV_TEXT + 4, 0, 12)]), virtuals=LV_VIRTUALS,
+                    **kwargs)
+
+
+# Dead blocks (exempt):
+# - LV_IN_LOOP: the inlined operator[] check's out-of-range code where the
+#   index is a loop counter below the vector's own length (the loops of
+#   LayoutCells, SetSelection's highlight, the hit tests' column search
+#   and their check after `column < count`): nothing in between changes
+#   the length.
+# - the bare variant's length clamp after growing an empty vector (its
+#   length is 0 there; the bare resize leaves it): 0x4249a5, 0x424a10,
+#   0x424bce, 0x424496.
+# - SetCellText 0x42472b: base_insert failed after find failed (only out
+#   of memory; the other setters jump to the same read without a block).
+# - null tests of `this` (an element or the list view's start) before the
+#   listener calls: 0x4271a0, 0x427312, 0x42734e, 0x426ee4.
+# - OnCellClicked 0x4272a2, 0x4272cd, 0x4272ec: operator++ returned true
+#   with no current node (it always sets one then).
+# SetSelection ends at 0x4271cf; 0x4271e0 (OnScrollBarMoved) is a function
+# start missing from the lists (re/ui_classes.md).
+LV_IN_LOOP = {
+    0x004270b3: (0x4270c3, 0x4270c7, 0x4270e1, 0x4270ed, 0x4270f2, 0x4270f5, 0x427101, 0x427105, 0x427109,
+                 0x42710d, 0x42710f),
+    0x004258f0: (0x425996, 0x42599a, 0x4259af, 0x4259bc, 0x4259d0, 0x4259d4, 0x4259d8, 0x4259da, 0x425a01,
+                 0x425a05, 0x425a1a, 0x425a27, 0x425a2b, 0x425a3f, 0x425a43, 0x425a47, 0x425a49, 0x425a62,
+                 0x425a66, 0x425a80, 0x425a8c, 0x425a91, 0x425a94, 0x425aa4, 0x425aa8, 0x425aac, 0x425ab0,
+                 0x425ab2),
+    0x004268d0: (0x426a00, 0x426a04, 0x426a19, 0x426a26, 0x426a2a, 0x426a3e, 0x426a42, 0x426a46, 0x426a48,
+                 0x426ab4, 0x426ab8, 0x426ad2, 0x426ade, 0x426ae3, 0x426ae6, 0x426af2, 0x426af6, 0x426afa,
+                 0x426afe, 0x426b00, 0x426b28, 0x426b2c, 0x426b41, 0x426b4d, 0x426b52, 0x426b55, 0x426b61,
+                 0x426b65, 0x426b69, 0x426b6d, 0x426b6f),
+    0x00426bb0: (0x426ceb, 0x426cef, 0x426d04, 0x426d11, 0x426d15, 0x426d29, 0x426d2d, 0x426d31, 0x426d33,
+                 0x426d4c, 0x426d50, 0x426d65, 0x426d72, 0x426d76, 0x426d8a, 0x426d8e, 0x426d92, 0x426d94,
+                 0x426df0, 0x426df4, 0x426e0e, 0x426e1a, 0x426e1f, 0x426e22, 0x426e2e, 0x426e32, 0x426e36,
+                 0x426e3a, 0x426e3c, 0x426e5f, 0x426e63, 0x426e78, 0x426e89, 0x426e8e, 0x426e91, 0x426ea5,
+                 0x426ea9, 0x426ead, 0x426eb1, 0x426eb3),
+}
+LV_REMOVE_CALLEES = lv_callees_without(0x4242a0)
+del LV_REMOVE_CALLEES[0x4243b0]
+
+SPECS += [
+    lv_spec("CListView_SetCellText", 0x004245c0, [dlg_small_or_any, dlg_column_index, one_of(WORLD_BASE + LV_TEXT)],
+            exempt_blocks=(0x0042472b,)),
+    lv_spec("CListView_SetCellImage", 0x004248e0, [dlg_small_or_any, dlg_column_index, anything],
+            exempt_blocks=(0x004249a5, 0x00424a10)),
+    lv_spec("CListView_SetCellFrame", 0x00424ab0, [dlg_small_or_any, dlg_column_index, anything, anything, anything],
+            exempt_blocks=(0x00424bce,)),
+    lv_spec("CListView_SetSelection", 0x00426f60, [lv_line_or_none], callees=lv_callees_without(0x426f60),
+            cover_until=0x004271d0, exempt_blocks=LV_IN_LOOP[0x004270b3] + (0x004271a0,)),
+    lv_spec("CListView_OnCellClicked", 0x00427240, [lv_cell_or_index],
+            exempt_blocks=(0x004272a2, 0x004272cd, 0x004272ec, 0x00427312, 0x0042734e)),
+    lv_spec("CListView_LayoutCells", 0x004258f0, [], callees=lv_callees_without(0x4258f0), eax_mask=0xFFFFFFFF,
+            exempt_blocks=LV_IN_LOOP[0x004258f0]),
+    lv_spec("CListView_RemoveColumn", 0x004242a0, [dlg_column_index], callees=LV_REMOVE_CALLEES),
+    lv_spec("CListView_RemoveLine", 0x004243b0, [dlg_column_index], callees=LV_REMOVE_CALLEES,
+            exempt_blocks=(0x00424496,)),
+    lv_handler_spec("CListView_OnLButtonDown", 0x004268d0, exempt_blocks=LV_IN_LOOP[0x004268d0]),
+    lv_handler_spec("CListView_OnMessage13", 0x00426bb0, exempt_blocks=LV_IN_LOOP[0x00426bb0] + (0x00426ee4,)),
+]
