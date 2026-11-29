@@ -48,6 +48,32 @@ from `build/s3.asm`); `apply` writes the status. Of the 506 crt rows:
 | iostream entry points | the IOS_sub_ rows game code calls directly, and their crt-internal callees (31 rows) | game code writes files and logs through the old iostream library |
 | Other direct calls | the remaining unnamed CRT_sub_ rows referenced from game/library code (55) | not looked at yet: kept to be safe |
 
+## Decided (libs-r11, 2026-11-29)
+
+110 more rows set to `platform` by decision, although game code calls some
+of them: `DECIDED` in `tools/crt_dependencies.py` (address, name, group;
+`apply` writes the group's reason into the note and names the row). The
+walk stops at them, so CRT internals only they reach became platform too
+(memcpy 0x623470, strcat 0x627340, ...). Groups:
+
+| Group | What | Why platform |
+|---|---|---|
+| iostream | the IOS_sub_ rows game code calls, ios::~ios | old iostream (MSVCIRT) used as a standard stream library: config reader App_sub_405e50 / 0x410da0, CEventFile (-record/-play), CStructuredException::Describe's text |
+| stdio | fopen, _fsopen, fclose, fread, fseek, ftell, fprintf and their `_lk` / buffer internals, _read/_write/_lseek | file contents are the files'; the standalone build uses the platform's stdio |
+| system | rename, _access, _mkdir, _findfirst/_findnext/_findclose, _execl/_spawnl and their internals, exit, _beginthreadex, setlocale, terminate, abort, raise, std::_Lockit, _errno | the operating system through the CRT |
+| locale | mbtowc / wctomb style conversions, wcstombs, mbstowcs, _mbstrlen, _mbsrchr, _mbschr, _isctype, iswctype, iswascii | depend on the system's ANSI code page |
+| time | time, localtime, gmtime, asctime, the tz set-up, ___timet_from_ft | values from the system clock and time zone |
+| math | pow and its x87 error handling | only libpng's gamma code calls pow, never reached in the game |
+
+Still candidates (96, `report`): operator new/delete and malloc/calloc/free,
+the exception classes (exception, logic_error, length_error, bad_cast,
+bad_typeid constructors), the eh vector iterators, type_info::operator==,
+the RTTI runtime (__RTDynamicCast, __RTtypeid and helpers), the sprintf /
+sscanf / strftime family with _output / _input and the float formatting,
+atoi / atol, isdigit / isspace, wcslen / wcscpy / strcpy, _ltoa,
+_set_se_translator, and the compiler support already named (_chkstk,
+__EH_prolog, setjmp / longjmp, _CxxThrowException, atexit).
+
 **Left to do** (backlog `docs/todo/evidence.md`): name the unnamed
 candidates, verify the list (some, e.g. the file-search wrappers around
 FindFirstFile or the thread start around CreateThread, may turn out to be
