@@ -1116,4 +1116,6 @@ inline constexpr GameText kListBoxSelectedTextColor{0x698518};
 // "SelectObject (hDC, GetFont (iFontTypeListBoxSelected)) != NULL"
 inline constexpr GameText kSelectListBoxSelectedFont{0x698568};
 // (end of dialog-r10)
+// wip/dialog-r11
+inline constexpr GameText kLpSurface{0x6982e4};  // "lpSurface" (CStaticSurface's out-of-memory check)
 }  // namespace s3re::game::texts

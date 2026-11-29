@@ -371,6 +371,21 @@ inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its but
 // console-r10: Win32::CTimer (framework/win32_timer.cpp)
 inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
 inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
+// wip/dialog-r11: the text control constructors (ui_text_control_constructors.cpp).
+inline constexpr std::uint32_t kCStaticSurface = 0x65636c;          // CStaticSurface
+inline constexpr std::uint32_t kCEditControl = 0x655dbc;            // CEditControl
+inline constexpr std::uint32_t kCEditControl_element = 0x655d38;    // its CScreenElement part (+0x70)
+inline constexpr std::uint32_t kCTextView = 0x6565e0;               // CTextView
+inline constexpr std::uint32_t kCTextView_group = 0x6565d4;         // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCTextView_element = 0x656550;       // its CScreenElement part (+0x434)
+inline constexpr std::uint32_t kCTextViewScrollFunctor = 0x6565e8;  // its scroll bar's callback object (+0x3d8)
+inline constexpr std::uint32_t kCListBox = 0x656530;                // CListBox
+inline constexpr std::uint32_t kCListBox_group = 0x656524;          // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCListBoxScrollFunctor = 0x656538;   // its scroll bar's callback object (+0x3d8)
+inline constexpr std::uint32_t kCDropdown = 0x656690;               // CDropdown
+inline constexpr std::uint32_t kCDropdown_group = 0x656684;         // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCDropdownArrowFunctor = 0x6566a0;   // its arrow's callback object (+0x630)
+inline constexpr std::uint32_t kCDropdownListFunctor = 0x656698;    // its list's callback object (+0x648)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -411,6 +426,14 @@ inline constexpr std::uint32_t kCListView = 0x656900;
 inline constexpr std::uint32_t kCListView_group = 0x6568f8;
 inline constexpr std::uint32_t kCVScrollBar = 0x656494;
 inline constexpr std::uint32_t kCVScrollBar_group = 0x65648c;
+// wip/dialog-r11: the text controls' vbtables (+4) and their group parts' (+0x3c).
+inline constexpr std::uint32_t kCEditControl = 0x655dc0;
+inline constexpr std::uint32_t kCTextView = 0x6565f4;
+inline constexpr std::uint32_t kCTextView_group = 0x6565ec;
+inline constexpr std::uint32_t kCListBox = 0x656544;
+inline constexpr std::uint32_t kCListBox_group = 0x65653c;
+inline constexpr std::uint32_t kCDropdown = 0x6566ac;
+inline constexpr std::uint32_t kCDropdown_group = 0x6566a4;
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -471,6 +494,9 @@ inline constexpr std::uintptr_t kCStaticColorIndexedFrame = 0x698250;  // ".?AVC
 // wip/drawer-r10: CDrawer::InitSurfaces' dynamic_cast of its back surface
 inline constexpr std::uintptr_t kCSimpleSurface = 0x699168;     // ".?AVCSimpleSurface@DirectX@@"
 inline constexpr std::uintptr_t kCOffscreenSurface = 0x699190;  // ".?AVCOffscreenSurface@DirectX@@"
+// wip/dialog-r11: CStaticSurface's dynamic_cast of the dialog surface's DirectDraw object.
+inline constexpr std::uintptr_t kCDirectDraw = 0x698298;  // ".?AVCDirectDraw@DirectX@@"
+inline constexpr std::uintptr_t kCGameDrawer = 0x6982c0;  // ".?AVCGameDrawer@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

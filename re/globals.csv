@@ -1217,3 +1217,27 @@ address,name,type,status,notes
 0x0065502c,g_importLineTo,LineToImport,identified,"Import slot of GDI32 LineTo (wip/dialog-r10: the GDI text code of Dirk/dialog.cpp). Declared in src/s3re/game/globals.h; used by the ui_text_draws/ui_dialog_fonts/ui_edit_text code and test/fake_gdi.cpp."
 0x00655050,g_importCreatePen,CreatePenImport,identified,"Import slot of GDI32 CreatePen (wip/dialog-r10: the GDI text code of Dirk/dialog.cpp). Declared in src/s3re/game/globals.h; used by the ui_text_draws/ui_dialog_fonts/ui_edit_text code and test/fake_gdi.cpp."
 0x00655044,g_importGetDeviceCaps,GetDeviceCapsImport,identified,"Import slot of GDI32 GetDeviceCaps (wip/dialog-r10: the GDI text code of Dirk/dialog.cpp). Declared in src/s3re/game/globals.h; used by the ui_text_draws/ui_dialog_fonts/ui_edit_text code and test/fake_gdi.cpp."
+0x0065636c,vtables::kCStaticSurface,vtable,identified,CStaticSurface (stored by its constructor and destructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00655dbc,vtables::kCEditControl,vtable,identified,CEditControl (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00655d38,vtables::kCEditControl_element,vtable,identified,CEditControl's CScreenElement-part vtable (+0x70). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006565e0,vtables::kCTextView,vtable,identified,CTextView (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006565d4,vtables::kCTextView_group,vtable,identified,CTextView's CScreenGroup-part vtable (+0x38). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656550,vtables::kCTextView_element,vtable,identified,CTextView's CScreenElement-part vtable (+0x434). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006565e8,vtables::kCTextViewScrollFunctor,vtable,identified,CTextView's scroll bar callback object (+0x3d8; calls OnScrollBarMoved 0x421260). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656530,vtables::kCListBox,vtable,identified,CListBox (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656524,vtables::kCListBox_group,vtable,identified,CListBox's CScreenGroup-part vtable (+0x38). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656538,vtables::kCListBoxScrollFunctor,vtable,identified,CListBox's scroll bar callback object (+0x3d8; calls OnScrollBarMoved 0x41f6b0). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656690,vtables::kCDropdown,vtable,identified,CDropdown (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656684,vtables::kCDropdown_group,vtable,identified,CDropdown's CScreenGroup-part vtable (+0x38). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006566a0,vtables::kCDropdownArrowFunctor,vtable,identified,CDropdown's arrow callback object (+0x630; calls OnArrowClicked 0x422590). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656698,vtables::kCDropdownListFunctor,vtable,identified,CDropdown's list callback object (+0x648; calls OnListSelect 0x422670). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00655dc0,vbtables::kCEditControl,vbtable,identified,CEditControl (+4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006565f4,vbtables::kCTextView,vbtable,identified,CTextView (+4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006565ec,vbtables::kCTextView_group,vbtable,identified,CTextView's group part (+0x3c). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00656544,vbtables::kCListBox,vbtable,identified,CListBox (+4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x0065653c,vbtables::kCListBox_group,vbtable,identified,CListBox's group part (+0x3c). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006566ac,vbtables::kCDropdown,vbtable,identified,CDropdown (+4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x006566a4,vbtables::kCDropdown_group,vbtable,identified,CDropdown's group part (+0x3c). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp.
+0x00698298,type_descriptor::kCDirectDraw,type descriptor,identified,"RTTI type descriptor "".?AVCDirectDraw@DirectX@@"" (dynamic_cast source in CStaticSurface's constructor/destructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp."
+0x006982c0,type_descriptor::kCGameDrawer,type descriptor,identified,"RTTI type descriptor "".?AVCGameDrawer@DirectX@@"" (dynamic_cast target in CStaticSurface's constructor/destructor). Declared in src/s3re/game/vtables.h; used by ui_text_control_constructors.cpp."
+0x006982e4,texts::kLpSurface,text,identified,"""lpSurface"" (CStaticSurface's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_text_control_constructors.cpp."
