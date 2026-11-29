@@ -816,6 +816,135 @@ def _api_interlocked_step(name, step):
 # name -> (stack argument dwords, handler(emulator, uc, args) -> (EAX, record)). The
 # record holds what the call saw (rectangle contents, not pointers, which
 # differ between the original's and our stack frames).
+
+# -- console-r10: CTimer, CMessageQueue::ProcessMessage, CCDAudio's callback
+# window, DetachModule, the main window's cursor calls (salts 0x5E00014x).
+def _api_mm_result(name, salt):
+    """A multimedia call returning an MMRESULT: 0 (TIMERR_NOERROR), or 97
+    (TIMERR_NOCANDO) about one call in four; records its arguments."""
+    def handler(machine, uc, args):
+        h = _api_hash(machine, salt)
+        return (97 if _api_fails(h) else 0), (name, *args)
+    return handler
+
+
+def _api_get_message(machine, uc, args):
+    """GetMessageA(msg, window, first, last): writes a MSG (hwnd null about
+    half the time, the rest from the hash) and returns -1 (one call in
+    eight), 0 (WM_QUIT, one in eight) or a positive value; the buffer is a
+    stack local (recorded by presence)."""
+    h = _api_hash(machine, 0x5E000141)
+    hwnd = 0 if h & 0x100 else (_mix(h ^ 1) & 0xFFFFFFFF) | 1
+    message = struct.pack("<7I", hwnd, *(_mix(h + i) & 0xFFFFFFFF for i in range(2, 8)))
+    machine.guest_write(args[0], message)
+    kind = (h >> 4) & 7
+    eax = 0xFFFFFFFF if kind == 0 else (0 if kind == 1 else ((h >> 12) & 0xFFFF) + 1)
+    return eax, ("GetMessageA", args[0] != 0, *args[1:])
+
+
+def _api_message_call(name, salt):
+    """TranslateMessage / DispatchMessageA(msg): records the MSG's 28 bytes
+    (a stack local), returns a value."""
+    def handler(machine, uc, args):
+        h = _api_hash(machine, salt)
+        return _api_value(h), (name, bytes(machine.guest_read(args[0], 28)))
+    return handler
+
+
+def _api_register_class_ex(machine, uc, args):
+    """RegisterClassExA(wc): records the WNDCLASSEXA's 48 bytes with the
+    class name by contents (the structure is a stack local); returns an atom
+    or 0."""
+    h = _api_hash(machine, 0x5E000144)
+    wc = bytes(machine.guest_read(args[0], 48))
+    name = struct.unpack_from("<I", wc, 40)[0]
+    record = ("RegisterClassExA", wc[:40], _api_text(machine, name), wc[44:])
+    return (0 if _api_fails(h) else (h >> 8) & 0xFFFF | 1), record
+
+
+def _api_get_module_file_name(machine, uc, args):
+    """GetModuleFileNameA(module, buffer, size): fails (0) about one call in
+    four; otherwise writes min(size, length + 1) bytes of a path (a drive
+    letter path, a UNC path or one of _MODULE_PATHS, with and without
+    extension and folders, by the hash), without a terminator when it is
+    cut, and returns the count. One probe for console-r10's DetachModule
+    (4-byte buffer) and libs-r10's crash report (merged in session 59)."""
+    h = _api_hash(machine, 0x5E000145)
+    module, buffer, size = args
+    record = ("GetModuleFileNameA", _api_reg_pointer(module) if module else 0, size)
+    if _api_fails(h):
+        return 0, record
+    paths = (rb"\srv\s3\S3.EXE", bytes([0x41 + (h >> 12) % 26]) + rb":\Games\S3.EXE") + _MODULE_PATHS
+    path = paths[(h >> 8) % len(paths)]
+    data = path + bytes(1)
+    count = min(size, len(data))
+    machine.guest_write(buffer, data[:count])
+    return (count if count < len(data) else len(path)), record
+
+
+
+def _api_get_message_pos(machine, uc, args):
+    """GetMessagePos(): a position (two 16-bit screen coordinates) fixed by
+    the hash."""
+    h = _api_hash(machine, 0x5E00014B)
+    return (h >> 8) & 0xFFFFFFFF, ("GetMessagePos",)
+
+
+def _api_show_cursor(machine, uc, args):
+    """ShowCursor(show): records the flag, returns a display count."""
+    h = _api_hash(machine, 0x5E00014C)
+    return ((h >> 8) % 5 - 2) & 0xFFFFFFFF, ("ShowCursor", args[0])
+
+
+def _api_client_to_screen(machine, uc, args):
+    """ClientToScreen(window, point): records the window and the POINT (a
+    stack local, by contents); fails (0) about one call in four, otherwise
+    adds an offset fixed by the hash to both coordinates."""
+    h = _api_hash(machine, 0x5E00014D)
+    x, y = struct.unpack("<ii", bytes(machine.guest_read(args[1], 8)))
+    record = ("ClientToScreen", args[0], x, y)
+    if _api_fails(h):
+        return 0, record
+    dx, dy = (h >> 8) % 2000 - 300, (h >> 24) % 1500 - 200
+    machine.guest_write(args[1], struct.pack("<ii", (x + dx + 2**31) % 2**32 - 2**31,
+                                             (y + dy + 2**31) % 2**32 - 2**31))
+    return 1, record
+
+
+
+def _api_get_cursor_pos(machine, uc, args):
+    """GetCursorPos(point): writes a position fixed by the hash; fails (0)
+    about one call in four (the POINT is a stack local)."""
+    h = _api_hash(machine, 0x5E00014F)
+    machine.guest_write(args[0], struct.pack("<II", (h >> 8) & 0xFFFFFFFF, (h >> 40) & 0xFFFFFF))
+    return (0 if _api_fails(h) else 1), ("GetCursorPos",)
+
+
+def _api_multi_byte_to_wide_char(machine, uc, args):
+    """MultiByteToWideChar(codepage, flags, text, count, wide, size) (the
+    CRT's mbtowc / mblen in a multibyte code page): records the code page,
+    the flags, the count bytes of text (count -1: up to its terminator) and
+    the size; fails (0) about one call in four, otherwise writes one wide
+    character fixed by the hash when there is room and returns 1."""
+    h = _api_hash(machine, 0x5E00015B)
+    codepage, flags, text, count, wide, size = args
+    data = _api_text(machine, text) if count == 0xFFFFFFFF else bytes(machine.guest_read(text, count & 0xFF))
+    record = ("MultiByteToWideChar", codepage, flags, data, count, wide != 0, size)
+    if _api_fails(h):
+        return 0, record
+    if wide != 0 and size != 0:
+        machine.guest_write(wide, struct.pack("<H", (h >> 8) & 0xFFFF))
+    return 1, record
+
+
+def _api_clip_cursor(machine, uc, args):
+    """ClipCursor(rect): records the RECT by contents (null: None); fails
+    (0) about one call in four."""
+    h = _api_hash(machine, 0x5E00015A)
+    rect = None if args[0] == 0 else bytes(machine.guest_read(args[0], 16))
+    return (0 if _api_fails(h) else 1), ("ClipCursor", rect)
+
+
 API_HANDLERS = {
     "IntersectRect": (3, _api_intersect_rect),
     "IsRectEmpty": (1, _api_is_rect_empty),
@@ -912,6 +1041,24 @@ API_HANDLERS = {
     "QueryPerformanceFrequency": (1, _api_query_performance_frequency),
     "QueryPerformanceCounter": (1, _api_query_performance_counter),
     "GetTickCount": (0, _api_get_tick_count),
+    # console-r10
+    "timeBeginPeriod": (1, _api_mm_result("timeBeginPeriod", 0x5E000146)),
+    "timeEndPeriod": (1, _api_mm_result("timeEndPeriod", 0x5E000147)),
+    "timeKillEvent": (1, _api_mm_result("timeKillEvent", 0x5E000148)),
+    "timeSetEvent": (5, _api_success("timeSetEvent", 0x5E000149)),
+    "GetMessageA": (4, _api_get_message),
+    "TranslateMessage": (1, _api_message_call("TranslateMessage", 0x5E000142)),
+    "DispatchMessageA": (1, _api_message_call("DispatchMessageA", 0x5E000143)),
+    "RegisterClassExA": (1, _api_register_class_ex),
+    "CreateWindowExA": (12, _api_success("CreateWindowExA", 0x5E00014A, texts=(1, 2))),
+    "GetModuleFileNameA": (3, _api_get_module_file_name),
+    "GetMessagePos": (0, _api_get_message_pos),
+    "ShowCursor": (1, _api_show_cursor),
+    "SetCursor": (1, _api_success("SetCursor", 0x5E00014E)),
+    "ClientToScreen": (2, _api_client_to_screen),
+    "GetCursorPos": (1, _api_get_cursor_pos),
+    "ClipCursor": (1, _api_clip_cursor),
+    "MultiByteToWideChar": (6, _api_multi_byte_to_wide_char),
 }
 
 
@@ -1064,19 +1211,6 @@ def _api_write_file(machine, uc, args):
 
 
 _MODULE_PATHS = (b"C:\\S3\\S3.EXE", b"C:\\Games\\S3\\bin\\s3_multi.exe", b"noext", b"D:\\a.b\\c")
-
-
-def _api_get_module_file_name(machine, uc, args):
-    """GetModuleFileNameA(module, buffer, size): 0 about one call in four,
-    else one of a few paths (with and without extension and folders)."""
-    module, buffer, size = args
-    h = _api_hash(machine, 0x5E000150)
-    record = ("GetModuleFileNameA", _api_reg_pointer(module) if module else 0, size)
-    if _api_fails(h):
-        return 0, record
-    text = _MODULE_PATHS[(h >> 8) % len(_MODULE_PATHS)]
-    machine.guest_write(buffer, text + b"\0")
-    return len(text), record
 
 
 def _api_get_file_time(machine, uc, args):

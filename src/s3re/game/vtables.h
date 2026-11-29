@@ -368,6 +368,9 @@ inline constexpr std::uint32_t kCVScrollBar = 0x656480;             // CVScrollB
 inline constexpr std::uint32_t kCVScrollBar_group = 0x656474;
 inline constexpr std::uint32_t kCVScrollBar_element = 0x6563f0;
 inline constexpr std::uint32_t kCVScrollBarButtonFunctor = 0x656488;  // its buttons' callback object (+0x2b8)
+// console-r10: Win32::CTimer (framework/win32_timer.cpp)
+inline constexpr std::uint32_t kCTimer = 0x65d6e4;         // Win32::CTimer
+inline constexpr std::uint32_t kCTimer_handle = 0x65d6d8;  // its CWin32Handle part (+4)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a

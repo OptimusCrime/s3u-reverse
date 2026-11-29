@@ -31,9 +31,9 @@
 //   wParam) ret 0x10: message 0x12. Was CSiedlerMainWindow::vf21.
 // CSiedlerMainWindow::OnNcRButtonDown (0x0045c140; slot 22, also the double
 //   click): (hwnd, doubleClick, x, y, wParam) ret 0x14: message 0x13 (0x14),
-//   then in mouse mode 1 Window_sub_45cf20. Was CSiedlerMainWindow::vf22.
+//   then in mouse mode 1 ClipCursorToPoint 0x45cf20. Was CSiedlerMainWindow::vf22.
 // CSiedlerMainWindow::OnNcRButtonUp (0x0045c1a0; slot 23): (hwnd, x, y,
-//   wParam) ret 0x10: message 0x15, then in mouse mode 1 Window_sub_45d2a0.
+//   wParam) ret 0x10: message 0x15, then in mouse mode 1 ReleaseCursorClip 0x45d2a0.
 //   Was CSiedlerMainWindow::vf23.
 // CSiedlerMainWindow::OnMciNotify (0x0045c350; slot 27, MM_MCINOTIFY
 //   0x3b9): (hwnd, flags, device) ret 0xc: message 0x20 with byte 2 = the
@@ -84,8 +84,8 @@ constexpr std::uintptr_t kMessageQueuePush = 0x004309c0;       // MessageQueue::
 constexpr std::uintptr_t kReleaseDirectDraw = 0x00405b40;      // CConsoleThread::ReleaseDirectDraw (ours)
 constexpr std::uintptr_t kGameMainWindowOnClose = 0x005b5dc0;  // DirectX::CGameMainWindow::OnClose
 constexpr std::uintptr_t kMouseSurfaceSetPosition = 0x004691e0;  // Dirk::CMouseSurface::SetPosition
-constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // Window_sub_45cf20 (original)
-constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // Window_sub_45d2a0 (original)
+constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWindow::ClipCursorToPoint (ours)
+constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
 constexpr std::uintptr_t kPostMouseDelta = 0x0045cea0;         // CSiedlerMainWindow::PostMouseDelta (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
 

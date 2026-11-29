@@ -1169,3 +1169,43 @@ address,name,type,status,notes
 0x00699074,texts::kLpTextSurface,char[],identified,"String ""lpTextSurface"" (CDrawer::InitSurfaces). Declared in src/s3re/game/texts.h; used by drawer_surface_setup.cpp."
 0x00699020,texts::kProtectionLog,char[],identified,"String ""PROTECTION: %i %i %i %i %i %i %i"" (CDrawer::InitSurfaces). Declared in src/s3re/game/texts.h; used by drawer_surface_setup.cpp."
 0x00699004,texts::kDrawCreationError,char[],identified,"String ""DRAW: Error during creation"" (CDrawer::InitSurfaces). Declared in src/s3re/game/texts.h; used by drawer_surface_setup.cpp."
+0x0065d6e4,vtables::kCTimer,vtable,identified,Vtable of Win32::CTimer (RTTI). Declared in src/s3re/game/vtables.h; used by win32_timer.cpp.
+0x0065d6d8,vtables::kCTimer_handle,vtable,identified,Win32::CTimer's CWin32Handle-part vtable (+4). Declared in src/s3re/game/vtables.h; used by win32_timer.cpp.
+0x0065535c,g_importTimeBeginPeriod,TimePeriodImport,identified,S3.EXE's import address table slot of timeBeginPeriod (_INMM.dll; CTimer::CTimer). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x00655360,g_importTimeEndPeriod,TimePeriodImport,identified,S3.EXE's import address table slot of timeEndPeriod (_INMM.dll; ~CTimer). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x00655364,g_importTimeSetEvent,TimeSetEventImport,identified,S3.EXE's import address table slot of timeSetEvent (_INMM.dll; CTimer::Start). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x00655368,g_importTimeKillEvent,TimeKillEventImport,identified,S3.EXE's import address table slot of timeKillEvent (_INMM.dll; CTimer::Stop). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x0065533c,g_importGetMessageA,GetMessageAImport,identified,S3.EXE's import address table slot of GetMessageA (CMessageQueue::ProcessMessage). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x006552e8,g_importTranslateMessage,MessageCallImport,identified,S3.EXE's import address table slot of TranslateMessage (CMessageQueue::ProcessMessage). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x006552e4,g_importDispatchMessageA,MessageCallImport,identified,S3.EXE's import address table slot of DispatchMessageA (CMessageQueue::ProcessMessage). Declared in src/s3re/game/globals.h; used by win32_timer.cpp.
+0x00655314,g_importRegisterClassExA,RegisterClassExAImport,identified,S3.EXE's import address table slot of RegisterClassExA (CCDAudio::CreateCallbackWindow). Declared in src/s3re/game/globals.h; used by win32_cdaudio_window.cpp.
+0x00655340,g_importCreateWindowExA,CreateWindowExAImport,identified,S3.EXE's import address table slot of CreateWindowExA (CCDAudio::CreateCallbackWindow). Declared in src/s3re/game/globals.h; used by win32_cdaudio_window.cpp.
+0x007a4188,texts::kKernel32,char[],identified,"String ""Kernel32"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4170,texts::kCreateWaitableTimerA,char[],identified,"String ""CreateWaitableTimerA"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a415c,texts::kOpenWaitableTimerA,char[],identified,"String ""OpenWaitableTimerA"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4148,texts::kSetWaitableTimer,char[],identified,"String ""SetWaitableTimer"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4134,texts::kCancelWaitableTimer,char[],identified,"String ""CancelWaitableTimer"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a420c,texts::kAssertDueTime32Bit,char[],identified,"String ""For due times of more than 32bit use Windows NT"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a41d8,texts::kAssertDueTimePeriod,char[],identified,"String ""For different due time and period use Windows NT"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a41a8,texts::kTimeSetEventLog,char[],identified,"String ""%u = timeSetEvent (%u, 0, TimeProc, this, %u)"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4194,texts::kVerifyTimerId,char[],identified,"String ""iTimerId != NULL"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4284,texts::kVerifyGetMessage,char[],identified,"String ""retval != -1"". Declared in src/s3re/game/texts.h; used by win32_timer.cpp."
+0x007a4aa0,texts::kVerifyRegisterClassEx,char[],identified,"String ""RegisterClassEx (&wc)"". Declared in src/s3re/game/texts.h; used by win32_cdaudio_window.cpp."
+0x007a4a88,texts::kVerifyCDWindow,char[],identified,"String ""hWnd != NULL"". Declared in src/s3re/game/texts.h; used by win32_cdaudio_window.cpp."
+0x007a4a98,texts::kCDAudioTitle,char[],identified,"String ""CDAUDIO"". Declared in src/s3re/game/texts.h; used by win32_cdaudio_window.cpp."
+0x007a4ab8,texts::kCDAudioWindowClass,char[],identified,"String ""CDAUDIO CALLBACKWINDOW"". Declared in src/s3re/game/texts.h; used by win32_cdaudio_window.cpp."
+0x006976c0,texts::kVerifyRetval,char[],identified,"String ""retval"". Declared in src/s3re/game/texts.h; used by win32_detach_module.cpp."
+0x007a50a0,texts::kNotDetachingSection,char[],identified,"String ""Not detaching a section"". Declared in src/s3re/game/texts.h; used by win32_detach_module.cpp."
+0x007a50b8,texts::kNotDetachingHeader,char[],identified,"String ""Not detaching the module header"". Declared in src/s3re/game/texts.h; used by win32_detach_module.cpp."
+0x006552b0,g_importGetMessagePos,GetMessagePosImport,identified,S3.EXE's import address table slot of GetMessagePos (CSiedlerMainWindow key / activation messages). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x006552f8,g_importShowCursor,ShowCursorImport,identified,"S3.EXE's import address table slot of ShowCursor (CSiedlerMainWindow::OnDestroy, SetSoftwareCursor). Declared in src/s3re/game/globals.h; used by main_window_input.cpp."
+0x006552ac,g_importSetCursor,SetCursorImport,identified,"S3.EXE's import address table slot of SetCursor (CSiedlerMainWindow::OnSetCursor, SetSoftwareCursor). Declared in src/s3re/game/globals.h; used by main_window_input.cpp."
+0x006552bc,g_importClientToScreen,ClientToScreenImport,identified,S3.EXE's import address table slot of ClientToScreen (CSiedlerMainWindow's mouse button handlers). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x0069ab08,texts::kVerifyClientToScreen,char[],identified,"String ""::ClientToScreen (hWnd, &p)"" (VERIFY of the main window's button handlers). Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x0069ab44,texts::kActivateAppLog,char[],identified,"String ""WM_ACTIVATEAPP %i"" (DebugLog of CSiedlerMainWindow::OnActivateApp). Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x006552c4,g_importGetCursorPos,GetCursorPosImport,identified,S3.EXE's import address table slot of GetCursorPos (CSiedlerMainWindow::ClipCursorToPoint). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x006552c0,g_importClipCursor,ClipCursorImport,identified,S3.EXE's import address table slot of ClipCursor (CSiedlerMainWindow::ClipCursorToPoint / ReleaseCursorClip). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x0069ab80,texts::kVerifyGetCursorPos,char[],identified,"String ""GetCursorPos (&p)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x0069ab70,texts::kVerifyClipCursor,char[],identified,"String ""ClipCursor (&r)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x0069ab94,texts::kVerifyUnclipCursor,char[],identified,"String ""ClipCursor (NULL)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x007a5808,g_mbCurMax,int32_t,identified,The statically linked CRT's __mb_cur_max (1: a single-byte code page); CSiedlerMainWindow::OnChar 0x45b43c and mblen 0x62079d read it. Declared in src/s3re/game/globals.h; used by main_window_input.cpp.

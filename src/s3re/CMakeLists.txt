@@ -460,6 +460,10 @@ add_library(s3re SHARED
     game/framework/win32_throwers.cpp
     game/framework/win32_throwers_tests.cpp
     game/framework/winmain.cpp
+    game/framework/win32_timer.cpp
+    game/framework/win32_cdaudio_window.cpp
+    game/framework/win32_detach_module.cpp
+    game/framework/main_window_input.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

@@ -935,5 +935,44 @@ inline constexpr GameGlobal<std::int32_t> g_landscapeExtraWidth{0x730f44};   // 
 inline constexpr GameGlobal<std::int32_t> g_landscapeExtraHeight{0x730f48};  // 102: and this much higher
 inline constexpr GameGlobal<std::uint32_t> g_gfxGroupSet{0x7a7ff8};          // CGraphicsData::Open's groupSet (set by 0x40ee3b / 0x40ef2e)
 // (end of drawer-r10)
+// --- console-r10 ---
+// Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
+// CreateCallbackWindow, DetachModule.
+using TimePeriodImport = std::uint32_t(__stdcall*)(std::uint32_t period);
+using TimeSetEventImport = std::uint32_t(__stdcall*)(std::uint32_t delay, std::uint32_t resolution, void* proc,
+                                                     std::uint32_t user, std::uint32_t flags);
+using TimeKillEventImport = std::uint32_t(__stdcall*)(std::uint32_t id);
+using GetMessageAImport = int(__stdcall*)(void* message, void* window, std::uint32_t first, std::uint32_t last);
+using MessageCallImport = std::int32_t(__stdcall*)(const void* message);  // TranslateMessage / DispatchMessageA (MSG*)
+using RegisterClassExAImport = std::uint16_t(__stdcall*)(const void* windowClass);  // WNDCLASSEXA*
+using CreateWindowExAImport = void*(__stdcall*)(std::uint32_t exStyle, const char* className, const char* title,
+                                                std::uint32_t style, std::int32_t x, std::int32_t y,
+                                                std::int32_t width, std::int32_t height, void* parent, void* menu,
+                                                void* instance, void* param);
+inline constexpr GameGlobal<TimePeriodImport> g_importTimeBeginPeriod{0x65535c};            // _INMM.dll
+inline constexpr GameGlobal<TimePeriodImport> g_importTimeEndPeriod{0x655360};              // _INMM.dll
+inline constexpr GameGlobal<TimeSetEventImport> g_importTimeSetEvent{0x655364};             // _INMM.dll
+inline constexpr GameGlobal<TimeKillEventImport> g_importTimeKillEvent{0x655368};           // _INMM.dll
+inline constexpr GameGlobal<GetMessageAImport> g_importGetMessageA{0x65533c};               // USER32.dll
+inline constexpr GameGlobal<MessageCallImport> g_importTranslateMessage{0x6552e8};          // USER32.dll
+inline constexpr GameGlobal<MessageCallImport> g_importDispatchMessageA{0x6552e4};          // USER32.dll
+inline constexpr GameGlobal<RegisterClassExAImport> g_importRegisterClassExA{0x655314};     // USER32.dll
+inline constexpr GameGlobal<CreateWindowExAImport> g_importCreateWindowExA{0x655340};       // USER32.dll
+// CSiedlerMainWindow's input members (main_window_input.cpp).
+using GetMessagePosImport = std::uint32_t(__stdcall*)();
+using ShowCursorImport = std::int32_t(__stdcall*)(std::int32_t show);
+using SetCursorImport = void*(__stdcall*)(void* cursor);
+using ClientToScreenImport = std::int32_t(__stdcall*)(void* window, void* point);  // POINT*
+inline constexpr GameGlobal<GetMessagePosImport> g_importGetMessagePos{0x6552b0};    // USER32.dll
+inline constexpr GameGlobal<ShowCursorImport> g_importShowCursor{0x6552f8};          // USER32.dll
+inline constexpr GameGlobal<SetCursorImport> g_importSetCursor{0x6552ac};            // USER32.dll
+inline constexpr GameGlobal<ClientToScreenImport> g_importClientToScreen{0x6552bc};  // USER32.dll
+// The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
+inline constexpr GameGlobal<std::int32_t> g_mbCurMax{0x7a5808};
+using GetCursorPosImport = std::int32_t(__stdcall*)(void* point);     // POINT*
+using ClipCursorImport = std::int32_t(__stdcall*)(const void* rect);  // const RECT* or null
+inline constexpr GameGlobal<GetCursorPosImport> g_importGetCursorPos{0x6552c4};  // USER32.dll
+inline constexpr GameGlobal<ClipCursorImport> g_importClipCursor{0x6552c0};      // USER32.dll
+// (end of console-r10)
 
 }  // namespace s3re::game
