@@ -981,5 +981,15 @@ inline constexpr GameText kOle32{0x79dfa8};               // "ole32"
 inline constexpr GameText kCoInitializeEx{0x79df88};      // "CoInitializeEx"
 inline constexpr GameText kVerifyKernelNotNull{0x79df98}; // "hKernel != NULL"
 inline constexpr GameText kDxbaseFile{0x79e768};          // "E:\Siedler3\DirectX\Dxbase.cpp"
+// Cpu_Detect (0x5c3810): the CPU names it stores in g_cpuName.
+inline constexpr GameText kCpuIntelPentium{0x7a1340};  // "Intel Pentium"
+inline constexpr GameText kCpuIntelPentiumPro{0x7a132c};  // "Intel Pentium Pro"
+inline constexpr GameText kCpuIntelPentiumII{0x7a1318};  // "Intel Pentium II"
+inline constexpr GameText kCpuAmd486{0x7a12e8};  // "AMD 486/Am5x86"
+inline constexpr GameText kCpuAmdK5Model0{0x7a12f8};  // "AMD K5 Model 0"
+inline constexpr GameText kCpuAmdK5Model1{0x7a1308};  // "AMD K5 Model 1"
+inline constexpr GameText kCpuAmdK5Model2{0x7a12d8};  // "AMD K5 Model 2"
+inline constexpr GameText kCpuAmdK5Model3{0x7a12c0};  // "AMD K5 Model 3"
+inline constexpr GameText kCpuAmdK6{0x7a12d0};  // "AMD K6"
 // (end of drawer-r10)
 }  // namespace s3re::game::texts

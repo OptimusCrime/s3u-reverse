@@ -8157,6 +8157,12 @@ address	kind	evidence
 0x005c35c0	rtti	virtual function (vtable entry)
 0x005c3700	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x6958c0); body: mov cl, byte ptr [0x7e9724] ; mov al, 1 ; test al, cl ; jne 0x5c3714 ; or cl, al ; mov ...
 0x005c3720	manual	atexit registration: jumped to by the guarded initializer-table entry 0x5c3700; body: push 0x428720 ; call 0x61e812 ; pop ecx ; ret
+0x005c3a40	manual	pushed as data by SurfaceCopy_SelectFastest 0x5c375d (mov [esp+1Ch], 5C3A40h); body: mov eax,[esp+0Ch]; push 5C3A60h; ...; call 0x5c3b40; ret 0Ch
+0x005c3a60	manual	pushed as data by 0x5c3a44 (push 5C3A60h) as the row copy of SurfaceCopy_LockedCopy; body: sub esp,0Ch; ... rep movs; ret 18h
+0x005c3d40	manual	pushed as data by SurfaceCopy_SelectFastest 0x5c3769; body: push 5C3D60h; call 0x5c3b40; ret 0Ch
+0x005c3ee0	manual	pushed as data by SurfaceCopy_SelectFastest 0x5c3771 (and eax, 5C3EE0h); body: push 5C3F00h; call 0x5c3b40; ret 0Ch
+0x005c4070	manual	pushed as data by SurfaceCopy_SelectFastest 0x5c3776 / 0x5c37f9; body: sub esp,6Ch; ... call 0x5bf0c0 (CSurface::DDBlt); ret 0Ch
+0x005c40f0	manual	pushed as data by SurfaceCopy_SelectFastest 0x5c377e; body: push ecx; ... call 0x5bf130 (CSurface::DDBltFast); ret 0Ch
 0x005c4390	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x6958c4); body: mov cl, byte ptr [0x7e9724] ; mov al, 1 ; test al, cl ; jne 0x5c43a4 ; or cl, al ; mov ...
 0x005c43b0	manual	atexit registration: jumped to by the guarded initializer-table entry 0x5c4390; body: push 0x428720 ; call 0x61e812 ; pop ecx ; ret
 0x005c4510	rtti	target of a this-adjusting thunk

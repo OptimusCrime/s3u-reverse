@@ -53,9 +53,9 @@ from dataclasses import dataclass, field
 
 import capstone
 import pefile
-from unicorn import (UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_MEM_READ,
+from unicorn import (UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_CODE, UC_HOOK_INSN, UC_HOOK_MEM_READ,
                      UC_HOOK_MEM_WRITE, UC_MODE_32, Uc, UcError)
-from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_ECX,
+from unicorn.x86_const import (UC_X86_INS_CPUID, UC_X86_REG_EAX, UC_X86_REG_EBP, UC_X86_REG_EBX, UC_X86_REG_ECX,
                                UC_X86_REG_EDI, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESI,
                                UC_X86_REG_ESP, UC_X86_REG_FPCW, UC_X86_REG_FS, UC_X86_REG_GDTR,
                                UC_X86_REG_DS, UC_X86_REG_EFLAGS, UC_X86_REG_ES, UC_X86_REG_FPSW,
@@ -1151,6 +1151,10 @@ class Emulator:
         self.uc.mem_write(VIRTUAL_CODE, b"\xc3" * 0x2000)
         self.uc.hook_add(UC_HOOK_CODE, self._on_virtual, begin=VIRTUAL_CODE, end=VIRTUAL_CODE + 0xFFF)
         self.uc.hook_add(UC_HOOK_CODE, self._on_api, begin=API_CODE, end=API_CODE + 0xFFF)
+        # cpuid (wip/drawer-r10): values fixed by the case and the number of
+        # cpuid instructions run so far (Cpu_GetSignature, Cpu_HasMmx).
+        self.cpuid_count = 0
+        self.uc.hook_add(UC_HOOK_INSN, self._on_cpuid, None, 1, 0, UC_X86_INS_CPUID)
         self.api_names: list[str] = []
         for path in (exe_path, dll_path):
             self._bind_imports(path)
@@ -1158,6 +1162,27 @@ class Emulator:
         # (see reset).
         self._pristine = [(base, bytes(self.uc.mem_read(base, size)))
                           for base, size in (self.exe_range, self.dll_range)]
+
+    # cpuid(1) signatures: Pentium, Pentium Pro, Pentium II, another family 6
+    # model, AMD 486 (family 4), another family 4, a random one.
+    CPUID_SIGNATURES = (0x543, 0x611, 0x633, 0x652, 0x401, 0x435, None)
+
+    def _on_cpuid(self, uc, user_data):
+        """cpuid: EAX/EBX/ECX/EDX fixed by the case and the count of cpuid
+        instructions so far (the leaf is ignored): ECX is 1 in about one case
+        in eight (Cpu_HasMmx's quirk), EDX has the MMX bit about half the
+        time. Returns 1: Unicorn skips its own cpuid."""
+        h = _mix((self.seed << 32) ^ (0x5E000118 + self.cpuid_count))
+        self.cpuid_count += 1
+        signature = self.CPUID_SIGNATURES[h % 7]
+        eax = (h >> 8) & 0xFFFFFFFF if signature is None else signature | ((h >> 8) & 0xFFFFC000)
+        ecx = 1 if (h >> 40) & 7 == 0 else (h >> 20) & 0xFFFFFFFF
+        edx = ((h >> 24) & 0xFF7FFFFF) | ((h >> 44) & 1) << 23
+        uc.reg_write(UC_X86_REG_EAX, eax)
+        uc.reg_write(UC_X86_REG_EBX, (h >> 28) & 0xFFFFFFFF)
+        uc.reg_write(UC_X86_REG_ECX, ecx)
+        uc.reg_write(UC_X86_REG_EDX, edx)
+        return 1
 
     def reset(self) -> None:
         """Back to the state right after loading: S3.EXE and s3re.dll as in
@@ -1571,6 +1596,7 @@ class Emulator:
         self.heap_next = 0
         self.thrown = None
         self.probe_calls = []
+        self.cpuid_count = 0
         self.spec_error = None
         outcome = Outcome()
         try:
