@@ -201,13 +201,6 @@ cast within ~8 tiles of the map edge (kept).
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
-- **Hooked functions whose loops jump back into their first five bytes
-  (found wip/drawer-r9):** CGameThread::Main 0x5b63d0 loops back to
-  0x5b63d4, inside the bytes Detours overwrites, so its Original_
-  trampoline can't run (its test puts the prologue back for the original's
-  call). Any other such function has the same problem in its tests; a
-  check (a scan of build/s3.asm for jumps into [start, start+5) of hooked
-  functions) would find them before a test crashes on it.
 - **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
   (found round 8, 2026-11-28):** it failed in two agents' full runs
   (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
