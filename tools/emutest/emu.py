@@ -848,6 +848,40 @@ def _api_client_to_screen(machine, uc, args):
     return 1, record
 
 
+
+def _api_get_cursor_pos(machine, uc, args):
+    """GetCursorPos(point): writes a position fixed by the hash; fails (0)
+    about one call in four (the POINT is a stack local)."""
+    h = _api_hash(machine, 0x5E00014F)
+    machine.guest_write(args[0], struct.pack("<II", (h >> 8) & 0xFFFFFFFF, (h >> 40) & 0xFFFFFF))
+    return (0 if _api_fails(h) else 1), ("GetCursorPos",)
+
+
+def _api_multi_byte_to_wide_char(machine, uc, args):
+    """MultiByteToWideChar(codepage, flags, text, count, wide, size) (the
+    CRT's mbtowc / mblen in a multibyte code page): records the code page,
+    the flags, the count bytes of text (count -1: up to its terminator) and
+    the size; fails (0) about one call in four, otherwise writes one wide
+    character fixed by the hash when there is room and returns 1."""
+    h = _api_hash(machine, 0x5E000151)
+    codepage, flags, text, count, wide, size = args
+    data = _api_text(machine, text) if count == 0xFFFFFFFF else bytes(machine.guest_read(text, count & 0xFF))
+    record = ("MultiByteToWideChar", codepage, flags, data, count, wide != 0, size)
+    if _api_fails(h):
+        return 0, record
+    if wide != 0 and size != 0:
+        machine.guest_write(wide, struct.pack("<H", (h >> 8) & 0xFFFF))
+    return 1, record
+
+
+def _api_clip_cursor(machine, uc, args):
+    """ClipCursor(rect): records the RECT by contents (null: None); fails
+    (0) about one call in four."""
+    h = _api_hash(machine, 0x5E000150)
+    rect = None if args[0] == 0 else bytes(machine.guest_read(args[0], 16))
+    return (0 if _api_fails(h) else 1), ("ClipCursor", rect)
+
+
 API_HANDLERS = {
     "IntersectRect": (3, _api_intersect_rect),
     "IsRectEmpty": (1, _api_is_rect_empty),
@@ -954,6 +988,9 @@ API_HANDLERS = {
     "ShowCursor": (1, _api_show_cursor),
     "SetCursor": (1, _api_success("SetCursor", 0x5E00014E)),
     "ClientToScreen": (2, _api_client_to_screen),
+    "GetCursorPos": (1, _api_get_cursor_pos),
+    "ClipCursor": (1, _api_clip_cursor),
+    "MultiByteToWideChar": (6, _api_multi_byte_to_wide_char),
 }
 
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,

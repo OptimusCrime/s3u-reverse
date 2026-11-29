@@ -995,5 +995,8 @@ inline constexpr GameText kNotDetachingSection{0x7a50a0};      // "Not detaching
 inline constexpr GameText kNotDetachingHeader{0x7a50b8};       // "Not detaching the module header"
 inline constexpr GameText kVerifyClientToScreen{0x69ab08};     // "::ClientToScreen (hWnd, &p)"
 inline constexpr GameText kActivateAppLog{0x69ab44};           // "WM_ACTIVATEAPP %i"
+inline constexpr GameText kVerifyGetCursorPos{0x69ab80};       // "GetCursorPos (&p)"
+inline constexpr GameText kVerifyClipCursor{0x69ab70};         // "ClipCursor (&r)"
+inline constexpr GameText kVerifyUnclipCursor{0x69ab94};       // "ClipCursor (NULL)"
 // (end of console-r10)
 }  // namespace s3re::game::texts

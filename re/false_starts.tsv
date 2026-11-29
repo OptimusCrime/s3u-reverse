@@ -52,3 +52,4 @@
 0x004115cc	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
 0x00411605	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
 0x00411645	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
+0x0045c050	CSiedlerMainWindow::OnMouseMove 0x45be80	the code after the try block (catch of CDirectDrawException* at 0x45c02c returns 0x45c04d), replaced with OnMouseMove (main_window_input.cpp)

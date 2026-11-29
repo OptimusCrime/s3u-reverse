@@ -2562,8 +2562,8 @@ MW_CALLEES = {
     0x00405b40: (0, "thiscall", "probe"),   # CConsoleThread::ReleaseDirectDraw
     0x005b5dc0: (1, "thiscall", "probe"),   # DirectX::CGameMainWindow::OnClose
     0x004691e0: (2, "thiscall", "probe"),   # Dirk::CMouseSurface::SetPosition
-    0x0045cf20: (0, "thiscall", "probe"),   # Window_sub_45cf20
-    0x0045d2a0: (0, "thiscall", "probe"),   # Window_sub_45d2a0
+    0x0045cf20: (0, "thiscall", "probe"),   # CSiedlerMainWindow::ClipCursorToPoint
+    0x0045d2a0: (0, "thiscall", "probe"),   # CSiedlerMainWindow::ReleaseCursorClip
     0x006119b0: (1, "thiscall", "throw"),   # Win32::ThrowAssertmentFailed
 }
 MW_DELTA_CALLEES = {**MW_CALLEES, 0x0045cea0: (3, "thiscall", "probe")}  # PostMouseDelta
@@ -3162,4 +3162,72 @@ SPECS += [
              globals=lambda rng, pool, args: mw_globals(rng, pool, args) + empty_text(rng, pool, args)),
     mwi_spec("CSiedlerMainWindow_SetSoftwareCursor", 0x0045c700,
              [anything, lambda rng, pool: rng.choice([0, WORLD_BASE + 0x500])]),
+]
+
+
+# -- CSiedlerMainWindow::ClipCursorToPoint / ReleaseCursorClip
+# (main_window_input.cpp, console-r10): GetCursorPos and ClipCursor are API
+# probes (a failure runs the real ThrowWin32Error). Dead (exempt): the code
+# after ThrowWin32Error, which destroys the location as if the throw
+# returned (ReleaseCursorClip's 0x45d3b6 is the free of the first
+# temporary's buffer, always shared by then, as at sync_spec).
+MWC_CALLEES = {k: v for k, v in MWI_CALLEES.items() if k not in (0x0045cf20, 0x0045d2a0)}
+
+
+def mwc_window(rng, pool, args):
+    return mwi_window(rng, pool, args) + [(0x20, rng.choice([0, 1, 1, 1, 2]), 4)]
+
+
+def mwc_globals(rng, pool, args):
+    return mw_globals(rng, pool, args) + empty_text(rng, pool, args)
+
+
+SPECS += [
+    Spec("CSiedlerMainWindow_ClipCursorToPoint", 0x0045cf20, "thiscall", [], eax_mask=0, exempt_blocks=(0x45d07a, 0x45d09e, 0x45d0a0, 0x45d0a4, 0x45d0ce, 0x45d0d8, 0x45d20e, 0x45d22d, 0x45d22f, 0x45d233,
+                        0x45d25d, 0x45d267), presets=mwc_window,
+         globals=mwc_globals, callees=MWC_CALLEES, virtuals=MWI_VIRTUALS),
+    Spec("CSiedlerMainWindow_ReleaseCursorClip", 0x0045d2a0, "thiscall", [], eax_mask=0, exempt_blocks=(0x45d3b6, 0x45d40d, 0x45d424, 0x45d42b, 0x45d430, 0x45d45c, 0x45d464, 0x45d466, 0x45d46a, 0x45d490,
+                        0x45d49c, 0x45d4a4, 0x45d4a9, 0x45d4b3, 0x45d4b7, 0x45d4bd), presets=mwc_window,
+         globals=mwc_globals, callees=MWC_CALLEES, virtuals=MWI_VIRTUALS),
+]
+
+
+# -- CSiedlerMainWindow::OnMouseMove (main_window_input.cpp, console-r10):
+# SetPosition is probed (MW_CALLEES). The code after the try block is the
+# false start 0x45c050 (covered up to its ret 0x45c09a); the catch block
+# 0x45c02c..0x45c04c is only reachable by a C++ exception; the code after
+# ThrowWin32Error (destroying the location) is dead.
+SPECS += [
+    Spec("CSiedlerMainWindow_OnMouseMove", 0x0045be80, "thiscall", [anything, anything, anything, anything],
+         eax_mask=0, presets=mwi_window, globals=mwc_globals, callees=MWI_CALLEES, virtuals=MWI_VIRTUALS,
+         cover_until=0x0045c09d,
+         exempt_blocks=(0x45bfa6, 0x45bfc2, 0x45bfc4, 0x45bfc8, 0x45bfef, 0x45bff9, 0x45bffc, 0x45c02c, 0x45c033,
+                        0x45c039, 0x45c04d)),
+]
+
+
+# -- CSiedlerMainWindow::OnChar (main_window_input.cpp, console-r10): the
+# CRT's mblen / mbtowc run (C locale: mbtowc copies the byte); __mb_cur_max
+# 0x7a5808 is 1 or 2 (with 2, a zero character makes mblen give 0, so it
+# is kept as a lead byte). Push's record keeps bytes 4 and 6..7 (the
+# character and the wide character) of message 3.
+def mwch_push_record(machine, ecx, args):
+    message = bytes(machine.guest_read(args[0], 0x14))
+    kept = message[0:2] + message[4:5] + (message[6:8] if message[0] == 3 else b"") + message[8:12]
+    return (kept, args[1], args[2] & 0xFF)
+
+
+MWCH_CALLEES = {**MWI_CALLEES, 0x004309c0: (3, "thiscall", "probe", None, mwch_push_record)}
+
+
+def mwch_window(rng, pool, args):
+    return mwi_window(rng, pool, args) + [(0x3c, rng.choice([0, 0, 1, 0x80]), 1), (0x3d, rng.getrandbits(8), 1),
+                                          (0x3e, rng.getrandbits(8), 1)]
+
+
+SPECS += [
+    Spec("CSiedlerMainWindow_OnChar", 0x0045b420, "thiscall",
+         [anything, lambda rng, pool: rng.choice([0, 0x41, 0xE4, rng.getrandbits(32)]), anything], eax_mask=0,
+         presets=mwch_window, callees=MWCH_CALLEES, virtuals=MWI_VIRTUALS,
+         globals=lambda rng, pool, args: mw_globals(rng, pool, args) + [(0x007a5808, rng.choice([1, 2]), 4)]),
 ]

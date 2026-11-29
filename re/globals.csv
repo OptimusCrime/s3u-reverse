@@ -1071,3 +1071,9 @@ address,name,type,status,notes
 0x006552bc,g_importClientToScreen,ClientToScreenImport,identified,S3.EXE's import address table slot of ClientToScreen (CSiedlerMainWindow's mouse button handlers). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
 0x0069ab08,texts::kVerifyClientToScreen,char[],identified,"String ""::ClientToScreen (hWnd, &p)"" (VERIFY of the main window's button handlers). Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
 0x0069ab44,texts::kActivateAppLog,char[],identified,"String ""WM_ACTIVATEAPP %i"" (DebugLog of CSiedlerMainWindow::OnActivateApp). Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x006552c4,g_importGetCursorPos,GetCursorPosImport,identified,S3.EXE's import address table slot of GetCursorPos (CSiedlerMainWindow::ClipCursorToPoint). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x006552c0,g_importClipCursor,ClipCursorImport,identified,S3.EXE's import address table slot of ClipCursor (CSiedlerMainWindow::ClipCursorToPoint / ReleaseCursorClip). Declared in src/s3re/game/globals.h; used by main_window_input.cpp.
+0x0069ab80,texts::kVerifyGetCursorPos,char[],identified,"String ""GetCursorPos (&p)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x0069ab70,texts::kVerifyClipCursor,char[],identified,"String ""ClipCursor (&r)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x0069ab94,texts::kVerifyUnclipCursor,char[],identified,"String ""ClipCursor (NULL)"". Declared in src/s3re/game/texts.h; used by main_window_input.cpp."
+0x007a5808,g_mbCurMax,int32_t,identified,The statically linked CRT's __mb_cur_max (1: a single-byte code page); CSiedlerMainWindow::OnChar 0x45b43c and mblen 0x62079d read it. Declared in src/s3re/game/globals.h; used by main_window_input.cpp.

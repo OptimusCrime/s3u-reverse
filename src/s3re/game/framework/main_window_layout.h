@@ -36,7 +36,9 @@ struct CSiedlerMainWindowFields {
     std::uint8_t unk031[3];
     std::int32_t mouse_dx;        // +0x34 the mouse movement collected from DirectInput (PostMouseDelta)
     std::int32_t mouse_dy;        // +0x38
-    std::uint8_t unk03c[4];
+    std::uint8_t char_bytes[3];   // +0x3c OnChar: 1 while a double-byte character's lead byte waits; +0x3d,
+                                  //       +0x3e its bytes (mbtowc's input)
+    std::uint8_t unk03f;
     std::uint32_t mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
     std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
 };
@@ -48,6 +50,7 @@ static_assert(offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
 static_assert(offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
 static_assert(offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
 static_assert(offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
+static_assert(offsetof(CSiedlerMainWindowFields, char_bytes) == 0x3c);
 static_assert(offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
 static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
 

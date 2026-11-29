@@ -916,6 +916,12 @@ inline constexpr GameGlobal<GetMessagePosImport> g_importGetMessagePos{0x6552b0}
 inline constexpr GameGlobal<ShowCursorImport> g_importShowCursor{0x6552f8};          // USER32.dll
 inline constexpr GameGlobal<SetCursorImport> g_importSetCursor{0x6552ac};            // USER32.dll
 inline constexpr GameGlobal<ClientToScreenImport> g_importClientToScreen{0x6552bc};  // USER32.dll
+// The CRT's __mb_cur_max (1 for single-byte code pages; CSiedlerMainWindow::OnChar).
+inline constexpr GameGlobal<std::int32_t> g_mbCurMax{0x7a5808};
+using GetCursorPosImport = std::int32_t(__stdcall*)(void* point);     // POINT*
+using ClipCursorImport = std::int32_t(__stdcall*)(const void* rect);  // const RECT* or null
+inline constexpr GameGlobal<GetCursorPosImport> g_importGetCursorPos{0x6552c4};  // USER32.dll
+inline constexpr GameGlobal<ClipCursorImport> g_importClipCursor{0x6552c0};      // USER32.dll
 // (end of console-r10)
 
 }  // namespace s3re::game

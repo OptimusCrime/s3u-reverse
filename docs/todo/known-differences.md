@@ -166,15 +166,11 @@ LOGBOOK session entry).
   probes these need except the CRT's _access (0x61f874 runs) and
   GetDriveTypeA's per-root answers (already there).
 - **CSiedlerMainWindow (mainwindow.cpp) left after wip/console-r10:**
-  vf12 0x45b420 (WM_CHAR: the CRT's multibyte helpers 0x62079d /
-  0x620677 and the pending lead byte at +0x3c..+0x3e), vf18 0x45be80
-  (WM_MOUSEMOVE: ClientToScreen VERIFY plus the software cursor's
-  try/catch as in OnNcMouseMove), Window_sub_45cf20 / 45d2a0 (the right
-  button's cursor clip: GetCursorPos / ClipCursor / SetCursorPos VERIFYs;
-  probes for GetCursorPos, ClipCursor, SetCursorPos still to add), vf26
-  0x45b0d0, vf28 0x45c3a0, vf30 0x45c860 (the message switch, 699
-  instructions; which slots return their result: only 9 and 25, the
-  others give 0), Window_sub_45dff0.
+  vf26 0x45b0d0, vf28 0x45c3a0, vf30 0x45c860 (the message switch, 699 instructions;
+  which slots return their result: only 9 and 25, the others give 0),
+  Window_sub_45dff0. The emulator has probes for every cursor call now
+  (ShowCursor, SetCursor, GetMessagePos, ClientToScreen, GetCursorPos,
+  ClipCursor).
 - **Win32 leftovers after wip/console-r10:** CThread /
   CApplication::HandleUnhandledException 0x60e5e0, the Describe functions
   (CStructuredException::Describe 0x614870 and CFileNotFound::Describe
