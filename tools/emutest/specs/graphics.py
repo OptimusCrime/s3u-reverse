@@ -3306,3 +3306,68 @@ SPECS += [
                         0x42f6b0, 0x42f6b7, 0x42f6bb, 0x42f6bf, 0x42f6c7, 0x42f6cc, 0x42f6d8, 0x42f6df, 0x42f6e2,
                         0x42f6e6, 0x42f6f0, 0x42f6f4, 0x42f6fa, 0x42f703)),
 ]
+
+# -- drawer-r11: CDrawer::ShowPeerConnectionMessages (drawer_peer_messages.cpp).
+# ECX = the world as the drawer (its lobby byte +0x5f6d4 set by the
+# preset). Every callee is probed: IsMultiplayer and Option2A (AL 0 or 1),
+# TextAddress (one of three texts in scratch 0, or null),
+# SortedPlayerIdsOfType1 (a vector of 0..5 ids from scratch 1, the count
+# fixed by the case; its address, a stack temporary, recorded as "vector"),
+# PlayerSetupById (a fake setup address), the name getter 0x5db260 (a
+# string of the case's names in scratch 2; the result's address recorded
+# as "name") and ShowTextScreen (the copy it gets recorded by contents: its
+# allocator dword is an uninitialized stack word in the original). The
+# vector destructor 0x42f8c0, operator[]'s check and the string code run.
+PEER_TEXTS = SCRATCH
+PEER_IDS = SCRATCH + SCRATCH_SLOT_BYTES
+PEER_NAMES = SCRATCH + 2 * SCRATCH_SLOT_BYTES
+
+
+def peer_world(rng, pool, args):
+    fields = [(0x5f6d4, rng.choice([0, 0, 1, rng.randrange(256)]), 1)]
+    for k in range(3):
+        text = bytes(rng.randrange(0x61, 0x7b) for _ in range(rng.randrange(30)))
+        fields += [(PEER_TEXTS + 0x40 * k + i, b, 1) for i, b in enumerate(text + b"\0")]
+    fields += [(PEER_IDS + 4 * k, rng.randrange(20), 4) for k in range(5)]
+    for k in range(8):
+        name = bytes(rng.randrange(0x41, 0x5b) for _ in range(rng.randrange(20)))
+        fields += [(PEER_NAMES + 0x40 * k + i, b, 1) for i, b in enumerate(b"\0" + name + b"\0")]
+        fields += [(PEER_NAMES + 0x40 * k + 0x38, len(name), 4)]
+    return fields
+
+
+def _peer_ids(m, ecx, args, h):
+    count = m.seed % 6
+    m.guest_write(args[0], struct.pack("<7I", FAKE_VTABLE, 0, WORLD_BASE + PEER_IDS if count else 0,
+                                       count, count, count, 5))
+    return args[0]
+
+
+def _peer_name(m, ecx, args, h):
+    k = h % 8
+    base = WORLD_BASE + PEER_NAMES + 0x40 * k
+    length = struct.unpack("<I", m.guest_read(base + 0x38, 4))[0]
+    m.guest_write(args[0], struct.pack("<4I", 0, base + 1, length, length))
+    return args[0]
+
+
+def _peer_shown(m, ecx, args):
+    ptr, length = args[2], args[3]
+    text = m.guest_read(ptr - 1, length + 2) if ptr else None
+    return (args[0], text, length, args[4])
+
+
+PEER_CALLEES = {
+    0x004318d0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 4 == 0 else 1)),  # IsMultiplayer
+    0x00435aa0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 40) % 2),            # Option2A
+    0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + PEER_TEXTS + 0x40 * (h % 3)),
+    0x00434cd0: (1, "thiscall", "probe", _peer_ids, lambda m, ecx, args: ("vector",)),
+    0x00435390: (1, "thiscall", lambda h: 0x5E700000 + h % 64),                           # PlayerSetupById
+    0x005db260: (1, "thiscall", "probe", _peer_name, lambda m, ecx, args: ("name",)),
+    0x0042dbb0: (5, "thiscall", "probe", None, _peer_shown),                              # ShowTextScreen
+}
+
+SPECS += [
+    Spec("CDrawer_ShowPeerConnectionMessages", 0x0042de80, "thiscall", [anything, anything], eax_mask=0,
+         presets=peer_world, callees=PEER_CALLEES),
+]

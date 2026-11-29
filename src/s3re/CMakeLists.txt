@@ -397,6 +397,7 @@ add_library(s3re SHARED
     game/graphics/landscape_tests.cpp
     game/graphics/drawer_flip.cpp
     game/graphics/drawer_init_surfaces.cpp
+    game/graphics/drawer_peer_messages.cpp
     game/graphics/drawer_surface_setup.cpp
     game/graphics/drawer_surface_setup_tests.cpp
     game/graphics/frame_drawer.cpp
