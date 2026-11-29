@@ -3470,3 +3470,77 @@ SPECS += [
     Spec("Win32_CFileNotFound_Destroy", 0x00612060, "thiscall", [], eax_mask=0, presets=FNF_STRINGS,
          exempt_blocks=(0x006120fd, 0x0061211f, 0x0061218f, 0x006121b1)),
 ]
+
+
+# -- framework-r11: the window classes (win32_windows.cpp). The window
+# object is at world 0 with the fake vtable (slots by byte offset: 8
+# GetWindowClass, 0xc WindowProc, 0x10 OnDestroy, 0x14 OnActivateApp, 0x18
+# OnClose, 0x1c OnEraseBackground, 0x20 OnPaint, 0x24 OnSetCursor, 0x28
+# OnSysCommand). GetWindowClass's probe returns WIN_CLASS, a WNDCLASSA
+# with lazily random fields and a class name that is text or null; a
+# CREATESTRUCT argument is at WIN_CREATE (its name text or null); the
+# application g_app (0x7e9168) at WIN_APP (hInstance at +8; its slot 2 is
+# a probe). RegisterClassA, CreateWindowExA, LoadIconA, LoadCursorA,
+# GetSystemMetrics, PostQuitMessage, GetWindowLongA (0 or the world base)
+# and SetWindowLongA are API probes (emu.py).
+WIN_CLASS = SCRATCH + 109 * SCRATCH_SLOT_BYTES
+WIN_CREATE = SCRATCH + 110 * SCRATCH_SLOT_BYTES
+WIN_APP = SCRATCH + 111 * SCRATCH_SLOT_BYTES
+WIN_TITLE = SCRATCH + 108 * SCRATCH_SLOT_BYTES
+WIN_TITLE_BUFFER = SCRATCH + 107 * SCRATCH_SLOT_BYTES
+WIN_MESSAGES = (0x2, 0xF, 0x10, 0x14, 0x1C, 0x20, 0x112, 0, 1, 0xE, 0x13, 0x15, 0x1B, 0x1D, 0x1F, 0x21, 0x111,
+                0x113, 0x200)
+
+
+def win_world(rng, pool, args):
+    fields = [(0, FAKE_VTABLE, 4), (WIN_APP, FAKE_VTABLE + DS_GAME_SLOTS, 4),
+              (WIN_CLASS + 0x24, text_or_null(rng, pool), 4), (WIN_CREATE + 0x24, text_or_null(rng, pool), 4)]
+    title, _ = string_fields(rng, WIN_TITLE, WIN_TITLE_BUFFER)
+    text = rng.randrange(0x40)
+    fields += title + [(STRING_TEXT + i, rng.randint(1, 255), 1) for i in range(text)] + [(STRING_TEXT + text, 0, 1)]
+    return fields
+
+
+def win_globals(rng, pool, args):
+    return [(0x007E9168, WORLD_BASE + WIN_APP, 4),
+            (0x007E9170, rng.choice([0, 4, 8, 0x20, rng.getrandbits(32)]), 4),
+            (0x007E9174, WORLD_BASE if rng.random() < 0.95 else 0, 4),
+            (0x007E8BE8, rng.choice([0, WORLD_BASE, rng.getrandbits(32)]), 4)]
+
+
+def win_message(rng, pool):
+    return rng.choice(WIN_MESSAGES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+# GetWindowClass's argument is a stack buffer (recorded as 0: its address
+# differs between the two functions).
+WIN_VIRTUALS = {0x08: (1, {}, {"returns": lambda h: WORLD_BASE + WIN_CLASS, "masks": {0: 0}}), 0x0C: 4, 0x10: 1, 0x14: 3, 0x18: 1,
+                0x1C: 2, 0x20: 1, 0x24: 4, 0x28: 4, DS_GAME_SLOTS + 0x08: 1}
+
+
+def win_spec(name, address, args, convention="thiscall", **kwargs):
+    return Spec(name, address, convention, args, presets=win_world, globals=win_globals, virtuals=WIN_VIRTUALS,
+                **kwargs)
+
+
+WIN_PROC_ARGS = [anything, win_message, anything, anything]
+SPECS += [
+    win_spec("Win32_CWindow_Create", 0x0060fea0, [one_of(WORLD_BASE + WIN_TITLE)]),
+    win_spec("Win32_CWindow_CreateEx", 0x0060ff00, [one_of(WORLD_BASE + WIN_CREATE)]),
+    win_spec("Win32_CWindow_GetWindowClass", 0x0060ffa0, [one_of(WORLD_BASE + WIN_CREATE)]),
+    win_spec("Win32_CWindow_WindowProc", 0x00610020, WIN_PROC_ARGS),
+    win_spec("Win32_CWindow_StaticWindowProc", 0x00610040, WIN_PROC_ARGS, convention="stdcall"),
+    # EAX: what PostQuitMessage leaves (callers ignore it).
+    win_spec("Win32_CMainWindow_OnDestroy", 0x006100d0, [anything], eax_mask=0),
+    win_spec("Win32_CMainWindow_WindowProc", 0x006100e0, WIN_PROC_ARGS),
+    win_spec("DirectX_CDirectXMainWindow_OnActivateApp", 0x005b9000,
+             [anything, lambda rng, pool: rng.choice([0, 1, 0x100, rng.getrandbits(32)]), anything]),
+    win_spec("DirectX_CDirectXMainWindow_WindowProc", 0x005b9020, WIN_PROC_ARGS),
+    win_spec("DirectX_CGameMainWindow_Create", 0x005b5d50, [one_of(WORLD_BASE + WIN_TITLE)]),
+    win_spec("DirectX_CGameMainWindow_WindowProc", 0x005b5ea0, WIN_PROC_ARGS),
+    # EAX (the destructors): the caller's, passed through ~CObject; the
+    # scalar deleting destructors (their only callers) set EAX themselves.
+    win_spec("Win32_CWindowBase_Destructor", 0x0060f9a0, [], eax_mask=0),
+    win_spec("Win32_CWindow_Destructor", 0x0060fe90, [], eax_mask=0),
+    win_spec("DirectX_CGameMainWindow_Destructor", 0x005b5d30, [], eax_mask=0),
+]

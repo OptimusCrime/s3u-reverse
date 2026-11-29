@@ -8353,3 +8353,4 @@ address	kind	evidence
 0x00621660	rtti	virtual function (vtable entry)
 0x005469a0	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7acfa8 0x546950 (push 0x5469a0); body: push ecx ; mov eax,ecx ; mov cl,[esp+3] ; mov [eax+8],cl ... ret
 0x0058f910	manual	element constructor passed to the eh vector constructor iterator by StaticInit_7e3688 0x58f8c0 and StaticInit_7e7a20 0x58f940 (push 0x58f910); body: push ecx ; mov al,[esp+3] ; mov [ecx],al ... ret
+0x00610040	manual	the framework windows' window procedure: put into the WNDCLASS by Win32::CWindow::GetWindowClass 0x60ffa0 (mov [esp+14h], 0x610040) and CWindow::CreateEx 0x60ff00 (mov [esp+14h], 0x610040); body: mov eax, [0x7e9170] ; ... call [edx+0Ch] ... ret 10h (Ghidra took it into 0x610020)

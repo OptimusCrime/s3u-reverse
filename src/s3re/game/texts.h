@@ -1126,5 +1126,6 @@ inline constexpr GameText kAppNotActiveAt{0x79e730};  // "CAppNotActiveException
 inline constexpr GameText kNotEnoughMemory{0x7a46ac};
 inline constexpr GameText kFileTextHead{0x7a4664};  // "File "
 inline constexpr GameText kNotFound{0x7a1ad8};      // " not found!"
+inline constexpr GameText kCWindowClassName{0x7a4598};  // "CWindow" (CWindow::GetWindowClass)
 // (end of framework-r11)
 }  // namespace s3re::game::texts
