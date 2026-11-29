@@ -6,15 +6,24 @@
 // C runtime functions used (thiscall): exception::exception(const exception&)
 // 0x621600, exception::~exception 0x62164a.
 //
-// Not reimplemented: the functions that throw (std::bitset's out-of-range
-// error 0x559550 and its copies 0x58b520 / 0x596570, and the _Doraise
-// virtuals 0x5597a0 / 0x559830); they never return.
+// exception::exception(const char* const&) 0x6215c3.
+//
+// The throwers (libs-r10): std::bitset's out-of-range error _Xran 0x559550
+// and its byte-identical copies in two other object files (0x58b520,
+// 0x596570), and the _Doraise virtuals of logic_error 0x5597a0 and
+// out_of_range 0x559830. They build the error object in their own frame
+// and throw it by value through the game's _CxxThrowException 0x61f027
+// with the game's throw info, so the game's catch handlers see the same
+// object; they never return.
 
 #include "game/tables.h"
+#include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+
+#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -60,7 +69,103 @@ void* CopyError(void* self, const void* x, std::uint32_t vtable) {
     return self;
 }
 
+// exception::exception(const char* const& what) 0x6215c3: a heap copy of
+// the text, "free it" flag set.
+void ExceptionFromText(void* self, const char* const* what) {
+    using Fn = void*(__fastcall*)(void*, void*, const char* const*);  // thiscall
+    reinterpret_cast<Fn>(0x006215c3)(self, nullptr, what);
+}
+
+constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+
+[[noreturn]] void ThrowByValue(void* object, std::uintptr_t throwInfo) {
+    using ThrowFn = void(__stdcall*)(void* object, const void* info);
+    reinterpret_cast<ThrowFn>(kCxxThrowException)(object, reinterpret_cast<const void*>(throwInfo));
+    __assume(false);  // _CxxThrowException never returns
+}
+
+// The text string of bitset::_Xran, destroyed (0x401d20) when the throw
+// unwinds the frame, as the original's unwind entry 0x643fd0 does.
+struct TemporaryText {
+    String text;
+    TemporaryText() {
+        text.ptr = nullptr;  // the allocator byte stays uninitialized, as in the original
+        text.len = 0;
+        text.res = 0;
+    }
+    ~TemporaryText() { String_TidyFree(&text, nullptr); }
+    TemporaryText(const TemporaryText&) = delete;
+    TemporaryText& operator=(const TemporaryText&) = delete;
+};
+
+// throw out_of_range("invalid bitset<N> position") (MSVC 6.0 bitset::_Xran).
+[[noreturn]] void ThrowInvalidBitsetPosition() {
+    TemporaryText temporary;
+    const char* text = game::texts::kInvalidBitsetPosition.c_str();
+    String_AssignChars(&temporary.text, nullptr, text, detail::Length(text));
+    // out_of_range(const string&): logic_error(s) = exception(""), then the
+    // message from s (sharing its buffer), then the class's vtable.
+    alignas(4) std::uint8_t error[0x1c];
+    const char* what = game::texts::kEmpty.c_str();
+    ExceptionFromText(error, &what);
+    String* message = Message(error);
+    message->allocator = temporary.text.allocator;
+    String_Tidy(message, nullptr, 0);
+    String_AssignSubstr(message, nullptr, &temporary.text, 0, detail::Npos());
+    SetVtable(error, game::vtables::kStdOutOfRange);
+    ThrowByValue(error, game::throw_info::kStdOutOfRange);
+}
+
 }  // namespace
+
+using ThrowerFn = void(__fastcall*)(const void* self, void* edx);
+
+void __fastcall Bitset_Xran(const void* self, void* edx);
+void __fastcall Bitset_Xran_58b520(const void* self, void* edx);
+void __fastcall Bitset_Xran_596570(const void* self, void* edx);
+void __fastcall LogicError_Doraise(const void* self, void* edx);
+void __fastcall OutOfRange_Doraise(const void* self, void* edx);
+void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);
+void* __fastcall OutOfRange_Copy(void* self, void* edx, const void* x);
+
+S3RE_HOOK(0x00559550, Bitset_Xran, ThrowerFn, Original_Bitset_Xran, Bitset_Xran);
+S3RE_HOOK(0x0058b520, Bitset_Xran_58b520, ThrowerFn, Original_Bitset_Xran_58b520, Bitset_Xran_58b520);
+S3RE_HOOK(0x00596570, Bitset_Xran_596570, ThrowerFn, Original_Bitset_Xran_596570, Bitset_Xran_596570);
+
+// Purpose: The error of a std::bitset when a bit position is out of range
+// (the computer players' per-building-type and per-settler bit sets):
+// throws std::out_of_range("invalid bitset<N> position").
+void __fastcall Bitset_Xran(const void* /*self*/, void* /*edx*/) {
+    ThrowInvalidBitsetPosition();
+}
+
+// Purpose: The same bitset error, compiled into another object file.
+void __fastcall Bitset_Xran_58b520(const void* /*self*/, void* /*edx*/) {
+    ThrowInvalidBitsetPosition();
+}
+
+// Purpose: The same bitset error, compiled into a third object file.
+void __fastcall Bitset_Xran_596570(const void* /*self*/, void* /*edx*/) {
+    ThrowInvalidBitsetPosition();
+}
+
+S3RE_HOOK(0x005597a0, LogicError_Doraise, ThrowerFn, Original_LogicError_Doraise, LogicError_Doraise);
+S3RE_HOOK(0x00559830, OutOfRange_Doraise, ThrowerFn, Original_OutOfRange_Doraise, OutOfRange_Doraise);
+
+// Purpose: logic_error's _Doraise virtual (what raise() calls): throws a
+// copy of the error (throw *this).
+void __fastcall LogicError_Doraise(const void* self, void* /*edx*/) {
+    alignas(4) std::uint8_t copy[0x1c];
+    LogicError_Copy(copy, nullptr, self);
+    ThrowByValue(copy, game::throw_info::kStdLogicError);
+}
+
+// Purpose: out_of_range's _Doraise virtual: throws a copy of the error.
+void __fastcall OutOfRange_Doraise(const void* self, void* /*edx*/) {
+    alignas(4) std::uint8_t copy[0x1c];
+    OutOfRange_Copy(copy, nullptr, self);
+    ThrowByValue(copy, game::throw_info::kStdOutOfRange);
+}
 
 using WhatFn = const char*(__fastcall*)(const void* self, void* edx);
 using DestroyFn = void(__fastcall*)(void* self, void* edx);
@@ -70,9 +175,6 @@ using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 const char* __fastcall LogicError_What(const void* self, void* edx);
 void __fastcall LogicError_Destroy(void* self, void* edx);
 void* __fastcall LogicError_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
-void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);
-void* __fastcall OutOfRange_Copy(void* self, void* edx, const void* x);
-
 S3RE_HOOK(0x00559630, LogicError_What, WhatFn, Original_LogicError_What, LogicError_What);
 
 // Purpose: The error message of a standard library error (what()), shown
@@ -247,7 +349,141 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int iterations
     }
 }
 
+// -- the throwers ----------------------------------------------------------
+
+struct Thrown {
+    bool threw = false;
+    std::uint32_t info = 0;
+    std::uint8_t object[kErrorBytes] = {};
+    // What the object's pointers lead to, read in the filter: the unwinding
+    // that follows (__except) destroys the thrown object too.
+    char what[80] = {};
+    char message[80] = {};
+    std::uint32_t count = 0;  // the message buffer's reference count byte
+};
+
+void CopyText(char* to, const char* from) {
+    if (from != nullptr) {
+        std::strncpy(to, from, 79);
+    }
+}
+
+// The C++ exception's object and throw info, read while the thrower's frame
+// (where the object lies) still exists.
+int CaptureThrow(EXCEPTION_POINTERS* pointers, Thrown* out) {
+    const EXCEPTION_RECORD* record = pointers->ExceptionRecord;
+    if (record->ExceptionCode != 0xE06D7363 || record->NumberParameters < 3) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    out->threw = true;
+    std::memcpy(out->object, reinterpret_cast<const void*>(record->ExceptionInformation[1]), kErrorBytes);
+    out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
+    const char* what;
+    std::memcpy(&what, out->object + 4, 4);
+    CopyText(out->what, what);
+    const String* m = Message(out->object);
+    CopyText(out->message, m->ptr);
+    out->count = m->ptr != nullptr ? static_cast<std::uint8_t>(m->ptr[-1]) : 0;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+void CallThrower(ThrowerFn fn, const void* self, Thrown* out) {
+    __try {
+        fn(self, nullptr);
+    } __except (CaptureThrow(GetExceptionInformation(), out)) {
+    }
+}
+
+// Two thrown errors: the same throw info, vtable, what text and "free" flag,
+// and messages with the same text, capacity and reference count (at the
+// throw: _Xran's temporary text still shares the buffer). The allocator byte and the
+// padding at +0xc..+0xf are left out: _Xran copies an uninitialized stack
+// byte there.
+bool SameThrown(test::Context& ctx, const Thrown& a, const Thrown& b) {
+    bool same = S3RE_EXPECT(a.threw && b.threw);
+    if (!same) {
+        return false;
+    }
+    same &= S3RE_EXPECT_EQ(a.info, b.info);
+    same &= S3RE_EXPECT_MEM_EQ(a.object, b.object, 4);
+    same &= S3RE_EXPECT_MEM_EQ(a.object + 8, b.object + 8, 4);
+    const char* whatA;
+    const char* whatB;
+    std::memcpy(&whatA, a.object + 4, 4);
+    std::memcpy(&whatB, b.object + 4, 4);
+    same &= S3RE_EXPECT_EQ(whatA == nullptr, whatB == nullptr);
+    same &= S3RE_EXPECT(std::strcmp(a.what, b.what) == 0);
+    const String* x = Message(a.object);
+    const String* y = Message(b.object);
+    same &= S3RE_EXPECT_EQ(x->ptr == nullptr, y->ptr == nullptr);
+    same &= S3RE_EXPECT_EQ(x->len, y->len);
+    same &= S3RE_EXPECT_EQ(x->res, y->res);
+    same &= S3RE_EXPECT_EQ(a.count, b.count);
+    same &= S3RE_EXPECT(std::strcmp(a.message, b.message) == 0);
+    return same;
+}
+
+struct ThrowerOps {
+    ThrowerFn xran[3];
+    ThrowerFn doraiseLogic, doraiseRange;
+};
+
+void CompareThrowers(test::Context& ctx, const ThrowerOps& candidate, int iterations) {
+    const ThrowerOps original{{Original_Bitset_Xran, Original_Bitset_Xran_58b520, Original_Bitset_Xran_596570},
+                              Original_LogicError_Doraise, Original_OutOfRange_Doraise};
+    const char* texts[] = {nullptr, "", "invalid string position", "string too long",
+                           "a somewhat longer message that needs more than 31 characters"};
+    for (int i = 0; i < iterations; ++i) {
+        const int op = static_cast<int>(ctx.rng().Below(5));
+        Thrown ta, tb;
+        std::uint8_t a[kErrorBytes + kGuard], b[kErrorBytes + kGuard];
+        bool same = true;
+        if (op < 3) {
+            CallThrower(original.xran[op], a, &ta);
+            CallThrower(candidate.xran[op], b, &tb);
+            same &= SameThrown(ctx, ta, tb);
+        } else {
+            MakeError(ctx, a, b, texts[ctx.rng().Below(5)]);
+            CallThrower(op == 3 ? original.doraiseLogic : original.doraiseRange, a, &ta);
+            CallThrower(op == 3 ? candidate.doraiseLogic : candidate.doraiseRange, b, &tb);
+            same &= SameThrown(ctx, ta, tb);
+            // The source after the unwinding (the copy's reference dropped).
+            same &= SameError(ctx, a, b);
+        }
+        // (The unwinding destroyed the thrown objects and the temporaries.)
+        if (op >= 3) {
+            String_TidyFree(Message(a), nullptr);
+            String_TidyFree(Message(b), nullptr);
+        }
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  iteration %d: op %d", i, op);
+            return;
+        }
+    }
+}
+
+// A deliberately wrong thrower: logic_error's throw info for out_of_range.
+void __fastcall WrongDoraise(const void* self, void* /*edx*/) {
+    alignas(4) std::uint8_t copy[kErrorBytes];
+    OutOfRange_Copy(copy, nullptr, self);
+    ThrowByValue(copy, game::throw_info::kStdLogicError);
+}
+
 }  // namespace
+
+S3RE_TEST(ErrorThrowers_MatchOriginal) {
+    CompareThrowers(ctx, {{&Bitset_Xran, &Bitset_Xran_58b520, &Bitset_Xran_596570},
+                          &LogicError_Doraise, &OutOfRange_Doraise},
+                    3000);
+}
+
+S3RE_TEST(ErrorThrowers_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareThrowers(probe, {{&Bitset_Xran, &Bitset_Xran_58b520, &Bitset_Xran_596570},
+                            &LogicError_Doraise, &WrongDoraise},
+                    200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 S3RE_TEST(LogicError_MatchesOriginal) {
     CompareErrors(ctx, {&LogicError_What, &LogicError_Destroy, &LogicError_DeletingDestructor,

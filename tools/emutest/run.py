@@ -83,7 +83,7 @@ def first_difference(original: emu.Outcome, ours: emu.Outcome, mask: int,
                 return "none"
             if isinstance(thrown, int):
                 return f"{thrown:#x}"
-            return "(" + ", ".join(f"{v:#x}" for v in thrown) + ")"
+            return "(" + ", ".join(v.hex() if isinstance(v, bytes) else f"{v:#x}" for v in thrown) + ")"
         return f"throw: original {show_throw(original.thrown)}, ours {show_throw(ours.thrown)}"
     if original.heap_calls != ours.heap_calls:
         return f"heap calls: original {original.heap_calls}, ours {ours.heap_calls}"
@@ -277,6 +277,7 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
         machine.new_fails = spec.new_fails > 0 and rng.random() < spec.new_fails
         machine.new_fails_size = spec.new_fails_size
         machine.huge_new = spec.huge_new
+        machine.thrown_object = spec.thrown_object
         if isinstance(spec.new_fails_size, tuple):  # one of several sizes per case
             machine.new_fails_size = rng.choice(spec.new_fails_size)
         if spec.globals:

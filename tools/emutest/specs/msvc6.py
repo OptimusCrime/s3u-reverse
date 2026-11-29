@@ -11333,3 +11333,19 @@ SPECS += [
     Spec("CThread_ExecuteVbase", 0x0060f000, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
          presets=vbase_thread, max_cases=40, callees={0x0060e2d0: (0, "thiscall", "probe")}),
 ]
+# -- libs-r10: the throwers of msvc6/exceptions.cpp ---------------------------
+# They throw the error by value from their own frame (Spec.thrown_object):
+# compared by contents, without +0xc..+0xf (the message's allocator byte and
+# padding: _Xran copies an uninitialized stack byte there, the copy
+# constructor of _Doraise copies the source's but leaves the padding).
+XRAN_THROWN = ((0, 0xc), (0x10, 0xc))
+DORAISE_THROWN = ((0, 0xd), (0x10, 0xc))
+SPECS += [
+    Spec("Bitset_Xran", 0x00559550, "thiscall", [], max_cases=50, thrown_object=XRAN_THROWN),
+    Spec("Bitset_Xran_58b520", 0x0058b520, "thiscall", [], max_cases=50, thrown_object=XRAN_THROWN),
+    Spec("Bitset_Xran_596570", 0x00596570, "thiscall", [], max_cases=50, thrown_object=XRAN_THROWN),
+    Spec("LogicError_Doraise", 0x005597a0, "thiscall", [], presets=error_objects,
+         globals=null_string_count, thrown_object=DORAISE_THROWN),
+    Spec("OutOfRange_Doraise", 0x00559830, "thiscall", [], presets=error_objects,
+         globals=null_string_count, thrown_object=DORAISE_THROWN),
+]

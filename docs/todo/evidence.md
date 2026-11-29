@@ -163,11 +163,8 @@ cast within ~8 tiles of the map edge (kept).
   unlocks (as __finally) have no exception test yet.
 
 - **Library functions left by small-r9 (2026-11-28; frontier LIBRARY).**
-  The throwers std::bitset::_Xran 0x559550 / 0x58b520 / 0x596570 and
-  logic_error / out_of_range::_Doraise 0x5597a0 / 0x559830 throw an object
-  on their own stack: the emulator records _CxxThrowException with the
-  object's address, so ours would need the same frame offset (or the
-  harness would compare the thrown object by contents and type). The rest
+  (The throwers std::bitset::_Xran and the _Doraise virtuals are done,
+  libs-r10: Spec.thrown_object.) The rest
   of Dawson's crash report (hprintf, PrintTime, RecordModuleList,
   ShowModuleInfo, RecordSystemInformation, RecordExceptionInfo) needs API
   probes for wvsprintfA, lstrlenA, GetLocalTime and the module/system

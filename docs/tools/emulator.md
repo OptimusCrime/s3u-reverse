@@ -93,8 +93,17 @@ game (session 57). `specs.LOCKIT_PROBES` (session 55) probes std::_Lockit
 (0x61e6e3 / 0x61e77f, the critical section of the MSVC6 tree code):
 recorded without the lock object's address, order compared; add it to
 the callees of every spec whose code reaches tree functions. `_CxxThrowException`
-0x61f027 ends the run like _Xlen/_Xran and is compared with the thrown
-object pointer and throw info. In-process, a game C++ exception can be
+0x61f027 ends the run like _Xlen/_Xran and is compared with the first
+dword of the thrown object (a thrown pointer's value, or a thrown class
+object's vtable) and the throw info. **An object thrown by value** lies in
+the thrower's own frame, at an address and with padding that differ
+between two correct implementations: give the spec `thrown_object=((offset,
+size), ...)`, the byte ranges recorded by contents instead (leave out
+uninitialized bytes and say why; libs-r10: the bitset _Xran and _Doraise
+throwers, msvc6.py; a self-test pairing shows a different message with the
+same vtable and throw info is caught). In-process, catch such a throw with
+SEH and read everything in the filter: the unwinding after `__except`
+destroys the thrown object too (msvc6/exceptions.cpp). In-process, a game C++ exception can be
 caught with SEH (`__try`/`__except`, code 0xE06D7363; ExceptionInformation
 [1] is the address of the thrown value), see directx_surface.cpp.
 `run.py --self-test` checks that the

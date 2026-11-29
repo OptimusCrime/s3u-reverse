@@ -974,4 +974,6 @@ inline constexpr GameText kLpCurrentDrawData{0x72ff3c};  // "lpCurrentDrawData" 
 inline constexpr GameText kLogicDrawFile{0x72ff50};      // the __FILE__ "E:/Siedler3/Volker/LogicDraw.cpp" (backslashes)
 inline constexpr GameText kWishOrderedLog{0x72ff18};     // "Wunsch, bestellt %u %u %u %u %u %u" (a garrison too big to draw)
 // (end of logic-r9)
+// libs-r10: std::bitset::_Xran (0x559550 and its copies).
+inline constexpr GameText kInvalidBitsetPosition{0x731448};  // "invalid bitset<N> position"
 }  // namespace s3re::game::texts

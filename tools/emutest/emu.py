@@ -31,8 +31,9 @@ address) and must match. std::_Xlen and std::_Xran (which throw a C++
 exception in the game) are recorded as ("throw", address) and end the run;
 the stack and callee-saved registers are then not compared.
 _CxxThrowException (CXX_THROW) is a thrower too; it is recorded with the
-thrown object pointer (read through its first argument, which points into
-the frame of the function that throws) and the throw info.
+first dword of the thrown object (read through its first argument, which
+points into the frame of the function that throws) and the throw info, or,
+with Spec.thrown_object, with the object's contents (given byte ranges).
 
 Callee probes (Spec.callees): calls of chosen S3.EXE functions that are not
 reimplemented (and whose own code the emulator can't run, e.g. constructors
@@ -1074,6 +1075,7 @@ class Emulator:
         self.new_fails_size: int | None = None  # only for this block size (Spec.new_fails_size)
         self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
+        self.thrown_object: tuple = ()  # byte ranges of a thrown object recorded by contents (Spec.thrown_object)
         self._map_thread_block()
         # Virtual-call and API probes.
         self.virtuals: dict[int, int | tuple[int, tuple[int, ...]]] = {}
@@ -1129,6 +1131,7 @@ class Emulator:
         self.new_fails = False
         self.new_fails_size = None
         self.huge_new = None
+        self.thrown_object = ()
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -1438,6 +1441,14 @@ class Emulator:
             esp = uc.reg_read(UC_X86_REG_ESP)
             pointer, info = struct.unpack("<II", bytes(uc.mem_read(esp + 4, 8)))
             self.thrown = (address, struct.unpack("<I", self.guest_read(pointer, 4))[0], info)
+            if self.thrown_object:
+                # Spec.thrown_object (libs-r10): an object thrown by value
+                # lies in the thrower's own frame, at an address that differs
+                # between two correct implementations; record its contents
+                # (the given byte ranges, which leave out uninitialized
+                # padding) instead of its first dword.
+                self.thrown = (address, info, *(bytes(self.guest_read(pointer + offset, size))
+                                                 for offset, size in self.thrown_object))
         uc.emu_stop()
 
     def _on_block(self, uc, address, size, user_data):
