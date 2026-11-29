@@ -11428,3 +11428,10 @@ SPECS += [
     Spec("Crt_itoa", 0x00621380, "stdcall", [crt_value, scratch(0), crt_radix]),
     Spec("Crt_ultoa", 0x006213aa, "stdcall", [crt_value, scratch(0), crt_radix]),
 ]
+
+# The ifstream complete-object destructor 0x411520 (deleting_destructors.cpp,
+# console-r11): ~ifstream and ~ios (MSVCIRT) probed.
+SPECS += [
+    Spec("IfstreamCompleteDestructor", 0x00411520, "thiscall", [],
+         callees={0x61cd79: (0, "thiscall", "probe"), 0x61cb9e: (0, "thiscall", "probe")}),
+]

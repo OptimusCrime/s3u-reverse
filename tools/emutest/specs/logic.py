@@ -3484,3 +3484,21 @@ SPECS += [
          presets=pdd_world, globals=pdd_globals, callees=PDD_CALLEES, huge_new=PDD_DRAW,
          new_fails=0.05, new_fails_size=0xc7720, max_cases=2000, exempt_blocks=PDD_DEAD_BLOCKS),
 ]
+
+
+# CEventQueue_Wait (message_queue.cpp, console-r11): the queue at world
+# offset 0 with FAKE_VTABLE; slot 0 (CWin32Waitable::Wait, 2 arguments) is
+# a virtual whose effect sets the count (+0x24) on about one call in three
+# (sometimes to 0 again or -1). The count starts at 0 in most cases.
+def ceq_wait_effect(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(WORLD_BASE + 0x24, struct.pack("<i", [-1, 0, 1, 5][(h >> 8) % 4]))
+
+
+SPECS += [
+    Spec("CEventQueue_Wait", 0x00430ca0, "thiscall",
+         [anything, lambda rng, pool: rng.getrandbits(24) << 8 | rng.choice([0, 1, rng.getrandbits(8)])],
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4),
+                                          (0x24, 0 if rng.random() < 0.7 else rng.getrandbits(32), 4)],
+         virtuals={0x00: 2}, virtual_effects={0x00: ceq_wait_effect}),
+]

@@ -3430,3 +3430,55 @@ SPECS += [
          presets=mwch_window, callees=MWCH_CALLEES, virtuals=MWI_VIRTUALS,
          globals=lambda rng, pool, args: mw_globals(rng, pool, args) + [(0x007a5808, rng.choice([1, 2]), 4)]),
 ]
+
+
+# -- Win32::priv::ChecksumBlock and Win32::ChecksumModuleCode
+# (win32_checksum.cpp, console-r11). ChecksumBlock: a block in the world
+# (lazily random dwords), sizes mostly small (below 4: no loop), random
+# seeds; EAX (the xor half) is compared, the sum half in EDX only by the
+# in-process test (Win32Checksum_MatchOriginal) since run.py compares no
+# EDX. ChecksumModuleCode: the module is the world (a PE header with
+# random sections, code sections near the 2,000,000-byte limit) or <= 0
+# (the ThrowHResult, which runs); ChecksumBlock is probed (fastcall: EDX
+# recorded, EDX:EAX from the probe), so each section's chained seed is
+# compared; GetSectionDetachFlag runs (verified).
+def _cs_block_effect(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.uc.reg_write(UC_X86_REG_EDX, (h >> 32) & 0xFFFFFFFF)
+    return h & 0xFFFFFFFF
+
+
+CS_CALLEES = {0x0061b6a0: (2, "thiscall", "probe", _cs_block_effect, lambda m, ecx, args: (*_dm_edx(m, ecx, args), *args))}
+CS_LIMIT = 2000000
+
+
+def cs_world(rng, pool, args):
+    sections = rng.randrange(7)
+    optional = rng.choice([0xE0, 0x60])
+    fields = [(0x3C, DM_NT, 4), (DM_NT + 6, sections, 2), (DM_NT + 0x14, optional, 2),
+              (DM_NT + 0x88, 0x3000, 4)]
+    for i in range(sections):
+        section = DM_NT + 0x18 + optional + i * 0x28
+        kind = rng.choice([0x20000000, 0x20000000, 0x02000000, 0x80000000, 0x40000000, 0])
+        size = rng.choice([CS_LIMIT, CS_LIMIT + 1, CS_LIMIT + rng.randrange(1, 5000), rng.randrange(CS_LIMIT),
+                           rng.getrandbits(32)])
+        fields += [(section + 8, size, 4), (section + 0x0C, rng.choice([0x1000, 0x3000, rng.getrandbits(20)]), 4),
+                   (section + 0x24, kind | rng.getrandbits(25), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("Win32_ChecksumBlock", 0x0061b6a0, "fastcall",
+         [lambda rng, pool: WORLD_BASE + 0x100 + rng.randrange(64),
+          lambda rng, pool: rng.choice([rng.randrange(4), rng.randrange(400), rng.randrange(4, 9)]),
+          anything, anything]),
+    Spec("Win32_ChecksumModuleCode", 0x0061b6e0, "fastcall",
+         [lambda rng, pool: rng.choice([WORLD_BASE] * 6 + [0, 0x80000000 | rng.getrandbits(31)])],
+         presets=cs_world, globals=empty_text, callees=CS_CALLEES,
+         # Dead (exempt): the code after ThrowHResult (which always
+         # throws), destroying the location; and 0x61b847, the delete of
+         # the first temporary: the location shares its buffer (assign
+         # shares a fresh buffer), so its count is never 0 there.
+         exempt_blocks=(0x61b847, 0x61b906, 0x61b888, 0x61b89e, 0x61b8a5, 0x61b8aa, 0x61b8d3, 0x61b8db, 0x61b8dd, 0x61b8e1, 0x61b912,
+                        0x61b916, 0x61b91a, 0x61b924, 0x61b928, 0x61b92e)),
+]

@@ -278,4 +278,112 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
     }
 }
 
+// ---------------------------------------------------------------------------
+// WCValSkipListDict<K, V>::insert(const K& key, const V& value) ret 8
+// (console-r11; template instantiations with the same code, K and V one
+// dword each): the pair {key, value} as a stack local, base_insert(&pair)
+// (0x60bbe0) != 0. (The original's EH frame has nothing to destroy.)
+//   0x004a6aa0 <unsigned int, int>                (the map file's chunk references)
+//   0x004a6ba0 <unsigned int, void*>              (the map file's chunk buffers)
+//   0x006160b0 <HWND, Win32::CCDAudio*>           (the CD audio windows, 0x7e9180)
+// ---------------------------------------------------------------------------
+
+using KeyValueInsertFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* key,
+                                                    const std::uint32_t* value);
+
+namespace {
+
+using InsertPairFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint32_t* pair);
+
+std::uint32_t InsertKeyValue(std::uint32_t self, const std::uint32_t* key, const std::uint32_t* value) {
+    const std::uint32_t pair[2] = {*key, *value};
+    return reinterpret_cast<InsertPairFn>(kBaseInsert)(self, nullptr, pair) != 0 ? 1 : 0;
+}
+
+}  // namespace
+
+// Purpose: Inserts a key and its value into the map file's chunk
+// dictionaries and the CD audio's dictionary of windows.
+std::uint32_t __fastcall SkipDictInsert_4a6aa0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value) {
+    return InsertKeyValue(self, key, value);
+}
+std::uint32_t __fastcall SkipDictInsert_4a6ba0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value) {
+    return InsertKeyValue(self, key, value);
+}
+std::uint32_t __fastcall SkipDictInsert_6160b0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value) {
+    return InsertKeyValue(self, key, value);
+}
+
+S3RE_HOOK(0x004a6aa0, SkipDictInsert_4a6aa0, KeyValueInsertFn, Original_SkipDictInsert_4a6aa0, SkipDictInsert_4a6aa0);
+S3RE_HOOK(0x004a6ba0, SkipDictInsert_4a6ba0, KeyValueInsertFn, Original_SkipDictInsert_4a6ba0, SkipDictInsert_4a6ba0);
+S3RE_HOOK(0x006160b0, SkipDictInsert_6160b0, KeyValueInsertFn, Original_SkipDictInsert_6160b0, SkipDictInsert_6160b0);
+
+namespace {
+
+// Tests: base_insert is a recording fake (this, the pair's two dwords;
+// random result, 0 about one call in three). Compared: EAX and the calls.
+struct PairInsertLog {
+    std::vector<std::uint32_t> calls;
+    std::uint32_t result = 0;
+};
+PairInsertLog* g_pairInsertLog = nullptr;
+
+std::uint32_t __fastcall FakeBaseInsert(std::uint32_t self, void*, const std::uint32_t* pair) {
+    g_pairInsertLog->calls.insert(g_pairInsertLog->calls.end(), {self, pair[0], pair[1]});
+    return g_pairInsertLog->result;
+}
+
+int ComparePairInsert(test::Context& ctx, KeyValueInsertFn original, KeyValueInsertFn ours, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        const std::uint32_t self = ctx.rng().Next32();
+        const std::uint32_t key = ctx.rng().Next32();
+        const std::uint32_t value = ctx.rng().Next32();
+        const std::uint32_t result = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
+        std::uint32_t eax[2];
+        std::vector<std::uint32_t> calls[2];
+        const KeyValueInsertFn fns[2] = {original, ours};
+        for (int side = 0; side < 2; ++side) {
+            PairInsertLog log;
+            log.result = result;
+            g_pairInsertLog = &log;
+            {
+                test::ScopedJump fake(kBaseInsert, reinterpret_cast<const void*>(&FakeBaseInsert));
+                eax[side] = fns[side](self, nullptr, &key, &value);
+            }
+            g_pairInsertLog = nullptr;
+            calls[side] = std::move(log.calls);
+        }
+        if (!S3RE_EXPECT_EQ(eax[0], eax[1]) || !S3RE_EXPECT(calls[0] == calls[1])) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: key and value swapped in the pair.
+std::uint32_t __fastcall WrongPairInsert(std::uint32_t self, void*, const std::uint32_t* key,
+                                         const std::uint32_t* value) {
+    return InsertKeyValue(self, value, key);
+}
+
+}  // namespace
+
+S3RE_TEST(WatcomSkipDictInsert_MatchOriginal) {
+    ComparePairInsert(ctx, Original_SkipDictInsert_4a6aa0, &SkipDictInsert_4a6aa0, 300);
+    ComparePairInsert(ctx, Original_SkipDictInsert_4a6ba0, &SkipDictInsert_4a6ba0, 300);
+    ComparePairInsert(ctx, Original_SkipDictInsert_6160b0, &SkipDictInsert_6160b0, 300);
+}
+
+S3RE_TEST(WatcomSkipDictInsert_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(ComparePairInsert(probe, Original_SkipDictInsert_6160b0, &WrongPairInsert, 50) > 0);
+}
+
 }  // namespace s3re::watcom
