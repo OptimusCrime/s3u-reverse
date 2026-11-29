@@ -11409,3 +11409,22 @@ SPECS += [
          # tables 0x61e8c0 / 0x61e93c that the analysis reads as instructions
          exempt_blocks=(0x0061e8bb, 0x0061e8c3, 0x0061e8f9, 0x0061e91f, 0x0061e939, 0x0061e942)),
 ]
+
+# -- libs-r10: the CRT's integer-to-text conversions (msvc6/crt_convert.cpp) --
+
+
+def crt_value(rng, pool):
+    if rng.random() < 0.25:
+        return rng.choice((0, 1, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF, 9, 10, 35, 36))
+    return rng.getrandbits(32) >> rng.randrange(32)
+
+
+def crt_radix(rng, pool):
+    return rng.choice((10, 16)) if rng.random() < 0.5 else rng.randint(2, 36)
+
+
+SPECS += [
+    Spec("Crt_xtoa", 0x00621324, "stdcall", [crt_value, scratch(0), crt_radix, below(2)]),
+    Spec("Crt_itoa", 0x00621380, "stdcall", [crt_value, scratch(0), crt_radix]),
+    Spec("Crt_ultoa", 0x006213aa, "stdcall", [crt_value, scratch(0), crt_radix]),
+]

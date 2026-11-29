@@ -17,7 +17,8 @@ LOGBOOK session entry).
 - **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
   Done (libs-r10): strlen, strcmp, strncmp, strncpy, strchr, strrchr,
-  memset, memchr, memmove (msvc6/crt_strings.cpp).
+  memset, memchr, memmove (msvc6/crt_strings.cpp), _xtoa, _itoa, _ultoa
+  (msvc6/crt_convert.cpp).
   Left: name the 206 candidates' unnamed CRT_sub_/IOS_sub_ rows, re-run
   `crt_dependencies.py apply` when a candidate turns out OS-only (file
   search, thread start, ...), and verify the rest (_ftol, new/delete,
@@ -170,8 +171,15 @@ cast within ~8 tiles of the map edge (kept).
   CPNGDecoder::DoDecode (the whole-decode test thirdparty/png_read_tests.cpp
   is a start), png_create_read_struct (setjmp), and
   png_init_read_transformations / png_do_background / png_build_gamma_table
-  (probably reached only with the GAMMA / BACKGROUND transformations,
-  which the game's DoDecode doesn't ask for: check before writing them).
+  (checked libs-r10: png_read_start_row 0x5b01c0 calls
+  png_init_read_transformations on every decode, but png_build_gamma_table
+  is only called under PNG_GAMMA 0x2000 (0x5a6345) and png_do_background
+  under PNG_BACKGROUND 0x80; the game's DoDecode never sets either, so both
+  are unreachable in the game: emulator-only evidence would do. Still
+  open: MakeBmpFromFile / MakeBmp / raiseError need probes for the CRT's
+  fopen 0x621543 / fprintf 0x6214d6 / fclose 0x621459 (stack text
+  arguments by contents) and their catch (...) rethrows; raiseError throws
+  a CTextException by value (Spec.thrown_object).
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,
