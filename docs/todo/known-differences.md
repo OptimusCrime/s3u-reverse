@@ -190,8 +190,8 @@ LOGBOOK session entry).
   buffer's template text if it happened to be 3; ours start at 0. The
   in-process test scrubs the stack first, the emulator spec zeroes the two
   slots.
-- **CSiedlerMainWindow (mainwindow.cpp) left after wip/console-r11:**
-  vf28 0x45c3a0 (the cursor resource: a WCValSkipListDict<int, HICON> cache
+- **CSiedlerMainWindow (mainwindow.cpp) left after console-r12 (not reached):**
+  vf28 0x45c3a0 ((cursor id, ?) ret 8; the cursor resource: a WCValSkipListDict<int, HICON> cache
   at +0x48, find 0x60bab0 / insert 0x60bbe0, LoadCursorA, ShowCursor), vf30 0x45c860 (the message switch, 699 instructions;
   which slots return their result: only 9 and 25, the others give 0),
   Window_sub_45dff0. The emulator has probes for every cursor call now
