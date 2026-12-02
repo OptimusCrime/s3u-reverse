@@ -90,10 +90,7 @@
   std::string::string_concat_cstr, Load, the string's erase / _Tidy,
   ReleaseDC, the timer's flags and Restart); cmy::impuls::Now 0x59f2b0 is
   a `jmp [GetTickCount]` forwarder (Detours can't hook it, nothing to
-  reimplement). Renames postponed (framework_helpers.cpp is shared):
-  `Credits::TextStyle_5a0960` -> `Credits::TextStyle::TextStyle` and the
-  global `g_creditsDefaultStyle` (0x69fff0 is the text "Times New Roman",
-  texts::kTimesNewRoman). The ProtectCD_RunEmbeddedCheck rows in
+  reimplement). The ProtectCD_RunEmbeddedCheck rows in
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
   as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
 

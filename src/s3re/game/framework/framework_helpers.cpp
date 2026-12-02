@@ -13,9 +13,8 @@
 // Lobby::CMemoryBlock::CMemoryBlock (0x00600e00): () +4, +8, +0xc = 0,
 //   vtable 0x65d4f4; EAX = this.
 // Lobby_ZeroSixDwords_5ec1e0 (0x005ec1e0): () +0..+0x14 = 0; EAX = this.
-// Credits_TextStyle_5a0960 (0x005a0960): () +0x10, +0x14, +4 = 0, +0 =
-//   0x69fff0 (an address in the data section, probably a default font or
-//   palette), +8 = 0xc, +0xc = 0xff; EAX = this. Credits\cpp_exo_text.cpp.
+// Credits_TextStyle_Construct (0x005a0960): () +0x10, +0x14, +4 = 0, +0 =
+//   0x69fff0 (the face "Times New Roman"), +8 = 0xc, +0xc = 0xff; EAX = this. Credits\cpp_exo_text.cpp.
 // Win32::CFile::CFile (0x006195c0): () CWin32Handle(0, 0), vtable
 //   0x65d9b8; EAX = this.
 // NetSession_Init_5bb040 (0x005bb040): () byte +0x50 = the top byte of
@@ -136,7 +135,7 @@ std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void* edx, std::uint32_t a);
 std::uint32_t __fastcall Lobby_CMemoryBlock_Construct(void* self, void* edx);
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
-std::uint32_t __fastcall Credits_TextStyle_5a0960(void* self, void* edx);
+std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* edx);
 std::uint32_t __fastcall Win32_CFile_Construct(void* self, void* edx);
 std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
@@ -216,15 +215,15 @@ std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* /*edx*/) {
     return reinterpret_cast<std::uint32_t>(self);
 }
 
-S3RE_HOOK(0x005a0960, Credits_TextStyle_5a0960, ObjFn, Original_Credits_TextStyle_5a0960, Credits_TextStyle_5a0960);
+S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, ObjFn, Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);
 
 // Purpose: Sets up a text record of the credits screen with its defaults
-// (probably font, size 12 and colour 255).
-std::uint32_t __fastcall Credits_TextStyle_5a0960(void* self, void* /*edx*/) {
+// (face "Times New Roman", height 12, colour 255).
+std::uint32_t __fastcall Credits_TextStyle_Construct(void* self, void* /*edx*/) {
     CreditsTextStyle* const style = As<CreditsTextStyle>(self);
     style->unk10 = 0;
     style->unk14 = 0;
-    style->font = static_cast<std::uint32_t>(g_creditsDefaultStyle.address());
+    style->font = reinterpret_cast<std::uint32_t>(texts::kTimesNewRoman.c_str());
     style->unk04 = 0;
     style->size = 12;
     style->colour = 255;
@@ -361,7 +360,7 @@ FrameworkFunctions OriginalFramework() {
     return {Original_Net_DeletePointee_49d980, Original_NetSession_SetPair_5bd200,
             Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
             Original_Lobby_CMemoryBlock_Construct, Original_Lobby_ZeroSixDwords_5ec1e0,
-            Original_Credits_TextStyle_5a0960, Original_Win32_CFile_Construct,
+            Original_Credits_TextStyle_Construct, Original_Win32_CFile_Construct,
             Original_NetSession_Init_5bb040, Original_Lobby_Init_5ebfb0,
             Original_Lobby_FreeBlock_601250, Original_DirectX_CPlayer_Clear,
             Original_Win32_CWin32Handle_Close, Original_Win32_CThread_Construct};
@@ -370,7 +369,7 @@ FrameworkFunctions OriginalFramework() {
 FrameworkFunctions OurFramework() {
     return {&Net_DeletePointee_49d980, &NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
             &Lobby_CPlayerIndex_Construct, &Lobby_CMemoryBlock_Construct, &Lobby_ZeroSixDwords_5ec1e0,
-            &Credits_TextStyle_5a0960, &Win32_CFile_Construct, &NetSession_Init_5bb040, &Lobby_Init_5ebfb0,
+            &Credits_TextStyle_Construct, &Win32_CFile_Construct, &NetSession_Init_5bb040, &Lobby_Init_5ebfb0,
             &Lobby_FreeBlock_601250, &DirectX_CPlayer_Clear, &Win32_CWin32Handle_Close,
             &Win32_CThread_Construct};
 }

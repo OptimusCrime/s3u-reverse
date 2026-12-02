@@ -105,3 +105,20 @@ constructor from a string, __non_rtti_object and bad_cast constructors
 iterators and __ArrayUnwind (msvc6/crt_eh_vector.cpp; their __finally
 blocks 0x61f1f2 / 0x61ffe9 are false starts).
 
+libs-r12 (2026-12-02): operator new / delete and malloc
+(msvc6/crt_heap.cpp; delete a naked thunk that keeps free's EAX; emulator
+specs run them as code with Spec.not_intercepted, _nh_malloc / free
+probes; in-process: blocks of one freed by the other), the RTTI runtime
+(__RTDynamicCast, __RTtypeid, FindCompleteObject, PMDtoOffset, the SI / MI
+/ VI searches, bad_typeid's constructor; msvc6/crt_rtti.cpp; in-process
+over every vtable of S3.EXE plus made-up hierarchies and the SEH paths),
+std::_Xlen / _Xran (msvc6/std_xthrow.cpp), the printf engine _output with
+its helpers write_char / write_multi_char / write_string / get_int_arg /
+get_int64_arg / get_short_arg (msvc6/crt_output.cpp), strftime
+(msvc6/crt_time.cpp; _Strftime 0x620847 stays platform) and _setjmp3
+(msvc6/crt_setjmp.cpp, assembly). free 0x621b7e and calloc 0x622199 are
+`platform` by decision (group "heap" in DECIDED: the heap itself).
+Still candidates: _input 0x629011 and its helpers 0x629a36..0x629a9e,
+_longjmp 0x621fc0 (global / local unwind), __EH_prolog, _chkstk,
+_CxxThrowException, the float conversion internals (__cfltcvt and its
+helpers).

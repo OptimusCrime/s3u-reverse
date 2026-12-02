@@ -20,7 +20,7 @@ Rule (from the call graph in build/s3.asm, docs/tools/analysis.md):
   3. named rows (identified/verified) stay candidates unless their name is
      in PLATFORM_NAME; verified rows always stay;
   4. trivial functions (tools/trivial.py) keep status identified;
-  5. the functions in DECIDED are platform by decision (libs-r11, with the
+  5. the functions in DECIDED are platform by decision (libs-r11 / r12, with the
      group's reason in their note; re/crt_dependencies.md "Decided"): they
      are not candidates even when game code calls them, and the walk stops
      at them like at OS-facing ones.
@@ -67,6 +67,9 @@ DECIDED_GROUPS = {
             "come from the operating system",
     "math": "the x87 math library (pow and its error handling): only libpng's gamma code calls pow, "
             "which the game never reaches (re/picture_code.md)",
+    "heap": "the heap itself (HeapAlloc / HeapFree and the small-block heap): which addresses blocks get "
+            "is the system's; the verified entry points operator new / delete and malloc call it at its "
+            "address (libs-r12)",
 }
 DECIDED = {
     **{a: (None, "iostream") for a in (
@@ -103,8 +106,10 @@ DECIDED = {
     0x62a640: (None, "math"), 0x62a6a0: (None, "math"), 0x62a6b5: (None, "math"),
     0x62a73e: (None, "math"), 0x62a789: (None, "math"), 0x62a82c: (None, "math"),
     0x62a95c: (None, "math"), 0x62d174: (None, "math"), 0x62d2a1: (None, "math"),
+    0x621b7e: ("free", "heap"), 0x622199: ("calloc", "heap"),
 }
-DECIDED_NOTE = "Platform library by decision (libs-r11, re/crt_dependencies.md \"Decided\"): {reason}."
+DECIDED_NOTE = "Platform library by decision ({round}, re/crt_dependencies.md \"Decided\"): {reason}."
+DECIDED_ROUND = {"heap": "libs-r12"}  # the others: libs-r11
 INSTRUCTION = re.compile(r"^  ([0-9A-F]{8}): \w+\s+(.*)$")
 OPERAND = re.compile(r"\b0?([0-9A-F]{6,8})h?\b")
 
@@ -180,9 +185,10 @@ def main() -> int:
         note = NOTE
         if a in DECIDED:
             name, group = DECIDED[a]
-            note = DECIDED_NOTE.format(reason=DECIDED_GROUPS[group])
+            decided_in = DECIDED_ROUND.get(group, "libs-r11")
+            note = DECIDED_NOTE.format(round=decided_in, reason=DECIDED_GROUPS[group])
             if name and name != row["name"]:
-                note = f"Named {name} (libs-r11). Was {row['name']}. {note}"
+                note = f"Named {name} ({decided_in}). Was {row['name']}. {note}"
                 row["name"] = name
         row["notes"] = f"{note} {row['notes']}" if a in DECIDED else (
             f"{row['notes']} {NOTE}" if row["notes"] else NOTE)

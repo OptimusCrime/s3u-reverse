@@ -180,4 +180,9 @@ SELF_TEST += [
          presets=se_object_world, ignore_bytes=(STRING_RESULT,) + SE_STREAMBUF_POINTERS, max_cases=20),
     Spec("WrongStructuredDescribeStreambufHigh", 0x00614870, "thiscall", [one_of(STRING_RESULT_PTR)],
          presets=se_object_world, ignore_bytes=(STRING_RESULT,) + SE_STREAMBUF_POINTERS, max_cases=20),
+    # Spec.not_intercepted (libs-r12): malloc against operator new run as
+    # code, so only the _nh_malloc probe's mode argument (1 against
+    # _newmode, set to 0 here) differs.
+    Spec("Crt_Malloc", 0x0061efb9, "cdecl", [heap_size], callees=HEAP_PROBES, not_intercepted=(0x0061efb9,),
+         globals=lambda rng, pool, args: [(0x007e95cc, 0, 4)], max_cases=50),
 ]

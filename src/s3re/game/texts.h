@@ -1267,4 +1267,12 @@ inline constexpr GameText kApplicationTerminating{0x7a44e8};
 inline constexpr GameText kLpSigActive{0x79df4c};    // "lpSigActive" (CGameThread's constructor)
 inline constexpr GameText kLpSignalGuard{0x79df3c};  // "lpSignalGuard"
 // (end of framework-r12)
+// libs-r12: the RTTI runtime's errors (msvc6/crt_rtti.cpp)
+inline constexpr GameText kBadDynamicCast{0x65dc5c};         // "Bad dynamic_cast!"
+inline constexpr GameText kTypeidOfNull{0x65dc2c};           // "Attempted a typeid of NULL pointer!"
+inline constexpr GameText kBadReadPointerNoRtti{0x65dc08};   // "Bad read pointer - no RTTI data!"
+inline constexpr GameText kAccessViolationNoRtti{0x65dbcc};  // "Access violation - no RTTI data!"
+// libs-r12: std::_Xlen / std::_Xran's messages (msvc6/std_xthrow.cpp)
+inline constexpr GameText kStdStringTooLong{0x65db60};          // "string too long"
+inline constexpr GameText kStdInvalidStringPosition{0x65db70};  // "invalid string position"
 }  // namespace s3re::game::texts
