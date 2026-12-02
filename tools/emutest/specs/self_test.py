@@ -171,3 +171,11 @@ SELF_TEST += [
     # with EAX left out, so only the EDX comparison can catch it.
     Spec("Crt_alldiv", 0x00627fa0, "stdcall", [cra_dword] * 4, eax_mask=0, out_registers=("edx",)),
 ]
+
+SELF_TEST += [
+    # Spec.not_intercepted (libs-r12): malloc against operator new run as
+    # code, so only the _nh_malloc probe's mode argument (1 against
+    # _newmode, set to 0 here) differs.
+    Spec("Crt_Malloc", 0x0061efb9, "cdecl", [heap_size], callees=HEAP_PROBES, not_intercepted=(0x0061efb9,),
+         globals=lambda rng, pool, args: [(0x007e95cc, 0, 4)], max_cases=50),
+]

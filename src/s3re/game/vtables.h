@@ -303,6 +303,7 @@ inline constexpr std::uint32_t kStdLengthError = 0x65db54;  // std::length_error
 inline constexpr std::uint32_t kCrtException = 0x65de1c;  // the C runtime's exception (libs-r11)
 inline constexpr std::uint32_t kNonRttiObject = 0x65dbf4;  // __non_rtti_object (libs-r11)
 inline constexpr std::uint32_t kBadCast = 0x65dc80;        // bad_cast (libs-r11)
+inline constexpr std::uint32_t kBadTypeid = 0x65dc00;      // bad_typeid (libs-r12)
 // ---- wip/ddraw-render: DirectDraw wrappers (Ddraw.cpp). The classes with
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
@@ -526,6 +527,10 @@ inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_erro
 inline constexpr std::uintptr_t kCExceptionPointer = 0x68e728;  // Win32::CException*
 inline constexpr std::uintptr_t kInt = 0x68e718;                // int
 inline constexpr std::uintptr_t kChar = 0x68e708;               // char
+// libs-r12: the RTTI runtime's errors, thrown by value (msvc6/crt_rtti.cpp)
+inline constexpr std::uintptr_t kNonRttiObject = 0x690750;  // __non_rtti_object
+inline constexpr std::uintptr_t kBadCast = 0x6907b0;        // bad_cast
+inline constexpr std::uintptr_t kBadTypeid = 0x690770;      // bad_typeid
 }  // namespace throw_info
 
 // Type descriptors (catch types).

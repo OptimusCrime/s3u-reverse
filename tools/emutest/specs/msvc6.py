@@ -11789,3 +11789,376 @@ SPECS += [
     Spec("BadCast_Construct", 0x0061fb07, "thiscall", [one_of(WORLD_BASE + STRING_OTHER + 4)],
          presets=error_objects, new_fails=0.2),
 ]
+
+# -- libs-r12: the RTTI runtime (msvc6/crt_rtti.cpp) --
+# A made-up hierarchy in the world per case (rtti_world): 8 type
+# descriptors with names from a small set (equal names in distinct
+# descriptors: the strcmp path), up to 6 base class descriptors with random
+# attributes and contained-base counts that stay inside the array, PMDs
+# with and without a vbtable (pdisp -1 or 0..12, vdisp 0..28 into a vbtable
+# of small offsets), the hierarchy's SI / MI / VI attributes, a locator
+# with a constructor displacement sometimes, and the object: vbtable
+# pointers at +0..+0x17, the vtable at +0x20 or +0x30. A base's mdisp is
+# often the source offset the arguments give, so the MI / VI searches find
+# the source inside a target. Exceptions are not emulated: the __except
+# filters and handlers (access violation -> __non_rtti_object) are left
+# out; the in-process test CrtRtti_MatchOriginal runs them.
+RT_BASE = 0x1f98000
+RT_TYPES = RT_BASE
+RT_BCDS = RT_BASE + 0x100
+RT_ARRAY = RT_BASE + 0x200
+RT_HIERARCHY = RT_BASE + 0x240
+RT_LOCATOR = RT_BASE + 0x260
+RT_VTABLE = RT_BASE + 0x284  # [-1] is the locator
+RT_VBTABLE = RT_BASE + 0x2c0
+RT_OBJECT = RT_BASE + 0x300
+RT_NAMES = (b".?AVA@@", b".?AVB@@", b".?AVC@@", b".?AVD@@", b".?AVA@@")
+RT_THROWN = ((0, 0xc),)
+
+
+def rt_type(k):
+    return WORLD_BASE + RT_TYPES + 24 * k
+
+
+def rt_type_arg(rng, pool):
+    return rt_type(rng.randrange(8))
+
+
+def rt_inptr(rng, pool):
+    return rng.choice([0, WORLD_BASE + RT_OBJECT + 0x20, WORLD_BASE + RT_OBJECT + 0x20,
+                       WORLD_BASE + RT_OBJECT + 0x30, WORLD_BASE + RT_OBJECT + 0x30])
+
+
+def rt_small_offset(rng, pool):
+    return (4 * rng.randrange(-4, 16)) & 0xFFFFFFFF
+
+
+def rtti_world(rng, inptr, src_offset, src_type, target_type, displacement=None):
+    """Presets for one made-up hierarchy (see above). src_offset(displacement)
+    gives the source offset the call will search for; src_type and
+    target_type (world addresses or None) bias the bases' types."""
+    fields = []
+    for k in range(8):
+        name = rng.choice(RT_NAMES)
+        fields += [(RT_TYPES + 24 * k, 0x0065a000 + 8 * k, 4), (RT_TYPES + 24 * k + 4, 0, 4)]
+        fields += [(RT_TYPES + 24 * k + 8 + i, b, 1) for i, b in enumerate(name + b"\0")]
+    if displacement is None:
+        displacement = 4 * rng.randrange(3)
+    offset = 0x20 if inptr != WORLD_BASE + RT_OBJECT + 0x30 else 0x30
+    cd_offset = 0 if rng.random() < 0.6 else 4 * rng.randrange(1, 3)
+    wanted = src_offset(displacement if cd_offset else 0)
+    count = rng.randrange(7)
+    for i in range(count):
+        bcd = RT_BCDS + 0x18 * i
+        choices = [rt_type(rng.randrange(8))] + [t for t in (src_type, target_type) if t is not None] * 2
+        pdisp = 0xFFFFFFFF if rng.random() < 0.5 else 4 * rng.randrange(4)
+        mdisp = wanted if rng.random() < 0.4 and pdisp == 0xFFFFFFFF else 4 * rng.randrange(6)
+        fields += [(bcd, rng.choice(choices), 4), (bcd + 4, rng.randrange(count - i), 4),
+                   (bcd + 8, mdisp & 0xFFFFFFFF, 4), (bcd + 0xc, pdisp, 4), (bcd + 0x10, 4 * rng.randrange(8), 4),
+                   (bcd + 0x14, rng.randrange(8) if rng.random() < 0.7 else rng.getrandbits(32), 4),
+                   (RT_ARRAY + 4 * i, WORLD_BASE + bcd, 4)]
+    fields += [(RT_HIERARCHY, 0, 4), (RT_HIERARCHY + 4, rng.randrange(4), 4), (RT_HIERARCHY + 8, count, 4),
+               (RT_HIERARCHY + 0xc, WORLD_BASE + RT_ARRAY, 4)]
+    fields += [(RT_LOCATOR, 0, 4), (RT_LOCATOR + 4, offset, 4), (RT_LOCATOR + 8, cd_offset, 4),
+               (RT_LOCATOR + 0xc, rt_type(rng.randrange(8)), 4), (RT_LOCATOR + 0x10, WORLD_BASE + RT_HIERARCHY, 4),
+               (RT_VTABLE - 4, WORLD_BASE + RT_LOCATOR, 4)]
+    fields += [(RT_VBTABLE + 4 * k, 4 * rng.randrange(-2, 6) & 0xFFFFFFFF, 4) for k in range(8)]
+    fields += [(RT_OBJECT + 4 * k, WORLD_BASE + RT_VBTABLE, 4) for k in range(6)]
+    fields += [(RT_OBJECT + offset, WORLD_BASE + RT_VTABLE, 4)]
+    if cd_offset:
+        fields += [(RT_OBJECT + offset - cd_offset, displacement, 4)]
+    return fields
+
+
+def rt_cast_presets(rng, pool, args):
+    inptr, vf_delta = args[0], args[1]
+    offset = 0x30 if inptr == WORLD_BASE + RT_OBJECT + 0x30 else 0x20
+    # srcOffset = inptr - VfDelta - complete, complete = object + displacement
+    return rtti_world(rng, inptr, lambda d: (offset - d - vf_delta) & 0xFFFFFFFF, args[2], args[3])
+
+
+def rt_typeid_presets(rng, pool, args):
+    return rtti_world(rng, args[0], lambda d: 0, None, None)
+
+
+def rt_search_presets(rng, pool, args):
+    # (complete, locator, src type, src offset, target type); complete = object + 0
+    return rtti_world(rng, WORLD_BASE + RT_OBJECT + 0x20, lambda d: args[3], args[2], args[4], displacement=0)
+
+
+def rt_pmd_presets(rng, pool, args):
+    return rtti_world(rng, WORLD_BASE + RT_OBJECT + 0x20, lambda d: 0, None, None, displacement=0)
+
+
+RT_SEARCH_ARGS = [one_of(WORLD_BASE + RT_OBJECT), one_of(WORLD_BASE + RT_LOCATOR), rt_type_arg,
+                  rt_small_offset, rt_type_arg]
+SPECS += [
+    Spec("Rtti_FindCompleteObject", 0x0061fb53, "cdecl", [one_of(WORLD_BASE + RT_OBJECT + 0x20,
+                                                                 WORLD_BASE + RT_OBJECT + 0x30)],
+         presets=rt_typeid_presets),
+    Spec("Rtti_PmdToOffset", 0x0061fdf8, "cdecl",
+         [one_of(WORLD_BASE + RT_OBJECT), lambda rng, pool: WORLD_BASE + RT_BCDS + 0x18 * rng.randrange(6) + 8],
+         presets=rt_pmd_presets),
+    Spec("Rtti_FindSITargetTypeInstance", 0x0061fb6d, "cdecl", RT_SEARCH_ARGS, presets=rt_search_presets),
+    Spec("Rtti_FindMITargetTypeInstance", 0x0061fbc7, "cdecl", RT_SEARCH_ARGS, presets=rt_search_presets),
+    Spec("Rtti_FindVITargetTypeInstance", 0x0061fcc0, "cdecl", RT_SEARCH_ARGS, presets=rt_search_presets),
+    Spec("Rtti_DynamicCast", 0x0061f9f0, "cdecl",
+         [rt_inptr, rt_small_offset, rt_type_arg, rt_type_arg, one_of(0, 0, 0, 1, 2)],
+         presets=rt_cast_presets, thrown_object=RT_THROWN, new_fails=0.1,
+         exempt_blocks=(0x0061fad5, 0x0061fae9)),  # the __except filter and handler
+    Spec("Rtti_Typeid", 0x0061f911, "cdecl", [rt_inptr], presets=rt_typeid_presets, thrown_object=RT_THROWN,
+         new_fails=0.1, exempt_blocks=(0x0061f9a5, 0x0061f9b9)),  # the __except filter and handler
+    Spec("BadTypeid_Construct", 0x0061f9d7, "thiscall", [one_of(STRING_TEXT_PTR)], presets=error_objects,
+         new_fails=0.2),
+]
+
+# -- libs-r12: the allocation entry points (msvc6/crt_heap.cpp) --
+# operator new and delete are intercepted by the emulator everywhere else
+# (the bump allocator); here they run as code (Spec.not_intercepted), and
+# the heap underneath, _nh_malloc 0x621796 and free 0x621b7e (platform),
+# are probes: their arguments are compared, EAX is the probe's value.
+HEAP_SIZES = (0, 1, 16, 1016, 1017, 0xFFFFFFE0, 0xFFFFFFE1, 0xFFFFFFFF)
+
+
+def heap_size(rng, pool):
+    return rng.choice(HEAP_SIZES) if rng.random() < 0.4 else rng.getrandbits(rng.choice([4, 12, 20, 32]))
+
+
+def heap_new_mode(rng, pool, args):
+    return [(0x007e95cc, rng.choice([0, 1, rng.getrandbits(32)]), 4)]
+
+
+HEAP_PROBES = {0x00621796: (2, "cdecl", "probe"), 0x00621b7e: (1, "cdecl", "probe")}
+SPECS += [
+    Spec("Crt_OperatorNew", 0x0061efb9, "cdecl", [heap_size], callees=HEAP_PROBES, not_intercepted=(0x0061efb9,),
+         max_cases=200),
+    Spec("Crt_Malloc", 0x00621784, "cdecl", [heap_size], callees=HEAP_PROBES, globals=heap_new_mode,
+         max_cases=200),
+    Spec("Crt_OperatorDelete", 0x0061e4ef, "cdecl", [anything], callees=HEAP_PROBES,
+         not_intercepted=(0x0061e4ef,), max_cases=200),
+]
+
+# -- libs-r12: std::_Xlen / std::_Xran (msvc6/std_xthrow.cpp) --
+# The error thrown by value, compared by contents without the message's
+# allocator byte (an uninitialized stack byte, as for bitset::_Xran).
+SPECS += [
+    Spec("Std_Xlen", 0x0061e4fa, "cdecl", [], max_cases=50, thrown_object=XRAN_THROWN,
+         not_intercepted=(0x0061e4fa,)),
+    Spec("Std_Xran", 0x0061e646, "cdecl", [], max_cases=50, thrown_object=XRAN_THROWN,
+         not_intercepted=(0x0061e646,)),
+]
+
+# -- libs-r12: the printf engine _output and its helpers (msvc6/crt_output.cpp) --
+# A string FILE at CRO_FILE (room large, or small: _flsbuf fails and the
+# count becomes -1), a random format at CRO_FORMAT (literal text with a DBCS
+# lead byte, flags, widths / precisions as digits or '*', the sizes h l w
+# I64 I F L, every conversion plus unknown ones) and its arguments at
+# CRO_ARGS: integers near the edges, 64-bit values, doubles, texts and wide
+# texts (some null), wide characters (some wctomb can't convert), counted
+# strings (%Z: null, null buffer, "negative" length) and %n targets. The
+# CRT's _pctype points at a table in the world in which 0xe4 is a lead byte
+# (the C locale has none), so the lead-byte path runs; wctomb runs as code
+# (its errno through the probed _getptd, CRT_GETPTD).
+CRO_FILE = 0x01E78000
+CRO_FORMAT = 0x01E78100
+CRO_ARGS = 0x01E78400
+CRO_TEXTS = 0x01E78800
+CRO_WIDE = 0x01E78A00
+CRO_COUNTED = 0x01E78B00
+CRO_N = 0x01E78C00
+CRO_BUFFER = 0x01E79000
+CRO_PCTYPE = 0x01E7A000  # 257 entries, [0] for EOF
+CRO_TEXT_VALUES = (b"", b"abc", b"Siedler", b"\xe4\xf6\xfc!")
+CRO_WIDE_VALUES = ((), (0x61, 0x62, 0x63), (0x78, 0xE4, 0x263A, 0x79))
+CRO_COUNTED_VALUES = ((3, 8, CRO_TEXTS + 0x20 * 2), (0x8001, 8, CRO_TEXTS + 0x20), (7, 8, None),
+                      (6, 8, CRO_WIDE + 0x20 * 2))
+CRO_INT_EDGES = (0, 1, 7, 8, 9, 10, 15, 16, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, 0xFFFE, 0x8000)
+CRO_DOUBLES = (0.0, -0.0, 1.5, -2.25, 1e300, 123456.789, 1e-300, 0.5, 999999.5, 1e15,
+               float("inf"), float("nan"))
+
+
+def cro_int(rng):
+    return rng.choice(CRO_INT_EDGES) if rng.random() < 0.5 else rng.getrandbits(32)
+
+
+def cro_format(rng):
+    """A format and its argument words."""
+    out, words = bytearray(), []
+    n_count = 0
+    for _ in range(1 + rng.randrange(5)):
+        if rng.random() < 0.5:
+            out += bytes([rng.choice(b"ab \xe4")])
+            if out[-1] == 0xE4:  # a lead byte: takes the next byte along
+                if rng.random() < 0.3:
+                    break  # last: the terminator goes along with it
+                out += b"q"
+        conversion = rng.choice(b"diuoxXpcCsSZneEfgG%yBN")
+        out += b"%" + rng.choice((b"", b"", b"-", b"+", b" ", b"#", b"0", b"-0", b"+ ", b"#0", b"- +#0"))
+        if rng.random() < 1 / 3:
+            if rng.random() < 1 / 3:
+                out += b"*"
+                words.append(rng.randrange(-12, 13) & 0xFFFFFFFF)
+            else:
+                out += str(rng.randrange(25)).encode()
+        if rng.random() < 1 / 3:
+            out += b"."
+            if rng.random() < 0.25:
+                out += b"*"
+                words.append(rng.randrange(-3, 13) & 0xFFFFFFFF)
+            elif rng.random() < 0.75:
+                out += str(rng.randrange(20)).encode()
+        size = rng.choice((b"", b"", b"", b"h", b"l", b"w", b"I64", b"I", b"I6", b"F", b"L", b"hl"))
+        plain = size in (b"I", b"I6")  # 'I' without "64": the rest is plain text
+        out += size + (b"y" if plain and conversion == 0x25 else bytes([conversion]))
+        if conversion == 0x4E:
+            out += b"a"  # 'N' is a size: back to plain text, so that the next '%' starts a conversion
+        c = "" if plain else chr(conversion)
+        wide = b"l" in size or b"w" in size or (c in "SC" and b"h" not in size)
+        if c and c in "diuoxXp":
+            words.append(cro_int(rng))
+            if size == b"I64":
+                words.append(cro_int(rng))
+        elif c and c in "cC":
+            words.append(((0x263A if rng.random() < 0.25 else rng.randrange(300)) | (rng.getrandbits(16) << 16))
+                         if wide else rng.getrandbits(32))
+        elif c and c in "sS":
+            if rng.random() < 0.125:
+                words.append(0)
+            elif wide:
+                words.append(WORLD_BASE + CRO_WIDE + 0x20 * rng.randrange(3))
+            else:
+                words.append(WORLD_BASE + CRO_TEXTS + 0x20 * rng.randrange(4))
+        elif c == "Z":
+            k = rng.randrange(5)
+            words.append(0 if k == 4 else WORLD_BASE + CRO_COUNTED + 8 * k)
+        elif c == "n":
+            words.append(WORLD_BASE + CRO_N + 4 * (n_count & 7))
+            n_count += 1
+        elif c and c in "eEfgG":
+            value = rng.choice(CRO_DOUBLES) if rng.random() < 0.5 else (rng.getrandbits(32) - (1 << 31)) / 1000
+            words += list(struct.unpack("<II", struct.pack("<d", value)))
+    return bytes(out), words
+
+
+def cro_data():
+    fields = []
+    for k, text in enumerate(CRO_TEXT_VALUES):
+        fields += [(CRO_TEXTS + 0x20 * k + i, v, 1) for i, v in enumerate(text + b"\0")]
+    for k, text in enumerate(CRO_WIDE_VALUES):
+        fields += [(CRO_WIDE + 0x20 * k + 2 * i, v, 2) for i, v in enumerate(text + (0,))]
+    for k, (length, maximum, buffer) in enumerate(CRO_COUNTED_VALUES):
+        fields += [(CRO_COUNTED + 8 * k, length, 2), (CRO_COUNTED + 8 * k + 2, maximum, 2),
+                   (CRO_COUNTED + 8 * k + 4, 0 if buffer is None else WORLD_BASE + buffer, 4)]
+    # _pctype: the C locale's classes are not read; 0xe4 a lead byte.
+    fields += [(CRO_PCTYPE + 2 * (1 + c), 0x8000 if c == 0xE4 else 0, 2) for c in range(256)]
+    return fields
+
+
+def cro_file(rng):
+    room = rng.randrange(40) if rng.random() < 0.2 else 0x400
+    return [(CRO_FILE, WORLD_BASE + CRO_BUFFER, 4), (CRO_FILE + 4, room, 4),
+            (CRO_FILE + 8, WORLD_BASE + CRO_BUFFER, 4), (CRO_FILE + 0xc, 0x42, 4)]
+
+
+def cro_output_presets(rng, pool, args):
+    fmt, words = cro_format(rng)
+    fields = [(CRO_FORMAT + i, v, 1) for i, v in enumerate(fmt + b"\0" + bytes(1))]  # a lead byte last reads one past the terminator
+    fields += [(CRO_ARGS + 4 * i, w, 4) for i, w in enumerate(words)]
+    return fields + cro_data() + cro_file(rng)
+
+
+def cro_globals(rng, pool, args):
+    return CRT_FLOAT_CONVERSIONS + [(0x007A5F80, WORLD_BASE + CRO_PCTYPE + 2, 4)]
+
+
+def cro_writer_presets(rng, pool, args):
+    """The FILE (sometimes full) and a count (sometimes already -1)."""
+    count = 0xFFFFFFFF if rng.random() < 0.25 else rng.randrange(50)
+    room = rng.randrange(24)
+    return cro_data() + [(CRO_FILE, WORLD_BASE + CRO_BUFFER, 4), (CRO_FILE + 4, room, 4),
+                         (CRO_FILE + 8, WORLD_BASE + CRO_BUFFER, 4), (CRO_FILE + 0xc, 0x42, 4),
+                         (CRO_N, count, 4)]
+
+
+def cro_char(rng, pool):
+    return (rng.randrange(300) - 20) & 0xFFFFFFFF
+
+
+def cro_count(rng, pool):
+    return rng.randrange(-2, 11) & 0xFFFFFFFF
+
+
+CRO_WRITER_ARGS = [one_of(WORLD_BASE + CRO_FILE), one_of(WORLD_BASE + CRO_N)]
+SPECS += [
+    Spec("Crt_Output", 0x00624cb0, "cdecl",
+         [one_of(WORLD_BASE + CRO_FILE), one_of(WORLD_BASE + CRO_FORMAT), one_of(WORLD_BASE + CRO_ARGS)],
+         presets=cro_output_presets, globals=cro_globals, callees=CRT_GETPTD,  # wctomb's errno
+         # 0x624fad: the type switch's default for 'Y'..'b', none of which
+         # is a conversion character in __lookuptable (unreachable);
+         # 0x6253d1: the state jump table (data, not code).
+         exempt_blocks=(0x00624fad, 0x006253d1)),
+    # write_char / write_multi_char / write_string are void (static in
+    # output.c): EAX is what is left of the loop or the pointer, unused.
+    Spec("Crt_OutputWriteChar", 0x006253f1, "cdecl", [cro_char] + CRO_WRITER_ARGS, presets=cro_writer_presets),
+    Spec("Crt_OutputWriteMultiChar", 0x00625426, "cdecl", [cro_char, cro_count] + CRO_WRITER_ARGS,
+         presets=cro_writer_presets, eax_mask=0),
+    Spec("Crt_OutputWriteString", 0x00625457, "cdecl",
+         [lambda rng, pool: WORLD_BASE + CRO_TEXTS + 0x20 * rng.randrange(4), cro_count] + CRO_WRITER_ARGS,
+         presets=cro_writer_presets, eax_mask=0),
+    Spec("Crt_OutputGetIntArg", 0x0062548f, "cdecl", [one_of(WORLD_BASE + CRO_ARGS)],
+         presets=lambda rng, pool, args: [(CRO_ARGS, WORLD_BASE + CRO_ARGS + 0x40 + 4 * rng.randrange(8), 4)]),
+    Spec("Crt_OutputGetInt64Arg", 0x0062549c, "cdecl", [one_of(WORLD_BASE + CRO_ARGS)],
+         presets=lambda rng, pool, args: [(CRO_ARGS, WORLD_BASE + CRO_ARGS + 0x40 + 4 * rng.randrange(8), 4)],
+         out_registers=("edx",)),
+    Spec("Crt_OutputGetShortArg", 0x006254ac, "cdecl", [one_of(WORLD_BASE + CRO_ARGS)],
+         presets=lambda rng, pool, args: [(CRO_ARGS, rng.choice([WORLD_BASE + CRO_ARGS + 0x40 + 4 * rng.randrange(8),
+                                                                  WORLD_BASE + (rng.getrandbits(25) & ~3)]), 4)]),
+]
+
+# -- libs-r12: strftime (msvc6/crt_time.cpp) --
+# A format of random conversions (with '#', literal text and a stray '%')
+# at CRT_TIME_FORMAT and a time (sometimes with hours and days of the year
+# out of range) at CRT_TIME_TM; _Strftime 0x620847 runs as code (the C
+# locale's names), the room is sometimes too small.
+CRT_TIME_BUFFER = 0x01E7B000
+CRT_TIME_FORMAT = 0x01E7B200
+CRT_TIME_TM = 0x01E7B300
+CRT_TIME_PARTS = (b"%a", b"%A", b"%b", b"%B", b"%c", b"%d", b"%H", b"%I", b"%j", b"%m", b"%M", b"%p", b"%S",
+                  b"%U", b"%w", b"%W", b"%x", b"%X", b"%y", b"%Y", b"%%", b"%#c", b"%#x", b"%#d", b"%#j", b"-",
+                  b" ", b"abc", b"%q", b"%")
+
+
+def crt_time_presets(rng, pool, args):
+    fmt = b"".join(rng.choice(CRT_TIME_PARTS) for _ in range(1 + rng.randrange(6)))
+    tm = [rng.randrange(62), rng.randrange(60), rng.randrange(24), rng.randrange(1, 32), rng.randrange(12),
+          rng.randrange(70, 138), rng.randrange(7), rng.randrange(366), rng.randrange(-1, 2)]
+    if rng.random() < 0.1:
+        tm[2] = rng.randrange(-5, 31)
+        tm[7] = rng.randrange(-3, 381)
+    return ([(CRT_TIME_FORMAT + i, v, 1) for i, v in enumerate(fmt + bytes(1))]
+            + [(CRT_TIME_TM + 4 * i, v & 0xFFFFFFFF, 4) for i, v in enumerate(tm)])
+
+
+SPECS += [
+    Spec("Crt_strftime", 0x0062082c, "cdecl",
+         [one_of(WORLD_BASE + CRT_TIME_BUFFER), lambda rng, pool: rng.randrange(20) if rng.random() < 0.25 else 200,
+          one_of(WORLD_BASE + CRT_TIME_FORMAT), one_of(WORLD_BASE + CRT_TIME_TM)], presets=crt_time_presets),
+]
+
+# -- libs-r12: _setjmp3 (msvc6/crt_setjmp.cpp) --
+# fs:[0] (the TEB's first word) is -1 or a registration in the world whose
+# try level (+0xc) is random; counts 0..9 with random extra words; the
+# jump buffer in the world.
+CRT_SETJMP_BUFFER = 0x01E7C000
+CRT_SETJMP_REGISTRATION = 0x01E7C100
+
+
+def crt_setjmp_globals(rng, pool, args):
+    return [(0x00300000, 0xFFFFFFFF if rng.random() < 0.25 else WORLD_BASE + CRT_SETJMP_REGISTRATION, 4)]  # emu.TEB_BASE
+
+
+SPECS += [
+    Spec("Crt_setjmp3", 0x00621d18, "cdecl",
+         [one_of(WORLD_BASE + CRT_SETJMP_BUFFER), lambda rng, pool: rng.randrange(10)] + [anything] * 8,
+         globals=crt_setjmp_globals),
+]

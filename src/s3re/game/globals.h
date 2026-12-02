@@ -428,9 +428,6 @@ inline constexpr GameGlobal<std::uint32_t> g_dialogPen{0x7a8240};             //
 // wip/dialog-r9: the HFONTs Dialog::Init 0x416190 created, a Watcom
 // pointer vector (watcom::VectorBase layout) that Dialog::Shutdown deletes.
 inline constexpr GameGlobal<std::uint32_t[7]> g_dialogFontHandles{0x7a8048};
-// An object in .data whose address the credits screen stores as a text
-// style's default (probably a font or palette; contents not known).
-inline constexpr GameGlobal<std::uint8_t[]> g_creditsDefaultStyle{0x69fff0};
 }  // namespace s3re::game
 namespace s3re::game::credits {
 struct TextStyle;
@@ -1048,5 +1045,20 @@ inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
 inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
 // (end of framework-r11)
+
+// libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
+// to _nh_malloc: non-zero calls the new handler when the heap is full).
+inline constexpr GameGlobal<std::int32_t> g_crtNewMode{0x7e95cc};
+// libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
+// point conversion pointers (set at start-up to _cfltcvt 0x62498c,
+// _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
+using CrtFloatConvertFn = void(__cdecl*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
+                                         std::int32_t capitalExponent);
+using CrtTextFixFn = void(__cdecl*)(char* buffer);
+inline constexpr GameGlobal<CrtFloatConvertFn> g_crtFloatConvert{0x7a5d24};
+inline constexpr GameGlobal<CrtTextFixFn> g_crtCropZeros{0x7a5d28};
+inline constexpr GameGlobal<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};
+inline constexpr GameGlobal<const char*> g_crtNullString{0x7a5e00};                // "(null)" 0x65df84
+inline constexpr GameGlobal<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // L"(null)" 0x65df74
 
 }  // namespace s3re::game

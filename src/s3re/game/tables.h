@@ -526,4 +526,8 @@ inline constexpr GameGlobal<const std::int8_t[]> g_panelGoodsPosition{0x658d3f};
 inline constexpr GameGlobal<const std::uint32_t[]> g_buildingTypeIcon{0x659330};
 // (end of logic-r9)
 
+// libs-r12: the printf engine's __lookuptable (msvc6/crt_output.cpp): for
+// ' '..'x' the character class in the low nibble; the entry at
+// class * 8 + state has the next state in the high nibble.
+inline constexpr GameGlobal<const std::uint8_t[89]> g_outputLookupTable{0x65df18};
 }  // namespace s3re::game

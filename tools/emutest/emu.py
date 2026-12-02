@@ -1411,6 +1411,13 @@ API_HANDLERS.update({
     "GetCurrentThreadId": (0, lambda machine, uc, args: (_api_hash(machine, 0x5E120008) & 0xFFFF, ("GetCurrentThreadId",))),
 })
 
+# --- libs-r12: __RTtypeid's check of the type descriptor (msvc6/crt_rtti.cpp).
+API_HANDLERS.update({
+    # IsBadReadPtr(pointer, size): 1 ("not readable") about one call in four, else 0.
+    "IsBadReadPtr": (2, lambda machine, uc, args: (1 if _api_fails(_api_hash(machine, 0x5E240001)) else 0,
+                                                   ("IsBadReadPtr", *args))),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 
@@ -1643,6 +1650,7 @@ class Emulator:
         self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
         self.thrown_object: tuple = ()  # byte ranges of a thrown object recorded by contents (Spec.thrown_object)
+        self.not_intercepted: tuple = ()  # intercepted addresses run as code (Spec.not_intercepted)
         self._map_thread_block()
         # Virtual-call and API probes.
         self.virtuals: dict[int, int | tuple[int, tuple[int, ...]]] = {}
@@ -1724,6 +1732,7 @@ class Emulator:
         self.new_fails_size = None
         self.huge_new = None
         self.thrown_object = ()
+        self.not_intercepted = ()
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -2010,6 +2019,8 @@ class Emulator:
         uc.reg_write(UC_X86_REG_EIP, ret)
 
     def _on_new(self, uc, address, size, user_data):
+        if address in self.not_intercepted:
+            return  # the function under test itself (Spec.not_intercepted, libs-r12)
         esp = uc.reg_read(UC_X86_REG_ESP)
         count = struct.unpack("<I", bytes(uc.mem_read(esp + 4, 4)))[0]
         block = 0
@@ -2023,12 +2034,16 @@ class Emulator:
         self._return_from_cdecl(uc, block)
 
     def _on_delete(self, uc, address, size, user_data):
+        if address in self.not_intercepted:
+            return  # the function under test itself (Spec.not_intercepted, libs-r12)
         esp = uc.reg_read(UC_X86_REG_ESP)
         block = struct.unpack("<I", bytes(uc.mem_read(esp + 4, 4)))[0]
         self.heap_calls.append(("delete", block))
         self._return_from_cdecl(uc, 0)
 
     def _on_throw(self, uc, address, size, user_data):
+        if address in self.not_intercepted:
+            return  # the function under test itself (Spec.not_intercepted, libs-r12)
         self.thrown = address
         if address == CXX_THROW:
             esp = uc.reg_read(UC_X86_REG_ESP)

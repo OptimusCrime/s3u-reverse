@@ -148,7 +148,7 @@ SPECS += [
     Spec("Lobby_CPlayerIndex_Construct", 0x006065f0, "thiscall", [anything]),
     Spec("Lobby_CMemoryBlock_Construct", 0x00600e00, "thiscall", []),
     Spec("Lobby_ZeroSixDwords_5ec1e0", 0x005ec1e0, "thiscall", []),
-    Spec("Credits_TextStyle_5a0960", 0x005a0960, "thiscall", []),
+    Spec("Credits_TextStyle_Construct", 0x005a0960, "thiscall", []),
     Spec("Win32_CFile_Construct", 0x006195c0, "thiscall", []),
     Spec("NetSession_Init_5bb040", 0x005bb040, "thiscall", []),
     Spec("Lobby_Init_5ebfb0", 0x005ebfb0, "thiscall", []),

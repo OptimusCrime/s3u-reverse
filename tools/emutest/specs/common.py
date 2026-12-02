@@ -150,6 +150,10 @@ class Spec:
     # (rng, pool) -> 10 bytes: an x87 extended value loaded into ST(0) before
     # the call (_ftol's argument); otherwise the x87 stack is empty.
     st0: Callable | None = None
+    # Addresses the emulator intercepts (operator new / delete, std::_Xlen /
+    # _Xran) that this spec runs as code instead: the spec of that function
+    # itself (libs-r12); its callees are probes (Spec.callees).
+    not_intercepted: tuple[int, ...] = ()
 
 
 MAP_SIZE = 0x2d2d0

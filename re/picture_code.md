@@ -38,7 +38,7 @@ object unit (unit 72, `Credits\cpp_exo_text__diverses.h` range):
    - `Credits::TextStueck` (0x34 bytes; **real name** from the string "~TextStueck"):
      next +0, text +4, x +8, y +0xc, w +0x10, h +0x14, ascent +0x18, TextStyle +0x1c.
    - `Credits::TextStyle` (0x18 bytes, ctor 0x5a0960 already verified as
-     `Credits::TextStyle_5a0960`): face +0, flags +4 (1 bold, 2 italic, 4 underline),
+     `Credits::TextStyle::TextStyle`): face +0, flags +4 (1 bold, 2 italic, 4 underline),
      height +8, COLORREF +0xc, HFONT holder +0x10, next +0x14.
    - `Credits::FontCache`: a singly linked list of TextStyle nodes at global
      0x7e8630 (init 0x5a0930, destroy 0x5a1a60 with DeleteObject).
@@ -103,9 +103,8 @@ object unit (unit 72, `Credits\cpp_exo_text__diverses.h` range):
 ### Corrections of existing names / docs
 
 - `CBmp::CBmp_5a4d10` -> `CBmp::~CBmp` (in the TSV).
-- `Credits::TextStyle_5a0960` (verified) -> should become `Credits::TextStyle::TextStyle`
-  (default face "Times New Roman" 0x69fff0, height 12, colour 0xff = red). Not in the
-  TSV (not a target row).
+- `Credits::TextStyle_5a0960` (verified) renamed to `Credits::TextStyle::TextStyle`
+  (libs-r12; default face "Times New Roman" 0x69fff0, height 12, colour 0xff = red).
 - `png_free` 0x5aa0a0 (verified; was `Picture::FreeIfBoth`) is libpng's
   `png_free(png_ptr, ptr)`. Also there: 0x5a9e20 png_error, 0x5a9fe0 png_set_error_fn,
   0x5aa000 png_create_struct, 0x5aa050 png_destroy_struct, 0x5aa060 png_malloc,

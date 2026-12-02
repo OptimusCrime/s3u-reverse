@@ -106,6 +106,11 @@ SEH and read everything in the filter: the unwinding after `__except`
 destroys the thrown object too (msvc6/exceptions.cpp). In-process, a game C++ exception can be
 caught with SEH (`__try`/`__except`, code 0xE06D7363; ExceptionInformation
 [1] is the address of the thrown value), see directx_surface.cpp.
+**Testing an intercepted function itself** (operator new 0x61efb9,
+delete 0x61e4ef, std::_Xlen / _Xran; libs-r12): `not_intercepted=(address,)`
+runs the original's code at that address instead of the emulator's model;
+its own callees (e.g. `_nh_malloc` / `free`) then need probes
+(`callees`). Self-test: malloc against operator new run as code.
 libs-r10 added the crash report's probes: wvsprintfA and wsprintfA
 format like USER32 (`emu._wsprintf`: %c %d %i %u %x %X %s with flags,
 width, precision; no floating point; at most 1024 characters) and record

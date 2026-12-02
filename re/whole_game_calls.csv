@@ -74462,18 +74462,18 @@ address,name,source,ticks,calls,commit,date,note
 0x005a0950,StaticDtor_7e8630,save:slot 1.sav,2000,1,a3861f7,2026-11-29,
 0x005a0950,StaticDtor_7e8630,save:slot 2.sav,2000,1,f8eede9,2026-11-29,
 0x005a0950,StaticDtor_7e8630,save:slot 3.sav,2000,1,f8eede9,2026-11-29,
-0x005a0960,Credits::TextStyle_5a0960,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
-0x005a0960,Credits::TextStyle_5a0960,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
-0x005a0960,Credits::TextStyle_5a0960,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,0,5536f09,2026-11-10,
-0x005a0960,Credits::TextStyle_5a0960,"random:512,1 seed 1234",1500,0,21f1f01,2026-11-10,
-0x005a0960,Credits::TextStyle_5a0960,"random:640,2 seed 1234",1500,0,21f1f01,2026-11-10,
-0x005a0960,Credits::TextStyle_5a0960,replay:fullgame-20261124-0055-seed10779,138402,0,4080b11,2026-11-24,seed 10779
-0x005a0960,Credits::TextStyle_5a0960,replay:fun8-seed2024-input31,5000,0,d85015d,2026-11-23,seed 2024
-0x005a0960,Credits::TextStyle_5a0960,replay:random768-seed4321-input7,1500,0,d85015d,2026-11-23,seed 4321
-0x005a0960,Credits::TextStyle_5a0960,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
-0x005a0960,Credits::TextStyle_5a0960,save:slot 1.sav,2000,0,a3861f7,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
-0x005a0960,Credits::TextStyle_5a0960,save:slot 2.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
-0x005a0960,Credits::TextStyle_5a0960,save:slot 3.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x005a0960,Credits::TextStyle::TextStyle,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
+0x005a0960,Credits::TextStyle::TextStyle,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
+0x005a0960,Credits::TextStyle::TextStyle,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,0,5536f09,2026-11-10,
+0x005a0960,Credits::TextStyle::TextStyle,"random:512,1 seed 1234",1500,0,21f1f01,2026-11-10,
+0x005a0960,Credits::TextStyle::TextStyle,"random:640,2 seed 1234",1500,0,21f1f01,2026-11-10,
+0x005a0960,Credits::TextStyle::TextStyle,replay:fullgame-20261124-0055-seed10779,138402,0,4080b11,2026-11-24,seed 10779
+0x005a0960,Credits::TextStyle::TextStyle,replay:fun8-seed2024-input31,5000,0,d85015d,2026-11-23,seed 2024
+0x005a0960,Credits::TextStyle::TextStyle,replay:random768-seed4321-input7,1500,0,d85015d,2026-11-23,seed 4321
+0x005a0960,Credits::TextStyle::TextStyle,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
+0x005a0960,Credits::TextStyle::TextStyle,save:slot 1.sav,2000,0,a3861f7,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x005a0960,Credits::TextStyle::TextStyle,save:slot 2.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x005a0960,Credits::TextStyle::TextStyle,save:slot 3.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
 0x005a2170,StaticInitEntry_7e88e8,"random:384,0 seed 1234",1000,1,f8eede9,2026-11-29,
 0x005a2170,StaticInitEntry_7e88e8,"random:448,3 seed 1234",1000,1,f8eede9,2026-11-29,
 0x005a2170,StaticInitEntry_7e88e8,replay:scripted-seed127,3000,1,f8eede9,2026-11-29,seed 127

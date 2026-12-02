@@ -285,6 +285,7 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
         machine.new_fails_size = spec.new_fails_size
         machine.huge_new = spec.huge_new
         machine.thrown_object = spec.thrown_object
+        machine.not_intercepted = spec.not_intercepted
         if isinstance(spec.new_fails_size, tuple):  # one of several sizes per case
             machine.new_fails_size = rng.choice(spec.new_fails_size)
         if spec.globals:
