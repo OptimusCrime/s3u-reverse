@@ -5147,3 +5147,51 @@ SPECS += [
          callees={0x0041c810: (4, "thiscall", "probe", None, ud_settext_record)},
          exempt_blocks=(0x0042326c, 0x0042329d)),
 ]
+
+
+# -- wip/dialog-r12: CTextView::SetText / AppendLine (ui_text_view_text.cpp):
+# the view at DLG_THIS (text +0x410 in scratch slot 14, the argument at
+# DLG_OTHER in slot 15, sometimes sharing the text's buffer, sometimes the
+# text itself), line numbers around the edges; Reflow changes the line count
+# by its hash. The string members run, operator new is the bump allocator.
+TVT_TEXT = SCRATCH + 14 * SCRATCH_SLOT_BYTES
+TVT_OTHER = SCRATCH + 15 * SCRATCH_SLOT_BYTES
+TVT_EDGES = [0, 1, 2, 3, 4, 5, 7, 10, 0x7FFFFFFF, 0xFFFFFFFF, 0x80000000]
+
+
+def tvt_presets(rng, pool, args):
+    fields, ptr = string_fields(rng, DLG_THIS + 0x410, TVT_TEXT)
+    other, _ = string_fields(rng, DLG_OTHER, TVT_OTHER, shared_ptr=ptr)
+    lines = [(DLG_THIS + offset, rng.choice(TVT_EDGES + [rng.getrandbits(32)]), 4) for offset in (0x400, 0x404, 0x408)]
+    return fields + other + lines
+
+
+def tvt_reflow(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x408, struct.pack("<I", rng_edge(h)))
+
+
+def rng_edge(h):
+    return TVT_EDGES[h % len(TVT_EDGES)] if (h >> 8) % 5 else (h >> 16) & 0xFFFFFFFF
+
+
+TVT_CALLEES = {0x420eb0: (0, "thiscall", "probe", tvt_reflow), 0x41e380: (3, "thiscall", "probe"),
+               0x420d60: (1, "thiscall", "probe"), 0x420d90: (0, "thiscall", "probe")}
+
+
+def tvt_argument(rng, pool):
+    return WORLD_BASE + (DLG_THIS + 0x410 if rng.random() < 0.15 else DLG_OTHER)
+
+
+SPECS += [
+    # Dead: a length above npos (0x4208b3) and, in the self-assignment,
+    # erase(length)'s _Xran (0x4208c2).
+    dlg_spec("CTextView_SetText", 0x00420890, [tvt_argument], presets=tvt_presets, virtuals={},
+             callees=TVT_CALLEES, globals=null_string_count, exempt_blocks=(0x004208b3, 0x004208c2)),
+    # Dead, in the temporaries' inlined destructors: erase(0, npos)'s
+    # _Grow(0) is false (0x420b3c, 0x420bd0), and after the split the
+    # buffer is unshared or frozen, so the last release frees it (the
+    # decrement 0x420bf6 / 0x420bfb is never taken).
+    dlg_spec("CTextView_AppendLine", 0x00420a40, [tvt_argument, dlg_flag_byte], presets=tvt_presets, virtuals={},
+             callees=TVT_CALLEES, globals=null_string_count,
+             exempt_blocks=(0x00420b3c, 0x00420bd0, 0x00420bf6, 0x00420bfb)),
+]
