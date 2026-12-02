@@ -6805,24 +6805,24 @@ address,name,source,ticks,calls,commit,date,note
 0x0041ca30,CStaticText::SetColor,save:slot 1.sav,2000,0,a3861f7,2026-11-29,
 0x0041ca30,CStaticText::SetColor,save:slot 2.sav,2000,0,f8eede9,2026-11-29,
 0x0041ca30,CStaticText::SetColor,save:slot 3.sav,2000,0,f8eede9,2026-11-29,
-0x0041ca50,CStaticText::SetFont,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
-0x0041ca50,CStaticText::SetFont,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
-0x0041ca50,CStaticText::SetFont,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
-0x0041ca50,CStaticText::SetFont,save:slot 1.sav,2000,0,a3861f7,2026-11-29,
-0x0041ca50,CStaticText::SetFont,save:slot 2.sav,2000,0,f8eede9,2026-11-29,
-0x0041ca50,CStaticText::SetFont,save:slot 3.sav,2000,0,f8eede9,2026-11-29,
-0x0041ca60,CStaticText::SetStyle,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
-0x0041ca60,CStaticText::SetStyle,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
-0x0041ca60,CStaticText::SetStyle,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,0,5536f09,2026-11-10,
-0x0041ca60,CStaticText::SetStyle,"random:512,1 seed 1234",1500,0,21f1f01,2026-11-10,
-0x0041ca60,CStaticText::SetStyle,"random:640,2 seed 1234",1500,0,21f1f01,2026-11-10,
-0x0041ca60,CStaticText::SetStyle,replay:fullgame-20261124-0055-seed10779,138402,0,4080b11,2026-11-24,seed 10779
-0x0041ca60,CStaticText::SetStyle,replay:fun8-seed2024-input31,5000,0,d85015d,2026-11-23,seed 2024
-0x0041ca60,CStaticText::SetStyle,replay:random768-seed4321-input7,1500,0,d85015d,2026-11-23,seed 4321
-0x0041ca60,CStaticText::SetStyle,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
-0x0041ca60,CStaticText::SetStyle,save:slot 1.sav,2000,0,a3861f7,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
-0x0041ca60,CStaticText::SetStyle,save:slot 2.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
-0x0041ca60,CStaticText::SetStyle,save:slot 3.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x0041ca50,CStaticText::SetFormat,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
+0x0041ca50,CStaticText::SetFormat,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
+0x0041ca50,CStaticText::SetFormat,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
+0x0041ca50,CStaticText::SetFormat,save:slot 1.sav,2000,0,a3861f7,2026-11-29,
+0x0041ca50,CStaticText::SetFormat,save:slot 2.sav,2000,0,f8eede9,2026-11-29,
+0x0041ca50,CStaticText::SetFormat,save:slot 3.sav,2000,0,f8eede9,2026-11-29,
+0x0041ca60,CStaticText::SetFontType,"random:384,0 seed 1234",1000,0,f8eede9,2026-11-29,
+0x0041ca60,CStaticText::SetFontType,"random:448,3 seed 1234",1000,0,f8eede9,2026-11-29,
+0x0041ca60,CStaticText::SetFontType,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,0,5536f09,2026-11-10,
+0x0041ca60,CStaticText::SetFontType,"random:512,1 seed 1234",1500,0,21f1f01,2026-11-10,
+0x0041ca60,CStaticText::SetFontType,"random:640,2 seed 1234",1500,0,21f1f01,2026-11-10,
+0x0041ca60,CStaticText::SetFontType,replay:fullgame-20261124-0055-seed10779,138402,0,4080b11,2026-11-24,seed 10779
+0x0041ca60,CStaticText::SetFontType,replay:fun8-seed2024-input31,5000,0,d85015d,2026-11-23,seed 2024
+0x0041ca60,CStaticText::SetFontType,replay:random768-seed4321-input7,1500,0,d85015d,2026-11-23,seed 4321
+0x0041ca60,CStaticText::SetFontType,replay:scripted-seed127,3000,0,f8eede9,2026-11-29,seed 127
+0x0041ca60,CStaticText::SetFontType,save:slot 1.sav,2000,0,a3861f7,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x0041ca60,CStaticText::SetFontType,save:slot 2.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
+0x0041ca60,CStaticText::SetFontType,save:slot 3.sav,2000,0,f8eede9,2026-11-29,backfilled from re/savegame_checks.md (batch 27 runs); 0 = not in its list of newly called functions
 0x0041ca70,CStaticText::Draw,"random:384,0 seed 1234",1000,1,f8eede9,2026-11-29,
 0x0041ca70,CStaticText::Draw,"random:448,3 seed 1234",1000,1,f8eede9,2026-11-29,
 0x0041ca70,CStaticText::Draw,replay:scripted-seed127,3000,1,f8eede9,2026-11-29,seed 127

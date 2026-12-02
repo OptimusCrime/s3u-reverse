@@ -15,7 +15,7 @@
 //   GetFullyVisibleLineCount / GetLineCount / GetDefaultLineHeight
 //   (0x00424570 / 0x00424580 / 0x004245b0: +0x18c / +0xf8 / +0x184).
 // Plain setters (value) ret 4, EAX = value: CImageButton::SetGfxFile
-//   (0x0041acb0, +0x4c), CStaticText::SetFont (0x0041ca50, +0x3c),
+//   (0x0041acb0, +0x4c), CStaticText::SetFormat (0x0041ca50, +0x3c),
 //   CListView::CColumn::SetTooltipTextId (0x004276a0, +0x10; the same
 //   folded body sets Dirk::CMapFile's error code), CDialog::SetDefaultButton
 //   / SetCancelButton (0x00427920 / 0x00427930, +0xb8 / +0xbc).
@@ -275,9 +275,9 @@ std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void*, std
     return StoreDword(self, off::kImageButtonFile, file);
 }
 
-// Purpose: Selects the font of a static text.
-std::uint32_t __fastcall CStaticText_SetFont(std::uintptr_t self, void*, std::uint32_t font) {
-    return StoreDword(self, off::kStaticTextFormat, font);
+// Purpose: Sets a static text's DrawTextA format flags (its alignment).
+std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format) {
+    return StoreDword(self, off::kStaticTextFormat, format);
 }
 
 // Purpose: Sets the text id of a list view column's tooltip (the same code
@@ -569,7 +569,7 @@ S3RE_HOOK(0x00424580, CListView_GetLineCount, GetFn, Original_CListView_GetLineC
 S3RE_HOOK(0x004245b0, CListView_GetDefaultLineHeight, GetFn, Original_CListView_GetDefaultLineHeight,
           CListView_GetDefaultLineHeight);
 S3RE_HOOK(0x0041acb0, CImageButton_SetGfxFile, Set1Fn, Original_CImageButton_SetGfxFile, CImageButton_SetGfxFile);
-S3RE_HOOK(0x0041ca50, CStaticText_SetFont, Set1Fn, Original_CStaticText_SetFont, CStaticText_SetFont);
+S3RE_HOOK(0x0041ca50, CStaticText_SetFormat, Set1Fn, Original_CStaticText_SetFormat, CStaticText_SetFormat);
 S3RE_HOOK(0x004276a0, CColumn_SetTooltipTextId, Set1Fn, Original_CColumn_SetTooltipTextId, CColumn_SetTooltipTextId);
 S3RE_HOOK(0x00427920, CDialog_SetDefaultButton, Set1Fn, Original_CDialog_SetDefaultButton, CDialog_SetDefaultButton);
 S3RE_HOOK(0x00427930, CDialog_SetCancelButton, Set1Fn, Original_CDialog_SetCancelButton, CDialog_SetCancelButton);
@@ -735,7 +735,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareGet(ctx, "DefaultHeight", Original_CListView_GetDefaultLineHeight, &CListView_GetDefaultLineHeight,
                NoSetup, cases);
     CompareSet1(ctx, "SetGfxFile", Original_CImageButton_SetGfxFile, &CImageButton_SetGfxFile, NoSetup, cases);
-    CompareSet1(ctx, "SetFont", Original_CStaticText_SetFont, &CStaticText_SetFont, NoSetup, cases);
+    CompareSet1(ctx, "SetFormat", Original_CStaticText_SetFormat, &CStaticText_SetFormat, NoSetup, cases);
     CompareSet1(ctx, "SetTooltipTextId", Original_CColumn_SetTooltipTextId, &CColumn_SetTooltipTextId, NoSetup, cases);
     CompareSet1(ctx, "SetDefaultButton", Original_CDialog_SetDefaultButton, &CDialog_SetDefaultButton, NoSetup, cases);
     CompareSet1(ctx, "SetCancelButton", Original_CDialog_SetCancelButton, &CDialog_SetCancelButton, NoSetup, cases);
