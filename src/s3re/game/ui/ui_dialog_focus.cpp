@@ -88,40 +88,7 @@ std::uint32_t CalledResizeIndex(std::uintptr_t vector, std::uint32_t index) {
 
 // The "inlined resize" variant (see the header).
 std::uint32_t InlinedResizeIndex(std::uintptr_t vector, std::uint32_t index) {
-    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
-    const std::uint32_t count = length;
-    const auto i = static_cast<std::int32_t>(index);
-    const auto last = static_cast<std::int32_t>(count - 1);
-    if (i >= 0 && i <= last) {
-        return index;
-    }
-    if (count != 0) {
-        return i < 0 ? 0u : static_cast<std::uint32_t>(last);
-    }
-    if (Field<std::uint32_t>(vector, off::kVectorCapacity) == 0) {
-        std::int32_t kept = Field<std::int32_t>(vector, off::kVectorFilled);
-        if (kept >= 1) {
-            kept = 1;
-        }
-        auto* block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4));
-        if (block == nullptr) {
-            return 0;
-        }
-        auto*& data = Field<std::uint32_t*>(vector, off::kVectorData);
-        for (std::int32_t k = 0; k < kept; ++k) {
-            block[k] = data[k];
-        }
-        msvc6::GameOperatorDelete(data);
-        Field<std::int32_t>(vector, off::kVectorFilled) = kept;
-        data = block;
-        Field<std::uint32_t>(vector, off::kVectorCapacity) = 1;
-        if (length > 1) {
-            length = 1;
-        }
-    }
-    Slot<Thiscall1>(vector, kVectorLengthChanged)(vector, nullptr, 0);
-    length = 1;
-    return 0;
+    return InlineIndexNewBlock(vector, static_cast<std::int32_t>(index));
 }
 
 std::uint32_t AsControl(std::uint32_t element) {

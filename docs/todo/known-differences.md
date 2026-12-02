@@ -210,10 +210,9 @@ LOGBOOK session entry).
   GameSetup_sub_435820 / Net_sub_49f5a0), GameSetup_sub_4342a0 / 434690 /
   434a00 / 434ec0 / 435820 / 435e90, GameConfig lobby accessors
   App_sub_412380 / 4125c0.
-- **Unverified callees used as original code:** GameSetup_sub_4a0950 (a
-  CTeam query: min/max humans and computers, Dirk/nethelp.cpp) and
-  GameSetup_sub_4382a0 (a team vector resize) from
-  GameSettings::TeamLayoutKind.
+- **Unverified callees used as original code:** GameSetup_sub_4382a0 (a
+  team vector resize) from GameSettings::TeamLayoutKind (its team test
+  Dirk::CTeam::FitsPlayerCounts 0x4a0950 is ours since wip/dialog-r12).
 - **CConsoleThread::EnterMenus 0x405450:** the original's EH frames free a
   block whose constructor throws; ours has none (only on the way to a
   fatal error, as the string temporaries in msvc6/string.h).

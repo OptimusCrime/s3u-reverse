@@ -20,6 +20,7 @@
 //   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
 
 #include "game/vtables.h"
+#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
@@ -154,6 +155,50 @@ inline std::uint32_t InlineIndex(std::uintptr_t vector, std::int32_t index, std:
             return 0;
         }
         if (variant == Resize::kBare && length > 1) {
+            length = 1;
+        }
+    }
+    Slot<Thiscall1>(vector, kVectorLengthChanged)(vector, nullptr, 0);
+    length = 1;
+    return 0;
+}
+
+// The variant of the check for 4-byte element vectors that grows an empty
+// vector without capacity inline (wip/dialog-r12: CGroupControl::SetEnabled,
+// CDialog::OnKeyDown, Dirk::CTeam's members): kept = the filled count
+// clamped to at most 1 (signed), operator new(4) (null: index 0 at once, no
+// slot call), the first `kept` elements copied, operator delete(old data),
+// filled = kept, data = the block, capacity = 1, a length above 1 clamped to
+// 1 (dead: the vector is empty there); then the vector's slot 1 with 0,
+// length 1, index 0. In range and non-empty as InlineIndex.
+inline std::uint32_t InlineIndexNewBlock(std::uintptr_t vector, std::int32_t index) {
+    auto& length = Field<std::uint32_t>(vector, off::kVectorLength);
+    const std::uint32_t count = length;
+    const auto last = static_cast<std::int32_t>(count - 1);
+    if (index >= 0 && index <= last) {
+        return static_cast<std::uint32_t>(index);
+    }
+    if (count != 0) {
+        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
+    }
+    if (Field<std::uint32_t>(vector, off::kVectorCapacity) == 0) {
+        std::int32_t kept = Field<std::int32_t>(vector, off::kVectorFilled);
+        if (kept >= 1) {
+            kept = 1;
+        }
+        auto* block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4));
+        if (block == nullptr) {
+            return 0;
+        }
+        auto*& data = Field<std::uint32_t*>(vector, off::kVectorData);
+        for (std::int32_t k = 0; k < kept; ++k) {
+            block[k] = data[k];
+        }
+        msvc6::GameOperatorDelete(data);
+        Field<std::int32_t>(vector, off::kVectorFilled) = kept;
+        data = block;
+        Field<std::uint32_t>(vector, off::kVectorCapacity) = 1;
+        if (length > 1) {
             length = 1;
         }
     }

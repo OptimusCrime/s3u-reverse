@@ -5230,3 +5230,62 @@ SPECS += [
     Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=lds_presets,
          callees=LDS_CALLEES, exempt_blocks=(0x004239d7,)),
 ]
+
+
+# -- wip/dialog-r12: Dirk::CTeam's slots (game_team_slots.cpp): the team at
+# TEAMSLOT_THIS (scratch slot 17), its id vector (+0x08) and waiting-player
+# vector (+0x24) with FAKE_VTABLE, data in the slot, small or empty lengths;
+# PlayerSetup, the type getter (types 0..3 by the hash), the resizes and
+# 0x49ff00 probed; operator new fails sometimes.
+TEAMSLOT_THIS = SCRATCH + 17 * SCRATCH_SLOT_BYTES
+TEAMSLOT_CALLEES = {
+    0x4351e0: (1, "thiscall", "probe"), 0x49f350: (0, "thiscall", lambda h: [0, 0, 1, 2, 2, 3][h % 6]),
+    0x429a00: (1, "thiscall", lit_resize), 0x437fe0: (1, "thiscall", lit_resize),
+    0x438070: (1, "thiscall", lit_resize), 0x437820: (1, "thiscall", "probe"),
+    0x4379e0: (2, "thiscall", "probe"), 0x49ff00: (1, "thiscall", "probe"),
+}
+
+
+def teamslot_vector(rng, at, data):
+    return [(at, FAKE_VTABLE, 4), (at + 8, WORLD_BASE + data, 4), (at + 0x0c, rng.choice([0, 0, 1, 4]), 4),
+            (at + 0x10, rng.choice([0, 1, 2, rng.getrandbits(32)]), 4),
+            (at + 0x14, 0 if rng.random() < 0.2 else rng.randrange(6), 4)]
+
+
+def teamslot_presets(rng, pool, args):
+    return teamslot_vector(rng, TEAMSLOT_THIS + 8, TEAMSLOT_THIS + 0x100) + teamslot_vector(rng, TEAMSLOT_THIS + 0x24, TEAMSLOT_THIS + 0x200)
+
+
+def teamslot_bound(rng, pool):
+    return rng.choice([0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 3, 5])
+
+
+TEAMSLOT_OBJ = one_of(WORLD_BASE + TEAMSLOT_THIS)
+
+SPECS += [
+    # Dead: the loops index from 0 while below the length (re-read), so the
+    # index checks' out-of-range branches inside them never run
+    # (MissingFreeSlots 0x4a08be..0x4a090a, FitsPlayerCounts 0x4a0990..
+    # 0x4a0a33, PlaceWaitingPlayers' search 0x4a0b34..0x4a0b7c and its
+    # player index 0x4a0bc2..0x4a0c0a: nothing between the loop test and the
+    # check changes the vectors); in PlaceWaitingPlayers' final id check, a
+    # negative index (0x4a0c65) and the clamp of a length above 1 after
+    # growing an empty vector (0x4a0c4e).
+    Spec("CTeam_MissingFreeSlots", 0x004a0890, "fastcall", [TEAMSLOT_OBJ, anything], presets=teamslot_presets,
+         virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a08be, 0x004a08c2, 0x004a08dc, 0x004a08e8, 0x004a08ed, 0x004a08f0, 0x004a08fc,
+                        0x004a0900, 0x004a0904, 0x004a0908, 0x004a090a)),
+    Spec("CTeam_FitsPlayerCounts", 0x004a0950, "fastcall",
+         [TEAMSLOT_OBJ, anything, teamslot_bound, teamslot_bound, teamslot_bound, teamslot_bound],
+         presets=teamslot_presets, virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a0990, 0x004a0998, 0x004a09ad, 0x004a09b5, 0x004a09ba, 0x004a09ca, 0x004a09d5,
+                        0x004a09db, 0x004a09dd, 0x004a09e1, 0x004a09e9, 0x004a09f1, 0x004a0a12, 0x004a0a15,
+                        0x004a0a29, 0x004a0a2d, 0x004a0a31, 0x004a0a33)),
+    Spec("CTeam_AddWaitingPlayer", 0x004a0ad0, "fastcall", [TEAMSLOT_OBJ, anything, anything], presets=teamslot_presets,
+         callees=TEAMSLOT_CALLEES),
+    Spec("CTeam_PlaceWaitingPlayers", 0x004a0af0, "fastcall", [TEAMSLOT_OBJ, anything], presets=teamslot_presets,
+         virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a0b34, 0x004a0b38, 0x004a0b4d, 0x004a0b5a, 0x004a0b5e, 0x004a0b72, 0x004a0b76,
+                        0x004a0b7a, 0x004a0b7c, 0x004a0bc2, 0x004a0bc6, 0x004a0bdb, 0x004a0be8, 0x004a0bec,
+                        0x004a0c00, 0x004a0c04, 0x004a0c08, 0x004a0c0a, 0x004a0c4e, 0x004a0c65)),
+]
