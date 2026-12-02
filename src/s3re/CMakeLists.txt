@@ -465,11 +465,15 @@ add_library(s3re SHARED
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp
     game/framework/game_config_serial.cpp
+    game/framework/game_config_registry.cpp
+    game/framework/game_config_registry_tests.cpp
     game/framework/game_config_members.cpp
     game/framework/console_thread_small.cpp
     game/framework/console_thread_members.cpp
     game/framework/main_window.cpp
     game/framework/win32_timer_queue.cpp
+    game/framework/win32_timer_proc.cpp
+    game/framework/win32_waitable_wait.cpp
     game/framework/game_config_directx.cpp
     game/framework/misc_helpers.cpp
     game/framework/string_members.cpp
@@ -493,6 +497,7 @@ add_library(s3re SHARED
     game/framework/winmain.cpp
     game/framework/win32_timer.cpp
     game/framework/win32_cdaudio_window.cpp
+    game/framework/win32_cdaudio_proc.cpp
     game/framework/win32_detach_module.cpp
     game/framework/main_window_input.cpp
     game/framework/win32_checksum.cpp

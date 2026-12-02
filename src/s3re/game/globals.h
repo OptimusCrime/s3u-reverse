@@ -75,10 +75,14 @@ static_assert(sizeof(PlayerInfo) == 0x44);
 // The configuration read from the registry at startup (g_config;
 // Dirk\DGlobals.cpp). Size not known.
 struct GameConfig {
-    std::uint8_t unk000[4];
-    msvc6::String string04;            // +0x04 copied out by 0x411a90
-    msvc6::String string14;            // +0x14 set by 0x412130, its address from 0x412120
-    std::uint8_t byte24;               // +0x24 (0x412270 / 0x412280)
+    std::uint8_t serial_unencoded;     // +0x00 the serial was read without its seed (GameConfig::ReadSerial
+                                       //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
+                                       //       encoded under a new seed and clears this
+    std::uint8_t unk001[3];
+    msvc6::String serial;              // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
+                                       //       GameConfig::SerialNumber 0x411a90)
+    msvc6::String player_name;         // +0x14 registry "Playername" (set by 0x412130, its address from 0x412120)
+    std::uint8_t clan_flag;            // +0x24 registry "ClanFlag" (0x412270 / 0x412280)
     std::uint8_t unk025[3];
     std::uint32_t dword28;             // +0x28 (0x4120a0 / 0x4120b0; 14 readers)
     std::uint32_t dword2c;             // +0x2c (set by 0x4120c0)
@@ -93,11 +97,13 @@ struct GameConfig {
     std::uint8_t byte39;               // +0x39 (0x412100)
     std::uint8_t unk03a[2];
     std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110
-    std::uint8_t bytes58[8];           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0)
-    std::uint8_t unk060[4];
+    std::uint8_t bytes58[8];           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
+                                       //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
+    std::uint8_t unk060[4];            // +0x60 registry "Intro" (a byte)
     std::uint32_t notification_level;  // +0x64 notifications shown if their level >= 9 - this (GetMemberDword64)
-    std::uint32_t lobby_value68;       // +0x68 read and set by the lobby dialogs (0x413b60 / 0x413b70)
-    std::uint8_t byte6c;               // +0x6c (0x412800)
+    std::uint32_t game_zone_selection; // +0x68 registry "GameZoneSelection"; read and set by the lobby dialogs
+                                       //       (0x413b60 / 0x413b70)
+    std::uint8_t first_logon;          // +0x6c registry "FirstLogon" (0x412800)
     std::uint8_t unk06d[3];
     std::uint32_t screen_layout;       // +0x70 0/1/2 = 640x480/800x600/1024x768 (CDrawer::ApplyScreenLayout 0x4c6d40)
     std::uint32_t dwords74[9];         // +0x74..+0x94 (getters 0x412300 .. 0x412370; +0x88 has none)
@@ -112,7 +118,8 @@ struct GameConfig {
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
     std::uint32_t font_size;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
                                        //       scales them by it; getter GameConfig::FontSize 0x4131a0)
-    std::uint32_t lobby_pair148[2];    // +0x148 two values the lobby dialog reads and stores (0x413b80 / 0x413ba0)
+    std::uint32_t banner_ids[2];       // +0x148 registry "BannerId" / "BannerSubId"; the lobby dialog reads and
+                                       //       stores them (0x413b80 / 0x413ba0)
     std::uint8_t byte150;              // +0x150 read by the main menu and the load dialog (0x413bc0)
     std::uint8_t unk151[3];
     std::uint32_t dword154;            // +0x154 -1 from the constructor
@@ -124,19 +131,20 @@ struct GameConfig {
     std::uint8_t campaign_ids[0x1c];   // +0x16c a WCValSortedVector<int> (watcom::VectorBase; HasCampaignId 0x413ee0 /
                                        //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
-    std::uint8_t unk189;               // +0x189 weakens computer players in campaigns (GetMemberByte189; set by 0x414040)
+    std::uint8_t unk189;               // +0x189 registry "Newbie"; weakens computer players in campaigns
+                                       //       (GetMemberByte189; set by 0x414040)
 };
-static_assert(offsetof(GameConfig, string04) == 0x04);
-static_assert(offsetof(GameConfig, byte24) == 0x24);
+static_assert(offsetof(GameConfig, serial) == 0x04);
+static_assert(offsetof(GameConfig, clan_flag) == 0x24);
 static_assert(offsetof(GameConfig, directplay) == 0x34);
 static_assert(offsetof(GameConfig, object3c) == 0x3c);
 static_assert(offsetof(GameConfig, bytes58) == 0x58);
 static_assert(offsetof(GameConfig, notification_level) == 0x64);
-static_assert(offsetof(GameConfig, lobby_value68) == 0x68);
-static_assert(offsetof(GameConfig, byte6c) == 0x6c);
+static_assert(offsetof(GameConfig, game_zone_selection) == 0x68);
+static_assert(offsetof(GameConfig, first_logon) == 0x6c);
 static_assert(offsetof(GameConfig, dwords74) == 0x74);
 static_assert(offsetof(GameConfig, paths) == 0xc0);
-static_assert(offsetof(GameConfig, lobby_pair148) == 0x148);
+static_assert(offsetof(GameConfig, banner_ids) == 0x148);
 static_assert(offsetof(GameConfig, byte150) == 0x150);
 static_assert(offsetof(GameConfig, random_race_amazons) == 0x158);
 static_assert(offsetof(GameConfig, byte15a) == 0x15a);
@@ -1048,5 +1056,39 @@ inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
 inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
 // (end of framework-r11)
+
+// console-r12: the registry names of the configuration (std::strings built
+// by static initializers; Dirk\ConsoleInit.cpp).
+// The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
+inline constexpr GameGlobal<msvc6::String> g_settingsKeyPath{0x7a7fb8};
+// The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
+// GOG patch renamed it, so that it is never found there).
+inline constexpr GameGlobal<msvc6::String> g_serialValueName{0x7a7f88};
+// A CLSID key under HKEY_CLASSES_ROOT that keeps the serial's seed and the
+// campaign progress (initializer 0x40ca00).
+inline constexpr GameGlobal<msvc6::String> g_clsidKeyPath{0x7a7d68};
+// "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
+inline constexpr GameGlobal<msvc6::String> g_seedValueName{0x7a7d58};
+// The registry value names of the settings (GameConfig::ReadCampaigns
+// 0x410370, GameConfig::WriteSettings 0x40f4a0).
+inline constexpr GameGlobal<msvc6::String> g_campaignsValueName{0x7a7ce8};        // "Campaigns"
+inline constexpr GameGlobal<msvc6::String> g_campaignsPlusValueName{0x7a7cd8};    // "CampaignsPlus"
+inline constexpr GameGlobal<msvc6::String> g_playerNameValueName{0x7a7f78};       // "Playername"
+inline constexpr GameGlobal<msvc6::String> g_clanFlagValueName{0x7a7cb8};         // "ClanFlag"
+inline constexpr GameGlobal<msvc6::String> g_waitVBlankValueName{0x7a7f48};       // "WaitVBlank"
+inline constexpr GameGlobal<msvc6::String> g_resolutionValueName{0x7a7e48};       // "Resolution"
+inline constexpr GameGlobal<msvc6::String> g_introValueName{0x7a7dc8};            // "Intro"
+inline constexpr GameGlobal<msvc6::String> g_gdiMouseValueName{0x7a7e58};         // "GDIMouse"
+inline constexpr GameGlobal<msvc6::String> g_gameZoneSelectionValueName{0x7a7da8};  // "GameZoneSelection"
+inline constexpr GameGlobal<msvc6::String> g_firstLogonValueName{0x7a7d98};       // "FirstLogon"
+inline constexpr GameGlobal<msvc6::String> g_fontValueName{0x7a7d88};             // "Font"
+inline constexpr GameGlobal<msvc6::String> g_fontSizeValueName{0x7a7d78};         // "FontSize"
+inline constexpr GameGlobal<msvc6::String> g_bannerIdValueName{0x7a7d48};         // "BannerId"
+inline constexpr GameGlobal<msvc6::String> g_bannerSubIdValueName{0x7a7d38};      // "BannerSubId"
+inline constexpr GameGlobal<msvc6::String> g_newbieValueName{0x7a7ca8};           // "Newbie"
+// The key the CD callback window's procedure looks its CCDAudio up with
+// (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
+inline constexpr GameGlobal<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};
+// (end of console-r12)
 
 }  // namespace s3re::game

@@ -11311,7 +11311,7 @@ SPECS += [
          globals=other_stub_guards(0x7a8040), callees={0x00427de0: (0, "thiscall", "probe")}),
     Spec("StaticDtor_at_615bb0", 0x00615bb0, "stdcall", [], eax_mask=0, max_cases=40,
          globals=other_stub_guards(0x7e9200), callees={0x00616050: (0, "thiscall", "probe")},
-         cover_until=0x615bcf),  # 0x615bd0 starts a function missing from the lists
+         cover_until=0x615bcf),  # up to the CD window procedure 0x615bd0
     Spec("StaticInitEntry_at_61e6a0", 0x0061e6a0, "stdcall", [], max_cases=60,
          globals=other_stub_guards(0x7e9724, 0x7e9725),
          callees={0x0061e6ca: (0, "cdecl", "probe"), 0x0061e6d6: (0, "cdecl", "probe")}),

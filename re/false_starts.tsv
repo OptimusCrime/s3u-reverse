@@ -55,3 +55,4 @@
 0x0045c050	CSiedlerMainWindow::OnMouseMove 0x45be80	the code after the try block (catch of CDirectDrawException* at 0x45c02c returns 0x45c04d), replaced with OnMouseMove (main_window_input.cpp)
 0x0061f1f2	eh_vector_destructor_iterator 0x61f18a	its __finally block (called with its frame: cmp [ebp-1Ch],0 ... __ArrayUnwind), replaced with EhVector_Destroy (crt_eh_vector.cpp)
 0x0061ffe9	eh_vector_constructor_iterator 0x61ff7f	its __finally block (called with its frame), replaced with EhVector_Construct (crt_eh_vector.cpp)
+0x0040fdec	GameConfig::ReadSerial 0x40fb40	the code after the second try block (catch of Win32::CHResult* at 0x40fdd9 returns 0x40fdec), replaced with ReadSerial (game_config_registry.cpp)

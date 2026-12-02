@@ -354,11 +354,11 @@ written by `App_sub_40f4a0` (Create + Set):
 | Newbie | dword | yes | yes | |
 | Language | dword | yes | | |
 | Campaigns, CampaignsPlus | (exists only) | ValueExists in App_sub_410370 | | |
-| SingleNumber | string | App_sub_40fb40 (QueryString) | App_sub_40ff70 (SetString) | the CD key / serial; **this is the GOG patch**: S3_multi.EXE has "SerialNumber" here (string 0x695a1c / file offset 0x295a1c area), S3.EXE reads the nonexistent "SingleNumber" |
+| SingleNumber | string | GameConfig::ReadSerial 0x40fb40 (QueryString) | GameConfig::WriteSerial 0x40ff70 (SetString) | the CD key / serial; **this is the GOG patch**: S3_multi.EXE has "SerialNumber" here (string 0x695a1c / file offset 0x295a1c area), S3.EXE reads the nonexistent "SingleNumber" |
 
 **HKCR\CLSID\{0e9f8400-d9a5-11cf-8f4d00804880b189}**, value `Seed`
-(dword): read by App_sub_40fb40, App_sub_410370, App_sub_410910, written by
-App_sub_40ff70. A fake COM class key used as a hidden store, most likely
+(dword): read by GameConfig::ReadSerial 0x40fb40, App_sub_410370, App_sub_410910, written by
+GameConfig::WriteSerial 0x40ff70. A fake COM class key used as a hidden store, most likely
 copy-protection / serial related (it is next to SingleNumber). Not analysed
 further.
 

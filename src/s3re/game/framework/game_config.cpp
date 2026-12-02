@@ -89,12 +89,12 @@ using ConfigCheckDigitFn = std::uint32_t(__fastcall*)(const void* self, void* ed
 
 // Purpose: Reads a configuration value the lobby dialogs use.
 std::uint32_t __fastcall GameConfig_LobbyValue68(const GameConfig* self, void*) {
-    return self->lobby_value68;
+    return self->game_zone_selection;
 }
 
 // Purpose: Stores a configuration value the lobby dialogs use.
 std::uint32_t __fastcall GameConfig_SetLobbyValue68(GameConfig* self, void*, std::uint32_t value) {
-    self->lobby_value68 = value;
+    self->game_zone_selection = value;
     return value;
 }
 
@@ -102,16 +102,16 @@ std::uint32_t __fastcall GameConfig_SetLobbyValue68(GameConfig* self, void*, std
 // remembered between sessions).
 std::uint32_t __fastcall GameConfig_GetLobbyPair148(const GameConfig* self, void*, std::uint32_t* a,
                                                     std::uint32_t* b) {
-    *a = self->lobby_pair148[0];
-    const std::uint32_t second = self->lobby_pair148[1];
+    *a = self->banner_ids[0];
+    const std::uint32_t second = self->banner_ids[1];
     *b = second;
     return second;
 }
 
 // Purpose: Stores the two configuration values the lobby dialog keeps.
 std::uint32_t __fastcall GameConfig_SetLobbyPair148(GameConfig* self, void*, std::uint32_t a, std::uint32_t b) {
-    self->lobby_pair148[0] = a;
-    self->lobby_pair148[1] = b;
+    self->banner_ids[0] = a;
+    self->banner_ids[1] = b;
     return a;
 }
 
@@ -186,7 +186,7 @@ msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*,
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->string04, 0, npos);
+    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->serial, 0, npos);
     return out;
 }
 
@@ -396,7 +396,7 @@ enum class CopyOp { StartMap, ClearStartMap, SerialNumber, PathString };
 msvc6::String& SourceOf(GameConfig* config, CopyOp op, std::uint32_t index) {
     switch (op) {
     case CopyOp::SerialNumber:
-        return config->string04;
+        return config->serial;
     case CopyOp::PathString:
         return config->paths[index < 5 ? index : 5];
     default:

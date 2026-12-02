@@ -96,10 +96,10 @@ constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 // Purpose: Builds the global configuration object with its defaults at
 // program start (the registry values are read later).
 GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
-    self->unk000[0] = 0;
-    framework::MakeEmpty(&self->string04, kFrameAllocator);
-    framework::MakeEmpty(&self->string14, kFrameAllocator);
-    self->byte24 = 0;
+    self->serial_unencoded = 0;
+    framework::MakeEmpty(&self->serial, kFrameAllocator);
+    framework::MakeEmpty(&self->player_name, kFrameAllocator);
+    self->clan_flag = 0;
     self->dword28 = 0;
     self->dword2c = 3;
     self->has_direct_draw = 0;
@@ -111,8 +111,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
     self->unk060[0] = 1;
     self->notification_level = 9;
-    self->lobby_value68 = 0x1ff;
-    self->byte6c = 1;
+    self->game_zone_selection = 0x1ff;
+    self->first_logon = 1;
     self->screen_layout = 0;
     // +0x74..+0x94 (+0x8c / +0x90: 800 x 600).
     static constexpr std::uint32_t kDwords74[9] = {3, 0, 5, 1, 1, 0, 800, 600, 16};
@@ -132,8 +132,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     framework::MakeEmpty(&self->font_name, kFrameAllocator);
     framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
     self->font_size = 15;
-    self->lobby_pair148[0] = 0;
-    self->lobby_pair148[1] = 0;
+    self->banner_ids[0] = 0;
+    self->banner_ids[1] = 0;
     self->byte150 = 0;
     self->dword154 = 0xffffffffu;
     self->random_race_amazons = 0;
@@ -161,8 +161,8 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     framework::CallEraseAndFree(&self->string9c);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCVectorBase_String;
     reinterpret_cast<VectorDestructFn>(kStringVectorDestruct)(self->object3c, nullptr);
-    framework::CallEraseAndFree(&self->string14);
-    framework::CallEraseAndFree(&self->string04);
+    framework::CallEraseAndFree(&self->player_name);
+    framework::CallEraseAndFree(&self->serial);
 }
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
@@ -343,7 +343,7 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
             ctx.Fail(__FILE__, __LINE__, "  case %d: after %u id steps", i, steps);
             return;
         }
-        if (!S3RE_EXPECT(a->string04.ptr == nullptr && b->string04.ptr == nullptr && a->font_name.ptr == nullptr &&
+        if (!S3RE_EXPECT(a->serial.ptr == nullptr && b->serial.ptr == nullptr && a->font_name.ptr == nullptr &&
                          b->font_name.ptr == nullptr &&
                          reinterpret_cast<const watcom::VectorBase*>(a->object3c)->vtable ==
                              reinterpret_cast<const watcom::VectorBase*>(b->object3c)->vtable &&
