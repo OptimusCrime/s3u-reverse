@@ -785,6 +785,11 @@ inline constexpr GameText kFormatOneDecimal{0x6a57a8};  // "%2.1f"
 inline constexpr GameText kDrawerNotNull{0x79dfb0};        // "lpDrawer"
 inline constexpr GameText kGamebaseFile{0x79df18};         // "E:\Siedler3\DirectX\Gamebase.cpp"
 inline constexpr GameText kDrawNoData{0x698e7c};           // "DRAW: Kein Daten %i %i" (CDrawThread::Draw, FetchDrawData)
+// CDrawThread::OnStart (wip/dialog-r12, graphics/draw_thread_start.cpp).
+inline constexpr GameText kDrawInitDone{0x698e50};         // "CDrawThread::Initialisierung abgeschlossen"
+inline constexpr GameText kDrawInitErrorText{0x698e34};    // "DRAW: Error during Init %s"
+inline constexpr GameText kDrawNoExclusiveMode{0x698e18};  // "DRAW: DDERR_NOEXCLUSIVEMODE"
+inline constexpr GameText kDrawInitError{0x698e00};        // "DRAW: Error during Init"
 // CDrawer::CDrawer's out-of-memory checks (Dirk\Draw.cpp lines 204 / 207).
 inline constexpr GameText kDrawFile{0x698f1c};             // "E:\Siedler3\Dirk\Draw.cpp"
 inline constexpr GameText kGraphicsDataNotNull{0x698f0c};  // "lpGraphicsData"

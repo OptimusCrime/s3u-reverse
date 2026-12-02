@@ -384,6 +384,7 @@ add_library(s3re SHARED
     game/ui/game_team_slots.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
+    game/graphics/draw_thread_start.cpp
     game/graphics/building_slots.cpp
     game/graphics/draw_thread.cpp
     game/graphics/drawer_display_mode.cpp

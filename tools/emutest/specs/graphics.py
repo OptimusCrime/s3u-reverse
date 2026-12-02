@@ -3371,3 +3371,16 @@ SPECS += [
     Spec("CDrawer_ShowPeerConnectionMessages", 0x0042de80, "thiscall", [anything, anything], eax_mask=0,
          presets=peer_world, callees=PEER_CALLEES),
 ]
+
+# -- wip/dialog-r12: CDrawThread::OnStart (draw_thread_start.cpp): the try
+# block only (the thread at world 0, +0x68 either way); the base OnStarts,
+# PostThreadMessage and SignalFrameDone probed. The four catch blocks run
+# only when a callee throws (in-process: CDrawThread_OnStart_MatchesOriginal).
+SPECS += [
+    Spec("CDrawThread_OnStart", 0x0042c390, "thiscall", [], presets=dts_thread, eax_mask=0,
+         callees={0x005b6160: (0, "thiscall", "probe"), 0x005b65d0: (0, "thiscall", "probe"),
+                  0x0060f480: (3, "thiscall", "probe"), 0x0042c810: (0, "thiscall", "probe")},
+         exempt_blocks=(0x42c40f, 0x42c428, 0x42c42d, 0x42c454, 0x42c456, 0x42c45a, 0x42c481, 0x42c48a, 0x42c49c,
+                        0x42c4a4, 0x42c4aa, 0x42c4c3, 0x42c4c8, 0x42c4ef, 0x42c4f1, 0x42c4f5, 0x42c51c, 0x42c525,
+                        0x42c541, 0x42c552, 0x42c55a, 0x42c560)),  # the catch blocks
+]

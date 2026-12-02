@@ -91,6 +91,15 @@ LOGBOOK session entry).
   try are unwound, not after. None of the callees inside those try blocks
   has unwind actions, so the order can't be observed there.
 
+- **CDrawThread::OnStart's catches as one SEH filter (wip/dialog-r12,
+  game/graphics/draw_thread_start.cpp):** the "DRAW: Error during Init
+  %s" DebugLog (with the exception's description) and the DirectDraw
+  exception's code test run in the filter, before the frames inside the
+  try (the base OnStart, PostThreadMessage, SignalFrameDone) are unwound;
+  the original unwinds first. The rethrows are EXCEPTION_CONTINUE_SEARCH.
+  MSVC 6's catch (...) also takes structured exceptions; ours logs those
+  the same way and lets them go on.
+
 - **UI control constructors without SEH unwinding (session 57,
   game/ui/controls.cpp):** CControl, CButton, CImageButton, CTextButton,
   CAnimatedButton, CScreenGroup, CGroupControl and CScreen constructors

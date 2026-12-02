@@ -552,6 +552,8 @@ inline constexpr std::uintptr_t kCControl = 0x697cb8;        // ".?AVCControl@@"
 inline constexpr std::uintptr_t kCProgressBar = 0x6987f0;    // ".?AVCProgressBar@@"
 // wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
 inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
+// wip/dialog-r12: ".PAVCException@Win32@@" (CDrawThread::OnStart's third catch)
+inline constexpr std::uintptr_t kCWin32ExceptionPointer = 0x695e30;
 // wip/console-r9: the catches of GameConfig::DetectDirectX 0x411540
 inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".PAVCDirectInputException@DirectX@@"
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"

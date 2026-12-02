@@ -1298,3 +1298,7 @@ address,name,type,status,notes
 0x0079de7c,texts::kLeavingDanglingThread,char[],identified,"String ""GAMEBASE: Leaving dangling thread behind"" (framework-r11). Declared in src/s3re/game/texts.h; used by directx_game_app.cpp."
 0x007a4474,texts::kOnlyOneApplication,char[],identified,"String ""Only one instance of CApplication allowed"" (framework-r11). Declared in src/s3re/game/texts.h; used by win32_app_constructors.cpp."
 0x006551e4,g_importGetCurrentThread,GetCurrentThreadImport,identified,"Import slot of KERNEL32 GetCurrentThread (framework-r11). Declared in src/s3re/game/globals.h; used by win32_app_constructors.cpp."
+0x00698e00,texts::kDrawInitError,char[],identified,"String ""DRAW: Error during Init"" Declared in src/s3re/game/texts.h; used by draw_thread_start.cpp."
+0x00698e18,texts::kDrawNoExclusiveMode,char[],identified,"String ""DRAW: DDERR_NOEXCLUSIVEMODE"" Declared in src/s3re/game/texts.h; used by draw_thread_start.cpp."
+0x00698e34,texts::kDrawInitErrorText,char[],identified,"String ""DRAW: Error during Init %s"" Declared in src/s3re/game/texts.h; used by draw_thread_start.cpp."
+0x00698e50,texts::kDrawInitDone,char[],identified,"String ""CDrawThread::Initialisierung abgeschlossen"" Declared in src/s3re/game/texts.h; used by draw_thread_start.cpp."
