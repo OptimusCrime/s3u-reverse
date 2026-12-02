@@ -15,9 +15,9 @@
 //   copy constructor 0x4a03a0 and destructor 0x4a04d0 in its growth).
 //   Caller: CGameLaunchDialog::PlayerIdForRow. Was GameSetup_sub_435680.
 // GameSettings::TeamLayoutKind (0x00436b90): () -> a bit naming the shape
-//   of the teams, without the lock. Each test is GameSetup_sub_4a0950 on a
-//   team (a CTeam query with four arguments, probably a check of the
-//   players' clans; called as original code). With exactly two teams, for
+//   of the teams, without the lock. Each test is
+//   Dirk::CTeam::FitsPlayerCounts 0x4a0950 on a team (minimum and maximum
+//   humans and computers; game_team_slots.cpp). With exactly two teams, for
 //   each team i (the index check 0x437e20 picks it): the tests (1, 1, 0, 0),
 //   (2, 2, 0, 0), (3, 4, 0, 0), (5, -1, 0, 0), and (1, -1, 0, 0) on team 0
 //   when i is 0 or (0, 0, 1, -1) on team 1 when i is 1 (inlined operator[],
@@ -82,7 +82,7 @@ constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;   // WCValSortedVector<CT
 constexpr std::uintptr_t kTeamResize = 0x00437d00;       // WCValSortedVector<CTeam>::resize (verified)
 constexpr std::uintptr_t kTeamResizeClamp = 0x004382a0;  // GameSetup_sub_4382a0 (a team vector resize; original)
 constexpr std::uintptr_t kPlayerResize = 0x00437820;     // WCValOrderedVector<CPlayer>::resize (verified)
-constexpr std::uintptr_t kTeamTest = 0x004a0950;         // GameSetup_sub_4a0950 (a CTeam query; original)
+constexpr std::uintptr_t kTeamTest = 0x004a0950;         // Dirk::CTeam::FitsPlayerCounts (ours)
 constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option2A (ours)
 constexpr std::uintptr_t kNetForget = 0x004717e0;        // Net_sub_4717e0 (network code; original)
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // GamePlayerSetup's +0x10 getter (verified)
@@ -345,7 +345,7 @@ constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;      // Dirk::CTeam::AddPlay
 
 // Two settings objects with the same 0..3 real teams (CTeam(id) and
 // AddPlayerId with indexes into 0..6 player setups of random types). The
-// team test GameSetup_sub_4a0950 reads the players through g_gameSettings:
+// team test CTeam::FitsPlayerCounts reads the players through g_gameSettings:
 // while a function runs, g_gameSettings' player vector is the test
 // object's (its IsHost byte held at 0, so SetType calls no network code).
 class LayoutSettings {

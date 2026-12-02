@@ -47,7 +47,7 @@
 //   screen right - (cx + 5)) and y = min(screen bottom - cy, mouse y + 30),
 //   both at least 0 (signed); new CStaticText(box, text, font 0x20) (0x44
 //   bytes; out of memory: Win32::ThrowOutOfMemory "lpTooltip", dialog.cpp
-//   line 0x42d), style 0xc (CStaticText::SetStyle 0x41ca60), added to the
+//   line 0x42d), style 0xc (CStaticText::SetFontType 0x41ca60), added to the
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
@@ -120,7 +120,7 @@ constexpr std::uintptr_t kDialogSurface = 0x00416870;       // Dialog::Surface (
 constexpr std::uintptr_t kDialogFont = 0x004168a0;          // Dialog::Font (ours)
 constexpr std::uintptr_t kCompareChars = 0x0040a140;        // std::string::compare(pos, n, s, count) (ours)
 constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;  // CStaticText::CStaticText (ours)
-constexpr std::uintptr_t kStaticTextSetStyle = 0x0041ca60;  // CStaticText::SetStyle (ours)
+constexpr std::uintptr_t kStaticTextSetFontType = 0x0041ca60;  // CStaticText::SetFontType (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;         // the game's operator new
 constexpr std::uintptr_t kRtTypeid = 0x0061f911;            // __RTtypeid (CRT)
@@ -389,7 +389,7 @@ std::uint32_t __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
         reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
                                                                 kTooltipLine);
     }
-    reinterpret_cast<SetStyleFn>(kStaticTextSetStyle)(self->tooltip, nullptr, kTooltipStyle);
+    reinterpret_cast<SetStyleFn>(kStaticTextSetFontType)(self->tooltip, nullptr, kTooltipStyle);
     const std::uintptr_t root = Virtual<GetScreenFn>(VirtualBase(control, 4), ui::element_slot::kGetScreen)(
         VirtualBase(control, 4), nullptr);
     return Virtual<AddChildFn>(root, ui::group_slot::kAddChild)(root, nullptr, self->tooltip);
@@ -554,7 +554,7 @@ const StubPatch kStubs[] = {
     {kSurfaceCheckResult, reinterpret_cast<const void*>(&CheckResultStub)},
     {kOperatorNew, reinterpret_cast<const void*>(&NewStub)},
     {kStaticTextConstruct, reinterpret_cast<const void*>(&StaticTextStub)},
-    {kStaticTextSetStyle, reinterpret_cast<const void*>(&SetStyleStub)},
+    {kStaticTextSetFontType, reinterpret_cast<const void*>(&SetStyleStub)},
     {kThrowOutOfMemory, reinterpret_cast<const void*>(&ThrowOutOfMemoryStub)},
 };
 

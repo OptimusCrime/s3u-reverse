@@ -271,7 +271,7 @@ SPECS += [
          # from the static empty string when the source has no buffer but a
          # non-zero length (an inconsistent string).
          exempt_blocks=(0x0041c434, 0x0041c445, 0x0041c460, 0x0041c488, 0x0041c4f9)),
-    Spec("CStaticText_SetStyle", 0x0041ca60, "thiscall", [anything]),
+    Spec("CStaticText_SetFontType", 0x0041ca60, "thiscall", [anything]),
 ]
 
 
@@ -1592,7 +1592,7 @@ SPECS += [
                   0x416870: (0, "cdecl", lambda h: WORLD_BASE + GDI_SURFACE),      # Dialog::Surface
                   0x4168a0: (1, "stdcall", "probe"),                               # Dialog::Font
                   0x41c3e0: (3, "thiscall", "this", None, gdi_rect_record(0)),     # CStaticText::CStaticText
-                  0x41ca60: (1, "thiscall", "probe"),                              # CStaticText::SetStyle
+                  0x41ca60: (1, "thiscall", "probe"),                              # CStaticText::SetFontType
                   0x610960: (1, "thiscall", "throw")}),                            # Win32::ThrowOutOfMemory
 ]
 
@@ -2141,7 +2141,7 @@ SPECS += [
     dlg_spec("CListView_GetLineCount", 0x00424580, []),
     dlg_spec("CListView_GetDefaultLineHeight", 0x004245b0, []),
     dlg_spec("CImageButton_SetGfxFile", 0x0041acb0, [anything]),
-    dlg_spec("CStaticText_SetFont", 0x0041ca50, [anything]),
+    dlg_spec("CStaticText_SetFormat", 0x0041ca50, [anything]),
     dlg_spec("CColumn_SetTooltipTextId", 0x004276a0, [anything]),
     dlg_spec("CDialog_SetDefaultButton", 0x00427920, [anything]),
     dlg_spec("CDialog_SetCancelButton", 0x00427930, [anything]),
@@ -4857,4 +4857,435 @@ SPECS += [
          callees={0x5bf2e0: (2, "thiscall", dlg_check_result), 0x5a1f70: (4, "thiscall", "probe", None,
                                                                           ctv_load_record),
                   0x59f2a0: (1, "thiscall", "probe")}),
+]
+
+
+# -- wip/dialog-r12: CEditControl::SetTextW / SetMaxLength (ui_edit_setters.cpp):
+# the control at DLG_THIS (element behind +4: Invalidate 0x1c), its wide
+# text (+0x4c, block in scratch slot 10) and the argument at DLG_OTHER
+# (block in slot 11, sometimes sharing the text's; sometimes the text
+# itself); maximum lengths around the length. ScrollToCursor is probed, the
+# wide string members run, operator new/delete the bump allocator.
+DES_TEXT = SCRATCH + 10 * SCRATCH_SLOT_BYTES
+DES_OTHER = SCRATCH + 11 * SCRATCH_SLOT_BYTES
+DES_CALLEES = {**DLG_CALLEES, 0x419630: (0, "thiscall", "probe")}
+
+
+def des_presets(rng, pool, args):
+    fields, ptr = wstring_fields(rng, DLG_THIS + 0x4c, DES_TEXT)
+    other, _ = wstring_fields(rng, DLG_OTHER, DES_OTHER, shared_ptr=ptr)
+    length = next(v for o, v, w in fields if o == DLG_THIS + 0x4c + 8)
+    maximum = rng.choice([0, 1, 3, length, length + 1, max(length - 1, 0), rng.randrange(30), 0xFFFFFFFF])
+    return dlg_vb(4) + fields + other + [(DLG_THIS + 0x68, maximum & 0xFFFFFFFF, 4)]
+
+
+def des_max_argument(rng, pool):
+    return rng.choice([0, 1, 2, 3, 5, 8, 12, rng.randrange(30), 0xFFFFFFFF])
+
+
+SPECS += [
+    # Dead: the release of the cut local (0x418e02): it was just shared with
+    # the text, so its reference count is at least 1.
+    dlg_spec("CEditControl_SetTextW", 0x00418d40,
+             [lambda rng, pool: WORLD_BASE + (DLG_THIS + 0x4c if rng.random() < 0.1 else DLG_OTHER)],
+             presets=des_presets, virtuals={0x1c: 0}, callees=DES_CALLEES, exempt_blocks=(0x00418e02,)),
+    # Dead: the self-assignment branch of the inlined operator= (0x418ece;
+    # the right side is a local) and its null-pointer default (0x418ef2: a
+    # shared local is never empty); its count clamp (0x418ec4: npos is the
+    # largest count); its copying branch (0x418f3c..0x418f49: the local is
+    # fresh, reference count 0, so it is always shared) and so the local's
+    # release (0x418f88: its count is at least 1 afterwards).
+    dlg_spec("CEditControl_SetMaxLength", 0x00418e50, [des_max_argument], presets=des_presets, eax_mask=0,
+             virtuals={}, callees=DES_CALLEES,
+             exempt_blocks=(0x00418ec4, 0x00418ece, 0x00418ef2, 0x00418f0e, 0x00418f3c, 0x00418f44,
+                            0x00418f49, 0x00418f88)),
+]
+
+
+# -- wip/dialog-r12: CGroupControl::SetEnabled / CDialog::OnKeyDown
+# (ui_dialog_focus.cpp): a child vector (data at DGF_DATA, 0..4 children
+# among the fake objects at DGF_OBJECTS, 0x10 apart, FAKE_VTABLE); the
+# dynamic cast is probed and returns its argument for the objects at even
+# slots, else 0; sometimes the cast (SetEnabled) or a child accepting the
+# focus (OnKeyDown) empties the vector, so that the second index check
+# resizes. OnKeyDown's vector has its own vtable (slot 1 -> probe 0x04,
+# slot 3 find -> probe 0x100 with 3 arguments) since the children's slot 3
+# takes one.
+DGF_DATA = SCRATCH + 12 * SCRATCH_SLOT_BYTES
+DGF_OBJECTS = DGF_DATA + 0x100
+DGF_VTABLE = DGF_DATA + 0x400
+DGF_VIRTUAL_CODE = FAKE_VTABLE + 0x1000   # emu.VIRTUAL_CODE
+DGF_FIND_SLOT = 0x100
+
+
+def dgf_vector(rng, at, vtable, huge=False):
+    length = 0 if rng.random() < 0.15 else rng.randint(1, 4)
+    if huge and rng.random() < 0.1:
+        length = 0x80000000 + rng.randint(1, 4)   # signed negative indices (clamped to 0)
+    out = [(at, vtable, 4), (at + 8, WORLD_BASE + DGF_DATA, 4),
+           (at + 0x0c, 0 if length == 0 and rng.random() < 0.6 else 4, 4),
+           (at + 0x10, rng.choice([0, 1, 2, 3, rng.getrandbits(32)]), 4), (at + 0x14, length, 4)]
+    # Index 0 (after an emptied vector) is always a control: the original's
+    # second cast is not null-checked.
+    out += [(DGF_DATA, WORLD_BASE + DGF_OBJECTS + 0x20 * rng.randrange(4), 4)]
+    out += [(DGF_DATA + 4 * k, WORLD_BASE + DGF_OBJECTS + 0x10 * rng.randrange(8), 4) for k in range(1, 4)]
+    out += [(DGF_OBJECTS + 0x10 * k, FAKE_VTABLE, 4) for k in range(8)]
+    return out
+
+
+def dgf_cast(machine, ecx, args, h):
+    offset = args[0] - WORLD_BASE - DGF_OBJECTS
+    return args[0] if 0 <= offset < 0x80 and (offset // 0x10) % 2 == 0 else 0
+
+
+def dgf_empty(machine, vector, h):
+    """Shrinks the vector: to one child (the index past it is clamped) or
+    to none (sometimes without capacity, so that the vector is resized)."""
+    if (h >> 16) % 3 == 0:
+        machine.guest_write(WORLD_BASE + vector + 0x14, struct.pack("<I", 1))
+        return
+    machine.guest_write(WORLD_BASE + vector + 0x14, struct.pack("<I", 0))
+    if (h >> 12) % 2 == 0:
+        machine.guest_write(WORLD_BASE + vector + 0x0c, struct.pack("<I", 0))
+
+
+def dgf_cast_emptying(machine, ecx, args, h):
+    result = dgf_cast(machine, ecx, args, h)
+    if result and (h >> 8) % 3 == 0:
+        dgf_empty(machine, DLG_THIS + 0x44, h)
+    return result
+
+
+def dgf_enable_presets(rng, pool, args):
+    return dgf_vector(rng, DLG_THIS + 0x44, FAKE_VTABLE)
+
+
+def dgf_key_presets(rng, pool, args):
+    focus = rng.choice([0, WORLD_BASE + DGF_OBJECTS + 0x10 * rng.randrange(8)])
+    out = dgf_vector(rng, DLG_THIS - 0x80, WORLD_BASE + DGF_VTABLE, huge=True)
+    out += [(DGF_VTABLE + 4, DGF_VIRTUAL_CODE + 4, 4), (DGF_VTABLE + 0x0c, DGF_VIRTUAL_CODE + DGF_FIND_SLOT, 4),
+            (DLG_THIS - 0x64, focus, 4),
+            (DLG_THIS - 0x0c, rng.choice([0, rng.getrandbits(32)]), 4),
+            (DLG_THIS - 0x08, rng.choice([0, rng.getrandbits(32)]), 4)]
+    return out
+
+
+def dgf_find_effect(machine, ecx, args, h):
+    """find() writes an index in range (one past the length loops for ever)."""
+    length = struct.unpack("<I", machine.guest_read(WORLD_BASE + DLG_THIS - 0x80 + 0x14, 4))[0]
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) % max(min(length, 4), 1)))
+
+
+def dgf_mix(value):
+    """emu._mix (SplitMix64), to recompute a virtual probe's `returns` hash."""
+    value = (value + 0x9E3779B97F4A7C15) & 0xFFFFFFFFFFFFFFFF
+    value = ((value ^ (value >> 30)) * 0xBF58476D1CE4E5B9) & 0xFFFFFFFFFFFFFFFF
+    value = ((value ^ (value >> 27)) * 0x94D049BB133111EB) & 0xFFFFFFFFFFFFFFFF
+    return value ^ (value >> 31)
+
+
+def dgf_accepts(h):
+    return 1 if h % 3 == 0 else 0x100   # AL counts, not the upper bytes
+
+
+def dgf_accept_effect(machine, ecx, args, h):
+    """A child that accepts the focus sometimes empties the vector, so that
+    the second index check resizes (one that refuses must not: the next step
+    divides by the length). Its AL is recomputed from the probe's hash (emu
+    _on_virtual: returns(_mix(seed << 32 ^ (0x2E7C0000 + calls))))."""
+    accepted = dgf_accepts(dgf_mix((machine.seed << 32) ^ (0x2E7C0000 + len(machine.probe_calls)))) & 0xFF
+    if accepted and (h >> 8) % 3 == 0:
+        dgf_empty(machine, DLG_THIS - 0x80, h)
+
+
+def dgf_key(rng, pool):
+    return rng.choice([9, 9, 9, 9, 0x0d, 0x1b, 0x20, 0x89]) | (rng.getrandbits(24) << 8)
+
+
+def dgf_key_flags(rng, pool):
+    return rng.getrandbits(32)   # byte +1 bit 0: backwards
+
+
+SPECS += [
+    # Dead: the first operator[] check's out-of-range branches (0x41a6b5..
+    # 0x41a701): the loop index (from 0) is always below the length; the
+    # second check's negative index (0x41a7de) likewise; and its length
+    # above 1 after the inline resize (0x41a7c3): the vector is empty there.
+    # Operator new fails sometimes (0x41a77b: index 0 without slot call).
+    dlg_spec("CGroupControl_SetEnabled", 0x0041a680, [anything], presets=dgf_enable_presets, eax_mask=0,
+             new_fails=0.3, new_fails_size=4,
+             exempt_blocks=(0x0041a6b5, 0x0041a6b9, 0x0041a6d3, 0x0041a6df, 0x0041a6e4, 0x0041a6e7,
+                            0x0041a6f3, 0x0041a6f7, 0x0041a6fb, 0x0041a6ff, 0x0041a701, 0x0041a7c3,
+                            0x0041a7de),
+             virtuals={0x00: 1, 0x04: 1},
+             callees={0x418810: (1, "thiscall", "probe"), 0x429a00: (1, "thiscall", "probe"),
+                      0x61f9f0: (5, "cdecl", "probe", dgf_cast_emptying)}),
+]
+
+
+SPECS += [
+    # Dead: the first operator[] check's empty-vector branches (0x427a20..
+    # 0x427a5a: the index was just divided by the length) and its index past
+    # the end (0x427a66: a remainder); the second check's length above 1
+    # after the inline resize (0x427b2e: the vector is empty there). A
+    # negative index needs a length of 2^31 or more (some cases have one).
+    # Operator new fails sometimes (0x427aeb).
+    dlg_spec("CDialog_OnKeyDown", 0x00427940, [dgf_key_flags, dgf_key, anything, anything, anything],
+             presets=dgf_key_presets, eax_mask=0xFF, new_fails=0.3, new_fails_size=4,
+             exempt_blocks=(0x00427a20, 0x00427a3a, 0x00427a46, 0x00427a4b, 0x00427a4e, 0x00427a5a,
+                            0x00427a66, 0x00427b2e),
+             virtuals={0x04: 1, DGF_FIND_SLOT: (3, {0: 4, 2: 4}), 0x0c: 1, 0x14: (0, {}, {"returns": dgf_accepts})},
+             virtual_effects={DGF_FIND_SLOT: dgf_find_effect, 0x14: dgf_accept_effect},
+             callees={0x41a9b0: (0, "thiscall", "probe"), 0x429a00: (1, "thiscall", "probe")}),
+]
+
+
+# -- wip/dialog-r12: list items (ui_list_items.cpp): CListBox::SetItems /
+# AddItem at DLG_THIS (its item vector +0x420 with FAKE_VTABLE, data in
+# scratch slot 13), CDropdown::SetSelection / SetItems (the string vector
+# at LIT_VECTOR), CProgressBar::SetProgress. The vector members are probes;
+# removeAt / insertAt shorten / lengthen the vector they get (a huge length
+# drops at once), resize succeeds or fails by the hash. A length of 2^31 or
+# more gives the inlined clamps' negative index.
+LIT_VECTOR = SCRATCH + 13 * SCRATCH_SLOT_BYTES
+LIT_DATA = LIT_VECTOR + 0x100
+
+
+def lit_length(rng):
+    if rng.random() < 0.08:
+        return 0x80000000 + rng.randrange(3)
+    return 0 if rng.random() < 0.25 else rng.randrange(7)
+
+
+def lit_vector(rng, at):
+    return [(at, FAKE_VTABLE, 4), (at + 8, rng.choice([WORLD_BASE + LIT_DATA] * 7 + [0]), 4),
+            (at + 0x0c, rng.choice([0, 0, 1, 4]), 4), (at + 0x14, lit_length(rng), 4)]
+
+
+def lit_list_box(rng, pool, args):
+    small = [0, 1, 2, 3, 5, 0x7FFFFFFF, 0xFFFFFFFE]
+    return (dlg_vb(4) + lit_vector(rng, DLG_THIS + 0x420) + lit_vector(rng, LIT_VECTOR) +
+            [(DLG_THIS + 0x41c, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 4, rng.getrandbits(32)]), 4),
+             (DLG_THIS + 0x3f0, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1),
+             (DLG_THIS + 0x410, rng.choice(small), 4), (DLG_THIS + 0x414, rng.choice(small), 4)])
+
+
+def lit_dropdown(rng, pool, args):
+    return dlg_vb(4) + lit_vector(rng, LIT_VECTOR)
+
+
+def lit_remove(machine, ecx, args, h):
+    at = ecx + 0x14
+    length = struct.unpack("<I", machine.guest_read(at, 4))[0]
+    if length >= 0x80000000:
+        length = h % 4
+    else:
+        length = length - 2 if h % 4 == 0 and length > 3 else length - 1
+    machine.guest_write(at, struct.pack("<I", length & 0xFFFFFFFF))
+
+
+def lit_insert(machine, ecx, args, h):
+    at = ecx + 0x14
+    length = struct.unpack("<I", machine.guest_read(at, 4))[0]
+    machine.guest_write(at, struct.pack("<I", (length + 1) & 0xFFFFFFFF))
+
+
+def lit_resize(h):
+    return 0 if h % 3 == 0 else 1
+
+
+def lit_edit_text_record(m, ecx, args):
+    """The string SetText gets: its allocator byte and fields (the padding
+    after the byte is stack garbage in the original's local); a stack
+    local by contents, not by address."""
+    at = args[0]
+    on_stack = 0x200000 <= at < 0x300000   # emu.STACK_BASE, STACK_SIZE
+    if not on_stack and at < WORLD_BASE:
+        return (ecx, at)
+    raw = bytes(m.guest_read(at, 16))
+    return (ecx, "stack" if on_stack else at, raw[0], raw[4:])
+
+
+LIT_LIST_CALLEES = {
+    0x40a580: (1, "thiscall", lit_resize), 0x40a380: (1, "thiscall", "probe"),
+    0x429750: (1, "thiscall", "probe", lit_remove), 0x4148a0: (2, "thiscall", "probe", lit_insert),
+    0x401d60: (3, "thiscall", "probe"), 0x401b60: (0, "thiscall", "probe"),
+    0x41e380: (3, "thiscall", "probe"), 0x41f550: (0, "thiscall", "probe"), 0x420d60: (1, "thiscall", "probe"),
+}
+LIT_DROPDOWN_CALLEES = {
+    0x41f3b0: (2, "thiscall", "probe"),
+    0x41f3a0: (0, "thiscall", lambda h: [0, 1, 2, 5, 0xFFFFFFFF, 0x80000000][h % 6]),
+    0x41f240: (0, "thiscall", lambda h: WORLD_BASE + LIT_VECTOR),
+    0x40a580: (1, "thiscall", lit_resize), 0x41f0f0: (1, "thiscall", "probe"), 0x4168d0: (1, "thiscall", "probe"),
+    0x418b40: (1, "thiscall", "probe", None, lit_edit_text_record),
+}
+
+SPECS += [
+    # Dead: 0x41f166, an empty vector above the maximum.
+    dlg_spec("CListBox_SetItems", 0x0041f0f0,
+             [lambda rng, pool: WORLD_BASE + (DLG_THIS + 0x420 if rng.random() < 0.15 else LIT_VECTOR)],
+             presets=lit_list_box, virtuals={}, callees=LIT_LIST_CALLEES, exempt_blocks=(0x0041f166,)),
+    # Dead: 0x41f297, an empty vector above the maximum.
+    dlg_spec("CListBox_AddItem", 0x0041f250, [one_of(WORLD_BASE + LIT_DATA + 0x80), dlg_flag_byte],
+             presets=lit_list_box, virtuals={}, callees=LIT_LIST_CALLEES, exempt_blocks=(0x0041f297,)),
+    # Dead: 0x422185 clamps the length after growing an empty vector.
+    dlg_spec("CDropdown_SetSelection", 0x00422120, [anything], presets=lit_dropdown,
+             virtuals={0x04: 1}, callees=LIT_DROPDOWN_CALLEES, exempt_blocks=(0x00422185,)),
+    # Dead: 0x42224d..0x42228f, the index check's empty-vector branches
+    # (the vector was just found non-empty); 0x4223a5..0x42240c, the empty
+    # string's destructor with a buffer (string("") has none).
+    dlg_spec("CDropdown_SetItems", 0x004221d0, [one_of(WORLD_BASE + LIT_VECTOR)], presets=lit_dropdown,
+             virtuals={0x04: 1}, callees=LIT_DROPDOWN_CALLEES,
+             exempt_blocks=(0x0042224d, 0x00422262, 0x00422273, 0x00422278, 0x0042227b, 0x0042228f,
+                            0x004223a5, 0x004223ac, 0x004223b0, 0x004223e6, 0x0042240c)),
+    # SetText probed, its argument recorded by contents. Dead: 0x42326c and
+    # 0x42329d free the temporaries' buffer, which the argument still shares
+    # (as in CUpDown::UpdateText).
+    Spec("CProgressBar_SetProgress", 0x00423160, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+          lambda rng, pool: rng.choice([0, 1, 99, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.getrandbits(32)])],
+         callees={0x0041c810: (4, "thiscall", "probe", None, ud_settext_record)},
+         exempt_blocks=(0x0042326c, 0x0042329d)),
+]
+
+
+# -- wip/dialog-r12: CTextView::SetText / AppendLine (ui_text_view_text.cpp):
+# the view at DLG_THIS (text +0x410 in scratch slot 14, the argument at
+# DLG_OTHER in slot 15, sometimes sharing the text's buffer, sometimes the
+# text itself), line numbers around the edges; Reflow changes the line count
+# by its hash. The string members run, operator new is the bump allocator.
+TVT_TEXT = SCRATCH + 14 * SCRATCH_SLOT_BYTES
+TVT_OTHER = SCRATCH + 15 * SCRATCH_SLOT_BYTES
+TVT_EDGES = [0, 1, 2, 3, 4, 5, 7, 10, 0x7FFFFFFF, 0xFFFFFFFF, 0x80000000]
+
+
+def tvt_presets(rng, pool, args):
+    fields, ptr = string_fields(rng, DLG_THIS + 0x410, TVT_TEXT)
+    other, _ = string_fields(rng, DLG_OTHER, TVT_OTHER, shared_ptr=ptr)
+    lines = [(DLG_THIS + offset, rng.choice(TVT_EDGES + [rng.getrandbits(32)]), 4) for offset in (0x400, 0x404, 0x408)]
+    return fields + other + lines
+
+
+def tvt_reflow(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x408, struct.pack("<I", rng_edge(h)))
+
+
+def rng_edge(h):
+    return TVT_EDGES[h % len(TVT_EDGES)] if (h >> 8) % 5 else (h >> 16) & 0xFFFFFFFF
+
+
+TVT_CALLEES = {0x420eb0: (0, "thiscall", "probe", tvt_reflow), 0x41e380: (3, "thiscall", "probe"),
+               0x420d60: (1, "thiscall", "probe"), 0x420d90: (0, "thiscall", "probe")}
+
+
+def tvt_argument(rng, pool):
+    return WORLD_BASE + (DLG_THIS + 0x410 if rng.random() < 0.15 else DLG_OTHER)
+
+
+SPECS += [
+    # Dead: a length above npos (0x4208b3) and, in the self-assignment,
+    # erase(length)'s _Xran (0x4208c2).
+    dlg_spec("CTextView_SetText", 0x00420890, [tvt_argument], presets=tvt_presets, virtuals={},
+             callees=TVT_CALLEES, globals=null_string_count, exempt_blocks=(0x004208b3, 0x004208c2)),
+    # Dead, in the temporaries' inlined destructors: erase(0, npos)'s
+    # _Grow(0) is false (0x420b3c, 0x420bd0), and after the split the
+    # buffer is unshared or frozen, so the last release frees it (the
+    # decrement 0x420bf6 / 0x420bfb is never taken).
+    dlg_spec("CTextView_AppendLine", 0x00420a40, [tvt_argument, dlg_flag_byte], presets=tvt_presets, virtuals={},
+             callees=TVT_CALLEES, globals=null_string_count,
+             exempt_blocks=(0x00420b3c, 0x00420bd0, 0x00420bf6, 0x00420bfb)),
+]
+
+
+# -- wip/dialog-r12: list destructors (ui_list_destructors.cpp): `this` at
+# CD_THIS, every destructor probed; the list box's item vector with data or
+# none and a small (sometimes negative) filled count; the dropdown edit
+# field's wide text (count byte of every kind) in scratch slot 16; the list
+# view's vbptr leading to a displacement near the real one (vbtable in
+# slot 16 too).
+LDS_SCRATCH = SCRATCH + 16 * SCRATCH_SLOT_BYTES
+LDS_CALLEES = {address: (0, "thiscall", "probe") for address in
+               (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0041e210, 0x0041f010, 0x0041e270, 0x00401b60,
+                0x0040a280, 0x00423a20, 0x0060bd80, 0x00429480, 0x004290f0)}
+
+
+def lds_presets(rng, pool, args):
+    items = CD_THIS - 0x24
+    filled = rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)])
+    out = [(items + 8, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x100]), 4), (items + 0x10, filled, 4),
+           (LDS_SCRATCH + 0x201, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+           (CD_THIS - 0x5b4 + 0x50, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x202]), 4),
+           (CD_THIS - 0x598, WORLD_BASE + LDS_SCRATCH, 4), (LDS_SCRATCH + 4, 0x598 + 4 * rng.randint(-4, 4), 4),
+           (CD_THIS - 0x49c + 0x74, rng.choice([0, rng.getrandbits(32)]), 4)]
+    return out
+
+
+SPECS += [
+    # Dead in each: the base pointer's null check (an object at address
+    # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
+    Spec("CListBox_Destroy", 0x00421fc0, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x004220de,)),
+    Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x0042b3f9,)),
+    Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x004239d7,)),
+]
+
+
+# -- wip/dialog-r12: Dirk::CTeam's slots (game_team_slots.cpp): the team at
+# TEAMSLOT_THIS (scratch slot 17), its id vector (+0x08) and waiting-player
+# vector (+0x24) with FAKE_VTABLE, data in the slot, small or empty lengths;
+# PlayerSetup, the type getter (types 0..3 by the hash), the resizes and
+# 0x49ff00 probed; operator new fails sometimes.
+TEAMSLOT_THIS = SCRATCH + 17 * SCRATCH_SLOT_BYTES
+TEAMSLOT_CALLEES = {
+    0x4351e0: (1, "thiscall", "probe"), 0x49f350: (0, "thiscall", lambda h: [0, 0, 1, 2, 2, 3][h % 6]),
+    0x429a00: (1, "thiscall", lit_resize), 0x437fe0: (1, "thiscall", lit_resize),
+    0x438070: (1, "thiscall", lit_resize), 0x437820: (1, "thiscall", "probe"),
+    0x4379e0: (2, "thiscall", "probe"), 0x49ff00: (1, "thiscall", "probe"),
+}
+
+
+def teamslot_vector(rng, at, data):
+    return [(at, FAKE_VTABLE, 4), (at + 8, WORLD_BASE + data, 4), (at + 0x0c, rng.choice([0, 0, 1, 4]), 4),
+            (at + 0x10, rng.choice([0, 1, 2, rng.getrandbits(32)]), 4),
+            (at + 0x14, 0 if rng.random() < 0.2 else rng.randrange(6), 4)]
+
+
+def teamslot_presets(rng, pool, args):
+    return teamslot_vector(rng, TEAMSLOT_THIS + 8, TEAMSLOT_THIS + 0x100) + teamslot_vector(rng, TEAMSLOT_THIS + 0x24, TEAMSLOT_THIS + 0x200)
+
+
+def teamslot_bound(rng, pool):
+    return rng.choice([0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 3, 5])
+
+
+TEAMSLOT_OBJ = one_of(WORLD_BASE + TEAMSLOT_THIS)
+
+SPECS += [
+    # Dead: the loops index from 0 while below the length (re-read), so the
+    # index checks' out-of-range branches inside them never run
+    # (MissingFreeSlots 0x4a08be..0x4a090a, FitsPlayerCounts 0x4a0990..
+    # 0x4a0a33, PlaceWaitingPlayers' search 0x4a0b34..0x4a0b7c and its
+    # player index 0x4a0bc2..0x4a0c0a: nothing between the loop test and the
+    # check changes the vectors); in PlaceWaitingPlayers' final id check, a
+    # negative index (0x4a0c65) and the clamp of a length above 1 after
+    # growing an empty vector (0x4a0c4e).
+    Spec("CTeam_MissingFreeSlots", 0x004a0890, "fastcall", [TEAMSLOT_OBJ, anything], presets=teamslot_presets,
+         virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a08be, 0x004a08c2, 0x004a08dc, 0x004a08e8, 0x004a08ed, 0x004a08f0, 0x004a08fc,
+                        0x004a0900, 0x004a0904, 0x004a0908, 0x004a090a)),
+    Spec("CTeam_FitsPlayerCounts", 0x004a0950, "fastcall",
+         [TEAMSLOT_OBJ, anything, teamslot_bound, teamslot_bound, teamslot_bound, teamslot_bound],
+         presets=teamslot_presets, virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a0990, 0x004a0998, 0x004a09ad, 0x004a09b5, 0x004a09ba, 0x004a09ca, 0x004a09d5,
+                        0x004a09db, 0x004a09dd, 0x004a09e1, 0x004a09e9, 0x004a09f1, 0x004a0a12, 0x004a0a15,
+                        0x004a0a29, 0x004a0a2d, 0x004a0a31, 0x004a0a33)),
+    Spec("CTeam_AddWaitingPlayer", 0x004a0ad0, "fastcall", [TEAMSLOT_OBJ, anything, anything], presets=teamslot_presets,
+         callees=TEAMSLOT_CALLEES),
+    Spec("CTeam_PlaceWaitingPlayers", 0x004a0af0, "fastcall", [TEAMSLOT_OBJ, anything], presets=teamslot_presets,
+         virtuals={0x04: 1}, callees=TEAMSLOT_CALLEES,
+         exempt_blocks=(0x004a0b34, 0x004a0b38, 0x004a0b4d, 0x004a0b5a, 0x004a0b5e, 0x004a0b72, 0x004a0b76,
+                        0x004a0b7a, 0x004a0b7c, 0x004a0bc2, 0x004a0bc6, 0x004a0bdb, 0x004a0be8, 0x004a0bec,
+                        0x004a0c00, 0x004a0c04, 0x004a0c08, 0x004a0c0a, 0x004a0c4e, 0x004a0c65)),
 ]

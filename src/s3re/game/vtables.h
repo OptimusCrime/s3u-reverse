@@ -237,6 +237,8 @@ inline constexpr std::uint32_t kWCVectorBase_voidp = 0x6573a8;                  
 inline constexpr std::uint32_t kWCOrderedVectorBase_long = 0x658538;            // WCOrderedVectorBase<long>
 inline constexpr std::uint32_t kWCSortedVectorBase_uint = 0x65d1b0;             // WCSortedVectorBase<unsigned int>
 inline constexpr std::uint32_t kWCVectorBase_String = 0x655a24;                 // WCVectorBase<String>
+inline constexpr std::uint32_t kWCVectorBase_CColumn = 0x65690c;                // WCVectorBase<CListView::CColumn>
+inline constexpr std::uint32_t kWCVectorBase_CLine = 0x656920;                  // WCVectorBase<CListView::CLine>
 inline constexpr std::uint32_t kWCSortedVectorBase_String = 0x656d2c;           // WCSortedVectorBase<String>
 inline constexpr std::uint32_t kWCSortedVectorBase_CLobbyServer = 0x65d1ec;     // <LobbyClient::priv::CLobbyServer>
 inline constexpr std::uint32_t kWCVectorBase_CLobbyServer = 0x65d1d8;           // <LobbyClient::priv::CLobbyServer>
@@ -550,6 +552,8 @@ inline constexpr std::uintptr_t kCControl = 0x697cb8;        // ".?AVCControl@@"
 inline constexpr std::uintptr_t kCProgressBar = 0x6987f0;    // ".?AVCProgressBar@@"
 // wip/landscape-r8: ".PAVCDirectDrawException@DirectX@@" (CDrawer::DoFlip's catch around the vertical-blank wait)
 inline constexpr std::uintptr_t kCDirectDrawExceptionPointer = 0x695e78;
+// wip/dialog-r12: ".PAVCException@Win32@@" (CDrawThread::OnStart's third catch)
+inline constexpr std::uintptr_t kCWin32ExceptionPointer = 0x695e30;
 // wip/console-r9: the catches of GameConfig::DetectDirectX 0x411540
 inline constexpr std::uintptr_t kCDirectInputExceptionPointer = 0x695ce8;  // ".PAVCDirectInputException@DirectX@@"
 inline constexpr std::uintptr_t kCDirectPlayExceptionPointer = 0x697540;   // ".PAVCDirectPlayException@DirectX@@"

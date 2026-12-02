@@ -376,8 +376,15 @@ add_library(s3re SHARED
     game/ui/ui_dialog_init.cpp
     game/ui/ui_scroll_callbacks.cpp
     game/ui/ui_text_button_text.cpp
+    game/ui/ui_edit_setters.cpp
+    game/ui/ui_dialog_focus.cpp
+    game/ui/ui_list_items.cpp
+    game/ui/ui_text_view_text.cpp
+    game/ui/ui_list_destructors.cpp
+    game/ui/game_team_slots.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
+    game/graphics/draw_thread_start.cpp
     game/graphics/building_slots.cpp
     game/graphics/draw_thread.cpp
     game/graphics/drawer_display_mode.cpp

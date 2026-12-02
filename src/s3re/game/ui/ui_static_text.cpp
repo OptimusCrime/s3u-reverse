@@ -2,17 +2,17 @@
 // the tooltip: a CStaticControl (screen_element.cpp) with a text.
 //
 // Layout (beyond the CStaticControl part): +0x1f byte "visible?" (set to 1),
-// +0x20 byte 0, +0x28 the text (std::string), +0x38 byte 0, +0x3c the font
-// (0x24 when 0 is passed), +0x40 the alignment or style (5 by default; the
-// tooltip sets 0xc).
+// +0x20 byte 0, +0x28 the text (std::string), +0x38 byte 0, +0x3c `format`,
+// the DrawTextA format (0x24 when 0 is passed), +0x40 `font_type`, the
+// Dialog font/colour index (5 by default; the tooltip sets 0xc).
 //
 // CStaticText::CStaticText (0x0041c3e0): (const RECT* rect, const string&
 //   text, font) ret 0Ch: CStaticControl(rect); the text member is an inlined
 //   copy of `text` (string(text, 0, npos)) whose allocator byte is the low
 //   byte of `rect` (the compiler let the empty allocator share rect's stack
 //   slot); the fields above. EAX = this.
-// CStaticText_SetStyle (0x0041ca60, our name): (style) ret 4: +0x40 = style;
-//   EAX = style.
+// CStaticText_SetFontType (0x0041ca60, our name; was SetStyle): (font type)
+//   ret 4: +0x40 (font_type) = it; EAX = it.
 // CStaticText::~CStaticText (0x0041c580): the text's ~string inlined (as
 //   0x401b60: split a shared buffer, erase, release), then
 //   CScreenElement::~CScreenElement 0x4156b0. EAX = the latter's.
@@ -62,11 +62,11 @@ CStaticText* TextOf(void* self) {
 
 using StaticTextCtorFn = void*(__fastcall*)(void* self, void* edx, const RECT* rect, const String* text,
                                             std::uint32_t font);
-using SetStyleFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t style);
+using SetFontTypeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t fontType);
 
 void* __fastcall CStaticText_Construct(void* self, void* edx, const RECT* rect, const String* text,
                                        std::uint32_t font);
-std::uint32_t __fastcall CStaticText_SetStyle(void* self, void* edx, std::uint32_t style);
+std::uint32_t __fastcall CStaticText_SetFontType(void* self, void* edx, std::uint32_t fontType);
 
 using StaticTextDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t __fastcall CStaticText_Destroy(void* self, void* edx);
@@ -100,13 +100,13 @@ void* __fastcall CStaticText_Construct(void* self, void* /*edx*/, const RECT* re
     return self;
 }
 
-S3RE_HOOK(0x0041ca60, CStaticText_SetStyle, SetStyleFn, Original_CStaticText_SetStyle, CStaticText_SetStyle);
+S3RE_HOOK(0x0041ca60, CStaticText_SetFontType, SetFontTypeFn, Original_CStaticText_SetFontType, CStaticText_SetFontType);
 
-// Purpose: Sets a text label's style (probably the alignment; the tooltip
-// uses 0xc).
-std::uint32_t __fastcall CStaticText_SetStyle(void* self, void* /*edx*/, std::uint32_t style) {
-    TextOf(self)->font_type = style;
-    return style;
+// Purpose: Sets a text label's font type (the Dialog font and colour index;
+// the tooltip uses 0xc).
+std::uint32_t __fastcall CStaticText_SetFontType(void* self, void* /*edx*/, std::uint32_t fontType) {
+    TextOf(self)->font_type = fontType;
+    return fontType;
 }
 
 using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, String text);
@@ -161,7 +161,7 @@ String MakeText(std::uint32_t length, std::uint8_t count, const char* text, bool
     return s;
 }
 
-void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetStyleFn setStyle, int cases) {
+void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetFontTypeFn setStyle, int cases) {
     constexpr std::size_t kGuard = 8, kObject = sizeof(CStaticText);
     std::uint8_t a[kGuard * 2 + kObject], b[sizeof(a)];
     char text[64];
@@ -186,7 +186,7 @@ void CompareStaticText(test::Context& ctx, StaticTextCtorFn ctor, SetStyleFn set
         void* rb = ctor(b + kGuard, nullptr, rect, &textB, font);
         bool same = S3RE_EXPECT(ra == a + kGuard && rb == b + kGuard);
         if (ctx.rng().Chance(1, 2)) {
-            same &= S3RE_EXPECT_EQ(Original_CStaticText_SetStyle(a + kGuard, nullptr, style),
+            same &= S3RE_EXPECT_EQ(Original_CStaticText_SetFontType(a + kGuard, nullptr, style),
                                    setStyle(b + kGuard, nullptr, style));
         }
         String& sa = TextOf(a + kGuard)->text;
@@ -433,12 +433,12 @@ S3RE_TEST(CStaticText_Destroy_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(CStaticText_MatchOriginal) {
-    CompareStaticText(ctx, &CStaticText_Construct, &CStaticText_SetStyle, 20000);
+    CompareStaticText(ctx, &CStaticText_Construct, &CStaticText_SetFontType, 20000);
 }
 
 S3RE_TEST(CStaticText_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareStaticText(probe, &WrongStaticText, &CStaticText_SetStyle, 2000);
+    CompareStaticText(probe, &WrongStaticText, &CStaticText_SetFontType, 2000);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
