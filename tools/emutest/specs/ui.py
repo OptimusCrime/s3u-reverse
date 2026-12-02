@@ -5195,3 +5195,38 @@ SPECS += [
              callees=TVT_CALLEES, globals=null_string_count,
              exempt_blocks=(0x00420b3c, 0x00420bd0, 0x00420bf6, 0x00420bfb)),
 ]
+
+
+# -- wip/dialog-r12: list destructors (ui_list_destructors.cpp): `this` at
+# CD_THIS, every destructor probed; the list box's item vector with data or
+# none and a small (sometimes negative) filled count; the dropdown edit
+# field's wide text (count byte of every kind) in scratch slot 16; the list
+# view's vbptr leading to a displacement near the real one (vbtable in
+# slot 16 too).
+LDS_SCRATCH = SCRATCH + 16 * SCRATCH_SLOT_BYTES
+LDS_CALLEES = {address: (0, "thiscall", "probe") for address in
+               (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0041e210, 0x0041f010, 0x0041e270, 0x00401b60,
+                0x0040a280, 0x00423a20, 0x0060bd80, 0x00429480, 0x004290f0)}
+
+
+def lds_presets(rng, pool, args):
+    items = CD_THIS - 0x24
+    filled = rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)])
+    out = [(items + 8, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x100]), 4), (items + 0x10, filled, 4),
+           (LDS_SCRATCH + 0x201, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+           (CD_THIS - 0x5b4 + 0x50, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x202]), 4),
+           (CD_THIS - 0x598, WORLD_BASE + LDS_SCRATCH, 4), (LDS_SCRATCH + 4, 0x598 + 4 * rng.randint(-4, 4), 4),
+           (CD_THIS - 0x49c + 0x74, rng.choice([0, rng.getrandbits(32)]), 4)]
+    return out
+
+
+SPECS += [
+    # Dead in each: the base pointer's null check (an object at address
+    # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
+    Spec("CListBox_Destroy", 0x00421fc0, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x004220de,)),
+    Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x0042b3f9,)),
+    Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=lds_presets,
+         callees=LDS_CALLEES, exempt_blocks=(0x004239d7,)),
+]
