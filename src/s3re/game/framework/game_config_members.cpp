@@ -96,8 +96,8 @@ constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 // Purpose: Builds the global configuration object with its defaults at
 // program start (the registry values are read later).
 GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
-    self->unk000[0] = 0;
-    framework::MakeEmpty(&self->string04, kFrameAllocator);
+    self->serial_unencoded = 0;
+    framework::MakeEmpty(&self->serial, kFrameAllocator);
     framework::MakeEmpty(&self->string14, kFrameAllocator);
     self->byte24 = 0;
     self->dword28 = 0;
@@ -162,7 +162,7 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCVectorBase_String;
     reinterpret_cast<VectorDestructFn>(kStringVectorDestruct)(self->object3c, nullptr);
     framework::CallEraseAndFree(&self->string14);
-    framework::CallEraseAndFree(&self->string04);
+    framework::CallEraseAndFree(&self->serial);
 }
 
 // Purpose: Gives the dialogs the name of the font to draw texts with.
@@ -343,7 +343,7 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
             ctx.Fail(__FILE__, __LINE__, "  case %d: after %u id steps", i, steps);
             return;
         }
-        if (!S3RE_EXPECT(a->string04.ptr == nullptr && b->string04.ptr == nullptr && a->font_name.ptr == nullptr &&
+        if (!S3RE_EXPECT(a->serial.ptr == nullptr && b->serial.ptr == nullptr && a->font_name.ptr == nullptr &&
                          b->font_name.ptr == nullptr &&
                          reinterpret_cast<const watcom::VectorBase*>(a->object3c)->vtable ==
                              reinterpret_cast<const watcom::VectorBase*>(b->object3c)->vtable &&

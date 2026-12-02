@@ -186,7 +186,7 @@ msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*,
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->string04, 0, npos);
+    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->serial, 0, npos);
     return out;
 }
 
@@ -396,7 +396,7 @@ enum class CopyOp { StartMap, ClearStartMap, SerialNumber, PathString };
 msvc6::String& SourceOf(GameConfig* config, CopyOp op, std::uint32_t index) {
     switch (op) {
     case CopyOp::SerialNumber:
-        return config->string04;
+        return config->serial;
     case CopyOp::PathString:
         return config->paths[index < 5 ? index : 5];
     default:

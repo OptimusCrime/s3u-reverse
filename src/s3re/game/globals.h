@@ -75,8 +75,12 @@ static_assert(sizeof(PlayerInfo) == 0x44);
 // The configuration read from the registry at startup (g_config;
 // Dirk\DGlobals.cpp). Size not known.
 struct GameConfig {
-    std::uint8_t unk000[4];
-    msvc6::String string04;            // +0x04 copied out by 0x411a90
+    std::uint8_t serial_unencoded;     // +0x00 the serial was read without its seed (GameConfig::ReadSerial
+                                       //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
+                                       //       encoded under a new seed and clears this
+    std::uint8_t unk001[3];
+    msvc6::String serial;              // +0x04 the serial number (ReadSerial / WriteSerial; copied out by
+                                       //       GameConfig::SerialNumber 0x411a90)
     msvc6::String string14;            // +0x14 set by 0x412130, its address from 0x412120
     std::uint8_t byte24;               // +0x24 (0x412270 / 0x412280)
     std::uint8_t unk025[3];
@@ -126,7 +130,7 @@ struct GameConfig {
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
     std::uint8_t unk189;               // +0x189 weakens computer players in campaigns (GetMemberByte189; set by 0x414040)
 };
-static_assert(offsetof(GameConfig, string04) == 0x04);
+static_assert(offsetof(GameConfig, serial) == 0x04);
 static_assert(offsetof(GameConfig, byte24) == 0x24);
 static_assert(offsetof(GameConfig, directplay) == 0x34);
 static_assert(offsetof(GameConfig, object3c) == 0x3c);
@@ -1048,5 +1052,19 @@ inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
 inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
 // (end of framework-r11)
+
+// console-r12: the registry names of the configuration (std::strings built
+// by static initializers; Dirk\ConsoleInit.cpp).
+// The settings key: the base key 0x7a7fc8 + "\General" (initializer 0x40bb40).
+inline constexpr GameGlobal<msvc6::String> g_settingsKeyPath{0x7a7fb8};
+// The value the serial number is stored in (initializer 0x40bf60; S3.EXE's
+// GOG patch renamed it, so that it is never found there).
+inline constexpr GameGlobal<msvc6::String> g_serialValueName{0x7a7f88};
+// A CLSID key under HKEY_CLASSES_ROOT that keeps the serial's seed and the
+// campaign progress (initializer 0x40ca00).
+inline constexpr GameGlobal<msvc6::String> g_clsidKeyPath{0x7a7d68};
+// "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
+inline constexpr GameGlobal<msvc6::String> g_seedValueName{0x7a7d58};
+// (end of console-r12)
 
 }  // namespace s3re::game

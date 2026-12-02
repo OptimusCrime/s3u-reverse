@@ -4082,3 +4082,79 @@ SPECS += [
     ac_spec("DirectX_CGameApp_Construct", 0x005b52a0, [anything, anything, anything, mostly_derived]),
     ac_spec("DirectX_CGameAppDraw_Construct", 0x005b58d0, [anything, anything, anything, mostly_derived]),
 ]
+
+
+# -- GameConfig::ReadSerial / WriteSerial (game_config_serial_store.cpp,
+# console-r12): the configuration is the world (+0 serial_unencoded, +4 the
+# serial, +0x188 campaign_ids_changed). The CRegistryKey is each function's
+# stack local, so its members are probed as stdcall (ECX not recorded; the
+# counts are the thiscall argument counts); names built in the frame are
+# recorded by contents. QueryString writes a string of random text into its
+# result slot and returns it. The registry name globals point at the image's
+# texts (sometimes null: the static empty string). rand is probed. The catch
+# clauses of ReadSerial are exempt: only a C++ exception reaches them; the
+# in-process GameConfigReadSerial_* tests throw in every block.
+SER_TEXT_BUFFER = SCRATCH + 40 * SCRATCH_SLOT_BYTES
+
+
+def ser_string(machine, address):
+    ptr, length = struct.unpack("<II", bytes(machine.guest_read(address + 4, 8)))
+    return bytes(machine.guest_read(ptr, length)) if ptr else b""
+
+
+def ser_query_string(machine, ecx, args, h):
+    length = (h >> 8) % 120 if h & 1 else (0, 1, 4, 7, 24, 96, 100, 97)[(h >> 4) % 8]
+    text = bytes(1 + ((h >> (i % 40)) + i * 37) % 255 for i in range(length))
+    count = (0, 0, 1, 0xfe, 0xff)[(h >> 50) % 5]
+    machine.guest_write(WORLD_BASE + SER_TEXT_BUFFER, bytes([count]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<BxxxIII", 0, WORLD_BASE + SER_TEXT_BUFFER + 1, length,
+                                             length + (h >> 56) % 8))
+    return args[0]
+
+
+SER_CALLEES = {
+    0x00616430: (0, "stdcall", "probe"),                       # CRegistryKey::CRegistryKey
+    0x00616490: (0, "stdcall", "probe"),                       # ~CRegistryKey
+    0x006164a0: (7, "stdcall", "probe"),                       # Create
+    0x00616900: (3, "stdcall", "probe"),                       # Open
+    0x00616b20: (0, "stdcall", "probe"),                       # Close
+    0x00618030: (1, "stdcall", lambda h: (1 if h & 3 else 0) | (h & 0xFF00)),  # ValueExists
+    0x00617a40: (2, "stdcall", "probe", ser_query_string,
+                 lambda m, ecx, args: (ser_string(m, args[1]),)),           # QueryString(result, name)
+    0x00617c40: (1, "stdcall", "probe", None, lambda m, ecx, args: (ser_string(m, args[0]),)),  # QueryDword
+    0x00617eb0: (6, "stdcall", "probe", None,
+                 lambda m, ecx, args: (ser_string(m, args[0]),
+                                       bytes(m.guest_read(args[2], args[3])) if args[2] else b"",
+                                       args[3], args[5])),                  # SetString(name, string, expand)
+    0x00618000: (2, "stdcall", "probe", None,
+                 lambda m, ecx, args: (ser_string(m, args[0]), args[1])),  # SetDword
+    0x0061f802: (0, "cdecl", lambda h: h & 0x7FFF),            # rand
+}
+
+
+def ser_config(rng, pool, args):
+    fields, _ = string_fields(rng, 4, SCRATCH + 41 * SCRATCH_SLOT_BYTES)
+    return fields + [(0, rng.choice([0, 1, 1, rng.getrandbits(8)]), 1), (0x188, rng.getrandbits(8), 1)]
+
+
+def ser_globals(rng, pool, args):
+    fields = []
+    for string, text in ((0x7a7fb8, 0x7a7fc8), (0x7a7f88, 0x695a1c), (0x7a7d68, 0x697230), (0x7a7d58, 0x69725c)):
+        fields += [(string + 4, 0 if rng.random() < 0.1 else text, 4), (string + 8, 4, 4), (string + 12, 4, 4)]
+    return fields + empty_text(rng, pool, args)
+
+
+SPECS += [
+    Spec("GameConfig_ReadSerial", 0x0040fb40, "thiscall", [], presets=ser_config, globals=ser_globals,
+         # The code from 0x40fdec on (a false start) belongs to ReadSerial.
+         # Exempt: the two catch clauses (0x40fdc6..0x40fde6, C++ exceptions
+         # only); the decoding loop's operator[] for a null buffer (0x40fe48,
+         # 0x40fe68: the loop only runs with raw.len > 0, so it has a
+         # buffer); raw's inlined erase(0, npos) setting a new length
+         # (0x40ff2e: after erasing everything the new length is 0).
+         cover_until=0x0040ff65,
+         exempt_blocks=(0x40fdc6, 0x40fdcd, 0x40fdd3, 0x40fdd9, 0x40fde0, 0x40fde6, 0x40fe48, 0x40fe68, 0x40ff2e),
+         callees=SER_CALLEES),
+    Spec("GameConfig_WriteSerial", 0x0040ff70, "thiscall", [], presets=ser_config, globals=ser_globals,
+         callees=SER_CALLEES),
+]

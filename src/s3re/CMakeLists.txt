@@ -465,6 +465,7 @@ add_library(s3re SHARED
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp
     game/framework/game_config_serial.cpp
+    game/framework/game_config_serial_store.cpp
     game/framework/game_config_members.cpp
     game/framework/console_thread_small.cpp
     game/framework/console_thread_members.cpp
