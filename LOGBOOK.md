@@ -13,42 +13,24 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Next (updated in session 60). The user's priority (2026-11-24): function
+**Next (updated in session 61). The user's priority (2026-11-24): function
 batches (reimplement + verify), less cleanup; cleanup only where it blocks
 a batch. The user wants each round followed by the next right away.**
 **Network decision (2026-11-29):** non-network leftovers first; ask the
 user about network/lobby code again once they are done.
 
-**Rounds 8-11 are merged with full round evidence** (session entries
-below and in the archive). All round-11 worktrees are removed (use
+**Rounds 8-12 are merged with round evidence** (session entries below
+and in the archive). The round-12 worktrees are removed (use
 `tools/remove_worktree.py`, never a hand-made rmdir).
 
-**Round 12 is running (started 2026-11-29, session 60)**: four worktree
-agents from 84ce4f0, in `../s3re-wt-<name>-r12` on branches
-`wip/<name>-r12`, emulator salts 0x5E21..0x5E24xxxx:
-1. console: the serial-string functions 0x40fb40 / 0x40fdec / 0x40ff70,
-   0x40f4a0, 0x410370, the registry reader 0x40d700, the iostream readers
-   0x405e50 / 0x406420 / 0x410da0, CConsoleThread vf04 / OnStart, main
-   window vf28 / vf30, Window_sub_45dff0, MsgWaitFor, the CD window
-   procedure 0x615bd0 and CTimer TimeProc 0x60d640 (missing starts).
-2. framework: the two HandleUnhandledException, CStructuredException,
-   the SE translator 0x610380, CGameThread ctor, CMessagedThread::Start,
-   DetachFromMedium, CCDAudio::Init, then perhaps CThread::Execute.
-3. dialog: the rest of dialog.cpp (SetTextW, SetMaxLength, SetEnabled,
-   list/text/dropdown setters, three destructors, OnKeyDown, the
-   CStaticText setter renames), CDrawThread::OnStart, the game-setup
-   `Net_sub_*` around 0x4a0890.
-4. libs: operator new/delete and malloc family (in-process evidence),
-   `_output` / `_input`, strftime, RTTI runtime, `_Xlen` / `_Xran`,
-   setjmp/longjmp, the rest of PaintLib/libpng, the CRT rule for every
-   remaining crt row, the postponed credits renames.
-The agents commit on their branches only. Merge one at a time (watch for
-duplicate hooks of the same address, duplicate import declarations and
-API probes, duplicate Wrong*/Fake* helper names, and Python blocks that
-need their closing bracket between the two halves), then the round
-evidence as for round 11. If a session restarts mid-round: check
-`git log` on each branch and resume. After round 12 the game code left
-is essentially lobby/network (~1,000 functions): ask the user.
+**Next: ask the user about the network/lobby code.** After round 12 the
+game code left is essentially lobby/network (~1,000 functions), plus the
+leftovers each round-12 agent put in the backlog (`docs/todo/*.md`).
+**Before the next stage**, run the complete evidence set without
+shortcuts (user, 2026-12-02; `docs/todo/evidence.md`, first item: the
+second `--test` run of round 12 was skipped, and the flaky
+DirectXDrawer_MatchOriginal / ConsoleThreadState_MatchOriginal tests need
+settling).
 
 Blocked: the AI functions that send SendPrioritizeSite (message byte 6
 uninitialized; needs a runtime observation).
@@ -125,6 +107,39 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-02 (61): round 12 merged, evidence
+
+Four agents from 84ce4f0; verified 13,376 -> 13,437 functions, 68.05 %
+of the bytes excluding the platform library (415 rows), identical in a
+whole-game check 11,953 -> 11,968 (51.71 %).
+- wip/console-r12 -> b7a6ebd: 8 functions: GameConfig registry
+  (ReadSerial / WriteSerial / ReadCampaigns / WriteSettings),
+  CWin32Waitable waits, CTimer::TimeProc, the CD audio window procedure.
+- wip/dialog-r12 -> c8bd46e: 23 functions: the rest of dialog.cpp
+  (setters, list items, text view, destructors, OnKeyDown),
+  CDrawThread::OnStart, CTeam slot functions.
+- wip/framework-r12 -> 522ac51: 12 functions: CStructuredException and
+  the SE translator, HandleUnhandledException (CThread, CApplication),
+  CGameThread ctor, CMessagedThread::Start, DetachFromMedium.
+- wip/libs-r12 -> c43b9e6: 18 functions: operator new / delete and
+  malloc (Spec.not_intercepted), the RTTI runtime, _Xlen / _Xran,
+  _output and helpers, strftime, _setjmp3; free / calloc platform;
+  Credits::TextStyle::TextStyle rename. Merge c2a7e7e: CSV rows merged
+  three-way by address (no conflicting rows), header and self-test
+  conflicts were keep-both.
+- Evidence on c2a7e7e: full emulator suite (`--full --require-coverage`):
+  13,436 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents specs); `--self-test` 48/48 + RAM
+  "separate"; `--test` 1468/1469: DirectXDrawer_MatchOriginal failed once
+  (Initialize, EAX only) and passed 3/3 alone; the second full run was
+  stopped on the user's request (backlog item). Whole-game checks against
+  the original: check_save slots 1-3 (2,000 ticks), check_random_map
+  384,0 and 448,3, scripted-seed127 (3,000 ticks) and
+  random768-seed4321-input7 (1,500 ticks) replays: all identical; call
+  counts recorded.
+- GitHub reports the repository moved to OptimusCrime/s3u-reverse (push
+  still works through the redirect; remote not changed yet).
 
 ### 2026-11-29 (60): round 11 (non-network leftovers), merged, evidence
 
@@ -223,106 +238,3 @@ in a whole-game check 11,819 -> 11,878 (50.71 %).
   1-3 (2,000 ticks), check_random_map 384,0 and 448,3, scripted-seed127
   (3,000 ticks) and random768-seed4321-input7 (1,500 ticks) replays: all
   identical; call counts recorded; `--test` 1340/1340.
-
-### 2026-11-28/29 (59, part 2): round 9 merged, evidence
-
-Five agents from 036cda0; verified 12,962 -> 13,112 functions, all code
-58.61 % -> 61.08 % of the bytes (62.46 % excluding the platform
-library), identical in a whole-game check 11,742 -> 11,819 (49.60 %).
-- wip/small-r9: the 28 leftover static-initializer stubs, the six
-  libpng png_read_* (the old test hung because unverified hooks aren't
-  installed in plain `--test`, so Original_ jumped to itself), AI::FieldMap
-  (10 std::_Tree members), crash-report helpers, a Watcom insertAt.
-  **Found: 18 in-process test tables compared ours with ours** (they
-  copied Original_ pointers at DLL start, before InstallAll): fixed, 73
-  tests now run against the real originals; new lint
-  tools/original_capture_lint.py in `inventory.py check`.
-  WatcomSortedFind's flakiness: start indexes -2/-1 read reused heap
-  memory (block margin added).
-- wip/dialog-r9: 22 dialog.cpp functions (CListView vectors, AddChild /
-  RemoveChild / PushModal, PostCommand with partly recorded by-value
-  arguments in emu.py, image-control Draws, CColumn/CLine ctors,
-  Dialog::Shutdown).
-- wip/console-r9: 31 functions: GameSettings::NewGame (the --random-map
-  hook is now S3RE_HOOK_ALWAYS; S3RE_ORIGINAL_TOOLING_VERSION 10), the
-  main window's message handlers, console members, CTimer Create /
-  StartPeriodic, CMessageQueue Run, GameConfig::DetectDirectX.
-- wip/drawer-r9: 59 functions: DirectInput wrappers, device and mode
-  lists (EnumModesCallback 0x5b7810 a new manual start), CMouseSurface,
-  CTextSurface lifetime, ShowTextScreen, CGameThread / CGameMainWindow
-  members. Duplicates with console-r9 / dialog-r9 declared once
-  (g_importDeleteObject, g_guidSysMouse, kDirectInputException).
-  CGameThread::Main's loop jumps into its first 5 bytes, so its Original_
-  trampoline can't run (backlog: scan for more).
-- wip/logic-r9: 8 functions: CLogicThread::PrepareDrawData 0x51f110
-  (620/620 live blocks; 22 of 2,000 emulator cases fault in both and
-  aren't compared), OnStart 0x53c9e0, the constructor 0x53c5e0,
-  ReadSaveSlotInfo, the multiplayer save helpers, DumpTableToFile,
-  StartTutorialWait. Emulator: DeleteFileA/MoveFileA probes, real GUID
-  text from UuidToStringA, Spec.huge_new.
-- Evidence on a3861f7: full emulator suite (`--full --require-coverage`,
-  16 workers): 13,111 functions, 0 mismatches, 3 incomplete (the bounded
-  DrawPanel, RenderTerrain, ProcessEvents specs); `--self-test` 43/43 +
-  RAM "separate"; `--test` 1294/1294; whole-game checks against the
-  original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
-  and 448,3, scripted-seed127 (3,000 ticks) and random768-seed4321-input7
-  (1,500 ticks) replays: all identical; call counts recorded.
-
-### 2026-11-28 (59): round 8 (five worktree agents), merged, evidence
-
-Five agents from a78aa0b, merged one at a time; verified 12,829 ->
-12,962 functions, all code 54.05 % -> 58.61 % of the bytes (59.93 %
-excluding the platform library), identical in a whole-game check 11,693
--> 11,742 (48.25 % of the bytes).
-- wip/dialog-r8 -> 4774546: 64 Dirk/dialog.cpp functions (setters,
-  getters, list selection, the screen message queue, list-view cells,
-  text-view layout, dropdown/edit text); shared in-process kit
-  game/ui/member_test_kit.h. Backlog docs/todo/ui.md (83 left).
-- wip/logic-r8 -> 5278423: CLogicThread::Step 0x53db30 (now
-  S3RE_HOOK_ALWAYS with the trace/recorder/--fast tooling;
-  S3RE_ORIGINAL_TOOLING_VERSION 9), MessageQueue Push/Pop (the recorder's
-  Push hook forwards to ours), tutorial (UpdateTutorial, AdvanceTutorialStep,
-  ShowTutorialText), TakeDrawRequest, UpdateLobby, OnExit, ChatInputChar,
-  three wstring helpers (13 functions). Quirk not copied: Step's F12
-  fast-forward reads an unwritten local in the original (ours keeps the
-  last wait's result), and the unwritten bytes of Step's net messages are
-  0 (docs/todo/known-differences.md). World +0x2d304/+0x2d308 renamed
-  tutorial_wait / tutorial_step.
-- wip/console-r8 -> aa1680b: 49 functions: GameSettings accessors,
-  ctor/dtor/Reset, player/team counts, GameConfig ctor/dtor/IsValidSerial
-  (blacklist by address only)/campaign ids, CConsoleThread state changes
-  (EnterMenus/EnterGame/LeaveGame/LeaveMenus, OnThreadMessage, OnExit).
-  Merge: specs/ui.py lost a closing bracket between the two appended
-  blocks (fixed).
-- wip/events-r8 -> 51be60d: CLogicThread::ProcessEvents 0x524fa0 (65 KB)
-  in game/logic/events/ (12 files; the agent ran four part agents in
-  sub-worktrees), re/process_events.md. Bounded emulator spec (15,855
-  cases, 0 mismatches, 2,759/3,445 blocks; focused runs per menu cover
-  every part), in-process test. Unattended runs queue no input events,
-  so the whole-game checks only cover its idle/hover path. -record
-  question answered (right drag becomes a ScrollCamera command). Merge:
-  the CLogicThread layout clashed with logic-r8: +0x44/+0x48 are
-  mouse_x/y (Step sets both to 1 after FinishInitialising, checked in
-  the asm), +0x220 pause_state (Step and key P).
-- wip/landscape-r8 -> 8836342: CLandscapeSurface::RenderTerrain 0x54cbd0
-  (was Render_sub_54cbd0; bounded spec 631/644 blocks), CDrawer::DrawFrame
-  0x4b26c0 (was Render_sub_4b26c0), Create, SetBlitFunction, DoFlip,
-  ~CGameDrawer (6 functions). Merge: g_dragStartX/Y declared by both it
-  and events-r8 (kept once, events-r8's g_dragSelecting/g_lastMouseX/Y
-  names).
-- **Game folder emptied again** removing landscape-r8's worktree: a Git
-  Bash `cmd //c rmdir ..\...` failed silently, `git worktree remove`
-  followed the junction. Restored from the GOG folder's `Settlers 3
-  Ultimate.zip` (1,640 files, S3.EXE SHA-256 matches). New
-  tools/remove_worktree.py (removes and checks the junction, then git
-  worktree remove); docs/tools/game_lock.md points to it.
-- Evidence on main 8836342+: full emulator suite (`--full
-  --require-coverage`, Release, 16 workers): 12,967 functions, 0
-  mismatches, 3 with incomplete coverage (the bounded DrawPanel,
-  RenderTerrain, ProcessEvents specs); `--self-test` 41/41 + RAM
-  "separate"; `--test` 1234/1234; whole-game checks against the original
-  (Debug): check_save slots 1-3 (2,000 ticks), check_random_map 384,0 and
-  448,3 (1,000 ticks), scripted-seed127 replay (3,000 ticks): all
-  identical; call counts recorded (record_call_counts.py: 130 rows).
-- The repository moved on GitHub (s3u-reverse); pushes work through the
-  redirect, `origin` still has the old URL (the user may change it).

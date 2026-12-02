@@ -3,29 +3,29 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">60.6%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="655.5" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 46.6%</title></rect>
-<text x="497.7" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">46.6%</text>
-<rect x="825.5" y="100" width="196.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 14.0%</title></rect>
-<text x="923.8" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">14.0%</text>
+<rect x="170" y="100" width="660.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 47.0%</title></rect>
+<text x="500.1" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">47.0%</text>
+<rect x="830.2" y="100" width="192" height="40" fill="#4f8fc0"><title>Verified by tests only: 13.7%</title></rect>
+<text x="926.2" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">13.7%</text>
 <rect x="1022.2" y="100" width="94.3" height="40" fill="#f2c86b"><title>Understood, not reimplemented yet: 6.7%</title></rect>
 <text x="1069.3" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#1e2924">6.7%</text>
 <rect x="1116.5" y="100" width="459.5" height="40" fill="#e8a39b"><title>Not understood yet: 32.7%</title></rect>
 <text x="1346.3" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#1e2924">32.7%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="722.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 51.4%</title></rect>
-<text x="531.1" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">51.4%</text>
-<rect x="892.2" y="154" width="207.1" height="40" fill="#4f8fc0"><title>Verified by tests only: 14.7%</title></rect>
-<text x="995.8" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">14.7%</text>
+<rect x="170" y="154" width="727.1" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 51.7%</title></rect>
+<text x="533.6" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">51.7%</text>
+<rect x="897.1" y="154" width="202.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 14.4%</title></rect>
+<text x="998.2" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">14.4%</text>
 <rect x="1099.3" y="154" width="96.5" height="40" fill="#f2c86b"><title>Understood, not reimplemented yet: 6.9%</title></rect>
 <text x="1147.6" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#1e2924">6.9%</text>
 <rect x="1195.9" y="154" width="339.8" height="40" fill="#e8a39b"><title>Not understood yet: 24.2%</title></rect>
 <text x="1365.8" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#1e2924">24.2%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="743.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 52.9%</title></rect>
-<text x="541.8" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">52.9%</text>
-<rect x="913.6" y="208" width="213.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 15.2%</title></rect>
-<text x="1020.2" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">15.2%</text>
+<rect x="170" y="208" width="748.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 53.2%</title></rect>
+<text x="544.3" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">53.2%</text>
+<rect x="918.6" y="208" width="208.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 14.8%</title></rect>
+<text x="1022.7" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">14.8%</text>
 <rect x="1126.8" y="208" width="99.4" height="40" fill="#f2c86b"><title>Understood, not reimplemented yet: 7.1%</title></rect>
 <text x="1176.5" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#1e2924">7.1%</text>
 <rect x="1226.2" y="208" width="349.8" height="40" fill="#e8a39b"><title>Not understood yet: 24.9%</title></rect>
@@ -37,7 +37,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1176.8" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 60.6% verified (46.6% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 60.6% verified (47.0% in a whole game)</text>
 <g><title>(free functions): 836 functions</title><rect x="2" y="19" width="389.7" height="568.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">(free functions)</text>
 <rect x="2.5" y="30.5" width="85.4" height="61.8" fill="#e8a39b" stroke="#ffffff" stroke-width="0.3"><title>Lobby_sub_5c67a0 @ 0x005c67a0
@@ -3315,8 +3315,8 @@
 432 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="584.2" y="755.4" width="15.5" height="17.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::OnCellClicked @ 0x00427240
 432 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="584.2" y="772.5" width="15.5" height="16.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CListView::~CListView @ 0x00423870
-416 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="584.2" y="772.5" width="15.5" height="16.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::~CListView @ 0x00423870
+416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="599.6" y="738.3" width="15.6" height="14.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::LayoutColumns @ 0x00425150
 368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="615.2" y="738.3" width="14.9" height="14.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::SetCellTextColor @ 0x00424780
@@ -3391,14 +3391,14 @@
 </g>
 <g><title>GameConfig: 62 functions</title><rect x="547.4" y="901.4" width="97.5" height="96.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="549.4" y="909.9" font-size="8.5" fill="#ffffff">GameConfig</text>
-<rect x="547.9" y="912.9" width="30.7" height="33.1" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::WriteSettings @ 0x0040f4a0
-1696 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="547.9" y="912.9" width="30.7" height="33.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::WriteSettings @ 0x0040f4a0
+1696 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="547.9" y="946" width="30.7" height="30.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::FindCD @ 0x004131d0
 1552 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="547.9" y="976.3" width="30.7" height="21.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::GetCDVideoDirectory @ 0x00412c30
 1088 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="578.6" y="912.9" width="26.5" height="23.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::WriteSerial @ 0x0040ff70
-1024 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="578.6" y="912.9" width="26.5" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::WriteSerial @ 0x0040ff70
+1024 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="605" y="912.9" width="19.8" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::GameConfig @ 0x0040d170
 768 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="624.9" y="912.9" width="19.4" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::FindCDDrive @ 0x004137e0
@@ -3409,10 +3409,10 @@
 688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="578.6" y="978" width="20.1" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::~GameConfig @ 0x0040d470
 656 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="598.7" y="936.1" width="23.8" height="16.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ReadSerial @ 0x0040fb40
-646 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="622.5" y="936.1" width="21.8" height="16.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ReadCampaigns @ 0x00410370
-592 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="598.7" y="936.1" width="23.8" height="16.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ReadSerial @ 0x0040fb40
+646 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="622.5" y="936.1" width="21.8" height="16.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ReadCampaigns @ 0x00410370
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="598.7" y="952.3" width="13.2" height="17.6" fill="#f2c86b" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::ReadSerial_tail @ 0x0040fdec
 388 bytes — Identified (purpose known)</title></rect>
 <rect x="598.7" y="969.9" width="13.2" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GameConfig::SerialNumber @ 0x00411a90
@@ -3817,8 +3817,8 @@
 576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="710.8" y="638.8" width="8.2" height="7.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowAssertmentFailed @ 0x006119b0
 112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="710.8" y="646.6" width="5.9" height="4.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::TranslateStructuredException @ 0x00610380
-48 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="710.8" y="646.6" width="5.9" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::TranslateStructuredException @ 0x00610380
+48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="710.8" y="651.2" width="5.9" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::HasPendingMessage @ 0x0060d9e0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="716.7" y="646.6" width="2.3" height="7.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::GetTimeout @ 0x0060df50
@@ -3904,14 +3904,14 @@
 672 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="681.9" y="833.4" width="14.5" height="19.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::CEditControl @ 0x00418820
 496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="681.9" y="852.8" width="14.5" height="13.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::SetMaxLength @ 0x00418e50
-352 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="681.9" y="852.8" width="14.5" height="13.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::SetMaxLength @ 0x00418e50
+352 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="696.4" y="833.4" width="11.3" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::GetText @ 0x00418a10
 304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="707.7" y="833.4" width="11.3" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::GetTextW @ 0x00418bc0
 304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="696.4" y="848.6" width="8.6" height="18" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::SetTextW @ 0x00418d40
-272 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="696.4" y="848.6" width="8.6" height="18" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::SetTextW @ 0x00418d40
+272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="705" y="848.6" width="8.7" height="8.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::SetText @ 0x00418b40
 128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="713.6" y="848.6" width="5.4" height="8.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEditControl::~CEditControl @ 0x00421f50
@@ -3990,12 +3990,12 @@
 1488 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="678.9" y="966.4" width="12.2" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::UpdateLayout @ 0x0041f550
 352 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="678.9" y="982.3" width="12.2" height="15.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CListBox::~CListBox @ 0x00421fc0
-336 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="691.2" y="966.4" width="16.3" height="11.4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CListBox::AddItem @ 0x0041f250
-336 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="707.4" y="966.4" width="11.6" height="11.4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CListBox::SetItems @ 0x0041f0f0
-240 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="678.9" y="982.3" width="12.2" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::~CListBox @ 0x00421fc0
+336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="691.2" y="966.4" width="16.3" height="11.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::AddItem @ 0x0041f250
+336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="707.4" y="966.4" width="11.6" height="11.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::SetItems @ 0x0041f0f0
+240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="691.2" y="977.8" width="11.2" height="11" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::OnLButtonDown @ 0x004203f0
 224 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="691.2" y="988.8" width="11.2" height="8.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListBox::FillBackground @ 0x00420340
@@ -4132,12 +4132,12 @@
 1904 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="931.1" y="554.9" width="29" height="16.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::Reflow @ 0x00420eb0
 864 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="960.1" y="518.5" width="18.2" height="19.1" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CTextView::AppendLine @ 0x00420a40
-624 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="960.1" y="518.5" width="18.2" height="19.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::AppendLine @ 0x00420a40
+624 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="978.3" y="518.5" width="15.8" height="19.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::CTextView @ 0x00420510
 544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="960.1" y="537.5" width="13.6" height="17.6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CTextView::SetText @ 0x00420890
-432 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="960.1" y="537.5" width="13.6" height="17.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::SetText @ 0x00420890
+432 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="960.1" y="555.1" width="13.6" height="16.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::~CTextView @ 0x0042a380
 400 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="973.7" y="537.5" width="10.5" height="16.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::GetText @ 0x00420760
@@ -4588,10 +4588,10 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Dirk::CTeam: 15 functions</title><rect x="1088.8" y="571.9" width="45.3" height="52.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1089.3" y="572.4" width="18" height="17.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::PlaceWaitingPlayers @ 0x004a0af0
-480 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="1107.3" y="572.4" width="14.4" height="17.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::FitsPlayerCounts @ 0x004a0950
-384 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1089.3" y="572.4" width="18" height="17.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::PlaceWaitingPlayers @ 0x004a0af0
+480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1107.3" y="572.4" width="14.4" height="17.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::FitsPlayerCounts @ 0x004a0950
+384 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1121.7" y="572.4" width="12" height="17.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::FirstClan @ 0x004a0cd0
 320 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1089.3" y="590.2" width="12.3" height="17.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::CheckClans @ 0x004a0e10
@@ -4610,12 +4610,12 @@
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1116.2" y="605.1" width="9.1" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::~CTeam @ 0x004a04d0
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1125.3" y="605.1" width="8.4" height="15.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::MissingFreeSlots @ 0x004a0890
-192 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1125.3" y="605.1" width="8.4" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::MissingFreeSlots @ 0x004a0890
+192 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1116.2" y="620.3" width="5.8" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::operator_less @ 0x004a05a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1122" y="620.3" width="5.8" height="3.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::AddWaitingPlayer @ 0x004a0ad0
-32 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1122" y="620.3" width="5.8" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::AddWaitingPlayer @ 0x004a0ad0
+32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1127.8" y="620.3" width="5.8" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::scalar_deleting_destructor @ 0x00414b90
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
@@ -4778,18 +4778,18 @@
 <g><title>CDropdown: 13 functions</title><rect x="774.7" y="770.3" width="42.7" height="47.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="775.2" y="770.8" width="21.1" height="21" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::CDropdown @ 0x00421c90
 672 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="796.3" y="770.8" width="20.6" height="21" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::SetItems @ 0x004221d0
-656 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="775.2" y="791.8" width="15.6" height="14.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::~CDropdown @ 0x0042b380
-336 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="796.3" y="770.8" width="20.6" height="21" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::SetItems @ 0x004221d0
+656 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="775.2" y="791.8" width="15.6" height="14.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::~CDropdown @ 0x0042b380
+336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="775.2" y="806.1" width="15.6" height="10.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnListSelect @ 0x00422670
 256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="790.8" y="791.8" width="11.4" height="13" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnArrowClicked @ 0x00422590
 224 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="790.8" y="804.8" width="11.4" height="12.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnResized @ 0x004224c0
 208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="802.1" y="791.8" width="14.7" height="7.9" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::SetSelection @ 0x00422120
-176 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="802.1" y="791.8" width="14.7" height="7.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::SetSelection @ 0x00422120
+176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="802.1" y="799.7" width="7.4" height="8.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnFocusChanged @ 0x00422770
 96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="809.5" y="799.7" width="7.4" height="8.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::Draw @ 0x004227d0
@@ -4982,8 +4982,8 @@
 432 bytes — Classified (class/role known)</title></rect>
 </g>
 <g><title>Win32::CThread: 11 functions</title><rect x="1001.2" y="624.4" width="45" height="40.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1001.7" y="624.9" width="27.1" height="24.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::HandleUnhandledException @ 0x0060e5e0
-1008 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1001.7" y="624.9" width="27.1" height="24.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::HandleUnhandledException @ 0x0060e5e0
+1008 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1001.7" y="649.5" width="27.1" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::Start @ 0x0060e060
 624 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1028.8" y="624.9" width="17" height="21.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::SetPriority @ 0x0060e9d0
@@ -5038,14 +5038,14 @@
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1127.9" y="657" width="5.5" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CTimer::scalar_deleting_destructor @ 0x0060cf70
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1127.9" y="662.7" width="5.5" height="1.9" fill="#a8c8e6"><title>Win32::CTimer::TimeProc @ 0x0060d640
-16 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1127.9" y="662.7" width="5.5" height="1.9" fill="#4f8fc0"><title>Win32::CTimer::TimeProc @ 0x0060d640
+16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CCDAudio: 15 functions</title><rect x="1133.9" y="624.4" width="40.9" height="40.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1134.4" y="624.9" width="25.7" height="24.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCDAudio::CreateCallbackWindow @ 0x006157c0
 960 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1134.4" y="649.5" width="25.7" height="15.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCDAudio::CallbackWindowProc @ 0x00615bd0
-592 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1134.4" y="649.5" width="25.7" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCDAudio::CallbackWindowProc @ 0x00615bd0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1160.1" y="624.9" width="7.5" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCDAudio::DoPlay @ 0x00615ee0
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1167.6" y="624.9" width="6.7" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CCDAudio::Open @ 0x00615740
@@ -5128,12 +5128,12 @@
 32 bytes — Classified (class/role known)</title></rect>
 </g>
 <g><title>Win32::CStructuredException: 5 functions</title><rect x="817.4" y="878.9" width="37.6" height="40.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="817.9" y="879.4" width="22.6" height="28.4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::Describe @ 0x00614870
-976 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="840.4" y="879.4" width="14.1" height="28.4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::CStructuredException @ 0x00614610
-608 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="817.9" y="907.8" width="19.7" height="11.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::CStructuredException_copy @ 0x006103c0
-336 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="817.9" y="879.4" width="22.6" height="28.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::Describe @ 0x00614870
+976 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="840.4" y="879.4" width="14.1" height="28.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::CStructuredException @ 0x00614610
+608 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="817.9" y="907.8" width="19.7" height="11.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::CStructuredException_copy @ 0x006103c0
+336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="837.6" y="907.8" width="15" height="11.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CStructuredException::~CStructuredException @ 0x0060e490
 256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="852.6" y="907.8" width="1.9" height="11.2" fill="#4f8fc0"><title>Win32::CStructuredException::scalar_deleting_destructor @ 0x0060e590
@@ -5248,8 +5248,8 @@
 624 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1089.4" y="665.7" width="16.6" height="23.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CProgressBar::Draw @ 0x004232f0
 592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1071.9" y="689" width="19.4" height="13.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CProgressBar::SetProgress @ 0x00423160
-400 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1071.9" y="689" width="19.4" height="13.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CProgressBar::SetProgress @ 0x00423160
+400 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1091.3" y="689" width="11.6" height="13.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CProgressBar::~CProgressBar @ 0x00429c70
 240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1102.9" y="689" width="3.1" height="13.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CProgressBar::scalar_deleting_destructor @ 0x00429c30
@@ -5448,10 +5448,10 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Win32::CApplication: 8 functions</title><rect x="998.7" y="703" width="35.7" height="31.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="999.2" y="703.5" width="25.6" height="16.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::HandleUnhandledException @ 0x0060f010
-640 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="999.2" y="719.8" width="25.6" height="14.6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::DetachFromMedium @ 0x0060edb0
-576 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="999.2" y="703.5" width="25.6" height="16.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::HandleUnhandledException @ 0x0060f010
+640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="999.2" y="719.8" width="25.6" height="14.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::DetachFromMedium @ 0x0060edb0
+576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1024.8" y="703.5" width="9.1" height="18.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::CApplication @ 0x0060ec50
 256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1024.8" y="721.8" width="9.1" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::~CApplication @ 0x0060ed50
@@ -5608,8 +5608,8 @@
 <g><title>DirectX::CGameThread: 11 functions</title><rect x="888.4" y="869.8" width="30.8" height="32.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="888.9" y="870.3" width="29.8" height="13.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameThread::OnStart @ 0x005b6160
 624 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="888.9" y="883.8" width="14.4" height="11" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameThread::CGameThread @ 0x005b5f60
-243 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="888.9" y="883.8" width="14.4" height="11" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameThread::CGameThread @ 0x005b5f60
+243 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="888.9" y="894.8" width="14.4" height="7.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameThread::Main @ 0x005b63d0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="903.3" y="883.8" width="10.7" height="8.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameThread::~CGameThread @ 0x005b60a0
@@ -5694,10 +5694,10 @@
 <g><title>Win32::CWin32Waitable: 6 functions</title><rect x="986.2" y="734.9" width="32.7" height="29.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="986.7" y="735.4" width="14" height="28.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::Wait @ 0x0060c060
 608 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1000.7" y="735.4" width="17.7" height="10.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::WaitForDispatchingMessages @ 0x0060c2c0
-288 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="1000.7" y="745.9" width="10.6" height="17.6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::MsgWaitFor @ 0x0060c3e0
-288 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1000.7" y="735.4" width="17.7" height="10.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::WaitForDispatchingMessages @ 0x0060c2c0
+288 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1000.7" y="745.9" width="10.6" height="17.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::MsgWaitFor @ 0x0060c3e0
+288 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1011.3" y="745.9" width="7.1" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::~CWin32Waitable @ 0x0060bfe0
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1011.3" y="757.6" width="5.3" height="5.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWin32Waitable::scalar_deleting_destructor @ 0x0060bf90
@@ -5742,8 +5742,8 @@
 32 bytes — Classified (class/role known)</title></rect>
 </g>
 <g><title>CDialog: 8 functions</title><rect x="1083" y="734.9" width="31.8" height="29.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1083.5" y="735.4" width="20.1" height="18.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CDialog::OnKeyDown @ 0x00427940
-576 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1083.5" y="735.4" width="20.1" height="18.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDialog::OnKeyDown @ 0x00427940
+576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1083.5" y="753.9" width="20.1" height="9.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDialog::FillBackground @ 0x00427b80
 299 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1103.6" y="735.4" width="10.7" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDialog::CDialog @ 0x00427850
@@ -5914,8 +5914,8 @@
 560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1049.7" y="764.5" width="14.1" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::CMessagedThread @ 0x0060f290
 176 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1049.7" y="772.5" width="14.1" height="7.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::Start @ 0x0060f390
-160 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1049.7" y="772.5" width="14.1" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::Start @ 0x0060f390
+160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1049.7" y="779.8" width="8.5" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::~CMessagedThread @ 0x0060f340
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1049.7" y="785.9" width="8.5" height="4.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::scalar_deleting_destructor @ 0x00610210
@@ -5944,8 +5944,8 @@
 16 bytes — Identified (purpose known)</title></rect>
 </g>
 <g><title>CGroupControl: 10 functions</title><rect x="1093.1" y="764" width="28" height="27.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1093.6" y="764.5" width="16" height="17.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::SetEnabled @ 0x0041a680
-432 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1093.6" y="764.5" width="16" height="17.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::SetEnabled @ 0x0041a680
+432 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1093.6" y="781.8" width="16" height="9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::CGroupControl @ 0x0041a5a0
 224 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1109.7" y="764.5" width="11" height="5.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::~CGroupControl @ 0x0041e210
@@ -6390,8 +6390,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CDrawThread: 9 functions</title><rect x="996.9" y="862.4" width="20.4" height="23.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="997.4" y="862.9" width="10.3" height="7.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>CDrawThread::OnStart @ 0x0042c390
-127 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="997.4" y="862.9" width="10.3" height="7.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawThread::OnStart @ 0x0042c390
+127 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1007.7" y="862.9" width="9.1" height="7.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawThread::CreateDrawer @ 0x0042c6a0
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="997.4" y="870.7" width="9" height="7.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawThread::Draw @ 0x0042c710
@@ -7472,8 +7472,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1136.7" y="972.9" width="3.6" height="2.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CObject::~CObject @ 0x00610330
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1140.4" y="970.6" width="1.8" height="4.6" fill="#a8c8e6"><title>Win32::CObject::CObject_copy @ 0x00610800
-16 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1140.4" y="970.6" width="1.8" height="4.6" fill="#4f8fc0"><title>Win32::CObject::CObject_copy @ 0x00610800
+16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCSkipListIterBase: 1 functions</title><rect x="1136.2" y="975.6" width="6.4" height="8.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1136.7" y="976.1" width="5.4" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListIterBase::operator_increment @ 0x00499df0
@@ -7582,8 +7582,8 @@
 32 bytes — Classified (class/role known)</title></rect>
 </g>
 <g><title>ostrstream: 1 functions</title><rect x="1169.8" y="977.7" width="5" height="4.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1170.3" y="978.2" width="4" height="3.4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>ostrstream::CompleteDestructor @ 0x00614c40
-32 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1170.3" y="978.2" width="4" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ostrstream::CompleteDestructor @ 0x00614c40
+32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCValSkipListDict_int: 1 functions</title><rect x="1154.7" y="982.1" width="4.2" height="5.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1155.2" y="982.6" width="3.2" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDict_int::base_less_than @ 0x00428100
@@ -7626,8 +7626,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CTrace: 1 functions</title><rect x="1163" y="992.8" width="4.3" height="2.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1163.5" y="993.3" width="3.3" height="1.6" fill="#a8c8e6"><title>Win32::CTrace::CTrace_copy @ 0x006103b0
-16 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1163.5" y="993.3" width="3.3" height="1.6" fill="#4f8fc0"><title>Win32::CTrace::CTrace_copy @ 0x006103b0
+16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>CTextException: 1 functions</title><rect x="1163" y="995.4" width="4.3" height="2.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1163.5" y="995.9" width="3.3" height="1.6" fill="#e8a39b"><title>CTextException::vf02 @ 0x00451100
@@ -32947,15 +32947,15 @@
 </g>
 </g>
 <g><rect x="1176.8" y="661.7" width="291.7" height="184.5" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1181.8" y="674.7" font-size="12" font-weight="600" fill="#ffffff">C runtime — 9.8% verified (3.5% in a whole game)</text>
+<text x="1181.8" y="674.7" font-size="12" font-weight="600" fill="#ffffff">C runtime — 9.8% verified (6.6% in a whole game)</text>
 <g><title>(free functions): 453 functions</title><rect x="1178.8" y="680.7" width="274.9" height="163.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="1180.8" y="689.2" font-size="8.5" fill="#ffffff">(free functions)</text>
 <rect x="1179.3" y="692.2" width="35.5" height="58.2" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62c25f @ 0x0062c25f
 3612 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1179.3" y="750.4" width="35.5" height="41.8" fill="#e8a39b" stroke="#ffffff" stroke-width="0.3"><title>_input @ 0x00629011
 2597 bytes — Classified (class/role known)</title></rect>
-<rect x="1179.3" y="792.2" width="35.5" height="29.9" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>_output @ 0x00624cb0
-1857 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1179.3" y="792.2" width="35.5" height="29.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>_output @ 0x00624cb0
+1857 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1179.3" y="822.1" width="35.5" height="21.6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62a103 @ 0x0062a103
 1341 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1214.8" y="692.2" width="24.2" height="29.2" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62d693 @ 0x0062d693
@@ -33062,8 +33062,8 @@
 318 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1440.6" y="692.2" width="12.6" height="14.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_623ad5 @ 0x00623ad5
 312 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1305.4" y="706.3" width="13.5" height="13.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>FindVITargetTypeInstance @ 0x0061fcc0
-312 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1305.4" y="706.3" width="13.5" height="13.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>FindVITargetTypeInstance @ 0x0061fcc0
+312 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1305.4" y="719.6" width="13.5" height="13.1" fill="#f2c86b" stroke="#ffffff" stroke-width="0.3"><title>_longjmp @ 0x00621fc0
 309 bytes — Identified (purpose known)</title></rect>
 <rect x="1305.4" y="732.7" width="13.5" height="13" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_629f98 @ 0x00629f98
@@ -33084,8 +33084,8 @@
 280 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1305.4" y="831.8" width="13.5" height="11.9" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>_flsbuf @ 0x00624b98
 280 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1318.8" y="706.3" width="13" height="12.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>__RTDynamicCast @ 0x0061f9f0
-279 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1318.8" y="706.3" width="13" height="12.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>__RTDynamicCast @ 0x0061f9f0
+279 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1331.8" y="706.3" width="12.8" height="12.3" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62df79 @ 0x0062df79
 275 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1344.6" y="706.3" width="12.7" height="12.3" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62c080 @ 0x0062c080
@@ -33104,8 +33104,8 @@
 251 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1430" y="706.3" width="11.6" height="12.3" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_620847 @ 0x00620847
 250 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1441.7" y="706.3" width="11.6" height="12.3" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>FindMITargetTypeInstance @ 0x0061fbc7
-249 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1441.7" y="706.3" width="11.6" height="12.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>FindMITargetTypeInstance @ 0x0061fbc7
+249 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1318.8" y="718.6" width="11" height="12.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>_fread_lk @ 0x0062169c
 232 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1318.8" y="730.7" width="11" height="12" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_627b87 @ 0x00627b87
@@ -33142,8 +33142,8 @@
 200 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1392.6" y="718.6" width="10.3" height="11" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62d5cc @ 0x0062d5cc
 199 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1402.9" y="718.6" width="10.3" height="11" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>__RTtypeid @ 0x0061f911
-198 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1402.9" y="718.6" width="10.3" height="11" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>__RTtypeid @ 0x0061f911
+198 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1413.2" y="718.6" width="10.1" height="11" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62473b @ 0x0062473b
 194 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1423.2" y="718.6" width="10.1" height="11" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_625e10 @ 0x00625e10
@@ -33384,8 +33384,8 @@
 92 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1395.5" y="764" width="7.3" height="7" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62d174 @ 0x0062d174
 90 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1402.8" y="764" width="7.3" height="7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>FindSITargetTypeInstance @ 0x0061fb6d
-90 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1402.8" y="764" width="7.3" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>FindSITargetTypeInstance @ 0x0061fb6d
+90 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1410.1" y="764" width="7.2" height="7" fill="#f2c86b" stroke="#ffffff" stroke-width="0.3"><title>__fload_withFB @ 0x0062a6e5
 89 bytes — Identified (purpose known)</title></rect>
 <rect x="1417.4" y="764" width="7.2" height="7" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62b832 @ 0x0062b832
@@ -33506,8 +33506,8 @@
 57 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1416.1" y="784.3" width="5.4" height="6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>_strncmp @ 0x006213d0
 56 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1421.5" y="784.3" width="5.4" height="6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>write_string @ 0x00625457
-56 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1421.5" y="784.3" width="5.4" height="6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>write_string @ 0x00625457
+56 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1426.8" y="784.3" width="5.4" height="6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_61ef81 @ 0x0061ef81
 56 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1432.2" y="784.3" width="5.3" height="6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_627993 @ 0x00627993
@@ -33520,8 +33520,8 @@
 54 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1399.6" y="790.3" width="5.5" height="5.6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_61ec26 @ 0x0061ec26
 54 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1399.6" y="795.9" width="5.5" height="5.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>write_char @ 0x006253f1
-53 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1399.6" y="795.9" width="5.5" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>write_char @ 0x006253f1
+53 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1399.6" y="801.3" width="5.5" height="5.5" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62afa7 @ 0x0062afa7
 53 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1399.6" y="806.8" width="5.5" height="5.5" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>IOS_sub_61d38d @ 0x0061d38d
@@ -33538,8 +33538,8 @@
 49 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1399.6" y="838.6" width="5.5" height="5.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>_fsopen @ 0x00621512
 49 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1405.1" y="790.3" width="5.5" height="5.1" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>write_multi_char @ 0x00625426
-49 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1405.1" y="790.3" width="5.5" height="5.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>write_multi_char @ 0x00625426
+49 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1410.6" y="790.3" width="5.5" height="5.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62c22e @ 0x0062c22e
 49 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1416.1" y="790.3" width="5.4" height="5.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_624430 @ 0x00624430
@@ -33660,8 +33660,8 @@
 35 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1423.7" y="809.9" width="4.3" height="4.6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>__abnormal_termination @ 0x0061ef26
 35 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1428" y="809.9" width="4.3" height="4.6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>PMDtoOffset @ 0x0061fdf8
-35 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1428" y="809.9" width="4.3" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>PMDtoOffset @ 0x0061fdf8
+35 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1432.3" y="809.9" width="4.2" height="4.6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>ftell @ 0x00621810
 34 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1436.5" y="809.9" width="4.2" height="4.6" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>pow @ 0x00621da0
@@ -33698,8 +33698,8 @@
 28 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1423.8" y="835.6" width="3.9" height="4.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_61fb1f @ 0x0061fb1f
 28 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1423.8" y="839.7" width="3.9" height="4" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>strftime @ 0x0062082c
-27 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1423.8" y="839.7" width="3.9" height="4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>strftime @ 0x0062082c
+27 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1427.6" y="814.5" width="3.7" height="4.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_6222ed @ 0x006222ed
 27 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1431.4" y="814.5" width="3.7" height="4.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62847b @ 0x0062847b
@@ -33716,8 +33716,8 @@
 26 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1427.6" y="818.6" width="3.9" height="3.8" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_61f170 @ 0x0061f170
 26 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1427.6" y="822.4" width="3.9" height="3.8" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>FindCompleteObject @ 0x0061fb53
-26 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1427.6" y="822.4" width="3.9" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>FindCompleteObject @ 0x0061fb53
+26 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1427.6" y="826.2" width="3.9" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>_set_se_translator @ 0x00622a47
 25 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1427.6" y="829.8" width="3.9" height="3.5" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>_spawnl @ 0x00620814
@@ -33768,8 +33768,8 @@
 19 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1435.1" y="829.7" width="3" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>atoi @ 0x0061f39d
 19 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1435.1" y="833.3" width="3" height="3.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>_malloc @ 0x00621784
-18 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1435.1" y="833.3" width="3" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>_malloc @ 0x00621784
+18 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1435.1" y="836.8" width="3" height="3.5" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_624563 @ 0x00624563
 18 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1435.1" y="840.3" width="3" height="3.5" fill="#f2c86b" stroke="#ffffff" stroke-width="0.3"><title>__frnd @ 0x0062d28f
@@ -33780,8 +33780,8 @@
 17 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1444.3" y="826" width="3.1" height="3.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>__exit @ 0x0061f0a8
 17 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1447.4" y="826" width="2.9" height="3.1" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>get_int64_arg @ 0x0062549c
-16 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1447.4" y="826" width="2.9" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>get_int64_arg @ 0x0062549c
+16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1450.3" y="826" width="2.9" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>strcpy @ 0x00627330
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1438.1" y="829.2" width="2.9" height="3.1" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>IOS_sub_61d00c @ 0x0061d00c
@@ -33792,14 +33792,14 @@
 15 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
 <rect x="1438.1" y="838.1" width="2.9" height="2.9" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62e6aa @ 0x0062e6aa
 15 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1438.1" y="841" width="2.9" height="2.7" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>get_short_arg @ 0x006254ac
-14 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1438.1" y="841" width="2.9" height="2.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>get_short_arg @ 0x006254ac
+14 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1441.1" y="829.2" width="3.2" height="2.5" fill="#7d8590" stroke="#ffffff" stroke-width="0.3"><title>CRT_sub_62e69c @ 0x0062e69c
 14 bytes — C runtime, provided by the platform library (not reimplemented)</title></rect>
-<rect x="1444.2" y="829.2" width="3.2" height="2.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>operator_new @ 0x0061efb9
-14 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="1447.4" y="829.2" width="2.9" height="2.5" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>get_int_arg @ 0x0062548f
-13 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1444.2" y="829.2" width="3.2" height="2.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>operator_new @ 0x0061efb9
+14 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1447.4" y="829.2" width="2.9" height="2.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>get_int_arg @ 0x0062548f
+13 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1450.3" y="829.2" width="2.9" height="2.5" fill="#f2c86b" stroke="#ffffff" stroke-width="0.3"><title>AtexitReg_61e6d6 @ 0x0061e6d6
 13 bytes — Identified (purpose known)</title></rect>
 <rect x="1441.1" y="831.7" width="2.9" height="2.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>srand @ 0x0061f7f5
@@ -33990,8 +33990,8 @@
 34 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>bad_typeid: 1 functions</title><rect x="1463.5" y="834.9" width="3" height="5.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1464" y="835.4" width="2" height="4.2" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>bad_typeid::bad_typeid @ 0x0061f9d7
-25 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1464" y="835.4" width="2" height="4.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>bad_typeid::bad_typeid @ 0x0061f9d7
+25 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>std::length_error: 1 functions</title><rect x="1459.5" y="840" width="3.5" height="4.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1460" y="840.5" width="2.5" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::length_error::length_error @ 0x0061e62e
@@ -35760,10 +35760,10 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>std: 3 functions</title><rect x="1586.3" y="978.5" width="11.7" height="8.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1586.8" y="979" width="4.9" height="7.1" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>std::_Xlen @ 0x0061e4fa
-90 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="1591.7" y="979" width="5.8" height="6" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>std::_Xran @ 0x0061e646
-90 bytes — Verified by tests, no whole-game check yet</title></rect>
+<rect x="1586.8" y="979" width="4.9" height="7.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::_Xlen @ 0x0061e4fa
+90 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1591.7" y="979" width="5.8" height="6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::_Xran @ 0x0061e646
+90 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1591.7" y="985" width="5.8" height="1.1" fill="#4f8fc0"><title>std::_Construct_596650 @ 0x00596650
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
