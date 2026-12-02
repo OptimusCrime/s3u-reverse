@@ -4338,3 +4338,222 @@ SPECS += [
          presets=ww_world, callees=WW_CALLEES, new_fails=0.2, new_fails_size=(0x1c, 8),
          exempt_blocks=(0x60c493,)),
 ]
+
+
+# -- framework-r12: Win32::CStructuredException and the SE translator
+# (win32_structured_exception.cpp). The exception object is at world 0
+# (0x338 bytes: code +0x18, EXCEPTION_RECORD +0x1c, CONTEXT +0x6c); the
+# constructor's EXCEPTION_POINTERS at SE_POINTERS point at a record and a
+# context in SE_RECORD / SE_CONTEXT (lazily random, the code and
+# ExceptionInformation[0] pinned). RecordExceptionInfo 0x61b990 (writes
+# errorlog.txt) is a probe; so is Describe 0x614870 when the constructor
+# calls it (it has its own spec; run inside the constructor it would leave
+# its stack buffer's address in the heap's strstreambuf, and the two frames
+# differ): its effect gives the result string a buffer in SE_DESCRIPTION
+# (or none), whose count byte decides the erase's split.
+SE_POINTERS = SCRATCH + 20 * SCRATCH_SLOT_BYTES
+SE_RECORD = SCRATCH + 21 * SCRATCH_SLOT_BYTES
+SE_CONTEXT = SCRATCH + 22 * SCRATCH_SLOT_BYTES
+SE_DESCRIPTION = SCRATCH + 23 * SCRATCH_SLOT_BYTES
+SE_CODES = (0xC0000005, 0xC0000005, 0xC0000094, 0xC00000FD, 0xC000008E, 0xC000008D, 0xC0000090, 0xC0000091,
+            0xC0000092, 0xC0000093, 0xC000008F, 0x80000003, 0xE06D7363, 0)
+
+
+def se_code(rng, pool) -> int:
+    return rng.getrandbits(32) if rng.random() < 0.15 else rng.choice(SE_CODES)
+
+
+def se_pointers_world(rng, pool, args):
+    fields = [(SE_POINTERS, WORLD_BASE + SE_RECORD, 4), (SE_POINTERS + 4, WORLD_BASE + SE_CONTEXT, 4),
+              (SE_RECORD, args[0], 4), (SE_DESCRIPTION, rng.choice([0, 1, 2, 0xfe, 0xff]), 1)]
+    if rng.random() < 0.6:
+        fields.append((SE_RECORD + 0x14, rng.choice([0, 1]), 4))
+    for i in range(0x40):
+        fields.append((SE_DESCRIPTION + 1 + i, rng.randint(1, 255), 1))
+    fields.append((SE_DESCRIPTION + 0x41, 0, 1))
+    return fields
+
+
+def se_describe_effect(machine, ecx, args, h):
+    """Describe: the result string gets SE_DESCRIPTION's text (or no buffer)."""
+    ptr = 0 if h & 3 == 0 else WORLD_BASE + SE_DESCRIPTION + 1
+    length = 0 if ptr == 0 else (h >> 8) % 0x41
+    machine.guest_write(args[0], struct.pack("<BxxxIII", h >> 40 & 0xff, ptr, length, length + (h >> 16) % 8))
+
+
+SE_CALLEES = {0x0061b990: (2, "cdecl", "probe"),
+              0x00614870: (1, "thiscall", "probe", se_describe_effect, lambda machine, ecx, args: ("local",))}
+
+
+def se_object_world(rng, pool, args):
+    """A structured exception at world 0 for Describe: a code, often an
+    access violation with ExceptionInformation[0] 0 or 1, sometimes a null
+    address."""
+    fields = [(0x18, se_code(rng, pool), 4)]
+    if rng.random() < 0.6:
+        fields.append((0x30, rng.choice([0, 1]), 4))
+    if rng.random() < 0.15:
+        fields.append((0x28, 0, 4))
+    return fields
+
+
+# Describe's strstreambuf (0x64 bytes, the first block of the fake heap,
+# emu.HEAP_OFFSET) keeps pointers into the caller's 0x4000-byte stack
+# buffer (_base, _ebuf, _pbase, _pptr, _epptr, _eback, _gptr, _egptr at
+# +0x10..+0x2f), which lies at different addresses in the two frames
+# (ignore_bytes; the text written through them, pptr - pbase characters,
+# is compared in the result string).
+SE_STREAMBUF_POINTERS = tuple(range(0x01fc0000 + 0x10, 0x01fc0000 + 0x30))
+
+# The thrown object (in the translator's frame): everything but the three
+# padding bytes after the message's allocator byte (+9..+0xb, never written).
+SE_THROWN = ((0x0, 0x9), (0xc, 0x338 - 0xc))
+
+SPECS += [
+    Spec("Win32_CStructuredException_Construct", 0x00614610, "thiscall",
+         [se_code, one_of(WORLD_BASE + SE_POINTERS), mostly_derived], presets=se_pointers_world,
+         callees=SE_CALLEES,
+         # Dead: the _Eos after the inlined erase(0, npos) of the message and
+         # of the description (new length 0, for which _Grow returns false).
+         exempt_blocks=(0x00614761, 0x0061483c)),
+    Spec("Win32_TranslateStructuredException", 0x00610380, "cdecl", [se_code, one_of(WORLD_BASE + SE_POINTERS)],
+         presets=se_pointers_world, callees=SE_CALLEES, thrown_object=SE_THROWN),
+    # The result's allocator byte is an uninitialized stack byte of the
+    # original (ignore_bytes; MSVC 6.0's allocator is an empty class).
+    Spec("Win32_CStructuredException_Describe", 0x00614870, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=se_object_world, ignore_bytes=(STRING_RESULT,) + SE_STREAMBUF_POINTERS,
+         # Dead: the null checks of the stream that operator<< returns (it
+         # returns *this; 0x61492c, 0x6149ab, 0x614a00) and pcount()'s
+         # pptr < pbase (0x614ae9: the put pointer never moves back).
+         exempt_blocks=(0x0061492c, 0x006149ab, 0x00614a00, 0x00614ae9)),
+    Spec("Win32_CStructuredException_CopyConstruct", 0x006103c0, "thiscall", [one_of(STRING_OTHER_PTR), mostly_derived],
+         presets=member_strings((), (0x08,)), globals=null_string_count,
+         # Dead: the inlined assign's cap of a length above 0xFFFFFFFF and
+         # its self-assignment path (as in the other exception copies).
+         exempt_blocks=(0x0061041f, 0x00610426)),
+    Spec("OstrstreamCompleteDestructor", 0x00614c40, "thiscall", [],
+         callees={0x0061db5c: (0, "thiscall", "probe"), 0x0061cb9e: (0, "thiscall", "probe")}),
+    Spec("Win32_CObject_CopyConstruct", 0x00610800, "thiscall", [anything]),
+    Spec("CTrace_CopyConstruct", 0x006103b0, "thiscall", [anything]),
+]
+
+
+# -- framework-r12: the unhandled-exception handlers (win32_unhandled.cpp).
+# The thread is at world 0 (+0x24: its parent UH_PARENT or null); the
+# exception at UH_EXC; the application g_app (0x7e9168) at UH_APP (vbtable
+# at +4 -> UH_VBTABLE, whose second entry 0x10 puts the CThread part at
+# +0x14). Parent, application thread and exception use the fake vtable:
+# slot 0 the deleting destructor, slot 4 Describe(String* result) (its
+# effect gives the stack result a string on UH_TEXT's buffer, or none, and
+# returns it), slot 0xc IsMessagedThread. Probed: __RTDynamicCast,
+# CMessagedThread::PostThreadMessage, DebugLog, the cerr calls (text by
+# contents; operator<< and put return the stream), ostream_ApplyManipulator
+# and exit (ends the run like a throw). MessageBoxA is an API probe.
+UH_PARENT = SCRATCH + 24 * SCRATCH_SLOT_BYTES
+UH_EXC = SCRATCH + 25 * SCRATCH_SLOT_BYTES
+UH_APP = SCRATCH + 26 * SCRATCH_SLOT_BYTES
+UH_VBTABLE = SCRATCH + 27 * SCRATCH_SLOT_BYTES
+UH_TEXT = SCRATCH + 28 * SCRATCH_SLOT_BYTES
+
+
+def uh_kind(rng, pool) -> int:
+    return rng.getrandbits(32) if rng.random() < 0.1 else rng.choice([0, 1, 2, 3, 4])
+
+
+def uh_world(rng, pool, args):
+    fields = [(0x24, 0 if rng.random() < 0.3 else WORLD_BASE + UH_PARENT, 4),
+              (UH_PARENT, FAKE_VTABLE, 4), (UH_EXC, FAKE_VTABLE, 4),
+              (UH_APP + 4, WORLD_BASE + UH_VBTABLE, 4), (UH_VBTABLE + 4, 0x10, 4), (UH_APP + 0x14, FAKE_VTABLE, 4),
+              (UH_TEXT, rng.choice([0, 1, 2, 0xfe, 0xff]), 1)]
+    for i in range(0x30):
+        fields.append((UH_TEXT + 1 + i, rng.randint(0x20, 0x7e), 1))
+    fields.append((UH_TEXT + 0x31, 0, 1))
+    return fields
+
+
+def uh_globals(rng, pool, args):
+    return [(0x007E9168, WORLD_BASE + UH_APP, 4)]
+
+
+def uh_describe_effect(machine, ecx, args, h):
+    """Describe: the result string gets UH_TEXT's text (or no buffer); EAX = result."""
+    ptr = 0 if h & 7 == 0 else WORLD_BASE + UH_TEXT + 1
+    length = 0 if ptr == 0 else (h >> 8) % 0x31
+    machine.guest_write(args[0], struct.pack("<BxxxIII", h >> 40 & 0xff, ptr, length, length + (h >> 16) % 8))
+    return args[0]
+
+
+def uh_text_record(machine, ecx, args):
+    return (machine.guest_read(args[0], 0x100).split(b"\0")[0],)
+
+
+UH_CALLEES = {0x0061f9f0: (5, "cdecl", "probe"),  # __RTDynamicCast
+              0x0060f480: (3, "thiscall", "probe"),  # CMessagedThread::PostThreadMessage
+              0x00428720: (1, "cdecl", "probe"),  # DebugLog
+              0x0061c6b2: (1, "thiscall", "this", None, uh_text_record),  # cerr << text
+              0x0061c4f0: (1, "thiscall", "this"),  # put('\n')
+              0x004063f0: (1, "thiscall", "this"),  # ostream_ApplyManipulator(flush)
+              0x0061f097: (1, "cdecl", "throw")}  # exit
+UH_VIRTUALS = {0x0: 1, 0x4: (1, {0: ()}, {"effect_eax": True}), 0xc: 0}
+
+SPECS += [
+    # Dead (both): the null checks of the constant texts (a jump to the
+    # assignment of "" at 0x60e8ed / 0x60f17d and 0x60f22f).
+    Spec("Win32_CThread_HandleUnhandledException", 0x0060e5e0, "thiscall",
+         [uh_kind, one_of(WORLD_BASE + UH_EXC)], eax_mask=0, presets=uh_world, globals=uh_globals,
+         callees=UH_CALLEES, virtuals=UH_VIRTUALS, virtual_effects={0x4: uh_describe_effect},
+         # and 0x60e989, the _Eos after the message's erase(0, npos) (new
+         # length 0, for which _Grow returns false).
+         exempt_blocks=(0x0060e8ed, 0x0060e989)),
+    Spec("Win32_CApplication_HandleUnhandledException", 0x0060f010, "thiscall",
+         [uh_kind, one_of(WORLD_BASE + UH_EXC)], eax_mask=0, presets=uh_world, globals=uh_globals,
+         callees=UH_CALLEES, virtuals=UH_VIRTUALS, virtual_effects={0x4: uh_describe_effect},
+         exempt_blocks=(0x0060f17d, 0x0060f1a2, 0x0060f22f)),
+]
+
+
+# -- framework-r12: thread and application members (win32_thread_members.cpp).
+# The CGameThread constructor runs CThread's, CEvent's (CreateEventA probe)
+# and CCriticalSection's constructors for real; operator new fails in some
+# cases (the event's or the section's block), so ThrowOutOfMemory (a
+# "throw" callee) is reached. CMessagedThread::Start: the object at world 0
+# has its vbtable at TM_VBTABLE (the CThread part at +0xc); CThread::Start
+# is a probe; the event is constructed, created, waited for
+# (WaitForSingleObject) and closed for real. DetachFromMedium: the
+# application at world 0 (+8 hInstance); DetachModule is a probe (any
+# result, negative ones about half the time), ThrowHResult a "throw" callee
+# whose message string is recorded by contents (it lies in the caller's
+# frame).
+TM_VBTABLE = SCRATCH + 29 * SCRATCH_SLOT_BYTES
+
+
+def tm_messaged_world(rng, pool, args):
+    return [(0x0, WORLD_BASE + TM_VBTABLE, 4), (TM_VBTABLE + 4, 0x0c, 4)]
+
+
+def tm_hresult_record(machine, ecx, args):
+    allocator = machine.guest_read(args[2], 1)
+    ptr, length, capacity = struct.unpack("<III", machine.guest_read(args[2] + 4, 12))
+    text = machine.guest_read(ptr, length + 1) if ptr else None
+    return (args[0], args[1], allocator, length, capacity, text)
+
+
+SPECS += [
+    Spec("DirectX_CGameThread_Construct", 0x005b5f60, "thiscall", [], new_fails=0.3,
+         new_fails_size=(0x14, 0x18), callees={0x00610960: (1, "thiscall", "throw")}),
+    # Dead (exempt): 0x60f3cd, the null result of operator new (Start then
+    # calls Create on null: out of memory crashes the original anyway).
+    Spec("Win32_CMessagedThread_Start", 0x0060f390, "thiscall", [anything], presets=tm_messaged_world,
+         callees={0x0060e060: (1, "thiscall", "probe")}, exempt_blocks=(0x0060f3cd,)),
+    # Dead (exempt): 0x60eebe frees the first temporary's buffer when its
+    # count is 0 or full, but the message and the second temporary share the
+    # fresh buffer (count 2, one left after the second temporary's free);
+    # everything from 0x60ef0f runs after ThrowHResult, which never returns
+    # (the message's destruction).
+    Spec("Win32_CApplication_DetachFromMedium", 0x0060edb0, "thiscall", [anything], globals=empty_text,
+         callees={0x0061b190: (2, "stdcall", "probe"),
+                  0x00611050: (3, "thiscall", "throw", None, tm_hresult_record)},
+         exempt_blocks=(0x0060eebe, 0x0060ef0f, 0x0060ef26, 0x0060ef2d, 0x0060ef32, 0x0060ef5a, 0x0060ef62,
+                        0x0060ef64, 0x0060ef68, 0x0060ef8e, 0x0060ef9a, 0x0060ef9e, 0x0060efa3, 0x0060efad,
+                        0x0060efb1, 0x0060efc9)),
+]

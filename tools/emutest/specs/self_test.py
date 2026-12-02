@@ -171,3 +171,13 @@ SELF_TEST += [
     # with EAX left out, so only the EDX comparison can catch it.
     Spec("Crt_alldiv", 0x00627fa0, "stdcall", [cra_dword] * 4, eax_mask=0, out_registers=("edx",)),
 ]
+
+SELF_TEST += [
+    # ignore_bytes on Describe's strstreambuf pointers (+0x10..+0x2f of the
+    # first heap block, framework-r12): the wrong variants flip the byte just
+    # below (+0x0f, x_lastc) or just above (+0x30) them.
+    Spec("WrongStructuredDescribeStreambufLow", 0x00614870, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=se_object_world, ignore_bytes=(STRING_RESULT,) + SE_STREAMBUF_POINTERS, max_cases=20),
+    Spec("WrongStructuredDescribeStreambufHigh", 0x00614870, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=se_object_world, ignore_bytes=(STRING_RESULT,) + SE_STREAMBUF_POINTERS, max_cases=20),
+]

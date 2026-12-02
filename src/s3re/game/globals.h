@@ -1090,5 +1090,14 @@ inline constexpr GameGlobal<msvc6::String> g_newbieValueName{0x7a7ca8};         
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
 inline constexpr GameGlobal<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};
 // (end of console-r12)
+// framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
+// hex; the inlined "<< hex" of CStructuredException::Describe).
+inline constexpr GameGlobal<std::int32_t> g_iosBasefield{0x65da24};
+using MessageBoxAImport = int(__stdcall*)(void* window, const char* text, const char* caption, std::uint32_t type);
+inline constexpr GameGlobal<MessageBoxAImport> g_importMessageBoxA{0x655320};  // USER32.dll (the error boxes)
+// MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
+// writes the report there when nobody is told).
+inline constexpr GameGlobal<std::uint8_t> g_cerr{0x7e92d0};
+// (end of framework-r12)
 
 }  // namespace s3re::game

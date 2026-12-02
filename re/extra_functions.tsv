@@ -8310,6 +8310,8 @@ address	kind	evidence
 0x00610310	rtti	virtual function (vtable entry)
 0x00610340	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x695948); body: mov cl, byte ptr [0x7e9724] ; mov al, 1 ; test al, cl ; jne 0x610354 ; or cl, al ; mov ...
 0x00610360	manual	atexit registration: jumped to by the guarded initializer-table entry 0x610340; body: push 0x428720 ; call 0x61e812 ; pop ecx ; ret
+0x006103b0	manual	Win32::CTrace's copy constructor (empty virtual base of the exception classes): its address is in the catchable-type records of CStructuredException's throw info 0x68e880; body: mov eax, ecx ; ret 4
+0x00610800	manual	Win32::CObject's copy constructor: its address is in the catchable-type records of CStructuredException's throw info 0x68e880; body: mov eax, ecx ; mov dword [eax], 0x65d67c ; ret 4
 0x00615490	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x69594c); body: mov cl, byte ptr [0x7e9724] ; mov al, 1 ; test al, cl ; jne 0x6154a4 ; or cl, al ; mov ...
 0x006154b0	manual	atexit registration: jumped to by the guarded initializer-table entry 0x615490; body: push 0x428720 ; call 0x61e812 ; pop ecx ; ret
 0x00615b80	manual	static initializer: its address is in the CRT initializer table __xc_a..__xc_z (slot 0x695950); body: call 0x615b90 ; jmp 0x615ba0

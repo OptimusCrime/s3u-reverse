@@ -1237,4 +1237,34 @@ inline constexpr GameText kOnlyOneApplication{0x7a4474};  // "Only one instance 
 // as this text ("1234567890" repeated, 53 digits; GameConfig::ReadCampaigns).
 inline constexpr GameText kCampaignBufferTemplate{0x69743c};
 inline constexpr GameText kLpBag{0x7a4078};  // "lpBag" (CWin32Waitable's out-of-memory checks)
+// framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
+inline constexpr GameText kCouldNotBeSpecified{0x7a4868};  // "could not be specified" (its message)
+inline constexpr GameText kStructuredExceptionTitle{0x7a4850};  // "Structured Exception" (the crash report's title)
+inline constexpr GameText kStructuredExceptionHead{0x7a4978};  // "Structured Exception "
+inline constexpr GameText kOccurredAt{0x7a4968};               // " occurred at "
+inline constexpr GameText kPeriodSpace{0x7a4964};              // ". "
+inline constexpr GameText kReadFrom{0x7a4958};                 // "Read from "
+inline constexpr GameText kWriteTo{0x7a494c};                  // "Write to "
+inline constexpr GameText kFailedPeriod{0x7a4940};             // " failed."
+inline constexpr GameText kIntegerDivisionByZero{0x7a4924};    // "Integer division by zero."
+inline constexpr GameText kStackOverflow{0x7a4914};            // "Stack overflow."
+inline constexpr GameText kFloatDivisionByZero{0x7a48fc};      // "Float division by zero"
+inline constexpr GameText kFloatDenormalOperand{0x7a48e4};     // "Float denormal operand"
+inline constexpr GameText kFloatInvalidOperation{0x7a48cc};    // "Float invalid operation"
+inline constexpr GameText kFloatOverflow{0x7a48bc};            // "Float overflow"
+inline constexpr GameText kFloatStackCheck{0x7a48a8};          // "Float stack check"
+inline constexpr GameText kFloatUnderflow{0x7a4898};           // "Float underflow"
+inline constexpr GameText kFloatInexactResult{0x7a4880};       // "Float inexact result"
+// framework-r12: the unhandled-exception handlers (framework/win32_unhandled.cpp)
+inline constexpr GameText kThreadUnhandledPrefix{0x7a43e4};  // "CThread::HandleUnhandledException: "
+inline constexpr GameText kThreadUnknownException{0x7a4408};  // "CThread::HandleUnhandledException: Unknown exception"
+inline constexpr GameText kErrorTitle{0x7a43dc};             // "Error!" (MessageBoxA's caption)
+inline constexpr GameText kNoMemoryForExceptionHandling{0x7a43b0};  // "Not enough memory for exception handling"
+inline constexpr GameText kUnknownExceptionShouldnt{0x7a437c};  // "Got an unknown exception. This shouldn't happen!"
+// "CApplication::HandleUnhandledException: Terminating the process. No destructors called"
+inline constexpr GameText kApplicationTerminating{0x7a44e8};
+// framework-r12: framework/win32_thread_members.cpp
+inline constexpr GameText kLpSigActive{0x79df4c};    // "lpSigActive" (CGameThread's constructor)
+inline constexpr GameText kLpSignalGuard{0x79df3c};  // "lpSignalGuard"
+// (end of framework-r12)
 }  // namespace s3re::game::texts
