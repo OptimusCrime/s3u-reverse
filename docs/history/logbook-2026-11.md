@@ -500,6 +500,53 @@ column in `re/functions.csv` filled from `tools/source_files.py`.
 
 ## Session log (sessions 1-59, newest first)
 
+### 2026-11-29 (59, part 3): round 10 merged, evidence
+
+Five agents from a3861f7 (all hit the usage limit once early and were
+resumed); verified 13,112 -> 13,209 functions, all code 61.08 % ->
+63.58 % of the bytes (65.02 % excluding the platform library), identical
+in a whole-game check 11,819 -> 11,878 (50.71 %).
+- wip/libs-r10 -> b4440fd: std::bitset::_Xran x3, logic_error /
+  out_of_range ::_Doraise (new Spec.thrown_object: a by-value thrown
+  object compared by contents), Dawson's crash report (RecordExceptionInfo
+  and 5 helpers), the eh-vector element ctors 0x5469a0 / 0x58f910 (new
+  manual starts), 12 CRT functions (strlen, strcmp, strncmp, strncpy,
+  strchr, strrchr, memset, memchr, memmove, _xtoa, _itoa, _ultoa: live in
+  default runs, memmove 3,608 calls per save check), iostream
+  initializers set platform.
+- wip/listview-r10: 22 functions: the rest of CListView (cell setters,
+  CreateCell with all 9 cell types, layout, add/remove lines and
+  columns, clicks) and the CDialog / CProgressBar / CUpDown / CListView /
+  CVScrollBar constructors with their unwind actions.
+- wip/drawer-r10: 19 functions: CDrawer::InitSurfaces 0x42e430, the
+  SurfaceCopy benchmark (Cpu_* detection with a cpuid hook in emu.py,
+  deterministic clocks; six new manual starts), CGameThread /
+  CApplication OnStart, SetActive / IsActive; tools/prologue_branches.py
+  (hooked functions whose code jumps into their first 5 bytes: 6 found,
+  all handled).
+- wip/console-r10: 21 functions: CTimer ctor/dtor/Start/Stop,
+  CMessageQueue::ProcessMessage, CCDAudio::CreateCallbackWindow,
+  DetachModule, 13 CSiedlerMainWindow input handlers (renamed from
+  vfNN). Merge: emu.py had GetModuleHandleA from drawer-r10 and
+  GetModuleFileNameA from libs-r10 twice: one probe each now (the
+  GetModuleFileNameA one writes at most `size` bytes and draws from both
+  path sets); two salts that collided with libs-r10's moved
+  (0x5E00015A/B); duplicate import and text declarations kept once.
+- wip/dialog-r10 -> f8eede9: 12 functions: GetClippedDC (VERIFY throws),
+  the GDI text Draws (CStaticText, CTextView, CListBox, CTextButton,
+  CEditControl), GetLineHeight, CSurface::ReleaseDC, Reflow, the edit
+  control's OnKeyDown / OnChar / ScrollToCursor. g_mbCurMax and
+  kVerifyRetval were declared by console-r10 too (kept once).
+- ConsoleThreadState_MatchOriginal failed once in two agents' full runs
+  (cases 1918 and 81) and passed in reruns: watch it.
+- Evidence on f8eede9: full emulator suite (`--full --require-coverage`):
+  13,208 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents specs); `--self-test` 44/44 + RAM
+  "separate"; whole-game checks against the original: check_save slots
+  1-3 (2,000 ticks), check_random_map 384,0 and 448,3, scripted-seed127
+  (3,000 ticks) and random768-seed4321-input7 (1,500 ticks) replays: all
+  identical; call counts recorded; `--test` 1340/1340.
+
 ### 2026-11-28/29 (59, part 2): round 9 merged, evidence
 
 Five agents from 036cda0; verified 12,962 -> 13,112 functions, all code

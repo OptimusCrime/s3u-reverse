@@ -13,24 +13,33 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Next (updated in session 61). The user's priority (2026-11-24): function
+**Next (updated in session 62). The user's priority (2026-11-24): function
 batches (reimplement + verify), less cleanup; cleanup only where it blocks
 a batch. The user wants each round followed by the next right away.**
-**Network decision (2026-11-29):** non-network leftovers first; ask the
-user about network/lobby code again once they are done.
+**Order decided by the user (2026-12-02):** (1) the full evidence run
+(done, session 62); (2) **round 13: the ~228 non-network leftovers**;
+(3) network/lobby code in rounds of about 200 functions (~1,000 left, so
+5-6 rounds) up to 100 % coverage, which the standalone build needs. Don't
+ask about network again. The user wants the complete evidence set again
+after round 13 (they meant "after the next iteration").
 
-**Rounds 8-12 are merged with round evidence** (session entries below
-and in the archive). The round-12 worktrees are removed (use
-`tools/remove_worktree.py`, never a hand-made rmdir).
-
-**Next: ask the user about the network/lobby code.** After round 12 the
-game code left is essentially lobby/network (~1,000 functions), plus the
-leftovers each round-12 agent put in the backlog (`docs/todo/*.md`).
-**Before the next stage**, run the complete evidence set without
-shortcuts (user, 2026-12-02; `docs/todo/evidence.md`, first item: the
-second `--test` run of round 12 was skipped, and the flaky
-DirectXDrawer_MatchOriginal / ConsoleThreadState_MatchOriginal tests need
-settling).
+**Round 13 (next): the non-network leftovers**, 228 functions not yet
+verified outside the network/lobby source files (count: functions.csv
+rows with status classified/identified, categories game/crt/stl/watcom/
+thirdparty, source file not Lobby/lobbyclient/netdialogs/protocol/Net/
+netsession/MenuNetThread/Dplay/nethelp/Synchronize/Internet). Largest
+groups: Credits/cpp_exo_text__diverses.h 28 (mostly the obfuscated
+ProtectCD_RunEmbeddedCheck rows, left as they are, plus CreditsView::Init,
+docs/todo/ui.md), Dirk/MenuShared.cpp 25, CRT 24 (_input, _longjmp,
+__EH_prolog / _chkstk / _CxxThrowException, float conversion;
+docs/todo/evidence.md), DirectX/Ddraw.cpp 22 + 11 in the gap to
+Dplay.cpp (CGameDrawer ctor/dtor/Shutdown, the WCValOrderedVector
+instantiations; docs/todo/evidence.md "DirectDraw renderer"),
+ConsoleInit.cpp 14, SoundData.cpp 14, Dsound.cpp 11, Console.cpp 10, then
+small groups (GameParams, dialog, mainwindow, Classes, LogicInit, AI
+files). Suggested split (four worktree agents): ddraw+dsound+sound,
+console+menu+params, credits+CRT, the scattered rest. Each agent first
+reads the backlog items of its files.
 
 Blocked: the AI functions that send SendPrioritizeSite (message byte 6
 uninitialized; needs a runtime observation).
@@ -107,6 +116,26 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-02/03 (62): full evidence run, order of the next stages
+
+The user decided the order: full evidence run, round 13 for the
+non-network leftovers, then network/lobby rounds (current focus). The
+complete evidence set on 4dbcc96 (no code changes since round 12), no
+shortcuts:
+- `--test` run 1, nothing else on the CPU: 1469/1469 passed (44 min).
+- `--test` run 2, next to the full emulator suite: 1469/1469 passed.
+  DirectXDrawer_MatchOriginal and ConsoleThreadState_MatchOriginal passed
+  in both runs (not reproduced; still listed in docs/todo/evidence.md).
+- Full emulator suite (`--full --require-coverage`): 13,436 functions,
+  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
+  ProcessEvents specs). `--self-test`: 48/48 caught, RAM "separate".
+- Whole-game checks against the original: check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3, scripted-seed127 (3,000
+  ticks) and random768-seed4321-input7 (1,500 ticks) replays: all
+  identical (the replays log live-vs-recorded differences in command
+  bytes 3 and 9 only, the known uninitialized bytes). Call counts
+  recorded (unchanged: 11,968 seen, 1,459 tests only, 10 never measured).
 
 ### 2026-12-02 (61): round 12 merged, evidence
 
@@ -191,50 +220,3 @@ from 80ccf47; verified 13,209 -> 13,376 functions, all code 63.58 % ->
   random768-seed4321-input7 (1,500 ticks) replays: all identical; call
   counts recorded.
 - Round 12 started right after (current focus).
-
-### 2026-11-29 (59, part 3): round 10 merged, evidence
-
-Five agents from a3861f7 (all hit the usage limit once early and were
-resumed); verified 13,112 -> 13,209 functions, all code 61.08 % ->
-63.58 % of the bytes (65.02 % excluding the platform library), identical
-in a whole-game check 11,819 -> 11,878 (50.71 %).
-- wip/libs-r10 -> b4440fd: std::bitset::_Xran x3, logic_error /
-  out_of_range ::_Doraise (new Spec.thrown_object: a by-value thrown
-  object compared by contents), Dawson's crash report (RecordExceptionInfo
-  and 5 helpers), the eh-vector element ctors 0x5469a0 / 0x58f910 (new
-  manual starts), 12 CRT functions (strlen, strcmp, strncmp, strncpy,
-  strchr, strrchr, memset, memchr, memmove, _xtoa, _itoa, _ultoa: live in
-  default runs, memmove 3,608 calls per save check), iostream
-  initializers set platform.
-- wip/listview-r10: 22 functions: the rest of CListView (cell setters,
-  CreateCell with all 9 cell types, layout, add/remove lines and
-  columns, clicks) and the CDialog / CProgressBar / CUpDown / CListView /
-  CVScrollBar constructors with their unwind actions.
-- wip/drawer-r10: 19 functions: CDrawer::InitSurfaces 0x42e430, the
-  SurfaceCopy benchmark (Cpu_* detection with a cpuid hook in emu.py,
-  deterministic clocks; six new manual starts), CGameThread /
-  CApplication OnStart, SetActive / IsActive; tools/prologue_branches.py
-  (hooked functions whose code jumps into their first 5 bytes: 6 found,
-  all handled).
-- wip/console-r10: 21 functions: CTimer ctor/dtor/Start/Stop,
-  CMessageQueue::ProcessMessage, CCDAudio::CreateCallbackWindow,
-  DetachModule, 13 CSiedlerMainWindow input handlers (renamed from
-  vfNN). Merge: emu.py had GetModuleHandleA from drawer-r10 and
-  GetModuleFileNameA from libs-r10 twice: one probe each now (the
-  GetModuleFileNameA one writes at most `size` bytes and draws from both
-  path sets); two salts that collided with libs-r10's moved
-  (0x5E00015A/B); duplicate import and text declarations kept once.
-- wip/dialog-r10 -> f8eede9: 12 functions: GetClippedDC (VERIFY throws),
-  the GDI text Draws (CStaticText, CTextView, CListBox, CTextButton,
-  CEditControl), GetLineHeight, CSurface::ReleaseDC, Reflow, the edit
-  control's OnKeyDown / OnChar / ScrollToCursor. g_mbCurMax and
-  kVerifyRetval were declared by console-r10 too (kept once).
-- ConsoleThreadState_MatchOriginal failed once in two agents' full runs
-  (cases 1918 and 81) and passed in reruns: watch it.
-- Evidence on f8eede9: full emulator suite (`--full --require-coverage`):
-  13,208 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
-  RenderTerrain, ProcessEvents specs); `--self-test` 44/44 + RAM
-  "separate"; whole-game checks against the original: check_save slots
-  1-3 (2,000 ticks), check_random_map 384,0 and 448,3, scripted-seed127
-  (3,000 ticks) and random768-seed4321-input7 (1,500 ticks) replays: all
-  identical; call counts recorded; `--test` 1340/1340.

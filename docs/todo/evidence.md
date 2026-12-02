@@ -5,18 +5,16 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
-- **Test everything properly at the next stage (user, 2026-12-02).** At
-  the end of round 12 the second full `--test` run was skipped (user
-  decision, to save time). Before the next stage (network/lobby code, or
-  the standalone build) run the complete evidence set without shortcuts:
-  `--test` (all, twice, and once with nothing else using the CPU), the full
-  emulator suite, `--self-test` and every whole-game check. Known flaky
-  in-process tests to settle then: `DirectXDrawer_MatchOriginal` (failed
-  once in the full round-12 run, op DirectX_CGameDrawer_Initialize, arg
-  kind 4: only EAX differed, original 0xdddd0001 vs ours a pointer into
-  the arena; passed 3 of 3 runs on its own, so state left by an earlier
-  test; bisect the test order) and `ConsoleThreadState_MatchOriginal`
-  (round 10, cases 1918 and 81).
+- **Full evidence set after round 13 (user, 2026-12-02).** Run the
+  complete set without shortcuts once round 13 is merged: `--test` (all,
+  twice, once with nothing else using the CPU), the full emulator suite,
+  `--self-test` and every whole-game check (session 62 did this for
+  round 12). Flaky in-process tests to watch: `DirectXDrawer_MatchOriginal`
+  (failed once in the full round-12 run, op DirectX_CGameDrawer_Initialize,
+  arg kind 4: only EAX differed, original 0xdddd0001 vs ours a pointer
+  into the arena; probably state left by an earlier test, bisect the test
+  order if it recurs) and `ConsoleThreadState_MatchOriginal` (round 10,
+  cases 1918 and 81). Both passed in two full runs in session 62.
 - **EDX results in the emulator (console-r11).** run.py compares EAX only;
   Win32::priv::ChecksumBlock 0x61b6a0 and Win32::ChecksumModuleCode
   0x61b6e0 return EDX:EAX (the sum half in EDX is compared in-process only,
