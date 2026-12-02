@@ -168,21 +168,28 @@ LOGBOOK session entry).
 
 ## Console, startup and game-setup code left (wip/console-r8, updated wip/console-r9 and wip/console-r10, 2026-11-29)
 - **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees), still
-  original after wip/console-r10:** the registry reader App_sub_40d700
+  original after console-r12:** the registry reader App_sub_40d700
   (~2,400 instructions: Win32::CRegistryKey calls per value, std::string
-  temporaries), App_sub_40fb40 / 40fdec / 40ff70 / 40f4a0 / 410370
-  (registry; 40fb40 and 40ff70 read / write an encoded registry string
-  whose bytes are xor-ed with a rand() keystream (multiplier 0xFED42531,
-  in 0x40fdec, the read side, S3.EXE has the GOG patch: its xor at
-  0x40fe72 is two nops, so it copies the bytes undecoded): reimplement
-  exactly, never skip; their catch handlers delete the thrown object and
-  go on: the SEH pattern of GameConfig::DetectDirectX fits), the iostream
-  file readers App_sub_405e50 / 406420 / 410da0 (MSVCIRT inlines; their
-  ifstream vbase destructor 0x411520 is done, console-r11), and
-  CConsoleThread::vf04 0x404b60 (617 instructions, the startup: creates
-  the objects named in console_thread_layout.h). The emulator has the
-  probes these need except the CRT's _access (0x61f874 runs) and
-  GetDriveTypeA's per-root answers (already there).
+  temporaries; it calls the done GameConfig::ReadSerial 0x40fb40 and
+  ReadCampaigns 0x410370, whose SEH pattern (nested __try/__finally for
+  the unwind actions, __except with msvc6::MatchPointerCatch for the
+  catches) fits its try blocks too), App_sub_410910 (writes the campaign
+  progress: the inverse of ReadCampaigns), the iostream file readers
+  App_sub_405e50 / 406420 / 410da0 (MSVCIRT inlines; their ifstream vbase
+  destructor 0x411520 is done, console-r11), CConsoleThread::vf04
+  0x404b60 (617 instructions, the startup: creates the objects named in
+  console_thread_layout.h) and OnStart itself. The emulator has the probes
+  these need except the CRT's _access (0x61f874 runs) and GetDriveTypeA's
+  per-root answers (already there). Done in console-r12: ReadSerial /
+  WriteSerial (0x40fb40 with its false start 0x40fdec, 0x40ff70),
+  ReadCampaigns 0x410370, WriteSettings 0x40f4a0.
+- **GameConfig::ReadCampaigns 0x410370 (console-r12):** the original's two
+  value types (ebp-0x48 / ebp-0x4c) are uninitialized: when a value is
+  missing (or its QueryValue throws) while the other one exists, the
+  original tests stack garbage for REG_BINARY (3) and would decode the
+  buffer's template text if it happened to be 3; ours start at 0. The
+  in-process test scrubs the stack first, the emulator spec zeroes the two
+  slots.
 - **CSiedlerMainWindow (mainwindow.cpp) left after wip/console-r11:**
   vf28 0x45c3a0 (the cursor resource: a WCValSkipListDict<int, HICON> cache
   at +0x48, find 0x60bab0 / insert 0x60bbe0, LoadCursorA, ShowCursor), vf30 0x45c860 (the message switch, 699 instructions;
@@ -194,11 +201,11 @@ LOGBOOK session entry).
   CApplication::HandleUnhandledException 0x60e5e0 / 0x60f010 (catch
   blocks of their own, string building), CStructuredException::Describe
   0x614870 (an ostrstream; CFileNotFound::Describe 0x6121f0 and the other
-  Describe functions were done in framework-r11), the CD callback window's procedure 0x615bd0
-  (not in the inventory: Ghidra found no function there; it looks up the
-  CCDAudio in the HWND map 0x7e9180 and calls DoPlay / DoStop /
-  GetTrackCount), CTimer's TimeProc 0x60d640 (also no function start;
-  CEvent::Set on +0x1c).
+  Describe functions were done in framework-r11). Done in console-r12
+  (manual starts in re/extra_functions.tsv): the CD callback window's
+  procedure 0x615bd0, CTimer's TimeProc 0x60d640; and
+  CWin32Waitable::WaitForDispatchingMessages / MsgWaitFor 0x60c2c0 /
+  0x60c3e0 (the bag's own waits 0x60da30 / 0x60dcd0 are still original).
 - **CTimer, CCDAudio::CreateCallbackWindow, DetachModule,
   CMessageQueue::ProcessMessage, the main window's button handlers
   (wip/console-r10):** the VERIFY locations are not freed when the throw

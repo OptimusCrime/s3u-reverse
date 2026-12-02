@@ -1228,4 +1228,8 @@ inline constexpr GameText kSuppressingTimeout{0x79dea8};  // "GAMEBASE: Suppress
 inline constexpr GameText kLeavingDanglingThread{0x79de7c};  // "GAMEBASE: Leaving dangling thread behind"
 inline constexpr GameText kOnlyOneApplication{0x7a4474};  // "Only one instance of CApplication allowed"
 // (end of framework-r11)
+// console-r12: the 54-byte buffer the campaign progress is read into starts
+// as this text ("1234567890" repeated, 53 digits; GameConfig::ReadCampaigns).
+inline constexpr GameText kCampaignBufferTemplate{0x69743c};
+inline constexpr GameText kLpBag{0x7a4078};  // "lpBag" (CWin32Waitable's out-of-memory checks)
 }  // namespace s3re::game::texts

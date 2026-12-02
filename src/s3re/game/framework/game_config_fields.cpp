@@ -136,7 +136,7 @@ std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*) {
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_Byte24(const GameConfig* self, void*) {
-    return self->byte24;
+    return self->clan_flag;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -181,7 +181,7 @@ std::uint32_t __fastcall GameConfig_Byte5F(const GameConfig* self, void*) {
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_Byte6C(const GameConfig* self, void*) {
-    return self->byte6c;
+    return self->first_logon;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -191,8 +191,8 @@ std::uint32_t __fastcall GameConfig_Byte15A(const GameConfig* self, void*) {
 
 // Purpose: Stores a flag of the game's configuration.
 std::uint32_t __fastcall GameConfig_SetByte24(GameConfig* self, void*, std::uint32_t value) {
-    self->byte24 = static_cast<std::uint8_t>(value);
-    return self->byte24;
+    self->clan_flag = static_cast<std::uint8_t>(value);
+    return self->clan_flag;
 }
 
 // Purpose: Stores a flag of the game's configuration.
@@ -214,7 +214,7 @@ std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
 
 // Purpose: Gives the address of the configuration's string at +0x14.
 std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->string14));
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->player_name));
 }
 
 // Purpose: Whether DirectPlay (needed for multiplayer) was found at startup.

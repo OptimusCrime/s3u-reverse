@@ -18,8 +18,8 @@ LOGBOOK session entry).
   forwarder, nothing to reimplement). (The eh vector element constructors
   0x5469a0 / 0x58f910 are done, libs-r10, manual rows of
   re/extra_functions.tsv; the iostream initializers 0x61ca14, 0x61ca85,
-  0x61d626, 0x61d697 are named and `platform`.) Left: 0x615bb0's spec uses
-  cover_until for a function at 0x615bd0 that is missing from the lists.
+  0x61d626, 0x61d697 are named and `platform`; the function at 0x615bd0
+  that 0x615bb0's spec stops before is a manual start since console-r12.)
 - **C runtime depends-on list (2026-11-27, re/crt_dependencies.md).**
   Status `platform` exists (300 crt rows; tools/crt_dependencies.py).
   Done (libs-r10): strlen, strcmp, strncmp, strncpy, strchr, strrchr,

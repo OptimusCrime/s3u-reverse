@@ -4084,7 +4084,7 @@ SPECS += [
 ]
 
 
-# -- GameConfig::ReadSerial / WriteSerial (game_config_serial_store.cpp,
+# -- GameConfig::ReadSerial / WriteSerial (game_config_registry.cpp,
 # console-r12): the configuration is the world (+0 serial_unencoded, +4 the
 # serial, +0x188 campaign_ids_changed). The CRegistryKey is each function's
 # stack local, so its members are probed as stdcall (ECX not recorded; the
@@ -4157,4 +4157,184 @@ SPECS += [
          callees=SER_CALLEES),
     Spec("GameConfig_WriteSerial", 0x0040ff70, "thiscall", [], presets=ser_config, globals=ser_globals,
          callees=SER_CALLEES),
+]
+
+
+# -- GameConfig::ReadCampaigns / WriteSettings (game_config_registry.cpp,
+# console-r12): as ReadSerial / WriteSerial above, plus QueryValue (writes a
+# type, mostly 3 = REG_BINARY, up to 54 random bytes and a size, mostly 54,
+# to its stack slots; recorded with the name and the size passed in) and
+# App_sub_410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
+# find (slot 3) is recorded with the value and index by contents and writes
+# an index, mostly within 0..length. resize 0x429a00, insertAt 0x428d10,
+# Byte150 and SetCampaignId run. The original's value types (ebp-0x48 /
+# ebp-0x4c) are uninitialized locals: a missing value leaves stack garbage
+# there, which ours replaces by 0 (known-differences.md), so the spec zeroes
+# those two stack slots before each case (the original's frame: entry ESP
+# 0x2feffc, EBP 0x2feff8).
+RC_TYPE_SLOTS = (0x2FEFB0, 0x2FEFAC)
+
+
+def rc_query_value(machine, ecx, args, h):
+    kind = 3 if h & 7 else (h >> 3) % 5
+    written = 54 if (h >> 6) & 7 else (h >> 9) % 60
+    room = struct.unpack("<I", bytes(machine.guest_read(args[3], 4)))[0]
+    data = bytes(((h >> (i % 48)) + i * 89) & 0xFF for i in range(min(written, room)))
+    machine.guest_write(args[1], struct.pack("<I", kind))
+    if data:
+        machine.guest_write(args[2], data)
+    machine.guest_write(args[3], struct.pack("<I", written))
+    return 0
+
+
+def rc_find_effect(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    roll = h % 16
+    index = length + 1 + (h >> 8) % 3 if roll == 0 else 0xFFFFFFFF if roll == 1 else (h >> 8) % (length + 1)
+    machine.guest_write(args[2], struct.pack("<I", index & 0xFFFFFFFF))
+
+
+RC_CALLEES = dict(SER_CALLEES)
+RC_CALLEES.update({
+    0x00617810: (4, "stdcall", "probe", rc_query_value,
+                 lambda m, ecx, args: (args[0], bytes(m.guest_read(args[3], 4)))),  # QueryValue
+    0x00410910: (0, "stdcall", "probe"),                                         # App_sub_410910
+})
+RC_VIRTUALS = {0x0C: (3, {0: 4, 2: 4})}
+RC_VECTOR_BUFFER = SCRATCH + 42 * SCRATCH_SLOT_BYTES
+
+
+def rc_config(rng, pool, args):
+    fields, _ = string_fields(rng, 4, SCRATCH + 41 * SCRATCH_SLOT_BYTES)
+    more, _ = string_fields(rng, 0x14, SCRATCH + 43 * SCRATCH_SLOT_BYTES)
+    fields += more
+    more, _ = string_fields(rng, 0x134, SCRATCH + 44 * SCRATCH_SLOT_BYTES)
+    fields += more
+    capacity = rng.randrange(12)
+    length = min(capacity, rng.randrange(12)) if rng.random() < 0.9 else rng.randrange(16)
+    fields += [(0, rng.choice([0, 1, 1, rng.getrandbits(8)]), 1), (0x188, rng.getrandbits(8), 1),
+               (0x150, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1),
+               (0x16c, FAKE_VTABLE, 4), (0x174, WORLD_BASE + RC_VECTOR_BUFFER, 4), (0x178, capacity, 4),
+               (0x17c, length, 4), (0x180, length, 4),
+               (0x184, rng.choice([5, 5, 5, 1, 0, rng.randrange(40)]), 4)]
+    return fields
+
+
+RC_NAMES = ((0x7a7ce8, 0x6972a0), (0x7a7cd8, 0x6972ac), (0x7a7f78, 0x695a2c), (0x7a7cb8, 0x6972c8),
+            (0x7a7f48, 0x695a48), (0x7a7e48, 0x697188), (0x7a7dc8, 0x6971e4), (0x7a7e58, 0x69717c),
+            (0x7a7da8, 0x6971fc), (0x7a7d98, 0x697210), (0x7a7d88, 0x69721c), (0x7a7d78, 0x697224),
+            (0x7a7d48, 0x697264), (0x7a7d38, 0x697270), (0x7a7ca8, 0x6972d4))
+
+
+def rc_globals(rng, pool, args):
+    fields = ser_globals(rng, pool, args)
+    for string, text in RC_NAMES:
+        fields += [(string + 4, 0 if rng.random() < 0.05 else text, 4), (string + 8, 4, 4), (string + 12, 4, 4)]
+    return fields + [(slot, 0, 4) for slot in RC_TYPE_SLOTS]
+
+
+SPECS += [
+    # Exempt: the two catch clauses (0x4105c0..0x4105d3, 0x410678..0x410685;
+    # C++ exceptions only); in the seed name's inlined erase(0, npos) and
+    # free, the new length (0x410640: after erasing everything it is 0) and
+    # the shared-buffer decrement (0x41065b, 0x41065f: both temporaries are
+    # freed by then, so the name's buffer is its own); in the inlined
+    # insertAt, the length clamp after growing (0x410845: the vector was
+    # full, so its length equals the old capacity, below the new one).
+    Spec("GameConfig_ReadCampaigns", 0x00410370, "thiscall", [], presets=rc_config, globals=rc_globals,
+         callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect},
+         exempt_blocks=(0x4105c0, 0x4105c7, 0x4105cd, 0x4105d3, 0x410678, 0x41067f, 0x410685, 0x410640, 0x41065b,
+                        0x41065f, 0x410845)),
+    Spec("GameConfig_WriteSettings", 0x0040f4a0, "thiscall", [], presets=rc_config, globals=rc_globals,
+         callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect}),
+]
+
+
+# -- Win32::CTimer::TimeProc (win32_timer_proc.cpp) and
+# Win32::CCDAudio::CallbackWindowProc (win32_cdaudio_proc.cpp), console-r12:
+# two manual function starts. TimeProc's timer (dwUser) is the world;
+# CEvent::Set is probed. The window procedure's dictionary members are
+# probed (ECX the dictionary 0x7e9180, the key pointer the global
+# 0x7e91f8): find returns 0 about one call in three, base_insert one in
+# eight (then both dereference null: an invalid case, faulting in both),
+# else one of two fake nodes in the world whose entry
+# (4 bytes before) points at one of two CCDAudio objects in the world; the
+# WM_CREATE insert records its key and value by contents; DoPlay / DoStop /
+# GetTrackCount are probed; lParam of WM_CREATE is a CREATESTRUCT in the
+# world.
+CDW_NODES = (0x100, 0x110)   # world offsets of the fake nodes' entries
+CDW_AUDIO = (0x200, 0x240)   # world offsets of the fake CCDAudio objects
+CDW_CREATE = 0x300
+CDW_MESSAGES = (1, 2, 0x3b9, 0x600, 0x601, 0x602, 0, 3, 0x5ff, 0x603, 0x3b8, 0x3ba)
+
+
+def cdw_node(h):
+    return WORLD_BASE + CDW_NODES[(h >> 4) & 1] + 4
+
+
+def cdw_word(machine, address):
+    return struct.unpack("<I", bytes(machine.guest_read(address, 4)))[0]
+
+
+CDW_CALLEES = {
+    0x0060bab0: (1, "thiscall", lambda h: 0 if h % 3 == 0 else cdw_node(h), None,
+                 lambda m, ecx, args: (args[0], cdw_word(m, args[0]))),        # base_find
+    0x0060bbe0: (1, "thiscall", lambda h: 0 if h % 8 == 0 else cdw_node(h), None,
+                 lambda m, ecx, args: (args[0], cdw_word(m, args[0]))),  # base_insert
+    0x0060be20: (1, "thiscall", "probe", None, lambda m, ecx, args: (args[0], cdw_word(m, args[0]))),  # base_remove
+    0x006160b0: (2, "thiscall", "probe", None,
+                 lambda m, ecx, args: (cdw_word(m, args[0]), cdw_word(m, args[1]))),  # insert(key, value)
+    0x00615ee0: (2, "thiscall", "probe"),                      # DoPlay
+    0x00615f90: (0, "thiscall", "probe"),                      # DoStop
+    0x00615fc0: (0, "thiscall", "probe"),                      # GetTrackCount
+}
+
+
+def cdw_world(rng, pool, args):
+    fields = [(CDW_NODES[i], WORLD_BASE + CDW_AUDIO[rng.randrange(2)], 4) for i in range(2)]
+    fields += [(CDW_AUDIO[i] + 0x10, 0 if rng.random() < 0.3 else rng.getrandbits(32), 4) for i in range(2)]
+    return fields
+
+
+def cdw_lparam(rng, pool):
+    return WORLD_BASE + CDW_CREATE if rng.random() < 0.5 else rng.getrandbits(32)
+
+
+SPECS += [
+    Spec("Win32_CTimer_TimeProc", 0x0060d640, "stdcall",
+         [anything, anything, lambda rng, pool: WORLD_BASE, anything, anything],
+         callees={0x0042cf80: (0, "thiscall", "probe")}),
+    # WM_CREATE with a random lParam faults in both (invalid case).
+    Spec("Win32_CCDAudio_CallbackWindowProc", 0x00615bd0, "stdcall",
+         [anything, lambda rng, pool: rng.choice(CDW_MESSAGES) if rng.random() < 0.9 else rng.getrandbits(32),
+          anything, cdw_lparam],
+         presets=cdw_world, callees=CDW_CALLEES),
+]
+
+
+# -- Win32::CWin32Waitable::WaitForDispatchingMessages / MsgWaitFor
+# (win32_waitable_wait.cpp, console-r12): the waitable is the world, its bag
+# (+0x10) mostly none (then built: operator new, the constructors and the
+# list insert run) or an old one in the world. The bag's waits are probed;
+# ThrowOutOfMemory ends the run; operator new fails sometimes (the bag or
+# the node). Exempt: the call through the list's allocator (0x60c373 /
+# 0x60c493): the allocator was cleared just before, so it is never set.
+WW_CALLEES = {
+    0x0060da30: (3, "thiscall", "probe"),   # CWin32WaitableBag::WaitForDispatchingMessages
+    0x0060dcd0: (2, "thiscall", lambda h: 0 if h & 1 else h >> 8),  # CWin32WaitableBag::MsgWaitFor
+    0x00610960: (1, "thiscall", "throw"),   # ThrowOutOfMemory (what in ECX, file in EDX; line)
+}
+
+
+def ww_world(rng, pool, args):
+    return [(0x10, 0 if rng.random() < 0.7 else WORLD_BASE + 0x100, 4)]
+
+
+SPECS += [
+    Spec("Win32_CWin32Waitable_WaitForDispatchingMessages", 0x0060c2c0, "thiscall", [anything, anything, anything],
+         presets=ww_world, callees=WW_CALLEES, new_fails=0.2, new_fails_size=(0x1c, 8),
+         exempt_blocks=(0x60c373,)),
+    Spec("Win32_CWin32Waitable_MsgWaitFor", 0x0060c3e0, "thiscall", [anything, anything],
+         presets=ww_world, callees=WW_CALLEES, new_fails=0.2, new_fails_size=(0x1c, 8),
+         exempt_blocks=(0x60c493,)),
 ]
