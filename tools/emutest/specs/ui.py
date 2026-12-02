@@ -5038,3 +5038,112 @@ SPECS += [
              virtual_effects={DGF_FIND_SLOT: dgf_find_effect, 0x14: dgf_accept_effect},
              callees={0x41a9b0: (0, "thiscall", "probe"), 0x429a00: (1, "thiscall", "probe")}),
 ]
+
+
+# -- wip/dialog-r12: list items (ui_list_items.cpp): CListBox::SetItems /
+# AddItem at DLG_THIS (its item vector +0x420 with FAKE_VTABLE, data in
+# scratch slot 13), CDropdown::SetSelection / SetItems (the string vector
+# at LIT_VECTOR), CProgressBar::SetProgress. The vector members are probes;
+# removeAt / insertAt shorten / lengthen the vector they get (a huge length
+# drops at once), resize succeeds or fails by the hash. A length of 2^31 or
+# more gives the inlined clamps' negative index.
+LIT_VECTOR = SCRATCH + 13 * SCRATCH_SLOT_BYTES
+LIT_DATA = LIT_VECTOR + 0x100
+
+
+def lit_length(rng):
+    if rng.random() < 0.08:
+        return 0x80000000 + rng.randrange(3)
+    return 0 if rng.random() < 0.25 else rng.randrange(7)
+
+
+def lit_vector(rng, at):
+    return [(at, FAKE_VTABLE, 4), (at + 8, rng.choice([WORLD_BASE + LIT_DATA] * 7 + [0]), 4),
+            (at + 0x0c, rng.choice([0, 0, 1, 4]), 4), (at + 0x14, lit_length(rng), 4)]
+
+
+def lit_list_box(rng, pool, args):
+    small = [0, 1, 2, 3, 5, 0x7FFFFFFF, 0xFFFFFFFE]
+    return (dlg_vb(4) + lit_vector(rng, DLG_THIS + 0x420) + lit_vector(rng, LIT_VECTOR) +
+            [(DLG_THIS + 0x41c, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 4, rng.getrandbits(32)]), 4),
+             (DLG_THIS + 0x3f0, rng.choice([0, 0, 1, rng.getrandbits(8)]), 1),
+             (DLG_THIS + 0x410, rng.choice(small), 4), (DLG_THIS + 0x414, rng.choice(small), 4)])
+
+
+def lit_dropdown(rng, pool, args):
+    return dlg_vb(4) + lit_vector(rng, LIT_VECTOR)
+
+
+def lit_remove(machine, ecx, args, h):
+    at = ecx + 0x14
+    length = struct.unpack("<I", machine.guest_read(at, 4))[0]
+    if length >= 0x80000000:
+        length = h % 4
+    else:
+        length = length - 2 if h % 4 == 0 and length > 3 else length - 1
+    machine.guest_write(at, struct.pack("<I", length & 0xFFFFFFFF))
+
+
+def lit_insert(machine, ecx, args, h):
+    at = ecx + 0x14
+    length = struct.unpack("<I", machine.guest_read(at, 4))[0]
+    machine.guest_write(at, struct.pack("<I", (length + 1) & 0xFFFFFFFF))
+
+
+def lit_resize(h):
+    return 0 if h % 3 == 0 else 1
+
+
+def lit_edit_text_record(m, ecx, args):
+    """The string SetText gets: its allocator byte and fields (the padding
+    after the byte is stack garbage in the original's local); a stack
+    local by contents, not by address."""
+    at = args[0]
+    on_stack = 0x200000 <= at < 0x300000   # emu.STACK_BASE, STACK_SIZE
+    if not on_stack and at < WORLD_BASE:
+        return (ecx, at)
+    raw = bytes(m.guest_read(at, 16))
+    return (ecx, "stack" if on_stack else at, raw[0], raw[4:])
+
+
+LIT_LIST_CALLEES = {
+    0x40a580: (1, "thiscall", lit_resize), 0x40a380: (1, "thiscall", "probe"),
+    0x429750: (1, "thiscall", "probe", lit_remove), 0x4148a0: (2, "thiscall", "probe", lit_insert),
+    0x401d60: (3, "thiscall", "probe"), 0x401b60: (0, "thiscall", "probe"),
+    0x41e380: (3, "thiscall", "probe"), 0x41f550: (0, "thiscall", "probe"), 0x420d60: (1, "thiscall", "probe"),
+}
+LIT_DROPDOWN_CALLEES = {
+    0x41f3b0: (2, "thiscall", "probe"),
+    0x41f3a0: (0, "thiscall", lambda h: [0, 1, 2, 5, 0xFFFFFFFF, 0x80000000][h % 6]),
+    0x41f240: (0, "thiscall", lambda h: WORLD_BASE + LIT_VECTOR),
+    0x40a580: (1, "thiscall", lit_resize), 0x41f0f0: (1, "thiscall", "probe"), 0x4168d0: (1, "thiscall", "probe"),
+    0x418b40: (1, "thiscall", "probe", None, lit_edit_text_record),
+}
+
+SPECS += [
+    # Dead: 0x41f166, an empty vector above the maximum.
+    dlg_spec("CListBox_SetItems", 0x0041f0f0,
+             [lambda rng, pool: WORLD_BASE + (DLG_THIS + 0x420 if rng.random() < 0.15 else LIT_VECTOR)],
+             presets=lit_list_box, virtuals={}, callees=LIT_LIST_CALLEES, exempt_blocks=(0x0041f166,)),
+    # Dead: 0x41f297, an empty vector above the maximum.
+    dlg_spec("CListBox_AddItem", 0x0041f250, [one_of(WORLD_BASE + LIT_DATA + 0x80), dlg_flag_byte],
+             presets=lit_list_box, virtuals={}, callees=LIT_LIST_CALLEES, exempt_blocks=(0x0041f297,)),
+    # Dead: 0x422185 clamps the length after growing an empty vector.
+    dlg_spec("CDropdown_SetSelection", 0x00422120, [anything], presets=lit_dropdown,
+             virtuals={0x04: 1}, callees=LIT_DROPDOWN_CALLEES, exempt_blocks=(0x00422185,)),
+    # Dead: 0x42224d..0x42228f, the index check's empty-vector branches
+    # (the vector was just found non-empty); 0x4223a5..0x42240c, the empty
+    # string's destructor with a buffer (string("") has none).
+    dlg_spec("CDropdown_SetItems", 0x004221d0, [one_of(WORLD_BASE + LIT_VECTOR)], presets=lit_dropdown,
+             virtuals={0x04: 1}, callees=LIT_DROPDOWN_CALLEES,
+             exempt_blocks=(0x0042224d, 0x00422262, 0x00422273, 0x00422278, 0x0042227b, 0x0042228f,
+                            0x004223a5, 0x004223ac, 0x004223b0, 0x004223e6, 0x0042240c)),
+    # SetText probed, its argument recorded by contents. Dead: 0x42326c and
+    # 0x42329d free the temporaries' buffer, which the argument still shares
+    # (as in CUpDown::UpdateText).
+    Spec("CProgressBar_SetProgress", 0x00423160, "fastcall",
+         [one_of(WORLD_BASE + DLG_THIS), anything, anything,
+          lambda rng, pool: rng.choice([0, 1, 99, 0x7FFFFFFF, 0x80000000, 0xFFFFFFFF, rng.getrandbits(32)])],
+         callees={0x0041c810: (4, "thiscall", "probe", None, ud_settext_record)},
+         exempt_blocks=(0x0042326c, 0x0042329d)),
+]
