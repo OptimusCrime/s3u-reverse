@@ -700,8 +700,14 @@ def _api_co_uninitialize(machine, uc, args):
 def _api_critical_section(name):
     def handler(machine, uc, args):
         """Enter/LeaveCriticalSection(section): recorded (the section lies in
-        the compared memory, its address is the same for both)."""
-        return 0, (name, args[0])
+        the compared memory, its address is the same for both). A section on
+        the stack (the lock of a local ostrstream's ios, framework-r12:
+        CStructuredException::Describe) is recorded as "stack": it sits at
+        different addresses in the two frames."""
+        section = args[0]
+        if STACK_BASE <= section < STACK_BASE + STACK_SIZE:
+            section = "stack"
+        return 0, (name, section)
     return handler
 
 
@@ -995,6 +1001,9 @@ API_HANDLERS = {
     "Sleep": (1, _api_sleep),
     "CloseHandle": (1, _api_close_handle),
     "OutputDebugStringA": (1, _api_output_debug_string),
+    # framework-r12: the unhandled-exception handlers' error box (text and
+    # caption recorded by contents).
+    "MessageBoxA": (4, _api_success("MessageBoxA", 0x5E220001, texts=(1, 2))),
     "GetDriveTypeA": (1, _api_get_drive_type),
     "UuidToStringA": (2, _api_uuid_to_string),
     "RpcStringFreeA": (1, _api_rpc_string_free),
@@ -1800,7 +1809,11 @@ class Emulator:
             eax = options["returns"](_mix((self.seed << 32) ^ (0x2E7C0000 + len(self.probe_calls))))
         effect = self.virtual_effects.get(offset)
         if effect is not None:
-            effect(self, ecx, args, _mix((self.seed << 32) ^ (0xEFFEC700 + len(self.probe_calls))))
+            result = effect(self, ecx, args, _mix((self.seed << 32) ^ (0xEFFEC700 + len(self.probe_calls))))
+            # options["effect_eax"] (framework-r12): the effect's return value
+            # becomes EAX (a Describe(String* result) that returns `result`).
+            if options.get("effect_eax") and result is not None:
+                eax = result & 0xFFFFFFFF
         self._finish_probe(uc, esp, ret, count, eax)
 
     def set_callees(self, callees: dict) -> None:

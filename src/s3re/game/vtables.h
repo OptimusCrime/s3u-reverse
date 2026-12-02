@@ -430,6 +430,8 @@ inline constexpr std::uint32_t kDirectXCApplication = 0x65cc08;  // DirectX::CAp
 inline constexpr std::uint32_t kDirectXCApplication_thread = 0x65cbe0;
 inline constexpr std::uint32_t kDirectXCApplication_handle = 0x65cbd4;
 inline constexpr std::uint32_t kDirectXCApplication_queue = 0x65cbc4;
+// framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
+inline constexpr std::uint32_t kCStructuredException = 0x65d738;  // Win32::CStructuredException
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -495,6 +497,8 @@ inline constexpr std::uint32_t kCGameApp = 0x65c90c;                // DirectX::
 inline constexpr std::uint32_t kCGameApp_messaged = 0x65c900;
 inline constexpr std::uint32_t kCGameAppDraw = 0x65c9b8;            // DirectX::CGameAppDraw
 inline constexpr std::uint32_t kCGameAppDraw_messaged = 0x65c9ac;
+// framework-r12
+inline constexpr std::uint32_t kCStructuredException = 0x65d74c;  // Win32::CStructuredException
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -526,6 +530,8 @@ inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_erro
 inline constexpr std::uintptr_t kCExceptionPointer = 0x68e728;  // Win32::CException*
 inline constexpr std::uintptr_t kInt = 0x68e718;                // int
 inline constexpr std::uintptr_t kChar = 0x68e708;               // char
+// framework-r12: Win32::TranslateStructuredException throws a CStructuredException by value
+inline constexpr std::uintptr_t kCStructuredException = 0x68e880;
 }  // namespace throw_info
 
 // Type descriptors (catch types).
@@ -565,6 +571,9 @@ inline constexpr std::uintptr_t kCOffscreenSurface = 0x699190;  // ".?AVCOffscre
 // wip/dialog-r11: CStaticSurface's dynamic_cast of the dialog surface's DirectDraw object.
 inline constexpr std::uintptr_t kCDirectDraw = 0x698298;  // ".?AVCDirectDraw@DirectX@@"
 inline constexpr std::uintptr_t kCGameDrawer = 0x6982c0;  // ".?AVCGameDrawer@DirectX@@"
+// framework-r12: the dynamic_cast of CThread::HandleUnhandledException 0x60e5e0.
+inline constexpr std::uintptr_t kCThread = 0x695bd0;               // ".?AVCThread@Win32@@"
+inline constexpr std::uintptr_t kCMessagedThread = 0x695b18;       // ".?AVCMessagedThread@Win32@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

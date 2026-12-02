@@ -490,6 +490,11 @@ add_library(s3re SHARED
     game/framework/win32_registry_tests.cpp
     game/framework/win32_throwers.cpp
     game/framework/win32_throwers_tests.cpp
+    game/framework/win32_structured_exception.cpp
+    game/framework/win32_unhandled.cpp
+    game/framework/win32_unhandled_tests.cpp
+    game/framework/win32_thread_members.cpp
+    game/framework/win32_thread_members_tests.cpp
     game/framework/winmain.cpp
     game/framework/win32_timer.cpp
     game/framework/win32_cdaudio_window.cpp

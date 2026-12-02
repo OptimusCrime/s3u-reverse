@@ -1049,4 +1049,14 @@ inline constexpr GameGlobal<GetCurrentThreadImport> g_importGetCurrentThread{0x6
 inline constexpr GameGlobal<std::uint8_t> g_stoppingThreads{0x7e8c08};
 // (end of framework-r11)
 
+// framework-r12: MSVCIRT's ios::basefield (a static const long: dec | oct |
+// hex; the inlined "<< hex" of CStructuredException::Describe).
+inline constexpr GameGlobal<std::int32_t> g_iosBasefield{0x65da24};
+using MessageBoxAImport = int(__stdcall*)(void* window, const char* text, const char* caption, std::uint32_t type);
+inline constexpr GameGlobal<MessageBoxAImport> g_importMessageBoxA{0x655320};  // USER32.dll (the error boxes)
+// MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
+// writes the report there when nobody is told).
+inline constexpr GameGlobal<std::uint8_t> g_cerr{0x7e92d0};
+// (end of framework-r12)
+
 }  // namespace s3re::game

@@ -91,7 +91,7 @@ struct CThread {
     std::uint32_t unk18;   // +0x18 1 after construction
     std::uint32_t unk1c;   // +0x1c first constructor argument
     std::uint32_t unk20;   // +0x20 second constructor argument
-    std::uint32_t unk24;   // +0x24
+    std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)
 };
 static_assert(offsetof(CThread, threadId) == 0x14);
 static_assert(offsetof(CThread, unk1c) == 0x1c);
