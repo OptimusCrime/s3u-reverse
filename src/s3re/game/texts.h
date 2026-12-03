@@ -901,6 +901,12 @@ inline constexpr GameText kNetOnNetCurrentStep{0x69cdd0};    // "NET: OnNetCurre
 inline constexpr GameText kNetCurrentStepRefused{0x69cda4};  // "NET: CurrentStep due to TTP not accepted"
 inline constexpr GameText kLpMsg{0x69f954};               // "lpMsg" (CEventFile::ReadEvent's out-of-memory throw)
 inline constexpr GameText kNetHelpSourceFile{0x69f8c4};  // "E:\Siedler3\Dirk\nethelp.cpp"
+inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"
+inline constexpr GameText kNetInvalidLogicMessage{0x69ca44};  // "Ungültige Logiknachricht"
+inline constexpr GameText kNetCppFile{0x69c6c4};  // "E:\Siedler3\Dirk\Net.cpp"
+inline constexpr GameText kNetInvalidNetMessage{0x69ca60};  // "Invalid NetMessage %i"
+inline constexpr GameText kNetReceivedPacket{0x69ca78};  // "NET: Received netpacket at Step: %i From: %i Size: %i"
+inline constexpr GameText kNetFillPingInfo{0x69cb4c};  // "NET: FillPingInfo Time: %i LastReceive: %i Diff: %i"
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // --- events-r8 frame ---

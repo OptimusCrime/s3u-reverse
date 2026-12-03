@@ -1089,3 +1089,63 @@ SPECS += [
          callees={0x005c4930: (0, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
                   0x005c5040: (1, "thiscall", "probe")}),
 ]
+
+
+# -- net-r15: CNetThread's step parts (net/net_thread_step.cpp). The thread
+# at the world; the logic -> net queue at world + 0x400 (+0x24 its count),
+# the messages it pops in the lazily random world at + 0x3000.
+NS_QUEUE = WORLD_BASE + 0x400
+
+
+def ns_logic_presets(rng, pool, args):
+    return [(0x48, NS_QUEUE, 4), (0x424, rng.randrange(12), 4)]
+
+
+def ns_pop(machine, ecx, args, h):
+    """MessageQueue::Pop: one dword of the lazily random world; the count
+    stops at 0 (the rest of a message the queue doesn't have)."""
+    count = struct.unpack("<I", machine.guest_read(ecx + 0x24, 4))[0]
+    if count:
+        machine.guest_write(ecx + 0x24, struct.pack("<I", count - 1))
+    return WORLD_BASE + 0x3000 + 4 * (h % 64)
+
+
+def ns_message(machine, ecx, args):
+    """A logic message by its defined dwords (it is in a stack buffer)."""
+    head = machine.guest_read(args[0], 4)
+    dwords = max(1, head[2] >> 2)
+    return (bytes(machine.guest_read(args[0], 4 * dwords)),)
+
+
+def ns_bad_packet_presets(rng, pool, args):
+    now = rng.getrandbits(32)
+    out = [(0x378, now, 4)]
+    for i in range(20):
+        delta = 30000 + rng.randint(-3, 3) * rng.choice([1, 1, 1000, 0x40000000])
+        out.append((0xe20 + 4 * i, (now - delta) & 0xFFFFFFFF, 4))
+    return out
+
+
+def ns_ping_presets(rng, pool, args):
+    return [(0xa4, rng.choice([0, 0, 1, rng.randrange(256)]), 1), (0x88, rng.choice([0, 1]), 1),
+            (0x9c, rng.choice([rng.randrange(20), rng.randrange(20), rng.getrandbits(32)]), 4),
+            (0xa8, rng.randrange(20), 4)]
+
+
+NS_MESSAGE_HANDLER = (1, "thiscall", "probe", None, ns_message)
+
+SPECS += [
+    # EAX: Step ignores it.
+    Spec("CNetThread_ProcessLogicMessages", 0x0046ac80, "thiscall", [], eax_mask=0, presets=ns_logic_presets,
+         callees={0x00430980: (0, "thiscall", "probe", ns_pop),
+                  0x0046c6c0: NS_MESSAGE_HANDLER, 0x0046c6e0: NS_MESSAGE_HANDLER,
+                  0x0046c170: NS_MESSAGE_HANDLER, 0x0046c3d0: NS_MESSAGE_HANDLER,
+                  0x006119b0: (1, "thiscall", "throw")}),
+    Spec("CNetThread_ReportBadPacket", 0x0046b010, "thiscall", [lambda rng, pool: rng.randrange(20)],
+         presets=ns_bad_packet_presets,
+         callees={0x004309c0: (3, "thiscall", "probe", None,
+                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 8)), args[1], args[2]))}),
+    # EAX: the callers ignore it.
+    Spec("CNetThread_FillPingInfo", 0x0046bfe0, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0,
+         presets=ns_ping_presets, new_fails=0.2),
+]

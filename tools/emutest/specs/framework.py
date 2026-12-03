@@ -4000,6 +4000,7 @@ def ad_flags(rng, pool):
 SPECS += [
     ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44),
     ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20),
+    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20),
     ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c),
     ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0),
     ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24),
