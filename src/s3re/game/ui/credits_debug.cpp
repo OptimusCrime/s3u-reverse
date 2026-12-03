@@ -30,6 +30,16 @@
 //              with the clamp flag pull a next still before now up to now.
 //              (EAX is not used by its caller.)
 //   0x0059f2a0 Restart(now) ret 4: next = now + interval; EAX = next.
+//
+// Credits::FileHandle (our name; a FILE* holder, round 13):
+//   0x0059fdf0 Destroy (the destructor's body) thiscall: fclose (the
+//              CRT's, 0x621459) the FILE* at +0 unless it is null; EAX = the null pointer or
+//              fclose's result (its only caller, the unwind funclet 0x645603
+//              of the credits text loader 0x59fcd0, ignores it). It does not
+//              clear the pointer.
+//   (0x0059f2b0 cmy::impuls::Now is `jmp [GetTickCount import]`: not hooked,
+//   Detours would follow the import thunk into KERNEL32 and hook
+//   GetTickCount itself.)
 
 #include "game/texts.h"
 #include "game/ui/credits_debug.h"
@@ -55,6 +65,7 @@ constexpr std::uintptr_t kDebugPrintFileLine = 0x0059e730;
 constexpr std::uintptr_t kDescribeException = 0x0059f200;  // empty (NoOp)
 constexpr std::uintptr_t kTimerFire = 0x0059f230;
 constexpr std::uintptr_t kSprintf = 0x0061f27e;  // the CRT's sprintf
+constexpr std::uintptr_t kFclose = 0x00621459;   // the CRT's fclose
 constexpr std::size_t kFileLineBuffer = 128;
 
 using PrintFn = void(__fastcall*)(const char* text);
@@ -85,6 +96,9 @@ cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, v
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
+std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* edx);
+
+using FileHandleFn = std::uint32_t(__fastcall*)(void** self, void* edx);
 
 S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, PrintFn, Original_Credits_DebugPrint, Credits_DebugPrint);
 S3RE_HOOK(0x0059e700, Credits_DebugPrintLine, PrintFn, Original_Credits_DebugPrintLine, Credits_DebugPrintLine);
@@ -103,6 +117,8 @@ S3RE_HOOK(0x0059f230, cmy_impuls_Timer_Fire, TimerNowFn, Original_cmy_impuls_Tim
 S3RE_HOOK(0x0059f250, cmy_impuls_Timer_Update, TimerNowFn, Original_cmy_impuls_Timer_Update, cmy_impuls_Timer_Update);
 S3RE_HOOK(0x0059f2a0, cmy_impuls_Timer_Restart, TimerNowFn, Original_cmy_impuls_Timer_Restart,
           cmy_impuls_Timer_Restart);
+S3RE_HOOK(0x0059fdf0, Credits_FileHandle_Destroy, FileHandleFn, Original_Credits_FileHandle_Destroy,
+          Credits_FileHandle_Destroy);
 
 // Purpose: The credits code's debug output of a text.
 void __fastcall Credits_DebugPrint(const char* text) { g_importOutputDebugStringA.get()(text); }
@@ -191,6 +207,16 @@ std::uint32_t __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/
 std::uint32_t __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
     self->next = self->interval + now;
     return static_cast<std::uint32_t>(self->next);
+}
+
+// Purpose: Closes the credits text loader's file when an exception leaves it
+// (the destructor of its local file holder).
+std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* /*edx*/) {
+    void* const file = *self;
+    if (file == nullptr) {
+        return 0;
+    }
+    return static_cast<std::uint32_t>(reinterpret_cast<int(__cdecl*)(void*)>(kFclose)(file));
 }
 
 // ---------------------------------------------------------------------------
@@ -361,6 +387,58 @@ S3RE_TEST(CreditsDebug_ComparisonDetectsWrongImplementation) {
                      4000);
         S3RE_EXPECT(quiet.failures() > 0);
     }
+}
+
+// The file holder: fclose is a recorder (ScopedJump; cdecl, it returns a
+// value fixed by the case).
+
+namespace {
+
+std::vector<std::uint32_t>* g_closed = nullptr;
+std::uint32_t g_closeResult = 0;
+int __cdecl RecordFclose(void* file) {
+    g_closed->push_back(reinterpret_cast<std::uint32_t>(file));
+    return static_cast<int>(g_closeResult);
+}
+
+void CompareFileHandle(test::Context& ctx, FileHandleFn candidate, int cases) {
+    test::ScopedJump fclose(kFclose, reinterpret_cast<const void*>(&RecordFclose));
+    for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
+        test::Rng& rng = ctx.rng();
+        void* const file = rng.Chance(1, 3) ? nullptr : reinterpret_cast<void*>(rng.Next32() | 1);
+        g_closeResult = rng.Chance(1, 2) ? 0 : rng.Next32();
+        void* a = file;
+        void* b = file;
+        std::vector<std::uint32_t> closedA, closedB;
+        g_closed = &closedA;
+        const std::uint32_t ra = Original_Credits_FileHandle_Destroy(&a, nullptr);
+        g_closed = &closedB;
+        const std::uint32_t rb = candidate(&b, nullptr);
+        g_closed = nullptr;
+        bool same = S3RE_EXPECT_EQ(ra, rb);
+        same &= S3RE_EXPECT(closedA == closedB);
+        same &= S3RE_EXPECT(a == b);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+        }
+    }
+}
+
+std::uint32_t __fastcall WrongFileHandle(void** self, void* edx) {
+    // Wrong: clears the pointer after closing.
+    const std::uint32_t result = Credits_FileHandle_Destroy(self, edx);
+    *self = nullptr;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(CreditsFileHandle_MatchOriginal) { CompareFileHandle(ctx, &Credits_FileHandle_Destroy, 500); }
+
+S3RE_TEST(CreditsFileHandle_ComparisonDetectsWrongImplementation) {
+    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
+    CompareFileHandle(quiet, &WrongFileHandle, 500);
+    S3RE_EXPECT(quiet.failures() > 0);
 }
 
 }  // namespace s3re::game

@@ -360,6 +360,8 @@ inline constexpr GameText kForceProductionOff{0x732620};  // "FORCEPRODUCTION AU
 inline constexpr GameText kForceProductionNotOwner{0x7325b0};
 // "COMP_EmergencyPowersActWood - EcoSector gehoert nicht dem Spieler !?!" + newline
 inline constexpr GameText kEmergencyWoodNotOwner{0x732698};
+// "COMP_EmergencyPowersActStone - EcoSector gehoert nicht dem Spieler !?!" + newline
+inline constexpr GameText kEmergencyStoneNotOwner{0x732650};
 inline constexpr GameText kAiNoSuitableTool{0x73273c};  // "KEIN PASSENDES WERKZEUG VORHANDEN" + newline (no suitable tool)
 inline constexpr GameText kAiNoChildNote{0x731b78};  // "Kein ChildNote gefunden! " + newline (no child note found)
 // The out-of-memory checks of the request agents' TakeNote (Win32::ThrowOutOfMemory's text and file).
@@ -1139,6 +1141,7 @@ inline constexpr GameText kMarkerMissionCD{0x697660};  // "S3MCD1.DAT" (GameConf
 inline constexpr GameText kMarkerCD2{0x69766c};  // "S3CD2.DAT" (GameConfig::FindCD)
 inline constexpr GameText kMarkerCD1{0x697678};  // "S3CD1.DAT" (GameConfig::FindCD)
 inline constexpr GameText kVerifyCursorNotNull{0x69aab4};  // "hCursor != NULL"
+inline constexpr GameText kVerifyLoadedCursor{0x69ab24};   // "vLoadedCursor [wNewId] != NULL" (SetGameCursor)
 inline constexpr GameText kDisplayChangeLog{0x69aae4};     // "BASE: OnDisplayChange to %ux%ux%u"
 inline constexpr GameText kSetCDDriveLog{0x697594};          // "DGLOB: SetCDDrive %i %s"
 inline constexpr GameText kGetCDVideoDirectoryLog{0x6975ac};  // "DGLOB: GetCDVideoDirectory %i %s"

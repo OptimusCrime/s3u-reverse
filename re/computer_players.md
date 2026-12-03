@@ -547,8 +547,11 @@ ExecuteCommands' handlers never read those bytes, **except** for
 `AI::SendPrioritizeSite` 0x58e510: PrioritizeSite (0xf5) reads its player
 from message byte 6, which that sender never writes, and does nothing unless
 it equals the site's owner. So whether a computer player's site
-prioritization works depends on the original's stack contents (open; not
-replaced; observe at runtime). The military senders 0x590990..0x590c80 build
+prioritization works depends on the original's stack contents (round 13:
+replaced with a naked thunk that reads the same leftovers, entry ESP -
+0xfc, bytes 3, 6, 7; the leftovers themselves come from the callers'
+frames, docs/todo/known-differences.md; the observed value in a game is
+still open). The military senders 0x590990..0x590c80 build
 in `g_aiCommandSender` (0x7e5de8) +0xc, so unwritten bytes keep the previous
 command's values (deterministic, reproduced). 0x58e6a0 always sends the
 building type's high byte as 0 (`shr cl, 8` on a byte). SendMoveGroup

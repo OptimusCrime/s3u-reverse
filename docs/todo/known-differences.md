@@ -11,6 +11,17 @@ LOGBOOK session entry).
   ends), but worth fixing for the standalone build. List: inventory notes
   containing "Known difference".
 
+- **AI::SendPrioritizeSite 0x58e510 (round 13, ai_prioritize_site.cpp):**
+  the PrioritizeSite message's bytes 3, 6 and 7 are the stack leftovers at
+  entry ESP - 0xfc, and the handler reads byte 6 as the player. Ours reads
+  exactly those bytes (naked thunk), so it matches the original given the
+  same stack; but the leftovers were written by earlier, deeper calls of
+  its caller COMP_EmergencyPowersActStone (ours) and that caller's
+  callers, whose frames differ from the original's. So the byte can differ
+  from the original's in a game. Settle it by observing the byte in an
+  original game (computer players in a stone emergency) and, if it is
+  stable, reproduce that value.
+
 - **Win32::CRegistryKey (wip/app-r4, win32_registry.cpp):** after
   ERROR_NO_MORE_ITEMS, EnumKey copies an uninitialized FILETIME local
   (every caller passes null) and GetValueInfo goes on with an
@@ -40,9 +51,9 @@ LOGBOOK session entry).
 
 - **Logic thread functions still original (after wip/logic-r9):** the
   lobby members (SendGameStatusToLobby 0x540500, PollLobbyStatus,
-  PollLobbyChat, CheckLobbyConnections, the two Watcom vectors of
-  LogicInit.cpp: WCValOrderedVector<CChatMessage>::index 0x5415b0,
-  WCValSortedVector<CGamePlayerStatus>::insertAt 0x5419f0) and the lobby
+  PollLobbyChat, CheckLobbyConnections; the two Watcom vectors of
+  LogicInit.cpp are done: index 0x5415b0 in round 13, insertAt 0x5419f0
+  in small-r9; round 13 left the four lobby members as network code) and the lobby
   callees OnStart calls as originals (0x452390 the lobby client's group,
   ~CGroup 0x5dac50, the member getters 0x5da3b0 / 0x618250, 0x5dd3a0, the
   member vector's resize 0x44d0d0, GamePlayerSetup's name copy 0x5db260).
@@ -199,13 +210,12 @@ LOGBOOK session entry).
   buffer's template text if it happened to be 3; ours start at 0. The
   in-process test scrubs the stack first, the emulator spec zeroes the two
   slots.
-- **CSiedlerMainWindow (mainwindow.cpp) left after console-r12 (not reached):**
-  vf28 0x45c3a0 ((cursor id, ?) ret 8; the cursor resource: a WCValSkipListDict<int, HICON> cache
-  at +0x48, find 0x60bab0 / insert 0x60bbe0, LoadCursorA, ShowCursor), vf30 0x45c860 (the message switch, 699 instructions;
-  which slots return their result: only 9 and 25, the others give 0),
-  Window_sub_45dff0. The emulator has probes for every cursor call now
-  (ShowCursor, SetCursor, GetMessagePos, ClientToScreen, GetCursorPos,
-  ClipCursor).
+- **CSiedlerMainWindow (mainwindow.cpp) left after round 13:**
+  Window_sub_45dff0 only (a map checksum check over the table
+  0x69aba8..0x69af50, 12-byte entries {name pattern, checksum, size}; it
+  calls the lobby functions 0x444580 and 0x441690, so it waits for the
+  network work). SetGameCursor (was vf28) and OnMessage (was vf30) were
+  done in round 13.
 - **Win32 leftovers after wip/console-r10:** done in console-r12
   (manual starts in re/extra_functions.tsv): the CD callback window's
   procedure 0x615bd0, CTimer's TimeProc 0x60d640; and

@@ -255,6 +255,12 @@ SPECS += [
     Spec("ChunkDescriptionInsertAt", 0x00499980, "thiscall", [INSERT_INDEX, scratch(3)],
          presets=plain_vector_state, new_fails=0.15),
 ]
+SPECS += [  # round 13: WCValOrderedVector<LobbyClient::CChatMessage>::operator[] (vector_index.cpp)
+    # The real resize 0x44e980 runs (the fake heap). Dead (exempt): 0x5415f5
+    # (clamp the length to 1 after growing; only reached with length 0).
+    Spec("ChatMessageVector_Index", 0x005415b0, "thiscall", [small_or_anything(-3, 8)], presets=vector_state,
+         virtuals=VECTOR_VIRTUALS, new_fails=0.2, exempt_blocks=(0x5415f5,)),
+]
 SPECS += [  # small-r9: the WCValSortedVector<Lobby::CGamePlayerStatus> copy (0x18-byte elements)
     Spec("GamePlayerStatusInsertAt", 0x005419f0, "thiscall", [INSERT_INDEX, scratch(3)],
          presets=plain_vector_state, new_fails=0.15),

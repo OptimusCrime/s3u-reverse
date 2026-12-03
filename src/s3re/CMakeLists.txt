@@ -66,6 +66,7 @@ add_library(s3re SHARED
     watcom/string_vector.cpp
     watcom/ushort_vector.cpp
     watcom/vector_callbacks.cpp
+    watcom/vector_index.cpp
     watcom/vector_init.cpp
     watcom/vector_insert.cpp
 
@@ -285,6 +286,7 @@ add_library(s3re SHARED
     game/ai/ai_economy_actions.cpp
     game/ai/ai_economy_conditions.cpp
     game/ai/ai_economy_consider.cpp
+    game/ai/ai_economy_run.cpp
     game/ai/ai_economy_snapshot.cpp
     game/ai/ai_enemy_search.cpp
     game/ai/ai_evaland.cpp
@@ -298,6 +300,7 @@ add_library(s3re SHARED
     game/ai/ai_map_worker_agent.cpp
     game/ai/ai_military.cpp
     game/ai/ai_player_nodes.cpp
+    game/ai/ai_prioritize_site.cpp
     game/ai/ai_request_agents.cpp
     game/ai/ai_request_execute.cpp
     game/ai/ai_request_notes.cpp

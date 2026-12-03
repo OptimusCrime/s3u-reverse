@@ -3285,6 +3285,116 @@ SPECS += [
 ]
 
 
+# -- round 13 (wip/game-r13): COMP_EmergencyPowersActStone (ai_force_production.cpp) --
+# The world of the force-production specs plus each building's stones
+# (+0x1a). AI::SendPrioritizeSite is probed: it starts its message from the
+# caller's stack leftovers (ai_prioritize_site.cpp, its own spec below), so
+# its id dword (ECX) and player byte (EDX) are recorded instead.
+
+def stone_world(rng, pool, args):
+    fields = force_world(rng, pool, args)
+    count = next(value for offset, value, size in fields if offset == BUILDING_COUNT)
+    return fields + [(BUILDINGS + building * BUILDING_BYTES + 0x1A, 0 if rng.random() < 0.3 else rng.randrange(1, 9), 1)
+                     for building in range(1, count + 1)]
+
+
+def prioritize_site_arguments(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.guest_read(ecx, 4), machine.guest_read(machine.uc.reg_read(UC_X86_REG_EDX), 1))
+
+
+STONE_CALLEES = {**FORCE_CALLEES, 0x0058E510: (0, "thiscall", "probe", None, prioritize_site_arguments)}
+
+SPECS += [
+    Spec("COMP_EmergencyPowersActStone", 0x00573560, "fastcall", [scratch(0), scratch(1), scratch(2)], eax_mask=0,
+         presets=stone_world, globals=force_globals, callees=STONE_CALLEES, max_cases=1500),
+]
+
+
+# -- round 13 (wip/game-r13): AI::SendPrioritizeSite (ai_prioritize_site.cpp) --
+# ECX points at the building's id dword (scratch 0), EDX at the player byte
+# (scratch 1); the site's buildup / request flag and the player's request
+# counter (+0x24) around their limits. The 256 bytes below the entry ESP
+# (the return address; no stack arguments) are random for the case, the
+# same for both runs: the message's bytes 3, 6 and 7 are those leftovers in
+# the original, and Push records all eight message bytes.
+
+PRIORITIZE_ENTRY_ESP = 0x00200000 + 0x00100000 - 0x1000 - 4  # emu.STACK_BASE + STACK_SIZE - 0x1000, minus the return address
+PRIORITIZE_STACK_BYTES = 0x100
+
+
+def prioritize_site_world(rng, pool, args):
+    building = rng.randrange(4000)
+    player = rng.randrange(20) if rng.random() < 0.9 else rng.randrange(256)
+    record = BUILDINGS + building * BUILDING_BYTES
+    counter = rng.choice((0, 9, 10, 11, 0xFFFF)) if rng.random() < 0.5 else rng.randrange(12)
+    return [(SCRATCH, building, 4), (SCRATCH + SCRATCH_SLOT_BYTES, player, 1),
+            (record + 0x21, 0 if rng.random() < 0.25 else rng.randrange(1, 256), 1),
+            (record + 0x18, rng.getrandbits(8) | (1 if rng.random() < 0.75 else 0), 1),
+            (PLAYER_RECORDS + player * PLAYER_RECORD_BYTES + 0x24, counter, 2)]
+
+
+def prioritize_site_globals(rng, pool, args):
+    leftovers = int.from_bytes(rng.randbytes(PRIORITIZE_STACK_BYTES), "little")
+    return command_globals(rng, pool, args) + [
+        (PRIORITIZE_ENTRY_ESP - PRIORITIZE_STACK_BYTES, leftovers, PRIORITIZE_STACK_BYTES)]
+
+
+SPECS += [
+    Spec("AI_SendPrioritizeSite", 0x0058e510, "fastcall", [scratch(0), scratch(1)],
+         presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(())),
+]
+
+
+# -- round 13 (wip/game-r13): T_ECONOMY_AGENT::Run and
+# UpdateMaterialShortages (ai_economy_run.cpp) --
+# The agent sits at world offset 0 (ECX = the world): race (+8), area
+# (+0xc), run count (+0x10) near the player number + 14, boards (+0x44) and
+# stones (+0x50) near the real tables' limits. g_aiPlayer points at a
+# second player (its area +0x77c), g_aiPlayerData at scratch 0 (short of
+# wood +0x10, of stone +0x14). The agent's steps are probes; the two
+# emergencies (fastcall: player word*, area word*, on byte*) are probes
+# recorded with the three values; AI::HasBasicEconomy answers 0 or 1.
+
+def economy_run_agent(rng, pool, args):
+    race = rng.randrange(4) if rng.random() < 0.9 else rng.randrange(4, 8)
+    count = rng.randrange(12, 40) if rng.random() < 0.8 else rng.getrandbits(16)
+    stock = lambda: rng.randrange(16) if rng.random() < 0.85 else rng.getrandbits(16)
+    return [(8, race, 4), (0xC, rng.getrandbits(16), 2), (0x10, count, 2), (0x44, stock(), 2), (0x50, stock(), 2),
+            (AI_SECOND_PLAYER + 0x77C, rng.getrandbits(32), 4),
+            (AI_PLAYERS + rng.randrange(20) * 0x148 + 4, race, 4),
+            (SCRATCH + 0x10, rng.choice((0, 0, 1, rng.getrandbits(32))), 4),
+            (SCRATCH + 0x14, rng.choice((0, 0, 1, rng.getrandbits(32))), 4)]
+
+
+def economy_run_globals(rng, pool, args):
+    player = rng.randrange(20) if rng.random() < 0.95 else rng.randrange(256)
+    return [(AI_WORLD, WORLD_BASE, 4), (AI_PLAYER, WORLD_BASE + AI_SECOND_PLAYER, 4),
+            (AI_PLAYER_DATA, WORLD_BASE + SCRATCH, 4), (AI_PLAYER_NUMBER, player, 1)]
+
+
+def emergency_arguments(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.guest_read(ecx, 2), machine.guest_read(machine.uc.reg_read(UC_X86_REG_EDX), 2),
+            machine.guest_read(args[0], 1))
+
+
+ECONOMY_RUN_CALLEES = {address: (0, "thiscall", "probe")
+                       for address in (0x00567910, 0x0056A1A0, 0x0056A000, 0x0056A0F0, 0x0056A840, 0x0056AA60)}
+SHORTAGE_CALLEES = {
+    0x005720B0: (0, "cdecl", lambda h: h & 1),                                    # AI::HasBasicEconomy
+    0x00573670: (1, "thiscall", "probe", None, emergency_arguments),              # COMP_EmergencyPowersActWood
+    0x00573560: (1, "thiscall", "probe", None, emergency_arguments),              # COMP_EmergencyPowersActStone
+}
+
+SPECS += [
+    Spec("T_ECONOMY_AGENT_Run", 0x00567890, "thiscall", [], eax_mask=0, presets=economy_run_agent,
+         globals=economy_run_globals, callees=ECONOMY_RUN_CALLEES),
+    Spec("T_ECONOMY_AGENT_UpdateMaterialShortages", 0x0056aa60, "thiscall", [], eax_mask=0,
+         presets=economy_run_agent, globals=economy_run_globals, callees=SHORTAGE_CALLEES),
+]
+
+
 # -- session 55 (wip/ai-econ): the request Execute chain and ---------------
 # -- IsAllowedBeforeBasicEconomy (ai_request_execute.cpp) ------------------
 
