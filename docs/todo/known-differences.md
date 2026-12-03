@@ -303,15 +303,25 @@ LOGBOOK session entry).
   (ThrowDirectPlayError, directx_netsession_game.cpp); give
   ThrowGameException the same unwinding and a test with a failing
   allocation inside the constructor.
-- **Protocol group left after round 14 (protocol-r14):** (round 15: the
-  session-r15 agent spent its time on DirectX
-etsession.cpp; the protocol
-  part of its group is untouched) 62 functions of
-  `python tools/round_groups.py protocol` remain, mostly larger ones with
-  EH frames: CPlayerProtocol's constructor/destructors (0x603f20,
-  0x604120, 0x603f00), its send/receive/ack state machine (0x6045c0,
-  0x604790, 0x6049c0, 0x604e70..0x606310), CLobbyProtocol's constructor/
-  destructor and members (0x606e00..0x609b10), the message/player-index
-  vector reallocation and copy (0x60a1d0, 0x60a820, 0x60b0c0) and the
-  dictionaries built on the skip list (0x60a420.., 0x60be..). The skip
-  list's own members are done (watcom/skiplist_ops.cpp).
+- **Session group left after round 16 (session-r16):** session-r16
+  verified 32 functions of `python tools/round_groups.py session`
+  (watcom/protocol_vectors.cpp: the CLMGeneric / CPlayerIndex /
+  CLMMessageBlock vectors' bare_resize, index checks, copy and insertAt;
+  game/net/protocol_index.cpp: scalar deleting destructors, CLobbyProtocol
+  HasPlayer/GetPlayerKeyAt/GetPlayer/OpenPlayer/AnswerPlayer, the message
+  block dictionary helpers; game/net/protocol_player_state.cpp:
+  CPlayerProtocol Reset/Open/Answer/ReceiveBlock/TakeNextBlock/
+  SendAcknowledgements/SendQueuedMessages/AcknowledgeUpTo). 38 remain:
+  netsession 0x5bacb0, 0x5bb753 (Startup tail), 0x5bbd60, 0x5bbfe0,
+  0x5bc310, 0x5bcad0 (see evidence.md, session-r15); protocol.cpp
+  0x601500, 0x601550, 0x601810, 0x602e40, 0x603580, 0x603c20, 0x603f20
+  (CPlayerProtocol constructor), 0x604120 (destructor), 0x604790,
+  0x6049c0 (calls SendQueuedMessages), 0x6051d0, 0x605600, 0x605a40,
+  0x605e90, 0x606050, 0x606310 (the send/receive state machine),
+  0x606630 / 0x606ae0 (CPlayerIndex copy / operator=), 0x606970 /
+  0x606a10 (CPlayerIndex open / answer), 0x606e00 / 0x606ef0
+  (CLobbyProtocol constructor / destructor), 0x606ff0, 0x607390 (a loop
+  over the index calling 0x6049c0 and removing closed players: checked
+  index inlined three times, straightforward with the kit), 0x6075b0,
+  0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
+  NarrowToWideString. No known differences found by session-r16.

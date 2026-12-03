@@ -2290,3 +2290,10 @@ SPECS += [  # CLobbyProtocol::OpenPlayer: HasPlayer runs (ours), the insertAt an
              0x00606970: (3, "thiscall", "probe")}},
          exempt_blocks=(0x00608c2a,)),  # the inlined resize's length clamp: the length was 0
 ]
+SPECS += [  # CLobbyProtocol::AnswerPlayer: as OpenPlayer, CPlayerIndex's answer 0x606a10 probed
+    Spec("Lobby_CLobbyProtocol_AnswerPlayer", 0x00608c90, "thiscall", [anything], presets=_protocol_index_state,
+         virtuals=PROTOCOL_INDEX_VIRTUALS, virtual_effects={0x0c: _write_position}, new_fails=0.2,
+         callees={**PROTOCOL_INDEX_CALLEES, 0x0060a9d0: (2, "thiscall", "probe", None, lobby_stack_record),
+                  0x00606a10: (5, "thiscall", "probe")},
+         exempt_blocks=(0x00608e3a,)),  # the inlined resize's length clamp: the length was 0
+]

@@ -29,6 +29,9 @@
 //   at the end of the index (0x60a9d0) and destroyed; then the entry found
 //   as in GetPlayer is opened: 0x606970(+0x3c, +0x40, +0x44) on the index
 //   entry. EAX: that call's.
+// CLobbyProtocol::AnswerPlayer (0x00608c90): (key) ret 4: the same with
+//   0x606a10(+0x3c, +0x40, +0x44, 0, -1) (the entry's answer to the
+//   player's request, 0x6045c0 inside) instead of 0x606970.
 // CPlayerProtocol::AcknowledgeUpTo (0x00605d90): (value) ret 4: a value
 //   below +0x19c (unsigned): EAX = value, nothing else. Otherwise, while the
 //   dword vector at +0x178 is not empty: its first entry (the checked index
@@ -136,6 +139,9 @@ constexpr std::uintptr_t kSkipListInsert = 0x0060bbe0;
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;
 constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;
 constexpr std::uintptr_t kPlayerIndexOpen = 0x00606970;  // CPlayerIndex: open the player's protocol (a, b, c)
+constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;  // CPlayerIndex: answer the player (a, b, c, d, e)
+constexpr std::uint32_t kAnswerArg4 = 0;
+constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
 constexpr std::uint32_t kDeleteFlag = 1;
 constexpr std::uint32_t kFindSlot = 3;               // the sorted vector's find(const T*, start, int* at)
@@ -161,6 +167,9 @@ using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
 }
+
+using Fn5 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 std::uint32_t ScalarDelete(void* self, std::uint32_t flags, std::uintptr_t destroy) {
     Call(destroy, Address(self));
@@ -210,6 +219,7 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void* edx, s
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* edx, std::uint32_t key);
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(void* self, void* edx, std::uint32_t key);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(void* self, void* edx, std::uint32_t key,
                                                        std::uint32_t value);
@@ -237,6 +247,8 @@ S3RE_HOOK(0x00609010, Lobby_CLobbyProtocol_GetPlayer, This1Fn, Original_Lobby_CL
           Lobby_CLobbyProtocol_GetPlayer);
 S3RE_HOOK(0x00608a80, Lobby_CLobbyProtocol_OpenPlayer, This1Fn, Original_Lobby_CLobbyProtocol_OpenPlayer,
           Lobby_CLobbyProtocol_OpenPlayer);
+S3RE_HOOK(0x00608c90, Lobby_CLobbyProtocol_AnswerPlayer, This1Fn, Original_Lobby_CLobbyProtocol_AnswerPlayer,
+          Lobby_CLobbyProtocol_AnswerPlayer);
 S3RE_HOOK(0x00605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo, This1Fn, Original_Lobby_CPlayerProtocol_AcknowledgeUpTo,
           Lobby_CPlayerProtocol_AcknowledgeUpTo);
 S3RE_HOOK(0x00609b10, Lobby_MessageBlockDict_Insert, This2Fn, Original_Lobby_MessageBlockDict_Insert,
@@ -291,19 +303,37 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void* /*edx*
     return FindEntry(&static_cast<LobbyProtocolIndex*>(self)->index, key)->protocol;
 }
 
-// Purpose: Opens the protocol of the player with this key, adding the
-// player to the index first when it is new.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* /*edx*/, std::uint32_t key) {
-    LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
-    watcom::VectorBase* const players = &lobby->index;
+namespace {
+
+// The entry of a key, added to the index first when it is new.
+PlayerIndexEntry* AddOrFindEntry(void* self, std::uint32_t key) {
+    watcom::VectorBase* const players = &static_cast<LobbyProtocolIndex*>(self)->index;
     if ((Call(kHasPlayer, Address(self), key) & 0xFF) == 0) {
         PlayerIndexEntry entry;
         Call(kPlayerIndexConstruct, Address(&entry), key);
         Call(kPlayerIndexInsertAt, Address(players), players->length, Address(&entry));
         Call(kPlayerIndexDestroy, Address(&entry));
     }
-    PlayerIndexEntry* const entry = FindEntry(players, key);
+    return FindEntry(players, key);
+}
+
+}  // namespace
+
+// Purpose: Opens the protocol of the player with this key, adding the
+// player to the index first when it is new.
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void* /*edx*/, std::uint32_t key) {
+    const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
+    PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
     return Call(kPlayerIndexOpen, Address(entry), lobby->openArgs[0], lobby->openArgs[1], lobby->openArgs[2]);
+}
+
+// Purpose: Answers the connection request of the player with this key
+// (probably), adding the player to the index first when it is new.
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AnswerPlayer(void* self, void* /*edx*/, std::uint32_t key) {
+    const LobbyProtocolIndex* const lobby = static_cast<LobbyProtocolIndex*>(self);
+    PlayerIndexEntry* const entry = AddOrFindEntry(self, key);
+    return reinterpret_cast<Fn5>(kPlayerIndexAnswer)(Address(entry), nullptr, lobby->openArgs[0], lobby->openArgs[1],
+                                                     lobby->openArgs[2], kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave
@@ -460,6 +490,8 @@ std::vector<Op> Ops(bool wrong) {
          wrong ? Raw(&WrongGetPlayer) : Raw(&Lobby_CLobbyProtocol_GetPlayer), 1, 0xFFFFFFFFu},
         {"OpenPlayer", Raw(Original_Lobby_CLobbyProtocol_OpenPlayer), Raw(&Lobby_CLobbyProtocol_OpenPlayer), 1,
          0xFFFFFFFFu},
+        {"AnswerPlayer", Raw(Original_Lobby_CLobbyProtocol_AnswerPlayer), Raw(&Lobby_CLobbyProtocol_AnswerPlayer), 1,
+         0xFFFFFFFFu},
         {"Acknowledge", Raw(Original_Lobby_CPlayerProtocol_AcknowledgeUpTo),
          wrong ? Raw(&WrongAcknowledge) : Raw(&Lobby_CPlayerProtocol_AcknowledgeUpTo), 5, 0xFFFFFFFFu},
         {"DictInsert", Raw(Original_Lobby_MessageBlockDict_Insert), Raw(&Lobby_MessageBlockDict_Insert), 2,
@@ -542,7 +574,7 @@ void Setup(test::Rng& rng, const Op& op) {
         RandomVector(rng, kSelf + 0x20, 12, false);
         g_args[0] = rng.Chance(1, 8) ? rng.Next32() : static_cast<std::uint32_t>(rng.Range(-3, 8));
     } else if (std::strcmp(op.name, "HasPlayer") == 0 || std::strcmp(op.name, "GetPlayer") == 0 ||
-               std::strcmp(op.name, "OpenPlayer") == 0) {
+               std::strcmp(op.name, "OpenPlayer") == 0 || std::strcmp(op.name, "AnswerPlayer") == 0) {
         RandomVector(rng, kSelf + 0x20, 12, false);
     } else if (std::strcmp(op.name, "IteratorValue") == 0) {  // +0xc a node or null
         test::scene::Put32(kSelf + 0xc, rng.Chance(1, 3) ? 0 : SceneAt(kOther + 0x24));
@@ -597,11 +629,13 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<1, kMemoryBlockAssign>();
             stubs.Install<0, kGenericDestroy>(
                 [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
-            if (std::strcmp(op.name, "OpenPlayer") == 0) {
+            if (std::strcmp(op.name, "OpenPlayer") == 0 || std::strcmp(op.name, "AnswerPlayer") == 0) {
                 stubs.Install<1, kHasPlayer>(
                     [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
             }
             stubs.Install<2, kPlayerIndexInsertAt>();
+            stubs.Install<5, kPlayerIndexAnswer>(
+                [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
             stubs.Install<3, kPlayerIndexOpen>(
                 [](CGameData*, std::uint32_t, const std::uint32_t*) { return test::scene::Current().rng.Next32(); });
             stubs.Install<1, kSkipListInsert>([](CGameData*, std::uint32_t, const std::uint32_t*) {
