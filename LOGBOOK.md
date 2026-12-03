@@ -30,7 +30,12 @@ full `--test` run comes every few parts, not after each (user,
 2026-12-03); a failure found later is bisected over the per-part
 merge commits. Next: part 4 on what is left (about 360 functions: net ~89,
 netdialogs ~73, lobbyclient 65, lobbydialogs 52, session 38, lobby 10;
-`python tools/round_groups.py`), the next full `--test` at part 6. What is left is mostly large: the backlog items
+`python tools/round_groups.py`), the next full `--test` at part 6.
+Parts got smaller (25 -> 45 -> 23 functions for similar tokens). Two
+things that would unblock many leftovers, offered to the user (no
+decision yet): an operator new stub in the test kit handing out blocks
+of the test buffer, and one documented rule for uninitialized stack /
+string allocator bytes. What is left is mostly large: the backlog items
 of rounds 14-15 in docs/todo/evidence.md, ui.md and known-differences.md
 list each group's leftovers, mostly large dialog constructors, the
 CLobbySession protocol handlers, the protocol.cpp state machine, and the
