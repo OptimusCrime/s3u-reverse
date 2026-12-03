@@ -861,3 +861,26 @@ SPECS += [Spec(f"SkipDictInsert_{a:x}", a, "thiscall",
                [lambda rng, pool: WORLD_BASE + 0x200, lambda rng, pool: WORLD_BASE + 0x300],
                callees=SKIP_PAIR_CALLEES)
           for a in (0x6160b0,)]
+
+
+# -- libs-r13: base_destroy_node 0x472eb0 (skiplist_nodes.cpp) and the value
+# lists' WCListDelete 0x429000 / 0x5dfe40 (list_deleters.cpp) --
+# Their element destructor is empty and folded into DebugLog's `ret`
+# 0x428720, called with the caller's saved EDI where a format would be:
+# recorded without arguments (debug_log_bare). The dictionary / list at
+# world 0 (+0x60 / +0x14: 0 or the allocator probe as the deallocator; EDX,
+# the size, is compared in-process).
+def val_list_delete_world(rng, pool, args):
+    return [(0x14, rng.choice([0, ISV_VIRTUAL_CODE + ISV_ALLOC_SLOT]), 4)]
+
+
+SPECS += [
+    Spec("SkipDestroyNode_472eb0", 0x472eb0, "thiscall",
+         [lambda rng, pool: rng.choice([0, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES + 0x40]),
+          lambda rng, pool: rng.randrange(13)],
+         presets=skip_destroy_node_world, virtuals=ISV_VIRTUALS, debug_log_bare=True),
+]
+SPECS += [Spec(f"ValListDelete_{a:x}", a, "thiscall",
+               [lambda rng, pool: rng.choice([0, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES + 0x40])],
+               presets=val_list_delete_world, virtuals=ISV_VIRTUALS, debug_log_bare=True, eax_mask=0)
+          for a in (0x429000, 0x5dfe40)]

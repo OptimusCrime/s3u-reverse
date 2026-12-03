@@ -44,15 +44,10 @@ LOGBOOK session entry).
   Done (libs-r12): operator new / delete, malloc, the RTTI runtime,
   std::_Xlen / _Xran, _output and its helpers, strftime, _setjmp3; free
   and calloc platform by decision (group "heap").
-  Left (the `report` candidates): the scanf engine _input 0x629011 (2,597
-  bytes) with its helpers 0x629a36..0x629a9e (same approach as _output:
-  in-process against sscanf-style FILEs, emulator spec like Crt_sscanf);
-  _longjmp 0x621fc0 (calls _global_unwind2 / _local_unwind2 and the
-  registration's unwind function: needs an in-process test that jumps
-  out of nested __try frames; libpng's png_error is its only caller);
-  __EH_prolog, _chkstk, _CxxThrowException (compiler support: they work on
-  the caller's frame, an emulator spec has to call them from a stub); the
-  float conversion internals (__cfltcvt and helpers).
+  Done (libs-r13): _input and its helpers, _cfltcvt, _fassign, __frnd,
+  ___add_12, __fload_withFB, _mbsnbicoll, atexit and the CRT's two
+  registrations, _CxxThrowException, __EH_prolog, _chkstk, _longjmp.
+  Left: nothing among the `report` candidates of this list.
 - **DirectDraw renderer, what is left (wip/ddraw-render, 2026-11-26).**
   The fake DirectDraw (`test/fake_ddraw.*`) and the emulator setup
   (`ddw_*` / `dgd_*` in specs/framework.py: COM probes, import slots of

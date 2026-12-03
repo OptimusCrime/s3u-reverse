@@ -286,6 +286,7 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
         machine.huge_new = spec.huge_new
         machine.thrown_object = spec.thrown_object
         machine.not_intercepted = spec.not_intercepted
+        machine.debug_log_bare = spec.debug_log_bare
         if isinstance(spec.new_fails_size, tuple):  # one of several sizes per case
             machine.new_fails_size = rng.choice(spec.new_fails_size)
         if spec.globals:
@@ -305,7 +306,7 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
         problem = first_difference(a, b, spec.eax_mask, ignored, spec.out_registers)
         if problem is None and a.thrown is None:
             for name, value in registers.items():
-                if name != "eax" and a.saved[name] != value:
+                if name != "eax" and name not in spec.changes_registers and a.saved[name] != value:
                     problem = f"{name} not preserved by the original (spec wrong?)"
         if problem:
             result["mismatch"] = (f"case {case}: args "

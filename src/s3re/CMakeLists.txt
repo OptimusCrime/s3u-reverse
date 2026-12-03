@@ -33,13 +33,16 @@ add_library(s3re SHARED
     msvc6/crt_convert.cpp
     msvc6/crt_eh_vector.cpp
     msvc6/crt_format.cpp
+    msvc6/crt_float.cpp
     msvc6/crt_heap.cpp
+    msvc6/crt_input.cpp
     msvc6/crt_misc.cpp
     msvc6/crt_output.cpp
     msvc6/crt_random.cpp
     msvc6/crt_rtti.cpp
     msvc6/crt_setjmp.cpp
     msvc6/crt_strings.cpp
+    msvc6/crt_support.cpp
     msvc6/crt_time.cpp
     msvc6/eh_vector_elements.cpp
     msvc6/exception_classes.cpp
@@ -56,6 +59,7 @@ add_library(s3re SHARED
     watcom/element_vectors.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
+    watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
     watcom/skiplist_dicts.cpp
