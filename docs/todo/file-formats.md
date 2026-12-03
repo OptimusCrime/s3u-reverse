@@ -39,8 +39,9 @@ LOGBOOK session entry).
   Close, Detach, GetEffect, PurgeEffects, volume; the DirectSound wrapper
   classes; re/sound_formats.md) are verified. The effect classes (CSoundEffect, CMemorySoundFile/CSoundFile, the
   dictionaries' Watcom code, CDirectSoundException, CDirectSound slot 1, the
-  getters 0x5ff4d0/0x5ff4e0) followed in session 57 (wip/sound-fx). Left on
-  the sound side: the lobby-side CSoundData callers 0x5fff00 / 0x600170.
+  getters 0x5ff4d0/0x5ff4e0) followed in session 57 (wip/sound-fx). The
+  lobby-side throwers in the SoundData.cpp range (0x5fff00 / 0x600170)
+  were done in ddraw-r13 (win32_exceptions.cpp).
   The exception destructors and CCDAudio Open / Close / DoPlay /
   ~CCDAudio were done in session 58 (wip/framework-errors,
   win32_throwers.cpp / win32_cdaudio.cpp). Left of CD music: Init 0x615520
@@ -50,9 +51,8 @@ LOGBOOK session entry).
   the HWND -> CCDAudio skip-list dictionary 0x7e9180, its Watcom insert
   0x6160b0) and the window procedure 0x615bd0 (missing function start,
   uses the same dictionary). The lobby exception destructors of the same
-  shape (0x5d9bc0, 0x5ed990, 0x600770, 0x600ae0) are left by the
-  no-lobby decision (they would be one hook each, DestroyMessage in
-  win32_throwers.cpp).
+  shape 0x600770 / 0x600ae0 are done (ddraw-r13); 0x5d9bc0 and 0x5ed990
+  are left (one hook each, DestroyMessage in win32_throwers.cpp).
   The false starts 0x5f65f2/0x5f674b
   (DrawGuiImage_tail*), 0x5fd902 (SequenceFrame_tail) and 0x5f6c3d
   (FindDirectoryContainingFile_tail) sit inside verified functions.

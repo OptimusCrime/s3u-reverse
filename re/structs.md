@@ -720,6 +720,18 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
   virtual CSurface base), +0x68/+0x6C hotspot, +0x70/+0x74 the mouse
   position (400, 300 at first), +0x78 the Show/Hide counter (1 at first),
   +0x7C the target's rect (clip bounds), +0x8C a DDOVERLAYFX. **V**.
+- **DirectX::CDirectPlay** (0x10 bytes, vtable 0x65CE3C; ddraw-r13,
+  `framework/directx_play.cpp`): +0x04 the IDirectPlay4A, +0x08 the
+  IDirectPlayLobby3A, +0x0C the interface version (4 after DPConnect).
+  **DirectX::CPlayer** (0x2C bytes, vtable 0x65CE44): +0x04 the
+  CDirectPlay*, +0x08 the DirectPlay player id (0: none), strings at +0x0C
+  (probably the player name; operator< compares it case-folded first)
+  and +0x1C. **DirectX::CDirectPlayException** / **CDirectDrawException**:
+  CDirectInputException's layout. **V** (emulator specs and in-process
+  tests of all their members).
+- **LobbyClient::priv::CLobbyServer** (0x20 bytes, no vtable; ddraw-r13,
+  `net/lobby_server.cpp`): strings at +0x00 and +0x10, ordered by +0x10
+  first; meaning not known yet. **V**.
 
 ## Computer players (CComputerPlayer, notes, census)
 

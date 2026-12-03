@@ -28,6 +28,19 @@
 //   most derived) with it and throws the pointer (ThrowInfo 0x68bfd0); a
 //   null pointer when operator new fails. 102 callers (lobby/sound data
 //   checks).
+// Lobby::priv::CSyncError::CSyncError (0x00600720) and
+//   CReparseError::CReparseError (0x00600a90): the shape of CDataError's
+//   constructor with vbtables 0x65d4d4 / 0x65d4e8 and vtables 0x65d4cc /
+//   0x65d4e0.
+// Lobby_ThrowSyncError (0x00600170, our name): ThrowDataError's code with
+//   a CSyncError (ThrowInfo 0x68c170). Its callers check that lobby
+//   messages arrive in sync.
+// Lobby_ThrowDataErrorFormatted (0x005fff00, our name; was
+//   Sound_sub_5fff00): cdecl (const string& text, const string& file, line,
+//   const char* format, ...): vsprintf (0x621408) of the format and the
+//   variable arguments into a 4 KB frame buffer, DebugLog of it, then
+//   ThrowDataError's code inlined (the formatted text is only logged).
+//   Three callers in the lobby message parser.
 //
 // Known difference: the original's exception frame destroys the four
 // temporaries of the second message when the exception unwinds its frame;
@@ -46,6 +59,7 @@
 
 #include <windows.h>
 
+#include <cstdarg>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -63,6 +77,9 @@ constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kDataErrorBytes = 0x18;  // the Lobby::CDataError object
 constexpr std::int32_t kDecimal = 10;            // _itoa's radix
+constexpr std::uintptr_t kVsprintf = 0x00621408;
+constexpr std::uintptr_t kDebugLog = 0x00428720;
+constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
 
@@ -83,6 +100,13 @@ void* __fastcall Win32_CException_Construct(void* self, void* edx, const String*
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void* __fastcall Lobby_CDataError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
+using ThrowDataErrorFormattedFn = void(__cdecl*)(const String* text, const String* file, std::int32_t line,
+                                                 const char* format, ...);
+void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
+                                           const char* format, ...);
+void* __fastcall Lobby_CSyncError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void* __fastcall Lobby_CReparseError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
+void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
 
 S3RE_HOOK(0x00611a20, Win32_CException_Construct, ExceptionCtorFn, Original_Win32_CException_Construct,
           Win32_CException_Construct);
@@ -129,6 +153,35 @@ void* __fastcall Lobby_CDataError_Construct(void* self, void* /*edx*/, const Str
     return self;
 }
 
+S3RE_HOOK(0x00600720, Lobby_CSyncError_Construct, ExceptionCtorFn, Original_Lobby_CSyncError_Construct,
+          Lobby_CSyncError_Construct);
+
+// Purpose: Constructor of the lobby's "sync error" exception (lobby data
+// that is invalid or out of sync).
+void* __fastcall Lobby_CSyncError_Construct(void* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
+    if (mostDerived != 0) {
+        AsException(self)->vbase = vbtables::kCSyncError;
+    }
+    Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
+    AsException(self)->vtable = vtables::kCSyncError;
+    return self;
+}
+
+S3RE_HOOK(0x00600a90, Lobby_CReparseError_Construct, ExceptionCtorFn, Original_Lobby_CReparseError_Construct,
+          Lobby_CReparseError_Construct);
+
+// Purpose: Constructor of the lobby's "message should be reparsed"
+// exception.
+void* __fastcall Lobby_CReparseError_Construct(void* self, void* /*edx*/, const String* msg,
+                                               std::uint32_t mostDerived) {
+    if (mostDerived != 0) {
+        AsException(self)->vbase = vbtables::kCReparseError;
+    }
+    Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
+    AsException(self)->vtable = vtables::kCReparseError;
+    return self;
+}
+
 namespace {
 
 // text + ", file " + file + ", line " + line into four temporaries (t[3] is
@@ -143,13 +196,11 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     msvc6::String_ConcatChars(&t[3], &t[2], number);
 }
 
-}  // namespace
-
-S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, ThrowDataErrorFn, Original_Lobby_ThrowDataError, Lobby_ThrowDataError);
-
-// Purpose: Throws the lobby's data error with a message naming the source
-// file and line (an assertion for malformed data or messages).
-void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
+// The shape of both throwers: the message built and destroyed once (a
+// removed log call), then built again for a new `construct` object that is
+// thrown with `throwInfo`.
+[[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
+                                    ExceptionCtorFn construct, std::uintptr_t throwInfo) {
     String first[4];
     BuildMessage(first, text, file, line);
     for (const int k : {3, 2, 1, 0}) {
@@ -161,10 +212,45 @@ void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std
     String message[4];  // left alive: the original's unwinding frees them, ours has no frame
     if (error != nullptr) {
         BuildMessage(message, text, file, line);
-        thrown = Lobby_CDataError_Construct(error, nullptr, &message[3], 1);
+        thrown = construct(error, nullptr, &message[3], 1);
     }
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCDataError));
+    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throwInfo));
+    __assume(0);  // _CxxThrowException never returns
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, ThrowDataErrorFn, Original_Lobby_ThrowDataError, Lobby_ThrowDataError);
+
+// Purpose: Throws the lobby's data error with a message naming the source
+// file and line (an assertion for malformed data or messages).
+void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
+    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct, throw_info::kCDataError);
+}
+
+S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
+
+// Purpose: Throws the lobby's sync error with a message naming the source
+// file and line (lobby data that is invalid or out of sync).
+void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
+    ThrowWithLocation(text, file, line, &Lobby_CSyncError_Construct, throw_info::kCSyncError);
+}
+
+S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
+          Original_Lobby_ThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted);
+
+// Purpose: Throws the lobby's data error after logging a printf-style
+// description (the lobby message parser's checks of message fields).
+void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
+                                           const char* format, ...) {
+    char buffer[kFormatBufferBytes];
+    va_list arguments;
+    va_start(arguments, format);
+    reinterpret_cast<int(__cdecl*)(char*, const char*, va_list)>(kVsprintf)(buffer, format, arguments);
+    va_end(arguments);
+    reinterpret_cast<void(__cdecl*)(const char*, ...)>(kDebugLog)(buffer);
+    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct, throw_info::kCDataError);
 }
 
 // ---------------------------------------------------------------------------
@@ -183,10 +269,9 @@ void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std
 
 namespace {
 
+constexpr int kCtors = 5;
 struct CtorFunctions {
-    ExceptionCtorFn exception;
-    ExceptionCtorFn runTimeError;
-    ExceptionCtorFn dataError;
+    ExceptionCtorFn ctors[kCtors];  // CException, CRunTimeError, CDataError, CSyncError, CReparseError
 };
 
 String MakeMessage(std::uint32_t length, std::uint8_t count, const char* text, bool none) {
@@ -206,13 +291,14 @@ String MakeMessage(std::uint32_t length, std::uint8_t count, const char* text, b
 }
 
 void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases) {
-    const CtorFunctions original{Original_Win32_CException_Construct, Original_Win32_CRunTimeError_Construct,
-                                 Original_Lobby_CDataError_Construct};
+    const CtorFunctions original{{Original_Win32_CException_Construct, Original_Win32_CRunTimeError_Construct,
+                                  Original_Lobby_CDataError_Construct, Original_Lobby_CSyncError_Construct,
+                                  Original_Lobby_CReparseError_Construct}};
     constexpr std::size_t kGuard = 8, kObject = 0x18;
     std::uint8_t a[kGuard * 2 + kObject], b[sizeof(a)];
     char text[64];
     for (int i = 0; i < cases; ++i) {
-        const int op = static_cast<int>(ctx.rng().Below(3));
+        const int op = static_cast<int>(ctx.rng().Below(kCtors));
         const std::uint32_t length = ctx.rng().Chance(1, 8) ? 0 : ctx.rng().Below(60);
         for (std::uint32_t k = 0; k < length; ++k) {
             text[k] = static_cast<char>(1 + ctx.rng().Below(255));
@@ -225,8 +311,8 @@ void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases)
         const std::uint32_t mostDerived = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(a));
-        ExceptionCtorFn fa = op == 0 ? original.exception : op == 1 ? original.runTimeError : original.dataError;
-        ExceptionCtorFn fb = op == 0 ? candidate.exception : op == 1 ? candidate.runTimeError : candidate.dataError;
+        ExceptionCtorFn fa = original.ctors[op];
+        ExceptionCtorFn fb = candidate.ctors[op];
         void* ra = fa(a + kGuard, nullptr, &msgA, mostDerived);
         void* rb = fb(b + kGuard, nullptr, &msgB, mostDerived);
         bool same = S3RE_EXPECT(ra == a + kGuard && rb == b + kGuard);
@@ -278,7 +364,7 @@ Thrown GuardedThrowDataError(ThrowDataErrorFn fn, const String* text, const Stri
     return out;
 }
 
-void CompareThrow(test::Context& ctx, ThrowDataErrorFn candidate, int cases) {
+void CompareThrow(test::Context& ctx, ThrowDataErrorFn originalFn, ThrowDataErrorFn candidate, int cases) {
     char text[64], file[64];
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t textLength = ctx.rng().Below(40);
@@ -296,7 +382,7 @@ void CompareThrow(test::Context& ctx, ThrowDataErrorFn candidate, int cases) {
         const String fileB = MakeMessage(fileLength, 0, file, false);
         const std::int32_t line =
             static_cast<std::int32_t>(ctx.rng().Chance(1, 2) ? ctx.rng().Below(5000) : ctx.rng().Next32());
-        const Thrown ta = GuardedThrowDataError(Original_Lobby_ThrowDataError, &textA, &fileA, line);
+        const Thrown ta = GuardedThrowDataError(originalFn, &textA, &fileA, line);
         const Thrown tb = GuardedThrowDataError(candidate, &textB, &fileB, line);
         bool same = S3RE_EXPECT(ta.threw && tb.threw);
         same &= S3RE_EXPECT_EQ(ta.info, tb.info);
@@ -329,23 +415,40 @@ void __fastcall WrongThrowDataError(const String* text, const String* file, std:
     Lobby_ThrowDataError(text, file, line + 1);  // wrong: the line number is off by one
 }
 
+// The formatted thrower through CompareThrow's signature (a format with
+// arguments; the formatted text only goes to DebugLog, which the emulator
+// spec compares).
+void __fastcall OriginalFormatted(const String* text, const String* file, std::int32_t line) {
+    Original_Lobby_ThrowDataErrorFormatted(text, file, line, "id %d, %s %x", line, "field", line >> 3);
+}
+void __fastcall OurFormatted(const String* text, const String* file, std::int32_t line) {
+    Lobby_ThrowDataErrorFormatted(text, file, line, "id %d, %s %x", line, "field", line >> 3);
+}
+
 }  // namespace
 
 S3RE_TEST(Win32Exceptions_MatchOriginal) {
-    CompareCtors(ctx, {&Win32_CException_Construct, &Win32_CRunTimeError_Construct, &Lobby_CDataError_Construct},
+    CompareCtors(ctx,
+                 {{&Win32_CException_Construct, &Win32_CRunTimeError_Construct, &Lobby_CDataError_Construct,
+                   &Lobby_CSyncError_Construct, &Lobby_CReparseError_Construct}},
                  20000);
-    CompareThrow(ctx, &Lobby_ThrowDataError, 500);
+    CompareThrow(ctx, Original_Lobby_ThrowDataError, &Lobby_ThrowDataError, 500);
+    CompareThrow(ctx, Original_Lobby_ThrowSyncError, &Lobby_ThrowSyncError, 500);
+    CompareThrow(ctx, &OriginalFormatted, &OurFormatted, 500);
 }
 
 S3RE_TEST(Win32Exceptions_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareCtors(probe, {&Win32_CException_Construct, &WrongRunTimeError, &Lobby_CDataError_Construct}, 2000);
+        CompareCtors(probe,
+                     {{&Win32_CException_Construct, &WrongRunTimeError, &Lobby_CDataError_Construct,
+                       &Lobby_CSyncError_Construct, &Lobby_CReparseError_Construct}},
+                     2000);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareThrow(probe, &WrongThrowDataError, 50);
+        CompareThrow(probe, Original_Lobby_ThrowDataError, &WrongThrowDataError, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

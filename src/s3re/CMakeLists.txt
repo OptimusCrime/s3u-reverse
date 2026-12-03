@@ -442,8 +442,10 @@ add_library(s3re SHARED
     game/graphics/frame_drawer.cpp
     game/graphics/frame_drawer_tests.cpp
 
-    # game/net/: CNetThread, lobby protocol buffer
+    # game/net/: CNetThread, lobby protocol buffer, lobby server records, the lobby helper thread
+    game/net/lobby_helper_thread.cpp
     game/net/lobby_memory_block.cpp
+    game/net/lobby_server.cpp
     game/net/net_thread.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
@@ -469,6 +471,8 @@ add_library(s3re SHARED
     game/framework/directx_surface_copy_tests.cpp
     game/framework/directx_input.cpp
     game/framework/directx_input_tests.cpp
+    game/framework/directx_play.cpp
+    game/framework/directx_play_tests.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp

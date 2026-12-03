@@ -7,7 +7,7 @@
 // pointer, +8 message). CFileNotFound (0x28 bytes): a CRunTimeError with
 // +0x18 the file name (std::string).
 //
-// "<text>" + message, one shape compiled five times ((string* result) ret
+// "<text>" + message, one shape compiled eight times ((string* result) ret
 // 4; EAX = result):
 //   Win32::CException::Describe (0x00611b90): "Unspecified exception
 //     occured at " (0x7a4618).
@@ -19,6 +19,12 @@
 //     (0x7a4a08).
 //   DirectX::CAppNotActiveException::GetDescription (0x005b89e0):
 //     "CAppNotActiveException Application is not active at: " (0x79e730).
+//   Lobby::priv::CDataError::Describe (0x00600500): "CDataError Data not
+//     valid at: " (0x7a33f4).
+//   Lobby::priv::CSyncError::Describe (0x00600870): "CSyncError Data not
+//     valid or not synced at: " (0x7a343c).
+//   Lobby::priv::CReparseError::Describe (0x00600be0): "CReparseError
+//     Message should be reparsed at: " (0x7a3498).
 //   The head string is built with _Tidy + assign through two temporaries,
 //   head + message with operator+ (0x4077f0), the result constructed empty
 //   and assigned that (0x401d60, length -1), then the sum and the head are
@@ -125,6 +131,9 @@ String* __fastcall Win32_CRunTimeError_Describe(void* self, void* edx, String* r
 String* __fastcall Win32_CProgrammingError_Describe(void* self, void* edx, String* result);
 String* __fastcall Win32_CTimeout_Describe(void* self, void* edx, String* result);
 String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall Lobby_CDataError_Describe(void* self, void* edx, String* result);
+String* __fastcall Lobby_CSyncError_Describe(void* self, void* edx, String* result);
+String* __fastcall Lobby_CReparseError_Describe(void* self, void* edx, String* result);
 String* __fastcall Win32_COutOfMemory_Describe(void* self, void* edx, String* result);
 String* __fastcall Win32_CFileNotFound_Describe(void* self, void* edx, String* result);
 void* __fastcall Win32_CFileNotFound_Construct(void* self, void* edx, const char* name, std::uint32_t mostDerived);
@@ -140,6 +149,12 @@ S3RE_HOOK(0x00615270, Win32_CTimeout_Describe, ExceptionDescribeFn, Original_Win
           Win32_CTimeout_Describe);
 S3RE_HOOK(0x005b89e0, DirectX_CAppNotActiveException_GetDescription, ExceptionDescribeFn,
           Original_DirectX_CAppNotActiveException_GetDescription, DirectX_CAppNotActiveException_GetDescription);
+S3RE_HOOK(0x00600500, Lobby_CDataError_Describe, ExceptionDescribeFn, Original_Lobby_CDataError_Describe,
+          Lobby_CDataError_Describe);
+S3RE_HOOK(0x00600870, Lobby_CSyncError_Describe, ExceptionDescribeFn, Original_Lobby_CSyncError_Describe,
+          Lobby_CSyncError_Describe);
+S3RE_HOOK(0x00600be0, Lobby_CReparseError_Describe, ExceptionDescribeFn, Original_Lobby_CReparseError_Describe,
+          Lobby_CReparseError_Describe);
 S3RE_HOOK(0x00612890, Win32_COutOfMemory_Describe, ExceptionDescribeFn, Original_Win32_COutOfMemory_Describe,
           Win32_COutOfMemory_Describe);
 S3RE_HOOK(0x006121f0, Win32_CFileNotFound_Describe, ExceptionDescribeFn, Original_Win32_CFileNotFound_Describe,
@@ -174,6 +189,23 @@ String* __fastcall Win32_CTimeout_Describe(void* self, void* /*edx*/, String* re
 // (thrown by the drawing code while the game is in the background).
 String* __fastcall DirectX_CAppNotActiveException_GetDescription(void* self, void* /*edx*/, String* result) {
     return DescribeAs(self, result, texts::kAppNotActiveAt.c_str(), true);
+}
+
+// Purpose: the error report's text for the lobby's data error (malformed
+// data files or messages).
+String* __fastcall Lobby_CDataError_Describe(void* self, void* /*edx*/, String* result) {
+    return DescribeAs(self, result, texts::kDataErrorAt.c_str(), true);
+}
+
+// Purpose: the error report's text for the lobby's sync error.
+String* __fastcall Lobby_CSyncError_Describe(void* self, void* /*edx*/, String* result) {
+    return DescribeAs(self, result, texts::kSyncErrorAt.c_str(), true);
+}
+
+// Purpose: the error report's text for the lobby's "message should be
+// reparsed" exception.
+String* __fastcall Lobby_CReparseError_Describe(void* self, void* /*edx*/, String* result) {
+    return DescribeAs(self, result, texts::kReparseErrorAt.c_str(), true);
 }
 
 // Purpose: the error report's text for an out-of-memory error (a fixed
@@ -323,7 +355,7 @@ std::uint32_t SurvivingCount(const String& before, const StringSpec& spec) {
 }
 
 struct Functions {
-    ExceptionDescribeFn describe[7];  // the five with message, COutOfMemory, CFileNotFound
+    ExceptionDescribeFn describe[10];  // the eight with message, COutOfMemory, CFileNotFound
     FileNotFoundCtorFn construct;
     FileNotFoundDtorFn destroy;
 };
@@ -331,7 +363,9 @@ struct Functions {
 Functions Originals() {
     return {{Original_Win32_CException_Describe, Original_Win32_CRunTimeError_Describe,
              Original_Win32_CProgrammingError_Describe, Original_Win32_CTimeout_Describe,
-             Original_DirectX_CAppNotActiveException_GetDescription, Original_Win32_COutOfMemory_Describe,
+             Original_DirectX_CAppNotActiveException_GetDescription, Original_Lobby_CDataError_Describe,
+             Original_Lobby_CSyncError_Describe, Original_Lobby_CReparseError_Describe,
+             Original_Win32_COutOfMemory_Describe,
              Original_Win32_CFileNotFound_Describe},
             Original_Win32_CFileNotFound_Construct,
             Original_Win32_CFileNotFound_Destroy};
@@ -339,7 +373,8 @@ Functions Originals() {
 
 Functions Ours() {
     return {{&Win32_CException_Describe, &Win32_CRunTimeError_Describe, &Win32_CProgrammingError_Describe,
-             &Win32_CTimeout_Describe, &DirectX_CAppNotActiveException_GetDescription, &Win32_COutOfMemory_Describe,
+             &Win32_CTimeout_Describe, &DirectX_CAppNotActiveException_GetDescription, &Lobby_CDataError_Describe,
+             &Lobby_CSyncError_Describe, &Lobby_CReparseError_Describe, &Win32_COutOfMemory_Describe,
              &Win32_CFileNotFound_Describe},
             &Win32_CFileNotFound_Construct,
             &Win32_CFileNotFound_Destroy};
@@ -347,7 +382,7 @@ Functions Ours() {
 
 constexpr std::size_t kGuard = 8;
 constexpr std::size_t kObject = sizeof(CFileNotFound);
-constexpr std::uint32_t kDescribeOps = 7;
+constexpr std::uint32_t kDescribeOps = 10;
 constexpr std::uint32_t kConstructOp = kDescribeOps;
 constexpr std::uint32_t kDestroyOp = kDescribeOps + 1;
 

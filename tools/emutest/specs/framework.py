@@ -15,6 +15,16 @@ def session_desc(rng, pool, args):
 
 
 BY_VALUE_BUFFER = SCRATCH + 6 * SCRATCH_SLOT_BYTES
+TDF_FORMAT = SCRATCH + 20 * SCRATCH_SLOT_BYTES
+TDF_FORMATS = (b"id %d, field %s (%x) %c", b"%d %s", b"bad message %08x: %s, %u/%c", b"no conversions")
+
+
+def tdf_format(rng):
+    """A printf format for Lobby_ThrowDataErrorFormatted (its variable
+    arguments: a number, a text or null, a number, a character)."""
+    text = rng.choice(TDF_FORMATS) + b"\0"
+    return [(TDF_FORMAT + i, c, 1) for i, c in enumerate(text)]
+
 
 
 def by_value_string(rng, pool, args):
@@ -192,6 +202,19 @@ SPECS += [
     Spec("Lobby_ThrowDataError", 0x005ffcc0, "fastcall",
          [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), anything],
          presets=member_strings((), (0x0, 0x10)), new_fails=0.2, new_fails_size=0x18),
+    Spec("Lobby_CSyncError_Construct", 0x00600720, "thiscall", [message_ptr, mostly_derived], presets=string_world),
+    Spec("Lobby_CReparseError_Construct", 0x00600a90, "thiscall", [message_ptr, mostly_derived],
+         presets=string_world),
+    Spec("Lobby_ThrowSyncError", 0x00600170, "fastcall",
+         [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), anything],
+         presets=member_strings((), (0x0, 0x10)), new_fails=0.2, new_fails_size=0x18),
+    # cdecl (text, file, line, format, ...): the formatted text only goes to
+    # DebugLog, which the emulator records by its text.
+    Spec("Lobby_ThrowDataErrorFormatted", 0x005fff00, "cdecl",
+         [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), anything, one_of(WORLD_BASE + TDF_FORMAT),
+          anything, text_or_null, anything, below(256)],
+         presets=lambda rng, pool, args: member_strings((), (0x0, 0x10))(rng, pool, args) + tdf_format(rng),
+         new_fails=0.2, new_fails_size=0x18),
 ]
 
 SPECS += [
@@ -1564,6 +1587,8 @@ SPECS += [
     message_destructor_spec("DirectX_CDirectDrawException_Destroy", 0x005be3e0),
     message_destructor_spec("DirectX_CDirectPlayException_Destroy", 0x005c0010),
     message_destructor_spec("Lobby_CDataError_Destroy", 0x00600400),
+    message_destructor_spec("Lobby_CSyncError_Destroy", 0x00600770),
+    message_destructor_spec("Lobby_CReparseError_Destroy", 0x00600ae0),
     # ~CException splits with _Grow + memcpy instead of assign (other block
     # addresses). Dead: the _Eos after erase (0x6108f7) and the count
     # decrement after the split (0x610919), as above.
@@ -2974,6 +2999,42 @@ SPECS += [
 ]
 
 
+# -- ddraw-r13: the DirectPlay and DirectDraw exceptions (directx_input.cpp),
+# the code of CDirectInputException compiled twice more: the dead blocks sit
+# at the same offsets from the start.
+DD_CODES = (0, 0, 0x88760005, 0x8876000A, 0x887601C2, 0x80004005, 0x8007000E, 0x80004001, 0x800401F0,
+            0x80040155, 0x88760237, 1)
+
+
+def dd_code_arg(rng, pool):
+    return rng.choice(DD_CODES) if rng.random() < 0.85 else rng.getrandbits(32)
+
+
+def result_exception(code_arg):
+    def preset(rng, pool, args):
+        fields = string_world(rng, pool, args)
+        fields.append((0x18, code_arg(rng, pool), 4))
+        fields.append((0x1C, rng.choice([0, STRING_TEXT_PTR, STRING_TEXT_PTR]), 4))
+        return fields
+    return preset
+
+
+SPECS += [
+    Spec("DirectX_CDirectDrawException_ErrorCodeToString", 0x005be800, "fastcall",
+         [one_of(STRING_RESULT_PTR), dd_code_arg], ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005be9d8,)),
+]
+for _name, _address, _code_arg in (("DirectX_CDirectPlayException", (0x005bfdb0, 0x005c0110), dp_code_arg),
+                                   ("DirectX_CDirectDrawException", (0x005be180, 0x005be4e0), dd_code_arg)):
+    _ctor, _describe = _address
+    SPECS += [
+        Spec(_name + "_GetDescription", _describe, "thiscall", [one_of(STRING_RESULT_PTR)],
+             presets=result_exception(_code_arg), ignore_bytes=(STRING_RESULT,)),
+        Spec(_name + "_Construct", _ctor, "thiscall", [_code_arg, text_or_null, mostly_derived],
+             presets=string_world,
+             exempt_blocks=tuple(_ctor + _offset for _offset in (0x128, 0x152, 0x1a6, 0x1aa, 0x207))),
+    ]
+
+
 # -- wip/drawer-r10: CGameThread::OnStart, CApplication::OnStart, SetActive,
 # IsActive (directx_com_start.cpp). GetModuleHandleA / CoInitialize are API
 # probes; CoInitializeEx is GetProcAddress' PROC_SLOT (a COM-style call with
@@ -3644,6 +3705,8 @@ SPECS += [
                             ("Win32_CProgrammingError_Describe", 0x00614f00),
                             ("Win32_CTimeout_Describe", 0x00615270),
                             ("DirectX_CAppNotActiveException_GetDescription", 0x005b89e0),
+                            ("Lobby_CDataError_Describe", 0x00600500), ("Lobby_CSyncError_Describe", 0x00600870),
+                            ("Lobby_CReparseError_Describe", 0x00600be0),
                             ("Win32_COutOfMemory_Describe", 0x00612890))
 ]
 
@@ -4619,4 +4682,199 @@ SPECS += [
                   0x005b5ea0: (4, "thiscall", "probe")},    # DirectX::CGameMainWindow::WindowProc
          # Not code (exempt): the switch's jump tables after the last ret.
          exempt_blocks=(0x45cceb, 0x45ccf0)),
+]
+
+
+# ddraw-r13: the DirectPlay wrapper DirectX::CDirectPlay and the network
+# player record DirectX::CPlayer (directx_play.cpp). The CDirectPlay (or
+# the CPlayer) is the world at 0; fake COM objects at DDW_COM (+0 the
+# IDirectPlay4A, +0x10 the IDirectPlayLobby3A, +0x20 a lobby connection's
+# IDirectPlay2, +0x30 its IDirectPlay4A); CoCreateInstance through its
+# import slot (ddw_globals); ThrowIfDPFailed (0x5bb890, stdcall (hr,
+# where), ret 8) and DebugLog probed. A CPlayer's CDirectPlay is at
+# DPW_PLAY, the other CPlayer of the comparisons at STRING_OTHER.
+DPW_PLAY = 0x100
+DPW_CALLEES = {0x005bb890: (2, "stdcall", "probe"),   # DirectX::ThrowIfDPFailed
+               0x00428720: (2, "cdecl", "probe")}     # DebugLog("DPLAY: DestroyPlayer %x", id)
+
+
+def dpw_write(index, value, skip_chance=0):
+    """Effect: *args[index] = value, except in about skip_chance/4 of the
+    calls (a creator that succeeds without writing its out parameter)."""
+    def effect(machine, ecx, args, h):
+        if args[index] and (h >> 40) & 3 >= skip_chance:
+            machine.guest_write(args[index], struct.pack("<I", value & 0xFFFFFFFF))
+    return effect
+
+
+def dpw_world(rng, pool, args):
+    """The fake COM objects; the CDirectPlay at 0 with or without its
+    interfaces, a second one at DPW_PLAY with both."""
+    fields = [(DDW_COM + 0x10 * k, FAKE_VTABLE, 4) for k in range(4)]
+    play = rng.choice([0, WORLD_BASE + DDW_COM, WORLD_BASE + DDW_COM])
+    lobby = rng.choice([0, WORLD_BASE + DDW_COM + 0x10, WORLD_BASE + DDW_COM + 0x10])
+    fields += [(4, play, 4), (8, lobby, 4),
+               (DPW_PLAY + 4, WORLD_BASE + DDW_COM, 4), (DPW_PLAY + 8, WORLD_BASE + DDW_COM + 0x10, 4)]
+    return fields
+
+
+def dpw_lobby_world(rng, pool, args):
+    """As dpw_world with the lobby interface always there (the functions
+    that call it without a test)."""
+    return dpw_world(rng, pool, args) + [(8, WORLD_BASE + DDW_COM + 0x10, 4)]
+
+
+def dpw_play_world(rng, pool, args):
+    return dpw_world(rng, pool, args) + [(4, WORLD_BASE + DDW_COM, 4)]
+
+
+def dpw_com(*entries):
+    v = {0x08: (1, {}, {"com": True, "returns": ddw_hresult})}
+    for offset, count, pointers in entries:
+        v[offset] = (count, pointers, {"com": True, "returns": ddw_hresult})
+    return v
+
+
+DPW_COCREATE = (DDW_COCREATE_SLOT, 5, {0: 16, 3: 16, 4: ()})   # the CLSID, the IID, the stack local
+DPW_COCREATE_EFFECT = {DDW_COCREATE_SLOT: dpw_write(4, WORLD_BASE + DDW_COM, 1)}
+
+
+def dpw_spec(name, address, args, presets=dpw_world, virtuals=None, effects=None, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=presets, globals=ddw_globals,
+                virtuals=virtuals or dpw_com(), virtual_effects=effects, callees=DPW_CALLEES, **kwargs)
+
+
+SPECS += [
+    dpw_spec("DirectX_CDirectPlay_Construct", 0x005c0700, []),
+    dpw_spec("DirectX_CDirectPlay_Destroy", 0x005c0740, []),
+    # Dead: 0x5c07ba, the catch (...) handler (ThrowIfDPFailed is probed and
+    # never throws; the in-process test DirectPlayWrapper_* runs the real
+    # one and compares the release on the way out).
+    dpw_spec("DirectX_CDirectPlay_Connect", 0x005c0770, [], virtuals=dpw_com(DPW_COCREATE),
+             effects=DPW_COCREATE_EFFECT, exempt_blocks=(0x005c07ba,)),
+    # Both interfaces: neither DPLDisconnect nor the folded Release (0x5c2030)
+    # tests its pointer.
+    dpw_spec("DirectX_CDirectPlay_Disconnect", 0x005c07d0, [],
+             presets=lambda rng, pool, args: dpw_lobby_world(rng, pool, args) + [(4, WORLD_BASE + DDW_COM, 4)]),
+    dpw_spec("DirectX_CDirectPlay_DPConnect", 0x005c07f0, [], virtuals=dpw_com(DPW_COCREATE),
+             effects=DPW_COCREATE_EFFECT),
+    dpw_spec("DirectX_CDirectPlay_DPLConnect", 0x005c0830, [], virtuals=dpw_com(DPW_COCREATE),
+             effects=DPW_COCREATE_EFFECT),
+    dpw_spec("DirectX_CDirectPlay_DPLDisconnect", 0x005c0870, [], presets=dpw_lobby_world),
+    # Connect(flags, &slot, 0) writes the IDirectPlay2 into the argument's
+    # own slot (always: the code calls through it); QueryInterface(IID, &local).
+    dpw_spec("DirectX_CDirectPlay_DPLConnectApplication", 0x005c0af0, [anything], presets=dpw_lobby_world,
+             virtuals=dpw_com((0x0C, 4, {2: ()}), (0x00, 3, {1: 16, 2: ()})),
+             effects={0x0C: dpw_write(2, WORLD_BASE + DDW_COM + 0x20),
+                      0x00: dpw_write(2, WORLD_BASE + DDW_COM + 0x30, 1)}),
+]
+SPECS += [
+    dpw_spec(name, address, [anything] * count, presets=dpw_lobby_world if lobby else dpw_play_world,
+             virtuals=dpw_com((slot, count + 1, {})))
+    for name, address, count, slot, lobby in (
+        ("DirectX_CDirectPlay_DPEnumConnections", 0x005c0890, 4, 0x8C, False),
+        ("DirectX_CDirectPlay_DPInitializeConnection", 0x005c08d0, 2, 0x98, False),
+        ("DirectX_CDirectPlay_DPGetSessionDesc", 0x005c0900, 2, 0x58, False),
+        ("DirectX_CDirectPlay_DPSetSessionDesc", 0x005c0930, 2, 0x7C, False),
+        ("DirectX_CDirectPlay_DPDestroyPlayer", 0x005c0960, 1, 0x24, False),
+        ("DirectX_CDirectPlay_DPSetPlayerData", 0x005c09a0, 4, 0x74, False),
+        ("DirectX_CDirectPlay_DPGetPlayerData", 0x005c09e0, 4, 0x50, False),
+        ("DirectX_CDirectPlay_DPGetCaps", 0x005c0a20, 2, 0x38, False),
+        ("DirectX_CDirectPlay_DPLCreateCompoundAddress", 0x005c0a50, 4, 0x38, True),
+        ("DirectX_CDirectPlay_DPLGetConnectionSettings", 0x005c0a90, 3, 0x20, True),
+        ("DirectX_CDirectPlay_DPLSetConnectionSettings", 0x005c0ac0, 3, 0x30, True),
+    )
+]
+
+DPW_NAME_BUFFERS = (BY_VALUE_BUFFER, SCRATCH + 8 * SCRATCH_SLOT_BYTES)
+
+
+def dpw_name_arg(which, word):
+    """Word `word` of the by-value name `which` of CPlayer's constructor:
+    allocator byte, text pointer (or none), length, capacity."""
+    def generate(rng, pool):
+        if word == 0:
+            return rng.getrandbits(8)
+        if word == 1:
+            return rng.choice([0, WORLD_BASE + DPW_NAME_BUFFERS[which] + 1,
+                               WORLD_BASE + DPW_NAME_BUFFERS[which] + 1])
+        return rng.randrange(0x60) if word == 2 else rng.randrange(0x80)
+    return generate
+
+
+def dpw_player(rng, pool, args):
+    """A CPlayer at 0 with its two names, its id and its CDirectPlay at
+    DPW_PLAY; the other CPlayer's names and id at STRING_OTHER; the buffers
+    of the constructor's by-value names (args 1..8)."""
+    fields = member_strings((0x0C, 0x1C), (0x0C, 0x1C))(rng, pool, args)
+    fields += [(DDW_COM + 0x10 * k, FAKE_VTABLE, 4) for k in range(4)]
+    fields += [(DPW_PLAY + 4, WORLD_BASE + DDW_COM, 4), (DPW_PLAY + 8, WORLD_BASE + DDW_COM + 0x10, 4),
+               (DPW_PLAY + 0xC, rng.choice([4, 0, rng.getrandbits(32)]), 4),
+               (4, WORLD_BASE + DPW_PLAY, 4)]
+    own = rng.choice([0, 1, 2, rng.getrandbits(32)])
+    fields += [(8, own, 4), (STRING_OTHER + 8, rng.choice([own, own, own ^ 1, rng.getrandbits(32)]), 4)]
+    if len(args) == 9:
+        for which, buffer in enumerate(DPW_NAME_BUFFERS):
+            fields.append((buffer, rng.choice([0, 0, 1, 2, 0xfd, 0xfe, 0xff]), 1))
+            text = args[3 + 4 * which] if rng.random() < 0.8 else rng.randrange(0x66)
+            for i in range(text):
+                fields.append((buffer + 1 + i, rng.randint(1, 255), 1))
+            fields.append((buffer + 1 + text, 0, 1))
+    return fields
+
+
+DPW_FOLD_BUFFERS = SCRATCH + 12 * SCRATCH_SLOT_BYTES
+
+
+def dpw_fold_copy(machine, ecx, args, h):
+    """Lobby_sub_444580 modelled (ECX a string, args[0] the result): a new
+    string with the text lower-cased (a buffer per call, count byte 0, so
+    the caller frees it), or none for a string without text. EAX = the
+    result."""
+    ptr, length = struct.unpack("<II", machine.guest_read(ecx + 4, 8))
+    result = struct.pack("<III", 0, 0, 0)
+    if ptr and length <= 0x60:
+        text = bytes(c + 32 if 65 <= c <= 90 else c for c in machine.guest_read(ptr, length))
+        buffer = WORLD_BASE + DPW_FOLD_BUFFERS + 0x80 * (len(machine.probe_calls) & 31)
+        machine.guest_write(buffer, b"\0" + text + b"\0")
+        result = struct.pack("<III", buffer + 1, length, length)
+    machine.guest_write(args[0], machine.guest_read(ecx, 1))  # the allocator byte
+    machine.guest_write(args[0] + 4, result)
+    return args[0]
+
+
+def dpw_stack_out(machine, ecx, args):
+    """The result is a local of the caller's frame (recorded as "stack")."""
+    return ("stack",)
+
+
+def dpw_player_spec(name, address, args, globals=ddw_globals, callees=DPW_CALLEES, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=dpw_player, globals=globals,
+                virtuals=dpw_com((0x50, 5, {}), (0x74, 5, {})), callees=callees, **kwargs)
+
+
+SPECS += [
+    dpw_player_spec("DirectX_CPlayer_ConstructDefault", 0x005c0b50, []),
+    # Dead: 0x5c0c79 and 0x5c0ce1, the _Eos after erase(0, npos) of each
+    # by-value name (the new length is 0, for which _Grow returns false).
+    dpw_player_spec("DirectX_CPlayer_Construct", 0x005c0bb0,
+                    [anything] + [dpw_name_arg(which, word) for which in range(2) for word in range(4)],
+                    globals=null_string_count, exempt_blocks=(0x005c0c79, 0x005c0ce1)),
+    # Dead (each name): the _Eos after erase(0, npos) (0x5c0dd5, 0x5c0e8b)
+    # and the decrement of a buffer the split has just made unshared
+    # (0x5c0df9, 0x5c0ea8), as in the message destructors.
+    dpw_player_spec("DirectX_CPlayer_Destroy", 0x005c0d20, [],
+                    exempt_blocks=(0x005c0dd5, 0x005c0df9, 0x005c0e8b, 0x005c0ea8)),
+    dpw_player_spec("DirectX_CPlayer_SetDirectPlay", 0x005c0ee0, [anything]),
+    dpw_player_spec("DirectX_CPlayer_GetName", 0x005c0f20, []),
+    dpw_player_spec("DirectX_CPlayer_GetPlayerData", 0x005c0f30, [anything] * 3),
+    dpw_player_spec("DirectX_CPlayer_SetPlayerData", 0x005c0f50, [anything] * 3),
+    dpw_player_spec("DirectX_CPlayer_GetDirectPlayVersion", 0x005c0f70, []),
+    dpw_player_spec("DirectX_CPlayer_Equals", 0x005c0f80, [one_of(STRING_OTHER_PTR)]),
+    # EAX: callers test AL; the upper bytes are the last call's leftovers.
+    # The case-folding copy (0x444580, its CRT case mapping reaches
+    # HeapReAlloc) is probed: dpw_fold_copy.
+    dpw_player_spec("DirectX_CPlayer_Less", 0x005c0fa0, [one_of(STRING_OTHER_PTR)], eax_mask=0xFF,
+                    globals=null_string_count,
+                    callees={**DPW_CALLEES, 0x00444580: (1, "thiscall", "probe", dpw_fold_copy, dpw_stack_out)}),
 ]

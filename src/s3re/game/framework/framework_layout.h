@@ -376,16 +376,37 @@ struct CSoundEffectBuffer {
 };
 static_assert(sizeof(CSoundEffectBuffer) == 0x10);
 
-// DirectX::CPlayer (a network player record).
-struct CPlayer {
-    std::uint32_t vtable;   // +0x00
-    std::uint32_t unk04;    // +0x04 probably an id
-    std::uint32_t unk08;    // +0x08 probably an id
-    msvc6::String name0c;   // +0x0c probably the player name
-    msvc6::String name1c;   // +0x1c probably the computer name
+// DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c: 0 the scalar
+// deleting destructor): the DirectPlay and DirectPlayLobby interfaces.
+struct CDirectPlay {
+    std::uint32_t vtable;  // +0x00
+    void* play;            // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
+    void* lobby;           // +0x08 IDirectPlayLobby3A
+    std::uint32_t version; // +0x0c 4 once DPConnect has created the IDirectPlay4A
 };
+static_assert(sizeof(CDirectPlay) == 0x10);
+
+// DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44:
+// 0 scalar deleting destructor, 1 Clear, 2 GetPlayerData).
+struct CPlayer {
+    std::uint32_t vtable;     // +0x00
+    CDirectPlay* directPlay;  // +0x04 the session's DirectPlay object
+    std::uint32_t id;         // +0x08 the DirectPlay player id (DPID; 0: none)
+    msvc6::String name0c;     // +0x0c probably the player name
+    msvc6::String name1c;     // +0x1c probably the computer name
+};
+static_assert(sizeof(CPlayer) == 0x2c);
 static_assert(offsetof(CPlayer, name0c) == 0x0c);
 static_assert(offsetof(CPlayer, name1c) == 0x1c);
+
+// LobbyClient::priv::CLobbyServer (0x20 bytes, no vtable; RTTI name from
+// the Watcom container it sits in): two strings, ordered by +0x10 first
+// (operator< 0x5c4830). What they hold is not known yet.
+struct CLobbyServer {
+    msvc6::String first;   // +0x00
+    msvc6::String second;  // +0x10 the sort key (GetSecond 0x5c4820)
+};
+static_assert(sizeof(CLobbyServer) == 0x20);
 
 // Network session description (DirectX\netsession.cpp; constructors
 // 0x5bb040 and 0x5bb0b0): a copy of DirectPlay's DPSESSIONDESC2 (80 bytes,
