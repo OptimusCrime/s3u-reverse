@@ -500,6 +500,7 @@ add_library(s3re SHARED
     game/framework/directx_play_players.cpp
     game/framework/directx_play_tests.cpp
     game/framework/directx_netsession.cpp
+    game/framework/directx_netsession_game.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp

@@ -211,8 +211,9 @@ bool Same(Context& ctx, const Result& a, const Result& b, std::uint32_t eaxMask,
     same &= S3RE_EXPECT_MEM_EQ(a.scene.data(), b.scene.data(), kSceneBytes);
     same &= S3RE_EXPECT_MEM_EQ(a.heap.data(), b.heap.data(), kHeapBytes);
     if (!same) {
-        ctx.Fail(__FILE__, __LINE__, "  %s case %d (eax %08x / %08x, threw %d / %d)", name, index, a.eax, b.eax,
-                 a.caught.threw, b.caught.threw);
+        ctx.Fail(__FILE__, __LINE__, "  %s case %d (eax %08x / %08x, threw %d / %d: %08x %08x %08x / %08x %08x %08x)",
+                 name, index, a.eax, b.eax, a.caught.threw, b.caught.threw, a.caught.code, a.caught.info,
+                 a.caught.object, b.caught.code, b.caught.info, b.caught.object);
         for (const auto* log : {&a.log, &b.log}) {
             std::string line;
             for (std::size_t i = 0; i < log->size() && i < 40; ++i) {
