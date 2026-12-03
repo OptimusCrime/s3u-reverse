@@ -1544,3 +1544,5 @@ address,name,type,status,notes
 0x006998cc,texts::kSurvived,char[],identified,"String ""Survived"" (DebugLog of CLogonStatusDialog::Close 0x43aa30). Declared in src/s3re/game/texts.h; used by lobby_dialog_members.cpp."
 0x00699768,texts::kLpDialog,char[],identified,"String ""lpDialog"" (out-of-memory check of CLogonStatusDialog::RunDownloadDialog 0x43bed0). Declared in src/s3re/game/texts.h; used by lobby_dialog_members.cpp."
 0x00699774,texts::kLobbyDialogsFile,char[],identified,"String ""E:\Siedler3\Dirk\LobbyDialogs.cpp"" (assertions in Dirk\LobbyDialogs.cpp). Declared in src/s3re/game/texts.h; used by lobby_dialog_members.cpp."
+0x00657058,vtables::kWCValSortedVector_LobbyPlayer,vtable,identified,"WCValSortedVector<LobbyClient::CPlayer>'s vtable (RTTI; CGroup's constructor 0x5da750 for its +0x9c member). Declared in src/s3re/game/vtables.h; used by lobby_group.cpp."
+0x0065d240,vtables::kWCValOrderedVector_CImageDescription,vtable,identified,"WCValOrderedVector<Lobby::CImageDescription>'s vtable (RTTI; CGroup's constructor 0x5da750 for its +0x100 member). Declared in src/s3re/game/vtables.h; used by lobby_group.cpp."

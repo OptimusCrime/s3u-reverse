@@ -1277,3 +1277,40 @@ SPECS += [
          callees={0x005dc4e0: (0, "thiscall", "this"), 0x005dc6f0: (0, "thiscall", "probe"),
                   0x005dc7a0: (1, "thiscall", "this", None, _local_or)}),
 ]
+
+# lobbyclient-r16: WCValOrderedVector<Lobby::CImageDescription>'s bare_resize
+# and base copy (watcom/lobby_image_vectors.cpp): the vector at world 0
+# (bare_resize) or the source at +0x100 (base copy), its block in scratch
+# slot 1 with up to 4 elements of 0x18 bytes (two dwords, a string at +8
+# with its buffer in scratch slots 5..8); filled sometimes negative;
+# operator new fails sometimes. Dead in bare_resize: _Grow(0) after
+# erase(0, npos) never returns true (0x5de884), and after the _Split the old
+# buffer is unshared or frozen, so the release never just decrements a
+# count (0x5de8b0). Dead in the base copy: the inlined assign's npos clamp
+# (0x5e086b) and its self-assignment path (0x5e0872..0x5e08c9; the new
+# element is never the source's).
+IMAGE_BLOCK = SCRATCH + 1 * SCRATCH_SLOT_BYTES
+
+
+def _image_vector(rng, at, max_capacity_extra=2):
+    filled = rng.choice([0, 1, 2, 3, 4, -1, -2])
+    capacity = max(filled, 0) + rng.randrange(max_capacity_extra + 1)
+    if rng.random() < 0.1:
+        capacity = rng.choice([0, 0xFFFFFFFF, 0xFFFFFFFE])
+    data = 0 if (filled <= 0 and rng.random() < 0.2) else WORLD_BASE + IMAGE_BLOCK
+    fields = [(at + 8, data, 4), (at + 0xc, capacity, 4), (at + 0x10, filled & 0xFFFFFFFF, 4)]
+    for i in range(4):
+        f, _ = string_fields(rng, IMAGE_BLOCK + 0x18 * i + 8, SCRATCH + (5 + i) * SCRATCH_SLOT_BYTES)
+        fields += f
+    return fields
+
+
+SPECS += [
+    Spec("LobbyImageVector_BareResize", 0x005de720, "thiscall", [between(0, 6)],
+         presets=lambda rng, pool, args: _image_vector(rng, 0), globals=null_string_count, new_fails=0.1,
+         exempt_blocks=(0x005de884, 0x005de8b0)),
+    Spec("LobbyImageVector_CopyPart", 0x005e07b0, "thiscall", [one_of(WORLD_BASE + 0x100)],
+         presets=lambda rng, pool, args: _image_vector(rng, 0x100), globals=null_string_count, new_fails=0.1,
+         exempt_blocks=(0x005e086b, 0x005e0872, 0x005e087c, 0x005e0881, 0x005e0891, 0x005e0893, 0x005e0897,
+                        0x005e08bf, 0x005e08c7, 0x005e08c9)),
+]

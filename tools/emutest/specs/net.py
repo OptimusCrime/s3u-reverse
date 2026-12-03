@@ -1856,3 +1856,201 @@ SPECS += [
 # the same code as the protocol text getters above (cursor 12).
 SPECS += [Spec("CLMGameDescription_GetName", 0x00450590, "thiscall", [LOBBY_FIELD_RESULT],
                presets=lobby_field_world, new_fails=0.05)]
+# lobbyclient-r16: CChatMessage (lobby_chat_message.cpp): the message at
+# world 0 (its text at +0xc), another at STRING_OTHER (sometimes sharing the
+# buffer); the constructor's source is the other's text or the message's
+# own (emptied first). Dead in the constructor: the npos clamp (0x5dc24c);
+# on the self path the text was just emptied, so no out-of-range throw
+# (0x5dc25d) and nothing to erase (0x5dc278, 0x5dc2a0). Dead in the
+# destructor: _Grow(0) after erase(0, npos) never returns true (0x5dc412),
+# and after the _Split the buffer is unshared or frozen, so the release
+# never just decrements a count (0x5dc433). The same holds for ~CGroup
+# (0x5dad6b, 0x5dadb6) and CGroup::GetName / GetText (as CPlayer::GetName).
+CHAT_STRINGS = member_strings((0x0c,), (0x0c,))
+
+SPECS += [
+    Spec("LobbyClient_CChatMessage_ConstructFull", 0x005dc210, "thiscall",
+         [anything, anything, one_of(STRING_OTHER_PTR + 0x0c, STRING_OTHER_PTR + 0x0c, WORLD_BASE + 0x0c), anything],
+         presets=CHAT_STRINGS, globals=null_string_count,
+         exempt_blocks=(0x005dc24c, 0x005dc25d, 0x005dc278, 0x005dc2a0)),
+    Spec("LobbyClient_CChatMessage_Destroy", 0x005dc350, "thiscall", [], presets=CHAT_STRINGS,
+         exempt_blocks=(0x005dc412, 0x005dc433)),
+]
+
+# lobbyclient-r16: CGroup and CLobbyClient::GetGroups (lobby_group.cpp): the
+# group (or the client) at world 0. The member constructors / destructors
+# are probes. ~CGroup's strings (+0x8, +0x18, the entry's host name +0x44)
+# are real. RemovePlayer: the +0x9c vector with FAKE_VTABLE (slot 3 find
+# probed, the index written by the effect), 0..4 elements in scratch slot
+# 1, each with FAKE_VTABLE (slot 0, the destructor, probed).
+# AssignVectorD4: the +0xd4 vector's block in scratch slot 2 (or none), the
+# source at +0x300 (block in slot 3) or the member itself; operator new
+# fails sometimes. GetGroups: the session at +4 (or none), its vector
+# (0x5c6150) at +0x300, the result at +0x200.
+GROUP_ELEMENTS = SCRATCH + 1 * SCRATCH_SLOT_BYTES
+GROUP_IDS = SCRATCH + 2 * SCRATCH_SLOT_BYTES
+GROUP_SOURCE_IDS = SCRATCH + 3 * SCRATCH_SLOT_BYTES
+
+GROUP_CALLEES = {
+    0x005e3aa0: (0, "thiscall", "this"),    # Lobby::CGroupEntry::CGroupEntry
+    0x005ec1e0: (0, "thiscall", "this"),    # the +0x84 record's constructor
+    0x005de330: (1, "thiscall", "this"),    # WCBareVectorBase<CPlayer>(capacity)
+    0x004586f0: (1, "thiscall", "this"),    # WCBareVectorBase<CGroup>(capacity)
+    0x005de130: (1, "thiscall", "this"),    # WCBareVectorBase<unsigned int>(capacity)
+    0x00600e00: (0, "thiscall", "this"),    # Lobby::CMemoryBlock::CMemoryBlock
+    0x005de570: (1, "thiscall", "this"),    # WCBareVectorBase<CImageDescription>(capacity)
+    0x005dadf0: (0, "thiscall", "probe"),   # Lobby_sub_5dadf0
+    0x0044d4e0: (1, "thiscall", "probe"),   # WCValVector<CGroup>::bare_resize
+    0x005de5e0: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CImageDescription>
+    0x00600e70: (0, "thiscall", "probe"),   # ~CMemoryBlock
+    0x00458590: (0, "thiscall", "probe"),   # ~WCBareVectorBase<unsigned int>
+    0x00458770: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CGroup>
+    0x005de3b0: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CPlayer>
+    0x005da500: (1, "thiscall", "this"),    # CPlayer::operator=
+    0x0044e5b0: (1, "thiscall", "this"),    # WCValVector<CGroup>::base_construct
+    0x005c6150: (0, "thiscall", lambda h: WORLD_BASE + 0x300),  # CLobbySession::GetMember11c
+}
+GROUP_STRINGS = member_strings((0x08, 0x18, 0x44))
+
+
+def group_players_world(rng, pool, args):
+    fields = [(0x9c, FAKE_VTABLE, 4), (0xa4, WORLD_BASE + GROUP_ELEMENTS, 4),
+              (0xb0, rng.choice([0, 1, 2, 3, 4, rng.getrandbits(32) % 5]), 4)]
+    fields += [(GROUP_ELEMENTS + 0x54 * i, FAKE_VTABLE, 4) for i in range(4)]
+    return fields
+
+
+def _group_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], ((h >> 8) % 5).to_bytes(4, "little"))
+
+
+def _ids_vector(rng, at, block):
+    capacity = rng.choice([0, 1, 2, 3, 6, rng.getrandbits(32)]) if at != 0xd4 else rng.choice([0, 1, 4])
+    filled = rng.choice([0, 1, 2, -1, -2]) if capacity == 0 or capacity > 6 else rng.randint(-1, capacity)
+    data = 0 if rng.random() < 0.2 else WORLD_BASE + block
+    if capacity > 6:
+        filled = rng.choice([0, -1])
+    return [(at + 8, data, 4), (at + 0xc, capacity & 0xFFFFFFFF, 4), (at + 0x10, filled & 0xFFFFFFFF, 4),
+            (at + 0x14, rng.choice([0, 1, 5, rng.getrandbits(32)]), 4)]
+
+
+def group_ids_world(rng, pool, args):
+    return _ids_vector(rng, 0xd4, GROUP_IDS) + _ids_vector(rng, 0x300, GROUP_SOURCE_IDS)
+
+
+SPECS += [
+    # The strings' allocator bytes (+0x08, +0x18) are an uninitialized byte
+    # of the original's frame (docs/reimplementation_notes.md (b)).
+    Spec("LobbyClient_CGroup_Construct", 0x005da750, "thiscall", [], callees=GROUP_CALLEES,
+         ignore_bytes=(0x08, 0x18)),
+    Spec("LobbyClient_CGroup_Destroy", 0x005dac50, "thiscall", [], presets=GROUP_STRINGS, callees=GROUP_CALLEES,
+         exempt_blocks=(0x005dad6b, 0x005dadb6)),
+    Spec("LobbyClient_CGroup_RemovePlayer", 0x005db7e0, "thiscall", [anything], eax_mask=0,
+         presets=group_players_world, virtuals={0x0c: (3, {2: 4}), 0x00: (1, {})},
+         virtual_effects={0x0c: _group_find_index}, callees=GROUP_CALLEES),
+    Spec("LobbyClient_CGroup_AssignVectorD4", 0x005dbe30, "thiscall",
+         [one_of(WORLD_BASE + 0x300, WORLD_BASE + 0x300, WORLD_BASE + 0x300, WORLD_BASE + 0xd4)], eax_mask=0,
+         presets=group_ids_world, new_fails=0.15),
+    Spec("LobbyClient_CLobbyClient_GetGroups", 0x005dd3d0, "thiscall", [one_of(WORLD_BASE + 0x200)],
+         presets=lambda rng, pool, args: [(0x04, rng.choice([0, WORLD_BASE + 0x100]), 4)],
+         callees=GROUP_CALLEES, new_fails=0.15),
+]
+
+# lobbyclient-r16: CGroup::GetName / GetText (lobby_group.cpp): the group at
+# world 0 (name +0x8, text +0x18), the result at STRING_RESULT or the
+# string itself.
+SPECS += [
+    Spec("LobbyClient_CGroup_GetName", 0x005db130, "thiscall",
+         [one_of(STRING_RESULT_PTR, STRING_RESULT_PTR, WORLD_BASE + 0x08)],
+         presets=GROUP_STRINGS, globals=null_string_count,
+         exempt_blocks=(0x005db15c, 0x005db16d, 0x005db188, 0x005db1af)),
+    Spec("LobbyClient_CGroup_GetText", 0x005db260, "thiscall",
+         [one_of(STRING_RESULT_PTR, STRING_RESULT_PTR, WORLD_BASE + 0x18)],
+         presets=GROUP_STRINGS, globals=null_string_count,
+         exempt_blocks=(0x005db28c, 0x005db29d, 0x005db2b8, 0x005db2df)),
+]
+
+# lobbyclient-r16: CGroup's full and copy constructors (lobby_group.cpp):
+# the group at world 0, the source group (or the name / text arguments) at
+# STRING_OTHER (strings +0x8, +0x18; the name sometimes the group's own),
+# the entry at +0x200; the member constructors / assigns probed.
+GROUP_COPY_CALLEES = dict(GROUP_CALLEES)
+GROUP_COPY_CALLEES.update({
+    0x005ecd50: (1, "thiscall", "this"),    # Lobby::CSocketAddress(const CSocketAddress&)
+    0x005dde80: (2, "thiscall", "this"),    # WCVectorBase<CPlayer>(capacity, grow)
+    0x0044e360: (1, "thiscall", "probe"),   # WCValVector<CPlayer>::assign
+    0x00458500: (2, "thiscall", "this"),    # WCVectorBase<CGroup>(capacity, grow)
+    0x0044e3c0: (1, "thiscall", "probe"),   # WCValVector<CGroup>::assign
+    0x0044ce10: (2, "thiscall", "this"),    # WCVectorBase<unsigned int>(capacity, grow)
+    0x00463ab0: (1, "thiscall", "probe"),   # the dword vector's assign
+    0x00600e40: (1, "thiscall", "this"),    # CMemoryBlock(const CMemoryBlock&)
+    0x006011c0: (2, "thiscall", "probe"),   # CMemoryBlock::AppendBytes
+    0x005ddf10: (2, "thiscall", "this"),    # WCVectorBase<CImageDescription>(capacity, grow)
+    0x005de930: (1, "thiscall", "probe"),   # WCValVector<CImageDescription>::operator=
+})
+GROUP_SOURCE_STRINGS = member_strings((0x08,), (0x08, 0x18))
+
+
+def group_flags(rng, pool) -> int:
+    return rng.getrandbits(32) ^ (0x40000 if rng.random() < 0.5 else 0)
+
+
+SPECS += [
+    Spec("LobbyClient_CGroup_ConstructFull", 0x005da8a0, "thiscall",
+         [anything, anything, one_of(STRING_OTHER_PTR + 0x08, STRING_OTHER_PTR + 0x08, WORLD_BASE + 0x08),
+          one_of(STRING_OTHER_PTR + 0x18), group_flags, one_of(WORLD_BASE + 0x200), anything, anything],
+         presets=GROUP_SOURCE_STRINGS, globals=null_string_count, callees=GROUP_COPY_CALLEES),
+    Spec("LobbyClient_CGroup_Copy", 0x005daa50, "thiscall", [one_of(STRING_OTHER_PTR)],
+         presets=GROUP_SOURCE_STRINGS, globals=null_string_count, callees=GROUP_COPY_CALLEES),
+]
+
+# lobbyclient-r16: CGroup::operator= and Clear (lobby_group.cpp): the group
+# at world 0 (its strings +0x8, +0x18, the entry's host name +0x44); for
+# operator= the other at STRING_OTHER (or the group itself), its member
+# calls probed; for Clear the default entry built for real (CGroupInfo
+# 0x5e2d20, CGroupEntry copy 0x5e3af0, the address assign 0x5ed590, the
+# six-dword record 0x5ec1e0) and the +0x100 vector's block in scratch slot
+# 4 with 0..3 elements (0x18 bytes, a string at +8, buffers in slots 13..15).
+# Clear's entry sin_zero (+0x3c..+0x43) is left uninitialized by the
+# original's local CGroupInfo (ignore_bytes; self-test WrongGroupClear).
+GROUP_ASSIGN_CALLEES = dict(GROUP_COPY_CALLEES)
+GROUP_ASSIGN_CALLEES.update({
+    0x0044d0d0: (1, "thiscall", "probe"),   # WCValVector<CPlayer>::bare_resize
+    0x00429a00: (1, "thiscall", "probe"),   # the dword vector's resize
+    0x004732f0: (1, "thiscall", "this"),    # its base copy
+    0x005ed590: (1, "thiscall", "this"),    # the address record's operator=
+    0x00600e80: (1, "thiscall", "this"),    # CMemoryBlock::Assign
+    0x005de720: (1, "thiscall", "probe"),   # the +0x100 vector's bare_resize
+    0x005e07b0: (1, "thiscall", "this"),    # its base copy
+})
+GROUP_CLEAR_CALLEES = {a: c for a, c in GROUP_ASSIGN_CALLEES.items()
+                       if a not in (0x005ec1e0, 0x005ed590, 0x005ecd50, 0x005dadf0)}
+GROUP_CLEAR_CALLEES[0x00601250] = (0, "thiscall", "probe")  # the memory block freed
+GROUP_CLEAR_CALLEES[WINSOCK_ENTRY] = (1, "stdcall", "probe")  # htonl / htons (the default address)
+
+
+def group_clear_globals(rng, pool, args):
+    return null_string_count(rng, pool, args) + lobby_address_globals(rng, pool, args)
+GROUP_IMAGES = SCRATCH + 4 * SCRATCH_SLOT_BYTES
+GROUP_ASSIGN_STRINGS = member_strings((0x08, 0x18, 0x44), (0x08, 0x18))
+
+
+def group_clear_world(rng, pool, args):
+    fields = GROUP_ASSIGN_STRINGS(rng, pool, args)
+    filled = rng.choice([0, 1, 2, 3, -1, -2])
+    fields += [(0x108, 0 if rng.random() < 0.1 else WORLD_BASE + GROUP_IMAGES, 4), (0x110, filled & 0xFFFFFFFF, 4)]
+    for i in range(max(filled, 0)):
+        f, _ = string_fields(rng, GROUP_IMAGES + 0x18 * i + 8, SCRATCH + (13 + i) * SCRATCH_SLOT_BYTES)
+        fields += f
+    return fields
+
+
+GROUP_SIN_ZERO = tuple(range(0x3c, 0x44))
+
+SPECS += [
+    Spec("LobbyClient_CGroup_Assign", 0x005db590, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=GROUP_ASSIGN_STRINGS, globals=null_string_count, callees=GROUP_ASSIGN_CALLEES),
+    Spec("LobbyClient_CGroup_Clear", 0x005dadf0, "thiscall", [], presets=group_clear_world,
+         globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO,
+         exempt_blocks=(0x005dae85, 0x005daf13)),  # dead: the inlined string(text)'s null-text paths
+]

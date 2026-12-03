@@ -23,10 +23,14 @@ merge the build and one `--test` run. The second `--test`, the full
 emulator suite and the whole-game checks wait for one complete pass in
 the cleanup phase after all code is reversed.
 
-**Paused (user, 2026-12-03, to save tokens): don't start round 16 until
-the user says so.** Round 15 is merged and pushed. Next when resumed:
-round 16 on what is left (about 380 functions: run
-`python tools/round_groups.py` after updating GROUPS; the backlog items
+**Saving tokens (user, 2026-12-03): small steps, two agents at a
+time.** Round 16 is run in parts: part 1 (lobbyclient, lobbydialogs:
+25 functions) is merged. After a merge only the build is required; the
+full `--test` run comes every few parts, not after each (user,
+2026-12-03); a failure found later is bisected over the per-part
+merge commits. Next: part 2 with two of the groups not yet
+touched in round 16 (net 131, session 69, netdialogs 87, lobby 25;
+`python tools/round_groups.py`). What is left is mostly large: the backlog items
 of rounds 14-15 in docs/todo/evidence.md, ui.md and known-differences.md
 list each group's leftovers, mostly large dialog constructors, the
 CLobbySession protocol handlers, the protocol.cpp state machine, and the
@@ -108,6 +112,25 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-03 (64): round 16 part 1 (two agents), merged
+
+Resumed with a smaller round to save tokens: two agents from 0504778.
+lobbyclient-r16 15 (CGroup ctors / dtor / operator= / Clear / getters /
+RemovePlayer, CLobbyClient::GetGroups, CChatMessage ctor / dtor, the
+CImageDescription vector's bare_resize and base copy), lobbydialogs-r16
+10 (CLogonStatusDialog Close / RunDownloadDialog, the create dialogs'
+GetTexts, Lobby_ClearSerial, CLobbyManager UnlinkGameGroups /
+GetSelectedText / JoinStateGroup, LobbyKeyedText, CLMGameDescription::
+GetName). Known differences: uninitialized string allocator bytes and
+CGroup::Clear's sin_zero (unread). Blockers noted in the backlog:
+0x4570f0 / 0x457790 need an operator new stub for test buffers;
+MoveSelection 0x457330 reads an uninitialized stack dword. Merge: append
+conflicts only; fixed three re/functions.csv rows (0x5ed970, 0x5ee0c0,
+0x5ee0e0) with an unquoted comma that crashed `source_files.py apply`
+(inventory check doesn't catch it). Open: `run.py --self-test` stops at
+"WrongDescribe: 0 matching symbols in s3re.map"; CDrawer_DrawPanel
+needs `--full` time (cleanup phase). Evidence: Debug build, `--test` 1620/1620.
+
 ### 2026-12-03 (63, part 3): round 15 (network, part 2), merged; paused
 
 Six agents from fa643c7; 347 functions verified, none unverified:
@@ -183,55 +206,3 @@ whole-game check 11,968 -> 11,997 (51.97 %).
   49/49; whole-game checks (saves 1-3, random maps 384,0 / 448,3, both
   replays) all identical; call counts recorded.
 
-### 2026-12-02/03 (62): full evidence run, order of the next stages
-
-The user decided the order: full evidence run, round 13 for the
-non-network leftovers, then network/lobby rounds (current focus). The
-complete evidence set on 4dbcc96 (no code changes since round 12), no
-shortcuts:
-- `--test` run 1, nothing else on the CPU: 1469/1469 passed (44 min).
-- `--test` run 2, next to the full emulator suite: 1469/1469 passed.
-  DirectXDrawer_MatchOriginal and ConsoleThreadState_MatchOriginal passed
-  in both runs (not reproduced; still listed in docs/todo/evidence.md).
-- Full emulator suite (`--full --require-coverage`): 13,436 functions,
-  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
-  ProcessEvents specs). `--self-test`: 48/48 caught, RAM "separate".
-- Whole-game checks against the original: check_save slots 1-3 (2,000
-  ticks), check_random_map 384,0 and 448,3, scripted-seed127 (3,000
-  ticks) and random768-seed4321-input7 (1,500 ticks) replays: all
-  identical (the replays log live-vs-recorded differences in command
-  bytes 3 and 9 only, the known uninitialized bytes). Call counts
-  recorded (unchanged: 11,968 seen, 1,459 tests only, 10 never measured).
-
-### 2026-12-02 (61): round 12 merged, evidence
-
-Four agents from 84ce4f0; verified 13,376 -> 13,437 functions, 68.05 %
-of the bytes excluding the platform library (415 rows), identical in a
-whole-game check 11,953 -> 11,968 (51.71 %).
-- wip/console-r12 -> b7a6ebd: 8 functions: GameConfig registry
-  (ReadSerial / WriteSerial / ReadCampaigns / WriteSettings),
-  CWin32Waitable waits, CTimer::TimeProc, the CD audio window procedure.
-- wip/dialog-r12 -> c8bd46e: 23 functions: the rest of dialog.cpp
-  (setters, list items, text view, destructors, OnKeyDown),
-  CDrawThread::OnStart, CTeam slot functions.
-- wip/framework-r12 -> 522ac51: 12 functions: CStructuredException and
-  the SE translator, HandleUnhandledException (CThread, CApplication),
-  CGameThread ctor, CMessagedThread::Start, DetachFromMedium.
-- wip/libs-r12 -> c43b9e6: 18 functions: operator new / delete and
-  malloc (Spec.not_intercepted), the RTTI runtime, _Xlen / _Xran,
-  _output and helpers, strftime, _setjmp3; free / calloc platform;
-  Credits::TextStyle::TextStyle rename. Merge c2a7e7e: CSV rows merged
-  three-way by address (no conflicting rows), header and self-test
-  conflicts were keep-both.
-- Evidence on c2a7e7e: full emulator suite (`--full --require-coverage`):
-  13,436 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
-  RenderTerrain, ProcessEvents specs); `--self-test` 48/48 + RAM
-  "separate"; `--test` 1468/1469: DirectXDrawer_MatchOriginal failed once
-  (Initialize, EAX only) and passed 3/3 alone; the second full run was
-  stopped on the user's request (backlog item). Whole-game checks against
-  the original: check_save slots 1-3 (2,000 ticks), check_random_map
-  384,0 and 448,3, scripted-seed127 (3,000 ticks) and
-  random768-seed4321-input7 (1,500 ticks) replays: all identical; call
-  counts recorded.
-- GitHub reports the repository moved to OptimusCrime/s3u-reverse (push
-  still works through the redirect; remote not changed yet).

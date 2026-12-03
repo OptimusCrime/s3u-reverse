@@ -5,6 +5,24 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
+- **System-level checks for the network and lobby code (cleanup phase).**
+  Single player covers only part of it (CNetBounceThread echoes the
+  commands; the lockstep path runs). Ideas, cheapest first: (1) a local
+  multiplayer game, two instances on this machine over DirectPlay TCP/IP
+  on localhost, original vs ours, comparing the determinism traces and
+  the packets; (2) for the lobby, whose servers are long gone, a small
+  fake lobby server built from the reversed protocol (re/), driven by a
+  script, comparing the original's and our client's traffic and UI
+  state. Until then the network/lobby code has function-level evidence
+  only (in-process tests and emulator specs with WinSock / DirectPlay /
+  WinINet stubbed).
+- **`run.py --self-test` stops early (found in round 16).** It raises a
+  KeyError "WrongDescribe: 0 matching symbols in s3re.map" before it
+  reaches the later pairings, so a wrong-implementation pairing whose
+  function is gone or renamed breaks the whole run. Fix the pairing (or
+  make missing symbols a reported failure) before the cleanup phase.
+  Also `inventory.py check` doesn't flag rows of `re/functions.csv` with
+  the wrong field count (three such rows broke `source_files.py apply`).
 - **Full evidence set after round 13 (user, 2026-12-02).** Run the
   complete set without shortcuts once round 13 is merged: `--test` (all,
   twice, once with nothing else using the CPU), the full emulator suite,
@@ -96,27 +114,36 @@ LOGBOOK session entry).
   ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
   0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
   fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
-- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14, -r15).**
-  Verified so far: net/lobby_client*.cpp, lobby_private_chat.cpp,
+- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14, -r15,
+  -r16).** Verified so far: net/lobby_client*.cpp, lobby_private_chat.cpp,
   lobby_session*.cpp, lobby_player_records.cpp, lobby_helper_thread*.cpp,
-  watcom/lobby_containers.cpp, watcom/lobby_vector_members.cpp. Left (77
+  lobby_group.cpp, lobby_chat_message.cpp, watcom/lobby_containers.cpp,
+  watcom/lobby_vector_members.cpp, watcom/lobby_image_vectors.cpp. Left (65
   functions): the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
   message handlers, 140..2700 instructions; 0x5cbad0..0x5d96b0), its
   members Login 0x5c50a0, GetLobbyServer 0x5c5730, Logout 0x5c5e80,
-  TakeChatMessages 0x5c6160, SendChatMessage 0x5c62b0, GetPrivateChats
-  0x5c9e20 (a local CPrivateChat vector filled by insert-at 0x5df950 and
-  returned), SendPrivateChatMessage 0x5c9f60, AnswerPrivateChat 0x5ca210,
-  JoinGroup / LeaveGroup / CreateGameGroup / CreateGroup / OpenPrivateChat
+  TakeChatMessages 0x5c6160 (EBP frame with catch(...) that unlocks and
+  rethrows), SendChatMessage 0x5c62b0, GetPrivateChats 0x5c9e20 (a local
+  CPrivateChat vector filled by insert-at 0x5df950 and returned),
+  SendPrivateChatMessage 0x5c9f60, AnswerPrivateChat 0x5ca210, JoinGroup /
+  LeaveGroup / CreateGameGroup / CreateGroup / OpenPrivateChat
   (0x5ca430..0x5cb0b0), GetTextMessage 0x5cb4d0 and the Lobby_sub_*
   helpers 0x5c5c10, 0x5c67a0, 0x5c8630, 0x5c8e50, 0x5cb7e0, 0x5cbd00,
-  0x5d0690; CGroup's constructors / destructor / operator= and members
-  (0x5da750..0x5dbf80), CChatMessage 0x5dc210 / 0x5dc350, CLobbyClient
-  0x5dc870 / 0x5dca40, GetLobbyServerNames 0x5dccb0, 0x5dce50, 0x5dd090,
-  GetGroups 0x5dd3d0; the Watcom members with inlined std::string element
-  copies: bare resizes 0x5de720, 0x5deca0 (CSocketAddress), 0x5df470,
-  0x5e1460, base copies 0x5e07b0, 0x5e0cc0, 0x5e1280, and 0x5e0ab0,
-  0x5e0ea0. The CPrivateChat find pattern (inlined in ClosePrivateChat
-  and others) is in lobby_session_chats.cpp / lobby_vector_members.cpp.
+  0x5d0690; CGroup members 0x5db390 (a string from the entry 0x5ecee0
+  through a local), 0x5db880, 0x5dbb60, 0x5dbf80; CLobbyClient 0x5dc870 /
+  0x5dca40, GetLobbyServerNames 0x5dccb0 (a local WCValSortedVector<String>
+  with real virtual finds), 0x5dce50, 0x5dd090; the Watcom members with
+  inlined element copies: bare resizes 0x5deca0 (CSocketAddress),
+  0x5df470, 0x5e1460, base copies 0x5e0cc0, 0x5e1280, and 0x5e0ab0,
+  0x5e0ea0 (the CImageDescription pair 0x5de720 / 0x5e07b0 in
+  watcom/lobby_image_vectors.cpp is the pattern); also the group's
+  Sound_sub_5c45e3, CLobbySession::CLobbySession 0x5c4930 (in Dsound.cpp's
+  range), Win32_sub_5c4f9e, CHelperThread::vf00_sub1c 0x5e1680. The
+  CPrivateChat find pattern (inlined in ClosePrivateChat and others) is in
+  lobby_session_chats.cpp / lobby_vector_members.cpp. Known differences
+  so far: CGroup() leaves its strings' allocator bytes from an
+  uninitialized frame byte; CGroup::Clear's entry sin_zero comes from an
+  uninitialized local (both ignore_bytes + self-test pairings).
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end

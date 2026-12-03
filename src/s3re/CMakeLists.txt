@@ -63,6 +63,7 @@ add_library(s3re SHARED
     watcom/lobby_containers.cpp
     watcom/lobby_record_vectors.cpp
     watcom/lobby_vector_members.cpp
+    watcom/lobby_image_vectors.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
@@ -474,6 +475,8 @@ add_library(s3re SHARED
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_game_description.cpp
+    game/net/lobby_group.cpp
+    game/net/lobby_chat_message.cpp
     game/net/lobby_player_records.cpp
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
