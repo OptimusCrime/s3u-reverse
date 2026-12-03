@@ -5294,3 +5294,170 @@ SPECS += [
                         0x004a0b7a, 0x004a0b7c, 0x004a0bc2, 0x004a0bc6, 0x004a0bdb, 0x004a0be8, 0x004a0bec,
                         0x004a0c00, 0x004a0c04, 0x004a0c08, 0x004a0c0a, 0x004a0c4e, 0x004a0c65)),
 ]
+
+
+# -- wip/netdialogs-r15: small GameSettings members of the network code and
+# the team vector's resize (game_settings_net.cpp). The object at world 0;
+# the base resize 0x437d00 is probed (fails in about a third of the cases).
+def gsn_length(rng, pool, args):
+    return [(0x14, rng.randrange(-2, 40) & 0xFFFFFFFF, 4)]
+
+
+def gsn_size(rng, pool):
+    return rng.randrange(-2, 40) & 0xFFFFFFFF
+
+
+SPECS += [
+    Spec("GameSettings_ClearSlotInfosRequested", 0x004373b0, "thiscall", [], eax_mask=0),
+    Spec("GameSettings_LocalNetId", 0x004373f0, "thiscall", []),
+    Spec("GameSettings_SavedTickAndSeed", 0x00437430, "thiscall",
+         [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x201), one_of(WORLD_BASE + 0x206, WORLD_BASE + 0x20b)]),
+    Spec("TeamVector_ResizeClampLength", 0x004382a0, "thiscall", [gsn_size], presets=gsn_length,
+         callees={0x00437d00: (1, "thiscall", lambda h: 0 if h % 3 == 0 else h | 1)}),
+]
+
+
+# -- wip/netdialogs-r15: Menus::CDrawThread / Menus::priv::CDrawer members
+# (menu_thread_members.cpp). The thread at world 0: its vtable and the
+# CScreen's (+0x54) are FAKE_VTABLE, the CScreen's vbptr (+0x58) leads to the
+# element at +0x150 (FAKE_VTABLE). The current screen, the message box and
+# what the probed dialog constructors return are the object at MT_DIALOG
+# (vbptr at +4, its element FAKE_VTABLE); the drawer's primary surface is at
+# MT_SURFACE (vbptr at +0). Every callee is probed (operator new is the
+# emulator's, failing sometimes); the handlers return AL.
+MT_VBTABLE = 0x3000
+MT_DIALOG = 0x3100
+MT_SURFACE = 0x3400
+MT_ELEMENT = 0x150
+
+
+def mt_world(rng, pool, args):
+    out = [(0, FAKE_VTABLE, 4), (0x54, FAKE_VTABLE, 4), (0x58, WORLD_BASE + MT_VBTABLE, 4),
+           (MT_VBTABLE + 4, MT_ELEMENT - 0x58, 4), (MT_ELEMENT, FAKE_VTABLE, 4),
+           (MT_VBTABLE + 0x10 + 4, 0x80, 4), (MT_DIALOG + 4, WORLD_BASE + MT_VBTABLE + 0x10, 4),
+           (MT_DIALOG + 0x84, FAKE_VTABLE, 4),
+           (MT_SURFACE, WORLD_BASE + MT_VBTABLE + 0x20, 4), (MT_VBTABLE + 0x20 + 4, 0x40, 4),
+           (MT_SURFACE + 0x40, FAKE_VTABLE, 4),
+           (0x8c, WORLD_BASE + MT_SURFACE, 4),
+           (0x100, rng.choice([0, WORLD_BASE + MT_DIALOG, WORLD_BASE + MT_DIALOG]), 4),
+           (0x130, rng.choice([0, WORLD_BASE + MT_DIALOG]), 4),
+           (0xf4, rng.choice([0, WORLD_BASE + 0x3200]), 4), (0xf8, rng.choice([0, WORLD_BASE + 0x3300]), 4),
+           (0x3200, FAKE_VTABLE, 4), (0x3300, FAKE_VTABLE, 4),
+           (0x104, rng.choice([0, 2, 3, 7, 9, 10, 10, 16, 17]), 4),
+           (0x108, rng.choice([0, 2, 3, 7, 9, 10, 16, 17, 17]), 4),
+           (0x10c, rng.choice([0, 2, 7, 1, rng.getrandbits(32)]), 4),
+           (0x140, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x144, rng.choice([0xFFFFFFFF, rng.randrange(70)]), 4)]
+    return out
+
+
+def mt_code(rng, pool):
+    return rng.choice([0, 1, 1, 2, 2, 3, 9, 10, 11, 12, 22, 5, rng.randrange(14, 22), rng.randrange(14, 22),
+                       rng.getrandbits(32)])
+
+
+def mt_key(rng, pool):
+    return rng.choice([0x12, (rng.getrandbits(24) << 8) | 0x12, rng.getrandbits(32)])
+
+
+def mt_dialog_object(h):
+    return WORLD_BASE + MT_DIALOG
+
+
+MT_CALLEES = {
+    0x00493140: net_probe(), 0x004156b0: net_probe(), 0x0060b560: net_probe(), 0x0060d3e0: net_probe(),
+    0x00416760: net_probe(), 0x005b6670: net_probe(), 0x00497d50: net_probe(3, "thiscall", mt_dialog_object),
+    0x00497c40: net_probe(), 0x00415c80: net_probe(5), 0x005b64f0: net_probe(1), 0x00494550: net_probe(2),
+    0x00497020: net_probe(1, "thiscall", lambda h: h & 0xFFFF0101), 0x00496c90: net_probe(1),
+    0x00433810: net_probe(), 0x004318d0: net_probe(0, "thiscall", lambda h: h & 0xFFFF0101),
+    0x00474010: net_probe(3, "thiscall", mt_dialog_object), 0x0043e800: net_probe(4, "thiscall", mt_dialog_object),
+    0x0047bf20: net_probe(4, "thiscall", mt_dialog_object), 0x00484410: net_probe(5, "thiscall", mt_dialog_object),
+    0x0048b8d0: net_probe(5, "thiscall", mt_dialog_object), 0x00476f10: net_probe(4, "thiscall", mt_dialog_object),
+    0x004927e0: net_probe(5, "thiscall", mt_dialog_object),
+    0x00430980: net_probe(0, "thiscall", lambda h: WORLD_BASE + 0x3800 + (h & 0x1c)),
+    0x0060f480: net_probe(3), 0x00417920: net_probe(1), 0x00417a30: net_probe(1),
+    0x004131b0: net_probe(1, "thiscall", lambda h: h & 0xFFFF0101),
+    0x0061f9f0: net_probe(5, "cdecl", lambda h: WORLD_BASE + 0x3a00), 0x00498d60: net_probe(),
+    0x004986b0: net_probe(1), 0x00412360: net_probe(), 0x00412350: net_probe(), 0x00412370: net_probe(),
+    0x00412290: net_probe(0, "thiscall", lambda h: h & 0xFFFF0101), 0x00417f30: net_probe(2),
+    0x005b6c80: net_probe(1), 0x00415aa0: net_probe(2), 0x005bf130: net_probe(5), 0x005fa690: net_probe(),
+    0x005b7170: net_probe(1), 0x005b72e0: net_probe(),
+}
+MT_VIRTUALS = {0x00: 1, 0x04: 1, 0x14: 0, 0x1c: 0}
+MT_STACK = (0x00200000, 0x00300000)  # emu.STACK_BASE .. + STACK_SIZE
+
+
+def mt_by_contents(machine, ecx, args):
+    """Arguments that point at locals (a RECT, an empty string) by their
+    16 bytes: their addresses differ between the two frames."""
+    return tuple(("stack", machine.guest_read(a, 16)) if MT_STACK[0] <= a < MT_STACK[1] else a for a in args)
+
+
+def mt_string_by_contents(machine, ecx, args):
+    """CMessageBox's text argument: ShowMessageBox's empty local string, by
+    its allocator byte and its pointer/length/capacity (bytes 1..3 are
+    padding, stack leftovers)."""
+    def shown(a):
+        if not MT_STACK[0] <= a < MT_STACK[1]:
+            return a
+        data = machine.guest_read(a, 16)
+        return ("stack", data[:1] + data[4:])
+    return tuple(shown(a) for a in args)
+
+
+# The callees whose arguments include a local's address.
+for _address in (0x00415aa0, 0x005bf130):
+    MT_CALLEES[_address] = (*MT_CALLEES[_address], None, mt_by_contents)
+MT_CALLEES[0x004927e0] = (*MT_CALLEES[0x004927e0], None, mt_string_by_contents)
+
+
+def mt_spec(name, address, args, this=0, **kwargs):
+    # Never probe the function itself (it is one of the members' callees).
+    kwargs.setdefault("callees", {a: c for a, c in MT_CALLEES.items() if a != address})
+    kwargs.setdefault("presets", mt_world)
+    kwargs.setdefault("virtuals", MT_VIRTUALS)
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + this), anything, *args], **kwargs)
+
+
+def mt_handler(name, address, **kwargs):
+    return mt_spec(name, address, [anything, anything, anything, mt_code, anything], eax_mask=0xFF, **kwargs)
+
+
+SPECS += [
+    mt_spec("MenuDrawThread_ScalarDeletingDestructor", 0x00493110, [string_bool], this=4),
+    mt_spec("MenuDrawThread_OnExit", 0x00493750, []),
+    mt_spec("MenuDrawThread_CreateDrawer", 0x00493800, [], new_fails=0.2),
+    # The else branches are past the false starts 0x4941dc / 0x494235.
+    mt_spec("MenuDrawThread_OnMessage10", 0x004941c0, [anything] * 5, this=MT_ELEMENT, cover_until=0x00494206),
+    mt_spec("MenuDrawThread_OnKeyDown", 0x00494210, [anything, mt_key, anything, anything, anything],
+            this=MT_ELEMENT, cover_until=0x0049425f),
+    mt_handler("MenuDrawThread_OnMessageBoxResult", 0x00495ce0),
+    mt_handler("MenuDrawThread_OnModalDialogResult", 0x00495d00),
+    mt_handler("MenuDrawThread_OnCreditsResult", 0x00496170),
+    mt_handler("MenuDrawThread_OnCampaignEndResult", 0x00496c30),
+    mt_handler("MenuDrawThread_OnLoadGameResult", 0x004953d0),
+    mt_handler("MenuDrawThread_OnCampaignSelectResult", 0x00495130),
+    mt_handler("MenuDrawThread_OnCampaignResult", 0x00495230, new_fails=0.2),
+    mt_handler("MenuDrawThread_OnBriefingResult", 0x00495300, new_fails=0.2),
+    mt_handler("MenuDrawThread_OnConnectionResult", 0x00495450, new_fails=0.2),
+    mt_handler("MenuDrawThread_OnLobbyResult", 0x00495e40, new_fails=0.2),
+    mt_handler("MenuDrawThread_OnLogonResult", 0x00495d30, new_fails=0.2),
+    mt_handler("MenuDrawThread_OnGameSetupResult", 0x00495fb0, new_fails=0.2),
+    mt_spec("MenuDrawThread_PopEvent", 0x00496c50, [one_of(WORLD_BASE + 0x3900)]),
+    mt_spec("MenuDrawThread_ExitMenus", 0x00496c90, [anything], eax_mask=0xFF),
+    mt_spec("MenuDrawThread_RunModalDialog", 0x00496cd0, [one_of(0, WORLD_BASE + MT_DIALOG, WORLD_BASE + MT_DIALOG)]),
+    mt_spec("MenuDrawThread_ShowMessageBox3", 0x00496f20, [anything] * 3, new_fails=0.2),
+    # The local string stays empty (CMessageBox takes it by const reference):
+    # its inlined destructor's erase and release blocks are unreachable.
+    mt_spec("MenuDrawThread_ShowMessageBox", 0x00496d50, [anything] * 2, new_fails=0.2,
+            exempt_blocks=(0x496e69, 0x496e70, 0x496e75, 0x496eaf, 0x496ed4, 0x496edf, 0x496ee8, 0x496eef,
+                           0x496ef4, 0x496efb)),
+    mt_spec("MenuDrawThread_IsCDPresent", 0x00497020, [anything]),
+    mt_spec("MenuDrawThread_OnVideoFinished", 0x00497c40, [], new_fails=0.2),
+    mt_spec("MenuDrawThread_SetCursor", 0x00497d20, [anything]),
+    mt_spec("MenuDrawer_Construct", 0x00497d50, [anything] * 3),
+    mt_spec("MenuDrawer_DrawAndFlip", 0x00497e50, [one_of(WORLD_BASE + 0x3c00)]),
+    mt_spec("MenuDrawer_SetDisplayMode", 0x00497ed0, []),
+    mt_spec("MenuDrawer_ReleaseSurfaces", 0x00498640, [anything]),
+    mt_spec("MenuDrawer_RestoreSurfaces", 0x00498690, []),
+]

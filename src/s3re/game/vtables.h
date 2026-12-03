@@ -41,6 +41,7 @@ inline constexpr std::uint32_t kCDrawThread = 0x656ab0;           // CDrawThread
 inline constexpr std::uint32_t kCDrawThread_sub4 = 0x656aa4;      // its handle part at +4
 inline constexpr std::uint32_t kCGameDrawer = 0x65ca7c;           // DirectX::CGameDrawer
 inline constexpr std::uint32_t kCDrawer = 0x656aec;               // CDrawer (the in-game drawer)
+inline constexpr std::uint32_t kMenusCDrawer = 0x6584f8;          // Menus::priv::CDrawer (the menus' drawer)
 // CGameDrawer's containers (stored by its constructor 0x5b6c80 after the base constructors').
 inline constexpr std::uint32_t kWCPtrSList_CSurface = 0x65cae8;                  // +0x10 the surface list
 inline constexpr std::uint32_t kWCPtrSList_CPalette = 0x65cad8;                  // +0x28 the palette list
@@ -158,6 +159,10 @@ inline constexpr std::uint32_t kCLMAdjustConnectionTimeout = 0x65d55c;  // Lobby
 inline constexpr std::uint32_t kCPlayerIndex = 0x65d5ec;    // Lobby::priv::CPlayerIndex
 inline constexpr std::uint32_t kCDataError = 0x65d4b8;      // Lobby::priv::CDataError
 inline constexpr std::uint32_t kCSyncError = 0x65d4cc;      // Lobby::priv::CSyncError
+// Network helper types (net/net_help_types.cpp)
+inline constexpr std::uint32_t kCLMPlayerdata = 0x658568;   // Dirk::priv::CLMPlayerdata
+inline constexpr std::uint32_t kCRequestType = 0x658570;    // CRequestType
+inline constexpr std::uint32_t kCEventFile = 0x658578;      // CEventFile
 inline constexpr std::uint32_t kCReparseError = 0x65d4e0;   // Lobby::priv::CReparseError
 // Lobby::CLM* messages of Dirk\Lobby.cpp (net/lobby_messages.cpp, wip/lobby-r14)
 inline constexpr std::uint32_t kCLMLogon = 0x65d308;                  // Lobby::CLMLogon
@@ -635,6 +640,8 @@ inline constexpr std::uintptr_t kCMessagedThread = 0x695b18;       // ".?AVCMess
 // wip/net-r14: CNetSession_RememberRemotePlayer 0x4714d0's dynamic_cast.
 inline constexpr std::uintptr_t kDirectXCPlayer = 0x69d010;            // ".?AVCPlayer@DirectX@@"
 inline constexpr std::uintptr_t kDirectXCGameRemotePlayer = 0x69d608;  // ".?AVCGameRemotePlayer@DirectX@@"
+// wip/netdialogs-r15: dynamic_cast operand of the menu thread.
+inline constexpr std::uintptr_t kMenusCDrawer = 0x69f640;  // ".?AVCDrawer@priv@Menus@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

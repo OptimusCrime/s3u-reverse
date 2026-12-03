@@ -60,3 +60,5 @@
 0x00409199	App_sub_408f10 0x408f10	code after a catch inside 0x408f10 (re/functions.csv row)
 0x00410acd	GameConfig::WriteCampaigns 0x410910	the continuation of try block 1's catch (Close, then the encoding)
 0x00410d65	GameConfig::WriteCampaigns 0x410910	the continuation of try block 2's catch (Close, flag cleared)
+0x004941dc	Menus::CDrawThread::OnMessage10 0x4941c0	the else branch of OnMessage10 (the jne at 0x4941c8 targets it; replaced with it, menu_thread_members.cpp)
+0x00494235	Menus::CDrawThread::OnKeyDown 0x494210	the else branch of OnKeyDown (replaced with it, menu_thread_members.cpp)

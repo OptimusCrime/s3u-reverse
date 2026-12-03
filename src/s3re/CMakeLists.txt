@@ -348,6 +348,8 @@ add_library(s3re SHARED
     game/ui/game_settings_players_tests.cpp
     game/ui/game_settings_load.cpp
     game/ui/game_settings_load_tests.cpp
+    game/ui/game_settings_net.cpp
+    game/ui/menu_thread_members.cpp
     game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
     game/ui/game_settings_vectors.cpp
@@ -468,6 +470,7 @@ add_library(s3re SHARED
     game/net/net_thread_base.cpp
     game/net/net_small.cpp
     game/net/net_player_setup.cpp
+    game/net/net_help_types.cpp
     game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp
     game/net/protocol_players.cpp
