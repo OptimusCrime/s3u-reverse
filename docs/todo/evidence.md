@@ -67,18 +67,22 @@ LOGBOOK session entry).
   constructor 0x5c4930 (283 instructions, strings and Watcom members).
   OnStart / Main and CLobbyServer are verified (net/lobby_helper_thread.cpp,
   net/lobby_server.cpp).
-- **DirectX/netsession.cpp session code (session-r14).** Left of the
-  "session" group after session-r14 (which did the WinINet wrappers,
-  Win32 internet handles and DirectX::CLocalPlayer/CRemotePlayer,
-  game/framework/win32_internet.cpp, directx_play_players.cpp): 60
-  functions in 0x5ba380..0x5bdcb0 (CConnectionShortcut,
-  CTCPConnectionShortcut, CRunningSession operators, CGameNetSession,
-  CGameLocalPlayer/CGameRemotePlayer, CDirectPlay::DPClose /
-  EnumSessions / GetPlayers and the Net_sub_* helpers around them) and
-  the five Dsound.cpp CHelperThread/CLobbySession items above. Small
-  ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
-  0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
-  fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
+- **DirectX/netsession.cpp session code (session-r15).** session-r15
+  verified 56 functions (framework/directx_netsession.cpp,
+  directx_netsession_game.cpp; tests on the deterministic scene kit
+  test/scene.h). Left in netsession.cpp: CTCPConnectionShortcut's
+  constructor 0x5bacb0 (a local CDirectPlay, DPLCreateCompoundAddress,
+  "Internet connection to " + host strings), EnumSessions 0x5bbd60 (a
+  WCValSortedVector<CRunningSession> returned by value, ret 0x58) and its
+  callback 0x5bc310 (370 instructions), GetPlayers 0x5bbfe0 (the second
+  argument is a CRunningSession*, not a bool: GetInstance 0x5bb200 is
+  called on it; EH map 0x6465aa: a catch(...) clearing +0x90, the result
+  and temporary vectors unwound by 0x462b00 / 0x5bdf70 / 0x423a10) and
+  OnDestroyPlayer 0x5bcad0 (slot 4: builds a temporary CPlayer from two
+  by-value std::strings for nothing, removes the index entry). The
+  EnumSessions / EnumPlayers callbacks 0x5bc580 / 0x5bc5f0 have no
+  inventory rows yet (Ghidra missed them). Also left: the five
+  Dsound.cpp CHelperThread/CLobbySession items above.
 - **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14).** 87
   functions of the group are verified (net/lobby_client*.cpp,
   lobby_private_chat.cpp, lobby_session.cpp, watcom/lobby_containers.cpp).
