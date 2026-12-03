@@ -304,7 +304,7 @@ LOGBOOK session entry).
   ThrowGameException the same unwinding and a test with a failing
   allocation inside the constructor.
 - **Session group left after round 16 (session-r16):** session-r16
-  verified 32 functions of `python tools/round_groups.py session`
+  verified 31 functions of `python tools/round_groups.py session`
   (watcom/protocol_vectors.cpp: the CLMGeneric / CPlayerIndex /
   CLMMessageBlock vectors' bare_resize, index checks, copy and insertAt;
   game/net/protocol_index.cpp: scalar deleting destructors, CLobbyProtocol
