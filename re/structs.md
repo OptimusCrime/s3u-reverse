@@ -985,3 +985,15 @@ C++ structs in `src/s3re/game/ui/credits_text.h` (offsets `static_assert`ed).
 | CreditsView | 0x74 | +0 CSurface, +4 CreditsText, +0x6c surface width, +0x70 height |
 
 The font cache head is the global 0x7e8630 (g_creditsFontCache).
+
+## Lobby client records (Dirk\lobbyclient.cpp; lobbyclient-r15)
+
+C++ structs in `src/s3re/game/net/lobby_client_layout.h`.
+
+| Record | Size | Fields |
+|---|---|---|
+| LobbyClient::priv::CLobbySession | | +0 vtable 0x65d0c4, +4 the Lobby::CUDPSession part, +0x48 the CLMMessageHandler base's vtable 0x65d01c, +0x4c its Win32::CCriticalSection (owned; Enter/Leave or a CLock), +0x50 the CHelperThread (owned), +0x54 the server connection (owned), +0x58 passed with it, +0x5c own CPlayer, +0x60 WCValOrderedVector<CSocketAddress>, +0x7c connection lost, +0x84 / +0xa0 string vectors, +0xbc uint vector, +0xdc CServerData vector, +0xf8 CSocketAddress vector, +0x11c WCValSortedVector<CGroup>, +0x138 WCValOrderedVector<CPrivateChat> (slot 3 finds by key), +0x154 CChatMessage vector, +0x170 WCValSortedVector<unsigned>, +0x18c WCQueue<CStatusMessage>, +0x1a8 string, +0x1b8 string vector, +0x1d8 an ifstream (stream part +0x1e0), +0x230 CChatMessage vector (from the destructor 0x5c4d30) |
+| LobbyClient::priv::CHelperThread | | +0 vbtable 0x65d00c (CThread at +0x18, CMessageQueue at +0x44), +8 the protocol handler, +0xc the session, +0x10 the session's lock |
+| LobbyClient::CPlayer | 0x54 | +0 vtable 0x65d230, +4 id, +8, +0xc name (string), +0x1c a text (string), +0x2c a Lobby::CSocketAddress (its host name at +0x40), +0x50 |
+| Lobby::CSocketAddress | 0x24 | +0 vtable, +4 sockaddr_in, +0x14 host name (string) |
+| LobbyClient::CLobbyClientError | | a Win32::CRunTimeError: +0 vtable 0x65d21c, +4 vbtable 0x65d224, +8 text (string), +0x18 code |

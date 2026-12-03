@@ -1180,3 +1180,100 @@ SPECS += [
          callees={0x005db590: (1, "thiscall", "probe", None, ld_stack_argument), 0x005da750: (0, "thiscall", "probe"),
                   0x005dac50: (0, "thiscall", "probe")}),
 ]
+
+
+# -- lobbyclient-r15: lobby vector members (lobby_vector_members.cpp). The
+# vector at world 0 (plain_vector_state; its vtable FAKE_VTABLE for the
+# index checks' slot 1); the removals' block in scratch with FAKE_VTABLE at
+# each element (slot 0, the deleting destructor, recorded), the elements'
+# operator= probed; the index checks' bare resize probed; the copies' source
+# at world 0x400 (net_copy_state) or the vector itself.
+def lc_remove_state(size):
+    def presets(rng, pool, args):
+        length = rng.randint(1, 6)
+        out = [(8, WORLD_BASE + SCRATCH, 4), (0xc, rng.randrange(8), 4),
+               (0x10, rng.randint(-1, 7) & 0xFFFFFFFF, 4), (0x14, length, 4)]
+        if rng.random() < 0.2:
+            out[3] = (0x14, rng.choice([0, 7, 0xFFFFFFFF]) if size is None else length, 4)
+        out += [(SCRATCH + size_ * k, FAKE_VTABLE, 4) for size_ in [size or 0x17c] for k in range(8)]
+        return out
+    return presets
+
+
+def lc_check_state(rng, pool, args):
+    return plain_vector_state(rng, pool, args) + [(0, FAKE_VTABLE, 4)]
+
+
+LC_INDEX = lambda rng, pool: rng.choice([rng.randint(-2, 8), rng.randint(0, 5), rng.getrandbits(32)]) & 0xFFFFFFFF  # noqa: E731
+SPECS += [
+    Spec("GroupVector_RemoveAt", 0x005e0730, "thiscall", [lambda rng, pool: rng.randrange(6)],
+         presets=lc_remove_state(0x11c), virtuals={0x00: 1}, callees={0x005db590: (1, "thiscall", "probe")}),
+    Spec("PrivateChatVector_RemoveAt", 0x005e0a30, "thiscall", [lambda rng, pool: rng.randrange(6)],
+         presets=lc_remove_state(0x17c), virtuals={0x00: 1}, callees={0x005dc7a0: (1, "thiscall", "probe")}),
+    Spec("PrivateChatVector_RemoveAtChecked", 0x005dfce0, "thiscall", [LC_INDEX],
+         presets=lc_remove_state(None), virtuals={0x00: 1}, callees={0x005dc7a0: (1, "thiscall", "probe")}),
+]
+# Dead: cutting a length above 1 after the resize (the vector is empty there).
+SPECS += [Spec(_name, _address, "thiscall", [LC_INDEX], presets=lc_check_state, virtuals={0x04: 1},
+               callees={_resize: (1, "thiscall", "probe")}, exempt_blocks=(_dead,))
+          for _name, _address, _resize, _dead in (
+              ("SocketAddressVector_CheckIndex", 0x005dee90, 0x005deca0, 0x005deed5),
+              ("LobbyVector_CheckIndex_5df6b0", 0x005df6b0, 0x005df470, 0x005df6f5),
+              ("LobbyVector_CheckIndex_5e00e0", 0x005e00e0, 0x005e1460, 0x005e0125))]
+SPECS += [
+    # other == this: EAX is the caller's (not compared).
+    Spec("DwordVector_AssignFull_5de1a0", 0x005de1a0, "thiscall", [one_of(WORLD_BASE + 0x400, WORLD_BASE + 0x400, WORLD_BASE)],
+         presets=net_copy_state, new_fails=0.15, eax_mask=0),
+    Spec("SocketAddressVector_CopyPart", 0x005e11c0, "thiscall", [one_of(WORLD_BASE + 0x400, WORLD_BASE + 0x400, WORLD_BASE)],
+         presets=net_copy_state, new_fails=0.15, callees={0x005ecd50: (1, "thiscall", "this")}),
+]
+
+
+# The insertions (0x5e04e0 CPlayer, 0x5df950 CPrivateChat, 0x5def20
+# CSocketAddress): the vector at world 0 with its block in scratch (elements
+# with FAKE_VTABLE: slot 0 recorded), length often equal to the capacity
+# (growth by grow 0..3; operator new fails now and then), the value at
+# world 0x400; the copy constructors, operator= and the address's
+# deleting destructor probed.
+def lc_insert_state(size):
+    def presets(rng, pool, args):
+        capacity = rng.randrange(6)
+        length = capacity if rng.random() < 0.5 else rng.randint(0, capacity)
+        filled = rng.choice([length, rng.randint(-1, capacity), rng.randint(capacity, 7)])
+        # grow: sometimes wrapping (a smaller or zero new capacity).
+        grow = rng.choice([0, 0, 1, 2, 3, 0xFFFFFFFF, (-capacity) & 0xFFFFFFFF])
+        out = [(8, WORLD_BASE + SCRATCH, 4), (0xc, capacity, 4), (0x10, filled & 0xFFFFFFFF, 4),
+               (0x14, length, 4), (0x18, grow, 4)]
+        out += [(SCRATCH + size * k, FAKE_VTABLE, 4) for k in range(7)]
+        return out
+    return presets
+
+
+LC_INSERT_INDEX = lambda rng, pool: rng.choice([rng.randint(-2, 7), rng.randint(0, 6), rng.getrandbits(32)]) & 0xFFFFFFFF  # noqa: E731
+SPECS += [Spec(_name, _address, "thiscall", [LC_INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+               presets=lc_insert_state(_size), new_fails=0.15, virtuals={0x00: 1},
+               callees={_copy: (1, "thiscall", "this"), _assign: (1, "thiscall", "this"),
+                        0x005e04c0: (1, "thiscall", "this")})
+          for _name, _address, _size, _copy, _assign in (
+              ("LobbyPlayerVector_InsertAt", 0x005e04e0, 0x54, 0x005da0a0, 0x005da500),
+              ("PrivateChatVector_InsertAt", 0x005df950, 0x17c, 0x005dc660, 0x005dc7a0),
+              ("SocketAddressVector_InsertAt", 0x005def20, 0x24, 0x005ecd50, 0x005ed590))]
+
+
+# WCValSortedVector<CPrivateChat>::find (0x5dfbe0): the vector at world 0
+# (FAKE_VTABLE; slot 3 base_find_with_index probed, the index written),
+# the value at world 0x400, the result at 0x500; CPrivateChat's
+# constructor / destructor probed, operator= probed with a stack argument
+# (the default chat, a local) recorded as "local".
+def _local_or(machine, ecx, args):
+    return tuple("local" if 0x00200000 <= a < 0x00300000 else a for a in args)
+
+
+SPECS += [
+    Spec("PrivateChatVector_Find", 0x005dfbe0, "thiscall", [one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x500)],
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + SCRATCH, 4),
+                                          (0x14, rng.choice([0, 1, 2, 5, rng.getrandbits(32)]), 4)],
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lc_find_index},
+         callees={0x005dc4e0: (0, "thiscall", "this"), 0x005dc6f0: (0, "thiscall", "probe"),
+                  0x005dc7a0: (1, "thiscall", "this", None, _local_or)}),
+]

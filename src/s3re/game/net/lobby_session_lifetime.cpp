@@ -1,0 +1,554 @@
+// LobbyClient::priv::CLobbySession's destructor and the stop of its helper
+// thread (the code between DirectX\Dsound.cpp and Dirk\lobbyclient.cpp;
+// layout lobby::LobbySession in lobby_client_layout.h). All thiscall;
+// names are ours.
+//
+// StopHelperThread (0x005c4f30, was Win32_sub_5c4f30; the code at 0x5c4f9e
+//   is part of it, a false start after the catch): with a helper thread
+//   (+0x50): in a try block, WM_QUIT posted to it (Win32::CMessagedThread::
+//   PostThreadMessage 0x60f480 (0x12, 0, 0)) and its CThread base's slot 0
+//   (5000, 1) (Win32::CWin32Waitable::Wait: up to 5 s); a Win32::CHResult*
+//   caught there is deleted (its slot 0 with 1). Then, with a thread still
+//   at +0x50, its deleting destructor (the slot 0 of the vtable 4 bytes
+//   after the CThread base, with 1); +0x50 = 0. EAX: the deleting
+//   destructor's, or 0 without a thread.
+// ~CLobbySession (0x005c4d30): the vtables 0x65d0c4 (+0) and 0x65d01c
+//   (+0x48); StopHelperThread; 0x44d4e0 (0) on the group vector at +0x11c
+//   and its count +0x130 = 0; the connection (+0x54) deleted (its slot 0
+//   with 1) and +0x54 = 0; the critical section (+0x4c) destroyed
+//   (Win32::CCriticalSection::~CCriticalSection 0x60d660) and freed
+//   (operator delete 0x61e4ef) and +0x4c = 0; 0x5ee520; then the members
+//   from the last to the first, each Watcom vector by its base vtable and
+//   base destructor (table kMembers below), the string at +0x1a8 by erase
+//   (0, npos) and _Tidy(1), the stream at +0x1e0 by 0x61cd79 / ios::~ios
+//   0x61cb9e; last Lobby::CUDPSession::~CUDPSession (0x5ee0e0) on the
+//   object. EAX: ~CUDPSession's. The original's unwind table (17 states)
+//   runs the out-of-line destructors of the members not destroyed yet when
+//   one of these calls throws; ours does the same (kUnwind, a __finally).
+
+#include "game/net/lobby_client_layout.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/catch_match.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+
+#include <windows.h>
+
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+using lobby::LobbySession;
+
+using Session0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Session1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using Session2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using Session3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                              std::uint32_t c);
+
+std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* edx);
+
+namespace {
+
+constexpr std::uintptr_t kStopHelperThread = 0x005c4f30;   // CLobbySession::StopHelperThread (ours)
+constexpr std::uintptr_t kPostThreadMessage = 0x0060f480;  // Win32::CMessagedThread::PostThreadMessage
+constexpr std::uint32_t kWmQuit = 0x12;
+constexpr std::uint32_t kStopWaitMilliseconds = 5000;
+constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable entry of its CThread base
+
+constexpr std::uintptr_t kGroupsClear = 0x0044d4e0;     // on the group vector at +0x11c (0)
+constexpr std::uintptr_t kSectionDestroy = 0x0060d660;  // Win32::CCriticalSection::~CCriticalSection
+constexpr std::uintptr_t kSession5ee520 = 0x005ee520;   // a Lobby::CUDPSession member (closes the socket?)
+constexpr std::uintptr_t kUdpSessionDestroy = 0x005ee0e0;  // Lobby::CUDPSession::~CUDPSession
+constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
+constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(free)
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // the string's unwind action
+constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
+constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
+constexpr std::uint32_t kGroupsCountOffset = 0x14;      // the group vector's count (from its start)
+constexpr std::uint32_t kSlotDeletingDestructor = 0;
+constexpr std::uint32_t kDeleteFlag = 1;
+
+constexpr std::uint32_t kGroups = 0x11c;
+constexpr std::uint32_t kText1a8 = 0x1a8;
+constexpr std::uint32_t kStream1e0 = 0x1e0;
+
+std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
+std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
+std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(self, nullptr); }
+std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
+    return reinterpret_cast<Session1Fn>(fn)(self, nullptr, a);
+}
+
+std::uint32_t VirtualSlot(void* object, std::uint32_t slot) {
+    return static_cast<std::uint32_t>((*static_cast<const std::uintptr_t* const*>(object))[slot]);
+}
+
+std::uint32_t DeleteVirtually(void* object) {
+    return reinterpret_cast<Session1Fn>(VirtualSlot(object, kSlotDeletingDestructor))(object, nullptr, kDeleteFlag);
+}
+
+// The helper thread's CThread base (vbtable entry 1).
+std::uint8_t* ThreadBase(void* thread) {
+    const auto* const vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(At(thread, 0)));
+    return Bytes(thread) + vbtable[kThreadBaseEntry];
+}
+
+int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
+    const msvc6::CatchMatch match =
+        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
+    if (!match.matched) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    *caught = match.object;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// The quit message and the wait for the thread's end.
+void QuitAndWait(void* thread) {
+    reinterpret_cast<Session3Fn>(kPostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
+    std::uint8_t* const base = ThreadBase(thread);
+    reinterpret_cast<Session2Fn>(VirtualSlot(base, 0))(base, nullptr, kStopWaitMilliseconds, 1);
+}
+
+// The members the destructor destroys after 0x5ee520, in its order: the
+// unwind state set before each, the member, its base vtable (0: none) and
+// base destructor. The string (+0x1a8) and the stream (+0x1e0) are done by
+// hand (kStateText, kStateStream).
+struct Member {
+    std::int32_t state;
+    std::uint32_t offset;
+    std::uint32_t vtable;
+    std::uintptr_t destroy;
+};
+
+constexpr std::int32_t kStateStart = 15;
+constexpr std::int32_t kStateStream = 13;
+constexpr std::int32_t kStateTextErase = 16;
+constexpr std::int32_t kStateTextTidy = 11;
+constexpr std::int32_t kStateDone = -1;
+
+constexpr Member kMembersBeforeStream[] = {
+    {14, 0x230, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},
+};
+constexpr Member kMembersBeforeText[] = {
+    {12, 0x1b8, vtables::kWCOrderedVectorBase_String, 0x0044cf50},
+};
+constexpr Member kMembersAfterText[] = {
+    {10, 0x18c, vtables::kWCValSList_CStatusMessage, 0x005dfe80},
+    {9, 0x170, vtables::kWCSortedVectorBase_uint, 0x005de270},
+    {8, 0x154, vtables::kWCOrderedVectorBase_CChatMessage, 0x0044de40},
+    {7, 0x138, vtables::kWCOrderedVectorBase_CPrivateChat, 0x0044db90},
+    {6, 0x11c, vtables::kWCValSortedVector_CGroup, 0x00458980},
+    {5, 0xf8, vtables::kWCValOrderedVector_CSocketAddress, 0x005df1a0},
+    {4, 0xdc, vtables::kWCValOrderedVector_CServerData, 0x005df7a0},
+    {3, 0xbc, vtables::kUIntVector, 0x00466190},
+    {2, 0xa0, vtables::kStringVector, 0x0040a280},
+    {1, 0x84, vtables::kWCValSortedVector_String, 0x005df310},
+    {0, 0x60, vtables::kWCValOrderedVector_CSocketAddress, 0x005df1a0},
+};
+
+// The unwind table: per state, the member's out-of-line destructor and the
+// previous state.
+struct UnwindAction {
+    std::uint32_t offset;
+    std::uintptr_t destroy;
+    std::int32_t previous;
+};
+
+constexpr UnwindAction kUnwind[] = {
+    {0x000, kUdpSessionDestroy, -1},  // 0
+    {0x060, 0x005dd8a0, 0},           // 1  ~WCValOrderedVector<CSocketAddress>
+    {0x084, 0x0044c980, 1},           // 2  ~WCValSortedVector<String>
+    {0x0a0, 0x00409d50, 2},           // 3  ~WCValOrderedVector<String>
+    {0x0bc, 0x0044caa0, 3},           // 4  ~WCValOrderedVector<unsigned int>
+    {0x0dc, 0x005dd9c0, 4},           // 5  ~WCValOrderedVector<CServerData>
+    {0x0f8, 0x005dd8a0, 5},           // 6  ~WCValOrderedVector<CSocketAddress>
+    {0x11c, 0x0044c580, 6},           // 7  ~WCValSortedVector<CGroup>
+    {0x138, 0x0044cb20, 7},           // 8  ~WCValOrderedVector<CPrivateChat>
+    {0x154, 0x0044cbe0, 8},           // 9  ~WCValOrderedVector<CChatMessage>
+    {0x170, 0x00457a10, 9},           // 10 ~WCValSortedVector<unsigned int>
+    {0x18c, 0x005ddaf0, 10},          // 11 ~WCQueue<CStatusMessage>
+    {0x1a8, 0x00401b60, 11},          // 12 ~string
+    {0x1b8, 0x00409d50, 12},          // 13 ~WCValOrderedVector<String>
+    {0x1d8, 0x00411520, 13},          // 14 the stream (ifstream::vbase_destructor)
+    {0x230, 0x0044cbe0, 14},          // 15 ~WCValOrderedVector<CChatMessage>
+    {0x1a8, kStringTidyFree, 11},     // 16 the string's _Tidy(true)
+};
+
+void Unwind(std::uint8_t* object, std::int32_t state) {
+    while (state != kStateDone) {
+        const UnwindAction& action = kUnwind[state];
+        Call0(action.destroy, object + action.offset);
+        state = action.previous;
+    }
+}
+
+void DestroyMember(std::uint8_t* object, const Member& member, volatile std::int32_t* state) {
+    *state = member.state;
+    if (member.vtable != 0) {
+        At(object, member.offset) = member.vtable;
+    }
+    Call0(member.destroy, object + member.offset);
+}
+
+// The destructor's body up to ~CUDPSession, run with the unwind state in
+// *state.
+void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
+    LobbySession* const session = reinterpret_cast<LobbySession*>(object);
+    Call0(kStopHelperThread, object);
+    Call1(kGroupsClear, object + kGroups, 0);
+    At(object, kGroups + kGroupsCountOffset) = 0;
+    if (session->connection != 0) {
+        DeleteVirtually(Pointer(session->connection));
+    }
+    void* const section = Pointer(session->lock);
+    session->connection = 0;
+    if (section != nullptr) {
+        Call0(kSectionDestroy, section);
+        msvc6::GameOperatorDelete(section);
+    }
+    session->lock = 0;
+    Call0(kSession5ee520, object);
+    for (const Member& member : kMembersBeforeStream) {
+        DestroyMember(object, member, state);
+    }
+    *state = kStateStream;
+    Call0(kStreamDestroy, object + kStream1e0);
+    Call0(kIosDestroy, object + kStream1e0);
+    for (const Member& member : kMembersBeforeText) {
+        DestroyMember(object, member, state);
+    }
+    *state = kStateTextErase;
+    reinterpret_cast<Session2Fn>(kStringErase)(object + kText1a8, nullptr, 0, msvc6::detail::Npos());
+    *state = kStateTextTidy;
+    Call1(kStringTidy, object + kText1a8, 1);
+    for (const Member& member : kMembersAfterText) {
+        DestroyMember(object, member, state);
+    }
+    *state = kStateDone;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread, Session0Fn,
+          Original_LobbyClient_CLobbySession_StopHelperThread, LobbyClient_CLobbySession_StopHelperThread);
+
+// Purpose: stops the session's helper thread (a quit message, up to five
+// seconds' wait) and deletes it.
+std::uint32_t __fastcall LobbyClient_CLobbySession_StopHelperThread(void* self, void* /*edx*/) {
+    LobbySession* const session = static_cast<LobbySession*>(self);
+    std::uint32_t eax = session->helperThread;
+    if (session->helperThread != 0) {
+        void* error = nullptr;
+        __try {
+            QuitAndWait(Pointer(session->helperThread));
+        } __except (CatchCHResult(GetExceptionInformation(), &error)) {
+            if (error != nullptr) {
+                msvc6::DeleteCaughtException(error);
+            }
+        }
+        eax = session->helperThread;
+        if (session->helperThread != 0) {
+            std::uint8_t* const second = ThreadBase(Pointer(session->helperThread)) + 4;  // the vtable after it
+            eax = DeleteVirtually(second);
+        }
+    }
+    session->helperThread = 0;
+    return eax;
+}
+
+S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, Session0Fn, Original_LobbyClient_CLobbySession_Destroy,
+          LobbyClient_CLobbySession_Destroy);
+
+// Purpose: destructor of the lobby client's session: stops its helper
+// thread, deletes the connection and the lock, and destroys its lists.
+std::uint32_t __fastcall LobbyClient_CLobbySession_Destroy(void* self, void* /*edx*/) {
+    std::uint8_t* const object = Bytes(self);
+    At(object, 0) = vtables::kCLobbySession;
+    At(object, offsetof(LobbySession, vtable48)) = vtables::kCLobbySession_messageHandler;
+    volatile std::int32_t state = kStateStart;
+    __try {
+        DestroyMembers(object, &state);
+    } __finally {
+        if (AbnormalTermination()) {
+            Unwind(object, state);
+        }
+    }
+    return Call0(kUdpSessionDestroy, object);
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+//
+// LobbySessionLifetime: both functions on a session at world + 0x40 (random
+// bytes, 0x300 of them) with recording callee stubs for every callee; the
+// helper thread at world + 0x400 with a vbtable of random offsets and
+// vtables of ours (recorded), the connection's vtable likewise. The lock
+// pointer: a block of the game's heap or 0 (the free compared by the
+// calls' ECX, relative to the block). One call per case may throw (a
+// CHResult*, which StopHelperThread catches, or a CTimeout*); the test
+// catches what comes out. Compared: EAX (relative), whether it threw, the
+// calls in order, the world.
+
+namespace {
+
+constexpr std::uint32_t kWorldBytes = 0x600;
+constexpr std::uint32_t kObjectAt = 0x40;
+constexpr std::uint32_t kThreadAt = 0x400;
+constexpr std::uint32_t kThreadVbtableAt = 0x4c0;
+constexpr std::uint32_t kVtableAt = 0x500;
+constexpr std::uint32_t kConnectionAt = 0x540;
+
+struct Case {
+    std::uint32_t results[2];
+    std::uint32_t throwAt;
+    std::uintptr_t throwInfo;
+};
+
+Case g_case;
+std::uint32_t g_callIndex = 0;
+std::uint8_t* g_world = nullptr;
+std::uint8_t* g_block = nullptr;
+std::vector<std::uint32_t>* g_log = nullptr;
+
+std::uint32_t Relative(std::uint32_t value) {
+    if (g_block != nullptr && value == Word(g_block)) {
+        return 0xb10c;
+    }
+    return value - Word(g_world) < kWorldBytes ? value - Word(g_world) : value;
+}
+
+void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
+
+void ThrowTestException(std::uintptr_t info) {
+    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+    static std::uintptr_t vtable[1] = {};
+    static std::uintptr_t object[2] = {};
+    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
+    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
+    void* thrown = object;
+    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(info));
+}
+
+void Tick() {
+    if (++g_callIndex == g_case.throwAt) {
+        ThrowTestException(g_case.throwInfo);
+    }
+}
+
+std::uint32_t __fastcall FakeSlot1(void* self, void*, std::uint32_t a) {
+    g_log->insert(g_log->end(), {0x5101, Relative(Word(self)), a});
+    Tick();
+    return g_case.results[0] ^ 0x5101;
+}
+
+std::uint32_t __fastcall FakeSlot2(void* self, void*, std::uint32_t a, std::uint32_t b) {
+    g_log->insert(g_log->end(), {0x5102, Relative(Word(self)), a, b});
+    Tick();
+    return g_case.results[0] ^ 0x5102;
+}
+
+struct Run {
+    std::uint32_t eax = 0;
+    bool threw = false;
+    std::vector<test::StubCall> calls;
+    std::vector<std::uint32_t> log;
+    std::vector<std::uint8_t> world;
+};
+
+bool RunGuarded(void* fn, void* self, std::uint32_t* eax) {
+    __try {
+        *eax = reinterpret_cast<Session0Fn>(fn)(self, nullptr);
+        return false;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return true;
+    }
+}
+
+constexpr std::uintptr_t kStubbed0[] = {
+    kSectionDestroy, kSession5ee520, kUdpSessionDestroy, kStreamDestroy, kIosDestroy, kStringTidyFree,
+    0x0044de40, 0x0044cf50, 0x005dfe80, 0x005de270, 0x0044db90, 0x00458980, 0x005df1a0, 0x005df7a0,
+    0x00466190, 0x0040a280, 0x005df310, 0x005dd8a0, 0x0044c980, 0x00409d50, 0x0044caa0, 0x005dd9c0,
+    0x0044c580, 0x0044cb20, 0x0044cbe0, 0x00457a10, 0x005ddaf0, 0x00401b60, 0x00411520};
+
+template <std::size_t... I>
+void InstallStubbed0(test::CalleeStubs& stubs, const test::StubEffect& effect, std::index_sequence<I...>) {
+    (stubs.Install<0, kStubbed0[I]>(effect), ...);
+}
+
+Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool withLock, bool stopStubbed) {
+    Run run;
+    static std::vector<std::uint8_t> scratch;  // one address for both runs (the world holds pointers into it)
+    scratch = start;
+    std::uint8_t* const base = scratch.data();
+    g_world = base;
+    g_log = &run.log;
+    g_callIndex = 0;
+    std::uint8_t* const object = base + kObjectAt;
+    LobbySession* const session = reinterpret_cast<LobbySession*>(object);
+    // The helper thread: its vbtable, the vtables at its CThread base and 4
+    // bytes after it (slot 0 of each: ours).
+    if (session->helperThread != 0) {
+        session->helperThread = Word(base + kThreadAt);
+        At(base + kThreadAt, 0) = Word(base + kThreadVbtableAt);
+        std::uint8_t* const threadBase = ThreadBase(base + kThreadAt);
+        At(threadBase, 0) = Word(base + kVtableAt);
+        At(threadBase, 4) = Word(base + kVtableAt + 8);
+    }
+    At(base + kVtableAt, 0) = Word(reinterpret_cast<void*>(&FakeSlot2));
+    At(base + kVtableAt, 8) = Word(reinterpret_cast<void*>(&FakeSlot1));
+    if (session->connection != 0) {
+        session->connection = Word(base + kConnectionAt);
+        At(base + kConnectionAt, 0) = Word(base + kVtableAt + 8);
+    }
+    g_block = withLock ? static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x18)) : nullptr;
+    session->lock = Word(g_block);
+    {
+        test::CalleeStubs stubs;
+        stubs.SetWorld(reinterpret_cast<CGameData*>(base));
+        const test::StubEffect plain = [](CGameData*, std::uint32_t, const std::uint32_t*) {
+            Tick();
+            return g_case.results[1];
+        };
+        InstallStubbed0(stubs, plain, std::make_index_sequence<std::size(kStubbed0)>{});
+        stubs.Install<3, kPostThreadMessage>(plain);
+        stubs.Install<1, kGroupsClear>(plain);
+        stubs.Install<2, kStringErase>(plain);
+        stubs.Install<1, kStringTidy>(plain);
+        if (stopStubbed) {
+            stubs.Install<0, kStopHelperThread>(plain);
+        }
+        run.threw = RunGuarded(fn, object, &run.eax);
+        run.calls = stubs.Take();
+    }
+    for (auto& call : run.calls) {
+        call.self = Relative(call.self + Word(base));
+    }
+    if (g_block != nullptr && (session->lock == Word(g_block))) {
+        msvc6::GameOperatorDelete(g_block);  // not freed (a throw before)
+    }
+    if (session->lock == Word(g_block) && g_block != nullptr) {
+        session->lock = 0xb10c;
+    }
+    g_block = nullptr;
+    g_log = nullptr;
+    run.eax = Relative(run.eax);
+    (void)destroy;
+    run.world = scratch;
+    return run;
+}
+
+struct Op {
+    const char* name;
+    void* original;
+    void* ours;
+    bool destroy;
+};
+
+void Compare(test::Context& ctx, const Op& op, int cases) {
+    std::vector<std::uint8_t> start(kWorldBytes);
+    for (int n = 0; n < cases; ++n) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(start.data(), start.size());
+        auto* const vbtable = reinterpret_cast<std::int32_t*>(start.data() + kThreadVbtableAt);
+        vbtable[kThreadBaseEntry] = static_cast<std::int32_t>(8 + rng.Below(0x18) * 4);
+        auto* const session = reinterpret_cast<LobbySession*>(start.data() + kObjectAt);
+        if (rng.Chance(1, 4)) {
+            session->helperThread = 0;
+        }
+        if (rng.Chance(1, 4)) {
+            session->connection = 0;
+        }
+        const bool withLock = rng.Chance(3, 4);
+        g_case.results[0] = rng.Next32();
+        g_case.results[1] = rng.Next32();
+        g_case.throwAt = rng.Chance(1, 2) ? 1 + rng.Below(op.destroy ? 36 : 4) : 0;
+        g_case.throwInfo = rng.Chance(1, 2) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
+        const bool stopStubbed = op.destroy && rng.Chance(1, 2);
+        const Run a = RunOne(op.original, op.destroy, start, withLock, stopStubbed);
+        const Run b = RunOne(op.ours, op.destroy, start, withLock, stopStubbed);
+        bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
+        if (!a.threw) {
+            same &= S3RE_EXPECT_EQ(a.eax, b.eax);
+        }
+        same &= S3RE_EXPECT(a.calls == b.calls);
+        same &= S3RE_EXPECT(a.log == b.log);
+        same &= S3RE_EXPECT(a.world == b.world);
+        if (!same) {
+            std::size_t first = 0;
+            while (first < a.calls.size() && first < b.calls.size() && a.calls[first] == b.calls[first]) {
+                ++first;
+            }
+            for (std::size_t i = first; i < first + 3; ++i) {
+                for (const Run* r : {&a, &b}) {
+                    if (i < r->calls.size()) {
+                        const auto& c = r->calls[i];
+                        ctx.Fail(__FILE__, __LINE__, "    %zu %s %06x %x %x %x %x", i, r == &a ? "orig" : "ours",
+                                 static_cast<unsigned>(c.callee), c.self, c.args[0], c.args[1], c.args[2]);
+                    }
+                }
+            }
+            for (std::size_t i = 0; i < a.world.size(); ++i) {
+                if (a.world[i] != b.world[i]) {
+                    ctx.Fail(__FILE__, __LINE__, "    world +%zx %02x %02x", i, a.world[i], b.world[i]);
+                    break;
+                }
+            }
+            ctx.Fail(__FILE__, __LINE__, "  %s case %d (throw at %u, %zu / %zu calls)", op.name, n,
+                     static_cast<unsigned>(g_case.throwAt), a.calls.size(), b.calls.size());
+            return;
+        }
+    }
+}
+
+// Wrong: the unwinding after a throw in the string's erase forgets the
+// string.
+std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
+    std::uint8_t* const object = Bytes(self);
+    At(object, 0) = vtables::kCLobbySession;
+    At(object, offsetof(LobbySession, vtable48)) = vtables::kCLobbySession_messageHandler;
+    volatile std::int32_t state = kStateStart;
+    __try {
+        DestroyMembers(object, &state);
+    } __finally {
+        if (AbnormalTermination()) {
+            Unwind(object, state == kStateTextErase ? kStateTextTidy : state);
+        }
+    }
+    return Call0(kUdpSessionDestroy, object);
+}
+
+}  // namespace
+
+S3RE_TEST(LobbySessionLifetime_MatchOriginal) {
+    Compare(ctx,
+            {"StopHelperThread", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_StopHelperThread),
+             reinterpret_cast<void*>(&LobbyClient_CLobbySession_StopHelperThread), false},
+            1500);
+    Compare(ctx,
+            {"Destroy", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Destroy),
+             reinterpret_cast<void*>(&LobbyClient_CLobbySession_Destroy), true},
+            3000);
+}
+
+S3RE_TEST(LobbySessionLifetime_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe,
+            {"WrongDestroy", reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Destroy),
+             reinterpret_cast<void*>(&WrongDestroy), true},
+            1500);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game

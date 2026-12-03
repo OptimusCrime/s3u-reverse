@@ -62,6 +62,7 @@ add_library(s3re SHARED
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
     watcom/lobby_record_vectors.cpp
+    watcom/lobby_vector_members.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
@@ -463,6 +464,7 @@ add_library(s3re SHARED
     game/net/lobby_client_objects.cpp
     game/net/lobby_client_records.cpp
     game/net/lobby_helper_thread.cpp
+    game/net/lobby_helper_thread_lifetime.cpp
     game/net/lobby_memory_block.cpp
     game/net/lobby_message_fields.cpp
     game/net/lobby_socket_error.cpp
@@ -471,9 +473,13 @@ add_library(s3re SHARED
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_game_description.cpp
+    game/net/lobby_player_records.cpp
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
     game/net/lobby_session.cpp
+    game/net/lobby_session_chats.cpp
+    game/net/lobby_session_lifetime.cpp
+    game/net/lobby_session_send.cpp
     game/net/lobby_socket_address.cpp
     game/net/lobby_winsock.cpp
     game/net/menu_shared_data.cpp

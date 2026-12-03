@@ -61,17 +61,6 @@ LOGBOOK session entry).
   recording with its menus open would cover more) and
   WideToNarrowString's rejected-character path (wcstombs -1: an
   unterminated buffer, errno through TlsGetValue).
-- **Lobby helper thread and session (ddraw-r13).** Left of the
-  DirectX\Dsound.cpp-range lobby code: CHelperThread's constructor
-  0x5c43c0 and destructor 0x5c44a0 (virtual bases CThread / CMessageQueue,
-  a most-derived flag; the vtordisp thunks 0x5e1640.. are identified), its
-  message handler 0x5c4520 (the slot-1 thunk 0x5e16e0: a GetTickCount
-  timed DebugLog, a loop over the lobby's pending messages with a 64 KB
-  frame buffer, and catch (...) handlers 0x5c4595 / 0x5c467e that report
-  and close; 0x5c45e3 is a false start inside it) and CLobbySession's
-  constructor 0x5c4930 (283 instructions, strings and Watcom members).
-  OnStart / Main and CLobbyServer are verified (net/lobby_helper_thread.cpp,
-  net/lobby_server.cpp).
 - **DirectX/netsession.cpp session code (session-r15).** session-r15
   verified 56 functions (framework/directx_netsession.cpp,
   directx_netsession_game.cpp; tests on the deterministic scene kit
@@ -88,20 +77,46 @@ LOGBOOK session entry).
   EnumSessions / EnumPlayers callbacks 0x5bc580 / 0x5bc5f0 have no
   inventory rows yet (Ghidra missed them). Also left: the five
   Dsound.cpp CHelperThread/CLobbySession items above.
-- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14).** 87
-  functions of the group are verified (net/lobby_client*.cpp,
-  lobby_private_chat.cpp, lobby_session.cpp, watcom/lobby_containers.cpp).
-  Left: the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
-  message handlers, 140..2700 instructions) and its members Login, Logout,
-  the group / private chat / chat / text messages (0x5c50a0..0x5cb4d0),
-  ~CLobbySession 0x5c4d30, CPlayer / CGroup / CChatMessage / CLobbyClient
-  copy constructors, destructors and operator= (strings, address records,
-  Watcom vectors), GetLobbyServerNames 0x5dccb0, GetGroups 0x5dd3d0, and
-  the element vectors' remove-at (0x5e0730 CGroup, 0x5e0a30 CPrivateChat:
-  element operator= down from the index, slot 0 (0) on the last, length
-  and filled - 1), insert-at 0x5e04e0, base copy / resize (0x5deca0,
-  0x5de720, 0x5df470, 0x5e07b0, 0x5e0cc0, 0x5e11c0, 0x5e1280, 0x5e1460).
-  Layouts so far: game/net/lobby_client_layout.h.
+- **Lobby session constructor (ddraw-r13).** Left of the
+  DirectX\Dsound.cpp-range lobby code: CLobbySession's constructor
+  0x5c4930 (283 instructions: the Watcom members, a port retry loop on
+  0x2740 with catches, three `new`s). CHelperThread's constructor,
+  destructor and OnIdle 0x5c4520, StopHelperThread 0x5c4f30 and
+  ~CLobbySession are verified (lobbyclient-r15: net/
+  lobby_helper_thread_lifetime.cpp, lobby_session_lifetime.cpp).
+- **DirectX/netsession.cpp session code (session-r14).** Left of the
+  "session" group after session-r14 (which did the WinINet wrappers,
+  Win32 internet handles and DirectX::CLocalPlayer/CRemotePlayer,
+  game/framework/win32_internet.cpp, directx_play_players.cpp): 60
+  functions in 0x5ba380..0x5bdcb0 (CConnectionShortcut,
+  CTCPConnectionShortcut, CRunningSession operators, CGameNetSession,
+  CGameLocalPlayer/CGameRemotePlayer, CDirectPlay::DPClose /
+  EnumSessions / GetPlayers and the Net_sub_* helpers around them) and
+  the Dsound.cpp CLobbySession constructor above. Small
+  ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
+  0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
+  fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
+- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14, -r15).**
+  Verified so far: net/lobby_client*.cpp, lobby_private_chat.cpp,
+  lobby_session*.cpp, lobby_player_records.cpp, lobby_helper_thread*.cpp,
+  watcom/lobby_containers.cpp, watcom/lobby_vector_members.cpp. Left (77
+  functions): the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
+  message handlers, 140..2700 instructions; 0x5cbad0..0x5d96b0), its
+  members Login 0x5c50a0, GetLobbyServer 0x5c5730, Logout 0x5c5e80,
+  TakeChatMessages 0x5c6160, SendChatMessage 0x5c62b0, GetPrivateChats
+  0x5c9e20 (a local CPrivateChat vector filled by insert-at 0x5df950 and
+  returned), SendPrivateChatMessage 0x5c9f60, AnswerPrivateChat 0x5ca210,
+  JoinGroup / LeaveGroup / CreateGameGroup / CreateGroup / OpenPrivateChat
+  (0x5ca430..0x5cb0b0), GetTextMessage 0x5cb4d0 and the Lobby_sub_*
+  helpers 0x5c5c10, 0x5c67a0, 0x5c8630, 0x5c8e50, 0x5cb7e0, 0x5cbd00,
+  0x5d0690; CGroup's constructors / destructor / operator= and members
+  (0x5da750..0x5dbf80), CChatMessage 0x5dc210 / 0x5dc350, CLobbyClient
+  0x5dc870 / 0x5dca40, GetLobbyServerNames 0x5dccb0, 0x5dce50, 0x5dd090,
+  GetGroups 0x5dd3d0; the Watcom members with inlined std::string element
+  copies: bare resizes 0x5de720, 0x5deca0 (CSocketAddress), 0x5df470,
+  0x5e1460, base copies 0x5e07b0, 0x5e0cc0, 0x5e1280, and 0x5e0ab0,
+  0x5e0ea0. The CPrivateChat find pattern (inlined in ClosePrivateChat
+  and others) is in lobby_session_chats.cpp / lobby_vector_members.cpp.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end

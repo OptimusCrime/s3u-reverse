@@ -36,6 +36,16 @@ struct TripleNode {
 };
 static_assert(sizeof(TripleNode) == 0x10);
 
+// Lobby::CSocketAddress (0x24 bytes; net/lobby_socket_address.cpp): the
+// vtable, a sockaddr_in, and the host name (destroyed inline by the
+// records that hold one).
+struct SocketAddressRecord {
+    std::uint32_t vtable;        // +0x00
+    std::uint8_t sockaddr[0x10]; // +0x04
+    msvc6::String host;          // +0x14
+};
+static_assert(sizeof(SocketAddressRecord) == 0x24);
+
 // LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230).
 struct Player {
     std::uint32_t vtable;        // +0x00
@@ -125,16 +135,21 @@ static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
 
 // LobbyClient::priv::CLobbySession (the part our code touches).
 struct LobbySession {
-    std::uint8_t unk00[0x4c];
+    std::uint32_t vtable;         // +0x00 (0x65d0c4)
+    std::uint8_t unk04[0x44];     // +0x04 the Lobby::CUDPSession part
+    std::uint32_t vtable48;       // +0x48 the Lobby::CLMMessageHandler base's (0x65d01c)
     std::uint32_t lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
-    std::uint8_t unk50[4];
+    std::uint32_t helperThread;   // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     std::uint32_t connection;     // +0x54 the server connection (0x6091c0 is called on it)
     std::uint32_t connectionArg;  // +0x58 passed with it
     std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
     std::uint8_t vector60[0x1c];  // +0x60 a Watcom vector of 0x24-byte elements (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t unk7d[0x9f];
-    std::uint8_t groups11c[0x70]; // +0x11c returned by 0x5c6150
+    std::uint8_t groups11c[0x1c]; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
+    std::uint8_t privateChats[0x1c];  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
+    std::uint8_t chatMessages[0x1c];  // +0x154 WCValOrderedVector<CChatMessage>
+    std::uint8_t unk170[0x1c];        // +0x170 WCValSortedVector<unsigned int>
     std::uint8_t statusList[0x1c];  // +0x18c a Watcom value list of Triples (+8 its last link)
 };
 static_assert(offsetof(LobbySession, lock) == 0x4c);
@@ -143,7 +158,21 @@ static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);
 static_assert(offsetof(LobbySession, vector60) == 0x60);
 static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
 static_assert(offsetof(LobbySession, groups11c) == 0x11c);
+static_assert(offsetof(LobbySession, privateChats) == 0x138);
 static_assert(offsetof(LobbySession, statusList) == 0x18c);
+
+// LobbyClient::priv::CHelperThread (the part before its virtual bases;
+// vbtable 0x65d00c: CThread at +0x18, CMessageQueue at +0x44). Its
+// constructor 0x5c43c0 stores the three fields.
+struct HelperThread {
+    std::uint32_t vbtable;   // +0x00
+    std::uint32_t unk04;     // +0x04
+    std::uint32_t protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
+    std::uint32_t session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
+    std::uint32_t lock;      // +0x10 the session's critical section (Win32::CLock)
+};
+static_assert(offsetof(HelperThread, session) == 0x0c);
+static_assert(offsetof(HelperThread, lock) == 0x10);
 
 #pragma pack(pop)
 

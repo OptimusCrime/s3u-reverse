@@ -63,3 +63,4 @@
 0x004941dc	Menus::CDrawThread::OnMessage10 0x4941c0	the else branch of OnMessage10 (the jne at 0x4941c8 targets it; replaced with it, menu_thread_members.cpp)
 0x00494235	Menus::CDrawThread::OnKeyDown 0x494210	the else branch of OnKeyDown (replaced with it, menu_thread_members.cpp)
 0x005bb753	DirectX::CGameNetSession::Startup 0x5bb630	the continuation after the catch of CDirectPlayException* (funclet returns 0x5bb750) (re/functions.csv row)
+0x005c4f9e	0x5c4f30	after the catch of CLobbySession::StopHelperThread (lobbyclient-r15)

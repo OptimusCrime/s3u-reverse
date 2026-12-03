@@ -1452,4 +1452,7 @@ inline constexpr GameText kDPSysCreatePlayer{0x79f234};     // "DPSYS_CREATEPLAY
 inline constexpr GameText kDPSysHost{0x79f21c};             // "DPSYS_HOST empfangen"
 inline constexpr GameText kDPSysSetSessionDesc{0x79f1e0};   // "DPSYS_SETSESSIONDESC empfangen"
 inline constexpr GameText kDPSysUnsupported{0x79f200};      // "Unsupported DPSYS Message"
+// lobbyclient-r15: CHelperThread::OnIdle 0x5c4520.
+inline constexpr GameText kLobVeryLongWait{0x7a1380};  // "LOB: Sehr lange 500 Millisekunden %i"
+inline constexpr GameText kLobbyClientErrorFormat{0x7a2104};  // "Lobby Client error #%i occurred at %s" (0x5d9cc0)
 }  // namespace s3re::game::texts
