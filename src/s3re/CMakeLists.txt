@@ -354,6 +354,10 @@ add_library(s3re SHARED
     game/ui/game_settings_load_tests.cpp
     game/ui/game_settings_net.cpp
     game/ui/menu_dialog_destructors.cpp
+    game/ui/menu_dialog_destructors_large.cpp
+    game/ui/load_game_dialog_members.cpp
+    game/ui/list_view_functor.cpp
+    game/ui/menu_draw_thread_lifetime.cpp
     game/ui/menu_dialog_members.cpp
     game/ui/menu_thread_members.cpp
     game/ui/game_settings_new_game.cpp

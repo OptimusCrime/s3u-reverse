@@ -5844,3 +5844,150 @@ LOBBY_R16_DEAD = {
 for _spec in SPECS:
     if _spec.ours in LOBBY_R16_DEAD:
         _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + LOBBY_R16_DEAD[_spec.ours]
+
+
+# -- wip/netdialogs-r16: the bigger dialogs' destructors
+# (menu_dialog_destructors_large.cpp). `this` at world 0x8000; the vbptrs of
+# the dialogs that restore their vtables (this - 0xaec / 0x269c / 0x32e4 +
+# 4) lead to vbtables at world 0x9100..; the owned objects (this - 0x4c /
+# 0x48 / 0x134, FAKE_VTABLE) are set or 0; the campaign's mission near both
+# audio ranges' edges. Every callee is probed. The group control's null
+# check (a part at address 0xb8) is never taken: its `xor eax, eax` blocks
+# are exempt.
+DL_THIS = 0x8000
+
+
+def dl_world(rng, pool, args):
+    def maybe(at, target):
+        return (DL_THIS - at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
+    out = [(0x9200, FAKE_VTABLE, 4), (0x9240, FAKE_VTABLE, 4), (0x9280, FAKE_VTABLE, 4),
+           maybe(0x4c, 0x9200), maybe(0x48, 0x9240), maybe(0x134, 0x9280),
+           (DL_THIS - 0xa24, rng.choice([-1, 0, 5, 23, 24, 30, 47, 48, 60, 71, 72, 100]) & 0xFFFFFFFF, 4)]
+    for slot, part in enumerate((0xaec, 0x269c, 0x32e4)):
+        vbtable = 0x9100 + 8 * slot
+        out += [(DL_THIS - part + 4, WORLD_BASE + vbtable, 4), (vbtable + 4, part + 0x40, 4)]
+    return out
+
+
+DL_CALLEES = {address: net_probe() for address in (
+    0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x00423870, 0x00421fc0, 0x00421f50, 0x0042b380,
+    0x0042b100, 0x0042ab70, 0x0041c580, 0x0041f010, 0x0041e210, 0x00439520, 0x00476ef0, 0x00421f30,
+    0x004979e0, 0x00401b60, 0x0044cf50, 0x0040a280, 0x00499290, 0x00499630)}
+DL_CALLEES.update({0x00402170: net_probe(1), 0x00407b10: net_probe(2)})
+
+
+def dl_spec(name, address, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=dl_world,
+                callees=DL_CALLEES, virtuals={0: 1}, **kwargs)
+
+
+SPECS += [
+    dl_spec("CampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
+    dl_spec("MapSelectDialog_Destroy", 0x004816f0),
+    dl_spec("GameSetupDialog_Destroy", 0x00486950),
+    dl_spec("MainMenu_Destroy", 0x0049a7e0),
+    dl_spec("NationSelectDialog_Destroy", 0x0049ad10),
+    dl_spec("GameLaunchDialog_Destroy", 0x0049bcf0),
+]
+
+
+# -- wip/netdialogs-r16: CListViewFunctor::Invoke (list_view_functor.cpp) and
+# CLoadGameDialog::FillList (load_game_dialog_members.cpp). The functor at
+# world 0: its dialog at +0x200 (vbptr +4 -> a vbtable at +0x300 of small
+# entries), the member a probe address (0x41abd0, (a, b, c) probed), the
+# adjustment and the entry offset small. FillList: the tab flag at +0x11c;
+# both fill members probed.
+def lvf_presets(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x200, 4), (8, 0x0041abd0, 4), (0xc, rng.randint(-0x40, 0x40) & 0xFFFFFFFF, 4),
+           (0x10, 4 * rng.randrange(4), 4), (0x204, WORLD_BASE + 0x300, 4)]
+    return out + [(0x300 + 4 * k, rng.randint(-0x100, 0x100) & 0xFFFFFFFF, 4) for k in range(4)]
+
+
+SPECS += [
+    Spec("CListViewFunctor_Invoke", 0x00499120, "fastcall", [one_of(WORLD_BASE), anything, anything, anything, anything],
+         presets=lvf_presets, callees={0x0041abd0: (3, "thiscall", "probe")}),
+    Spec("LoadGameDialog_FillList", 0x0047a7b0, "fastcall", [one_of(WORLD_BASE), anything],
+         presets=lambda rng, pool, args: [(0x11c, rng.choice([0, 1, rng.randrange(256)]), 1)],
+         callees={0x0047ad90: (0, "thiscall", "probe"), 0x0047b1d0: (0, "thiscall", "probe")}),
+]
+
+
+# ~CConnectionDialog (menu_dialog_destructors_large.cpp): `this` at
+# DL_THIS, its vbptr (this - 0x220) -> vbtable 0x9118; the nine owned
+# dialogs at 0x9400 + 0x40 k (vbptr +4 -> vbtable 0x9300, displacement
+# 0x20, element FAKE_VTABLE), the six owned objects at 0x9800 + 0x10 k,
+# each set or 0; the shared data at 0x9a00 (net state / request 0..6, the
+# event at 0x9a40); the session list's block at 0x9c00 or none with -1..4
+# sessions. The VERIFY's string code runs for real ("" pinned);
+# ThrowWin32Error ends the run (its message recorded). Dead: the message's
+# cleanup after the throw (0x47da62) and the group control's null check.
+CONN_DIALOGS = (0xd0, 0xd4, 0xe0, 0xf0, 0xdc, 0xd8, 0xec, 0xe8, 0xe4)
+CONN_OBJECTS = (0xc0, 0xc4, 0xc8, 0xcc, 0xbc, 0xb8)
+
+
+def conn_world(rng, pool, args):
+    def maybe(at, target):
+        return (DL_THIS - at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
+    out = [(DL_THIS - 0x220, WORLD_BASE + 0x9118, 4), (0x911c, 0x264, 4), (0x9300, 0, 4), (0x9304, 0x20, 4),
+           (DL_THIS - 0x164, WORLD_BASE + 0x9a00, 4), (0x9a00, WORLD_BASE + 0x9a40, 4),
+           (0x9a08, rng.randrange(7), 4), (0x9a0c, rng.randrange(7), 4),
+           maybe(0x24 - 8, 0x9c00), (DL_THIS - 0x24 + 0x10, rng.randrange(-1, 5) & 0xFFFFFFFF, 4)]
+    for k, at in enumerate(CONN_DIALOGS):
+        dialog = 0x9400 + 0x40 * k
+        out += [(dialog + 4, WORLD_BASE + 0x9300, 4), (dialog + 0x24, FAKE_VTABLE, 4), maybe(at, dialog)]
+    for k, at in enumerate(CONN_OBJECTS):
+        obj = 0x9800 + 0x10 * k
+        out += [(obj, FAKE_VTABLE, 4), maybe(at, obj)]
+    return out
+
+
+CONN_CALLEES = dict(DL_CALLEES)
+CONN_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                     0x0059f200: net_probe(), 0x00610de0: WIN32_THROWERS[0x00610de0]})
+SPECS += [Spec("ConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything],
+               presets=conn_world, globals=empty_text, callees=CONN_CALLEES, virtuals={0: 1},
+               exempt_blocks=(0x47da62, 0x47db55))]
+
+
+# -- wip/netdialogs-r16: Menus::CDrawThread's constructor and destructor
+# (menu_draw_thread_lifetime.cpp). The thread object at world MDT_OBJECT,
+# its vbptr (+0x58) -> a vbtable with displacement 0xf8 (the most derived
+# constructor stores the game's own). Constructor: random arguments, the
+# allocator failing sometimes (ThrowOutOfMemory ends the run),
+# g_campaignMission random; the base constructors probed. Destructor (ECX
+# = object + 4): the timer (+0xfc) 0 or a FAKE_VTABLE object at its +4; the bag's list
+# handed out by the probed get(0) as for CLogicThread (lt_get_link); the
+# CScreen part's message list with entries or none. Dead: the bag list
+# base's "entries left" branch (0x49322a, the loop empties it).
+MDT_OBJECT = 0x20000
+MDT_OWNED = 0x21000
+
+
+def mdt_parts(rng, pool, args):
+    return [(MDT_OBJECT + 0x58, WORLD_BASE + 0x20f00, 4), (0x20f04, 0xf8, 4),
+            (MDT_OBJECT + 0xfc, rng.choice([0, WORLD_BASE + MDT_OWNED]), 4), (MDT_OWNED + 4, FAKE_VTABLE, 4),
+            (LT_OBJECTS + 0x404, FAKE_VTABLE, 4),
+            (MDT_OBJECT + 0x118 + 8, rng.choice([0, 1, rng.getrandbits(32)]), 4),
+            (MDT_OBJECT + 0x54 + 0x7c + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+def mdt_mission(rng, pool, args):
+    return [(0x007dfdb0, rng.randint(-1, 80) & 0xFFFFFFFF, 4)]
+
+
+SPECS += [
+    Spec("MenusDrawThread_Construct", 0x00492f50, "fastcall",
+         [one_of(WORLD_BASE + MDT_OBJECT), anything, anything, anything, anything,
+          lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)]), anything, one_of(0, 1)],
+         presets=mdt_parts, globals=mdt_mission, new_fails=0.2,
+         callees={0x00415610: (0, "thiscall", "probe"), 0x005b6530: (0, "thiscall", "probe"),
+                  0x00417d10: (1, "thiscall", "probe"), 0x00610320: (0, "thiscall", "probe"),
+                  0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
+    Spec("MenusDrawThread_Destroy", 0x00493140, "fastcall", [one_of(WORLD_BASE + MDT_OBJECT + 4), anything],
+         presets=mdt_parts,
+         callees={0x0060b500: (1, "thiscall", "probe", lt_get_link), 0x005b7ff0: (1, "thiscall", "probe"),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
+                  0x0060b5a0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe"),
+                  0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
+         virtuals={0: 1}, exempt_blocks=(0x0049322a,)),
+]

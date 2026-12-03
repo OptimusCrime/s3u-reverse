@@ -725,7 +725,7 @@ SPECS += [Spec(f"SkipListConstructor_{a:x}", a, "thiscall", [anything, anything,
           for a in (0x609f20, 0x609ed0, 0x458030)]
 SPECS += [Spec("SkipDictConstructor_616020", 0x00616020, "thiscall", [anything, anything], callees=SKIP_BASE_CALLEES)]
 SPECS += [Spec(f"SkipInsert_{a:x}", a, "thiscall", [anything], callees={0x0060bbe0: (1, "thiscall", "probe")})
-          for a in (0x609b90, 0x472400)]
+          for a in (0x609b90, 0x472400, 0x499270)]
 # drawer-r11: insert(key, value) of the map file's dictionaries: the pair is
 # a stack temporary of each function, so base_insert's probe records its
 # contents (and EDX, which base_new_node hands on to an allocator).
@@ -1313,4 +1313,22 @@ SPECS += [
          presets=lambda rng, pool, args: _image_vector(rng, 0x100), globals=null_string_count, new_fails=0.1,
          exempt_blocks=(0x005e086b, 0x005e0872, 0x005e087c, 0x005e0881, 0x005e0891, 0x005e0893, 0x005e0897,
                         0x005e08bf, 0x005e08c7, 0x005e08c9)),
+]
+
+
+# -- wip/netdialogs-r16: the netdialogs vectors' index fixes
+# (lobby_record_vectors.cpp). As the lobby ones; the chunk vector inlines
+# its resize(1) (0x120-byte elements copied from the block at +0x400,
+# operator new failing sometimes). Reaching the resize needs length 0, so
+# the clamp of a length above 1 after it is dead (exempt).
+def nd_chunk_fix_index(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, rng.choice([0, WORLD_BASE + 0x400]), 4), (0x0c, rng.choice([0, 0, 2]), 4),
+            (0x10, rng.choice([-1, 0, 1, 3]) & 0xFFFFFFFF, 4), (0x14, rng.choice([0, 0, 1, 3, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("NetDialogsVector_FixIndex", 0x00499700, "thiscall", [LD_INDEX], presets=ld_fix_index, virtuals={0x04: 1},
+         callees={0x00463510: (1, "thiscall", "probe")}, exempt_blocks=(0x00499745,)),
+    Spec("GameChunkVector_FixIndex", 0x00499840, "thiscall", [LD_INDEX], presets=nd_chunk_fix_index,
+         virtuals={0x04: 1}, new_fails=0.2, exempt_blocks=(0x00499911,)),
 ]

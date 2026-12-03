@@ -91,7 +91,7 @@
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
   as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
 
-- **The rest of netdialogs.cpp (wip/netdialogs-r15).** Done: CLMPlayerdata,
+- **The rest of netdialogs.cpp (wip/netdialogs-r15, -r16).** Done: CLMPlayerdata,
   the nethelp keys (CRequestType, CAnnounceType, CExecuteType,
   CAcknowledgeType), NetPendingPacket, CEventFile ctor/dtor
   (net/net_help_types.cpp); GameSettings' network members
@@ -102,13 +102,15 @@
   CCampaignEndDialog, CBriefingDialog, CLoadGameDialog and CConnectionDialog's
   deleting destructor (ui/menu_dialog_destructors.cpp);
   WCOrderedVectorBase::base_find_from 0x499da0 (watcom/sorted_find.cpp).
+  r16: the bigger dialogs' destructors (~CCampaignDialog, ~CConnectionDialog,
+  ~CMapSelectDialog, ~CGameSetupDialog, ~CMainMenu, ~CNationSelectDialog,
+  ~CGameLaunchDialog: ui/menu_dialog_destructors_large.cpp), Menus::CDrawThread's
+  constructor and destructor (ui/menu_draw_thread_lifetime.cpp),
+  CLoadGameDialog::FillList (ui/load_game_dialog_members.cpp),
+  CListViewFunctor::Invoke (ui/list_view_functor.cpp), the index fixes
+  0x499700 / 0x499840 (watcom/lobby_record_vectors.cpp), the <int, String>
+  dictionary's insert 0x499270 (watcom/skiplist_base.cpp).
   Still open, roughly by effort:
-  - Destructors of the bigger dialogs (the same chains; the kit and
-    `dd_world` in specs/ui.py cover them): ~CCampaignDialog 0x4797e0,
-    ~CConnectionDialog 0x47d7a0, ~CMapSelectDialog 0x4816f0,
-    ~CGameSetupDialog 0x486950, ~CMainMenu 0x49a7e0, ~CNationSelectDialog
-    0x49ad10, ~CGameLaunchDialog 0x49bcf0, Menus::CDrawThread
-    ~CDrawThread 0x493140 / CDrawThread() 0x492f50.
   - The dialog constructors (1..9 KB each: controls, texts, functors;
     use NewObject-style unwinding): CLogonDialog 0x438d70,
     CCampaignEndDialog 0x476d60, CNationSelectDialog 0x476f10,
@@ -124,18 +126,21 @@
     StopBriefingAudio 0x4979e0; CDrawer::InitSurfaces 0x497ef0 (its tail
     0x49859c is a false start), SetCursor 0x4986b0, PlayVideo 0x4988d0,
     StopVideo 0x498d60.
+  - CLoadGameDialog::OnTabButton 0x47a7d0 (small, but its first
+    SetPressed argument is `sete dl` with the rest of EDX left over from
+    the callee before: needs a stub that compares the low byte only),
+    CGameLaunchDialog::PlayerIdForRow 0x4916d0 (a local vector),
+    WCValSkipListDictIter<int, String>::value 0x499e40 (the empty
+    iterator's default String with uninitialized allocator bytes),
+    CMessageBox::OnOk 0x492d40 (an inlined string assign).
   - The dialogs' other members: CMainMenu OnHelpButton 0x4763c0 /
     OnCredits 0x476770 / CheckSerialNumber 0x476920 (reimplement exactly,
     never quote the blacklist), CCampaignDialog::OnStartMission 0x479a30,
-    CBriefingDialog::Draw 0x47a0c0, the CLoadGameDialog list members
-    0x47a7b0..0x47b1d0 / OnEntryChosen 0x47a860, the CConnectionDialog
+    CBriefingDialog::Draw 0x47a0c0, the CLoadGameDialog list fillers
+    0x47ad90 / 0x47b1d0 / OnEntryChosen 0x47a860, the CConnectionDialog
     members 0x47db90..0x47f480, the CMapSelectDialog members
     0x481ae0..0x484260, the CGameSetupDialog members 0x486ea0..0x48abd0,
-    the CGameLaunchDialog members 0x48c590..0x4916d0, CMessageBox::OnOk
-    0x492d40.
-  - Watcom and helpers: 0x499270 (skip-list insert node), 0x499700 /
-    0x499840 (base_index_check, which grow the vector), 0x499e40 (skip-list
-    iterator value), CListViewFunctor::Invoke 0x499120.
+    the CGameLaunchDialog members 0x48c590..0x4912d0.
   - GameParams.cpp..LobbyDialogs.cpp: Net_sub_437080, Lobby_sub_439540 /
     0x4399d0 / 0x439f40.
 

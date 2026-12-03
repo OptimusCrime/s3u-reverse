@@ -135,6 +135,11 @@ std::uint32_t __fastcall SkipInsert_609b90(std::uint32_t self, void*, std::uint3
 std::uint32_t __fastcall SkipInsert_472400(std::uint32_t self, void*, std::uint32_t value) {
     return InsertValue(self, value, 0x0c);
 }
+// (0x499270: the game setup dialog's <int, String> dictionary; its slot
+// 5, the node behind a 0x14-byte header; wip/netdialogs-r16.)
+std::uint32_t __fastcall SkipInsert_499270(std::uint32_t self, void*, std::uint32_t value) {
+    return InsertValue(self, value, 0x14);
+}
 
 // Purpose: Inserts a key and a value into the map file's dictionaries of
 // chunk sizes and chunk buffers.
@@ -159,6 +164,7 @@ S3RE_HOOK(0x00616020, SkipDictConstructor_616020, SkipDictConstructFn, Original_
           SkipDictConstructor_616020);
 S3RE_HOOK(0x00609b90, SkipInsert_609b90, SkipInsertFn, Original_SkipInsert_609b90, SkipInsert_609b90);
 S3RE_HOOK(0x00472400, SkipInsert_472400, SkipInsertFn, Original_SkipInsert_472400, SkipInsert_472400);
+S3RE_HOOK(0x00499270, SkipInsert_499270, SkipInsertFn, Original_SkipInsert_499270, SkipInsert_499270);
 S3RE_HOOK(0x004a6aa0, SkipInsertPair_4a6aa0, SkipInsertPairFn, Original_SkipInsertPair_4a6aa0,
           SkipInsertPair_4a6aa0);
 S3RE_HOOK(0x004a6ba0, SkipInsertPair_4a6ba0, SkipInsertPairFn, Original_SkipInsertPair_4a6ba0,
@@ -341,6 +347,7 @@ S3RE_TEST(WatcomSkipListBase_MatchOriginal) {
         CompareConstruct(ctx, Original_SkipListConstructor_458030, &SkipListConstructor_458030, true, 100) &&
         CompareDictConstruct(ctx, 100) && CompareInsert(ctx, Original_SkipInsert_609b90, &SkipInsert_609b90, 300) &&
         CompareInsert(ctx, Original_SkipInsert_472400, &SkipInsert_472400, 300) &&
+        CompareInsert(ctx, Original_SkipInsert_499270, &SkipInsert_499270, 300) &&
         CompareInsertPair(ctx, Original_SkipInsertPair_4a6aa0, &SkipInsertPair_4a6aa0, 300) &&
         CompareInsertPair(ctx, Original_SkipInsertPair_4a6ba0, &SkipInsertPair_4a6ba0, 300);
 }

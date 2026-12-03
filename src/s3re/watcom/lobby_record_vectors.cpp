@@ -5,6 +5,12 @@
 // size and the element functions differ. All thiscall unless noted; the
 // library's empty error hook 0x59f200 calls are left out.
 //
+// Two instantiations of Dirk\netdialogs.cpp (wip/netdialogs-r16) use the
+// same index fix: WCOrderedVectorBase<..> 0x00499700 (bare resize
+// 0x463510) and WCValOrderedVector<GameChunkDescription> 0x00499840 (the
+// 0x120-byte chunk descriptions, copied as plain dwords; its resize(1)
+// inlined as for the 12-byte record).
+//
 // Element types (size, copy constructor):
 //   LobbyClient::CPlayer       0x54   0x5da0a0
 //   LobbyClient::CGroup        0x11c  0x5daa50 (operator= 0x5db590)
@@ -108,6 +114,8 @@ constexpr std::uintptr_t kGroupEquals = 0x005db570;      // LobbyClient::CGroup:
 constexpr std::uintptr_t kPrivateChatCopy = 0x005dc660;  // LobbyClient::CPrivateChat(const CPrivateChat&)
 constexpr std::uintptr_t kPrivateChatEquals = 0x005dc840;
 constexpr std::uintptr_t kStringBareResize = 0x0040a580;  // WCBareVectorBase<String>::resize
+constexpr std::uintptr_t kNetDialogsVectorResize = 0x00463510;  // the bare resize of 0x499700
+constexpr std::uint32_t kGameChunkSize = 0x120;  // GameChunkDescription
 constexpr std::uintptr_t kStringCopyPart = 0x0040a380;    // the String vector's copy part
 constexpr std::uintptr_t kRecord18Destroy = 0x0044e320;  // the 0x18-byte record's deleting destructor
 constexpr std::uintptr_t kRecord18Copy = 0x0044c7d0;      // the 0x18-byte record's copy constructor (ours)
@@ -449,6 +457,38 @@ std::uint32_t __fastcall LobbyRecord12Vector_FixIndex(VectorBase* self, void*, s
     return FixIndex(self, static_cast<std::int32_t>(index), [&] { return GrowRecords12(self, 1) ? 1u : 0u; });
 }
 
+// Purpose: Clamps an index into a vector of the map chunk descriptions (the
+// load and map selection dialogs' lists), making room for one when empty.
+std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
+    return FixIndex(self, static_cast<std::int32_t>(index), [&] {
+        const std::int32_t keep = self->filled < 1 ? self->filled : 1;
+        const std::uint32_t block = Word(msvc6::GameOperatorNew(kGameChunkSize));
+        if (block == 0) {
+            return 0u;
+        }
+        for (std::int32_t i = 0; i < keep; ++i) {
+            const std::uint32_t to = block + static_cast<std::uint32_t>(i) * kGameChunkSize;
+            if (to != 0) {
+                std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(to)),
+                            reinterpret_cast<const void*>(
+                                static_cast<std::uintptr_t>(self->data + static_cast<std::uint32_t>(i) * kGameChunkSize)),
+                            kGameChunkSize);
+            }
+        }
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->data)));
+        self->filled = keep;
+        self->data = block;
+        self->capacity = 1;
+        return 1u;
+    });
+}
+
+// Purpose: Clamps an index into an ordered vector of the netdialogs code,
+// making room for one element when it is empty.
+std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index) {
+    return FixIndexWith(kNetDialogsVectorResize, self, static_cast<std::int32_t>(index));
+}
+
 // --- insert, find, remove ---------------------------------------------------
 
 // Purpose: Inserts a 12-byte record into a vector at an index (the lobby
@@ -711,6 +751,8 @@ S3RE_HOOK(0x0044db00, LobbyPrivateChatVector_FixIndex, VectorFn1, Original_Lobby
 S3RE_HOOK(0x0044ddb0, LobbyChatMessageVector_FixIndex, VectorFn1, Original_LobbyChatMessageVector_FixIndex,
           LobbyChatMessageVector_FixIndex);
 S3RE_HOOK(0x0044df60, LobbyRecord12Vector_FixIndex, VectorFn1, Original_LobbyRecord12Vector_FixIndex, LobbyRecord12Vector_FixIndex);
+S3RE_HOOK(0x00499840, GameChunkVector_FixIndex, VectorFn1, Original_GameChunkVector_FixIndex, GameChunkVector_FixIndex);
+S3RE_HOOK(0x00499700, NetDialogsVector_FixIndex, VectorFn1, Original_NetDialogsVector_FixIndex, NetDialogsVector_FixIndex);
 S3RE_HOOK(0x0044e080, LobbyRecord12Vector_InsertAt, VectorFn2, Original_LobbyRecord12Vector_InsertAt, LobbyRecord12Vector_InsertAt);
 S3RE_HOOK(0x004591f0, LobbyGroupVector_InsertAt, VectorFn2, Original_LobbyGroupVector_InsertAt, LobbyGroupVector_InsertAt);
 S3RE_HOOK(0x0044e2a0, LobbyRecord12Vector_Find, VectorFn3, Original_LobbyRecord12Vector_Find, LobbyRecord12Vector_Find);
@@ -771,7 +813,7 @@ std::uint32_t Hash(const kit::Call& call) {
 
 bool IsResize(std::uint32_t callee) {
     return callee == kPlayerVectorResize || callee == kGroupVectorResize || callee == kPrivateChatVectorResize ||
-           callee == kChatVectorResize || callee == kStringBareResize;
+           callee == kChatVectorResize || callee == kStringBareResize || callee == kNetDialogsVectorResize;
 }
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
@@ -964,6 +1006,7 @@ struct Ours {
     VectorFn1 playerResize = &LobbyPlayerVector_BareResize;
     VectorFn1 groupFixIndex = &LobbyGroupVector_FixIndex;
     VectorFn2 recordInsert = &LobbyRecord12Vector_InsertAt;
+    VectorFn1 chunkFixIndex = &GameChunkVector_FixIndex;
 };
 
 bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
@@ -993,6 +1036,8 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
                        Original_LobbyChatMessageVector_CopyPart, &LobbyChatMessageVector_CopyPart, Argument::From);
         ok &= Compare1(ctx, "Record12FixIndex", cases, Setup<kRecord12Size, Elements::Plain>,
                        Original_LobbyRecord12Vector_FixIndex, &LobbyRecord12Vector_FixIndex, Argument::Index);
+        ok &= Compare1(ctx, "GameChunkFixIndex", cases, Setup<kGameChunkSize, Elements::Plain>,
+                       Original_GameChunkVector_FixIndex, ours.chunkFixIndex, Argument::Index);
         ok &= kit::Compare(
             ctx, "Record12InsertAt", cases, Setup<kRecord12Size, Elements::Plain, false>,
             [&](std::uintptr_t base, test::Rng& r) {
@@ -1027,6 +1072,7 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
             .This<kPrivateChatVectorResize, 1>()
             .This<kChatVectorResize, 1>()
             .This<kStringBareResize, 1>()
+            .This<kNetDialogsVectorResize, 1>()
             .This<kStringCopyPart, 1>()
             .This<0x0044e4e0, 1>()
             .This<0x0044e5b0, 1>()
@@ -1061,6 +1107,8 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
                        &LobbyPrivateChatVector_FixIndex, Argument::Index);
         ok &= Compare1(ctx, "ChatFixIndex", cases, plain, Original_LobbyChatMessageVector_FixIndex,
                        &LobbyChatMessageVector_FixIndex, Argument::Index);
+        ok &= Compare1(ctx, "NetDialogsFixIndex", cases, plain, Original_NetDialogsVector_FixIndex,
+                       &NetDialogsVector_FixIndex, Argument::Index);
     }
     {
         QuietGroupStubs quiet;
@@ -1203,6 +1251,15 @@ std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::uint32_t 
     std::memcpy(copy, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value)), sizeof(copy));
     return LobbyRecord12Vector_InsertAt(self, edx, index, Word(copy));
 }
+// Wrong: the chunk vector keeps its old length after making room.
+std::uint32_t __fastcall WrongChunkFixIndex(VectorBase* self, void* edx, std::uint32_t index) {
+    const std::uint32_t length = self->length;
+    const std::uint32_t result = GameChunkVector_FixIndex(self, edx, index);
+    if (length == 0 && self->capacity == 1 && self->filled == 0) {
+        self->length = 0;
+    }
+    return result;
+}
 
 }  // namespace
 
@@ -1217,7 +1274,9 @@ S3RE_TEST(LobbyRecordVectors_ComparisonDetectsWrongImplementation) {
     b.groupFixIndex = &WrongFixIndex;
     Ours c;
     c.recordInsert = &WrongInsert;
-    for (const Ours& wrong : {a, b, c}) {
+    Ours d;
+    d.chunkFixIndex = &WrongChunkFixIndex;
+    for (const Ours& wrong : {a, b, c, d}) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         S3RE_EXPECT(!CompareAll(probe, wrong, 600));
     }

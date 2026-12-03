@@ -1464,4 +1464,6 @@ inline constexpr GameText kLobbyManagerFile{0x69a7f0};   // "E:\Siedler3\Dirk\Lo
 inline constexpr GameText kSurvived{0x6998cc};           // "Survived"
 inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
 inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\LobbyDialogs.cpp"
+// netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
+inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
 }  // namespace s3re::game::texts

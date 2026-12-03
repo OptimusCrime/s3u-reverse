@@ -42,6 +42,12 @@ inline constexpr std::uint32_t kCDrawThread_sub4 = 0x656aa4;      // its handle 
 inline constexpr std::uint32_t kCGameDrawer = 0x65ca7c;           // DirectX::CGameDrawer
 inline constexpr std::uint32_t kCDrawer = 0x656aec;               // CDrawer (the in-game drawer)
 inline constexpr std::uint32_t kMenusCDrawer = 0x6584f8;          // Menus::priv::CDrawer (the menus' drawer)
+// Menus::CDrawThread (ui/menu_draw_thread_lifetime.cpp; wip/netdialogs-r16).
+inline constexpr std::uint32_t kMenusCDrawThread = 0x658474;          // Menus::CDrawThread
+inline constexpr std::uint32_t kMenusCDrawThread_handle = 0x658468;   // its CWin32Handle part (+4)
+inline constexpr std::uint32_t kMenusCDrawThread_screen = 0x65845c;   // its CScreen part (+0x54)
+inline constexpr std::uint32_t kMenusCDrawThread_element = 0x6583d8;  // its CScreenElement virtual base
+inline constexpr std::uint32_t kMenusCDrawThread_vbtable = 0x6584ec;  // the CScreen part's vbtable (+0x58)
 // Menus::priv dialogs whose destructors restore their vtables (ui/menu_dialog_destructors.cpp).
 inline constexpr std::uint32_t kCMessageBox = 0x6583b8;               // Menus::priv::CMessageBox
 inline constexpr std::uint32_t kCMessageBox_group = 0x6583ac;         // its CScreenGroup part (+0x38)
@@ -52,6 +58,18 @@ inline constexpr std::uint32_t kCCreditsDialog_element = 0x658280;    // its CSc
 inline constexpr std::uint32_t kCGameStatsDialog = 0x658268;          // Menus::priv::CGameStatsDialog
 inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65825c;    // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCGameStatsDialog_element = 0x6581d8;  // its CScreenElement part
+inline constexpr std::uint32_t kCCampaignDialog = 0x657cfc;  // Menus::priv::CCampaignDialog
+inline constexpr std::uint32_t kCCampaignDialog_group = 0x657cf0;  // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCCampaignDialog_element = 0x657c6c;  // its CScreenElement part
+inline constexpr std::uint32_t kCMapSelectDialog = 0x657fe4;  // Menus::priv::CMapSelectDialog
+inline constexpr std::uint32_t kCMapSelectDialog_group = 0x657fd8;  // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCMapSelectDialog_element = 0x657f54;  // its CScreenElement part
+inline constexpr std::uint32_t kCGameSetupDialog = 0x6580b0;  // Menus::priv::CGameSetupDialog
+inline constexpr std::uint32_t kCGameSetupDialog_group = 0x6580a4;  // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCGameSetupDialog_element = 0x658020;  // its CScreenElement part
+inline constexpr std::uint32_t kCConnectionDialog = 0x657f2c;  // Menus::priv::CConnectionDialog
+inline constexpr std::uint32_t kCConnectionDialog_group = 0x657f20;  // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCConnectionDialog_element = 0x657e9c;  // its CScreenElement part
 inline constexpr std::uint32_t kWCVectorBase_GameChunkDescription = 0x658554;  // WCVectorBase<GameChunkDescription>
 // CGameDrawer's containers (stored by its constructor 0x5b6c80 after the base constructors').
 inline constexpr std::uint32_t kWCPtrSList_CSurface = 0x65cae8;                  // +0x10 the surface list
