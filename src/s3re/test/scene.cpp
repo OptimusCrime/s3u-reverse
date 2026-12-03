@@ -187,6 +187,9 @@ Result Run(const std::uint8_t* initial, const RunOptions& options, const std::fu
     if (stubs != nullptr) {
         result.stubs = stubs->Take();
         for (StubCall& stubCall : result.stubs) {
+            // ECX was recorded relative to the scene: normalized like the
+            // arguments (a stack object's address becomes the stack marker).
+            stubCall.self = Norm(stubCall.self + Address(s.scene));
             for (std::uint32_t& arg : stubCall.args) {
                 arg = Norm(arg);
             }

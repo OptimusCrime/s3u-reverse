@@ -73,6 +73,22 @@
 //     flags | STOPASYNC. DebugLog "NET: Stop find session %i" with found;
 //     found: desc = the description the callback stored (+0xa4, 0x50
 //     bytes). AL = found (the byte as stored).
+//   CollectConnection 0x5bc1a0 (provider GUID*, connection, size, DPNAME*,
+//     flags, CGameNetSession*) stdcall ret 0x18, the EnumConnections
+//     callback: a CConnectionShortcut built on the stack (0x5ba380; the
+//     copies are made from the constructor's EAX), appended to the
+//     session's connection list (append() inlined: a full
+//     list grows by `grow` through 0x463c10, nothing appended when that
+//     fails or grow is 0; the element copy-constructed (0x5ba5f0) into the
+//     slot at the end, entries above a lower position moved up by
+//     operator= 0x5ba9c0), the temporary destroyed (0x5ba7b0, also when the
+//     append throws). EAX = 1 (go on).
+//   CollectPlayer 0x5bc770 (id, type, name, flags, CGameNetSession*)
+//     stdcall ret 0x14, the EnumPlayers callback of GetPlayers: a new
+//     CRemotePlayer(id, name) (0x2c bytes; null: ThrowOutOfMemory
+//     "lpPlayer" line 621), its session set (0x5c0ee0), inserted into the
+//     sorted player list at +0x90 (as InsertIndex, 4-byte entries, resize
+//     0x429a00). EAX = 1.
 //   OnSystemMessage 0x5bcdc0 (msg, size) ret 8: by the DPSYS type (msg+0,
 //     a DebugLog "... empfangen" first where named): CREATEPLAYERORGROUP 3
 //     (player, msg+4 == 1: slot 3 OnCreatePlayer unless the id msg+8 is in
@@ -224,6 +240,9 @@ constexpr std::uintptr_t kSessionGetPlayer = 0x005bd080;
 constexpr std::uintptr_t kSessionSystemMessage = 0x005bcdc0;
 constexpr std::uintptr_t kResizeIndex = 0x005bdcb0;
 constexpr std::uintptr_t kIndexDeletePlayer = 0x005bd240;
+constexpr std::uintptr_t kShortcutConstruct = 0x005ba380;      // CConnectionShortcut(provider, data, size, name, flags)
+constexpr std::uintptr_t kShortcutCopyConstruct = 0x005ba5f0;
+constexpr std::uintptr_t kPlayerListResize = 0x00429a00;       // WCBareVectorBase<CPlayer*>::resize
 constexpr std::uintptr_t kDirectPlayExceptionConstruct = 0x005bfdb0;  // CDirectPlayException(hr, where, 1)
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;             // _CxxThrowException (stdcall)
 constexpr std::uint32_t kDirectPlayExceptionBytes = 0x20;
@@ -274,6 +293,7 @@ constexpr std::uint32_t kAfterCatchRemoteGetPlayerData = 0x005bdb4c;
 constexpr std::uint32_t kIndexCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kLineCreatePlayer = 644;
+constexpr std::uint32_t kLineCollectPlayer = 621;
 constexpr std::uint32_t kLineSlot7 = 677;
 constexpr std::uint32_t kLineSlot11 = 684;
 constexpr std::uint32_t kSessionLost = 0x31;  // DPSYS_SESSIONLOST
@@ -332,6 +352,12 @@ std::uint32_t Call(std::uintptr_t fn, const void* self, std::uint32_t a, std::ui
                    std::uint32_t d) {
     return reinterpret_cast<Arg4Fn>(fn)(const_cast<void*>(self), nullptr, a, b, c, d);
 }
+std::uint32_t Call(std::uintptr_t fn, const void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                   std::uint32_t d, std::uint32_t e) {
+    using Arg5Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+                                              std::uint32_t, std::uint32_t);
+    return reinterpret_cast<Arg5Fn>(fn)(const_cast<void*>(self), nullptr, a, b, c, d, e);
+}
 
 // A virtual member through the object's first vtable.
 template <typename... Args>
@@ -370,7 +396,7 @@ PlayerIndex* IndexEntries(const VectorBase* index) { return reinterpret_cast<Pla
 
 // The sorted index's find (its vtable slot 3): true when found; the
 // position in *at.
-bool Find(VectorBase* index, const PlayerIndex* key, std::uint32_t mode, std::int32_t* at) {
+bool Find(VectorBase* index, const void* key, std::uint32_t mode, std::int32_t* at) {
     return Virtual(index, kSlotFind, Ptr(key), mode, Ptr(at)) != 0;
 }
 
@@ -385,8 +411,10 @@ bool Contains(VectorBase* index, std::uint32_t id) {
 // copy of it in places; its calls are not observable).
 std::uint32_t Resize(VectorBase* index, std::uint32_t count);
 
-// InsertIndex (see the file comment). EAX: the new filled, or 0.
-std::uint32_t InsertIndex(VectorBase* index, const PlayerIndex& entry) {
+// InsertIndex (see the file comment), for the sorted vectors of `T`
+// (`resize`: their bare resize). EAX: the new filled, or 0.
+template <typename T>
+std::uint32_t InsertSorted(VectorBase* index, const T& entry, std::uintptr_t resize) {
     std::int32_t at = 0;
     if (index->length != 0) {
         Find(index, &entry, kFindInsert, &at);
@@ -401,21 +429,26 @@ std::uint32_t InsertIndex(VectorBase* index, const PlayerIndex& entry) {
             return 0;
         }
         const std::uint32_t capacity = index->capacity + index->grow;
-        if (Call(kResizeIndex, index, capacity) == 0) {
+        if (Call(resize, index, capacity) == 0) {
             return 0;
         }
         if (index->length > capacity) {
             index->length = capacity;
         }
     }
-    PlayerIndex* const entries = IndexEntries(index);
+    T* const entries = reinterpret_cast<T*>(index->data);
     const auto length = static_cast<std::int32_t>(index->length);
+    // The original tests the slot's address for null (as integers here: the
+    // compiler may not drop the test).
+    const auto slotAddress = [index](std::int32_t n) {
+        return index->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(T));
+    };
     if (at == length) {
-        if (entries + at != nullptr) {
+        if (slotAddress(at) != 0) {
             entries[at] = entry;
         }
     } else {
-        if (entries + length != nullptr) {
+        if (slotAddress(length) != 0) {
             entries[length] = entries[length - 1];
         }
         for (std::int32_t i = length - 2; i >= at; --i) {
@@ -425,6 +458,10 @@ std::uint32_t InsertIndex(VectorBase* index, const PlayerIndex& entry) {
     }
     ++index->length;
     return static_cast<std::uint32_t>(++index->filled);
+}
+
+std::uint32_t InsertIndex(VectorBase* index, const PlayerIndex& entry) {
+    return InsertSorted(index, entry, kResizeIndex);
 }
 
 // Removes the entry at `at` (the entries above it moved down).
@@ -502,7 +539,7 @@ void* __fastcall DirectX_CGameNetSession_Construct(void* self, void*, std::uint3
     session->unk48 = value;
     session->open = 0;
     Call(kShortcutConstructEmpty, &session->shortcut);
-    session->unk90 = 0;
+    session->playerList = nullptr;
     session->play.vtable = vtables::kCGameNetSession;
     return self;
 }
@@ -1344,6 +1381,103 @@ S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, SystemMessageFn,
 
 
 // ---------------------------------------------------------------------------
+// CGameNetSession: the enumeration callbacks
+// ---------------------------------------------------------------------------
+
+namespace {
+
+// WCValOrderedVector<CConnectionShortcut>::append, inlined in 0x5bc1a0.
+void AppendShortcut(VectorBase* list, const void* shortcut) {
+    std::int32_t at = static_cast<std::int32_t>(list->length);
+    if (at < 0) {
+        at = 0;
+    }
+    if (list->length == list->capacity) {
+        if (list->grow == 0) {
+            return;
+        }
+        const std::uint32_t capacity = list->capacity + list->grow;
+        if (Call(kShortcutBareResize, list, capacity) == 0) {
+            return;
+        }
+        if (list->length > capacity) {
+            list->length = capacity;
+        }
+    }
+    const auto element = [list](std::int32_t n) {
+        return list->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(CConnectionShortcut));
+    };
+    const auto length = static_cast<std::int32_t>(list->length);
+    if (at == length) {
+        const std::uint32_t slot = element(at);
+        if (slot != 0) {
+            Call(kShortcutCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)), Ptr(shortcut));
+        }
+    } else {
+        const std::uint32_t slot = element(length);
+        if (slot != 0) {
+            Call(kShortcutCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(slot)),
+                 slot - static_cast<std::uint32_t>(sizeof(CConnectionShortcut)));
+        }
+        for (std::int32_t i = length - 2; i >= at; --i) {
+            Call(kShortcutAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
+        }
+        Call(kShortcutAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(shortcut));
+    }
+    ++list->length;
+    ++list->filled;
+}
+
+// `made`: the constructor's EAX (the original copies from it).
+void AppendShortcutUnwinding(VectorBase* list, std::uint32_t made, void* shortcut) {
+    __try {
+        AppendShortcut(list, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
+    } __except (UnwindThen(kShortcutDestroy, shortcut)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: IDirectPlay4::EnumConnections callback: adds each connection
+// (service provider) DirectPlay reports to the session's list.
+std::uint32_t __stdcall DirectX_CGameNetSession_CollectConnection(std::uint32_t provider, std::uint32_t connection,
+                                                                  std::uint32_t size, std::uint32_t name,
+                                                                  std::uint32_t flags, CGameNetSession* session) {
+    alignas(4) std::uint8_t shortcut[sizeof(CConnectionShortcut)];
+    const std::uint32_t made = Call(kShortcutConstruct, shortcut, provider, connection, size, name, flags);
+    AppendShortcutUnwinding(&session->shortcuts, made, shortcut);
+    Call(kShortcutDestroy, shortcut);
+    return 1;
+}
+
+// Purpose: IDirectPlay4::EnumPlayers callback of GetPlayers: adds a record
+// of each player to the list GetPlayers fills.
+std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, std::uint32_t, std::uint32_t name,
+                                                              std::uint32_t, CGameNetSession* session) {
+    void* const block = msvc6::GameOperatorNew(sizeof(CPlayer));
+    const std::uint32_t player = block != nullptr ? ConstructRemote(block, id, name) : 0;
+    if (player == 0) {
+        reinterpret_cast<FailFn>(kThrowOutOfMemory)(texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(),
+                                                    kLineCollectPlayer);
+    }
+    Call(kPlayerSetDirectPlay, reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), Ptr(session));
+    InsertSorted(session->playerList, player, kPlayerListResize);
+    return 1;
+}
+
+using CollectConnectionFn = std::uint32_t(__stdcall*)(std::uint32_t provider, std::uint32_t connection,
+                                                      std::uint32_t size, std::uint32_t name, std::uint32_t flags,
+                                                      CGameNetSession* session);
+using CollectPlayerFn = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t type, std::uint32_t name,
+                                                  std::uint32_t flags, CGameNetSession* session);
+
+S3RE_HOOK(0x005bc1a0, DirectX_CGameNetSession_CollectConnection, CollectConnectionFn,
+          Original_DirectX_CGameNetSession_CollectConnection, DirectX_CGameNetSession_CollectConnection);
+S3RE_HOOK(0x005bc770, DirectX_CGameNetSession_CollectPlayer, CollectPlayerFn,
+          Original_DirectX_CGameNetSession_CollectPlayer, DirectX_CGameNetSession_CollectPlayer);
+
+
+// ---------------------------------------------------------------------------
 // Tests: each case runs one member through the original and ours on the
 // same scene (test/scene.h). The session, its vectors and the players live
 // in the scene with the fake thiscall vtable (their virtual members, the
@@ -1373,6 +1507,10 @@ constexpr std::size_t kFrom = 0xa10;          // Receive's third argument
 constexpr std::size_t kShortcut = 0xb00;      // a CConnectionShortcut
 constexpr std::size_t kOut = 0xc00;           // a SessionDesc
 constexpr std::size_t kDesc = 0xc80;          // a DPSESSIONDESC2
+constexpr std::size_t kList = 0xd00;          // the player list of GetPlayers (+0x90)
+constexpr std::size_t kListData = 0xd40;      // its entries (up to 16)
+constexpr std::uint32_t kListSlots = 32;      // its virtual members: slots 32.. of the fake vtable
+constexpr std::uint32_t kListFind = (kListSlots + 3) * 4;
 // The index's virtual members are slots 16.. of the fake vtable (the
 // session's own slots overlap with the find's).
 constexpr std::uint32_t kIndexSlots = 16;
@@ -1433,12 +1571,13 @@ std::uint32_t ReceiveEffect(game::CGameData*, std::uint32_t, const std::uint32_t
 }
 
 // The virtual members of the fake objects.
-std::uint32_t VirtualResult(int slot, std::uint32_t, std::uint32_t* args) {
+std::uint32_t VirtualResult(int slot, std::uint32_t self, std::uint32_t* args) {
     switch (slot) {
     case 0x08:  // the session's CreateRemotePlayer
         return Chance(1, 4) ? 0 : SceneAt(kPlayer2);
-    case kIndexFind: {  // the index's find (key*, mode, int* at)
-        const std::uint32_t length = Get32(kSession + 0x10 + 0x14);
+    case kIndexFind:
+    case kListFind: {  // a sorted vector's find (key*, mode, int* at)
+        const std::uint32_t length = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self) + 0x14);
         if (Chance(3, 4)) {
             *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(args[2])) =
                 static_cast<std::int32_t>(Rand() % (length + 5)) - 2;
@@ -1483,6 +1622,8 @@ void Setup(test::Rng& rng) {
     Put32(kSession + 4, SceneAt(kPlay));
     RandomVector(rng, kSession + 0x10, kIndexData, kMaxIndex, kIndexSlots);
     RandomVector(rng, kSession + 0x2c, kShortcutData, 4, 0);
+    RandomVector(rng, kList, kListData, kMaxIndex - 1, kListSlots);
+    Put32(kSession + 0x90, SceneAt(kList));
     for (std::uint32_t i = 0; i < kMaxIndex; ++i) {
         const std::size_t entry = kIndexData + 8 * i;
         Put32(entry, 1 + rng.Below(40));
@@ -1530,7 +1671,8 @@ std::uint32_t SelfAddress(Self self) {
 }
 
 enum class Args {
-    None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, Data, Send, Receive, Out, Find, System
+    None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, Data, Send, Receive, Out, Find, System,
+    EnumConnection, EnumPlayer
 };
 
 std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
@@ -1566,6 +1708,18 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
         return reinterpret_cast<Fn2>(fn)(at, 0, SceneAt(kDesc), g_args[1]);
     case Args::System:
         return reinterpret_cast<Fn2>(fn)(at, 0, SceneAt(kMessage), g_args[2]);
+    case Args::EnumConnection: {
+        using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                             std::uint32_t, std::uint32_t);
+        return reinterpret_cast<Fn>(fn)(SceneAt(kDesc), SceneAt(kShortcut), g_args[0] % 64, SceneAt(kMessage),
+                                        g_args[1], SceneAt(kSession));
+    }
+    case Args::EnumPlayer: {
+        using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
+                                             std::uint32_t);
+        return reinterpret_cast<Fn>(fn)(1 + g_args[0] % 40, g_args[1], SceneAt(kMessage), g_args[2],
+                                        SceneAt(kSession));
+    }
     case Args::Receive:
         return reinterpret_cast<Fn3>(fn)(at, 0, g_args[0], SceneAt(kSize),
                                          (g_args[1] & 3) == 0 ? 0 : SceneAt(kFrom));
@@ -1633,6 +1787,9 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(3, kDPLGetConnectionSettings, SettingsEffect);
     S3RE_STUB(2, kDPGetSessionDesc, MayThrow);
     S3RE_STUB(1, kSessionDescConstruct, Returns);
+    S3RE_STUB(5, kShortcutConstruct, MayThrow);
+    S3RE_STUB(1, kShortcutCopyConstruct, MayThrow);
+    S3RE_STUB(1, kPlayerListResize, Returns);
 #undef S3RE_STUB
 }
 
@@ -1651,6 +1808,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     }
     test::scene::ThisSlot(kIndexFind, 3);
     test::scene::ThisSlot(kIndexLengthChanged, 1);
+    test::scene::ThisSlot(kListFind, 3);
     test::scene::ComSlot(kPlayClose, 0);
     test::scene::ComSlot(kPlayOpen, 2);
     test::scene::ComSlot(kPlayEnumPlayers, 4);
@@ -1776,6 +1934,10 @@ const Op* Ops(std::size_t* count, bool wrong) {
             S3RE_OP("SessionFindSession", 0x005bbed0, DirectX_CGameNetSession_FindSession, 0xFF, Session, Find),
             S3RE_OP("SessionOnSystemMessage", 0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, 0, Session,
                     System),
+            S3RE_OP("SessionCollectConnection", 0x005bc1a0, DirectX_CGameNetSession_CollectConnection, ~0u, Session,
+                    EnumConnection),
+            S3RE_OP("SessionCollectPlayer", 0x005bc770, DirectX_CGameNetSession_CollectPlayer, ~0u, Session,
+                    EnumPlayer),
         };
         wrongOps = {ops[3], ops[25], ops[36]};
         wrongOps[0].ours = Addr(&WrongClose);
