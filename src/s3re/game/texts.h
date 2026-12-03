@@ -1325,4 +1325,7 @@ inline constexpr GameText kStdInvalidStringPosition{0x65db70};  // "invalid stri
 // libs-r13: PaintLib's CPicDecoder::raiseError (thirdparty/paintlib_errors.cpp)
 inline constexpr GameText kPaintlibDecoderError{0x73358c};  // "Decoder error: %s\n"
 inline constexpr GameText kPaintlibTraceMode{0x7335b4};     // "a+t" (fopen mode of the trace file)
+// lobbyclient-r14: the out-of-memory check of CLobbyClient::NewSession 0x5dcbd0.
+inline constexpr GameText kLpSession{0x7a2310};               // "lpSession"
+inline constexpr GameText kLobbyClientSourceFile{0x7a1888};   // "E:\Siedler3\Dirk\lobbyclient.cpp"
 }  // namespace s3re::game::texts

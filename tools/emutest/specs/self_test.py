@@ -194,3 +194,10 @@ SELF_TEST += [
     Spec("WrongSendPrioritizeSite", 0x0058e510, "fastcall", [scratch(0), scratch(1)],
          presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(())),
 ]
+
+SELF_TEST += [
+    # ignore_bytes on CPlayer()'s allocator bytes (+0xc, +0x1c): CPlayer(id)
+    # against CPlayer() differs in the id (+4) and the stack bytes popped.
+    Spec("LobbyClient_CPlayer_ConstructWithId", 0x005d9e20, "thiscall", [],
+         callees={0x005ec9f0: (2, "thiscall", "probe")}, ignore_bytes=(0x0c, 0x1c)),
+]

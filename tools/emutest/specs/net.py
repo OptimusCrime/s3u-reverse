@@ -313,3 +313,65 @@ SPECS += [
          presets=lc_session, virtuals={0x04: 1},
          callees={0x0060b500: (1, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x500)}),
 ]
+
+
+# -- lobbyclient-r14: the lobby client's objects (lobby_client_objects.cpp).
+def lc_insert9c(rng, pool, args):
+    return [(0x9c, FAKE_VTABLE, 4), (0xb0, rng.choice([0, 1, rng.getrandbits(32)]), 4)]
+
+
+def lc_write_index(machine, ecx, args, h):
+    machine.guest_write(args[2], (h & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+def lc_chat_texts(rng, pool, args):
+    # this (world 0) and other (+0x400): +4/+8 equal half the time; texts at
+    # +0x600 / +0x680 (other's null now and then), lengths 0..7, the same
+    # bytes half the time.
+    words = [rng.getrandbits(32), rng.getrandbits(32)]
+    other_words = list(words) if rng.random() < 0.5 else [rng.getrandbits(32), rng.getrandbits(32)]
+    text = rng.getrandbits(64)
+    other_text = text if rng.random() < 0.5 else text ^ (1 << rng.randrange(64))
+    length = rng.randrange(8)
+    other_length = length if rng.random() < 0.5 else rng.randrange(8)
+    other_ptr = 0 if rng.random() < 0.2 else WORLD_BASE + 0x680
+    return [(4, words[0], 4), (8, words[1], 4), (0x10, WORLD_BASE + 0x600, 4), (0x14, length, 4),
+            (0x404, other_words[0], 4), (0x408, other_words[1], 4), (0x410, other_ptr, 4),
+            (0x414, other_length if other_ptr else rng.choice([0, length]), 4),
+            (0x600, text, 8), (0x680, other_text, 8)]
+
+
+def lc_new_session(rng, pool, args):
+    return [(4, rng.choice([0, WORLD_BASE + 0x400]), 4), (0x400, FAKE_VTABLE, 4)]
+
+
+def lc_send_locked(rng, pool, args):
+    return [(0x7c, rng.choice([0, 1]), 1)]
+
+
+SPECS += [
+    Spec("Lobby_CLMGetLobbyServerList_Construct", 0x005e16f0, "thiscall", [],
+         callees={0x00601e80: (1, "thiscall", "this")}),
+    Spec("LobbyClient_CHelperThread_DeletingDestructor", 0x005e1690, "thiscall", [anything],
+         callees={0x005c44a0: (0, "thiscall", "probe"), 0x005befd0: (0, "thiscall", "probe"),
+                  0x0060dff0: (0, "thiscall", "probe")}),
+    # IsConnectionLost 0x5cb7d0 runs (S3.EXE's code, byte +0x7c).
+    Spec("LobbyClient_CLobbySession_SendLocked", 0x005cba60, "thiscall", [anything], presets=lc_send_locked,
+         callees={0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
+                  0x006091c0: (2, "thiscall", "probe")}),
+    # ignore_bytes: the two strings' allocator bytes come from an
+    # uninitialized local of the original's frame (ours: 0).
+    Spec("LobbyClient_CPlayer_Construct", 0x005d9e20, "thiscall", [],
+         callees={0x005ec9f0: (2, "thiscall", "probe")}, ignore_bytes=(0x0c, 0x1c)),
+    Spec("LobbyClient_CPlayer_ConstructWithId", 0x005d9ec0, "thiscall", [anything],
+         callees={0x005ec9f0: (2, "thiscall", "probe")}),
+    Spec("LobbyClient_CGroup_InsertVector9c", 0x005db790, "thiscall", [anything], presets=lc_insert9c,
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lc_write_index},
+         callees={0x005e04e0: (2, "thiscall", "probe")}),
+    Spec("LobbyClient_CChatMessage_Equal", 0x005dc460, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=lc_chat_texts),
+    Spec("LobbyClient_CLobbyClient_NewSession", 0x005dcbd0, "thiscall", [], presets=lc_new_session,
+         virtuals={0x04: 1}, new_fails=0.2,
+         callees={0x005c4930: (0, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
+                  0x005c5040: (1, "thiscall", "probe")}),
+]

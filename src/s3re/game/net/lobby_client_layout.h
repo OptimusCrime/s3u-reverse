@@ -112,10 +112,12 @@ static_assert(offsetof(PrivateChat, unk178) == 0x178);
 struct LobbyClient {
     std::uint32_t vtable;     // +0x00
     std::uint32_t session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
-    std::uint8_t unk08[0x74];
+    std::uint8_t vector08[0x1c];  // +0x08 handed to a new session (CLobbySession::SetVector60)
+    std::uint8_t unk24[0x58];
     std::uint32_t loginArg;   // +0x7c the first argument of the last Login (0x5dcc70)
     std::uint8_t unk80[0x30];
     std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
+    std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0)
 };
 static_assert(offsetof(LobbyClient, session) == 0x04);
 static_assert(offsetof(LobbyClient, loginArg) == 0x7c);
@@ -123,15 +125,22 @@ static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
 
 // LobbyClient::priv::CLobbySession (the part our code touches).
 struct LobbySession {
-    std::uint8_t unk00[0x5c];
+    std::uint8_t unk00[0x4c];
+    std::uint32_t lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
+    std::uint8_t unk50[4];
+    std::uint32_t connection;     // +0x54 the server connection (0x6091c0 is called on it)
+    std::uint32_t connectionArg;  // +0x58 passed with it
     std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
-    std::uint8_t unk60[0x1c];
+    std::uint8_t vector60[0x1c];  // +0x60 a Watcom vector of 0x24-byte elements (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t unk7d[0x9f];
     std::uint8_t groups11c[0x70]; // +0x11c returned by 0x5c6150
     std::uint8_t statusList[0x1c];  // +0x18c a Watcom value list of Triples (+8 its last link)
 };
+static_assert(offsetof(LobbySession, lock) == 0x4c);
+static_assert(offsetof(LobbySession, connection) == 0x54);
 static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);
+static_assert(offsetof(LobbySession, vector60) == 0x60);
 static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
 static_assert(offsetof(LobbySession, groups11c) == 0x11c);
 static_assert(offsetof(LobbySession, statusList) == 0x18c);
