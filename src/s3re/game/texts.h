@@ -541,6 +541,10 @@ inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
 // windows (win32_synchronize.cpp).
 inline constexpr GameText kSynchronizeIpp{0x698fa0};       // "Win32\synchronize.ipp"
 inline constexpr GameText kSynchronizeFile{0x7a4054};      // "E:\Siedler3\Win32\Synchronize.cpp"
+inline constexpr GameText kSynchronizeIppFile{0x7a4240};   // "E:\Siedler3\Win32\synchronize.ipp"
+inline constexpr GameText kLpHandles{0x69bfe0};            // "lpHandles" (the waitable bag's handle array)
+inline constexpr GameText kWaitForXYZ{0x69bfc4};           // "CWin32Waitable::WaitForXYZ" (the bag waits' CTimeout)
+inline constexpr GameText kMsgWaitForMessageDetected{0x7a4294};  // "MsgWaitFor: Message detected"
 inline constexpr GameText kRegistryFile{0x7a4c3c};        // "E:\Siedler3\Win32\Registry.cpp"
 inline constexpr GameText kRegistryName{0x7a4c5c};        // "name" (GetSubKey's buffer)
 inline constexpr GameText kRegistryLpName{0x7a4c64};      // "lpName" (GetValueInfo's buffer)
@@ -829,6 +833,24 @@ inline constexpr GameText kLpNetThread{0x696094};          // "lpNetThread"
 inline constexpr GameText kLpDrawThread{0x696084};         // "lpDrawThread"
 inline constexpr GameText kLpLogicThread{0x696074};        // "lpLogicThread"
 inline constexpr GameText kConsoleInitDone{0x696044};      // "CConsoleThread: Initialisierung abgeschlossen"
+// wip/console-r13: Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp)
+inline constexpr GameText kWininetDll{0x7a4dfc};                       // "wininet.dll"
+inline constexpr GameText kWininetDllNotFound{0x7a4de4};               // "WININET: DLL not found"
+inline constexpr GameText kInternetCloseHandle{0x7a4dd0};              // "InternetCloseHandle"
+inline constexpr GameText kInternetSetStatusCallback{0x7a4d8c};        // "InternetSetStatusCallback"
+inline constexpr GameText kInternetSetStatusCallbackNotFound{0x7a4d5c};
+inline constexpr GameText kInternetOpenA{0x7a4d4c};                    // "InternetOpenA"
+inline constexpr GameText kInternetOpenANotFound{0x7a4d28};
+inline constexpr GameText kInternetConnectA{0x7a4d14};                 // "InternetConnectA"
+inline constexpr GameText kInternetConnectANotFound{0x7a4cf0};
+inline constexpr GameText kInternetGetLastResponseInfoA{0x7a4cd0};     // "InternetGetLastResponseInfoA"
+inline constexpr GameText kInternetGetLastResponseInfoANotFound{0x7a4ca0};  // (sic: "...Respone...")
+inline constexpr GameText kFtpGetFileA{0x7a4c94};                      // "FtpGetFileA"
+inline constexpr GameText kFtpGetFileANotFound{0x7a4c74};
+// wip/console-r13: CMenuSharedData (net/menu_shared_data.cpp) and CNetThreadBase (net/net_thread_base.cpp)
+inline constexpr GameText kNetBufferedNew{0x69c2f4};         // "NET: Buffered %i New %i"
+inline constexpr GameText kNetErrorBufferedSelected{0x69c30c};  // "NET: Error buffered %i selected %i"
+inline constexpr GameText kNetThreadInitDone{0x69c3f0};      // "CNetThread: Initialisierung abgeschlossen"
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // --- events-r8 frame ---

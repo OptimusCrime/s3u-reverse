@@ -733,6 +733,17 @@ using GetProcAddressImport = void*(__stdcall*)(void* module, const char* name);
 inline constexpr GameGlobal<LoadLibraryAImport> g_importLoadLibraryA{0x65519c};
 inline constexpr GameGlobal<GetProcAddressImport> g_importGetProcAddress{0x6551b4};
 inline constexpr GameGlobal<void*> g_directSound{0x7e8c0c};
+// Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp): loaded
+// once per process (first constructor), failed when a step was missing; the
+// six wininet.dll entry points the lobby's Internet code calls through.
+inline constexpr GameGlobal<std::uint8_t> g_wininetLoadTried{0x7e9218};
+inline constexpr GameGlobal<std::uint8_t> g_wininetLoadFailed{0x7e9219};
+inline constexpr GameGlobal<void*> g_wininetInternetCloseHandle{0x7e921c};
+inline constexpr GameGlobal<void*> g_wininetInternetSetStatusCallback{0x7e9208};
+inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
+inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
+inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
+inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
 inline constexpr GameGlobal<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};
 
@@ -1040,6 +1051,10 @@ inline constexpr GameGlobal<LoadResourceIdImport> g_importLoadIconA{0x65530c};  
 // g_importLoadCursorA (0x6552b8) is declared above (console-r11, a const char* name).
 inline constexpr GameGlobal<GetSystemMetricsImport> g_importGetSystemMetrics{0x655308};  // USER32.dll
 inline constexpr GameGlobal<PostQuitMessageImport> g_importPostQuitMessage{0x65531c};    // USER32.dll
+using MsgWaitForMultipleObjectsImport = std::uint32_t(__stdcall*)(std::uint32_t count, const void* handles,
+                                                                  std::int32_t waitAll, std::uint32_t timeout,
+                                                                  std::uint32_t wakeMask);
+inline constexpr GameGlobal<MsgWaitForMultipleObjectsImport> g_importMsgWaitForMultipleObjects{0x6552dc};  // USER32
 inline constexpr GameGlobal<GetWindowLongAImport> g_importGetWindowLongA{0x655318};      // USER32.dll
 inline constexpr GameGlobal<SetWindowLongAImport> g_importSetWindowLongA{0x655338};      // USER32.dll
 // Where a Win32::CWindow keeps its object pointer in the window's extra

@@ -28,6 +28,10 @@
 //   *a = +0xa8, *b = +0xac, *c = +0xb0. EAX ends as the dword at +0xb0;
 //   its three callers (0x4336c8, 0x471a0b, 0x48dfc3) don't read it, ours
 //   returns the same value anyway.
+// Folded_GetMember4 (0x00618250, Win32\Registry.cpp's unit; wip/console-r13):
+//   thiscall () -> the dword at +4 (132 direct call sites, e.g. a CFile's
+//   handle (CWin32Handle +4); also slot 1 of PaintLib's CTextException
+//   vtable and the target of the adjustor thunks 0x5dc1b0 / 0x601500).
 // All bodies are followed by nop padding, which Detours uses (CLAUDE.md,
 // "Detours and tiny functions").
 
@@ -87,6 +91,12 @@ std::uint32_t DwordAt(const void* self) {
     return value;
 }
 
+// Purpose: Reads a dword field of an object (the same code serves many classes), e.g. the
+// Windows handle of a file or another handle object.
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*) {
+    return DwordAt<0x4>(self);
+}
+
 // Purpose: Reads a dword field of an object (the same code serves several classes): a player
 // setup's +0x10 value for the savegame, the error code of a map file's stream.
 std::uint32_t __fastcall GetMemberDword10(void* self, void*) {
@@ -130,6 +140,7 @@ std::uint32_t __fastcall GamePlayerSetup_SavedValues(const void* self, void*, st
     return owner->values[2];
 }
 
+S3RE_HOOK(0x00618250, Folded_GetMember4, GetterFn, Original_Folded_GetMember4, Folded_GetMember4);
 S3RE_HOOK(0x0049f4d0, GetMemberDword10, GetterFn, Original_GetMemberDword10, GetMemberDword10);
 S3RE_HOOK(0x0049f590, GetMemberDword14, GetterFn, Original_GetMemberDword14, GetMemberDword14);
 S3RE_HOOK(0x0049f350, GetMemberDword5C, GetterFn, Original_GetMemberDword5C, GetMemberDword5C);
@@ -204,6 +215,9 @@ std::uint32_t __fastcall WrongSavedValues(const void* self, void*, std::uint32_t
 
 }  // namespace
 
+S3RE_TEST(Folded_GetMember4_MatchesOriginal) {
+    CompareFolded(ctx, Original_Folded_GetMember4, &Folded_GetMember4, 0xffffffff);
+}
 S3RE_TEST(GetMemberDword10_MatchesOriginal) {
     CompareFolded(ctx, Original_GetMemberDword10, &GetMemberDword10, 0xffffffff);
 }

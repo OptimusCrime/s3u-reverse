@@ -50,6 +50,7 @@ inline constexpr std::uint32_t kCLogicThread = 0x65a14c;       // CLogicThread
 inline constexpr std::uint32_t kCLogicThread_sub4 = 0x65a140;  // its handle part at +4
 inline constexpr std::uint32_t kCWin32WaitableBag = 0x65733c;  // Win32::CWin32WaitableBag<CWin32Waitable>
 inline constexpr std::uint32_t kWaitablePtrSList = 0x65732c;   // its WCPtrSList<CWin32Waitable> at +4
+inline constexpr std::uint32_t kWaitablePtrSListIter = 0x65744c;  // WCPtrSListIter<CWin32Waitable> (the bag waits)
 inline constexpr std::uint32_t kWaitableValListBase = 0x657430;  // WCValListBase<CWin32Waitable*, ...>
 inline constexpr std::uint32_t kWaitableIsvSListBase = 0x657424;  // WCIsvSListBase<WCNIsvSLink<CWin32Waitable*>>
 inline constexpr std::uint32_t kWaitablePtrSListBase = 0x657344;  // WCPtrSList<CWin32Waitable> (CLogicThread ctor, before the bag's own; logic-r9)
@@ -141,6 +142,9 @@ inline constexpr std::uint32_t kCGroupControl_element = 0x655dd4;   // its CScre
 inline constexpr std::uint32_t kCScreen = 0x655c80;                 // CScreen
 inline constexpr std::uint32_t kCScreen_element = 0x655bfc;         // its CScreenElement part
 inline constexpr std::uint32_t kWCQueue_MsgConsole = 0x655c8c;      // WCQueue<MsgConsole, WCValSList<MsgConsole>> (CScreen +0x7c)
+// CNetThreadBase (net/net_thread_base.cpp; the base of CNetThread and CNetBounceThread)
+inline constexpr std::uint32_t kCNetThreadBase = 0x65752c;         // its own vtable (+0)
+inline constexpr std::uint32_t kCNetThreadBase_sub4 = 0x657520;    // its handle part at +4
 // Lobby::*
 inline constexpr std::uint32_t kCMemoryBlock = 0x65d4f4;    // Lobby::CMemoryBlock
 inline constexpr std::uint32_t kCLMMessageBlock = 0x65d4fc;  // Lobby::CLMMessageBlock

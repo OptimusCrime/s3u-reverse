@@ -2,7 +2,7 @@
 //
 // On a random configuration (real strings for the serial, the player name
 // and the font name, a real sorted id vector with a few ids) with the
-// registry members, rand and App_sub_410910 as recording stubs (the key is
+// registry members, rand and GameConfig::WriteCampaigns 0x410910 as recording stubs (the key is
 // each function's own local, so only the arguments are logged: names and
 // texts by contents). Per case one call may throw: a Win32::CHResult*
 // (caught by the try blocks of ReadSerial / ReadCampaigns when it is inside
@@ -40,6 +40,7 @@ using msvc6::String;
 constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;  // WCSortedVectorBase<int>(capacity, grow)
 constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;   // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;       // GameConfig::SetCampaignId (verified)
+constexpr std::uintptr_t kKeySetValue = 0x00617c80;         // CRegistryKey::SetValue (verified)
 
 struct RegistryTestCase {
     std::uint32_t seed = 0;
@@ -101,6 +102,18 @@ std::uint32_t LogCall(const std::string& entry) {
     }
     return CaseHash(index);
 }
+
+std::string BytesOf(std::uint32_t data, std::uint32_t size) {
+    std::string text;
+    const auto* p = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(data));
+    for (std::uint32_t i = 0; i < size && i < 64; ++i) {
+        text += Hex(p[i]) + ".";
+    }
+    return text;
+}
+
+// The function under test is not stubbed (WriteCampaigns when it is tested).
+std::uintptr_t g_tested = 0;
 
 void InstallRegistryStubs(test::CalleeStubs& stubs) {
     using A = const std::uint32_t*;
@@ -168,10 +181,16 @@ void InstallRegistryStubs(test::CalleeStubs& stubs) {
         return 0;
     });
     stubs.Install<0, kRand>([](CGameData*, std::uint32_t, A) -> std::uint32_t { return LogCall("rand") & 0x7FFF; });
-    stubs.Install<0, kWriteCampaigns>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
-        LogCall("WriteCampaigns");
+    stubs.Install<4, kKeySetValue>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
+        LogCall("SetValue " + TextOf(a[0]) + " " + Hex(a[1]) + " " + BytesOf(a[2], a[3]) + " " + Hex(a[3]));
         return 0;
     });
+    if (g_tested != kWriteCampaigns) {
+        stubs.Install<0, kWriteCampaigns>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+            LogCall("WriteCampaigns");
+            return 0;
+        });
+    }
 }
 
 // The configuration's start: random bytes, three strings and the ids.
@@ -293,6 +312,9 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
         ctx.rng().Fill(start.bytes.data(), start.bytes.size());
         start.bytes[offsetof(GameConfig, serial_unencoded)] = static_cast<std::uint8_t>(ctx.rng().Below(3));
         start.bytes[offsetof(GameConfig, byte150)] = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : 1);
+        if (ctx.rng().Chance(1, 4)) {
+            start.bytes[offsetof(GameConfig, campaign_ids_changed)] = 0;
+        }
         start.serial = RandomText(ctx.rng(), ctx.rng().Chance(1, 2) ? 24 : ctx.rng().Below(40));
         start.playerName = RandomText(ctx.rng(), ctx.rng().Below(20));
         start.fontName = RandomText(ctx.rng(), ctx.rng().Below(20));
@@ -303,7 +325,8 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
         g_case = {};
         g_case.seed = ctx.rng().Next32();
         if (ctx.rng().Chance(2, 3)) {
-            g_case.throwAt = 1 + ctx.rng().Below(24);
+            // WriteCampaigns makes about 100 rand calls before its second try block.
+            g_case.throwAt = 1 + ctx.rng().Below(g_tested == kWriteCampaigns ? 240 : 24);
             g_case.throwInfo = ctx.rng().Chance(7, 8) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
         }
         const RegistryRun expected = RunRegistry(original, start);
@@ -355,6 +378,14 @@ std::uint32_t __fastcall WrongCampaignsKeepFlag(GameConfig* self, void* edx) {
     return result;
 }
 
+// Wrong: leaves campaign_ids_changed set after writing.
+std::uint32_t __fastcall WrongWriteCampaignsKeepFlag(GameConfig* self, void* edx) {
+    const std::uint8_t flag = self->campaign_ids_changed;
+    const std::uint32_t result = GameConfig_WriteCampaigns(self, edx);
+    self->campaign_ids_changed = flag;
+    return result;
+}
+
 // Wrong: the font size stored as the banner id too.
 std::uint32_t __fastcall WrongSettingsBanner(GameConfig* self, void* edx) {
     const std::uint32_t banner = self->banner_ids[0];
@@ -400,6 +431,19 @@ S3RE_TEST(GameConfigWriteSettings_MatchesOriginal) {
 S3RE_TEST(GameConfigWriteSettings_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_WriteSettings, &WrongSettingsBanner, 200) > 0);
+}
+
+S3RE_TEST(GameConfigWriteCampaigns_MatchesOriginal) {
+    g_tested = kWriteCampaigns;
+    CompareRegistry(ctx, Original_GameConfig_WriteCampaigns, &GameConfig_WriteCampaigns, 1000);
+    g_tested = 0;
+}
+
+S3RE_TEST(GameConfigWriteCampaigns_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    g_tested = kWriteCampaigns;
+    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_WriteCampaigns, &WrongWriteCampaignsKeepFlag, 200) > 0);
+    g_tested = 0;
 }
 
 }  // namespace s3re::game::config_registry

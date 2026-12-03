@@ -79,6 +79,24 @@
 //   decodes the buffer's template text only if it happens to be 3; ours
 //   start at 0 (docs/todo/known-differences.md).
 //
+// GameConfig::WriteCampaigns (0x00410910; wip/console-r13, was App_sub_410910
+//   with the false starts App_sub_410acd / App_sub_410d65, two catch
+//   continuations): () -> EAX of ~CRegistryKey. Thiscall. A CRegistryKey on
+//   the stack, two 54-byte buffers holding the template text. Only when
+//   campaign_ids_changed (+0x188): try block 1 (catch Win32::CHResult*:
+//   delete it, found = 0): Open(HKCR, CLSID key); when ValueExists("Seed"):
+//   seed = QueryDword(name) (the name through assign(text, n) and
+//   string(that, 0, npos) temporaries; erased 0x407b10 and freed after),
+//   found = 1. Close. Without found: +0x188 = 0, done. Otherwise for each
+//   value ("Campaigns": ids 0..47, "CampaignsPlus": 48..95) and mission m:
+//   byte (m * 7) % 53 = rand(), bit (m & 7) set when the sorted id vector
+//   holds the id (its find, slot 3, occurrence 0; none on an empty vector),
+//   else cleared; drawn again while the byte is 0; then one more find of
+//   the id (result unused). The 53 bytes of both coded with the keystream
+//   from the seed (as ReadCampaigns decodes them). Try block 2 (the same
+//   catch): Open(HKLM, settings key), SetValue(name, REG_BINARY, buffer,
+//   54) (0x617c80) for both. Close, +0x188 = 0. Called by WriteSettings.
+//
 // GameConfig::WriteSettings (0x0040f4a0): () -> EAX of ~CRegistryKey.
 //   Thiscall. Create(HKLM, settings key, 0, 0, KEY_ALL_ACCESS, 0, 0),
 //   WriteSerial (0x40ff70), then the values: SetString("Playername", copy
@@ -91,9 +109,9 @@
 //   the name globals themselves: SetDword "FirstLogon" (byte +0x6c),
 //   SetString "Font" (string(c_str() of +0x134, npos) 0x401a10 by value),
 //   SetDword "FontSize" (+0x144), "BannerId" (+0x148), "BannerSubId"
-//   (+0x14c), "Newbie" (byte +0x189). Close, App_sub_410910 (writes the
-//   campaign progress), the key destroyed. No try blocks. Callers:
-//   CConsoleThread::OnExit and App_sub_411bc0 (3 calls). Was App_sub_40f4a0.
+//   (+0x14c), "Newbie" (byte +0x189). Close, WriteCampaigns 0x410910, the
+//   key destroyed. No try blocks. Callers: CConsoleThread::OnExit and
+//   GameConfig::SetSerial 0x411bc0 (3 calls). Was App_sub_40f4a0.
 //
 // An exception passing through to the caller destroys the live strings and
 // the key (__finally blocks in place of the original's unwind maps; the
@@ -136,6 +154,7 @@ constexpr std::uintptr_t kByte150 = 0x00413bc0;          // GameConfig::Byte150 
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;    // GameConfig::SetCampaignId (verified)
 constexpr std::uintptr_t kVectorResize = 0x00429a00;     // watcom::PtrVector::resize (verified)
 constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;   // watcom::PtrVector::insertAt (verified)
+constexpr std::uintptr_t kKeySetValue = 0x00617c80;     // CRegistryKey::SetValue (verified)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;        // the Watcom containers' (empty) error hook
 
 // The allocator byte the original takes from an uninitialized byte of its
@@ -601,6 +620,141 @@ S3RE_HOOK(0x00410370, GameConfig_ReadCampaigns, ConfigFn, Original_GameConfig_Re
 
 namespace {
 
+// 0x410984..0x410acd, try block 1 of WriteCampaigns: the seed (the name's
+// unwind action 0x630be3 while QueryDword runs). False when the value is
+// missing or the block threw (the catch continuation 0x410aca clears the
+// flag).
+bool TryReadWriteSeed(RegistryKey* key, std::uint32_t* seed) {
+    bool found = false;
+    String name{};
+    bool nameLive = false;
+    void* caught = nullptr;
+    __try {
+        __try {
+            CallKey(kKeyOpen, key, kHkeyClassesRoot, Word(CStr(g_clsidKeyPath.get())), kKeyAllAccess);
+            if (ValueExists(key, g_seedValueName.get())) {
+                const char* text = CStr(g_seedValueName.get());
+                framework::MakeEmpty(&name, kFrameAllocator);
+                nameLive = true;
+                // Through two temporaries: assign(text, n) (0x4021c0), then
+                // string(that, 0, npos, al) (0x4078a0).
+                String fromText;
+                framework::MakeEmpty(&fromText, kFrameAllocator);
+                msvc6::String_AssignChars(&fromText, nullptr, text, msvc6::detail::Length(text));
+                String copy;
+                static constexpr std::uint8_t kAllocator = kFrameAllocator;
+                msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &kAllocator);
+                msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, Npos());
+                msvc6::String_Tidy(&copy, nullptr, 1);
+                msvc6::String_Tidy(&fromText, nullptr, 1);
+                *seed = CallKey(kKeyQueryDword, key, Word(&name));
+                nameLive = false;
+                framework::CallEraseAndFree(&name);
+                found = true;
+            }
+        } __finally {
+            if (AbnormalTermination() && nameLive) {
+                msvc6::String_Destroy(&name, nullptr);
+            }
+        }
+    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+        msvc6::DeleteCaughtException(caught);
+        found = false;
+    }
+    return found;
+}
+
+// The sorted vector's virtual find (slot 3) of an exact value: nonzero when
+// the vector holds it (its index written to *index).
+std::uint32_t FindId(watcom::VectorBase* ids, const std::int32_t* value, std::int32_t* index) {
+    using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::int32_t* value,
+                                              std::int32_t occurrence, std::int32_t* index);
+    const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(ids->vtable));
+    return reinterpret_cast<FindFn>(vtable[kFindSlot])(ids, nullptr, value, 0, index);
+}
+
+// 0x410ae5 / 0x410bc5: each mission's byte (m * 7) % 53 gets a random value
+// (rand's low byte) whose bit (m & 7) says whether the id (m + base) is in
+// the list; a byte that comes out 0 is drawn again. Then the original looks
+// the id up once more (its result unused).
+void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32_t base) {
+    for (std::int32_t mission = 0; mission < static_cast<std::int32_t>(kMissionsPerValue); ++mission) {
+        std::uint8_t& slot = value->bytes[(mission * 7) % static_cast<std::int32_t>(kCampaignCodedBytes)];
+        const auto bit = static_cast<std::uint8_t>(1 << (mission & 7));
+        std::int32_t id = mission + base;
+        std::int32_t index = 0;
+        do {
+            slot = static_cast<std::uint8_t>(reinterpret_cast<int(__cdecl*)()>(kRand)());
+            index = 0;
+            if (ids->length != 0 && FindId(ids, &id, &index) != 0) {
+                slot = static_cast<std::uint8_t>(slot | bit);
+            } else {
+                slot = static_cast<std::uint8_t>(slot & ~bit);
+            }
+        } while (slot == 0);
+        index = 0;
+        if (ids->length != 0) {
+            FindId(ids, &id, &index);
+        }
+    }
+}
+
+// 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
+void TryWriteCampaignValues(RegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
+    void* caught = nullptr;
+    __try {
+        CallKey(kKeyOpen, key, kHkeyLocalMachine, Word(CStr(g_settingsKeyPath.get())), kKeyAllAccess);
+        CallKey(kKeySetValue, key, Word(CStr(g_campaignsValueName.get())), kRegBinary, Word(campaigns->bytes),
+                kCampaignBufferBytes);
+        CallKey(kKeySetValue, key, Word(CStr(g_campaignsPlusValueName.get())), kRegBinary, Word(plus->bytes),
+                kCampaignBufferBytes);
+    } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
+        msvc6::DeleteCaughtException(caught);
+    }
+}
+
+}  // namespace
+
+// Purpose: Stores which campaign missions were won in the registry (the two
+// coded bit sets ReadCampaigns reads), when the list changed and the seed of
+// the coding is there.
+std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
+    RegistryKey key;
+    CallKey(kKeyConstruct, &key);
+    __try {
+        CampaignValue campaigns{};
+        CampaignValue plus{};
+        std::memcpy(campaigns.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
+        std::memcpy(plus.bytes, texts::kCampaignBufferTemplate.c_str(), kCampaignBufferBytes);
+        if (self->campaign_ids_changed != 0) {
+            std::uint32_t seed = 0;  // (only read when found)
+            const bool found = TryReadWriteSeed(&key, &seed);
+            CallKey(kKeyClose, &key);  // 0x410acd
+            if (found) {
+                watcom::VectorBase* ids = CampaignIds(self);
+                EncodeMissionBits(ids, &campaigns, 0);
+                EncodeMissionBits(ids, &plus, kPlusMissionBase);
+                // 0x410ca2: the same keystream as ReadCampaigns' decoding.
+                const std::uint32_t keystream = DecodeCampaignValue(&campaigns, seed);
+                DecodeCampaignValue(&plus, keystream);
+                TryWriteCampaignValues(&key, &campaigns, &plus);
+                CallKey(kKeyClose, &key);  // 0x410d65
+            }
+            self->campaign_ids_changed = 0;
+        }
+    } __finally {
+        if (AbnormalTermination()) {
+            CallKey(kKeyDestroy, &key);
+        }
+    }
+    return CallKey(kKeyDestroy, &key);
+}
+
+S3RE_HOOK(0x00410910, GameConfig_WriteCampaigns, ConfigFn, Original_GameConfig_WriteCampaigns,
+          GameConfig_WriteCampaigns);
+
+namespace {
+
 using SetStringFn = std::uint32_t(__fastcall*)(RegistryKey*, void*, std::uint32_t name, String value,
                                                std::uint32_t expand);
 
@@ -634,7 +788,7 @@ void StoreDword(RegistryKey* key, String* name, bool* nameLive, const String& va
 
 // Purpose: Stores the settings in the registry (player name, display and
 // mouse options, font, lobby banner, ...), with the serial number and the
-// campaign progress; called when the program ends and from App_sub_411bc0.
+// campaign progress; called when the program ends and from GameConfig::SetSerial 0x411bc0.
 std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
     RegistryKey key;
     CallKey(kKeyConstruct, &key);

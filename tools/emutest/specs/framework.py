@@ -303,6 +303,7 @@ SPECS += [
 SPECS += [
     Spec("GetMemberDword64", 0x0049f510, "thiscall", []),
     Spec("GetMemberByte189", 0x00414030, "thiscall", [], eax_mask=0xFF),
+    Spec("Folded_GetMember4", 0x00618250, "thiscall", []),
     Spec("GetMemberDword10", 0x0049f4d0, "thiscall", []),
     Spec("GetMemberDword14", 0x0049f590, "thiscall", []),
     Spec("GetMemberDword5C", 0x0049f350, "thiscall", []),
@@ -4227,7 +4228,7 @@ SPECS += [
 # console-r12): as ReadSerial / WriteSerial above, plus QueryValue (writes a
 # type, mostly 3 = REG_BINARY, up to 54 random bytes and a size, mostly 54,
 # to its stack slots; recorded with the name and the size passed in) and
-# App_sub_410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
+# GameConfig::WriteCampaigns 0x410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
 # find (slot 3) is recorded with the value and index by contents and writes
 # an index, mostly within 0..length. resize 0x429a00, insertAt 0x428d10,
 # Byte150 and SetCampaignId run. The original's value types (ebp-0x48 /
@@ -4261,7 +4262,7 @@ RC_CALLEES = dict(SER_CALLEES)
 RC_CALLEES.update({
     0x00617810: (4, "stdcall", "probe", rc_query_value,
                  lambda m, ecx, args: (args[0], bytes(m.guest_read(args[3], 4)))),  # QueryValue
-    0x00410910: (0, "stdcall", "probe"),                                         # App_sub_410910
+    0x00410910: (0, "stdcall", "probe"),                                         # GameConfig::WriteCampaigns
 })
 RC_VIRTUALS = {0x0C: (3, {0: 4, 2: 4})}
 RC_VECTOR_BUFFER = SCRATCH + 42 * SCRATCH_SLOT_BYTES
@@ -4310,6 +4311,32 @@ SPECS += [
                         0x41065f, 0x410845)),
     Spec("GameConfig_WriteSettings", 0x0040f4a0, "thiscall", [], presets=rc_config, globals=rc_globals,
          callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect}),
+]
+
+
+# -- GameConfig::WriteCampaigns (game_config_registry.cpp, wip/console-r13):
+# the configuration and globals as ReadCampaigns'; SetValue (0x617c80)
+# probed with its name pointer, type, the data bytes and the size; the
+# sorted find (slot 3) recorded with the value and index by contents, its
+# EAX (found or not) from the call's hash, and it writes an index.
+def wc_find_effect(machine, ecx, args, h):
+    rc_find_effect(machine, ecx, args, h)
+    return (0, 1, 0x100, h | 1)[(h >> 4) % 4]
+
+
+WC_CALLEES = {address: entry for address, entry in RC_CALLEES.items() if address != 0x00410910}
+WC_CALLEES[0x00617c80] = (4, "stdcall", "probe", None,
+                          lambda m, ecx, args: (args[0], args[1], bytes(m.guest_read(args[2], args[3])), args[3]))
+WC_VIRTUALS = {0x0C: (3, {0: 4, 2: 4}, {"effect_eax": True})}
+
+SPECS += [
+    # Exempt: the catch clause of try block 1 (0x410ab7..0x410ac4; C++
+    # exceptions only); in the seed name's inlined erase and free, the
+    # shared-buffer decrement (0x410a9e, 0x410aa2: erase(0, npos) has made the
+    # buffer the name's own, count 0), as in ReadCampaigns.
+    Spec("GameConfig_WriteCampaigns", 0x00410910, "thiscall", [], presets=rc_config, globals=rc_globals,
+         callees=WC_CALLEES, virtuals=WC_VIRTUALS, virtual_effects={0x0C: wc_find_effect},
+         exempt_blocks=(0x410ab7, 0x410abe, 0x410ac4, 0x410a9e, 0x410aa2)),
 ]
 
 
@@ -4877,4 +4904,118 @@ SPECS += [
     dpw_player_spec("DirectX_CPlayer_Less", 0x005c0fa0, [one_of(STRING_OTHER_PTR)], eax_mask=0xFF,
                     globals=null_string_count,
                     callees={**DPW_CALLEES, 0x00444580: (1, "thiscall", "probe", dpw_fold_copy, dpw_stack_out)}),
+]
+
+
+# -- Win32::priv::CWininetLoader's constructor (win32_wininet_loader.cpp,
+# wip/console-r13): the two flags (0x7e9218 tried, 0x7e9219 failed) mostly
+# clear, sometimes set; LoadLibraryA and GetProcAddress are API probes
+# (each fails now and then), so every "not found" path is reached.
+def wl_globals(rng, pool, args):
+    return [(0x007e9218, rng.choice([0, 0, 0, 0, 1, 0x80]), 1), (0x007e9219, rng.choice([0, 0, 0, 0, 1, 0x80]), 1)]
+
+
+SPECS += [
+    # Dead: 0x61831f, InternetCloseHandle's "not found" (the original tests
+    # the constant address 0x6183f0, never null).
+    Spec("Win32_CWininetLoader_Construct", 0x006182c0, "thiscall", [], globals=wl_globals, case_scale=4,
+         exempt_blocks=(0x0061831f,)),
+]
+
+
+# -- GameConfig::SetSerial / SetLobbyLogin / GetLobbyLogin (game_config_lobby.cpp,
+# wip/console-r13): `this` is the world; the strings +4, +0x9c, +0xac and two
+# outside strings (CONFIG_OUT, CONFIG_OUT + 0x10), some sharing a buffer; each
+# string argument is one of the five (so assigning a string to itself runs).
+LOGIN_STRINGS = (0x04, 0x9c, 0xac, CONFIG_OUT, CONFIG_OUT + 0x10)
+
+
+def login_strings(rng, pool, args):
+    fields, ptrs = [], []
+    for k, offset in enumerate(LOGIN_STRINGS):
+        shared = rng.choice(ptrs) if ptrs and rng.random() < 0.5 else None
+        f, ptr = string_fields(rng, offset, CONFIG_TEXT + 0x80 * k, shared_ptr=shared)
+        fields += f
+        if ptr:
+            ptrs.append(ptr)
+    return fields
+
+
+def login_string(rng, pool):
+    return WORLD_BASE + rng.choice(LOGIN_STRINGS)
+
+
+def login_out(rng, pool):
+    return WORLD_BASE + (rng.choice(LOGIN_STRINGS) if rng.random() < 0.2 else rng.choice(LOGIN_STRINGS[3:]))
+
+
+# Dead in each inlined assign(x, 0, npos): the clamp of the length to npos
+# (never above it) and the _Xran call (position 0 is never past the end);
+# SetSerial's 0x411be1 is the else of a test of a constant address.
+SPECS += [
+    Spec("GameConfig_SetSerial", 0x00411bc0, "thiscall", [login_string], presets=login_strings,
+         globals=null_string_count, callees={0x0040f4a0: (0, "thiscall", "probe")},
+         exempt_blocks=(0x00411be1, 0x00411bf4, 0x00411c03)),
+    Spec("GameConfig_SetLobbyLogin", 0x00412380, "thiscall", [string_bool, login_string, login_string, anything],
+         presets=login_strings, globals=null_string_count, eax_mask=0,
+         exempt_blocks=(0x004123ae, 0x004123bd, 0x004124b1, 0x004124c0)),
+    Spec("GameConfig_GetLobbyLogin", 0x004125c0, "thiscall",
+         [login_out, login_out, one_of(WORLD_BASE + CONFIG_OUT + 0x40)], presets=login_strings,
+         globals=null_string_count, eax_mask=0xFF,
+         exempt_blocks=(0x004125e2, 0x004125f5, 0x004126e8, 0x004126fb)),
+]
+
+
+# -- Win32::CWin32WaitableBag<CWin32Waitable>'s waits and its list's find
+# (win32_waitable_bag.cpp, wip/console-r13). The bag is the world (vtable,
+# its WCPtrSList at +4: last link +0xc, count +0x10), 0..5 circular links at
+# +0x200 (link i: next, element), the waitables at +0x300 (+8 the handle).
+# MsgWaitForMultipleObjects / GetLastError / PostQuitMessage are API probes
+# (the wait ends after twelve probe calls); ProcessMessage is probed (its out
+# slot written, 1 about one call in three); the throwers end a case.
+WB_LINKS = 0x200
+WB_WAITABLES = 0x300
+WB_NEW_SIZES = (0x18, 0, 4, 8, 12, 16, 20)  # the CTimeout and the handle arrays
+
+
+def wb_bag(rng, pool, args):
+    n = rng.randrange(6)
+    fields = [(0, 0x0065733c, 4), (4, 0x0065732c, 4), (8, 0x7f, 4),
+              (0x0c, WORLD_BASE + WB_LINKS + 8 * (n - 1) if n else 0, 4), (0x10, n, 4), (0x14, 0, 4), (0x18, 0, 4)]
+    for i in range(n):
+        fields += [(WB_LINKS + 8 * i, WORLD_BASE + WB_LINKS + 8 * ((i + 1) % n), 4),
+                   (WB_LINKS + 8 * i + 4, WORLD_BASE + WB_WAITABLES + 0x10 * i, 4),
+                   (WB_WAITABLES + 0x10 * i + 8, rng.getrandbits(32), 4)]
+    return fields
+
+
+def wb_index(rng, pool):
+    return rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFFFFFF, rng.getrandbits(32)])
+
+
+WB_CALLEES = {
+    0x0060d740: (1, "thiscall", lambda h: 1 if h % 3 == 0 else (h >> 8) % 3 * 2, tq_process_effect,
+                 lambda m, ecx, args: ()),                  # CMessageQueue::ProcessMessage
+    0x00610960: (1, "thiscall", "throw"),                   # ThrowOutOfMemory(text, file, line)
+    0x00610de0: (3, "thiscall", "throw", None, thrower_record),  # ThrowWin32Error(line, error, &message)
+    0x0061f027: (2, "stdcall", "throw"),                    # _CxxThrowException (the CTimeout)
+}
+
+SPECS += [
+    # operator new fails now and then (the handle array, the CTimeout).
+    # Exempt: the catch(...) clause (0x60dc8a / 0x60df04: C++ exceptions
+    # only), the destruction of the error location string after
+    # ThrowWin32Error (0x60dc69 / 0x60ded0: it never returns), the null bag
+    # (0x60da68 / 0x60dd01: the callers pass their own) and the iterator's
+    # error hook (0x60dac9 / 0x60dd65: while += returns nonzero it has a
+    # list and a link).
+    Spec("Win32_CWin32WaitableBag_WaitForDispatchingMessages", 0x0060da30, "thiscall",
+         [anything, anything, anything], presets=wb_bag, callees=WB_CALLEES, new_fails=0.25,
+         new_fails_size=WB_NEW_SIZES, exempt_blocks=(0x0060dc8a, 0x0060dc69, 0x0060da68, 0x0060dac9)),
+    Spec("Win32_CWin32WaitableBag_MsgWaitFor", 0x0060dcd0, "thiscall", [anything, anything], presets=wb_bag,
+         callees=WB_CALLEES, new_fails=0.25, new_fails_size=WB_NEW_SIZES,
+         exempt_blocks=(0x0060df04, 0x0060ded0, 0x0060dd01, 0x0060dd65)),
+    # fastcall: ECX = the list (world + 4), EDX anything.
+    Spec("WCPtrSList_CWin32Waitable_Find", 0x00463db0, "fastcall", [one_of(WORLD_BASE + 4), anything, wb_index],
+         presets=wb_bag),
 ]

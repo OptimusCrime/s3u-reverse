@@ -1407,7 +1407,34 @@ def _api_get_window_long(machine, uc, args):
     return (0 if h & 0x10 else WORLD_BASE), ("GetWindowLongA", args[0], args[1])
 
 
+def _api_msg_wait_for_multiple_objects(machine, uc, args):
+    """MsgWaitForMultipleObjects(count, handles, all, timeout, mask)
+    (wip/console-r13, the waitable bag's waits): a message (count),
+    WAIT_TIMEOUT, an index, WAIT_FAILED or beyond the handles; after twelve
+    probe calls always an index (or WAIT_TIMEOUT without handles), so that
+    a waiting loop ends. Records the handles by content."""
+    count = args[0]
+    handles = (bytes(uc.mem_read(args[1], 4 * count)) if 0 < count <= 64 else b"")
+    h = _api_hash(machine, 0x5E130001)
+    if len(machine.probe_calls) > 12:
+        value = (h >> 8) % count if count else 0x102
+    else:
+        roll = (h >> 4) % 20
+        if roll < 7:
+            value = count
+        elif roll < 8:
+            value = 0x102
+        elif roll < 14:
+            value = (h >> 12) % count if count else count + 1
+        elif roll < 17:
+            value = 0xFFFFFFFF
+        else:
+            value = count + 1 + (h >> 12) % 0x90
+    return value, ("MsgWaitForMultipleObjects", count, handles, args[2], args[3], args[4])
+
+
 API_HANDLERS.update({
+    "MsgWaitForMultipleObjects": (5, _api_msg_wait_for_multiple_objects),
     "RegisterClassA": (1, _api_register_class),
     "LoadIconA": (2, _api_success("LoadIconA", 0x5E120005)),
     # LoadCursorA: the console-r11 probe above (salt 0x5E110001) serves both.

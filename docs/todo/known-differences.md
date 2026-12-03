@@ -188,8 +188,7 @@ LOGBOOK session entry).
   temporaries; it calls the done GameConfig::ReadSerial 0x40fb40 and
   ReadCampaigns 0x410370, whose SEH pattern (nested __try/__finally for
   the unwind actions, __except with msvc6::MatchPointerCatch for the
-  catches) fits its try blocks too), App_sub_410910 (writes the campaign
-  progress: the inverse of ReadCampaigns), the iostream file readers
+  catches) fits its try blocks too), the iostream file readers
   App_sub_405e50 / 406420 / 410da0 (MSVCIRT inlines; their ifstream vbase
   destructor 0x411520 is done, console-r11), CConsoleThread::vf04
   0x404b60 (617 instructions, the startup: creates the objects named in
@@ -197,7 +196,8 @@ LOGBOOK session entry).
   these need except the CRT's _access (0x61f874 runs) and GetDriveTypeA's
   per-root answers (already there). Done in console-r12: ReadSerial /
   WriteSerial (0x40fb40 with its false start 0x40fdec, 0x40ff70),
-  ReadCampaigns 0x410370, WriteSettings 0x40f4a0.
+  ReadCampaigns 0x410370, WriteSettings 0x40f4a0; in console-r13:
+  WriteCampaigns 0x410910 (false starts 0x410acd / 0x410d65).
 - **GameConfig::ReadCampaigns 0x410370 (console-r12):** the original's two
   value types (ebp-0x48 / ebp-0x4c) are uninitialized: when a value is
   missing (or its QueryValue throws) while the other one exists, the
@@ -215,7 +215,11 @@ LOGBOOK session entry).
   (manual starts in re/extra_functions.tsv): the CD callback window's
   procedure 0x615bd0, CTimer's TimeProc 0x60d640; and
   CWin32Waitable::WaitForDispatchingMessages / MsgWaitFor 0x60c2c0 /
-  0x60c3e0 (the bag's own waits 0x60da30 / 0x60dcd0 are still original).
+  0x60c3e0; the bag's own waits 0x60da30 / 0x60dcd0 in console-r13
+  (their catch(...) that frees the handle array and rethrows is a
+  __finally in ours: the array and the CTimeout's message string are freed
+  when the outer handler unwinds, not before it is searched for; the
+  CTimeout block is not freed if a message string constructor throws).
   HandleUnhandledException x2 and CStructuredException were done in
   framework-r12.
 - **CTimer, CCDAudio::CreateCallbackWindow, DetachModule,
@@ -227,8 +231,8 @@ LOGBOOK session entry).
 - **Network-side GameParams.cpp functions skipped by decision:**
   RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0 (called by
   GameSetup_sub_435820 / Net_sub_49f5a0), GameSetup_sub_4342a0 / 434690 /
-  434a00 / 434ec0 / 435820 / 435e90, GameConfig lobby accessors
-  App_sub_412380 / 4125c0.
+  434a00 / 434ec0 / 435820 / 435e90 (the GameConfig lobby accessors
+  0x412380 / 0x4125c0 were done in console-r13).
 - **Unverified callees used as original code:** GameSetup_sub_4382a0 (a
   team vector resize) from GameSettings::TeamLayoutKind (its team test
   Dirk::CTeam::FitsPlayerCounts 0x4a0950 is ours since wip/dialog-r12).
