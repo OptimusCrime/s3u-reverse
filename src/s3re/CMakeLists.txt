@@ -66,6 +66,7 @@ add_library(s3re SHARED
     watcom/string_vector.cpp
     watcom/ushort_vector.cpp
     watcom/vector_callbacks.cpp
+    watcom/vector_index.cpp
     watcom/vector_init.cpp
     watcom/vector_insert.cpp
 
