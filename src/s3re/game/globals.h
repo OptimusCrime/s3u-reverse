@@ -1051,6 +1051,10 @@ inline constexpr GameGlobal<LoadResourceIdImport> g_importLoadIconA{0x65530c};  
 // g_importLoadCursorA (0x6552b8) is declared above (console-r11, a const char* name).
 inline constexpr GameGlobal<GetSystemMetricsImport> g_importGetSystemMetrics{0x655308};  // USER32.dll
 inline constexpr GameGlobal<PostQuitMessageImport> g_importPostQuitMessage{0x65531c};    // USER32.dll
+using MsgWaitForMultipleObjectsImport = std::uint32_t(__stdcall*)(std::uint32_t count, const void* handles,
+                                                                  std::int32_t waitAll, std::uint32_t timeout,
+                                                                  std::uint32_t wakeMask);
+inline constexpr GameGlobal<MsgWaitForMultipleObjectsImport> g_importMsgWaitForMultipleObjects{0x6552dc};  // USER32
 inline constexpr GameGlobal<GetWindowLongAImport> g_importGetWindowLongA{0x655318};      // USER32.dll
 inline constexpr GameGlobal<SetWindowLongAImport> g_importSetWindowLongA{0x655338};      // USER32.dll
 // Where a Win32::CWindow keeps its object pointer in the window's extra

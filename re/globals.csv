@@ -1370,3 +1370,9 @@ address,name,type,status,notes
 0x007a4ca0,texts::kInternetGetLastResponseInfoANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
 0x007a4c94,texts::kFtpGetFileA,char[],identified,"String ""FtpGetFileA"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
 0x007a4c74,texts::kFtpGetFileANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4240,texts::kSynchronizeIppFile,char[],identified,"String ""E:\Siedler3\Win32\synchronize.ipp"" (the bag waits' throws). Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
+0x0069bfe0,texts::kLpHandles,char[],identified,"String ""lpHandles"" (the bag waits' out-of-memory throw). Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
+0x0069bfc4,texts::kWaitForXYZ,char[],identified,"String ""CWin32Waitable::WaitForXYZ"" (the bag waits' CTimeout). Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
+0x007a4294,texts::kMsgWaitForMessageDetected,char[],identified,"String ""MsgWaitFor: Message detected"". Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
+0x006552dc,g_importMsgWaitForMultipleObjects,MsgWaitForMultipleObjectsImport,classified,S3.EXE's import address table slot of MsgWaitForMultipleObjects (USER32; the bag waits). Declared in src/s3re/game/globals.h; used by win32_waitable_bag.cpp.
+0x0065744c,vtables::kWaitablePtrSListIter,vtable,identified,WCPtrSListIter<CWin32Waitable> vtable (the bag waits' iterator). Declared in src/s3re/game/vtables.h; used by win32_waitable_bag.cpp.

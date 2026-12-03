@@ -50,6 +50,7 @@ inline constexpr std::uint32_t kCLogicThread = 0x65a14c;       // CLogicThread
 inline constexpr std::uint32_t kCLogicThread_sub4 = 0x65a140;  // its handle part at +4
 inline constexpr std::uint32_t kCWin32WaitableBag = 0x65733c;  // Win32::CWin32WaitableBag<CWin32Waitable>
 inline constexpr std::uint32_t kWaitablePtrSList = 0x65732c;   // its WCPtrSList<CWin32Waitable> at +4
+inline constexpr std::uint32_t kWaitablePtrSListIter = 0x65744c;  // WCPtrSListIter<CWin32Waitable> (the bag waits)
 inline constexpr std::uint32_t kWaitableValListBase = 0x657430;  // WCValListBase<CWin32Waitable*, ...>
 inline constexpr std::uint32_t kWaitableIsvSListBase = 0x657424;  // WCIsvSListBase<WCNIsvSLink<CWin32Waitable*>>
 inline constexpr std::uint32_t kWaitablePtrSListBase = 0x657344;  // WCPtrSList<CWin32Waitable> (CLogicThread ctor, before the bag's own; logic-r9)

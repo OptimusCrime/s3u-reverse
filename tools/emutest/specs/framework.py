@@ -4643,3 +4643,58 @@ SPECS += [
          globals=null_string_count, eax_mask=0xFF,
          exempt_blocks=(0x004125e2, 0x004125f5, 0x004126e8, 0x004126fb)),
 ]
+
+
+# -- Win32::CWin32WaitableBag<CWin32Waitable>'s waits and its list's find
+# (win32_waitable_bag.cpp, wip/console-r13). The bag is the world (vtable,
+# its WCPtrSList at +4: last link +0xc, count +0x10), 0..5 circular links at
+# +0x200 (link i: next, element), the waitables at +0x300 (+8 the handle).
+# MsgWaitForMultipleObjects / GetLastError / PostQuitMessage are API probes
+# (the wait ends after twelve probe calls); ProcessMessage is probed (its out
+# slot written, 1 about one call in three); the throwers end a case.
+WB_LINKS = 0x200
+WB_WAITABLES = 0x300
+WB_NEW_SIZES = (0x18, 0, 4, 8, 12, 16, 20)  # the CTimeout and the handle arrays
+
+
+def wb_bag(rng, pool, args):
+    n = rng.randrange(6)
+    fields = [(0, 0x0065733c, 4), (4, 0x0065732c, 4), (8, 0x7f, 4),
+              (0x0c, WORLD_BASE + WB_LINKS + 8 * (n - 1) if n else 0, 4), (0x10, n, 4), (0x14, 0, 4), (0x18, 0, 4)]
+    for i in range(n):
+        fields += [(WB_LINKS + 8 * i, WORLD_BASE + WB_LINKS + 8 * ((i + 1) % n), 4),
+                   (WB_LINKS + 8 * i + 4, WORLD_BASE + WB_WAITABLES + 0x10 * i, 4),
+                   (WB_WAITABLES + 0x10 * i + 8, rng.getrandbits(32), 4)]
+    return fields
+
+
+def wb_index(rng, pool):
+    return rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFFFFFF, rng.getrandbits(32)])
+
+
+WB_CALLEES = {
+    0x0060d740: (1, "thiscall", lambda h: 1 if h % 3 == 0 else (h >> 8) % 3 * 2, tq_process_effect,
+                 lambda m, ecx, args: ()),                  # CMessageQueue::ProcessMessage
+    0x00610960: (1, "thiscall", "throw"),                   # ThrowOutOfMemory(text, file, line)
+    0x00610de0: (3, "thiscall", "throw", None, thrower_record),  # ThrowWin32Error(line, error, &message)
+    0x0061f027: (2, "stdcall", "throw"),                    # _CxxThrowException (the CTimeout)
+}
+
+SPECS += [
+    # operator new fails now and then (the handle array, the CTimeout).
+    # Exempt: the catch(...) clause (0x60dc8a / 0x60df04: C++ exceptions
+    # only), the destruction of the error location string after
+    # ThrowWin32Error (0x60dc69 / 0x60ded0: it never returns), the null bag
+    # (0x60da68 / 0x60dd01: the callers pass their own) and the iterator's
+    # error hook (0x60dac9 / 0x60dd65: while += returns nonzero it has a
+    # list and a link).
+    Spec("Win32_CWin32WaitableBag_WaitForDispatchingMessages", 0x0060da30, "thiscall",
+         [anything, anything, anything], presets=wb_bag, callees=WB_CALLEES, new_fails=0.25,
+         new_fails_size=WB_NEW_SIZES, exempt_blocks=(0x0060dc8a, 0x0060dc69, 0x0060da68, 0x0060dac9)),
+    Spec("Win32_CWin32WaitableBag_MsgWaitFor", 0x0060dcd0, "thiscall", [anything, anything], presets=wb_bag,
+         callees=WB_CALLEES, new_fails=0.25, new_fails_size=WB_NEW_SIZES,
+         exempt_blocks=(0x0060df04, 0x0060ded0, 0x0060dd01, 0x0060dd65)),
+    # fastcall: ECX = the list (world + 4), EDX anything.
+    Spec("WCPtrSList_CWin32Waitable_Find", 0x00463db0, "fastcall", [one_of(WORLD_BASE + 4), anything, wb_index],
+         presets=wb_bag),
+]

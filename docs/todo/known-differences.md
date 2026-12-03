@@ -210,7 +210,11 @@ LOGBOOK session entry).
   (manual starts in re/extra_functions.tsv): the CD callback window's
   procedure 0x615bd0, CTimer's TimeProc 0x60d640; and
   CWin32Waitable::WaitForDispatchingMessages / MsgWaitFor 0x60c2c0 /
-  0x60c3e0 (the bag's own waits 0x60da30 / 0x60dcd0 are still original).
+  0x60c3e0; the bag's own waits 0x60da30 / 0x60dcd0 in console-r13
+  (their catch(...) that frees the handle array and rethrows is a
+  __finally in ours: the array and the CTimeout's message string are freed
+  when the outer handler unwinds, not before it is searched for; the
+  CTimeout block is not freed if a message string constructor throws).
   HandleUnhandledException x2 and CStructuredException were done in
   framework-r12.
 - **CTimer, CCDAudio::CreateCallbackWindow, DetachModule,

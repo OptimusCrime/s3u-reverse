@@ -489,6 +489,8 @@ add_library(s3re SHARED
     game/framework/main_window.cpp
     game/framework/win32_timer_queue.cpp
     game/framework/win32_timer_proc.cpp
+    game/framework/win32_waitable_bag.cpp
+    game/framework/win32_waitable_bag_tests.cpp
     game/framework/win32_waitable_wait.cpp
     game/framework/win32_wininet_loader.cpp
     game/framework/game_config_directx.cpp

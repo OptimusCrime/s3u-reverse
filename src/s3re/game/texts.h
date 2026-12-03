@@ -539,6 +539,10 @@ inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
 // windows (win32_synchronize.cpp).
 inline constexpr GameText kSynchronizeIpp{0x698fa0};       // "Win32\synchronize.ipp"
 inline constexpr GameText kSynchronizeFile{0x7a4054};      // "E:\Siedler3\Win32\Synchronize.cpp"
+inline constexpr GameText kSynchronizeIppFile{0x7a4240};   // "E:\Siedler3\Win32\synchronize.ipp"
+inline constexpr GameText kLpHandles{0x69bfe0};            // "lpHandles" (the waitable bag's handle array)
+inline constexpr GameText kWaitForXYZ{0x69bfc4};           // "CWin32Waitable::WaitForXYZ" (the bag waits' CTimeout)
+inline constexpr GameText kMsgWaitForMessageDetected{0x7a4294};  // "MsgWaitFor: Message detected"
 inline constexpr GameText kRegistryFile{0x7a4c3c};        // "E:\Siedler3\Win32\Registry.cpp"
 inline constexpr GameText kRegistryName{0x7a4c5c};        // "name" (GetSubKey's buffer)
 inline constexpr GameText kRegistryLpName{0x7a4c64};      // "lpName" (GetValueInfo's buffer)
