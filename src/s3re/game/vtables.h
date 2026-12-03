@@ -153,6 +153,19 @@ inline constexpr std::uint32_t kCPlayerIndex = 0x65d5ec;    // Lobby::priv::CPla
 inline constexpr std::uint32_t kCDataError = 0x65d4b8;      // Lobby::priv::CDataError
 inline constexpr std::uint32_t kCSyncError = 0x65d4cc;      // Lobby::priv::CSyncError
 inline constexpr std::uint32_t kCReparseError = 0x65d4e0;   // Lobby::priv::CReparseError
+// Lobby::CLM* messages of Dirk\Lobby.cpp (net/lobby_messages.cpp, wip/lobby-r14)
+inline constexpr std::uint32_t kCLMLogon = 0x65d308;                  // Lobby::CLMLogon
+inline constexpr std::uint32_t kCLMResult = 0x65d310;                 // Lobby::CLMResult
+inline constexpr std::uint32_t kCLMLogout = 0x65d318;                 // Lobby::CLMLogout
+inline constexpr std::uint32_t kCLMChatMessage2 = 0x65d320;           // Lobby::CLMChatMessage2
+inline constexpr std::uint32_t kCLMChatCommand = 0x65d328;            // Lobby::CLMChatCommand
+inline constexpr std::uint32_t kCLMRemoveGroupFromGroup = 0x65d340;   // Lobby::CLMRemoveGroupFromGroup
+inline constexpr std::uint32_t kCLMRemovePlayerFromGroup = 0x65d350;  // Lobby::CLMRemovePlayerFromGroup
+inline constexpr std::uint32_t kCLMCheckFileVersion = 0x65d358;       // Lobby::CLMCheckFileVersion
+inline constexpr std::uint32_t kCLMGetTextMessage = 0x65d360;         // Lobby::CLMGetTextMessage
+inline constexpr std::uint32_t kCLMGetImageList = 0x65d370;           // Lobby::CLMGetImageList
+inline constexpr std::uint32_t kCAddress = 0x65d388;                  // Lobby::CAddress (net/lobby_socket_address.cpp)
+inline constexpr std::uint32_t kCSocketAddress = 0x65d380;            // Lobby::CSocketAddress
 // Computer players (Rainer\*)
 inline constexpr std::uint32_t kCComputerPlayer = 0x65a530;  // CComputerPlayer
 inline constexpr std::uint32_t kBlackBoardNote = 0x65a56c;    // BLACK_BOARD_NOTE
