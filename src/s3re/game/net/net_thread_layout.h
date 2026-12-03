@@ -14,7 +14,8 @@ inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
 #pragma pack(push, 1)
 struct NetThread {
-    std::uint8_t unk000[0x48];
+    std::uint8_t unk000[0x44];
+    std::uint32_t session;          // +0x44 the CNetSession
     std::uint32_t to_net_queue;     // +0x48 logic -> net messages (a MessageQueue; +0x24 its count)
     std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
     std::uint8_t unk050[0x54 - 0x50];
@@ -30,7 +31,7 @@ struct NetThread {
     std::uint32_t event_file;       // +0x94 the CEventFile
     std::uint32_t local_player;     // +0x98 the DirectX::CLocalPlayer (slot 5: pending packets, slot 7: receive)
     std::uint32_t local_index;      // +0x9c the local player's index in the per-player arrays
-    std::uint32_t unk0a0;           // +0xa0 (Step transfers when it or +0xa4 is set)
+    std::uint32_t unk0a0;           // +0xa0 the host's player record (OnNetNewHost; Step transfers when it or +0xa4 is set)
     std::uint8_t status_zero;       // +0xa4 PostStatus sends 0 / 0 (FillPingInfo: message byte 1)
     std::uint8_t unk0a5[3];
     std::uint32_t status_player;    // +0xa8 the player PostStatus reports
@@ -49,7 +50,10 @@ struct NetThread {
     std::uint32_t player_misses[kNetPlayers];  // +0x2b8 per player: zeroed by every packet from it
     std::uint8_t unk308[0x30c - 0x308];
     std::uint8_t ttp_refused;       // +0x30c (log: "CurrentStep due to TTP not accepted")
-    std::uint8_t unk30d[0x378 - 0x30d];
+    std::uint8_t unk30d[0x310 - 0x30d];
+    std::uint32_t new_host_time;    // +0x310 OnNetNewHost: `now` when the host changed
+    std::uint32_t max_execute_to[kNetPlayers];  // +0x314 per player: the step it may execute to (MaxExecuteTo)
+    std::uint8_t max_execute_received[kNetPlayers];  // +0x364 per player: a MaxExecuteTo came
     std::uint32_t now;              // +0x378 the current time (ms; timeGetTime at each Step)
     std::uint32_t unk37c;
     std::uint32_t status_steps[kNetPlayers];  // +0x380 per player: the step PostStatus reports
@@ -63,6 +67,7 @@ struct NetThread {
 static_assert(offsetof(NetThread, to_net_queue) == 0x48);
 static_assert(offsetof(NetThread, packets_received) == 0x54);
 static_assert(offsetof(NetThread, bad_packets) == 0x60);
+static_assert(offsetof(NetThread, session) == 0x44);
 static_assert(offsetof(NetThread, debug_log) == 0x88);
 static_assert(offsetof(NetThread, recording) == 0x89);
 static_assert(offsetof(NetThread, event_file) == 0x94);
@@ -81,6 +86,8 @@ static_assert(offsetof(NetThread, player_times) == 0x268);
 static_assert(offsetof(NetThread, player_misses) == 0x2b8);
 static_assert(offsetof(NetThread, ttp_refused) == 0x30c);
 static_assert(offsetof(NetThread, now) == 0x378);
+static_assert(offsetof(NetThread, max_execute_to) == 0x314);
+static_assert(offsetof(NetThread, max_execute_received) == 0x364);
 static_assert(offsetof(NetThread, status_steps) == 0x380);
 static_assert(offsetof(NetThread, bad_packet_times) == 0xe20);
 static_assert(offsetof(NetThread, last_status) == 0xe74);

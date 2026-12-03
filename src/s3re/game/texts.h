@@ -901,6 +901,13 @@ inline constexpr GameText kNetOnNetCurrentStep{0x69cdd0};    // "NET: OnNetCurre
 inline constexpr GameText kNetCurrentStepRefused{0x69cda4};  // "NET: CurrentStep due to TTP not accepted"
 inline constexpr GameText kLpMsg{0x69f954};               // "lpMsg" (CEventFile::ReadEvent's out-of-memory throw)
 inline constexpr GameText kNetHelpSourceFile{0x69f8c4};  // "E:\Siedler3\Dirk\nethelp.cpp"
+inline constexpr GameText kNetMaxExecuteToReceived{0x69ce0c};  // "NET: MaxExecuteToReceived: %u, %u"
+inline constexpr GameText kNetOnNetNewHost{0x69cdf0};  // "NET: OnNetNewHost: %u %i"
+inline constexpr GameText kNetSessionDescFlags{0x69d630};  // "NET: dpsd->dwFlags: %u"
+inline constexpr GameText kNetSetPlayerDataNoNetId{0x69d52c};  // "NET: SetPlayerData: no netid known for player %x"
+inline constexpr GameText kNetCreateRemotePlayer{0x69d560};  // "NET: CreateRemotePlayer mit Id %x"
+inline constexpr GameText kLpPlayer{0x69d350};  // "lpPlayer"
+inline constexpr GameText kNetSyncEntry{0x69d790};  // "NET: Sync entry %x %u"
 inline constexpr GameText kMenuNetThreadFile{0x69b98c};  // "E:\Siedler3\Dirk\MenuNetThread.cpp"
 inline constexpr GameText kMenuNetThreadInitDone{0x69b9b0};  // "Menus::CNetThread: Initialisierung abgeschlossen"
 inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"

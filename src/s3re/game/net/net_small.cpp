@@ -81,7 +81,7 @@
 //   cleared (WCIsvSListBase::clearAndDestroy), the timer (+0x6c) stopped,
 //   CGameThread::OnExit. EAX: its.
 // Menu_LeaveSessionState (0x004619d0; was Menu_sub_4619d0): BeginNet
-//   Operation(0) on the shared data (+0x44), Net_sub_471510 on +0x48,
+//   Operation(0) on the shared data (+0x44), CNetSession::CloseJoining on +0x48,
 //   holding the settings lock: shared data +8 = 6; EndNetOperation(0).
 //   EAX: its.
 // Menu_RemoveWaitable (0x00462ff0; was Menu_sub_462ff0): (key) ret 4:
@@ -168,7 +168,7 @@ constexpr std::uintptr_t kEndNetOperation = 0x004682a0;         // CMenuSharedDa
 constexpr std::uintptr_t kGetLock = 0x004672d0;                 // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;           // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;             // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kNetSession471510 = 0x00471510;        // Net_sub_471510
+constexpr std::uintptr_t kNetSession471510 = 0x00471510;        // CNetSession::CloseJoining
 constexpr std::uintptr_t kListGet = 0x0060b500;                 // WCIsvSListBase::get (ours)
 constexpr std::uintptr_t kWaitableIsSame = 0x0060c500;          // Win32::CWin32Waitable::IsSame (ours)
 constexpr std::uintptr_t kBareResize463510 = 0x00463510;        // Menu_sub_463510

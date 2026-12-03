@@ -1173,3 +1173,28 @@ SPECS += [
          # need a length, but the copy has just emptied that string
          exempt_blocks=(0x0046000c, 0x0046001d, 0x00460038, 0x0046005f)),
 ]
+
+
+# -- net-r15: CNetThread / CNetSession small members (net/net_session_small.cpp).
+def nss_max_execute_presets(rng, pool, args):
+    return [(0x88, rng.choice([0, 1]), 1)]
+
+
+def nss_player_data_presets(rng, pool, args):
+    local_id = rng.getrandbits(32)
+    player_id = local_id if rng.random() < 0.25 else rng.getrandbits(32)
+    return [(0x100, rng.choice([0, 0, 0, 1, rng.randrange(256)]), 1), (0xf8, WORLD_BASE + 0x2000, 4),
+            (0x2008, local_id, 4), (0x2048, player_id, 4)]
+
+
+SPECS += [
+    Spec("CNetThread_OnMaxExecuteTo", 0x0046d7c0, "thiscall",
+         [one_of(WORLD_BASE + 0x2000), lambda rng, pool: rng.randrange(20)], presets=nss_max_execute_presets,
+         callees={0x0046f250: (0, "thiscall", "probe")}),
+    # EAX: what the path leaves (CGameLocalPlayer::vf07 replaces AL).
+    Spec("CNetSession_SetPlayerData", 0x00470aa0, "thiscall", [one_of(WORLD_BASE + 0x2040)], eax_mask=0,
+         presets=nss_player_data_presets,
+         callees={0x00431900: (0, "thiscall", "probe"),
+                  0x00434ec0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0xFFFFFFFF if h & 1 else h & 0xff),
+                  0x00435820: (1, "thiscall", "probe")}),
+]

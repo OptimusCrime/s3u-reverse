@@ -1454,3 +1454,12 @@ address,name,type,status,notes
 0x006572fc,vtables::kMenuCNetThread,vtable,identified,Menus::CNetThread vtable (RTTI; Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
 0x006572f0,vtables::kMenuCNetThread_sub4,vtable,identified,Menus::CNetThread's handle part at +4 (Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
 0x00657354,vtables::kWaitableValListBase_Menu,vtable,identified,"Vtable stored in Menus::CNetThread's waitable bag list (+0x54) before its base destructor 0x462f80 (~CNetThread 0x45f170). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp."
+0x0069ce0c,texts::kNetMaxExecuteToReceived,char[],identified,"String ""NET: MaxExecuteToReceived: %u, %u"" (CNetThread_OnMaxExecuteTo 0x46d7c0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069cdf0,texts::kNetOnNetNewHost,char[],identified,"String ""NET: OnNetNewHost: %u %i"" (CNetThread_OnNetNewHost 0x46d6a0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d630,texts::kNetSessionDescFlags,char[],identified,"String ""NET: dpsd->dwFlags: %u"" (CNetSession_CloseJoining 0x471510). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d52c,texts::kNetSetPlayerDataNoNetId,char[],identified,"String ""NET: SetPlayerData: no netid known for player %x"" (CNetSession_SetPlayerData 0x470aa0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d560,texts::kNetCreateRemotePlayer,char[],identified,"String ""NET: CreateRemotePlayer mit Id %x"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d350,texts::kLpPlayer,char[],identified,"String ""lpPlayer"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d790,texts::kNetSyncEntry,char[],identified,"String ""NET: Sync entry %x %u"" (CNetSession_CombinedSyncFlags 0x471df0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x006576d0,vtables::kCNetBounceThread,vtable,identified,CNetBounceThread vtable (RTTI; ~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.
+0x006576c4,vtables::kCNetBounceThread_sub4,vtable,identified,CNetBounceThread's handle part at +4 (~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.

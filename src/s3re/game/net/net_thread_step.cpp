@@ -35,8 +35,8 @@
 //   rest (CNetThread_Crc32 0x46dbd0 with (size - 4) >> 2 dwords) its
 //   messages from offset 4 on (each at offset & ~3, advancing by its byte
 //   2, while below size) go by type (byte 0) to: 6 PassToLogic 0x46c8b0,
-//   0x10 NoOp_ret8 0x45c380, 0x13 Net_sub_46d190, 0x16 Net_sub_46d6a0,
-//   0x17 Net_sub_46d7c0, 0x20 OnNetCurrentStep 0x46d610, 0x21
+//   0x10 NoOp_ret8 0x45c380, 0x13 Net_sub_46d190, 0x16 CNetThread::OnNetNewHost 0x46d6a0,
+//   0x17 CNetThread::OnMaxExecuteTo 0x46d7c0, 0x20 OnNetCurrentStep 0x46d610, 0x21
 //   Net_sub_46c8d0 (message, i); 0x11 Net_sub_46d370, 0x12 OnNetAnnounce
 //   0x46cbd0, 0x18 CorrectExecuteTo 0x46d820, 0x22 PostStatus 0x46db40
 //   (message); others: the log "Invalid NetMessage %i" and the packet's
