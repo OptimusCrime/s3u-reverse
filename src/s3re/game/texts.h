@@ -129,6 +129,29 @@ inline constexpr GameText kDuringResize{0x7a355c};      // "PROT: During Resize"
 inline constexpr GameText kDuringAppend{0x7a3548};      // "PROT: During Append"
 // wip/lobby-r14: Dirk\Lobby.cpp (net/lobby_message_handler.cpp, net/lobby_winsock.cpp)
 inline constexpr GameText kLobbyFile{0x7a2358};  // "E:\Siedler3\Dirk\Lobby.cpp"
+// wip/lobby-r15: the size checks of the lobby messages' field getters (net/lobby_message_fields.cpp)
+// "GetSize () == sizeof (MsgHeader) + sizeof (int) + sizeof (unsigned int)"
+inline constexpr GameText kSizeIsHeaderIntUint{0x7a23b8};
+// "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (DPID)"
+inline constexpr GameText kSizeAboveHeaderUintDpid{0x7a2420};
+// "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)"
+inline constexpr GameText kSizeAboveHeaderTwoUints{0x7a2468};
+// "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)"
+inline constexpr GameText kSizeIsHeaderTwoUints{0x7a2584};
+// "GetSize () > sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int) " (with a trailing space)
+inline constexpr GameText kSizeAboveHeaderTwoUintsSpace{0x7a2600};
+// "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (DPID)"
+inline constexpr GameText kSizeIsHeaderUintDpid{0x7a26a0};
+// "GetSize () > sizeof (MsgHeader) + 3*sizeof (unsigned int)"
+inline constexpr GameText kSizeAboveHeaderThreeUints{0x7a2750};
+// Lobby::CSocketError (net/lobby_socket_error.cpp)
+inline constexpr GameText kHostNotNull{0x7a29f0};   // "host != NULL"
+inline constexpr GameText kWinsockError{0x7a2a24};  // "Winsock Error #"
+// Lobby::CUDPSession (net/lobby_udp_session.cpp)
+inline constexpr GameText kRetvalZero{0x7a2adc};            // "retval == 0"
+inline constexpr GameText kSocketValid{0x7a2ae8};           // "sock != INVALID_SOCKET"
+inline constexpr GameText kRetvalNotSocketError{0x7a2b00};  // "retval != SOCKET_ERROR"
+inline constexpr GameText kNoDataReady{0x7a2b2c};           // "No data ready for read on socket"
 inline constexpr GameText kWsock32Dll{0x7a29e4};  // "wsock32.dll"
 // Lobby::CWinsockLoader's entry point names (GetProcAddress), in load order.
 inline constexpr GameText kWsSocket{0x7a29dc};           // "socket"

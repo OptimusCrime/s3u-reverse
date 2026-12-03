@@ -268,19 +268,25 @@ cast within ~8 tiles of the map edge (kept).
   GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
   with the same seed and look at what case 159 compares.
 
-- **Lobby.cpp, rest of the lobby group (lobby-r14).** 83 functions done
-  (net/lobby_winsock.cpp, lobby_message_handler.cpp, lobby_messages.cpp,
-  lobby_socket_address.cpp); 103 of `tools/round_groups.py lobby` left.
-  Next family: the ~19 CLM message field getters (0x5e1e30, 0x5e2080,
-  0x5e22f0, 0x5e2540, 0x5e4970, 0x5e4bc0, 0x5e4ed0, 0x5e5120, 0x5e5370,
-  0x5e5940, 0x5e5b90, 0x5e5de0, 0x5e6920, 0x5e6b70, 0x5e6dc0, 0x5e7b60,
-  0x5e7db0, 0x5e8000, 0x5e83f0, plus the string getters 0x5e55f0 / 0x5e6060
-  / 0x5e7040): a size assert (`GetSize () == / > ...` text, Lobby.cpp line)
-  through Lobby::ThrowDataError 0x5ffcc0, then field 0x602580 /
-  0x600f10 (protocol.cpp) at offset 4/8/12; they share one shape and can
-  be table-driven like the unhandled-message handlers. Also left:
-  CSocketError ctor 0x5ed800 / dtor 0x5ed990 / deleting 0x5ed970,
-  CSocketAddress::Resolve 0x5ed710, the assert in 0x5edd80
-  (`host != NULL`), the remaining CLM constructors with string/list
-  fields (CLMAddPlayerToGroup 0x5e4e10, CLMAddGroupToGroup 0x5e2d60 ...),
-  0x5e1cb0 (two-string equality, caller 0x5ddb60) and 0x5e2b50.
+- **Lobby.cpp, rest of the lobby group (lobby-r14, lobby-r15).** r14 did
+  83 functions, r15 78 (net/lobby_message_fields.cpp: the CLM field
+  getters; lobby_messages.cpp: the group-request constructors;
+  lobby_socket_error.cpp: CSocketError, ThrowSocketError, Resolve;
+  lobby_address_compare.cpp; lobby_udp_session.cpp). 21 of
+  `tools/round_groups.py lobby` left, all larger:
+  CLMLobbyServerList::GetServers 0x5e1710 (a WCValOrderedVector<CServerData>
+  built from string pairs); message readers 0x5e8640, 0x5e8a40, 0x5e9220,
+  0x5e9b70, 0x5ea0f0, 0x5ec000 (lists/records out of CLM messages);
+  0x5eae00 / 0x5ebbb0 (size assert "GetSize () >= pos +
+  GetUserDescriptionDatasize ()" 0x7a28ac, line 0x643; they use
+  CLMUpdateGroup::GetCount 0x5eac10); CLMGameStatus ctor 0x5ec280 (id
+  0x1f); 0x5eca70 (CAddress ctor/dtor), 0x5ecee0; CUDPSession::Receive
+  0x5ee5d0 (recvfrom, then the sender looked up / inserted in the sorted
+  vector, inlined Watcom insert) and AddSender 0x5ee8a0 (the same insert;
+  the LobbyUDPSession_* tests already call the original to fill sessions);
+  0x5f3fc0, 0x5f40b0, 0x5f40f0, 0x5f4390, 0x5f4610 and the 24-byte-element
+  Watcom vector resizes 0x5f4740 / 0x5f4830 (Lobby.cpp..graphicsdata.cpp).
+  The CUDPSession constructor/destructor/Open/RemoveSender have in-process
+  evidence only (no emulator spec: WinSock fakes, Watcom vector and the
+  exception-frame unwind actions); an emulator spec with WinSock wrapper
+  probes and a vector preset would add to it.

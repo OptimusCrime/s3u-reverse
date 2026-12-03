@@ -24,6 +24,22 @@
 //   CLMCheckFileVersion (0x005e8380; id 17) (a, b, c) ret 0xc: three dwords.
 //   CLMGetTextMessage (0x005ea2c0; id 22) and CLMGetImageList (0x005ebf50;
 //     id 29) (a) ret 4: dword a.
+//   CLMAddGroupToGroup (0x005e2d60; id 15) and CLMAddGroupToGroup2
+//     (0x005e3b40; id 32) (a, b, text1, text2, text3, flags, d, group) ret
+//     0x20: AppendField(&a, 4), AppendField(&b, 4), AppendField(&flags, 4),
+//     dword d, the three texts; if flags & 0x400 the group record: its
+//     sockaddr (CSocketAddress::CopySockAddr 0x5ed1d0, which resolves a host
+//     name first; the 16 bytes copied once more), its GUID (+0x24, 16
+//     bytes), dwords +0x34, +0x38, +0x3c (CGroupInfo), and +0x40, +0x44 for
+//     CLMAddGroupToGroup2 (CGroupEntry).
+//   CLMAddPlayerToGroup (0x005e4e10; id 12) (a, b, text1, address, text2)
+//     ret 0x14: AppendField(&a, 4), AppendField(&b, 4), the address's
+//     sockaddr, text2, text1.
+//   CLMUpdateGroup (0x005ea320; id 25) (a, b, text1, text2, text3, c, d,
+//     group, p, n) ret 0x28: dwords a, b, c, d, the texts, the group record
+//     (CGroupInfo, always), dword n, AppendField(p, n).
+//   (wip/lobby-r15.) The texts and the group record are those the field
+//   getters of lobby_message_fields.cpp read back.
 // An exception while appending (out of memory) destroys the CLMGeneric
 // (~CLMGeneric 0x602190) on the way out; ours does it in an SEH filter that
 // lets the exception pass on (the original's unwinding does it a little
@@ -38,6 +54,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <cstring>
 #include <iterator>
 
 namespace s3re::game {
@@ -66,7 +83,29 @@ enum LobbyMessageId : std::uint32_t {
     kIdGetImageList = 29,
     kIdChatMessage2 = 30,
     kIdChatCommand = 34,
+    kIdAddPlayerToGroup = 12,
+    kIdAddGroupToGroup = 15,
+    kIdUpdateGroup = 25,
+    kIdAddGroupToGroup2 = 32,
 };
+
+constexpr std::uintptr_t kCopySockAddr = 0x005ed1d0;  // CSocketAddress::CopySockAddr(result) (resolves first)
+constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
+
+// A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
+// constructors read it.
+#pragma pack(push, 1)
+struct GroupRecord {
+    std::uint8_t address[0x24];  // CSocketAddress
+    std::uint8_t guid[16];       // +0x24
+    std::uint32_t a;             // +0x34
+    std::uint32_t b;             // +0x38
+    std::uint32_t c;             // +0x3c
+    std::uint32_t d;             // +0x40 (CGroupEntry)
+    std::uint32_t e;             // +0x44 (CGroupEntry)
+};
+#pragma pack(pop)
+static_assert(sizeof(GroupRecord) == 0x48);
 
 void AppendField(void* self, const void* bytes, std::uint32_t size) {
     reinterpret_cast<void(__fastcall*)(void*, void*, const void*, std::uint32_t)>(kAppendField)(self, nullptr, bytes,
@@ -79,6 +118,28 @@ void AppendDword(void* self, std::uint32_t value) {
 
 void AppendString(void* self, const String* text) {
     reinterpret_cast<void(__fastcall*)(void*, void*, const String*)>(kAppendString)(self, nullptr, text);
+}
+
+// The sockaddr of a CSocketAddress (resolved first), copied once more.
+void AppendSockAddr(void* self, const void* address) {
+    std::uint8_t resolved[16];
+    const auto* p = reinterpret_cast<const std::uint8_t*(__fastcall*)(const void*, void*, void*)>(kCopySockAddr)(
+        address, nullptr, resolved);
+    std::uint8_t copy[16];
+    std::memcpy(copy, p, sizeof(copy));
+    AppendField(self, copy, sizeof(copy));
+}
+
+void AppendGroup(void* self, const GroupRecord* group, bool entry) {
+    AppendSockAddr(self, group);
+    AppendField(self, group->guid, sizeof(group->guid));
+    AppendDword(self, group->a);
+    AppendDword(self, group->b);
+    AppendDword(self, group->c);
+    if (entry) {
+        AppendDword(self, group->d);
+        AppendDword(self, group->e);
+    }
 }
 
 int DestroyAndPass(void* self) {
@@ -189,6 +250,79 @@ void* __fastcall Lobby_CLMGetImageList_Construct(void* self, void*, std::uint32_
     return Build(self, kIdGetImageList, vtables::kCLMGetImageList, [&] { AppendDword(self, value); });
 }
 
+namespace {
+
+void* AddGroup(void* self, std::uint32_t id, std::uint32_t vtable, bool entry, std::uint32_t a, std::uint32_t b,
+               const String* text1, const String* text2, const String* text3, std::uint32_t flags, std::uint32_t d,
+               const GroupRecord* group) {
+    return Build(self, id, vtable, [&] {
+        AppendField(self, &a, sizeof(a));
+        AppendField(self, &b, sizeof(b));
+        AppendField(self, &flags, sizeof(flags));
+        AppendDword(self, d);
+        AppendString(self, text1);
+        AppendString(self, text2);
+        AppendString(self, text3);
+        if ((flags & kGroupHasAddress) != 0) {
+            AppendGroup(self, group, entry);
+        }
+    });
+}
+
+}  // namespace
+
+// Purpose: Builds the request that adds a group (its texts and, when the
+// flags say so, its address record) to a lobby group, probably when a game
+// is opened in the lobby.
+void* __fastcall Lobby_CLMAddGroupToGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                    const String* text1, const String* text2, const String* text3,
+                                                    std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
+    return AddGroup(self, kIdAddGroupToGroup, vtables::kCLMAddGroupToGroup, false, a, b, text1, text2, text3, flags,
+                    d, group);
+}
+
+// Purpose: The same request with the larger group record (CGroupEntry).
+void* __fastcall Lobby_CLMAddGroupToGroup2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                     const String* text1, const String* text2, const String* text3,
+                                                     std::uint32_t flags, std::uint32_t d, const GroupRecord* group) {
+    return AddGroup(self, kIdAddGroupToGroup2, vtables::kCLMAddGroupToGroup2, true, a, b, text1, text2, text3,
+                    flags, d, group);
+}
+
+// Purpose: Builds the request that adds a player (two values, a text, the
+// network address of the player and a second text) to a lobby group.
+void* __fastcall Lobby_CLMAddPlayerToGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                     const String* text1, const void* address,
+                                                     const String* text2) {
+    return Build(self, kIdAddPlayerToGroup, vtables::kCLMAddPlayerToGroup, [&] {
+        AppendField(self, &a, sizeof(a));
+        AppendField(self, &b, sizeof(b));
+        AppendSockAddr(self, address);
+        AppendString(self, text2);
+        AppendString(self, text1);
+    });
+}
+
+// Purpose: Builds the request that updates a lobby group (values, texts,
+// its address record and a block of data).
+void* __fastcall Lobby_CLMUpdateGroup_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                const String* text1, const String* text2, const String* text3,
+                                                std::uint32_t c, std::uint32_t d, const GroupRecord* group,
+                                                const void* data, std::uint32_t size) {
+    return Build(self, kIdUpdateGroup, vtables::kCLMUpdateGroup, [&] {
+        AppendDword(self, a);
+        AppendDword(self, b);
+        AppendDword(self, c);
+        AppendDword(self, d);
+        AppendString(self, text1);
+        AppendString(self, text2);
+        AppendString(self, text3);
+        AppendGroup(self, group, false);
+        AppendDword(self, size);
+        AppendField(self, data, size);
+    });
+}
+
 using LogonFn = void*(__fastcall*)(void*, void*, const String*, const String*, std::uint32_t, const String*);
 using TwoFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 using NoneFn = void*(__fastcall*)(void*, void*);
@@ -196,6 +330,13 @@ using ChatMessageFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint3
 using ChatCommandFn = void*(__fastcall*)(void*, void*, std::uint32_t, const String*, std::uint32_t);
 using ThreeFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using OneFn = void*(__fastcall*)(void*, void*, std::uint32_t);
+using AddGroupFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const String*,
+                                     const String*, std::uint32_t, std::uint32_t, const GroupRecord*);
+using AddPlayerFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const void*,
+                                      const String*);
+using UpdateGroupFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, const String*, const String*,
+                                        const String*, std::uint32_t, std::uint32_t, const GroupRecord*, const void*,
+                                        std::uint32_t);
 
 S3RE_HOOK(0x005e1d50, Lobby_CLMLogon_Construct, LogonFn, Original_Lobby_CLMLogon_Construct, Lobby_CLMLogon_Construct);
 S3RE_HOOK(0x005e1dd0, Lobby_CLMResult_Construct, TwoFn, Original_Lobby_CLMResult_Construct,
@@ -216,6 +357,14 @@ S3RE_HOOK(0x005ea2c0, Lobby_CLMGetTextMessage_Construct, OneFn, Original_Lobby_C
           Lobby_CLMGetTextMessage_Construct);
 S3RE_HOOK(0x005ebf50, Lobby_CLMGetImageList_Construct, OneFn, Original_Lobby_CLMGetImageList_Construct,
           Lobby_CLMGetImageList_Construct);
+S3RE_HOOK(0x005e2d60, Lobby_CLMAddGroupToGroup_Construct, AddGroupFn, Original_Lobby_CLMAddGroupToGroup_Construct,
+          Lobby_CLMAddGroupToGroup_Construct);
+S3RE_HOOK(0x005e3b40, Lobby_CLMAddGroupToGroup2_Construct, AddGroupFn, Original_Lobby_CLMAddGroupToGroup2_Construct,
+          Lobby_CLMAddGroupToGroup2_Construct);
+S3RE_HOOK(0x005e4e10, Lobby_CLMAddPlayerToGroup_Construct, AddPlayerFn, Original_Lobby_CLMAddPlayerToGroup_Construct,
+          Lobby_CLMAddPlayerToGroup_Construct);
+S3RE_HOOK(0x005ea320, Lobby_CLMUpdateGroup_Construct, UpdateGroupFn, Original_Lobby_CLMUpdateGroup_Construct,
+          Lobby_CLMUpdateGroup_Construct);
 
 // ---------------------------------------------------------------------------
 // Tests: each constructor run by the original and ours on objects with the
@@ -243,6 +392,8 @@ static_assert(sizeof(MessageObject) == 0x14);
 struct Inputs {
     std::uint32_t d[4];
     String s[3];
+    GroupRecord group;  // its host name empty (nothing to resolve)
+    std::uint8_t data[24];
 };
 
 String MakeText(test::Context& ctx, char* storage) {
@@ -308,9 +459,28 @@ void* RunGetImageList(bool o, void* self, const Inputs& in) {
                                                                                                        in.d[0]);
 }
 
+void* RunAddGroup(bool o, void* self, const Inputs& in) {
+    return Pick<AddGroupFn>(o, Original_Lobby_CLMAddGroupToGroup_Construct, &Lobby_CLMAddGroupToGroup_Construct)(
+        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
+}
+void* RunAddGroup2(bool o, void* self, const Inputs& in) {
+    return Pick<AddGroupFn>(o, Original_Lobby_CLMAddGroupToGroup2_Construct, &Lobby_CLMAddGroupToGroup2_Construct)(
+        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group);
+}
+void* RunAddPlayer(bool o, void* self, const Inputs& in) {
+    return Pick<AddPlayerFn>(o, Original_Lobby_CLMAddPlayerToGroup_Construct, &Lobby_CLMAddPlayerToGroup_Construct)(
+        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.group, &in.s[1]);
+}
+void* RunUpdateGroup(bool o, void* self, const Inputs& in) {
+    return Pick<UpdateGroupFn>(o, Original_Lobby_CLMUpdateGroup_Construct, &Lobby_CLMUpdateGroup_Construct)(
+        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.s[1], &in.s[2], in.d[2], in.d[3], &in.group, in.data,
+        in.d[3] % (sizeof(in.data) + 1));
+}
+
 const Runner kRunners[] = {&RunLogon,       &RunResult,       &RunLogout,           &RunChatMessage,
                            &RunChatCommand, &RunRemoveGroup,  &RunRemovePlayer,     &RunCheckFileVersion,
-                           &RunGetTextMessage, &RunGetImageList};
+                           &RunGetTextMessage, &RunGetImageList, &RunAddGroup,         &RunAddGroup2,
+                           &RunAddPlayer,      &RunUpdateGroup};
 
 int CompareMessages(test::Context& ctx, const Runner* runners, int count, int cases) {
     int failures = 0;
@@ -324,6 +494,12 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
         for (int k = 0; k < 3; ++k) {
             in.s[k] = MakeText(ctx, texts[k]);
         }
+        if (ctx.rng().Chance(1, 2)) {
+            in.d[2] ^= kGroupHasAddress;  // the group record with or without its address
+        }
+        ctx.rng().Fill(&in.group, sizeof(in.group));
+        std::memset(in.group.address + 0x14, 0, sizeof(String));  // the host name: no buffer, empty
+        ctx.rng().Fill(in.data, sizeof(in.data));
         MessageObject a{}, b{};
         ctx.rng().Fill(&a, sizeof(a));
         b = a;

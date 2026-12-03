@@ -72,16 +72,22 @@ void AssignThroughTemporaries(String* target, const char* text) {
 
 }  // namespace
 
-// ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.
-[[noreturn]] void LobbyAssertFalse(std::int32_t line) {
+// A failed ASSERT(condition) at Dirk\Lobby.cpp `line` (`condition`: the
+// expression's text): throws the lobby's data error.
+[[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line) {
     String file{};
     msvc6::String_Tidy(&file, nullptr, 0);
     AssignThroughTemporaries(&file, texts::kLobbyFile.c_str());
     String text{};
     msvc6::String_Tidy(&text, nullptr, 0);
-    AssignThroughTemporaries(&text, texts::kFalse.c_str());
+    AssignThroughTemporaries(&text, condition.c_str());
     Lobby_ThrowDataError(&text, &file, line);
     __assume(0);  // ThrowDataError never returns
+}
+
+// ASSERT(false) at Dirk\Lobby.cpp `line`: throws the lobby's data error.
+[[noreturn]] void LobbyAssertFalse(std::int32_t line) {
+    LobbyAssertFailed(texts::kFalse, line);
 }
 
 using HandlerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* message);
