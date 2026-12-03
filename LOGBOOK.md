@@ -23,7 +23,13 @@ a batch. The user wants each round followed by the next right away.**
 ask about network again. The user wants the complete evidence set again
 after round 13 (they meant "after the next iteration").
 
-**Round 13 (next): the non-network leftovers**, 228 functions not yet
+**Round 13 is running (started 2026-12-03):** four worktree agents from
+98de2c4: wip/ddraw-r13, wip/console-r13, wip/libs-r13, wip/game-r13 in
+`C:\Users\thoma\Documents\Programming\wt-<name>-r13` (junctions to the
+game folder; remove with `tools/remove_worktree.py`). Each commits to its
+branch only; merge them, regenerate progress, then the full evidence set.
+
+**Round 13: the non-network leftovers**, 228 functions not yet
 verified outside the network/lobby source files (count: functions.csv
 rows with status classified/identified, categories game/crt/stl/watcom/
 thirdparty, source file not Lobby/lobbyclient/netdialogs/protocol/Net/
