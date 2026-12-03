@@ -60,7 +60,7 @@ from unicorn.x86_const import (UC_X86_INS_CPUID, UC_X86_REG_EAX, UC_X86_REG_EBP,
                                UC_X86_REG_EDI, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESI,
                                UC_X86_REG_ESP, UC_X86_REG_FPCW, UC_X86_REG_FS, UC_X86_REG_GDTR,
                                UC_X86_REG_DS, UC_X86_REG_EFLAGS, UC_X86_REG_ES, UC_X86_REG_FPSW,
-                               UC_X86_REG_FPTAG, UC_X86_REG_SS)
+                               UC_X86_REG_FP0, UC_X86_REG_FPTAG, UC_X86_REG_SS)
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -79,6 +79,7 @@ THROWERS = (0x0061e4fa, 0x0061e646, CXX_THROW)  # std::_Xlen, std::_Xran, _CxxTh
 HEAP_OFFSET = 0x01fc0000  # world offset of the fake heap (after specs.SCRATCH)
 HEAP_SIZE = 0x00030000
 TEB_BASE = 0x00300000
+STACK_WINDOW = (64, 32)  # Outcome.registers["stack"]: bytes below / above the return address
 GDT_BASE = 0x00310000
 FLAT_SELECTOR = 2 << 3    # GDT entry 2, RPL 0
 FS_SELECTOR = (3 << 3) | 3  # GDT entry 3, RPL 3
@@ -1454,6 +1455,19 @@ API_HANDLERS.update({
                                                    ("IsBadReadPtr", *args))),
 })
 
+
+def _api_raise_exception(machine, uc, args):
+    """RaiseException(code, flags, count, arguments): recorded with the
+    arguments' contents (count dwords; they lie in the raiser's frame), then
+    returns as if a handler continued (libs-r13: _CxxThrowException run as
+    code, Spec.not_intercepted)."""
+    code, flags, count, pointer = args
+    words = struct.unpack(f"<{min(count, 15)}I", machine.guest_read(pointer, 4 * min(count, 15))) if pointer else ()
+    return 0, ("RaiseException", code, flags, count, *words)
+
+
+API_HANDLERS["RaiseException"] = (4, _api_raise_exception)
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 
@@ -1643,7 +1657,9 @@ class Outcome:
     spec_error: str | None = None    # a call the spec didn't declare
     # Registers after the call that Spec.out_registers may compare (libs-r11:
     # the 64-bit helpers return EDX:EAX, _ftol pops ST(0)): edx, ecx, fptop
-    # (the x87 stack top, FPSW bits 11..13) and fpcw (the control word).
+    # (the x87 stack top, FPSW bits 11..13) and fpcw (the control word);
+    # libs-r13: st0 (the 80-bit top of the x87 stack) and eflags (CF PF AF ZF
+    # SF OF).
     registers: dict[str, int] = field(default_factory=dict)
 
 
@@ -1686,6 +1702,7 @@ class Emulator:
         self.huge_new: int | None = None  # world offset handed out for blocks above HEAP_SIZE (Spec.huge_new)
         self.thrown: int | None = None
         self.thrown_object: tuple = ()  # byte ranges of a thrown object recorded by contents (Spec.thrown_object)
+        self.debug_log_bare = False  # Spec.debug_log_bare: calls of 0x428720 recorded without arguments
         self.not_intercepted: tuple = ()  # intercepted addresses run as code (Spec.not_intercepted)
         self._map_thread_block()
         # Virtual-call and API probes.
@@ -1769,6 +1786,7 @@ class Emulator:
         self.huge_new = None
         self.thrown_object = ()
         self.not_intercepted = ()
+        self.debug_log_bare = False
 
     def _bind_imports(self, path: str) -> None:
         """Points every import of the image at an API probe."""
@@ -2036,6 +2054,12 @@ class Emulator:
         self._code_changed(address, len(data))
 
     def _on_debug_log(self, uc, address, size, user_data):
+        if self.debug_log_bare:
+            # Spec.debug_log_bare (libs-r13): here 0x428720 is the folded empty
+            # destructor the code calls, not a DebugLog; what lies on the
+            # stack where a format would be is the caller's saved register.
+            self.debug_logs.append(("bare",))
+            return
         esp = uc.reg_read(UC_X86_REG_ESP)
         fmt = struct.unpack("<I", bytes(uc.mem_read(esp + 4, 4)))[0]
         base, image_size = self.exe_range
@@ -2196,9 +2220,22 @@ class Emulator:
         outcome.spec_error = self.spec_error
         outcome.popped = uc.reg_read(UC_X86_REG_ESP) - esp
         outcome.saved = {name: uc.reg_read(reg) for name, reg in CALLEE_SAVED.items()}
+        top = (uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7
+        mantissa, exponent = uc.reg_read(UC_X86_REG_FP0 + top)
         outcome.registers = {"edx": uc.reg_read(UC_X86_REG_EDX), "ecx": uc.reg_read(UC_X86_REG_ECX),
-                             "fptop": (uc.reg_read(UC_X86_REG_FPSW) >> 11) & 7,
-                             "fpcw": uc.reg_read(UC_X86_REG_FPCW)}
+                             "fptop": top, "fpcw": uc.reg_read(UC_X86_REG_FPCW),
+                             # libs-r13: the 80-bit ST(0) as exponent << 64 | mantissa (a
+                             # double returned by __frnd / __fload_withFB), and the
+                             # arithmetic flags CF PF AF ZF SF OF (__fload_withFB's ZF).
+                             "st0": (exponent & 0xFFFF) << 64 | mantissa,
+                             "eflags": uc.reg_read(UC_X86_REG_EFLAGS) & 0x8D5,
+                             # libs-r13: compiler support that works on its caller's frame
+                             # (__EH_prolog, _chkstk): the stack from 64 bytes below the
+                             # return address to 32 above it, and the SEH registration
+                             # fs:[0] (STACK_WINDOW).
+                             "stack": int.from_bytes(bytes(uc.mem_read(esp - STACK_WINDOW[0], sum(STACK_WINDOW))),
+                                                     "little"),
+                             "fs0": struct.unpack("<I", bytes(uc.mem_read(TEB_BASE, 4)))[0]}
         undo, self.undo = self.undo, None
         for a, old in undo.items():
             if self.compared(a):

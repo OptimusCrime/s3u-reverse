@@ -44,15 +44,10 @@ LOGBOOK session entry).
   Done (libs-r12): operator new / delete, malloc, the RTTI runtime,
   std::_Xlen / _Xran, _output and its helpers, strftime, _setjmp3; free
   and calloc platform by decision (group "heap").
-  Left (the `report` candidates): the scanf engine _input 0x629011 (2,597
-  bytes) with its helpers 0x629a36..0x629a9e (same approach as _output:
-  in-process against sscanf-style FILEs, emulator spec like Crt_sscanf);
-  _longjmp 0x621fc0 (calls _global_unwind2 / _local_unwind2 and the
-  registration's unwind function: needs an in-process test that jumps
-  out of nested __try frames; libpng's png_error is its only caller);
-  __EH_prolog, _chkstk, _CxxThrowException (compiler support: they work on
-  the caller's frame, an emulator spec has to call them from a stub); the
-  float conversion internals (__cfltcvt and helpers).
+  Done (libs-r13): _input and its helpers, _cfltcvt, _fassign, __frnd,
+  ___add_12, __fload_withFB, _mbsnbicoll, atexit and the CRT's two
+  registrations, _CxxThrowException, __EH_prolog, _chkstk, _longjmp.
+  Left: nothing among the `report` candidates of this list.
 - **DirectDraw renderer: evidence gaps (wip/ddraw-render, 2026-11-26;
   trimmed ddraw-r13).** Every function the old list named is verified now
   (CGameDrawer, the Watcom device/mode vectors, the drawer tree,
@@ -182,11 +177,15 @@ cast within ~8 tiles of the map edge (kept).
   png_init_read_transformations on every decode, but png_build_gamma_table
   is only called under PNG_GAMMA 0x2000 (0x5a6345) and png_do_background
   under PNG_BACKGROUND 0x80; the game's DoDecode never sets either, so both
-  are unreachable in the game: emulator-only evidence would do. Still
-  open: MakeBmpFromFile / MakeBmp / raiseError need probes for the CRT's
-  fopen 0x621543 / fprintf 0x6214d6 / fclose 0x621459 (stack text
-  arguments by contents) and their catch (...) rethrows; raiseError throws
-  a CTextException by value (Spec.thrown_object).
+  are unreachable in the game: emulator-only evidence would do. raiseError
+  is done (libs-r13, thirdparty/paintlib_errors.cpp; its emulator spec
+  shows the fopen / fprintf / fclose probes with the message recorded by
+  contents). Still open: MakeBmpFromFile / MakeBmp (their catch (...)
+  deletes the source and rethrows: a C++ try/catch around the game's
+  throws, or naked code), DoDecode and png_create_read_struct (setjmp in
+  their own frame: our C++ can't call _setjmp3 and be returned to twice;
+  needs assembly like crt_setjmp.cpp), and the three large
+  transformation functions (x87 pow / gamma; libs-r13 ran out of time).
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,
@@ -225,6 +224,17 @@ cast within ~8 tiles of the map edge (kept).
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
+- **CStaticText_MatchOriginal crashes after a heap change (libs-r13,
+  2026-12-03):** with `--test "Static|Watcom|Png|Paintlib|UiControlMembers"`
+  it faults in the game's free (0x6289f2, __sbh_free_block reading a null
+  region) when PaintlibRaiseError_MatchOriginal frees the thrown
+  CTextException's text copies (operator delete, correct by itself); it
+  passes alone, with other filters, and when the copies are leaked (what
+  the test does now). Probably the CStaticText test's string set-up
+  (count bytes 0xfd..0xff, allocator byte from the rectangle's address)
+  frees or shares a block wrongly and only some heap layouts show it.
+  Start: free the copies again in paintlib_errors.cpp and step through
+  CompareStaticText's case at the crash.
 - **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
   (found round 8, 2026-11-28):** it failed in two agents' full runs
   (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when

@@ -83,12 +83,9 @@
   wide-string helper, std::wstring::assign 0x428400), and
   Net_sub_49f4c0..0x49ff00 (nethelp.cpp: GamePlayerSetup members, some
   network-bound).
-- **Credits screen, what is left (libs-r11).** Done: the scanner, layout,
-  fonts, scroller, FileData, CreditsText::Load and CreditsView::Draw
-  (ui/credits_*.cpp). Left: CreditsView::Init 0x5a3fc0 (GetSurfaceDesc /
-  GetDC loops, the path g_gameFolder + "data.dat" through
-  std::string::string_concat_cstr, Load, the string's erase / _Tidy,
-  ReleaseDC, the timer's flags and Restart); cmy::impuls::Now 0x59f2b0 is
+- **Credits screen, what is left (libs-r11).** Done: the whole screen
+  (ui/credits_*.cpp; CreditsView::Init since libs-r11). Left:
+  nothing to reimplement: cmy::impuls::Now 0x59f2b0 is
   a `jmp [GetTickCount]` forwarder (Detours can't hook it, nothing to
   reimplement). The ProtectCD_RunEmbeddedCheck rows in
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left

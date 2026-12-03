@@ -1322,4 +1322,7 @@ inline constexpr GameText kAccessViolationNoRtti{0x65dbcc};  // "Access violatio
 // libs-r12: std::_Xlen / std::_Xran's messages (msvc6/std_xthrow.cpp)
 inline constexpr GameText kStdStringTooLong{0x65db60};          // "string too long"
 inline constexpr GameText kStdInvalidStringPosition{0x65db70};  // "invalid string position"
+// libs-r13: PaintLib's CPicDecoder::raiseError (thirdparty/paintlib_errors.cpp)
+inline constexpr GameText kPaintlibDecoderError{0x73358c};  // "Decoder error: %s\n"
+inline constexpr GameText kPaintlibTraceMode{0x7335b4};     // "a+t" (fopen mode of the trace file)
 }  // namespace s3re::game::texts

@@ -22,10 +22,11 @@
 //   0x00458ff0 <unsigned int, String>                             pair 0x14, its destructor 0x459440
 //   0x004591b0 <unsigned int, WCValOrderedVector<String>>         pair 0x20, its destructor 0x459550
 //   0x00472dc0 <unsigned long, WCPtrSortedVector<CExecuteType>>   pair 0x20, its destructor 0x473290
-// (0x00472eb0, <unsigned long, CNetSession::CSyncInfo>, is left to the
-// original: its pair destructor is folded into DebugLog's bare `ret`, which
-// the original calls with the caller's saved EDI where DebugLog's format
-// argument would be; the emulator records that and C++ can't reproduce it.)
+//   0x00472eb0 <unsigned long, CNetSession::CSyncInfo>            pair 0x0c, its destructor 0x428720
+//     (empty: folded into DebugLog's bare `ret`; the original calls it with
+//     the caller's saved EDI where DebugLog's format would be, which
+//     DebugLog ignores; the emulator spec records the call without
+//     arguments, Spec.debug_log_bare, libs-r13)
 //   0x0060a760 <unsigned int, Lobby::CLMMessageBlock>             pair 0x28, its destructor 0x60b2d0
 
 #include "hooks.h"
@@ -231,6 +232,9 @@ std::uint32_t __fastcall SkipDestroyNode_4591b0(std::uint32_t self, void*, std::
 std::uint32_t __fastcall SkipDestroyNode_472dc0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
     return DestroyNode(self, node, level, 0x20, 0x00473290);
 }
+std::uint32_t __fastcall SkipDestroyNode_472eb0(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
+    return DestroyNode(self, node, level, 0x0c, 0x00428720);
+}
 std::uint32_t __fastcall SkipDestroyNode_60a760(std::uint32_t self, void*, std::uint32_t node, std::uint32_t level) {
     return DestroyNode(self, node, level, 0x28, 0x0060b2d0);
 }
@@ -243,6 +247,8 @@ S3RE_HOOK(0x004591b0, SkipDestroyNode_4591b0, SkipDestroyNodeFn, Original_SkipDe
           SkipDestroyNode_4591b0);
 S3RE_HOOK(0x00472dc0, SkipDestroyNode_472dc0, SkipDestroyNodeFn, Original_SkipDestroyNode_472dc0,
           SkipDestroyNode_472dc0);
+S3RE_HOOK(0x00472eb0, SkipDestroyNode_472eb0, SkipDestroyNodeFn, Original_SkipDestroyNode_472eb0,
+          SkipDestroyNode_472eb0);
 S3RE_HOOK(0x0060a760, SkipDestroyNode_60a760, SkipDestroyNodeFn, Original_SkipDestroyNode_60a760,
           SkipDestroyNode_60a760);
 
@@ -269,6 +275,7 @@ const std::vector<DestroyNodePair>& DestroyNodePairs() {
         {Original_SkipDestroyNode_458ff0, &SkipDestroyNode_458ff0, 0x458ff0, 0x14},
         {Original_SkipDestroyNode_4591b0, &SkipDestroyNode_4591b0, 0x4591b0, 0x20},
         {Original_SkipDestroyNode_472dc0, &SkipDestroyNode_472dc0, 0x472dc0, 0x20},
+        {Original_SkipDestroyNode_472eb0, &SkipDestroyNode_472eb0, 0x472eb0, 0x0c},  // destructor: DebugLog, not stubbed
         {Original_SkipDestroyNode_60a760, &SkipDestroyNode_60a760, 0x60a760, 0x28},
     };
     return table;

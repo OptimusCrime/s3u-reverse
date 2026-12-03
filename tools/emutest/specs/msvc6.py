@@ -12165,3 +12165,273 @@ SPECS += [
          [one_of(WORLD_BASE + CRT_SETJMP_BUFFER), lambda rng, pool: rng.randrange(10)] + [anything] * 8,
          globals=crt_setjmp_globals),
 ]
+
+# -- libs-r13: the scanf engine _input and its helpers (msvc6/crt_input.cpp) --
+# A string FILE at CRI_FILE (as sscanf makes it; sometimes a count shorter
+# than the text, or negative), a random format at CRI_FORMAT (literals and
+# white space, every conversion with '*', widths including 0, the sizes h l
+# w L I64 F N, sets with ranges, '^' and a leading ']', unknown conversions,
+# "%%"), a text made for it at CRI_TEXT and the targets' addresses at
+# CRI_ARGS. _pctype points at a C-locale class table in the world in which
+# 0xe4 is sometimes a DBCS lead byte; __mb_cur_max is sometimes 2 (_isctype
+# runs as code). _filbuf / _ungetc_lk / mbtowc / _fassign run as code.
+# The emulator's stack is zeroed, so the original's uninitialized last
+# character is 0 like ours: empty formats and a first %n are tested here
+# (not in-process).
+CRI_FILE = 0x01E7D000
+CRI_FORMAT = 0x01E7D100
+CRI_TEXT = 0x01E7D200
+CRI_ARGS = 0x01E7D400
+CRI_TARGETS = 0x01E7D800  # 8 slots of 0x80 bytes
+CRI_PCTYPE = 0x01E7E000   # 257 entries, [0] for EOF
+CRI_CONVERSIONS = (b"d", b"i", b"u", b"o", b"x", b"X", b"p", b"n", b"c", b"s", b"e", b"f", b"g", b"E", b"G",
+                   b"[", b"%", b"k", b"C", b"S", b"D", b"F")
+CRI_SIZES = (b"", b"", b"", b"", b"h", b"l", b"w", b"L", b"I64", b"I6", b"F", b"N", b"hh", b"ll")
+CRI_SETS = (b"a-z]", b"^,]", b"]a-]", b"^ \t]", b"0-9a-f]", b"z-a]", b"-ab-]", b"^]]", b"x]", b"\xe4\xf6]")
+CRI_NUMBERS = (b"0", b"-0", b"+7", b"0x1F", b"0X", b"0x", b"017", b"089", b"-12345678901", b"4294967295",
+               b"ffff", b"-x1", b"+", b"-", b"1e5", b"-2.5e-3", b".5", b"1.", b"3.25E+2", b"1e", b"e5", b"12abc",
+               b"0xg", b"18446744073709551617", b"1" * 360)
+
+
+def cri_class(c):
+    """The C locale's _pctype entry of character c (0..255)."""
+    bits = 0
+    if 0x41 <= c <= 0x5A:
+        bits |= 0x01
+    if 0x61 <= c <= 0x7A:
+        bits |= 0x02
+    if 0x30 <= c <= 0x39:
+        bits |= 0x04
+    if c in (9, 10, 11, 12, 13, 32):
+        bits |= 0x08
+    if 0x21 <= c <= 0x2F or 0x3A <= c <= 0x40 or 0x5B <= c <= 0x60 or 0x7B <= c <= 0x7E:
+        bits |= 0x10
+    if c < 32 or c == 127:
+        bits |= 0x20
+    if c == 32:
+        bits |= 0x40
+    if 0x30 <= c <= 0x39 or 0x41 <= c <= 0x46 or 0x61 <= c <= 0x66:
+        bits |= 0x80
+    return bits
+
+
+# Rare paths: white space runs in the format, a width ending at the sign
+# after a float's 'e' (0x6293c1), the input ending before a last "%n"
+# (0x6299d9).
+CRI_SPECIAL = ((b"%d  \t%d", b"1 \t 2"), (b"%x \n %s", b"ff  ab"), (b"%2e", b"1e+5"), (b"%3f", b"12e-4"),
+               (b"%2g", b"5E+1"), (b"%2le", b"7e-"), (b"%d%n", b"12"), (b"%s%n", b"ab"), (b"%c%n", b"x"),
+               (b"%d %n", b"5"))
+
+
+def cri_format_and_text(rng):
+    fmt, text = bytearray(), bytearray()
+    if rng.random() < 0.03:
+        return b"", b"12 ab"
+    if rng.random() < 0.08:
+        return rng.choice(CRI_SPECIAL)
+    for _ in range(1 + rng.randrange(6)):
+        if rng.random() < 1 / 3:
+            literal = rng.choice(b"q,;: \t\xe4")
+            fmt.append(literal)
+            if literal == 0xE4:  # a lead byte with its trail byte
+                fmt.append(0x71)
+                text += b"\xe4" + (b"q" if rng.random() < 0.8 else b"z")
+            else:
+                text.append(0x7A if rng.random() < 0.125 else literal)
+        if rng.random() < 0.25:
+            text += bytes(rng.choice(b" \t\n") for _ in range(rng.randrange(4)))
+        conversion = rng.choice(CRI_CONVERSIONS)
+        fmt += b"%"
+        if rng.random() < 1 / 6:
+            fmt += b"*"
+        if rng.random() < 1 / 3:
+            fmt += str(0 if rng.random() < 0.125 else 1 + rng.randrange(4 if rng.random() < 0.5 else 400)).encode()
+        fmt += rng.choice(CRI_SIZES) + conversion
+        if conversion == b"[":
+            fmt += rng.choice(CRI_SETS)
+        if rng.random() < 0.75:
+            text += rng.choice(CRI_NUMBERS)
+        text += bytes(rng.choice(b"0123456789abcdefxX+-.eE ,;:%kq\xe4\xff") for _ in range(rng.randrange(9)))
+    return bytes(fmt), bytes(text[:0x1F0])
+
+
+def cri_presets(rng, pool, args):
+    fmt, text = cri_format_and_text(rng)
+    length = len(text)
+    if rng.random() < 1 / 6:
+        length = rng.randrange(-2, length + 1)
+    fields = [(CRI_FORMAT + i, v, 1) for i, v in enumerate(fmt + b"\0")]
+    fields += [(CRI_TEXT + i, v, 1) for i, v in enumerate(text + b"\0")]
+    fields += [(CRI_ARGS + 4 * k, WORLD_BASE + CRI_TARGETS + 0x80 * k, 4) for k in range(8)]
+    fields += [(CRI_FILE, WORLD_BASE + CRI_TEXT, 4), (CRI_FILE + 4, length & 0xFFFFFFFF, 4),
+               (CRI_FILE + 8, WORLD_BASE + CRI_TEXT, 4), (CRI_FILE + 0xC, 0x49, 4)]
+    lead = rng.random() < 0.5
+    fields += [(CRI_PCTYPE, 0, 2)]
+    fields += [(CRI_PCTYPE + 2 * (1 + c), cri_class(c) | (0x8000 if lead and c == 0xE4 else 0), 2)
+               for c in range(256)]
+    return fields
+
+
+def cri_globals(rng, pool, args):
+    return CRT_FLOAT_CONVERSIONS + [(0x007A5F80, WORLD_BASE + CRI_PCTYPE + 2, 4),
+                                    (0x007A5808, 2 if rng.random() < 0.35 else 1, 4)]
+
+
+def cri_helper_presets(rng, pool, args):
+    text = bytes(rng.choice(b" \t\n\x0b0aZ\xe4\xff") for _ in range(32))
+    return ([(CRI_TEXT + i, v, 1) for i, v in enumerate(text)]
+            + [(CRI_FILE, WORLD_BASE + CRI_TEXT + rng.randrange(8), 4),
+               (CRI_FILE + 4, (rng.randrange(20) - 2) & 0xFFFFFFFF, 4),
+               (CRI_FILE + 8, WORLD_BASE + CRI_TEXT, 4), (CRI_FILE + 0xC, 0x49, 4),
+               (CRI_ARGS, rng.randrange(50), 4)]
+            + [(CRI_PCTYPE, 0, 2)] + [(CRI_PCTYPE + 2 * (1 + c), cri_class(c), 2) for c in range(256)])
+
+
+def cri_char(rng, pool):
+    """A character as _input passes it: a byte or EOF (beyond 255 _isctype
+    would call GetStringTypeW)."""
+    return rng.randrange(256) if rng.random() < 0.9 else 0xFFFFFFFF
+
+
+CRI_FILE_ARG = one_of(WORLD_BASE + CRI_FILE)
+SPECS += [
+    Spec("Crt_Input", 0x00629011, "cdecl",
+         [CRI_FILE_ARG, one_of(WORLD_BASE + CRI_FORMAT), one_of(WORLD_BASE + CRI_ARGS)],
+         presets=cri_presets, globals=cri_globals, callees=CRT_GETPTD,  # mbtowc's / strtod's errno
+         # 0x62993b: `started = 0` for the conversion 'F', which can't occur
+         # (the conversion character is or-ed with 0x20).
+         exempt_blocks=(0x0062993B,)),
+    Spec("Crt_InputHexToDec", 0x00629a36, "cdecl", [cri_char], presets=cri_helper_presets, globals=cri_globals),
+    Spec("Crt_InputInc", 0x00629a6d, "cdecl", [CRI_FILE_ARG], presets=cri_helper_presets),
+    Spec("Crt_InputUnInc", 0x00629a87, "cdecl", [cri_char, CRI_FILE_ARG], presets=cri_helper_presets, eax_mask=0),
+    Spec("Crt_InputWhiteOut", 0x00629a9e, "cdecl", [one_of(WORLD_BASE + CRI_ARGS), CRI_FILE_ARG],
+         presets=cri_helper_presets, globals=cri_globals),
+]
+
+# -- libs-r13: _cfltcvt, _fassign, __frnd, ___add_12, __fload_withFB,
+# _mbsnbicoll (msvc6/crt_float.cpp) --
+# _cfltcvt's three conversions and _mbsnbicoll's __crtCompareStringA are
+# probes (platform rows: which is called with what, and its EAX passed on);
+# _fassign's _atodbl / _atoflt run as code over number texts.
+CRL_TEXT = 0x01E7F000
+CRL_TARGET = 0x01E7F100
+CRL_VALUE = 0x01E7F200
+CRL_TEXTS = (b"0", b"-0", b"1.5", b"-2.25e3", b"1e400", b"-1e-400", b"123456789012345678901234567890",
+             b"3.4028236e38", b"1e-45", b"abc", b"", b"+.5e-2", b"0.1", b"7e")
+CRL_DOUBLES = (0.0, -0.0, 1.5, -2.25, 2.5, -3.5, 0.5, 1e300, 4.4999999999999991, 1e15 + 0.5, 123456.789)
+
+
+def crl_double_words(rng):
+    if rng.random() < 0.3:
+        bits = rng.getrandbits(64)
+        if rng.random() < 0.5:
+            bits |= 0x7FF0000000000000
+            if rng.random() < 0.5:
+                bits &= 0xFFF0000000000000
+    else:
+        value = (rng.choice(CRL_DOUBLES) if rng.random() < 0.5
+                 else (rng.getrandbits(32) - (1 << 31)) / (1 + rng.randrange(1000)))
+        bits = struct.unpack("<Q", struct.pack("<d", value))[0]
+    return bits & 0xFFFFFFFF, bits >> 32
+
+
+def crl_fassign_presets(rng, pool, args):
+    text = rng.choice(CRL_TEXTS)
+    return [(CRL_TEXT + i, v, 1) for i, v in enumerate(text + b"\0")]
+
+
+def crl_value_presets(rng, pool, args):
+    low, high = crl_double_words(rng)
+    return [(CRL_VALUE, low, 4), (CRL_VALUE + 4, high, 4)]
+
+
+def crl_add_presets(rng, pool, args):
+    words = [0xFFFFFFFF if rng.random() < 0.3 else rng.getrandbits(32) for _ in range(6)]
+    return [(CRL_VALUE + 4 * k, w, 4) for k, w in enumerate(words)]
+
+
+CRL_CONVERSIONS = {0x006246da: (4, "cdecl", "probe"), 0x006247fd: (3, "cdecl", "probe"),
+                   0x006248f9: (4, "cdecl", "probe")}
+SPECS += [
+    Spec("Crt_cfltcvt", 0x0062498c, "cdecl",
+         [anything, anything,
+          lambda rng, pool: rng.choice(b"eEfgGa\0") if rng.random() < 0.9 else rng.getrandbits(32),
+          anything, anything], callees=CRL_CONVERSIONS),
+    Spec("Crt_fassign", 0x0062469c, "cdecl",
+         [lambda rng, pool: rng.choice([0, 1, 0xFFFFFFFF]),
+          one_of(WORLD_BASE + CRL_TARGET, WORLD_BASE + CRL_TARGET + 3), one_of(WORLD_BASE + CRL_TEXT)],
+         presets=crl_fassign_presets, callees=CRT_GETPTD),
+    Spec("Crt_frnd", 0x0062d28f, "cdecl",
+         [anything, lambda rng, pool: rng.choice([0x3FF80000, 0x40040000, 0xC00C0000, 0x7FF00000, 0x43300000,
+                                                  rng.getrandbits(32)])],
+         out_registers=("st0", "fptop", "fpcw")),
+    Spec("Crt_add_12", 0x0062d513, "cdecl",
+         [one_of(WORLD_BASE + CRL_VALUE), one_of(WORLD_BASE + CRL_VALUE + 12)], presets=crl_add_presets),
+    # Register convention: EDX points at the double (fastcall's second argument).
+    Spec("Crt_fload_withFB", 0x0062a6e5, "fastcall", [anything, one_of(WORLD_BASE + CRL_VALUE)],
+         presets=crl_value_presets, out_registers=("st0", "fptop", "ecx", "eflags"),
+         exempt_blocks=(0x0062A728, 0x0062A738, 0x0062A739)),  # the next function (Ghidra's range)
+    Spec("Crt_mbsnbicoll", 0x0062decc, "cdecl",
+         [anything, anything, lambda rng, pool: 0 if rng.random() < 0.2 else rng.getrandbits(32)],
+         globals=lambda rng, pool, args: [(0x007E9744, rng.getrandbits(32), 4), (0x007E9964, rng.getrandbits(32), 4)],
+         callees={0x0062e9ce: (7, "cdecl", lambda h: (0, 1, 2, 3, h & 0xFFFFFFFF)[h % 5])}),
+]
+
+# -- libs-r13: atexit, the CRT's two registrations, _CxxThrowException,
+# __EH_prolog, _chkstk, _longjmp (msvc6/crt_support.cpp) --
+# _onexit (platform) and atexit are probes for the registrations;
+# _CxxThrowException runs as code (not intercepted) up to RaiseException
+# (an API probe recording the parameters). __EH_prolog / _chkstk work on
+# the caller's frame: compared through the stack around the return address
+# and fs:[0] (Outcome.registers "stack" / "fs0") besides EBP / ECX / EAX and
+# the stack pointer. _longjmp: a buffer in the world whose saved ESP / EIP
+# lead back to the sentinel; the SEH runtime calls are probes (the unwind
+# function at 0x401000 as well), _NLG_Notify recorded with its EAX.
+CRJ_BUFFER = 0x01E7F400
+
+
+def crj_nlg_record(m, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EAX
+    return (m.uc.reg_read(UC_X86_REG_EAX), *args)
+
+
+def crj_longjmp_presets(rng, pool, args):
+    registration = rng.choice([0, 0x002FF000, WORLD_BASE + 0x01E7F500, rng.getrandbits(32)])
+    words = [rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32), rng.getrandbits(32),
+             0x002FD000 + 4 * rng.randrange(16), 0x00010000,  # ESP, EIP: the sentinel
+             registration, rng.getrandbits(32),
+             0x56433230 if rng.random() < 0.7 else rng.getrandbits(32),
+             0 if rng.random() < 0.4 else 0x00401000]
+    return [(CRJ_BUFFER + 4 * k, w, 4) for k, w in enumerate(words)]
+
+
+def crj_longjmp_globals(rng, pool, args):
+    # fs:[0] (emu.TEB_BASE): sometimes the buffer's registration.
+    return [(0x00300000, rng.choice([0, 0x002FF000, WORLD_BASE + 0x01E7F500, 0xFFFFFFFF]), 4)]
+
+
+SPECS += [
+    Spec("Crt_atexit", 0x0061e812, "cdecl", [anything], callees={0x0061e794: (1, "cdecl", "probe")},
+         exempt_blocks=(0x0061E824, 0x0061E838, 0x0061E845)),  # __onexitinit after it (Ghidra's range)
+    Spec("AtexitReg_61e6ca", 0x0061e6ca, "stdcall", [], max_cases=20, callees={0x0061e812: (1, "cdecl", "probe")}),
+    Spec("AtexitReg_61e6d6", 0x0061e6d6, "stdcall", [], max_cases=20, callees={0x0061e812: (1, "cdecl", "probe")},
+         exempt_blocks=(0x0061E6E2,)),  # the registered empty function right after it
+    Spec("Crt_CxxThrowException", 0x0061f027, "stdcall", [anything, anything], not_intercepted=(0x0061f027,)),
+    Spec("Crt_EH_prolog", 0x00622c30, "stdcall", [], eax=anything, out_registers=("stack", "fs0"),
+         changes_registers=("ebp",),
+         globals=lambda rng, pool, args: [(0x00300000, rng.getrandbits(32), 4)]),
+    Spec("Crt_chkstk", 0x0061ff50, "stdcall", [],
+         eax=lambda rng, pool: rng.randrange(16) if rng.random() < 0.2 else rng.randrange(0x4000),
+         out_registers=("ecx", "stack")),
+    Spec("Crt_longjmp", 0x00621fc0, "cdecl",
+         [one_of(WORLD_BASE + CRJ_BUFFER), lambda rng, pool: rng.choice([0, 1, 2, 0xFFFFFFFF, rng.getrandbits(32)])],
+         presets=crj_longjmp_presets, globals=crj_longjmp_globals,
+         changes_registers=("ebp", "ebx", "esi", "edi"),
+         # Ghidra's range runs on into the next functions (__initstdio 0x622039...).
+         exempt_blocks=(0x622038, 0x622039, 0x622046, 0x62204d, 0x622051, 0x622053, 0x622058, 0x62206b, 0x622084,
+                        0x62208c, 0x622093, 0x6220a9, 0x6220b0, 0x6220cc, 0x6220d0, 0x6220d3, 0x6220df, 0x6220e1,
+                        0x6220ef, 0x6220f4),
+         callees={0x0061ee7c: (1, "cdecl", "probe"), 0x0062a9c1: (1, "cdecl", "probe"),
+                  0x0061eebe: (2, "cdecl", "probe"), 0x0061ef52: (1, "stdcall", "probe", None, crj_nlg_record),
+                  0x00401000: (1, "cdecl", "probe")}),
+]

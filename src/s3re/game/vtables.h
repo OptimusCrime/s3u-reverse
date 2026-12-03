@@ -544,6 +544,8 @@ inline constexpr std::uintptr_t kStdLogicError = 0x67ef78;  // std::logic_error
 // libs-r11: the credits code's cmy::exceptions::Exception, thrown by value (1 byte, never initialized)
 inline constexpr std::uintptr_t kCmyException = 0x680a10;
 inline constexpr std::uintptr_t kStdLengthError = 0x690650;  // std::length_error (its _Doraise)
+// libs-r13: PaintLib's CTextException, thrown by value (CPicDecoder::raiseError)
+inline constexpr std::uintptr_t kCTextException = 0x680e88;
 // framework-r11: what CWindowedApp::OnException rethrows (framework/win32_app_start.cpp)
 inline constexpr std::uintptr_t kCExceptionPointer = 0x68e728;  // Win32::CException*
 inline constexpr std::uintptr_t kInt = 0x68e718;                // int

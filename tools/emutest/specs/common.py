@@ -154,6 +154,16 @@ class Spec:
     # _Xran) that this spec runs as code instead: the spec of that function
     # itself (libs-r12); its callees are probes (Spec.callees).
     not_intercepted: tuple[int, ...] = ()
+    # Calls of 0x428720 (DebugLog, a bare `ret` that the linker folded with
+    # every empty function) recorded without arguments: for code that calls
+    # it as an empty destructor, where the "format" is a saved register
+    # (libs-r13: the Watcom list deleters 0x429000 / 0x472eb0 / 0x5dfe40).
+    debug_log_bare: bool = False
+    # Callee-saved registers the function sets by design (still compared
+    # between the original and ours, but not required to be preserved):
+    # __EH_prolog builds its caller's frame (EBP), _longjmp restores the
+    # saved EBP / EBX / ESI / EDI (libs-r13).
+    changes_registers: tuple[str, ...] = ()
 
 
 MAP_SIZE = 0x2d2d0

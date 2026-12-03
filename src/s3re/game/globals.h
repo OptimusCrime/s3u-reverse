@@ -864,6 +864,8 @@ struct CrtFile {
 inline constexpr GameGlobal<CrtFile> g_crtStderr{0x7a5a90};
 // PaintLib's trace file name (operator new copy; ~CPicDecoder frees it).
 inline constexpr GameGlobal<char*> g_paintlibTraceFile{0x7e8bbc};
+// PaintLib's trace level: messages are traced from level 0 up (libs-r13).
+inline constexpr GameGlobal<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};
 
 // stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
 // grown by _onexit 0x61e794; exit() runs it backwards). The in-process
@@ -1125,5 +1127,31 @@ inline constexpr GameGlobal<CrtTextFixFn> g_crtCropZeros{0x7a5d28};
 inline constexpr GameGlobal<CrtTextFixFn> g_crtForceDecimalPoint{0x7a5d30};
 inline constexpr GameGlobal<const char*> g_crtNullString{0x7a5e00};                // "(null)" 0x65df84
 inline constexpr GameGlobal<const std::uint16_t*> g_crtWideNullString{0x7a5e04};  // L"(null)" 0x65df74
+// libs-r13: the scanf engine's (msvc6/crt_input.cpp). The CRT's floating
+// point assignment pointer (_cfltcvt_tab[2], set at start-up to _fassign
+// 0x62469c) and the locale's decimal point character.
+using CrtFloatAssignFn = void*(__cdecl*)(std::int32_t isDouble, void* target, char* number);
+inline constexpr GameGlobal<CrtFloatAssignFn> g_crtFloatAssign{0x7a5d2c};
+inline constexpr GameGlobal<char> g_crtDecimalPoint{0x7a580c};  // '.' in the C locale
+// libs-r13: _mbsnbicoll's locale (msvc6/crt_float.cpp): the multi-byte code
+// page and its locale id.
+inline constexpr GameGlobal<std::uint32_t> g_crtMbCodePage{0x7e9744};
+inline constexpr GameGlobal<std::uint32_t> g_crtMbLocaleId{0x7e9964};
+// libs-r13: _CxxThrowException (msvc6/crt_support.cpp): RaiseException and
+// the exception record it starts from (code 0xe06d7363 "msc", flags
+// EXCEPTION_NONCONTINUABLE, three parameters, the first 0x19930520).
+using RaiseExceptionImport = void(__stdcall*)(std::uint32_t code, std::uint32_t flags, std::uint32_t count,
+                                              const std::uint32_t* arguments);
+inline constexpr GameGlobal<RaiseExceptionImport> g_importRaiseException{0x655224};  // KERNEL32.dll
+struct CxxExceptionRecordTemplate {
+    std::uint32_t code;            // +0x00
+    std::uint32_t flags;           // +0x04
+    std::uint32_t record;          // +0x08
+    std::uint32_t address;         // +0x0c
+    std::uint32_t parameterCount;  // +0x10
+    std::uint32_t parameters[3];   // +0x14 magic, object, throw info
+};
+static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
+inline constexpr GameGlobal<const CxxExceptionRecordTemplate> g_cxxExceptionTemplate{0x65db90};
 
 }  // namespace s3re::game

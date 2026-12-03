@@ -2185,3 +2185,39 @@ SPECS += [
          # the catch (...) 0x5a4c14: only reachable by a C++ exception from DoDecode
          exempt_blocks=(0x005a4c14, 0x005a4c23, 0x005a4c2c)),
 ]
+
+
+# -- libs-r13: CPicDecoder::raiseError (paintlib_errors.cpp) --
+# The text in scratch slot 0 (sometimes with "%%"), the trace level random
+# in sign, the trace file name null or a world string. sprintf and
+# CTextException's constructor run as code; fopen / fprintf / fclose are
+# probes (fprintf's message, on the stack, recorded by contents); the
+# throw is compared with the object's 12 bytes (its text copy comes from
+# the emulator's heap alike).
+PLR_NAME = SCRATCH + 0x200
+
+
+def plr_text(rng, pool, args):
+    pieces = [bytes(0x20 + rng.randrange(95) for _ in range(rng.randrange(12))) for _ in range(rng.randrange(6))]
+    text = b"%%".join(p.replace(b"%", b".") for p in pieces)[:200] + b"\0"
+    name = b"trace.txt\0"
+    return [(PL2_TEXT, int.from_bytes(text, "little"), len(text)),
+            (PLR_NAME, int.from_bytes(name, "little"), len(name))]
+
+
+def plr_globals(rng, pool, args):
+    return [(0x007E8BB8, rng.choice([0, 1, 2, 0xFFFFFFFF, 0xFFFFFFFE]), 4),
+            (0x007E8BBC, 0 if rng.random() < 0.25 else WORLD_BASE + PLR_NAME, 4)]
+
+
+def plr_record_text(m, ecx, args):
+    return (args[0], m.guest_read(args[1], 256).split(b"\0", 1)[0])
+
+
+SPECS += [
+    Spec("CPicDecoder_raiseError", 0x005a4c40, "cdecl", [anything, PL2_TEXT_ARG],
+         presets=plr_text, globals=plr_globals, thrown_object=((0, 12),),
+         callees={0x00621543: (2, "cdecl", lambda h: 0 if h % 4 == 0 else 0x5E0F0000),
+                  0x006214d6: (2, "cdecl", "probe", None, plr_record_text),
+                  0x00621459: (1, "cdecl", "probe")}),
+]

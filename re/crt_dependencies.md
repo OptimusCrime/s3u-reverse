@@ -118,7 +118,13 @@ get_int64_arg / get_short_arg (msvc6/crt_output.cpp), strftime
 (msvc6/crt_time.cpp; _Strftime 0x620847 stays platform) and _setjmp3
 (msvc6/crt_setjmp.cpp, assembly). free 0x621b7e and calloc 0x622199 are
 `platform` by decision (group "heap" in DECIDED: the heap itself).
-Still candidates: _input 0x629011 and its helpers 0x629a36..0x629a9e,
-_longjmp 0x621fc0 (global / local unwind), __EH_prolog, _chkstk,
-_CxxThrowException, the float conversion internals (__cfltcvt and its
-helpers).
+
+libs-r13 (2026-12-03): the scanf engine _input with its helpers
+_hextodec / _inc / _un_inc / _whiteout (msvc6/crt_input.cpp), the float
+internals _cfltcvt, _fassign, __frnd, ___add_12, __fload_withFB and
+_mbsnbicoll (msvc6/crt_float.cpp), atexit and the CRT's registrations
+0x61e6ca / 0x61e6d6, _CxxThrowException, and the compiler support
+__EH_prolog, _chkstk and _longjmp as naked copies of the original
+instructions (msvc6/crt_support.cpp; in-process on a separate stack area
+and through nested __try frames, emulator specs compare the stack window
+around the return address and fs:[0]). No candidates are left.
