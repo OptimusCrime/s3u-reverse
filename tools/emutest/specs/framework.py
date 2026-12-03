@@ -5019,3 +5019,214 @@ SPECS += [
     Spec("WCPtrSList_CWin32Waitable_Find", 0x00463db0, "fastcall", [one_of(WORLD_BASE + 4), anything, wb_index],
          presets=wb_bag),
 ]
+
+
+# -- Win32::CInternetHandle / CInternetConnection / CFTPSession and the
+# CWininetLoader call wrappers (win32_internet.cpp, session-r14). The six
+# WinINet entry-point globals point at probed addresses in the nop padding
+# after CFTPSession's constructor (or are null: "not loaded"), and so do
+# the import slots of SetLastError and GetLastError (GetLastError returns
+# ERROR_INTERNET_EXTENDED_ERROR, 12003, half of the time). The probes'
+# results come from the case; InternetGetLastResponseInfoA's probe writes a
+# code and an answer text; pointers into a frame are recorded as "stack".
+# The loader's "tried" flag is mostly set (the constructor then loads
+# nothing). ThrowWin32Error runs; its _CxxThrowException ends the run. The
+# object is at world 0; FTPConnect's result at INET_RESULT.
+INET_ENTRY_GLOBALS = (0x007e921c, 0x007e9208, 0x007e920c, 0x007e9214, 0x007e9204, 0x007e9210)
+INET_PROBE = 0x00619132          # +0..+5 the entry points, +6 SetLastError, +7 GetLastError
+INET_ARG_COUNTS = (1, 2, 5, 8, 3, 7)
+INET_RESULT = SCRATCH + 21 * SCRATCH_SLOT_BYTES
+INET_OTHER = INET_RESULT + 0x40  # operator='s other object
+
+
+def inet_stack(value):
+    return "stack" if 0x00200000 <= value < 0x00300000 else value
+
+
+def inet_record(machine, ecx, args):
+    return tuple(inet_stack(a) for a in args)
+
+
+def inet_response(machine, ecx, args, h):
+    """InternetGetLastResponseInfoA(&code, buffer, &length): fails about one
+    call in four; otherwise a code, an answer text (sometimes empty) and its
+    length."""
+    if h & 3 == 0:
+        return 0
+    if args[0]:
+        machine.guest_write(args[0], struct.pack("<I", (h >> 8) & 0xFFFFFFFF))
+    text = b"" if (h >> 40) & 7 == 0 else b"550 answer %d" % ((h >> 44) & 0xFFFF)
+    if args[1]:
+        machine.guest_write(args[1], text + b"\0")
+    if args[2]:
+        machine.guest_write(args[2], struct.pack("<I", len(text)))
+    return 1
+
+
+def inet_result(fail_mask, value=None):
+    """A probe result: 0 when (h & fail_mask) == 0, else value or random."""
+    return lambda h: 0 if h & fail_mask == 0 else (value if value is not None else ((h >> 16) & 0xFFFFFFFF) | 1)
+
+
+INET_CALLEES = {
+    INET_PROBE + 0: (1, "stdcall", inet_result(3), None, inet_record),       # InternetCloseHandle
+    INET_PROBE + 1: (2, "stdcall", lambda h: 0xFFFFFFFF if h & 3 == 0 else (h >> 16) & 0xFFFFFFFF, None,
+                     inet_record),                                           # InternetSetStatusCallback
+    INET_PROBE + 2: (5, "stdcall", inet_result(3), None, inet_record),       # InternetOpenA
+    INET_PROBE + 3: (8, "stdcall", inet_result(1), None, inet_record),       # InternetConnectA
+    INET_PROBE + 4: (3, "stdcall", "probe", inet_response, inet_record),     # InternetGetLastResponseInfoA
+    INET_PROBE + 5: (7, "stdcall", inet_result(1, 1), None, inet_record),    # FtpGetFileA
+    INET_PROBE + 6: (1, "stdcall", "probe"),                                 # SetLastError
+    INET_PROBE + 7: (0, "stdcall", lambda h: 12003 if h & 1 else (h >> 8) & 0x1F),  # GetLastError
+}
+
+
+def inet_globals(rng, pool, args):
+    entries = [(g, 0 if rng.random() < 0.15 else INET_PROBE + k, 4) for k, g in enumerate(INET_ENTRY_GLOBALS)]
+    return entries + [(0x006551f0, INET_PROBE + 6, 4), (0x006550e8, INET_PROBE + 7, 4),
+                      (0x007e9218, 1 if rng.random() < 0.9 else 0, 1),
+                      (0x007e9219, rng.choice([0, 0, 1]), 1)] + empty_text(rng, pool, args)
+
+
+def inet_object(rng, pool, args):
+    handle = 0 if rng.random() < 0.25 else rng.getrandbits(32)
+    owns = rng.choice([0, 1, 1, rng.getrandbits(8)])
+    return [(0x04, handle, 4), (0x08, owns, 1), (INET_OTHER + 4, rng.getrandbits(32), 4),
+            (INET_OTHER + 8, rng.choice([0, 1, 0x80]), 1)]
+
+
+def inet_spec(name, address, args, convention="thiscall", exempt=(), eax_mask=0xFFFFFFFF):
+    return Spec(name, address, convention, args, presets=inet_object, globals=inet_globals, callees=INET_CALLEES,
+                exempt_blocks=exempt, eax_mask=eax_mask)
+
+
+INET_OTHER_PTR = WORLD_BASE + INET_OTHER
+
+# Dead (exempt): the free of the "" location's first temporary (its buffer
+# is always shared by then, as in reg_spec), then the code after the
+# ThrowWin32Error calls (never return), destroying the locations.
+INET_DEAD = {
+    0x00618580: (0x618687, 0x6186de, 0x6186f4, 0x6186fb, 0x618700, 0x61872c, 0x618734, 0x618736, 0x61873a,
+                 0x618760, 0x61876c, 0x618774, 0x618778, 0x618782, 0x618786, 0x61878c, 0x618795),
+    0x006187e0: (0x6188e8, 0x61893f, 0x618956, 0x61895d, 0x618962, 0x61898a, 0x618992, 0x618994, 0x618998,
+                 0x6189be, 0x6189ca, 0x6189ce, 0x6189d3, 0x6189dd, 0x6189e1, 0x6189f9),
+    0x00618a90: (0x618ba4, 0x618bfb, 0x618c11, 0x618c18, 0x618c1d, 0x618c47, 0x618c4f, 0x618c51, 0x618c55,
+                 0x618c7b, 0x618c87, 0x618c8d, 0x618c99, 0x618ca3, 0x618ca7, 0x618cad, 0x618cb6),
+    0x00618cf0: (0x618e7a, 0x6190b4),
+    0x00619140: (0x6192ca, 0x61950b),
+}
+INET_RESULT_PTR = WORLD_BASE + INET_RESULT
+
+SPECS += [
+    inet_spec("Win32_CWininetLoader_InternetCloseHandle", 0x006183f0, [anything], "fastcall"),
+    inet_spec("Win32_CWininetLoader_InternetSetStatusCallback", 0x00618410, [anything] * 2, "fastcall"),
+    inet_spec("Win32_CWininetLoader_InternetOpenA", 0x00618430, [anything] * 5, "fastcall"),
+    inet_spec("Win32_CWininetLoader_InternetConnectA", 0x00618460, [anything] * 8, "fastcall"),
+    inet_spec("Win32_CWininetLoader_InternetGetLastResponseInfoA", 0x006184a0, [one_of(INET_RESULT_PTR)] * 3,
+              "fastcall"),
+    inet_spec("Win32_CWininetLoader_FtpGetFileA", 0x006184d0, [anything] * 7, "fastcall"),
+    inet_spec("Win32_CInternetHandle_Construct", 0x00618510, [anything, anything]),
+    inet_spec("Win32_CInternetHandle_ScalarDeletingDestructor", 0x00618540, [anything]),
+    # EAX: Close's (below), no caller reads it.
+    inet_spec("Win32_CInternetHandle_Destroy", 0x00618560, [], eax_mask=0),
+    # EAX without an owned handle: the low byte 0 over the original's SEH
+    # frame link; no caller reads it.
+    inet_spec("Win32_CInternetHandle_Close", 0x00618580, [], eax_mask=0, exempt=INET_DEAD[0x00618580]),
+    inet_spec("Win32_CInternetHandle_Attach", 0x006187e0, [anything, anything], exempt=INET_DEAD[0x006187e0]),
+    inet_spec("Win32_CInternetConnection_Open", 0x00618a90, [anything] * 5, exempt=INET_DEAD[0x00618a90]),
+    inet_spec("Win32_CInternetConnection_FTPConnect", 0x00618cf0, [one_of(INET_RESULT_PTR)] + [anything] * 5,
+              exempt=INET_DEAD[0x00618cf0]),
+    inet_spec("Win32_CFTPSession_GetFile", 0x00619140, [anything] * 5, exempt=INET_DEAD[0x00619140]),
+    inet_spec("Win32_CInternetHandle_Assign", 0x006187c0, [one_of(WORLD_BASE, INET_OTHER_PTR, INET_OTHER_PTR)]),
+    # Analyzed up to its padding: the status-callback thunk 0x618a30 that
+    # follows is not a known function start.
+    Spec("Win32_CInternetHandle_OnStatusCallback", 0x00618a20, "thiscall", [anything] * 3, presets=inet_object,
+         cover_until=0x00618a2a),
+    inet_spec("Win32_CInternetConnection_Construct", 0x00618a50, []),
+    inet_spec("Win32_CInternetConnection_ScalarDeletingDestructor", 0x00618a70, [anything]),
+    inet_spec("Win32_CFTPSession_Construct", 0x00619110, [anything]),
+]
+
+
+# -- DirectX::CLocalPlayer / CRemotePlayer (directx_play_players.cpp,
+# session-r14): the player is the world at 0 (dpw_player: names, id, its
+# CDirectPlay at DPW_PLAY whose IDirectPlay4A is the fake COM object at
+# DDW_COM); a CLocalPlayer's waitable part (+0x2c: real vtables, a handle,
+# owned or not, no bag) and its message event at DPP_EVENT (a CEvent with
+# its real vtables and a handle, or none); a DPNAME at DPP_NAME whose texts
+# are STRING_TEXT or null. ThrowIfDPFailed and DebugLog are probed
+# (DPW_CALLEES); CreateEventA, CloseHandle, WaitForSingleObject and
+# GetLastError are API probes. The player's own virtual calls (Create,
+# GetMessageCount, Clear) go to FAKE_VTABLE slots when the object's vtable
+# is the fake one (dpp_fake_self).
+DPP_EVENT = SCRATCH + 25 * SCRATCH_SLOT_BYTES
+DPP_NAME = DPP_EVENT + 0x40
+DPP_OUT = DPP_EVENT + 0x80
+
+
+def dpp_local(rng, pool, args):
+    fields = dpw_player(rng, pool, args)
+    fields += [(0x00, 0x0065CE70, 4), (0x2C, 0x0065CE60, 4), (0x30, 0x0065CE54, 4),
+               (0x34, rng.choice([0, rng.getrandbits(32)]), 4), (0x38, rng.choice([0, 1, 1, 2]), 4), (0x3C, 0, 4),
+               (0x40, 0 if rng.random() < 0.15 else WORLD_BASE + DPP_EVENT, 4),
+               (DPP_EVENT, 0x0065D690, 4), (DPP_EVENT + 4, 0x0065D684, 4),
+               (DPP_EVENT + 8, rng.choice([0, rng.getrandbits(32)]), 4), (DPP_EVENT + 0xC, rng.choice([0, 1]), 4),
+               (DPP_EVENT + 0x10, 0, 4),
+               (DPP_NAME + 8, rng.choice([0, STRING_TEXT_PTR, STRING_TEXT_PTR]), 4),
+               (DPP_NAME + 0xC, rng.choice([0, STRING_TEXT_PTR, STRING_TEXT_PTR]), 4),
+               (STRING_OTHER + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
+    return fields
+
+
+def dpp_with_event(rng, pool, args):
+    return dpp_local(rng, pool, args) + [(0x40, WORLD_BASE + DPP_EVENT, 4)]
+
+
+def dpp_fake_self(rng, pool, args):
+    return dpp_local(rng, pool, args) + [(0x00, FAKE_VTABLE, 4)]
+
+
+def dpp_remote(rng, pool, args):
+    return dpp_local(rng, pool, args) + [(0x00, 0x0065CE90, 4)]
+
+
+def dpp_remote_fake(rng, pool, args):
+    return dpp_local(rng, pool, args) + [(0x00, FAKE_VTABLE, 4)]
+
+
+def dpp_spec(name, address, args, presets=dpp_local, virtuals=None, **kwargs):
+    return Spec(name, address, "thiscall", args, presets=presets, globals=ddw_globals,
+                virtuals=virtuals or dpw_com((0x24, 2, {})), callees=DPW_CALLEES, **kwargs)
+
+
+DPP_NAME_PTR = WORLD_BASE + DPP_NAME
+DPP_OUT_PTR = WORLD_BASE + DPP_OUT
+DPP_ID_OUT = dpw_write(1, 0x1234, 1)  # CreatePlayer's id (sometimes not written)
+
+SPECS += [
+    dpp_spec("DirectX_CLocalPlayer_Construct", 0x005c1140, [], new_fails=0.2, new_fails_size=0x14),
+    dpp_spec("DirectX_CLocalPlayer_ScalarDeletingDestructor", 0x005c1200, [anything]),
+    dpp_spec("DirectX_CLocalPlayer_Destroy", 0x005c1220, []),
+    dpp_spec("DirectX_CLocalPlayer_CreateWithDefaultFlags", 0x005c12b0, [anything] * 3, presets=dpp_fake_self,
+             virtuals={0x18: 4}),
+    dpp_spec("DirectX_CLocalPlayer_Create", 0x005c12d0, [one_of(DPP_NAME_PTR), anything, anything, anything],
+             presets=dpp_with_event, virtuals=dpw_com((0x18, 7, {})), virtual_effects={0x18: DPP_ID_OUT}),
+    dpp_spec("DirectX_CLocalPlayer_Clear", 0x005c1350, []),
+    # Receive answers DPERR_NOMESSAGES in about one call in four.
+    dpp_spec("DirectX_CLocalPlayer_Receive", 0x005c1380, [anything, anything, anything],
+             virtuals={0x64: (6, {2: 4}, {"com": True,
+                                          "returns": lambda h: 0x887700BE if h & 3 == 0 else ddw_hresult(h >> 2)})}),
+    dpp_spec("DirectX_CLocalPlayer_Send", 0x005c13f0, [one_of(0, STRING_OTHER_PTR), anything, anything, anything],
+             virtuals=dpw_com((0x68, 6, {}))),
+    dpp_spec("DirectX_CLocalPlayer_HasMessages", 0x005c1440, [], presets=dpp_fake_self, virtuals={0x14: 0}),
+    dpp_spec("DirectX_CLocalPlayer_GetMessageCount", 0x005c1450, [], virtuals=dpw_com((0x44, 3, {2: ()})),
+             virtual_effects={0x44: dpw_write(2, 3, 1)}),
+    # this = the waitable part at +0x2c (ECX), EDX unused.
+    Spec("DirectX_CLocalPlayer_Wait", 0x005c1480, "fastcall", [one_of(WORLD_BASE + 0x2C), anything, anything, anything],
+         presets=dpp_fake_self, globals=ddw_globals, virtuals={0x14: 0}, callees=DPW_CALLEES),
+    dpp_spec("DirectX_CRemotePlayer_ScalarDeletingDestructor", 0x005c14b0, [anything], presets=dpp_remote),
+    dpp_spec("DirectX_CRemotePlayer_Construct", 0x005c14d0, [anything, one_of(DPP_NAME_PTR)], presets=dpp_remote),
+    dpp_spec("DirectX_CRemotePlayer_Set", 0x005c1530, [anything, one_of(DPP_NAME_PTR)], presets=dpp_remote),
+    dpp_spec("DirectX_CRemotePlayer_DestroyPlayer", 0x005c1560, [], presets=dpp_remote_fake,
+             virtuals={**dpw_com((0x24, 2, {})), 0x04: 0}),
+]

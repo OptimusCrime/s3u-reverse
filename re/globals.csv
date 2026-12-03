@@ -1414,3 +1414,4 @@ address,name,type,status,notes
 0x007a4294,texts::kMsgWaitForMessageDetected,char[],identified,"String ""MsgWaitFor: Message detected"". Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
 0x006552dc,g_importMsgWaitForMultipleObjects,MsgWaitForMultipleObjectsImport,classified,S3.EXE's import address table slot of MsgWaitForMultipleObjects (USER32; the bag waits). Declared in src/s3re/game/globals.h; used by win32_waitable_bag.cpp.
 0x0065744c,vtables::kWaitablePtrSListIter,vtable,identified,WCPtrSListIter<CWin32Waitable> vtable (the bag waits' iterator). Declared in src/s3re/game/vtables.h; used by win32_waitable_bag.cpp.
+0x006551f0,g_importSetLastError,SetLastErrorImport,classified,"S3.EXE's import address table slot of SetLastError (the WinINet wrappers 0x6183f0..0x6184d0 set ERROR_MOD_NOT_FOUND when wininet.dll is missing). Declared in src/s3re/game/globals.h; used by win32_internet.cpp."

@@ -479,6 +479,7 @@ add_library(s3re SHARED
     game/framework/directx_input.cpp
     game/framework/directx_input_tests.cpp
     game/framework/directx_play.cpp
+    game/framework/directx_play_players.cpp
     game/framework/directx_play_tests.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp
@@ -504,6 +505,7 @@ add_library(s3re SHARED
     game/framework/win32_waitable_bag.cpp
     game/framework/win32_waitable_bag_tests.cpp
     game/framework/win32_waitable_wait.cpp
+    game/framework/win32_internet.cpp
     game/framework/win32_wininet_loader.cpp
     game/framework/game_config_directx.cpp
     game/framework/misc_helpers.cpp

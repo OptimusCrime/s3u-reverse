@@ -744,6 +744,10 @@ inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
 inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
 inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
 inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
+// The wrappers of those entry points (framework/win32_internet.cpp) set
+// ERROR_PROC_NOT_FOUND when one is missing.
+using SetLastErrorImport = void(__stdcall*)(std::uint32_t error);
+inline constexpr GameGlobal<SetLastErrorImport> g_importSetLastError{0x6551f0};
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
 inline constexpr GameGlobal<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};
 
