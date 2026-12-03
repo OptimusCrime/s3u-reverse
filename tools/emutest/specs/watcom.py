@@ -1151,3 +1151,34 @@ SPECS += [
     Spec("SocketAddressVector_CopyPart", 0x005e11c0, "thiscall", [one_of(WORLD_BASE + 0x400, WORLD_BASE + 0x400, WORLD_BASE)],
          presets=net_copy_state, new_fails=0.15, callees={0x005ecd50: (1, "thiscall", "this")}),
 ]
+
+
+# The insertions (0x5e04e0 CPlayer, 0x5df950 CPrivateChat, 0x5def20
+# CSocketAddress): the vector at world 0 with its block in scratch (elements
+# with FAKE_VTABLE: slot 0 recorded), length often equal to the capacity
+# (growth by grow 0..3; operator new fails now and then), the value at
+# world 0x400; the copy constructors, operator= and the address's
+# deleting destructor probed.
+def lc_insert_state(size):
+    def presets(rng, pool, args):
+        capacity = rng.randrange(6)
+        length = capacity if rng.random() < 0.5 else rng.randint(0, capacity)
+        filled = rng.choice([length, rng.randint(-1, capacity), rng.randint(capacity, 7)])
+        # grow: sometimes wrapping (a smaller or zero new capacity).
+        grow = rng.choice([0, 0, 1, 2, 3, 0xFFFFFFFF, (-capacity) & 0xFFFFFFFF])
+        out = [(8, WORLD_BASE + SCRATCH, 4), (0xc, capacity, 4), (0x10, filled & 0xFFFFFFFF, 4),
+               (0x14, length, 4), (0x18, grow, 4)]
+        out += [(SCRATCH + size * k, FAKE_VTABLE, 4) for k in range(7)]
+        return out
+    return presets
+
+
+LC_INSERT_INDEX = lambda rng, pool: rng.choice([rng.randint(-2, 7), rng.randint(0, 6), rng.getrandbits(32)]) & 0xFFFFFFFF  # noqa: E731
+SPECS += [Spec(_name, _address, "thiscall", [LC_INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+               presets=lc_insert_state(_size), new_fails=0.15, virtuals={0x00: 1},
+               callees={_copy: (1, "thiscall", "this"), _assign: (1, "thiscall", "this"),
+                        0x005e04c0: (1, "thiscall", "this")})
+          for _name, _address, _size, _copy, _assign in (
+              ("LobbyPlayerVector_InsertAt", 0x005e04e0, 0x54, 0x005da0a0, 0x005da500),
+              ("PrivateChatVector_InsertAt", 0x005df950, 0x17c, 0x005dc660, 0x005dc7a0),
+              ("SocketAddressVector_InsertAt", 0x005def20, 0x24, 0x005ecd50, 0x005ed590))]
