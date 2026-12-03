@@ -626,6 +626,9 @@ inline constexpr std::uintptr_t kCGameDrawer = 0x6982c0;  // ".?AVCGameDrawer@Di
 // framework-r12: the dynamic_cast of CThread::HandleUnhandledException 0x60e5e0.
 inline constexpr std::uintptr_t kCThread = 0x695bd0;               // ".?AVCThread@Win32@@"
 inline constexpr std::uintptr_t kCMessagedThread = 0x695b18;       // ".?AVCMessagedThread@Win32@@"
+// wip/net-r14: CNetSession_RememberRemotePlayer 0x4714d0's dynamic_cast.
+inline constexpr std::uintptr_t kDirectXCPlayer = 0x69d010;            // ".?AVCPlayer@DirectX@@"
+inline constexpr std::uintptr_t kDirectXCGameRemotePlayer = 0x69d608;  // ".?AVCGameRemotePlayer@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

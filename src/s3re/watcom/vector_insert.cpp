@@ -10,6 +10,8 @@
 //   version also clamps length to n (unsigned). EAX = 1.
 //     0x00499790 WCBareVectorBase<GameChunkDescription> (0x120 bytes)
 //     0x00499fb0 WCValOrderedVector<GameChunkDescription> (clamps length)
+//     0x00463d30 WCBareVectorBase<unsigned short> (MenuNetThread.cpp's copy; wip/net-r14)
+//     0x004731e0 WCValOrderedVector<unsigned short> (clamps length; Net.cpp's copy)
 // insertAt(index, const T* value) ret 8 (WCValOrderedVector<T>): an index
 //   past the length becomes the length, a negative one 0. A full vector
 //   (length == capacity) grows by its step (+0x18; 0: return 0) through the
@@ -22,6 +24,8 @@
 //     0x00499980 GameChunkDescription (0x120 bytes)
 //     0x005419f0 Lobby::CGamePlayerStatus (0x18 bytes; WCValSortedVector,
 //                small-r9: the same code with the resize inlined)
+//     0x004a1000 unsigned short (WCValOrderedVector<unsigned short>, the
+//                resize inlined; GamePlayerSetup's vector at +0x38; wip/net-r14)
 
 #include "watcom/vector_base.h"
 
@@ -38,6 +42,7 @@ namespace {
 
 constexpr std::uint32_t kChunkDescriptionSize = 0x120;
 constexpr std::uint32_t kGamePlayerStatusSize = 0x18;
+constexpr std::uint32_t kUShortSize = 2;
 
 void CopyElement(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
     std::memmove(reinterpret_cast<void*>(to), reinterpret_cast<const void*>(from), size);
@@ -136,6 +141,24 @@ std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::
     return InsertAt(self, index, value, kGamePlayerStatusSize);
 }
 
+// Purpose: Resizes a Watcom vector of 16-bit values (its bare part / the
+// ordered vector, which also shortens its length; network and menu ids).
+std::uint32_t __fastcall UShortVectorBareResize(VectorBase* self, void*, std::uint32_t n) {
+    return Reallocate(self, n, kUShortSize, false) ? 1 : 0;
+}
+std::uint32_t __fastcall UShortVectorResize(VectorBase* self, void*, std::uint32_t n) {
+    return Reallocate(self, n, kUShortSize, true) ? 1 : 0;
+}
+
+// Purpose: Inserts a 16-bit value into a Watcom vector (the player setup's
+// id list).
+std::uint32_t __fastcall UShortVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+    return InsertAt(self, index, value, kUShortSize);
+}
+
+S3RE_HOOK(0x00463d30, UShortVectorBareResize, ResizeFn, Original_UShortVectorBareResize, UShortVectorBareResize);
+S3RE_HOOK(0x004731e0, UShortVectorResize, ResizeFn, Original_UShortVectorResize, UShortVectorResize);
+S3RE_HOOK(0x004a1000, UShortVectorInsertAt, InsertAtFn, Original_UShortVectorInsertAt, UShortVectorInsertAt);
 S3RE_HOOK(0x00499790, ChunkDescriptionBareResize, ResizeFn, Original_ChunkDescriptionBareResize,
           ChunkDescriptionBareResize);
 S3RE_HOOK(0x00499fb0, ChunkDescriptionResize, ResizeFn, Original_ChunkDescriptionResize, ChunkDescriptionResize);
@@ -201,9 +224,10 @@ bool SameVectors(test::Context& ctx, VectorBase& a, VectorBase& b, std::uint32_t
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }
 
-bool CompareResize(test::Context& ctx, ResizeFn original, ResizeFn candidate, int cases) {
+bool CompareResize(test::Context& ctx, ResizeFn original, ResizeFn candidate, int cases,
+                   std::uint32_t size = kChunkDescriptionSize) {
     for (int i = 0; i < cases; ++i) {
-        const Setup s = MakeSetup(ctx.rng(), kChunkDescriptionSize);
+        const Setup s = MakeSetup(ctx.rng(), size);
         const std::uint32_t n = ctx.rng().Below(8);
         VectorBase a = Instantiate(s), b = Instantiate(s);
         const std::uint32_t ra = original(&a, nullptr, n);
@@ -213,7 +237,7 @@ bool CompareResize(test::Context& ctx, ResizeFn original, ResizeFn candidate, in
         for (std::uint32_t k = 0; k < 8; ++k) {
             defined[k] = ra == 0 ? k <= s.vector.capacity : static_cast<std::int32_t>(k) < a.filled;
         }
-        if (!S3RE_EXPECT_EQ(ra, rb) || !SameVectors(ctx, a, b, kChunkDescriptionSize, defined)) {
+        if (!S3RE_EXPECT_EQ(ra, rb) || !SameVectors(ctx, a, b, size, defined)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: n %u", i, n);
             return false;
         }
@@ -271,6 +295,25 @@ S3RE_TEST(WatcomVectorInsertResize_MatchOriginal) {
         CompareInsert(ctx, Original_WordVectorInsertAt, &WordVectorInsertAt, 4, 2000) &&
         CompareInsert(ctx, Original_ChunkDescriptionInsertAt, &ChunkDescriptionInsertAt, kChunkDescriptionSize, 1000) &&
         CompareInsert(ctx, Original_GamePlayerStatusInsertAt, &GamePlayerStatusInsertAt, kGamePlayerStatusSize, 1500);
+}
+
+S3RE_TEST(WatcomUShortVectorInsertResize_MatchOriginal) {
+    CompareResize(ctx, Original_UShortVectorBareResize, &UShortVectorBareResize, 1000, kUShortSize) &&
+        CompareResize(ctx, Original_UShortVectorResize, &UShortVectorResize, 1000, kUShortSize) &&
+        CompareInsert(ctx, Original_UShortVectorInsertAt, &UShortVectorInsertAt, kUShortSize, 2000);
+}
+
+S3RE_TEST(WatcomUShortVectorInsertResize_ComparisonDetectsWrongImplementation) {
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        CompareResize(probe, Original_UShortVectorBareResize, &UShortVectorResize, 300, kUShortSize);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        CompareInsert(probe, Original_UShortVectorInsertAt, &WordVectorInsertAt, kUShortSize, 300);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
 }
 
 S3RE_TEST(WatcomVectorInsertResize_ComparisonDetectsWrongImplementation) {

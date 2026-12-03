@@ -397,8 +397,8 @@ void __fastcall GamePlayerSetup_SetType(GamePlayerSetup* self, void*, std::uint3
         if (type != kType3) {
             CallThis(kAssignTextOrEmpty, &self->text18, reinterpret_cast<std::uintptr_t>(texts::kEmpty.c_str()));
         }
-        self->value78 = 0;
-        self->valueA4 = 0;
+        self->ping_count = 0;
+        self->ping_next = 0;
         self->clan = 0;
     }
     self->type = type;
@@ -428,8 +428,8 @@ std::uint32_t __fastcall GamePlayerSetup_AttachNetPlayer(GamePlayerSetup* self, 
             return (CallThis(kWStringGrow, text, n, 1) & 0xff) != 0;
         });
         CopyRaceAndParty(self);
-        self->value78 = 0;
-        self->valueA4 = 0;
+        self->ping_count = 0;
+        self->ping_next = 0;
         self->value58 = 0;
         self->version = 0;
         self->clan = 0;

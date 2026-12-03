@@ -180,6 +180,16 @@ LOGBOOK session entry).
   thread and session"). Also left on purpose: the skip-list
   base_destroy_node 0x4a8f10 (like 0x472eb0, its pair destructor is
   folded into DebugLog's `ret` and called with a stack word as format).
+- **The "net" group after wip/net-r14** (`python tools/round_groups.py
+  net`: Dirk/Net.cpp, MenuNetThread.cpp, nethelp.cpp; 99 of 166 left):
+  the threads' OnStart / Main / vf09 (the lockstep loops of CNetThread
+  and CNetBounceThread), the event play/record code (0x46b080, 0x46b270,
+  0x46ada0), the combined step 0x46dc60, CNetSession's DirectPlay setup
+  (0x4700e0 GetConnectionSettings + flags, 0x471510 session flags),
+  Menus::CNetThread's session and FTP handling, the running-session vector
+  (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
+  MSVC 6 strings), GamePlayerSetup's wstring members (0x49f620,
+  0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.
 
 ## Console, startup and game-setup code left (wip/console-r8, updated wip/console-r9 and wip/console-r10, 2026-11-29)
 - **Startup (CConsoleThread::OnStart 0x40b3f0 and its callees), still

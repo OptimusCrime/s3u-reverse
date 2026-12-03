@@ -623,7 +623,13 @@ copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80
 | +0x5C | type: 0 human, 2 computer (getter 0x49f350) | M |
 | +0x64 | race, 0xFF random (getter 0x49f510) | M |
 | +0x68 | byte, Set argument 5 (getter 0x49f580) | V |
-| +0x6C, +0x70 | set from Set's arguments 4 and 3 only while -1 | M |
+| +0x00 | the network player object (getter NetPlayer 0x49fbb0) | V (net-r14) |
+| +0x54 | byte flag (SetFlag54 0x49f610; read for the local player by 0x49f600, else 1) | S |
+| +0x58 | dword (SetValue58 0x49f4f0, getter 0x49f4e0) | S |
+| +0x60 | byte (getter 0x49f4c0) | S |
+| +0x6C, +0x70 | set from Set's arguments 4 and 3 only while -1; +0x6C the requested race (SetRequestedRace 0x49f550, getter 0x49f540; -1 blocks SetRace 0x49f520), +0x70 the requested party (RequestParty 0x49f5a0; -1: none) | M |
+| +0x74 | the party request's stamp (GameSetup_sub_435e90), 0 without a request | S (net-r14) |
+| +0x78 / +0x7C / +0xA4 | ping history: count (at most 10), ring of 10 ping times in ms, next slot (AddPing 0x49fae0; PingBars 0x49fb20 maps the average to 0..7) | V (net-r14) |
 | +0xA8..+0xB0 | three values saved in chunk 0x14 (getter GamePlayerSetup::SavedValues 0x49fed0) | V |
 | +0xB4 | colour index (getter 0x49fec0) | V |
 | +0xB8 | "Clan" in the LogSlot line | S |

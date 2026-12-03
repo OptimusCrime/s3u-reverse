@@ -52,11 +52,13 @@ struct GamePlayerSetup {
     std::uint8_t race_byte; // +0x68 Set's fifth argument (a byte; getter 0x49f580)
     std::uint8_t unk069[3];
     std::uint32_t race6c;   // +0x6c a copy of the race (Set when -1; SetType / AttachNetPlayer)
-    std::uint32_t party70;  // +0x70 a copy of the party (the same)
-    std::uint8_t unk074[4];
-    std::uint32_t value78;  // +0x78 cleared by SetType / AttachNetPlayer
-    std::uint8_t unk07c[0xa4 - 0x7c];
-    std::uint32_t valueA4;  // +0xa4 cleared by SetType / AttachNetPlayer
+    std::uint32_t party70;  // +0x70 a copy of the party (the same); the requested party (-1: none;
+                            //       GamePlayerSetup::RequestParty 0x49f5a0)
+    std::uint32_t request74;  // +0x74 the request's stamp (GameSetup_sub_435e90), 0: none
+    std::uint32_t ping_count;  // +0x78 pings measured, at most 10 (AddPing 0x49fae0); cleared by SetType /
+                               //       AttachNetPlayer
+    std::int32_t ping_times[10];  // +0x7c ring of the last ping times in ms (AddPing)
+    std::int32_t ping_next;    // +0xa4 next ring slot; cleared by SetType / AttachNetPlayer
     std::uint32_t saved_values[3];  // +0xa8 Set's arguments 6..8; chunk 0x14 +0xc..+0x14 (getter 0x49fed0)
     std::uint32_t colour;  // +0xb4 colour index: LoadMap copies it into g_playerColourIndex (getter 0x49fec0)
     std::uint32_t clan;    // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
@@ -71,8 +73,9 @@ static_assert(offsetof(GamePlayerSetup, text18) == 0x18);
 static_assert(offsetof(GamePlayerSetup, wtext28) == 0x28);
 static_assert(offsetof(GamePlayerSetup, flag54) == 0x54);
 static_assert(offsetof(GamePlayerSetup, race6c) == 0x6c);
-static_assert(offsetof(GamePlayerSetup, value78) == 0x78);
-static_assert(offsetof(GamePlayerSetup, valueA4) == 0xa4);
+static_assert(offsetof(GamePlayerSetup, ping_count) == 0x78);
+static_assert(offsetof(GamePlayerSetup, ping_times) == 0x7c);
+static_assert(offsetof(GamePlayerSetup, ping_next) == 0xa4);
 static_assert(offsetof(GamePlayerSetup, clan) == 0xb8);
 static_assert(offsetof(GamePlayerSetup, type) == 0x5c);
 static_assert(offsetof(GamePlayerSetup, race) == 0x64);

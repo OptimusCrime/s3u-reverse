@@ -895,6 +895,12 @@ inline constexpr GameText kResultExpression{0x7a4f38};   // "result"
 inline constexpr GameText kNetBufferedNew{0x69c2f4};         // "NET: Buffered %i New %i"
 inline constexpr GameText kNetErrorBufferedSelected{0x69c30c};  // "NET: Error buffered %i selected %i"
 inline constexpr GameText kNetThreadInitDone{0x69c3f0};      // "CNetThread: Initialisierung abgeschlossen"
+// wip/net-r14: Dirk/Net.cpp, Dirk/MenuNetThread.cpp, Dirk/nethelp.cpp (net/net_small.cpp, ...).
+inline constexpr GameText kNetSendKillPlayer{0x69d648};  // "NET: Sende KillPlayer reason %i to %i"
+inline constexpr GameText kNetOnNetCurrentStep{0x69cdd0};    // "NET: OnNetCurrentStep: %u %u"
+inline constexpr GameText kNetCurrentStepRefused{0x69cda4};  // "NET: CurrentStep due to TTP not accepted"
+inline constexpr GameText kLpMsg{0x69f954};               // "lpMsg" (CEventFile::ReadEvent's out-of-memory throw)
+inline constexpr GameText kNetHelpSourceFile{0x69f8c4};  // "E:\Siedler3\Dirk\nethelp.cpp"
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // --- events-r8 frame ---
