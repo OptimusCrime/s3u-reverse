@@ -57,6 +57,17 @@
 //   is appended too; the block sent through the connection +0x284's slot 0;
 //   the three locals destroyed (0x602190, 0x602190, 0x6014b0). EAX: the
 //   block destructor's.
+// CPlayerProtocol::SendQueuedMessages (0x00604ff0): (value) ret 4: a local
+//   CLMMessageBlock(+0x280, 0); +0x274 + 1 stored and appended as its id
+//   (0x601d10); SetSent(value) (0x6017b0). For each queued message (+4,
+//   length re-read): its id read through IndexCheck 0x60a390 and GetId
+//   0x6021a0 (the result unused), then the message (the checked index
+//   inlined with the resize 0x60b1c0) appended to the block (0x6017f0).
+//   The queue resized to 0 (0x60a1d0) and its length 0; {+0x274, a copy of
+//   the block (0x601470)} inserted into the skip list +0x20 (0x60bbe0) and
+//   the copy destroyed; {+0x274, 0} inserted into the skip list +0xc0;
+//   +0x298 += 0x601550 of the block; the block destroyed (0x6014b0). EAX:
+//   the destructor's (the caller ignores it).
 // Lobby_MessagesHaveOnlyIds0And1 (0x00608080): (const WCValOrderedVector<
 //   CLMGeneric>* messages) ret 4 -> AL (`this` is not used): 1 unless a
 //   message's id (0x6021a0, read twice through the checked index
@@ -114,7 +125,7 @@ struct PlayerState {
     std::uint32_t unk28c;                // +0x28c
     std::uint32_t unk290;                // +0x290
     std::uint32_t unk294;                // +0x294
-    std::uint32_t unk298;                // +0x298
+    std::uint32_t unk298;                // +0x298 (SendQueuedMessages adds 0x601550 of each block sent)
     std::uint8_t unk29c;                 // +0x29c
     std::uint8_t unknown29d[3];          // +0x29d
     std::uint32_t randomId;              // +0x2a0 rand() % 255 + 1
@@ -181,6 +192,12 @@ constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAc
 constexpr std::uintptr_t kAppendMessageId = 0x00601d10;       // CLMMessageBlock::AppendMessageId
 constexpr std::uintptr_t kWriteDword = 0x006038e0;            // CLMGeneric::WriteDword
 constexpr std::uintptr_t kAppendMessage = 0x006017f0;         // CLMMessageBlock::AppendMessage
+constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;      // CLMMessageBlock copy constructor
+constexpr std::uintptr_t kSetSent = 0x006017b0;               // CLMMessageBlock::SetSent
+constexpr std::uintptr_t kMessageIndexCheck = 0x0060a390;     // WCValOrderedVector<CLMGeneric>::IndexCheck
+constexpr std::uintptr_t kMessageVectorClampResize = 0x0060b1c0;  // its resize (the length clamped)
+constexpr std::uintptr_t kSkipListInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert
+constexpr std::uintptr_t kBlockSize601550 = 0x00601550;       // Lobby_sub_601550 (a size of the block)
 
 constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 constexpr int kRandomIdRange = 255;
@@ -223,6 +240,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(void* self, void* e
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, std::uint32_t messages);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* edx, std::uint32_t accept, std::uint32_t value);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -241,6 +259,8 @@ S3RE_HOOK(0x006045c0, Lobby_CPlayerProtocol_Answer, This2Fn, Original_Lobby_CPla
           Lobby_CPlayerProtocol_Answer);
 S3RE_HOOK(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements, ThisFn,
           Original_Lobby_CPlayerProtocol_SendAcknowledgements, Lobby_CPlayerProtocol_SendAcknowledgements);
+S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages, This1Fn,
+          Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
 S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, This1Fn, Original_Lobby_MessagesHaveOnlyIds0And1,
           Lobby_MessagesHaveOnlyIds0And1);
 
@@ -397,6 +417,42 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, 
     return Call(kBlockDestroy, Address(block));
 }
 
+// Purpose: Packs the queued messages into one numbered block, keeps the
+// block until it is acknowledged (probably) and empties the queue.
+std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, void* /*edx*/, std::uint32_t value) {
+    PlayerState* const p = static_cast<PlayerState*>(self);
+    std::uint8_t block[0x24];  // Lobby::CLMMessageBlock
+    Call(kMessageBlockConstruct, Address(block), p->blockArg280, 0);
+    ++p->unk274;
+    Call(kAppendMessageId, Address(block), p->unk274);
+    Call(kSetSent, Address(block), value);
+    watcom::VectorBase* const queue = &p->sendQueue;
+    if (queue->length != 0) {
+        for (std::uint32_t i = 0; i < queue->length; ++i) {
+            const std::uint32_t checked = Call(kMessageIndexCheck, Address(queue), i);
+            Call(kGetId, queue->data + checked * kGenericSize);
+            const std::uint32_t at = watcom::CheckedIndex(queue, static_cast<std::int32_t>(i), [queue] {
+                return Call(kMessageVectorClampResize, Address(queue), 1);
+            });
+            Call(kAppendMessage, Address(block), queue->data + at * kGenericSize);
+        }
+    }
+    Call(kMessageVectorResize, Address(queue), 0);
+    queue->length = 0;
+    struct {
+        std::uint32_t key;
+        std::uint8_t block[0x24];
+    } sent;
+    sent.key = p->unk274;
+    Call(kMessageBlockCopy, Address(sent.block), Address(block));
+    Call(kSkipListInsert, Address(&p->sendConnection), Address(&sent));
+    Call(kBlockDestroy, Address(sent.block));
+    const std::uint32_t pending[2] = {p->unk274, 0};
+    Call(kSkipListInsert, Address(p->skipList0c0), Address(pending));
+    p->unk298 += Call(kBlockSize601550, Address(block));
+    return Call(kBlockDestroy, Address(block));
+}
+
 // Purpose: Takes a message block received from a player: answers whether
 // the caller may handle it now; blocks that arrive ahead of their turn are
 // kept in the player's dictionary.
@@ -546,6 +602,8 @@ std::vector<Op> Ops(bool wrong) {
         {"Open", Raw(Original_Lobby_CPlayerProtocol_Open), Raw(&Lobby_CPlayerProtocol_Open), 0, 0xFFFFFFFFu},
         {"SendAcks", Raw(Original_Lobby_CPlayerProtocol_SendAcknowledgements),
          Raw(&Lobby_CPlayerProtocol_SendAcknowledgements), 0, 0xFFFFFFFFu},
+        {"SendQueued", Raw(Original_Lobby_CPlayerProtocol_SendQueuedMessages),
+         Raw(&Lobby_CPlayerProtocol_SendQueuedMessages), 1, 0xFFFFFFFFu},
         {"Answer", Raw(Original_Lobby_CPlayerProtocol_Answer), Raw(&Lobby_CPlayerProtocol_Answer), 2, 0xFFFFFFFFu},
     };
 }
@@ -580,6 +638,14 @@ void Setup(test::Rng& rng, const Op& op) {
         for (std::uint32_t k = 0; k < 8; ++k) {
             Put32(kListBlock + k * kGenericSize, test::scene::ThisVtableAddress());
         }
+    }
+    if (std::strcmp(op.name, "SendQueued") == 0) {
+        const std::uint32_t capacity = rng.Below(6);
+        p->sendQueue.vtable = test::scene::ThisVtableAddress();
+        p->sendQueue.data = SceneAt(kListBlock);
+        p->sendQueue.capacity = capacity;
+        p->sendQueue.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
+        g_args[0] = rng.Next32();
     }
     if (std::strcmp(op.name, "SendAcks") == 0) {
         const std::uint32_t capacity = rng.Below(6);
@@ -663,6 +729,14 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<1, kAppendMessageId>(random);
             stubs.Install<1, kWriteDword>(random);
             stubs.Install<1, kAppendMessage>(random);
+            stubs.Install<1, kSetSent>(random);
+            stubs.Install<1, kMessageBlockCopy>(self);
+            stubs.Install<1, kMessageIndexCheck>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
+                return args[0] < 6 ? args[0] : 0u;
+            });
+            stubs.Install<1, kMessageVectorClampResize>(random);
+            stubs.Install<1, kSkipListInsert>(random);
+            stubs.Install<0, kBlockSize601550>(random);
             const auto patch = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
             test::PatchBytes(g_importTimeGetTime.address(), &patch, 4);
             g_clock = 1000;

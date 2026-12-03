@@ -2261,3 +2261,32 @@ SPECS += [
          exempt_blocks=(0x00604efc, 0x00604f00, 0x00604f1a, 0x00604f26, 0x00604f2b, 0x00604f2e, 0x00604f3a,
                         0x00604f3e, 0x00604f42, 0x00604f46, 0x00604f48)),
 ]
+# CPlayerProtocol::SendQueuedMessages: the queue at +4 (fake vtable, block in
+# scratch 0, length 0..6); its IndexCheck 0x60a390 runs as code (ours), the
+# message and skip-list code probed. Dead (exempt): the inlined index check's
+# out-of-range paths (the index runs below the re-read length).
+SEND_CALLEES = dict(ACK_CALLEES)
+SEND_CALLEES.update({
+    0x006017b0: (1, "thiscall", "probe"),                                    # CLMMessageBlock::SetSent
+    0x0060b1c0: (1, "thiscall", "probe"),                                    # the queue's resize
+    0x0060bbe0: (1, "thiscall", "probe", None, lobby_stack_record),          # base_insert
+    0x00601550: (0, "thiscall", "probe"),                                    # Lobby_sub_601550
+    0x00601470: (1, "thiscall", "this", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # CLMMessageBlock copy
+})
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_SendQueuedMessages", 0x00604ff0, "thiscall", [anything],
+         presets=lambda rng, pool, args: [
+             (0x4, FAKE_VTABLE, 4), (0xc, WORLD_BASE + SCRATCH, 4), (0x10, rng.choice([0, rng.randrange(6)]), 4),
+             (0x18, rng.choice([0, rng.randrange(7)]), 4)] + [(SCRATCH + 0x14 * k, FAKE_VTABLE, 4) for k in range(8)],
+         virtuals={0x00: 1, 0x04: 1}, callees=SEND_CALLEES,
+         exempt_blocks=(0x00605080, 0x00605084, 0x00605099, 0x006050a6, 0x006050aa, 0x006050be, 0x006050c2,
+                        0x006050c6, 0x006050c8)),
+]
+SPECS += [  # CLobbyProtocol::OpenPlayer: HasPlayer runs (ours), the insertAt and CPlayerIndex's open probed
+    Spec("Lobby_CLobbyProtocol_OpenPlayer", 0x00608a80, "thiscall", [anything], presets=_protocol_index_state,
+         virtuals=PROTOCOL_INDEX_VIRTUALS, virtual_effects={0x0c: _write_position}, new_fails=0.2,
+         callees={**PROTOCOL_INDEX_CALLEES, **{
+             0x0060a9d0: (2, "thiscall", "probe", None, lobby_stack_record),
+             0x00606970: (3, "thiscall", "probe")}},
+         exempt_blocks=(0x00608c2a,)),  # the inlined resize's length clamp: the length was 0
+]

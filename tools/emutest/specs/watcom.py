@@ -1352,3 +1352,16 @@ SPECS += [
     Spec("LobbyMessageVector_CopyPart", 0x0060b0c0, "thiscall", [one_of(WORLD_BASE + 0x400)],
          presets=net_copy_state, new_fails=0.15, callees=PROTOCOL_ELEMENT_COPIES),
 ]
+SPECS += [  # session-r16: WCValOrderedVector<CLMGeneric>::insertAt (the resize 0x60a1d0 runs; CMemoryBlock copy / Assign probed)
+    Spec("LobbyMessageVector_InsertAt", 0x0060a420, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0x14), new_fails=0.15, virtuals={0x00: 1},
+         callees={**PROTOCOL_ELEMENT_COPIES, 0x00600e80: (1, "thiscall", "this")}),
+]
+PROTOCOL_INSERT_CALLEES = {**PROTOCOL_ELEMENT_COPIES, 0x00600e80: (1, "thiscall", "this"),
+                           0x00606ae0: (1, "thiscall", "this"), 0x00601510: (1, "thiscall", "this")}
+SPECS += [  # session-r16: insertAt of the CPlayerIndex / CLMMessageBlock vectors (the bare resize inlined)
+    Spec("LobbyPlayerIndexVector_InsertAt", 0x0060a9d0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0xc), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
+    Spec("LobbyMessageBlockVector_InsertAt", 0x0060aea0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0x24), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
+]

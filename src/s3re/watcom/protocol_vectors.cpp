@@ -29,6 +29,19 @@
 //   (filled and from's data re-read, destination null-checked; the inlined
 //   CLMGeneric copy constructor); capacity <= 0: data = 0, EAX = capacity.
 //   EAX otherwise: filled.
+// WCValOrderedVector<Lobby::CLMGeneric>::insertAt (0x0060a420): (index, const
+//   CLMGeneric* value) ret 8: an index above the length (signed) becomes the
+//   length, a negative one 0. A full vector (length == capacity) grows by its
+//   step (+0x18; 0: EAX 0) through the resize 0x60a1d0 (failing: EAX 0), the
+//   length clamped to the new capacity. At the end: the value copied in
+//   (the inlined CLMGeneric copy constructor, the address null-checked);
+//   else the last element copied one up (the same), the CMemoryBlocks of
+//   the elements length - 2 down to the index assigned one up (0x600e80) and
+//   the value's assigned at the index. length and filled + 1. EAX = 1.
+// The same insertAt with the bare resize inlined (the same as the resize
+//   above with n = capacity + step) and the element's own copy constructor
+//   and operator=: 0x0060a9d0 CPlayerIndex (0x606630, 0x606ae0), 0x0060aea0
+//   CLMMessageBlock (0x601470, 0x601510).
 
 #include "watcom/vector_base.h"
 
@@ -58,8 +71,13 @@ constexpr std::uint32_t kGenericSize = 0x14;
 constexpr std::uint32_t kPlayerIndexSize = 0xc;
 constexpr std::uint32_t kMessageBlockSize = 0x24;
 constexpr std::uint32_t kGenericBlockOffset = 4;  // CLMGeneric's CMemoryBlock
+constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;  // Lobby::CMemoryBlock::Assign
+constexpr std::uintptr_t kPlayerIndexAssign = 0x00606ae0;  // CPlayerIndex::operator= (0x606ae0)
+constexpr std::uintptr_t kMessageBlockAssign = 0x00601510; // Lobby::CLMMessageBlock::operator=
 
 using Copy1Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t other);
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 std::uint32_t CallCopy(std::uintptr_t address, std::uint32_t to, std::uint32_t from) {
     return reinterpret_cast<Copy1Fn>(address)(to, nullptr, from);
@@ -169,6 +187,80 @@ std::uint32_t __fastcall LobbyMessageVector_CopyPart(VectorBase* self, void* /*e
     return static_cast<std::uint32_t>(self->filled);
 }
 
+namespace {
+
+// insertAt(index, value) of these vectors; `resize(n)` grows a full vector.
+template <typename Copy, typename Assign, typename Resize>
+std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value, std::uint32_t size,
+                       Copy copyElement, Assign assignElement, Resize resize) {
+    if (index > static_cast<std::int32_t>(self->length)) {
+        index = static_cast<std::int32_t>(self->length);
+    } else if (index < 0) {
+        index = 0;
+    }
+    if (self->length == self->capacity) {
+        if (self->grow == 0) {
+            return 0;
+        }
+        const std::uint32_t n = self->capacity + self->grow;
+        if (resize(n) == 0) {
+            return 0;
+        }
+        if (self->length > n) {
+            self->length = n;
+        }
+    }
+    const auto element = [self, size](std::uint32_t i) { return self->data + i * size; };
+    if (static_cast<std::uint32_t>(index) == self->length) {
+        if (element(index) != 0) {
+            copyElement(element(index), value);
+        }
+    } else {
+        const std::uint32_t end = element(self->length);
+        if (end != 0) {
+            copyElement(end, end - size);
+        }
+        for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
+            assignElement(element(k + 1), element(k));
+        }
+        assignElement(element(index), value);
+    }
+    ++self->length;
+    ++self->filled;
+    return 1;
+}
+
+// The inlined CLMGeneric operator= (its CMemoryBlock).
+void AssignGeneric(std::uint32_t to, std::uint32_t from) {
+    CallCopy(kMemoryBlockAssign, to + kGenericBlockOffset, from + kGenericBlockOffset);
+}
+void AssignPlayerIndex(std::uint32_t to, std::uint32_t from) { CallCopy(kPlayerIndexAssign, to, from); }
+void AssignMessageBlock(std::uint32_t to, std::uint32_t from) { CallCopy(kMessageBlockAssign, to, from); }
+
+}  // namespace
+
+// Purpose: Inserts a message into a vector of lobby messages (the
+// protocol's send queue: CPlayerProtocol::Send).
+std::uint32_t __fastcall LobbyMessageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                     std::uint32_t value) {
+    return InsertAt(self, index, value, kGenericSize, CopyGeneric, AssignGeneric,
+                    [self](std::uint32_t n) { return CallCopy(kGenericResize, Address(self), n); });
+}
+
+// Purpose: Inserts an entry into the lobby protocol's player index.
+std::uint32_t __fastcall LobbyPlayerIndexVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                         std::uint32_t value) {
+    return InsertAt(self, index, value, kPlayerIndexSize, CopyPlayerIndex, AssignPlayerIndex,
+                    [self](std::uint32_t n) { return BareResize(self, n, kPlayerIndexSize, CopyPlayerIndex); });
+}
+
+// Purpose: Inserts a block into a vector of message blocks.
+std::uint32_t __fastcall LobbyMessageBlockVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                          std::uint32_t value) {
+    return InsertAt(self, index, value, kMessageBlockSize, CopyMessageBlock, AssignMessageBlock,
+                    [self](std::uint32_t n) { return BareResize(self, n, kMessageBlockSize, CopyMessageBlock); });
+}
+
 using VectorNFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 using VectorCopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
@@ -185,6 +277,13 @@ S3RE_HOOK(0x0060a940, LobbyPlayerIndexVector_IndexCheck, VectorIndexFn, Original
           LobbyPlayerIndexVector_IndexCheck);
 S3RE_HOOK(0x0060ae10, LobbyMessageBlockVector_IndexCheck, VectorIndexFn,
           Original_LobbyMessageBlockVector_IndexCheck, LobbyMessageBlockVector_IndexCheck);
+using VectorInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+S3RE_HOOK(0x0060a420, LobbyMessageVector_InsertAt, VectorInsertFn, Original_LobbyMessageVector_InsertAt,
+          LobbyMessageVector_InsertAt);
+S3RE_HOOK(0x0060a9d0, LobbyPlayerIndexVector_InsertAt, VectorInsertFn, Original_LobbyPlayerIndexVector_InsertAt,
+          LobbyPlayerIndexVector_InsertAt);
+S3RE_HOOK(0x0060aea0, LobbyMessageBlockVector_InsertAt, VectorInsertFn, Original_LobbyMessageBlockVector_InsertAt,
+          LobbyMessageBlockVector_InsertAt);
 S3RE_HOOK(0x0060b0c0, LobbyMessageVector_CopyPart, VectorCopyFn, Original_LobbyMessageVector_CopyPart,
           LobbyMessageVector_CopyPart);
 
@@ -208,7 +307,7 @@ struct Op {
     std::uintptr_t original;
     std::uintptr_t ours;
     std::uint32_t size;
-    int kind;  // 0 resize, 1 index check, 2 copy part
+    int kind;  // 0 resize, 1 index check, 2 copy part, 3 insertAt
 };
 
 template <typename Fn>
@@ -250,6 +349,12 @@ std::vector<Op> Ops(bool wrong) {
          Raw(&LobbyMessageBlockVector_IndexCheck), kMessageBlockSize, 1},
         {"MessageCopy", Raw(Original_LobbyMessageVector_CopyPart),
          wrong ? Raw(&WrongCopy) : Raw(&LobbyMessageVector_CopyPart), kGenericSize, 2},
+        {"MessageInsertAt", Raw(Original_LobbyMessageVector_InsertAt), Raw(&LobbyMessageVector_InsertAt), kGenericSize,
+         3},
+        {"PlayerIndexInsertAt", Raw(Original_LobbyPlayerIndexVector_InsertAt), Raw(&LobbyPlayerIndexVector_InsertAt),
+         kPlayerIndexSize, 3},
+        {"MessageBlockInsertAt", Raw(Original_LobbyMessageBlockVector_InsertAt),
+         Raw(&LobbyMessageBlockVector_InsertAt), kMessageBlockSize, 3},
     };
 }
 
@@ -281,9 +386,16 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         rng.Fill(state.scene, test::scene::kSceneBytes);
         RandomVector(rng, kSelf, kBlock, op.size);
         RandomVector(rng, kFrom, kFromBlock, op.size);
-        const std::uint32_t arg = op.kind == 2   ? test::scene::SceneAt(kFrom)
+        const std::uint32_t arg = op.kind == 3   ? static_cast<std::uint32_t>(rng.Range(-2, 8))
+                                  : op.kind == 2 ? test::scene::SceneAt(kFrom)
                                   : op.kind == 1 ? (rng.Chance(1, 8) ? rng.Next32() : static_cast<std::uint32_t>(rng.Range(-3, 8)))
                                                  : (rng.Chance(1, 8) ? rng.Next32() : rng.Below(8));
+        if (op.kind == 3) {  // a consistent vector: length <= capacity <= 6, a step (sometimes -1)
+            const std::uint32_t capacity = rng.Below(7);
+            test::scene::Put32(kSelf + 0xc, capacity);
+            test::scene::Put32(kSelf + 0x14, rng.Chance(1, 3) ? capacity : rng.Below(capacity + 1));
+            test::scene::Put32(kSelf + 0x18, rng.Chance(1, 3) ? 0 : (rng.Chance(1, 4) ? 0xFFFFFFFFu : rng.Below(3)));
+        }
         std::memcpy(initial.data(), state.scene, initial.size());
         test::scene::RunOptions options;
         options.seed = rng.Next64();
@@ -295,9 +407,17 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<1, kMemoryBlockCopy>();
             stubs.Install<1, kPlayerIndexCopy>();
             stubs.Install<1, kMessageBlockCopy>();
+            stubs.Install<1, kMemoryBlockAssign>();
+            stubs.Install<1, kPlayerIndexAssign>();
+            stubs.Install<1, kMessageBlockAssign>();
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
+                    if (op.kind == 3) {
+                        return reinterpret_cast<VectorInsertFn>(fn)(
+                            reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kSelf)), nullptr,
+                            static_cast<std::int32_t>(arg), test::scene::SceneAt(kFrom));
+                    }
                     return reinterpret_cast<VectorNFn>(fn)(
                         reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kSelf)), nullptr, arg);
                 },
