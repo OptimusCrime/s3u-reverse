@@ -450,7 +450,11 @@ add_library(s3re SHARED
     # game/net/: CNetThread, lobby protocol buffer, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase
     game/net/lobby_helper_thread.cpp
     game/net/lobby_memory_block.cpp
+    game/net/lobby_message_handler.cpp
+    game/net/lobby_messages.cpp
     game/net/lobby_server.cpp
+    game/net/lobby_socket_address.cpp
+    game/net/lobby_winsock.cpp
     game/net/menu_shared_data.cpp
     game/net/net_thread.cpp
     game/net/net_thread_base.cpp

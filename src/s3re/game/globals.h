@@ -744,6 +744,15 @@ inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
 inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
 inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
 inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
+// Lobby::CWinsockLoader (net/lobby_winsock.cpp, wip/lobby-r14): wsock32.dll
+// is loaded once per process (first constructor); failed when it or one of
+// its entry points is missing. The 17 entry points, in load order (socket,
+// bind, getsockname, htonl, htons, inet_addr, ntohs, inet_ntoa,
+// WSAGetLastError, gethostbyname, WSAStartup, WSACleanup, closesocket,
+// shutdown, sendto, recvfrom, select), that the lobby's wrappers call.
+inline constexpr GameGlobal<std::uint8_t> g_winsockLoadTried{0x7e8c28};
+inline constexpr GameGlobal<std::uint8_t> g_winsockLoadFailed{0x7e8c29};
+inline constexpr GameGlobal<void*[17]> g_winsockEntryPoints{0x7e8c2c};
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
 inline constexpr GameGlobal<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};
 

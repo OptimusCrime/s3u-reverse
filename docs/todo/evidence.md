@@ -241,3 +241,20 @@ cast within ~8 tiles of the map edge (kept).
   run alone. Probably heap-address or order dependent like
   GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
   with the same seed and look at what case 159 compares.
+
+- **Lobby.cpp, rest of the lobby group (lobby-r14).** 83 functions done
+  (net/lobby_winsock.cpp, lobby_message_handler.cpp, lobby_messages.cpp,
+  lobby_socket_address.cpp); 103 of `tools/round_groups.py lobby` left.
+  Next family: the ~19 CLM message field getters (0x5e1e30, 0x5e2080,
+  0x5e22f0, 0x5e2540, 0x5e4970, 0x5e4bc0, 0x5e4ed0, 0x5e5120, 0x5e5370,
+  0x5e5940, 0x5e5b90, 0x5e5de0, 0x5e6920, 0x5e6b70, 0x5e6dc0, 0x5e7b60,
+  0x5e7db0, 0x5e8000, 0x5e83f0, plus the string getters 0x5e55f0 / 0x5e6060
+  / 0x5e7040): a size assert (`GetSize () == / > ...` text, Lobby.cpp line)
+  through Lobby::ThrowDataError 0x5ffcc0, then field 0x602580 /
+  0x600f10 (protocol.cpp) at offset 4/8/12; they share one shape and can
+  be table-driven like the unhandled-message handlers. Also left:
+  CSocketError ctor 0x5ed800 / dtor 0x5ed990 / deleting 0x5ed970,
+  CSocketAddress::Resolve 0x5ed710, the assert in 0x5edd80
+  (`host != NULL`), the remaining CLM constructors with string/list
+  fields (CLMAddPlayerToGroup 0x5e4e10, CLMAddGroupToGroup 0x5e2d60 ...),
+  0x5e1cb0 (two-string equality, caller 0x5ddb60) and 0x5e2b50.
