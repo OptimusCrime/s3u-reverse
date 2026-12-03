@@ -91,3 +91,50 @@
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
   as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
 
+- **The rest of netdialogs.cpp (wip/netdialogs-r15).** Done: CLMPlayerdata,
+  the nethelp keys (CRequestType, CAnnounceType, CExecuteType,
+  CAcknowledgeType), NetPendingPacket, CEventFile ctor/dtor
+  (net/net_help_types.cpp); GameSettings' network members
+  (ui/game_settings_net.cpp); the Menus::CDrawThread result handlers and
+  small members and the CDrawer small members (ui/menu_thread_members.cpp);
+  small dialog members (ui/menu_dialog_members.cpp); the destructors of
+  CMessageBox, CCreditsDialog, CreditsView, CGameStatsDialog,
+  CCampaignEndDialog, CBriefingDialog, CLoadGameDialog and CConnectionDialog's
+  deleting destructor (ui/menu_dialog_destructors.cpp);
+  WCOrderedVectorBase::base_find_from 0x499da0 (watcom/sorted_find.cpp).
+  Still open, roughly by effort:
+  - Destructors of the bigger dialogs (the same chains; the kit and
+    `dd_world` in specs/ui.py cover them): ~CCampaignDialog 0x4797e0,
+    ~CConnectionDialog 0x47d7a0, ~CMapSelectDialog 0x4816f0,
+    ~CGameSetupDialog 0x486950, ~CMainMenu 0x49a7e0, ~CNationSelectDialog
+    0x49ad10, ~CGameLaunchDialog 0x49bcf0, Menus::CDrawThread
+    ~CDrawThread 0x493140 / CDrawThread() 0x492f50.
+  - The dialog constructors (1..9 KB each: controls, texts, functors;
+    use NewObject-style unwinding): CLogonDialog 0x438d70,
+    CCampaignEndDialog 0x476d60, CNationSelectDialog 0x476f10,
+    CCampaignDialog 0x478b90, CBriefingDialog 0x479de0, CLoadGameDialog
+    0x47a320, CConnectionDialog 0x47bf20, CMapSelectDialog 0x47fea0,
+    CGameSetupDialog 0x484410, CGameLaunchDialog 0x48b8d0, CGameStatsDialog
+    0x491820, CCreditsDialog 0x4923d0, CMessageBox 0x4927e0.
+  - Menus::CDrawThread's large members: OnStart 0x4932e0, Update 0x493880
+    (a S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there
+    with care), OnResultMessage 0x494260, SetActualScreen 0x494550,
+    OnMainMenuResult 0x494990, OnGameLaunchResult 0x4955b0, OnGameEnded
+    0x496190, PromptForCD 0x497040; Menus::PlayBriefingAudio 0x4977c0 /
+    StopBriefingAudio 0x4979e0; CDrawer::InitSurfaces 0x497ef0 (its tail
+    0x49859c is a false start), SetCursor 0x4986b0, PlayVideo 0x4988d0,
+    StopVideo 0x498d60.
+  - The dialogs' other members: CMainMenu OnHelpButton 0x4763c0 /
+    OnCredits 0x476770 / CheckSerialNumber 0x476920 (reimplement exactly,
+    never quote the blacklist), CCampaignDialog::OnStartMission 0x479a30,
+    CBriefingDialog::Draw 0x47a0c0, the CLoadGameDialog list members
+    0x47a7b0..0x47b1d0 / OnEntryChosen 0x47a860, the CConnectionDialog
+    members 0x47db90..0x47f480, the CMapSelectDialog members
+    0x481ae0..0x484260, the CGameSetupDialog members 0x486ea0..0x48abd0,
+    the CGameLaunchDialog members 0x48c590..0x4916d0, CMessageBox::OnOk
+    0x492d40.
+  - Watcom and helpers: 0x499270 (skip-list insert node), 0x499700 /
+    0x499840 (base_index_check, which grow the vector), 0x499e40 (skip-list
+    iterator value), CListViewFunctor::Invoke 0x499120.
+  - GameParams.cpp..LobbyDialogs.cpp: Net_sub_437080, Lobby_sub_439540 /
+    0x4399d0 / 0x439f40.

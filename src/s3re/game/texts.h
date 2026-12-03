@@ -35,6 +35,7 @@ inline constexpr GameText kFalse{0x7a2b50};                 // "false"
 inline constexpr GameText kErrorCheck{0x697024};            // "error check"
 
 // ------------------------------------------------------------ Dirk\*.cpp
+inline constexpr GameText kClanPackLog{0x69f898};       // "CLAN-Pack %i %s"
 inline constexpr GameText kPathingFile{0x69f9dc};       // "E:\Siedler3\Dirk\Pathing.cpp"
 inline constexpr GameText kShouldManage{0x69f9bc};      // "Das solltest du schon schaffen"
 inline constexpr GameText kUnsupportedSectorType{0x69f9fc};  // "Unsupported SectorType"

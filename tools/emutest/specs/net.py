@@ -770,6 +770,86 @@ SPECS += [
 ]
 
 
+# -- wip/netdialogs-r15: the network helper types (net_help_types.cpp). The
+# object at world 0: a real CLMGeneric (protocol_world) for CLMPlayerdata;
+# the queue keys at world 0 and ND_OTHER (fields often equal), the records
+# they point at (CAnnounceType, CAcknowledgeType) at ND_RECORD_A / _B; a
+# pending packet's "present" bytes at ND_OTHER. MSVCIRT's fstream calls and
+# Win32::CObject are probed.
+ND_OTHER = 0x200
+ND_RECORD_A = 0x300
+ND_RECORD_B = 0x340
+
+
+def nd_key_world(rng, pool, args):
+    out = [(0, WORLD_BASE + ND_RECORD_A, 4), (ND_OTHER, WORLD_BASE + ND_RECORD_B, 4)]
+    for off, size in ((4, 1), (5, 1), (6, 4)):
+        value = rng.getrandbits(8 * size)
+        out += [(ND_RECORD_A + off, value, size),
+                (ND_RECORD_B + off, value if rng.random() < 0.6 else rng.getrandbits(8 * size), size)]
+    for off in (4, 8, 0xc):
+        value = rng.choice([0, 1, 0x80000000, rng.getrandbits(32)])
+        out += [(off, value, 4), (ND_OTHER + off, value if rng.random() < 0.6 else rng.getrandbits(32), 4)]
+    return out
+
+
+def nd_pending_world(rng, pool, args):
+    out = []
+    for i in range(20):
+        out.append((4 + i, 1 if rng.random() < 0.85 else rng.randrange(3), 1))
+        out.append((ND_OTHER + i, rng.choice([0, 0, 1, rng.randrange(256)]), 1))
+    return out
+
+
+def nd_player(rng, pool):
+    return (rng.getrandbits(32) & 0xFFFFFF00) | rng.randrange(20)
+
+
+ND_OTHER_ARG = one_of(WORLD_BASE + ND_OTHER)
+
+SPECS += [
+    Spec("CLMPlayerdata_Construct", 0x0049ca80, "thiscall",
+         [anything] * 7 + [one_of(WORLD_BASE + PROTOCOL_STRING)], presets=protocol_world, new_fails=0.05),
+    Spec("CLMPlayerdata_ConstructFromData", 0x0049cb70, "thiscall",
+         [one_of(0, WORLD_BASE + BLOCK_SOURCE, WORLD_BASE + BLOCK_SOURCE), protocol_count],
+         presets=protocol_world, new_fails=0.05),
+    Spec("CLMPlayerdata_IsFlagSet", 0x0049cba0, "thiscall", [], presets=protocol_world),
+    Spec("CLMPlayerdata_Value4", 0x0049cbc0, "thiscall", [], presets=protocol_world),
+    Spec("CLMPlayerdata_Value5", 0x0049cbe0, "thiscall", [], presets=protocol_world),
+    Spec("CLMPlayerdata_ClanPack", 0x0049cc00, "thiscall", [], presets=protocol_world),
+    # The local string ReadString makes is never shared, so the inlined
+    # erase's _Grow(0) never succeeds (0x49cd08) and its release never
+    # decrements a count (0x49cd25 frozen / 0x49cd29 shared).
+    Spec("CLMPlayerdata_Text", 0x0049cc20, "thiscall", [one_of(WORLD_BASE + PROTOCOL_RESULT)],
+         presets=protocol_world, new_fails=0.05, exempt_blocks=(0x49cd08, 0x49cd25, 0x49cd29)),
+    Spec("CRequestType_Construct", 0x0049d760, "thiscall", [ND_OTHER_ARG, anything]),
+    Spec("CRequestType_ConstructKey", 0x0049d7b0, "thiscall", [anything, anything]),
+    Spec("CRequestType_Destroy", 0x0049d7d0, "thiscall", []),
+    Spec("CRequestType_ScalarDeletingDestructor", 0x0049d790, "thiscall", [string_bool],
+         callees={0x0049d7d0: net_probe()}),
+    Spec("CRequestType_Equal", 0x0049d7f0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("CAnnounceType_Less", 0x0049d900, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("CAnnounceType_Equal", 0x0049d940, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("CExecuteType_Equal", 0x0049d990, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("CExecuteType_Less", 0x0049d9c0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("CAcknowledgeType_Equal", 0x0049d9f0, "thiscall", [ND_OTHER_ARG], presets=nd_key_world),
+    Spec("NetPendingPacket_Construct", 0x0049d820, "thiscall", [anything, anything, ND_OTHER_ARG],
+         presets=nd_pending_world),
+    Spec("NetPendingPacket_FreeData", 0x0049d870, "thiscall", []),
+    # AL: the upper bytes of EAX are the caller's.
+    Spec("NetPendingPacket_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
+         presets=nd_pending_world),
+    Spec("NetPendingPacket_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player], presets=nd_pending_world),
+    Spec("NetPendingPacket_CountResend", 0x0049d8d0, "thiscall", [nd_player]),
+    Spec("NetPendingPacket_Resends", 0x0049d8e0, "thiscall", [nd_player]),
+    Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
+    Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
+         callees={0x00610320: net_probe(), 0x0061d1cb: net_probe(1)}),
+    Spec("CEventFile_Destroy", 0x0049dab0, "thiscall", [],
+         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe(), 0x00610330: net_probe()}),
+]
+
+
 # -- wip/net-r14: CEventFile and GamePlayerSetup's network members
 # (net_player_setup.cpp). The object at world 0. The MSVCIRT stream calls
 # and the network / game-settings members (SendSetup 0x49fdf0, the

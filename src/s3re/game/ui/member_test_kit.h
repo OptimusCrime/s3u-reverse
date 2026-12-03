@@ -142,6 +142,16 @@ std::uint32_t __fastcall FastOutStub(std::uint32_t ecx, std::uint32_t edx, Dword
     return Record(Id, 0, values, sizeof...(I) + 2, false);
 }
 
+// thiscall callee whose pointer arguments point at locals (the bytes
+// behind them differ between the runs): their contents are not recorded.
+template <std::uint32_t Id, std::size_t... I>
+std::uint32_t __fastcall ThisOutStub(std::uint32_t self, void*, Dword<I>... args) {
+    const std::uint32_t values[sizeof...(I) + 1] = {args..., 0};
+    return Record(Id, self, values, sizeof...(I), false);
+}
+
+template <std::uint32_t Id, std::size_t... I>
+const void* ThisOutStubFor(std::index_sequence<I...>) { return reinterpret_cast<const void*>(&ThisOutStub<Id, I...>); }
 template <std::uint32_t Id, std::size_t... I>
 const void* FastOutStubFor(std::index_sequence<I...>) { return reinterpret_cast<const void*>(&FastOutStub<Id, I...>); }
 template <std::uint32_t Id, std::size_t... I>
@@ -172,6 +182,8 @@ public:
     Stubs& Cdecl() { return Patch(Address, CdeclStubFor<Address>(std::make_index_sequence<N>{})); }
     template <std::uint32_t Address, int N>
     Stubs& Fast() { return Patch(Address, FastStubFor<Address>(std::make_index_sequence<N>{})); }
+    template <std::uint32_t Address, int N>
+    Stubs& ThisOut() { return Patch(Address, ThisOutStubFor<Address>(std::make_index_sequence<N>{})); }
     template <std::uint32_t Address, int N>
     Stubs& FastOut() { return Patch(Address, FastOutStubFor<Address>(std::make_index_sequence<N>{})); }
 
