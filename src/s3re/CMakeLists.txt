@@ -63,6 +63,7 @@ add_library(s3re SHARED
     watcom/lobby_containers.cpp
     watcom/lobby_record_vectors.cpp
     watcom/lobby_vector_members.cpp
+    watcom/lobby_image_vectors.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
