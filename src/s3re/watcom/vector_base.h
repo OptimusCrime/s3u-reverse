@@ -20,6 +20,7 @@
 
 #include "msvc6/game_heap.h"
 
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -121,6 +122,39 @@ VectorBase* CopyVector(VectorBase* self, const VectorBase* from, std::uint32_t v
     self->grow = from->grow;
     self->length = self->data != 0 ? from->length : 0;
     return self;
+}
+
+// The checked operator[]'s index (IndexCheck, (index) ret 4, in each
+// WCValOrderedVector instantiation): in range (0 <= index <= length - 1,
+// signed): index. A non-empty vector: 0 for a negative index, else length -
+// 1. An empty one: with capacity 0 the bare vector's resize(1)
+// (`resizeOne()`; EAX 0 at once when it fails, else a length above 1
+// (unsigned) clamped to 1), then the vector's slot 1 (offset 4) with 0,
+// length = 1, EAX 0. The library's error-hook calls (the empty 0x59f200)
+// are left out.
+template <typename ResizeOne>
+std::uint32_t CheckedIndex(VectorBase* self, std::int32_t index, ResizeOne resizeOne) {
+    const auto last = static_cast<std::int32_t>(self->length - 1);
+    if (index >= 0 && index <= last) {
+        return static_cast<std::uint32_t>(index);
+    }
+    if (self->length != 0) {
+        return index < 0 ? 0u : static_cast<std::uint32_t>(last);
+    }
+    if (self->capacity == 0) {
+        if (resizeOne() == 0) {
+            return 0;
+        }
+        if (self->length > 1) {
+            self->length = 1;
+        }
+    }
+    using LengthChangedFn = void(__fastcall*)(VectorBase* vector, void* edx, std::uint32_t value);
+    constexpr std::size_t kLengthChangedSlot = 1;
+    reinterpret_cast<const LengthChangedFn*>(static_cast<std::uintptr_t>(self->vtable))[kLengthChangedSlot](
+        self, nullptr, 0);
+    self->length = 1;
+    return 0;
 }
 
 }  // namespace s3re::watcom

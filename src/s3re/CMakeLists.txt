@@ -439,9 +439,11 @@ add_library(s3re SHARED
     game/graphics/frame_drawer.cpp
     game/graphics/frame_drawer_tests.cpp
 
-    # game/net/: CNetThread, lobby protocol buffer
+    # game/net/: CNetThread, lobby protocol buffer, CMenuSharedData, CNetThreadBase
     game/net/lobby_memory_block.cpp
+    game/net/menu_shared_data.cpp
     game/net/net_thread.cpp
+    game/net/net_thread_base.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
@@ -477,6 +479,7 @@ add_library(s3re SHARED
     game/framework/framework_small.cpp
     game/framework/game_config.cpp
     game/framework/game_config_fields.cpp
+    game/framework/game_config_lobby.cpp
     game/framework/game_config_serial.cpp
     game/framework/game_config_registry.cpp
     game/framework/game_config_registry_tests.cpp
@@ -487,6 +490,7 @@ add_library(s3re SHARED
     game/framework/win32_timer_queue.cpp
     game/framework/win32_timer_proc.cpp
     game/framework/win32_waitable_wait.cpp
+    game/framework/win32_wininet_loader.cpp
     game/framework/game_config_directx.cpp
     game/framework/misc_helpers.cpp
     game/framework/string_members.cpp

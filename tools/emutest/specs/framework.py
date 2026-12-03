@@ -280,6 +280,7 @@ SPECS += [
 SPECS += [
     Spec("GetMemberDword64", 0x0049f510, "thiscall", []),
     Spec("GetMemberByte189", 0x00414030, "thiscall", [], eax_mask=0xFF),
+    Spec("Folded_GetMember4", 0x00618250, "thiscall", []),
     Spec("GetMemberDword10", 0x0049f4d0, "thiscall", []),
     Spec("GetMemberDword14", 0x0049f590, "thiscall", []),
     Spec("GetMemberDword5C", 0x0049f350, "thiscall", []),
@@ -4164,7 +4165,7 @@ SPECS += [
 # console-r12): as ReadSerial / WriteSerial above, plus QueryValue (writes a
 # type, mostly 3 = REG_BINARY, up to 54 random bytes and a size, mostly 54,
 # to its stack slots; recorded with the name and the size passed in) and
-# App_sub_410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
+# GameConfig::WriteCampaigns 0x410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
 # find (slot 3) is recorded with the value and index by contents and writes
 # an index, mostly within 0..length. resize 0x429a00, insertAt 0x428d10,
 # Byte150 and SetCampaignId run. The original's value types (ebp-0x48 /
@@ -4198,7 +4199,7 @@ RC_CALLEES = dict(SER_CALLEES)
 RC_CALLEES.update({
     0x00617810: (4, "stdcall", "probe", rc_query_value,
                  lambda m, ecx, args: (args[0], bytes(m.guest_read(args[3], 4)))),  # QueryValue
-    0x00410910: (0, "stdcall", "probe"),                                         # App_sub_410910
+    0x00410910: (0, "stdcall", "probe"),                                         # GameConfig::WriteCampaigns
 })
 RC_VIRTUALS = {0x0C: (3, {0: 4, 2: 4})}
 RC_VECTOR_BUFFER = SCRATCH + 42 * SCRATCH_SLOT_BYTES
@@ -4247,6 +4248,32 @@ SPECS += [
                         0x41065f, 0x410845)),
     Spec("GameConfig_WriteSettings", 0x0040f4a0, "thiscall", [], presets=rc_config, globals=rc_globals,
          callees=RC_CALLEES, virtuals=RC_VIRTUALS, virtual_effects={0x0C: rc_find_effect}),
+]
+
+
+# -- GameConfig::WriteCampaigns (game_config_registry.cpp, wip/console-r13):
+# the configuration and globals as ReadCampaigns'; SetValue (0x617c80)
+# probed with its name pointer, type, the data bytes and the size; the
+# sorted find (slot 3) recorded with the value and index by contents, its
+# EAX (found or not) from the call's hash, and it writes an index.
+def wc_find_effect(machine, ecx, args, h):
+    rc_find_effect(machine, ecx, args, h)
+    return (0, 1, 0x100, h | 1)[(h >> 4) % 4]
+
+
+WC_CALLEES = {address: entry for address, entry in RC_CALLEES.items() if address != 0x00410910}
+WC_CALLEES[0x00617c80] = (4, "stdcall", "probe", None,
+                          lambda m, ecx, args: (args[0], args[1], bytes(m.guest_read(args[2], args[3])), args[3]))
+WC_VIRTUALS = {0x0C: (3, {0: 4, 2: 4}, {"effect_eax": True})}
+
+SPECS += [
+    # Exempt: the catch clause of try block 1 (0x410ab7..0x410ac4; C++
+    # exceptions only); in the seed name's inlined erase and free, the
+    # shared-buffer decrement (0x410a9e, 0x410aa2: erase(0, npos) has made the
+    # buffer the name's own, count 0), as in ReadCampaigns.
+    Spec("GameConfig_WriteCampaigns", 0x00410910, "thiscall", [], presets=rc_config, globals=rc_globals,
+         callees=WC_CALLEES, virtuals=WC_VIRTUALS, virtual_effects={0x0C: wc_find_effect},
+         exempt_blocks=(0x410ab7, 0x410abe, 0x410ac4, 0x410a9e, 0x410aa2)),
 ]
 
 
@@ -4556,4 +4583,63 @@ SPECS += [
          exempt_blocks=(0x0060eebe, 0x0060ef0f, 0x0060ef26, 0x0060ef2d, 0x0060ef32, 0x0060ef5a, 0x0060ef62,
                         0x0060ef64, 0x0060ef68, 0x0060ef8e, 0x0060ef9a, 0x0060ef9e, 0x0060efa3, 0x0060efad,
                         0x0060efb1, 0x0060efc9)),
+]
+
+
+# -- Win32::priv::CWininetLoader's constructor (win32_wininet_loader.cpp,
+# wip/console-r13): the two flags (0x7e9218 tried, 0x7e9219 failed) mostly
+# clear, sometimes set; LoadLibraryA and GetProcAddress are API probes
+# (each fails now and then), so every "not found" path is reached.
+def wl_globals(rng, pool, args):
+    return [(0x007e9218, rng.choice([0, 0, 0, 0, 1, 0x80]), 1), (0x007e9219, rng.choice([0, 0, 0, 0, 1, 0x80]), 1)]
+
+
+SPECS += [
+    # Dead: 0x61831f, InternetCloseHandle's "not found" (the original tests
+    # the constant address 0x6183f0, never null).
+    Spec("Win32_CWininetLoader_Construct", 0x006182c0, "thiscall", [], globals=wl_globals, case_scale=4,
+         exempt_blocks=(0x0061831f,)),
+]
+
+
+# -- GameConfig::SetSerial / SetLobbyLogin / GetLobbyLogin (game_config_lobby.cpp,
+# wip/console-r13): `this` is the world; the strings +4, +0x9c, +0xac and two
+# outside strings (CONFIG_OUT, CONFIG_OUT + 0x10), some sharing a buffer; each
+# string argument is one of the five (so assigning a string to itself runs).
+LOGIN_STRINGS = (0x04, 0x9c, 0xac, CONFIG_OUT, CONFIG_OUT + 0x10)
+
+
+def login_strings(rng, pool, args):
+    fields, ptrs = [], []
+    for k, offset in enumerate(LOGIN_STRINGS):
+        shared = rng.choice(ptrs) if ptrs and rng.random() < 0.5 else None
+        f, ptr = string_fields(rng, offset, CONFIG_TEXT + 0x80 * k, shared_ptr=shared)
+        fields += f
+        if ptr:
+            ptrs.append(ptr)
+    return fields
+
+
+def login_string(rng, pool):
+    return WORLD_BASE + rng.choice(LOGIN_STRINGS)
+
+
+def login_out(rng, pool):
+    return WORLD_BASE + (rng.choice(LOGIN_STRINGS) if rng.random() < 0.2 else rng.choice(LOGIN_STRINGS[3:]))
+
+
+# Dead in each inlined assign(x, 0, npos): the clamp of the length to npos
+# (never above it) and the _Xran call (position 0 is never past the end);
+# SetSerial's 0x411be1 is the else of a test of a constant address.
+SPECS += [
+    Spec("GameConfig_SetSerial", 0x00411bc0, "thiscall", [login_string], presets=login_strings,
+         globals=null_string_count, callees={0x0040f4a0: (0, "thiscall", "probe")},
+         exempt_blocks=(0x00411be1, 0x00411bf4, 0x00411c03)),
+    Spec("GameConfig_SetLobbyLogin", 0x00412380, "thiscall", [string_bool, login_string, login_string, anything],
+         presets=login_strings, globals=null_string_count, eax_mask=0,
+         exempt_blocks=(0x004123ae, 0x004123bd, 0x004124b1, 0x004124c0)),
+    Spec("GameConfig_GetLobbyLogin", 0x004125c0, "thiscall",
+         [login_out, login_out, one_of(WORLD_BASE + CONFIG_OUT + 0x40)], presets=login_strings,
+         globals=null_string_count, eax_mask=0xFF,
+         exempt_blocks=(0x004125e2, 0x004125f5, 0x004126e8, 0x004126fb)),
 ]

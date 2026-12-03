@@ -733,6 +733,17 @@ using GetProcAddressImport = void*(__stdcall*)(void* module, const char* name);
 inline constexpr GameGlobal<LoadLibraryAImport> g_importLoadLibraryA{0x65519c};
 inline constexpr GameGlobal<GetProcAddressImport> g_importGetProcAddress{0x6551b4};
 inline constexpr GameGlobal<void*> g_directSound{0x7e8c0c};
+// Win32::priv::CWininetLoader (framework/win32_wininet_loader.cpp): loaded
+// once per process (first constructor), failed when a step was missing; the
+// six wininet.dll entry points the lobby's Internet code calls through.
+inline constexpr GameGlobal<std::uint8_t> g_wininetLoadTried{0x7e9218};
+inline constexpr GameGlobal<std::uint8_t> g_wininetLoadFailed{0x7e9219};
+inline constexpr GameGlobal<void*> g_wininetInternetCloseHandle{0x7e921c};
+inline constexpr GameGlobal<void*> g_wininetInternetSetStatusCallback{0x7e9208};
+inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
+inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
+inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
+inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
 // DirectX::CSoundEffect::Play (0x5c2fc0): the next key of a duplicate buffer.
 inline constexpr GameGlobal<std::uint32_t> g_soundDuplicateCounter{0x7a0c00};
 

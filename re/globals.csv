@@ -1344,3 +1344,29 @@ address,name,type,status,notes
 0x007a5e00,g_crtNullString,const char*,identified,"The CRT's __nullstring: pointer to ""(null)"" 0x65df84, printed for a null %s / %Z (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp."
 0x007a5e04,g_crtWideNullString,const uint16_t*,identified,"The CRT's __wnullstring: pointer to L""(null)"" 0x65df74, printed for a null %S / %ls (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp."
 0x0065df18,g_outputLookupTable,uint8_t[89],identified,"The printf engine's __lookuptable: character class (low nibble, for ' '..'x') and state transitions (high nibble at class * 8 + state) (libs-r12). Declared in src/s3re/game/tables.h; used by crt_output.cpp."
+0x0069c2f4,texts::kNetBufferedNew,char[],identified,"String ""NET: Buffered %i New %i"" (CMenuSharedData::RequestLeaveSession). Declared in src/s3re/game/texts.h; used by menu_shared_data.cpp."
+0x0069c30c,texts::kNetErrorBufferedSelected,char[],identified,"String ""NET: Error buffered %i selected %i"" (CMenuSharedData::SetNetError). Declared in src/s3re/game/texts.h; used by menu_shared_data.cpp."
+0x0069c3f0,texts::kNetThreadInitDone,char[],identified,The DebugLog text of CNetThreadBase::OnStart. Declared in src/s3re/game/texts.h; used by net_thread_base.cpp.
+0x0065752c,vtables::kCNetThreadBase,vtable,identified,CNetThreadBase vtable (CNetThreadBase::CNetThreadBase 0x46a000). Declared in src/s3re/game/vtables.h; used by net_thread_base.cpp.
+0x00657520,vtables::kCNetThreadBase_sub4,vtable,identified,CNetThreadBase vtable of the base subobject at +4. Declared in src/s3re/game/vtables.h; used by net_thread_base.cpp.
+0x007e9218,g_wininetLoadTried,uint8_t,identified,Set by Win32::priv::CWininetLoader::CWininetLoader 0x6182c0 on its first run (wininet.dll loaded once per process). Declared in src/s3re/game/globals.h; used by win32_wininet_loader.cpp.
+0x007e9219,g_wininetLoadFailed,uint8_t,identified,Set by CWininetLoader 0x6182c0 when wininet.dll or one of its entry points is missing. Declared in src/s3re/game/globals.h; used by win32_wininet_loader.cpp.
+0x007e921c,g_wininetInternetCloseHandle,void*,identified,wininet InternetCloseHandle (GetProcAddress in CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007e9208,g_wininetInternetSetStatusCallback,void*,identified,wininet InternetSetStatusCallback (CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007e920c,g_wininetInternetOpenA,void*,identified,wininet InternetOpenA (CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007e9214,g_wininetInternetConnectA,void*,identified,wininet InternetConnectA (CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007e9204,g_wininetInternetGetLastResponseInfoA,void*,identified,wininet InternetGetLastResponseInfoA (CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007e9210,g_wininetFtpGetFileA,void*,identified,wininet FtpGetFileA (CWininetLoader 0x6182c0). Declared in src/s3re/game/globals.h.
+0x007a4dfc,texts::kWininetDll,char[],identified,"String ""wininet.dll"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4de4,texts::kWininetDllNotFound,char[],identified,"String ""WININET: DLL not found"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4dd0,texts::kInternetCloseHandle,char[],identified,"String ""InternetCloseHandle"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4d8c,texts::kInternetSetStatusCallback,char[],identified,"String ""InternetSetStatusCallback"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4d5c,texts::kInternetSetStatusCallbackNotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4d4c,texts::kInternetOpenA,char[],identified,"String ""InternetOpenA"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4d28,texts::kInternetOpenANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4d14,texts::kInternetConnectA,char[],identified,"String ""InternetConnectA"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4cf0,texts::kInternetConnectANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4cd0,texts::kInternetGetLastResponseInfoA,char[],identified,"String ""InternetGetLastResponseInfoA"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4ca0,texts::kInternetGetLastResponseInfoANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4c94,texts::kFtpGetFileA,char[],identified,"String ""FtpGetFileA"" (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."
+0x007a4c74,texts::kFtpGetFileANotFound,char[],identified,"String its ""not found"" message (Win32::priv::CWininetLoader 0x6182c0). Declared in src/s3re/game/texts.h; used by win32_wininet_loader.cpp."

@@ -23,7 +23,7 @@ constexpr std::uintptr_t kKeyQueryDword = 0x00617c40;   // CRegistryKey::QueryDw
 constexpr std::uintptr_t kKeySetString = 0x00617eb0;    // CRegistryKey::SetString (verified)
 constexpr std::uintptr_t kKeySetDword = 0x00618000;     // CRegistryKey::SetDword (verified)
 constexpr std::uintptr_t kRand = 0x0061f802;            // the CRT's rand (verified)
-constexpr std::uintptr_t kWriteCampaigns = 0x00410910;  // App_sub_410910: writes the campaign progress (original)
+constexpr std::uintptr_t kWriteCampaigns = 0x00410910;  // GameConfig::WriteCampaigns (ours)
 
 // The campaign progress values: 54-byte binary values (REG_BINARY), 53 of
 // them coded, holding one bit per mission.
@@ -37,9 +37,11 @@ std::uint32_t __fastcall GameConfig_ReadSerial(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_WriteSerial(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void* edx);
 extern ConfigFn Original_GameConfig_ReadSerial;
 extern ConfigFn Original_GameConfig_WriteSerial;
 extern ConfigFn Original_GameConfig_ReadCampaigns;
 extern ConfigFn Original_GameConfig_WriteSettings;
+extern ConfigFn Original_GameConfig_WriteCampaigns;
 
 }  // namespace s3re::game::config_registry
