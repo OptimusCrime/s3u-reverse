@@ -60,6 +60,7 @@ add_library(s3re SHARED
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
+    watcom/lobby_vector_members.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp

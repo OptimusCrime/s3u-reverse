@@ -1104,3 +1104,50 @@ def lc_find(rng, pool, args):
 SPECS += [Spec(_name, _address, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
                presets=lc_find, virtuals={0x08: 2})
           for _name, _address in (("VectorFind_5df140", 0x005df140), ("VectorFind_5df740", 0x005df740))]
+
+
+# -- lobbyclient-r15: lobby vector members (lobby_vector_members.cpp). The
+# vector at world 0 (plain_vector_state; its vtable FAKE_VTABLE for the
+# index checks' slot 1); the removals' block in scratch with FAKE_VTABLE at
+# each element (slot 0, the deleting destructor, recorded), the elements'
+# operator= probed; the index checks' bare resize probed; the copies' source
+# at world 0x400 (net_copy_state) or the vector itself.
+def lc_remove_state(size):
+    def presets(rng, pool, args):
+        length = rng.randint(1, 6)
+        out = [(8, WORLD_BASE + SCRATCH, 4), (0xc, rng.randrange(8), 4),
+               (0x10, rng.randint(-1, 7) & 0xFFFFFFFF, 4), (0x14, length, 4)]
+        if rng.random() < 0.2:
+            out[3] = (0x14, rng.choice([0, 7, 0xFFFFFFFF]) if size is None else length, 4)
+        out += [(SCRATCH + size_ * k, FAKE_VTABLE, 4) for size_ in [size or 0x17c] for k in range(8)]
+        return out
+    return presets
+
+
+def lc_check_state(rng, pool, args):
+    return plain_vector_state(rng, pool, args) + [(0, FAKE_VTABLE, 4)]
+
+
+LC_INDEX = lambda rng, pool: rng.choice([rng.randint(-2, 8), rng.randint(0, 5), rng.getrandbits(32)]) & 0xFFFFFFFF  # noqa: E731
+SPECS += [
+    Spec("GroupVector_RemoveAt", 0x005e0730, "thiscall", [lambda rng, pool: rng.randrange(6)],
+         presets=lc_remove_state(0x11c), virtuals={0x00: 1}, callees={0x005db590: (1, "thiscall", "probe")}),
+    Spec("PrivateChatVector_RemoveAt", 0x005e0a30, "thiscall", [lambda rng, pool: rng.randrange(6)],
+         presets=lc_remove_state(0x17c), virtuals={0x00: 1}, callees={0x005dc7a0: (1, "thiscall", "probe")}),
+    Spec("PrivateChatVector_RemoveAtChecked", 0x005dfce0, "thiscall", [LC_INDEX],
+         presets=lc_remove_state(None), virtuals={0x00: 1}, callees={0x005dc7a0: (1, "thiscall", "probe")}),
+]
+# Dead: cutting a length above 1 after the resize (the vector is empty there).
+SPECS += [Spec(_name, _address, "thiscall", [LC_INDEX], presets=lc_check_state, virtuals={0x04: 1},
+               callees={_resize: (1, "thiscall", "probe")}, exempt_blocks=(_dead,))
+          for _name, _address, _resize, _dead in (
+              ("SocketAddressVector_CheckIndex", 0x005dee90, 0x005deca0, 0x005deed5),
+              ("LobbyVector_CheckIndex_5df6b0", 0x005df6b0, 0x005df470, 0x005df6f5),
+              ("LobbyVector_CheckIndex_5e00e0", 0x005e00e0, 0x005e1460, 0x005e0125))]
+SPECS += [
+    # other == this: EAX is the caller's (not compared).
+    Spec("DwordVector_AssignFull_5de1a0", 0x005de1a0, "thiscall", [one_of(WORLD_BASE + 0x400, WORLD_BASE + 0x400, WORLD_BASE)],
+         presets=net_copy_state, new_fails=0.15, eax_mask=0),
+    Spec("SocketAddressVector_CopyPart", 0x005e11c0, "thiscall", [one_of(WORLD_BASE + 0x400, WORLD_BASE + 0x400, WORLD_BASE)],
+         presets=net_copy_state, new_fails=0.15, callees={0x005ecd50: (1, "thiscall", "this")}),
+]
