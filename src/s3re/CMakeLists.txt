@@ -65,6 +65,7 @@ add_library(s3re SHARED
     watcom/skiplist_dicts.cpp
     watcom/skiplist_nodes.cpp
     watcom/skiplist_nodes2.cpp
+    watcom/skiplist_ops.cpp
     watcom/sorted_find.cpp
     watcom/ptr_vector.cpp
     watcom/string_vector.cpp
@@ -447,7 +448,7 @@ add_library(s3re SHARED
     game/graphics/frame_drawer.cpp
     game/graphics/frame_drawer_tests.cpp
 
-    # game/net/: CNetThread, lobby protocol buffer, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase
+    # game/net/: CNetThread, lobby protocol buffer and messages, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase
     game/net/lobby_helper_thread.cpp
     game/net/lobby_memory_block.cpp
     game/net/lobby_message_handler.cpp
@@ -458,6 +459,9 @@ add_library(s3re SHARED
     game/net/menu_shared_data.cpp
     game/net/net_thread.cpp
     game/net/net_thread_base.cpp
+    game/net/protocol_lists.cpp
+    game/net/protocol_messages.cpp
+    game/net/protocol_players.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

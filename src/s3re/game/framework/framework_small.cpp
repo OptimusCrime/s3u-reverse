@@ -243,9 +243,10 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void* /*edx*/, s
     CLMMessageBlock* const to = As<CLMMessageBlock>(self);
     CLMMessageBlock* const from = reinterpret_cast<CLMMessageBlock*>(other);
     Lobby_MemoryBlock_Copy(&to->block, nullptr, &from->block);
-    for (std::size_t k = 0; k < 4; ++k) {
-        to->fields[k] = from->fields[k];
-    }
+    to->key = from->key;
+    to->firstSent = from->firstSent;
+    to->resendAt = from->resendAt;
+    to->resends = from->resends;
     to->vtable = vtables::kCLMMessageBlock;
     return Address(self);
 }

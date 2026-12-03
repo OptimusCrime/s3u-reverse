@@ -441,13 +441,20 @@ struct CLMGeneric {
 };
 static_assert(sizeof(CLMGeneric) == 0x14);
 
-// Lobby::CLMMessageBlock: a protocol message block with four more fields.
+// Lobby::CLMMessageBlock: a block of protocol messages (their bytes one
+// after the other) waiting to be sent, with its resend state
+// (net/protocol_messages.cpp).
 struct CLMMessageBlock {
     std::uint32_t vtable;      // +0x00
     CMemoryBlock block;        // +0x04
-    std::uint32_t fields[4];   // +0x14..+0x20 copied by the copy constructor
+    std::uint32_t key;         // +0x14 the constructors' first argument (meaning unknown)
+    std::uint32_t firstSent;   // +0x18 a time (ms): set with +0x1c by 0x6017b0
+    std::uint32_t resendAt;    // +0x1c the time of the next resend
+    std::int32_t resends;      // +0x20 resends so far (stops counting at 4)
 };
-static_assert(offsetof(CLMMessageBlock, fields) == 0x14);
+static_assert(offsetof(CLMMessageBlock, key) == 0x14);
+static_assert(offsetof(CLMMessageBlock, resends) == 0x20);
+static_assert(sizeof(CLMMessageBlock) == 0x24);
 
 // Lobby::priv::CPlayerIndex.
 struct CPlayerIndex {

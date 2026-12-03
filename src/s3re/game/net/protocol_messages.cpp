@@ -1,0 +1,1450 @@
+// Lobby protocol messages (Dirk\protocol.cpp): the reading and writing
+// members of Lobby::CLMGeneric, the small message classes derived from it,
+// and Lobby::CLMMessageBlock (a block of messages waiting to be sent). The
+// byte buffer itself (Lobby::CMemoryBlock) and CLMGeneric's constructor
+// from an id, SetHeader, Equal and destructor are in lobby_memory_block.cpp.
+// All thiscall; names are ours where the RTTI has none.
+//
+// A message is a CLMGeneric (vtable at +0, its bytes as a CMemoryBlock at
+// +4). The bytes start with a four-byte header: the message id (byte 0), a
+// zero byte, and the message size including the header (word at +2); the
+// payload follows. A failed check throws Lobby's CDataError with the check's
+// text, the file "E:\Siedler3\Dirk\protocol.cpp" and the line
+// (protocol::CheckFailed, below).
+//
+// Lobby::CMemoryBlock::CheckedAt (0x00600f10): (index) ret 4: if index >=
+//   used: DebugLog("LOB: Data access error! ...", index, used), then
+//   (checked again) CheckFailed("iIndex < iUsed", 127). EAX = data + index.
+// CLMGeneric::GetHeader (0x00602ff0): (dword* out) ret 4: if the block holds
+//   fewer than 4 bytes: CheckFailedFormatted("data.Length () >= 4", 601,
+//   "PROT: Die Nachricht umfaßt nicht mindestens den Header. %i", size). The
+//   four bytes are read with CheckedAt(0..3); *out = them. EAX = out.
+// CLMGeneric::GetSize (0x006021b0): () checks the block holds 4 bytes
+//   (CheckFailed line 432) and the header's size word is at least 4 (line
+//   433), then EAX = the size word, zero-extended (GetHeader is called twice
+//   when the checks pass).
+// CLMGeneric::GetId (0x006021a0): () AL = byte 0 of GetHeader. The upper
+//   bytes of EAX are those of the address of the original's stack temporary
+//   (every caller reads AL only).
+// CLMGeneric::GetData (0x00602580): () checks the block holds 4 bytes (line
+//   439); EAX = the block (this + 4).
+// CLMGeneric::Write (0x006027f0): (const void* p, n) ret 8: the header's
+//   size word grows by n (16 bits, wrapping) through SetHeader, then the n
+//   bytes are appended. EAX = AppendBytes's (0).
+// CLMGeneric::WriteString (0x00602830): (const string* s) ret 4: Write of
+//   the text with its terminating zero (the empty buffer 0x6553a0 when the
+//   string has none). EAX = Write's.
+// CLMGeneric::Read (0x00602850): (void* out, n, int* offset) ret 0Ch: pos =
+//   4 + *offset (4 without offset); signed check GetSize() >= pos + n (line
+//   503); n bytes from CheckedAt(GetData(), pos) to out; *offset += n.
+//   EAX = n.
+// CLMGeneric::ReadDword (0x00602e20): (int* offset) ret 4: Read of 4 bytes
+//   (into the original's argument slot). EAX = the dword.
+// CLMGeneric::ReadString (0x00602af0): (string* result, int* offset) ret 8:
+//   the zero-terminated text at pos (as Read) into a local string through a
+//   temporary (the empty text when the pointer is null: dead), unsigned check
+//   GetSize() >= pos + length + 1 (line 521), *offset += length + 1, *result
+//   = the local (its allocator byte is a leftover of the original's frame),
+//   then the local is erased (a shared buffer gets copied first, as erase
+//   does) and freed. EAX = result.
+// CLMGeneric::CLMGeneric(data, size, maxSize) (0x00601ef0): ret 0Ch: an
+//   empty CMemoryBlock at +4, vtable 0x65d52c. With data: size 0 means the
+//   size word of data's header, which must be at most maxSize (signed;
+//   CheckFailedFormatted("iDatasize <= iMaxSize", 411, "Ungültige Länge der
+//   Nachricht %i %i", size, maxSize)); then the size bytes are appended
+//   (nothing for 0). EAX = this.
+// CLMGeneric::CLMGeneric() (0x00601e40), its scalar deleting destructor
+//   (0x00601e60).
+// CLMMessageId::CLMMessageId(id) (0x006032b0): CLMGeneric(2), vtable
+//   0x65d534, Write(&id, 4). CLMMessageId::GetMessageId (0x00603310):
+//   check GetSize() - 4 == 4 (line 654), EAX = the dword at CheckedAt(
+//   GetData(), 4).
+// CLMAcknowledgeMessages() (0x00603560): CLMGeneric(0), vtable 0x65d53c.
+// CLMMinMissingAcknowledge(v) (0x00603880): CLMGeneric(1), vtable 0x65d544,
+//   Write(&v, 4) unless v is 0.
+// CLMGeneric::WriteDword (0x006038e0): (v) Write(&v, 4), EAX = Write's.
+// CLMGeneric::GetDwordPayload (0x006038f0): GetMessageId with the check
+//   "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int)" (line 735).
+// CLMCloseConnection() (0x00603b40): CLMGeneric(3), vtable 0x65d54c.
+// CLMOpenConnection(v) (0x00603b60): CLMGeneric(255), vtable 0x65d554,
+//   WriteDword(v). CLMAdjustConnectionTimeout(v) (0x00603bc0): the same
+//   with id 254 and vtable 0x65d55c.
+//
+// CLMMessageBlock (vtable 0x65d4fc, layout in framework_layout.h):
+// CLMMessageBlock(key, messageId) (0x00601370): ret 8: an empty block,
+//   key, the three resend fields 0, vtable; AppendMessageId(messageId) unless
+//   it is 0. EAX = this.
+// CLMMessageBlock(key, p, n) (0x00601400): ret 0Ch: the same with the n
+//   bytes at p as its contents. EAX = this.
+// ~CLMMessageBlock (0x006014b0): vtable, Clear, ~CMemoryBlock (EAX = its 0);
+//   the scalar deleting destructor (0x006013e0).
+// CLMMessageBlock::operator= (0x00601510): (other) ret 4: unless the same
+//   object: Clear, the bytes (CMemoryBlock::operator=) and the four fields.
+//   EAX = this.
+// GetResendAt (0x006017a0): (dword* out) *out = +0x1c, EAX = out.
+// SetSent (0x006017b0): (time) +0x18 = +0x1c = time, EAX = time.
+// ScheduleResend (0x006017c0): (now) +0x1c = now + delay[resends] (table
+//   0x65d498); resends + 1 unless it is above 3 (signed). EAX = resends.
+// AppendMessage (0x006017f0): (const CLMGeneric* msg) the message's bytes
+//   (GetData) are appended. EAX = Append's.
+// AppendMessageId (0x00601d10): (id) a CLMMessageId(id) is appended and
+//   destroyed. EAX = ~CLMGeneric's.
+// FirstMessageId (0x00601d70): () the first message of the block (a
+//   CLMGeneric built from CheckedAt(0) with the header's size, at most the
+//   block's size, assigned into a default-constructed one); EAX = its
+//   GetMessageId if its id is 2 (a CLMMessageId), else 0.
+// Clear (0x00601e20): FreeBlock, the four fields 0, EAX = 0.
+// Lobby_sub_603ef0 (0x00603ef0): an unidentified record's reset: +0, +4,
+//   +0x14, +0x18 = 0, EAX = this.
+//
+// Known difference: a failed check throws from inside the function; the
+// original's exception frame destroys its temporaries (the check's strings,
+// a ReadString's local string, the base object of a half-built message)
+// while the exception unwinds, ours leak them. That only happens on the way
+// to the lobby's error report (same convention as Lobby_ThrowDataError).
+
+#include "game/framework/framework_layout.h"
+#include "game/debug_log.h"
+#include "game/net/protocol.h"
+#include "game/tables.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/string.h"
+#include "test/difftest.h"
+
+#include <windows.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+namespace {
+
+using framework::CLMGeneric;
+using framework::CLMMessageBlock;
+using framework::CMemoryBlock;
+using msvc6::String;
+
+// Message ids (header byte 0) of the message classes here.
+enum class MessageId : std::uint8_t {
+    AcknowledgeMessages = 0,
+    MinMissingAcknowledge = 1,
+    MessageId = 2,
+    CloseConnection = 3,
+    AdjustConnectionTimeout = 254,
+    OpenConnection = 255,
+};
+
+constexpr std::uint32_t kHeaderBytes = 4;          // sizeof (MsgHeader)
+constexpr std::int32_t kMaxCountedResends = 3;     // resends stop counting above this
+constexpr std::uint32_t kDeleteFlag = 1;           // scalar deleting destructor: free the memory
+
+// The source lines the original's checks report.
+constexpr std::int32_t kLineCheckedAt = 127;
+constexpr std::int32_t kLineCtorMaxSize = 411;
+constexpr std::int32_t kLineSizeHasHeader = 432;
+constexpr std::int32_t kLineSizeHeaderSize = 433;
+constexpr std::int32_t kLineDataHasHeader = 439;
+constexpr std::int32_t kLineRead = 503;
+constexpr std::int32_t kLineReadString = 521;
+constexpr std::int32_t kLineGetHeader = 601;
+constexpr std::int32_t kLineMessageIdSize = 654;
+constexpr std::int32_t kLineDwordPayloadSize = 735;
+
+// Game functions called through their S3.EXE addresses.
+using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                          std::uint32_t c);
+
+constexpr std::uintptr_t kMemoryBlockConstruct = 0x00600e00;
+constexpr std::uintptr_t kMemoryBlockDestroy = 0x00600e70;
+constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;
+constexpr std::uintptr_t kMemoryBlockAppend = 0x00601170;
+constexpr std::uintptr_t kMemoryBlockAppendBytes = 0x006011c0;
+constexpr std::uintptr_t kFreeBlock = 0x00601250;
+constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;
+constexpr std::uintptr_t kGenericConstructId = 0x00601e80;
+constexpr std::uintptr_t kGenericDestroy = 0x00602190;
+constexpr std::uintptr_t kSetHeader = 0x00603270;
+constexpr std::uintptr_t kGenericConstructEmpty = 0x00601e40;
+constexpr std::uintptr_t kGenericConstructFromData = 0x00601ef0;
+constexpr std::uintptr_t kMessageIdConstruct = 0x006032b0;
+constexpr std::uintptr_t kGetMessageId = 0x00603310;
+constexpr std::uintptr_t kWriteDword = 0x006038e0;
+constexpr std::uintptr_t kBlockDestroy = 0x006014b0;
+constexpr std::uintptr_t kBlockClear = 0x00601e20;
+constexpr std::uintptr_t kBlockAppendMessage = 0x006017f0;
+constexpr std::uintptr_t kBlockAppendMessageId = 0x00601d10;
+constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;
+constexpr std::uintptr_t kThrowDataErrorFormatted = 0x005fff00;
+constexpr std::uintptr_t kStringTidy = 0x00402170;
+constexpr std::uintptr_t kStringAssignChars = 0x004021c0;
+constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;
+constexpr std::uintptr_t kStringErase = 0x00407b10;
+
+template <typename Fn>
+Fn GameFunction(std::uintptr_t address) {
+    return reinterpret_cast<Fn>(address);
+}
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+std::uint32_t Call(std::uintptr_t address, void* self) {
+    return GameFunction<ThisFn>(address)(self, nullptr);
+}
+
+std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a) {
+    return GameFunction<This1Fn>(address)(self, nullptr, a);
+}
+
+std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b) {
+    return GameFunction<This2Fn>(address)(self, nullptr, a, b);
+}
+
+std::uint32_t Call(std::uintptr_t address, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return GameFunction<This3Fn>(address)(self, nullptr, a, b, c);
+}
+
+CLMGeneric* Generic(void* self) {
+    return static_cast<CLMGeneric*>(self);
+}
+
+CLMMessageBlock* MessageBlock(void* self) {
+    return static_cast<CLMMessageBlock*>(self);
+}
+
+// --- the game's std::string members, through their addresses -------------
+
+void StringTidy(String* s, std::uint32_t built) {
+    GameFunction<void(__fastcall*)(String*, void*, std::uint32_t)>(kStringTidy)(s, nullptr, built);
+}
+
+void StringAssignChars(String* s, const char* text, std::uint32_t n) {
+    GameFunction<String*(__fastcall*)(String*, void*, const char*, std::uint32_t)>(kStringAssignChars)(s, nullptr, text, n);
+}
+
+void StringAssign(String* s, const String* from, std::uint32_t n) {
+    GameFunction<String*(__fastcall*)(String*, void*, const String*, std::uint32_t, std::uint32_t)>(kStringAssignSubstr)(
+        s, nullptr, from, 0, n);
+}
+
+void StringErase(String* s, std::uint32_t n) {
+    GameFunction<String*(__fastcall*)(String*, void*, std::uint32_t, std::uint32_t)>(kStringErase)(s, nullptr, 0, n);
+}
+
+// A string holding `text` in one buffer of the game's heap.
+void MakeString(String* s, const char* text) {
+    *s = String{};
+    StringAssignChars(s, text, static_cast<std::uint32_t>(std::strlen(text)));
+}
+
+}  // namespace
+
+// ---------------------------------------------------------------------------
+// The checks
+// ---------------------------------------------------------------------------
+
+namespace protocol {
+
+void CheckFailed(const GameText& text, std::int32_t line) {
+    String file;
+    String message;
+    MakeString(&file, texts::kProtocolFile);
+    MakeString(&message, text);
+    using ThrowFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
+    GameFunction<ThrowFn>(kThrowDataError)(&message, &file, line);
+    __assume(0);  // ThrowDataError never returns
+}
+
+void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {
+    String file;
+    String message;
+    MakeString(&file, texts::kProtocolFile);
+    MakeString(&message, text);
+    using ThrowFn = void(__cdecl*)(const String*, const String*, std::int32_t, const char*, ...);
+    GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a);
+    __assume(0);
+}
+
+void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a,
+                          std::uint32_t b) {
+    String file;
+    String message;
+    MakeString(&file, texts::kProtocolFile);
+    MakeString(&message, text);
+    using ThrowFn = void(__cdecl*)(const String*, const String*, std::int32_t, const char*, ...);
+    GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a, b);
+    __assume(0);
+}
+
+}  // namespace protocol
+
+using GetHeaderFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out);
+using CheckedAtFn = std::uint8_t*(__fastcall*)(void* self, void* edx, std::uint32_t index);
+using GetDataFn = CMemoryBlock*(__fastcall*)(void* self, void* edx);
+using WriteFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* p, std::uint32_t n);
+using WriteStringFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* s);
+using ReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset);
+using ReadDwordFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t* offset);
+using ReadStringFn = String*(__fastcall*)(void* self, void* edx, String* result, std::int32_t* offset);
+using FromDataFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* data, std::uint32_t size,
+                                              std::int32_t maxSize);
+using BlockFromBytesFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* p,
+                                                    std::uint32_t n);
+using OutFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out);
+using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* other);
+
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* edx, std::uint32_t index);
+std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(void* self, void* edx, std::uint32_t* out);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void* edx);
+CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void* edx, const void* p, std::uint32_t n);
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(void* self, void* edx, const String* s);
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void* edx, void* out, std::uint32_t n,
+                                               std::int32_t* offset);
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void* edx, std::int32_t* offset);
+String* __fastcall Lobby_CLMGeneric_ReadString(void* self, void* edx, String* result, std::int32_t* offset);
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* edx, const void* data,
+                                                            std::uint32_t size, std::int32_t maxSize);
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall Lobby_CLMMessageId_Construct(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMMessageId_GetMessageId(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* edx, std::uint32_t key,
+                                                         std::uint32_t messageId);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* edx, std::uint32_t key,
+                                                                  const void* p, std::uint32_t n);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void* edx, const void* other);
+std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(void* self, void* edx, std::uint32_t* out);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(void* self, void* edx, std::uint32_t time);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(void* self, void* edx, std::uint32_t now);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(void* self, void* edx, const void* message);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(void* self, void* edx, std::uint32_t id);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(void* self, void* edx);
+std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* edx);
+
+namespace {
+
+std::uint32_t BlockSize(void* block) {
+    return Call(kMemoryBlockSize, block);
+}
+
+std::uint8_t* CheckedAt(void* block, std::uint32_t index) {
+    return GameFunction<CheckedAtFn>(protocol::kBlockCheckedAt)(block, nullptr, index);
+}
+
+std::uint32_t Header(void* message) {
+    std::uint32_t header = 0;
+    return *GameFunction<GetHeaderFn>(protocol::kGetHeader)(message, nullptr, &header);
+}
+
+std::uint32_t MessageSize(void* message) {
+    return Call(protocol::kGetSize, message);
+}
+
+CMemoryBlock* Data(void* message) {
+    return GameFunction<GetDataFn>(protocol::kGetData)(message, nullptr);
+}
+
+std::uint32_t Write(void* message, const void* p, std::uint32_t n) {
+    return GameFunction<WriteFn>(protocol::kWrite)(message, nullptr, p, n);
+}
+
+std::uint32_t Read(void* message, void* out, std::uint32_t n, std::int32_t* offset) {
+    return GameFunction<ReadFn>(protocol::kRead)(message, nullptr, out, n, offset);
+}
+
+std::uint32_t ReadPos(const std::int32_t* offset) {
+    return offset != nullptr ? static_cast<std::uint32_t>(*offset) + kHeaderBytes : kHeaderBytes;
+}
+
+void ConstructWithId(void* self, MessageId id, std::uint32_t vtable) {
+    Call(kGenericConstructId, self, static_cast<std::uint32_t>(id));
+    Generic(self)->vtable = vtable;
+}
+
+}  // namespace
+
+// --- CMemoryBlock ----------------------------------------------------------
+
+S3RE_HOOK(0x00600f10, Lobby_MemoryBlock_CheckedAt, CheckedAtFn, Original_Lobby_MemoryBlock_CheckedAt,
+          Lobby_MemoryBlock_CheckedAt);
+
+// Purpose: The address of byte `index` of a protocol buffer, with a check
+// that it lies inside the used bytes (reading a received message).
+std::uint8_t* __fastcall Lobby_MemoryBlock_CheckedAt(void* self, void* /*edx*/, std::uint32_t index) {
+    CMemoryBlock* const block = static_cast<CMemoryBlock*>(self);
+    if (index >= block->used) {
+        GameDebugLog(texts::kDataAccessError, index, block->used);
+        if (index >= block->used) {
+            protocol::CheckFailed(texts::kIndexBelowUsed, kLineCheckedAt);
+        }
+    }
+    return block->data + index;
+}
+
+// --- CLMGeneric: the header and the bytes ----------------------------------
+
+S3RE_HOOK(0x00602ff0, Lobby_CLMGeneric_GetHeader, GetHeaderFn, Original_Lobby_CLMGeneric_GetHeader,
+          Lobby_CLMGeneric_GetHeader);
+
+// Purpose: Reads a protocol message's header dword (its id and size).
+std::uint32_t* __fastcall Lobby_CLMGeneric_GetHeader(void* self, void* /*edx*/, std::uint32_t* out) {
+    void* block = &Generic(self)->block;
+    if (BlockSize(block) < kHeaderBytes) {
+        protocol::CheckFailedFormatted(texts::kDataLengthAtLeast4, kLineGetHeader, texts::kMessageWithoutHeader,
+                                       BlockSize(block));
+    }
+    std::uint8_t bytes[kHeaderBytes];
+    for (std::uint32_t i = 0; i < kHeaderBytes; ++i) {
+        bytes[i] = *CheckedAt(block, i);
+    }
+    std::memcpy(out, bytes, kHeaderBytes);
+    return out;
+}
+
+S3RE_HOOK(0x006021b0, Lobby_CLMGeneric_GetSize, ThisFn, Original_Lobby_CLMGeneric_GetSize, Lobby_CLMGeneric_GetSize);
+
+// Purpose: The size of a protocol message from its header (header
+// included), with checks that it has a valid header.
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void* /*edx*/) {
+    if (BlockSize(&Generic(self)->block) < kHeaderBytes) {
+        protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineSizeHasHeader);
+    }
+    if ((Header(self) >> 16) < kHeaderBytes) {
+        protocol::CheckFailed(texts::kHeaderSizeAtLeast4, kLineSizeHeaderSize);
+    }
+    return Header(self) >> 16;
+}
+
+S3RE_HOOK(0x006021a0, Lobby_CLMGeneric_GetId, ThisFn, Original_Lobby_CLMGeneric_GetId, Lobby_CLMGeneric_GetId);
+
+// Purpose: The id of a protocol message (which kind of message it is).
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void* /*edx*/) {
+    return Header(self) & 0xFF;  // AL only (see the file header)
+}
+
+S3RE_HOOK(0x00602580, Lobby_CLMGeneric_GetData, GetDataFn, Original_Lobby_CLMGeneric_GetData,
+          Lobby_CLMGeneric_GetData);
+
+// Purpose: The bytes of a protocol message, checked to hold a header.
+CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(void* self, void* /*edx*/) {
+    CMemoryBlock* const block = &Generic(self)->block;
+    if (BlockSize(block) < kHeaderBytes) {
+        protocol::CheckFailed(texts::kDataLengthAtLeast4, kLineDataHasHeader);
+    }
+    return block;
+}
+
+S3RE_HOOK(0x006027f0, Lobby_CLMGeneric_Write, WriteFn, Original_Lobby_CLMGeneric_Write, Lobby_CLMGeneric_Write);
+
+// Purpose: Appends n bytes to a protocol message's payload and adds them to
+// the size in its header.
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void* /*edx*/, const void* p, std::uint32_t n) {
+    const std::uint32_t header = Header(self);
+    const auto size = static_cast<std::uint16_t>((header >> 16) + n);
+    Call(kSetHeader, self, (header & 0xFFFF) | (static_cast<std::uint32_t>(size) << 16));
+    return Call(kMemoryBlockAppendBytes, &Generic(self)->block, Address(p), n);
+}
+
+S3RE_HOOK(0x00602830, Lobby_CLMGeneric_WriteString, WriteStringFn, Original_Lobby_CLMGeneric_WriteString,
+          Lobby_CLMGeneric_WriteString);
+
+// Purpose: Appends a text with its terminating zero to a protocol message.
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(void* self, void* /*edx*/, const String* s) {
+    const char* text = s->ptr != nullptr ? s->ptr : &g_stringNullBuffer[0];
+    return Write(self, text, s->len + 1);
+}
+
+S3RE_HOOK(0x00602850, Lobby_CLMGeneric_Read, ReadFn, Original_Lobby_CLMGeneric_Read, Lobby_CLMGeneric_Read);
+
+// Purpose: Reads n bytes of a protocol message's payload at *offset (0
+// without one) and advances the offset (parsing a received message).
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void* /*edx*/, void* out, std::uint32_t n,
+                                               std::int32_t* offset) {
+    const std::uint32_t pos = ReadPos(offset);
+    if (static_cast<std::int32_t>(MessageSize(self)) < static_cast<std::int32_t>(pos + n)) {
+        protocol::CheckFailed(texts::kSizeCoversRead, kLineRead);
+    }
+    std::memcpy(out, CheckedAt(Data(self), pos), n);
+    if (offset != nullptr) {
+        *offset += static_cast<std::int32_t>(n);
+    }
+    return n;
+}
+
+S3RE_HOOK(0x00602e20, Lobby_CLMGeneric_ReadDword, ReadDwordFn, Original_Lobby_CLMGeneric_ReadDword,
+          Lobby_CLMGeneric_ReadDword);
+
+// Purpose: Reads a dword of a protocol message's payload at *offset.
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void* /*edx*/, std::int32_t* offset) {
+    std::uint32_t value = Address(offset);  // the original reads into its argument slot
+    Read(self, &value, sizeof(value), offset);
+    return value;
+}
+
+S3RE_HOOK(0x00602af0, Lobby_CLMGeneric_ReadString, ReadStringFn, Original_Lobby_CLMGeneric_ReadString,
+          Lobby_CLMGeneric_ReadString);
+
+// Purpose: Reads a zero-terminated text of a protocol message's payload at
+// *offset into a string.
+String* __fastcall Lobby_CLMGeneric_ReadString(void* self, void* /*edx*/, String* result, std::int32_t* offset) {
+    String text{};
+    StringTidy(&text, 0);
+    const std::uint32_t pos = ReadPos(offset);
+    const char* chars = reinterpret_cast<const char*>(CheckedAt(Data(self), pos));
+    if (chars != nullptr) {
+        String copy{};
+        StringTidy(&copy, 0);
+        StringAssignChars(&copy, chars, static_cast<std::uint32_t>(std::strlen(chars)));
+        StringAssign(&text, &copy, static_cast<std::uint32_t>(g_stringNpos));
+        StringTidy(&copy, 1);
+    } else {
+        StringAssignChars(&text, texts::kEmpty, static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
+    }
+    const std::uint32_t length = text.len;
+    if (MessageSize(self) < pos + length + 1) {
+        protocol::CheckFailed(texts::kSizeCoversString, kLineReadString);
+    }
+    if (offset != nullptr) {
+        *offset += static_cast<std::int32_t>(length + 1);
+    }
+    result->allocator = 0;  // a leftover of the original's frame
+    StringTidy(result, 0);
+    StringAssign(result, &text, 0xFFFFFFFFu);
+    StringErase(&text, static_cast<std::uint32_t>(g_stringNpos));
+    StringTidy(&text, 1);
+    return result;
+}
+
+// --- CLMGeneric: constructors -----------------------------------------------
+
+S3RE_HOOK(0x00601ef0, Lobby_CLMGeneric_ConstructFromData, FromDataFn, Original_Lobby_CLMGeneric_ConstructFromData,
+          Lobby_CLMGeneric_ConstructFromData);
+
+// Purpose: Constructor of a protocol message from received bytes (size 0:
+// take the size from their header, which may not exceed maxSize).
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(void* self, void* /*edx*/, const void* data,
+                                                            std::uint32_t size, std::int32_t maxSize) {
+    Call(kMemoryBlockConstruct, &Generic(self)->block);
+    Generic(self)->vtable = vtables::kCLMGeneric;
+    if (data != nullptr) {
+        if (size == 0) {
+            std::uint16_t headerSize;
+            std::memcpy(&headerSize, static_cast<const std::uint8_t*>(data) + 2, sizeof(headerSize));
+            size = headerSize;
+            if (static_cast<std::int32_t>(size) > maxSize) {
+                protocol::CheckFailedFormatted(texts::kDatasizeWithinMax, kLineCtorMaxSize,
+                                               texts::kInvalidMessageLength, size,
+                                               static_cast<std::uint32_t>(maxSize));
+            }
+        }
+        if (size != 0) {
+            Call(kMemoryBlockAppendBytes, &Generic(self)->block, Address(data), size);
+        }
+    }
+    return Address(self);
+}
+
+S3RE_HOOK(0x00601e40, Lobby_CLMGeneric_ConstructEmpty, ThisFn, Original_Lobby_CLMGeneric_ConstructEmpty,
+          Lobby_CLMGeneric_ConstructEmpty);
+
+// Purpose: Default constructor of a protocol message (no bytes yet).
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void* /*edx*/) {
+    Call(kMemoryBlockConstruct, &Generic(self)->block);
+    Generic(self)->vtable = vtables::kCLMGeneric;
+    return Address(self);
+}
+
+S3RE_HOOK(0x00601e60, Lobby_CLMGeneric_ScalarDeletingDestructor, This1Fn,
+          Original_Lobby_CLMGeneric_ScalarDeletingDestructor, Lobby_CLMGeneric_ScalarDeletingDestructor);
+
+// Purpose: Destroys a protocol message and frees it when asked (`delete`).
+std::uint32_t __fastcall Lobby_CLMGeneric_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
+    Call(kGenericDestroy, self);
+    if ((flags & kDeleteFlag) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return Address(self);
+}
+
+// --- the message classes ----------------------------------------------------
+
+S3RE_HOOK(0x006032b0, Lobby_CLMMessageId_Construct, This1Fn, Original_Lobby_CLMMessageId_Construct,
+          Lobby_CLMMessageId_Construct);
+
+// Purpose: Constructor of the protocol message that carries a message
+// number (id 2).
+std::uint32_t __fastcall Lobby_CLMMessageId_Construct(void* self, void* /*edx*/, std::uint32_t id) {
+    ConstructWithId(self, MessageId::MessageId, vtables::kCLMMessageId);
+    Write(self, &id, sizeof(id));
+    return Address(self);
+}
+
+namespace {
+
+// 0x603310 / 0x6038f0: the dword payload of a message that holds exactly one.
+std::uint32_t DwordPayload(void* self, const GameText& check, std::int32_t line) {
+    if (MessageSize(self) - kHeaderBytes != sizeof(std::uint32_t)) {
+        protocol::CheckFailed(check, line);
+    }
+    std::uint32_t value;
+    std::memcpy(&value, CheckedAt(Data(self), kHeaderBytes), sizeof(value));
+    return value;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x00603310, Lobby_CLMMessageId_GetMessageId, ThisFn, Original_Lobby_CLMMessageId_GetMessageId,
+          Lobby_CLMMessageId_GetMessageId);
+
+// Purpose: The message number a CLMMessageId carries.
+std::uint32_t __fastcall Lobby_CLMMessageId_GetMessageId(void* self, void* /*edx*/) {
+    return DwordPayload(self, texts::kMessageIdPayloadSize, kLineMessageIdSize);
+}
+
+S3RE_HOOK(0x00603560, Lobby_CLMAcknowledgeMessages_Construct, ThisFn,
+          Original_Lobby_CLMAcknowledgeMessages_Construct, Lobby_CLMAcknowledgeMessages_Construct);
+
+// Purpose: Constructor of the protocol message that acknowledges received
+// messages (id 0; the numbers are written by the caller).
+std::uint32_t __fastcall Lobby_CLMAcknowledgeMessages_Construct(void* self, void* /*edx*/) {
+    ConstructWithId(self, MessageId::AcknowledgeMessages, vtables::kCLMAcknowledgeMessages);
+    return Address(self);
+}
+
+S3RE_HOOK(0x00603880, Lobby_CLMMinMissingAcknowledge_Construct, This1Fn,
+          Original_Lobby_CLMMinMissingAcknowledge_Construct, Lobby_CLMMinMissingAcknowledge_Construct);
+
+// Purpose: Constructor of the protocol message that names the lowest
+// message number still missing an acknowledgement (id 1; no payload for 0).
+std::uint32_t __fastcall Lobby_CLMMinMissingAcknowledge_Construct(void* self, void* /*edx*/, std::uint32_t value) {
+    ConstructWithId(self, MessageId::MinMissingAcknowledge, vtables::kCLMMinMissingAcknowledge);
+    if (value != 0) {
+        Write(self, &value, sizeof(value));
+    }
+    return Address(self);
+}
+
+S3RE_HOOK(0x006038e0, Lobby_CLMGeneric_WriteDword, This1Fn, Original_Lobby_CLMGeneric_WriteDword,
+          Lobby_CLMGeneric_WriteDword);
+
+// Purpose: Appends a dword to a protocol message's payload.
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void* /*edx*/, std::uint32_t value) {
+    return Write(self, &value, sizeof(value));
+}
+
+S3RE_HOOK(0x006038f0, Lobby_CLMGeneric_GetDwordPayload, ThisFn, Original_Lobby_CLMGeneric_GetDwordPayload,
+          Lobby_CLMGeneric_GetDwordPayload);
+
+// Purpose: The dword payload of a protocol message that holds exactly one
+// (e.g. a CLMMinMissingAcknowledge's or CLMOpenConnection's value).
+std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void* /*edx*/) {
+    return DwordPayload(self, texts::kDwordPayloadSize, kLineDwordPayloadSize);
+}
+
+S3RE_HOOK(0x00603b40, Lobby_CLMCloseConnection_Construct, ThisFn, Original_Lobby_CLMCloseConnection_Construct,
+          Lobby_CLMCloseConnection_Construct);
+
+// Purpose: Constructor of the protocol message that closes a connection
+// (id 3).
+std::uint32_t __fastcall Lobby_CLMCloseConnection_Construct(void* self, void* /*edx*/) {
+    ConstructWithId(self, MessageId::CloseConnection, vtables::kCLMCloseConnection);
+    return Address(self);
+}
+
+S3RE_HOOK(0x00603b60, Lobby_CLMOpenConnection_Construct, This1Fn, Original_Lobby_CLMOpenConnection_Construct,
+          Lobby_CLMOpenConnection_Construct);
+
+// Purpose: Constructor of the protocol message that opens a connection
+// (id 255, with a dword).
+std::uint32_t __fastcall Lobby_CLMOpenConnection_Construct(void* self, void* /*edx*/, std::uint32_t value) {
+    ConstructWithId(self, MessageId::OpenConnection, vtables::kCLMOpenConnection);
+    Call(kWriteDword, self, value);
+    return Address(self);
+}
+
+S3RE_HOOK(0x00603bc0, Lobby_CLMAdjustConnectionTimeout_Construct, This1Fn,
+          Original_Lobby_CLMAdjustConnectionTimeout_Construct, Lobby_CLMAdjustConnectionTimeout_Construct);
+
+// Purpose: Constructor of the protocol message that changes a connection's
+// timeout (id 254, with the new value).
+std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(void* self, void* /*edx*/, std::uint32_t value) {
+    ConstructWithId(self, MessageId::AdjustConnectionTimeout, vtables::kCLMAdjustConnectionTimeout);
+    Call(kWriteDword, self, value);
+    return Address(self);
+}
+
+// --- CLMMessageBlock --------------------------------------------------------
+
+namespace {
+
+void ConstructBlockStart(void* self, std::uint32_t key) {
+    CLMMessageBlock* const block = MessageBlock(self);
+    Call(kMemoryBlockConstruct, &block->block);
+    block->key = key;
+    block->firstSent = 0;
+    block->resendAt = 0;
+    block->resends = 0;
+    block->vtable = vtables::kCLMMessageBlock;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x00601370, Lobby_CLMMessageBlock_Construct, This2Fn, Original_Lobby_CLMMessageBlock_Construct,
+          Lobby_CLMMessageBlock_Construct);
+
+// Purpose: Constructor of a block of protocol messages to send, starting
+// with a message number unless it is 0.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* /*edx*/, std::uint32_t key,
+                                                         std::uint32_t messageId) {
+    ConstructBlockStart(self, key);
+    if (messageId != 0) {
+        Call(kBlockAppendMessageId, self, messageId);
+    }
+    return Address(self);
+}
+
+S3RE_HOOK(0x00601400, Lobby_CLMMessageBlock_ConstructFromBytes, BlockFromBytesFn,
+          Original_Lobby_CLMMessageBlock_ConstructFromBytes, Lobby_CLMMessageBlock_ConstructFromBytes);
+
+// Purpose: Constructor of a block of protocol messages from their bytes
+// (probably a received block).
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ConstructFromBytes(void* self, void* /*edx*/, std::uint32_t key,
+                                                                  const void* p, std::uint32_t n) {
+    ConstructBlockStart(self, key);
+    Call(kMemoryBlockAppendBytes, &MessageBlock(self)->block, Address(p), n);
+    return Address(self);
+}
+
+S3RE_HOOK(0x006014b0, Lobby_CLMMessageBlock_Destroy, ThisFn, Original_Lobby_CLMMessageBlock_Destroy,
+          Lobby_CLMMessageBlock_Destroy);
+
+// Purpose: Destructor of a block of protocol messages.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* /*edx*/) {
+    MessageBlock(self)->vtable = vtables::kCLMMessageBlock;
+    Call(kBlockClear, self);
+    return Call(kMemoryBlockDestroy, &MessageBlock(self)->block);
+}
+
+S3RE_HOOK(0x006013e0, Lobby_CLMMessageBlock_ScalarDeletingDestructor, This1Fn,
+          Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor, Lobby_CLMMessageBlock_ScalarDeletingDestructor);
+
+// Purpose: Destroys a block of protocol messages and frees it when asked.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScalarDeletingDestructor(void* self, void* /*edx*/,
+                                                                        std::uint32_t flags) {
+    Call(kBlockDestroy, self);
+    if ((flags & kDeleteFlag) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return Address(self);
+}
+
+S3RE_HOOK(0x00601510, Lobby_CLMMessageBlock_Assign, ObjFn, Original_Lobby_CLMMessageBlock_Assign,
+          Lobby_CLMMessageBlock_Assign);
+
+// Purpose: Assignment of a block of protocol messages (bytes and resend
+// state).
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Assign(void* self, void* /*edx*/, const void* other) {
+    if (self != other) {
+        CLMMessageBlock* const to = MessageBlock(self);
+        const CLMMessageBlock* const from = static_cast<const CLMMessageBlock*>(other);
+        Call(kBlockClear, self);
+        Call(kMemoryBlockAssign, &to->block, Address(&from->block));
+        to->key = from->key;
+        to->firstSent = from->firstSent;
+        to->resendAt = from->resendAt;
+        to->resends = from->resends;
+    }
+    return Address(self);
+}
+
+S3RE_HOOK(0x006017a0, Lobby_CLMMessageBlock_GetResendAt, OutFn, Original_Lobby_CLMMessageBlock_GetResendAt,
+          Lobby_CLMMessageBlock_GetResendAt);
+
+// Purpose: When a block of protocol messages is due to be sent again.
+std::uint32_t* __fastcall Lobby_CLMMessageBlock_GetResendAt(void* self, void* /*edx*/, std::uint32_t* out) {
+    *out = MessageBlock(self)->resendAt;
+    return out;
+}
+
+S3RE_HOOK(0x006017b0, Lobby_CLMMessageBlock_SetSent, This1Fn, Original_Lobby_CLMMessageBlock_SetSent,
+          Lobby_CLMMessageBlock_SetSent);
+
+// Purpose: Stamps a block of protocol messages with the time it was sent.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_SetSent(void* self, void* /*edx*/, std::uint32_t time) {
+    MessageBlock(self)->firstSent = time;
+    MessageBlock(self)->resendAt = time;
+    return time;
+}
+
+S3RE_HOOK(0x006017c0, Lobby_CLMMessageBlock_ScheduleResend, This1Fn, Original_Lobby_CLMMessageBlock_ScheduleResend,
+          Lobby_CLMMessageBlock_ScheduleResend);
+
+// Purpose: Schedules the next resend of an unacknowledged block of protocol
+// messages, waiting longer after each resend (750 ms up to 5 s).
+std::uint32_t __fastcall Lobby_CLMMessageBlock_ScheduleResend(void* self, void* /*edx*/, std::uint32_t now) {
+    CLMMessageBlock* const block = MessageBlock(self);
+    std::int32_t resends = block->resends;
+    // The table is read with any count; the counts that occur are 0..4.
+    block->resendAt = static_cast<std::uint32_t>(g_messageResendDelays[resends]) + now;
+    if (resends <= kMaxCountedResends) {
+        ++resends;
+        block->resends = resends;
+    }
+    return static_cast<std::uint32_t>(resends);
+}
+
+S3RE_HOOK(0x006017f0, Lobby_CLMMessageBlock_AppendMessage, ObjFn, Original_Lobby_CLMMessageBlock_AppendMessage,
+          Lobby_CLMMessageBlock_AppendMessage);
+
+// Purpose: Appends a protocol message to a block of messages to send.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(void* self, void* /*edx*/, const void* message) {
+    CMemoryBlock* const bytes = Data(const_cast<void*>(message));
+    return Call(kMemoryBlockAppend, &MessageBlock(self)->block, Address(bytes));
+}
+
+S3RE_HOOK(0x00601d10, Lobby_CLMMessageBlock_AppendMessageId, This1Fn,
+          Original_Lobby_CLMMessageBlock_AppendMessageId, Lobby_CLMMessageBlock_AppendMessageId);
+
+// Purpose: Appends a message number message (CLMMessageId) to a block of
+// messages to send.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessageId(void* self, void* /*edx*/, std::uint32_t id) {
+    CLMGeneric message;
+    Call(kMessageIdConstruct, &message, id);
+    Call(kBlockAppendMessage, self, Address(&message));
+    return Call(kGenericDestroy, &message);
+}
+
+S3RE_HOOK(0x00601d70, Lobby_CLMMessageBlock_FirstMessageId, ThisFn, Original_Lobby_CLMMessageBlock_FirstMessageId,
+          Lobby_CLMMessageBlock_FirstMessageId);
+
+// Purpose: The message number at the start of a block of protocol messages
+// (0 if the block doesn't start with one).
+std::uint32_t __fastcall Lobby_CLMMessageBlock_FirstMessageId(void* self, void* /*edx*/) {
+    CLMGeneric first;
+    Call(kGenericConstructEmpty, &first);
+    void* bytes = &MessageBlock(self)->block;
+    const std::uint32_t size = BlockSize(bytes);
+    CLMGeneric parsed;
+    Call(kGenericConstructFromData, &parsed, Address(CheckedAt(bytes, 0)), 0, size);
+    Call(kMemoryBlockAssign, &first.block, Address(&parsed.block));
+    Call(kGenericDestroy, &parsed);
+    std::uint32_t id = 0;
+    if ((Call(protocol::kGetId, &first) & 0xFF) == static_cast<std::uint32_t>(MessageId::MessageId)) {
+        id = Call(kGetMessageId, &first);
+    }
+    Call(kGenericDestroy, &first);
+    return id;
+}
+
+S3RE_HOOK(0x00601e20, Lobby_CLMMessageBlock_Clear, ThisFn, Original_Lobby_CLMMessageBlock_Clear,
+          Lobby_CLMMessageBlock_Clear);
+
+// Purpose: Empties a block of protocol messages and resets its resend
+// state.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Clear(void* self, void* /*edx*/) {
+    CLMMessageBlock* const block = MessageBlock(self);
+    Call(kFreeBlock, &block->block);
+    block->key = 0;
+    block->firstSent = 0;
+    block->resendAt = 0;
+    block->resends = 0;
+    return 0;
+}
+
+S3RE_HOOK(0x00603ef0, Lobby_ResetRecord_603ef0, ThisFn, Original_Lobby_ResetRecord_603ef0, Lobby_ResetRecord_603ef0);
+
+// Purpose: Resets four fields of a lobby protocol record (which one is not
+// known; no caller identified it yet).
+std::uint32_t __fastcall Lobby_ResetRecord_603ef0(void* self, void* /*edx*/) {
+    auto* const fields = static_cast<std::uint32_t*>(self);  // raw-ok: unidentified record
+    fields[0] = 0;
+    fields[1] = 0;
+    fields[5] = 0;
+    fields[6] = 0;
+    return Address(self);
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+//
+// Random sequences of operations on three messages and two message blocks
+// per side, one side through the originals and one through ours, on the
+// game's heap. Only operations whose checks pass are made (the failed checks
+// throw; the emulator specs cover them). After every step: EAX, the strings
+// and bytes read, and the state of every object (vtables, fields, the used
+// bytes; the data pointers themselves differ).
+
+namespace {
+
+struct Ops {
+    CheckedAtFn checkedAt;
+    GetHeaderFn getHeader;
+    ThisFn getSize;
+    ThisFn getId;
+    GetDataFn getData;
+    WriteFn write;
+    WriteStringFn writeString;
+    ReadFn read;
+    ReadDwordFn readDword;
+    ReadStringFn readString;
+    FromDataFn fromData;
+    ThisFn constructEmpty;
+    This1Fn genericDelete;
+    This1Fn messageId;
+    ThisFn getMessageId;
+    ThisFn acknowledge;
+    This1Fn minMissing;
+    This1Fn writeDword;
+    ThisFn dwordPayload;
+    ThisFn close;
+    This1Fn open;
+    This1Fn adjust;
+    This2Fn blockConstruct;
+    BlockFromBytesFn blockFromBytes;
+    ThisFn blockDestroy;
+    This1Fn blockDelete;
+    ObjFn blockAssign;
+    OutFn getResendAt;
+    This1Fn setSent;
+    This1Fn scheduleResend;
+    ObjFn appendMessage;
+    This1Fn appendMessageId;
+    ThisFn firstMessageId;
+    ThisFn clear;
+    ThisFn resetRecord;
+};
+
+Ops OriginalOps() {
+    return {Original_Lobby_MemoryBlock_CheckedAt,
+            Original_Lobby_CLMGeneric_GetHeader,
+            Original_Lobby_CLMGeneric_GetSize,
+            Original_Lobby_CLMGeneric_GetId,
+            Original_Lobby_CLMGeneric_GetData,
+            Original_Lobby_CLMGeneric_Write,
+            Original_Lobby_CLMGeneric_WriteString,
+            Original_Lobby_CLMGeneric_Read,
+            Original_Lobby_CLMGeneric_ReadDword,
+            Original_Lobby_CLMGeneric_ReadString,
+            Original_Lobby_CLMGeneric_ConstructFromData,
+            Original_Lobby_CLMGeneric_ConstructEmpty,
+            Original_Lobby_CLMGeneric_ScalarDeletingDestructor,
+            Original_Lobby_CLMMessageId_Construct,
+            Original_Lobby_CLMMessageId_GetMessageId,
+            Original_Lobby_CLMAcknowledgeMessages_Construct,
+            Original_Lobby_CLMMinMissingAcknowledge_Construct,
+            Original_Lobby_CLMGeneric_WriteDword,
+            Original_Lobby_CLMGeneric_GetDwordPayload,
+            Original_Lobby_CLMCloseConnection_Construct,
+            Original_Lobby_CLMOpenConnection_Construct,
+            Original_Lobby_CLMAdjustConnectionTimeout_Construct,
+            Original_Lobby_CLMMessageBlock_Construct,
+            Original_Lobby_CLMMessageBlock_ConstructFromBytes,
+            Original_Lobby_CLMMessageBlock_Destroy,
+            Original_Lobby_CLMMessageBlock_ScalarDeletingDestructor,
+            Original_Lobby_CLMMessageBlock_Assign,
+            Original_Lobby_CLMMessageBlock_GetResendAt,
+            Original_Lobby_CLMMessageBlock_SetSent,
+            Original_Lobby_CLMMessageBlock_ScheduleResend,
+            Original_Lobby_CLMMessageBlock_AppendMessage,
+            Original_Lobby_CLMMessageBlock_AppendMessageId,
+            Original_Lobby_CLMMessageBlock_FirstMessageId,
+            Original_Lobby_CLMMessageBlock_Clear,
+            Original_Lobby_ResetRecord_603ef0};
+}
+
+Ops OurOps() {
+    return {&Lobby_MemoryBlock_CheckedAt,
+            &Lobby_CLMGeneric_GetHeader,
+            &Lobby_CLMGeneric_GetSize,
+            &Lobby_CLMGeneric_GetId,
+            &Lobby_CLMGeneric_GetData,
+            &Lobby_CLMGeneric_Write,
+            &Lobby_CLMGeneric_WriteString,
+            &Lobby_CLMGeneric_Read,
+            &Lobby_CLMGeneric_ReadDword,
+            &Lobby_CLMGeneric_ReadString,
+            &Lobby_CLMGeneric_ConstructFromData,
+            &Lobby_CLMGeneric_ConstructEmpty,
+            &Lobby_CLMGeneric_ScalarDeletingDestructor,
+            &Lobby_CLMMessageId_Construct,
+            &Lobby_CLMMessageId_GetMessageId,
+            &Lobby_CLMAcknowledgeMessages_Construct,
+            &Lobby_CLMMinMissingAcknowledge_Construct,
+            &Lobby_CLMGeneric_WriteDword,
+            &Lobby_CLMGeneric_GetDwordPayload,
+            &Lobby_CLMCloseConnection_Construct,
+            &Lobby_CLMOpenConnection_Construct,
+            &Lobby_CLMAdjustConnectionTimeout_Construct,
+            &Lobby_CLMMessageBlock_Construct,
+            &Lobby_CLMMessageBlock_ConstructFromBytes,
+            &Lobby_CLMMessageBlock_Destroy,
+            &Lobby_CLMMessageBlock_ScalarDeletingDestructor,
+            &Lobby_CLMMessageBlock_Assign,
+            &Lobby_CLMMessageBlock_GetResendAt,
+            &Lobby_CLMMessageBlock_SetSent,
+            &Lobby_CLMMessageBlock_ScheduleResend,
+            &Lobby_CLMMessageBlock_AppendMessage,
+            &Lobby_CLMMessageBlock_AppendMessageId,
+            &Lobby_CLMMessageBlock_FirstMessageId,
+            &Lobby_CLMMessageBlock_Clear,
+            &Lobby_ResetRecord_603ef0};
+}
+
+constexpr int kMessages = 3;
+constexpr int kBlocks = 2;
+
+struct Side {
+    CLMGeneric messages[kMessages];
+    CLMMessageBlock blocks[kBlocks];
+};
+
+std::uint32_t HeaderOf(const CMemoryBlock& block) {
+    std::uint32_t header = 0;
+    std::memcpy(&header, block.data, 4);
+    return header;
+}
+
+// The checks of GetSize / GetData pass.
+bool HasValidSize(const CLMGeneric& m) {
+    return m.block.used >= 4 && (HeaderOf(m.block) >> 16) >= 4;
+}
+
+bool SameBlock(test::Context& ctx, const CMemoryBlock& a, const CMemoryBlock& b) {
+    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
+    same &= S3RE_EXPECT_EQ(a.reserved, b.reserved);
+    same &= S3RE_EXPECT_EQ(a.used, b.used);
+    same &= S3RE_EXPECT_EQ(a.data == nullptr, b.data == nullptr);
+    if (same && a.data != nullptr) {
+        same &= S3RE_EXPECT_MEM_EQ(a.data, b.data, a.used);
+    }
+    return same;
+}
+
+bool SameSides(test::Context& ctx, const Side& a, const Side& b) {
+    bool same = true;
+    for (int i = 0; i < kMessages && same; ++i) {
+        same &= S3RE_EXPECT_EQ(a.messages[i].vtable, b.messages[i].vtable);
+        same &= SameBlock(ctx, a.messages[i].block, b.messages[i].block);
+    }
+    for (int i = 0; i < kBlocks && same; ++i) {
+        same &= S3RE_EXPECT_EQ(a.blocks[i].vtable, b.blocks[i].vtable);
+        same &= SameBlock(ctx, a.blocks[i].block, b.blocks[i].block);
+        same &= S3RE_EXPECT_EQ(a.blocks[i].key, b.blocks[i].key);
+        same &= S3RE_EXPECT_EQ(a.blocks[i].firstSent, b.blocks[i].firstSent);
+        same &= S3RE_EXPECT_EQ(a.blocks[i].resendAt, b.blocks[i].resendAt);
+        same &= S3RE_EXPECT_EQ(a.blocks[i].resends, b.blocks[i].resends);
+    }
+    return same;
+}
+
+bool SameString(test::Context& ctx, const String& a, const String& b) {
+    bool same = S3RE_EXPECT_EQ(a.len, b.len);
+    same &= S3RE_EXPECT_EQ(a.res, b.res);
+    same &= S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
+    if (same && a.ptr != nullptr) {
+        same &= S3RE_EXPECT_MEM_EQ(a.ptr - 1, b.ptr - 1, a.len + 2);  // reference count, text, zero
+    }
+    return same;
+}
+
+void FreeString(String* s) {
+    StringTidy(s, 1);
+}
+
+// Builds message i on both sides with a random constructor; EAX relative
+// to the object on both sides.
+void BuildMessage(test::Context& ctx, const Ops& original, const Ops& candidate, Side& a, Side& b, int i,
+                  std::uint32_t& ra, std::uint32_t& rb) {
+    const std::uint32_t value = ctx.rng().Chance(1, 4) ? 0 : ctx.rng().Next32();
+    void* ma = &a.messages[i];
+    void* mb = &b.messages[i];
+    switch (ctx.rng().Below(8)) {
+        case 0: ra = original.messageId(ma, nullptr, value); rb = candidate.messageId(mb, nullptr, value); break;
+        case 1: ra = original.acknowledge(ma, nullptr); rb = candidate.acknowledge(mb, nullptr); break;
+        case 2: ra = original.minMissing(ma, nullptr, value); rb = candidate.minMissing(mb, nullptr, value); break;
+        case 3: ra = original.close(ma, nullptr); rb = candidate.close(mb, nullptr); break;
+        case 4: ra = original.open(ma, nullptr, value); rb = candidate.open(mb, nullptr, value); break;
+        case 5: ra = original.adjust(ma, nullptr, value); rb = candidate.adjust(mb, nullptr, value); break;
+        case 6: ra = original.constructEmpty(ma, nullptr); rb = candidate.constructEmpty(mb, nullptr); break;
+        default: {
+            // From received bytes: a header with a size, then payload.
+            std::uint8_t bytes[48];
+            ctx.rng().Fill(bytes, sizeof(bytes));
+            const std::uint16_t headerSize = static_cast<std::uint16_t>(ctx.rng().Below(40));
+            std::memcpy(bytes + 2, &headerSize, 2);
+            const std::uint32_t size = ctx.rng().Chance(1, 2) ? 0 : ctx.rng().Below(48);
+            const std::int32_t maxSize = static_cast<std::int32_t>(headerSize + ctx.rng().Below(8));
+            const void* data = ctx.rng().Chance(1, 8) ? nullptr : bytes;
+            ra = original.fromData(ma, nullptr, data, size, maxSize);
+            rb = candidate.fromData(mb, nullptr, data, size, maxSize);
+            break;
+        }
+    }
+    ra -= Address(ma);
+    rb -= Address(mb);
+}
+
+void CompareProtocol(test::Context& ctx, const Ops& candidate, int sequences) {
+    const Ops original = OriginalOps();
+    for (int sequence = 0; sequence < sequences; ++sequence) {
+        Side a{};
+        Side b{};
+        for (int i = 0; i < kMessages; ++i) {
+            std::uint32_t ra = 0, rb = 0;
+            BuildMessage(ctx, original, candidate, a, b, i, ra, rb);
+        }
+        for (int i = 0; i < kBlocks; ++i) {
+            const std::uint32_t key = ctx.rng().Next32();
+            const std::uint32_t id = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
+            original.blockConstruct(&a.blocks[i], nullptr, key, id);
+            candidate.blockConstruct(&b.blocks[i], nullptr, key, id);
+        }
+        if (!SameSides(ctx, a, b)) {
+            ctx.Fail(__FILE__, __LINE__, "  sequence %d: construction", sequence);
+            return;
+        }
+        for (int step = 0; step < 40; ++step) {
+            const int op = static_cast<int>(ctx.rng().Below(24));
+            const int i = static_cast<int>(ctx.rng().Below(kMessages));
+            const int k = static_cast<int>(ctx.rng().Below(kBlocks));
+            CLMGeneric& ma = a.messages[i];
+            CLMGeneric& mb = b.messages[i];
+            CLMMessageBlock& ba = a.blocks[k];
+            CLMMessageBlock& bb = b.blocks[k];
+            const std::uint32_t value = ctx.rng().Next32();
+            std::uint32_t ra = 0, rb = 0;
+            bool same = true;
+            switch (op) {
+                case 0:
+                    if (ma.block.used == 0) {
+                        continue;
+                    }
+                    {
+                        const std::uint32_t index = ctx.rng().Below(ma.block.used);
+                        ra = static_cast<std::uint32_t>(original.checkedAt(&ma.block, nullptr, index) - ma.block.data);
+                        rb = static_cast<std::uint32_t>(candidate.checkedAt(&mb.block, nullptr, index) - mb.block.data);
+                    }
+                    break;
+                case 1: {
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    std::uint32_t ha = 0, hb = 0;
+                    ra = original.getHeader(&ma, nullptr, &ha) == &ha ? ha : 1;
+                    rb = candidate.getHeader(&mb, nullptr, &hb) == &hb ? hb : 2;
+                    break;
+                }
+                case 2:
+                    if (!HasValidSize(ma)) {
+                        continue;
+                    }
+                    ra = original.getSize(&ma, nullptr);
+                    rb = candidate.getSize(&mb, nullptr);
+                    break;
+                case 3:
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    ra = original.getId(&ma, nullptr) & 0xFF;
+                    rb = candidate.getId(&mb, nullptr) & 0xFF;
+                    break;
+                case 4:
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    ra = Address(original.getData(&ma, nullptr)) - Address(&ma);
+                    rb = Address(candidate.getData(&mb, nullptr)) - Address(&mb);
+                    break;
+                case 5: {
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    std::uint8_t bytes[24];
+                    ctx.rng().Fill(bytes, sizeof(bytes));
+                    const std::uint32_t n = ctx.rng().Below(sizeof(bytes) + 1);
+                    ra = original.write(&ma, nullptr, bytes, n);
+                    rb = candidate.write(&mb, nullptr, bytes, n);
+                    break;
+                }
+                case 6: {
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    char text[16];
+                    const std::uint32_t length = ctx.rng().Below(sizeof(text));
+                    for (std::uint32_t c = 0; c < length; ++c) {
+                        text[c] = static_cast<char>('a' + ctx.rng().Below(26));
+                    }
+                    text[length] = 0;
+                    String s{};
+                    if (!ctx.rng().Chance(1, 4)) {
+                        StringAssignChars(&s, text, length);
+                    }
+                    ra = original.writeString(&ma, nullptr, &s);
+                    rb = candidate.writeString(&mb, nullptr, &s);
+                    FreeString(&s);
+                    break;
+                }
+                case 7:
+                case 8: {
+                    // Only reads inside the header's size and the used bytes.
+                    if (!HasValidSize(ma)) {
+                        continue;
+                    }
+                    const std::uint32_t size = HeaderOf(ma.block) >> 16;
+                    const std::uint32_t limit = size < ma.block.used ? size : ma.block.used;
+                    const std::uint32_t n = op == 7 ? ctx.rng().Below(9) : 4;
+                    if (limit < 4 + n) {
+                        continue;
+                    }
+                    const bool withOffset = ctx.rng().Chance(3, 4);
+                    std::int32_t offsetA =
+                        withOffset ? static_cast<std::int32_t>(ctx.rng().Below(limit - 4 - n + 1)) : 0;
+                    if (4 + static_cast<std::uint32_t>(offsetA) >= ma.block.used) {
+                        continue;
+                    }
+                    std::int32_t offsetB = offsetA;
+                    std::uint8_t outA[12] = {}, outB[12] = {};
+                    if (op == 7) {
+                        ra = original.read(&ma, nullptr, outA, n, withOffset ? &offsetA : nullptr);
+                        rb = candidate.read(&mb, nullptr, outB, n, withOffset ? &offsetB : nullptr);
+                    } else {
+                        ra = original.readDword(&ma, nullptr, withOffset ? &offsetA : nullptr);
+                        rb = candidate.readDword(&mb, nullptr, withOffset ? &offsetB : nullptr);
+                    }
+                    same &= S3RE_EXPECT_MEM_EQ(outA, outB, sizeof(outA));
+                    same &= S3RE_EXPECT_EQ(offsetA, offsetB);
+                    break;
+                }
+                case 9: {
+                    // ReadString at an offset whose text ends inside the message.
+                    if (!HasValidSize(ma) || ma.block.used <= 4) {
+                        continue;
+                    }
+                    const std::uint32_t size = HeaderOf(ma.block) >> 16;
+                    const std::uint32_t start = ctx.rng().Below(ma.block.used - 4);
+                    const std::uint8_t* end = static_cast<const std::uint8_t*>(
+                        std::memchr(ma.block.data + 4 + start, 0, ma.block.used - 4 - start));
+                    if (end == nullptr) {
+                        continue;
+                    }
+                    const std::uint32_t length = static_cast<std::uint32_t>(end - (ma.block.data + 4 + start));
+                    if (size < 4 + start + length + 1) {
+                        continue;
+                    }
+                    const bool withOffset = start != 0 || ctx.rng().Chance(1, 2);
+                    std::int32_t offsetA = static_cast<std::int32_t>(start);
+                    std::int32_t offsetB = offsetA;
+                    String sa{}, sb{};
+                    ra = Address(original.readString(&ma, nullptr, &sa, withOffset ? &offsetA : nullptr)) - Address(&sa);
+                    rb = Address(candidate.readString(&mb, nullptr, &sb, withOffset ? &offsetB : nullptr)) -
+                         Address(&sb);
+                    same &= SameString(ctx, sa, sb);
+                    same &= S3RE_EXPECT_EQ(offsetA, offsetB);
+                    FreeString(&sa);
+                    FreeString(&sb);
+                    break;
+                }
+                case 10: {
+                    // Rebuild a message (the destructor through the scalar deleting one, flag 0).
+                    ra = original.genericDelete(&ma, nullptr, 0) - Address(&ma);
+                    rb = candidate.genericDelete(&mb, nullptr, 0) - Address(&mb);
+                    std::uint32_t builtA = 0, builtB = 0;
+                    BuildMessage(ctx, original, candidate, a, b, i, builtA, builtB);
+                    ra |= builtA << 4;
+                    rb |= builtB << 4;
+                    break;
+                }
+                case 11:
+                    if (!HasValidSize(ma) || (HeaderOf(ma.block) >> 16) != 8 || ma.block.used <= 4) {
+                        continue;
+                    }
+                    if (ctx.rng().Chance(1, 2)) {
+                        ra = original.getMessageId(&ma, nullptr);
+                        rb = candidate.getMessageId(&mb, nullptr);
+                    } else {
+                        ra = original.dwordPayload(&ma, nullptr);
+                        rb = candidate.dwordPayload(&mb, nullptr);
+                    }
+                    break;
+                case 12:
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    ra = original.writeDword(&ma, nullptr, value);
+                    rb = candidate.writeDword(&mb, nullptr, value);
+                    break;
+                case 13: {
+                    // A heap message through the deleting destructor (flag 1).
+                    void* ha = msvc6::GameOperatorNew(sizeof(CLMGeneric));
+                    void* hb = msvc6::GameOperatorNew(sizeof(CLMGeneric));
+                    original.messageId(ha, nullptr, value);
+                    candidate.messageId(hb, nullptr, value);
+                    ra = original.genericDelete(ha, nullptr, 1) == Address(ha);
+                    rb = candidate.genericDelete(hb, nullptr, 1) == Address(hb);
+                    break;
+                }
+                case 14: {
+                    std::uint8_t bytes[32];
+                    ctx.rng().Fill(bytes, sizeof(bytes));
+                    const std::uint32_t n = ctx.rng().Below(sizeof(bytes) + 1);
+                    const std::uint32_t key = ctx.rng().Next32();
+                    original.blockDestroy(&ba, nullptr);
+                    candidate.blockDestroy(&bb, nullptr);
+                    if (ctx.rng().Chance(1, 2)) {
+                        ra = original.blockFromBytes(&ba, nullptr, key, bytes, n) - Address(&ba);
+                        rb = candidate.blockFromBytes(&bb, nullptr, key, bytes, n) - Address(&bb);
+                    } else {
+                        ra = original.blockConstruct(&ba, nullptr, key, value) - Address(&ba);
+                        rb = candidate.blockConstruct(&bb, nullptr, key, value) - Address(&bb);
+                    }
+                    break;
+                }
+                case 15: {
+                    const int other = static_cast<int>(ctx.rng().Below(kBlocks));
+                    ra = original.blockAssign(&ba, nullptr, &a.blocks[other]) - Address(&ba);
+                    rb = candidate.blockAssign(&bb, nullptr, &b.blocks[other]) - Address(&bb);
+                    break;
+                }
+                case 16: {
+                    std::uint32_t oa = 0, ob = 0;
+                    ra = original.getResendAt(&ba, nullptr, &oa) == &oa ? oa : 1;
+                    rb = candidate.getResendAt(&bb, nullptr, &ob) == &ob ? ob : 2;
+                    break;
+                }
+                case 17:
+                    ra = original.setSent(&ba, nullptr, value);
+                    rb = candidate.setSent(&bb, nullptr, value);
+                    break;
+                case 18:
+                    if (ctx.rng().Chance(1, 4)) {
+                        // Any count the table covers (it is only ever 0..4).
+                        ba.resends = bb.resends = static_cast<std::int32_t>(ctx.rng().Below(5));
+                    }
+                    ra = original.scheduleResend(&ba, nullptr, value);
+                    rb = candidate.scheduleResend(&bb, nullptr, value);
+                    break;
+                case 19:
+                    if (ma.block.used < 4) {
+                        continue;
+                    }
+                    ra = original.appendMessage(&ba, nullptr, &ma);
+                    rb = candidate.appendMessage(&bb, nullptr, &mb);
+                    break;
+                case 20:
+                    ra = original.appendMessageId(&ba, nullptr, value);
+                    rb = candidate.appendMessageId(&bb, nullptr, value);
+                    break;
+                case 21: {
+                    // Only blocks whose first message is whole and, if it is
+                    // a CLMMessageId, holds 8 bytes.
+                    const CMemoryBlock& bytes = ba.block;
+                    if (bytes.used < 4) {
+                        continue;
+                    }
+                    const std::uint32_t header = HeaderOf(bytes);
+                    const std::uint32_t size = header >> 16;
+                    if (size < 4 || size > bytes.used || ((header & 0xFF) == 2 && size != 8)) {
+                        continue;
+                    }
+                    ra = original.firstMessageId(&ba, nullptr);
+                    rb = candidate.firstMessageId(&bb, nullptr);
+                    break;
+                }
+                case 22:
+                    ra = original.clear(&ba, nullptr);
+                    rb = candidate.clear(&bb, nullptr);
+                    break;
+                default: {
+                    std::uint32_t ra7[7], rb7[7];
+                    for (int w = 0; w < 7; ++w) {
+                        ra7[w] = rb7[w] = ctx.rng().Next32();
+                    }
+                    ra = original.resetRecord(ra7, nullptr) - Address(ra7);
+                    rb = candidate.resetRecord(rb7, nullptr) - Address(rb7);
+                    same &= S3RE_EXPECT_MEM_EQ(ra7, rb7, sizeof(ra7));
+                    break;
+                }
+            }
+            same &= S3RE_EXPECT_EQ(ra, rb);
+            same &= SameSides(ctx, a, b);
+            if (!same) {
+                ctx.Fail(__FILE__, __LINE__, "  sequence %d step %d: op %d i=%d k=%d", sequence, step, op, i, k);
+                return;
+            }
+        }
+        for (int i = 0; i < kMessages; ++i) {
+            Call(kGenericDestroy, &a.messages[i]);
+            Call(kGenericDestroy, &b.messages[i]);
+        }
+        for (int i = 0; i < kBlocks; ++i) {
+            original.blockDestroy(&a.blocks[i], nullptr);
+            candidate.blockDestroy(&b.blocks[i], nullptr);
+        }
+    }
+}
+
+std::uint32_t __fastcall WrongScheduleResend(void* self, void* edx, std::uint32_t now) {
+    const std::int32_t resends = MessageBlock(self)->resends;
+    const std::uint32_t result = Lobby_CLMMessageBlock_ScheduleResend(self, edx, now);
+    if (resends == 1) {
+        MessageBlock(self)->resendAt += 1500;  // wrong: the third delay after the first resend
+    }
+    return result;
+}
+
+std::uint32_t __fastcall WrongRead(void* self, void* edx, void* out, std::uint32_t n, std::int32_t* offset) {
+    const std::uint32_t result = Lobby_CLMGeneric_Read(self, edx, out, n, offset);
+    if (offset != nullptr && n == 0) {
+        *offset += 1;  // wrong: advances on an empty read
+    }
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyProtocol_MatchOriginal) {
+    CompareProtocol(ctx, OurOps(), 1500);
+}
+
+S3RE_TEST(LobbyProtocol_ComparisonDetectsWrongImplementation) {
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        Ops wrong = OurOps();
+        wrong.scheduleResend = &WrongScheduleResend;
+        CompareProtocol(probe, wrong, 300);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        Ops wrong = OurOps();
+        wrong.read = &WrongRead;
+        CompareProtocol(probe, wrong, 300);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
+}
+
+}  // namespace s3re::game

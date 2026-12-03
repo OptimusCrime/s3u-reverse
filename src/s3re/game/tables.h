@@ -315,6 +315,9 @@ inline constexpr GameGlobal<const std::int32_t[][6]> g_buildingExtraSpritePositi
 inline constexpr GameGlobal<const volatile std::uint32_t> g_stringNpos{0x655390};
 // The shared empty buffer of S3.EXE's std::string (a zero byte).
 inline constexpr GameGlobal<char[1]> g_stringNullBuffer{0x6553a0};
+// Lobby::CLMMessageBlock's resend delays (ms) by the number of resends so
+// far (0x6017c0; 750, 1500, 3000, 5000, 5000).
+inline constexpr GameGlobal<const std::int32_t[5]> g_messageResendDelays{0x65d498};
 // The same for std::wstring (16-bit characters): the shared empty buffer
 // (a zero word; its "count byte" 0x655dc7 is read and can be incremented
 // by assign) and npos.
