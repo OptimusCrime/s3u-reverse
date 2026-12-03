@@ -375,6 +375,7 @@ add_library(s3re SHARED
     game/ui/ui_dialog_setters.cpp
     game/ui/lobby_manager_members.cpp
     game/ui/lobby_dialog_destructors.cpp
+    game/ui/lobby_dialog_members.cpp
     game/ui/ui_list_selection.cpp
     game/ui/ui_screen_queue.cpp
     game/ui/ui_list_view_cells.cpp

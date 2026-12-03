@@ -5647,3 +5647,200 @@ SPECS += [Spec(_name, _address, "fastcall", [one_of(WORLD_BASE + 0x1000), anythi
 SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
                callees=LD_DESTRUCTOR_CALLEES)]
 SPECS += [Spec("Folded_GetMember8", 0x00451100, "thiscall", [])]
+
+
+# -- lobbydialogs-r16: CLobbyManager::UnlinkGameGroups and the entry list's
+# record constructor (lobby_manager_members.cpp). UnlinkGameGroups: the
+# manager at world 0 (lm_presets), the group vector +0x804 with
+# FAKE_VTABLE (slot 1 appends a default element), its block 0 or at
+# +0x3000, small lengths; the client calls and the bare resize probed.
+# LobbyKeyedText: the key at +0x100, the text at +0x200 (buffer 0 or at
+# +0x301 with a random count byte, length up to 20), this at world 0.
+def lm_unlink_presets(rng, pool, args):
+    return lm_presets(rng, pool, args) + [
+        (0x804, FAKE_VTABLE, 4), (0x804 + 8, rng.choice([0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000]), 4),
+        (0x804 + 0xc, rng.randrange(2), 4), (0x804 + 0x14, rng.choice([0, 1, 2, 3, 5]), 4)]
+
+
+def keyed_text_presets(rng, pool, args):
+    length = rng.randrange(21)
+    return [(0x204, rng.choice([0, WORLD_BASE + 0x301, WORLD_BASE + 0x301]), 4), (0x208, length, 4),
+            (0x20c, length + rng.randrange(8), 4), (0x300, rng.choice([0, 1, 0x7f, 0xfd, 0xfe, 0xff]), 1)]
+
+
+SPECS += [
+    Spec("CLobbyManager_UnlinkGameGroups", 0x00454c20, "thiscall", [anything], presets=lm_unlink_presets,
+         virtuals={0x04: 1},
+         callees={0x005dd630: (2, "thiscall", "probe"), 0x005dd730: (1, "thiscall", "probe"),
+                  0x0044d4e0: (1, "thiscall", "probe")}),
+    Spec("LobbyKeyedText_Construct", 0x00458060, "thiscall",
+         [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x200)], presets=keyed_text_presets),
+]
+
+
+# -- lobbydialogs-r16: CCreatePlayerDialog::GetTexts (lobby_dialog_members.cpp).
+# this = world 0; the name and password at +0x100 / +0x110, each empty or
+# sharing characters at +0x1001 / +0x1081 (count byte 1..0xfd; random
+# lengths); CEditControl::GetText probed: it hands out one of three texts
+# at +0x200 (characters at +0x3001 + 0x40 k, counts including 0 (unshared),
+# 0xfe and 0xff (copied: allocations)) or an empty one, its argument (the
+# caller's local) recorded as "local".
+CP_SOURCES = WORLD_BASE + 0x200
+
+
+def cp_text(rng, at, chars, counts):
+    if rng.randrange(5) == 0:
+        return [(at + 4, 0, 4), (at + 8, 0, 4), (at + 12, 0, 4)]
+    length = 1 + rng.randrange(20)
+    return [(at + 4, WORLD_BASE + chars, 4), (at + 8, length, 4), (at + 12, length + rng.randrange(8), 4),
+            (chars - 1, rng.choice(counts), 1), (chars + length, 0, 1)]
+
+
+def cp_presets(rng, pool, args):
+    out = []
+    for k in range(3):
+        out += cp_text(rng, 0x200 + 16 * k, 0x3001 + 0x40 * k, (0, 1, 2, 0x7f, 0xfd, 0xfe, 0xff))
+    out += cp_text(rng, 0x100, 0x1001, (1, 2, 0x7f, 0xfd))
+    out += cp_text(rng, 0x110, 0x1081, (1, 2, 0x7f, 0xfd))
+    return out
+
+
+def cp_get_text(machine, ecx, args, h):
+    k = h % 4
+    fields = bytes(12) if k == 3 else machine.guest_read(CP_SOURCES + 16 * k + 4, 12)
+    machine.guest_write(args[0] + 4, fields)
+    return args[0]
+
+
+SPECS += [
+    Spec("CCreatePlayerDialog_GetTexts", 0x0043c460, "thiscall", [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x110)],
+         presets=cp_presets, eax_mask=0,
+         callees={0x00418a10: (1, "thiscall", "probe", cp_get_text, lambda machine, ecx, args: ("local",))}),
+]
+# Lobby_ClearSerial: SetSerial probed, recorded with the string's fields
+# (its allocator byte is the original's uninitialized stack).
+SPECS += [
+    Spec("Lobby_ClearSerial", 0x0043abc0, "thiscall", [], eax_mask=0,
+         callees={0x00411bc0: (1, "thiscall", "probe", None,
+                               lambda machine, ecx, args: (machine.guest_read(args[0] + 4, 12),))}),
+]
+# CCreateGroupDialog::GetTexts: set up like CCreatePlayerDialog::GetTexts,
+# the third output at +0x120 (characters at +0x1101).
+def cg_presets(rng, pool, args):
+    return cp_presets(rng, pool, args) + cp_text(rng, 0x120, 0x1101, (1, 2, 0x7f, 0xfd))
+
+
+SPECS += [
+    Spec("CCreateGroupDialog_GetTexts", 0x0043e2c0, "thiscall",
+         [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x110), one_of(WORLD_BASE + 0x120)],
+         presets=cg_presets, eax_mask=0,
+         callees={0x00418a10: (1, "thiscall", "probe", cp_get_text, lambda machine, ecx, args: ("local",))}),
+]
+# CLogonStatusDialog::Close / RunDownloadDialog (lobby_dialog_members.cpp):
+# this = world 0, its vbptr (+4) -> vbtable at +0x200 ([1] = 0x40), the
+# element at +0x44. Close: TextAddress returns null or a text at +0x3000;
+# CStaticText::SetText (a string by value) recorded by length, capacity and
+# characters (its buffer address and allocator byte are the frames' own).
+# RunDownloadDialog: operator new (sometimes failing) gives the block; the
+# CDownloadDialog constructor probe returns it (or null) and gives it a
+# vbptr to a vbtable at +0x300 ([1] = 0x40) with FAKE_VTABLE at block +
+# 0x44 (slot 0: the deleting destructor); RunModalDialog returns 0..3.
+def ls_presets(rng, pool, args):
+    length = rng.choice([0, 1 + rng.randrange(30)])
+    return [(4, WORLD_BASE + 0x200, 4), (0x204, 0x40, 4), (0x44, FAKE_VTABLE, 4), (0x304, 0x40, 4),
+            (0x3000 + length, 0, 1)] + [(0x3000 + k, 0x41 + rng.randrange(26), 1) for k in range(length)]
+
+
+def ls_set_text_record(machine, ecx, args):
+    length = args[2]
+    text = machine.guest_read(args[1], min(length, 40)) if args[1] else b""
+    return (length, args[3], args[1] != 0, text)
+
+
+def ls_construct(machine, ecx, args, h):
+    if h % 7 == 0:
+        return 0
+    machine.guest_write(ecx + 4, (WORLD_BASE + 0x300).to_bytes(4, "little"))
+    machine.guest_write(ecx + 0x44, FAKE_VTABLE.to_bytes(4, "little"))
+    return ecx
+
+
+SPECS += [
+    Spec("CLogonStatusDialog_Close", 0x0043aa30, "thiscall", [anything], presets=ls_presets, eax_mask=0,
+         callees={0x00467890: (0, "thiscall", "probe"), 0x00416140: (2, "thiscall", "probe"),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3000),
+                  0x0041c810: (4, "thiscall", "probe", None, ls_set_text_record)}),
+    Spec("CLogonStatusDialog_RunDownloadDialog", 0x0043bed0, "thiscall", [], presets=ls_presets, eax_mask=0,
+         new_fails=0.15, virtuals={0: 1},
+         callees={0x0043cad0: (4, "thiscall", "probe", ls_construct), 0x00610960: (1, "thiscall", "throw"),
+                  0x00496cd0: (1, "thiscall", lambda h: h % 4), 0x0043aa30: (1, "thiscall", "probe")}),
+]
+# CLobbyManager::GetSelectedText / JoinStateGroup (lobby_manager_members.cpp),
+# the manager at world 0 (lm_presets). GetSelectedText: the entry block at
+# +0x3000 (or none), the real index check 0x428ee0; base_find probed: null
+# or +0x2010, the record's text at +0x2000 (empty, or characters at +0x2101
+# with a random count byte); the result at +0x400. JoinStateGroup:
+# SwitchGroup probed, its third argument recorded by value, or for the
+# local name (stack) by its fields after the allocator byte; operator
+# delete compared by the emulator.
+def lm_text_presets(rng, pool, args):
+    length = rng.randrange(20)
+    text = [(0x2004, 0, 4), (0x2008, 0, 4), (0x200c, 0, 4)] if rng.randrange(5) == 0 else [
+        (0x2004, WORLD_BASE + 0x2101, 4), (0x2008, length, 4), (0x200c, length + rng.randrange(8), 4),
+        (0x2100, rng.choice([0, 1, 0x7f, 0xfd, 0xfe, 0xff]), 1), (0x2101 + length, 0, 1)]
+    return lm_presets(rng, pool, args) + text + [
+        (0xde4 + 8, rng.choice([0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000]), 4), (0xde4 + 0xc, rng.randrange(3), 4)]
+
+
+LM_STACK = (0x00200000, 0x00300000)  # emu.STACK_BASE .. + STACK_SIZE
+
+
+def lm_switch_record(machine, ecx, args):
+    if LM_STACK[0] <= args[2] < LM_STACK[1]:
+        return (args[0], args[1], "local", machine.guest_read(args[2] + 4, 12))
+    return tuple(args)
+
+
+SPECS += [
+    Spec("CLobbyManager_GetSelectedText", 0x004575f0, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=lm_text_presets, virtuals={0x04: 1},
+         callees={0x0060bab0: (1, "thiscall", lambda h: 0 if h % 3 == 0 else WORLD_BASE + 0x2010)}),
+    Spec("CLobbyManager_JoinStateGroup", 0x00452160, "thiscall", [anything, one_of(WORLD_BASE + 0x2000, 0), anything],
+         presets=lm_presets, eax_mask=0,
+         callees={0x00452120: (3, "thiscall", "probe", None, lm_switch_record),
+                  0x006119b0: (1, "thiscall", "throw")}),
+]
+
+# -- lobbydialogs-r16: blocks of the specs above that are never reached
+# (exempt_blocks):
+# * the inlined string code on temporaries: the _Eos after erase(0, npos)
+#   (_Grow(0) returns false), the count decrement after the split (the
+#   split leaves the local unshared), a null buffer with a nonzero length,
+#   n clipped to npos, the self-assignment branch (the source is a local or
+#   the caller's separate text): GetName, both GetTexts, GetSelectedText,
+#   LobbyKeyedText (0x458096..0x4580f2: text == &this->text, and 0x458168);
+# * strings that are always empty: Lobby_ClearSerial's serial and its
+#   temporaries (built from the constant ""), JoinStateGroup's name;
+# * CLogonStatusDialog::Close: the temporaries' delete paths (the argument
+#   still shares their buffer, so the count is never 0 on release);
+# * UnlinkGameGroups: the inline index fixes (the index is the loop
+#   counter, below the length re-read just before; nothing in between
+#   changes the length), as in CLobbyManager_LeaveState.
+LOBBY_R16_DEAD = {
+    "CLMGameDescription_GetName": (0x450678, 0x450695, 0x450699),
+    "CCreatePlayerDialog_GetTexts": (0x43c4f8, 0x43c540, 0x43c54a, 0x43c572, 0x43c58d, 0x43c5c0, 0x43c632),
+    "CCreateGroupDialog_GetTexts": (0x43e357, 0x43e3ee, 0x43e4b5, 0x43e4d9),
+    "CLobbyManager_GetSelectedText": (0x45775e,),
+    "LobbyKeyedText_Construct": (0x458096, 0x45809d, 0x4580a7, 0x4580ac, 0x4580bc, 0x4580be, 0x4580c2, 0x4580ea,
+                                 0x4580f2, 0x458168),
+    "Lobby_ClearSerial": (0x43ac8b, 0x43ac95, 0x43ac99, 0x43ac9f, 0x43ace1, 0x43ace8, 0x43aced, 0x43ad23, 0x43ad49,
+                          0x43ad55, 0x43ad60, 0x43ad6a, 0x43ad6e, 0x43ad81, 0x43ad99),
+    "CLobbyManager_JoinStateGroup": (0x4522bb, 0x4522e4),
+    "CLogonStatusDialog_Close": (0x43ab4d, 0x43ab7e),
+    "CLobbyManager_UnlinkGameGroups": (0x454c55, 0x454c59, 0x454c73, 0x454c7f, 0x454c84, 0x454c87, 0x454c97, 0x454c9b,
+                                       0x454c9f, 0x454ca3, 0x454ca5, 0x454ce9, 0x454ced, 0x454d07, 0x454d13, 0x454d18,
+                                       0x454d1b, 0x454d27, 0x454d2b, 0x454d2f, 0x454d33, 0x454d35),
+}
+for _spec in SPECS:
+    if _spec.ours in LOBBY_R16_DEAD:
+        _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + LOBBY_R16_DEAD[_spec.ours]

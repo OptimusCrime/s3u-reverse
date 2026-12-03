@@ -1455,4 +1455,13 @@ inline constexpr GameText kDPSysUnsupported{0x79f200};      // "Unsupported DPSY
 // lobbyclient-r15: CHelperThread::OnIdle 0x5c4520.
 inline constexpr GameText kLobVeryLongWait{0x7a1380};  // "LOB: Sehr lange 500 Millisekunden %i"
 inline constexpr GameText kLobbyClientErrorFormat{0x7a2104};  // "Lobby Client error #%i occurred at %s" (0x5d9cc0)
+// lobbydialogs-r16: CLobbyManager::UnlinkGameGroups 0x454c20.
+inline constexpr GameText kLobUnlink{0x69a8c4};  // "LOB: Unlink %i %i"
+// lobbydialogs-r16: CLobbyManager::JoinStateGroup 0x452160.
+inline constexpr GameText kInvalidZone{0x69a7e0};        // "Invalid zone"
+inline constexpr GameText kLobbyManagerFile{0x69a7f0};   // "E:\Siedler3\Dirk\LobbyManager.cpp"
+// lobbydialogs-r16: CLogonStatusDialog::Close 0x43aa30 / RunDownloadDialog 0x43bed0.
+inline constexpr GameText kSurvived{0x6998cc};           // "Survived"
+inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
+inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\LobbyDialogs.cpp"
 }  // namespace s3re::game::texts

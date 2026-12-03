@@ -155,25 +155,40 @@
   catch(CException*)-style handler that deletes the caught object and goes
   on: needs the catch type from its EH funcinfo (0x63b1e8) and an SEH
   filter like CNetThread::Step's.
-- **Lobby screens, what is left (lobbydialogs-r15).** Done: the lobby
-  record vectors (watcom/lobby_record_vectors.cpp), CLobbyManager's small
-  members (ui/lobby_manager_members.cpp), the lobby screens' destructors
-  and deleting destructors (ui/lobby_dialog_destructors.cpp,
+- **Lobby screens, what is left (lobbydialogs-r15, -r16).** Done in r15:
+  the lobby record vectors (watcom/lobby_record_vectors.cpp), CLobbyManager's
+  small members (ui/lobby_manager_members.cpp), the lobby screens'
+  destructors and deleting destructors (ui/lobby_dialog_destructors.cpp,
   msvc6/deleting_destructors.cpp), CSiedlerMainWindow's constructor,
   destructor, Create and GetWindowClass (framework/main_window_members.cpp),
   CLMGameDescription's constructors (net/lobby_game_description.cpp),
-  Folded_GetMember8 0x451100 (ui/lobby_manager_members.cpp) and the string
-  compare 0x441690 (msvc6/string_search.cpp).
-  Left, all large (Dirk/LobbyDialogs.cpp .. Dirk/LobbyManager.cpp): the
+  Folded_GetMember8 0x451100 and the string compare 0x441690. Done in r16:
+  CLMGameDescription::GetName 0x450590 (net/lobby_game_description.cpp);
+  CLobbyManager::UnlinkGameGroups 0x454c20, GetSelectedText 0x4575f0,
+  JoinStateGroup 0x452160 and the entry record LobbyKeyedText 0x458060
+  (ui/lobby_manager_members.cpp); CLogonStatusDialog::Close 0x43aa30 and
+  RunDownloadDialog 0x43bed0, CCreatePlayerDialog::GetTexts 0x43c460,
+  CCreateGroupDialog::GetTexts 0x43e2c0, Lobby_ClearSerial 0x43abc0
+  (ui/lobby_dialog_members.cpp).
+  Left (Dirk/LobbyDialogs.cpp .. Dirk/LobbyManager.cpp), all large: the
   dialog constructors (CLogonStatusDialog 0x43a5a0, CCreatePlayerDialog
   0x43bf90, CDownloadDialog 0x43cad0, CCreateGroupDialog 0x43d9a0,
   CLobbyDialog 0x43e800 and its destructor 0x441850, CLobbyManager
   0x4506c0), the poll/update loops (CLogonStatusDialog::OnPoll 0x43adb0,
-  CLobbyManager::Update 0x4532f0, 0x451160, 0x455340), the CLobbyDialog
-  members 0x4424a0..0x44c020 (list refreshes, chat commands, button
-  handlers), the CLMGameDescription parser 0x450590, the CChatMessage
-  vector insert 0x458ad0 and the Lobby_sub_*
-  rows 0x43a130..0x43e510 and 0x452160..0x458060. Most build or read
-  UI control trees and the lobby client's state: they want the member
-  test kit with many callee stubs, or a whole-lobby runtime check (no
+  CLobbyManager::Update 0x4532f0, EnterState 0x451160, 0x455340), the
+  CLobbyDialog members 0x4424a0..0x44c020 (list refreshes, chat commands,
+  button handlers), the CChatMessage vector insert 0x458ad0 and the
+  Lobby_sub_* rows 0x43a130, 0x43b488, 0x43b6ec, 0x43c670, 0x43d1e0,
+  0x43e510, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
+  CLMGameDescription through many empty string temporaries), 0x4564a0,
+  0x4570f0 and 0x457790 (return a WCValVector copy built in a local
+  vector: the local's real Watcom code allocates, so the member kit needs
+  an operator new stub that hands out buffer blocks, as GetSelectedText's
+  test does), 0x457330 (CLobbyManager::MoveSelection(direction 1, 2 or
+  4): when the move is impossible it stores or searches an uninitialized
+  stack dword, which ours can't reproduce; the buttons that call it are
+  probably disabled then through GetSelectionPosition: settle and
+  document that difference before replacing it). Most build or read UI
+  control trees and the lobby client's state: they want the member test
+  kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).

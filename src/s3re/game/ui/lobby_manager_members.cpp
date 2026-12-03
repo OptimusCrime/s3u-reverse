@@ -40,6 +40,26 @@
 //              option bits through 0x4564a0 (bit k -> option 30 + k)
 //   0x00457570 GetSelectionPosition            () -> flags: 1 not the first entry,
 //              2 not the last, 4 index + 1 != count
+//   0x00454c20 UnlinkGameGroups                (unused) ret 4 (lobbydialogs-r16): for
+//              each group of the vector +0x804 (index checked twice, inline):
+//              DebugLog("LOB: Unlink %i %i", group id, game id; the ids are
+//              Folded_GetMember4 0x618250), client->RemoveGroup(group, game
+//              +0x6e8); then client->Forward(600000), its EAX
+//   0x004575f0 GetSelectedText                 (result) ret 4 (lobbydialogs-r16): hidden
+//              result string: a local string (allocator byte the low byte of
+//              `result`), when an entry is selected (+0xe00 != -1) the text of
+//              its record in the skip list (index through the out-of-line
+//              check 0x428ee0, key -> search key +0xe7c, base_find 0x60bab0
+//              twice; the found pointer - 0x10 is the text), *result a copy
+//              of the local, the local destroyed. EAX = result
+//   0x00452160 JoinStateGroup                  (unused, group, flag) ret 0xc
+//              (lobbydialogs-r16): unless suspended: state 2 -> SwitchGroup(group,
+//              +0x258, flag); state 6 -> SwitchGroup(group, +0xa5c, &name) with
+//              an empty local string `name` (built from "" through two
+//              temporaries, all empty: no calls that matter), then the entry
+//              vector +0xde4 emptied (its block freed, +0x10 kept only when
+//              negative) and the selection reset; other states: the assertion
+//              "Invalid zone" (LobbyManager.cpp line 0x161). Callers ignore EAX
 //   0x00457930 TakeSelectionChanged            () -> byte +0xf2c, cleared
 //   0x00457940 FindSelectedEntry               () -> bool: the selected entry's key
 //              looked up in the skip list (0x60bab0)
@@ -60,12 +80,24 @@
 //              +0x5e54/+0x5e58 in the game config, deletes it, continues 0x4489d0
 //   0x0045ae60 CSiedlerMainWindow::SetActiveMode (mode, active) ret 8
 //
+// The entry list's record (lobbydialogs-r16):
+//   0x00458060 LobbyKeyedText::LobbyKeyedText (const dword* key, const string* text)
+//              ret 8: {dword key; std::string text}, the pair the lobby manager's
+//              Update 0x4532f0 inserts into the skip list +0xe04: the key copied,
+//              the text constructed as a copy (inline string(x, 0, npos); its
+//              allocator byte the low byte of `key`'s address, the empty
+//              allocator argument shares that stack slot). EAX = this.
+//
 //   0x00451100 Folded_GetMember8 () -> the dword at +8 (`mov eax,[ecx+8]`,
 //              nop padding after it): 26 call sites in the lobby code, also
 //              slot 2 of CTextException's vtable (its text)
 
+#include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/tables.h"
+#include "game/texts.h"
 #include "game/ui/member_test_kit.h"
+#include "msvc6/string.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -81,6 +113,11 @@ namespace {
 template <typename T>
 T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager fields, see the header
     return *reinterpret_cast<T*>(self + offset);
+}
+
+// A cdecl callee of S3.EXE with one argument.
+std::uint32_t CallCdecl(std::uint32_t address, std::uint32_t argument) {
+    return reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(address)(argument);
 }
 
 // A thiscall callee of S3.EXE.
@@ -125,6 +162,7 @@ namespace vec {
 constexpr std::int32_t kVtable = 0x0;
 constexpr std::int32_t kData = 0x8;
 constexpr std::int32_t kCapacity = 0xc;
+constexpr std::int32_t kField10 = 0x10;  // signed; unknown
 constexpr std::int32_t kLength = 0x14;
 constexpr std::int32_t kGrow = 0x18;
 constexpr std::uint32_t kGroupBytes = 0x11c;
@@ -148,6 +186,13 @@ constexpr std::uint32_t kLeaveGroup = 0x005dd520;         // CLobbyClient::Leave
 constexpr std::uint32_t kSendChatMessage = 0x005dd4e0;    // CLobbyClient::SendChatMessage
 constexpr std::uint32_t kSendGameStatus = 0x005dd700;     // CLobbyClient::SendGameStatus
 constexpr std::uint32_t kClientForward = 0x005dd730;      // CLobbyClient::Forward_5cba60
+constexpr std::uint32_t kRemoveGroup = 0x005dd630;        // CLobbyClient::RemoveGroup
+constexpr std::uint32_t kGetMember4 = 0x00618250;         // Folded_GetMember4 (a group's id)
+constexpr std::uint32_t kDebugLog = 0x00428720;
+constexpr std::uint32_t kIndexCheck = 0x00428ee0;         // watcom::PtrVector::IndexCheck
+constexpr std::uint32_t kNoOp = 0x0059f200;
+constexpr std::uint32_t kSwitchGroup = 0x00452120;
+constexpr std::uint32_t kThrowAssert = 0x006119b0;        // Win32::ThrowAssertmentFailed
 constexpr std::uint32_t kEnterState = 0x00451160;
 constexpr std::uint32_t kLeaveState = 0x00451ee0;
 constexpr std::uint32_t kReleaseGroup = 0x00451eb0;
@@ -158,6 +203,7 @@ constexpr std::uint32_t kChatBaseConstruct = 0x00458a60;  // WCBareVectorBase<CC
 constexpr std::uint32_t kChatCopyPart = 0x0044e750;
 constexpr std::uint32_t kChatBareResize = 0x0044e980;
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
+constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kPtrVectorResize = 0x00429a00;    // the entries' bare resize
 constexpr std::uint32_t kSkipListFind = 0x0060bab0;       // WCSkipNonTempBase::base_find
 constexpr std::uint32_t kEditSetText = 0x00418b40;        // CEditControl::SetText
@@ -680,6 +726,131 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(std::uintptr_t self, v
     return eax;
 }
 
+// Purpose: Leaves the game's groups on the lobby server (the groups linked
+// to the game record +0x6e8), logging each, then probably re-arms the
+// client's status timer (10 minutes).
+std::uint32_t __fastcall CLobbyManager_UnlinkGameGroups(std::uintptr_t self, void*, std::uint32_t /*unused*/) {
+    constexpr std::uint32_t kStatusDelay = 600000;
+    const std::uintptr_t groups = self + lm::kGroupVector804;
+    const std::uintptr_t game = self + lm::kGameGroup;
+    auto groupAt = [&](std::uint32_t i) {
+        const std::int32_t index = CheckIndex(groups, static_cast<std::int32_t>(i), callee::kGroupBareResize);
+        return Field<std::uintptr_t>(groups, vec::kData) + static_cast<std::uint32_t>(index) * vec::kGroupBytes;
+    };
+    // 0x454c45..0x454d61; the length is read again after every group.
+    for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
+        const std::uintptr_t logged = groupAt(i);
+        const std::uint32_t gameId = CallThis(callee::kGetMember4, game);
+        const std::uint32_t groupId = CallThis(callee::kGetMember4, logged);
+        GameDebugLog(texts::kLobUnlink, groupId, gameId);
+        CallThis(callee::kRemoveGroup, Field<std::uintptr_t>(self, lm::kClient), groupAt(i), game);
+    }
+    return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), kStatusDelay);
+}
+
+// Purpose: Gives the text of the selected entry of the lobby's list (empty
+// when nothing is selected).
+msvc6::String* __fastcall CLobbyManager_GetSelectedText(std::uintptr_t self, void*, msvc6::String* result) {
+    constexpr std::int32_t kTextBeforeFound = 0x10;  // the found pointer - 0x10 is the record's text
+    constexpr std::uint32_t kAll = 0xffffffffu;
+    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    msvc6::String text;
+    text.allocator = allocator;
+    msvc6::String_Tidy(&text, nullptr, 0);
+    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1) {
+        const std::uintptr_t entries = self + lm::kEntries;
+        const std::uintptr_t list = self + lm::kEntryList;
+        auto findSelected = [&] {
+            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, Field<std::uint32_t>(self, lm::kSelectedIndex));
+            Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[index];
+            return CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey);
+        };
+        if (findSelected() != 0) {
+            const std::uint32_t found = findSelected();
+            std::uint32_t source = 0;
+            if (found != 0) {
+                source = found - kTextBeforeFound;
+            } else {
+                CallThis(callee::kNoOp, list);
+            }
+            msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const msvc6::String*>(source), 0,
+                                       g_stringNpos.get());
+        }
+    }
+    result->allocator = allocator;
+    msvc6::detail::Clear(result);
+    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);
+    msvc6::String_Destroy(&text, nullptr);
+    return result;
+}
+
+// Purpose: Joins a group in the lobby's current zone: the group list's
+// selected group (state 2) or the game setup's group (state 6, which also
+// clears the entry list and the selection).
+std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*, std::uint32_t /*unused*/,
+                                                      std::uintptr_t group, std::uint32_t flag) {
+    constexpr std::int32_t kInvalidZoneLine = 0x161;
+    std::uint32_t eax = Field<std::uint32_t>(self, lm::kSuspended);
+    if (eax != 0) {
+        return eax;
+    }
+    switch (Field<std::uint32_t>(self, lm::kState)) {
+    case kStateGroups:
+        return CallThis(callee::kSwitchGroup, self, group, self + lm::kGroup258, flag);
+    case kStateGameSetup:
+        break;
+    default: {
+        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        return reinterpret_cast<AssertFn>(callee::kThrowAssert)(texts::kInvalidZone, texts::kLobbyManagerFile,
+                                                                kInvalidZoneLine);
+    }
+    }
+    // 0x4521bf..0x452276: the name, built from "" (two empty temporaries in
+    // between: no allocations).
+    msvc6::String name;
+    name.allocator = static_cast<std::uint8_t>(group);
+    msvc6::detail::Clear(&name);
+    CallThis(callee::kSwitchGroup, self, group, self + lm::kGroupA5c, reinterpret_cast<std::uintptr_t>(&name));
+    msvc6::String_Destroy(&name, nullptr);
+    // 0x452301..0x452347: the entry vector emptied, the selection reset.
+    const std::uintptr_t entries = self + lm::kEntries;
+    const std::int32_t field10 = Field<std::int32_t>(entries, vec::kField10);
+    eax = CallCdecl(callee::kOperatorDelete, Field<std::uint32_t>(entries, vec::kData));
+    Field<std::int32_t>(entries, vec::kField10) = field10 < 0 ? field10 : 0;
+    Field<std::uint32_t>(entries, vec::kData) = 0;
+    Field<std::uint32_t>(entries, vec::kCapacity) = 0;
+    Field<std::uint32_t>(entries, vec::kLength) = 0;
+    Field<std::uint32_t>(self, lm::kSelectedIndex) = kNone;
+    Field<std::uint32_t>(self, lm::kSelectedKey) = kNone;
+    Field<std::uint8_t>(self, lm::kSelectionChanged) = 1;
+    return eax;
+}
+
+// ---- the entry list's record
+
+struct LobbyKeyedText {
+    std::uint32_t key;
+    msvc6::String text;
+};
+static_assert(sizeof(LobbyKeyedText) == 0x14);
+
+// Purpose: Builds an entry of the lobby manager's entry list (a key and a
+// copy of its text) before it is inserted.
+LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void*, const std::uint32_t* key,
+                                                    const msvc6::String* text) {
+    constexpr std::uint32_t kAll = 0xffffffffu;  // npos as a literal (the inlined copy)
+    self->key = *key;
+    self->text.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(key));
+    msvc6::detail::Clear(&self->text);
+    msvc6::String_AssignSubstr(&self->text, nullptr, text, 0, kAll);
+    return self;
+}
+
+using SelectedTextFn = msvc6::String*(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String* result);
+
+using KeyedTextFn = LobbyKeyedText*(__fastcall*)(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
+                                                 const msvc6::String* text);
+
 using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -724,6 +895,14 @@ S3RE_HOOK(0x00457030, CLobbyManager_SetOptionMask, Fn1, Original_CLobbyManager_S
           CLobbyManager_SetOptionMask);
 S3RE_HOOK(0x00457570, CLobbyManager_GetSelectionPosition, Fn0, Original_CLobbyManager_GetSelectionPosition,
           CLobbyManager_GetSelectionPosition);
+S3RE_HOOK(0x00454c20, CLobbyManager_UnlinkGameGroups, Fn1, Original_CLobbyManager_UnlinkGameGroups,
+          CLobbyManager_UnlinkGameGroups);
+S3RE_HOOK(0x004575f0, CLobbyManager_GetSelectedText, SelectedTextFn, Original_CLobbyManager_GetSelectedText,
+          CLobbyManager_GetSelectedText);
+S3RE_HOOK(0x00452160, CLobbyManager_JoinStateGroup, Fn3, Original_CLobbyManager_JoinStateGroup,
+          CLobbyManager_JoinStateGroup);
+S3RE_HOOK(0x00458060, LobbyKeyedText_Construct, KeyedTextFn, Original_LobbyKeyedText_Construct,
+          LobbyKeyedText_Construct);
 S3RE_HOOK(0x00457930, CLobbyManager_TakeSelectionChanged, Fn0, Original_CLobbyManager_TakeSelectionChanged,
           CLobbyManager_TakeSelectionChanged);
 S3RE_HOOK(0x00457940, CLobbyManager_FindSelectedEntry, Fn0, Original_CLobbyManager_FindSelectedEntry,
@@ -754,6 +933,10 @@ constexpr std::size_t kSecondVector = 0x100;   // a vector argument
 constexpr std::size_t kDialogThis = 0x3000;    // CLobbyDialog: this + 0x5e6c lies here
 constexpr std::size_t kDownloadDialog = 0x80;  // the download dialog it points to
 constexpr std::int32_t kDisplacement = 0x40;
+constexpr std::size_t kTextRecord = 0x2c00;    // a record's text (GetSelectedText)
+constexpr std::size_t kTextChars = 0x2c40;     // its characters (count byte before)
+constexpr std::size_t kTextResult = 0x2d00;    // GetSelectedText's result
+constexpr std::size_t kNewBlock = 0x3100;      // what operator new returns (GetSelectedText)
 
 // Callees return 0 in a third of the calls, else a hash of the call; the
 // find slot (3 arguments) also writes a small index through its third.
@@ -766,6 +949,13 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     hash ^= hash >> 13;
     if (call.callee == kit::kVirtual3Id + 4 * vec::kSlotFind) {
         *reinterpret_cast<std::int32_t*>(raw[2]) = static_cast<std::int32_t>(hash % 7) - 1;
+    }
+    if (call.callee == callee::kOperatorNew) {
+        return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
+    }
+    if (call.callee == callee::kSkipListFind && hash % 3 != 0) {
+        // The record's text lies 0x10 before the found pointer.
+        return static_cast<std::uint32_t>(kit::Current().base + kTextRecord + 0x10);
     }
     return hash % 3 == 0 ? 0 : hash;
 }
@@ -842,6 +1032,35 @@ void RefreshSetup(test::Rng& rng, std::uint8_t* b) {
     SmallVector(rng, b, kSecondVector, kit::kVtable3, vec::kGroupBytes);
 }
 
+// The entries (block at kBlock) and the record's text: no buffer, or a
+// shareable one (count 0..0x7f: the result shares it, so the buffer
+// compares).
+void SelectedTextSetup(test::Rng& rng, std::uint8_t* b) {
+    EntriesSetup<false>(rng, b);
+    const std::uint32_t length = rng.Below(16);
+    b[kTextRecord] = static_cast<std::uint8_t>(rng.Next32());
+    if (rng.Below(5) == 0) {
+        kit::Put(b, kTextRecord + 4, 0);
+        kit::Put(b, kTextRecord + 8, 0);
+        kit::Put(b, kTextRecord + 12, 0);
+    } else {
+        kit::Link(b, kTextRecord + 4, kTextChars);
+        kit::Put(b, kTextRecord + 8, length);
+        kit::Put(b, kTextRecord + 12, length + rng.Below(8));
+        static constexpr std::uint8_t kCounts[] = {0, 1, 9, 0x7f};  // (0xfd: the result would copy)
+        b[kTextChars - 1] = kCounts[rng.Below(4)];
+        for (std::uint32_t k = 0; k < length; ++k) {
+            b[kTextChars + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
+        }
+        b[kTextChars + length] = 0;
+    }
+}
+
+void UnlinkSetup(test::Rng& rng, std::uint8_t* b) {
+    ManagerSetup(rng, b);
+    SmallVector(rng, b, kThis + lm::kGroupVector804, kit::kVtable, vec::kGroupBytes);
+}
+
 void MainWindowSetup(test::Rng& rng, std::uint8_t* b) {
     b[kThis + dlg::kMainWindowCloseOnActivate] = static_cast<std::uint8_t>(rng.Below(2));
 }
@@ -863,6 +1082,9 @@ struct Members {
     Fn0 position = &CLobbyManager_GetSelectionPosition;
     FlagBitsFn flagBits = &Lobby_SetFlagBits;
     Fn0 canStart = &CLobbyManager_CanStartGame;
+    Fn1 unlink = &CLobbyManager_UnlinkGameGroups;
+    SelectedTextFn selectedText = &CLobbyManager_GetSelectedText;
+    Fn3 joinStateGroup = &CLobbyManager_JoinStateGroup;
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
@@ -900,7 +1122,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<callee::kSetLobbyPair, 2>()
         .This<callee::kAfterDownload, 0>()
         .This<callee::kReleaseCursorClip, 0>()
-        .This<callee::kOnClose, 1>();
+        .This<callee::kOnClose, 1>()
+        .This<callee::kRemoveGroup, 2>()
+        .This<callee::kGetMember4, 0>()
+        .Cdecl<callee::kDebugLog, 3>()
+        .This<callee::kSwitchGroup, 3>()
+        .Fast<callee::kThrowAssert, 1>();
     test::PatchJump(callee::kChatCopyPart, reinterpret_cast<const void*>(&FakeChatCopyPart));
 
     auto on = [&](const char* name, auto setup, auto original, auto mine, std::uint32_t mask = 0xffffffffu) {
@@ -968,6 +1195,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](std::uintptr_t base, test::Rng& r) {
             return CLobbyManager_GetStateGroup(base + kThis, nullptr, base + kBlock, r.Below(4));
+        });
+    set1("UnlinkGameGroups", UnlinkSetup, Original_CLobbyManager_UnlinkGameGroups, ours.unlink);
+    on(
+        "JoinStateGroup", ManagerSetup,
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t a = Arg(r);
+            const std::uint32_t group = r.Below(2) == 0 ? static_cast<std::uint32_t>(base + kBlock) : Arg(r);
+            return Original_CLobbyManager_JoinStateGroup(base + kThis, nullptr, a, group, Arg(r)) & 0;  // EAX unused
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t a = Arg(r);
+            const std::uint32_t group = r.Below(2) == 0 ? static_cast<std::uint32_t>(base + kBlock) : Arg(r);
+            return ours.joinStateGroup(base + kThis, nullptr, a, group, Arg(r)) & 0;
         });
     set1("SendGroupChat", ManagerSetup, Original_CLobbyManager_SendGroupChat, &CLobbyManager_SendGroupChat);
     on(
@@ -1059,6 +1299,31 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     test::UnpatchJump(callee::kChatCopyPart);
 }
 
+// GetSelectedText: the real index check 0x428ee0 (it allocates an empty
+// vector's block itself) and string code; operator new hands out one block
+// of the buffer (the local's destruction copies a shared text into a block
+// and frees it).
+void CompareSelectedText(test::Context& ctx, const Members& ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<callee::kPtrVectorResize, 1>()
+        .This<callee::kSkipListFind, 1>()
+        .Cdecl<callee::kOperatorNew, 1>()
+        .Cdecl<callee::kOperatorDelete, 1>();
+    kit::Compare(
+        ctx, "GetSelectedText", cases, SelectedTextSetup,
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<msvc6::String*>(base + kTextResult);
+            return static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(Original_CLobbyManager_GetSelectedText(base + kThis, nullptr, result)));
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<msvc6::String*>(base + kTextResult);
+            return static_cast<std::uint32_t>(
+                reinterpret_cast<std::uintptr_t>(ours.selectedText(base + kThis, nullptr, result)));
+        },
+        0xffffffffu, &Effect);
+}
+
 // Wrong implementations (one per harness check).
 std::uint32_t __fastcall WrongLeaveState(std::uintptr_t self, void* edx, std::uint32_t state) {
     return CLobbyManager_LeaveState(self, edx, state == kStateChat ? kStateGroups : state);
@@ -1070,6 +1335,32 @@ std::uint32_t __stdcall WrongFlagBits(std::uint32_t* flags, std::uint32_t bits, 
     *flags = set != 0 ? *flags | bits : *flags & ~bits;  // always written, no early return value
     return *flags;
 }
+std::uint32_t __fastcall WrongUnlink(std::uintptr_t self, void*, std::uint32_t) {
+    // The ids logged in the other order.
+    const std::uintptr_t groups = self + lm::kGroupVector804;
+    for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
+        const std::int32_t index = CheckIndex(groups, static_cast<std::int32_t>(i), callee::kGroupBareResize);
+        const std::uintptr_t group = Field<std::uintptr_t>(groups, vec::kData) + index * vec::kGroupBytes;
+        const std::uint32_t groupId = CallThis(callee::kGetMember4, group);
+        const std::uint32_t gameId = CallThis(callee::kGetMember4, self + lm::kGameGroup);
+        GameDebugLog(texts::kLobUnlink, groupId, gameId);
+        CheckIndex(groups, static_cast<std::int32_t>(i), callee::kGroupBareResize);
+        CallThis(callee::kRemoveGroup, Field<std::uintptr_t>(self, lm::kClient), group, self + lm::kGameGroup);
+    }
+    return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), 600000u);
+}
+msvc6::String* __fastcall WrongSelectedText(std::uintptr_t self, void* edx, msvc6::String* result) {
+    Field<std::int32_t>(self, lm::kSelectedIndex) = -1;  // as if nothing were selected
+    return CLobbyManager_GetSelectedText(self, edx, result);
+}
+std::uint32_t __fastcall WrongJoinStateGroup(std::uintptr_t self, void* edx, std::uint32_t a, std::uintptr_t group,
+                                             std::uint32_t flag) {
+    const std::uint32_t eax = CLobbyManager_JoinStateGroup(self, edx, a, group, flag);
+    if (Field<std::uint32_t>(self, lm::kSuspended) == 0 && Field<std::uint32_t>(self, lm::kState) == kStateGameSetup) {
+        Field<std::uint8_t>(self, lm::kSelectionChanged) = 0;  // the selection not marked changed
+    }
+    return eax;
+}
 std::uint32_t __fastcall WrongCanStart(std::uintptr_t self, void* edx) {
     Field<std::uint8_t>(self, lm::kGameFlag821) = 0;  // ignores +0x821
     return CLobbyManager_CanStartGame(self, edx);
@@ -1079,21 +1370,133 @@ std::uint32_t __fastcall WrongCanStart(std::uintptr_t self, void* edx) {
 
 S3RE_TEST(LobbyManagerMembers_MatchOriginal) {
     CompareAll(ctx, Members{}, 400);
+    CompareSelectedText(ctx, Members{}, 400);
 }
 
 S3RE_TEST(LobbyManagerMembers_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 4; ++k) {
+    for (int k = 0; k < 7; ++k) {
         Members wrong;
         switch (k) {
         case 0: wrong.leaveState = &WrongLeaveState; break;
         case 1: wrong.position = &WrongPosition; break;
         case 2: wrong.flagBits = &WrongFlagBits; break;
+        case 3: wrong.unlink = &WrongUnlink; break;
+        case 4: wrong.selectedText = &WrongSelectedText; break;
+        case 5: wrong.joinStateGroup = &WrongJoinStateGroup; break;
         default: wrong.canStart = &WrongCanStart; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 100);
+        CompareSelectedText(probe, wrong, 100);
         S3RE_EXPECT(probe.failures() > 0);
     }
+}
+
+// LobbyKeyedText: texts without a buffer or with one made by the game's
+// string code, its count byte 0 (unshared), 1..0xfd (shared), 0xfe (too
+// many to share) or 0xff (frozen). The original builds its record first
+// (the text's count afterwards remembered, the record destroyed, the count
+// restored), then ours. Compared: EAX, the key, the allocator byte (the low
+// byte of the key's address: the same key for both), the text's fields,
+// whether it shares the buffer, its characters and the count after.
+namespace {
+
+struct KeyedOutcome {
+    LobbyKeyedText* eax;
+    std::uint32_t key;
+    std::uint8_t allocator;
+    std::uint32_t len;
+    std::uint32_t res;
+    bool shared;
+    bool hasBuffer;
+    std::uint8_t sourceCount;
+    char text[40];
+};
+
+KeyedOutcome RunKeyed(KeyedTextFn fn, LobbyKeyedText* record, const std::uint32_t* key, msvc6::String* text) {
+    KeyedOutcome out{};
+    out.eax = fn(record, nullptr, key, text);
+    out.key = record->key;
+    out.allocator = record->text.allocator;
+    out.len = record->text.len;
+    out.res = record->text.res;
+    out.shared = record->text.ptr != nullptr && record->text.ptr == text->ptr;
+    out.hasBuffer = record->text.ptr != nullptr;
+    out.sourceCount = text->ptr != nullptr ? static_cast<std::uint8_t>(text->ptr[-1]) : 0;
+    if (record->text.ptr != nullptr) {
+        std::memcpy(out.text, record->text.ptr, record->text.len + 1 < 40 ? record->text.len + 1 : 40);
+    }
+    msvc6::String_Destroy(&record->text, nullptr);
+    return out;
+}
+
+int CompareKeyedText(test::Context& ctx, KeyedTextFn ours, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng& rng = ctx.rng();
+        char chars[32];
+        const std::uint32_t length = rng.Below(30);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            chars[k] = static_cast<char>('a' + rng.Below(26));
+        }
+        msvc6::String text{};
+        if (rng.Below(5) != 0) {
+            msvc6::String_FromChars(&text, nullptr, chars, length);
+        }
+        static constexpr std::uint8_t kCounts[] = {0, 1, 7, 0xfd, 0xfe, 0xff};
+        const std::uint8_t count = kCounts[rng.Below(6)];
+        if (text.ptr != nullptr) {
+            text.ptr[-1] = static_cast<char>(count);
+        }
+        const std::uint32_t key = rng.Next32();
+        LobbyKeyedText a{}, b{};
+        rng.Fill(&a, sizeof(a));
+        b = a;
+        const KeyedOutcome x = RunKeyed(Original_LobbyKeyedText_Construct, &a, &key, &text);
+        if (text.ptr != nullptr) {
+            text.ptr[-1] = static_cast<char>(count);
+        }
+        const KeyedOutcome y = RunKeyed(ours, &b, &key, &text);
+        bool same = S3RE_EXPECT(x.eax == &a && y.eax == &b);
+        same &= S3RE_EXPECT_EQ(x.key, y.key);
+        same &= S3RE_EXPECT_EQ(x.allocator, y.allocator);
+        same &= S3RE_EXPECT_EQ(x.len, y.len);
+        same &= S3RE_EXPECT_EQ(x.res, y.res);
+        same &= S3RE_EXPECT_EQ(x.shared, y.shared);
+        same &= S3RE_EXPECT_EQ(x.hasBuffer, y.hasBuffer);
+        same &= S3RE_EXPECT_EQ(x.sourceCount, y.sourceCount);
+        same &= S3RE_EXPECT_MEM_EQ(x.text, y.text, sizeof(x.text));
+        if (text.ptr != nullptr) {
+            text.ptr[-1] = 0;
+        }
+        msvc6::String_Destroy(&text, nullptr);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d (length %u, count %u)", i, length, count);
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: never shares the buffer.
+LobbyKeyedText* __fastcall WrongKeyedText(LobbyKeyedText* self, void*, const std::uint32_t* key,
+                                          const msvc6::String* text) {
+    self->key = *key;
+    self->text.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(key));
+    msvc6::detail::Clear(&self->text);
+    msvc6::String_AssignChars(&self->text, nullptr, msvc6::detail::CStr(text), text->len);
+    return self;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyKeyedText_MatchOriginal) {
+    CompareKeyedText(ctx, &LobbyKeyedText_Construct, 2000);
+}
+
+S3RE_TEST(LobbyKeyedText_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareKeyedText(probe, &WrongKeyedText, 300) > 0);
 }
 
 }  // namespace s3re::game::ui

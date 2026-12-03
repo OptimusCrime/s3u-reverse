@@ -1850,3 +1850,9 @@ SPECS += [
                                           (0x14c, rng.choice([0, 1, 3, rng.getrandbits(32)]), 4)],
          virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: _chat_find_index}, callees=CLOSE_CHAT_CALLEES),
 ]
+
+
+# -- lobbydialogs-r16: CLMGameDescription::GetName (lobby_game_description.cpp),
+# the same code as the protocol text getters above (cursor 12).
+SPECS += [Spec("CLMGameDescription_GetName", 0x00450590, "thiscall", [LOBBY_FIELD_RESULT],
+               presets=lobby_field_world, new_fails=0.05)]
