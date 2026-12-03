@@ -68,6 +68,14 @@
 //     0x00600ac0 Lobby::priv::CReparseError                0x600ae0
 //     0x005c0720 DirectX::CDirectPlay                      0x5c0740
 //     0x005c0b90 DirectX::CPlayer                          0x5c0d20
+//   and (lobbyclient-r14):
+//     0x005c4d10 LobbyClient::priv::CLobbySession         0x5c4d30
+//     0x005d9ba0 LobbyClient::CLobbyClientError           0x5d9bc0
+//     0x005d9ea0 LobbyClient::CPlayer                     0x5da200
+//     0x005da880 LobbyClient::CGroup                      0x5dac50
+//     0x005dc550 LobbyClient::CPrivateChat                0x5dc6f0
+//     0x005dca20 LobbyClient::CLobbyClient                0x5dca40
+//     0x005e04c0 a class whose destructor is 0x411980 (string at +0x14) 0x411980
 //   and (wip/app-r4) of the DirectX / Win32 framework classes and their
 //   containers in 0x5b5d10..0x61ab10 (27 plain ones; the "sub" ones below
 //   are a second base at +4: CGameThread 0x5b6070, CGameDrawThread 0x5b6570,
@@ -441,6 +449,27 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_5c0720(std::uintptr_t self, v
 }
 std::uintptr_t __fastcall ScalarDeletingDestructor_5c0b90(std::uintptr_t self, void*, std::uint32_t flags) {
     return DeletingDestructor(0x005c0d20, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5c4d10(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005c4d30, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ba0(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005d9bc0, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5d9ea0(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005da200, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5da880(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005dac50, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5dc550(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005dc6f0, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5dca20(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x005dca40, self, flags);
+}
+std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, void*, std::uint32_t flags) {
+    return DeletingDestructor(0x00411980, self, flags);
 }
 
 // Purpose: The same for the screen classes with the virtual base
@@ -995,6 +1024,20 @@ S3RE_HOOK(0x005c0720, ScalarDeletingDestructor_5c0720, DeletingDestructorFn,
           Original_ScalarDeletingDestructor_5c0720, ScalarDeletingDestructor_5c0720);
 S3RE_HOOK(0x005c0b90, ScalarDeletingDestructor_5c0b90, DeletingDestructorFn,
           Original_ScalarDeletingDestructor_5c0b90, ScalarDeletingDestructor_5c0b90);
+S3RE_HOOK(0x005c4d10, ScalarDeletingDestructor_5c4d10, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5c4d10, ScalarDeletingDestructor_5c4d10);
+S3RE_HOOK(0x005d9ba0, ScalarDeletingDestructor_5d9ba0, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5d9ba0, ScalarDeletingDestructor_5d9ba0);
+S3RE_HOOK(0x005d9ea0, ScalarDeletingDestructor_5d9ea0, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5d9ea0, ScalarDeletingDestructor_5d9ea0);
+S3RE_HOOK(0x005da880, ScalarDeletingDestructor_5da880, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5da880, ScalarDeletingDestructor_5da880);
+S3RE_HOOK(0x005dc550, ScalarDeletingDestructor_5dc550, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5dc550, ScalarDeletingDestructor_5dc550);
+S3RE_HOOK(0x005dca20, ScalarDeletingDestructor_5dca20, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5dca20, ScalarDeletingDestructor_5dca20);
+S3RE_HOOK(0x005e04c0, ScalarDeletingDestructor_5e04c0, DeletingDestructorFn,
+          Original_ScalarDeletingDestructor_5e04c0, ScalarDeletingDestructor_5e04c0);
 S3RE_HOOK(0x00421fa0, CompleteDestructor_421fa0, CompleteDestructorFn, Original_CompleteDestructor_421fa0,
           CompleteDestructor_421fa0);
 S3RE_HOOK(0x004816d0, CompleteDestructor_4816d0, CompleteDestructorFn, Original_CompleteDestructor_4816d0,
@@ -1368,6 +1411,13 @@ const std::vector<DeletingCase>& DeletingCases() {
         {Original_ScalarDeletingDestructor_600ac0, &ScalarDeletingDestructor_600ac0, 0x00600ae0, 0},
         {Original_ScalarDeletingDestructor_5c0720, &ScalarDeletingDestructor_5c0720, 0x005c0740, 0},
         {Original_ScalarDeletingDestructor_5c0b90, &ScalarDeletingDestructor_5c0b90, 0x005c0d20, 0},
+        {Original_ScalarDeletingDestructor_5c4d10, &ScalarDeletingDestructor_5c4d10, 0x005c4d30, 0},
+        {Original_ScalarDeletingDestructor_5d9ba0, &ScalarDeletingDestructor_5d9ba0, 0x005d9bc0, 0},
+        {Original_ScalarDeletingDestructor_5d9ea0, &ScalarDeletingDestructor_5d9ea0, 0x005da200, 0},
+        {Original_ScalarDeletingDestructor_5da880, &ScalarDeletingDestructor_5da880, 0x005dac50, 0},
+        {Original_ScalarDeletingDestructor_5dc550, &ScalarDeletingDestructor_5dc550, 0x005dc6f0, 0},
+        {Original_ScalarDeletingDestructor_5dca20, &ScalarDeletingDestructor_5dca20, 0x005dca40, 0},
+        {Original_ScalarDeletingDestructor_5e04c0, &ScalarDeletingDestructor_5e04c0, 0x00411980, 0},
         {Original_ScalarDeletingDestructor_405360, &ScalarDeletingDestructor_405360, 0, 0},
         {Original_ScalarDeletingDestructor_4281d0, &ScalarDeletingDestructor_4281d0, 0, 0},
         {Original_ScalarDeletingDestructor_41c560, &ScalarDeletingDestructor_41c560, 0x0041c580, 0x0},
@@ -1530,6 +1580,8 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t callee) {
                     0x00612d80, 0x00613340, 0x00613bd0, 0x00612c80, 0x00615170, 0x00600400>(stubs, callee);
     // ddraw-r13: the lobby errors', CDirectPlay's and CPlayer's destructors
     InstallMatching<0x00600770, 0x00600ae0, 0x005c0740, 0x005c0d20>(stubs, callee);
+    // lobbyclient-r14: the lobby client classes' destructors
+    InstallMatching<0x005c4d30, 0x005d9bc0, 0x005da200, 0x005dac50, 0x005dc6f0, 0x005dca40, 0x00411980>(stubs, callee);
     // wip/app-r4: the framework classes' destructors
     InstallMatching<0x005b5d30, 0x005b6d70, 0x005b7950, 0x005b79c0, 0x005b7a30, 0x005b7ac0, 0x005b7c10, 0x005b7d90, 0x005b7e50, 0x005b8460, 0x005b7670, 0x006100c0, 0x005b9e40, 0x005befd0, 0x005ba1c0, 0x00423a10, 0x0060beb0, 0x0060f9a0, 0x0060fe90, 0x00612060, 0x00615500, 0x00616050, 0x00616150, 0x00616320, 0x00616490, 0x00619600, 0x0061aab0, 0x005b60a0, 0x005b65a0, 0x0060bfe0, 0x0060c790, 0x0060cfa0, 0x0060dff0>(stubs, callee);
     // wip/watcom-r6: the Watcom containers' destructors

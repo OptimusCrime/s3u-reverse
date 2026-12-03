@@ -59,6 +59,7 @@ add_library(s3re SHARED
     watcom/element_vectors.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
+    watcom/lobby_containers.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
@@ -447,10 +448,14 @@ add_library(s3re SHARED
     game/graphics/frame_drawer.cpp
     game/graphics/frame_drawer_tests.cpp
 
-    # game/net/: CNetThread, lobby protocol buffer, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase
+    # game/net/: CNetThread, lobby protocol buffer, lobby server records, the lobby helper thread, CMenuSharedData, CNetThreadBase, the lobby client
+    game/net/lobby_client.cpp
+    game/net/lobby_client_records.cpp
     game/net/lobby_helper_thread.cpp
     game/net/lobby_memory_block.cpp
+    game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
+    game/net/lobby_session.cpp
     game/net/menu_shared_data.cpp
     game/net/net_thread.cpp
     game/net/net_thread_base.cpp

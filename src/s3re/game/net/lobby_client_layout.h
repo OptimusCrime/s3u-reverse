@@ -1,0 +1,141 @@
+#pragma once
+
+// The lobby client's records (Dirk\lobbyclient.cpp; RTTI names
+// LobbyClient::CLobbyClient, CPlayer, CGroup, CChatMessage, CPrivateChat,
+// LobbyClient::priv::CLobbySession). Only the fields our code touches are
+// named; the rest is padding with its offset. Evidence: the constructors
+// (0x5d9e20 CPlayer, 0x5da750 CGroup, 0x5dc1e0 CChatMessage, 0x5dc4e0
+// CPrivateChat) and the accessors in lobby_client_records.cpp.
+
+#include "msvc6/string.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game::lobby {
+
+#pragma pack(push, 1)
+
+// Three dwords copied and compared as a unit (0x5dc820 sets them, 0x5dc840
+// compares them, 0x5e1190 copies them into a list node): probably a status
+// or error triple (CLobbySession::ReportConnectionError 0x5c4fe0 builds
+// (6, 5, code)).
+struct Triple {
+    std::uint32_t a;  // +0x00
+    std::uint32_t b;  // +0x04
+    std::uint32_t c;  // +0x08
+};
+static_assert(sizeof(Triple) == 0x0c);
+
+// A node of the Watcom singly linked value list that holds Triples
+// (WCValSList; built by 0x5e0c80, constructor 0x5e1190): the link, then
+// the value.
+struct TripleNode {
+    std::uint32_t next;  // +0x00
+    Triple value;        // +0x04
+};
+static_assert(sizeof(TripleNode) == 0x10);
+
+// LobbyClient::CPlayer (0x54 bytes; vtable 0x65d230).
+struct Player {
+    std::uint32_t vtable;        // +0x00
+    std::uint32_t id;            // +0x04 (the comparisons use it)
+    std::uint32_t unk08;         // +0x08
+    msvc6::String name;          // +0x0c
+    msvc6::String text1c;        // +0x1c
+    std::uint8_t address[0x24];  // +0x2c a lobby address record (constructor 0x5ec9f0)
+    std::uint32_t unk50;         // +0x50
+};
+static_assert(sizeof(Player) == 0x54);
+static_assert(offsetof(Player, address) == 0x2c);
+static_assert(offsetof(Player, unk50) == 0x50);
+
+// LobbyClient::CGroup (0x11c bytes; vtable 0x65d238).
+struct Group {
+    std::uint32_t vtable;             // +0x00
+    std::uint32_t id;                 // +0x04 (operator< 0x5db570 orders by it)
+    msvc6::String name;               // +0x08
+    msvc6::String text18;             // +0x18
+    std::uint8_t unk28;               // +0x28
+    std::uint8_t pad29[3];            // +0x29
+    std::uint32_t unk2c;              // +0x2c
+    std::uint8_t record30[0x24];      // +0x30 a 0x54-byte record (constructor 0x5e3aa0) ...
+    std::uint32_t block54[4];         // +0x54 ... 16 bytes of it read as a unit (0x5db4c0)
+    std::uint8_t record30_64[0x14];   // +0x64
+    std::uint32_t settings78[3];      // +0x78 ... three dwords set together (0x5dbf60); bit 0 of the third: 0x5db520
+    std::uint32_t block84[6];         // +0x84 a 0x18-byte record (constructor 0x5ec1e0), copied as 6 dwords
+    std::uint8_t vector9c[0x14];      // +0x9c a Watcom vector (vtable 0x657058) ...
+    std::uint32_t vector9cCount;      // +0xb0 ... its entry count
+    std::uint32_t vector9cGrow;       // +0xb4
+    std::uint8_t vectorB8[0x1c];      // +0xb8 a Watcom vector (vtable 0x65707c)
+    std::uint8_t vectorD4[0x1c];      // +0xd4 a Watcom vector (vtable 0x6571b8)
+    std::uint8_t blockF0[0x10];       // +0xf0 a Lobby::CMemoryBlock
+    std::uint8_t vector100[0x1c];     // +0x100 a Watcom vector (vtable 0x65d240)
+};
+static_assert(sizeof(Group) == 0x11c);
+static_assert(offsetof(Group, block54) == 0x54);
+static_assert(offsetof(Group, settings78) == 0x78);
+static_assert(offsetof(Group, block84) == 0x84);
+static_assert(offsetof(Group, vector9c) == 0x9c);
+static_assert(offsetof(Group, vector9cCount) == 0xb0);
+static_assert(offsetof(Group, vectorB8) == 0xb8);
+static_assert(offsetof(Group, vectorD4) == 0xd4);
+static_assert(offsetof(Group, vector100) == 0x100);
+
+// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184).
+struct ChatMessage {
+    std::uint32_t vtable;  // +0x00
+    std::uint32_t unk04;   // +0x04
+    std::uint32_t unk08;   // +0x08
+    msvc6::String text;    // +0x0c
+    std::uint32_t unk1c;   // +0x1c
+};
+static_assert(sizeof(ChatMessage) == 0x20);
+
+// LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
+// partner and three fields.
+struct PrivateChat {
+    std::uint32_t vtable;  // +0x000
+    Group group;           // +0x004
+    Player partner;        // +0x120
+    std::uint8_t flag174;  // +0x174 set by 0x5dc800, read by 0x5dc750
+    std::uint8_t flag175;  // +0x175
+    std::uint8_t pad176[2];
+    std::uint32_t unk178;  // +0x178
+};
+static_assert(sizeof(PrivateChat) == 0x17c);
+static_assert(offsetof(PrivateChat, partner) == 0x120);
+static_assert(offsetof(PrivateChat, flag174) == 0x174);
+static_assert(offsetof(PrivateChat, unk178) == 0x178);
+
+// LobbyClient::CLobbyClient (the part our code touches).
+struct LobbyClient {
+    std::uint32_t vtable;     // +0x00
+    std::uint32_t session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
+    std::uint8_t unk08[0x74];
+    std::uint32_t loginArg;   // +0x7c the first argument of the last Login (0x5dcc70)
+    std::uint8_t unk80[0x30];
+    std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
+};
+static_assert(offsetof(LobbyClient, session) == 0x04);
+static_assert(offsetof(LobbyClient, loginArg) == 0x7c);
+static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
+
+// LobbyClient::priv::CLobbySession (the part our code touches).
+struct LobbySession {
+    std::uint8_t unk00[0x5c];
+    std::uint32_t ownPlayer;      // +0x5c the own CPlayer record, or 0
+    std::uint8_t unk60[0x1c];
+    std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
+    std::uint8_t unk7d[0x9f];
+    std::uint8_t groups11c[0x70]; // +0x11c returned by 0x5c6150
+    std::uint8_t statusList[0x1c];  // +0x18c a Watcom value list of Triples (+8 its last link)
+};
+static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);
+static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
+static_assert(offsetof(LobbySession, groups11c) == 0x11c);
+static_assert(offsetof(LobbySession, statusList) == 0x18c);
+
+#pragma pack(pop)
+
+}  // namespace s3re::game::lobby

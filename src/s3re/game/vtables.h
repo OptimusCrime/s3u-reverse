@@ -153,6 +153,12 @@ inline constexpr std::uint32_t kCPlayerIndex = 0x65d5ec;    // Lobby::priv::CPla
 inline constexpr std::uint32_t kCDataError = 0x65d4b8;      // Lobby::priv::CDataError
 inline constexpr std::uint32_t kCSyncError = 0x65d4cc;      // Lobby::priv::CSyncError
 inline constexpr std::uint32_t kCReparseError = 0x65d4e0;   // Lobby::priv::CReparseError
+// LobbyClient::* (net/lobby_client_layout.h)
+inline constexpr std::uint32_t kCChatMessage = 0x657184;          // LobbyClient::CChatMessage
+inline constexpr std::uint32_t kCPrivateChat = 0x65d27c;          // LobbyClient::CPrivateChat
+inline constexpr std::uint32_t kLobbyClientCPlayer = 0x65d230;    // LobbyClient::CPlayer
+inline constexpr std::uint32_t kLobbyClientCGroup = 0x65d238;     // LobbyClient::CGroup
+inline constexpr std::uint32_t kCLMGetLobbyServerList = 0x65d300;  // Lobby::CLMGetLobbyServerList
 // Computer players (Rainer\*)
 inline constexpr std::uint32_t kCComputerPlayer = 0x65a530;  // CComputerPlayer
 inline constexpr std::uint32_t kBlackBoardNote = 0x65a56c;    // BLACK_BOARD_NOTE
