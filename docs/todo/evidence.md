@@ -78,7 +78,7 @@ LOGBOOK session entry).
 - **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14, -r15).**
   Verified so far: net/lobby_client*.cpp, lobby_private_chat.cpp,
   lobby_session*.cpp, lobby_player_records.cpp, lobby_helper_thread*.cpp,
-  watcom/lobby_containers.cpp, watcom/lobby_vector_members.cpp. Left (70
+  watcom/lobby_containers.cpp, watcom/lobby_vector_members.cpp. Left (77
   functions): the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
   message handlers, 140..2700 instructions; 0x5cbad0..0x5d96b0), its
   members Login 0x5c50a0, GetLobbyServer 0x5c5730, Logout 0x5c5e80,
