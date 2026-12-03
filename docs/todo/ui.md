@@ -148,7 +148,7 @@
 
 - Dirk/Net.cpp, MenuNetThread.cpp, nethelp.cpp and the console/startup
   leftovers of the "net" round group (`python tools/round_groups.py net`)
-  are still `classified`: about 85 functions after round 16 (done in r16:
+  are still `classified`: 89 functions after round 16 (done in r16:
   GamePlayerSetup's chat line, keys and SendSetup
   (net/net_player_setup_chat.cpp), Record8Vector_FixIndex 0x4729a0,
   CNetBounceThread's constructor and Step (net/net_bounce_thread.cpp),
