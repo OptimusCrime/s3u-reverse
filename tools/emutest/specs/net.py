@@ -2297,3 +2297,107 @@ SPECS += [  # CLobbyProtocol::AnswerPlayer: as OpenPlayer, CPlayerIndex's answer
                   0x00606a10: (5, "thiscall", "probe")},
          exempt_blocks=(0x00608e3a,)),  # the inlined resize's length clamp: the length was 0
 ]
+
+
+# -- lobby-r16: the CLMGameStatus constructor (lobby_messages.cpp). The
+# object at world 0, the text at STRING_OTHER (member_strings), the players
+# vector at world 0x400 with 0..5 elements in scratch slot 6 (its index
+# check 0x5f4610 and resizes run as S3.EXE code). Dead (exempt): the index
+# checks' out-of-range paths (the loop index is always below the length;
+# only a length of 2^31 or more would reach them, after 2^31 rounds).
+def lobby_game_status_args(rng, pool, args):
+    length = rng.choice([0, 1, 2, 3, 5])
+    return LOBBY_STRING_ARGS(rng, pool, args) + [
+        (0x400, FAKE_VTABLE, 4), (0x408, WORLD_BASE + SCRATCH + 6 * SCRATCH_SLOT_BYTES, 4),
+        (0x40c, length + rng.randrange(3), 4), (0x410, length, 4), (0x414, length, 4)]
+
+
+LOBBY_GAME_STATUS_DEAD = (
+    0x5ec352, 0x5ec356, 0x5ec36b, 0x5ec378, 0x5ec37c, 0x5ec390, 0x5ec394, 0x5ec398,
+    0x5ec3c3, 0x5ec3c7, 0x5ec3dc, 0x5ec3e9, 0x5ec3fd, 0x5ec401, 0x5ec405,
+    0x5ec432, 0x5ec436, 0x5ec450, 0x5ec45c, 0x5ec461, 0x5ec464, 0x5ec474, 0x5ec478, 0x5ec47c, 0x5ec480,
+    0x5ec4ac, 0x5ec4b0, 0x5ec4ca, 0x5ec4d6, 0x5ec4db, 0x5ec4de, 0x5ec4ea, 0x5ec4ee, 0x5ec4f2, 0x5ec4f6,
+    0x5ec39a, 0x5ec407, 0x5ec482, 0x5ec4f8,
+)
+
+SPECS += [
+    Spec("Lobby_CLMGameStatus_Construct", 0x005ec280, "thiscall",
+         [anything, LOBBY_TEXT_A, one_of(WORLD_BASE + 0x400), anything, anything, anything],
+         presets=lobby_game_status_args, new_fails=0.1, exempt_blocks=LOBBY_GAME_STATUS_DEAD),
+]
+
+
+# -- lobby-r16: CUDPSession::AddSender (lobby_udp_senders.cpp). The session
+# at world 0, its sender list at +0x2c (FAKE_VTABLE; slot 3, the find,
+# probed: the key and index recorded by contents, the effect writes the
+# index (a found exact lookup: a valid one) and returns found or not); its
+# block in scratch slot 1; the address at world 0x400 (host name by
+# string_fields). The copy constructor 0x5ecd50, the resize 0x437fe0 and
+# ThrowOutOfMemory run as S3.EXE code.
+def lobby_senders_state(rng, pool, args):
+    capacity = rng.randrange(7)
+    length = rng.randint(0, capacity)
+    data = WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES if capacity or rng.random() < 0.5 else 0
+    fields = [(0x2c, FAKE_VTABLE, 4), (0x34, data, 4), (0x38, capacity, 4), (0x3c, length, 4),
+              (0x40, length, 4), (0x44, rng.choice([0, 1, 2, 3]), 4)]
+    host, _ = string_fields(rng, 0x400 + 0x14, SCRATCH + 2 * SCRATCH_SLOT_BYTES)
+    return fields + host
+
+
+def lobby_senders_find(machine, ecx, args, h):
+    found = 1 if h % 3 == 0 else 0
+    index = ((h >> 8) % 11 - 2) if h % 5 else (h >> 3)
+    if found and args[1] == 0:
+        length = int.from_bytes(machine.guest_read(ecx + 0x14, 4), "little")
+        index = (h >> 8) % length
+    machine.guest_write(args[2], (index & 0xFFFFFFFF).to_bytes(4, "little"))
+    return found
+
+
+SPECS += [
+    Spec("Lobby_CUDPSession_AddSender", 0x005ee8a0, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=lobby_senders_state, globals=null_string_count, new_fails=0.1,
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: lobby_senders_find}),
+]
+
+
+# -- lobby-r16: the list readers GetImageList 0x5ec000 / GetTextList 0x5ea0f0
+# (lobby_message_readers.cpp). The message at world 0 (its block as
+# lobby_field_world's): the header (size = used, sometimes one less), for
+# the text list a first text, then n (-1..4, sometimes huge) and n records
+# (image: two dwords and a text; texts 0..9 bytes), sometimes cut short
+# (the readers' checks throw); the result at PROTOCOL_RESULT. All callees
+# run as S3.EXE code. Dead (exempt): the inlined _Tidy(true)'s "decrement
+# a shared count" paths after erase(0, npos) (the erase leaves an unshared
+# buffer: 0x5ec0e0/0x5ec0e4, 0x5ec190/0x5ec194, 0x5ea181/0x5ea185) and the
+# inlined erase's _Grow(0) returning true (0x5ea21e; it never does for 0).
+def lobby_list_message(images):
+    def preset(rng, pool, args):
+        body = list(rng.getrandbits(32).to_bytes(4, "little"))  # a first field the readers skip
+        if not images:
+            body += [rng.randint(1, 255) for _ in range(rng.randrange(10))] + [0]
+        count = rng.choice([-1, 0, 1, 2, 3, 4, rng.getrandbits(32)])
+        body += list((count & 0xFFFFFFFF).to_bytes(4, "little"))
+        for _ in range(max(0, min(count if count < 0x80000000 else 0, 4))):
+            if images:
+                body += list(rng.getrandbits(64).to_bytes(8, "little"))
+            body += [rng.randint(1, 255) for _ in range(rng.randrange(10))] + [0]
+        if rng.random() < 0.1 and body:
+            body = body[:rng.randrange(len(body))]
+        used = 4 + len(body)
+        size = used if rng.random() < 0.9 else used - 1
+        fields = [(8, WORLD_BASE + BLOCK_DATA, 4), (0xc, (used + 15) & ~15, 4), (0x10, used, 4),
+                  (BLOCK_DATA, rng.randrange(256), 1), (BLOCK_DATA + 1, 0, 1), (BLOCK_DATA + 2, size, 2)]
+        fields += [(BLOCK_DATA + 4 + k, b, 1) for k, b in enumerate(body)]
+        return fields
+    return preset
+
+
+SPECS += [
+    Spec("Lobby_CLMImageList_GetImageList", 0x005ec000, "thiscall", [LOBBY_FIELD_RESULT],
+         presets=lobby_list_message(True), globals=null_string_count, new_fails=0.05,
+         exempt_blocks=(0x5ec0e0, 0x5ec0e4, 0x5ec190, 0x5ec194)),
+    Spec("Lobby_CLMTextList_GetTextList", 0x005ea0f0, "thiscall", [LOBBY_FIELD_RESULT],
+         presets=lobby_list_message(False), globals=null_string_count, new_fails=0.05,
+         exempt_blocks=(0x5ea181, 0x5ea185, 0x5ea21e)),
+]

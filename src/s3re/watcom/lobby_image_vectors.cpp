@@ -23,6 +23,21 @@
 //   string copy-constructed inline with the allocator byte from the low
 //   byte of `from`); capacity <= 0: data = 0, EAX = the capacity. EAX:
 //   filled after the loop. Unwinding (0x64c2ac): state 0 DebugLog.
+// insertAt(index, const CImageDescription* value) (0x005f4390, was
+//   Lobby_sub_5f4390; lobby-r16) ret 8: the index clamped to 0..length
+//   (signed); a full vector (length == capacity) grows by its step (+0x18;
+//   0: EAX 0) through bare_resize above (0: EAX 0), then length is clamped
+//   to the new capacity. At the end: the new element (unless its address is
+//   null) gets the two dwords and its string made empty (allocator byte:
+//   the low byte of the clamped index, which shares its stack slot) and
+//   assigned (x, 0, -1). Otherwise the last element is copied into the slot
+//   after it the same way (allocator byte: the low byte of that slot's
+//   address, kept in the same stack slot; skipped for a null address),
+//   elements length-2..index are assigned one up (dwords, assign(x, 0,
+//   npos)), and value is assigned to `index` (the dwords; the string by an
+//   inlined operator=, i.e. assign(x, 0, npos)). length and filled grow by
+//   one. EAX = 1. The unwinding (0x64f2bb) only calls DebugLog (a bare
+//   `ret`), so ours has none.
 
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -159,6 +174,80 @@ std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* /*edx
         }
     }
     return static_cast<std::uint32_t>(self->filled);
+}
+
+using ImageInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+S3RE_HOOK(0x005f4390, LobbyImageVector_InsertAt, ImageInsertFn, Original_LobbyImageVector_InsertAt,
+          LobbyImageVector_InsertAt);
+
+namespace {
+
+constexpr std::uintptr_t kImageBareResize = 0x005de720;  // LobbyImageVector_BareResize (ours)
+constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;      // the constructor-like copies pass a literal -1
+
+// An element made in an unbuilt slot: the dwords, an empty string with the
+// given allocator byte, assign(x, 0, -1).
+void ConstructImage(std::uint32_t to, std::uint32_t from, std::uint8_t allocator) {
+    AsPointer<std::uint32_t>(to)[0] = AsPointer<const std::uint32_t>(from)[0];
+    AsPointer<std::uint32_t>(to)[1] = AsPointer<const std::uint32_t>(from)[1];
+    String* const text = AsPointer<String>(to + kImageText);
+    text->allocator = allocator;
+    msvc6::String_Tidy(text, nullptr, 0);
+    msvc6::String_AssignSubstr(text, nullptr, AsPointer<const String>(from + kImageText), 0, kLiteralNpos);
+}
+
+// operator= on a built element.
+void AssignImage(std::uint32_t to, std::uint32_t from) {
+    AsPointer<std::uint32_t>(to)[0] = AsPointer<const std::uint32_t>(from)[0];
+    AsPointer<std::uint32_t>(to)[1] = AsPointer<const std::uint32_t>(from)[1];
+    msvc6::String_AssignSubstr(AsPointer<String>(to + kImageText), nullptr,
+                               AsPointer<const String>(from + kImageText), 0, msvc6::detail::Npos());
+}
+
+}  // namespace
+
+// Purpose: inserts a copy of an image description into a lobby group's list
+// at a position (the server's image list, 0x5ec000), growing it when full.
+std::uint32_t __fastcall LobbyImageVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                   std::uint32_t value) {
+    if (index > static_cast<std::int32_t>(self->length)) {
+        index = static_cast<std::int32_t>(self->length);
+    } else if (index < 0) {
+        index = 0;
+    }
+    if (self->length == self->capacity) {
+        if (self->grow == 0) {
+            return 0;
+        }
+        const std::uint32_t capacity = self->capacity + self->grow;
+        if (reinterpret_cast<ImageVectorFn>(kImageBareResize)(self, nullptr, capacity) == 0) {
+            return 0;
+        }
+        if (self->length > capacity) {
+            self->length = capacity;
+        }
+    }
+    const auto at = static_cast<std::uint32_t>(index);
+    if (at == self->length) {
+        const std::uint32_t slot = self->data + at * kImageBytes;
+        if (slot != 0) {
+            ConstructImage(slot, value, static_cast<std::uint8_t>(index));  // (the index's stack slot)
+        }
+    } else {
+        const std::uint32_t last = self->data + self->length * kImageBytes;
+        if (last != 0) {
+            ConstructImage(last, last - kImageBytes, static_cast<std::uint8_t>(last));  // (the slot's own address)
+        }
+        for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
+            const std::uint32_t from = self->data + static_cast<std::uint32_t>(k) * kImageBytes;
+            AssignImage(from + kImageBytes, from);
+        }
+        AssignImage(self->data + at * kImageBytes, value);
+    }
+    ++self->length;
+    ++self->filled;
+    return 1;
 }
 
 // ---------------------------------------------------------------------------
@@ -345,6 +434,89 @@ void Compare(test::Context& ctx, ImageVectorFn resize, ImageVectorFn copy, int c
     }
 }
 
+// insertAt: the vector at kSelfAt with a block of kMaxImages built elements
+// (or none, capacity 0), length = filled = 0..capacity, capacity 0..5, grow
+// 0..3; the value is element 0 of a second block. The bare resize runs (as
+// the original's code). Compared: EAX, the vector's block (length
+// elements), the value's block, the other bytes.
+void CompareInsert(test::Context& ctx, ImageInsertFn insert, int cases) {
+    std::vector<std::uint8_t> start(kWorldBytes);
+    for (int n = 0; n < cases; ++n) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(start.data(), start.size());
+        for (int w = 0; w < 2; ++w) {
+            for (std::uint32_t i = 0; i < kMaxImages; ++i) {
+                g_case.specs[w][i] = RandomSpec(rng);
+                g_case.dwords[w][i][0] = rng.Next32();
+                g_case.dwords[w][i][1] = rng.Next32();
+            }
+        }
+        const std::uint32_t capacity = rng.Below(6);
+        const std::uint32_t length = rng.Below(capacity + 1);
+        g_case.block[0] = capacity != 0 || rng.Chance(1, 2);
+        g_case.block[1] = true;
+        auto* const v = reinterpret_cast<VectorBase*>(start.data() + kSelfAt);
+        v->capacity = capacity;
+        v->filled = static_cast<std::int32_t>(length);
+        v->length = length;
+        v->grow = rng.Chance(1, 5) ? 0 : rng.Below(4);
+        const std::int32_t index = rng.Chance(5, 6) ? rng.Range(-2, 7) : static_cast<std::int32_t>(rng.Next32());
+        Run runs[2];
+        for (int side = 0; side < 2; ++side) {
+            static std::vector<std::uint8_t> scratch;
+            scratch = start;
+            auto* const self = reinterpret_cast<VectorBase*>(scratch.data() + kSelfAt);
+            self->data = BuildBlock(0);
+            const std::uint32_t value = BuildBlock(1);
+            runs[side].eax = (side == 0 ? Original_LobbyImageVector_InsertAt : insert)(self, nullptr, index, value);
+            const std::int32_t at = index > static_cast<std::int32_t>(length) ? static_cast<std::int32_t>(length)
+                                    : index < 0                               ? 0
+                                                                              : index;
+            if (runs[side].eax != 0 && at != static_cast<std::int32_t>(length)) {
+                // The element copied one past the old end has its own address's
+                // low byte as allocator byte: compared relative to it.
+                const std::uint32_t moved = self->data + length * kImageBytes;
+                AsPointer<String>(moved + kImageText)->allocator -= static_cast<std::uint8_t>(moved);
+            }
+            TakeBlock(self, self->length < kMaxImages + 4 ? self->length : 0, &runs[side].contents);
+            VectorBase from{};
+            from.data = value;
+            TakeBlock(&from, kMaxImages, &runs[side].contents);
+            runs[side].world = scratch;
+        }
+        bool same = S3RE_EXPECT_EQ(runs[0].eax, runs[1].eax);
+        same &= S3RE_EXPECT(runs[0].contents == runs[1].contents);
+        for (std::size_t q = 0; q < runs[0].contents.size() && q < runs[1].contents.size(); ++q) {  // (reports the first difference)
+            if (runs[0].contents[q] != runs[1].contents[q]) {
+                ctx.Fail(__FILE__, __LINE__, "  at %u: %x vs %x (sizes %u %u)", unsigned(q), runs[0].contents[q], runs[1].contents[q],
+                         unsigned(runs[0].contents.size()), unsigned(runs[1].contents.size()));
+                break;
+            }
+        }
+        same &= S3RE_EXPECT(runs[0].world == runs[1].world);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  insert case %d (index %d, length %u, capacity %u)", n, index, length,
+                     capacity);
+            return;
+        }
+    }
+}
+
+// Wrong: the shifted elements' dwords not moved.
+std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value) {
+    const std::uint32_t length = self->length;
+    std::uint32_t saved[2] = {};
+    if (index >= 0 && static_cast<std::uint32_t>(index) + 1 < length && self->length != self->capacity) {
+        std::memcpy(saved, AsPointer<const void>(self->data + (static_cast<std::uint32_t>(index) + 1) * kImageBytes),
+                    8);
+    }
+    const std::uint32_t eax = LobbyImageVector_InsertAt(self, edx, index, value);
+    if (saved[0] != 0 || saved[1] != 0) {
+        std::memcpy(AsPointer<void>(self->data + (static_cast<std::uint32_t>(index) + 1) * kImageBytes), saved, 8);
+    }
+    return eax;
+}
+
 // Wrong: the copied strings' allocator byte from n + 1.
 std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
     const std::uint32_t eax = LobbyImageVector_BareResize(self, edx, n);
@@ -363,6 +535,16 @@ S3RE_TEST(LobbyImageVectors_MatchOriginal) {
 S3RE_TEST(LobbyImageVectors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, &WrongResize, &LobbyImageVector_CopyPart, 400);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+S3RE_TEST(LobbyImageVectorInsert_MatchOriginal) {
+    CompareInsert(ctx, &LobbyImageVector_InsertAt, 4000);
+}
+
+S3RE_TEST(LobbyImageVectorInsert_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareInsert(probe, &WrongInsert, 600);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

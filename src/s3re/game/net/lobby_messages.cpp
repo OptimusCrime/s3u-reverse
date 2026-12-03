@@ -40,6 +40,15 @@
 //     (CGroupInfo, always), dword n, AppendField(p, n).
 //   (wip/lobby-r15.) The texts and the group record are those the field
 //   getters of lobby_message_fields.cpp read back.
+//   CLMGameStatus (0x005ec280; id 31) (a, text, players, b, c, d) ret 0x18
+//     (lobby-r16): dwords a, b, c, d, the text, the players vector's length
+//     (+0x14), then per player i (while i < length, re-read): the
+//     Lobby::CGamePlayerStatus (0x18 bytes) fields +0x14 and +4 through the
+//     vector's checked index 0x5f4610 (called), +0xc and +0x10 through the
+//     same index check inlined with the resize 0x5f4740, +0 and +8 with the
+//     bare resize 0x5f4830 (CheckedIndex, vector_base.h; data re-read after
+//     each). For i < length the index is always i; the rest is the
+//     template's code.
 // An exception while appending (out of memory) destroys the CLMGeneric
 // (~CLMGeneric 0x602190) on the way out; ours does it in an SEH filter that
 // lets the exception pass on (the original's unwinding does it a little
@@ -49,6 +58,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -87,7 +97,25 @@ enum LobbyMessageId : std::uint32_t {
     kIdAddGroupToGroup = 15,
     kIdUpdateGroup = 25,
     kIdAddGroupToGroup2 = 32,
+    kIdGameStatus = 31,
 };
+
+constexpr std::uintptr_t kPlayerStatusIndex = 0x005f4610;       // GamePlayerStatusIndex (ours)
+constexpr std::uintptr_t kPlayerStatusResize = 0x005f4740;      // GamePlayerStatusResize (ours)
+constexpr std::uintptr_t kPlayerStatusBareResize = 0x005f4830;  // GamePlayerStatusBareResize (ours)
+
+// Lobby::CGamePlayerStatus (0x18 bytes; the six dwords the message sends).
+#pragma pack(push, 1)
+struct GamePlayerStatus {
+    std::uint32_t f00;
+    std::uint32_t f04;
+    std::uint32_t f08;
+    std::uint32_t f0c;
+    std::uint32_t f10;
+    std::uint32_t f14;
+};
+#pragma pack(pop)
+static_assert(sizeof(GamePlayerStatus) == 0x18);
 
 constexpr std::uintptr_t kCopySockAddr = 0x005ed1d0;  // CSocketAddress::CopySockAddr(result) (resolves first)
 constexpr std::uint32_t kGroupHasAddress = 0x400;     // flags: the group record follows
@@ -323,6 +351,62 @@ void* __fastcall Lobby_CLMUpdateGroup_Construct(void* self, void*, std::uint32_t
     });
 }
 
+namespace {
+
+using watcom::VectorBase;
+
+const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index) {
+    return reinterpret_cast<const GamePlayerStatus*>(static_cast<std::uintptr_t>(players->data))[index];
+}
+
+std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
+    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
+    return reinterpret_cast<Fn>(kPlayerStatusIndex)(players, nullptr, i);
+}
+
+std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, std::uintptr_t resize) {
+    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
+    return watcom::CheckedIndex(players, static_cast<std::int32_t>(i),
+                                [&] { return reinterpret_cast<Fn>(resize)(players, nullptr, 1); });
+}
+
+}  // namespace
+
+// Purpose: Builds the lobby's game status message: three values, the
+// game's text and, per player, six values of its status (probably sent by
+// the host of a lobby game).
+void* __fastcall Lobby_CLMGameStatus_Construct(void* self, void*, std::uint32_t a, const String* text,
+                                               VectorBase* players, std::uint32_t b, std::uint32_t c,
+                                               std::uint32_t d) {
+    return Build(self, kIdGameStatus, vtables::kCLMGameStatus, [&] {
+        AppendDword(self, a);
+        AppendDword(self, b);
+        AppendDword(self, c);
+        AppendDword(self, d);
+        AppendString(self, text);
+        AppendDword(self, players->length);
+        for (std::uint32_t i = 0; i < players->length; ++i) {
+            std::uint32_t at = CalledIndex(players, i);
+            AppendDword(self, PlayerAt(players, at).f14);
+            at = CalledIndex(players, i);
+            AppendDword(self, PlayerAt(players, at).f04);
+            at = InlinedIndex(players, i, kPlayerStatusResize);
+            AppendDword(self, PlayerAt(players, at).f0c);
+            at = InlinedIndex(players, i, kPlayerStatusResize);
+            AppendDword(self, PlayerAt(players, at).f10);
+            at = InlinedIndex(players, i, kPlayerStatusBareResize);
+            AppendDword(self, PlayerAt(players, at).f00);
+            at = InlinedIndex(players, i, kPlayerStatusBareResize);
+            AppendDword(self, PlayerAt(players, at).f08);
+        }
+    });
+}
+
+using GameStatusFn = void*(__fastcall*)(void*, void*, std::uint32_t, const String*, VectorBase*, std::uint32_t,
+                                       std::uint32_t, std::uint32_t);
+S3RE_HOOK(0x005ec280, Lobby_CLMGameStatus_Construct, GameStatusFn, Original_Lobby_CLMGameStatus_Construct,
+          Lobby_CLMGameStatus_Construct);
+
 using LogonFn = void*(__fastcall*)(void*, void*, const String*, const String*, std::uint32_t, const String*);
 using TwoFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 using NoneFn = void*(__fastcall*)(void*, void*);
@@ -394,6 +478,8 @@ struct Inputs {
     String s[3];
     GroupRecord group;  // its host name empty (nothing to resolve)
     std::uint8_t data[24];
+    GamePlayerStatus statuses[5];
+    VectorBase players;
 };
 
 String MakeText(test::Context& ctx, char* storage) {
@@ -477,10 +563,15 @@ void* RunUpdateGroup(bool o, void* self, const Inputs& in) {
         in.d[3] % (sizeof(in.data) + 1));
 }
 
+void* RunGameStatus(bool o, void* self, const Inputs& in) {
+    return Pick<GameStatusFn>(o, Original_Lobby_CLMGameStatus_Construct, &Lobby_CLMGameStatus_Construct)(
+        self, nullptr, in.d[0], &in.s[0], const_cast<VectorBase*>(&in.players), in.d[1], in.d[2], in.d[3]);
+}
+
 const Runner kRunners[] = {&RunLogon,       &RunResult,       &RunLogout,           &RunChatMessage,
                            &RunChatCommand, &RunRemoveGroup,  &RunRemovePlayer,     &RunCheckFileVersion,
                            &RunGetTextMessage, &RunGetImageList, &RunAddGroup,         &RunAddGroup2,
-                           &RunAddPlayer,      &RunUpdateGroup};
+                           &RunAddPlayer,      &RunUpdateGroup,      &RunGameStatus};
 
 int CompareMessages(test::Context& ctx, const Runner* runners, int count, int cases) {
     int failures = 0;
@@ -500,6 +591,12 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
         ctx.rng().Fill(&in.group, sizeof(in.group));
         std::memset(in.group.address + 0x14, 0, sizeof(String));  // the host name: no buffer, empty
         ctx.rng().Fill(in.data, sizeof(in.data));
+        ctx.rng().Fill(in.statuses, sizeof(in.statuses));
+        ctx.rng().Fill(&in.players, sizeof(in.players));
+        in.players.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(in.statuses));
+        in.players.length = ctx.rng().Below(6);
+        in.players.capacity = 5;
+        in.players.filled = static_cast<std::int32_t>(in.players.length);
         MessageObject a{}, b{};
         ctx.rng().Fill(&a, sizeof(a));
         b = a;

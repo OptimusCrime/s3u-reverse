@@ -26,6 +26,10 @@
 //   deleting destructor with 0), the old block freed, data, filled = keep,
 //   capacity = n. EAX = 1. (The original's exception frame only tracks the
 //   element under construction; nothing is undone.)
+// WCValOrderedVector<Lobby::CLMLobbyServerList::CServerData>::operator=
+//   (0x005f40b0, lobby-r16; 0x20-byte elements, two strings) (from) ret 4:
+//   the base copy 0x5e1280 (called), then +0x18 from `from` and length =
+//   from's when there is a block, else 0. EAX = data (+8).
 
 #include "watcom/vector_base.h"
 
@@ -44,6 +48,8 @@ namespace {
 
 constexpr std::uintptr_t kShortcutCopy = 0x005ba5f0;  // DirectX::CConnectionShortcut copy constructor
 constexpr std::uint32_t kShortcutSize = 0x40;
+constexpr std::uintptr_t kServerDataBaseCopy = 0x005e1280;  // the CServerData vector's base copy (not ours yet)
+constexpr std::uint32_t kServerDataSize = 0x20;
 
 using CopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
@@ -140,6 +146,16 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
     return 1;
 }
 
+// Purpose: Assignment of the lobby server list's vector of server records
+// (GetServers 0x5e1710 returns one).
+std::uint32_t __fastcall ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
+    reinterpret_cast<CopyFn>(kServerDataBaseCopy)(self, nullptr, from);
+    self->grow = from->grow;
+    self->length = self->data != 0 ? from->length : 0;
+    return self->data;
+}
+
+S3RE_HOOK(0x005f40b0, ServerDataVector_Assign, CopyFn, Original_ServerDataVector_Assign, ServerDataVector_Assign);
 S3RE_HOOK(0x004a1350, UShortVector_CopyPart, CopyFn, Original_UShortVector_CopyPart, UShortVector_CopyPart);
 S3RE_HOOK(0x00473120, ConnectionShortcutVector_CopyPart, CopyFn, Original_ConnectionShortcutVector_CopyPart,
           ConnectionShortcutVector_CopyPart);
@@ -276,7 +292,13 @@ struct Functions {
     CopyFn ushortAssign = &UShortVector_Assign;
     CopyFn dwordAssign = &DwordVector_Assign;
     ResizeFn shortcutResize = &ConnectionShortcutVector_BareResize;
+    CopyFn serverAssign = &ServerDataVector_Assign;
 };
+
+// The server records' base copy, as raw bytes (its strings are not looked at).
+std::uint32_t __fastcall StubServerDataBaseCopy(VectorBase* self, void*, const VectorBase* from) {
+    return CopyPart(self, from, kServerDataSize, CopyRaw);
+}
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     g_elementVtable[0] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&StubElementDestroy));
@@ -296,6 +318,15 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
                        return (first ? Original_ConnectionShortcutVector_BareResize : f.shortcutResize)(&s->self, nullptr,
                                                                                                         n);
                    });
+    test::PatchJump(kServerDataBaseCopy, reinterpret_cast<const void*>(&StubServerDataBaseCopy));
+    // (EAX is the new block's address: compared as "the data pointer" or not.)
+    CompareOne(ctx, "ServerDataVector_Assign", kServerDataSize, false, false, cases,
+               [&](bool first, Side* s, std::uint32_t) {
+                   const std::uint32_t eax =
+                       (first ? Original_ServerDataVector_Assign : f.serverAssign)(&s->self, nullptr, &s->from);
+                   return eax == s->self.data ? 0xDA7Au : eax;
+               });
+    test::UnpatchJump(kServerDataBaseCopy);
     test::UnpatchJump(kShortcutCopy);
 }
 

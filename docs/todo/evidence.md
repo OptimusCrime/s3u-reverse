@@ -319,25 +319,33 @@ cast within ~8 tiles of the map edge (kept).
   GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
   with the same seed and look at what case 159 compares.
 
-- **Lobby.cpp, rest of the lobby group (lobby-r14, lobby-r15).** r14 did
-  83 functions, r15 78 (net/lobby_message_fields.cpp: the CLM field
-  getters; lobby_messages.cpp: the group-request constructors;
-  lobby_socket_error.cpp: CSocketError, ThrowSocketError, Resolve;
-  lobby_address_compare.cpp; lobby_udp_session.cpp). 21 of
-  `tools/round_groups.py lobby` left, all larger:
-  CLMLobbyServerList::GetServers 0x5e1710 (a WCValOrderedVector<CServerData>
-  built from string pairs); message readers 0x5e8640, 0x5e8a40, 0x5e9220,
-  0x5e9b70, 0x5ea0f0, 0x5ec000 (lists/records out of CLM messages);
-  0x5eae00 / 0x5ebbb0 (size assert "GetSize () >= pos +
-  GetUserDescriptionDatasize ()" 0x7a28ac, line 0x643; they use
-  CLMUpdateGroup::GetCount 0x5eac10); CLMGameStatus ctor 0x5ec280 (id
-  0x1f); 0x5eca70 (CAddress ctor/dtor), 0x5ecee0; CUDPSession::Receive
-  0x5ee5d0 (recvfrom, then the sender looked up / inserted in the sorted
-  vector, inlined Watcom insert) and AddSender 0x5ee8a0 (the same insert;
-  the LobbyUDPSession_* tests already call the original to fill sessions);
-  0x5f3fc0, 0x5f40b0, 0x5f40f0, 0x5f4390, 0x5f4610 and the 24-byte-element
-  Watcom vector resizes 0x5f4740 / 0x5f4830 (Lobby.cpp..graphicsdata.cpp).
-  The CUDPSession constructor/destructor/Open/RemoveSender have in-process
-  evidence only (no emulator spec: WinSock fakes, Watcom vector and the
-  exception-frame unwind actions); an emulator spec with WinSock wrapper
-  probes and a vector preset would add to it.
+- **Lobby.cpp, rest of the lobby group (lobby-r14, lobby-r15, lobby-r16).**
+  r14 did 83 functions, r15 78, r16 11 (the CGamePlayerStatus vector's
+  resizes / index check 0x5f4740 / 0x5f4830 / 0x5f4610, the sorted dword
+  insert 0x5f3fc0, the CServerData vector's assign / insertAt 0x5f40b0 /
+  0x5f40f0, the CImageDescription insertAt 0x5f4390, CLMGameStatus 0x5ec280,
+  CUDPSession::AddSender 0x5ee8a0 (net/lobby_udp_senders.cpp), the list
+  readers 0x5ec000 / 0x5ea0f0 (net/lobby_message_readers.cpp)). 10 of
+  `tools/round_groups.py lobby` left, all larger and full of string
+  temporaries whose allocator bytes come from uninitialized stack bytes
+  (exclude them in the tests, as server_data_vector.cpp does):
+  CLMLobbyServerList::GetServers 0x5e1710 (string pairs into a
+  WCValOrderedVector<CServerData>; uses the now-replaced 0x5f40f0 / 0x5f40b0
+  and the unreplaced base copy 0x5e1280 / resize 0x5df470); message readers
+  0x5e8640, 0x5e8a40, 0x5e9220, 0x5e9b70 (size asserts that build their
+  texts with String temporaries; 0x5e9b70 uses 0x5f3fc0); 0x5eae00 /
+  0x5ebbb0 (size assert "GetSize () >= pos + GetUserDescriptionDatasize ()"
+  0x7a28ac, line 0x643; they use CLMUpdateGroup::GetCount 0x5eac10);
+  0x5eca70 (CAddress from a "host:port" string: find ':' 0x5f3bf0, substr,
+  atoi-like 0x409b40), 0x5ecee0 (CSocketAddress to text, optionally with
+  ":port" via _ltoa); CUDPSession::Receive 0x5ee5d0 (recvfrom 0x5ec990,
+  CSocketAddress temporaries, the sender looked up / inserted (0x428d10),
+  *lplpFrom out-of-memory check line 0x9bc). Note for the readers: the
+  base copies 0x5e07b0 / 0x40a380 give copied strings the low byte of the
+  source vector's address (a local of the reader) as allocator byte;
+  lobby_message_readers.cpp reproduces it from the return slot
+  (_AddressOfReturnAddress() - 0x28). The CUDPSession
+  constructor/destructor/Open/RemoveSender have in-process evidence only
+  (no emulator spec: WinSock fakes, Watcom vector and the exception-frame
+  unwind actions); an emulator spec with WinSock wrapper probes and a
+  vector preset would add to it.

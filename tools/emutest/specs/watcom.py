@@ -1383,3 +1383,87 @@ SPECS += [  # session-r16: insertAt of the CPlayerIndex / CLMMessageBlock vector
     Spec("LobbyMessageBlockVector_InsertAt", 0x0060aea0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
          presets=protocol_vector_state(0x24), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
 ]
+
+
+# -- lobby-r16: the vector of Lobby::CGamePlayerStatus (0x18 bytes) that
+# CLMGameStatus reads, and WCValSortedVector<unsigned int>::insert
+# (vector_insert.cpp). Dead (exempt): 0x5f46d9 in the index check (the
+# length clamp to 1 after growing; only reached with length 0).
+def lobby_sorted_dword_state(rng, pool, args):
+    return plain_vector_state(rng, pool, args) + [(0, FAKE_VTABLE, 4)]
+
+
+def lobby_sorted_find_index(machine, ecx, args, h):
+    index = ((h >> 8) % 11 - 2) if h % 4 else h
+    machine.guest_write(args[2], (index & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+SPECS += [
+    Spec("GamePlayerStatusBareResize", 0x005f4830, "thiscall", [small_or_anything(0, 8)],
+         presets=plain_vector_state, new_fails=0.15),
+    Spec("GamePlayerStatusResize", 0x005f4740, "thiscall", [small_or_anything(0, 8)],
+         presets=plain_vector_state, new_fails=0.15),
+    Spec("GamePlayerStatusIndex", 0x005f4610, "thiscall", [small_or_anything(-3, 8)], presets=vector_state,
+         virtuals=VECTOR_VIRTUALS, new_fails=0.2, exempt_blocks=(0x5f46d9,)),
+    Spec("DwordSortedVectorInsert", 0x005f3fc0, "thiscall", [scratch(3)], presets=lobby_sorted_dword_state,
+         new_fails=0.15, virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lobby_sorted_find_index}),
+    # The base copy 0x5e1280 probed (data at +8 as the preset left it: none or a block).
+    Spec("ServerDataVector_Assign", 0x005f40b0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=net_copy_state,
+         callees={0x005e1280: (1, "thiscall", "probe")}),
+]
+
+
+# lobby-r16: insertAt of the CImageDescription vector (0x5f4390; the bare
+# resize 0x5de720 runs) and of the CServerData vector (0x5f40f0, two
+# strings; its bare resize 0x5df470 runs as S3.EXE code). The vector at
+# world 0 (block in scratch slot 1: up to 4 elements, filled = length,
+# capacity up to 2 more, grow 0..2), string buffers 0x100 apart in scratch
+# slot 2; the value at scratch slot 7 (buffers in slot 8; sometimes sharing
+# an element's buffer), or an element itself. Dead (exempt): the length
+# clamp after growing (0x5f4407 / 0x5f4167: the length equals the old
+# capacity, below the new one) and the inlined operator='s npos clamp
+# (0x5f453d / 0x5f42c3: lengths are below npos).
+LOBBY_INSERT_VALUE = SCRATCH + 7 * SCRATCH_SLOT_BYTES
+
+
+def _lobby_insert_vector(rng, args, element, texts):
+    count = rng.randrange(5)
+    capacity = count + rng.randrange(3)
+    data = WORLD_BASE + IMAGE_BLOCK if capacity or rng.random() < 0.5 else 0
+    fields = [(8, data, 4), (0xc, capacity, 4), (0x10, count, 4), (0x14, count, 4),
+              (0x18, rng.choice([0, 1, 2]), 4)]
+    ptrs = []
+    buffer = SCRATCH + 2 * SCRATCH_SLOT_BYTES
+    for i in range(count):
+        for t in texts:
+            entry, ptr = string_fields(rng, IMAGE_BLOCK + element * i + t, buffer,
+                                       shared_ptr=rng.choice(ptrs) if ptrs and rng.random() < 0.3 else None)
+            buffer += 0x100
+            fields += entry
+            if ptr:
+                ptrs.append(ptr)
+    buffer = LOBBY_INSERT_VALUE + SCRATCH_SLOT_BYTES
+    for t in texts:
+        entry, _ = string_fields(rng, LOBBY_INSERT_VALUE + t, buffer,
+                                 shared_ptr=rng.choice(ptrs) if ptrs and rng.random() < 0.3 else None)
+        buffer += 0x100
+        fields += entry
+    return fields
+
+
+def lobby_insert_value(element):
+    def value(rng, pool):
+        if rng.random() < 0.15:
+            return WORLD_BASE + IMAGE_BLOCK + element * rng.randrange(3)  # an element (if there is one)
+        return WORLD_BASE + LOBBY_INSERT_VALUE
+    return value
+
+
+SPECS += [
+    Spec("LobbyImageVector_InsertAt", 0x005f4390, "thiscall", [between(-2, 6), lobby_insert_value(0x18)],
+         presets=lambda rng, pool, args: _lobby_insert_vector(rng, args, 0x18, (8,)), globals=null_string_count,
+         new_fails=0.1, exempt_blocks=(0x5f4407, 0x5f453d)),
+    Spec("ServerDataVector_InsertAt", 0x005f40f0, "thiscall", [between(-2, 6), lobby_insert_value(0x20)],
+         presets=lambda rng, pool, args: _lobby_insert_vector(rng, args, 0x20, (0, 0x10)),
+         globals=null_string_count, new_fails=0.1, exempt_blocks=(0x5f4167, 0x5f42c3)),
+]

@@ -1466,4 +1466,7 @@ inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
 inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\LobbyDialogs.cpp"
 // netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
+// lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
+inline constexpr GameText kLpAddr{0x7a2b24};     // "lpAddr"
+inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 }  // namespace s3re::game::texts

@@ -81,6 +81,7 @@ add_library(s3re SHARED
     watcom/vector_insert.cpp
     watcom/vector_copies.cpp
     watcom/protocol_vectors.cpp
+    watcom/server_data_vector.cpp
 
     # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
     thirdparty/paintlib.cpp
@@ -477,6 +478,8 @@ add_library(s3re SHARED
     game/net/lobby_socket_error.cpp
     game/net/lobby_address_compare.cpp
     game/net/lobby_udp_session.cpp
+    game/net/lobby_udp_senders.cpp
+    game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_game_description.cpp
