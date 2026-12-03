@@ -23,7 +23,8 @@ merge the build and one `--test` run. The second `--test`, the full
 emulator suite and the whole-game checks wait for one complete pass in
 the cleanup phase after all code is reversed.
 
-**Round 14 (network, part 1):** five worktree agents (protocol,
+**Round 14 (network, part 1) is running (started 2026-12-03 from 0ef498a,
+worktrees `..\wt-<name>-r14`, branches wip/<name>-r14):** five worktree agents (protocol,
 lobbyclient, lobby, net, session), groups by source file as in
 `tools/round_groups.py` (protocol.cpp; lobbyclient.cpp; Lobby.cpp;
 Net.cpp / MenuNetThread.cpp / nethelp.cpp; netsession.cpp / Dplay.cpp /
