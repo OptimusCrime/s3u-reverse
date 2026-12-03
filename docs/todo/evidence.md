@@ -189,11 +189,15 @@ cast within ~8 tiles of the map edge (kept).
   png_init_read_transformations on every decode, but png_build_gamma_table
   is only called under PNG_GAMMA 0x2000 (0x5a6345) and png_do_background
   under PNG_BACKGROUND 0x80; the game's DoDecode never sets either, so both
-  are unreachable in the game: emulator-only evidence would do. Still
-  open: MakeBmpFromFile / MakeBmp / raiseError need probes for the CRT's
-  fopen 0x621543 / fprintf 0x6214d6 / fclose 0x621459 (stack text
-  arguments by contents) and their catch (...) rethrows; raiseError throws
-  a CTextException by value (Spec.thrown_object).
+  are unreachable in the game: emulator-only evidence would do. raiseError
+  is done (libs-r13, thirdparty/paintlib_errors.cpp; its emulator spec
+  shows the fopen / fprintf / fclose probes with the message recorded by
+  contents). Still open: MakeBmpFromFile / MakeBmp (their catch (...)
+  deletes the source and rethrows: a C++ try/catch around the game's
+  throws, or naked code), DoDecode and png_create_read_struct (setjmp in
+  their own frame: our C++ can't call _setjmp3 and be returned to twice;
+  needs assembly like crt_setjmp.cpp), and the three large
+  transformation functions (x87 pow / gamma; libs-r13 ran out of time).
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,

@@ -613,6 +613,7 @@ address,name,type,status,notes
 0x00733a84,g_pngFourBppSwap,const uint8_t[256],identified,libpng fourbppswaptable: nibbles swapped (png_do_packswap 0x5a5ec0). Declared in src/s3re/game/tables.h; used by thirdparty/png_rtran_rows.cpp.
 0x007a5a90,g_crtStderr,CrtFile,identified,The C runtime's stderr (&_iob[2]); libpng's default error and warning handlers print to it (png_error 0x5a9e20). Declared in src/s3re/game/globals.h; used by thirdparty/png_error.cpp.
 0x007e8bbc,g_paintlibTraceFile,char*,identified,PaintLib's trace file name (a heap copy; CPicDecoder's destructor 0x5a49d0 frees and clears it). Declared in src/s3re/game/globals.h; used by thirdparty/paintlib.cpp.
+0x007e8bb8,g_paintlibTraceLevel,std::int32_t,identified,"PaintLib's trace level: CPicDecoder::raiseError 0x5a4c40 and MakeBmpFromFile 0x5a4a00 trace from level 0 up (libs-r13). Declared in src/s3re/game/globals.h; used by thirdparty/paintlib_errors.cpp."
 0x00733754,texts::kZlibVersion,const char[],identified,"""1.1.3"" (ZLIB_VERSION; inflateInit2_ 0x5aa310 compares the first character of the caller's version). Declared in src/s3re/game/texts.h; used by thirdparty/zlib_inflate_setup.cpp."
 0x007348e0,g_zlibFixedBl,const uint32_t,identified,zlib 1.1.3 inffixed.h fixed_bl = 9 (inflate_trees_fixed 0x5b2a70). Declared in src/s3re/game/tables.h; used by thirdparty/zlib_inflate_setup.cpp.
 0x007348e4,g_zlibFixedBd,const uint32_t,identified,zlib fixed_bd = 5. Declared in src/s3re/game/tables.h; used by thirdparty/zlib_inflate_setup.cpp.
@@ -1036,6 +1037,7 @@ address,name,type,status,notes
 0x00659330,g_buildingTypeIcon,const uint32_t[],classified,"Per building type a graphics id 0x80000 + n (probably its icon); PrepareDrawData menu 2 page 3 (the chosen consumers, through g_consumerBuildingType). Declared in src/s3re/game/tables.h; used by prepare_draw_data.cpp."
 0x00731448,texts::kInvalidBitsetPosition,char[],identified,"String ""invalid bitset<N> position"" (std::bitset::_Xran 0x559550, 0x58b520, 0x596570) Declared in src/s3re/game/texts.h; used by exceptions.cpp."
 0x0067ef00,throw_info::kStdOutOfRange,ThrowInfo,identified,"ThrowInfo of std::out_of_range (by value; bitset _Xran, out_of_range::_Doraise 0x559830) Declared in src/s3re/game/vtables.h; used by exceptions.cpp."
+0x00680e88,throw_info::kCTextException,ThrowInfo,identified,"ThrowInfo of PaintLib's CTextException (by value; CPicDecoder::raiseError 0x5a4c40, MakeBmpFromFile 0x5a4a00). Declared in src/s3re/game/vtables.h; used by paintlib_errors.cpp."
 0x0067ef78,throw_info::kStdLogicError,ThrowInfo,identified,ThrowInfo of std::logic_error (by value; logic_error::_Doraise 0x5597a0) Declared in src/s3re/game/vtables.h; used by exceptions.cpp.
 0x006550ac,g_importGetModuleFileNameA,import,identified,KERNEL32.dll import slot (GetModuleFileNameA; the crash report). Declared in src/s3re/game/globals.h; used by exception_handler.cpp.
 0x00655310,g_importWvsprintfA,import,identified,USER32.dll import slot (wvsprintfA; the crash report). Declared in src/s3re/game/globals.h; used by exception_handler.cpp.
@@ -1338,6 +1340,8 @@ address,name,type,status,notes
 0x007e95cc,g_crtNewMode,int32_t,identified,The C runtime's _newmode (malloc 0x621784 passes it to _nh_malloc 0x621796; non-zero: call the new handler when the heap is full; libs-r12). Declared in src/s3re/game/globals.h; used by crt_heap.cpp.
 0x0065db60,texts::kStdStringTooLong,char[],identified,"String ""string too long"", std::_Xlen's length_error message (libs-r12). Declared in src/s3re/game/texts.h; used by std_xthrow.cpp."
 0x0065db70,texts::kStdInvalidStringPosition,char[],identified,"String ""invalid string position"", std::_Xran's out_of_range message (libs-r12). Declared in src/s3re/game/texts.h; used by std_xthrow.cpp."
+0x0073358c,texts::kPaintlibDecoderError,char[],identified,"String ""Decoder error: %s\n"", PaintLib's CPicDecoder::raiseError message format (libs-r13). Declared in src/s3re/game/texts.h; used by paintlib_errors.cpp."
+0x007335b4,texts::kPaintlibTraceMode,char[],identified,"String ""a+t"", the fopen mode of PaintLib's trace file (libs-r13). Declared in src/s3re/game/texts.h; used by paintlib_errors.cpp."
 0x007a5d24,g_crtFloatConvert,CrtFloatConvertFn,identified,The CRT's _cfltcvt pointer (set at start-up to 0x62498c): the printf engine's floating point conversion (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp.
 0x007a5d28,g_crtCropZeros,CrtTextFixFn,identified,The CRT's _cropzeros pointer (0x624636): %g drops trailing zeros (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp.
 0x007a5d30,g_crtForceDecimalPoint,CrtTextFixFn,identified,The CRT's _forcdecpt pointer (0x6245dc): %#.0e/f/g keeps the decimal point (libs-r12). Declared in src/s3re/game/globals.h; used by crt_output.cpp.

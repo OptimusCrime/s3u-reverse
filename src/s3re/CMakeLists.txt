@@ -87,6 +87,7 @@ add_library(s3re SHARED
     thirdparty/exception_handler.cpp
     thirdparty/exception_report.cpp
     thirdparty/paintlib2.cpp
+    thirdparty/paintlib_errors.cpp
     thirdparty/paintlib_make_bmp.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_rutil_rows.cpp

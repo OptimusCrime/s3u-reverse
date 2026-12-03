@@ -853,6 +853,8 @@ struct CrtFile {
 inline constexpr GameGlobal<CrtFile> g_crtStderr{0x7a5a90};
 // PaintLib's trace file name (operator new copy; ~CPicDecoder frees it).
 inline constexpr GameGlobal<char*> g_paintlibTraceFile{0x7e8bbc};
+// PaintLib's trace level: messages are traced from level 0 up (libs-r13).
+inline constexpr GameGlobal<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};
 
 // stubs-r5 batch: the C runtime's atexit table (__onexitbegin/__onexitend,
 // grown by _onexit 0x61e794; exit() runs it backwards). The in-process

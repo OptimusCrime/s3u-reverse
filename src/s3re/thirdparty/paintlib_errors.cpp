@@ -1,0 +1,213 @@
+// PaintLib's CPicDecoder::raiseError (0x005a4c40; libs-r13): static, cdecl
+// (code, text), never returns. Formats "Decoder error: %s" into a 256-byte
+// buffer (sprintf 0x61f27e), appends it to PaintLib's trace file when the
+// trace level (0x7e8bb8) is >= 0 and a trace file name (0x7e8bbc) is set
+// (fopen(name, "a+t") 0x621543, fprintf(file, message) 0x6214d6 (the
+// message as the format, as in the original), fclose 0x621459), then
+// throws CTextException(code, message) (constructor 0x5a4230, throw info
+// 0x680e88). Its caller is the PNG error callback 0x5a4970 (code 2).
+
+#include "game/globals.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "test/difftest.h"
+
+#include <windows.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+namespace s3re::thirdparty {
+
+namespace {
+
+using game::g_paintlibTraceFile;
+using game::g_paintlibTraceLevel;
+
+using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
+using FopenFn = void*(__cdecl*)(const char* name, const char* mode);
+using FprintfFn = int(__cdecl*)(void* file, const char* format, ...);
+using FcloseFn = int(__cdecl*)(void* file);
+using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t code, const char* text);
+using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+
+const auto CrtSprintf = reinterpret_cast<SprintfFn>(0x0061f27e);
+const auto CrtFopen = reinterpret_cast<FopenFn>(0x00621543);
+const auto CrtFprintf = reinterpret_cast<FprintfFn>(0x006214d6);
+const auto CrtFclose = reinterpret_cast<FcloseFn>(0x00621459);
+const auto CTextExceptionConstruct = reinterpret_cast<ExceptionConstructFn>(0x005a4230);
+const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
+
+struct CTextExceptionObject {
+    std::uint32_t vtable;
+    std::int32_t code;
+    char* text;
+};
+static_assert(sizeof(CTextExceptionObject) == 12);
+
+// Appends the message to PaintLib's trace file, if tracing is on.
+void TraceMessage(const char* message) {
+    if (g_paintlibTraceLevel < 0 || g_paintlibTraceFile == nullptr) {
+        return;
+    }
+    void* file = CrtFopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+    if (file == nullptr) {
+        return;
+    }
+    CrtFprintf(file, message);
+    CrtFclose(file);
+}
+
+}  // namespace
+
+using RaiseErrorFn = void(__cdecl*)(std::int32_t code, const char* text);
+
+// Purpose: Reports an error of the picture decoder (a bad PNG, e.g. the
+// online lobby's banner): logs it to PaintLib's trace file and throws it as a
+// CTextException.
+void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
+    char message[256];
+    CrtSprintf(message, game::texts::kPaintlibDecoderError, text);
+    TraceMessage(message);
+    CTextExceptionObject exception;
+    CTextExceptionConstruct(&exception, nullptr, code, message);
+    CxxThrowException(&exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+}
+
+S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);
+
+// Tests: random codes and texts (up to 200 characters, with '%' signs that
+// the trace's fprintf reads as conversions: only "%%"), trace level below or
+// at / above 0, trace file null or a temporary file (removed afterwards).
+// Compared: the exception code, its record's parameters (magic, throw info),
+// the thrown object's vtable, code and text, and the trace file's contents.
+namespace {
+
+struct RaiseResult {
+    bool raised = false;
+    std::uint32_t exceptionCode = 0;
+    std::uint32_t magic = 0;
+    std::uint32_t throwInfo = 0;
+    std::uint32_t vtable = 0;
+    std::int32_t code = 0;
+    std::vector<char> text;
+    std::vector<char> trace;
+};
+
+int CaptureRaise(EXCEPTION_POINTERS* pointers, RaiseResult* result) {
+    const EXCEPTION_RECORD* record = pointers->ExceptionRecord;
+    result->exceptionCode = record->ExceptionCode;
+    if (record->NumberParameters >= 3) {
+        result->magic = static_cast<std::uint32_t>(record->ExceptionInformation[0]);
+        result->throwInfo = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
+        const auto* object = reinterpret_cast<const CTextExceptionObject*>(record->ExceptionInformation[1]);
+        result->vtable = object->vtable;
+        result->code = object->code;
+        if (object->text != nullptr) {
+            result->text.assign(object->text, object->text + std::strlen(object->text));
+            reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(object->text);  // operator delete
+        }
+    }
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+bool Raise(RaiseErrorFn fn, std::int32_t code, const char* text, RaiseResult* result) {
+    __try {
+        fn(code, text);
+    } __except (CaptureRaise(GetExceptionInformation(), result)) {
+        result->raised = true;
+    }
+    return result->raised;
+}
+
+std::vector<char> ReadAll(const char* path) {
+    std::vector<char> data;
+    if (FILE* file = std::fopen(path, "rb")) {
+        char buffer[512];
+        std::size_t n;
+        while ((n = std::fread(buffer, 1, sizeof(buffer), file)) > 0) {
+            data.insert(data.end(), buffer, buffer + n);
+        }
+        std::fclose(file);
+    }
+    return data;
+}
+
+bool CompareRaise(test::Context& ctx, RaiseErrorFn ours, int cases) {
+    char directory[MAX_PATH];
+    GetTempPathA(MAX_PATH, directory);
+    char path[MAX_PATH];
+    std::snprintf(path, sizeof(path), "%ss3re_paintlib_trace_%lu.txt", directory, GetCurrentProcessId());
+    char* const savedFile = g_paintlibTraceFile;
+    const std::int32_t savedLevel = g_paintlibTraceLevel;
+    bool same = true;
+    for (int i = 0; i < cases && same; ++i) {
+        test::Rng& rng = ctx.rng();
+        const std::int32_t code = static_cast<std::int32_t>(rng.Next32());
+        char text[201];
+        const std::uint32_t length = rng.Below(201);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            text[k] = static_cast<char>(rng.Chance(1, 20) ? '%' : 32 + rng.Below(95));
+            if (text[k] == '%') {
+                if (k + 1 < length) {
+                    text[++k] = '%';
+                } else {
+                    text[k] = '.';
+                }
+            }
+        }
+        text[length] = '\0';
+        g_paintlibTraceLevel = rng.Chance(1, 4) ? -1 - static_cast<std::int32_t>(rng.Below(3))
+                                                : static_cast<std::int32_t>(rng.Below(3));
+        const bool withFile = !rng.Chance(1, 4);
+        g_paintlibTraceFile = withFile ? path : nullptr;
+        RaiseResult a;
+        RaiseResult b;
+        DeleteFileA(path);
+        same &= S3RE_EXPECT(Raise(Original_CPicDecoder_raiseError, code, text, &a));
+        a.trace = ReadAll(path);
+        DeleteFileA(path);
+        same &= S3RE_EXPECT(Raise(ours, code, text, &b));
+        b.trace = ReadAll(path);
+        DeleteFileA(path);
+        same = same && S3RE_EXPECT_EQ(a.exceptionCode, b.exceptionCode) && S3RE_EXPECT_EQ(a.magic, b.magic) &&
+               S3RE_EXPECT_EQ(a.throwInfo, b.throwInfo) && S3RE_EXPECT_EQ(a.vtable, b.vtable) &&
+               S3RE_EXPECT_EQ(a.code, b.code) && S3RE_EXPECT(a.text == b.text) && S3RE_EXPECT(a.trace == b.trace);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: level %d, file %d, text \"%s\"", i,
+                     static_cast<int>(g_paintlibTraceLevel), withFile, text);
+        }
+    }
+    g_paintlibTraceFile = savedFile;
+    g_paintlibTraceLevel = savedLevel;
+    return same;
+}
+
+// Wrong: traces only above level 0.
+void __cdecl WrongRaiseError(std::int32_t code, const char* text) {
+    char message[256];
+    CrtSprintf(message, game::texts::kPaintlibDecoderError, text);
+    if (g_paintlibTraceLevel > 0) {
+        TraceMessage(message);
+    }
+    CTextExceptionObject exception;
+    CTextExceptionConstruct(&exception, nullptr, code, message);
+    CxxThrowException(&exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+}
+
+}  // namespace
+
+S3RE_TEST(PaintlibRaiseError_MatchOriginal) {
+    CompareRaise(ctx, &CPicDecoder_raiseError, 300);
+}
+
+S3RE_TEST(PaintlibRaiseError_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareRaise(probe, &WrongRaiseError, 100);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::thirdparty
