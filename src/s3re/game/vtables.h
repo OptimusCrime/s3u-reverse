@@ -477,6 +477,16 @@ inline constexpr std::uint32_t kDirectXCApplication_handle = 0x65cbd4;
 inline constexpr std::uint32_t kDirectXCApplication_queue = 0x65cbc4;
 // framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
 inline constexpr std::uint32_t kCStructuredException = 0x65d738;  // Win32::CStructuredException
+// session-r15: DirectX\netsession.cpp (framework/directx_netsession*.cpp)
+inline constexpr std::uint32_t kCConnectionShortcut = 0x65ccb0;     // DirectX::CConnectionShortcut
+inline constexpr std::uint32_t kCTCPConnectionShortcut = 0x65ccb8;  // DirectX::CTCPConnectionShortcut
+inline constexpr std::uint32_t kCGameNetSession = 0x65ccc0;         // DirectX::CGameNetSession
+inline constexpr std::uint32_t kNetPlayerIndexVector = 0x65ccf4;    // WCValSortedVector<CGameNetSession::CPlayerIndex>
+inline constexpr std::uint32_t kConnectionShortcutVector = 0x6574d0;  // WCValOrderedVector<CConnectionShortcut>
+inline constexpr std::uint32_t kCGameLocalPlayer = 0x65cd34;           // DirectX::CGameLocalPlayer
+inline constexpr std::uint32_t kCGameLocalPlayer_waitable = 0x65cd24;  // its Win32::CWaitable part (+0x2c)
+inline constexpr std::uint32_t kCGameLocalPlayer_handle = 0x65cd18;    // its CWin32Handle part (+0x30)
+inline constexpr std::uint32_t kCGameRemotePlayer = 0x65cd58;          // DirectX::CGameRemotePlayer
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a

@@ -14,6 +14,7 @@ add_library(s3re SHARED
     test/fake_gdi.cpp
     test/fake_win32.cpp
     test/harness_selftest.cpp
+    test/scene.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp
@@ -498,6 +499,7 @@ add_library(s3re SHARED
     game/framework/directx_play.cpp
     game/framework/directx_play_players.cpp
     game/framework/directx_play_tests.cpp
+    game/framework/directx_netsession.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp

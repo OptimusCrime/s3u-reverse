@@ -1385,4 +1385,19 @@ inline constexpr GameText kPaintlibTraceMode{0x7335b4};     // "a+t" (fopen mode
 // lobbyclient-r14: the out-of-memory check of CLobbyClient::NewSession 0x5dcbd0.
 inline constexpr GameText kLpSession{0x7a2310};               // "lpSession"
 inline constexpr GameText kLobbyClientSourceFile{0x7a1888};   // "E:\Siedler3\Dirk\lobbyclient.cpp"
+// session-r15: DirectX\netsession.cpp (framework/directx_netsession*.cpp)
+inline constexpr GameText kLpConnection{0x79ef0c};    // "lpConnection"
+inline constexpr GameText kNetsessionFile{0x79ef1c};  // "E:\Siedler3\DirectX\netsession.cpp"
+inline constexpr GameText kLpPlayer{0x69d350};        // "lpPlayer"
+inline constexpr GameText kDPOpen{0x79f0f8};          // "CDirectPlay::DPOpen"
+inline constexpr GameText kDPEnumPlayers{0x79f0dc};   // "CDirectPlay::DPEnumPlayers"
+inline constexpr GameText kNotSupportedYet{0x79f1cc};  // "Not supported yet"
+inline constexpr GameText kDPlayErrorReported{0x79f29c};  // "DPLAY: DPlay error %x reportet"
+inline constexpr GameText kDPlayDestroyPlayerError{0x79f310};  // "DPLAY: Error %x occurred during DestroyPlayer %x"
+inline constexpr GameText kNetUnknownSender{0x79f344};  // "NET: Message received from unknown player %x"
+inline constexpr GameText kDPlaySendToAllError{0x79f374};  // "DPLAY: Error %x occurred during send from %x to all flags %u"
+inline constexpr GameText kDPlaySendError{0x79f3b4};  // "DPLAY: Error %x occurred during send from %x to %x flags %u"
+inline constexpr GameText kDPlayGetPlayerDataError{0x79f3f0};  // "DPLAY: Error %x occurred during getplayerdata from %x to all flags %u"
+inline constexpr GameText kDPlayGetMessageCountError{0x79f438};  // "DPLAY: Error %x occurred during GetMessageCount from %x"
+inline constexpr GameText kDPlayKillError{0x79f470};  // "DPLAY: Error %x occurred during Kill %x"
 }  // namespace s3re::game::texts
