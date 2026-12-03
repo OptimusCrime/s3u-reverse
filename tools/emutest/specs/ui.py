@@ -5345,3 +5345,30 @@ SPECS += [
     Spec("Lobby_SetButtonPressed", 0x00447ec0, "stdcall", [below(3), below(3), one_of(WORLD_BASE)],
          callees={0x0041acc0: (4, "thiscall", "probe")}),
 ]
+
+
+# -- lobbydialogs-r15: the lobby screens' destructors
+# (lobby_dialog_destructors.cpp): "this" at world +0x1000 (the members lie
+# below it), every member destructor and string function probed. The lobby
+# manager (this = world 0): its name string's buffer (+0x14) is 0 or lies at
+# +0x2000 (the inlined _Tidy reads its count byte).
+LD_DESTRUCTOR_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
+    (0x00416da0, 0), (0x004180a0, 0), (0x0041a900, 0), (0x004156b0, 0), (0x004286d0, 1), (0x00401b60, 0),
+    (0x00407b10, 2), (0x00402170, 1), (0x00414770, 0), (0x0040a280, 0), (0x00457cb0, 0), (0x00457bb0, 0),
+    (0x00458590, 0), (0x0044dd10, 0), (0x00458770, 0), (0x005dac50, 0))}
+
+
+def ld_manager_presets(rng, pool, args):
+    return [(0x14, rng.choice([0, WORLD_BASE + 0x2001]), 4), (0x2000, rng.choice([0, 1, 2, 0xFF]), 1)]
+
+
+# CLogonDialog's 0x44f54e: the CGroupControl part at address 0xb8 (the
+# compiler's null check of the base pointer), not reachable with this at
+# world +0x1000 (the controls' destructors cover it in-process).
+SPECS += [Spec(_name, _address, "fastcall", [one_of(WORLD_BASE + 0x1000), anything], callees=LD_DESTRUCTOR_CALLEES,
+               exempt_blocks=_exempt)
+          for _name, _address, _exempt in (("CCreatePlayerDialog_Destroy", 0x0044ec50, ()),
+                                           ("CCreateGroupDialog_Destroy", 0x0044efc0, ()),
+                                           ("CLogonDialog_Destroy", 0x0044f340, (0x0044f54e,)))]
+SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
+               callees=LD_DESTRUCTOR_CALLEES)]
