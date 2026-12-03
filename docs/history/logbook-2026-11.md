@@ -500,6 +500,57 @@ column in `re/functions.csv` filled from `tools/source_files.py`.
 
 ## Session log (sessions 1-59, newest first)
 
+### 2026-11-29 (60): round 11 (non-network leftovers), merged, evidence
+
+The user decided: non-network leftovers first, network later. Five agents
+from 80ccf47; verified 13,209 -> 13,376 functions, all code 63.58 % ->
+65.23 % of the bytes (67.14 % excluding the platform library, which grew
+304 -> 414 rows), identical in a whole-game check 11,878 -> 11,953
+(51.40 %).
+- wip/drawer-r11 -> 0367bad: 8 functions: CEventQueueOverflow
+  (ctor/dtor/Describe), CMapFile::ReadPartySetup 0x4a67c0, the skip-list
+  pair inserts 0x4a6aa0 / 0x4a6ba0 and node 0x4a6d40,
+  CDrawer::ShowPeerConnectionMessages 0x42de80. The rest of its files is
+  DirectPlay/lobby (backlog).
+- wip/dialog-r11 -> 6a83c6e: 20 functions: the CStaticSurface /
+  CEditControl / CTextView / CListBox / CDropdown constructors with
+  unwinding, CVScrollBar::Draw (catch(...) as an SEH filter) and
+  FillBackground, Dialog::Init, four missed scroll callbacks (new
+  starts), CEventQueue ctor/dtor, AI::HasBasicEconomy,
+  CTextButton::SetText, std::wstring::assign_ptr_n (was Net_sub_4a0f50);
+  CStaticText fields renamed format / font_type.
+- wip/console-r11 -> d7ee18b: 12 functions: ChecksumBlock /
+  ChecksumModuleCode, CEventQueue::Wait, FindCD / FindCDDrive /
+  SetCDDrive / GetCDVideoDirectory, OnDisplayChange, the CD audio window
+  dictionary insert 0x6160b0. Merge: it had hooked 0x4a6aa0 / 0x4a6ba0
+  too (drawer's kept).
+- wip/libs-r11 -> 792edd1: 67 functions: CRT (_ftol, 64-bit helpers,
+  rand/srand, sprintf/vsprintf/sscanf, string/char helpers, exception
+  classes, eh vector iterators), the credits screen (30), PaintLib
+  MakeBmp; 110 CRT rows `platform` (tools/crt_dependencies.py DECIDED);
+  new S3RE_HOOK_NAKED, Spec.out_registers / eax / st0.
+- wip/framework-r11 -> 7094206: 65 functions: the framework exceptions'
+  Describe texts, CWindow / CMainWindow / CGameMainWindow and their window
+  procedures, CGameApp / CGameAppDraw, CThread::OnStart, the thread
+  procedure, CMessagedThread, CWindowedApp, the app constructors and
+  destructors. CThread::Execute stays original for now
+  (known-differences.md). Merge: LoadCursorA declared and probed by
+  console-r11 too (console's kept).
+- Merge fixes 84ce4f0: two `WrongDescribe` helpers broke the self-test's
+  map lookup (renamed WrongOverflowDescribe); the DestroyLink spec left
+  the list's deallocator pointer random, and the original's call into
+  random bytes made Unicorn itself crash with a host access violation
+  (now 0 or a probe slot); run.py names the spec a worker failed on.
+- Evidence on 84ce4f0: full emulator suite (`--full --require-coverage`):
+  13,375 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents specs); `--self-test` 45/45 + RAM
+  "separate"; `--test` 1422/1422; whole-game checks against the
+  original: check_save slots 1-3 (2,000 ticks), check_random_map 384,0
+  and 448,3, scripted-seed127 (3,000 ticks) and
+  random768-seed4321-input7 (1,500 ticks) replays: all identical; call
+  counts recorded.
+- Round 12 started right after (current focus).
+
 ### 2026-11-29 (59, part 3): round 10 merged, evidence
 
 Five agents from a3861f7 (all hit the usage limit once early and were
