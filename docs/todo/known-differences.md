@@ -65,6 +65,10 @@ LOGBOOK session entry).
   chat wstring's allocator byte (+0x3f8) is an uninitialized stack byte in
   the original, 0 in ours; no unwinding of the members built so far when a
   base constructor throws.
+- **LobbyClient::CPlayer::CPlayer() 0x5d9e20 (lobbyclient-r14,
+  net/lobby_client_objects.cpp):** the two strings' allocator bytes (+0xc,
+  +0x1c) are an uninitialized local of the original's frame, 0 in ours
+  (never read; ignore_bytes and a self-test pairing).
 
 ## Libraries and the standalone build
 - **C runtime functions the game code calls, and which behaviour must be
