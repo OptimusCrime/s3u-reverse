@@ -67,6 +67,18 @@ LOGBOOK session entry).
   constructor 0x5c4930 (283 instructions, strings and Watcom members).
   OnStart / Main and CLobbyServer are verified (net/lobby_helper_thread.cpp,
   net/lobby_server.cpp).
+- **DirectX/netsession.cpp session code (session-r14).** Left of the
+  "session" group after session-r14 (which did the WinINet wrappers,
+  Win32 internet handles and DirectX::CLocalPlayer/CRemotePlayer,
+  game/framework/win32_internet.cpp, directx_play_players.cpp): 60
+  functions in 0x5ba380..0x5bdcb0 (CConnectionShortcut,
+  CTCPConnectionShortcut, CRunningSession operators, CGameNetSession,
+  CGameLocalPlayer/CGameRemotePlayer, CDirectPlay::DPClose /
+  EnumSessions / GetPlayers and the Net_sub_* helpers around them) and
+  the five Dsound.cpp CHelperThread/CLobbySession items above. Small
+  ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
+  0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
+  fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
