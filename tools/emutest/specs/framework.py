@@ -4557,3 +4557,66 @@ SPECS += [
                         0x0060ef64, 0x0060ef68, 0x0060ef8e, 0x0060ef9a, 0x0060ef9e, 0x0060efa3, 0x0060efad,
                         0x0060efb1, 0x0060efc9)),
 ]
+
+
+# -- round 13 (wip/game-r13): CSiedlerMainWindow::SetGameCursor and
+# OnMessage (main_window_display.cpp, main_window.cpp). SetGameCursor: the
+# window is the world as for OnDisplayChange; the cursor cache's find and
+# insert are probes recorded with the key / pair by contents, answering
+# null or one of two fake nodes whose value (4 bytes before) is 0 now and
+# then; an insert answers null rarely (the last lookup then reads address 0:
+# both fault). OnMessage: the window's vtable is FAKE_VTABLE with every
+# handler slot declared; SetDisplayMode and CGameMainWindow::WindowProc are
+# probes.
+GC_NODES = (0x700, 0x710)   # world offsets of the fake nodes' values
+
+
+def gc_node(h):
+    return WORLD_BASE + GC_NODES[(h >> 4) & 1] + 4
+
+
+def gc_pair(m, ecx, args):
+    return (ecx, bytes(m.guest_read(args[0], 8)))
+
+
+GC_CALLEES = {
+    0x0060bab0: (1, "thiscall", lambda h: 0 if h % 2 == 0 else gc_node(h), None,
+                 lambda m, ecx, args: (ecx, bytes(m.guest_read(args[0], 4)))),   # base_find
+    0x0060bbe0: (1, "thiscall", lambda h: 0 if h % 16 == 0 else gc_node(h), None, gc_pair),  # base_insert
+}
+
+GC_IDS = (0xFFFFFFFF, 0xFFFFFFFF, 0x73, 0x10001, 5)
+
+
+def gc_id(rng, pool):
+    return rng.choice(GC_IDS) if rng.random() < 0.6 else rng.getrandbits(32)
+
+
+MSG_IDS = (0x1c, 0x20, 0x7e, 0x85, 0x86, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5, 0xa6, 0x100, 0x101, 0x102, 0x104,
+           0x105, 0x200, 0x201, 0x202, 0x203, 0x204, 0x205, 0x206, 0x3b9, 0x802, 0x803, 0x804,
+           0, 0x1b, 0x1d, 0x7f, 0x87, 0x9f, 0xa7, 0x103, 0x106, 0x1ff, 0x207, 0x3b8, 0x3ba, 0x801, 0x805)
+MSG_VIRTUALS = {5 * 4: 3, 9 * 4: 4, 11 * 4: 5, 12 * 4: 3, 13 * 4: 5, 14 * 4: 5, 15 * 4: 4, 16 * 4: 5, 17 * 4: 4,
+                18 * 4: 4, 19 * 4: 4, 20 * 4: 5, 21 * 4: 4, 22 * 4: 5, 23 * 4: 4, 24 * 4: 2, 25 * 4: 4, 26 * 4: 4,
+                27 * 4: 3, 28 * 4: 2, 29 * 4: 2}
+
+SPECS += [
+    Spec("CSiedlerMainWindow_SetGameCursor", 0x0045c3a0, "thiscall", [anything, gc_id],
+         globals=lambda rng, pool, args: [(0x007e9168, WORLD_BASE + 0x600, 4)] + empty_text(rng, pool, args),
+         presets=lambda rng, pool, args: [
+             (0x40, rng.choice([0, 0, 0, WORLD_BASE + 0x500]), 4),
+             (0x28, rng.choice([0xFFFFFFFF, 0x73, rng.getrandbits(32)]), 4),
+             (GC_NODES[0], rng.choice([0, rng.getrandbits(32), rng.getrandbits(32)]), 4),
+             (GC_NODES[1], rng.choice([0, rng.getrandbits(32), rng.getrandbits(32)]), 4)],
+         callees=GC_CALLEES,
+         # Dead (exempt): the code after ThrowWin32Error (never returns),
+         # destroying the locations.
+         exempt_blocks=(0x45c4a7, 0x45c66f)),
+    Spec("CSiedlerMainWindow_OnMessage", 0x0045c860, "thiscall",
+         [anything, lambda rng, pool: rng.choice(MSG_IDS) if rng.random() < 0.9 else rng.getrandbits(32),
+          anything, anything],
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4)], virtuals=MSG_VIRTUALS,
+         callees={0x00405c80: (1, "thiscall", "probe"),     # CConsoleThread::SetDisplayMode
+                  0x005b5ea0: (4, "thiscall", "probe")},    # DirectX::CGameMainWindow::WindowProc
+         # Not code (exempt): the switch's jump tables after the last ret.
+         exempt_blocks=(0x45cceb, 0x45ccf0)),
+]

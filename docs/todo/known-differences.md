@@ -11,6 +11,17 @@ LOGBOOK session entry).
   ends), but worth fixing for the standalone build. List: inventory notes
   containing "Known difference".
 
+- **AI::SendPrioritizeSite 0x58e510 (round 13, ai_prioritize_site.cpp):**
+  the PrioritizeSite message's bytes 3, 6 and 7 are the stack leftovers at
+  entry ESP - 0xfc, and the handler reads byte 6 as the player. Ours reads
+  exactly those bytes (naked thunk), so it matches the original given the
+  same stack; but the leftovers were written by earlier, deeper calls of
+  its caller COMP_EmergencyPowersActStone (ours) and that caller's
+  callers, whose frames differ from the original's. So the byte can differ
+  from the original's in a game. Settle it by observing the byte in an
+  original game (computer players in a stone emergency) and, if it is
+  stable, reproduce that value.
+
 - **Win32::CRegistryKey (wip/app-r4, win32_registry.cpp):** after
   ERROR_NO_MORE_ITEMS, EnumKey copies an uninitialized FILETIME local
   (every caller passes null) and GetValueInfo goes on with an

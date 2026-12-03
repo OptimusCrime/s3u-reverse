@@ -51,6 +51,37 @@
 //   "Unexpected device data" (line 0x39a). Callers: the console thread's
 //   mouse loop (App_sub_404889, with FlushMouseDelta after each batch). Was
 //   Window_sub_45ce10.
+// CSiedlerMainWindow::OnMessage (0x0045c860; slot 30, the message switch
+//   that WindowProc calls; round 13, was vf30): (hwnd, message, wParam,
+//   lParam) ret 0x10. Hands each message to its slot, with lParam split
+//   into words: "x, y" are both words sign-extended, "lo, hi" both
+//   zero-extended, "x, hi" the low word sign-extended and the high word
+//   zero-extended. EAX 0 unless noted.
+//     WM_ACTIVATEAPP 0x1c   slot 5 (hwnd, wParam, lParam)
+//     WM_SETCURSOR 0x20     slot 9 (hwnd, wParam, lo, hi), EAX = its
+//     WM_DISPLAYCHANGE 0x7e slot 26 (hwnd, wParam, lo, hi)
+//     WM_NCPAINT 0x85       slot 24 (hwnd, wParam)
+//     WM_NCACTIVATE 0x86    slot 25 (hwnd, wParam, 0, 0), EAX = its
+//     WM_NCMOUSEMOVE 0xa0   slot 19 (hwnd, x, y, wParam)
+//     WM_NCLBUTTONDOWN 0xa1 / DBLCLK 0xa3   slot 20 (hwnd, 0 / 1, x, y, wParam)
+//     WM_NCLBUTTONUP 0xa2   slot 21 (hwnd, x, y, wParam)
+//     WM_NCRBUTTONDOWN 0xa4 / DBLCLK 0xa6   slot 22 (hwnd, 0 / 1, x, y, wParam)
+//     WM_NCRBUTTONUP 0xa5   slot 23 (hwnd, x, y, wParam)
+//     WM_KEYDOWN 0x100 / UP 0x101           slot 11 (hwnd, wParam, 1 / 0, x, hi)
+//     WM_CHAR 0x102         slot 12 (hwnd, wParam, the low word sign-extended)
+//     WM_SYSKEYDOWN 0x104 / UP 0x105        slot 13 (hwnd, wParam, 1 / 0, x, hi)
+//     WM_MOUSEMOVE 0x200    slot 18 (hwnd, x, y, wParam)
+//     WM_LBUTTONDOWN 0x201 / DBLCLK 0x203   slot 14 (hwnd, 0 / 1, x, y, wParam)
+//     WM_LBUTTONUP 0x202    slot 15 (hwnd, x, y, wParam)
+//     WM_RBUTTONDOWN 0x204 / DBLCLK 0x206   slot 16 (hwnd, 0 / 1, x, y, wParam)
+//     WM_RBUTTONUP 0x205    slot 17 (hwnd, x, y, wParam)
+//     MM_MCINOTIFY 0x3b9    slot 27 (hwnd, wParam, lParam)
+//     0x802 (WM_USER + 2)   slot 28 SetGameCursor (hwnd, wParam)
+//     0x803                 slot 29 (hwnd, lParam)
+//     0x804                 CConsoleThread::SetDisplayMode 0x405c80 on the
+//                           console thread (+8) with wParam; EAX = its low byte
+//     others                DirectX::CGameMainWindow::WindowProc 0x5b5ea0
+//                           (called directly), EAX = its.
 //
 // Known difference: the input message's bytes the original never writes
 // (3..7, 0x0c..0x13; byte 2 except for 0x20; for 0x20 all but 0 and 2) are
@@ -74,6 +105,7 @@
 #include <cstdint>
 #include <cstring>
 #include <functional>
+#include <iterator>
 #include <vector>
 
 namespace s3re::game {
@@ -88,6 +120,8 @@ constexpr std::uintptr_t kClipOnRightDown = 0x0045cf20;        // CSiedlerMainWi
 constexpr std::uintptr_t kClipOnRightUp = 0x0045d2a0;          // CSiedlerMainWindow::ReleaseCursorClip (ours)
 constexpr std::uintptr_t kPostMouseDelta = 0x0045cea0;         // CSiedlerMainWindow::PostMouseDelta (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (verified)
+constexpr std::uintptr_t kGameMainWindowProc = 0x005b5ea0;     // DirectX::CGameMainWindow::WindowProc (ours)
+constexpr std::uintptr_t kSetDisplayMode = 0x00405c80;         // CConsoleThread::SetDisplayMode (ours)
 
 constexpr std::uint32_t kMessageDwords = sizeof(InputMessage) / 4;
 constexpr std::uint32_t kSlotDispatch = 30;          // vf30: the message switch
@@ -179,6 +213,115 @@ std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields*
     const std::uint32_t result = CallVirtual(AddressOf(self), kSlotDispatch, hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
+}
+
+namespace {
+
+// The window's handler slots (OnMessage).
+namespace slot {
+constexpr std::uint32_t kActivateApp = 5;
+constexpr std::uint32_t kSetCursor = 9;
+constexpr std::uint32_t kKey = 11;
+constexpr std::uint32_t kChar = 12;
+constexpr std::uint32_t kSysKey = 13;
+constexpr std::uint32_t kLButtonDown = 14;
+constexpr std::uint32_t kLButtonUp = 15;
+constexpr std::uint32_t kRButtonDown = 16;
+constexpr std::uint32_t kRButtonUp = 17;
+constexpr std::uint32_t kMouseMove = 18;
+constexpr std::uint32_t kNcMouseMove = 19;
+constexpr std::uint32_t kNcLButtonDown = 20;
+constexpr std::uint32_t kNcLButtonUp = 21;
+constexpr std::uint32_t kNcRButtonDown = 22;
+constexpr std::uint32_t kNcRButtonUp = 23;
+constexpr std::uint32_t kNcPaint = 24;
+constexpr std::uint32_t kNcActivate = 25;
+constexpr std::uint32_t kDisplayChange = 26;
+constexpr std::uint32_t kMciNotify = 27;
+constexpr std::uint32_t kGameCursor = 28;
+constexpr std::uint32_t kMessage803 = 29;
+}  // namespace slot
+
+// The window messages OnMessage handles.
+namespace wm {
+constexpr std::uint32_t kActivateApp = 0x1c;
+constexpr std::uint32_t kSetCursor = 0x20;
+constexpr std::uint32_t kDisplayChange = 0x7e;
+constexpr std::uint32_t kNcPaint = 0x85;
+constexpr std::uint32_t kNcActivate = 0x86;
+constexpr std::uint32_t kNcMouseMove = 0xa0;
+constexpr std::uint32_t kNcLButtonDown = 0xa1;
+constexpr std::uint32_t kNcLButtonUp = 0xa2;
+constexpr std::uint32_t kNcLButtonDblClk = 0xa3;
+constexpr std::uint32_t kNcRButtonDown = 0xa4;
+constexpr std::uint32_t kNcRButtonUp = 0xa5;
+constexpr std::uint32_t kNcRButtonDblClk = 0xa6;
+constexpr std::uint32_t kKeyDown = 0x100;
+constexpr std::uint32_t kKeyUp = 0x101;
+constexpr std::uint32_t kChar = 0x102;
+constexpr std::uint32_t kSysKeyDown = 0x104;
+constexpr std::uint32_t kSysKeyUp = 0x105;
+constexpr std::uint32_t kMouseMove = 0x200;
+constexpr std::uint32_t kLButtonDown = 0x201;
+constexpr std::uint32_t kLButtonUp = 0x202;
+constexpr std::uint32_t kLButtonDblClk = 0x203;
+constexpr std::uint32_t kRButtonDown = 0x204;
+constexpr std::uint32_t kRButtonUp = 0x205;
+constexpr std::uint32_t kRButtonDblClk = 0x206;
+constexpr std::uint32_t kMciNotify = 0x3b9;   // MM_MCINOTIFY
+constexpr std::uint32_t kGameCursor = 0x802;  // WM_USER + 2: the console thread's cursor request
+constexpr std::uint32_t kMessage803 = 0x803;
+constexpr std::uint32_t kDisplayMode = 0x804;
+}  // namespace wm
+
+std::uint32_t SignedWord(std::uint32_t value) {
+    return static_cast<std::uint32_t>(static_cast<std::int32_t>(static_cast<std::int16_t>(value)));
+}
+
+}  // namespace
+
+// Purpose: The main window's message switch: hands each window message the
+// game handles to its handler with the arguments unpacked, the others to the
+// framework's window procedure.
+std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, std::uint32_t hwnd,
+                                                      std::uint32_t message, std::uint32_t wParam,
+                                                      std::uint32_t lParam) {
+    const std::uint32_t me = AddressOf(self);
+    const std::uint32_t lo = lParam & 0xffff;
+    const std::uint32_t hi = lParam >> 16;
+    const std::uint32_t x = SignedWord(lParam);
+    const std::uint32_t y = SignedWord(hi);
+    switch (message) {
+    case wm::kActivateApp: CallVirtual(me, slot::kActivateApp, hwnd, wParam, lParam); return 0;
+    case wm::kSetCursor: return CallVirtual(me, slot::kSetCursor, hwnd, wParam, lo, hi);
+    case wm::kDisplayChange: CallVirtual(me, slot::kDisplayChange, hwnd, wParam, lo, hi); return 0;
+    case wm::kNcPaint: CallVirtual(me, slot::kNcPaint, hwnd, wParam); return 0;
+    case wm::kNcActivate: return CallVirtual(me, slot::kNcActivate, hwnd, wParam, 0, 0);
+    case wm::kNcMouseMove: CallVirtual(me, slot::kNcMouseMove, hwnd, x, y, wParam); return 0;
+    case wm::kNcLButtonDown: CallVirtual(me, slot::kNcLButtonDown, hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcLButtonDblClk: CallVirtual(me, slot::kNcLButtonDown, hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcLButtonUp: CallVirtual(me, slot::kNcLButtonUp, hwnd, x, y, wParam); return 0;
+    case wm::kNcRButtonDown: CallVirtual(me, slot::kNcRButtonDown, hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcRButtonDblClk: CallVirtual(me, slot::kNcRButtonDown, hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcRButtonUp: CallVirtual(me, slot::kNcRButtonUp, hwnd, x, y, wParam); return 0;
+    case wm::kKeyDown: CallVirtual(me, slot::kKey, hwnd, wParam, 1, x, hi); return 0;
+    case wm::kKeyUp: CallVirtual(me, slot::kKey, hwnd, wParam, 0, x, hi); return 0;
+    case wm::kChar: CallVirtual(me, slot::kChar, hwnd, wParam, x); return 0;
+    case wm::kSysKeyDown: CallVirtual(me, slot::kSysKey, hwnd, wParam, 1, x, hi); return 0;
+    case wm::kSysKeyUp: CallVirtual(me, slot::kSysKey, hwnd, wParam, 0, x, hi); return 0;
+    case wm::kMouseMove: CallVirtual(me, slot::kMouseMove, hwnd, x, y, wParam); return 0;
+    case wm::kLButtonDown: CallVirtual(me, slot::kLButtonDown, hwnd, 0, x, y, wParam); return 0;
+    case wm::kLButtonDblClk: CallVirtual(me, slot::kLButtonDown, hwnd, 1, x, y, wParam); return 0;
+    case wm::kLButtonUp: CallVirtual(me, slot::kLButtonUp, hwnd, x, y, wParam); return 0;
+    case wm::kRButtonDown: CallVirtual(me, slot::kRButtonDown, hwnd, 0, x, y, wParam); return 0;
+    case wm::kRButtonDblClk: CallVirtual(me, slot::kRButtonDown, hwnd, 1, x, y, wParam); return 0;
+    case wm::kRButtonUp: CallVirtual(me, slot::kRButtonUp, hwnd, x, y, wParam); return 0;
+    case wm::kMciNotify: CallVirtual(me, slot::kMciNotify, hwnd, wParam, lParam); return 0;
+    case wm::kGameCursor: CallVirtual(me, slot::kGameCursor, hwnd, wParam); return 0;
+    case wm::kMessage803: CallVirtual(me, slot::kMessage803, hwnd, lParam); return 0;
+    case wm::kDisplayMode: return CallThis(kSetDisplayMode, self->console_thread, wParam) & 0xff;
+    default: return CallThis(kGameMainWindowProc, me, hwnd, message, wParam, lParam);
+    }
 }
 
 // Purpose: Closing the main window: shuts the game's display down and
@@ -319,6 +462,8 @@ using MouseDataFn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, const st
 
 S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, WindowProcFn, Original_CSiedlerMainWindow_WindowProc,
           CSiedlerMainWindow_WindowProc);
+S3RE_HOOK(0x0045c860, CSiedlerMainWindow_OnMessage, WindowProcFn, Original_CSiedlerMainWindow_OnMessage,
+          CSiedlerMainWindow_OnMessage);
 S3RE_HOOK(0x0045c2c0, CSiedlerMainWindow_OnClose, OnCloseFn, Original_CSiedlerMainWindow_OnClose,
           CSiedlerMainWindow_OnClose);
 S3RE_HOOK(0x0045c200, CSiedlerMainWindow_OnNcMouseMove, Handler4Fn, Original_CSiedlerMainWindow_OnNcMouseMove,
@@ -626,6 +771,143 @@ S3RE_TEST(MainWindow_ComparisonDetectsWrongImplementation) {
     wrong2.postMouseDelta = &WrongPostMouseDelta;
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareWindow(probe2, wrong2, 600) > 0);
+}
+
+// OnMessage: the window's vtable is a table of recording fakes (one per
+// slot, with the slot's argument count), SetDisplayMode and
+// CGameMainWindow::WindowProc are recording stubs. Compared: EAX, the fake
+// calls (slot, ECX, arguments) and the stub calls.
+
+namespace {
+
+std::vector<std::uint32_t>* g_messageLog = nullptr;
+std::uintptr_t g_messageVtable[31] = {};
+
+template <std::uint32_t Slot, typename... Args>
+std::uint32_t __fastcall RecordSlot(std::uintptr_t self, void*, Args... args) {
+    g_messageLog->insert(g_messageLog->end(), {0x51000u + Slot, static_cast<std::uint32_t>(self),
+                                               static_cast<std::uint32_t>(args)...});
+    std::uint32_t result = 0x9e3779b9u * (Slot + 1);
+    for (const std::uint32_t a : {static_cast<std::uint32_t>(args)...}) {
+        result = (result ^ a) * 0x01000193u;
+    }
+    return result;
+}
+
+using U = std::uint32_t;
+
+template <std::uint32_t Slot>
+void SetSlot2() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U>); }
+template <std::uint32_t Slot>
+void SetSlot3() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U>); }
+template <std::uint32_t Slot>
+void SetSlot4() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U, U>); }
+template <std::uint32_t Slot>
+void SetSlot5() { g_messageVtable[Slot] = reinterpret_cast<std::uintptr_t>(&RecordSlot<Slot, U, U, U, U, U>); }
+
+void FillMessageVtable() {
+    SetSlot3<slot::kActivateApp>();
+    SetSlot4<slot::kSetCursor>();
+    SetSlot5<slot::kKey>();
+    SetSlot3<slot::kChar>();
+    SetSlot5<slot::kSysKey>();
+    SetSlot5<slot::kLButtonDown>();
+    SetSlot4<slot::kLButtonUp>();
+    SetSlot5<slot::kRButtonDown>();
+    SetSlot4<slot::kRButtonUp>();
+    SetSlot4<slot::kMouseMove>();
+    SetSlot4<slot::kNcMouseMove>();
+    SetSlot5<slot::kNcLButtonDown>();
+    SetSlot4<slot::kNcLButtonUp>();
+    SetSlot5<slot::kNcRButtonDown>();
+    SetSlot4<slot::kNcRButtonUp>();
+    SetSlot2<slot::kNcPaint>();
+    SetSlot4<slot::kNcActivate>();
+    SetSlot4<slot::kDisplayChange>();
+    SetSlot3<slot::kMciNotify>();
+    SetSlot2<slot::kGameCursor>();
+    SetSlot2<slot::kMessage803>();
+}
+
+constexpr std::uint32_t kHandledMessages[] = {
+    wm::kActivateApp,  wm::kSetCursor,     wm::kDisplayChange, wm::kNcPaint,        wm::kNcActivate,
+    wm::kNcMouseMove,  wm::kNcLButtonDown, wm::kNcLButtonUp,   wm::kNcLButtonDblClk, wm::kNcRButtonDown,
+    wm::kNcRButtonUp,  wm::kNcRButtonDblClk, wm::kKeyDown,     wm::kKeyUp,          wm::kChar,
+    wm::kSysKeyDown,   wm::kSysKeyUp,      wm::kMouseMove,     wm::kLButtonDown,    wm::kLButtonUp,
+    wm::kLButtonDblClk, wm::kRButtonDown,  wm::kRButtonUp,     wm::kRButtonDblClk,  wm::kMciNotify,
+    wm::kGameCursor,   wm::kMessage803,    wm::kDisplayMode,   0x103,               0x1d,
+    0x7f,              0xa7,               0x106,              0x207,               0x801,
+    0x805,             0x3b8,              0};
+
+struct MessageOutcome {
+    std::uint32_t eax = 0;
+    std::vector<std::uint32_t> log;
+    std::vector<test::StubCall> calls;
+};
+
+MessageOutcome RunMessage(WindowProcFn fn, CSiedlerMainWindowFields* window, const std::uint32_t* a,
+                          std::uint32_t stubResult) {
+    MessageOutcome out;
+    g_messageLog = &out.log;
+    {
+        test::CalleeStubs stubs;
+        stubs.SetWorld(nullptr);
+        stubs.Install<1, kSetDisplayMode>(
+            [stubResult](CGameData*, std::uint32_t, const std::uint32_t*) { return stubResult; });
+        stubs.Install<4, kGameMainWindowProc>(
+            [stubResult](CGameData*, std::uint32_t, const std::uint32_t*) { return ~stubResult; });
+        out.eax = fn(window, nullptr, a[0], a[1], a[2], a[3]);
+        out.calls = stubs.Take();
+    }
+    g_messageLog = nullptr;
+    return out;
+}
+
+int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
+    FillMessageVtable();
+    std::vector<std::uint8_t> bytes(sizeof(CSiedlerMainWindowFields));
+    auto* window = reinterpret_cast<CSiedlerMainWindowFields*>(bytes.data());
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(bytes.data(), bytes.size());
+        window->vtable = AddressOf(g_messageVtable);
+        std::uint32_t a[4];
+        rng.Fill(a, sizeof(a));
+        a[1] = rng.Chance(7, 8) ? kHandledMessages[rng.Below(static_cast<std::uint32_t>(std::size(kHandledMessages)))]
+                                : rng.Next32();
+        const std::uint32_t stubResult = rng.Next32();
+        const MessageOutcome expected = RunMessage(Original_CSiedlerMainWindow_OnMessage, window, a, stubResult);
+        const MessageOutcome actual = RunMessage(fn, window, a, stubResult);
+        bool same = S3RE_EXPECT_EQ(expected.eax, actual.eax);
+        same = S3RE_EXPECT(expected.log == actual.log) && same;
+        same = S3RE_EXPECT(expected.calls == actual.calls) && same;
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d (message %04x lParam %08x)", i, a[1], a[3]);
+            if (++failures > 3) {
+                return failures;
+            }
+        }
+    }
+    return failures;
+}
+
+// Wrong: the right button's double click passed as a single click.
+std::uint32_t __fastcall WrongOnMessage(CSiedlerMainWindowFields* self, void* edx, std::uint32_t hwnd,
+                                        std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+    return CSiedlerMainWindow_OnMessage(self, edx, hwnd, message == wm::kRButtonDblClk ? wm::kRButtonDown : message,
+                                        wParam, lParam);
+}
+
+}  // namespace
+
+S3RE_TEST(MainWindowOnMessage_MatchOriginal) {
+    CompareMessage(ctx, &CSiedlerMainWindow_OnMessage, 4000);
+}
+
+S3RE_TEST(MainWindowOnMessage_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareMessage(probe, &WrongOnMessage, 1000) > 0);
 }
 
 }  // namespace s3re::game

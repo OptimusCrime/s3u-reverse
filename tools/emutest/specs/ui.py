@@ -526,6 +526,11 @@ SPECS += [
     Spec("cmy_impuls_Timer_Update", 0x0059f250, "thiscall", [credits_now], eax_mask=0, presets=credits_timer,
          virtuals={0: 1}),
     Spec("cmy_impuls_Timer_Restart", 0x0059f2a0, "thiscall", [credits_now], presets=credits_timer),
+    # round 13: the credits loader's FILE* holder (null a third of the time);
+    # fclose is a probe (the CRT's, platform).
+    Spec("Credits_FileHandle_Destroy", 0x0059fdf0, "thiscall", [],
+         presets=lambda rng, pool, args: [(0, 0 if rng.random() < 0.3 else rng.getrandbits(32) | 1, 4)],
+         callees={0x00621459: (1, "cdecl", "probe")}),
 ]
 
 

@@ -36,6 +36,16 @@
 //              stonecutters, woodcutters, sawmills, foresters and small
 //              towers, gets SetBuildingWorking (0x58eac0) with working =
 //              !*on (the wood goes to the wood industry). EAX not used.
+//   0x00573560 COMP_EmergencyPowersActStone(const u16* player, const u16*
+//              area, stack const u8* on) fastcall, ret 4 (round 13): the
+//              stone version (its own "...ActStone - EcoSector ..." text):
+//              node->short_of_stone = *on; then over the same construction
+//              sites a stonecutter site gets AI::SendPrioritizeSite
+//              (0x58e510, ai_prioritize_site.cpp; ECX = the id dword, EDX =
+//              the player byte), whatever *on is; woodcutters, sawmills,
+//              foresters and small towers are left alone; every other site
+//              still missing stones (BuildingSiteBytes::stones_missing) gets
+//              SetBuildingWorking with working = !*on. EAX not used.
 //   0x00573760 AI::EnsureGoodsSupply(const u8* goods, const u8* player,
 //              stack const u16* area) fastcall, ret 4: 1 if the area has the
 //              goods (AX of AI_AreaGoodsAmount); 0 if the area has no
@@ -104,6 +114,7 @@ constexpr std::uintptr_t kCountAreaSettlers = 0x0059dc70;    // AI_CountAreaSett
 constexpr std::uintptr_t kIsForceProduction = 0x00572fa0;    // AI::IsForceProduction (fastcall)
 constexpr std::uintptr_t kSetAreaCondition = 0x0058ea30;     // AI::SendSetAreaCondition (fastcall)
 constexpr std::uintptr_t kSetBuildingWorking = 0x0058eac0;   // AI::SendSetBuildingWorking (fastcall)
+constexpr std::uintptr_t kPrioritizeSite = 0x0058e510;       // AI::SendPrioritizeSite (fastcall)
 constexpr std::uintptr_t kRaiseGoodsPriority = 0x0058e7d0;   // AI::SendRaiseGoodsPriority (fastcall)
 constexpr std::uintptr_t kForceProduction = 0x00572fc0;      // COMP_ForceProduction (fastcall)
 constexpr std::uintptr_t kEnsureGoodsSupply = 0x00573760;    // AI::EnsureGoodsSupply (fastcall)
@@ -200,6 +211,8 @@ using NoteCheckFn = std::uint32_t(__fastcall*)(void* self, void* edx, RequestNot
 void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
 void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
                                             const std::uint8_t* on);
+void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
+                                             const std::uint8_t* on);
 std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player,
                                               const std::uint16_t* area);
 void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
@@ -209,6 +222,8 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* e
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
 S3RE_HOOK(0x00573670, COMP_EmergencyPowersActWood, EmergencyFn, Original_COMP_EmergencyPowersActWood,
           COMP_EmergencyPowersActWood);
+S3RE_HOOK(0x00573560, COMP_EmergencyPowersActStone, EmergencyFn, Original_COMP_EmergencyPowersActStone,
+          COMP_EmergencyPowersActStone);
 S3RE_HOOK(0x00573760, AI_EnsureGoodsSupply, EnsureGoodsFn, Original_AI_EnsureGoodsSupply, AI_EnsureGoodsSupply);
 S3RE_HOOK(0x0059bf70, AI_OrderMissingTools, OrderToolsFn, Original_AI_OrderMissingTools, AI_OrderMissingTools);
 S3RE_HOOK(0x0057abc0, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool, NoteCheckFn,
@@ -353,6 +368,57 @@ void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const s
     } while (error == 0);
 }
 
+namespace {
+
+// The sites the stone emergency leaves alone (besides the stonecutters,
+// which get priority): the wood industry and the small tower.
+bool KeepsStones(std::uint8_t art) {
+    return art == Value(B::Woodcutter) || art == Value(B::Sawmill) || art == Value(B::Forester) ||
+           art == Value(B::SmallTower);
+}
+
+}  // namespace
+
+// Purpose: In a stone emergency of a computer player's economy area, gives
+// the stonecutter sites priority and stops (or, when it is over, restarts)
+// the other construction sites still waiting for stones, except those of the
+// wood industry and small towers.
+void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
+                                             const std::uint8_t* on) {
+    AiPlayerData* node = AreaNode(*player, *area);
+    if (node == nullptr) {
+        LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
+        return;
+    }
+    node->short_of_stone = *on;
+    std::uint32_t error = 0;
+    std::uint32_t id = 0;
+    do {
+        ++id;
+        const layout::Building* building = BuildingOf(id, &error);
+        if (building == nullptr || *player != building->owner || building->buildup == 0) {
+            continue;
+        }
+        const std::uint32_t number = id;
+        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
+        if (*area != static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number))) {
+            continue;
+        }
+        const auto playerByte = static_cast<std::uint8_t>(*player);
+        if (building->art == Value(B::Stonecutter)) {
+            using Fn = std::uint32_t(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
+            reinterpret_cast<Fn>(kPrioritizeSite)(&number, &playerByte);
+            continue;
+        }
+        if (KeepsStones(building->art) || building->site.stones_missing == 0) {
+            continue;
+        }
+        const std::uint8_t working = *on == 0 ? 1 : 0;
+        using Fn = std::uint32_t(__fastcall*)(const void* player, const void* building, const void* working);
+        reinterpret_cast<Fn>(kSetBuildingWorking)(&playerByte, &number, &working);
+    } while (error == 0);
+}
+
 // Purpose: Makes sure an economy area of a computer player gets a goods
 // type (a tool): fine if it is in stock; impossible without a toolsmith;
 // otherwise forces production and raises the goods' priority.
@@ -484,18 +550,20 @@ struct Functions {
     ForceProductionFn force;
     EmergencyFn wood;
     EnsureGoodsFn ensure;
+    EmergencyFn stone;
     OrderToolsFn tools;
     NoteCheckFn check;
 };
 
 Functions OriginalFunctions() {
     return {Original_COMP_ForceProduction, Original_COMP_EmergencyPowersActWood, Original_AI_EnsureGoodsSupply,
-            Original_AI_OrderMissingTools, Original_LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool};
+            Original_COMP_EmergencyPowersActStone, Original_AI_OrderMissingTools,
+            Original_LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool};
 }
 
 Functions OurFunctions() {
-    return {&COMP_ForceProduction, &COMP_EmergencyPowersActWood, &AI_EnsureGoodsSupply, &AI_OrderMissingTools,
-            &LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool};
+    return {&COMP_ForceProduction,         &COMP_EmergencyPowersActWood, &AI_EnsureGoodsSupply,
+            &COMP_EmergencyPowersActStone, &AI_OrderMissingTools,        &LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool};
 }
 
 struct SavedGlobals {
@@ -558,6 +626,7 @@ void SetUpWorld(test::Rng& rng, TestWorld& test) {
         building.art = kTestTypes[rng.Below(sizeof(kTestTypes))];
         building.buildup = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 1 + rng.Below(200) : 0);
         building.site.boards_missing = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(8));
+        building.site.stones_missing = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(8));
         building.worker = static_cast<std::uint16_t>(rng.Chance(1, 3) ? 1 + rng.Below(500) : 0);
         building.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         building.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -610,6 +679,21 @@ void SetUpWorld(test::Rng& rng, TestWorld& test) {
     }
 }
 
+// AI::SendPrioritizeSite builds its message on top of the caller's stack
+// leftovers (ai_prioritize_site.cpp), which differ between two correct
+// callers' frames: the stone emergency's calls of it are recorded instead
+// (the id dword and the player byte, as a message of their own).
+std::vector<Message>* g_prioritizeLog = nullptr;
+
+std::uint32_t __fastcall RecordPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
+    Message message{};
+    message[0] = 0xee;
+    std::memcpy(&message[1], building, sizeof(*building));
+    message[5] = *player;
+    g_prioritizeLog->push_back(message);
+    return 0;
+}
+
 void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases) {
     const Functions original = OriginalFunctions();
     SavedGlobals saved;
@@ -628,6 +712,7 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
     stubs.Install<0, kIsHost>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 1u; });
+    test::ScopedJump prioritize(kPrioritizeSite, reinterpret_cast<const void*>(&RecordPrioritizeSite));
     stubs.Install<3, kPush>([&](CGameData*, std::uint32_t self, const std::uint32_t* args) {
         Message message{};
         std::memcpy(message.data(), reinterpret_cast<const void*>(args[0]), 4 * (args[1] < 3 ? args[1] : 3));
@@ -646,7 +731,7 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
         for (AiPlayerData& node : test.nodes) {
             node.force_production = rng.Chance(1, 2) ? 0 : 1;
         }
-        const int op = static_cast<int>(rng.Below(5));
+        const int op = static_cast<int>(rng.Below(6));
         const std::uint16_t player = static_cast<std::uint16_t>(rng.Below(kTestPlayers));
         std::uint16_t area = static_cast<std::uint16_t>(rng.Below(kTestAreas));
         if (op == 3) {  // OrderMissingTools: AI::IsForceProduction faults without a node (as in the original)
@@ -674,14 +759,17 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
             case 1: f.wood(&player, &area, &flag); return 0;
             case 2: return f.ensure(&goods, &playerByte, &area);
             case 3: f.tools(&player, &area); return 0;
-            default: return f.check(nullptr, nullptr, &note);
+            case 4: return f.check(nullptr, nullptr, &note);
+            default: f.stone(&player, &area, &flag); return 0;
             }
         };
         log = &logA;
+        g_prioritizeLog = &logA;
         ra = run(original);
         const std::vector<AiPlayerData> nodesA = test.nodes;
         test.nodes = startNodes;
         log = &logB;
+        g_prioritizeLog = &logB;
         rb = run(candidate);
         sent += logA.empty() ? 0 : 1;
         bool same = S3RE_EXPECT_EQ(ra, rb);
@@ -732,6 +820,35 @@ void __fastcall WrongWood(const std::uint16_t* player, const std::uint16_t* area
         if (*area != static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number)) ||
             (KeepsWorking(building->art) && building->art != Value(B::SmallTower)) ||
             building->site.boards_missing == 0) {
+            continue;
+        }
+        const std::uint8_t working = *on == 0 ? 1 : 0;
+        const auto playerByte = static_cast<std::uint8_t>(*player);
+        using Fn = std::uint32_t(__fastcall*)(const void* player, const void* building, const void* working);
+        reinterpret_cast<Fn>(kSetBuildingWorking)(&playerByte, &number, &working);
+    } while (error == 0);
+}
+
+void __fastcall WrongStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
+    // Wrong: the stonecutter sites are stopped too instead of getting priority.
+    AiPlayerData* node = AreaNode(*player, *area);
+    if (node == nullptr) {
+        COMP_EmergencyPowersActStone(player, area, on);
+        return;
+    }
+    node->short_of_stone = *on;
+    std::uint32_t error = 0;
+    std::uint32_t id = 0;
+    do {
+        ++id;
+        const layout::Building* building = BuildingOf(id, &error);
+        if (building == nullptr || *player != building->owner || building->buildup == 0) {
+            continue;
+        }
+        const std::uint32_t number = id;
+        using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
+        if (*area != static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number)) ||
+            KeepsStones(building->art) || building->site.stones_missing == 0) {
             continue;
         }
         const std::uint8_t working = *on == 0 ? 1 : 0;
@@ -795,11 +912,12 @@ S3RE_TEST(AiForceProduction_MatchOriginal) {
 S3RE_TEST(AiForceProduction_ComparisonDetectsWrongImplementation) {
     const Functions ours = OurFunctions();
     const Functions wrongs[] = {
-        {&WrongForceProduction, ours.wood, ours.ensure, ours.tools, ours.check},
-        {ours.force, &WrongWood, ours.ensure, ours.tools, ours.check},
-        {ours.force, ours.wood, &WrongEnsure, ours.tools, ours.check},
-        {ours.force, ours.wood, ours.ensure, &WrongTools, ours.check},
-        {ours.force, ours.wood, ours.ensure, ours.tools, &WrongCheck},
+        {&WrongForceProduction, ours.wood, ours.ensure, ours.stone, ours.tools, ours.check},
+        {ours.force, &WrongWood, ours.ensure, ours.stone, ours.tools, ours.check},
+        {ours.force, ours.wood, &WrongEnsure, ours.stone, ours.tools, ours.check},
+        {ours.force, ours.wood, ours.ensure, &WrongStone, ours.tools, ours.check},
+        {ours.force, ours.wood, ours.ensure, ours.stone, &WrongTools, ours.check},
+        {ours.force, ours.wood, ours.ensure, ours.stone, ours.tools, &WrongCheck},
     };
     for (const Functions& wrong : wrongs) {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
