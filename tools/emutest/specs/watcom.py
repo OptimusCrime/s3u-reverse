@@ -1332,3 +1332,54 @@ SPECS += [
     Spec("GameChunkVector_FixIndex", 0x00499840, "thiscall", [LD_INDEX], presets=nd_chunk_fix_index,
          virtuals={0x04: 1}, new_fails=0.2, exempt_blocks=(0x00499911,)),
 ]
+
+
+# -- session-r16: the lobby protocol's vectors (protocol_vectors.cpp). The
+# vector at world 0 (plain_vector_state, the old block in scratch 0 with the
+# fake vtable on each element: slot 0, the deleting destructor, recorded);
+# the element copy constructors are probes (they copy CMemoryBlocks and
+# whole CPlayerProtocols, verified elsewhere). The checked indexes run the
+# real resizes (ours) with the "length changed" slot 1; their block after a
+# successful resize(1) that clamps the length to 1 is dead (the length was 0).
+def protocol_vector_state(size, base=plain_vector_state):
+    def preset(rng, pool, args):
+        out = base(rng, pool, args)
+        out += [(SCRATCH + size * k, FAKE_VTABLE, 4) for k in range(8)]
+        return out
+    return preset
+
+
+PROTOCOL_ELEMENT_COPIES = {0x00600e40: (1, "thiscall", "this"), 0x00606630: (1, "thiscall", "this"),
+                           0x00601470: (1, "thiscall", "this")}
+SPECS += [
+    Spec("LobbyMessageVector_BareResize", 0x0060a1d0, "thiscall", [small_or_anything(0, 8)],
+         presets=protocol_vector_state(0x14), new_fails=0.15, callees=PROTOCOL_ELEMENT_COPIES, virtuals={0x00: 1}),
+    Spec("LobbyPlayerIndexVector_BareResize", 0x0060a820, "thiscall", [small_or_anything(0, 8)],
+         presets=protocol_vector_state(0xc), new_fails=0.15, callees=PROTOCOL_ELEMENT_COPIES, virtuals={0x00: 1}),
+    Spec("LobbyMessageBlockVector_BareResize", 0x0060b2e0, "thiscall", [small_or_anything(0, 8)],
+         presets=protocol_vector_state(0x24), new_fails=0.15, callees=PROTOCOL_ELEMENT_COPIES, virtuals={0x00: 1}),
+    Spec("LobbyMessageVector_IndexCheck", 0x0060a390, "thiscall", [small_or_anything(-3, 8)],
+         presets=protocol_vector_state(0x14, vector_state), new_fails=0.2, callees=PROTOCOL_ELEMENT_COPIES,
+         virtuals={0x00: 1, 0x04: 1}, exempt_blocks=(0x0060a3d5,)),
+    Spec("LobbyPlayerIndexVector_IndexCheck", 0x0060a940, "thiscall", [small_or_anything(-3, 8)],
+         presets=protocol_vector_state(0xc, vector_state), new_fails=0.2, callees=PROTOCOL_ELEMENT_COPIES,
+         virtuals={0x00: 1, 0x04: 1}, exempt_blocks=(0x0060a985,)),
+    Spec("LobbyMessageBlockVector_IndexCheck", 0x0060ae10, "thiscall", [small_or_anything(-3, 8)],
+         presets=protocol_vector_state(0x24, vector_state), new_fails=0.2, callees=PROTOCOL_ELEMENT_COPIES,
+         virtuals={0x00: 1, 0x04: 1}, exempt_blocks=(0x0060ae55,)),
+    Spec("LobbyMessageVector_CopyPart", 0x0060b0c0, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=net_copy_state, new_fails=0.15, callees=PROTOCOL_ELEMENT_COPIES),
+]
+SPECS += [  # session-r16: WCValOrderedVector<CLMGeneric>::insertAt (the resize 0x60a1d0 runs; CMemoryBlock copy / Assign probed)
+    Spec("LobbyMessageVector_InsertAt", 0x0060a420, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0x14), new_fails=0.15, virtuals={0x00: 1},
+         callees={**PROTOCOL_ELEMENT_COPIES, 0x00600e80: (1, "thiscall", "this")}),
+]
+PROTOCOL_INSERT_CALLEES = {**PROTOCOL_ELEMENT_COPIES, 0x00600e80: (1, "thiscall", "this"),
+                           0x00606ae0: (1, "thiscall", "this"), 0x00601510: (1, "thiscall", "this")}
+SPECS += [  # session-r16: insertAt of the CPlayerIndex / CLMMessageBlock vectors (the bare resize inlined)
+    Spec("LobbyPlayerIndexVector_InsertAt", 0x0060a9d0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0xc), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
+    Spec("LobbyMessageBlockVector_InsertAt", 0x0060aea0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
+         presets=protocol_vector_state(0x24), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
+]

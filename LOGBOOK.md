@@ -25,11 +25,13 @@ the cleanup phase after all code is reversed.
 
 **Saving tokens (user, 2026-12-03): small steps, two agents at a
 time.** Round 16 is run in parts: part 1 (lobbyclient, lobbydialogs:
-25 functions) is merged. After a merge only the build is required; the
+25 functions) and part 2 (netdialogs, session: 45) are merged. After a merge only the build is required; the
 full `--test` run comes every few parts, not after each (user,
 2026-12-03); a failure found later is bisected over the per-part
-merge commits. Next: part 2 with two of the groups not yet
-touched in round 16 (net 131, session 69, netdialogs 87, lobby 25;
+merge commits. Next: part 3, e.g. lobby 25 and net 131 (net is on the
+simulation's path: its replays wait for the cleanup phase), then
+more parts on what is left (session 38, netdialogs ~73, lobbyclient 65,
+lobbydialogs 52; the next full `--test` is due at part 3;
 `python tools/round_groups.py`). What is left is mostly large: the backlog items
 of rounds 14-15 in docs/todo/evidence.md, ui.md and known-differences.md
 list each group's leftovers, mostly large dialog constructors, the
@@ -111,6 +113,20 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-03 (64, part 2): round 16 part 2 (two agents), merged
+
+From 62c9099. netdialogs-r16 14 (the destructors of seven big menu
+dialogs incl. ~CConnectionDialog, Menus::CDrawThread ctor / dtor,
+CLoadGameDialog::FillList, CListViewFunctor::Invoke, two vector index
+fixes, a skip-list insert), session-r16 31 (the CLMGeneric /
+CPlayerIndex / CLMMessageBlock vectors, CLobbyProtocol player members,
+CPlayerProtocol Reset / Open / Answer / send / receive helpers). No known
+differences. Leftovers listed in docs/todo/ui.md and
+known-differences.md ("Session group left after round 16"). Merge: one
+append conflict in specs/watcom.py. Evidence: agents' filtered tests and
+`run.py --changed`; Debug build after the merge (full `--test` skipped
+by the new policy). 14,300 verified, 74.00 % of the bytes.
 
 ### 2026-12-03 (64): round 16 part 1 (two agents), merged
 
