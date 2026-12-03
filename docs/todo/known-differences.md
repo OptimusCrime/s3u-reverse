@@ -275,3 +275,17 @@ LOGBOOK session entry).
   framework-r11's in-process tests stub CObject's destructor, so the EAX
   of ~CWin32WaitableBag (0x60b5a0's, passed through ~CObject) is compared
   by the emulator spec only.
+
+- **Lobby protocol checks (protocol-r14, net/protocol_messages.cpp):** a
+  failed check (CheckFailed / CheckFailedFormatted before ThrowDataError
+  0x5ffcc0 / 0x5fff00) leaks its two std::string temporaries; the
+  original's EH frames free them. Same class as the first item.
+- **Protocol group left after round 14 (protocol-r14):** 62 functions of
+  `python tools/round_groups.py protocol` remain, mostly larger ones with
+  EH frames: CPlayerProtocol's constructor/destructors (0x603f20,
+  0x604120, 0x603f00), its send/receive/ack state machine (0x6045c0,
+  0x604790, 0x6049c0, 0x604e70..0x606310), CLobbyProtocol's constructor/
+  destructor and members (0x606e00..0x609b10), the message/player-index
+  vector reallocation and copy (0x60a1d0, 0x60a820, 0x60b0c0) and the
+  dictionaries built on the skip list (0x60a420.., 0x60be..). The skip
+  list's own members are done (watcom/skiplist_ops.cpp).
