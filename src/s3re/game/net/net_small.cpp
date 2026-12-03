@@ -81,7 +81,7 @@
 //   cleared (WCIsvSListBase::clearAndDestroy), the timer (+0x6c) stopped,
 //   CGameThread::OnExit. EAX: its.
 // Menu_LeaveSessionState (0x004619d0; was Menu_sub_4619d0): BeginNet
-//   Operation(0) on the shared data (+0x44), Net_sub_471510 on +0x48,
+//   Operation(0) on the shared data (+0x44), CNetSession::CloseJoining on +0x48,
 //   holding the settings lock: shared data +8 = 6; EndNetOperation(0).
 //   EAX: its.
 // Menu_RemoveWaitable (0x00462ff0; was Menu_sub_462ff0): (key) ret 4:
@@ -121,6 +121,7 @@
 //   the object.
 
 #include "game/debug_log.h"
+#include "game/net/net_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -136,6 +137,8 @@
 namespace s3re::game {
 
 namespace {
+
+using net::NetThread;
 
 constexpr std::uintptr_t kNetThreadDestroy = 0x0046a3c0;        // CNetThread::~CNetThread
 constexpr std::uintptr_t kBounceThreadDestroy = 0x0046f640;     // CNetBounceThread::~CNetBounceThread
@@ -165,7 +168,7 @@ constexpr std::uintptr_t kEndNetOperation = 0x004682a0;         // CMenuSharedDa
 constexpr std::uintptr_t kGetLock = 0x004672d0;                 // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;           // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;             // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kNetSession471510 = 0x00471510;        // Net_sub_471510
+constexpr std::uintptr_t kNetSession471510 = 0x00471510;        // CNetSession::CloseJoining
 constexpr std::uintptr_t kListGet = 0x0060b500;                 // WCIsvSListBase::get (ours)
 constexpr std::uintptr_t kWaitableIsSame = 0x0060c500;          // Win32::CWin32Waitable::IsSame (ours)
 constexpr std::uintptr_t kBareResize463510 = 0x00463510;        // Menu_sub_463510
@@ -194,55 +197,6 @@ constexpr std::uint32_t kSendGuaranteed = 1;       // the send slot's second arg
 constexpr std::uint32_t kSlotSend = 4;             // the DirectPlay object's send slot
 
 #pragma pack(push, 1)
-// CNetThread (Dirk\Net.cpp; 0x1278 bytes or more): the fields used here.
-struct NetThread {
-    std::uint8_t unk000[0x4c];
-    std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
-    std::uint8_t unk050[0x88 - 0x50];
-    std::uint8_t debug_log;         // +0x88 network debug logging on
-    std::uint8_t recording;         // +0x89 the game's -record option
-    std::uint8_t playing;           // +0x8a the game's -play option
-    std::uint8_t unk08b[0x94 - 0x8b];
-    std::uint32_t event_file;       // +0x94 the CEventFile
-    std::uint8_t unk098[0xa4 - 0x98];
-    std::uint8_t status_zero;       // +0xa4 PostStatus sends 0 / 0
-    std::uint8_t unk0a5[3];
-    std::uint32_t status_player;    // +0xa8 the player PostStatus reports
-    std::uint8_t unk0ac[0x1d4 - 0xac];
-    std::uint32_t player_steps[20];  // +0x1d4 each player's current step (net)
-    std::uint32_t last_step;        // +0x224 the last ExecuteStep
-    std::uint8_t unk228[0x23c - 0x228];
-    std::uint8_t step_changed;      // +0x23c the combined step changed
-    std::uint8_t unk23d[0x251 - 0x23d];
-    std::uint8_t player_marks[1];   // +0x251 one byte per net player id
-    std::uint8_t unk252[0x268 - 0x252];
-    std::uint32_t player_times[20];  // +0x268 per player: a time (PostStatus: now - it)
-    std::uint8_t unk2b8[0x30c - 0x2b8];
-    std::uint8_t ttp_refused;       // +0x30c (log: "CurrentStep due to TTP not accepted")
-    std::uint8_t unk30d[0x378 - 0x30d];
-    std::uint32_t now;              // +0x378 the current time (ms)
-    std::uint32_t unk37c;
-    std::uint32_t status_steps[20];  // +0x380 per player: the step PostStatus reports
-    std::uint8_t unk3d0[0xe74 - 0x3d0];
-    std::uint32_t last_status;      // +0xe74 when PostStatus last posted
-    std::uint32_t crc_table[256];   // +0xe78
-};
-static_assert(offsetof(NetThread, debug_log) == 0x88);
-static_assert(offsetof(NetThread, status_zero) == 0xa4);
-static_assert(offsetof(NetThread, status_player) == 0xa8);
-static_assert(offsetof(NetThread, player_steps) == 0x1d4);
-static_assert(offsetof(NetThread, step_changed) == 0x23c);
-static_assert(offsetof(NetThread, player_times) == 0x268);
-static_assert(offsetof(NetThread, ttp_refused) == 0x30c);
-static_assert(offsetof(NetThread, now) == 0x378);
-static_assert(offsetof(NetThread, status_steps) == 0x380);
-static_assert(offsetof(NetThread, last_status) == 0xe74);
-static_assert(offsetof(NetThread, recording) == 0x89);
-static_assert(offsetof(NetThread, event_file) == 0x94);
-static_assert(offsetof(NetThread, last_step) == 0x224);
-static_assert(offsetof(NetThread, player_marks) == 0x251);
-static_assert(offsetof(NetThread, crc_table) == 0xe78);
-
 // CNetBounceThread (the single-player echo thread): the fields used here.
 struct BounceThread {
     std::uint8_t unk000[0x54];

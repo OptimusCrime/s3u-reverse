@@ -25,6 +25,10 @@
 //   (0x65c928: with a last link the error hook 0x59f200 and clearAndDestroy
 //   again) and WCIsvSListBase (0x65c91c, its destructor 0x60b5a0); then
 //   ~CObject (0x610330) on the bag. EAX: 0x60b5a0's (~CObject keeps it).
+// Win32::CWin32WaitableBag<Win32::CWin32Waitable>::~CWin32WaitableBag
+//   (0x00463020; Dirk\MenuNetThread.cpp's instance, wip/net-r15): the same
+//   code with the vtables 0x65733c / 0x65732c / 0x657430 / 0x657424 (the
+//   list's slot 1 is the same base_destroy_link 0x5b7ff0).
 // DirectX::CGameAppDraw::~CGameAppDraw (0x005b59d0; ECX = the object +
 //   0x4c): vtables 0x65c98c / 0x65c964 / 0x65c958 / 0x65c948, vtordisps
 //   entry - 0x44 / entry - 0x70, then ~CGameApp with the object + 0x44 (a
@@ -157,12 +161,25 @@ std::uint32_t CallDestroyLink(std::uintptr_t function, void* list, void* link, v
     return result;
 }
 
-// ~CWin32WaitableBag<CGameThread> on the bag at `bag` (also inlined into
-// ~CGameApp; `ediIsList`: see CallDestroyLink).
-std::uint32_t DestroyThreadBag(std::uint8_t* bag, bool ediIsList) {
-    Store(bag, vtables::kGameThreadBag);
+// The vtables of one instance of CWin32WaitableBag<T>.
+struct BagVtables {
+    std::uint32_t bag;        // the bag
+    std::uint32_t list;       // its WCPtrSList<T> at +4
+    std::uint32_t val_list;   // the list as WCValListBase
+    std::uint32_t isv_list;   // the list as WCIsvSListBase
+};
+constexpr BagVtables kGameThreadBagVtables{vtables::kGameThreadBag, vtables::kGameThreadPtrSList,
+                                           vtables::kWCValListBase_CGameThreadP,
+                                           vtables::kWCIsvSListBase_CGameThreadP};
+constexpr BagVtables kWaitableBagVtables{vtables::kCWin32WaitableBag, vtables::kWaitablePtrSList,
+                                         vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase};
+
+// ~CWin32WaitableBag<T> on the bag at `bag` (CGameThread's is also inlined
+// into ~CGameApp; `ediIsList`: see CallDestroyLink).
+std::uint32_t DestroyThreadBag(std::uint8_t* bag, bool ediIsList, const BagVtables& bagVtables = kGameThreadBagVtables) {
+    Store(bag, bagVtables.bag);
     std::uint8_t* const list = bag + 4;
-    Store(list, vtables::kGameThreadPtrSList);
+    Store(list, bagVtables.list);
     while (Load(list + 8) != 0) {
         auto* const link = reinterpret_cast<Link*>(
             static_cast<std::uintptr_t>(CallAt<Arg1Fn>(kListGet)(list, nullptr, 0)));
@@ -183,12 +200,12 @@ std::uint32_t DestroyThreadBag(std::uint8_t* bag, bool ediIsList) {
     CallAt<ThisFn>(kListClearAndDestroy)(list, nullptr);
     // (the compiler's null check: the list of a null bag would be null)
     std::uint8_t* const base = bag != nullptr ? list : nullptr;
-    Store(base, vtables::kWCValListBase_CGameThreadP);
+    Store(base, bagVtables.val_list);
     if (Load(base + 8) != 0) {
         CallAt<ThisFn>(kErrorHook)(base, nullptr);
         CallAt<ThisFn>(kListClearAndDestroy)(base, nullptr);
     }
-    Store(base, vtables::kWCIsvSListBase_CGameThreadP);
+    Store(base, bagVtables.isv_list);
     const std::uint32_t eax = CallAt<ThisFn>(kListBaseDestroy)(base, nullptr);
     CallAt<ThisFn>(kObjectDestroy)(bag, nullptr);
     return eax;
@@ -216,6 +233,7 @@ using DestroyLinkFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* li
 
 std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* edx);
+std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self, void* edx);
 std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* edx);
@@ -231,6 +249,8 @@ S3RE_HOOK(0x005b53d0, DirectX_CGameApp_Destructor, AppDestroyFn, Original_Direct
           DirectX_CGameApp_Destructor);
 S3RE_HOOK(0x005b8460, Win32_CWin32WaitableBag_CGameThread_Destructor, AppDestroyFn,
           Original_Win32_CWin32WaitableBag_CGameThread_Destructor, Win32_CWin32WaitableBag_CGameThread_Destructor);
+S3RE_HOOK(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor, AppDestroyFn,
+          Original_Win32_CWin32WaitableBag_Waitable_Destructor, Win32_CWin32WaitableBag_Waitable_Destructor);
 S3RE_HOOK(0x005b59d0, DirectX_CGameAppDraw_Destructor, AppDestroyFn, Original_DirectX_CGameAppDraw_Destructor,
           DirectX_CGameAppDraw_Destructor);
 S3RE_HOOK(0x0060f340, Win32_CMessagedThread_Destructor, AppDestroyFn, Original_Win32_CMessagedThread_Destructor,
@@ -269,6 +289,12 @@ std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* /*edx*/) 
 // threads still in it.
 std::uint32_t __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(void* self, void* /*edx*/) {
     return DestroyThreadBag(Bytes(self), /*ediIsList=*/false);
+}
+
+// Purpose: destructor of a bag of waitables (the menu's network thread
+// waits on one): deletes the waitables still in it.
+std::uint32_t __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(void* self, void* /*edx*/) {
+    return DestroyThreadBag(Bytes(self), /*ediIsList=*/false, kWaitableBagVtables);
 }
 
 // Purpose: destructor of the drawing game application (then the game
@@ -420,7 +446,7 @@ void __cdecl FakeOperatorDelete(void* block) {
 }
 
 struct Functions {
-    AppDestroyFn gameApp, bag, gameAppDraw, messaged, windowedApp;
+    AppDestroyFn gameApp, bag, gameAppDraw, messaged, windowedApp, waitableBag;
     DestroyLinkFn destroyLink;
     AppDeletingFn deleting[6];
 };
@@ -431,6 +457,7 @@ Functions Originals() {
             Original_DirectX_CGameAppDraw_Destructor,
             Original_Win32_CMessagedThread_Destructor,
             Original_Win32_CWindowedApp_Destructor,
+            Original_Win32_CWin32WaitableBag_Waitable_Destructor,
             Original_WCValListBase_CGameThread_DestroyLink,
             {Original_DirectX_CGameApp_DeletingDestructor, Original_DirectX_CGameAppDraw_DeletingDestructor,
              Original_DirectX_CApplication_DeletingDestructor, Original_Win32_CMessagedThread_DeletingDestructor,
@@ -443,6 +470,7 @@ Functions Ours() {
             &DirectX_CGameAppDraw_Destructor,
             &Win32_CMessagedThread_Destructor,
             &Win32_CWindowedApp_Destructor,
+            &Win32_CWin32WaitableBag_Waitable_Destructor,
             &WCValListBase_CGameThread_DestroyLink,
             {&DirectX_CGameApp_DeletingDestructor, &DirectX_CGameAppDraw_DeletingDestructor,
              &DirectX_CApplication_DeletingDestructor, &Win32_CMessagedThread_DeletingDestructor,
@@ -525,6 +553,7 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
             case 2: out.eax = f.gameAppDraw(object + 0x4c, nullptr); break;
             case 3: out.eax = f.messaged(object + 0x10, nullptr); break;
             case 4: out.eax = f.windowedApp(object + 0x24, nullptr); break;
+            case 11: out.eax = f.waitableBag(object + 0x20, nullptr); break;
             default: {
                 static constexpr std::uint32_t kSelf[] = {0x44, 0x4c, 0x28, 0x10, 0x24, 0x14};
                 const std::uint32_t k = in.op - 5;
@@ -544,7 +573,7 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
 }
 
 void RandomInput(test::Rng& rng, CaseInput& in) {
-    in.op = rng.Below(11);
+    in.op = rng.Below(12);
     in.flags = rng.Chance(1, 2) ? rng.Below(4) : rng.Next32();
     rng.Fill(in.arena, kArenaBytes);
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena));
@@ -579,7 +608,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
     const Outcome b = RunCase(ours, in);
     // (the bag's EAX is 0x60b5a0's passed through ~CObject, which a stub
     // can't pass through; the emulator spec compares it)
-    bool same = in.op == 1 || S3RE_EXPECT_EQ(a.eax, b.eax);
+    bool same = in.op == 1 || in.op == 11 || S3RE_EXPECT_EQ(a.eax, b.eax);
     same &= S3RE_EXPECT(a.log == b.log);
     same &= S3RE_EXPECT(a.calls == b.calls);
     same &= S3RE_EXPECT_MEM_EQ(a.arena, b.arena, kArenaBytes);

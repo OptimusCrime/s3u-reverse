@@ -1482,3 +1482,23 @@ address,name,type,status,notes
 0x0065cd24,vtables::kCGameLocalPlayer_waitable,vtable,identified,"vtable: its Win32::CWaitable part (+0x2c). Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065cd18,vtables::kCGameLocalPlayer_handle,vtable,identified,"vtable: its CWin32Handle part (+0x30). Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065cd58,vtables::kCGameRemotePlayer,vtable,identified,"vtable: DirectX::CGameRemotePlayer. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
+0x0069ca30,texts::kNetTransferAt,char[],identified,"String ""NET: Transfer at %u"" (CNetThread_Step 0x46ab50). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069ca44,texts::kNetInvalidLogicMessage,char[],identified,"String ""Ungültige Logiknachricht"" (CNetThread_ProcessLogicMessages 0x46ac80). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069c6c4,texts::kNetCppFile,char[],identified,"String ""E:\Siedler3\Dirk\Net.cpp"" (CNetThread_ProcessLogicMessages 0x46ac80). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069ca60,texts::kNetInvalidNetMessage,char[],identified,"String ""Invalid NetMessage %i"" (CNetThread_ReceivePackets 0x46ada0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069ca78,texts::kNetReceivedPacket,char[],identified,"String ""NET: Received netpacket at Step: %i From: %i Size: %i"" (CNetThread_ReceivePackets 0x46ada0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069cb4c,texts::kNetFillPingInfo,char[],identified,"String ""NET: FillPingInfo Time: %i LastReceive: %i Diff: %i"" (CNetThread_FillPingInfo 0x46bfe0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069b98c,texts::kMenuNetThreadFile,char[],identified,"String ""E:\Siedler3\Dirk\MenuNetThread.cpp"" (MenuCNetThread_Construct 0x45eee0). Declared in src/s3re/game/texts.h; used by menu_net_thread.cpp."
+0x0069b9b0,texts::kMenuNetThreadInitDone,char[],identified,"String ""Menus::CNetThread: Initialisierung abgeschlossen"" (MenuCNetThread_OnStart 0x45f380). Declared in src/s3re/game/texts.h; used by menu_net_thread.cpp."
+0x006572fc,vtables::kMenuCNetThread,vtable,identified,Menus::CNetThread vtable (RTTI; Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
+0x006572f0,vtables::kMenuCNetThread_sub4,vtable,identified,Menus::CNetThread's handle part at +4 (Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
+0x00657354,vtables::kWaitableValListBase_Menu,vtable,identified,"Vtable stored in Menus::CNetThread's waitable bag list (+0x54) before its base destructor 0x462f80 (~CNetThread 0x45f170). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp."
+0x0069ce0c,texts::kNetMaxExecuteToReceived,char[],identified,"String ""NET: MaxExecuteToReceived: %u, %u"" (CNetThread_OnMaxExecuteTo 0x46d7c0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069cdf0,texts::kNetOnNetNewHost,char[],identified,"String ""NET: OnNetNewHost: %u %i"" (CNetThread_OnNetNewHost 0x46d6a0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d630,texts::kNetSessionDescFlags,char[],identified,"String ""NET: dpsd->dwFlags: %u"" (CNetSession_CloseJoining 0x471510). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d52c,texts::kNetSetPlayerDataNoNetId,char[],identified,"String ""NET: SetPlayerData: no netid known for player %x"" (CNetSession_SetPlayerData 0x470aa0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d560,texts::kNetCreateRemotePlayer,char[],identified,"String ""NET: CreateRemotePlayer mit Id %x"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d350,texts::kLpPlayer,char[],identified,"String ""lpPlayer"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x0069d790,texts::kNetSyncEntry,char[],identified,"String ""NET: Sync entry %x %u"" (CNetSession_CombinedSyncFlags 0x471df0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
+0x006576d0,vtables::kCNetBounceThread,vtable,identified,CNetBounceThread vtable (RTTI; ~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.
+0x006576c4,vtables::kCNetBounceThread_sub4,vtable,identified,CNetBounceThread's handle part at +4 (~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.

@@ -469,9 +469,12 @@ add_library(s3re SHARED
     game/net/lobby_socket_address.cpp
     game/net/lobby_winsock.cpp
     game/net/menu_shared_data.cpp
+    game/net/menu_net_thread.cpp
+    game/net/net_session_small.cpp
     game/net/net_thread.cpp
     game/net/net_thread_base.cpp
     game/net/net_small.cpp
+    game/net/net_thread_step.cpp
     game/net/net_player_setup.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp

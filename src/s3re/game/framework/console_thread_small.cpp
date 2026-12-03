@@ -51,7 +51,7 @@
 //   (CMenuSharedData::~CMenuSharedData 0x467070), freed and cleared.
 //   Called by CConsoleThread::LeaveState. Was App_sub_405600.
 // CConsoleThread::EnterMenus (0x00405450): (flag) ret 4: with +0xb2 (a
-//   network session) and the flag: Net_sub_4700e0 on +0x9c; the menus'
+//   network session) and the flag: CNetSession::ReadConnectionSettings on +0x9c; the menus'
 //   shared data (operator new 0x2dc, CMenuSharedData's constructor
 //   0x466dd0 with +0xa8, +0xac) into +0xa4, the menu draw thread (0x170,
 //   0x492f50 with +0x48, +0x58, +0xa4, the flag dword, +0xbc, 1) into
@@ -327,7 +327,7 @@ void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*) {
 
 namespace {
 
-constexpr std::uintptr_t kNetMenusEntered = 0x004700e0;     // Net_sub_4700e0 (network code)
+constexpr std::uintptr_t kNetMenusEntered = 0x004700e0;     // CNetSession::ReadConnectionSettings (network code)
 constexpr std::uintptr_t kMenuSharedConstruct = 0x00466dd0;  // CMenuSharedData::CMenuSharedData
 constexpr std::uintptr_t kMenuDrawConstruct = 0x00492f50;    // the menu draw thread's constructor
 constexpr std::uintptr_t kMenuNetConstruct = 0x0045eee0;     // the menu net thread's constructor

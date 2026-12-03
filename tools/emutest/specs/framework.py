@@ -2338,7 +2338,7 @@ SPECS += [
 # -- CConsoleThread::EnterMenus (console_thread_small.cpp, wip/console-r8):
 # the thread as cst_thread (+0xb2 0 or 1); the three constructors probed
 # (`this` or, about one call in eight, 0, which reaches the out-of-memory
-# throw, probed as a throw), Net_sub_4700e0, the thread start 0x5b6130,
+# throw, probed as a throw), CNetSession::ReadConnectionSettings, the thread start 0x5b6130,
 # 0x5b56e0, 0x5b5a40 and the window's Lobby_sub_45ae60 probed.
 def cst_menus_thread(rng, pool, args):
     return cst_thread(rng, pool, args) + [(0xb2, rng.choice([0, 1, 1, 0x80]), 1)]
@@ -2346,7 +2346,7 @@ def cst_menus_thread(rng, pool, args):
 
 CST_MENUS_CALLEES = {
     **CST_CALLEES,
-    0x004700e0: (0, "thiscall", "probe"),  # Net_sub_4700e0
+    0x004700e0: (0, "thiscall", "probe"),  # CNetSession::ReadConnectionSettings
     0x00466dd0: (2, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # CMenuSharedData()
     0x00492f50: (6, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu draw thread
     0x0045eee0: (3, "thiscall", "this", lambda m, ecx, args, h: 0 if h % 8 == 0 else None),  # the menu net thread
@@ -4000,6 +4000,7 @@ def ad_flags(rng, pool):
 SPECS += [
     ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44),
     ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20),
+    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20),
     ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c),
     ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0),
     ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24),
