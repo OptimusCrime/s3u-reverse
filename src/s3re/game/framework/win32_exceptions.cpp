@@ -35,6 +35,12 @@
 // Lobby_ThrowSyncError (0x00600170, our name): ThrowDataError's code with
 //   a CSyncError (ThrowInfo 0x68c170). Its callers check that lobby
 //   messages arrive in sync.
+// Lobby_ThrowDataErrorFormatted (0x005fff00, our name; was
+//   Sound_sub_5fff00): cdecl (const string& text, const string& file, line,
+//   const char* format, ...): vsprintf (0x621408) of the format and the
+//   variable arguments into a 4 KB frame buffer, DebugLog of it, then
+//   ThrowDataError's code inlined (the formatted text is only logged).
+//   Three callers in the lobby message parser.
 //
 // Known difference: the original's exception frame destroys the four
 // temporaries of the second message when the exception unwinds its frame;
@@ -53,6 +59,7 @@
 
 #include <windows.h>
 
+#include <cstdarg>
 #include <cstdint>
 #include <cstring>
 #include <vector>
@@ -70,6 +77,9 @@ constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uint32_t kDataErrorBytes = 0x18;  // the Lobby::CDataError object
 constexpr std::int32_t kDecimal = 10;            // _itoa's radix
+constexpr std::uintptr_t kVsprintf = 0x00621408;
+constexpr std::uintptr_t kDebugLog = 0x00428720;
+constexpr std::size_t kFormatBufferBytes = 4096;  // the original's frame buffer (about 0xff8 bytes)
 
 using framework::CException;
 
@@ -90,6 +100,10 @@ void* __fastcall Win32_CException_Construct(void* self, void* edx, const String*
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void* __fastcall Lobby_CDataError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line);
+using ThrowDataErrorFormattedFn = void(__cdecl*)(const String* text, const String* file, std::int32_t line,
+                                                 const char* format, ...);
+void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
+                                           const char* format, ...);
 void* __fastcall Lobby_CSyncError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void* __fastcall Lobby_CReparseError_Construct(void* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line);
@@ -221,6 +235,22 @@ S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_Thr
 // file and line (lobby data that is invalid or out of sync).
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
     ThrowWithLocation(text, file, line, &Lobby_CSyncError_Construct, throw_info::kCSyncError);
+}
+
+S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
+          Original_Lobby_ThrowDataErrorFormatted, Lobby_ThrowDataErrorFormatted);
+
+// Purpose: Throws the lobby's data error after logging a printf-style
+// description (the lobby message parser's checks of message fields).
+void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* file, std::int32_t line,
+                                           const char* format, ...) {
+    char buffer[kFormatBufferBytes];
+    va_list arguments;
+    va_start(arguments, format);
+    reinterpret_cast<int(__cdecl*)(char*, const char*, va_list)>(kVsprintf)(buffer, format, arguments);
+    va_end(arguments);
+    reinterpret_cast<void(__cdecl*)(const char*, ...)>(kDebugLog)(buffer);
+    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct, throw_info::kCDataError);
 }
 
 // ---------------------------------------------------------------------------
@@ -385,6 +415,16 @@ void __fastcall WrongThrowDataError(const String* text, const String* file, std:
     Lobby_ThrowDataError(text, file, line + 1);  // wrong: the line number is off by one
 }
 
+// The formatted thrower through CompareThrow's signature (a format with
+// arguments; the formatted text only goes to DebugLog, which the emulator
+// spec compares).
+void __fastcall OriginalFormatted(const String* text, const String* file, std::int32_t line) {
+    Original_Lobby_ThrowDataErrorFormatted(text, file, line, "id %d, %s %x", line, "field", line >> 3);
+}
+void __fastcall OurFormatted(const String* text, const String* file, std::int32_t line) {
+    Lobby_ThrowDataErrorFormatted(text, file, line, "id %d, %s %x", line, "field", line >> 3);
+}
+
 }  // namespace
 
 S3RE_TEST(Win32Exceptions_MatchOriginal) {
@@ -394,6 +434,7 @@ S3RE_TEST(Win32Exceptions_MatchOriginal) {
                  20000);
     CompareThrow(ctx, Original_Lobby_ThrowDataError, &Lobby_ThrowDataError, 500);
     CompareThrow(ctx, Original_Lobby_ThrowSyncError, &Lobby_ThrowSyncError, 500);
+    CompareThrow(ctx, &OriginalFormatted, &OurFormatted, 500);
 }
 
 S3RE_TEST(Win32Exceptions_ComparisonDetectsWrongImplementation) {

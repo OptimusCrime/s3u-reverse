@@ -15,6 +15,16 @@ def session_desc(rng, pool, args):
 
 
 BY_VALUE_BUFFER = SCRATCH + 6 * SCRATCH_SLOT_BYTES
+TDF_FORMAT = SCRATCH + 20 * SCRATCH_SLOT_BYTES
+TDF_FORMATS = (b"id %d, field %s (%x) %c", b"%d %s", b"bad message %08x: %s, %u/%c", b"no conversions")
+
+
+def tdf_format(rng):
+    """A printf format for Lobby_ThrowDataErrorFormatted (its variable
+    arguments: a number, a text or null, a number, a character)."""
+    text = rng.choice(TDF_FORMATS) + b"\0"
+    return [(TDF_FORMAT + i, c, 1) for i, c in enumerate(text)]
+
 
 
 def by_value_string(rng, pool, args):
@@ -198,6 +208,13 @@ SPECS += [
     Spec("Lobby_ThrowSyncError", 0x00600170, "fastcall",
          [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), anything],
          presets=member_strings((), (0x0, 0x10)), new_fails=0.2, new_fails_size=0x18),
+    # cdecl (text, file, line, format, ...): the formatted text only goes to
+    # DebugLog, which the emulator records by its text.
+    Spec("Lobby_ThrowDataErrorFormatted", 0x005fff00, "cdecl",
+         [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), anything, one_of(WORLD_BASE + TDF_FORMAT),
+          anything, text_or_null, anything, below(256)],
+         presets=lambda rng, pool, args: member_strings((), (0x0, 0x10))(rng, pool, args) + tdf_format(rng),
+         new_fails=0.2, new_fails_size=0x18),
 ]
 
 SPECS += [

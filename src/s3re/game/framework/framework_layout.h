@@ -399,6 +399,15 @@ static_assert(sizeof(CPlayer) == 0x2c);
 static_assert(offsetof(CPlayer, name0c) == 0x0c);
 static_assert(offsetof(CPlayer, name1c) == 0x1c);
 
+// LobbyClient::priv::CLobbyServer (0x20 bytes, no vtable; RTTI name from
+// the Watcom container it sits in): two strings, ordered by +0x10 first
+// (operator< 0x5c4830). What they hold is not known yet.
+struct CLobbyServer {
+    msvc6::String first;   // +0x00
+    msvc6::String second;  // +0x10 the sort key (GetSecond 0x5c4820)
+};
+static_assert(sizeof(CLobbyServer) == 0x20);
+
 // Network session description (DirectX\netsession.cpp; constructors
 // 0x5bb040 and 0x5bb0b0): a copy of DirectPlay's DPSESSIONDESC2 (80 bytes,
 // copied as dwords) and the session name as a string.

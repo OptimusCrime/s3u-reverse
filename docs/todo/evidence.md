@@ -53,37 +53,25 @@ LOGBOOK session entry).
   __EH_prolog, _chkstk, _CxxThrowException (compiler support: they work on
   the caller's frame, an emulator spec has to call them from a stub); the
   float conversion internals (__cfltcvt and helpers).
-- **DirectDraw renderer, what is left (wip/ddraw-render, 2026-11-26).**
-  The fake DirectDraw (`test/fake_ddraw.*`) and the emulator setup
-  (`ddw_*` / `dgd_*` in specs/framework.py: COM probes, import slots of
-  SetRect / SendMessageA / CoCreateInstance patched to probes) cover
-  Ddraw.cpp and most of CGameDrawer. Done in wip/logic-r4: SetDisplayMode
-  0x42ce90, ChangeDisplayMode 0x4c7490, ApplyScreenLayout 0x4c6d40, the
-  CLandscapeSurface constructor 0x54bd30, PlayAmbientSounds 0x4c7730.
-  Not done yet:
-  CGameDrawer's constructor / destructor / Shutdown / EnumDevicesCallback
-  and the display-mode callback 0x5b7810 (not in the function lists yet)
-  need the WCValOrderedVector<CDirectDrawDevice/CDisplayMode> code
-  (0x5b8080 resize, 0x5b8330, 0x5b8560, 0x5b69e0, 0x5b7ec0/0x5b7f40) and
-  ~CDirectDrawDevice 0x5b7670 first (the destructor 0x5b6d70 is done,
-  wip/landscape-r8; so are the landscape renderer 0x54cbd0, now
-  CLandscapeSurface::RenderTerrain, and the frame drawer 0x4b26c0, now
-  CDrawer::DrawFrame: both bounded emulator specs, see their rows).
-  The panel texts are done (wip/text-r6: Dirk::CTextSurface, the CDrawer
-  text helpers 0x4d65e0..0x4d78d0, InitPanelFonts, the message texts,
-  BlitVisibleArea, WideToNarrowString); left in the frame drawer's tree:
-  (CDrawer::DrawPanel 0x4b4d00 is done, wip/panel-r7; slot 1.sav ran it 529
-  times identically; a recording with its menus open would cover more),
-  Render_sub_4c85a0 (the
-  settler drawer, 38 KB, 11,250 instructions; its dumpbin listing desyncs
-  on a jump table, so frontier.py never lists it), CDrawer::SetMouseCursor 0x42cb60 (its callees are
-  done now; it has a catch(...) around DrawSprite that unlocks the mouse
-  surface and rethrows, which needs an exception test), CDrawThread::Draw /
-  FetchDrawData (0x42c710 / 0x42c780). CTextSurface's constructor,
-  destructor and its font deleter 0x4a7d30 need the Watcom skip-list code
-  (0x60b9f0, 0x60bd80, the iterator), and DrawText's wide sibling caller
-  chain is done. WideToNarrowString's rejected-character path (wcstombs
-  -1: an unterminated buffer, errno through TlsGetValue) has no evidence.
+- **DirectDraw renderer: evidence gaps (wip/ddraw-render, 2026-11-26;
+  trimmed ddraw-r13).** Every function the old list named is verified now
+  (CGameDrawer, the Watcom device/mode vectors, the drawer tree,
+  CTextSurface, SetMouseCursor, CDrawThread). Left as evidence gaps:
+  CDrawer::DrawPanel 0x4b4d00 (slot 1.sav ran it 529 times identically; a
+  recording with its menus open would cover more) and
+  WideToNarrowString's rejected-character path (wcstombs -1: an
+  unterminated buffer, errno through TlsGetValue).
+- **Lobby helper thread and session (ddraw-r13).** Left of the
+  DirectX\Dsound.cpp-range lobby code: CHelperThread's constructor
+  0x5c43c0 and destructor 0x5c44a0 (virtual bases CThread / CMessageQueue,
+  a most-derived flag; the vtordisp thunks 0x5e1640.. are identified), its
+  message handler 0x5c4520 (the slot-1 thunk 0x5e16e0: a GetTickCount
+  timed DebugLog, a loop over the lobby's pending messages with a 64 KB
+  frame buffer, and catch (...) handlers 0x5c4595 / 0x5c467e that report
+  and close; 0x5c45e3 is a false start inside it) and CLobbySession's
+  constructor 0x5c4930 (283 instructions, strings and Watcom members).
+  OnStart / Main and CLobbyServer are verified (net/lobby_helper_thread.cpp,
+  net/lobby_server.cpp).
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
