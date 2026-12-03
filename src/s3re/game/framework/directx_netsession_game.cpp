@@ -89,6 +89,15 @@
 //     "lpPlayer" line 621), its session set (0x5c0ee0), inserted into the
 //     sorted player list at +0x90 (as InsertIndex, 4-byte entries, resize
 //     0x429a00). EAX = 1.
+//   GetConnections 0x5bbb00: when the connection list is empty: DPConnect
+//     first when there is no IDirectPlay4A (released again at the end,
+//     0x5c2030); DPEnumConnections(the application GUID at +0x48, or null
+//     for GUID_NULL, CollectConnection 0x5bc1a0, this, 1) (0x5c0890); then
+//     every connection tried with Connect (0x5bb810; through the checked
+//     operator[]): one that throws DPERR_UNAVAILABLE (0x887700FA) is removed
+//     from the list (the entries above it moved down by operator=, the last
+//     one destroyed through its slot 0 with 0) and the exception deleted;
+//     other exceptions go on. EAX = &the connection list.
 //   OnSystemMessage 0x5bcdc0 (msg, size) ret 8: by the DPSYS type (msg+0,
 //     a DebugLog "... empfangen" first where named): CREATEPLAYERORGROUP 3
 //     (player, msg+4 == 1: slot 3 OnCreatePlayer unless the id msg+8 is in
@@ -168,6 +177,7 @@
 #include "game/debug_log.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
+#include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -243,6 +253,7 @@ constexpr std::uintptr_t kIndexDeletePlayer = 0x005bd240;
 constexpr std::uintptr_t kShortcutConstruct = 0x005ba380;      // CConnectionShortcut(provider, data, size, name, flags)
 constexpr std::uintptr_t kShortcutCopyConstruct = 0x005ba5f0;
 constexpr std::uintptr_t kPlayerListResize = 0x00429a00;       // WCBareVectorBase<CPlayer*>::resize
+constexpr std::uintptr_t kDPEnumConnections = 0x005c0890;      // (application GUID*, callback, context, flags)
 constexpr std::uintptr_t kDirectPlayExceptionConstruct = 0x005bfdb0;  // CDirectPlayException(hr, where, 1)
 constexpr std::uintptr_t kCxxThrowException = 0x0061f027;             // _CxxThrowException (stdcall)
 constexpr std::uint32_t kDirectPlayExceptionBytes = 0x20;
@@ -258,6 +269,9 @@ constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::uint32_t kEnumPlayersCallback = 0x005bc5f0;
 constexpr std::uint32_t kEnumSessionsCallback = 0x005bc580;
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
+constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
+constexpr std::uint32_t kCollectConnectionCallback = 0x005bc1a0;
+constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
 constexpr std::uint32_t kEnumSessionsStopAsync = 0x20;       // DPENUMSESSIONS_STOPASYNC
 constexpr std::uint32_t kFindSessionMilliseconds = 20000;
@@ -1220,14 +1234,16 @@ void ClearShortcuts(VectorBase* list) {
     list->length = 0;
 }
 
-// Startup's catch: a CDirectPlayException* with DPERR_NOTLOBBIED (or a null
-// one, whose code the original's catch reads and faults on).
-int NotLobbiedFilter(const EXCEPTION_RECORD* record, CaughtException* caught) {
+// The catches that keep one error code: a CDirectPlayException* with
+// `code` (or a null one, whose code the original's catch reads and faults
+// on: the handler does the same); other codes go on (the original
+// rethrows them).
+int CodeFilter(const EXCEPTION_RECORD* record, CaughtException* caught, std::uint32_t code) {
     if (DirectPlayExceptionFilter(record, caught) != EXCEPTION_EXECUTE_HANDLER) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    if (caught->object != nullptr && CodeOf(caught->object) != kDPErrNotLobbied) {
-        return EXCEPTION_CONTINUE_SEARCH;  // the original rethrows it
+    if (caught->object != nullptr && CodeOf(caught->object) != code) {
+        return EXCEPTION_CONTINUE_SEARCH;
     }
     return EXCEPTION_EXECUTE_HANDLER;
 }
@@ -1240,7 +1256,7 @@ bool TakeConnectionSettings(CGameNetSession* session) {
     __try {
         Call(kDPLGetConnectionSettings, session, 0, Ptr(settings), Ptr(&size));
         return true;
-    } __except (NotLobbiedFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
+    } __except (CodeFilter(GetExceptionInformation()->ExceptionRecord, &caught, kDPErrNotLobbied)) {
     }
     if (caught.object == nullptr) {
         CodeOf(nullptr);  // faults like the original's catch
@@ -1478,6 +1494,103 @@ S3RE_HOOK(0x005bc770, DirectX_CGameNetSession_CollectPlayer, CollectPlayerFn,
 
 
 // ---------------------------------------------------------------------------
+// CGameNetSession::GetConnections
+// ---------------------------------------------------------------------------
+
+namespace {
+
+std::uint32_t ShortcutAt(const VectorBase* list, std::int32_t n) {
+    return list->data + static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(CConnectionShortcut));
+}
+
+// The try block of GetConnections' loop: the checked operator[] and
+// Connect.
+void ConnectAt(CGameNetSession* session, std::uint32_t i) {
+    VectorBase* const list = &session->shortcuts;
+    const std::uint32_t at = watcom::CheckedIndex(list, static_cast<std::int32_t>(i),
+                                                  [list] { return Call(kShortcutBareResize, list, 1); });
+    Call(kSessionConnect, session, ShortcutAt(list, static_cast<std::int32_t>(at)));
+}
+
+void TryConnectAt(CGameNetSession* session, std::uint32_t i, CaughtException* caught) {
+    __try {
+        ConnectAt(session, i);
+    } __except (CodeFilter(GetExceptionInformation()->ExceptionRecord, caught, kDPErrUnavailable)) {
+    }
+}
+
+// The catch body: the connection removed (removeAt() inlined: the position
+// clamped into the list).
+void RemoveShortcutAt(VectorBase* list, std::uint32_t i) {
+    if (list->length == 0) {
+        return;
+    }
+    const auto last = static_cast<std::int32_t>(list->length - 1);
+    auto at = static_cast<std::int32_t>(i);
+    if (at < 0) {
+        at = 0;
+    } else if (at > last) {
+        at = last;
+    }
+    for (std::int32_t k = at; k < static_cast<std::int32_t>(list->length - 1); ++k) {
+        Call(kShortcutAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(ShortcutAt(list, k))),
+             ShortcutAt(list, k + 1));
+    }
+    Virtual(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                ShortcutAt(list, static_cast<std::int32_t>(list->length) - 1))),
+            kSlotDelete, 0);
+    --list->length;
+    --list->filled;
+}
+
+}  // namespace
+
+// Purpose: the list of connections (service providers) DirectPlay offers
+// for the game; built on the first call, without the ones that cannot be
+// used.
+VectorBase* __fastcall DirectX_CGameNetSession_GetConnections(void* self, void*) {
+    CGameNetSession* const session = AsSession(self);
+    VectorBase* const list = &session->shortcuts;
+    if (list->length != 0) {
+        return list;
+    }
+    bool created = false;
+    if (session->play.play == nullptr) {
+        created = true;
+        Call(kDPConnect, self);
+    }
+    const auto* const application =
+        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(session->unk48));
+    const bool anyApplication = std::memcmp(application, &g_guidNull, sizeof(framework::Guid)) == 0;
+    Call(kDPEnumConnections, self, anyApplication ? 0 : Ptr(application), kCollectConnectionCallback, Ptr(self),
+         kEnumConnectionsFlags);
+    std::uint32_t i = 0;
+    while (i < list->length) {
+        CaughtException caught;
+        TryConnectAt(session, i, &caught);
+        if (!caught.caught) {
+            ++i;
+            continue;
+        }
+        if (caught.object == nullptr) {
+            CodeOf(nullptr);  // faults like the original's catch
+        }
+        RemoveShortcutAt(list, i);
+        msvc6::DeleteCaughtException(caught.object);
+    }
+    if (created) {
+        Call(kReleasePlay, self);
+    }
+    return list;
+}
+
+using GetConnectionsFn = VectorBase*(__fastcall*)(void* self, void* edx);
+
+S3RE_HOOK(0x005bbb00, DirectX_CGameNetSession_GetConnections, GetConnectionsFn,
+          Original_DirectX_CGameNetSession_GetConnections, DirectX_CGameNetSession_GetConnections);
+
+
+// ---------------------------------------------------------------------------
 // Tests: each case runs one member through the original and ours on the
 // same scene (test/scene.h). The session, its vectors and the players live
 // in the scene with the fake thiscall vtable (their virtual members, the
@@ -1507,6 +1620,7 @@ constexpr std::size_t kFrom = 0xa10;          // Receive's third argument
 constexpr std::size_t kShortcut = 0xb00;      // a CConnectionShortcut
 constexpr std::size_t kOut = 0xc00;           // a SessionDesc
 constexpr std::size_t kDesc = 0xc80;          // a DPSESSIONDESC2
+constexpr std::size_t kGuid = 0xe00;          // a GUID
 constexpr std::size_t kList = 0xd00;          // the player list of GetPlayers (+0x90)
 constexpr std::size_t kListData = 0xd40;      // its entries (up to 16)
 constexpr std::uint32_t kListSlots = 32;      // its virtual members: slots 32.. of the fake vtable
@@ -1550,6 +1664,26 @@ std::uint32_t SettingsEffect(game::CGameData* d, std::uint32_t self, const std::
         ThrowIfFailed(static_cast<std::int32_t>(kDPErrNotLobbied), texts::kDPOpen);
     }
     return MayThrow(d, self, args);
+}
+
+// Connect: sometimes DPERR_UNAVAILABLE.
+std::uint32_t ConnectEffect(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
+    if (Chance(1, 4)) {
+        ThrowIfFailed(static_cast<std::int32_t>(kDPErrUnavailable), texts::kDPOpen);
+    }
+    return MayThrow(d, self, args);
+}
+
+// DPEnumConnections: the list gets entries (as the callback would add).
+std::uint32_t EnumConnectionsEffect(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
+    const std::uint32_t eax = MayThrow(d, self, args);
+    const std::uint32_t capacity = Get32(kSession + 0x2c + 0x0c);
+    if (Get32(kSession + 0x2c + 8) != 0 && capacity != 0) {
+        const std::uint32_t length = 1 + Rand() % capacity;
+        Put32(kSession + 0x2c + 0x14, length);
+        Put32(kSession + 0x2c + 0x10, length);
+    }
+    return eax;
 }
 
 // The fake clock and Sleep (the import entries are patched during a run).
@@ -1624,6 +1758,18 @@ void Setup(test::Rng& rng) {
     RandomVector(rng, kSession + 0x2c, kShortcutData, 4, 0);
     RandomVector(rng, kList, kListData, kMaxIndex - 1, kListSlots);
     Put32(kSession + 0x90, SceneAt(kList));
+    // The application GUID (+0x48 points to it): GUID_NULL or another.
+    Put32(kSession + 0x48, SceneAt(kGuid));
+    std::memcpy(ScenePtr(kGuid), &g_guidNull, 16);
+    if (rng.Chance(1, 2)) {
+        ScenePtr(kGuid)[rng.Below(16)] ^= 1;
+    }
+    if (rng.Chance(1, 4)) {
+        Put32(kSession + 4, 0);  // no IDirectPlay4A yet
+    }
+    if (rng.Chance(1, 2)) {
+        Put32(kSession + 0x2c + 0x14, 0);  // an empty connection list
+    }
     for (std::uint32_t i = 0; i < kMaxIndex; ++i) {
         const std::size_t entry = kIndexData + 8 * i;
         Put32(entry, 1 + rng.Below(40));
@@ -1782,7 +1928,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(0, 0x005bb520, Returns);  // ~CGameNetSession (for the scalar deleting destructor)
     S3RE_STUB(1, kThrowAssertmentFailed, Returns);
     S3RE_STUB(0, kIndexDeletePlayer, Returns);
-    S3RE_STUB(1, kSessionConnect, MayThrow);
+    S3RE_STUB(1, kSessionConnect, ConnectEffect);
     S3RE_STUB(0, kDPLConnect, MayThrow);
     S3RE_STUB(3, kDPLGetConnectionSettings, SettingsEffect);
     S3RE_STUB(2, kDPGetSessionDesc, MayThrow);
@@ -1790,6 +1936,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(5, kShortcutConstruct, MayThrow);
     S3RE_STUB(1, kShortcutCopyConstruct, MayThrow);
     S3RE_STUB(1, kPlayerListResize, Returns);
+    S3RE_STUB(4, kDPEnumConnections, EnumConnectionsEffect);
 #undef S3RE_STUB
 }
 
@@ -1936,6 +2083,7 @@ const Op* Ops(std::size_t* count, bool wrong) {
                     System),
             S3RE_OP("SessionCollectConnection", 0x005bc1a0, DirectX_CGameNetSession_CollectConnection, ~0u, Session,
                     EnumConnection),
+            S3RE_OP("SessionGetConnections", 0x005bbb00, DirectX_CGameNetSession_GetConnections, ~0u, Session, None),
             S3RE_OP("SessionCollectPlayer", 0x005bc770, DirectX_CGameNetSession_CollectPlayer, ~0u, Session,
                     EnumPlayer),
         };
