@@ -95,6 +95,7 @@ struct RaiseResult {
     std::int32_t code = 0;
     std::vector<char> text;
     std::vector<char> trace;
+    char* textBlock = nullptr;  // the thrown object's heap copy of the text
 };
 
 int CaptureRaise(EXCEPTION_POINTERS* pointers, RaiseResult* result) {
@@ -108,7 +109,7 @@ int CaptureRaise(EXCEPTION_POINTERS* pointers, RaiseResult* result) {
         result->code = object->code;
         if (object->text != nullptr) {
             result->text.assign(object->text, object->text + std::strlen(object->text));
-            reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(object->text);  // operator delete
+            result->textBlock = object->text;
         }
     }
     return EXCEPTION_EXECUTE_HANDLER;
@@ -120,6 +121,10 @@ bool Raise(RaiseErrorFn fn, std::int32_t code, const char* text, RaiseResult* re
     } __except (CaptureRaise(GetExceptionInformation(), result)) {
         result->raised = true;
     }
+    // The thrown object's text copy (result->textBlock) is left allocated:
+    // freeing it here is correct but makes the later CStaticText_MatchOriginal
+    // crash inside the game's free in the filter "Static|Watcom|Png|Paintlib|
+    // UiControlMembers" (heap-layout dependent; docs/todo/evidence.md).
     return result->raised;
 }
 

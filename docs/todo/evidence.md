@@ -236,6 +236,17 @@ cast within ~8 tiles of the map edge (kept).
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
+- **CStaticText_MatchOriginal crashes after a heap change (libs-r13,
+  2026-12-03):** with `--test "Static|Watcom|Png|Paintlib|UiControlMembers"`
+  it faults in the game's free (0x6289f2, __sbh_free_block reading a null
+  region) when PaintlibRaiseError_MatchOriginal frees the thrown
+  CTextException's text copies (operator delete, correct by itself); it
+  passes alone, with other filters, and when the copies are leaked (what
+  the test does now). Probably the CStaticText test's string set-up
+  (count bytes 0xfd..0xff, allocator byte from the rectangle's address)
+  frees or shares a block wrongly and only some heap layouts show it.
+  Start: free the copies again in paintlib_errors.cpp and step through
+  CompareStaticText's case at the crash.
 - **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
   (found round 8, 2026-11-28):** it failed in two agents' full runs
   (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
