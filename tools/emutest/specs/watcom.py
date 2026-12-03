@@ -1182,3 +1182,22 @@ SPECS += [Spec(_name, _address, "thiscall", [LC_INSERT_INDEX, one_of(WORLD_BASE 
               ("LobbyPlayerVector_InsertAt", 0x005e04e0, 0x54, 0x005da0a0, 0x005da500),
               ("PrivateChatVector_InsertAt", 0x005df950, 0x17c, 0x005dc660, 0x005dc7a0),
               ("SocketAddressVector_InsertAt", 0x005def20, 0x24, 0x005ecd50, 0x005ed590))]
+
+
+# WCValSortedVector<CPrivateChat>::find (0x5dfbe0): the vector at world 0
+# (FAKE_VTABLE; slot 3 base_find_with_index probed, the index written),
+# the value at world 0x400, the result at 0x500; CPrivateChat's
+# constructor / destructor probed, operator= probed with a stack argument
+# (the default chat, a local) recorded as "local".
+def _local_or(machine, ecx, args):
+    return tuple("local" if 0x00200000 <= a < 0x00300000 else a for a in args)
+
+
+SPECS += [
+    Spec("PrivateChatVector_Find", 0x005dfbe0, "thiscall", [one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x500)],
+         presets=lambda rng, pool, args: [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + SCRATCH, 4),
+                                          (0x14, rng.choice([0, 1, 2, 5, rng.getrandbits(32)]), 4)],
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lc_find_index},
+         callees={0x005dc4e0: (0, "thiscall", "this"), 0x005dc6f0: (0, "thiscall", "probe"),
+                  0x005dc7a0: (1, "thiscall", "this", None, _local_or)}),
+]

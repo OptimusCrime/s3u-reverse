@@ -53,6 +53,13 @@
 // up (the block re-read each time), the value assigned at index. Length
 // and filled incremented, EAX = 1. (The unwind states only call the
 // placement delete of the element under construction: nothing undone.)
+// WCValSortedVector<CPrivateChat>::find (0x005dfbe0) (const CPrivateChat&
+// value, CPrivateChat& result) ret 8: a non-empty vector and the vtable's
+// slot 3 (base_find_with_index(value, 1, &index), index starting at 0)
+// non-zero -> result = the element at index (operator= 0x5dc7a0), EAX =
+// 1; else result = a default-constructed CPrivateChat (a local:
+// constructor 0x5dc4e0, operator=, destructor 0x5dc6f0; the destructor
+// also when operator= throws), EAX = 0.
 // The copy part of WCValOrderedVector<Lobby::CSocketAddress> (0x005e11c0)
 // (const vector& other) ret 4: as the dword copy above, with 0x24-byte
 // elements copy-constructed (0x5ecd50). EAX: capacity (<= 0), 0 (operator
@@ -60,11 +67,14 @@
 // the placement delete of the element under construction: nothing is
 // undone.)
 
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+
+#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -82,6 +92,7 @@ std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* e
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(VectorBase* self, void* edx, std::uint32_t other);
 std::uint32_t __fastcall SocketAddressVector_CopyPart(VectorBase* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t result);
 using LobbyVector2Fn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index, std::uint32_t value);
 std::uint32_t __fastcall PrivateChatVector_InsertAt(VectorBase* self, void* edx, std::uint32_t index,
@@ -101,6 +112,10 @@ constexpr std::uintptr_t kPrivateChatCopy = 0x005dc660;  // LobbyClient::CPrivat
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;    // the address record's operator=
 constexpr std::uintptr_t kAddressDeleting = 0x005e04c0;  // CSocketAddress's deleting destructor
 constexpr std::uint32_t kPlayerSize = 0x54;
+constexpr std::uintptr_t kPrivateChatConstruct = 0x005dc4e0;  // LobbyClient::CPrivateChat::CPrivateChat()
+constexpr std::uintptr_t kPrivateChatDestroy = 0x005dc6f0;    // LobbyClient::CPrivateChat::~CPrivateChat
+constexpr int kSlotFindWithIndex = 3;      // the sorted vector's base_find_with_index(value, mode, int* index)
+constexpr std::uint32_t kFindModeIndex = 1;
 constexpr std::uintptr_t kResizeAddresses = 0x005deca0;  // the bare resizes the index checks call
 constexpr std::uintptr_t kResize5df470 = 0x005df470;
 constexpr std::uintptr_t kResize5e1460 = 0x005e1460;
@@ -287,6 +302,18 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
     return 1;
 }
 
+// The default result: a local CPrivateChat assigned to the result.
+void AssignDefaultChat(std::uint32_t result) {
+    std::uint8_t local[kPrivateChatSize];
+    const auto localAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(local));
+    reinterpret_cast<This0Fn>(kPrivateChatConstruct)(local, nullptr);
+    __try {
+        CallOn(kPrivateChatAssign, result, localAddress);
+    } __finally {
+        reinterpret_cast<This0Fn>(kPrivateChatDestroy)(local, nullptr);
+    }
+}
+
 const VectorBase* AsVector(std::uint32_t address) {
     return reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(address));
 }
@@ -416,6 +443,27 @@ S3RE_HOOK(0x005def20, SocketAddressVector_InsertAt, LobbyVector2Fn, Original_Soc
 std::uint32_t __fastcall SocketAddressVector_InsertAt(VectorBase* self, void* /*edx*/, std::uint32_t index,
                                                       std::uint32_t value) {
     return InsertAt(self, static_cast<std::int32_t>(index), value, kAddressElement);
+}
+
+S3RE_HOOK(0x005dfbe0, PrivateChatVector_Find, LobbyVector2Fn, Original_PrivateChatVector_Find,
+          PrivateChatVector_Find);
+
+// Purpose: looks up a private chat in a sorted vector; a copy of it, or an
+// empty chat when it isn't there.
+std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* /*edx*/, std::uint32_t value,
+                                                std::uint32_t result) {
+    std::int32_t index = 0;
+    if (self->length != 0) {
+        using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value, std::uint32_t mode,
+                                                  std::int32_t* index);
+        const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
+        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
+            CallOn(kPrivateChatAssign, result, Element(self, index, kPrivateChatSize));
+            return 1;
+        }
+    }
+    AssignDefaultChat(result);
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -887,6 +935,160 @@ S3RE_TEST(LobbyVectorInsert_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     const InsertOp ops[1] = {{"WrongInsert", Original_PlayerVector_InsertAt, &WrongInsert, kPlayerSize}};
     CompareInserts(probe, ops, 300, 0);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::watcom
+
+// LobbyVectorFind: the find on a vector in a 0x2000-byte world (its block
+// at +0x100), the value at +0x40 and the result at +0x80; the vtable's
+// slot 3 a fake that logs, writes a random index (within the length) and
+// returns a random result; the CPrivateChat constructor, operator= and
+// destructor logged stubs (operator= sometimes throws). Addresses in the
+// log: relative in the world, "local" (1) otherwise. Compared: EAX, whether
+// it threw, the log, the world.
+namespace s3re::watcom {
+namespace {
+
+constexpr std::uint32_t kFindWorldBytes = 0x2000;
+std::uint8_t* g_findWorld = nullptr;
+std::vector<test::StubCall>* g_findCalls = nullptr;
+std::uint32_t g_findIndex = 0;
+std::uint32_t g_findFound = 0;
+bool g_findThrows = false;
+
+std::uint32_t FindPlace(std::uint32_t address) {
+    const auto world = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_findWorld));
+    return address - world < kFindWorldBytes ? address - world : 1;
+}
+
+std::uint32_t __fastcall FindSlot(void* self, void*, std::uint32_t value, std::uint32_t mode, std::int32_t* index) {
+    const auto at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(index));
+    g_findCalls->push_back({0xF3, FindPlace(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self))),
+                            {FindPlace(value), mode, FindPlace(at), static_cast<std::uint32_t>(*index)}});
+    *index = static_cast<std::int32_t>(g_findIndex);
+    return g_findFound;
+}
+
+std::uintptr_t g_findVtable[4] = {};
+
+void* __fastcall FindDummyDelete(void* self, void*, std::uint32_t) { return self; }
+
+void FindThrow() {
+    using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+    static std::uintptr_t vtable[1] = {};
+    static std::uintptr_t object[2] = {};
+    vtable[0] = reinterpret_cast<std::uintptr_t>(&FindDummyDelete);
+    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
+    void* thrown = object;
+    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(game::throw_info::kCHResultPointer));
+}
+
+bool CallFind(LobbyVector2Fn fn, VectorBase* self, std::uint32_t value, std::uint32_t result, std::uint32_t* eax) {
+    __try {
+        *eax = fn(self, nullptr, value, result);
+        return false;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return true;
+    }
+}
+
+struct FindRun {
+    std::uint32_t eax = 0;
+    bool threw = false;
+    std::vector<test::StubCall> calls;
+    std::vector<std::uint8_t> world;
+};
+
+FindRun RunFind(LobbyVector2Fn fn, const std::vector<std::uint8_t>& start) {
+    FindRun run;
+    static std::vector<std::uint8_t> world;
+    world = start;
+    g_findWorld = world.data();
+    g_findCalls = &run.calls;
+    g_findVtable[3] = reinterpret_cast<std::uintptr_t>(&FindSlot);
+    auto* const self = reinterpret_cast<VectorBase*>(world.data());
+    const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world.data()));
+    self->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_findVtable));
+    self->data = base + 0x100;
+    {
+        test::CalleeStubs stubs;
+        stubs.SetWorld(reinterpret_cast<game::CGameData*>(world.data()));
+        using A = const std::uint32_t*;
+        stubs.Install<0, kPrivateChatConstruct>([](game::CGameData* w, std::uint32_t self, A) {
+            const auto at = self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(w));
+            g_findCalls->push_back({kPrivateChatConstruct, FindPlace(at), {}});
+            return at;
+        });
+        stubs.Install<0, kPrivateChatDestroy>([](game::CGameData* w, std::uint32_t self, A) {
+            const auto at = self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(w));
+            g_findCalls->push_back({kPrivateChatDestroy, FindPlace(at), {}});
+            return 0u;
+        });
+        stubs.Install<1, kPrivateChatAssign>([](game::CGameData* w, std::uint32_t self, A a) {
+            const auto at = self + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(w));
+            g_findCalls->push_back({kPrivateChatAssign, FindPlace(at), {FindPlace(a[0])}});
+            if (g_findThrows) {
+                FindThrow();
+            }
+            return at;
+        });
+        run.threw = CallFind(fn, self, base + 0x40, base + 0x80, &run.eax);
+    }
+    std::memset(self, 0, sizeof(VectorBase));
+    run.world = world;
+    return run;
+}
+
+// Wrong: the index ignored (always the first element).
+std::uint32_t __fastcall WrongFind(VectorBase* self, void* /*edx*/, std::uint32_t value, std::uint32_t result) {
+    std::int32_t index = 0;
+    if (self->length != 0) {
+        using FindFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::int32_t*);
+        const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
+        if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
+            CallOn(kPrivateChatAssign, result, self->data);
+            return 1;
+        }
+    }
+    AssignDefaultChat(result);
+    return 0;
+}
+
+void CompareFind(test::Context& ctx, LobbyVector2Fn ours, int cases) {
+    std::vector<std::uint8_t> start(kFindWorldBytes);
+    for (int n = 0; n < cases; ++n) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(start.data(), start.size());
+        auto* const v = reinterpret_cast<VectorBase*>(start.data());
+        v->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(8);
+        g_findIndex = v->length == 0 ? 0 : rng.Below(v->length);
+        g_findFound = rng.Chance(1, 3) ? 0 : rng.Next32() | 1;
+        g_findThrows = rng.Chance(1, 4);
+        const FindRun a = RunFind(Original_PrivateChatVector_Find, start);
+        const FindRun b = RunFind(ours, start);
+        bool same = S3RE_EXPECT_EQ(a.threw, b.threw);
+        if (!a.threw) {
+            same &= S3RE_EXPECT_EQ(a.eax, b.eax);
+        }
+        same &= S3RE_EXPECT(a.calls == b.calls);
+        same &= S3RE_EXPECT(a.world == b.world);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u, index %u, found %u, throws %d", n, v->length,
+                     g_findIndex, g_findFound, g_findThrows ? 1 : 0);
+            return;
+        }
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyVectorFind_MatchOriginal) { CompareFind(ctx, &PrivateChatVector_Find, 2000); }
+
+S3RE_TEST(LobbyVectorFind_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareFind(probe, &WrongFind, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
