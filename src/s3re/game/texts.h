@@ -127,6 +127,22 @@ inline constexpr GameText kProtocolFile{0x7a34fc};      // "E:\Siedler3\Dirk\pro
 inline constexpr GameText kNewDataName{0x7a3570};       // "lpNewData"
 inline constexpr GameText kDuringResize{0x7a355c};      // "PROT: During Resize"
 inline constexpr GameText kDuringAppend{0x7a3548};      // "PROT: During Append"
+// The protocol messages' checks (net/protocol_messages.cpp)
+inline constexpr GameText kDataAccessError{0x7a351c};    // "LOB: Data access error! iIndex %i iUsed %i"
+inline constexpr GameText kIndexBelowUsed{0x7a34ec};     // "iIndex < iUsed"
+inline constexpr GameText kDataLengthAtLeast4{0x7a37d4};  // "data.Length () >= 4"
+// "PROT: Die Nachricht umfaßt nicht mindestens den Header. %i" (the message is shorter than its header)
+inline constexpr GameText kMessageWithoutHeader{0x7a3844};
+inline constexpr GameText kHeaderSizeAtLeast4{0x7a37bc};  // "GetHeader ().Size >= 4"
+inline constexpr GameText kSizeCoversRead{0x7a37e8};      // "GetSize () >= pos + iSize"
+inline constexpr GameText kDatasizeWithinMax{0x7a37a4};   // "iDatasize <= iMaxSize"
+inline constexpr GameText kInvalidMessageLength{0x7a3710};  // "Ungültige Länge der Nachricht %i %i" (invalid message length)
+// "(GetSize () - sizeof (MsgHeader)) == sizeof (unsigned int)"
+inline constexpr GameText kMessageIdPayloadSize{0x7a38a4};
+// "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int)"
+inline constexpr GameText kDwordPayloadSize{0x7a26ec};
+// "GetSize () >= pos + (retval.length () + 1) * sizeof (_TCHAR)"
+inline constexpr GameText kSizeCoversString{0x7a3804};
 inline constexpr GameText kAnimationNotFound{0x7a2e9c};  // "GFX: Animation not found %u:%u"
 inline constexpr GameText kColorIndexedAnimationNotFound{0x7a2ebc};  // "GFX: ColorIndexedAnimation not found %u:%u"
 inline constexpr GameText kShadowAnimationNotFound{0x7a2ee8};  // "GFX: ShadowAnimation not found %u:%u"

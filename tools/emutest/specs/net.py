@@ -156,3 +156,266 @@ SPECS += [
     Spec("CNetThreadBase_OnStart", 0x0046a090, "thiscall", [], callees=NTB_CALLEES,
          globals=lambda rng, pool, args: [(0x007e9168, WORLD_BASE + SCRATCH, 4)]),
 ]
+
+
+
+# -- wip/protocol-r14: the lobby protocol messages (protocol_messages.cpp).
+# A message (CLMGeneric, or the CMemoryBlock part of a CLMMessageBlock) at
+# world 0 with its bytes in scratch slot 1, another one at scratch slot 0
+# (BLOCK_OTHER) with its bytes in slot 2: used sizes around the header's 4
+# bytes, a header with a message id and a size word near the used size, a
+# few zero bytes in the payload (texts for ReadString). The block's resend
+# fields at +0x14..+0x20 (resends around 0..4). Out pointers in slot 3
+# (BLOCK_SOURCE, also the received bytes of ConstructFromData), a read
+# offset in slot 4, a std::string in slot 5 with its text in slot 6, a
+# result string in slot 7. The checks that fail run ThrowDataError
+# (Formatted) as code up to the compared _CxxThrowException.
+PROTOCOL_OFFSET = SCRATCH + 4 * SCRATCH_SLOT_BYTES
+PROTOCOL_STRING = SCRATCH + 5 * SCRATCH_SLOT_BYTES
+PROTOCOL_STRING_TEXT = SCRATCH + 6 * SCRATCH_SLOT_BYTES
+PROTOCOL_RESULT = SCRATCH + 7 * SCRATCH_SLOT_BYTES
+
+
+def protocol_message_fields(rng, at: int, data: int):
+    used = rng.choice([0, 1, 3, 4, 4, 5, 8, 8, 12, 16, rng.randrange(0x40)])
+    has_data = used != 0 or rng.random() < 0.5
+    reserved = rng.choice([used, (used + 15) & ~15, rng.randrange(0x50)])
+    fields = [(at + 4, WORLD_BASE + data if has_data else 0, 4), (at + 8, reserved, 4),
+              (at + 0xc, used if has_data else 0, 4)]
+    if has_data:
+        size = rng.choice([used, used, 8, 4, 3, 0, rng.randrange(0x50)])
+        fields += [(data, rng.choice([0, 1, 2, 2, 3, 254, 255, rng.randrange(256)]), 1),
+                   (data + 1, rng.choice([0, rng.randrange(256)]), 1), (data + 2, size, 2)]
+        for _ in range(rng.randrange(4)):
+            fields.append((data + 4 + rng.randrange(max(1, used)), 0, 1))
+    return fields
+
+
+def memory_block_world(rng, pool, args):
+    """A CMemoryBlock at world offset 0 (CheckedAt)."""
+    return protocol_message_fields(rng, 0, BLOCK_DATA)
+
+
+def protocol_world(rng, pool, args):
+    # The messages' CMemoryBlock lies at +4 (after the vtable).
+    fields = protocol_message_fields(rng, 4, BLOCK_DATA)
+    fields += protocol_message_fields(rng, BLOCK_OTHER + 4, BLOCK_OTHER_DATA)
+    fields += [(0x14, rng.getrandbits(32), 4), (0x18, rng.getrandbits(32), 4), (0x1c, rng.getrandbits(32), 4),
+               (0x20, rng.choice([0, 1, 2, 3, 4, 4, rng.randrange(-1, 7) & 0xFFFFFFFF]), 4),
+               (PROTOCOL_OFFSET, rng.choice([0, 0, 1, 4, rng.randrange(0x40), rng.getrandbits(32)]), 4)]
+    # The received bytes of ConstructFromData: their header's size word.
+    fields += [(BLOCK_SOURCE + 2, rng.choice([0, 4, 8, rng.randrange(0x40), rng.getrandbits(16)]), 2)]
+    # A std::string (WriteString): no buffer, or a text of some length.
+    length = rng.choice([0, 1, 5, rng.randrange(0x30)])
+    has_text = rng.random() < 0.8
+    fields += [(PROTOCOL_STRING + 4, WORLD_BASE + PROTOCOL_STRING_TEXT if has_text else 0, 4),
+               (PROTOCOL_STRING + 8, length if has_text else 0, 4), (PROTOCOL_STRING + 0xc, length | 31, 4)]
+    fields += [(PROTOCOL_STRING_TEXT + i, rng.randint(1, 255), 1) for i in range(length)]
+    fields.append((PROTOCOL_STRING_TEXT + length, 0, 1))
+    return fields
+
+
+PROTOCOL_OUT = one_of(WORLD_BASE + BLOCK_SOURCE)
+PROTOCOL_READ_OFFSET = one_of(0, WORLD_BASE + PROTOCOL_OFFSET, WORLD_BASE + PROTOCOL_OFFSET)
+PROTOCOL_OTHER = one_of(WORLD_BASE + BLOCK_OTHER)
+
+
+def protocol_value(rng, pool) -> int:
+    return rng.choice([0, 1, rng.getrandbits(32)])
+
+
+def protocol_count(rng, pool) -> int:
+    return rng.choice([0, 1, 4, rng.randrange(0x20), rng.randrange(0x60)])
+
+
+def protocol_index(rng, pool) -> int:
+    return rng.choice([0, 1, 3, 4, rng.randrange(0x44), rng.getrandbits(32)])
+
+
+def protocol_max_size(rng, pool) -> int:
+    return rng.choice([0, 4, 8, rng.randrange(0x40), rng.getrandbits(32)])
+
+
+SPECS += [
+    Spec("Lobby_MemoryBlock_CheckedAt", 0x00600f10, "thiscall", [protocol_index], presets=memory_block_world,
+         exempt_blocks=(0x6010f8, 0x601100, 0x601104, 0x60110a, 0x601113)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMGeneric_GetHeader", 0x00602ff0, "thiscall", [PROTOCOL_OUT], presets=protocol_world,
+         exempt_blocks=(0x6031dc, 0x6031e6, 0x6031ea, 0x6031f0, 0x6031f9)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMGeneric_GetSize", 0x006021b0, "thiscall", [], presets=protocol_world),
+    # AL: the upper bytes of EAX are those of the original's stack temporary.
+    Spec("Lobby_CLMGeneric_GetId", 0x006021a0, "thiscall", [], presets=protocol_world, eax_mask=0xFF),
+    Spec("Lobby_CLMGeneric_GetData", 0x00602580, "thiscall", [], presets=protocol_world,
+         exempt_blocks=(0x602758, 0x602760, 0x602764, 0x60276a, 0x602773)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMGeneric_Write", 0x006027f0, "thiscall", [PROTOCOL_OUT, protocol_count], presets=protocol_world,
+         new_fails=0.05),
+    Spec("Lobby_CLMGeneric_WriteString", 0x00602830, "thiscall", [one_of(WORLD_BASE + PROTOCOL_STRING)],
+         presets=protocol_world, new_fails=0.05),
+    Spec("Lobby_CLMGeneric_Read", 0x00602850, "thiscall", [PROTOCOL_OUT, below(12), PROTOCOL_READ_OFFSET],
+         presets=protocol_world,
+         exempt_blocks=(0x602a54, 0x602a5e, 0x602a62, 0x602a68, 0x602a71)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMGeneric_ReadDword", 0x00602e20, "thiscall", [PROTOCOL_READ_OFFSET], presets=protocol_world),
+    Spec("Lobby_CLMGeneric_ReadString", 0x00602af0, "thiscall",
+         [one_of(WORLD_BASE + PROTOCOL_RESULT), PROTOCOL_READ_OFFSET], presets=protocol_world, new_fails=0.05,
+         exempt_blocks=(0x602bbc,)),  # dead: CheckedAt returned null (data at address 0; the header read before faults)
+    Spec("Lobby_CLMGeneric_ConstructFromData", 0x00601ef0, "thiscall",
+         [one_of(0, WORLD_BASE + BLOCK_SOURCE, WORLD_BASE + BLOCK_SOURCE), protocol_count, protocol_max_size],
+         presets=protocol_world, new_fails=0.05,
+         exempt_blocks=(0x60210e, 0x602118, 0x60211c, 0x602122, 0x60212b)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMGeneric_ConstructEmpty", 0x00601e40, "thiscall", [], presets=protocol_world),
+    Spec("Lobby_CLMGeneric_ScalarDeletingDestructor", 0x00601e60, "thiscall", [string_bool], presets=protocol_world),
+    Spec("Lobby_CLMMessageId_Construct", 0x006032b0, "thiscall", [anything], new_fails=0.05),
+    Spec("Lobby_CLMMessageId_GetMessageId", 0x00603310, "thiscall", [], presets=protocol_world,
+         exempt_blocks=(0x6034e8, 0x6034f0, 0x6034f4, 0x6034fa, 0x603503)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMAcknowledgeMessages_Construct", 0x00603560, "thiscall", [], new_fails=0.05),
+    Spec("Lobby_CLMMinMissingAcknowledge_Construct", 0x00603880, "thiscall", [protocol_value], new_fails=0.05),
+    Spec("Lobby_CLMGeneric_WriteDword", 0x006038e0, "thiscall", [anything], presets=protocol_world, new_fails=0.05),
+    Spec("Lobby_CLMGeneric_GetDwordPayload", 0x006038f0, "thiscall", [], presets=protocol_world,
+         exempt_blocks=(0x603ac5, 0x603acf, 0x603ad3, 0x603ad9, 0x603ae2)),  # dead: the string cleanup after the noreturn ThrowDataError(Formatted)
+    Spec("Lobby_CLMCloseConnection_Construct", 0x00603b40, "thiscall", [], new_fails=0.05),
+    Spec("Lobby_CLMOpenConnection_Construct", 0x00603b60, "thiscall", [anything], new_fails=0.05),
+    Spec("Lobby_CLMAdjustConnectionTimeout_Construct", 0x00603bc0, "thiscall", [anything], new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_Construct", 0x00601370, "thiscall", [anything, protocol_value], new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_ConstructFromBytes", 0x00601400, "thiscall",
+         [anything, one_of(WORLD_BASE + BLOCK_SOURCE), protocol_count], new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_Destroy", 0x006014b0, "thiscall", [], presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_ScalarDeletingDestructor", 0x006013e0, "thiscall", [string_bool],
+         presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_Assign", 0x00601510, "thiscall", [one_of(WORLD_BASE, WORLD_BASE + BLOCK_OTHER)],
+         presets=protocol_world, new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_GetResendAt", 0x006017a0, "thiscall", [PROTOCOL_OUT], presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_SetSent", 0x006017b0, "thiscall", [anything]),
+    Spec("Lobby_CLMMessageBlock_ScheduleResend", 0x006017c0, "thiscall", [anything], presets=protocol_world),
+    Spec("Lobby_CLMMessageBlock_AppendMessage", 0x006017f0, "thiscall", [PROTOCOL_OTHER], presets=protocol_world,
+         new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_AppendMessageId", 0x00601d10, "thiscall", [anything], presets=protocol_world,
+         new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_FirstMessageId", 0x00601d70, "thiscall", [], presets=protocol_world, new_fails=0.05),
+    Spec("Lobby_CLMMessageBlock_Clear", 0x00601e20, "thiscall", [], presets=protocol_world),
+    Spec("Lobby_ResetRecord_603ef0", 0x00603ef0, "thiscall", []),
+]
+
+
+# -- wip/protocol-r14: CPlayerProtocol / CLobbyProtocol members and container
+# wrappers (protocol_players.cpp). The object at world 0 (a CPlayerProtocol:
+# state +0x278 small, +0x170 / +0x244 sometimes 0; or a CPlayerIndex whose
+# owned object at world 0x100 has FAKE_VTABLE), a real CLMGeneric at
+# BLOCK_OTHER (protocol_world) for the copy constructor and the received
+# message; the callees that are not ours are probed.
+def player_protocol_world(rng, pool, args):
+    fields = protocol_world(rng, pool, args)
+    fields += [(0x278, rng.choice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, rng.getrandbits(32)]), 4),
+               (0x170, rng.choice([0, rng.getrandbits(32)]), 4), (0x244, rng.choice([0, rng.getrandbits(32)]), 4),
+               (0x100, FAKE_VTABLE, 4)]
+    return fields
+
+
+def player_index_world(rng, pool, args):
+    return [(8, rng.choice([0, WORLD_BASE + 0x100]), 4), (0x100, FAKE_VTABLE, 4)]
+
+
+PLAYER_CALLEES = {
+    0x0060a420: (2, "thiscall", "probe"),   # the send queue's Send
+    0x00609010: (1, "thiscall", "probe"),   # CLobbyProtocol::GetPlayer
+    0x00604790: (0, "thiscall", "probe"),
+    0x00606310: (0, "thiscall", "probe"),
+    0x00606050: (0, "thiscall", "probe"),
+    0x00605d90: (1, "thiscall", "probe"),
+    0x00608ee0: (1, "thiscall", "probe"),   # CLobbyProtocol::HasPlayer (AL)
+    0x0060be20: (1, "thiscall", "probe"),   # WCSkipNonTempBase::base_remove
+    0x0060a1d0: (1, "thiscall", "probe"),
+    0x0060a820: (1, "thiscall", "probe"),
+    # WCIsvSListBase::base_bfind: null or a node in the world.
+    0x0060b4b0: (1, "thiscall", lambda h: 0 if h % 3 == 0 else WORLD_BASE + 0x200 + (h % 16) * 4),
+}
+
+# AdjustConnectionTimeout sends a message on its stack: its address differs
+# between the two frames, so the call records the message's bytes instead.
+ADJUST_TIMEOUT_CALLEES = dict(PLAYER_CALLEES)
+ADJUST_TIMEOUT_CALLEES[0x0060a420] = (2, "thiscall", "probe", None,
+                                      lambda m, ecx, args: (args[0], ("message", m.guest_read(args[1], 20))))
+
+SPECS += [
+    Spec("Lobby_CTimeStamp_Now", 0x00604410, "thiscall", []),
+    Spec("Lobby_CTimeStamp_Since", 0x00609910, "thiscall", [anything]),
+    Spec("Lobby_CTimeStamp_Set", 0x00609c30, "thiscall", [anything]),
+    Spec("Lobby_CLMGeneric_CopyConstruct", 0x006045a0, "thiscall", [PROTOCOL_OTHER], presets=protocol_world,
+         new_fails=0.05),
+    # EAX: not set by the original (no caller reads it).
+    Spec("Lobby_CPlayerProtocol_SetClosed", 0x00604780, "thiscall", [], eax_mask=0),
+    Spec("Lobby_CPlayerProtocol_IsClosedOrIdle", 0x00604980, "thiscall", [], presets=player_protocol_world),
+    Spec("Lobby_CPlayerProtocol_CloseKind", 0x006049a0, "thiscall", [], presets=player_protocol_world),
+    Spec("Lobby_CPlayerProtocol_Send", 0x006051a0, "thiscall", [PROTOCOL_OTHER], presets=player_protocol_world,
+         callees=PLAYER_CALLEES),
+    Spec("Lobby_CPlayerProtocol_SetTimer_6062f0", 0x006062f0, "thiscall", [anything]),
+    Spec("Lobby_CPlayerProtocol_IsIdle_606550", 0x00606550, "thiscall", [], presets=player_protocol_world),
+    Spec("Lobby_CPlayerProtocol_GetState", 0x00606570, "thiscall", [], presets=player_protocol_world),
+    Spec("Lobby_CPlayerProtocol_AdjustConnectionTimeout", 0x00606580, "thiscall", [anything],
+         presets=player_protocol_world, callees=ADJUST_TIMEOUT_CALLEES, new_fails=0.05),
+    # EAX of the destructor: the virtual's, or the caller's leftover (no
+    # caller reads it).
+    Spec("Lobby_CPlayerIndex_Destroy", 0x00606950, "thiscall", [], presets=player_index_world, virtuals={0x00: 1},
+         eax_mask=0),
+    Spec("Lobby_CPlayerIndex_ScalarDeletingDestructor", 0x00606610, "thiscall", [string_bool],
+         presets=player_index_world, virtuals={0x00: 1}),
+    Spec("Lobby_CLobbyProtocol_Update_608ea0", 0x00608ea0, "thiscall", [anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Update_608ec0", 0x00608ec0, "thiscall", [anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Update_6095e0", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Receive_6095b0", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
+         presets=protocol_world, callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_GetPlayerCount", 0x00608f70, "thiscall", []),
+    Spec("Lobby_RemoveKey_609c10", 0x00609c10, "thiscall", [one_of(WORLD_BASE + BLOCK_SOURCE)],
+         callees=PLAYER_CALLEES),
+    Spec("Lobby_MessageBlockNode_Construct", 0x00609f00, "thiscall", [], new_fails=0.05),
+    Spec("Lobby_MessageVector_Resize_60b1c0", 0x0060b1c0, "thiscall", [protocol_value], callees=PLAYER_CALLEES),
+    Spec("Lobby_PlayerIndexVector_Resize_60b280", 0x0060b280, "thiscall", [protocol_value], callees=PLAYER_CALLEES),
+    Spec("WCIsvSListBase_Find", 0x0060b4e0, "thiscall", [anything], callees=PLAYER_CALLEES),
+]
+
+
+# -- wip/protocol-r14: protocol dictionaries and vectors (protocol_lists.cpp).
+# The object at world 0, the other dictionary at BLOCK_OTHER (scratch slot
+# 0); the dictionary members and CPlayerIndex's assignment probed; vector
+# data in scratch slot 1 (CPlayerIndex elements with FAKE_VTABLE, their
+# destructor slot 0 a recorded virtual).
+LIST_CALLEES = {
+    0x0060a1d0: (1, "thiscall", "probe"),
+    0x0060b0c0: (1, "thiscall", "probe"),
+    0x0060bab0: (1, "thiscall", "probe"),   # base_find
+    0x0060bbe0: (1, "thiscall", "probe"),   # base_insert
+    0x00606ae0: (1, "thiscall", "probe"),   # CPlayerIndex::operator=
+}
+
+
+def protocol_dict_world(rng, pool, args):
+    return [(8, rng.choice([0, rng.getrandbits(32)]), 4), (0x14, rng.choice([0, rng.getrandbits(32)]), 4),
+            (BLOCK_OTHER + 0x14, rng.getrandbits(32), 4), (BLOCK_OTHER + 0x18, rng.getrandbits(32), 4)]
+
+
+def removal_vector_world(element_bytes: int, max_count: int):
+    def preset(rng, pool, args):
+        count = rng.choice([1, 2, 3, rng.randrange(1, max_count)])
+        fields = [(8, WORLD_BASE + BLOCK_DATA, 4), (0x14, count, 4), (0x10, rng.getrandbits(32), 4)]
+        if element_bytes == 12:
+            fields += [(BLOCK_DATA + 12 * i, FAKE_VTABLE, 4) for i in range(count)]
+        return fields
+    return preset
+
+
+def removal_index(rng, pool) -> int:
+    return rng.choice([0, 1, 2, rng.randrange(40)])
+
+
+SPECS += [
+    Spec("Lobby_MessageVector_Assign_60a2f0", 0x0060a2f0, "thiscall", [one_of(WORLD_BASE + BLOCK_OTHER, WORLD_BASE + BLOCK_OTHER,
+                                                                     WORLD_BASE)],
+         presets=protocol_dict_world, callees=LIST_CALLEES,
+         eax_mask=0),  # EAX: +8, or the caller's leftover for the same object (no caller reads it)
+    Spec("Lobby_MessageVector_CopyContents_60a350", 0x0060a350, "thiscall", [one_of(WORLD_BASE + BLOCK_OTHER)],
+         presets=protocol_dict_world, callees=LIST_CALLEES),
+    Spec("Lobby_DictFindOrInsert_60a7a0", 0x0060a7a0, "thiscall", [one_of(WORLD_BASE + BLOCK_SOURCE)],
+         callees=LIST_CALLEES),
+    Spec("Lobby_DwordVector_RemoveAt_60b1e0", 0x0060b1e0, "thiscall", [removal_index],
+         presets=removal_vector_world(4, 40)),
+    Spec("Lobby_PlayerIndexVector_RemoveAt_60b220", 0x0060b220, "thiscall", [removal_index],
+         presets=removal_vector_world(12, 40), callees=LIST_CALLEES, virtuals={0x00: 1}),
+]

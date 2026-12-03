@@ -890,3 +890,90 @@ SPECS += [Spec(f"ValListDelete_{a:x}", a, "thiscall",
                [lambda rng, pool: rng.choice([0, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES + 0x40])],
                presets=val_list_delete_world, virtuals=ISV_VIRTUALS, debug_log_bare=True, eax_mask=0)
           for a in (0x429000, 0x5dfe40)]
+
+
+# -- wip/protocol-r14: the skip list's members (watcom/skiplist_ops.cpp) ------
+#
+# The list at world offset 0 (vtable emu.FAKE_VTABLE: slot 0x04 equivalent,
+# 0x08 less_than, 0x0c new_node, 0x10 delete_node, 0x14 insert), its header
+# inline at +8, nodes (0x60 bytes each: key, then 20 next pointers) in
+# scratch 1 linked on random levels; a second list (for base_assign) at
+# scratch 0 with its nodes in scratch 2. The comparisons are probed, so the
+# descent takes random turns over valid nodes; new_node returns 0 or one of
+# four fresh nodes in scratch 3. The random-bit globals are set per case.
+SKIP_RANDOM_BITS = 0x007E8E24
+SKIP_RANDOM_LEFT = 0x007A4030
+SKIP_KEY = 0x40           # a key in the world, past the list object's head
+SKIP_UPDATE = 0x100       # find_with_update's array (20 dwords)
+SKIP_LEVEL_OUT = 0x160
+SKIP_FRESH = SCRATCH + 3 * SCRATCH_SLOT_BYTES
+SKIP_NODE_BYTES = 0x60
+SKIP_VIRTUALS = {
+    0x04: 2, 0x08: 2,
+    0x0c: (2, {}, {"returns": lambda h: 0 if h % 6 == 0 else WORLD_BASE + SKIP_FRESH + (h >> 8) % 4 * SKIP_NODE_BYTES + 4}),
+    0x10: 2, 0x14: 1,
+}
+
+
+def skip_list_fields(rng, at: int, nodes_at: int, max_nodes: int):
+    max_levels = rng.choice([1, 2, 3, 4, 5, 20, rng.randrange(22), rng.getrandbits(32)])
+    cap = max(1, min(20, max_levels))
+    count = rng.choice([0, 1, 2, rng.randrange(max_nodes + 1)])
+    levels = []
+    for _ in range(count):
+        level = 0
+        while level + 1 < cap and rng.random() < 0.4:
+            level += 1
+        levels.append(level)
+    top = max(levels, default=0)
+    if rng.random() < 0.1:
+        top = rng.randrange(cap)
+    if rng.random() < 0.03:
+        top = -1
+    fields = [(at, FAKE_VTABLE, 4), (at + 4, rng.getrandbits(32), 4),
+              (at + 0x58, rng.choice([0, 1]), 4), (at + 0x5c, rng.choice([0, rng.getrandbits(32)]), 4),
+              (at + 0x60, rng.choice([0, rng.getrandbits(32)]), 4), (at + 0x64, max_levels, 4),
+              (at + 0x68, rng.choice([1, 3, 1, 3, 2, 4, 5, 7]), 4), (at + 0x6c, top & 0xFFFFFFFF, 4),
+              (at + 0x70, WORLD_BASE + at + 8, 4), (at + 0x74, count, 4)]
+    last = [at + 8 + 4 * level for level in range(20)]
+    for i, node_level in enumerate(levels):
+        node = nodes_at + i * SKIP_NODE_BYTES + 4
+        for level in range(node_level + 1):
+            fields.append((last[level], WORLD_BASE + node, 4))
+            last[level] = node + 4 * level
+    fields += [(offset, 0, 4) for offset in last]
+    return fields
+
+
+def skip_list_world(rng, pool, args):
+    return (skip_list_fields(rng, 0, SCRATCH + SCRATCH_SLOT_BYTES, 40)
+            + skip_list_fields(rng, SCRATCH, SCRATCH + 2 * SCRATCH_SLOT_BYTES, 40))
+
+
+def skip_random_globals(rng, pool, args):
+    return [(SKIP_RANDOM_BITS, rng.choice([rng.getrandbits(32), rng.getrandbits(32), 0, rng.randrange(16)]), 4),
+            (SKIP_RANDOM_LEFT, rng.choice([1, 1, 2, 7, rng.randrange(1, 9)]), 4)]  # not 0: 2^32 steps
+
+
+SKIP_KEY_ARG = one_of(WORLD_BASE + SKIP_KEY)
+SKIP_CALLEES = {0x0061f802: (0, "cdecl", lambda h: h & 0x7FFF)}  # rand
+
+SPECS += [
+    Spec("WCSkipNonTempBase_BaseFind", 0x0060bab0, "thiscall", [SKIP_KEY_ARG], presets=skip_list_world,
+         virtuals=SKIP_VIRTUALS),
+    Spec("WCSkipNonTempBase_BaseFindWithUpdate", 0x0060bb10, "thiscall",
+         [SKIP_KEY_ARG, one_of(WORLD_BASE + SKIP_UPDATE)], presets=skip_list_world, virtuals=SKIP_VIRTUALS),
+    Spec("WCSkipNonTempBase_BaseInit", 0x0060bb80, "thiscall",
+         [one_of(0, 1, 2, 3, 4, 0xFFFFFFFF), small_or_anything(0, 25)]),
+    Spec("WCSkipNonTempBase_BaseInsert", 0x0060bbe0, "thiscall", [SKIP_KEY_ARG], presets=skip_list_world,
+         virtuals=SKIP_VIRTUALS, globals=skip_random_globals, callees=SKIP_CALLEES),
+    Spec("WCSkipNonTempBase_BaseRandomLevel", 0x0060bca0, "thiscall", [], presets=skip_list_world,
+         globals=skip_random_globals, callees=SKIP_CALLEES),
+    Spec("WCSkipNonTempBase_BaseRemoveWithUpdate", 0x0060bd00, "thiscall",
+         [SKIP_KEY_ARG, one_of(WORLD_BASE + SKIP_LEVEL_OUT)], presets=skip_list_world, virtuals=SKIP_VIRTUALS),
+    Spec("WCSkipNonTempBase_BaseRemove", 0x0060be20, "thiscall", [SKIP_KEY_ARG], presets=skip_list_world,
+         virtuals=SKIP_VIRTUALS),
+    Spec("WCSkipNonTempBase_Clear", 0x0060bd80, "thiscall", [], presets=skip_list_world, virtuals=SKIP_VIRTUALS),
+    Spec("WCSkipNonTempBase_BaseAssign", 0x0060ba60, "thiscall", [one_of(WORLD_BASE + SCRATCH)],
+         presets=skip_list_world, virtuals=SKIP_VIRTUALS),
+]

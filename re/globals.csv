@@ -1414,3 +1414,21 @@ address,name,type,status,notes
 0x007a4294,texts::kMsgWaitForMessageDetected,char[],identified,"String ""MsgWaitFor: Message detected"". Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
 0x006552dc,g_importMsgWaitForMultipleObjects,MsgWaitForMultipleObjectsImport,classified,S3.EXE's import address table slot of MsgWaitForMultipleObjects (USER32; the bag waits). Declared in src/s3re/game/globals.h; used by win32_waitable_bag.cpp.
 0x0065744c,vtables::kWaitablePtrSListIter,vtable,identified,WCPtrSListIter<CWin32Waitable> vtable (the bag waits' iterator). Declared in src/s3re/game/vtables.h; used by win32_waitable_bag.cpp.
+0x007a351c,texts::kDataAccessError,char[],identified,"String ""LOB: Data access error! iIndex %i iUsed %i"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a34ec,texts::kIndexBelowUsed,char[],identified,"String ""iIndex < iUsed"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a37d4,texts::kDataLengthAtLeast4,char[],identified,"String ""data.Length () >= 4"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a3844,texts::kMessageWithoutHeader,char[],identified,"String ""PROT: Die Nachricht umfaßt nicht mindestens den Header. %i"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a37bc,texts::kHeaderSizeAtLeast4,char[],identified,"String ""GetHeader ().Size >= 4"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a37e8,texts::kSizeCoversRead,char[],identified,"String ""GetSize () >= pos + iSize"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a37a4,texts::kDatasizeWithinMax,char[],identified,"String ""iDatasize <= iMaxSize"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a3710,texts::kInvalidMessageLength,char[],identified,"String ""Ungültige Länge der Nachricht %i %i"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a38a4,texts::kMessageIdPayloadSize,char[],identified,"String ""(GetSize () - sizeof (MsgHeader)) == sizeof (unsigned int)"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a26ec,texts::kDwordPayloadSize,char[],identified,"String ""GetSize () == sizeof (MsgHeader) + sizeof (unsigned int)"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x007a3804,texts::kSizeCoversString,char[],identified,"String ""GetSize () >= pos + (retval.length () + 1) * sizeof (_TCHAR)"" Declared in src/s3re/game/texts.h; used by protocol_messages.cpp."
+0x0065d498,g_messageResendDelays,const int32_t[5],identified,"Resend delays in ms of an unacknowledged lobby message block by its resend count (750, 1500, 3000, 5000, 5000; CLMMessageBlock::ScheduleResend 0x6017c0). Declared in src/s3re/game/tables.h; used by protocol_messages.cpp."
+0x0065d534,vtables::kCLMMessageId,vtable,classified,Lobby::CLMMessageId's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
+0x0065d53c,vtables::kCLMAcknowledgeMessages,vtable,classified,Lobby::CLMAcknowledgeMessages's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
+0x0065d544,vtables::kCLMMinMissingAcknowledge,vtable,classified,Lobby::CLMMinMissingAcknowledge's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
+0x0065d54c,vtables::kCLMCloseConnection,vtable,classified,Lobby::CLMCloseConnection's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
+0x0065d554,vtables::kCLMOpenConnection,vtable,classified,Lobby::CLMOpenConnection's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
+0x0065d55c,vtables::kCLMAdjustConnectionTimeout,vtable,classified,Lobby::CLMAdjustConnectionTimeout's vtable (RTTI). Declared in src/s3re/game/vtables.h; used by protocol_messages.cpp.
