@@ -72,6 +72,8 @@ std::uint32_t __fastcall DirectX_CDirectInputException_Destroy(void* self, void*
 std::uint32_t __fastcall DirectX_CDirectDrawException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlayException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CDataError_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CSyncError_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CReparseError_Destroy(void* self, void* edx);
 
 extern HResultCtorFn Original_Win32_CHResult_Construct;
 extern ExceptionDescribeFn Original_Win32_CHResult_Describe;
@@ -98,11 +100,14 @@ extern ExceptionDestroyFn Original_DirectX_CDirectInputException_Destroy;
 extern ExceptionDestroyFn Original_DirectX_CDirectDrawException_Destroy;
 extern ExceptionDestroyFn Original_DirectX_CDirectPlayException_Destroy;
 extern ExceptionDestroyFn Original_Lobby_CDataError_Destroy;
+extern ExceptionDestroyFn Original_Lobby_CSyncError_Destroy;
+extern ExceptionDestroyFn Original_Lobby_CReparseError_Destroy;
 
 namespace {
 
 constexpr std::size_t kGuard = 8;
 constexpr std::size_t kObject = 0x2c;  // the largest: CHResult
+constexpr std::uint32_t kMessageDestroyers = 14;
 
 struct Functions {
     HResultCtorFn hresultConstruct;
@@ -118,7 +123,7 @@ struct Functions {
     CodeCtorFn mciConstruct;
     ExceptionDescribeFn mciDescribe;
     ThrowCodeFn throwMCIError;
-    ExceptionDestroyFn messageDestroy[12];
+    ExceptionDestroyFn messageDestroy[kMessageDestroyers];
 };
 
 Functions Originals() {
@@ -140,7 +145,8 @@ Functions Originals() {
              Original_Win32_CAssertmentFailed_Destroy, Original_Win32_CTimeout_Destroy,
              Original_Win32_CMMException_Destroy, Original_Win32_CStructuredException_Destroy,
              Original_DirectX_CDirectInputException_Destroy, Original_DirectX_CDirectDrawException_Destroy,
-             Original_DirectX_CDirectPlayException_Destroy, Original_Lobby_CDataError_Destroy}};
+             Original_DirectX_CDirectPlayException_Destroy, Original_Lobby_CDataError_Destroy,
+             Original_Lobby_CSyncError_Destroy, Original_Lobby_CReparseError_Destroy}};
 }
 
 Functions Ours() {
@@ -161,7 +167,7 @@ Functions Ours() {
              &Win32_CProgrammingError_Destroy, &Win32_CAssertmentFailed_Destroy, &Win32_CTimeout_Destroy,
              &Win32_CMMException_Destroy, &Win32_CStructuredException_Destroy, &DirectX_CDirectInputException_Destroy,
              &DirectX_CDirectDrawException_Destroy, &DirectX_CDirectPlayException_Destroy,
-             &Lobby_CDataError_Destroy}};
+             &Lobby_CDataError_Destroy, &Lobby_CSyncError_Destroy, &Lobby_CReparseError_Destroy}};
 }
 
 // ---------------------------------------------------------------- the fakes
@@ -504,7 +510,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
         case kMessageDestroy: {
             const bool hresult = op == kHResultDestroy;
             prepareObject(hresult);
-            const std::uint32_t which = rng.Below(12);
+            const std::uint32_t which = rng.Below(kMessageDestroyers);
             const ExceptionDestroyFn fa = hresult ? originals.hresultDestroy : originals.messageDestroy[which];
             const ExceptionDestroyFn fb = hresult ? ours.hresultDestroy : ours.messageDestroy[which];
             fa(objectA, nullptr);

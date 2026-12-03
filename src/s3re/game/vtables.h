@@ -147,6 +147,8 @@ inline constexpr std::uint32_t kCLMMessageBlock = 0x65d4fc;  // Lobby::CLMMessag
 inline constexpr std::uint32_t kCLMGeneric = 0x65d52c;      // Lobby::CLMGeneric
 inline constexpr std::uint32_t kCPlayerIndex = 0x65d5ec;    // Lobby::priv::CPlayerIndex
 inline constexpr std::uint32_t kCDataError = 0x65d4b8;      // Lobby::priv::CDataError
+inline constexpr std::uint32_t kCSyncError = 0x65d4cc;      // Lobby::priv::CSyncError
+inline constexpr std::uint32_t kCReparseError = 0x65d4e0;   // Lobby::priv::CReparseError
 // Computer players (Rainer\*)
 inline constexpr std::uint32_t kCComputerPlayer = 0x65a530;  // CComputerPlayer
 inline constexpr std::uint32_t kBlackBoardNote = 0x65a56c;    // BLACK_BOARD_NOTE
@@ -340,6 +342,10 @@ inline constexpr std::uint32_t kWCValSortedVector_CTeam = 0x656b80;   // WCValSo
 inline constexpr std::uint32_t kWCVectorBase_CPlayer = 0x6559e4;      // WCVectorBase<Dirk::CPlayer> (~GameSettings)
 // wip/drawer-r9: the DirectInput wrappers (framework/directx_input.cpp)
 inline constexpr std::uint32_t kCDirectInputException = 0x65cc4c;   // DirectX::CDirectInputException
+inline constexpr std::uint32_t kCDirectPlayException = 0x65ce28;    // DirectX::CDirectPlayException
+inline constexpr std::uint32_t kCDirectDrawException = 0x65cd6c;    // DirectX::CDirectDrawException
+inline constexpr std::uint32_t kCDirectPlay = 0x65ce3c;             // DirectX::CDirectPlay
+inline constexpr std::uint32_t kCPlayer = 0x65ce44;                 // DirectX::CPlayer
 inline constexpr std::uint32_t kCDirectInputDevice_construct = 0x65cc84;  // during the constructor
 inline constexpr std::uint32_t kCDirectInputDevice_waitable = 0x65cc74;   // its CWaitable part (+4)
 inline constexpr std::uint32_t kCDirectInputDevice = 0x65cc6c;      // DirectX::CDirectInputDevice
@@ -446,6 +452,8 @@ inline constexpr std::uint32_t kCProgrammingError = 0x65d924;  // Win32::CProgra
 inline constexpr std::uint32_t kCAssertmentFailed = 0x65d8d4;  // Win32::CAssertmentFailed
 inline constexpr std::uint32_t kCOutOfMemory = 0x65d8c0;       // Win32::COutOfMemory
 inline constexpr std::uint32_t kCDataError = 0x65d4c0;         // Lobby::priv::CDataError
+inline constexpr std::uint32_t kCSyncError = 0x65d4d4;         // Lobby::priv::CSyncError
+inline constexpr std::uint32_t kCReparseError = 0x65d4e8;      // Lobby::priv::CReparseError
 // The controls' (set by the most derived constructor; game/ui/controls.cpp).
 inline constexpr std::uint32_t kCControl = 0x655d2c;      // CControl
 inline constexpr std::uint32_t kCButton = 0x655f04;       // CButton
@@ -464,6 +472,8 @@ inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIExcepti
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
 inline constexpr std::uint32_t kCDirectInputException = 0x65cc54;  // DirectX::CDirectInputException (wip/drawer-r9)
+inline constexpr std::uint32_t kCDirectPlayException = 0x65ce30;   // DirectX::CDirectPlayException
+inline constexpr std::uint32_t kCDirectDrawException = 0x65cd74;   // DirectX::CDirectDrawException
 // wip/listview-r10: the controls' vbtables (+4) and their group parts' (+0x3c).
 inline constexpr std::uint32_t kCDialog = 0x6569f4;
 inline constexpr std::uint32_t kCDialog_group = 0x6569ec;
@@ -509,6 +519,7 @@ namespace throw_info {
 inline constexpr std::uintptr_t kCAssertmentFailed = 0x68edf0;
 inline constexpr std::uintptr_t kCOutOfMemory = 0x682f58;
 inline constexpr std::uintptr_t kCDataError = 0x68bfd0;
+inline constexpr std::uintptr_t kCSyncError = 0x68c170;  // Lobby::priv::CSyncError*
 inline constexpr std::uintptr_t kDirectDrawException = 0x66a698;
 inline constexpr std::uintptr_t kDirectPlayException = 0x681e60;
 inline constexpr std::uintptr_t kDirectSoundException = 0x682dc8;  // DirectX::CDirectSoundException*

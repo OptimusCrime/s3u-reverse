@@ -33,9 +33,16 @@ using msvc6::String;
 
 String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(String* result, std::int32_t code);
+String* __fastcall DirectX_CDirectDrawException_ErrorCodeToString(String* result, std::int32_t code);
 String* __fastcall DirectX_CDirectInputException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectPlayException_GetDescription(void* self, void* edx, String* result);
+String* __fastcall DirectX_CDirectDrawException_GetDescription(void* self, void* edx, String* result);
 void* __fastcall DirectX_CDirectInputException_Construct(void* self, void* edx, std::int32_t hr,
                                                          const char* where, std::uint32_t mostDerived);
+void* __fastcall DirectX_CDirectPlayException_Construct(void* self, void* edx, std::int32_t hr,
+                                                        const char* where, std::uint32_t mostDerived);
+void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* edx, std::int32_t hr,
+                                                        const char* where, std::uint32_t mostDerived);
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* self, void* edx, std::int32_t hr,
                                                                      const char* where);
 
@@ -59,8 +66,13 @@ using ReadFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* data, std
 // The trampolines (hooks.h) and our functions of the device tests.
 extern ErrorCodeFn Original_DirectX_CDirectInputException_ErrorCodeToString;
 extern ErrorCodeFn Original_DirectX_CDirectPlayException_ErrorCodeToString;
+extern ErrorCodeFn Original_DirectX_CDirectDrawException_ErrorCodeToString;
 extern DescribeFn Original_DirectX_CDirectInputException_GetDescription;
+extern DescribeFn Original_DirectX_CDirectPlayException_GetDescription;
+extern DescribeFn Original_DirectX_CDirectDrawException_GetDescription;
 extern ExceptionCtorFn Original_DirectX_CDirectInputException_Construct;
+extern ExceptionCtorFn Original_DirectX_CDirectPlayException_Construct;
+extern ExceptionCtorFn Original_DirectX_CDirectDrawException_Construct;
 extern CheckFn Original_DirectX_CDirectInputErrorHandler_CheckResult;
 
 namespace {
@@ -133,24 +145,33 @@ Thrown GuardedCheck(CheckFn fn, std::int32_t hr, const char* where) {
 }
 
 struct ErrorFunctions {
-    ErrorCodeFn errorCode;
-    ErrorCodeFn playErrorCode;
-    DescribeFn describe;
-    ExceptionCtorFn construct;
+    // [0] DirectInput, [1] DirectPlay, [2] DirectDraw
+    ErrorCodeFn errorCode[3];
+    DescribeFn describe[3];
+    ExceptionCtorFn construct[3];
     CheckFn check;
 };
 
 ErrorFunctions OriginalErrors() {
-    return {Original_DirectX_CDirectInputException_ErrorCodeToString,
-            Original_DirectX_CDirectPlayException_ErrorCodeToString,
-            Original_DirectX_CDirectInputException_GetDescription, Original_DirectX_CDirectInputException_Construct,
+    return {{Original_DirectX_CDirectInputException_ErrorCodeToString,
+             Original_DirectX_CDirectPlayException_ErrorCodeToString,
+             Original_DirectX_CDirectDrawException_ErrorCodeToString},
+            {Original_DirectX_CDirectInputException_GetDescription,
+             Original_DirectX_CDirectPlayException_GetDescription,
+             Original_DirectX_CDirectDrawException_GetDescription},
+            {Original_DirectX_CDirectInputException_Construct, Original_DirectX_CDirectPlayException_Construct,
+             Original_DirectX_CDirectDrawException_Construct},
             Original_DirectX_CDirectInputErrorHandler_CheckResult};
 }
 
 ErrorFunctions OurErrors() {
-    return {&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectPlayException_ErrorCodeToString,
-            &DirectX_CDirectInputException_GetDescription,
-            &DirectX_CDirectInputException_Construct, &DirectX_CDirectInputErrorHandler_CheckResult};
+    return {{&DirectX_CDirectInputException_ErrorCodeToString, &DirectX_CDirectPlayException_ErrorCodeToString,
+             &DirectX_CDirectDrawException_ErrorCodeToString},
+            {&DirectX_CDirectInputException_GetDescription, &DirectX_CDirectPlayException_GetDescription,
+             &DirectX_CDirectDrawException_GetDescription},
+            {&DirectX_CDirectInputException_Construct, &DirectX_CDirectPlayException_Construct,
+             &DirectX_CDirectDrawException_Construct},
+            &DirectX_CDirectInputErrorHandler_CheckResult};
 }
 
 void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int cases) {
@@ -158,7 +179,12 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
     char where[48];
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        const std::int32_t code = RandomCode(rng);
+        // Which exception class: 0 DirectInput, 1 DirectPlay, 2 DirectDraw;
+        // codes from that API's range half of the time.
+        const std::uint32_t kind = rng.Below(3);
+        static constexpr std::uint32_t kFacility[3] = {0x80070000u, 0x88770000u, 0x88760000u};
+        const std::int32_t code = rng.Chance(1, 2) ? RandomCode(rng)
+                                                   : static_cast<std::int32_t>(kFacility[kind] | rng.Below(0x260));
         const std::uint32_t whereLength = rng.Below(sizeof(where));
         for (std::uint32_t i = 0; i < whereLength; ++i) {
             where[i] = static_cast<char>(rng.Range(1, 255));
@@ -166,21 +192,11 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
         where[whereLength] = 0;
         const char* const whereArg = rng.Chance(1, 8) ? nullptr : where;
         bool same = true;
-        switch (rng.Below(5)) {
-            case 4: {  // the DirectPlay names (codes from both tables' ranges and random)
-                const std::int32_t playCode = rng.Chance(1, 2) ? code : static_cast<std::int32_t>(0x88770000u | rng.Below(0x200));
-                String a{}, b{};
-                original.playErrorCode(&a, playCode);
-                candidate.playErrorCode(&b, playCode);
-                same = S3RE_EXPECT(Describe(a) == Describe(b));
-                Free(&a);
-                Free(&b);
-                break;
-            }
+        switch (rng.Below(4)) {
             case 0: {
                 String a{}, b{};
-                const String* ra = original.errorCode(&a, code);
-                const String* rb = candidate.errorCode(&b, code);
+                const String* ra = original.errorCode[kind](&a, code);
+                const String* rb = candidate.errorCode[kind](&b, code);
                 same = S3RE_EXPECT(Describe(a) == Describe(b)) && S3RE_EXPECT((ra == &a) == (rb == &b));
                 Free(&a);
                 Free(&b);
@@ -191,8 +207,8 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
                 exception[6] = static_cast<std::uint32_t>(code);
                 exception[7] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(whereArg));
                 String a{}, b{};
-                const String* ra = original.describe(exception, nullptr, &a);
-                const String* rb = candidate.describe(exception, nullptr, &b);
+                const String* ra = original.describe[kind](exception, nullptr, &a);
+                const String* rb = candidate.describe[kind](exception, nullptr, &b);
                 same = S3RE_EXPECT(Describe(a) == Describe(b)) && S3RE_EXPECT((ra == &a) == (rb == &b));
                 Free(&a);
                 Free(&b);
@@ -203,8 +219,8 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
                 rng.Fill(a, sizeof(a));
                 std::memcpy(b, a, sizeof(a));
                 const std::uint32_t mostDerived = rng.Chance(1, 2) ? rng.Below(2) : rng.Next32();
-                void* const ra = original.construct(a, nullptr, code, whereArg, mostDerived);
-                void* const rb = candidate.construct(b, nullptr, code, whereArg, mostDerived);
+                void* const ra = original.construct[kind](a, nullptr, code, whereArg, mostDerived);
+                void* const rb = candidate.construct[kind](b, nullptr, code, whereArg, mostDerived);
                 same = S3RE_EXPECT(ra == a && rb == b) && S3RE_EXPECT(DescribeException(a) == DescribeException(b));
                 Free(reinterpret_cast<String*>(a + 8));
                 Free(reinterpret_cast<String*>(b + 8));
@@ -223,7 +239,7 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
             }
         }
         if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: code %08x", n, static_cast<std::uint32_t>(code));
+            ctx.Fail(__FILE__, __LINE__, "  case %d: kind %u, code %08x", n, kind, static_cast<std::uint32_t>(code));
             break;
         }
     }
@@ -662,12 +678,12 @@ String* __fastcall WrongDIGetDescriptionByte(void* self, void* edx, String* resu
 }  // namespace
 
 S3RE_TEST(DirectInputErrors_MatchOriginal) {
-    CompareErrors(ctx, OurErrors(), 4000);
+    CompareErrors(ctx, OurErrors(), 8000);
 }
 
 S3RE_TEST(DirectInputErrors_ComparisonDetectsWrongImplementation) {
     ErrorFunctions wrong = OurErrors();
-    wrong.errorCode = &WrongErrorCodeToString;
+    wrong.errorCode[0] = &WrongErrorCodeToString;
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareErrors(probe, wrong, 2000);
     S3RE_EXPECT(probe.failures() > 0);

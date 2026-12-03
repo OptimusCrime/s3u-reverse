@@ -466,6 +466,8 @@ add_library(s3re SHARED
     game/framework/directx_surface_copy_tests.cpp
     game/framework/directx_input.cpp
     game/framework/directx_input_tests.cpp
+    game/framework/directx_play.cpp
+    game/framework/directx_play_tests.cpp
     game/framework/directx_sound.cpp
     game/framework/directx_sound_tests.cpp
     game/framework/directx_sound_effect.cpp

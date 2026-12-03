@@ -287,8 +287,8 @@ S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, ObjFn, Original_DirectX_CPlayer_Cle
 // (probably player and computer name) to the empty string.
 std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* /*edx*/) {
     CPlayer* const player = As<CPlayer>(self);
-    player->unk04 = 0;
-    player->unk08 = 0;
+    player->directPlay = nullptr;
+    player->id = 0;
     const char* empty = texts::kEmpty;
     msvc6::String_AssignTextOrEmpty(&player->name1c, nullptr, empty);
     return reinterpret_cast<std::uint32_t>(msvc6::String_AssignTextOrEmpty(&player->name0c, nullptr, empty));

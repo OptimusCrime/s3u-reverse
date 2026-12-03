@@ -356,6 +356,11 @@ inline constexpr GameGlobal<const std::uint8_t[3][0x18]> g_primaryFormats{0x7a2f
 // ---- wip/ddraw-render: COM identifiers DirectX::CDirectDraw uses
 // (GUIDs in .rdata, 16 bytes each).
 inline constexpr GameGlobal<const std::uint8_t[16]> g_clsidDirectDraw{0x65a908};       // CLSID_DirectDraw
+// ddraw-r13: the DirectPlay GUIDs of CDirectPlay::DPConnect / DPLConnect (framework/directx_play.cpp).
+inline constexpr GameGlobal<const std::uint8_t[16]> g_iidDirectPlay4A{0x65b4c8};       // IID_IDirectPlay4A
+inline constexpr GameGlobal<const std::uint8_t[16]> g_clsidDirectPlay{0x65b4d8};       // CLSID_DirectPlay
+inline constexpr GameGlobal<const std::uint8_t[16]> g_iidDirectPlayLobby3A{0x65b568};  // IID_IDirectPlayLobby3A
+inline constexpr GameGlobal<const std::uint8_t[16]> g_clsidDirectPlayLobby{0x65b598};  // CLSID_DirectPlayLobby
 inline constexpr GameGlobal<const std::uint8_t[16]> g_iidDirectDraw2{0x65a938};        // IID_IDirectDraw2
 inline constexpr GameGlobal<const std::uint8_t[16]> g_iidDirectDrawSurface3{0x65a978};  // IID_IDirectDrawSurface3
 // wip/console-r9: GUID_SysMouse (GameConfig::DetectDirectX creates the DirectInput mouse with it).
@@ -507,6 +512,10 @@ inline constexpr GameGlobal<const DSErrorName[42]> g_diErrorNames{0x79e788};
 // DirectX::CDirectPlayException::ErrorCodeToString (0x5c0430): the DirectPlay
 // result codes and names ("DP_OK", "DPERR_*"), 46 pairs (0x7a03b0..0x7a0520).
 inline constexpr GameGlobal<const DSErrorName[46]> g_dpErrorNames{0x7a03b0};
+// DirectX::CDirectDrawException::ErrorCodeToString (0x5be800): the
+// DirectDraw result codes and names ("DD_OK", "DDERR_*"), 96 pairs
+// (0x79f498..0x79f798).
+inline constexpr GameGlobal<const DSErrorName[96]> g_ddErrorNames{0x79f498};
 // DirectX::CDIMouse::Initialize (0x5ba230): DirectInput's GUID_SysMouse and
 // the mouse data format c_dfDIMouse (a DIDATAFORMAT, 24 bytes; dwSize 0x18
 // first), both statically linked from dinput.lib.

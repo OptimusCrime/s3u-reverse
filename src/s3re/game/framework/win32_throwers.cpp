@@ -67,8 +67,8 @@
 //   CProgrammingError 0x612c80, CAssertmentFailed 0x612d80, CTimeout
 //   0x615170, CMMException 0x613bd0, CStructuredException 0x60e490,
 //   DirectX::CDirectInputException 0x5b94c0, CDirectDrawException 0x5be3e0,
-//   CDirectPlayException 0x5c0010, Lobby::priv::CDataError 0x600400 (and
-//   CDirectSoundException, CAppNotActiveException, CMCIException in
+//   CDirectPlayException 0x5c0010, Lobby::priv::CDataError 0x600400,
+//   CSyncError 0x600770, CReparseError 0x600ae0 (and CDirectSoundException, CAppNotActiveException, CMCIException in
 //   directx_sound_files.cpp).
 //
 // Allocator bytes: the temporaries' are uninitialized stack bytes in the
@@ -216,6 +216,8 @@ std::uint32_t __fastcall DirectX_CDirectInputException_Destroy(void* self, void*
 std::uint32_t __fastcall DirectX_CDirectDrawException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlayException_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CDataError_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CSyncError_Destroy(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CReparseError_Destroy(void* self, void* edx);
 
 // ---------------------------------------------------------------------------
 // CHResult
@@ -658,6 +660,24 @@ S3RE_HOOK(0x00600400, Lobby_CDataError_Destroy, ExceptionDestroyFn,
 // Purpose: destructor of the data-error exception (malformed data files;
 // frees its message).
 std::uint32_t __fastcall Lobby_CDataError_Destroy(void* self, void* /*edx*/) {
+    return DestroyMessage(self);
+}
+
+S3RE_HOOK(0x00600770, Lobby_CSyncError_Destroy, ExceptionDestroyFn,
+          Original_Lobby_CSyncError_Destroy, Lobby_CSyncError_Destroy);
+
+// Purpose: destructor of the lobby's sync-error exception (frees its
+// message).
+std::uint32_t __fastcall Lobby_CSyncError_Destroy(void* self, void* /*edx*/) {
+    return DestroyMessage(self);
+}
+
+S3RE_HOOK(0x00600ae0, Lobby_CReparseError_Destroy, ExceptionDestroyFn,
+          Original_Lobby_CReparseError_Destroy, Lobby_CReparseError_Destroy);
+
+// Purpose: destructor of the lobby's "reparse the message" exception
+// (frees its message).
+std::uint32_t __fastcall Lobby_CReparseError_Destroy(void* self, void* /*edx*/) {
     return DestroyMessage(self);
 }
 
