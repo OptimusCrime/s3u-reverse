@@ -1385,4 +1385,7 @@ inline constexpr GameText kPaintlibTraceMode{0x7335b4};     // "a+t" (fopen mode
 // lobbyclient-r14: the out-of-memory check of CLobbyClient::NewSession 0x5dcbd0.
 inline constexpr GameText kLpSession{0x7a2310};               // "lpSession"
 inline constexpr GameText kLobbyClientSourceFile{0x7a1888};   // "E:\Siedler3\Dirk\lobbyclient.cpp"
+// lobbyclient-r15: CHelperThread::OnIdle 0x5c4520.
+inline constexpr GameText kLobVeryLongWait{0x7a1380};  // "LOB: Sehr lange 500 Millisekunden %i"
+inline constexpr GameText kLobbyClientErrorFormat{0x7a2104};  // "Lobby Client error #%i occurred at %s" (0x5d9cc0)
 }  // namespace s3re::game::texts

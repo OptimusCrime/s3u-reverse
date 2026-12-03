@@ -477,6 +477,24 @@ inline constexpr std::uint32_t kDirectXCApplication_handle = 0x65cbd4;
 inline constexpr std::uint32_t kDirectXCApplication_queue = 0x65cbc4;
 // framework-r12: Win32::CStructuredException (framework/win32_structured_exception.cpp)
 inline constexpr std::uint32_t kCStructuredException = 0x65d738;  // Win32::CStructuredException
+// lobbyclient-r15: LobbyClient::priv::CHelperThread's virtual bases (net/lobby_helper_thread_lifetime.cpp)
+inline constexpr std::uint32_t kCHelperThreadThreadBase = 0x65cfe8;   // at its CThread base
+inline constexpr std::uint32_t kCHelperThreadThreadBase2 = 0x65cfdc;  // 4 bytes after it
+inline constexpr std::uint32_t kCHelperThreadQueueBase = 0x65cfcc;    // at its CMessageQueue base
+// lobbyclient-r15: LobbyClient::priv::CLobbySession and its members (net/lobby_session_lifetime.cpp)
+inline constexpr std::uint32_t kCLobbySession = 0x65d0c4;                     // LobbyClient::priv::CLobbySession
+inline constexpr std::uint32_t kCLobbySession_messageHandler = 0x65d01c;      // its Lobby::CLMMessageHandler base (+0x48)
+inline constexpr std::uint32_t kCLMMessageHandler = 0x65d108;                 // Lobby::CLMMessageHandler
+inline constexpr std::uint32_t kWCValSList_CStatusMessage = 0x65d1c8;         // WCValSList<LobbyClient::CStatusMessage>
+inline constexpr std::uint32_t kWCQueue_CStatusMessage = 0x65d0d0;            // WCQueue<CStatusMessage, WCValSList<...>>
+inline constexpr std::uint32_t kWCOrderedVectorBase_CPrivateChat = 0x6570e0;  // WCOrderedVectorBase<CPrivateChat>
+inline constexpr std::uint32_t kWCValOrderedVector_CPrivateChat = 0x657038;   // WCValOrderedVector<CPrivateChat>
+inline constexpr std::uint32_t kWCValSortedVector_CGroup = 0x65707c;          // WCValSortedVector<LobbyClient::CGroup>
+inline constexpr std::uint32_t kWCValOrderedVector_CSocketAddress = 0x65d0f4; // WCValOrderedVector<Lobby::CSocketAddress>
+inline constexpr std::uint32_t kWCValOrderedVector_CServerData = 0x65d0e0;    // WCValOrderedVector<CLMLobbyServerList::CServerData>
+inline constexpr std::uint32_t kWCValSortedVector_String = 0x656d04;          // WCValSortedVector<String>
+inline constexpr std::uint32_t kWCValOrderedVector_CChatMessage = 0x657144;   // WCValOrderedVector<LobbyClient::CChatMessage>
+inline constexpr std::uint32_t kCLobbyClientError = 0x65d21c;                 // LobbyClient::CLobbyClientError
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -548,6 +566,9 @@ inline constexpr std::uint32_t kCGameAppDraw = 0x65c9b8;            // DirectX::
 inline constexpr std::uint32_t kCGameAppDraw_messaged = 0x65c9ac;
 // framework-r12
 inline constexpr std::uint32_t kCStructuredException = 0x65d74c;  // Win32::CStructuredException
+// lobbyclient-r15
+inline constexpr std::uint32_t kCHelperThread = 0x65d00c;  // LobbyClient::priv::CHelperThread (0, 0x18, 0x44)
+inline constexpr std::uint32_t kCLobbyClientError = 0x65d224;  // LobbyClient::CLobbyClientError
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -588,6 +609,8 @@ inline constexpr std::uintptr_t kCStructuredException = 0x68e880;
 inline constexpr std::uintptr_t kNonRttiObject = 0x690750;  // __non_rtti_object
 inline constexpr std::uintptr_t kBadCast = 0x6907b0;        // bad_cast
 inline constexpr std::uintptr_t kBadTypeid = 0x690770;      // bad_typeid
+// lobbyclient-r15: Lobby::CSocketError* (caught by the lobby client's helper thread)
+inline constexpr std::uintptr_t kCSocketErrorPointer = 0x689b98;
 }  // namespace throw_info
 
 // Type descriptors (catch types).
@@ -635,6 +658,8 @@ inline constexpr std::uintptr_t kCMessagedThread = 0x695b18;       // ".?AVCMess
 // wip/net-r14: CNetSession_RememberRemotePlayer 0x4714d0's dynamic_cast.
 inline constexpr std::uintptr_t kDirectXCPlayer = 0x69d010;            // ".?AVCPlayer@DirectX@@"
 inline constexpr std::uintptr_t kDirectXCGameRemotePlayer = 0x69d608;  // ".?AVCGameRemotePlayer@DirectX@@"
+// lobbyclient-r15: the catches of CHelperThread::OnIdle 0x5c4520.
+inline constexpr std::uintptr_t kCSocketErrorPointer = 0x697570;  // ".PAVCSocketError@Lobby@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

@@ -1089,3 +1089,219 @@ SPECS += [
          callees={0x005c4930: (0, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
                   0x005c5040: (1, "thiscall", "probe")}),
 ]
+
+
+# -- lobbyclient-r15: CHelperThread's constructor, destructor and OnIdle
+# (lobby_helper_thread_lifetime.cpp). The object at the world; without
+# mostDerived (and for the destructor, ECX = world + 0x1c) its vbtable at
+# world + 0x100 with random base offsets. The Win32 base constructors and
+# destructors are probed (verified elsewhere; they would build real threads
+# and queues). OnIdle: ECX = world + 0x44, the session (+0xc) at world +
+# 0x200 with vtable = emu.FAKE_VTABLE (slot 0: the wait), the protocol
+# handler (+8) at world + 0x300; the Lobby.cpp / protocol.cpp callees are
+# probed (not reimplemented yet), the receive writes the frame id through
+# its third argument; the frame buffer and the id's address (stack) are
+# recorded as "local". Not reachable here: the catch blocks (0x5c4595,
+# 0x5c467e: only a thrown Lobby::CSocketError* gets there; the in-process
+# test LobbyHelperThreadLifetime throws one at every call).
+def helper_thread_vbtable(rng, pool, args):
+    return [(0, WORLD_BASE + 0x100, 4)] + [(0x100 + 4 * k, 8 + rng.randrange(0x30) * 4, 4) for k in range(3)]
+
+
+def helper_thread_idle_world(rng, pool, args):
+    return [(0xc, WORLD_BASE + 0x200, 4), (8, WORLD_BASE + 0x300, 4), (0x200, FAKE_VTABLE, 4)]
+
+
+def _frame_id_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", h & 0xFFFFFFFF))
+
+
+HELPER_THREAD_LIFETIME_CALLEES = {
+    0x0060df70: (2, "thiscall", "probe"),   # Win32::CThread::CThread
+    0x0060d690: (1, "thiscall", "probe"),   # Win32::CMessageQueue::CMessageQueue
+    0x0060f290: (3, "thiscall", "probe"),   # Win32::CMessagedThread::CMessagedThread
+    0x0060f340: (0, "thiscall", "probe"),   # Win32::CMessagedThread::~CMessagedThread
+    0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
+    0x0060da00: (1, "thiscall", "probe"),   # Win32::CLock::CLock (a stack local)
+    0x0060da20: (0, "thiscall", "probe"),   # Win32::CLock::~CLock
+    0x005c4fe0: (1, "thiscall", "probe"),   # CLobbySession::ReportConnectionError
+    0x005eeaf0: (0, "thiscall", "probe"),   # the session's data test
+    0x005ee5d0: (3, "thiscall", "probe", _frame_id_effect, lambda m, ecx, a: ("local", a[1], "local")),
+    0x006075b0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], "local", a[2])),
+    0x00608ee0: (1, "thiscall", "probe"),
+    0x005eea60: (1, "thiscall", "probe"),
+    0x00607390: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("LobbyClient_CHelperThread_Construct", 0x005c43c0, "thiscall",
+         [anything, anything, anything, one_of(0, 1, 0x100)], presets=helper_thread_vbtable,
+         callees=HELPER_THREAD_LIFETIME_CALLEES),
+    Spec("LobbyClient_CHelperThread_Destroy", 0x005c44a0, "fastcall", [one_of(WORLD_BASE + 0x1c), anything],
+         presets=helper_thread_vbtable, callees=HELPER_THREAD_LIFETIME_CALLEES),
+    Spec("LobbyClient_CHelperThread_OnIdle", 0x005c4520, "fastcall", [one_of(WORLD_BASE + 0x44), anything],
+         presets=helper_thread_idle_world, virtuals={0: 2}, callees=HELPER_THREAD_LIFETIME_CALLEES, max_cases=400,
+         cover_until=0x005c46ad, exempt_blocks=(0x005c4595, 0x005c45b8, 0x005c45c0, 0x005c45e0,
+                                                0x005c467e, 0x005c4691, 0x005c4699)),
+]
+
+
+# -- lobbyclient-r15: CLobbySession::StopHelperThread and ~CLobbySession
+# (lobby_session_lifetime.cpp). The helper thread (+0x50) at world + 0x200
+# or none, its vbtable at world + 0x300 (CThread base at a random offset),
+# the vtable at that base = emu.FAKE_VTABLE (slot 0: the wait, 2 arguments)
+# and the one 4 bytes after it = FAKE_VTABLE + 0x10 (slot 0x10: the
+# deleting destructor). The destructor's member destructors are probed
+# (verified elsewhere; on random vectors they would free garbage), the
+# connection (+0x54) has vtable FAKE_VTABLE + 0x10 too, the lock (+0x4c) is
+# a random pointer (the free is the emulator's operator delete). Not
+# reachable here: StopHelperThread's catch block 0x5c4f86 (a thrown
+# Win32::CHResult*; the in-process test LobbySessionLifetime throws at
+# every call).
+def stop_helper_world(rng, pool, args):
+    offset = 8 + rng.randrange(0x30) * 4
+    fields = [(0x200, WORLD_BASE + 0x300, 4), (0x304, offset, 4), (0x200 + offset, FAKE_VTABLE, 4),
+              (0x204 + offset, FAKE_VTABLE + 0x10, 4), (0x400, FAKE_VTABLE + 0x10, 4)]
+    fields.append((0x50, WORLD_BASE + 0x200 if rng.random() < 0.8 else 0, 4))
+    fields.append((0x54, WORLD_BASE + 0x400 if rng.random() < 0.8 else 0, 4))
+    if rng.random() < 0.3:
+        fields.append((0x4c, 0, 4))
+    return fields
+
+
+SESSION_DESTROY_CALLEES = {address: (0, "thiscall", "probe") for address in (
+    0x0060d660, 0x005ee520, 0x005ee0e0, 0x0061cd79, 0x0061cb9e, 0x0044de40, 0x0044cf50, 0x005dfe80,
+    0x005de270, 0x0044db90, 0x00458980, 0x005df1a0, 0x005df7a0, 0x00466190, 0x0040a280, 0x005df310)}
+SESSION_DESTROY_CALLEES.update({
+    0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
+    0x0044d4e0: (1, "thiscall", "probe"),   # the group vector's clear
+    0x00407b10: (2, "thiscall", "probe"),   # std::string::erase
+    0x00402170: (1, "thiscall", "probe"),   # std::string::_Tidy
+})
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_StopHelperThread", 0x005c4f30, "thiscall", [], presets=stop_helper_world,
+         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES, cover_until=0x005c4fd1,
+         exempt_blocks=(0x005c4f86, 0x005c4f8d, 0x005c4f93, 0x005c4f99)),
+    Spec("LobbyClient_CLobbySession_Destroy", 0x005c4d30, "thiscall", [], presets=stop_helper_world,
+         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES),
+]
+
+
+# -- lobbyclient-r15: the CLobbySession members that send one message under
+# the lock (lobby_session_send.cpp). The id objects in the world; the lock,
+# connection test, message constructors (returning this: the local, or
+# random), send and ~CLMGeneric probed (the constructors / send are other
+# groups' code or not reimplemented; the local message is recorded as
+# "local"). Folded_GetMember4 runs as code.
+def _stack_or(value):
+    return "local" if 0x00200000 <= value < 0x00300000 else value  # emu.STACK_BASE / STACK_SIZE
+
+
+SESSION_SEND_CALLEES = {
+    0x0060da00: (1, "thiscall", "probe"),   # Win32::CLock::CLock
+    0x0060da20: (0, "thiscall", "probe"),   # Win32::CLock::~CLock
+    0x005cb7d0: (0, "thiscall", "probe"),   # CLobbySession::IsConnectionLost
+    0x00606ff0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], _stack_or(a[1]), a[2])),
+    0x00602190: (0, "thiscall", "probe"),   # Lobby::CLMGeneric::~CLMGeneric
+    0x005ea320: (10, "thiscall", "this"),   # Lobby::CLMUpdateGroup::CLMUpdateGroup
+    0x005e4900: (2, "thiscall", "this"),    # Lobby::CLMRemoveGroupFromGroup::CLMRemoveGroupFromGroup
+    0x005ec280: (6, "thiscall", "this"),    # Lobby::CLMGameStatus::CLMGameStatus
+}
+_send_object = one_of(WORLD_BASE + 0x100, WORLD_BASE + 0x140)
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_UpdateGroup", 0x005caa90, "thiscall", [_send_object] + [anything] * 9,
+         callees=SESSION_SEND_CALLEES),
+    Spec("LobbyClient_CLobbySession_RemoveGroup", 0x005caf60, "thiscall", [_send_object, _send_object],
+         callees=SESSION_SEND_CALLEES),
+    Spec("LobbyClient_CLobbySession_SendGameStatus", 0x005cb000, "thiscall", [_send_object] + [anything] * 5,
+         callees=SESSION_SEND_CALLEES),
+]
+
+# lobbyclient-r15: LobbyClient::CPlayer's constructors, destructor, GetName
+# and operator=, and CLobbyClientError (lobby_player_records.cpp). The
+# player at the world base (name +0xc, text +0x1c, the address's host name
+# +0x40), another at STRING_OTHER (sometimes sharing buffers); the full
+# constructor's by-value address on the stack, its host name's buffer in
+# scratch slot 12. The error's text at +8.
+PLAYER_STRINGS = member_strings((0x0c, 0x1c, 0x40), (0x0c, 0x1c, 0x40))
+PLAYER_HOST_BUFFER = SCRATCH + 12 * SCRATCH_SLOT_BYTES
+
+
+def player_full_world(rng, pool, args):
+    fields = PLAYER_STRINGS(rng, pool, args)
+    fields.append((PLAYER_HOST_BUFFER, rng.choice([0, 0, 1, 2, 0xfd, 0xfe, 0xff]), 1))
+    for i in range(0x40):
+        fields.append((PLAYER_HOST_BUFFER + 1 + i, rng.randint(1, 255) if rng.random() < 0.9 else 0, 1))
+    fields.append((PLAYER_HOST_BUFFER + 0x41, 0, 1))
+    return fields
+
+
+def small_length(rng, pool) -> int:
+    return rng.choice([0, 0, 1, 2, 3, rng.randrange(0x30)])
+
+
+def _describe_effect(machine, ecx, args, h):
+    """Describe: a string written into the constructor's local (no buffer,
+    or the text buffer of scratch slot 12, which the preset fills)."""
+    ptr = 0 if h & 1 else WORLD_BASE + PLAYER_HOST_BUFFER + 1
+    length = 0 if ptr == 0 else (h >> 8) % 0x30
+    machine.guest_write(args[0], struct.pack("<IIII", (h >> 40) & 0xFF, ptr, length, length + ((h >> 48) & 7)))
+
+
+PLAYER_RECORD_CALLEES = {
+    0x005ecd50: (1, "thiscall", "this"),    # Lobby::CSocketAddress(const CSocketAddress&)
+    0x005ed590: (1, "thiscall", "this"),    # the address record's operator=
+    0x00614c60: (2, "thiscall", "this"),    # Win32::CRunTimeError::CRunTimeError
+    0x005b93c0: (0, "thiscall", "probe"),   # Win32::CRunTimeError::~CRunTimeError (unwinding)
+    0x00610330: (0, "thiscall", "probe"),   # Win32::CObject::~CObject
+    0x005d9cc0: (1, "thiscall", "probe", _describe_effect, lambda m, ecx, a: ("local",)),  # Describe
+}
+ERROR_STRINGS = member_strings((0x08,))
+# _Grow(0) after the by-value address's erase never returns true.
+GROW_AFTER_ERASE_FULL = (0x005da061,)
+DESCRIBE_CALLEES = {a: c for a, c in PLAYER_RECORD_CALLEES.items() if a != 0x005d9cc0}
+
+SPECS += [
+    Spec("LobbyClient_CPlayer_ConstructFull", 0x005d9f40, "thiscall",
+         [anything, anything, one_of(STRING_OTHER_PTR + 0x0c, STRING_OTHER_PTR + 0x1c),
+          one_of(STRING_OTHER_PTR + 0x1c, STRING_OTHER_PTR + 0x0c, WORLD_BASE + 0x0c),
+          anything, anything, anything, anything, anything,                 # the address: vtable, sockaddr
+          anything, one_of(0, WORLD_BASE + PLAYER_HOST_BUFFER + 1), small_length, small_length,  # its host name
+          anything],
+         presets=player_full_world, callees=PLAYER_RECORD_CALLEES, exempt_blocks=GROW_AFTER_ERASE_FULL),
+    # Dead: 0x5da114 (the npos clamp).
+    Spec("LobbyClient_CPlayer_Copy", 0x005da0a0, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=PLAYER_STRINGS, globals=null_string_count, callees=PLAYER_RECORD_CALLEES,
+         exempt_blocks=(0x005da114,)),
+    Spec("LobbyClient_CPlayer_Destroy", 0x005da200, "thiscall", [], presets=PLAYER_STRINGS,
+         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005da27c, 0x005da2e1, 0x005da372)),
+    # The result may be the player's own name. Dead: the npos clamp
+    # (0x5da3dc); on the self path the result was just emptied, so no
+    # out-of-range throw (0x5da3ed) and nothing to erase (0x5da408..0x5da432).
+    Spec("LobbyClient_CPlayer_GetName", 0x005da3b0, "thiscall",
+         [one_of(STRING_RESULT_PTR, STRING_RESULT_PTR, WORLD_BASE + 0x0c)],
+         presets=PLAYER_STRINGS, globals=null_string_count, callees=PLAYER_RECORD_CALLEES,
+         exempt_blocks=(0x005da3dc, 0x005da3ed, 0x005da402, 0x005da408, 0x005da42f)),
+    # Dead: the npos clamps (0x5da538, 0x5da63d) and the inlined assigns'
+    # self-assignment paths (the function returns at once for other == this).
+    Spec("LobbyClient_CPlayer_Assign", 0x005da500, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=PLAYER_STRINGS, globals=null_string_count, callees=PLAYER_RECORD_CALLEES,
+         exempt_blocks=(0x005da538, 0x005da53e, 0x005da547, 0x005da54c, 0x005da55c, 0x005da55e, 0x005da562,
+                        0x005da58b, 0x005da593, 0x005da63d, 0x005da643, 0x005da64c, 0x005da651, 0x005da661,
+                        0x005da663, 0x005da667, 0x005da68f, 0x005da697)),
+    # Dead: _Grow(0) after the local's erase never returns true (0x5d9b37),
+    # and the erase's _Split leaves the local unshared (0x5d9b5c).
+    Spec("LobbyClient_CLobbyClientError_Construct", 0x005d9a30, "thiscall", [anything, anything, one_of(0, 1)],
+         presets=player_full_world, callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
+    # Dead: as in the constructor (0x5d9c5d, 0x5d9c7f).
+    Spec("LobbyClient_CLobbyClientError_Destroy", 0x005d9bc0, "thiscall", [], presets=ERROR_STRINGS,
+         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f)),
+    # The result's allocator byte: an uninitialized byte of the original's
+    # frame (docs/reimplementation_notes.md). Dead: freeing the locals'
+    # buffers (0x5d9dc4, 0x5d9df5): the result still shares them.
+    Spec("LobbyClient_CLobbyClientError_Describe", 0x005d9cc0, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=ERROR_STRINGS, callees=DESCRIBE_CALLEES, ignore_bytes=(STRING_RESULT,),
+         exempt_blocks=(0x005d9dc4, 0x005d9df5)),
+]

@@ -60,3 +60,4 @@
 0x00409199	App_sub_408f10 0x408f10	code after a catch inside 0x408f10 (re/functions.csv row)
 0x00410acd	GameConfig::WriteCampaigns 0x410910	the continuation of try block 1's catch (Close, then the encoding)
 0x00410d65	GameConfig::WriteCampaigns 0x410910	the continuation of try block 2's catch (Close, flag cleared)
+0x005c4f9e	0x5c4f30	after the catch of CLobbySession::StopHelperThread (lobbyclient-r15)
