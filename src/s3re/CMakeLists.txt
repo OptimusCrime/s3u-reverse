@@ -60,6 +60,7 @@ add_library(s3re SHARED
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
+    watcom/lobby_record_vectors.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
@@ -366,6 +367,7 @@ add_library(s3re SHARED
     game/ui/ui_text_getters.cpp
     game/ui/ui_updown.cpp
     game/ui/ui_dialog_setters.cpp
+    game/ui/lobby_manager_members.cpp
     game/ui/ui_list_selection.cpp
     game/ui/ui_screen_queue.cpp
     game/ui/ui_list_view_cells.cpp

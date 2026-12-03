@@ -1104,3 +1104,78 @@ def lc_find(rng, pool, args):
 SPECS += [Spec(_name, _address, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
                presets=lc_find, virtuals={0x08: 2})
           for _name, _address in (("VectorFind_5df140", 0x005df140), ("VectorFind_5df740", 0x005df740))]
+
+
+# -- lobbydialogs-r15: the lobby screens' record vectors
+# (lobby_record_vectors.cpp). The vector at world 0 (vtable FAKE_VTABLE),
+# the other vector / value at +0x200; the bare resizes, copy parts and the
+# element functions probed. The index fixes: length 0, small or random,
+# capacity 0 or not; slot 1 probed.
+def ld_fix_index(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (0x0c, rng.choice([0, 2]), 4),
+            (0x14, rng.choice([0, 1, 3, rng.getrandbits(32)]), 4)]
+
+
+LD_INDEX = small_or_anything(-3, 6)
+SPECS += [Spec(_name, _address, "thiscall", [lambda rng, pool: rng.choice([rng.randrange(20), rng.getrandbits(32)])],
+               callees={_base: (1, "thiscall", "probe")})
+          for _name, _address, _base in (("LobbyStringVector_Resize_44e340", 0x0044e340, 0x0040a580),
+                                         ("LobbyPlayerVector_Resize", 0x0044e3a0, 0x0044d0d0),
+                                         ("LobbyGroupVector_Resize", 0x0044e400, 0x0044d4e0),
+                                         ("LobbyPrivateChatVector_Resize", 0x0044e460, 0x0044d9e0),
+                                         ("LobbyChatMessageVector_Resize", 0x0044e4c0, 0x0044e980))]
+SPECS += [Spec(_name, _address, "thiscall", [one_of(WORLD_BASE + 0x200)], presets=lc_vector,
+               callees={_base: (1, "thiscall", "probe")})
+          for _name, _address, _base in (("LobbyStringVector_Assign_44cf10", 0x0044cf10, 0x0040a380),
+                                         ("LobbyPlayerVector_Assign", 0x0044e360, 0x0044e4e0),
+                                         ("LobbyGroupVector_Assign", 0x0044e3c0, 0x0044e5b0),
+                                         ("LobbyPrivateChatVector_Assign", 0x0044e420, 0x0044e680),
+                                         ("LobbyChatMessageVector_Assign", 0x0044e480, 0x0044e750))]
+# The clamp of a length above 1 after growing an empty vector (+0x45) needs
+# the probed bare resize to change the length: covered in-process.
+SPECS += [Spec(_name, _address, "thiscall", [LD_INDEX], presets=ld_fix_index, virtuals={0x04: 1},
+               callees={_base: (1, "thiscall", "probe")}, exempt_blocks=(_address + 0x45,))
+          for _name, _address, _base in (("LobbyPlayerVector_FixIndex", 0x0044d200, 0x0044d0d0),
+                                         ("LobbyGroupVector_FixIndex", 0x0044d600, 0x0044d4e0),
+                                         ("LobbyPrivateChatVector_FixIndex", 0x0044db00, 0x0044d9e0),
+                                         ("LobbyChatMessageVector_FixIndex", 0x0044ddb0, 0x0044e980))]
+SPECS += [
+    Spec("LobbyRecord12Vector_Find", 0x0044e2a0, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
+         presets=lc_find, virtuals={0x08: 2}),
+    Spec("LobbyDwordEquivalent", 0x0044ca80, "stdcall", [one_of(WORLD_BASE, WORLD_BASE + 4), one_of(WORLD_BASE + 4)]),
+    Spec("LobbyGroupEquivalent", 0x0044c4c0, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
+         callees={0x005db570: (1, "thiscall", "probe")}),
+    Spec("LobbyPrivateChatEquivalent", 0x0044cc80, "stdcall", [one_of(WORLD_BASE), one_of(WORLD_BASE + 0x200)],
+         callees={0x005dc840: (1, "thiscall", "probe")}),
+]
+
+
+# The group vector's removeAt / sorted insert: the block at +0x400 with six
+# groups whose vtables are FAKE_VTABLE (slot 0 probed), a length 0..6;
+# operator= / insertAt / slot 3 (its index output written) probed.
+def ld_group_vector(rng, pool, args):
+    presets = [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + 0x400, 4), (0x14, rng.randrange(7), 4),
+               (0x10, rng.randrange(7), 4)]
+    return presets + [(0x400 + 0x11c * k, FAKE_VTABLE, 4) for k in range(6)]
+
+
+def ld_stack_argument(machine, ecx, args):
+    # The default CGroup temporary lies in each implementation's own frame.
+    return tuple("stack" if 0x00200000 <= a < 0x00300000 else a for a in args)  # emu.STACK_BASE, + STACK_SIZE
+
+
+def ld_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], (h % 6).to_bytes(4, "little"))
+
+
+SPECS += [
+    Spec("LobbyGroupVector_RemoveAt", 0x004588d0, "thiscall", [LD_INDEX], presets=ld_group_vector,
+         virtuals={0x00: 1}, callees={0x005db590: (1, "thiscall", "probe")}),
+    Spec("LobbyGroupVector_Insert", 0x00458a20, "thiscall", [one_of(WORLD_BASE + 0x200)], presets=ld_group_vector,
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: ld_find_index},
+         callees={0x004591f0: (2, "thiscall", "probe")}),
+    Spec("LobbyGroupVector_Find", 0x00458810, "thiscall", [one_of(WORLD_BASE + 0x200), one_of(WORLD_BASE + 0x300)],
+         presets=ld_group_vector, virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: ld_find_index},
+         callees={0x005db590: (1, "thiscall", "probe", None, ld_stack_argument), 0x005da750: (0, "thiscall", "probe"),
+                  0x005dac50: (0, "thiscall", "probe")}),
+]

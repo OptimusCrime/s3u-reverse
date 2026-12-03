@@ -172,6 +172,11 @@ inline constexpr std::uint32_t kCLMGetTextMessage = 0x65d360;         // Lobby::
 inline constexpr std::uint32_t kCLMGetImageList = 0x65d370;           // Lobby::CLMGetImageList
 inline constexpr std::uint32_t kCAddress = 0x65d388;                  // Lobby::CAddress (net/lobby_socket_address.cpp)
 inline constexpr std::uint32_t kCSocketAddress = 0x65d380;            // Lobby::CSocketAddress
+// Menus::priv lobby screens (ui/lobby_dialog_destructors.cpp)
+inline constexpr std::uint32_t kCLobbyManager = 0x657194;                 // Menus::priv::CLobbyManager
+inline constexpr std::uint32_t kCDownloadDialog = 0x656e98;               // Menus::priv::CDownloadDialog
+inline constexpr std::uint32_t kCDownloadDialog_ScreenGroup = 0x656e8c;   // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCDownloadDialog_ScreenElement = 0x656e08; // its virtual base CScreenElement
 // LobbyClient::* (net/lobby_client_layout.h)
 inline constexpr std::uint32_t kCChatMessage = 0x657184;          // LobbyClient::CChatMessage
 inline constexpr std::uint32_t kCPrivateChat = 0x65d27c;          // LobbyClient::CPrivateChat
@@ -246,6 +251,7 @@ inline constexpr std::uint32_t kWCPtrSortedVector_CExecuteType = 0x657670;    //
 inline constexpr std::uint32_t kWCVectorBase_ulong = 0x65765c;                // WCVectorBase<unsigned long>
 inline constexpr std::uint32_t kWCVectorBase_CChatMessage = 0x657108;         // WCVectorBase<LobbyClient::CChatMessage>
 inline constexpr std::uint32_t kWCOrderedVectorBase_CChatMessage = 0x65711c;  // <LobbyClient::CChatMessage>
+inline constexpr std::uint32_t kWCValOrderedVector_CChatMessage = 0x657144;   // <LobbyClient::CChatMessage>
 inline constexpr std::uint32_t kWCSortedVectorBase_CGroup = 0x6570b0;         // <LobbyClient::CGroup>
 inline constexpr std::uint32_t kWCVectorBase_CGroup = 0x6571d0;               // WCVectorBase<LobbyClient::CGroup>
 inline constexpr std::uint32_t kWCOrderedVectorBase_String = 0x657130;        // WCOrderedVectorBase<String>
