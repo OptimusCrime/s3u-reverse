@@ -5461,3 +5461,109 @@ SPECS += [
     mt_spec("MenuDrawer_ReleaseSurfaces", 0x00498640, [anything]),
     mt_spec("MenuDrawer_RestoreSurfaces", 0x00498690, []),
 ]
+
+
+# -- wip/netdialogs-r15: small members of the menu dialogs
+# (menu_dialog_members.cpp). The credits dialog's slot-10 `this` at world
+# 0x400 (its vbptr at 0x25c -> the element at 0x65c), the launch dialog at
+# world 0 (vbptr +4 -> the element at 0x204, the shared data +0xc4 at world
+# 0x800), the setup dialog's slot-26 `this` at world 0x3400 (the dialog at
+# 0x11c, its vbptr at 0x120 -> the element at 0x220; or `this` 0x32e4, no
+# dialog), the setup dialog for its team list at world 0 (+0x3250 the
+# updating flag). Every callee is probed.
+MD_VBTABLE = 0x3000
+
+
+def md_world(rng, pool, args):
+    return [(MD_VBTABLE + 4, 0x400, 4), (MD_VBTABLE + 0xc, 0x200, 4), (MD_VBTABLE + 0x14, 0x100, 4),
+            (0x25c, WORLD_BASE + MD_VBTABLE, 4), (0x65c, FAKE_VTABLE, 4),
+            (0x4, WORLD_BASE + MD_VBTABLE + 8, 4), (0x204, FAKE_VTABLE, 4),
+            (0x120, WORLD_BASE + MD_VBTABLE + 0x10, 4), (0x220, FAKE_VTABLE, 4),
+            (0xc4, WORLD_BASE + 0x800, 4), (0xcc, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+            (0x3250, rng.choice([0, 0, 1, rng.randrange(256)]), 1)]
+
+
+def md_flag(h):
+    return (h & 0xFFFFFF00) | (h >> 8 & 1)
+
+
+MD_CALLEES = {
+    0x00413be0: net_probe(0, "thiscall", md_flag), 0x00615ea0: net_probe(2), 0x00417480: net_probe(3),
+    0x005a4160: net_probe(), 0x004672e0: net_probe(), 0x00433810: net_probe(), 0x00416140: net_probe(2),
+    0x00431900: net_probe(0, "thiscall", md_flag), 0x004672d0: net_probe(), 0x0060da00: net_probe(1),
+    0x0060da20: net_probe(), 0x00436b90: net_probe(), 0x00455340: net_probe(1), 0x004878b0: net_probe(1),
+    0x00488ac0: net_probe(), 0x004887d0: net_probe(), 0x00488dc0: net_probe(),
+}
+
+
+def md_spec(name, address, this, args, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(*this), anything, *args], presets=md_world,
+                callees={a: c for a, c in MD_CALLEES.items() if a != address}, virtuals={0x1c: 0}, **kwargs)
+
+
+def md_bool(rng, pool):
+    return rng.choice([0, 1, rng.getrandbits(32), rng.getrandbits(24) << 8])
+
+
+SPECS += [
+    md_spec("CreditsDialog_OnMessage20", 0x00492750, [WORLD_BASE + 0x400], [anything] * 5),
+    md_spec("CreditsDialog_Draw", 0x00492790, [WORLD_BASE + 0x400], [anything] * 3),
+    md_spec("GameLaunchDialog_OnCancel", 0x0048c550, [WORLD_BASE], [anything]),
+    md_spec("GameLaunchDialog_OnWarp", 0x0048c820, [WORLD_BASE], [anything]),
+    md_spec("GameSetupDialog_OnParentChanged", 0x00486e60, [WORLD_BASE + 0x3400, WORLD_BASE + 0x3400, 0x32e4],
+            [md_bool], eax_mask=0xFF),
+    # cover_until: padding up to the functor 0x4882e0 (not a known start).
+    md_spec("GameSetupDialog_OnTeamListChanged", 0x004882b0, [WORLD_BASE], [anything] * 3, eax_mask=0xFF,
+            cover_until=0x004882d2),
+    md_spec("GameSetupDialog_TeamRow", 0x00488ab0, [WORLD_BASE], [anything]),
+]
+
+
+# -- wip/netdialogs-r15: menu dialog destructors (menu_dialog_destructors.cpp).
+# `this` at world 0x1000; the vbptrs of the dialogs that restore their
+# vtables (this - 0xf4 / 0x1a8 / 0x73c + 4) lead to vbtables at world
+# 0x3100..; the message box's owned object (this - 0x30, FAKE_VTABLE) and
+# dialogs (this - 0x28 / 0x2c, vbptr at +4), the credits view's members and
+# the statistics text's string are set or 0. Every callee is probed
+# (operator delete is the emulator's). The group control's null check (a
+# part at address 0xb8) is never taken: its `xor eax, eax` blocks are exempt.
+DD_THIS = 0x1000
+
+
+def dd_world(rng, pool, args):
+    def maybe(at, target):
+        return (at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
+    out = [(DD_THIS - 0xf0, WORLD_BASE + 0x3100, 4), (0x3104, 0x200, 4),
+           (DD_THIS - 0x1a4, WORLD_BASE + 0x3108, 4), (0x310c, 0x300, 4),
+           (DD_THIS - 0x738, WORLD_BASE + 0x3110, 4), (0x3114, 0x900, 4),
+           (0x2800, FAKE_VTABLE, 4), (0x2904, WORLD_BASE + 0x3118, 4), (0x2a04, WORLD_BASE + 0x3118, 4),
+           (0x311c, 0x40, 4), (0x2944, FAKE_VTABLE, 4), (0x2a44, FAKE_VTABLE, 4),
+           maybe(DD_THIS - 0x30, 0x2800), maybe(DD_THIS - 0x28, 0x2900), maybe(DD_THIS - 0x2c, 0x2a00),
+           maybe(DD_THIS - 0x80, 0x2b00), maybe(DD_THIS - 0xe0, 0x2c00),
+           maybe(DD_THIS + 0x68, 0x2b00), maybe(DD_THIS + 0x8, 0x2c00),
+           maybe(DD_THIS - 0x650 + 4, 0x3201), (DD_THIS - 0x650 + 8, rng.choice([0, rng.randrange(40)]), 4)]
+    return out
+
+
+DD_CALLEES = {
+    0x00416da0: net_probe(), 0x004180a0: net_probe(), 0x0041a900: net_probe(), 0x004156b0: net_probe(),
+    0x00423870: net_probe(), 0x0041f010: net_probe(), 0x0041e210: net_probe(), 0x00615f70: net_probe(),
+    0x005a4220: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
+    0x0061e860: net_probe(3, "cdecl"), 0x004020a0: net_probe(), 0x00401f80: net_probe(2), 0x00401f60: net_probe(1),
+    0x00402170: net_probe(1), 0x00407b10: net_probe(2),
+}
+
+
+def dd_spec(name, address, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything], presets=dd_world,
+                callees=DD_CALLEES, virtuals={0: 1}, **kwargs)
+
+
+SPECS += [
+    dd_spec("MessageBox_Destroy", 0x00492c50, exempt_blocks=(0x492d10,)),
+    dd_spec("CreditsDialog_Destroy", 0x00492620, exempt_blocks=(0x492715,)),
+    dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
+    dd_spec("GameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
+    dd_spec("CampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
+    dd_spec("BriefingDialog_Destroy", 0x0049b1c0),
+]

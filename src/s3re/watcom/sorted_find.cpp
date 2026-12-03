@@ -37,6 +37,8 @@
 //   0x0044dc30 0x17c  WCOrderedVectorBase<LobbyClient::CPrivateChat> (libs-r7)
 //   0x00462e60   0x2  WCValOrderedVector<unsigned short> (libs-r7)
 //   0x005de970  0x18  WCValOrderedVector<Lobby::CImageDescription> (libs-r7)
+//   0x00499da0  0x04  WCOrderedVectorBase<4-byte elements> (folded: long, int,
+//                     void*, ...; netdialogs-r15)
 
 #include "watcom/vector_base.h"
 
@@ -152,6 +154,10 @@ std::uint32_t __fastcall OrderedFind_5de970(VectorBase* self, void*, std::uint32
                                             std::int32_t* index) {
     return FindFrom(self, element, index, 0x18);
 }
+std::uint32_t __fastcall OrderedFind_499da0(VectorBase* self, void*, std::uint32_t element, std::int32_t,
+                                            std::int32_t* index) {
+    return FindFrom(self, element, index, 0x4);
+}
 
 // Purpose: Finds an element (or where it belongs) in the game settings'
 // sorted teams and the lobby's and network's sorted vectors.
@@ -210,6 +216,7 @@ S3RE_HOOK(0x00437c30, OrderedFind_437c30, SortedFindFn, Original_OrderedFind_437
 S3RE_HOOK(0x0044dc30, OrderedFind_44dc30, SortedFindFn, Original_OrderedFind_44dc30, OrderedFind_44dc30);
 S3RE_HOOK(0x00462e60, OrderedFind_462e60, SortedFindFn, Original_OrderedFind_462e60, OrderedFind_462e60);
 S3RE_HOOK(0x005de970, OrderedFind_5de970, SortedFindFn, Original_OrderedFind_5de970, OrderedFind_5de970);
+S3RE_HOOK(0x00499da0, OrderedFind_499da0, SortedFindFn, Original_OrderedFind_499da0, OrderedFind_499da0);
 
 // ---------------------------------------------------------------------------
 // Tests: a vector of 0..8 elements whose first dword is a small key (sorted,
@@ -256,6 +263,7 @@ const FindPair kFindPairs[] = {
     {&Original_OrderedFind_44dc30, &OrderedFind_44dc30, 0x44dc30, 0x17c},
     {&Original_OrderedFind_462e60, &OrderedFind_462e60, 0x462e60, 0x2},
     {&Original_OrderedFind_5de970, &OrderedFind_5de970, 0x5de970, 0x18},
+    {&Original_OrderedFind_499da0, &OrderedFind_499da0, 0x499da0, 0x4},
 };
 
 std::vector<std::uint32_t> g_calls;

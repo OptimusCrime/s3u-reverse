@@ -699,7 +699,8 @@ SPECS += [Spec(f"SkipDestroyNode_{a:x}", a, "thiscall",
                presets=skip_destroy_node_world, virtuals=ISV_VIRTUALS, callees={d: (0, "thiscall", "probe")})
           for a, d in SKIP_DESTROY_NODES]
 SPECS += [Spec(f"OrderedFind_{a:x}", a, "thiscall", SORTED_FIND_ARGS, presets=sorted_find_state, virtuals={0x08: 2})
-          for a in (0x5b83e0, 0x5b8290, 0x499b30, 0x468550, 0x40a220, 0x437c30, 0x44dc30, 0x462e60, 0x5de970)]
+          for a in (0x5b83e0, 0x5b8290, 0x499b30, 0x468550, 0x40a220, 0x437c30, 0x44dc30, 0x462e60, 0x5de970,
+                    0x499da0)]
 
 
 # -- wip/watcom-r6 batch 3 --------------------------------------------------

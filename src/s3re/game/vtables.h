@@ -42,6 +42,16 @@ inline constexpr std::uint32_t kCDrawThread_sub4 = 0x656aa4;      // its handle 
 inline constexpr std::uint32_t kCGameDrawer = 0x65ca7c;           // DirectX::CGameDrawer
 inline constexpr std::uint32_t kCDrawer = 0x656aec;               // CDrawer (the in-game drawer)
 inline constexpr std::uint32_t kMenusCDrawer = 0x6584f8;          // Menus::priv::CDrawer (the menus' drawer)
+// Menus::priv dialogs whose destructors restore their vtables (ui/menu_dialog_destructors.cpp).
+inline constexpr std::uint32_t kCMessageBox = 0x6583b8;               // Menus::priv::CMessageBox
+inline constexpr std::uint32_t kCMessageBox_group = 0x6583ac;         // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCMessageBox_element = 0x658328;       // its CScreenElement part
+inline constexpr std::uint32_t kCCreditsDialog = 0x658310;            // Menus::priv::CCreditsDialog
+inline constexpr std::uint32_t kCCreditsDialog_group = 0x658304;      // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCCreditsDialog_element = 0x658280;    // its CScreenElement part
+inline constexpr std::uint32_t kCGameStatsDialog = 0x658268;          // Menus::priv::CGameStatsDialog
+inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65825c;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCGameStatsDialog_element = 0x6581d8;  // its CScreenElement part
 // CGameDrawer's containers (stored by its constructor 0x5b6c80 after the base constructors').
 inline constexpr std::uint32_t kWCPtrSList_CSurface = 0x65cae8;                  // +0x10 the surface list
 inline constexpr std::uint32_t kWCPtrSList_CPalette = 0x65cad8;                  // +0x28 the palette list
