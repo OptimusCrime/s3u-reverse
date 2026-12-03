@@ -91,3 +91,20 @@
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
   as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
 
+
+## Network thread and session leftovers (net-r15)
+
+- Dirk/Net.cpp, MenuNetThread.cpp, nethelp.cpp and the console/startup
+  leftovers of the "net" round group (`python tools/round_groups.py net`)
+  are still `classified`: about 90 functions after round 15. On the
+  simulation's path, and so in need of thorough tests (whole-game replays
+  too): the combined step 0x46dc60, PlayEventsFromFile 0x46b080 (identified),
+  0x46de70, 0x46e290, 0x46b270 (the transfer), CNetBounceThread::Step
+  0x46f6f0 and its OnStart 0x46f6a0, CThread::Execute 0x60e2d0.
+- CNetSession::CNetSession 0x46f9c0 builds its strings at +0x108/+0x118
+  with an allocator byte read from an uninitialized stack byte (like the
+  CPlayer() allocator bytes): decide how to treat it before replacing it.
+- 0x470170 (CNetSession reset under the console lock) has a
+  catch(CException*)-style handler that deletes the caught object and goes
+  on: needs the catch type from its EH funcinfo (0x63b1e8) and an SEH
+  filter like CNetThread::Step's.
