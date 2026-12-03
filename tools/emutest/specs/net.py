@@ -1305,3 +1305,33 @@ SPECS += [
          presets=ERROR_STRINGS, callees=DESCRIBE_CALLEES, ignore_bytes=(STRING_RESULT,),
          exempt_blocks=(0x005d9dc4, 0x005d9df5)),
 ]
+
+# lobbyclient-r15: CLobbySession::ClosePrivateChat (lobby_session_chats.cpp):
+# the session at world 0, its chats' vector at +0x138 (FAKE_VTABLE; slot 3
+# base_find_with_index probed, the index written; non-empty or empty);
+# the chat members, the protocol call and the critical section probed
+# (locals recorded as "local"; the id address returns a world pointer).
+def _chat_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], (h & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+def _chat_local_args(machine, ecx, args):
+    return tuple("local" if 0x00200000 <= a < 0x00300000 else a for a in args)
+
+
+CLOSE_CHAT_CALLEES = {
+    0x005dc4e0: (0, "thiscall", "this"),                          # CPrivateChat()
+    0x005dc7a0: (1, "thiscall", "this", None, _chat_local_args),  # operator=
+    0x005dc6f0: (0, "thiscall", "probe"),                         # ~CPrivateChat
+    0x005dc770: (0, "thiscall", lambda h: WORLD_BASE + 0x800 + 4 * (h % 64)),  # the id's address
+    0x00608ea0: (1, "thiscall", "probe"),                         # the protocol's close
+    0x0060d670: (0, "thiscall", "probe"),                         # CCriticalSection::Enter
+    0x0060d680: (0, "thiscall", "probe"),                         # CCriticalSection::Leave
+}
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_ClosePrivateChat", 0x005ca100, "thiscall", [anything],
+         presets=lambda rng, pool, args: [(0x138, FAKE_VTABLE, 4), (0x140, WORLD_BASE + SCRATCH, 4),
+                                          (0x14c, rng.choice([0, 1, 3, rng.getrandbits(32)]), 4)],
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: _chat_find_index}, callees=CLOSE_CHAT_CALLEES),
+]

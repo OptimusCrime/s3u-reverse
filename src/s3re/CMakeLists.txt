@@ -464,6 +464,7 @@ add_library(s3re SHARED
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
     game/net/lobby_session.cpp
+    game/net/lobby_session_chats.cpp
     game/net/lobby_session_lifetime.cpp
     game/net/lobby_session_send.cpp
     game/net/lobby_socket_address.cpp

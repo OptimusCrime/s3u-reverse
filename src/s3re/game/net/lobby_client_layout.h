@@ -146,7 +146,10 @@ struct LobbySession {
     std::uint8_t vector60[0x1c];  // +0x60 a Watcom vector of 0x24-byte elements (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t unk7d[0x9f];
-    std::uint8_t groups11c[0x70]; // +0x11c returned by 0x5c6150
+    std::uint8_t groups11c[0x1c]; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
+    std::uint8_t privateChats[0x1c];  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
+    std::uint8_t chatMessages[0x1c];  // +0x154 WCValOrderedVector<CChatMessage>
+    std::uint8_t unk170[0x1c];        // +0x170 WCValSortedVector<unsigned int>
     std::uint8_t statusList[0x1c];  // +0x18c a Watcom value list of Triples (+8 its last link)
 };
 static_assert(offsetof(LobbySession, lock) == 0x4c);
@@ -155,6 +158,7 @@ static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);
 static_assert(offsetof(LobbySession, vector60) == 0x60);
 static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
 static_assert(offsetof(LobbySession, groups11c) == 0x11c);
+static_assert(offsetof(LobbySession, privateChats) == 0x138);
 static_assert(offsetof(LobbySession, statusList) == 0x18c);
 
 // LobbyClient::priv::CHelperThread (the part before its virtual bases;
