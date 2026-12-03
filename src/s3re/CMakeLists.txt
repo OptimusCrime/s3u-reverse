@@ -461,6 +461,7 @@ add_library(s3re SHARED
     game/net/lobby_memory_block.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
+    game/net/lobby_game_description.cpp
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
     game/net/lobby_session.cpp
@@ -561,6 +562,7 @@ add_library(s3re SHARED
     game/framework/win32_checksum.cpp
     game/framework/game_config_cd.cpp
     game/framework/main_window_display.cpp
+    game/framework/main_window_members.cpp
     game/framework/win32_describe.cpp
     game/framework/win32_windows.cpp
     game/framework/directx_game_app.cpp

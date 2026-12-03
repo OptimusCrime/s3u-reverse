@@ -968,6 +968,7 @@ inline constexpr GameText kDDSetCooperativeLevel{0x695f70};  // "CDirectDraw::DD
 inline constexpr GameText kDDSetDisplayMode{0x695f50};       // "CDirectDraw::DDSetDisplayMode" (CConsoleThread::SetDisplayMode)
 inline constexpr GameText kUnexpectedDeviceData{0x69ab58};   // "Unexpected device data" (CSiedlerMainWindow::OnMouseData)
 inline constexpr GameText kMainWindowFile{0x69aac4};         // "E:\Siedler3\Dirk\mainwindow.cpp"
+inline constexpr GameText kWindowClassName{0x69aa9c};        // "Siedler3 Window Class"
 // (end of the part)
 // ------------------------------------------------------------ wip/drawer-r9 batch
 // The DirectInput wrappers (framework/directx_input.cpp).

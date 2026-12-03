@@ -14,6 +14,12 @@
 //   the string, EDX = the text, null meaning ""): EAX = 1 when they differ
 //   (compare(0, length, text) != 0: the common prefix byte by byte, then the
 //   lengths), else 0.
+// std::string::compare(const string& other) (0x00441690, Dirk\LobbyDialogs.cpp's
+//   unit; lobbydialogs-r15): thiscall ret 4: the common prefix with
+//   `repe cmpsb` (other's missing buffer reads as "" 0x6553a0; this's is
+//   not checked, read only when the common length is not 0): -1 / 1 at the
+//   first difference (unsigned bytes), otherwise -1 when this is shorter,
+//   1 when longer, 0 when equal.
 
 #include "msvc6/string.h"
 
@@ -83,13 +89,30 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
     return order != 0 ? 1 : 0;
 }
 
+// Purpose: Standard string compare with another string (<0, 0, >0); the
+// lobby code orders its name lists with it.
+std::int32_t __fastcall String_CompareString(const String* self, void*, const String* other) {
+    const char* otherText = other->ptr != nullptr ? other->ptr : detail::CStr(other);
+    const std::uint32_t common = self->len < other->len ? self->len : other->len;
+    const int order = common != 0 ? std::memcmp(self->ptr, otherText, common) : 0;
+    if (order != 0) {
+        return order < 0 ? -1 : 1;
+    }
+    if (self->len < other->len) {
+        return -1;
+    }
+    return self->len != other->len ? 1 : 0;
+}
+
 using CStrFn = const char*(__fastcall*)(const String*, void*);
 using FindFn = std::uint32_t(__fastcall*)(const String*, void*, const char*, std::uint32_t, std::uint32_t);
 using NotEqualTextFn = std::uint32_t(__fastcall*)(const String*, const char*);
+using CompareStringFn = std::int32_t(__fastcall*)(const String*, void*, const String*);
 
 S3RE_HOOK(0x00411fc0, String_CStr, CStrFn, Original_String_CStr, String_CStr);
 S3RE_HOOK(0x00409b40, String_Find, FindFn, Original_String_Find, String_Find);
 S3RE_HOOK(0x00413ad0, String_NotEqualText, NotEqualTextFn, Original_String_NotEqualText, String_NotEqualText);
+S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_CompareString, String_CompareString);
 
 // ---------------------------------------------------------------------------
 // Tests: random strings over a small alphabet (so that find hits often),
@@ -103,6 +126,7 @@ struct Functions {
     CStrFn cStr;
     FindFn find;
     NotEqualTextFn notEqual;
+    CompareStringFn compare = &String_CompareString;
 };
 
 void RandomText(test::Rng& rng, std::vector<char>& out, std::uint32_t maxLength) {
@@ -132,12 +156,25 @@ void CompareStrings(test::Context& ctx, const Functions& ours, int cases) {
         const std::uint32_t pos = ctx.rng().Below(string.len + 3);
         const std::uint32_t n = ctx.rng().Chance(1, 6) ? 0 : static_cast<std::uint32_t>(text.size() - 1);
         const char* compareWith = ctx.rng().Chance(1, 8) ? nullptr : text.data();
+        String other{};  // the text, or a prefix of the string (often equal or one longer/shorter)
+        if (ctx.rng().Chance(1, 2) && string.len > 0) {
+            other.ptr = buffer.data();
+            other.len = string.len - ctx.rng().Below(2);
+        } else {
+            other.ptr = text.size() == 1 && ctx.rng().Chance(1, 2) ? nullptr : text.data();
+            other.len = static_cast<std::uint32_t>(text.size() - 1);
+        }
+        other.res = other.len;
         if (!S3RE_EXPECT_EQ(reinterpret_cast<std::uintptr_t>(Original_String_CStr(&string, nullptr)),
                             reinterpret_cast<std::uintptr_t>(ours.cStr(&string, nullptr))) ||
             !S3RE_EXPECT_EQ(Original_String_Find(&string, nullptr, text.data(), pos, n),
                             ours.find(&string, nullptr, text.data(), pos, n)) ||
             !S3RE_EXPECT_EQ(Original_String_NotEqualText(&string, compareWith),
-                            ours.notEqual(&string, compareWith))) {
+                            ours.notEqual(&string, compareWith)) ||
+            !S3RE_EXPECT_EQ(Original_String_CompareString(&string, nullptr, &other),
+                            ours.compare(&string, nullptr, &other)) ||
+            !S3RE_EXPECT_EQ(Original_String_CompareString(&other, nullptr, &string),
+                            ours.compare(&other, nullptr, &string))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: length %u, pos %u, n %u", i, string.len, pos, n);
             return;
         }
@@ -152,6 +189,14 @@ std::uint32_t __fastcall WrongFind(const String* self, void* edx, const char* s,
     return String_Find(self, edx, s, pos, n);
 }
 
+// Compares the lengths before the characters.
+std::int32_t __fastcall WrongCompare(const String* self, void* edx, const String* other) {
+    if (self->len != other->len) {
+        return self->len < other->len ? -1 : 1;
+    }
+    return String_CompareString(self, edx, other);
+}
+
 }  // namespace
 
 S3RE_TEST(StringSearch_MatchesOriginal) {
@@ -162,6 +207,9 @@ S3RE_TEST(StringSearch_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareStrings(probe, {&String_CStr, &WrongFind, &String_NotEqualText}, 20000);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    CompareStrings(probe2, {&String_CStr, &String_Find, &String_NotEqualText, &WrongCompare}, 20000);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::msvc6

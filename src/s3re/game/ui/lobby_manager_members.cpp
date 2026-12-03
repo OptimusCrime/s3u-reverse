@@ -60,7 +60,9 @@
 //              +0x5e54/+0x5e58 in the game config, deletes it, continues 0x4489d0
 //   0x0045ae60 CSiedlerMainWindow::SetActiveMode (mode, active) ret 8
 //
-// Not here: 0x00451100 (`mov eax,[ecx+8]`, shared with CTextException::vf02).
+//   0x00451100 Folded_GetMember8 () -> the dword at +8 (`mov eax,[ecx+8]`,
+//              nop padding after it): 26 call sites in the lobby code, also
+//              slot 2 of CTextException's vtable (its text)
 
 #include "game/globals.h"
 #include "game/ui/member_test_kit.h"
@@ -1092,6 +1094,52 @@ S3RE_TEST(LobbyManagerMembers_ComparisonDetectsWrongImplementation) {
         CompareAll(probe, wrong, 100);
         S3RE_EXPECT(probe.failures() > 0);
     }
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// Purpose: Reads the dword at +8 of an object (the same code serves several
+// classes), e.g. the lobby code's list counts and an exception's text.
+std::uint32_t __fastcall Folded_GetMember8(const void* self, void*) {
+    std::uint32_t value;
+    std::memcpy(&value, static_cast<const std::uint8_t*>(self) + 8, sizeof(value));  // raw-ok: folded getter
+    return value;
+}
+
+using GetMember8Fn = std::uint32_t(__fastcall*)(const void* self, void* edx);
+S3RE_HOOK(0x00451100, Folded_GetMember8, GetMember8Fn, Original_Folded_GetMember8, Folded_GetMember8);
+
+namespace {
+
+int CompareGetMember8(test::Context& ctx, GetMember8Fn ours, int cases) {
+    int failures = 0;
+    std::uint8_t object[16];
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        ctx.rng().Fill(object, sizeof(object));
+        if (!S3RE_EXPECT_EQ(Original_Folded_GetMember8(object, nullptr), ours(object, nullptr))) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+std::uint32_t __fastcall WrongGetMember8(const void* self, void*) {
+    std::uint32_t value;
+    std::memcpy(&value, static_cast<const std::uint8_t*>(self) + 4, sizeof(value));  // raw-ok: wrong on purpose
+    return value;
+}
+
+}  // namespace
+
+S3RE_TEST(FoldedGetMember8_MatchOriginal) {
+    CompareGetMember8(ctx, &Folded_GetMember8, 1000);
+}
+
+S3RE_TEST(FoldedGetMember8_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareGetMember8(probe, &WrongGetMember8, 50) > 0);
 }
 
 }  // namespace s3re::game::ui

@@ -515,6 +515,8 @@ SPECS += [
          presets=string_world),
     Spec("String_NotEqualText", 0x00413ad0, "fastcall", [one_of(WORLD_BASE + STRING_SELF), text_or_null],
          presets=string_world),
+    # lobbydialogs-r15: compare(const string&) 0x441690 (string_search.cpp).
+    Spec("String_CompareString", 0x00441690, "thiscall", [one_of(STRING_OTHER_PTR)], presets=string_world),
 ]
 
 

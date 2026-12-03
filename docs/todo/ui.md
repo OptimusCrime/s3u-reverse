@@ -91,3 +91,25 @@
   cpp_exo_text__diverses.h are junk-code obfuscated copy protection, left
   as they are (CLAUDE.md: reimplementing exactly is allowed, not done).
 
+- **Lobby screens, what is left (lobbydialogs-r15).** Done: the lobby
+  record vectors (watcom/lobby_record_vectors.cpp), CLobbyManager's small
+  members (ui/lobby_manager_members.cpp), the lobby screens' destructors
+  and deleting destructors (ui/lobby_dialog_destructors.cpp,
+  msvc6/deleting_destructors.cpp), CSiedlerMainWindow's constructor,
+  destructor, Create and GetWindowClass (framework/main_window_members.cpp),
+  CLMGameDescription's constructors (net/lobby_game_description.cpp),
+  Folded_GetMember8 0x451100 (ui/lobby_manager_members.cpp) and the string
+  compare 0x441690 (msvc6/string_search.cpp).
+  Left, all large (Dirk/LobbyDialogs.cpp .. Dirk/LobbyManager.cpp): the
+  dialog constructors (CLogonStatusDialog 0x43a5a0, CCreatePlayerDialog
+  0x43bf90, CDownloadDialog 0x43cad0, CCreateGroupDialog 0x43d9a0,
+  CLobbyDialog 0x43e800 and its destructor 0x441850, CLobbyManager
+  0x4506c0), the poll/update loops (CLogonStatusDialog::OnPoll 0x43adb0,
+  CLobbyManager::Update 0x4532f0, 0x451160, 0x455340), the CLobbyDialog
+  members 0x4424a0..0x44c020 (list refreshes, chat commands, button
+  handlers), the CLMGameDescription parser 0x450590, the CChatMessage
+  vector insert 0x458ad0 and the Lobby_sub_*
+  rows 0x43a130..0x43e510 and 0x452160..0x458060. Most build or read
+  UI control trees and the lobby client's state: they want the member
+  test kit with many callee stubs, or a whole-lobby runtime check (no
+  recording covers the lobby yet).

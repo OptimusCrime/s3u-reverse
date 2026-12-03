@@ -172,7 +172,10 @@ inline constexpr std::uint32_t kCLMGetTextMessage = 0x65d360;         // Lobby::
 inline constexpr std::uint32_t kCLMGetImageList = 0x65d370;           // Lobby::CLMGetImageList
 inline constexpr std::uint32_t kCAddress = 0x65d388;                  // Lobby::CAddress (net/lobby_socket_address.cpp)
 inline constexpr std::uint32_t kCSocketAddress = 0x65d380;            // Lobby::CSocketAddress
+inline constexpr std::uint32_t kCSiedlerMainWindow = 0x657238;            // CSiedlerMainWindow
+inline constexpr std::uint32_t kWCValSkipListDict_IntHICON = 0x6572b8;    // WCValSkipListDict<int, HICON__*>
 // Menus::priv lobby screens (ui/lobby_dialog_destructors.cpp)
+inline constexpr std::uint32_t kCLMGameDescription = 0x65718c;            // Menus::priv::CLMGameDescription
 inline constexpr std::uint32_t kCLobbyManager = 0x657194;                 // Menus::priv::CLobbyManager
 inline constexpr std::uint32_t kCDownloadDialog = 0x656e98;               // Menus::priv::CDownloadDialog
 inline constexpr std::uint32_t kCDownloadDialog_ScreenGroup = 0x656e8c;   // its CScreenGroup part (+0x38)

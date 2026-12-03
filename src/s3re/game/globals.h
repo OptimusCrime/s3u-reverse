@@ -912,6 +912,9 @@ inline constexpr GameGlobal<std::int32_t> g_placeOneBuilding{0x730f54};
 // scrolls as commands while recording and ignores map input while playing.
 inline constexpr GameGlobal<std::uint8_t> g_optionRecord{0x7a800a};
 inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
+// Set by the -demo command-line option (App_sub_405e50 0x406052); the main
+// window then hides the system cursor (CSiedlerMainWindow::Create).
+inline constexpr GameGlobal<std::uint8_t> g_optionDemo{0x7a8018};
 // --- events-r8 part A (build menu, settler menus) ---
 // (end of the part)
 //

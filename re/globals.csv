@@ -938,6 +938,7 @@ address,name,type,status,notes
 0x007a8dd0,g_windowProcDepth,uint32_t,identified,"The nesting depth of CSiedlerMainWindow::WindowProc 0x45c820 (incremented before the dispatch through vtable slot 30, decremented after). Declared in src/s3re/game/globals.h; used by main_window.cpp."
 0x007a8dd4,g_windowProcMessage,uint32_t,identified,The message CSiedlerMainWindow::WindowProc 0x45c820 is handling (stored before the dispatch). Declared in src/s3re/game/globals.h; used by main_window.cpp.
 0x0069ab58,texts::kUnexpectedDeviceData,char[],identified,"String ""Unexpected device data"" (CSiedlerMainWindow::OnMouseData 0x45ce10's assert) Declared in src/s3re/game/texts.h; used by main_window.cpp."
+0x0069aa9c,texts::kWindowClassName,char[],identified,"String ""Siedler3 Window Class"" (the main window's class name, CSiedlerMainWindow::GetWindowClass). Declared in src/s3re/game/texts.h; used by main_window_members.cpp."
 0x0069aac4,texts::kMainWindowFile,char[],identified,"String ""E:\Siedler3\Dirk\mainwindow.cpp"" (the mainwindow.cpp asserts) Declared in src/s3re/game/texts.h; used by main_window.cpp."
 0x0065b388,g_guidSysMouse,const uint8_t[16],identified,GUID_SysMouse (GameConfig::DetectDirectX 0x411540 creates the DirectInput mouse with it). Declared in src/s3re/game/tables.h; used by game_config_directx.cpp.
 0x00681ac0,throw_info::kDirectInputException,ThrowInfo,identified,ThrowInfo of DirectX::CDirectInputException* (thrown by 0x5b9bb0). Declared in src/s3re/game/vtables.h; used by game_config_directx.cpp (test).
@@ -1007,6 +1008,7 @@ address,name,type,status,notes
 0x007acf80,g_configDword80,std::int32_t,classified,GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d) (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp.
 0x007deb48,g_flag7deb48,std::uint8_t,classified,1 at game start (no other use found) (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp.
 0x007a8014,g_soundData,void*,classified,"the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2) (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp."
+0x007a8018,g_optionDemo,uint8,identified,"Set by the -demo command-line option (App_sub_405e50 at 0x406052). CSiedlerMainWindow::Create (0x45ade0) then hides the system cursor (ShowCursor(FALSE)). Declared in src/s3re/game/globals.h; used by main_window_members.cpp."
 0x007a7c10,g_cdTriedFirst,std::int32_t,classified,OnStart waits up to 5 s for this CD (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp.
 0x007a7c1c,g_cdUnk1c,std::int32_t,classified,"or-ed with g_cdTriedFirst: 1 ""insert CD 2"", 2 ""the Mission CD"" (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp."
 0x007a7c20,g_cdUnk20,std::int32_t,classified,"and-ed with g_installedCd: 0 ""insert CD 1"" (CLogicThread::OnStart 0x53c9e0) Declared in src/s3re/game/globals.h; used by logic_on_start.cpp."

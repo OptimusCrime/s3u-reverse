@@ -1089,3 +1089,14 @@ SPECS += [
          callees={0x005c4930: (0, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
                   0x005c5040: (1, "thiscall", "probe")}),
 ]
+
+
+# -- lobbydialogs-r15: Menus::priv::CLMGameDescription's constructors
+# (lobby_game_description.cpp), set up like the CLM* constructors above.
+SPECS += [
+    Spec("CLMGameDescription_Construct", 0x004504e0, "thiscall", [LOBBY_TEXT_A, anything, anything, anything],
+         presets=LOBBY_STRING_ARGS, new_fails=0.1),
+    Spec("CLMGameDescription_ConstructFromData", 0x00450560, "thiscall",
+         [one_of(0, WORLD_BASE + BLOCK_SOURCE, WORLD_BASE + BLOCK_SOURCE), protocol_count],
+         presets=protocol_world, new_fails=0.05),
+]

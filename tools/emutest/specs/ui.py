@@ -5372,3 +5372,4 @@ SPECS += [Spec(_name, _address, "fastcall", [one_of(WORLD_BASE + 0x1000), anythi
                                            ("CLogonDialog_Destroy", 0x0044f340, (0x0044f54e,)))]
 SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
                callees=LD_DESTRUCTOR_CALLEES)]
+SPECS += [Spec("Folded_GetMember8", 0x00451100, "thiscall", [])]
