@@ -1278,3 +1278,320 @@ SPECS += [
                   0x00434ec0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0xFFFFFFFF if h & 1 else h & 0xff),
                   0x00435820: (1, "thiscall", "probe")}),
 ]
+# -- wip/lobby-r15: the lobby messages' field getters (lobby_message_fields.cpp).
+# A message at world 0 (its CMemoryBlock at +4, bytes in BLOCK_DATA) with a
+# used size around the getters' size checks (8, 12, 16, 0x1c), its header's
+# size word mostly the used size, and a payload of non-zero bytes with zero
+# bytes at a random density (texts that end inside the message, or not); the
+# result (string or CSocketAddress) at PROTOCOL_RESULT. CheckedAt, GetSize,
+# ReadString, the CSocketAddress constructor (WinSock loader flag set) and
+# the failed checks' ThrowDataError run as S3.EXE code up to the compared
+# _CxxThrowException.
+def lobby_field_world(rng, pool, args):
+    used = rng.choice([4, 8, 12, 13, 16, 17, 0x1c, 0x1d, 0x20, 0x24, rng.randrange(4, 0x60)])
+    size = rng.choice([used, used, used, used - 1, used + 1, rng.randrange(4, 0x60)])
+    fields = [(8, WORLD_BASE + BLOCK_DATA, 4), (0xc, (used + 15) & ~15, 4), (0x10, used, 4),
+              (BLOCK_DATA, rng.randrange(256), 1), (BLOCK_DATA + 1, 0, 1), (BLOCK_DATA + 2, size, 2)]
+    zero_odds = rng.choice([3, 5, 8, 16])
+    fields += [(BLOCK_DATA + k, 0 if rng.randrange(zero_odds) == 0 else rng.randint(1, 255), 1)
+               for k in range(4, used + 8)]
+    return fields
+
+
+LOBBY_FIELD_RESULT = one_of(WORLD_BASE + PROTOCOL_RESULT)
+
+LOBBY_DWORD_FIELDS = (
+    ("Lobby_CLMResult_GetDword4", 0x005e1e30), ("Lobby_CLMResult_GetDword8", 0x005e2080),
+    ("Lobby_CLMMessage11_GetDword4", 0x005e22f0), ("Lobby_CLMMessage11_GetDword8", 0x005e2540),
+    ("Lobby_CLMRemoveGroupFromGroup_GetDword4", 0x005e4970), ("Lobby_CLMRemoveGroupFromGroup_GetDword8", 0x005e4bc0),
+    ("Lobby_CLMAddPlayerToGroup_GetDword4", 0x005e4ed0), ("Lobby_CLMAddPlayerToGroup_GetDword8", 0x005e5120),
+    ("Lobby_CLMMessage37_GetDword4", 0x005e5940), ("Lobby_CLMMessage37_GetDword8", 0x005e5b90),
+    ("Lobby_CLMMessage38_GetDword4", 0x005e6920), ("Lobby_CLMMessage38_GetDword8", 0x005e6b70),
+    ("Lobby_CLMRemovePlayerFromGroup_GetDword4", 0x005e7b60),
+    ("Lobby_CLMRemovePlayerFromGroup_GetDword8", 0x005e7db0),
+    ("Lobby_CLMMessage14_GetDword4", 0x005e8000), ("Lobby_CLMMessage18_GetDword4", 0x005e83f0),
+)
+LOBBY_TEXT_FIELDS = (
+    ("Lobby_CLMMessage11_GetTextC", 0x005e2790), ("Lobby_CLMChatMessage2_GetText", 0x005e2b50),
+    ("Lobby_CLMAddGroupToGroup_GetText1", 0x005e2e90), ("Lobby_CLMAddGroupToGroup_GetText2", 0x005e2fc0),
+    ("Lobby_CLMAddGroupToGroup_GetText3", 0x005e3160), ("Lobby_CLMAddGroupToGroup2_GetText1", 0x005e3cb0),
+    ("Lobby_CLMAddGroupToGroup2_GetText2", 0x005e3de0), ("Lobby_CLMAddGroupToGroup2_GetText3", 0x005e3f80),
+    ("Lobby_CLMAddPlayerToGroup_GetText", 0x005e55f0), ("Lobby_CLMMessage37_GetText1", 0x005e6060),
+    ("Lobby_CLMMessage37_GetText2", 0x005e63b0), ("Lobby_CLMMessage37_GetText3", 0x005e6740),
+    ("Lobby_CLMMessage38_GetText1", 0x005e7040), ("Lobby_CLMMessage38_GetText2", 0x005e7390),
+    ("Lobby_CLMMessage38_GetText3", 0x005e7720), ("Lobby_CLMMessage36_GetText", 0x005e8250),
+    ("Lobby_CLMMessage21_GetText", 0x005e9fc0), ("Lobby_CLMUpdateGroup_GetText1", 0x005ea450),
+    ("Lobby_CLMUpdateGroup_GetText2", 0x005ea580), ("Lobby_CLMUpdateGroup_GetText3", 0x005ea720),
+    ("Lobby_CLMMessage33_GetText1", 0x005eb1c0), ("Lobby_CLMMessage33_GetText2", 0x005eb2f0),
+    ("Lobby_CLMMessage33_GetText3", 0x005eb490),
+)
+LOBBY_ADDRESS_FIELDS = (
+    ("Lobby_CLMAddPlayerToGroup_GetAddress", 0x005e5370), ("Lobby_CLMMessage37_GetAddress", 0x005e5de0),
+    ("Lobby_CLMMessage38_GetAddress", 0x005e6dc0),
+)
+
+SPECS += [Spec(_name, _address, "thiscall", [], presets=lobby_field_world) for _name, _address in LOBBY_DWORD_FIELDS]
+SPECS += [Spec(_name, _address, "thiscall", [LOBBY_FIELD_RESULT], presets=lobby_field_world, new_fails=0.05)
+          for _name, _address in LOBBY_TEXT_FIELDS]
+SPECS += [Spec(_name, _address, "thiscall", [LOBBY_FIELD_RESULT], presets=lobby_field_world,
+               globals=lobby_address_globals) for _name, _address in LOBBY_ADDRESS_FIELDS]
+
+# The fields behind the texts. Group records: the sockaddr's padding
+# (+0xc..+0x13) and +0x38 / +0x3c of the result are the original's stack
+# leftovers when the AddGroupToGroup messages' flags say the record holds no
+# address (the CGroupInfo constructor leaves them; see
+# lobby_message_fields.cpp), so they are not compared for those two.
+LOBBY_GROUP_LEFTOVERS = tuple(PROTOCOL_RESULT + _o + _k for _o in (0xc, 0x38) for _k in range(8))
+SPECS += [
+    Spec("Lobby_CLMAddGroupToGroup_GetGroup", 0x005e3340, "thiscall", [LOBBY_FIELD_RESULT], presets=lobby_field_world,
+         globals=lobby_address_globals, new_fails=0.05, ignore_bytes=LOBBY_GROUP_LEFTOVERS),
+    Spec("Lobby_CLMAddGroupToGroup2_GetGroup", 0x005e4160, "thiscall", [LOBBY_FIELD_RESULT],
+         presets=lobby_field_world, globals=lobby_address_globals, new_fails=0.05, ignore_bytes=LOBBY_GROUP_LEFTOVERS),
+    Spec("Lobby_CLMUpdateGroup_GetGroup", 0x005ea900, "thiscall", [LOBBY_FIELD_RESULT], presets=lobby_field_world,
+         globals=lobby_address_globals, new_fails=0.05),
+    Spec("Lobby_CLMMessage33_GetGroup", 0x005eb670, "thiscall", [LOBBY_FIELD_RESULT], presets=lobby_field_world,
+         globals=lobby_address_globals, new_fails=0.05),
+]
+SPECS += [Spec(_name, _address, "thiscall", [], presets=lobby_field_world, new_fails=0.05) for _name, _address in (
+    ("Lobby_CLMAddGroupToGroup_GetValue", 0x005e3660), ("Lobby_CLMAddGroupToGroup2_GetValue", 0x005e44c0),
+    ("Lobby_CLMAddGroupToGroup_GetData", 0x005e3880), ("Lobby_CLMAddGroupToGroup2_GetData", 0x005e46e0),
+    ("Lobby_CLMMessage37_GetCount", 0x005e6550), ("Lobby_CLMMessage38_GetCount", 0x005e7530),
+    ("Lobby_CLMMessage38_GetCount2", 0x005e7900), ("Lobby_CLMUpdateGroup_GetCount", 0x005eac10),
+    ("Lobby_CLMMessage33_GetCount", 0x005eb9c0))]
+
+# The group requests (lobby_messages.cpp): texts as for the other
+# constructors, the group record (or CSocketAddress) at world + 0x100 with an
+# empty host name (CopySockAddr's Resolve 0x5ed710 probed anyway), the data
+# block of CLMUpdateGroup at world + 0x200; flags with bit 0x400 or not.
+def lobby_group_args(rng, pool, args):
+    return LOBBY_STRING_ARGS(rng, pool, args) + [(0x114 + _k, 0, 4) for _k in range(0, 16, 4)]
+
+
+def lobby_group_flags(rng, pool) -> int:
+    return rng.getrandbits(32) ^ rng.choice([0, 0x400])
+
+
+LOBBY_GROUP = one_of(WORLD_BASE + 0x100)
+LOBBY_RESOLVE_PROBE = {0x005ed710: (0, "thiscall", "probe")}
+SPECS += [
+    Spec("Lobby_CLMAddGroupToGroup_Construct", 0x005e2d60, "thiscall",
+         [anything, anything, LOBBY_TEXT_A, LOBBY_TEXT_B, LOBBY_TEXT_C, lobby_group_flags, anything, LOBBY_GROUP],
+         presets=lobby_group_args, callees=LOBBY_RESOLVE_PROBE, new_fails=0.1),
+    Spec("Lobby_CLMAddGroupToGroup2_Construct", 0x005e3b40, "thiscall",
+         [anything, anything, LOBBY_TEXT_A, LOBBY_TEXT_B, LOBBY_TEXT_C, lobby_group_flags, anything, LOBBY_GROUP],
+         presets=lobby_group_args, callees=LOBBY_RESOLVE_PROBE, new_fails=0.1),
+    Spec("Lobby_CLMAddPlayerToGroup_Construct", 0x005e4e10, "thiscall",
+         [anything, anything, LOBBY_TEXT_A, LOBBY_GROUP, LOBBY_TEXT_B],
+         presets=lobby_group_args, callees=LOBBY_RESOLVE_PROBE, new_fails=0.1),
+    Spec("Lobby_CLMUpdateGroup_Construct", 0x005ea320, "thiscall",
+         [anything, anything, LOBBY_TEXT_A, LOBBY_TEXT_B, LOBBY_TEXT_C, anything, anything, LOBBY_GROUP,
+          one_of(WORLD_BASE + 0x200), below(0x20)],
+         presets=lobby_group_args, callees=LOBBY_RESOLVE_PROBE, new_fails=0.1),
+]
+
+
+# -- wip/lobby-r15: Lobby::CSocketError, CSocketAddress::Resolve
+# (lobby_socket_error.cpp). The error object at world 0 (its message at +8
+# in a scratch slot, the code at +0x18); messages from string_world's second
+# string (message_ptr). Resolve: the address at world 0 with its host name
+# at +0x14; gethostbyname (the loader's wrapper 0x5ec8b0) probed, returning
+# null or a fake hostent at world 0x200 (h_length at +0xa: 4 or another
+# small count, h_addr_list at +0xc -> world 0x210 -> the bytes at world
+# 0x220); WSAGetLastError (0x5ec8c0) probed; the empty text 0x7a7868 varied
+# (empty_text). The throwers run as code and end in _CxxThrowException.
+SOCKET_ERROR_STRINGS = member_strings((0x08,))
+
+
+def socket_error_world(rng, pool, args):
+    code = rng.choice([0, 10060, 11001, rng.getrandbits(32)])
+    return SOCKET_ERROR_STRINGS(rng, pool, args) + [(0x18, code, 4)]
+
+
+SOCKET_HOSTENT = WORLD_BASE + 0x200
+
+
+def socket_hostent(rng, pool, args):
+    fields = [(0x200 + 0xa, rng.choice([4, 4, 0, 1, 7, 12]), 2), (0x200 + 0xc, WORLD_BASE + 0x210, 4),
+              (0x210, WORLD_BASE + 0x220, 4)]
+    fields += [(0x220 + i, rng.getrandbits(8), 1) for i in range(12)]
+    return member_strings((0x14,))(rng, pool, args) + fields
+
+
+SOCKET_RESOLVE_CALLEES = {
+    0x005ec8b0: (0, "thiscall", lambda h: 0 if h % 4 == 0 else SOCKET_HOSTENT),  # gethostbyname(ECX = name)
+    0x005ec8c0: (0, "stdcall", "probe"),                                        # WSAGetLastError
+}
+
+SPECS += [
+    Spec("Lobby_CSocketError_Construct", 0x005ed800, "thiscall", [message_ptr, anything, mostly_derived],
+         presets=string_world),
+    Spec("Lobby_CSocketError_Describe", 0x005eda90, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=socket_error_world, ignore_bytes=(STRING_RESULT,)),
+    Spec("Lobby_CSocketError_Destroy", 0x005ed990, "thiscall", [], presets=SOCKET_ERROR_STRINGS),
+    Spec("Lobby_ThrowSocketError", 0x005edd80, "fastcall",
+         [text_or_null, one_of(0x007a2358, STRING_TEXT_PTR), anything, anything], presets=string_world,
+         new_fails=0.2, new_fails_size=0x1c),
+    Spec("Lobby_CSocketAddress_Resolve", 0x005ed710, "thiscall", [], presets=socket_hostent, globals=empty_text,
+         callees=SOCKET_RESOLVE_CALLEES, new_fails=0.1, new_fails_size=0x1c),
+]
+
+
+# -- wip/lobby-r15: the comparisons (lobby_address_compare.cpp). The object
+# at world 0, the other at STRING_OTHER (or the object itself); their
+# strings (CServerData: +0 and +0x10; CSocketAddress: the host name at
+# +0x14) from member_strings, sometimes sharing buffers (equal); the
+# address fields from a few values; the empty text 0x7a7868 varied.
+def socket_address_pair(rng, pool, args):
+    fields = member_strings((0x14,), (0x14,))(rng, pool, args)
+    for base in (0, STRING_OTHER):
+        fields += [(base + 4, rng.choice([2, 2, 0, rng.getrandbits(16)]), 2),
+                   (base + 6, rng.choice([0x1234, 0x3412, 0, rng.getrandbits(16)]), 2),
+                   (base + 8, rng.choice([0x0100007f, 0x0200007f, 0x7f000001, rng.getrandbits(32)]), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("Lobby_CServerData_Equal", 0x005e1cb0, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=member_strings((0x00, 0x10), (0x00, 0x10))),
+    Spec("Lobby_CSocketAddress_Equal", 0x005ed220, "thiscall",
+         [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)], presets=socket_address_pair, globals=empty_text),
+    Spec("Lobby_CSocketAddress_Less", 0x005ed3e0, "thiscall",
+         [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)], presets=socket_address_pair, globals=empty_text),
+    # CLMMessage35::GetTexts (lobby_message_fields.cpp): the text-list
+    # reader probed (the cursor recorded by value).
+    Spec("Lobby_CLMMessage35_GetTexts", 0x005e2cf0, "thiscall", [one_of(STRING_RESULT_PTR)],
+         callees={0x00602e40: (2, "thiscall", "probe", None, lobby_stack_record)}),
+]
+
+
+# -- wip/lobby-r15: Lobby::CUDPSession (lobby_udp_session.cpp): the small
+# members. The WinSock loader's wrappers are probed as thiscall (ECX and
+# the stack arguments recorded; EDX, their second argument, is checked by
+# the in-process LobbyUDPSession_* tests), returning SOCKET_ERROR, 0, 1 or
+# other values; GetSockAddr (0x5ed200) and WSAGetLastError probed;
+# ThrowSocketError runs as code (it ends in _CxxThrowException),
+# Win32::ThrowTimeout (0x610ba0) is a "throw" probe. The session at world 0
+# with its socket at +0x28.
+def udp_result(h):
+    return (0xFFFFFFFF, 0, 1, 2, 0x12345601, 0x100)[h % 6]
+
+
+UDP_CALLEES = {
+    0x005ec940: (0, "thiscall", udp_result),                           # shutdown(ECX = socket, EDX = how)
+    0x005ec920: (0, "thiscall", udp_result),                           # closesocket
+    0x005ec960: (4, "thiscall", udp_result),                           # sendto(socket, data; size, 0, to, 16)
+    0x005ec9c0: (3, "thiscall", udp_result, None, lobby_stack_record),  # select(0, fds; 0, 0, timeout)
+    0x005ec8c0: (0, "stdcall", "probe"),                               # WSAGetLastError
+    0x005ed200: (0, "thiscall", "probe"),                              # CSocketAddress::GetSockAddr
+    0x00610ba0: (1, "thiscall", "throw"),                              # Win32::ThrowTimeout
+}
+
+
+def udp_session(rng, pool, args):
+    return [(0x28, rng.choice([0xFFFFFFFF, 0x64, rng.getrandbits(32)]), 4)]
+
+
+def udp_milliseconds(rng, pool) -> int:
+    return rng.choice([0, 1, 999, 1000, 1001, 123456, 0xFFFFFFFF, rng.getrandbits(32)])
+
+
+SPECS += [
+    Spec("Lobby_CUDPSession_Close", 0x005ee520, "thiscall", [], presets=udp_session, callees=UDP_CALLEES),
+    Spec("Lobby_CUDPSession_SendTo", 0x005ee580, "thiscall", [one_of(WORLD_BASE + 0x100), anything, anything],
+         presets=udp_session, callees=UDP_CALLEES),
+    Spec("Lobby_CUDPSession_IsReadable", 0x005eeaf0, "thiscall", [], presets=udp_session, callees=UDP_CALLEES),
+    Spec("Lobby_CUDPSession_Wait", 0x005eeb60, "thiscall", [udp_milliseconds, one_of(0, 1, 0x100, 0x101)],
+         presets=udp_session, callees=UDP_CALLEES),
+]
+
+
+# -- wip/lobby-r15: blocks of the field getters and helpers above that are
+# never reached (exempt_blocks, set below):
+# * after ThrowDataError (it never returns): the assertion strings' clean-up
+#   (the dword and address getters);
+# * the inlined destruction of the temporaries (the texts the text getters
+#   return, the read text's local copy, CSocketError's description): erase
+#   splits a shared buffer first, so the count decrement after it is never
+#   taken; the temporaries are unshared (count byte 0), so the split itself
+#   isn't either; and the _Eos after erase(0, npos) is skipped because
+#   _Grow(0) returns false;
+# * CSocketAddress ==, < and Resolve: the compiler's inlined variant of the
+#   comparison with a null C string (the text 0x7a7868 is a constant, never
+#   null).
+LOBBY_R15_DEAD = {
+    "Lobby_CLMResult_GetDword4": (0x5e2005, 0x5e200d, 0x5e2011, 0x5e2017, 0x5e2020,),
+    "Lobby_CLMResult_GetDword8": (0x5e2255, 0x5e225f, 0x5e2263, 0x5e2269, 0x5e2272,),
+    "Lobby_CLMMessage11_GetDword4": (0x5e24c5, 0x5e24cd, 0x5e24d1, 0x5e24d7, 0x5e24e0,),
+    "Lobby_CLMMessage11_GetDword8": (0x5e2715, 0x5e271f, 0x5e2723, 0x5e2729, 0x5e2732,),
+    "Lobby_CLMRemoveGroupFromGroup_GetDword4": (0x5e4b45, 0x5e4b4d, 0x5e4b51, 0x5e4b57, 0x5e4b60,),
+    "Lobby_CLMRemoveGroupFromGroup_GetDword8": (0x5e4d95, 0x5e4d9f, 0x5e4da3, 0x5e4da9, 0x5e4db2,),
+    "Lobby_CLMAddPlayerToGroup_GetDword4": (0x5e50a5, 0x5e50ad, 0x5e50b1, 0x5e50b7, 0x5e50c0,),
+    "Lobby_CLMAddPlayerToGroup_GetDword8": (0x5e52f5, 0x5e52ff, 0x5e5303, 0x5e5309, 0x5e5312,),
+    "Lobby_CLMMessage37_GetDword4": (0x5e5b15, 0x5e5b1d, 0x5e5b21, 0x5e5b27, 0x5e5b30,),
+    "Lobby_CLMMessage37_GetDword8": (0x5e5d65, 0x5e5d6f, 0x5e5d73, 0x5e5d79, 0x5e5d82,),
+    "Lobby_CLMMessage38_GetDword4": (0x5e6af5, 0x5e6afd, 0x5e6b01, 0x5e6b07, 0x5e6b10,),
+    "Lobby_CLMMessage38_GetDword8": (0x5e6d45, 0x5e6d4f, 0x5e6d53, 0x5e6d59, 0x5e6d62,),
+    "Lobby_CLMRemovePlayerFromGroup_GetDword4": (0x5e7d35, 0x5e7d3d, 0x5e7d41, 0x5e7d47, 0x5e7d50,),
+    "Lobby_CLMRemovePlayerFromGroup_GetDword8": (0x5e7f85, 0x5e7f8f, 0x5e7f93, 0x5e7f99, 0x5e7fa2,),
+    "Lobby_CLMMessage14_GetDword4": (0x5e81d5, 0x5e81df, 0x5e81e3, 0x5e81e9, 0x5e81f2,),
+    "Lobby_CLMMessage18_GetDword4": (0x5e85c5, 0x5e85cd, 0x5e85d1, 0x5e85d7, 0x5e85e0,),
+    "Lobby_CLMAddPlayerToGroup_GetAddress": (0x5e554a, 0x5e5552, 0x5e5556, 0x5e555c, 0x5e5565,),
+    "Lobby_CLMMessage37_GetAddress": (0x5e5fba, 0x5e5fc2, 0x5e5fc6, 0x5e5fcc, 0x5e5fd5,),
+    "Lobby_CLMMessage38_GetAddress": (0x5e6f9a, 0x5e6fa2, 0x5e6fa6, 0x5e6fac, 0x5e6fb5,),
+    "Lobby_CLMChatMessage2_GetText": (0x5e2c38, 0x5e2c55, 0x5e2c59,),
+    "Lobby_CLMAddGroupToGroup_GetText1": (0x5e2f78, 0x5e2f95, 0x5e2f99,),
+    "Lobby_CLMAddGroupToGroup_GetText2": (0x5e3046, 0x5e3122,),
+    "Lobby_CLMAddGroupToGroup_GetText3": (0x5e31fb, 0x5e3263, 0x5e3309,),
+    "Lobby_CLMAddGroupToGroup2_GetText1": (0x5e3d98, 0x5e3db5, 0x5e3db9,),
+    "Lobby_CLMAddGroupToGroup2_GetText2": (0x5e3e66, 0x5e3f42,),
+    "Lobby_CLMAddGroupToGroup2_GetText3": (0x5e401b, 0x5e4083, 0x5e4129,),
+    "Lobby_CLMMessage37_GetText2": (0x5e6436, 0x5e6512,),
+    "Lobby_CLMMessage37_GetText3": (0x5e67db, 0x5e6843, 0x5e68e9,),
+    "Lobby_CLMMessage38_GetText2": (0x5e7416, 0x5e74f2,),
+    "Lobby_CLMMessage38_GetText3": (0x5e77bb, 0x5e7823, 0x5e78c9,),
+    "Lobby_CLMMessage36_GetText": (0x5e8338, 0x5e8355, 0x5e8359,),
+    "Lobby_CLMMessage21_GetText": (0x5ea0a8, 0x5ea0c5, 0x5ea0c9,),
+    "Lobby_CLMUpdateGroup_GetText1": (0x5ea538, 0x5ea555, 0x5ea559,),
+    "Lobby_CLMUpdateGroup_GetText2": (0x5ea606, 0x5ea6e2,),
+    "Lobby_CLMUpdateGroup_GetText3": (0x5ea7bb, 0x5ea823, 0x5ea8c9,),
+    "Lobby_CLMMessage33_GetText1": (0x5eb2a8, 0x5eb2c5, 0x5eb2c9,),
+    "Lobby_CLMMessage33_GetText2": (0x5eb376, 0x5eb452,),
+    "Lobby_CLMMessage33_GetText3": (0x5eb52b, 0x5eb593, 0x5eb639,),
+    "Lobby_CLMAddGroupToGroup_GetValue": (0x5e370b, 0x5e3773, 0x5e37ad, 0x5e37b1, 0x5e380d,),
+    "Lobby_CLMAddGroupToGroup2_GetValue": (0x5e456b, 0x5e45d3, 0x5e460d, 0x5e4611, 0x5e466d,),
+    "Lobby_CLMAddGroupToGroup_GetData": (0x5e392b, 0x5e3993, 0x5e39cd, 0x5e39d1, 0x5e3a2d,),
+    "Lobby_CLMAddGroupToGroup2_GetData": (0x5e478b, 0x5e47f3, 0x5e482d, 0x5e4831, 0x5e488d,),
+    "Lobby_CLMMessage37_GetCount": (0x5e65b2, 0x5e65b7, 0x5e6614, 0x5e6632, 0x5e6636, 0x5e666e, 0x5e6673, 0x5e66d0, 0x5e66f4, 0x5e66f8,),
+    "Lobby_CLMMessage38_GetCount": (0x5e7592, 0x5e7597, 0x5e75f4, 0x5e7612, 0x5e7616, 0x5e764e, 0x5e7653, 0x5e76b0, 0x5e76d4, 0x5e76d8,),
+    "Lobby_CLMMessage38_GetCount2": (0x5e79ac, 0x5e7a14, 0x5e7a4d, 0x5e7a51, 0x5e7aad,),
+    "Lobby_CLMUpdateGroup_GetCount": (0x5eacbc, 0x5ead24, 0x5ead5d, 0x5ead61, 0x5eadbd,),
+    "Lobby_CLMMessage33_GetCount": (0x5eba6c, 0x5ebad4, 0x5ebb0d, 0x5ebb11, 0x5ebb6d,),
+    "Lobby_CSocketError_Construct": (0x5ed87b, 0x5ed880, 0x5ed8af, 0x5ed8cf, 0x5ed907, 0x5ed928, 0x5ed92c,),
+    "Lobby_CSocketError_Destroy": (0x5eda2d, 0x5eda4b, 0x5eda4f,),
+    "Lobby_CSocketAddress_Resolve": (0x5ed74e, 0x5ed763, 0x5ed765,),
+    "Lobby_CSocketAddress_Equal": (0x5ed262, 0x5ed277, 0x5ed279, 0x5ed287, 0x5ed28c, 0x5ed290, 0x5ed294, 0x5ed299, 0x5ed2a0, 0x5ed2a2, 0x5ed2ea, 0x5ed2ff, 0x5ed301, 0x5ed311, 0x5ed316, 0x5ed31a, 0x5ed31e, 0x5ed323, 0x5ed32a, 0x5ed32c,),
+    "Lobby_CSocketAddress_Less": (0x5ed422, 0x5ed437, 0x5ed439, 0x5ed447, 0x5ed44c, 0x5ed450, 0x5ed454, 0x5ed459, 0x5ed460, 0x5ed462, 0x5ed4aa, 0x5ed4bf, 0x5ed4c1, 0x5ed4d1, 0x5ed4d6, 0x5ed4da, 0x5ed4de, 0x5ed4e3, 0x5ed4ea, 0x5ed4ec,),
+}
+for _spec in SPECS:
+    if _spec.ours in LOBBY_R15_DEAD:
+        _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + tuple(LOBBY_R15_DEAD[_spec.ours])
+    if _spec.ours in ('Lobby_CLMAddGroupToGroup_GetGroup', 'Lobby_CLMAddGroupToGroup2_GetGroup',
+                      'Lobby_CLMUpdateGroup_GetGroup', 'Lobby_CLMMessage33_GetGroup'):
+        _spec.callees = LOBBY_FIELD_CALLEES  # the address constructors' htonl/htons
+    if _spec.ours == 'Lobby_CSocketError_Destroy':
+        _spec.eax_mask = 0  # ~CObject's EAX (callers ignore it)
+
+# The group getters: besides the patterns above (the count decrement after
+# the out-of-line erase, the _Eos after erase(0, npos)), the erase of the
+# local record's host name with a nonzero length: the record's address is
+# built from a sockaddr (CSocketAddress(const sockaddr*)), so its host name
+# is always empty.
+LOBBY_R15_GROUP_DEAD = {
+    "Lobby_CLMAddGroupToGroup_GetGroup": (0x5e33ed, 0x5e33f1, 0x5e3489, 0x5e35f7, 0x5e3620),
+    "Lobby_CLMAddGroupToGroup2_GetGroup": (0x5e4210, 0x5e4214, 0x5e42af, 0x5e4451, 0x5e447a),
+    "Lobby_CLMUpdateGroup_GetGroup": (0x5ea9ad, 0x5ea9b1, 0x5eaa49, 0x5eaba7, 0x5eabd0),
+    "Lobby_CLMMessage33_GetGroup": (0x5eb720, 0x5eb724, 0x5eb7bf, 0x5eb952, 0x5eb97b),
+}
+for _spec in SPECS:
+    if _spec.ours in LOBBY_R15_GROUP_DEAD:
+        _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + LOBBY_R15_GROUP_DEAD[_spec.ours]

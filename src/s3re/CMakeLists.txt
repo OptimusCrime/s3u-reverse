@@ -461,6 +461,10 @@ add_library(s3re SHARED
     game/net/lobby_client_records.cpp
     game/net/lobby_helper_thread.cpp
     game/net/lobby_memory_block.cpp
+    game/net/lobby_message_fields.cpp
+    game/net/lobby_socket_error.cpp
+    game/net/lobby_address_compare.cpp
+    game/net/lobby_udp_session.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_private_chat.cpp
