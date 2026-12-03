@@ -1998,3 +1998,54 @@ SPECS += [
     Spec("LobbyClient_CGroup_Copy", 0x005daa50, "thiscall", [one_of(STRING_OTHER_PTR)],
          presets=GROUP_SOURCE_STRINGS, globals=null_string_count, callees=GROUP_COPY_CALLEES),
 ]
+
+# lobbyclient-r16: CGroup::operator= and Clear (lobby_group.cpp): the group
+# at world 0 (its strings +0x8, +0x18, the entry's host name +0x44); for
+# operator= the other at STRING_OTHER (or the group itself), its member
+# calls probed; for Clear the default entry built for real (CGroupInfo
+# 0x5e2d20, CGroupEntry copy 0x5e3af0, the address assign 0x5ed590, the
+# six-dword record 0x5ec1e0) and the +0x100 vector's block in scratch slot
+# 4 with 0..3 elements (0x18 bytes, a string at +8, buffers in slots 13..15).
+# Clear's entry sin_zero (+0x3c..+0x43) is left uninitialized by the
+# original's local CGroupInfo (ignore_bytes; self-test WrongGroupClear).
+GROUP_ASSIGN_CALLEES = dict(GROUP_COPY_CALLEES)
+GROUP_ASSIGN_CALLEES.update({
+    0x0044d0d0: (1, "thiscall", "probe"),   # WCValVector<CPlayer>::bare_resize
+    0x00429a00: (1, "thiscall", "probe"),   # the dword vector's resize
+    0x004732f0: (1, "thiscall", "this"),    # its base copy
+    0x005ed590: (1, "thiscall", "this"),    # the address record's operator=
+    0x00600e80: (1, "thiscall", "this"),    # CMemoryBlock::Assign
+    0x005de720: (1, "thiscall", "probe"),   # the +0x100 vector's bare_resize
+    0x005e07b0: (1, "thiscall", "this"),    # its base copy
+})
+GROUP_CLEAR_CALLEES = {a: c for a, c in GROUP_ASSIGN_CALLEES.items()
+                       if a not in (0x005ec1e0, 0x005ed590, 0x005ecd50, 0x005dadf0)}
+GROUP_CLEAR_CALLEES[0x00601250] = (0, "thiscall", "probe")  # the memory block freed
+GROUP_CLEAR_CALLEES[WINSOCK_ENTRY] = (1, "stdcall", "probe")  # htonl / htons (the default address)
+
+
+def group_clear_globals(rng, pool, args):
+    return null_string_count(rng, pool, args) + lobby_address_globals(rng, pool, args)
+GROUP_IMAGES = SCRATCH + 4 * SCRATCH_SLOT_BYTES
+GROUP_ASSIGN_STRINGS = member_strings((0x08, 0x18, 0x44), (0x08, 0x18))
+
+
+def group_clear_world(rng, pool, args):
+    fields = GROUP_ASSIGN_STRINGS(rng, pool, args)
+    filled = rng.choice([0, 1, 2, 3, -1, -2])
+    fields += [(0x108, 0 if rng.random() < 0.1 else WORLD_BASE + GROUP_IMAGES, 4), (0x110, filled & 0xFFFFFFFF, 4)]
+    for i in range(max(filled, 0)):
+        f, _ = string_fields(rng, GROUP_IMAGES + 0x18 * i + 8, SCRATCH + (13 + i) * SCRATCH_SLOT_BYTES)
+        fields += f
+    return fields
+
+
+GROUP_SIN_ZERO = tuple(range(0x3c, 0x44))
+
+SPECS += [
+    Spec("LobbyClient_CGroup_Assign", 0x005db590, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=GROUP_ASSIGN_STRINGS, globals=null_string_count, callees=GROUP_ASSIGN_CALLEES),
+    Spec("LobbyClient_CGroup_Clear", 0x005dadf0, "thiscall", [], presets=group_clear_world,
+         globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO,
+         exempt_blocks=(0x005dae85, 0x005daf13)),  # dead: the inlined string(text)'s null-text paths
+]

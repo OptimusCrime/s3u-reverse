@@ -39,6 +39,37 @@
 //   the vtable. Unwinding (0x64b779, states 0..10; a vector whose assign
 //   throws is destroyed by its bare base's destructor: 0x5de450, 0x458980,
 //   0x5de2d0, 0x5de9d0). EAX = this.
+// operator= (0x005db590, was Lobby_sub_5db590) (const CGroup& other) ret
+//   4: unless other is this: id; name and text assigned (0x401d60 (x, 0,
+//   npos)); unk28, unk2c; the vectors assigned inline as
+//   WCValSortedVector::operator= (bare_resize(0), length = 0 when it
+//   returned non-zero and length > 0; then the base copy; grow, and length
+//   when there is a block): +0x9c by 0x44d0d0 + its assign 0x44e360 (no
+//   grow/length), +0xb8 by 0x44d4e0 + 0x44e5b0, +0xd4 by 0x429a00 +
+//   0x4732f0; the entry (address part by 0x5ed590, then its dwords); the
+//   three dwords +0x78; the memory block (CMemoryBlock::Assign 0x600e80);
+//   the six dwords +0x84; +0x100 by 0x5de720 + 0x5e07b0. No exception
+//   frame. EAX = this.
+// Clear (0x005dadf0, was Lobby_sub_5dadf0): id = 0; name and text each
+//   assigned from a local string("") (_Tidy(false), assign(text, strlen)
+//   0x4021c0, 0x401d60, _Tidy(true); the local's allocator byte is an
+//   uninitialized byte of the original's frame, ours 0, it is freed);
+//   unk28 = unk2c = 0; the entry assigned from a default one (a local
+//   Lobby::CGroupInfo 0x5e2d20, a CGroupEntry copied from it 0x5e3af0,
+//   0x5ed590, its dwords; both locals' host names erased and freed
+//   inline); +0x78..+0x80 = 0; the +0x9c and +0xb8 vectors emptied
+//   (bare_resize(0) 0x44d0d0 / 0x44d4e0, length 0); the memory block freed
+//   (0x601250); the six dwords from a local zeroed by 0x5ec1e0; the +0x100
+//   vector's elements' strings (+8 of each 0x18-byte element) erased and
+//   freed, its block freed (operator delete 0x61e4ef), filled = min(filled,
+//   0), data = capacity = length = 0 (the +0xd4 vector is left alone).
+//   EAX: operator delete's. Known difference: the entry's sin_zero (+0x3c
+//   ..+0x43) comes from the local CGroupInfo, whose constructor leaves it
+//   uninitialized (original: its frame's leftovers; nothing reads them,
+//   the address comparisons use family, port and address only); the
+//   tests leave those 8 bytes out. Unwinding (0x64b86a): the locals (_Tidy(true)
+//   0x401d20, ~CGroupInfo 0x455170, 0x450ae0) and the element string being
+//   erased.
 // ~CGroup (0x005dac50): the vtable; the +0xb8 vector emptied (bare_resize(0)
 //   0x44d4e0, then length 0); the vectors destroyed from +0x100 down, each
 //   after storing its base vtable (+0x100: 0x65d268, ~ 0x5de5e0; the block
@@ -78,6 +109,7 @@
 //   the bare base's destructor (0x423a10), both on result.
 
 #include "game/net/lobby_client_layout.h"
+#include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -112,6 +144,8 @@ std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void* edx,
                                                          std::uint32_t name, std::uint32_t text, std::uint32_t unk2c,
                                                          std::uint32_t entry, std::uint32_t data, std::uint32_t size);
 std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void* edx, std::uint32_t result);
 
 namespace {
@@ -162,6 +196,24 @@ constexpr std::uintptr_t kImagesBareDestroyCopy = 0x005de9d0;  // ~WCBareVectorB
 constexpr std::uint32_t kEntryDwordsFrom = 0x24;  // the entry's dwords copied one by one (+0x24..+0x44)
 constexpr std::uint32_t kEntryDwords = 9;
 constexpr std::uint32_t kEntryAt = 0x30;
+constexpr std::uintptr_t kPlayersBareResize = 0x0044d0d0;  // WCValVector<CPlayer>::bare_resize
+constexpr std::uintptr_t kIdsBareResize = 0x00429a00;   // the dword vector's resize
+constexpr std::uintptr_t kIdsBaseCopy = 0x004732f0;     // the dword vector's base copy
+constexpr std::uintptr_t kAddressAssign = 0x005ed590;   // the address record's operator=
+constexpr std::uintptr_t kBlockAssign = 0x00600e80;     // Lobby::CMemoryBlock::Assign
+constexpr std::uintptr_t kBlockFree = 0x00601250;       // Lobby::FreeBlock_601250 (empties the block)
+constexpr std::uintptr_t kImagesBareResize = 0x005de720;   // the +0x100 vector's bare_resize (Lobby_sub_5de720)
+constexpr std::uintptr_t kImagesBaseCopy = 0x005e07b0;     // its base copy (Lobby_sub_5e07b0)
+constexpr std::uintptr_t kAssignChars = 0x004021c0;     // std::string::assign(const char*, n)
+constexpr std::uintptr_t kGroupInfoConstruct = 0x005e2d20;  // Lobby::CGroupInfo::CGroupInfo
+constexpr std::uintptr_t kGroupInfoDestroy = 0x00455170;    // ~CGroupInfo (Clear's unwind)
+constexpr std::uintptr_t kEntryCopy = 0x005e3af0;       // Lobby::CGroupEntry(const CGroupEntry&)
+constexpr std::uint32_t kEntryBytes = 0x48;             // Lobby::CGroupEntry
+constexpr std::uint32_t kGroupInfoBytes = 0x40;         // Lobby::CGroupInfo (Clear's local)
+constexpr std::uint32_t kRecordHost = 0x14;             // the host name in both records
+constexpr std::uint32_t kImageBytes = 0x18;             // Lobby::CImageDescription
+constexpr std::uint32_t kImageText = 0x08;              // its string
+constexpr std::uint32_t kEntrySinZero = 0x3c;           // the entry's sockaddr_in's sin_zero (8 bytes)
 constexpr std::uint32_t kFlagAppendBlock = 0x40000;  // unk2c: the full constructor fills the memory block (a flag; raw-ok)
 
 constexpr std::uint32_t kVectorCapacity = 10;
@@ -663,6 +715,180 @@ std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* /*edx*/, std:
     return Word(self);
 }
 
+namespace {
+
+// WCValSortedVector::operator= as inlined: emptied, the base copy, then
+// grow and length.
+void AssignVectorInline(VectorBase* to, const VectorBase* from, std::uintptr_t bareResize, std::uintptr_t baseCopy) {
+    if (Call1(bareResize, to, 0) != 0 && to->length > 0) {
+        to->length = 0;
+    }
+    Call1(baseCopy, to, Word(from));
+    to->grow = from->grow;
+    to->length = to->data != 0 ? from->length : 0;
+}
+
+void CopyEntryDwords(Group* group, const std::uint8_t* entry) {
+    auto* const to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(group) + kEntryAt +
+                                                      kEntryDwordsFrom);
+    const auto* const from = reinterpret_cast<const std::uint32_t*>(entry + kEntryDwordsFrom);
+    for (std::uint32_t i = 0; i < kEntryDwords; ++i) {
+        to[i] = from[i];
+    }
+}
+
+void AssignGroup(Group* group, const Group* other) {
+    group->id = other->id;
+    AssignString(&group->name, Word(&other->name));
+    AssignString(&group->text18, Word(&other->text18));
+    group->unk28 = other->unk28;
+    group->unk2c = other->unk2c;
+    VectorBase* const players = VectorAt(group, offsetof(Group, vector9c));
+    if (players != VectorAt(const_cast<Group*>(other), offsetof(Group, vector9c))) {
+        if (Call1(kPlayersBareResize, players, 0) != 0 && players->length > 0) {
+            players->length = 0;
+        }
+        Call1(kPlayersAssign, players, Word(other->vector9c));
+    }
+    const auto* const otherGroups = reinterpret_cast<const VectorBase*>(other->vectorB8);
+    if (VectorAt(group, offsetof(Group, vectorB8)) != otherGroups) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, vectorB8)), otherGroups, kGroupsBareResize, kGroupsCopy);
+    }
+    const auto* const otherIds = reinterpret_cast<const VectorBase*>(other->vectorD4);
+    if (VectorAt(group, offsetof(Group, vectorD4)) != otherIds) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, vectorD4)), otherIds, kIdsBareResize, kIdsBaseCopy);
+    }
+    Call1(kAddressAssign, group->record30, Word(other->record30));
+    CopyEntryDwords(group, other->record30);
+    group->settings78[0] = other->settings78[0];
+    group->settings78[1] = other->settings78[1];
+    group->settings78[2] = other->settings78[2];
+    Call1(kBlockAssign, group->blockF0, Word(other->blockF0));
+    for (int i = 0; i < 6; ++i) {
+        group->block84[i] = other->block84[i];
+    }
+    const auto* const otherImages = reinterpret_cast<const VectorBase*>(other->vector100);
+    if (VectorAt(group, offsetof(Group, vector100)) != otherImages) {
+        AssignVectorInline(VectorAt(group, offsetof(Group, vector100)), otherImages, kImagesBareResize,
+                           kImagesBaseCopy);
+    }
+}
+
+// A string assigned from a local string(""): the local built, assigned
+// from and freed (_Tidy(true) 0x401d20 if the assign throws).
+void AssignFromEmptyLocal(String* target) {
+    String local{};  // allocator: an uninitialized byte in the original (the local is freed)
+    Call1(kTidy, &local, 0);
+    const char* const empty = texts::kEmpty.c_str();
+    Call2(kAssignChars, &local, Word(empty), msvc6::detail::Length(empty));
+    __try {
+        reinterpret_cast<Group3Fn>(kAssignSubstr)(target, nullptr, Word(&local), 0, msvc6::detail::Npos());
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kTidyFree, &local);
+        }
+    }
+    Call1(kTidy, &local, 1);
+}
+
+// A record's host name erased (0x407b10 (0, npos); _Tidy(true) 0x401d20 if
+// that throws) and freed.
+void DestroyHost(String* host) {
+    __try {
+        Call2(kStringErase, host, 0, msvc6::detail::Npos());
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kTidyFree, host);
+        }
+    }
+    Call1(kTidy, host, 1);
+}
+
+// The entry assigned from a default CGroupEntry (copied from a local
+// CGroupInfo); the local entry destroyed inline.
+void AssignDefaultEntry(Group* group, std::uint32_t info) {
+    std::uint8_t entry[kEntryBytes];
+    Call1(kEntryCopy, entry, info);
+    __try {
+        Call1(kAddressAssign, group->record30, Word(entry));
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kEntryDestroy, entry);
+        }
+    }
+    CopyEntryDwords(group, entry);
+    DestroyHost(reinterpret_cast<String*>(entry + kRecordHost));
+}
+
+void ResetEntry(Group* group) {
+    std::uint8_t info[kGroupInfoBytes];
+    const std::uint32_t built = Call0(kGroupInfoConstruct, info);
+    __try {
+        AssignDefaultEntry(group, built);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kGroupInfoDestroy, info);
+        }
+    }
+    DestroyHost(reinterpret_cast<String*>(info + kRecordHost));
+}
+
+// The +0x100 vector emptied inline; EAX of operator delete.
+std::uint32_t FreeImages(VectorBase* images) {
+    const std::int32_t kept = images->filled >= 0 ? 0 : images->filled;
+    if (images->filled > 0) {
+        for (std::int32_t i = 0; i < images->filled; ++i) {
+            DestroyHost(AsPointer<String>(images->data + static_cast<std::uint32_t>(i) * kImageBytes + kImageText));
+        }
+    }
+    const std::uint32_t eax = msvc6::GameOperatorDelete(AsPointer<void>(images->data));
+    images->filled = kept;
+    images->data = 0;
+    images->capacity = 0;
+    images->length = 0;
+    return eax;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005db590, LobbyClient_CGroup_Assign, Group1Fn, Original_LobbyClient_CGroup_Assign,
+          LobbyClient_CGroup_Assign);
+S3RE_HOOK(0x005dadf0, LobbyClient_CGroup_Clear, Group0Fn, Original_LobbyClient_CGroup_Clear, LobbyClient_CGroup_Clear);
+
+// Purpose: assignment of a lobby group record.
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* /*edx*/, std::uint32_t other) {
+    if (Word(self) != other) {
+        AssignGroup(static_cast<Group*>(self), AsPointer<const Group>(other));
+    }
+    return Word(self);
+}
+
+// Purpose: resets a lobby group record to an empty group (used by the
+// constructor and when the lobby leaves or releases a group).
+std::uint32_t __fastcall LobbyClient_CGroup_Clear(void* self, void* /*edx*/) {
+    auto* const group = static_cast<Group*>(self);
+    group->id = 0;
+    AssignFromEmptyLocal(&group->name);
+    AssignFromEmptyLocal(&group->text18);
+    group->unk28 = 0;
+    group->unk2c = 0;
+    ResetEntry(group);
+    group->settings78[0] = 0;
+    group->settings78[1] = 0;
+    group->settings78[2] = 0;
+    Call1(kPlayersBareResize, group->vector9c, 0);
+    reinterpret_cast<VectorBase*>(group->vector9c)->length = 0;
+    Call1(kGroupsBareResize, group->vectorB8, 0);
+    VectorAt(group, offsetof(Group, vectorB8))->length = 0;
+    Call0(kBlockFree, group->blockF0);
+    std::uint32_t six[6];
+    const auto* const zeroed = AsPointer<const std::uint32_t>(Call0(kZeroSixDwords, six));
+    for (int i = 0; i < 6; ++i) {
+        group->block84[i] = zeroed[i];
+    }
+    return FreeImages(VectorAt(group, offsetof(Group, vector100)));
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -678,7 +904,9 @@ std::uint32_t __fastcall LobbyClient_CGroup_Copy(void* self, void* /*edx*/, std:
 // vector at +0x300; for GetName / GetText the strings as for ~CGroup and
 // the result at +0x300 (or the group's own name / text); for the full and
 // copy constructors the source group (or its strings and entry) at +0x200,
-// the name sometimes the group's own. Every non-string callee is a logged stub (one call may
+// the name sometimes the group's own; operator= likewise (or the group
+// itself); Clear with the entry's host name built and the +0x100 vector's
+// block on the game heap (elements' strings built). Every non-string callee is a logged stub (one call may
 // throw, so the unwinding runs too); the string calls and operator
 // new/delete are real. Compared: EAX (relative; not for the two without
 // a result), whether it threw, the
@@ -696,7 +924,8 @@ constexpr std::uint32_t kSourceAt = 0x300;
 constexpr std::uint32_t kStringOffsets[] = {offsetof(Group, name), offsetof(Group, text18), kEntryHost};
 
 enum : int {
-    kConstructOp, kDestroyOp, kRemoveOp, kAssignOp, kGetGroupsOp, kGetNameOp, kGetTextOp, kFullOp, kCopyOp, kOps
+    kConstructOp, kDestroyOp, kRemoveOp, kAssignOp, kGetGroupsOp, kGetNameOp, kGetTextOp, kFullOp, kCopyOp, kAssignGroupOp, kClearOp,
+    kOps
 };
 
 struct StringSpec {
@@ -830,6 +1059,10 @@ bool CallGuarded(int op, std::uint8_t* base, std::uint32_t* eax) {
         case kCopyOp:
             *eax = reinterpret_cast<Group1Fn>(g_fn)(base + kGroupAt, nullptr, Word(base + kElementsAt));
             break;
+        case kAssignGroupOp:
+            *eax = reinterpret_cast<Group1Fn>(g_fn)(base + kGroupAt, nullptr,
+                                                    Word(g_case.selfAssign ? base + kGroupAt : base + kElementsAt));
+            break;
         default:
             *eax = reinterpret_cast<Group0Fn>(g_fn)(base + kGroupAt, nullptr);
             break;
@@ -889,6 +1122,23 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         result->ptr = nullptr;
         g_case.arg = g_case.selfAssign ? Word(StringAt(group, g_case.session ? kStringOffsets[0] : kStringOffsets[1]))
                                        : Word(result);
+    } else if (op == kAssignGroupOp || op == kClearOp) {
+        for (int k = 0; k < 3; ++k) {
+            Build(StringAt(group, kStringOffsets[k]), g_case.specs[k]);
+        }
+        Build(StringAt(base + kElementsAt, kStringOffsets[0]), g_case.specs[2]);
+        Build(StringAt(base + kElementsAt, kStringOffsets[1]), g_case.specs[1]);
+        // Clear: the +0x100 vector's block with elements whose strings are built.
+        VectorBase* const images = VectorAt(group, offsetof(Group, vector100));
+        images->data = 0;
+        if (op == kClearOp && g_case.idCapacity[0] != 0) {
+            auto* const block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(kImageBytes * 6));
+            std::memset(block, 0x5a, kImageBytes * 6);
+            for (std::int32_t i = 0; i < images->filled && i < 6; ++i) {
+                Build(reinterpret_cast<String*>(block + i * kImageBytes + kImageText), g_case.specs[i % 3]);
+            }
+            images->data = Word(block);
+        }
     } else if (op == kFullOp || op == kCopyOp) {
         Build(StringAt(group, kStringOffsets[0]), g_case.specs[0]);  // read only when aliased
         Build(StringAt(base + kElementsAt, kStringOffsets[0]), g_case.specs[1]);
@@ -914,11 +1164,21 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         using A = const std::uint32_t*;
         const auto plain = [](CGameData*, std::uint32_t, A) {
             Tick();
-            return 0x5000u + g_callIndex;
+            return (g_callIndex & 1) != 0 ? 0x5000u + g_callIndex : 0u;
         };
         stubs.Install<0, kEntryConstruct>(plain);
         stubs.Install<0, kEntryDestroy>(plain);
-        stubs.Install<0, kZeroSixDwords>(plain);
+        if (op != kClearOp) {
+            stubs.Install<0, kZeroSixDwords>(plain);  // Clear reads the record it zeroes
+            stubs.Install<1, kAddressAssign>(plain);  // Clear passes a local
+        }
+        stubs.Install<1, kPlayersBareResize>(plain);
+        stubs.Install<1, kIdsBareResize>(plain);
+        stubs.Install<1, kIdsBaseCopy>(plain);
+        stubs.Install<1, kBlockAssign>(plain);
+        stubs.Install<0, kBlockFree>(plain);
+        stubs.Install<1, kImagesBareResize>(plain);
+        stubs.Install<1, kImagesBaseCopy>(plain);
         stubs.Install<1, kPlayersBare>(plain);
         stubs.Install<0, kPlayersDestroy>(plain);
         stubs.Install<0, kPlayersBareDestroy>(plain);
@@ -966,8 +1226,12 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
             arg = Place(arg) == 0xF0000000u ? arg : Place(arg);
         }
     }
-    if (op == kFullOp || op == kCopyOp) {
-        for (std::uint32_t at : {kGroupAt + 8, kGroupAt + 0x18, kElementsAt + 8, kElementsAt + 0x18}) {
+    if (op == kFullOp || op == kCopyOp || op == kAssignGroupOp || op == kClearOp) {
+        for (std::uint32_t at : {kGroupAt + 8, kGroupAt + 0x18, kGroupAt + kEntryHost, kElementsAt + 8,
+                                 kElementsAt + 0x18}) {
+            if (at == kGroupAt + kEntryHost && (op == kFullOp || op == kCopyOp)) {
+                continue;  // not built (the address copy is a stub)
+            }
             String* const s = reinterpret_cast<String*>(base + at);
             Contents(*s, &run.contents);
             run.contents.push_back(s->allocator);
@@ -995,8 +1259,12 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
     } else if (op == kGetGroupsOp) {
         TakeBlock(reinterpret_cast<VectorBase*>(base + kGroupAt), !g_case.session, 0, &run.contents);
     }
+    if (op == kClearOp) {
+        std::memset(base + kGroupAt + kEntrySinZero, 0, 8);  // uninitialized in the original (see Clear)
+        TakeBlock(VectorAt(group, offsetof(Group, vector100)), true, 0, &run.contents);  // left after a throw
+    }
     run.eax = Place(run.eax) == 0xF0000000u ? run.eax : Place(run.eax);
-    if (op == kDestroyOp) {
+    if (op == kDestroyOp || op == kClearOp) {
         run.eax = (run.eax & 0xff) | (run.eax != 0 ? 0x100 : 0);  // a heap pointer's low byte, or delete's
     }
     run.world = scratch;
@@ -1034,6 +1302,10 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
         }
         g_case.session = rng.Chance(1, 2);
         auto* const group = reinterpret_cast<Group*>(start.data() + kGroupAt);
+        if (op == kClearOp) {
+            VectorAt(group, offsetof(Group, vector100))->filled =
+                rng.Chance(1, 5) ? -static_cast<std::int32_t>(rng.Below(3)) : static_cast<std::int32_t>(rng.Below(4));
+        }
         if (op == kRemoveOp) {
             reinterpret_cast<VectorBase*>(group->vector9c)->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
         } else if (op == kAssignOp) {
@@ -1102,7 +1374,8 @@ S3RE_TEST(LobbyGroup_MatchOriginal) {
                           S3RE_OP(LobbyClient_CGroup_RemovePlayer), S3RE_OP(LobbyClient_CGroup_AssignVectorD4),
                           S3RE_OP(LobbyClient_CLobbyClient_GetGroups), S3RE_OP(LobbyClient_CGroup_GetName),
                           S3RE_OP(LobbyClient_CGroup_GetText), S3RE_OP(LobbyClient_CGroup_ConstructFull),
-                          S3RE_OP(LobbyClient_CGroup_Copy)};
+                          S3RE_OP(LobbyClient_CGroup_Copy), S3RE_OP(LobbyClient_CGroup_Assign),
+                          S3RE_OP(LobbyClient_CGroup_Clear)};
     Compare(ctx, ops, 5000);
 }
 
@@ -1127,6 +1400,14 @@ namespace s3re::game {
 std::uint32_t __fastcall WrongGroupConstruct(void* self, void* edx) {
     const std::uint32_t eax = LobbyClient_CGroup_Construct(self, edx);
     static_cast<lobby::Group*>(self)->name.len = 1;
+    return eax;
+}
+
+// The reset with a wrong address byte (+0x38, near the ignored sin_zero
+// +0x3c..+0x43).
+std::uint32_t __fastcall WrongGroupClear(void* self, void* edx) {
+    const std::uint32_t eax = LobbyClient_CGroup_Clear(self, edx);
+    static_cast<std::uint8_t*>(self)[0x38] ^= 1;
     return eax;
 }
 

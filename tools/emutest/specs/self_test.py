@@ -207,3 +207,10 @@ SELF_TEST += [
     # constructor sets the name's length (+0x10) to 1.
     Spec("WrongGroupConstruct", 0x005da750, "thiscall", [], callees=GROUP_CALLEES, ignore_bytes=(0x08, 0x18)),
 ]
+
+SELF_TEST += [
+    # ignore_bytes on CGroup::Clear's uninitialized entry sin_zero (+0x3c..
+    # +0x43): the wrong reset flips the address byte +0x38.
+    Spec("WrongGroupClear", 0x005dadf0, "thiscall", [], presets=group_clear_world,
+         globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO),
+]
