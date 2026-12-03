@@ -23,17 +23,15 @@ merge the build and one `--test` run. The second `--test`, the full
 emulator suite and the whole-game checks wait for one complete pass in
 the cleanup phase after all code is reversed.
 
-**Round 14 (network, part 1) is running (started 2026-12-03 from 0ef498a,
-worktrees `..\wt-<name>-r14`, branches wip/<name>-r14):** five worktree agents (protocol,
-lobbyclient, lobby, net, session), groups by source file as in
-`tools/round_groups.py` (protocol.cpp; lobbyclient.cpp; Lobby.cpp;
-Net.cpp / MenuNetThread.cpp / nethelp.cpp; netsession.cpp / Dplay.cpp /
-Dsound.cpp / Internet.cpp, with their unnamed gaps). Each takes as many
-as it can; the rest carries over. Round 15: what is left, plus
-netdialogs.cpp, LobbyDialogs.cpp, LobbyManager.cpp and their gaps, the
-console/startup leftovers (CConsoleThread ctor/Main/OnStart, 0x40d700,
-the iostream readers, CThread::Execute, CCDAudio::Init), PaintLib's
-setjmp/gamma functions (docs/todo/evidence.md).
+**Round 15 (network, part 2), started 2026-12-03:** six worktree agents
+(lobby, lobbyclient, session, net, netdialogs, lobbydialogs; groups in
+`tools/round_groups.py`, worktrees `..\wt-<name>-r15`, branches
+wip/<name>-r15) on the 686 functions left. Each takes as many as it can;
+the backlog items of round 14 (docs/todo/evidence.md "Lobby.cpp, rest",
+"Lobby client, rest", "DirectX/netsession.cpp session code";
+known-differences.md protocol and net leftovers) say where to start.
+After round 15: whatever is left, then the cleanup phase with the
+complete evidence set.
 
 Backlog of the rest: `TODO.md` and `docs/todo/*.md`.
 
@@ -107,6 +105,26 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-03 (63, part 2): round 14 (network, part 1), merged
+
+Five agents from 0ef498a; 342 functions verified, none unverified:
+lobby-r14 83 (WinSock loader and wrappers, CLMMessageHandler dispatch and
+the 35 unhandled handlers, CLM request constructors, CSocketAddress),
+session-r14 34 (WinINet wrappers, CInternetHandle / CInternetConnection /
+CFTPSession, DirectPlay CLocalPlayer / CRemotePlayer), protocol-r14 73
+(CLMGeneric and protocol messages, CLMMessageBlock, CPlayerProtocol /
+CLobbyProtocol small members, the Watcom skip-list operations, also used
+by CMapFile and the sound cache: base_random_level counts a run of zero
+bits in one step, same result), net-r14 65 (CNetThread / CNetBounceThread
+/ CNetSession small members, CRC32, CEventFile, GamePlayerSetup network
+members, net vectors), lobbyclient-r14 87 (CLobbyClient forwarders,
+record getters / setters, CPrivateChat, CLobbySession small members,
+lobby containers). Known differences added: CPlayer() string allocator
+bytes, a leak of two strings before a protocol fatal error. Merges: only
+append conflicts (specs, CMakeLists, texts / vtables / globals, csv,
+backlog), kept both sides. Evidence after the merge (minimal policy):
+Debug and Release build, `--test` 1552/1552.
 
 ### 2026-12-03 (63): round 13 (non-network leftovers), merged, evidence
 
