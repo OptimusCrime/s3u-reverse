@@ -54,6 +54,10 @@ struct CGameNetSession {
     std::uint8_t pad4e[2];              // +0x4e
     CConnectionShortcut shortcut;       // +0x50 the connection in use
     std::uint32_t unk90;                // +0x90
+    // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
+    Guid findInstance;                  // +0x94 the guidInstance looked for
+    std::uint32_t foundDesc[20];        // +0xa4 the DPSESSIONDESC2 found (0x50 bytes)
+    std::uint8_t found;                 // +0xf4 set by the callback when the session was seen
 };
 static_assert(offsetof(CGameNetSession, playerIndex) == 0x10);
 static_assert(offsetof(CGameNetSession, shortcuts) == 0x2c);
@@ -61,6 +65,9 @@ static_assert(offsetof(CGameNetSession, unk48) == 0x48);
 static_assert(offsetof(CGameNetSession, open) == 0x4c);
 static_assert(offsetof(CGameNetSession, shortcut) == 0x50);
 static_assert(offsetof(CGameNetSession, unk90) == 0x90);
+static_assert(offsetof(CGameNetSession, findInstance) == 0x94);
+static_assert(offsetof(CGameNetSession, foundDesc) == 0xa4);
+static_assert(offsetof(CGameNetSession, found) == 0xf4);
 
 #pragma pack(pop)
 

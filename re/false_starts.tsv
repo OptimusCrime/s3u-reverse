@@ -4,7 +4,24 @@
 # stay as notes. Kept apart from the start lists, which the emulator's coverage
 # analysis and fingerprints use (session 58).
 # address	inside	evidence
+0x00404889	CConsoleThread::Main 0x404860	the body after the prologue (Main jumps into it; re/functions.csv row)
+0x00405b9d	CConsoleThread::ReleaseDirectDraw 0x405b40	the code after the try block (catch of CDirectDrawException* at 0x405b87 returns 0x405b9a), replaced with ReleaseDirectDraw (console_thread_members.cpp)
+0x00409199	App_sub_408f10 0x408f10	code after a catch inside 0x408f10 (re/functions.csv row)
+0x0040fdec	GameConfig::ReadSerial 0x40fb40	the code after the second try block (catch of Win32::CHResult* at 0x40fdd9 returns 0x40fdec), replaced with ReadSerial (game_config_registry.cpp)
+0x00410acd	GameConfig::WriteCampaigns 0x410910	the continuation of try block 1's catch (Close, then the encoding)
+0x00410d65	GameConfig::WriteCampaigns 0x410910	the continuation of try block 2's catch (Close, flag cleared)
+0x004115cc	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
+0x00411605	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
+0x00411645	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
+0x00419b5f	CEditControl::OnLButtonDown	re/ui_classes.md
+0x00427cab	(UI range)	re/ui_classes.md
+0x0042ce04	CDrawer::DoFlip 0x42cd70	the continuation after the catch of CDirectDrawException* at 0x42cde2 (returns 0x42ce01), replaced with DoFlip (drawer_flip.cpp)
+0x0045c050	CSiedlerMainWindow::OnMouseMove 0x45be80	the code after the try block (catch of CDirectDrawException* at 0x45c02c returns 0x45c04d), replaced with OnMouseMove (main_window_input.cpp)
+0x0045c26a	CSiedlerMainWindow::OnNcMouseMove 0x45c200	the code after the try block (catch of CDirectDrawException* at 0x45c246 returns 0x45c267), replaced with OnNcMouseMove (main_window.cpp)
+0x00460b2a	Menus::CNetThread::OpenSession	catch continuation inside 0x4605f0 (libs-r7 Watcom classification)
+0x0049859c	Menus::priv::CDrawer::InitSurfaces	re/ui_classes.md
 0x0053b839	CLogicThread::ExecuteCommands 0x535990	the epilogue after the catch of Win32::CTimeout* at 0x53b823, then the jump tables 0x53b850/0x53b874 (re/functions.csv row)
+0x00551637	DeactivateNote	code inside the function
 0x005b2fb3	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
 0x005b3007	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
 0x005b3032	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
@@ -32,31 +49,15 @@
 0x005b4c85	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
 0x005b4e99	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
 0x005b50ad	ProtectCD_RunEmbeddedCheck 0x5b2f70	inside the obfuscated copy-protection check (docs/todo/file-formats.md)
+0x005bb753	DirectX::CGameNetSession::Startup 0x5bb630	the continuation after the catch of CDirectPlayException* (funclet returns 0x5bb750) (re/functions.csv row)
+0x005c45e3	0x5c4520	after a catch of 0x5c4520 (re/directx_framework.md)
+0x005f65f2	GfxDword::DrawGuiImage	code inside the verified function
+0x005f674b	GfxDword::DrawGuiImage	code inside the verified function
+0x005f6c3d	CGraphicsData::FindDirectoryContainingFile	code after a catch inside the verified function
+0x005fd902	SequenceFrame::SequenceFrame	code inside the verified function
 0x005fe948	CSoundData::Open 0x5fe760	catch continuation point
 0x005fe9d8	CSoundData::Open 0x5fe760	catch continuation point
 0x005feb05	CSoundData::Open 0x5fe760	catch continuation point
-0x005f6c3d	CGraphicsData::FindDirectoryContainingFile	code after a catch inside the verified function
-0x005f65f2	GfxDword::DrawGuiImage	code inside the verified function
-0x005f674b	GfxDword::DrawGuiImage	code inside the verified function
-0x005fd902	SequenceFrame::SequenceFrame	code inside the verified function
-0x00551637	DeactivateNote	code inside the function
-0x005c45e3	0x5c4520	after a catch of 0x5c4520 (re/directx_framework.md)
 0x00615601	Win32::CCDAudio::Init 0x615520	after a catch (re/win32_framework.md)
-0x00419b5f	CEditControl::OnLButtonDown	re/ui_classes.md
-0x00427cab	(UI range)	re/ui_classes.md
-0x0049859c	Menus::priv::CDrawer::InitSurfaces	re/ui_classes.md
-0x00460b2a	Menus::CNetThread::OpenSession	catch continuation inside 0x4605f0 (libs-r7 Watcom classification)
-0x0042ce04	CDrawer::DoFlip 0x42cd70	the continuation after the catch of CDirectDrawException* at 0x42cde2 (returns 0x42ce01), replaced with DoFlip (drawer_flip.cpp)
-0x00405b9d	CConsoleThread::ReleaseDirectDraw 0x405b40	the code after the try block (catch of CDirectDrawException* at 0x405b87 returns 0x405b9a), replaced with ReleaseDirectDraw (console_thread_members.cpp)
-0x0045c26a	CSiedlerMainWindow::OnNcMouseMove 0x45c200	the code after the try block (catch of CDirectDrawException* at 0x45c246 returns 0x45c267), replaced with OnNcMouseMove (main_window.cpp)
-0x004115cc	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
-0x00411605	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
-0x00411645	GameConfig::DetectDirectX 0x411540	the code after one of its four try blocks (catch continuations), replaced with DetectDirectX (game_config_directx.cpp)
-0x0045c050	CSiedlerMainWindow::OnMouseMove 0x45be80	the code after the try block (catch of CDirectDrawException* at 0x45c02c returns 0x45c04d), replaced with OnMouseMove (main_window_input.cpp)
 0x0061f1f2	eh_vector_destructor_iterator 0x61f18a	its __finally block (called with its frame: cmp [ebp-1Ch],0 ... __ArrayUnwind), replaced with EhVector_Destroy (crt_eh_vector.cpp)
 0x0061ffe9	eh_vector_constructor_iterator 0x61ff7f	its __finally block (called with its frame), replaced with EhVector_Construct (crt_eh_vector.cpp)
-0x0040fdec	GameConfig::ReadSerial 0x40fb40	the code after the second try block (catch of Win32::CHResult* at 0x40fdd9 returns 0x40fdec), replaced with ReadSerial (game_config_registry.cpp)
-0x00404889	CConsoleThread::Main 0x404860	the body after the prologue (Main jumps into it; re/functions.csv row)
-0x00409199	App_sub_408f10 0x408f10	code after a catch inside 0x408f10 (re/functions.csv row)
-0x00410acd	GameConfig::WriteCampaigns 0x410910	the continuation of try block 1's catch (Close, then the encoding)
-0x00410d65	GameConfig::WriteCampaigns 0x410910	the continuation of try block 2's catch (Close, flag cleared)
