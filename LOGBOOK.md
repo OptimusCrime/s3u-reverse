@@ -23,15 +23,17 @@ merge the build and one `--test` run. The second `--test`, the full
 emulator suite and the whole-game checks wait for one complete pass in
 the cleanup phase after all code is reversed.
 
-**Round 15 (network, part 2), started 2026-12-03:** six worktree agents
-(lobby, lobbyclient, session, net, netdialogs, lobbydialogs; groups in
-`tools/round_groups.py`, worktrees `..\wt-<name>-r15`, branches
-wip/<name>-r15) on the 686 functions left. Each takes as many as it can;
-the backlog items of round 14 (docs/todo/evidence.md "Lobby.cpp, rest",
-"Lobby client, rest", "DirectX/netsession.cpp session code";
-known-differences.md protocol and net leftovers) say where to start.
-After round 15: whatever is left, then the cleanup phase with the
-complete evidence set.
+**Paused (user, 2026-12-03, to save tokens): don't start round 16 until
+the user says so.** Round 15 is merged and pushed. Next when resumed:
+round 16 on what is left (about 380 functions: run
+`python tools/round_groups.py` after updating GROUPS; the backlog items
+of rounds 14-15 in docs/todo/evidence.md, ui.md and known-differences.md
+list each group's leftovers, mostly large dialog constructors, the
+CLobbySession protocol handlers, the protocol.cpp state machine, and the
+lockstep loops left original on purpose), then the cleanup phase with
+the complete evidence set (full `--test` twice, `--full` emulator suite,
+`--self-test`, whole-game checks; also emulator specs for the
+netsession code, backlog evidence.md).
 
 Backlog of the rest: `TODO.md` and `docs/todo/*.md`.
 
@@ -105,6 +107,27 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-03 (63, part 3): round 15 (network, part 2), merged; paused
+
+Six agents from fa643c7; 347 functions verified, none unverified:
+netdialogs-r15 76 (net help types, Menus::CDrawThread / CDrawer members,
+dialog members and destructors), session-r15 56 (DirectX netsession:
+CConnectionShortcut, CRunningSession, CGameNetSession, CPlayerIndex,
+CGameLocalPlayer / CGameRemotePlayer; in-process tests only; new test kit
+test/scene.*), net-r15 22 (CNetThread Step / ProcessLogicMessages /
+ReceivePackets, Menus::CNetThread, CNetSession small members; the
+lockstep loops and CThread::Execute left original on purpose), lobby-r15
+78 (CLM field getters, CSocketError, CSocketAddress Resolve / compare,
+CUDPSession), lobbydialogs-r15 78 (lobby record vectors, CLobbyManager
+and dialog members / destructors, CSiedlerMainWindow ctor / dtor /
+Create), lobbyclient-r15 37 (CHelperThread lifetime, ~CLobbySession,
+CPlayer / CLobbyClientError, lobby vector members). Found: our
+ThrowGameException leaks the exception block when the exception's
+constructor throws (known-differences.md). Merge fixes: kLpPlayer and
+kWCValOrderedVector_CChatMessage declared twice; superseded backlog
+items removed. Evidence (minimal policy): Debug and Release build,
+`--test` 1610/1610. The user paused the work after this round.
 
 ### 2026-12-03 (63, part 2): round 14 (network, part 1), merged
 

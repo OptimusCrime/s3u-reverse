@@ -542,7 +542,6 @@ inline constexpr std::uint32_t kWCValSortedVector_CGroup = 0x65707c;          //
 inline constexpr std::uint32_t kWCValOrderedVector_CSocketAddress = 0x65d0f4; // WCValOrderedVector<Lobby::CSocketAddress>
 inline constexpr std::uint32_t kWCValOrderedVector_CServerData = 0x65d0e0;    // WCValOrderedVector<CLMLobbyServerList::CServerData>
 inline constexpr std::uint32_t kWCValSortedVector_String = 0x656d04;          // WCValSortedVector<String>
-inline constexpr std::uint32_t kWCValOrderedVector_CChatMessage = 0x657144;   // WCValOrderedVector<LobbyClient::CChatMessage>
 inline constexpr std::uint32_t kCLobbyClientError = 0x65d21c;                 // LobbyClient::CLobbyClientError
 }  // namespace vtables
 
