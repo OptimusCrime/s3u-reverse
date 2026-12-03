@@ -1466,4 +1466,7 @@ inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
 inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\LobbyDialogs.cpp"
 // netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
+inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
+inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
+inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
 }  // namespace s3re::game::texts

@@ -144,15 +144,36 @@
   - GameParams.cpp..LobbyDialogs.cpp: Net_sub_437080, Lobby_sub_439540 /
     0x4399d0 / 0x439f40.
 
-## Network thread and session leftovers (net-r15)
+## Network thread and session leftovers (net-r15, net-r16)
 
 - Dirk/Net.cpp, MenuNetThread.cpp, nethelp.cpp and the console/startup
   leftovers of the "net" round group (`python tools/round_groups.py net`)
-  are still `classified`: about 90 functions after round 15. On the
-  simulation's path, and so in need of thorough tests (whole-game replays
-  too): the combined step 0x46dc60, PlayEventsFromFile 0x46b080 (identified),
-  0x46de70, 0x46e290, 0x46b270 (the transfer), CNetBounceThread::Step
-  0x46f6f0 and its OnStart 0x46f6a0, CThread::Execute 0x60e2d0.
+  are still `classified`: about 85 functions after round 16 (done in r16:
+  GamePlayerSetup's chat line, keys and SendSetup
+  (net/net_player_setup_chat.cpp), Record8Vector_FixIndex 0x4729a0,
+  CNetBounceThread's constructor and Step (net/net_bounce_thread.cpp),
+  CNetThread::SetTimesFromPing 0x46f100, CNetSession::OpenGame 0x46ff80,
+  Menus::CNetThread::OpenConnection 0x4602d0 / SelectSession 0x460420).
+- **Needs a whole-game replay (cleanup phase):** CNetBounceThread::Step
+  0x46f6f0 is registered S3RE_HOOK_UNVERIFIED (in-process test
+  NetBounceThread_MatchOriginal and emulator spec CNetBounceThread_Step
+  pass; it is the single-player command echo, so a replay against the
+  original, also with -record / -play, must confirm it before it is
+  switched to S3RE_HOOK). Its OnStart 0x46f6a0 is a tail jump to
+  CNetThreadBase::OnStart (trivial).
+- Still open on the simulation's path: the combined step 0x46dc60,
+  PlayEventsFromFile 0x46b080 (identified), 0x46de70, 0x46e290, 0x46b270
+  (the transfer), CThread::Execute 0x60e2d0.
+- Skipped for a reason: Net_sub_4718b0 (CNetSession: sends the game
+  setup; its 0x141e0-byte stack message leaves byte 7 of every 0x18-byte
+  entry uninitialized and sends it); CEventFile::Open 0x49db10 (MSVCIRT
+  fstream calls, throws by value); CNetSession::vf04 0x470980 (a catch(...)
+  that logs and rethrows); Menu_sub_463510 (WCBareVectorBase<
+  CRunningSession>::resize: inlined string copies whose allocator byte is
+  a stack leftover); Net_sub_471a60 (two local Watcom vectors and a skip
+  list walk); Net_sub_49fbc0 (reads the player data through a 0x400-byte
+  stack buffer, inlined std::string assign / erase: doable with the scene
+  kit).
 - CNetSession::CNetSession 0x46f9c0 builds its strings at +0x108/+0x118
   with an allocator byte read from an uninitialized stack byte (like the
   CPlayer() allocator bytes): decide how to treat it before replacing it.

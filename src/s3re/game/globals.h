@@ -364,6 +364,9 @@ inline constexpr GameGlobal<GameConfig> g_config{0x7a7af0};
 inline constexpr GameGlobal<msvc6::String> g_gameFolder{0x7a7c80};
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
 inline constexpr GameGlobal<std::int32_t> g_versionNumber{0x6970f0};
+// The game's DirectPlay application GUID (the sessions' guidApplication;
+// CNetSession::OpenGame 0x46ff80).
+inline constexpr GameGlobal<const std::uint32_t[4]> g_applicationGuid{0x6970f8};
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
 inline constexpr GameGlobal<std::uint32_t[2]> g_buildInfo{0x7a8000};
 
@@ -912,6 +915,9 @@ inline constexpr GameGlobal<std::int32_t> g_placeOneBuilding{0x730f54};
 // scrolls as commands while recording and ignores map input while playing.
 inline constexpr GameGlobal<std::uint8_t> g_optionRecord{0x7a800a};
 inline constexpr GameGlobal<std::uint8_t> g_optionPlay{0x7a800b};
+// Set by the -netmon command-line option (App_sub_405e50 0x405f7b); copied to
+// CNetBounceThread +0x58, which then logs the events it records or replays.
+inline constexpr GameGlobal<std::uint8_t> g_optionNetMon{0x7a8009};
 // Set by the -demo command-line option (App_sub_405e50 0x406052); the main
 // window then hides the system cursor (CSiedlerMainWindow::Create).
 inline constexpr GameGlobal<std::uint8_t> g_optionDemo{0x7a8018};

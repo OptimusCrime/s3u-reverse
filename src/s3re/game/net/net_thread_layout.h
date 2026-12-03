@@ -38,7 +38,8 @@ struct NetThread {
     std::uint8_t bag[0x1d4 - 0xac];  // +0xac a Win32::CWin32WaitableBag (Step waits on it)
     std::uint32_t player_steps[kNetPlayers];  // +0x1d4 each player's current step (net)
     std::uint32_t last_step;        // +0x224 the last ExecuteStep
-    std::uint8_t unk228[0x230 - 0x228];
+    std::int32_t ping_steps228;     // +0x228 clamp(2.4 * ping, 500, 6500) / 68 (SetTimesFromPing 0x46f100)
+    std::int32_t ping_steps22c;     // +0x22c clamp(2.5 * ping, 500, 7000) / 68 (SetTimesFromPing)
     std::int32_t transfer_interval;  // +0x230 Step: after this many ms the step counts as changed
     std::uint32_t last_transfer;    // +0x234 Step: when it last transferred (ms)
     std::int32_t transfer_min;      // +0x238 Step: the shortest time between two transfers (ms)
@@ -55,7 +56,7 @@ struct NetThread {
     std::uint32_t max_execute_to[kNetPlayers];  // +0x314 per player: the step it may execute to (MaxExecuteTo)
     std::uint8_t max_execute_received[kNetPlayers];  // +0x364 per player: a MaxExecuteTo came
     std::uint32_t now;              // +0x378 the current time (ms; timeGetTime at each Step)
-    std::uint32_t unk37c;
+    std::uint32_t ping;             // +0x37c the measured ping time (ms; Net_sub_46ec90)
     std::uint32_t status_steps[kNetPlayers];  // +0x380 per player: the step PostStatus reports
     std::uint8_t unk3d0[0xe20 - 0x3d0];
     std::uint32_t bad_packet_times[kNetPlayers];  // +0xe20 per player: when a bad packet was last reported
@@ -86,6 +87,8 @@ static_assert(offsetof(NetThread, player_times) == 0x268);
 static_assert(offsetof(NetThread, player_misses) == 0x2b8);
 static_assert(offsetof(NetThread, ttp_refused) == 0x30c);
 static_assert(offsetof(NetThread, now) == 0x378);
+static_assert(offsetof(NetThread, ping_steps228) == 0x228);
+static_assert(offsetof(NetThread, ping) == 0x37c);
 static_assert(offsetof(NetThread, max_execute_to) == 0x314);
 static_assert(offsetof(NetThread, max_execute_received) == 0x364);
 static_assert(offsetof(NetThread, status_steps) == 0x380);

@@ -1383,3 +1383,19 @@ SPECS += [  # session-r16: insertAt of the CPlayerIndex / CLMMessageBlock vector
     Spec("LobbyMessageBlockVector_InsertAt", 0x0060aea0, "thiscall", [INSERT_INDEX, one_of(WORLD_BASE + 0x400)],
          presets=protocol_vector_state(0x24), new_fails=0.15, virtuals={0x00: 1}, callees=PROTOCOL_INSERT_CALLEES),
 ]
+
+
+# -- wip/net-r16: Record8Vector_FixIndex (record8_vector.cpp): the vector at
+# world 0 (fake vtable, slot 1 recorded), its old block at world 0x400; the
+# inlined resize(1) copies 8-byte records, operator new failing sometimes.
+# Reaching the resize needs length 0, so its clamp of a length above 1 is
+# dead (exempt).
+def r8_fix_index(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, rng.choice([0, WORLD_BASE + 0x400]), 4), (0x0c, rng.choice([0, 0, 2]), 4),
+            (0x10, rng.choice([-1, 0, 1, 3]) & 0xFFFFFFFF, 4), (0x14, rng.choice([0, 0, 1, 3, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("Record8Vector_FixIndex", 0x004729a0, "thiscall", [LD_INDEX], presets=r8_fix_index,
+         virtuals={0x04: 1}, new_fails=0.2, exempt_blocks=(0x00472a6a,)),
+]

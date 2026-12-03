@@ -81,6 +81,7 @@ add_library(s3re SHARED
     watcom/vector_insert.cpp
     watcom/vector_copies.cpp
     watcom/protocol_vectors.cpp
+    watcom/record8_vector.cpp
 
     # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
     thirdparty/paintlib.cpp
@@ -499,6 +500,11 @@ add_library(s3re SHARED
     game/net/net_small.cpp
     game/net/net_thread_step.cpp
     game/net/net_player_setup.cpp
+    game/net/net_player_setup_chat.cpp
+    game/net/net_bounce_thread.cpp
+    game/net/net_thread_timing.cpp
+    game/net/net_session_open.cpp
+    game/net/menu_net_thread_requests.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp
