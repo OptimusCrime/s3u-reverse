@@ -1595,3 +1595,12 @@ LOBBY_R15_GROUP_DEAD = {
 for _spec in SPECS:
     if _spec.ours in LOBBY_R15_GROUP_DEAD:
         _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + LOBBY_R15_GROUP_DEAD[_spec.ours]
+# -- lobbydialogs-r15: Menus::priv::CLMGameDescription's constructors
+# (lobby_game_description.cpp), set up like the CLM* constructors above.
+SPECS += [
+    Spec("CLMGameDescription_Construct", 0x004504e0, "thiscall", [LOBBY_TEXT_A, anything, anything, anything],
+         presets=LOBBY_STRING_ARGS, new_fails=0.1),
+    Spec("CLMGameDescription_ConstructFromData", 0x00450560, "thiscall",
+         [one_of(0, WORLD_BASE + BLOCK_SOURCE, WORLD_BASE + BLOCK_SOURCE), protocol_count],
+         presets=protocol_world, new_fails=0.05),
+]

@@ -5231,3 +5231,14 @@ SPECS += [
     dpp_spec("DirectX_CRemotePlayer_DestroyPlayer", 0x005c1560, [], presets=dpp_remote_fake,
              virtuals={**dpw_com((0x24, 2, {})), 0x04: 0}),
 ]
+
+
+# CSiedlerMainWindow's constructor and destructor (lobbydialogs-r15,
+# main_window_members.cpp; Create and GetWindowClass call imports and
+# rely on the in-process tests).
+SMW_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
+    (0x005b5cf0, 0), (0x005b5d30, 0), (0x0060b9f0, 3), (0x0060bd80, 0))}
+SPECS += [
+    Spec("CSiedlerMainWindow_Construct", 0x0045aca0, "thiscall", [anything, anything], callees=SMW_CALLEES),
+    Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES),
+]

@@ -5570,3 +5570,80 @@ SPECS += [
     dd_spec("LoadGameDialog_Destroy", 0x0049b650),
     dd_spec("ConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
+# -- lobbydialogs-r15: the lobby manager's small members
+# (lobby_manager_members.cpp). The manager at world 0: suspended flag +8,
+# state +0xc, the game flags +0x820/+0x821, start mode +0xb78, the
+# selection (+0xe00 index, +0xf28 key), the entry vector at +0xde4 and the
+# group vector at +0x6c8 (vtable FAKE_VTABLE, small lengths, blocks at
+# +0x3000); the callees probed.
+def lm_presets(rng, pool, args):
+    return [(8, rng.choice([0, 0, rng.getrandbits(32)]), 4), (0xc, rng.randrange(8), 4),
+            (0x820, rng.randrange(2), 1), (0x821, rng.choice([0, 0, 1]), 1), (0xb78, rng.randrange(5), 4),
+            (0xe00, rng.choice([0xFFFFFFFF, rng.randrange(6), (rng.randrange(6) - 1) & 0xFFFFFFFF]), 4),
+            (0xf28, rng.choice([0xFFFFFFFF, rng.getrandbits(32)]), 4),
+            (0xde4, FAKE_VTABLE, 4), (0xde4 + 0x14, rng.choice([0, 1, 3, rng.getrandbits(32)]), 4),
+            (0x6c8, FAKE_VTABLE, 4), (0x6c8 + 8, rng.choice([0, WORLD_BASE + 0x3000]), 4),
+            (0x6c8 + 0xc, rng.randrange(2), 4), (0x6c8 + 0x14, rng.randrange(4), 4)]
+
+
+def lm_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], ((h % 7) - 1 & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+LM_GROUP = WORLD_BASE + 0x2000
+SPECS += [
+    Spec("CLobbyManager_ChangeState", 0x004520e0, "thiscall", [below(8), anything, anything], presets=lm_presets,
+         callees={0x00451ee0: (1, "thiscall", "probe"), 0x00451160: (3, "thiscall", "probe")}),
+    Spec("CLobbyManager_GetStateGroup", 0x00452390, "thiscall", [one_of(LM_GROUP), below(4)], presets=lm_presets,
+         callees={0x005daa50: (1, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe")}),
+    Spec("CLobbyManager_SetOptionMask", 0x00457030, "thiscall", [anything], presets=lm_presets,
+         callees={0x004564a0: (2, "thiscall", "probe")}),
+    Spec("CLobbyManager_SendGameStatus", 0x00454d80, "thiscall", [anything] * 5, presets=lm_presets,
+         callees={0x005dd700: (6, "thiscall", "probe")}),
+    # The loop's inline index check (0x451f9e..0x451fea) only fixes an index
+    # when the length changes under the loop or exceeds 0x80000000 (2^31
+    # iterations): covered by the in-process LobbyManagerMembers_* (and the
+    # same code in LobbyGroupVector_FixIndex).
+    Spec("CLobbyManager_LeaveState", 0x00451ee0, "thiscall", [below(8)], presets=lm_presets, virtuals={0x04: 1},
+         callees={0x00451eb0: (1, "thiscall", "probe"), 0x005db590: (1, "thiscall", "probe"),
+                  0x0044d4e0: (1, "thiscall", "probe"), 0x005dd730: (1, "thiscall", "probe")},
+         exempt_blocks=(0x00451f9e, 0x00451fa2, 0x00451fbc, 0x00451fc8, 0x00451fcd, 0x00451fd0, 0x00451fdc,
+                        0x00451fe0, 0x00451fe4, 0x00451fe8, 0x00451fea)),
+    Spec("CLobbyManager_GetSelectionPosition", 0x00457570, "thiscall", [], presets=lm_presets,
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lm_find_index}),
+    Spec("CLobbyManager_CanStartGame", 0x004552c0, "thiscall", [], presets=lm_presets, eax_mask=0xFF,
+         callees={0x005da3a0: (0, "thiscall", "probe"), 0x0049d8f0: (0, "thiscall", "probe")}),
+    Spec("CLobbyManager_CanToggleGameFlag", 0x00455280, "thiscall", [], presets=lm_presets,
+         callees={0x005da3a0: (0, "thiscall", "probe"), 0x0049d8f0: (0, "thiscall", "probe")}),
+    Spec("Lobby_SetFlagBits", 0x00444b00, "stdcall", [one_of(WORLD_BASE), anything, below(3)]),
+    Spec("Lobby_SetButtonPressed", 0x00447ec0, "stdcall", [below(3), below(3), one_of(WORLD_BASE)],
+         callees={0x0041acc0: (4, "thiscall", "probe")}),
+]
+
+
+# -- lobbydialogs-r15: the lobby screens' destructors
+# (lobby_dialog_destructors.cpp): "this" at world +0x1000 (the members lie
+# below it), every member destructor and string function probed. The lobby
+# manager (this = world 0): its name string's buffer (+0x14) is 0 or lies at
+# +0x2000 (the inlined _Tidy reads its count byte).
+LD_DESTRUCTOR_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
+    (0x00416da0, 0), (0x004180a0, 0), (0x0041a900, 0), (0x004156b0, 0), (0x004286d0, 1), (0x00401b60, 0),
+    (0x00407b10, 2), (0x00402170, 1), (0x00414770, 0), (0x0040a280, 0), (0x00457cb0, 0), (0x00457bb0, 0),
+    (0x00458590, 0), (0x0044dd10, 0), (0x00458770, 0), (0x005dac50, 0))}
+
+
+def ld_manager_presets(rng, pool, args):
+    return [(0x14, rng.choice([0, WORLD_BASE + 0x2001]), 4), (0x2000, rng.choice([0, 1, 2, 0xFF]), 1)]
+
+
+# CLogonDialog's 0x44f54e: the CGroupControl part at address 0xb8 (the
+# compiler's null check of the base pointer), not reachable with this at
+# world +0x1000 (the controls' destructors cover it in-process).
+SPECS += [Spec(_name, _address, "fastcall", [one_of(WORLD_BASE + 0x1000), anything], callees=LD_DESTRUCTOR_CALLEES,
+               exempt_blocks=_exempt)
+          for _name, _address, _exempt in (("CCreatePlayerDialog_Destroy", 0x0044ec50, ()),
+                                           ("CCreateGroupDialog_Destroy", 0x0044efc0, ()),
+                                           ("CLogonDialog_Destroy", 0x0044f340, (0x0044f54e,)))]
+SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
+               callees=LD_DESTRUCTOR_CALLEES)]
+SPECS += [Spec("Folded_GetMember8", 0x00451100, "thiscall", [])]

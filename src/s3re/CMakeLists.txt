@@ -61,6 +61,7 @@ add_library(s3re SHARED
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
+    watcom/lobby_record_vectors.cpp
     watcom/list_deleters.cpp
     watcom/list_iterators.cpp
     watcom/skiplist_base.cpp
@@ -371,6 +372,8 @@ add_library(s3re SHARED
     game/ui/ui_text_getters.cpp
     game/ui/ui_updown.cpp
     game/ui/ui_dialog_setters.cpp
+    game/ui/lobby_manager_members.cpp
+    game/ui/lobby_dialog_destructors.cpp
     game/ui/ui_list_selection.cpp
     game/ui/ui_screen_queue.cpp
     game/ui/ui_list_view_cells.cpp
@@ -467,6 +470,7 @@ add_library(s3re SHARED
     game/net/lobby_udp_session.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
+    game/net/lobby_game_description.cpp
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp
     game/net/lobby_session.cpp
@@ -573,6 +577,7 @@ add_library(s3re SHARED
     game/framework/win32_checksum.cpp
     game/framework/game_config_cd.cpp
     game/framework/main_window_display.cpp
+    game/framework/main_window_members.cpp
     game/framework/win32_describe.cpp
     game/framework/win32_windows.cpp
     game/framework/directx_game_app.cpp
