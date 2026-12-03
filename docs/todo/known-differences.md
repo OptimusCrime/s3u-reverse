@@ -294,7 +294,19 @@ LOGBOOK session entry).
   failed check (CheckFailed / CheckFailedFormatted before ThrowDataError
   0x5ffcc0 / 0x5fff00) leaks its two std::string temporaries; the
   original's EH frames free them. Same class as the first item.
-- **Protocol group left after round 14 (protocol-r14):** 62 functions of
+- **ThrowIfDPFailed / ThrowIfDDFailed (graphics/directx_surface.cpp,
+  ThrowGameException) do not free the exception block when the
+  exception's constructor throws** (found by session-r15): the originals
+  0x5bb890 / 0x405d10 have an EH state that deletes the 0x20-byte block
+  then (e.g. an allocation failure inside CDirectPlayException's string
+  members). CGameNetSession::DPClose's inlined copy does it
+  (ThrowDirectPlayError, directx_netsession_game.cpp); give
+  ThrowGameException the same unwinding and a test with a failing
+  allocation inside the constructor.
+- **Protocol group left after round 14 (protocol-r14):** (round 15: the
+  session-r15 agent spent its time on DirectX
+etsession.cpp; the protocol
+  part of its group is untouched) 62 functions of
   `python tools/round_groups.py protocol` remain, mostly larger ones with
   EH frames: CPlayerProtocol's constructor/destructors (0x603f20,
   0x604120, 0x603f00), its send/receive/ack state machine (0x6045c0,
