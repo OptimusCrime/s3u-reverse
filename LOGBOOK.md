@@ -25,14 +25,12 @@ the cleanup phase after all code is reversed.
 
 **Saving tokens (user, 2026-12-03): small steps, two agents at a
 time.** Round 16 is run in parts: part 1 (lobbyclient, lobbydialogs:
-25 functions) and part 2 (netdialogs, session: 45) are merged. After a merge only the build is required; the
+25 functions), part 2 (netdialogs, session: 45) and part 3 (lobby, net: 23) are merged. After a merge only the build is required; the
 full `--test` run comes every few parts, not after each (user,
 2026-12-03); a failure found later is bisected over the per-part
-merge commits. Next: part 3, e.g. lobby 25 and net 131 (net is on the
-simulation's path: its replays wait for the cleanup phase), then
-more parts on what is left (session 38, netdialogs ~73, lobbyclient 65,
-lobbydialogs 52; the next full `--test` is due at part 3;
-`python tools/round_groups.py`). What is left is mostly large: the backlog items
+merge commits. Next: part 4 on what is left (about 360 functions: net ~89,
+netdialogs ~73, lobbyclient 65, lobbydialogs 52, session 38, lobby 10;
+`python tools/round_groups.py`), the next full `--test` at part 6. What is left is mostly large: the backlog items
 of rounds 14-15 in docs/todo/evidence.md, ui.md and known-differences.md
 list each group's leftovers, mostly large dialog constructors, the
 CLobbySession protocol handlers, the protocol.cpp state machine, and the
@@ -113,6 +111,22 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-03 (64, part 3): round 16 part 3 (two agents), merged
+
+From 771dde6. lobby-r16 11 (the CGamePlayerStatus vector members,
+WCValSortedVector<unsigned int>::insert, the server-data and image
+vectors' assign / insertAt, CLMGameStatus ctor, CUDPSession::AddSender,
+the two list readers 0x5ec000 / 0x5ea0f0, whose copied strings get the
+low byte of a local's address as allocator byte, reproduced), net-r16 12
+(GamePlayerSetup chat line / typed keys / SendSetup, CNetBounceThread
+ctor, CNetThread::SetTimesFromPing, CNetSession::OpenGame,
+Menus::CNetThread OpenConnection / SelectSession, a vector index fix;
+CNetBounceThread::Step 0x46f6f0 registered UNVERIFIED: the single-player
+command echo, needs whole-game replays incl. -record / -play). Known
+differences: unwinding when a constructor's callee throws, uninitialized
+allocator bytes. Merge: append conflicts in five files. Evidence: Debug
+build, full `--test` (due this part) 1656/1656.
 
 ### 2026-12-03 (64, part 2): round 16 part 2 (two agents), merged
 

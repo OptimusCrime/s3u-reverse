@@ -1469,4 +1469,7 @@ inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\ne
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
 inline constexpr GameText kLpAddr{0x7a2b24};     // "lpAddr"
 inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
+inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
+inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
+inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
 }  // namespace s3re::game::texts

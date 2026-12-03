@@ -1567,3 +1567,8 @@ address,name,type,status,notes
 0x0065d378,vtables::kCLMGameStatus,vtable,identified,"Lobby::CLMGameStatus's vtable (its constructor 0x5ec280, lobby-r16). Declared in src/s3re/game/vtables.h; used by lobby_messages.cpp."
 0x007a2b24,texts::kLpAddr,char[],identified,"String ""lpAddr"" (CUDPSession::AddSender 0x5ee8a0's ThrowOutOfMemory). Declared in src/s3re/game/texts.h; used by lobby_udp_senders.cpp."
 0x007a2b18,texts::kLplpFrom,char[],identified,"String ""*lplpFrom"" (CUDPSession::Receive 0x5ee5d0's ThrowOutOfMemory). Declared in src/s3re/game/texts.h; for Receive (not replaced yet)."
+0x007a8009,g_optionNetMon,uint8,identified,"Set by the -netmon command-line option (App_sub_405e50 0x405f7b). Copied to CNetBounceThread +0x58, which then logs the events it records and replays. Declared in src/s3re/game/globals.h; used by net_bounce_thread.cpp."
+0x0069c6b8,texts::kLpEventFile,char[],identified,"String ""lpEventFile"" (CNetBounceThread::CNetBounceThread 0x46f4e0's ThrowOutOfMemory). Declared in src/s3re/game/texts.h; used by net_bounce_thread.cpp."
+0x0069d1e0,texts::kNetEventRecorded,char[],identified,"String ""NET: Event recorded at ExecuteStep: %u"" (CNetBounceThread::Step 0x46f6f0 with -netmon). Declared in src/s3re/game/texts.h; used by net_bounce_thread.cpp."
+0x0069cab0,texts::kNetEventQueued,char[],identified,"String ""NET: Event queued for ExecuteStep: %u"" (CNetBounceThread::Step 0x46f6f0 with -netmon). Declared in src/s3re/game/texts.h; used by net_bounce_thread.cpp."
+0x006970f8,g_applicationGuid,const uint32_t[4],identified,"The game's DirectPlay application GUID: the guidApplication of the sessions it creates and joins (CNetSession::OpenGame 0x46ff80). Declared in src/s3re/game/globals.h; used by net_session_open.cpp."

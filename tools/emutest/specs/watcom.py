@@ -1467,3 +1467,19 @@ SPECS += [
          presets=lambda rng, pool, args: _lobby_insert_vector(rng, args, 0x20, (0, 0x10)),
          globals=null_string_count, new_fails=0.1, exempt_blocks=(0x5f4167, 0x5f42c3)),
 ]
+
+
+# -- wip/net-r16: Record8Vector_FixIndex (record8_vector.cpp): the vector at
+# world 0 (fake vtable, slot 1 recorded), its old block at world 0x400; the
+# inlined resize(1) copies 8-byte records, operator new failing sometimes.
+# Reaching the resize needs length 0, so its clamp of a length above 1 is
+# dead (exempt).
+def r8_fix_index(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, rng.choice([0, WORLD_BASE + 0x400]), 4), (0x0c, rng.choice([0, 0, 2]), 4),
+            (0x10, rng.choice([-1, 0, 1, 3]) & 0xFFFFFFFF, 4), (0x14, rng.choice([0, 0, 1, 3, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("Record8Vector_FixIndex", 0x004729a0, "thiscall", [LD_INDEX], presets=r8_fix_index,
+         virtuals={0x04: 1}, new_fails=0.2, exempt_blocks=(0x00472a6a,)),
+]

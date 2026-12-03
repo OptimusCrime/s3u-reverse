@@ -2401,3 +2401,282 @@ SPECS += [
          presets=lobby_list_message(False), globals=null_string_count, new_fails=0.05,
          exempt_blocks=(0x5ea181, 0x5ea185, 0x5ea21e)),
 ]
+
+
+# -- wip/net-r16: GamePlayerSetup's chat line, typed keys and SendSetup
+# (net_player_setup_chat.cpp). The setup at world 0: its 16-bit chat line
+# at +0x28 (block at world 0x1000, sometimes 100 characters or more), the
+# key vector at +0x38 (fake vtable, block at world 0x2000), attached byte
+# +0xc (read by the folded getter 0x5ff4d0, run as code); results at world
+# 0x400. The 16-bit string and vector members run as code.
+def nps_line(rng, pool, args):
+    fields, _ = wstring_fields(rng, 0x28, 0x1000, overlong=True)
+    if rng.random() < 0.25:  # a line at the 100-character limit
+        length = rng.choice([99, 100, 101, 102])
+        fields = [f for f in fields if not (0x1000 <= f[0] < 0x1400) and f[0] not in (0x2c, 0x30, 0x34)]
+        fields += [(0x1001, rng.choice([0, 0, 1, 0xff]), 1)]
+        fields += [(0x1002 + 2 * i, rng.randint(1, 0xffff), 2) for i in range(length)]
+        fields += [(0x1002 + 2 * length, 0, 2), (0x2c, WORLD_BASE + 0x1002, 4), (0x30, length, 4),
+                   (0x34, length + rng.randrange(4), 4)]
+    return fields
+
+
+def nps_keys(rng, pool, args):
+    capacity = rng.choice([0, 0, 1, 4, rng.randrange(1, 17)])
+    filled = rng.randrange(capacity + 1) if capacity else 0
+    return [(0x38, FAKE_VTABLE, 4), (0x40, WORLD_BASE + 0x2000 if capacity else 0, 4), (0x44, capacity, 4),
+            (0x48, filled, 4), (0x4c, filled if rng.random() < 0.85 else rng.randrange(20), 4),
+            (0x50, rng.randrange(8), 4)] + [(0x2000 + 2 * i, rng.getrandbits(16), 2) for i in range(capacity)]
+
+
+def nps_world(rng, pool, args):
+    return nps_line(rng, pool, args) + nps_keys(rng, pool, args) + [(0xc, rng.choice([0, 0, 1, rng.randrange(256)]), 1)]
+
+
+def nps_key(rng, pool):
+    high = 0 if rng.random() < 0.5 else rng.getrandbits(32) & 0xFFFF0000
+    return high | rng.choice([0, 8, 8, rng.randrange(0x20, 0x80), rng.getrandbits(16)])
+
+
+NPS_SEND_CALLEES = {
+    0x005c0f70: (0, "thiscall", "probe"),   # DirectX::CPlayer::GetDirectPlayVersion
+    0x0049ca80: (8, "thiscall", "this"),    # CLMPlayerdata(8 values)
+    0x006021b0: (0, "thiscall", "probe"),   # CLMGeneric::GetSize
+    0x00602580: (0, "thiscall", "probe"),   # CLMGeneric::GetData
+    0x00618250: (0, "thiscall", "probe"),   # Folded_GetMember4
+    0x005c0f50: (3, "thiscall", "probe"),   # DirectX::CPlayer::SetPlayerData
+    0x00602190: (0, "thiscall", "probe"),   # ~CLMGeneric
+}
+
+SPECS += [
+    # Dead (exempt): npos (0xffffffff) below the length 0x49f64f, and the
+    # inlined assign's self-assignment branch 0x49f655..0x49f6a4 (the result
+    # is never the line itself).
+    Spec("GamePlayerSetup_ChatLine", 0x0049f620, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_line,
+         globals=wstring_null_count,
+         exempt_blocks=(0x0049f64f, 0x0049f655, 0x0049f65b, 0x0049f660, 0x0049f670, 0x0049f672, 0x0049f676,
+                        0x0049f69c, 0x0049f6a4)),
+    Spec("WString_PlusChar", 0x004a1240, "cdecl",
+         [one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x28), nps_key], presets=nps_line,
+         globals=wstring_null_count,
+         # Dead (exempt): _Xlen 0x4a129a (a length of 0xfffffffe or more) and
+         # the EH unwind funclets 0x4a1324 / 0x4a1330 (nothing throws).
+         exempt_blocks=(0x004a129a, 0x004a1324, 0x004a1330)),
+    # EAX: left over, no caller reads it (0x47130d, 0x48d829 jump to code that sets it).
+    # Dead (exempt), in the inlined assign of the last 100 characters: the
+    # temporary substring is a fresh non-empty buffer (share count 0), so
+    # npos below its length 0x49f8e4, self-assignment 0x49f8ee, the static
+    # empty buffer 0x49f912 / 0x49f92e, the copying branch 0x49f95c..0x49f969
+    # and freeing the temporary 0x49f9a6 (it is shared) never run.
+    Spec("GamePlayerSetup_TypeChatKey", 0x0049f750, "thiscall", [nps_key], presets=nps_world,
+         globals=wstring_null_count, virtuals={0x04: 1}, eax_mask=0,
+         exempt_blocks=(0x0049f8e4, 0x0049f8ee, 0x0049f912, 0x0049f92e, 0x0049f95c, 0x0049f964, 0x0049f969,
+                        0x0049f9a6)),
+    Spec("GamePlayerSetup_TakeTypedKeys", 0x0049f9d0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_keys,
+         virtuals={0x00: 1, 0x04: 1}, new_fails=0.2),
+    Spec("GamePlayerSetup_SendSetup", 0x0049fdf0, "thiscall", [],
+         presets=lambda rng, pool, args: [(0, rng.choice([0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000]), 4),
+                                          (0xc, rng.choice([0, 1, 1, rng.randrange(256)]), 1)],
+         callees=NPS_SEND_CALLEES),
+]
+
+
+# -- wip/net-r16: CNetBounceThread (net_bounce_thread.cpp). The thread at
+# world 0: the logic -> net queue at world 0x2000 (fake vtable: slot 0 the
+# wait, 2 arguments), the net -> logic queue at 0x2040, the event file at
+# 0x3000. MessageQueue::Pop is probed: its effect hands out the dwords at
+# world 0x2100 (cursor at 0x2f00) and lowers the queue's count; ReadEvent
+# hands out the replay events at world 0x2600 (0x40 bytes each, counter at
+# 0x2f04, the mask at 0x2f08 marks missing ones); Push, WaitTime, WriteEvent
+# and the constructor's callees are probed. DebugLog (a bare ret) runs.
+def _nbt_pop(machine, ecx, args, h):
+    count = int.from_bytes(machine.guest_read(WORLD_BASE + 0x2024, 4), "little")
+    if count:
+        machine.guest_write(WORLD_BASE + 0x2024, (count - 1).to_bytes(4, "little"))
+    cursor = int.from_bytes(machine.guest_read(WORLD_BASE + 0x2f00, 4), "little")
+    machine.guest_write(WORLD_BASE + 0x2f00, ((cursor + 4) & 0xFFFFFFFF).to_bytes(4, "little"))
+    return WORLD_BASE + 0x2100 + (cursor & 0x1fc)
+
+
+def _nbt_read_event(machine, ecx, args, h):
+    nxt = int.from_bytes(machine.guest_read(WORLD_BASE + 0x2f04, 4), "little")
+    missing = int.from_bytes(machine.guest_read(WORLD_BASE + 0x2f08, 4), "little")
+    if nxt >= 12 or (missing >> nxt) & 1:
+        return 0
+    machine.guest_write(WORLD_BASE + 0x2f04, (nxt + 1).to_bytes(4, "little"))
+    return WORLD_BASE + 0x2600 + 0x40 * nxt
+
+
+NBT_CALLEES = {
+    0x0040d0e0: (0, "thiscall", "probe"),                       # App::WaitTime
+    0x00430980: (0, "thiscall", "probe", _nbt_pop),             # MessageQueue::Pop
+    0x004309c0: (3, "thiscall", "probe"),                       # MessageQueue::Push
+    0x00610960: (1, "thiscall", "throw"),                       # Win32::ThrowOutOfMemory
+    0x0049ddf0: (1, "thiscall", "probe"),                       # CEventFile::WriteEvent
+    0x0049de10: (0, "thiscall", "probe", _nbt_read_event),      # CEventFile::ReadEvent
+    0x0046a000: (0, "thiscall", "this"),                        # CNetThreadBase::CNetThreadBase
+    0x0049da20: (0, "thiscall", "this"),                        # CEventFile::CEventFile
+    0x00431880: (0, "thiscall", "probe"),                       # GameSettings::String18
+    0x0049db10: (2, "thiscall", "probe"),                       # CEventFile::Open
+    0x0049dec0: (0, "thiscall", "probe"),                       # GetMemberDword70
+}
+
+
+def nbt_step_world(rng, pool, args):
+    out = [(0x48, WORLD_BASE + 0x2000, 4), (0x4c, WORLD_BASE + 0x2040, 4), (0x54, WORLD_BASE + 0x3000, 4),
+           (0x2000, FAKE_VTABLE, 4), (0x58, rng.choice([0, 1]), 1), (0x59, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x5a, rng.choice([0, 1]), 1), (0x70, rng.randrange(12), 4), (0x2f00, 0, 4), (0x2f04, 0, 4),
+           (0x2f08, rng.getrandbits(32) & rng.getrandbits(32), 4)]
+    step = rng.getrandbits(32) if rng.random() < 0.12 else rng.randrange(1000)
+    out += [(0x6c, step, 4), (0x60, (step + 2 + rng.randrange(4)) if rng.random() < 0.35 else rng.getrandbits(32), 4)]
+    at = 0
+    for _ in range(rng.randrange(10)):
+        if at >= 0x60:
+            break
+        kind = rng.randrange(8)
+        mtype = 0x21 if kind < 3 else 0x20 if kind < 5 else 6 if kind < 7 else rng.randrange(256)
+        size = 4 + rng.randrange(37) if mtype == 0x21 else 8
+        out += [(0x2100 + 4 * at, mtype, 1), (0x2101 + 4 * at, rng.randrange(256), 1), (0x2102 + 4 * at, size, 1),
+                (0x2103 + 4 * at, rng.randrange(256), 1)]
+        if mtype == 0x20:
+            out.append((0x2104 + 4 * at, (step + rng.randrange(3)) if rng.random() < 0.5 else rng.randrange(2000), 4))
+            at += 2
+        elif mtype == 0x21:
+            at += max(size >> 2, 1)
+        else:
+            at += 1
+    out.append((0x2024, rng.randrange(at + 1) if rng.random() < 0.15 else at, 4))
+    event_step = (step - 2 + rng.randrange(3)) & 0xFFFFFFFF
+    for e in range(13):
+        event_step = (event_step + rng.randrange(2)) & 0xFFFFFFFF
+        out += [(0x2602 + 0x40 * e, 12 + rng.randrange(45), 1),
+                (0x2606 + 0x40 * e, rng.getrandbits(32) if rng.random() < 0.1 else event_step, 4)]
+    out.append((0x5c, 0 if rng.random() < 0.25 else WORLD_BASE + 0x2600 + 0x40 * 12, 4))
+    return out
+
+
+def nbt_construct_globals(rng, pool, args):
+    return [(0x007a8009, rng.choice([0, 1]), 1), (0x007a800a, rng.choice([0, 0, 1]), 1),
+            (0x007a800b, rng.choice([0, 1, rng.randrange(256)]), 1)]
+
+
+SPECS += [
+    # EAX: left over; CGameThread::Main ignores it.
+    Spec("CNetBounceThread_Step", 0x0046f6f0, "thiscall", [], presets=nbt_step_world, virtuals={0x00: 2},
+         callees=NBT_CALLEES, new_fails=0.05, eax_mask=0),
+    Spec("CNetBounceThread_Construct", 0x0046f4e0, "thiscall", [], globals=nbt_construct_globals,
+         callees=NBT_CALLEES, new_fails=0.2),
+]
+
+
+# -- wip/net-r16: CNetThread::SetTimesFromPing (net_thread_timing.cpp): the
+# thread at world 0, the ping +0x37c near the clamps' and the steps'
+# rounding edges. EAX: left over (no caller reads it).
+def ntt_ping(rng, pool, args):
+    edges = [0, 1, 99, 100, 101, 200, 208, 209, 214, 215, 1428, 1429, 2708, 2709, 2800, 2801, 0xFFFFFFFF, 0x80000000]
+    roll = rng.randrange(4)
+    if roll == 0:
+        ping = rng.choice(edges)
+    elif roll == 1:
+        ping = rng.getrandbits(32)
+    elif roll == 2:
+        ping = max(0, (68 * rng.randrange(8, 104)) * 10 // rng.choice([25, 24]) + rng.randrange(-1, 2))
+    else:
+        ping = rng.randrange(3000)
+    return [(0x37c, ping, 4)]
+
+
+SPECS += [
+    Spec("CNetThread_SetTimesFromPing", 0x0046f100, "thiscall", [], presets=ntt_ping, eax_mask=0),
+]
+
+
+# -- wip/net-r16: CNetSession::OpenGame (net_session_open.cpp). The session
+# at world 0 (+0xc the interface version), the name and password strings at
+# world 0x2000 / 0x2010 (buffers at 0x2100 / 0x2140 or none), a running
+# session at 0x2200 or none. The callees are probed: DPGetCaps writes random
+# capability flags, GetInstance returns a GUID at world 0x2300, Open's
+# session description (on the stack) is recorded by its contents.
+def _nso_caps(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, (0x40 if h & 1 else (h >> 8) & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+def _nso_desc(machine, ecx, args):
+    return (machine.guest_read(args[0], 0x50), args[1])
+
+
+NSO_CALLEES = {
+    0x005c0a20: (2, "thiscall", "probe", _nso_caps, lambda m, ecx, a: (_stack_or(a[0]), a[1])),  # DPGetCaps
+    0x00435ac0: (0, "thiscall", "probe"),                                    # GameSettings::HumanPlayerCount
+    0x00437450: (0, "thiscall", "probe"),                                    # GameSettings::RandomRaceAmazons
+    0x005bb200: (0, "thiscall", lambda h: WORLD_BASE + 0x2300),              # CRunningSession::GetInstance
+    0x005bb840: (2, "thiscall", "probe", None, _nso_desc),                   # CGameNetSession::Open
+}
+
+
+def nso_world(rng, pool, args):
+    out = [(0xc, rng.randrange(2, 7), 4)]
+    for at, buffer in ((0x2000, 0x2100), (0x2010, 0x2140)):
+        out.append((at + 4, 0 if rng.random() < 0.3 else WORLD_BASE + buffer, 4))
+    return out
+
+
+SPECS += [
+    Spec("CNetSession_OpenGame", 0x0046ff80, "thiscall",
+         [one_of(0, WORLD_BASE + 0x2200), one_of(WORLD_BASE + 0x2000), one_of(WORLD_BASE + 0x2010),
+          lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)])],
+         presets=nso_world, callees=NSO_CALLEES),
+]
+
+
+# -- wip/net-r16: Menus::CNetThread::OpenConnection / SelectSession
+# (menu_net_thread_requests.cpp). The thread at world 0 (+0x44 the shared
+# data at world 0x2000, +0x48 a session), the shared data's session list
+# (+0x34) with its block at world 0x2400, the pointer vector (+0x50) with
+# its block at 0x2700 pointing at fake-vtable objects at 0x2800. The
+# argument by value: 16 / 24 random dwords. Every callee is probed (a stack
+# argument recorded by its 0x40 bytes).
+def _mnr_stack_bytes(machine, ecx, args):
+    return tuple(("stack", machine.guest_read(a, 0x40)) if 0x00200000 <= a < 0x00300000 else a for a in args)
+
+
+MNR_CALLEES = {
+    0x00468270: (1, "thiscall", "probe"),                         # CMenuSharedData::BeginNetOperation
+    0x004682a0: (1, "thiscall", "probe"),                         # CMenuSharedData::EndNetOperation
+    0x004672d0: (0, "thiscall", "probe"),                         # CMenuSharedData::GetLock
+    0x0060da00: (1, "thiscall", "probe"),                         # Win32::CLock::CLock
+    0x0060da20: (0, "thiscall", "probe"),                         # Win32::CLock::~CLock
+    0x005bb810: (1, "thiscall", "probe", None, _mnr_stack_bytes),  # CGameNetSession::Connect
+    0x005ba7b0: (0, "thiscall", "probe"),                         # ~CConnectionShortcut
+    0x004639c0: (1, "thiscall", "probe"),                         # CRunningSession destructor
+    0x00401b60: (0, "thiscall", "probe"),                         # std::string::~string
+    0x00401d60: (3, "thiscall", "probe", None, lambda m, ecx, a: (_stack_or(a[0]), a[1], a[2])),  # assign
+    0x004020a0: (0, "thiscall", "probe"),                         # std::string::_Split
+    0x00401f80: (2, "thiscall", "probe"),                         # std::string::_Grow
+    0x00401f60: (1, "thiscall", "probe"),                         # std::string::_Eos
+    0x00402170: (1, "thiscall", "probe"),                         # std::string::_Tidy
+    0x0061e860: (3, "cdecl", "probe"),                            # memmove
+}
+
+
+def mnr_world(rng, pool, args):
+    out = [(0x44, WORLD_BASE + 0x2000, 4), (0x48, rng.getrandbits(32), 4),
+           (0x2034 + 8, WORLD_BASE + 0x2400, 4),
+           (0x2034 + 0x10, (rng.randrange(-3, 0) if rng.random() < 0.12 else rng.randrange(7)) & 0xFFFFFFFF, 4),
+           (0x2050 + 8, WORLD_BASE + 0x2700, 4),
+           (0x2050 + 0x10, (rng.randrange(-3, 0) if rng.random() < 0.12 else rng.randrange(9)) & 0xFFFFFFFF, 4),
+           (0x2050 + 0x14, rng.randrange(9), 4)]
+    for i in range(8):
+        if rng.random() < 0.25:
+            out.append((0x2700 + 4 * i, 0, 4))
+        else:
+            out += [(0x2700 + 4 * i, WORLD_BASE + 0x2800 + 8 * i, 4), (0x2800 + 8 * i, FAKE_VTABLE, 4)]
+    return out
+
+
+SPECS += [
+    Spec("MenuCNetThread_OpenConnection", 0x004602d0, "thiscall", [anything] * 16, presets=mnr_world,
+         virtuals={0x00: 1}, callees=MNR_CALLEES),
+    Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
+         virtuals={0x00: 1}, callees=MNR_CALLEES),
+]
