@@ -868,6 +868,13 @@ inline constexpr GameText kInternetGetLastResponseInfoA{0x7a4cd0};     // "Inter
 inline constexpr GameText kInternetGetLastResponseInfoANotFound{0x7a4ca0};  // (sic: "...Respone...")
 inline constexpr GameText kFtpGetFileA{0x7a4c94};                      // "FtpGetFileA"
 inline constexpr GameText kFtpGetFileANotFound{0x7a4c74};
+// session-r14: Win32::CInternetHandle / CInternetConnection / CFTPSession (framework/win32_internet.cpp)
+inline constexpr GameText kInternetFile{0x7a4e54};       // "E:\Siedler3\Win32\Internet.cpp"
+inline constexpr GameText kOldCallbackValid{0x7a4e74};   // "oldcallback != INTERNET_INVALID_STATUS_CALLBACK"
+inline constexpr GameText kVerifyNotNull{0x7a4ed0};      // "result != NULL"
+inline constexpr GameText kFtpConnectWhere{0x7a4ee0};    // "CInternetConnection::FTPConnect"
+inline constexpr GameText kGetFileWhere{0x7a4f20};       // "CFTPSession::GetFile"
+inline constexpr GameText kResultExpression{0x7a4f38};   // "result"
 // wip/console-r13: CMenuSharedData (net/menu_shared_data.cpp) and CNetThreadBase (net/net_thread_base.cpp)
 inline constexpr GameText kNetBufferedNew{0x69c2f4};         // "NET: Buffered %i New %i"
 inline constexpr GameText kNetErrorBufferedSelected{0x69c30c};  // "NET: Error buffered %i selected %i"
@@ -962,6 +969,13 @@ inline constexpr GameText kDPLGetConnectionSettings{0x7a0a5c};  // "CDirectPlay:
 inline constexpr GameText kDPLSetConnectionSettings{0x7a0a84};  // "CDirectPlay::DPLSetConnectionSettings"
 inline constexpr GameText kDPLConnect1{0x7a0ac8};  // "CDirectPlay::DPLConnect.1"
 inline constexpr GameText kDPLConnect2{0x7a0aac};  // "CDirectPlay::DPLConnect.2"
+// session-r14: CLocalPlayer / CRemotePlayer (framework/directx_play_players.cpp)
+inline constexpr GameText kDPSend{0x7a0ae4};             // "CDirectPlay::DPSend"
+inline constexpr GameText kLpMessageEvent{0x7a0af8};     // "lpMessageEvent"
+inline constexpr GameText kDplayFile{0x7a0b08};          // "E:\Siedler3\DirectX\Dplay.cpp"
+inline constexpr GameText kDPCreatePlayer{0x7a0b28};     // "CDirectPlay::DPCreatePlayer"
+inline constexpr GameText kDPReceive{0x7a0b44};          // "CDirectPlay::DPReceive"
+inline constexpr GameText kDPGetMessageCount{0x7a0b5c};  // "CDirectPlay::DPGetMessageCount"
 inline constexpr GameText kDIOccuredAt{0x79ec48};         // " occured at "
 inline constexpr GameText kDIUnknownErrorCode{0x79ec58};  // "Unknown Error Code #"
 inline constexpr GameText kDISpecialReturnCode{0x79ec78};  // "Special return code from DirectInput: "

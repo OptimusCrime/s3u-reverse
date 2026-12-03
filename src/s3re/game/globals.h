@@ -744,6 +744,10 @@ inline constexpr GameGlobal<void*> g_wininetInternetOpenA{0x7e920c};
 inline constexpr GameGlobal<void*> g_wininetInternetConnectA{0x7e9214};
 inline constexpr GameGlobal<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};
 inline constexpr GameGlobal<void*> g_wininetFtpGetFileA{0x7e9210};
+// The wrappers of those entry points (framework/win32_internet.cpp) set
+// ERROR_MOD_NOT_FOUND (126) when wininet.dll is missing.
+using SetLastErrorImport = void(__stdcall*)(std::uint32_t error);
+inline constexpr GameGlobal<SetLastErrorImport> g_importSetLastError{0x6551f0};
 // Lobby::CWinsockLoader (net/lobby_winsock.cpp, wip/lobby-r14): wsock32.dll
 // is loaded once per process (first constructor); failed when it or one of
 // its entry points is missing. The 17 entry points, in load order (socket,
