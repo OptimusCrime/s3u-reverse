@@ -357,3 +357,31 @@ SPECS += [
     Spec("GamePlayerSetup_AddPing", 0x0049fae0, "thiscall", [anything], presets=net_pings),
     Spec("GamePlayerSetup_PingBars", 0x0049fb20, "thiscall", [], presets=net_pings),
 ]
+
+
+# -- wip/net-r14: CNetThread's current-step and status messages (net_small.cpp).
+# The thread at world 0, the message at world 0x2000; the combined step
+# 0x46dc60 and MessageQueue::Push probed (the pushed copy is on the stack).
+def net_current_step(rng, pool, args):
+    out = [(0x30c, rng.choice([0, 0, 1, rng.randrange(256)]), 1), (0x88, rng.choice([0, 1]), 1),
+           (0x2004, rng.choice([rng.randrange(40), rng.getrandbits(32)]), 4)]
+    out += [(0x1d4 + 4 * i, rng.choice([rng.randrange(40), rng.getrandbits(32)]), 4) for i in range(8)]
+    return out
+
+
+def net_status(rng, pool, args):
+    now = rng.getrandbits(32)
+    delta = 2500 + rng.randint(-300, 300) * rng.choice([1, 1, 1, 0x100000])
+    return [(0x378, now, 4), (0xe74, (now - delta) & 0xFFFFFFFF, 4), (0xa4, rng.choice([0, 0, 1, 7]), 1),
+            (0xa8, rng.randrange(16), 4)]
+
+
+SPECS += [
+    Spec("CNetThread_OnNetCurrentStep", 0x0046d610, "thiscall",
+         [one_of(WORLD_BASE + 0x2000), lambda rng, pool: rng.randrange(8)], eax_mask=0, presets=net_current_step,
+         callees={0x0046dc60: net_probe()}),
+    Spec("CNetThread_PostStatus", 0x0046db40, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0,
+         presets=net_status,
+         callees={0x004309c0: (3, "thiscall", "probe", None,
+                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 0x58)), args[1], args[2]))}),
+]

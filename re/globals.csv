@@ -1419,3 +1419,5 @@ address,name,type,status,notes
 0x0069d608,type_descriptor::kDirectXCGameRemotePlayer,type descriptor,identified,"RTTI type descriptor "".?AVCGameRemotePlayer@DirectX@@"" (target type of CNetSession_RememberRemotePlayer's dynamic_cast). Declared in src/s3re/game/vtables.h; used by net_small.cpp."
 0x0069f954,texts::kLpMsg,char[],identified,"String ""lpMsg"" (CEventFile::ReadEvent's out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_player_setup.cpp."
 0x0069f8c4,texts::kNetHelpSourceFile,char[],identified,"String ""E:\Siedler3\Dirk\nethelp.cpp"" (CEventFile::ReadEvent's out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_player_setup.cpp."
+0x0069cdd0,texts::kNetOnNetCurrentStep,char[],identified,"String ""NET: OnNetCurrentStep: %u %u"" (CNetThread_OnNetCurrentStep 0x46d610). Declared in src/s3re/game/texts.h; used by net_small.cpp."
+0x0069cda4,texts::kNetCurrentStepRefused,char[],identified,"String ""NET: CurrentStep due to TTP not accepted"" (CNetThread_OnNetCurrentStep 0x46d610). Declared in src/s3re/game/texts.h; used by net_small.cpp."

@@ -101,6 +101,19 @@
 //   (0x004653d0; was Menu_sub_4653d0): when the internet handle at +8 is
 //   set (Folded_GetMember4), CInternetHandle::Close on it. EAX: Close's, or
 //   0.
+// CNetThread_OnNetCurrentStep (0x0046d610; was Net_sub_46d610): (message,
+//   player) ret 8. +0x30c set: only the log "NET: CurrentStep due to TTP
+//   not accepted" (when +0x88, the debug flag). Else: the log "NET:
+//   OnNetCurrentStep: %u %u" (message +4, the player's step +0x1d4[player])
+//   when +0x88; the combined step 0x46dc60 before and after the player's
+//   step is raised to message +4 (unsigned max); +0x23c = 1 when it changed.
+//   EAX: no caller reads it.
+// CNetThread_PostStatus (0x0046db40; was Net_sub_46db40): (message) ret 4:
+//   at most every 2500 ms (+0x378 the time, +0xe74 the last post; the
+//   difference signed): a copy of the 0x58-byte message with words +4 / +6
+//   = 0 / 0 (+0xa4 set) or the step of player +0xa8 (+0x380[i]) and the
+//   time since +0x268[i]; pushed to the logic queue (+0x4c, 22 dwords,
+//   flag 0); +0xe74 = +0x378. EAX: no caller reads it.
 // CFTPThread deleting destructor (0x00466240; was Menu_sub_466240): ECX =
 //   the thread part (object + 0xac); (flags) ret 4: ~CFTPThread (0x466280)
 //   on the part, JmpThunk_5befd0 on object + 0xd0, Win32::CThread::
@@ -162,6 +175,10 @@ constexpr std::uintptr_t kInternetHandleClose = 0x00618580;     // Win32::CInter
 constexpr std::uintptr_t kFtpThreadDestroy = 0x00466280;        // Menus::priv::CFTPThread::~CFTPThread
 constexpr std::uintptr_t kJmpThunk5befd0 = 0x005befd0;          // JmpThunk_5befd0
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;           // Win32::CThread::~CThread (ours)
+constexpr std::uintptr_t kCombinedStep = 0x0046dc60;            // Net_sub_46dc60 (the step all players reached)
+
+constexpr std::int32_t kStatusIntervalMs = 2500;   // CNetThread_PostStatus's minimum interval
+constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
 
 constexpr std::uint32_t kHandlePart = 4;           // the CWin32Handle part of the threads
 constexpr std::uint32_t kFtpThreadPart = 0xac;     // CFTPThread's Win32::CThread part
@@ -181,18 +198,45 @@ constexpr std::uint32_t kSlotSend = 4;             // the DirectPlay object's se
 struct NetThread {
     std::uint8_t unk000[0x4c];
     std::uint32_t from_net_queue;   // +0x4c net -> logic messages (CNetThreadBase)
-    std::uint8_t unk050[0x89 - 0x50];
+    std::uint8_t unk050[0x88 - 0x50];
+    std::uint8_t debug_log;         // +0x88 network debug logging on
     std::uint8_t recording;         // +0x89 the game's -record option
     std::uint8_t playing;           // +0x8a the game's -play option
     std::uint8_t unk08b[0x94 - 0x8b];
     std::uint32_t event_file;       // +0x94 the CEventFile
-    std::uint8_t unk098[0x224 - 0x98];
+    std::uint8_t unk098[0xa4 - 0x98];
+    std::uint8_t status_zero;       // +0xa4 PostStatus sends 0 / 0
+    std::uint8_t unk0a5[3];
+    std::uint32_t status_player;    // +0xa8 the player PostStatus reports
+    std::uint8_t unk0ac[0x1d4 - 0xac];
+    std::uint32_t player_steps[20];  // +0x1d4 each player's current step (net)
     std::uint32_t last_step;        // +0x224 the last ExecuteStep
-    std::uint8_t unk228[0x251 - 0x228];
+    std::uint8_t unk228[0x23c - 0x228];
+    std::uint8_t step_changed;      // +0x23c the combined step changed
+    std::uint8_t unk23d[0x251 - 0x23d];
     std::uint8_t player_marks[1];   // +0x251 one byte per net player id
-    std::uint8_t unk252[0xe78 - 0x252];
+    std::uint8_t unk252[0x268 - 0x252];
+    std::uint32_t player_times[20];  // +0x268 per player: a time (PostStatus: now - it)
+    std::uint8_t unk2b8[0x30c - 0x2b8];
+    std::uint8_t ttp_refused;       // +0x30c (log: "CurrentStep due to TTP not accepted")
+    std::uint8_t unk30d[0x378 - 0x30d];
+    std::uint32_t now;              // +0x378 the current time (ms)
+    std::uint32_t unk37c;
+    std::uint32_t status_steps[20];  // +0x380 per player: the step PostStatus reports
+    std::uint8_t unk3d0[0xe74 - 0x3d0];
+    std::uint32_t last_status;      // +0xe74 when PostStatus last posted
     std::uint32_t crc_table[256];   // +0xe78
 };
+static_assert(offsetof(NetThread, debug_log) == 0x88);
+static_assert(offsetof(NetThread, status_zero) == 0xa4);
+static_assert(offsetof(NetThread, status_player) == 0xa8);
+static_assert(offsetof(NetThread, player_steps) == 0x1d4);
+static_assert(offsetof(NetThread, step_changed) == 0x23c);
+static_assert(offsetof(NetThread, player_times) == 0x268);
+static_assert(offsetof(NetThread, ttp_refused) == 0x30c);
+static_assert(offsetof(NetThread, now) == 0x378);
+static_assert(offsetof(NetThread, status_steps) == 0x380);
+static_assert(offsetof(NetThread, last_status) == 0xe74);
 static_assert(offsetof(NetThread, recording) == 0x89);
 static_assert(offsetof(NetThread, event_file) == 0x94);
 static_assert(offsetof(NetThread, last_step) == 0x224);
@@ -665,6 +709,58 @@ std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part
     return static_cast<std::uint32_t>(object);
 }
 
+// Purpose: Handles a player's "current step" network message: raises that
+// player's step and notes when the step all players reached moved on.
+std::uint32_t __fastcall CNetThread_OnNetCurrentStep(std::uintptr_t self, void*, std::uint32_t message,
+                                                     std::uint32_t player) {
+    NetThread* const thread = As<NetThread>(self);
+    if (thread->ttp_refused != 0) {
+        if (thread->debug_log != 0) {
+            GameDebugLog(texts::kNetCurrentStepRefused);
+        }
+        return 0;
+    }
+    const std::uint32_t step = *reinterpret_cast<const std::uint32_t*>(message + 4);  // raw-ok: message +4, the step
+    if (thread->debug_log != 0) {
+        GameDebugLog(texts::kNetOnNetCurrentStep, step, thread->player_steps[player]);
+    }
+    const std::uint32_t before = Call0(kCombinedStep, self);
+    if (thread->player_steps[player] <= step) {
+        thread->player_steps[player] = step;
+    }
+    if (Call0(kCombinedStep, self) != before) {
+        thread->step_changed = 1;
+    }
+    return 0;
+}
+
+// Purpose: Passes a network status message on to the logic thread, at most
+// every 2.5 seconds, with the reported player's step and delay filled in.
+std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*, std::uint32_t message) {
+    NetThread* const thread = As<NetThread>(self);
+    std::uint32_t copy[kStatusDwords];
+    std::memcpy(copy, reinterpret_cast<const void*>(message), sizeof(copy));
+    if (static_cast<std::int32_t>(thread->now - thread->last_status - kStatusIntervalMs) < 0) {
+        return 0;
+    }
+    auto* const words = reinterpret_cast<std::uint16_t*>(copy);
+    if (thread->status_zero != 0) {
+        words[2] = 0;
+        words[3] = 0;
+    } else {
+        const std::uint32_t player = thread->status_player;
+        words[2] = static_cast<std::uint16_t>(thread->status_steps[player]);
+        words[3] = static_cast<std::uint16_t>(thread->now - thread->player_times[player]);
+    }
+    Call3(kMessageQueuePush, thread->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),
+          kStatusDwords, 0);
+    thread->last_status = thread->now;
+    return 0;
+}
+
+S3RE_HOOK(0x0046d610, CNetThread_OnNetCurrentStep, Member2, Original_CNetThread_OnNetCurrentStep,
+          CNetThread_OnNetCurrentStep);
+S3RE_HOOK(0x0046db40, CNetThread_PostStatus, Member1, Original_CNetThread_PostStatus, CNetThread_PostStatus);
 S3RE_HOOK(0x0046a390, CNetThread_ScalarDeletingDestructor, Member1, Original_CNetThread_ScalarDeletingDestructor,
           CNetThread_ScalarDeletingDestructor);
 S3RE_HOOK(0x0046f610, CNetBounceThread_ScalarDeletingDestructor, Member1,
@@ -783,7 +879,50 @@ struct Functions {
     IndexFn removeAt = &Net_PtrVectorRemoveAt;
     IndexFn growZeroed = &Menu_VectorGrowZeroed;
     Member1 vectorAssign = &ConnectionShortcutVector_Assign;
+    Member2 currentStep = &CNetThread_OnNetCurrentStep;
+    Member1 postStatus = &CNetThread_PostStatus;
 };
+
+// OnNetCurrentStep: player 0..7, the flags random; the combined step stub
+// returns the sum of the player steps (so a raised step can change it).
+void CurrentStepSetup(test::Rng& r, std::uint8_t* b) {
+    b[kThis + 0x30c] = r.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(r.Next32());  // raw-ok: test setup
+    b[kThis + 0x88] = r.Chance(1, 2) ? 0 : 1;                                        // raw-ok: test setup
+    for (int i = 0; i < 8; ++i) {
+        kit::Put(b, kThis + 0x1d4 + 4 * i, r.Chance(1, 4) ? r.Next32() : r.Below(40));  // raw-ok: test setup
+    }
+    kit::Put(b, kOther + 4, r.Chance(1, 4) ? r.Next32() : r.Below(40));
+}
+std::uint32_t CombinedStepEffect(const kit::Call& call, const std::uint32_t*) {
+    if (call.callee != kCombinedStep) {
+        return call.callee;
+    }
+    std::uint32_t sum = 0;
+    for (int i = 0; i < 8; ++i) {
+        sum += *reinterpret_cast<const std::uint32_t*>(kit::Current().base + kThis + 0x1d4 + 4 * i);  // raw-ok: test
+    }
+    return sum;
+}
+// PostStatus: the time difference around 2500, player 0..15.
+void StatusSetup(test::Rng& r, std::uint8_t* b) {
+    const std::uint32_t now = r.Next32();
+    kit::Put(b, kThis + 0x378, now);                                                // raw-ok: test setup
+    kit::Put(b, kThis + 0xe74, now - 2500 + static_cast<std::uint32_t>(r.Range(-300, 300)) *  // raw-ok: test setup
+                                             (r.Chance(1, 8) ? 0x100000u : 1u));
+    b[kThis + 0xa4] = r.Chance(1, 3) ? 1 : 0;                                       // raw-ok: test setup
+    kit::Put(b, kThis + 0xa8, r.Below(16));                                         // raw-ok: test setup
+}
+// The pushed message by contents (all 22 dwords).
+std::uint32_t PushEffect(const kit::Call& call, const std::uint32_t* raw) {
+    if (call.callee != kMessageQueuePush) {
+        return call.callee;
+    }
+    std::uint32_t hash = raw[1] * 7 + raw[2];
+    for (std::uint32_t i = 0; i < kStatusDwords; ++i) {
+        hash = hash * 31 + reinterpret_cast<const std::uint32_t*>(raw[0])[i];
+    }
+    return hash;
+}
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
@@ -844,6 +983,33 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              [](Member2 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis, nullptr, Ptr(base, kOther), r.Next32());
              });
+        Pair(ctx, "PostStatus", cases * 3, StatusSetup, Original_CNetThread_PostStatus, f.postStatus,
+             [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kOther)); },
+             0, PushEffect);
+    }
+    // OnNetCurrentStep logs with 1 or 3 arguments: one stub scope per path.
+    for (const bool refused : {true, false}) {
+        kit::Stubs stubs;
+        stubs.This<kCombinedStep, 0>();
+        if (refused) {
+            stubs.Cdecl<kDebugLog, 1>();
+        } else {
+            stubs.Cdecl<kDebugLog, 3>();
+        }
+        Pair(ctx, refused ? "OnNetCurrentStep (refused)" : "OnNetCurrentStep", cases * 3,
+             refused ? +[](test::Rng& r, std::uint8_t* b) {
+                 CurrentStepSetup(r, b);
+                 b[kThis + 0x30c] = 1;  // raw-ok: test setup
+             }
+                     : +[](test::Rng& r, std::uint8_t* b) {
+                           CurrentStepSetup(r, b);
+                           b[kThis + 0x30c] = 0;  // raw-ok: test setup
+                       },
+             Original_CNetThread_OnNetCurrentStep, f.currentStep,
+             [](Member2 fn, std::uintptr_t base, test::Rng& r) {
+                 return fn(base + kThis, nullptr, Ptr(base, kOther), r.Below(8));
+             },
+             0, CombinedStepEffect);
     }
     // The CRC table is at +0xe78 (0x400 bytes): `this` lies at the buffer's start.
     Pair(ctx, "InitCrcTable", cases, NoSetup, Original_CNetThread_InitCrcTable, f.initCrc,
@@ -1040,6 +1206,36 @@ std::uint32_t __fastcall WrongRemoveAt(std::uintptr_t self, void* edx, std::int3
     As<PtrVector>(self)->length = length;
     return removed;
 }
+// Wrong: the step lowered too (no max).
+std::uint32_t __fastcall WrongCurrentStep(std::uintptr_t self, void*, std::uint32_t message, std::uint32_t player) {
+    NetThread* const thread = As<NetThread>(self);
+    if (thread->ttp_refused != 0) {
+        return CNetThread_OnNetCurrentStep(self, nullptr, message, player);
+    }
+    const std::uint32_t before = Call0(kCombinedStep, self);
+    thread->player_steps[player] = *reinterpret_cast<const std::uint32_t*>(message + 4);  // raw-ok: test
+    if (thread->debug_log != 0) {
+        GameDebugLog(texts::kNetOnNetCurrentStep, thread->player_steps[player], thread->player_steps[player]);
+    }
+    if (Call0(kCombinedStep, self) != before) {
+        thread->step_changed = 1;
+    }
+    return 0;
+}
+// Wrong: the interval compared unsigned.
+std::uint32_t __fastcall WrongPostStatus(std::uintptr_t self, void* edx, std::uint32_t message) {
+    NetThread* const thread = As<NetThread>(self);
+    if (thread->now - thread->last_status < static_cast<std::uint32_t>(kStatusIntervalMs)) {
+        return 0;
+    }
+    const std::uint32_t last = thread->last_status;
+    thread->last_status = thread->now - kStatusIntervalMs;
+    CNetThread_PostStatus(self, edx, message);
+    if (thread->last_status != thread->now) {
+        thread->last_status = last;
+    }
+    return 0;
+}
 // Wrong: one entry too few zeroed.
 std::uint32_t __fastcall WrongGrowZeroed(std::uintptr_t self, void* edx, std::int32_t n) {
     return Menu_VectorGrowZeroed(self, edx, n - 1);
@@ -1052,9 +1248,11 @@ S3RE_TEST(NetSmall_MatchOriginal) {
 }
 
 S3RE_TEST(NetSmall_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 5; ++k) {
+    for (int k = 0; k < 7; ++k) {
         Functions wrong;
         switch (k) {
+        case 5: wrong.currentStep = &WrongCurrentStep; break;
+        case 6: wrong.postStatus = &WrongPostStatus; break;
         case 0: wrong.bounceOnExit = &WrongBounceOnExit; break;
         case 1: wrong.crc = &WrongCrc; break;
         case 2: wrong.sendKill = &WrongSendKill; break;
