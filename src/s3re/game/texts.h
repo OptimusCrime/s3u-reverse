@@ -1404,7 +1404,6 @@ inline constexpr GameText kLobbyClientSourceFile{0x7a1888};   // "E:\Siedler3\Di
 // session-r15: DirectX\netsession.cpp (framework/directx_netsession*.cpp)
 inline constexpr GameText kLpConnection{0x79ef0c};    // "lpConnection"
 inline constexpr GameText kNetsessionFile{0x79ef1c};  // "E:\Siedler3\DirectX\netsession.cpp"
-inline constexpr GameText kLpPlayer{0x69d350};        // "lpPlayer"
 inline constexpr GameText kDPOpen{0x79f0f8};          // "CDirectPlay::DPOpen"
 inline constexpr GameText kDPEnumPlayers{0x79f0dc};   // "CDirectPlay::DPEnumPlayers"
 inline constexpr GameText kNotSupportedYet{0x79f1cc};  // "Not supported yet"

@@ -1461,7 +1461,7 @@ address,name,type,status,notes
 0x00658554,vtables::kWCVectorBase_GameChunkDescription,vtable,identified,"WCVectorBase<GameChunkDescription>'s vtable (~CLoadGameDialog 0x49b650 sets it before the bare base's destructor 0x49b7f0). Declared in src/s3re/game/vtables.h; used by menu_dialog_destructors.cpp."
 0x0079ef0c,texts::kLpConnection,char[],identified,"String ""lpConnection"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
 0x0079ef1c,texts::kNetsessionFile,char[],identified,"String ""E:\Siedler3\DirectX\netsession.cpp"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
-0x0069d350,texts::kLpPlayer,char[],identified,"String ""lpPlayer"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
+0x0069d350,texts::kLpPlayer,char[],identified,"String ""lpPlayer"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp and net_session_small.cpp (CNetSession_CreateRemotePlayer 0x470d50)."
 0x0079f0f8,texts::kDPOpen,char[],identified,"String ""CDirectPlay::DPOpen"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
 0x0079f0dc,texts::kDPEnumPlayers,char[],identified,"String ""CDirectPlay::DPEnumPlayers"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
 0x0079f1cc,texts::kNotSupportedYet,char[],identified,"String ""Not supported yet"" Declared in src/s3re/game/texts.h; used by directx_netsession*.cpp."
@@ -1498,7 +1498,6 @@ address,name,type,status,notes
 0x0069d630,texts::kNetSessionDescFlags,char[],identified,"String ""NET: dpsd->dwFlags: %u"" (CNetSession_CloseJoining 0x471510). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
 0x0069d52c,texts::kNetSetPlayerDataNoNetId,char[],identified,"String ""NET: SetPlayerData: no netid known for player %x"" (CNetSession_SetPlayerData 0x470aa0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
 0x0069d560,texts::kNetCreateRemotePlayer,char[],identified,"String ""NET: CreateRemotePlayer mit Id %x"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
-0x0069d350,texts::kLpPlayer,char[],identified,"String ""lpPlayer"" (CNetSession_CreateRemotePlayer 0x470d50). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
 0x0069d790,texts::kNetSyncEntry,char[],identified,"String ""NET: Sync entry %x %u"" (CNetSession_CombinedSyncFlags 0x471df0). Declared in src/s3re/game/texts.h; used by net_session_small.cpp."
 0x006576d0,vtables::kCNetBounceThread,vtable,identified,CNetBounceThread vtable (RTTI; ~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.
 0x006576c4,vtables::kCNetBounceThread_sub4,vtable,identified,CNetBounceThread's handle part at +4 (~CNetBounceThread 0x46f640). Declared in src/s3re/game/vtables.h; used by net_session_small.cpp.
