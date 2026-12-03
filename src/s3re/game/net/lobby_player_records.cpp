@@ -62,6 +62,7 @@
 #include "test/difftest.h"
 
 #include <windows.h>
+#include <intrin.h>
 
 #include <cstdint>
 #include <cstring>
@@ -111,6 +112,9 @@ constexpr std::uintptr_t kObjectDestroy = 0x00610330;          // Win32::CObject
 constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uintptr_t kSprintf = 0x0061f27e;                // sprintf (the game's CRT)
 constexpr std::uint32_t kDescribeBytes = 0x400;
+// The full constructor's by-value address: after the return address, id,
+// unk08, name and text.
+constexpr std::uintptr_t kAddressArgumentAboveReturn = 4 + 4 * 4;
 
 // CLobbyClientError (a Win32::CRunTimeError): the vbtable pointer at +4,
 // the text at +8, the code at +0x18.
@@ -339,15 +343,20 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 // a text, the address and a value).
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(void* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, SocketAddressRecord address,
+                                                          const String* text, SocketAddressRecord /*address*/,
                                                           std::uint32_t unk50) {
+    // The by-value address is used in its argument slot (the original copies
+    // from it and destroys its host name there; an optimized build may work
+    // on a copy of a by-value parameter): the fifth stack argument.
+    auto* const address = reinterpret_cast<SocketAddressRecord*>(
+        reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
     Player* const player = static_cast<Player*>(self);
     player->id = id;
     player->unk08 = unk08;
-    BuildPlayerFromParameter(player, name, text, static_cast<std::uint8_t>(id), &address);
+    BuildPlayerFromParameter(player, name, text, static_cast<std::uint8_t>(id), address);
     player->unk50 = unk50;
     player->vtable = vtables::kLobbyClientCPlayer;
-    DestroyAddressParameter(&address);
+    DestroyAddressParameter(address);
     return Word(self);
 }
 
