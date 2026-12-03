@@ -52,6 +52,7 @@ inline constexpr std::uint32_t kCCreditsDialog_element = 0x658280;    // its CSc
 inline constexpr std::uint32_t kCGameStatsDialog = 0x658268;          // Menus::priv::CGameStatsDialog
 inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65825c;    // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCGameStatsDialog_element = 0x6581d8;  // its CScreenElement part
+inline constexpr std::uint32_t kWCVectorBase_GameChunkDescription = 0x658554;  // WCVectorBase<GameChunkDescription>
 // CGameDrawer's containers (stored by its constructor 0x5b6c80 after the base constructors').
 inline constexpr std::uint32_t kWCPtrSList_CSurface = 0x65cae8;                  // +0x10 the surface list
 inline constexpr std::uint32_t kWCPtrSList_CPalette = 0x65cad8;                  // +0x28 the palette list

@@ -5550,12 +5550,13 @@ DD_CALLEES = {
     0x00423870: net_probe(), 0x0041f010: net_probe(), 0x0041e210: net_probe(), 0x00615f70: net_probe(),
     0x005a4220: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
     0x0061e860: net_probe(3, "cdecl"), 0x004020a0: net_probe(), 0x00401f80: net_probe(2), 0x00401f60: net_probe(1),
-    0x00402170: net_probe(1), 0x00407b10: net_probe(2),
+    0x00402170: net_probe(1), 0x00407b10: net_probe(2), 0x00401b60: net_probe(), 0x00414590: net_probe(),
+    0x0049b7f0: net_probe(), 0x00414770: net_probe(), 0x0047d7a0: net_probe(),
 }
 
 
-def dd_spec(name, address, **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything], presets=dd_world,
+def dd_spec(name, address, extra=(), **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=dd_world,
                 callees=DD_CALLEES, virtuals={0: 1}, **kwargs)
 
 
@@ -5566,4 +5567,6 @@ SPECS += [
     dd_spec("GameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
     dd_spec("CampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
     dd_spec("BriefingDialog_Destroy", 0x0049b1c0),
+    dd_spec("LoadGameDialog_Destroy", 0x0049b650),
+    dd_spec("ConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
