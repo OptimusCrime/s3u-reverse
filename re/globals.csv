@@ -1538,3 +1538,5 @@ address,name,type,status,notes
 0x0065d21c,vtables::kCLobbyClientError,vtable,identified,"LobbyClient::CLobbyClientError's vtable (RTTI; its constructor 0x5d9a30). Declared in src/s3re/game/vtables.h; used by lobby_player_records.cpp."
 0x0065d224,vbtables::kCLobbyClientError,vbtable,identified,"LobbyClient::CLobbyClientError's vbtable (its constructor 0x5d9a30 with mostDerived). Declared in src/s3re/game/vtables.h; used by lobby_player_records.cpp."
 0x007a2104,texts::kLobbyClientErrorFormat,char[],identified,"String ""Lobby Client error #%i occurred at %s"" (CLobbyClientError::Describe 0x5d9cc0). Declared in src/s3re/game/texts.h; used by lobby_player_records.cpp."
+0x00657058,vtables::kWCValSortedVector_LobbyPlayer,vtable,identified,"WCValSortedVector<LobbyClient::CPlayer>'s vtable (RTTI; CGroup's constructor 0x5da750 for its +0x9c member). Declared in src/s3re/game/vtables.h; used by lobby_group.cpp."
+0x0065d240,vtables::kWCValOrderedVector_CImageDescription,vtable,identified,"WCValOrderedVector<Lobby::CImageDescription>'s vtable (RTTI; CGroup's constructor 0x5da750 for its +0x100 member). Declared in src/s3re/game/vtables.h; used by lobby_group.cpp."

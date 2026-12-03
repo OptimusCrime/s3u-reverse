@@ -473,6 +473,8 @@ add_library(s3re SHARED
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
     game/net/lobby_game_description.cpp
+    game/net/lobby_group.cpp
+    game/net/lobby_chat_message.cpp
     game/net/lobby_player_records.cpp
     game/net/lobby_private_chat.cpp
     game/net/lobby_server.cpp

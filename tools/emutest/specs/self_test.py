@@ -201,3 +201,9 @@ SELF_TEST += [
     Spec("LobbyClient_CPlayer_ConstructWithId", 0x005d9e20, "thiscall", [],
          callees={0x005ec9f0: (2, "thiscall", "probe")}, ignore_bytes=(0x0c, 0x1c)),
 ]
+
+SELF_TEST += [
+    # ignore_bytes on CGroup's name allocator byte (+0x08): the wrong
+    # constructor sets the name's length (+0x10) to 1.
+    Spec("WrongGroupConstruct", 0x005da750, "thiscall", [], callees=GROUP_CALLEES, ignore_bytes=(0x08, 0x18)),
+]

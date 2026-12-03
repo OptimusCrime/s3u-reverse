@@ -996,4 +996,6 @@ C++ structs in `src/s3re/game/net/lobby_client_layout.h`.
 | LobbyClient::priv::CHelperThread | | +0 vbtable 0x65d00c (CThread at +0x18, CMessageQueue at +0x44), +8 the protocol handler, +0xc the session, +0x10 the session's lock |
 | LobbyClient::CPlayer | 0x54 | +0 vtable 0x65d230, +4 id, +8, +0xc name (string), +0x1c a text (string), +0x2c a Lobby::CSocketAddress (its host name at +0x40), +0x50 |
 | Lobby::CSocketAddress | 0x24 | +0 vtable, +4 sockaddr_in, +0x14 host name (string) |
+| LobbyClient::CGroup | 0x11c | +0 vtable 0x65d238, +4 id, +8 name (string), +0x18 a text (string), +0x28 a byte, +0x2c flags (bit 0x40000: the full constructor 0x5da8a0 appends its data block to +0xf0), +0x30 a Lobby::CGroupEntry (a CSocketAddress, host name +0x44, then dwords +0x54..+0x77), +0x78..+0x80 three dwords, +0x84 six dwords, +0x9c WCValSortedVector<CPlayer> (the members; RemovePlayer 0x5db7e0), +0xb8 WCValSortedVector<CGroup>, +0xd4 WCValSortedVector<unsigned int> (AssignVectorD4 0x5dbe30), +0xf0 Lobby::CMemoryBlock, +0x100 WCValOrderedVector<CImageDescription> (lobbyclient-r16, net/lobby_group.cpp) |
+| LobbyClient::CChatMessage | 0x20 | +0 vtable 0x657184, +4, +8, +0xc text (string), +0x1c (constructor 0x5dc210) |
 | LobbyClient::CLobbyClientError | | a Win32::CRunTimeError: +0 vtable 0x65d21c, +4 vbtable 0x65d224, +8 text (string), +0x18 code |
