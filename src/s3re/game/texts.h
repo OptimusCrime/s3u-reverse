@@ -851,6 +851,10 @@ inline constexpr GameText kFtpGetFileANotFound{0x7a4c74};
 inline constexpr GameText kNetBufferedNew{0x69c2f4};         // "NET: Buffered %i New %i"
 inline constexpr GameText kNetErrorBufferedSelected{0x69c30c};  // "NET: Error buffered %i selected %i"
 inline constexpr GameText kNetThreadInitDone{0x69c3f0};      // "CNetThread: Initialisierung abgeschlossen"
+// wip/net-r14: Dirk/Net.cpp, Dirk/MenuNetThread.cpp, Dirk/nethelp.cpp (net/net_small.cpp, ...).
+inline constexpr GameText kNetSendKillPlayer{0x69d648};  // "NET: Sende KillPlayer reason %i to %i"
+inline constexpr GameText kLpMsg{0x69f954};               // "lpMsg" (CEventFile::ReadEvent's out-of-memory throw)
+inline constexpr GameText kNetHelpSourceFile{0x69f8c4};  // "E:\Siedler3\Dirk\nethelp.cpp"
 
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // --- events-r8 frame ---

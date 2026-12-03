@@ -1414,3 +1414,8 @@ address,name,type,status,notes
 0x007a4294,texts::kMsgWaitForMessageDetected,char[],identified,"String ""MsgWaitFor: Message detected"". Declared in src/s3re/game/texts.h; used by win32_waitable_bag.cpp."
 0x006552dc,g_importMsgWaitForMultipleObjects,MsgWaitForMultipleObjectsImport,classified,S3.EXE's import address table slot of MsgWaitForMultipleObjects (USER32; the bag waits). Declared in src/s3re/game/globals.h; used by win32_waitable_bag.cpp.
 0x0065744c,vtables::kWaitablePtrSListIter,vtable,identified,WCPtrSListIter<CWin32Waitable> vtable (the bag waits' iterator). Declared in src/s3re/game/vtables.h; used by win32_waitable_bag.cpp.
+0x0069d648,texts::kNetSendKillPlayer,char[],identified,"String ""NET: Sende KillPlayer reason %i to %i"" (CNetSession_SendKillPlayer 0x471800). Declared in src/s3re/game/texts.h; used by net_small.cpp."
+0x0069d010,type_descriptor::kDirectXCPlayer,type descriptor,identified,"RTTI type descriptor "".?AVCPlayer@DirectX@@"" (source type of CNetSession_RememberRemotePlayer's dynamic_cast). Declared in src/s3re/game/vtables.h; used by net_small.cpp."
+0x0069d608,type_descriptor::kDirectXCGameRemotePlayer,type descriptor,identified,"RTTI type descriptor "".?AVCGameRemotePlayer@DirectX@@"" (target type of CNetSession_RememberRemotePlayer's dynamic_cast). Declared in src/s3re/game/vtables.h; used by net_small.cpp."
+0x0069f954,texts::kLpMsg,char[],identified,"String ""lpMsg"" (CEventFile::ReadEvent's out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_player_setup.cpp."
+0x0069f8c4,texts::kNetHelpSourceFile,char[],identified,"String ""E:\Siedler3\Dirk\nethelp.cpp"" (CEventFile::ReadEvent's out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_player_setup.cpp."

@@ -265,6 +265,14 @@ SPECS += [  # small-r9: the WCValSortedVector<Lobby::CGamePlayerStatus> copy (0x
     Spec("GamePlayerStatusInsertAt", 0x005419f0, "thiscall", [INSERT_INDEX, scratch(3)],
          presets=plain_vector_state, new_fails=0.15),
 ]
+SPECS += [  # wip/net-r14: the WCValOrderedVector<unsigned short> copies of MenuNetThread.cpp / Net.cpp / nethelp.cpp
+    Spec("UShortVectorBareResize", 0x00463d30, "thiscall", [small_or_anything(0, 8)],
+         presets=plain_vector_state, new_fails=0.15),
+    Spec("UShortVectorResize", 0x004731e0, "thiscall", [small_or_anything(0, 8)],
+         presets=plain_vector_state, new_fails=0.15),
+    Spec("UShortVectorInsertAt", 0x004a1000, "thiscall", [INSERT_INDEX, scratch(3)],
+         presets=plain_vector_state, new_fails=0.15),
+]
 
 
 # -- string vector insertAt / removeAt (string_vector.cpp, session 56) ------
@@ -890,3 +898,39 @@ SPECS += [Spec(f"ValListDelete_{a:x}", a, "thiscall",
                [lambda rng, pool: rng.choice([0, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES + 0x40])],
                presets=val_list_delete_world, virtuals=ISV_VIRTUALS, debug_log_bare=True, eax_mask=0)
           for a in (0x429000, 0x5dfe40)]
+
+
+# -- wip/net-r14: vector copies of the network / menu code (vector_copies.cpp).
+# The target at world 0, the source at world 0x400 with its block in scratch
+# slot 1 (capacity -2..6 or odd); CConnectionShortcut's copy constructor
+# 0x5ba5f0 is probed (strings); the shortcut resize's old elements have the
+# fake vtable (slot 0, the deleting destructor, recorded).
+def net_copy_state(rng, pool, args):
+    out = plain_vector_state(rng, pool, args)
+    capacity = rng.choice([rng.randint(-2, 6), rng.randint(0, 6), rng.getrandbits(32)])
+    out += [(0x408, WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES, 4), (0x40c, capacity & 0xFFFFFFFF, 4),
+            (0x410, rng.randint(-1, 6) & 0xFFFFFFFF, 4), (0x414, rng.randint(0, 6), 4),
+            (0x418, rng.getrandbits(32), 4)]
+    return out
+
+
+def net_shortcut_state(rng, pool, args):
+    out = net_copy_state(rng, pool, args)
+    out += [(SCRATCH + 0x40 * k, FAKE_VTABLE, 4) for k in range(8)]
+    return out
+
+
+NET_SHORTCUT_COPY = {0x005ba5f0: (1, "thiscall", "this")}
+
+SPECS += [
+    Spec("UShortVector_CopyPart", 0x004a1350, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=net_copy_state,
+         new_fails=0.15),
+    Spec("ConnectionShortcutVector_CopyPart", 0x00473120, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=net_copy_state, new_fails=0.15, callees=NET_SHORTCUT_COPY),
+    Spec("UShortVector_Assign", 0x00463a10, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=net_copy_state,
+         new_fails=0.15),
+    Spec("DwordVector_Assign", 0x00463ab0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=net_copy_state,
+         new_fails=0.15),
+    Spec("ConnectionShortcutVector_BareResize", 0x00463c10, "thiscall", [small_or_anything(0, 8)],
+         presets=net_shortcut_state, new_fails=0.15, callees=NET_SHORTCUT_COPY, virtuals={0x00: 1}),
+]
