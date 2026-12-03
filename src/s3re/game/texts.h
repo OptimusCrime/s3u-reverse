@@ -901,6 +901,8 @@ inline constexpr GameText kNetOnNetCurrentStep{0x69cdd0};    // "NET: OnNetCurre
 inline constexpr GameText kNetCurrentStepRefused{0x69cda4};  // "NET: CurrentStep due to TTP not accepted"
 inline constexpr GameText kLpMsg{0x69f954};               // "lpMsg" (CEventFile::ReadEvent's out-of-memory throw)
 inline constexpr GameText kNetHelpSourceFile{0x69f8c4};  // "E:\Siedler3\Dirk\nethelp.cpp"
+inline constexpr GameText kMenuNetThreadFile{0x69b98c};  // "E:\Siedler3\Dirk\MenuNetThread.cpp"
+inline constexpr GameText kMenuNetThreadInitDone{0x69b9b0};  // "Menus::CNetThread: Initialisierung abgeschlossen"
 inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"
 inline constexpr GameText kNetInvalidLogicMessage{0x69ca44};  // "Ungültige Logiknachricht"
 inline constexpr GameText kNetCppFile{0x69c6c4};  // "E:\Siedler3\Dirk\Net.cpp"

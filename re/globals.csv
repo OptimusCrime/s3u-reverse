@@ -1449,3 +1449,8 @@ address,name,type,status,notes
 0x0069ca60,texts::kNetInvalidNetMessage,char[],identified,"String ""Invalid NetMessage %i"" (CNetThread_ReceivePackets 0x46ada0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
 0x0069ca78,texts::kNetReceivedPacket,char[],identified,"String ""NET: Received netpacket at Step: %i From: %i Size: %i"" (CNetThread_ReceivePackets 0x46ada0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
 0x0069cb4c,texts::kNetFillPingInfo,char[],identified,"String ""NET: FillPingInfo Time: %i LastReceive: %i Diff: %i"" (CNetThread_FillPingInfo 0x46bfe0). Declared in src/s3re/game/texts.h; used by net_thread_step.cpp."
+0x0069b98c,texts::kMenuNetThreadFile,char[],identified,"String ""E:\Siedler3\Dirk\MenuNetThread.cpp"" (MenuCNetThread_Construct 0x45eee0). Declared in src/s3re/game/texts.h; used by menu_net_thread.cpp."
+0x0069b9b0,texts::kMenuNetThreadInitDone,char[],identified,"String ""Menus::CNetThread: Initialisierung abgeschlossen"" (MenuCNetThread_OnStart 0x45f380). Declared in src/s3re/game/texts.h; used by menu_net_thread.cpp."
+0x006572fc,vtables::kMenuCNetThread,vtable,identified,Menus::CNetThread vtable (RTTI; Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
+0x006572f0,vtables::kMenuCNetThread_sub4,vtable,identified,Menus::CNetThread's handle part at +4 (Menus::CNetThread::CNetThread 0x45eee0). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp.
+0x00657354,vtables::kWaitableValListBase_Menu,vtable,identified,"Vtable stored in Menus::CNetThread's waitable bag list (+0x54) before its base destructor 0x462f80 (~CNetThread 0x45f170). Declared in src/s3re/game/vtables.h; used by menu_net_thread.cpp."

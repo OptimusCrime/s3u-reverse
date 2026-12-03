@@ -1149,3 +1149,27 @@ SPECS += [
     Spec("CNetThread_FillPingInfo", 0x0046bfe0, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0,
          presets=ns_ping_presets, new_fails=0.2),
 ]
+
+
+# -- net-r15: Menus::CNetThread members (net/menu_net_thread.cpp). The thread
+# at the world; its CMenuSharedData at world + 0x2000.
+MNT_SHARED = WORLD_BASE + 0x2000
+
+
+def mnt_poll_presets(rng, pool, args):
+    state = rng.choice([4, 5, 4, 5, rng.randrange(8)])
+    return [(0x44, MNT_SHARED, 4), (0x2008, state, 4),
+            (0xf4, rng.choice([-2, -1, 0, 1, 2, rng.getrandbits(32)]) & 0xFFFFFFFF, 4)]
+
+
+SPECS += [
+    # EAX: the caller ignores it.
+    Spec("MenuCNetThread_PollSession", 0x004625e0, "thiscall", [], eax_mask=0, presets=mnt_poll_presets,
+         callees={0x00467290: (0, "thiscall", "probe"), 0x004672b0: (0, "thiscall", "probe"),
+                  0x004715b0: (0, "thiscall", "probe")}),
+    Spec("RunningSession_Copy", 0x0045ffd0, "thiscall", [one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE)],
+         presets=member_strings((0x50,), (0x50,)), globals=null_string_count,
+         # a length above 0xFFFFFFFF; the self-assignment's _Xran and erase
+         # need a length, but the copy has just emptied that string
+         exempt_blocks=(0x0046000c, 0x0046001d, 0x00460038, 0x0046005f)),
+]

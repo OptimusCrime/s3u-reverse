@@ -145,6 +145,10 @@ inline constexpr std::uint32_t kWCQueue_MsgConsole = 0x655c8c;      // WCQueue<M
 // CNetThreadBase (net/net_thread_base.cpp; the base of CNetThread and CNetBounceThread)
 inline constexpr std::uint32_t kCNetThreadBase = 0x65752c;         // its own vtable (+0)
 inline constexpr std::uint32_t kCNetThreadBase_sub4 = 0x657520;    // its handle part at +4
+// Menus::CNetThread (net/menu_net_thread.cpp)
+inline constexpr std::uint32_t kMenuCNetThread = 0x6572fc;         // its own vtable (+0)
+inline constexpr std::uint32_t kMenuCNetThread_sub4 = 0x6572f0;    // its handle part at +4
+inline constexpr std::uint32_t kWaitableValListBase_Menu = 0x657354;  // its bag's list as the base (~CNetThread)
 // Lobby::*
 inline constexpr std::uint32_t kCMemoryBlock = 0x65d4f4;    // Lobby::CMemoryBlock
 inline constexpr std::uint32_t kCLMMessageBlock = 0x65d4fc;  // Lobby::CLMMessageBlock
