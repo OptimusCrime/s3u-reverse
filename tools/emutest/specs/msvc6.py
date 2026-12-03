@@ -269,6 +269,14 @@ DELETING_DESTRUCTORS = (  # (address, class destructor, virtual-base offset or N
     # ddraw-r13: the lobby errors', CDirectPlay's and CPlayer's
     (0x600750, 0x600770, None), (0x600ac0, 0x600ae0, None), (0x5c0720, 0x5c0740, None),
     (0x5c0b90, 0x5c0d20, None),
+    # lobbyclient-r14: the lobby client classes'
+    (0x5c4d10, 0x5c4d30, None),
+    (0x5d9ba0, 0x5d9bc0, None),
+    (0x5d9ea0, 0x5da200, None),
+    (0x5da880, 0x5dac50, None),
+    (0x5dc550, 0x5dc6f0, None),
+    (0x5dca20, 0x5dca40, None),
+    (0x5e04c0, 0x411980, None),
     # the framework classes' (wip/app-r4)
     (0x5b5d10, 0x5b5d30, None),
     (0x5b6d50, 0x5b6d70, None),

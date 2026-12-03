@@ -1021,3 +1021,86 @@ SPECS += [
     Spec("ConnectionShortcutVector_BareResize", 0x00463c10, "thiscall", [small_or_anything(0, 8)],
          presets=net_shortcut_state, new_fails=0.15, callees=NET_SHORTCUT_COPY, virtuals={0x00: 1}),
 ]
+
+
+# -- lobbyclient-r14: the lobby client's container members
+# (lobby_containers.cpp). The status message list at world 0 (+0x10 no
+# allocator or the allocator probe; operator new fails now and then), the
+# message at +0x100; WCIsvList::insert probed. The sorted vectors: vtable
+# FAKE_VTABLE, slot 3 (base_find_with_index) probed with its index output
+# recorded and written. The vectors' base copy / resize probed.
+def lc_status_list(rng, pool, args):
+    return [(0x10, rng.choice([0, ISV_VIRTUAL_CODE + ISV_ALLOC_SLOT]), 4)]
+
+
+def lc_sorted_vector(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (0x14, rng.choice([0, 1, rng.getrandbits(32)]), 4)]
+
+
+def lc_vector(rng, pool, args):
+    return [(8, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+def lc_find_index(machine, ecx, args, h):
+    machine.guest_write(args[2], (h & 0xFFFFFFFF).to_bytes(4, "little"))
+
+
+LC_LIST_VIRTUALS = {ISV_ALLOC_SLOT: (0, {}, {"returns": isv_allocate})}
+LC_VALUE = WORLD_BASE + 0x100
+
+SPECS += [
+    Spec("StatusList_NewLink", 0x005e0c80, "thiscall", [one_of(LC_VALUE)], presets=lc_status_list,
+         virtuals=LC_LIST_VIRTUALS, new_fails=0.2),
+    Spec("StatusLink_Construct", 0x005e1190, "thiscall", [one_of(LC_VALUE)]),
+    Spec("StatusList_Append", 0x005dfef0, "thiscall", [one_of(LC_VALUE)], presets=lc_status_list,
+         virtuals=LC_LIST_VIRTUALS, new_fails=0.2, callees={0x0060b430: (1, "thiscall", "probe")}),
+    Spec("SortedVector_Contains_5dfba0", 0x005dfba0, "thiscall", [one_of(LC_VALUE)], presets=lc_sorted_vector,
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lc_find_index}),
+    Spec("SortedVector_Index_5dfca0", 0x005dfca0, "thiscall", [one_of(LC_VALUE)], presets=lc_sorted_vector,
+         virtuals={0x0c: (3, {2: 4})}, virtual_effects={0x0c: lc_find_index}),
+]
+SPECS += [Spec(_name, _address, "thiscall", [one_of(LC_VALUE)], presets=lc_vector,
+               callees={_base: (1, "thiscall", "probe")})
+          for _name, _address, _base in (("VectorAssign_5de930", 0x005de930, 0x005e07b0),
+                                         ("VectorAssign_5e00a0", 0x005e00a0, 0x005e0cc0),
+                                         ("VectorAssign_5e09d0", 0x005e09d0, 0x005e11c0))]
+SPECS += [Spec(_name, _address, "thiscall", [lambda rng, pool: rng.choice([rng.randrange(20), rng.getrandbits(32)])],
+               callees={_base: (1, "thiscall", "probe")})
+          for _name, _address, _base in (("VectorResize_5e0a10", 0x005e0a10, 0x005deca0),
+                                         ("VectorResize_5e1140", 0x005e1140, 0x005e1460))]
+
+
+# operator= with the self check (the vector at world 0, CGroup's at +0x100,
+# the session's at +0x60; the other vector at +0x200 or the vector itself);
+# the bare resize(0) and base copy probed; the session's IsConnectionLost
+# runs (S3.EXE's code, byte +0x7c).
+def lc_assign_full(offset):
+    def presets(rng, pool, args):
+        return [(offset + 8, rng.choice([0, rng.getrandbits(32)]), 4),
+                (offset + 0x14, rng.choice([0, rng.getrandbits(32)]), 4),
+                (0x7c, rng.choice([0, 1]), 1)]
+    return presets
+
+
+LC_ASSIGN_FULL = (
+    ("VectorAssignFull_5df2b0", 0x005df2b0, 0, 0x0040a580, 0x0040a380),
+    ("VectorAssignFull_5df650", 0x005df650, 0, 0x005df470, 0x005e1280),
+    ("LobbyClient_CGroup_SetVector100", 0x005dbf00, 0x100, 0x005de720, 0x005e07b0),
+    ("LobbyClient_CLobbySession_SetVector60", 0x005c5040, 0x60, 0x005deca0, 0x005e11c0),
+)
+SPECS += [Spec(_name, _address, "thiscall", [one_of(WORLD_BASE + 0x200, WORLD_BASE + _offset)],
+               presets=lc_assign_full(_offset), eax_mask=0,
+               callees={_resize: (1, "thiscall", "probe"), _copy: (1, "thiscall", "probe")})
+          for _name, _address, _offset, _resize, _copy in LC_ASSIGN_FULL]
+
+
+# base_find: the block at +0x200, a small length, the start index at +0x1f0
+# (small, sometimes negative); slot 2 (equivalent) probed.
+def lc_find(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (8, WORLD_BASE + 0x200, 4), (0x14, rng.randrange(10), 4),
+            (0x1f0, (rng.randrange(12) - 2) & 0xFFFFFFFF, 4)]
+
+
+SPECS += [Spec(_name, _address, "thiscall", [one_of(LC_VALUE), anything, one_of(WORLD_BASE + 0x1f0)],
+               presets=lc_find, virtuals={0x08: 2})
+          for _name, _address in (("VectorFind_5df140", 0x005df140), ("VectorFind_5df740", 0x005df740))]

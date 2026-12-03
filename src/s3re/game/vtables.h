@@ -172,6 +172,12 @@ inline constexpr std::uint32_t kCLMGetTextMessage = 0x65d360;         // Lobby::
 inline constexpr std::uint32_t kCLMGetImageList = 0x65d370;           // Lobby::CLMGetImageList
 inline constexpr std::uint32_t kCAddress = 0x65d388;                  // Lobby::CAddress (net/lobby_socket_address.cpp)
 inline constexpr std::uint32_t kCSocketAddress = 0x65d380;            // Lobby::CSocketAddress
+// LobbyClient::* (net/lobby_client_layout.h)
+inline constexpr std::uint32_t kCChatMessage = 0x657184;          // LobbyClient::CChatMessage
+inline constexpr std::uint32_t kCPrivateChat = 0x65d27c;          // LobbyClient::CPrivateChat
+inline constexpr std::uint32_t kLobbyClientCPlayer = 0x65d230;    // LobbyClient::CPlayer
+inline constexpr std::uint32_t kLobbyClientCGroup = 0x65d238;     // LobbyClient::CGroup
+inline constexpr std::uint32_t kCLMGetLobbyServerList = 0x65d300;  // Lobby::CLMGetLobbyServerList
 // Computer players (Rainer\*)
 inline constexpr std::uint32_t kCComputerPlayer = 0x65a530;  // CComputerPlayer
 inline constexpr std::uint32_t kBlackBoardNote = 0x65a56c;    // BLACK_BOARD_NOTE

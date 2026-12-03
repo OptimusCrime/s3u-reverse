@@ -79,6 +79,20 @@ LOGBOOK session entry).
   ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
   0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
   fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
+- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14).** 87
+  functions of the group are verified (net/lobby_client*.cpp,
+  lobby_private_chat.cpp, lobby_session.cpp, watcom/lobby_containers.cpp).
+  Left: the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
+  message handlers, 140..2700 instructions) and its members Login, Logout,
+  the group / private chat / chat / text messages (0x5c50a0..0x5cb4d0),
+  ~CLobbySession 0x5c4d30, CPlayer / CGroup / CChatMessage / CLobbyClient
+  copy constructors, destructors and operator= (strings, address records,
+  Watcom vectors), GetLobbyServerNames 0x5dccb0, GetGroups 0x5dd3d0, and
+  the element vectors' remove-at (0x5e0730 CGroup, 0x5e0a30 CPrivateChat:
+  element operator= down from the index, slot 0 (0) on the last, length
+  and filled - 1), insert-at 0x5e04e0, base copy / resize (0x5deca0,
+  0x5de720, 0x5df470, 0x5e07b0, 0x5e0cc0, 0x5e11c0, 0x5e1280, 0x5e1460).
+  Layouts so far: game/net/lobby_client_layout.h.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
