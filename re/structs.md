@@ -999,3 +999,11 @@ C++ structs in `src/s3re/game/net/lobby_client_layout.h`.
 | LobbyClient::CGroup | 0x11c | +0 vtable 0x65d238, +4 id, +8 name (string), +0x18 a text (string), +0x28 a byte, +0x2c flags (bit 0x40000: the full constructor 0x5da8a0 appends its data block to +0xf0), +0x30 a Lobby::CGroupEntry (a CSocketAddress, host name +0x44, then dwords +0x54..+0x77), +0x78..+0x80 three dwords, +0x84 six dwords, +0x9c WCValSortedVector<CPlayer> (the members; RemovePlayer 0x5db7e0), +0xb8 WCValSortedVector<CGroup>, +0xd4 WCValSortedVector<unsigned int> (AssignVectorD4 0x5dbe30), +0xf0 Lobby::CMemoryBlock, +0x100 WCValOrderedVector<CImageDescription> (lobbyclient-r16, net/lobby_group.cpp) |
 | LobbyClient::CChatMessage | 0x20 | +0 vtable 0x657184, +4, +8, +0xc text (string), +0x1c (constructor 0x5dc210) |
 | LobbyClient::CLobbyClientError | | a Win32::CRunTimeError: +0 vtable 0x65d21c, +4 vbtable 0x65d224, +8 text (string), +0x18 code |
+
+## Lobby protocol (Dirk\protocol.cpp; session-r16)
+
+| Object | Size | Fields |
+|---|---|---|
+| Lobby::CLobbyProtocol | | +0x20 a sorted WCValOrderedVector<CPlayerIndex> (its length +0x34 = the player count; slot 3 find(const CPlayerIndex*, start, int* at)); net/protocol_index.cpp |
+| Lobby::priv::CPlayerIndex | 0xc | +0 vtable 0x65d5ec, +4 key, +8 the player's CPlayerProtocol* (owned) |
+| Lobby::priv::CPlayerProtocol | 0x2ac | +4 WCValOrderedVector<CLMGeneric> (messages to send; length +0x18), +0x20 and +0xc0 skip lists, +0x140 / +0x15c / +0x178 dword vectors (+0x178: ids waiting for their acknowledgement), +0x194 last id received in sequence, +0x198, +0x19c last value acknowledged, byte +0x1a0 close requested, +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (blocks received ahead; head +0x214, +0x218 probably its count), +0x244 highest held-back id, +0x248 / +0x250 / +0x254 time stamps, +0x278 state (0 idle, 1 opening, 2 accepted, 3 refused, 7 / 8 closed), +0x280 first argument of the blocks it builds, +0x284 the connection (slot 0 sends a block), byte +0x29c, +0x2a0 random id 1..255, +0x2a4, +0x2a8 connection timeout (60000); net/protocol_player_state.cpp, protocol_players.cpp |

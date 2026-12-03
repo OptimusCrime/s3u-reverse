@@ -2054,3 +2054,210 @@ SPECS += [
          globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO,
          exempt_blocks=(0x005dae85, 0x005daf13)),  # dead: the inlined string(text)'s null-text paths
 ]
+
+
+# -- session-r16: lobby protocol members around the player index
+# (protocol_index.cpp). CLobbyProtocol at world 0: the index vector at +0x20
+# (fake vtable: slot 3 the find (the local CPlayerIndex and the position
+# compared by contents; an effect writes a position), slot 1 "length
+# changed", slot 0 an entry's deleting destructor), entries in scratch 0 (the
+# fake vtable, a key, +8 null). Lengths 0..6 or above 0x80000000 (a negative
+# last index, whose entry offset wraps into the block). The objects' copy
+# constructors / destructors, base_insert and the CPlayerProtocol /
+# CLobbyProtocol destructors (not reimplemented) are probes; a stack address
+# among their arguments is recorded with the dword there.
+def _protocol_index_state(rng, pool, args):
+    capacity = rng.choice([0, rng.randint(0, 6), rng.getrandbits(32)])
+    length = rng.choice([0, rng.randint(0, 6), rng.randint(0, 6), 0x80000001 + rng.randrange(2)])
+    out = [(0x20, FAKE_VTABLE, 4), (0x28, WORLD_BASE + SCRATCH, 4), (0x2c, capacity, 4),
+           (0x30, rng.randint(-1, 6) & 0xFFFFFFFF, 4), (0x34, length, 4)]
+    for k in range(8):
+        out += [(SCRATCH + 12 * k, FAKE_VTABLE, 4), (SCRATCH + 12 * k + 8, 0, 4)]
+    return out
+
+
+def _write_position(machine, ecx, args, h):
+    value = (h >> 8) & 7 if h & 3 else (h >> 16) & 0xFFFFFFFF
+    machine.guest_write(args[2], struct.pack("<I", (value - 2) & 0xFFFFFFFF))
+
+
+PROTOCOL_INDEX_VIRTUALS = {0x0c: (3, {0: 12, 2: 4}), 0x04: 1, 0x00: 1}
+PROTOCOL_INDEX_CALLEES = {
+    0x00606630: (1, "thiscall", "this"),                                     # CPlayerIndex copy constructor
+    0x00600e70: (0, "thiscall", "probe"),                                    # CMemoryBlock destructor
+    0x00604120: (0, "thiscall", "probe"),                                    # CPlayerProtocol destructor
+    0x00606ef0: (0, "thiscall", "probe"),                                    # CLobbyProtocol destructor
+    0x00601370: (2, "thiscall", "this"),                                     # CLMMessageBlock(0, 0)
+    0x00601470: (1, "thiscall", "this", None, lobby_stack_record),          # CLMMessageBlock copy
+    0x006014b0: (0, "thiscall", "probe"),                                    # ~CLMMessageBlock
+    0x00601510: (1, "thiscall", "probe", None, lobby_stack_record),         # CLMMessageBlock::operator=
+    0x00600e40: (1, "thiscall", "this", None, lobby_stack_record),          # CMemoryBlock copy
+    0x00600e80: (1, "thiscall", "probe", None, lobby_stack_record),         # CMemoryBlock::Assign
+    0x00602190: (0, "thiscall", "probe"),                                    # ~CLMGeneric
+    0x0060bbe0: (1, "thiscall", "probe", None, lobby_stack_record),         # the skip list's base_insert
+}
+
+
+def _ack_state(rng, pool, args):
+    capacity = rng.choice([0, rng.randint(0, 6), rng.getrandbits(32)])
+    out = [(0x178, FAKE_VTABLE, 4), (0x180, WORLD_BASE + SCRATCH, 4), (0x184, capacity, 4),
+           (0x188, rng.randint(-1, 6) & 0xFFFFFFFF, 4), (0x18c, rng.choice([0, rng.randint(0, 6)]), 4),
+           (0x19c, rng.choice([rng.randrange(16), rng.getrandbits(32)]), 4)]
+    value = rng.randrange(4)
+    for k in range(8):
+        out.append((SCRATCH + 4 * k, value, 4))
+        value += rng.randrange(3)
+    return out
+
+
+SPECS += [
+    Spec("Lobby_CMemoryBlock_ScalarDeletingDestructor", 0x00600e20, "thiscall", [small_or_anything(0, 3)],
+         callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_CPlayerProtocol_ScalarDeletingDestructor", 0x00603f00, "thiscall", [small_or_anything(0, 3)],
+         callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_CLobbyProtocol_ScalarDeletingDestructor", 0x00606ed0, "thiscall", [small_or_anything(0, 3)],
+         callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_CLobbyProtocol_HasPlayer", 0x00608ee0, "thiscall", [anything], presets=_protocol_index_state,
+         virtuals=PROTOCOL_INDEX_VIRTUALS, virtual_effects={0x0c: _write_position}, callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_CLobbyProtocol_GetPlayerKeyAt", 0x00608f80, "thiscall", [small_or_anything(-3, 8)],
+         presets=_protocol_index_state, virtuals=PROTOCOL_INDEX_VIRTUALS, callees=PROTOCOL_INDEX_CALLEES,
+         new_fails=0.2, exempt_blocks=(0x00608fc6,)),  # the length clamp after resize(1): the length was 0
+    Spec("Lobby_CLobbyProtocol_GetPlayer", 0x00609010, "thiscall", [anything], presets=_protocol_index_state,
+         virtuals=PROTOCOL_INDEX_VIRTUALS, virtual_effects={0x0c: _write_position}, callees=PROTOCOL_INDEX_CALLEES,
+         new_fails=0.2, exempt_blocks=(0x00609177,)),  # the inlined resize's length clamp: the length was 0
+    # Dead (exempt): the inlined index check's paths for an empty vector or a
+    # length above 0x7fffffff (the loop only runs while the length is not 0,
+    # and such a length would make the removal shift 2^31 entries), the same
+    # for the removal (0x605e26 empty, 0x605e36 negative last index).
+    Spec("Lobby_CPlayerProtocol_AcknowledgeUpTo", 0x00605d90, "thiscall", [small_or_anything(0, 20)],
+         presets=_ack_state, virtuals={0x04: 1},
+         exempt_blocks=(0x00605dcb, 0x00605dcf, 0x00605de4, 0x00605df0, 0x00605df5, 0x00605df8, 0x00605e04,
+                        0x00605e08, 0x00605e26, 0x00605e36)),
+    Spec("Lobby_MessageBlockDict_Insert", 0x00609b10, "thiscall", [one_of(WORLD_BASE + 0x40), one_of(WORLD_BASE + 0x80)],
+         callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_MessageBlockIterator_Value", 0x0060acf0, "thiscall", [one_of(WORLD_BASE + 0x100)],
+         presets=lambda rng, pool, args: [(0xc, rng.choice([0, WORLD_BASE + 0x224]), 4)],
+         callees=PROTOCOL_INDEX_CALLEES),
+]
+SPECS += [  # session-r16: by-value temporaries assigned to themselves (protocol_index.cpp)
+    Spec("Lobby_AssignTemporaryMessageBlock", 0x0060abf0, "thiscall", [anything] * 9, callees=PROTOCOL_INDEX_CALLEES),
+    Spec("Lobby_AssignTemporaryGeneric", 0x0060ac70, "thiscall", [anything] * 5, callees=PROTOCOL_INDEX_CALLEES),
+]
+
+
+# -- session-r16: CPlayerProtocol's state members (protocol_player_state.cpp).
+# The player at world 0 (state 0..8, +0x244 / +0x194 small; the block
+# dictionary's head pointer at +0x214 points at world 0x500, whose first dword
+# is the first node (world 0x428, key at 0x400) or null). The callees are
+# probes (protocol state machine code not reimplemented yet, containers
+# verified elsewhere); ids small; the CRT's rand probed (its thread data is
+# not set up in the emulator); the stamps run as code (timeGetTime probed).
+def _small_id(h):
+    return h >> 32 if h & 7 == 0 else (h >> 8) % 9
+
+
+def _player_state(rng, pool, args):
+    return [(0x278, rng.randrange(9), 4), (0x244, rng.choice([0, rng.randrange(8)]), 4),
+            (0x194, rng.randrange(8), 4), (0x218, rng.choice([0, 0, rng.getrandbits(32)]), 4),
+            (0x214, WORLD_BASE + 0x500, 4), (0x500, rng.choice([0, WORLD_BASE + 0x428, WORLD_BASE + 0x428]), 4),
+            (0x400, rng.choice([rng.randrange(10), rng.getrandbits(32)]), 4)]
+
+
+def _ids_list_state(rng, pool, args):
+    capacity = rng.choice([0, rng.randrange(6)])
+    out = [(0x400, FAKE_VTABLE, 4), (0x408, WORLD_BASE + SCRATCH, 4), (0x40c, capacity, 4),
+           (0x410, rng.randint(0, capacity), 4), (0x414, rng.choice([0, rng.randrange(6)]), 4)]
+    out += [(SCRATCH + 0x14 * k, FAKE_VTABLE, 4) for k in range(8)]
+    return out
+
+
+PLAYER_STATE_CALLEES = {
+    0x0060a1d0: (1, "thiscall", "probe"),                                    # the message vector's resize
+    0x0060bd80: (0, "thiscall", "probe"),                                    # WCSkipNonTempBase::clear
+    0x00429a00: (1, "thiscall", "probe"),                                    # a dword vector's resize
+    0x0061f802: (0, "cdecl", "probe"),                                       # rand
+    0x00601d70: (0, "thiscall", _small_id),                                  # CLMMessageBlock::FirstMessageId
+    0x006062f0: (1, "thiscall", "probe"),                                    # CPlayerProtocol::SetTimer_6062f0
+    0x00604980: (0, "thiscall", "probe"),                                    # CPlayerProtocol::IsClosedOrIdle
+    0x00605a40: (1, "thiscall", "probe"),                                    # take the id in sequence
+    0x00609b10: (2, "thiscall", "probe", None, lobby_stack_record),          # the dictionary's insert
+    0x0060acf0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0],         # the iterator's value
+                 lambda m, ecx, a: (bytes(m.guest_read(ecx, 20)), _stack_or(a[0]))),
+    0x00601510: (1, "thiscall", "this", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # CLMMessageBlock::operator=
+    0x006014b0: (0, "thiscall", "probe"),                                    # ~CLMMessageBlock
+    0x0060be20: (1, "thiscall", "probe"),                                    # the skip list's base_remove
+    0x006021a0: (0, "thiscall", _small_id),                                  # CLMGeneric::GetId
+}
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_Reset", 0x006042e0, "thiscall", [], callees=PLAYER_STATE_CALLEES),
+    Spec("Lobby_CPlayerProtocol_ReceiveBlock", 0x00605970, "thiscall",
+         [one_of(WORLD_BASE + 0x300), small_or_anything(0, 1)], eax_mask=0xFF, presets=_player_state,
+         callees=PLAYER_STATE_CALLEES),
+    # Dead (exempt): the iterator over a null dictionary (it is this + 0x1a4).
+    Spec("Lobby_CPlayerProtocol_TakeNextBlock", 0x00605840, "thiscall", [one_of(WORLD_BASE + 0x300)], eax_mask=0xFF,
+         presets=_player_state, callees=PLAYER_STATE_CALLEES, exempt_blocks=(0x006058b4, 0x006058de)),
+    # Dead (exempt): the two inlined index checks' out-of-range paths (the
+    # index runs below the length, which is re-read and never changes).
+    Spec("Lobby_MessagesHaveOnlyIds0And1", 0x00608080, "thiscall", [one_of(WORLD_BASE + 0x400)], eax_mask=0xFF,
+         presets=_ids_list_state, callees=PLAYER_STATE_CALLEES, virtuals={0x04: 1},
+         exempt_blocks=(0x006080ae, 0x006080b2, 0x006080c7, 0x006080d3, 0x006080d8, 0x006080db, 0x006080e7,
+                        0x006080eb, 0x006080ef, 0x006080f3, 0x006080f5, 0x0060811e, 0x00608122, 0x00608137,
+                        0x00608143, 0x00608148, 0x0060814b, 0x00608157, 0x0060815b, 0x0060815f, 0x00608163,
+                        0x00608165)),
+]
+
+
+# CPlayerProtocol::Open: the message vector at +4 (block in scratch 0, length
+# <= capacity <= 5, step 0..3); Reset and the message code probed (the local
+# message's address recorded as "local").
+def _open_state(rng, pool, args):
+    capacity = rng.randrange(6)
+    length = capacity if rng.random() < 0.3 else rng.randint(0, capacity)
+    return [(0x2a0, rng.getrandbits(32), 4), (0xc, WORLD_BASE + SCRATCH, 4), (0x10, capacity, 4),
+            (0x14, rng.randint(0, capacity), 4), (0x18, length, 4),
+            (0x1c, rng.choice([0, rng.randrange(4), 0xFFFFFFFF]), 4)]
+
+
+OPEN_CALLEES = dict(PLAYER_STATE_CALLEES)
+OPEN_CALLEES.update({
+    0x006042e0: (0, "thiscall", "probe"),                                    # CPlayerProtocol::Reset
+    0x00603b60: (1, "thiscall", "this"),                                     # CLMOpenConnection(id)
+    0x006045a0: (1, "thiscall", "this", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # CLMGeneric copy
+    0x00600e80: (1, "thiscall", "this", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # CMemoryBlock::Assign
+    0x00602190: (0, "thiscall", "probe"),                                    # ~CLMGeneric
+})
+SPECS += [
+    # Dead (exempt): a negative index (the length above 0x7fffffff) and the
+    # shift loop (it needs an index below length - 1, but the index is the
+    # length; a step of -1 makes the clamped length one below it).
+    Spec("Lobby_CPlayerProtocol_Open", 0x00604420, "thiscall", [], presets=_open_state, callees=OPEN_CALLEES,
+         exempt_blocks=(0x0060447c, 0x0060451c, 0x00604527, 0x0060453e)),
+]
+SPECS += [  # CPlayerProtocol::Answer (state 0 mostly)
+    Spec("Lobby_CPlayerProtocol_Answer", 0x006045c0, "thiscall", [small_or_anything(0, 1), anything],
+         presets=lambda rng, pool, args: _open_state(rng, pool, args) + [(0x278, rng.choice([0, 0, rng.randrange(9)]), 4)],
+         callees=OPEN_CALLEES, exempt_blocks=(0x0060463f, 0x006046df, 0x006046ea, 0x00604701)),  # as Open's
+]
+# CPlayerProtocol::SendAcknowledgements: the id vector at +0x178 (fake vtable,
+# ids in scratch 0, lengths 0..6), the connection at +0x284 the fake vtable's
+# slot 0 (the block by contents' first dword: "local"); the message code probed.
+ACK_CALLEES = dict(OPEN_CALLEES)
+ACK_CALLEES.update({
+    0x00601370: (2, "thiscall", "this"),                                     # CLMMessageBlock(a, b)
+    0x00603560: (0, "thiscall", "this"),                                     # CLMAcknowledgeMessages()
+    0x00603880: (1, "thiscall", "this"),                                     # CLMMinMissingAcknowledge(v)
+    0x00601d10: (1, "thiscall", "probe"),                                    # CLMMessageBlock::AppendMessageId
+    0x006038e0: (1, "thiscall", "probe"),                                    # CLMGeneric::WriteDword
+    0x006017f0: (1, "thiscall", "probe", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # AppendMessage
+})
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_SendAcknowledgements", 0x00604e70, "thiscall", [],
+         presets=lambda rng, pool, args: [
+             (0x178, FAKE_VTABLE, 4), (0x180, WORLD_BASE + SCRATCH, 4), (0x184, rng.choice([0, rng.randrange(6)]), 4),
+             (0x18c, rng.choice([0, rng.randrange(7)]), 4), (0x284, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4)],
+         virtuals={0x00: (1, {0: 4}), 0x04: 1}, callees=ACK_CALLEES,
+         # Dead (exempt): the inlined index check's out-of-range paths (the
+         # index runs below the re-read length).
+         exempt_blocks=(0x00604efc, 0x00604f00, 0x00604f1a, 0x00604f26, 0x00604f2b, 0x00604f2e, 0x00604f3a,
+                        0x00604f3e, 0x00604f42, 0x00604f46, 0x00604f48)),
+]
