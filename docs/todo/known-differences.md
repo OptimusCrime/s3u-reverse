@@ -508,3 +508,14 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **r19-part3: CheckMapChecksum 0x45dff0, CLobbyManager::CreateGame
+  0x4542c0 and HostGame 0x454780 (ui/map_checksum_check.cpp,
+  ui/lobby_manager_create_game.cpp):** the local strings' allocator bytes
+  are uninitialized frame bytes in the original, ours 0 (they never leave
+  the frame). CreateGame's stack group (CGroup_full 0x5da8a0) copies the
+  entry fields CGroupEntry 0x5e3aa0 leaves unset (sin_zero +0x0c..+0x13,
+  +0x38, +0x3c) from the frame before SwitchGroup gets it: the in-process
+  test does not compare those group words (and the strings' allocator
+  words, the padding after unk28). SwitchGroup copies the group into the
+  manager, so these bytes differ there as stack leftovers do in the
+  original; nothing reads them (the address part is sockaddr padding).

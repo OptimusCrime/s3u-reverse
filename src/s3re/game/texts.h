@@ -1609,4 +1609,8 @@ inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerRe
 inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)
 inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub48's ASSERT)
 inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %s" (CLobbySession::vf18_sub48)
+inline constexpr GameText kMapWildcard{0x69b760};  // "*" (CheckMapChecksum 0x45dff0: a pattern's wildcard)
+inline constexpr GameText kInvalidMapChecksum{0x69b72c};  // "DLG: Invalid map checksum. Map: %x  Expected: %x" (0x45dff0)
+inline constexpr GameText kCloseParenthesisSpace{0x69a8ac};  // ") " (CLobbyManager::CreateGame 0x4542c0: "(user) name")
+inline constexpr GameText kInvalidZoneCapital{0x69a8b4};  // "Invalid Zone" (CLobbyManager::HostGame 0x454780's ASSERT)
 }  // namespace s3re::game::texts

@@ -6831,3 +6831,103 @@ SPECS += [
                   0x00413b70: (1, "thiscall", "probe")},
          exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89)),
 ]
+
+
+# r19-part3: CheckMapChecksum 0x45dff0 (ui/map_checksum_check.cpp): the map
+# name string at +0x100 (characters at +0x201, count byte random): a known
+# entry's name from S3.EXE's table 0x69aba8 (a folder pattern with a file
+# name, changed case, cut short or with a suffix) or random; checksum the
+# entry's (mostly) or random; kind mostly the entry's. The real string code
+# runs; _mbsupr probed (ASCII upper case, as for Lobby_ToUpperCopy).
+_KNOWN_MAPS: list = []
+
+
+def known_maps():
+    if not _KNOWN_MAPS:
+        import pefile
+        pe = pefile.PE(S3_EXE_PATH, fast_load=True)
+        table = pe.get_data(0x69aba8 - 0x400000, 0x69af50 - 0x69aba8)
+        for i in range(0, len(table), 12):
+            name, checksum, kind = struct.unpack_from("<III", table, i)
+            text = pe.get_data(name - 0x400000, 64)
+            _KNOWN_MAPS.append((text[:text.index(b"\0")], checksum, kind))
+    return _KNOWN_MAPS
+
+
+def mc_presets(rng, pool, args):
+    name, checksum, kind = rng.choice(known_maps())
+    if rng.randrange(6) == 0:
+        text = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.randrange(30)))
+    else:
+        text = bytearray(name)
+        if b"*" in text:
+            text = text[:text.index(b"*")] + bytes(rng.randrange(0x61, 0x7b) for _ in range(rng.randrange(12)))
+        if rng.randrange(3) == 0:
+            text = bytearray(c ^ 0x20 if 0x61 <= (c | 0x20) <= 0x7a and rng.randrange(2) else c for c in text)
+        if rng.randrange(8) == 0 and text:
+            text = text[:rng.randrange(len(text))]
+        elif rng.randrange(8) == 0:
+            text = text + b"x"
+        text = bytes(text)
+    args[1] = checksum if rng.randrange(3) else rng.getrandbits(32)
+    args[2] = rng.randrange(3) if rng.randrange(8) == 0 else kind
+    if rng.randrange(8) == 0:
+        return [(0x100, rng.getrandbits(8), 1), (0x104, 0, 4), (0x108, 0, 4), (0x10c, 0, 4)]
+    out = [(0x100, rng.getrandbits(8), 1), (0x104, WORLD_BASE + 0x201, 4), (0x108, len(text), 4),
+           (0x10c, len(text) | 31, 4), (0x200, rng.choice([0, 0, 0, 1, 0xff]), 1), (0x201 + len(text), 0, 1)]
+    out += [(0x201 + i, c, 1) for i, c in enumerate(text)]
+    return out
+
+
+SPECS += [
+    Spec("CheckMapChecksum", 0x0045dff0, "thiscall", [one_of(WORLD_BASE + 0x100), anything, anything],
+         eax_mask=0xff, presets=mc_presets,
+         callees={0x0061febf: (1, "cdecl", "probe", lm_mbsupr, lambda machine, ecx, args: (
+             machine.guest_read(args[0], 2),))}),
+]
+
+
+# r19-part3: CLobbyManager::CreateGame 0x4542c0 (ui/lobby_manager_create_game.cpp):
+# the manager at world 0 (client +4 random, user name +0x10 with characters
+# at +0x301), name at +0x100 (characters +0x201), password at +0x140
+# (+0x281; empty or null half the time). SwitchGroup, ChangeState and
+# CreateGameGroup are probed: their string arguments recorded by contents
+# (the strings live in the two frames), the groups by their name and
+# description fields; the string, entry and group code runs.
+def lmcg_text(machine, address):
+    raw = machine.guest_read(address, 16)
+    ptr, length = struct.unpack_from("<II", raw, 4)
+    return (length, machine.guest_read(ptr, length) if ptr else None)
+
+
+def lmcg_string_preset(rng, offset, chars, allow_empty):
+    if allow_empty and rng.randrange(2) == 0:
+        if rng.randrange(2):
+            return [(offset, rng.getrandbits(8), 1), (offset + 4, 0, 4), (offset + 8, 0, 4), (offset + 12, 0, 4)]
+        return [(offset, rng.getrandbits(8), 1), (offset + 4, WORLD_BASE + chars + 1, 4), (offset + 8, 0, 4),
+                (offset + 12, 31, 4), (chars, 0, 1), (chars + 1, 0, 1)]
+    length = rng.randrange(1, 20)
+    out = [(offset, rng.getrandbits(8), 1), (offset + 4, WORLD_BASE + chars + 1, 4), (offset + 8, length, 4),
+           (offset + 12, length | 31, 4), (chars, rng.choice([0, 0, 1, 0xff]), 1), (chars + 1 + length, 0, 1)]
+    return out + [(chars + 1 + i, rng.randrange(0x20, 0x7f), 1) for i in range(length)]
+
+
+def lmcg_presets(rng, pool, args):
+    return (lmcg_string_preset(rng, 0x10, 0x300, False) + lmcg_string_preset(rng, 0x100, 0x200, True)
+            + lmcg_string_preset(rng, 0x140, 0x280, True))
+
+
+def lmcg_group(machine, address):
+    return machine.guest_read(address, 4)
+
+
+SPECS += [
+    Spec("CLobbyManager_CreateGame", 0x004542c0, "thiscall",
+         [anything, one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x140)], eax_mask=0, presets=lmcg_presets,
+         callees={0x00452120: (3, "thiscall", "probe", None, lambda machine, ecx, args: (
+                      lmcg_group(machine, args[0]), args[1], lmcg_text(machine, args[2]))),
+                  0x004520e0: (3, "thiscall", "probe", None, lambda machine, ecx, args: (
+                      args[0], lmcg_group(machine, args[1]), lmcg_text(machine, args[2]))),
+                  0x005dd570: (14, "thiscall", "probe", None, lambda machine, ecx, args: (
+                      args[0], args[1], lmcg_text(machine, args[2]), *args[3:]))}),
+]
