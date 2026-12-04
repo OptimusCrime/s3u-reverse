@@ -6199,6 +6199,9 @@ SPECS += [
                   0x005db130: (1, "thiscall", "probe", lm_fill_name, lambda machine, ecx, args: ("stack",)),
                   0x00428c80: (1, "thiscall", lambda h: h % 4),
                   0x0044e400: (1, "thiscall", lambda h: h % 2)}),
+]
+
+
 # -- netdialogs-r17: CLoadGameDialog::OnTabButton (load_game_dialog_members.cpp):
 # `this` at WORLD_BASE, the Campaigns button's vbptr (+0x84c) -> a vbtable
 # at +0x900 whose entry [1] is 0x40 (its element at +0x88c); the sender
