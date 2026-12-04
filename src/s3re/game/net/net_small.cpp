@@ -178,7 +178,7 @@ constexpr std::uintptr_t kInternetHandleClose = 0x00618580;     // Win32::CInter
 constexpr std::uintptr_t kFtpThreadDestroy = 0x00466280;        // Menus::priv::CFTPThread::~CFTPThread
 constexpr std::uintptr_t kJmpThunk5befd0 = 0x005befd0;          // JmpThunk_5befd0
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;           // Win32::CThread::~CThread (ours)
-constexpr std::uintptr_t kCombinedStep = 0x0046dc60;            // Net_sub_46dc60 (the step all players reached)
+constexpr std::uintptr_t kCombinedStep = 0x0046dc60;            // CNetThread::MinActivePlayerStep (ours)
 
 constexpr std::int32_t kStatusIntervalMs = 2500;   // CNetThread_PostStatus's minimum interval
 constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
