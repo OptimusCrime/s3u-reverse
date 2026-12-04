@@ -325,3 +325,12 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+- **Menus::CNetThread::ResetSessions 0x461a20 (neta-r17,
+  net/menu_net_thread_lists.cpp):** the original resets the chosen session
+  (CMenuSharedData +0xcc) from a local CRunningSession whose bytes +4..+0x4f
+  NetSession::Init_5bb040 never writes, so 0x4c bytes of its stack land in
+  +0xd0..+0x11b; ours writes zeros (uninitialized stack data rule). The
+  menus read the chosen session only after SelectSession 0x460420 has
+  overwritten it. The in-process test masks those bytes and does not record
+  the local passed to string::assign (its padding bytes are stack leftovers
+  too).

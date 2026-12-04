@@ -2680,3 +2680,15 @@ SPECS += [
     Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
          virtuals={0x00: 1}, callees=MNR_CALLEES),
 ]
+
+# neta-r17: Menu_FtpResponseText (menu_net_thread_lists.cpp): the FTP
+# transfer object at world 0, its string at +0x94; the result at
+# STRING_RESULT or the string itself (as CGroup::GetName). Dead: the npos
+# clamp (0x46541f); on the self path the string was just emptied, so no
+# out-of-range throw (0x465430) and nothing to erase (0x46544b, 0x465472).
+SPECS += [
+    Spec("Menu_FtpResponseText", 0x004653f0, "thiscall",
+         [one_of(STRING_RESULT_PTR, STRING_RESULT_PTR, WORLD_BASE + 0x94)],
+         presets=member_strings((0x94,)), globals=null_string_count,
+         exempt_blocks=(0x0046541f, 0x00465430, 0x0046544b, 0x00465472)),
+]
