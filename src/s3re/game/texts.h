@@ -1558,7 +1558,7 @@ inline constexpr GameText kHelpCdAudio{0x6960e4};  // "  -cdaudioXY ..." (ParseC
 inline constexpr GameText kNetOnLogicCurrentStep{0x69cb80};  // "NET: OnLogicCurrentStep: %u max: %u"
 inline constexpr GameText kNetOnLogicRequest{0x69cbd4};      // "NET: OnLogicRequest %i %i"
 inline constexpr GameText kNetLogicRequestBuffered{0x69cba4};  // "NET: LogicRequest buffered due to TTP"
-inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text)
+inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text; also OnNetRequest 0x46c8d0)
 inline constexpr GameText kNetUnsentAnnounces{0x69cb0c};  // "NET: Did not send %i accounces"
 inline constexpr GameText kNetBundleServerLog{0x69cad8};  // "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"
 inline constexpr GameText kNetBundleClientLog{0x69cb2c};  // "NET: BundleNetDataClient %i %i"
@@ -1599,6 +1599,5 @@ inline constexpr GameText kNetTimingsAdapted{0x69d138};    // "NET: Timings ange
 // r18-part4: CNetThread::OnNetRequest (0x46c8d0)
 inline constexpr GameText kNetOnNetRequest{0x69cc30};    // "NET: OnNetRequest %i %i %i"
 inline constexpr GameText kNetRequestRefused{0x69cbf0};  // "NET: Request due to TTP not accepted"
-inline constexpr GameText kLpNew{0x69cbcc};              // "lpNew" (its out-of-memory throw)
 inline constexpr GameText kNetAnnounce{0x69cc18};        // "NET: Announce %u, %u"
 }  // namespace s3re::game::texts

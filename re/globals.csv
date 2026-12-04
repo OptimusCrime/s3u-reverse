@@ -1696,5 +1696,4 @@ address,name,type,status,notes
 0x0069d138,texts::kNetTimingsAdapted,char[],identified,"String ""NET: Timings angepasst an Spieler %i mit Ping von %u. Latency: ..."" (CNetThread::OnPingTimeReceived 0x46ec90). Declared in src/s3re/game/texts.h; used by net_thread_ping.cpp."
 0x0069cc30,texts::kNetOnNetRequest,char[],identified,"String ""NET: OnNetRequest %i %i %i"" (CNetThread::OnNetRequest 0x46c8d0). Declared in src/s3re/game/texts.h; used by net_thread_request.cpp."
 0x0069cbf0,texts::kNetRequestRefused,char[],identified,"String ""NET: Request due to TTP not accepted"" (CNetThread::OnNetRequest 0x46c8d0). Declared in src/s3re/game/texts.h; used by net_thread_request.cpp."
-0x0069cbcc,texts::kLpNew,char[],identified,"String ""lpNew"" (CNetThread::OnNetRequest 0x46c8d0: its out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_thread_request.cpp."
 0x0069cc18,texts::kNetAnnounce,char[],identified,"String ""NET: Announce %u, %u"" (CNetThread::OnNetRequest 0x46c8d0). Declared in src/s3re/game/texts.h; used by net_thread_request.cpp."

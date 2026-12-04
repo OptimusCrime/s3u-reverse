@@ -2192,6 +2192,7 @@ void ThrowDirectPlayException() {
 
 // The stub effects: a random EAX, sometimes a throw.
 std::uint32_t Returns(game::CGameData*, std::uint32_t, const std::uint32_t*) { return Rand(); }
+std::uint32_t MayThrow(game::CGameData*, std::uint32_t, const std::uint32_t*);
 // DPLCreateCompoundAddress: some address bytes and their size.
 std::uint32_t CompoundAddressEffect(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
     const std::uint32_t eax = MayThrow(d, self, args);
