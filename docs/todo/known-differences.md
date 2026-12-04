@@ -398,12 +398,9 @@ LOGBOOK session entry).
   0x60b840 writes 0 as the result's allocator byte, the original copies
   an uninitialized stack byte (reimplementation_notes.md, uninitialized
   stack data; masked in the test and spec). CPlayerProtocol::
-  ReceivedOpenConnection 0x605e90 is reimplemented but **unverified**
-  (S3RE_HOOK_UNVERIFIED, protocol_player_state.cpp): on its throwing path
-  (a CReparseError thrown by pointer) the scene-kit comparison showed the
-  same calls and heap log but one heap byte different, the first
-  character of the message string's buffer (0 in the original, 'C' in
-  ours); not understood yet. Ours also destroys the message string just
+  ReceivedOpenConnection 0x605e90 (verified r18-part7; the heap byte
+  that differed was the erase of ~string 0x401b60, now called as the
+  original's unwinding does). Ours also destroys the message string just
   before the throw (the original's unwinding does it after), a throwing
   CReparseError constructor leaks the block and the string, and the
   state-1 path without the flag returns 0 (the original leaves its SEH
@@ -447,3 +444,9 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **Win32::CCDAudio::Init 0x615520 (r18-part7,
+  framework/win32_cdaudio_init.cpp):** its catch (...) around
+  SetTimeFormatTMSF (Close, rethrow) runs Close in the SEH filter, i.e.
+  before the frames below Init are unwound (they have nothing to unwind)
+  and still before any outer filter, as after the original's rethrow.
+  The CMCIException catches run after the unwinding, as in the original.

@@ -246,6 +246,7 @@ inline constexpr GameText kCDGetTrackCountError{0x7a4b2c};  // "CD: Error during
 inline constexpr GameText kCDPlayError{0x7a4af4};   // "CD: Error during play: %u"
 inline constexpr GameText kCDAudioFile{0x7a4a60};   // "E:\Siedler3\Win32\cdaudio.cpp"
 inline constexpr GameText kCDAudioDevice{0x7a4a80};  // "cdaudio" (the MCI device type)
+inline constexpr GameText kCDOpenError{0x7a4a48};     // "CD: Error during open: " (r18-part7)
 
 // CSoundData (Dirk\SoundData.cpp; the sound loader, sound/sound_data.cpp)
 inline constexpr GameText kSoundDataFile{0x7a3120};        // "E:\Siedler3\Dirk\SoundData.cpp"
