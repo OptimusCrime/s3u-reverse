@@ -515,6 +515,7 @@ add_library(s3re SHARED
     game/net/protocol_index.cpp
     game/net/protocol_player_state.cpp
     game/net/lobby_session_vectors.cpp
+    game/net/lobby_session_logout.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
