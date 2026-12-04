@@ -458,3 +458,6 @@ LOGBOOK session entry).
   (a stale local); with no record at all that local is uninitialized in
   the original, ours uses 0. The settings always hold the local player
   while a session runs; the test always has at least one record.
+- **CNetSession::SendAliveToPlayers 0x4715b0 (r18-part4):** the type
+  0x10 message's bytes +1, +3 and +5..+7 are never written by the
+  original (frame bytes are sent); ours sends 0 (masked in the test).

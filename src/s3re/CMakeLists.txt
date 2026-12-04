@@ -547,6 +547,7 @@ add_library(s3re SHARED
     game/net/net_session_send_keys.cpp
     game/net/net_thread_min_step.cpp
     game/net/net_session_sync_players.cpp
+    game/net/net_session_send_alive.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
