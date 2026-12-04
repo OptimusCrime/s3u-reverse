@@ -577,6 +577,10 @@ inline constexpr std::uint32_t kCNetThread_sub4 = 0x65755c;                     
 inline constexpr std::uint32_t kWCPtrOrderedVector_CRequestType = 0x6575c4;      // WCPtrOrderedVector<CRequestType>
 inline constexpr std::uint32_t kWCPtrSortedVector_CAnnounceType = 0x6575ac;      // WCPtrSortedVector<CAnnounceType>
 inline constexpr std::uint32_t kWCPtrOrderedVector_CAcknowledgeType = 0x657598;  // WCPtrOrderedVector<CAcknowledgeType>
+inline constexpr std::uint32_t kWCPtrVectorBase_CAcknowledgeType = 0x657628;     // WCPtrVectorBase<CAcknowledgeType, WCOrderedVectorBase<void*>>
+inline constexpr std::uint32_t kWCPtrVectorBase_CAnnounceType = 0x657610;        // WCPtrVectorBase<CAnnounceType, WCSortedVectorBase<void*>>
+inline constexpr std::uint32_t kWCPtrVectorBase_CExecuteType = 0x65763c;         // WCPtrVectorBase<CExecuteType, WCSortedVectorBase<void*>>
+inline constexpr std::uint32_t kWCValSkipListDictIter_ULongExecuteTypes = 0x657654;  // WCValSkipListDictIter<unsigned long, WCPtrSortedVector<CExecuteType>>
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
