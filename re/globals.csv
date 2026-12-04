@@ -1577,3 +1577,4 @@ address,name,type,status,notes
 0x007a3adc,texts::kInvalidProtocolState,char[],identified,"String ""Invalid state"" (the assertion of CPlayerProtocol::Close 0x604790). Declared in src/s3re/game/texts.h; used by protocol_player_state.cpp."
 0x007a3cf0,texts::kReceivedOpenConnection,char[],identified,"String ""CPlayerProtocol::ReceivedOpenConnection"" (the message of the CReparseError thrown by 0x605e90). Declared in src/s3re/game/texts.h; used by protocol_player_state.cpp."
 0x007a4010,texts::kIsPlayerContained,char[],identified,"String ""IsPlayerContained (lpPlayer)"" (the check of CLobbyProtocol::AdjustPlayerTimeout 0x6091c0). Declared in src/s3re/game/texts.h; used by protocol_lifetime.cpp."
+0x007a3d18,texts::kStateOpenOrCloseMe,char[],identified,"String ""(state == iStateOpen) || (state == iStateCloseMe)"" (the check of CPlayerProtocol::ReceivedCloseConnection 0x606050). Declared in src/s3re/game/texts.h; used by protocol_player_state.cpp."

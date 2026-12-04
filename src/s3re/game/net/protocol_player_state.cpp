@@ -74,6 +74,7 @@
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
 #include "game/globals.h"
+#include "game/net/protocol.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -204,6 +205,8 @@ constexpr std::uint32_t kReparseErrorSize = 0x18;
 constexpr std::uint32_t kConnectionNotifySlot = 5;    // the connection's slot 5 (key, 1, 2)
 constexpr std::uint32_t kConnectionNotifyArg2 = 1;
 constexpr std::uint32_t kConnectionNotifyArg3 = 2;
+constexpr std::uintptr_t kCheckIdle = 0x00606310;               // CPlayerProtocol::CheckIdle (ours)
+constexpr std::int32_t kStateOpenCheckLine = 1508;              // protocol.cpp
 constexpr std::uint32_t kGenericBlockOffset = 4;  // CLMGeneric's CMemoryBlock
 constexpr std::uintptr_t kAcknowledgeConstruct = 0x00603560;  // CLMAcknowledgeMessages()
 constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAcknowledge(value)
@@ -261,6 +264,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, 
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* edx, std::uint32_t accept, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self, void* edx, std::uint32_t value,
                                                                      std::uint32_t flag);
 
@@ -286,6 +290,8 @@ S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, ThisFn, Original_Lobby_CPlaye
           Lobby_CPlayerProtocol_Close);
 S3RE_HOOK_UNVERIFIED(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection, This2Fn,
           Original_Lobby_CPlayerProtocol_ReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection);
+S3RE_HOOK(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection, ThisFn,
+          Original_Lobby_CPlayerProtocol_ReceivedCloseConnection, Lobby_CPlayerProtocol_ReceivedCloseConnection);
 S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, This1Fn, Original_Lobby_MessagesHaveOnlyIds0And1,
           Lobby_MessagesHaveOnlyIds0And1);
 
@@ -483,6 +489,37 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
     reinterpret_cast<ThrowFn>(kCxxThrowException)(&error, throw_info::kCReparseErrorPointer);
     return 0;  // not reached
+}
+
+// CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our
+// name): () the state must be 3 or 5 ("(state == iStateOpen) || (state ==
+// iStateCloseMe)", line 1508: CheckFailed, never returns; so 3 is the open
+// state and 5 "close me"). State 3: CheckIdle (0x606310), state 4, the
+// connection's slot 5 (key, 0, 0) (EAX: its). State 5: the byte +0x1a0 =
+// 0, state 6 (EAX 5).
+// Purpose: The player closed the connection (probably): an open
+// connection waits for the idle check and tells the connection; one this
+// side asked to close is finished.
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(void* self, void* /*edx*/) {
+    PlayerState* const p = static_cast<PlayerState*>(self);
+    if (p->state != kStateCloseFrom3 && p->state != kStateClosedFrom3) {
+        protocol::CheckFailed(texts::kStateOpenOrCloseMe, kStateOpenCheckLine);
+    }
+    if (p->state == kStateCloseFrom3) {
+        Call(kCheckIdle, Address(self));
+        p->state = kStateCloseFrom4;
+        using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                    std::uint32_t c);
+        const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
+            *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(p->connection))));
+        return vtable[kConnectionNotifySlot](p->connection, nullptr, p->blockArg280, 0, 0);
+    }
+    const std::int32_t state = p->state;
+    if (state == kStateClosedFrom3) {
+        p->closeRequested = 0;
+        p->state = kStateClosedFrom4;
+    }
+    return static_cast<std::uint32_t>(state);
 }
 
 // Purpose: Answers a player's request to open a connection (probably):
@@ -730,6 +767,8 @@ std::vector<Op> Ops(bool wrong) {
          Raw(&Lobby_CPlayerProtocol_SendQueuedMessages), 1, 0xFFFFFFFFu},
         {"Answer", Raw(Original_Lobby_CPlayerProtocol_Answer), Raw(&Lobby_CPlayerProtocol_Answer), 2, 0xFFFFFFFFu},
         {"Close", Raw(Original_Lobby_CPlayerProtocol_Close), Raw(&Lobby_CPlayerProtocol_Close), 0, 0xFFFFFFFFu},
+        {"ReceivedClose", Raw(Original_Lobby_CPlayerProtocol_ReceivedCloseConnection),
+         Raw(&Lobby_CPlayerProtocol_ReceivedCloseConnection), 0, 0xFFFFFFFFu},
         // ReceivedOpenConnection (unverified): its throwing path leaves a
         // heap byte different from the original's (the first character of
         // the message buffer: 0 in the original, 'C' in ours; not
@@ -803,6 +842,13 @@ void Setup(test::Rng& rng, const Op& op) {
         p->connection = SceneAt(0xe00);
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
+    if (std::strcmp(op.name, "ReceivedClose") == 0) {
+        if (rng.Chance(5, 6)) {
+            p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateClosedFrom3;
+        }
+        p->connection = SceneAt(0xe00);
+        Put32(0xe00, test::scene::ThisVtableAddress());
+    }
     if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {
         p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateCloseFrom4;
     }
@@ -868,6 +914,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<1, kOpenConnectionConstruct>(self);
             stubs.Install<0, kCloseConnectionConstruct>(self);
             stubs.Install<2, kReparseErrorConstruct>(self);
+            stubs.Install<0, kCheckIdle>(random);
             if (std::strcmp(op.name, "ReceivedOpen") == 0) {
                 stubs.Install<0, kReset>(random);
                 stubs.Install<2, kAnswer>(random);
@@ -910,8 +957,16 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             test::UnpatchBytes(g_importTimeGetTime.address());
             return result;
         };
-        const test::scene::Result a = run(op.original);
-        const test::scene::Result b = run(op.ours);
+        test::scene::Result a = run(op.original);
+        test::scene::Result b = run(op.ours);
+        if (std::strcmp(op.name, "ReceivedClose") == 0 && a.caught.threw && b.caught.threw) {
+            // The failed check: the original's unwinding frees the two
+            // message strings, ours leaves them (known-differences.md,
+            // "Lobby protocol checks"): the heap and its log not compared.
+            a.log.clear();
+            b.log.clear();
+            b.heap = a.heap;
+        }
         if (!test::scene::Same(ctx, a, b, op.eaxMask, op.name, i)) {
             ++failures;
         }

@@ -2810,3 +2810,13 @@ SPECS += [
          callees={0x00606550: (0, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1)},
          exempt_blocks=(0x6064e1, 0x6064e9, 0x6064ed, 0x6064f3, 0x6064fc)),  # dead: the string cleanup after the noreturn ThrowSyncError
 ]
+SPECS += [
+    # CPlayerProtocol::ReceivedCloseConnection (session-r17): state 3 or 5
+    # mostly (else the check throws), the connection at world 0x600 (fake
+    # vtable, slot 5), CheckIdle probed.
+    Spec("Lobby_CPlayerProtocol_ReceivedCloseConnection", 0x00606050, "thiscall", [],
+         presets=lambda rng, pool, args: [(0x278, rng.choice([3, 5, 3, 5, rng.randrange(9)]), 4),
+                                          (0x284, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4)],
+         virtuals={0x14: 3}, callees={0x00606310: (0, "thiscall", "probe")},
+         exempt_blocks=(0x606230, 0x60623a, 0x60623e, 0x606244, 0x60624d)),  # dead: the string cleanup after the noreturn ThrowDataError
+]

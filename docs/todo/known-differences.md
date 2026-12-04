@@ -354,3 +354,8 @@ LOGBOOK session entry).
   CPlayerProtocol::CheckIdle 0x606310: its failed check (ThrowSyncError)
   leaks the two strings, whose allocator bytes are 0 in ours and stack
   leftovers in the original.
+  CPlayerProtocol::ReceivedCloseConnection 0x606050: its failed check
+  leaks the two strings. Its check text names the states: 3 is
+  iStateOpen and 5 iStateCloseMe, so protocol_player_state.cpp's
+  kStateRefused (3) and the kStateCloseFrom3/4 / kStateClosedFrom3/4
+  constants should be renamed (backlog for the merge or the next round).

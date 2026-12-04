@@ -1482,4 +1482,6 @@ inline constexpr GameText kInvalidProtocolState{0x7a3adc};  // "Invalid state"
 inline constexpr GameText kReceivedOpenConnection{0x7a3cf0};  // "CPlayerProtocol::ReceivedOpenConnection"
 // CLobbyProtocol::AdjustPlayerTimeout 0x6091c0
 inline constexpr GameText kIsPlayerContained{0x7a4010};  // "IsPlayerContained (lpPlayer)"
+// CPlayerProtocol::ReceivedCloseConnection 0x606050
+inline constexpr GameText kStateOpenOrCloseMe{0x7a3d18};  // "(state == iStateOpen) || (state == iStateCloseMe)"
 }  // namespace s3re::game::texts
