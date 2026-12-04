@@ -6882,6 +6882,9 @@ def mc_presets(rng, pool, args):
 SPECS += [
     Spec("CheckMapChecksum", 0x0045dff0, "thiscall", [one_of(WORLD_BASE + 0x100), anything, anything],
          eax_mask=0xff, presets=mc_presets,
+         # 0x45e0fe: dead code (the inlined find(const char*) tests the
+         # constant "*" 0x69b760 for null).
+         exempt_blocks=(0x0045e0fe,),
          callees={0x0061febf: (1, "cdecl", "probe", lm_mbsupr, lambda machine, ecx, args: (
              machine.guest_read(args[0], 2),))}),
 ]
