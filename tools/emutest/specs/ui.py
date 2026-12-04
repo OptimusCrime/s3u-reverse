@@ -6136,3 +6136,67 @@ SPECS += [Spec("Lobby_ToUpperCopy", 0x00444580, "thiscall", [one_of(WORLD_BASE +
                exempt_blocks=(0x004445fd, 0x00444631, 0x00444650, 0x004446d9),
                callees={0x0061febf: (1, "cdecl", "probe", lm_mbsupr, lambda machine, ecx, args: (
                    machine.guest_read(args[0], 2),))})]
+
+
+# CLobbyDialog::FillGroupList 0x447c80: the list box at +0x100 (its
+# members probed: GetSelection -1 or 0..4, GetItems the vector +0x2e40 of
+# four strings at +0x2c00 (empty, or characters at +0x2c81 + 0x20 i with a
+# random count byte), Clear, AddItem recorded with the name's fields,
+# SetSelection); the group vector +0x2e00 (FAKE_VTABLE, block +0x3000);
+# CGroup::GetName probed: the name empty or a text at +0x2d81 (count 0);
+# the items' index check and the groups' bare resize probed; the items'
+# find (slot 3) recorded with the text's fields.
+def lm_fill_presets(rng, pool, args):
+    out = [(0x2e00, FAKE_VTABLE, 4), (0x2e08, WORLD_BASE + 0x3000, 4), (0x2e0c, rng.randrange(2), 4),
+           (0x2e14, rng.randrange(4), 4),
+           (0x2e40, FAKE_VTABLE, 4), (0x2e48, WORLD_BASE + 0x2c00, 4), (0x2e54, rng.randrange(5), 4)]
+    for i in range(4):
+        s, chars = 0x2c00 + 16 * i, 0x2c80 + 0x20 * i
+        if rng.randrange(4) == 0:
+            out += [(s, rng.getrandbits(8), 1), (s + 4, 0, 4), (s + 8, 0, 4), (s + 12, 0, 4)]
+            continue
+        length = rng.randrange(12)
+        out += [(s, rng.getrandbits(8), 1), (s + 4, WORLD_BASE + chars + 1, 4), (s + 8, length, 4),
+                (s + 12, length + rng.randrange(4), 4), (chars, rng.choice([0, 1, 5, 0xfe, 0xff]), 1),
+                (chars + 1 + length, 0, 1)]
+        out += [(chars + 1 + k, rng.randrange(0x61, 0x7b), 1) for k in range(length)]
+    return out
+
+
+def lm_fill_name(machine, ecx, args, h):
+    machine.guest_write(args[0], bytes(16))
+    if h % 4:
+        length = h % 7
+        text = bytes([0]) + bytes(0x41 + (h >> (k + 3)) % 26 for k in range(length)) + b"\0"
+        machine.guest_write(WORLD_BASE + 0x2d80, text)
+        machine.guest_write(args[0] + 4, (WORLD_BASE + 0x2d81).to_bytes(4, "little") + length.to_bytes(4, "little")
+                            + length.to_bytes(4, "little"))
+    return args[0]
+
+
+def lm_fill_add_record(machine, ecx, args):
+    if LM_STACK[0] <= args[0] < LM_STACK[1]:
+        return ("local", machine.guest_read(args[0] + 4, 12), args[1])
+    return tuple(args)
+
+
+# Never reached: the inline index check's fixes 0x447d1b..0x447d5f (the
+# index is the loop counter, below the group vector's length, which nothing
+# in the loop changes; the same code shape is covered in MergeGroupLists),
+# and the _Eos after both erase(0, npos) (0x447ddb, 0x447e94: _Grow(0)
+# returns false).
+SPECS += [
+    Spec("CLobbyDialog_FillGroupList", 0x00447c80, "thiscall", [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x2e00)],
+         presets=lm_fill_presets, eax_mask=0,
+         exempt_blocks=(0x00447d1b, 0x00447d1f, 0x00447d34, 0x00447d41, 0x00447d55, 0x00447d59, 0x00447d5d,
+                        0x00447d5f, 0x00447ddb, 0x00447e94), virtuals={0x04: 1, 0x0c: (3, {0: ((4, 12),), 2: 4})},
+         virtual_effects={0x0c: lm_find_index},
+         callees={0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 4 == 0 else h % 5),
+                  0x0041f240: (0, "thiscall", lambda h: WORLD_BASE + 0x2e40),
+                  0x0041f1e0: (0, "thiscall", "probe"),
+                  0x0041f250: (2, "thiscall", "probe", None, lm_fill_add_record),
+                  0x0041f3b0: (2, "thiscall", "probe"),
+                  0x005db130: (1, "thiscall", "probe", lm_fill_name, lambda machine, ecx, args: ("stack",)),
+                  0x00428c80: (1, "thiscall", lambda h: h % 4),
+                  0x0044e400: (1, "thiscall", lambda h: h % 2)}),
+]

@@ -2315,3 +2315,224 @@ S3RE_TEST(LobbyToUpperCopy_ComparisonDetectsWrongImplementation) {
 }
 
 }  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- CLobbyDialog::FillGroupList 0x447c80 (lobbydialogs-r17)
+//
+//   0x00447c80 CLobbyDialog::FillGroupList     thiscall (this unused; list
+//              box, WCValOrderedVector<CGroup>*) ret 8: refills the list box
+//              with the groups' names, keeping the selection: the selected
+//              item's text (a local string, allocator byte the low byte of
+//              the list box pointer; CListBox::GetSelection 0x41f3a0 twice,
+//              GetItems 0x41f240, the items' index check 0x428c80,
+//              assign(x, 0, npos)); CListBox::Clear 0x41f1e0; for each group
+//              (inline index check, bare resize 0x44e400) its name
+//              (CGroup::GetName 0x5db130 into a local) added (AddItem
+//              0x41f250(name, 0)), the name erased inline (erase(0, npos))
+//              and released; then the old text searched in the items (slot 3
+//              (&text, 1, &index), -1 when missing or no items) and selected
+//              (SetSelection 0x41f3b0(index, 1)); the text erased and
+//              released. Only caller OnChatCommandButton 0x446270, which
+//              ignores EAX. (No unwinding, as above.)
+
+namespace {
+
+constexpr std::uint32_t kListGetSelection = 0x0041f3a0;  // CListBox::GetSelection
+constexpr std::uint32_t kListGetItems = 0x0041f240;      // CListBox::GetItems
+constexpr std::uint32_t kListClear = 0x0041f1e0;         // CListBox::Clear
+constexpr std::uint32_t kListAddItem = 0x0041f250;       // CListBox::AddItem(text, data)
+constexpr std::uint32_t kListSetSelection = 0x0041f3b0;  // CListBox::SetSelection(index, notify)
+constexpr std::uint32_t kGroupGetName = 0x005db130;      // LobbyClient::CGroup::GetName(result)
+constexpr std::uint32_t kItemIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
+constexpr std::uint32_t kStringElementBytes = 16;
+
+}  // namespace
+
+// Purpose: Refills one of the lobby dialog's list boxes with the names of a
+// group list (probably the channels or games), keeping the selected name
+// selected.
+std::uint32_t __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, std::uintptr_t listBox,
+                                                    std::uintptr_t groups) {
+    msvc6::String selected;
+    selected.allocator = static_cast<std::uint8_t>(listBox);
+    msvc6::String_Tidy(&selected, nullptr, 0);
+    if (CallThis(kListGetSelection, listBox) != kNone) {
+        const std::uint32_t index = CallThis(kListGetSelection, listBox);
+        const std::uintptr_t items = CallThis(kListGetItems, listBox);
+        const std::uint32_t i = CallThis(kItemIndexCheck, items, index);
+        const std::uint32_t text = Field<std::uint32_t>(items, vec::kData) + i * kStringElementBytes;
+        msvc6::String_AssignSubstr(&selected, nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
+                                   g_stringNpos.get());
+    }
+    CallThis(kListClear, listBox);
+    for (std::uint32_t b = 0; b < Field<std::uint32_t>(groups, vec::kLength); ++b) {
+        const std::int32_t k = GroupListIndex(groups, static_cast<std::int32_t>(b));
+        const std::uint32_t group = Field<std::uint32_t>(groups, vec::kData) + static_cast<std::uint32_t>(k) * vec::kGroupBytes;
+        msvc6::String name;  // constructed by GetName
+        const std::uint32_t text = CallThis(kGroupGetName, group, Address(&name));
+        CallThis(kListAddItem, listBox, text, 0u);
+        msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&name, nullptr, 1);
+    }
+    // 0x447e05: select the old text again.
+    const std::uintptr_t items = CallThis(kListGetItems, listBox);
+    std::int32_t found = 0;
+    std::int32_t index = -1;
+    if (Field<std::uint32_t>(items, vec::kLength) != 0) {
+        using FindFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const msvc6::String*, std::uint32_t,
+                                                  std::int32_t*);
+        const std::uint32_t vtable = Field<std::uint32_t>(items, vec::kVtable);
+        if (reinterpret_cast<FindFn*>(vtable)[vec::kSlotFind](items, nullptr, &selected, 1, &found) != 0) {
+            index = found;
+        }
+    }
+    CallThis(kListSetSelection, listBox, static_cast<std::uint32_t>(index), 1u);
+    msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&selected, nullptr, 1);
+    return 0;  // EAX unused by the caller
+}
+
+using FillGroupListFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t listBox,
+                                                   std::uintptr_t groups);
+S3RE_HOOK(0x00447c80, CLobbyDialog_FillGroupList, FillGroupListFn, Original_CLobbyDialog_FillGroupList,
+          CLobbyDialog_FillGroupList);
+
+namespace {
+
+constexpr std::size_t kFillListBox = 0x100;    // the list box (only addressed)
+constexpr std::size_t kFillGroups = 0x2e00;    // the group vector
+constexpr std::size_t kFillItems = 0x2e40;     // the list box's items (strings at kFillStrings)
+constexpr std::size_t kFillStrings = 0x2c00;   // 4 strings
+constexpr std::size_t kFillChars = 0x2c80;     // their characters (0x20 each, count byte first)
+constexpr std::size_t kFillNameChars = 0x2d80; // GetName's text (count byte first)
+constexpr std::size_t kFillVtable = 0x3b00;    // slot 1 the kit's, slot 3 FakeStringFind
+
+// The items' find (&text, mode, &index): recorded with the text's buffer and
+// length (the string lies in the caller's frame).
+std::uint32_t __fastcall FakeStringFind(std::uintptr_t self, void*, const msvc6::String* text, std::uint32_t mode,
+                                        std::int32_t* index) {
+    const std::uint32_t args[5] = {Address(text), mode, Address(index), Address(text->ptr), text->len};
+    return kit::Record(kit::kVirtual3Id + 4 * vec::kSlotFind, static_cast<std::uint32_t>(self), args, 5, false);
+}
+
+// GetName: the result an empty string or a short text in the buffer (count
+// byte 0: the erase moves it, the release frees it).
+std::uint32_t __fastcall FakeGroupGetName(std::uintptr_t self, void*, msvc6::String* result) {
+    const std::uint32_t raw = Address(result);
+    const std::uint32_t eax = kit::Record(kGroupGetName, static_cast<std::uint32_t>(self), &raw, 1, false);
+    std::uint8_t* base = reinterpret_cast<std::uint8_t*>(kit::Current().base);
+    std::memset(result, 0, sizeof(*result));  // (the real one leaves the padding: frame bytes)
+    if ((eax & 3) != 0) {
+        const std::uint32_t length = eax % 7;
+        base[kFillNameChars] = 0;
+        for (std::uint32_t k = 0; k < length; ++k) {
+            base[kFillNameChars + 1 + k] = static_cast<std::uint8_t>('A' + (eax >> (k + 3)) % 26);
+        }
+        base[kFillNameChars + 1 + length] = 0;
+        result->ptr = reinterpret_cast<char*>(base + kFillNameChars + 1);
+        result->len = length;
+        result->res = length;
+    }
+    return raw;
+}
+
+std::uint32_t FillEffect(const kit::Call& call, const std::uint32_t* raw) {
+    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
+    hash = hash * 31 + call.self;
+    for (std::uint32_t i = 0; i < call.count; ++i) {
+        hash = hash * 31 + call.args[i];
+    }
+    hash = hash * 31 + static_cast<std::uint32_t>(kit::Current().log->size());
+    hash ^= hash >> 13;
+    switch (call.callee) {
+    case kItemIndexCheck: return hash % 4;
+    case kListGetItems: return static_cast<std::uint32_t>(kit::Current().base + kFillItems);
+    case kListGetSelection: return hash % 4 == 0 ? kNone : hash % 5;
+    case kit::kVirtual3Id + 4 * vec::kSlotFind:
+        *reinterpret_cast<std::int32_t*>(raw[2]) = static_cast<std::int32_t>(hash % 6);
+        return hash & 1;
+    case callee::kOperatorNew: return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
+    default: return hash % 3 == 0 ? 0 : hash;
+    }
+}
+
+void FillSetup(test::Rng& rng, std::uint8_t* b) {
+    SmallVector(rng, b, kFillGroups, kit::kVtable, vec::kGroupBytes, true);
+    SmallVector(rng, b, kFillItems, kFillVtable, kStringElementBytes, true);
+    kit::Link(b, kFillItems + vec::kData, kFillStrings);
+    std::uint32_t slot1;
+    std::memcpy(&slot1, b + kit::kVtable + 4, 4);
+    kit::Put(b, kFillVtable + 4, slot1);
+    kit::Put(b, kFillVtable + 4 * vec::kSlotFind, reinterpret_cast<std::uint32_t>(&FakeStringFind));
+    static constexpr std::uint8_t kCounts[] = {0, 1, 5, 0xfe, 0xff};
+    for (std::uint32_t i = 0; i < 4; ++i) {
+        const std::size_t s = kFillStrings + i * kStringElementBytes;
+        const std::size_t chars = kFillChars + i * 0x20;
+        b[s] = static_cast<std::uint8_t>(rng.Next32());
+        if (rng.Below(4) == 0) {
+            kit::Put(b, s + 4, 0);
+            kit::Put(b, s + 8, 0);
+            kit::Put(b, s + 12, 0);
+            continue;
+        }
+        const std::uint32_t length = rng.Below(12);
+        b[chars] = kCounts[rng.Below(5)];
+        for (std::uint32_t k = 0; k < length; ++k) {
+            b[chars + 1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
+        }
+        b[chars + 1 + length] = 0;
+        kit::Link(b, s + 4, chars + 1);
+        kit::Put(b, s + 8, length);
+        kit::Put(b, s + 12, length + rng.Below(4));
+    }
+}
+
+int CompareFillGroupList(test::Context& ctx, FillGroupListFn ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<kListGetSelection, 0>()
+        .This<kListGetItems, 0>()
+        .This<kListClear, 0>()
+        .This<kListAddItem, 2>()
+        .This<kListSetSelection, 2>()
+        .This<kItemIndexCheck, 1>()
+        .This<kGroupResize, 1>()
+        .This<callee::kNoOp, 0>()
+        .Cdecl<callee::kOperatorNew, 1>()
+        .Cdecl<callee::kOperatorDelete, 1>();
+    test::PatchJump(kGroupGetName, reinterpret_cast<const void*>(&FakeGroupGetName));
+    const bool ok = kit::Compare(
+        ctx, "FillGroupList", cases, FillSetup,
+        [&](std::uintptr_t base, test::Rng&) {
+            ScrubMoveStack();
+            return Original_CLobbyDialog_FillGroupList(base + kThis, nullptr, base + kFillListBox, base + kFillGroups);
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            ScrubMoveStack();
+            return ours(base + kThis, nullptr, base + kFillListBox, base + kFillGroups);
+        },
+        0, &FillEffect);
+    test::UnpatchJump(kGroupGetName);
+    return ok ? 0 : 1;
+}
+
+// Wrong: selects without notifying.
+std::uint32_t __fastcall WrongFillGroupList(std::uintptr_t self, void* edx, std::uintptr_t listBox,
+                                            std::uintptr_t groups) {
+    CLobbyDialog_FillGroupList(self, edx, listBox, groups);
+    CallThis(kListSetSelection, listBox, 0u, 0u);
+    return 0;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyFillGroupList_MatchOriginal) {
+    CompareFillGroupList(ctx, &CLobbyDialog_FillGroupList, 3000);
+}
+
+S3RE_TEST(LobbyFillGroupList_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareFillGroupList(probe, &WrongFillGroupList, 300) > 0);
+}
+
+}  // namespace s3re::game::ui

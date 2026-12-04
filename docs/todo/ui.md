@@ -208,7 +208,8 @@
   0x43e510, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
   CLMGameDescription through many empty string temporaries), 0x4564a0,
   (0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
-  MoveSelection were done in lobbydialogs-r17). Most build or read UI
+  MoveSelection, 0x444580 Lobby_ToUpperCopy and 0x447c80
+  CLobbyDialog::FillGroupList were done in lobbydialogs-r17). Most build or read UI
   control trees and the lobby client's state: they want the member test
   kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).
