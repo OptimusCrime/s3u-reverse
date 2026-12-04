@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 
 namespace {
 
@@ -379,6 +381,98 @@ std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* /*
     return Call(kGroupInsertAt, Address(groups), position, group);
 }
 
+// CLobbySession::vf31_sub48 (0x005d96b0) (sender, message) ret 8 on the
+// CLMMessageHandler base (r18-part6): ASSERT(lpFrom == lpServer) as in
+// vf34 (the condition's first temporary by _Tidy(false) + assign; line
+// 2123); then for each group i of the session's groups (+0x11c, 0x11c-byte
+// CGroup elements; the length re-read each round): the element at the
+// inlined operator[] (i) (as in Logon: out of range with elements clamped
+// after the error hook 0x59f200; none: the hook twice, then unless the
+// capacity is 0 and resize(1) 0x44e400 fails, slot 1 (0) and length 1;
+// index 0); when its +0x2c (0x49d8f0) has bit 7 set: the element again,
+// Lobby::ReadGamePlayerStatus (0x5ebf10 on the message, into a local) and
+// CGroup::SetBlock84 (0x5dc1c0) on the element with it. EAX: 0 without
+// groups, else the handler's this (+0x48).
+
+namespace {
+
+constexpr std::int32_t kGroupStatusLine = 2123;  // vf31's ASSERT(lpFrom == lpServer)
+constexpr std::uintptr_t kErrorHook = 0x0059f200;     // the Watcom containers' (empty) error hook
+constexpr std::uintptr_t kGroupResize = 0x0044e400;   // WCValVector<CGroup>::resize
+constexpr std::uintptr_t kGroupFlags = 0x0049d8f0;    // GetMemberDword2C (the group's flags)
+constexpr std::uintptr_t kReadPlayerStatus = 0x005ebf10;  // Lobby::ReadGamePlayerStatus (hidden result)
+constexpr std::uintptr_t kGroupSetBlock84 = 0x005dc1c0;   // LobbyClient::CGroup::SetBlock84
+constexpr std::uint32_t kGroupBytes = 0x11c;
+constexpr std::uint32_t kGroupPublishedFlag = 0x80;   // bit 7 of the group's +0x2c (raw-ok: a flag)
+constexpr std::uint32_t kStatusBytes = 0x14;          // the status local's frame room (+0x68..+0x7c)
+
+#pragma pack(push, 1)
+struct GroupListFields {
+    std::uint8_t unk000[0x11c];
+    watcom::VectorBase groups;  // +0x11c WCValSortedVector<CGroup>
+};
+#pragma pack(pop)
+static_assert(offsetof(GroupListFields, groups) == 0x11c);
+
+// WCValVector<CGroup>::operator[] (i), inlined: the index used.
+std::uint32_t GroupIndex(watcom::VectorBase* groups, std::int32_t i) {
+    const std::uint32_t length = groups->length;
+    const std::int32_t last = static_cast<std::int32_t>(length - 1);
+    if (i >= 0 && i <= last) {
+        return static_cast<std::uint32_t>(i);
+    }
+    if (length != 0) {
+        const std::uint32_t index = i < 0 ? 0 : static_cast<std::uint32_t>(last);
+        Call(kErrorHook, Address(groups));
+        return index;
+    }
+    Call(kErrorHook, Address(groups));
+    Call(kErrorHook, Address(groups));
+    if (groups->capacity == 0 && Call(kGroupResize, Address(groups), 1) == 0) {
+        return 0;
+    }
+    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(groups->vtable));
+    reinterpret_cast<Fn1>(vtable[1])(Address(groups), nullptr, 0);
+    groups->length = 1;
+    return 0;
+}
+
+std::uint32_t GroupAt(watcom::VectorBase* groups, std::int32_t i) {
+    const std::uint32_t index = GroupIndex(groups, i);
+    return groups->data + index * kGroupBytes;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005d96b0, LobbyClient_CLobbySession_vf31_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf31_sub48,
+          LobbyClient_CLobbySession_vf31_sub48);
+
+// Purpose: probably the lobby server's player-status update for the game
+// groups: every group whose flag bit 7 is set takes the status from the
+// message.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, kThrowDataError, kGroupStatusLine},
+                     static_cast<std::uint8_t>(sender));
+    }
+    watcom::VectorBase* const groups = &reinterpret_cast<GroupListFields*>(session)->groups;
+    if (groups->length == 0) {
+        return 0;
+    }
+    for (std::uint32_t i = 0; i < groups->length; ++i) {
+        const std::uint32_t group = GroupAt(groups, static_cast<std::int32_t>(i));
+        if ((Call(kGroupFlags, group) & kGroupPublishedFlag) != 0) {
+            const std::uint32_t target = GroupAt(groups, static_cast<std::int32_t>(i));
+            std::uint8_t status[kStatusBytes];
+            Call(kGroupSetBlock84, target, Call(kReadPlayerStatus, message, Address(status)));
+        }
+    }
+    return Address(self);
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -619,6 +713,102 @@ S3RE_TEST(LobbyGroupVisible_MatchOriginal) {
 S3RE_TEST(LobbyGroupVisible_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareAddVisible(probe, reinterpret_cast<void*>(&WrongAddVisible), 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+namespace {
+
+// LobbyGroupStatus: vf31_sub48 on a random session (self = scene +0x48);
+// the groups vector (length 0..4, capacity sometimes 0) with the kit's
+// logging vtable; stubs for the hook, resize, the flags (bit 7 half the
+// time; sometimes the length set to 0 or 9 in passing, reaching the
+// inlined operator[]'s other paths), the status reader, SetBlock84 and
+// ThrowDataError. Compared as above.
+void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
+    test::scene::ThisSlot(0x04, 1);
+    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t*) {
+        MaybeThrow();
+        return test::scene::Current().rng.Next32();
+    };
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(initial.data(), initial.size());
+        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
+        auto* const fields = reinterpret_cast<GroupListFields*>(initial.data());
+        fields->groups.vtable = test::scene::ThisVtableAddress();
+        fields->groups.data = rng.Chance(1, 6) ? 0 : test::scene::SceneAt(0x1000);
+        fields->groups.length = rng.Below(5);
+        fields->groups.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
+        const std::uint32_t sender = rng.Chance(5, 6) ? session->connectionArg : rng.Next32();
+        test::scene::RunOptions options;
+        options.seed = rng.Next32();
+        const std::uint32_t throwAt = rng.Chance(1, 4) ? 1 + rng.Below(10) : 0;
+        auto run = [&](void* f) {
+            g_calls = 0;
+            g_throwAt = throwAt;
+            test::CalleeStubs stubs;
+            using A = const std::uint32_t*;
+            auto plain = [](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                return test::scene::Current().rng.Next32();
+            };
+            stubs.Install<1, kThrowDataError>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+                ++g_calls;
+                ThrowGameException();
+                return 0;
+            });
+            stubs.Install<0, kErrorHook>(plain);
+            stubs.Install<1, kGroupResize>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                test::Rng& r = test::scene::Current().rng;
+                return r.Chance(1, 2) ? 0u : r.Next32();
+            });
+            stubs.Install<0, kGroupFlags>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                test::Rng& r = test::scene::Current().rng;
+                if (r.Chance(1, 8)) {
+                    test::scene::Put32(offsetof(GroupListFields, groups) + offsetof(watcom::VectorBase, length),
+                                       r.Chance(1, 2) ? 0u : 9u);
+                }
+                return r.Next32();
+            });
+            stubs.Install<1, kReadPlayerStatus>(plain);
+            stubs.Install<1, kGroupSetBlock84>(plain);
+            return test::scene::Run(initial.data(), options, [&] {
+                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                                                        nullptr, sender, test::scene::SceneAt(kMessageAt));
+            }, &stubs);
+        };
+        const test::scene::Result a = run(reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf31_sub48));
+        const test::scene::Result b = run(fn);
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "vf31_sub48", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the assertion's line off by one.
+std::uint32_t __fastcall WrongGroupStatus(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, kThrowDataError,
+                      kGroupStatusLine + 1},
+                     static_cast<std::uint8_t>(sender));
+    }
+    return LobbyClient_CLobbySession_vf31_sub48(self, edx, sender, message);
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyGroupStatus_MatchOriginal) {
+    CompareGroupStatus(ctx, reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf31_sub48), 3000);
+}
+
+S3RE_TEST(LobbyGroupStatus_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupStatus(probe, reinterpret_cast<void*>(&WrongGroupStatus), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
