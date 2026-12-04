@@ -1709,3 +1709,8 @@ address,name,type,status,notes
 0x0069e7d4,texts::kMapSubfolder,char[],identified,"String ""\Map\"" (CMainMenu::OnTutorialButton's map path). Declared in src/s3re/game/texts.h; used by main_menu_tutorial.cpp."
 0x0069e7dc,texts::kLpMap,char[],identified,"String ""lpMap"" (CMainMenu::OnTutorialButton's out-of-memory check). Declared in src/s3re/game/texts.h; used by main_menu_tutorial.cpp."
 0x007a9648,g_tutorialMapName,msvc6::String,identified,"Static std::string ""Tutorial\t1.map"" (StaticInit 0x473f80; text 0x69e6e8): the tutorial map below Map\. Declared in src/s3re/game/globals.h; used by main_menu_tutorial.cpp."
+0x00657dac,vtables::kCBriefingDialog,vtable,identified,"vtable of Menus::priv::CBriefingDialog (+0x38 0x657da0; element 0x657d1c). Declared in src/s3re/game/vtables.h; used by briefing_dialog_construct.cpp."
+0x00657da0,vtables::kCBriefingDialog_group,vtable,identified,"vtable of CBriefingDialog's CScreenGroup part (+0x38). Declared in src/s3re/game/vtables.h; used by briefing_dialog_construct.cpp."
+0x00657d1c,vtables::kCBriefingDialog_element,vtable,identified,"vtable of CBriefingDialog's CScreenElement part. Declared in src/s3re/game/vtables.h; used by briefing_dialog_construct.cpp."
+0x00657db8,vbtables::kCBriefingDialog,vbtable,identified,"vbtable of CBriefingDialog (+4; entry [1] 0xaa0). Declared in src/s3re/game/vtables.h; used by briefing_dialog_construct.cpp."
+0x00657db0,vbtables::kCBriefingDialog_group,vbtable,identified,"vbtable of CBriefingDialog's group part (+0x3c). Declared in src/s3re/game/vtables.h; used by briefing_dialog_construct.cpp."

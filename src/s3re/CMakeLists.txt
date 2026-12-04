@@ -448,6 +448,7 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_private_chat.cpp
     game/ui/lobby_dialog_set_zone.cpp
     game/ui/lobby_dialog_option_box.cpp
+    game/ui/briefing_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
