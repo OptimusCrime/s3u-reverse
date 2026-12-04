@@ -13,10 +13,12 @@
 //                button (+0x5228): mask = 0x1ff, the nine boxes checked;
 //              - then (any element) under the menu shared data's CLock
 //                (+0xc8): lobby manager (+0x164)->SetOptionMask(mask)
-//                (0x457030), the game config (0x7a7af0) 0x413b70(mask).
+//                (0x457030), the game config (g_config) 0x413b70(mask).
 //                EAX: ~CLock's.
 
+#include "game/globals.h"
 #include "game/ui/member_test_kit.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -42,8 +44,8 @@ constexpr std::int32_t kVbPtr = 4;
 constexpr std::size_t kLockBytes = 0x10;
 
 constexpr std::uint32_t kDynamicCast = 0x0061f9f0;    // __RTDynamicCast (cdecl)
-constexpr std::uint32_t kSourceType = 0x006976a0;     // the element's type descriptor
-constexpr std::uint32_t kButtonType = 0x00697e48;     // CButton's type descriptor
+constexpr std::uint32_t kSourceType = type_descriptor::kCScreenElement;  // the element's type
+constexpr std::uint32_t kButtonType = type_descriptor::kCButton;
 constexpr std::uint32_t kIsChecked = 0x0041a9a0;      // CButton::IsChecked
 constexpr std::uint32_t kSetCheck = 0x0041aa20;       // CButton::SetCheck
 constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdcall)
@@ -52,7 +54,6 @@ constexpr std::uint32_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock
 constexpr std::uint32_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 constexpr std::uint32_t kSetOptionMask = 0x00457030;  // CLobbyManager::SetOptionMask
 constexpr std::uint32_t kConfigSetOptions = 0x00413b70;  // the game config's lobby options
-constexpr std::uint32_t kGameConfig = 0x007a7af0;        // the game config object
 }  // namespace ob
 
 template <typename T>
@@ -114,7 +115,8 @@ std::uint32_t __fastcall LobbyDialog_OnOptionBox(std::uintptr_t self, void*, std
     CallThis(ob::kSetOptionMask,
              Field<std::uintptr_t>(Field<std::uintptr_t>(self, ob::kSharedData), ob::kSharedManager),
              Field<std::uint32_t>(self, ob::kMask));
-    CallThis(ob::kConfigSetOptions, ob::kGameConfig, Field<std::uint32_t>(self, ob::kMask));
+    CallThis(ob::kConfigSetOptions, reinterpret_cast<std::uintptr_t>(&g_config.get()),
+             Field<std::uint32_t>(self, ob::kMask));
     return CallThis(ob::kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
 }
 
