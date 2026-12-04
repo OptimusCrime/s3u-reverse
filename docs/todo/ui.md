@@ -261,3 +261,12 @@
   holds each player's average ping (CNetThread::OnPingTimeReceived
   0x46ec90 writes it; PostStatus reports it): rename it to
   `average_ping` with its users.
+- **Left of round 19 part3 (r19-part3, time):** done: CheckMapChecksum
+  0x45dff0, CLobbyManager::CreateGame 0x4542c0 / HostGame 0x454780
+  (scene tests with recording fakes for SwitchGroup / ChangeState /
+  CreateGameGroup / the group vector calls: reuse them for the rest).
+  Not started: CLobbyManager 0x451160 (EnterState), 0x452510, Update
+  0x4532f0, 0x455340, 0x4564a0; Menus::CNetThread vf09 0x45f4c0,
+  OpenSession 0x4605f0, CreateSession 0x4611e0, 0x461f60 (with its catch
+  continuations, re/false_starts.tsv); CFTPThread 0x464a10 / 0x464df0 and
+  0x465520. All large with EH frames; only out of time.
