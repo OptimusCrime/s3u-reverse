@@ -64,6 +64,24 @@
 //   CMemoryBlock (+4, CMemoryBlock::Size 0x601270); above 0xffff:
 //   CheckFailed("data.Length () <= USHRT_MAX", 265) (ThrowDataError, never
 //   returns); else the size again (a second call). EAX: it.
+// CLobbyProtocol::AdjustPlayerTimeout (0x006091c0, our name): (key, value)
+//   ret 8: without a player of that key (HasPlayer 0x608ee0, AL):
+//   CheckFailed("IsPlayerContained (lpPlayer)", 2135) (never returns);
+//   then GetPlayer(key) (0x609010)->AdjustConnectionTimeout(value)
+//   (0x606580). EAX: its. (The check's strings take their allocator bytes
+//   from the key's argument slot in the original; ours 0, as the other
+//   protocol checks: the strings only feed the thrown CDataError.)
+// CLobbyProtocol::AcknowledgeMessageIds (0x00609420, our name): (key,
+//   message) ret 8: a local WCValSortedVector<uint> (0x5de130(10), grow 5,
+//   length 0, vtable 0x6571b8); the message's ids as a uint vector
+//   (0x603580(message; &temporary)); unless that returned the local itself:
+//   the local resize(0) (0x429a00; when it succeeds a nonzero length is
+//   set to 0) and the local = the result (0x463ab0); the temporary
+//   destroyed (vtable 0x657170, 0x458590). Then for each id (i below the
+//   re-read length; the checked index inlined): GetPlayer(key)
+//   (0x609010)->0x6051d0(id). The local's destructor inlined (vtable
+//   0x657158; a block: (hook) and operator delete). EAX: the delete's, or 0
+//   without a block.
 //
 // Known differences (as the other constructors and checks here,
 // known-differences.md): when the CPlayerProtocol constructor throws, the
@@ -177,6 +195,14 @@ constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;        // ~WCBareVecto
 constexpr std::uintptr_t kSkipListBaseDestroy = 0x00423a10;      // ~WCSkipNonTempBase
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;      // ~CLMMessageBlock
 constexpr std::uintptr_t kGenericVectorDestroy = 0x0060a130;     // ~WCBareVectorBase<CLMGeneric>
+constexpr std::uintptr_t kHasPlayer = 0x00608ee0;                // CLobbyProtocol::HasPlayer(key)
+constexpr std::uintptr_t kGetPlayer = 0x00609010;                // CLobbyProtocol::GetPlayer(key)
+constexpr std::uintptr_t kAdjustConnectionTimeout = 0x00606580;  // CPlayerProtocol::AdjustConnectionTimeout(v)
+constexpr std::int32_t kPlayerContainedLine = 2135;
+constexpr std::uintptr_t kUIntBareVectorConstruct = 0x005de130;  // WCBareVectorBase<uint>(capacity)
+constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
+constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;        // DwordVector_Assign
+constexpr std::uintptr_t kAcknowledgeId = 0x006051d0;            // CPlayerProtocol: (id)
 constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;          // Lobby::CMemoryBlock::Size
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
@@ -466,11 +492,58 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx) {
     return Call(kMemoryBlockSize, memory);
 }
 
+// Purpose: changes the connection timeout of a lobby player (probably),
+// checking that the player is known.
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(void* self, void* edx, std::uint32_t key,
+                                                                  std::uint32_t value) {
+    static_cast<void>(edx);
+    if ((Call(kHasPlayer, Address(self), key) & 0xFF) == 0) {
+        protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
+    }
+    const std::uint32_t player = Call(kGetPlayer, Address(self), key);
+    return Call(kAdjustConnectionTimeout, player, value);
+}
+
+// Purpose: applies the message ids of a lobby message to a player's
+// protocol state (probably the acknowledgements it carries).
+std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, void* edx, std::uint32_t key,
+                                                                    std::uint32_t message) {
+    static_cast<void>(edx);
+    watcom::VectorBase local{};
+    Call(kUIntBareVectorConstruct, Address(&local), kListCapacity);
+    local.grow = kListGrow;
+    local.length = 0;
+    local.vtable = vtables::kWCValSortedVector_uint;
+    watcom::VectorBase temporary;
+    const std::uint32_t result = Call(kMessageIds, message, Address(&temporary));
+    if (result != Address(&local)) {
+        if (Call(kPtrVectorResize, Address(&local), 0) != 0 && local.length != 0) {
+            local.length = 0;
+        }
+        Call(kDwordVectorAssign, Address(&local), result);
+    }
+    temporary.vtable = vtables::kWCVectorBase_uint;
+    Call(kUIntVectorDestroy, Address(&temporary));
+    for (std::uint32_t i = 0; i < local.length; ++i) {
+        const std::uint32_t at = watcom::CheckedIndex(&local, static_cast<std::int32_t>(i),
+                                                      [&] { return Call(kPtrVectorResize, Address(&local), 1); });
+        const std::uint32_t id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
+        const std::uint32_t player = Call(kGetPlayer, Address(self), key);
+        Call(kAcknowledgeId, player, id);
+    }
+    local.vtable = vtables::kWCBareVectorBase_uint;
+    if (local.data == 0) {
+        return 0;
+    }
+    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+}
+
 using Ctor4Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Open3Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using Answer5Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
                                              std::uint32_t, std::uint32_t);
 using DtorFn = std::uint32_t(__fastcall*)(void*, void*);
+using Fn2Hook = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 
 S3RE_HOOK(0x00603f20, Lobby_CPlayerProtocol_Construct, Ctor4Fn, Original_Lobby_CPlayerProtocol_Construct,
           Lobby_CPlayerProtocol_Construct);
@@ -483,6 +556,10 @@ S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, DtorFn, Original_Lobby_CLobb
           Lobby_CLobbyProtocol_Destroy);
 S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy, DtorFn, Original_Lobby_CPlayerProtocol_Destroy,
           Lobby_CPlayerProtocol_Destroy);
+S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout, Fn2Hook,
+          Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
+S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, Fn2Hook,
+          Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
 
@@ -499,11 +576,12 @@ namespace {
 
 constexpr std::size_t kSelf = 0x100;
 constexpr std::size_t kEntries = 0xc00;
+constexpr std::size_t kIdBlock = 0xd00;
 
 std::uint32_t g_clock = 0;
 std::uint32_t __stdcall FakeTimeGetTime() { return g_clock += 7; }
 
-enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize, PlayerProtocolDtor };
+enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize, PlayerProtocolDtor, AdjustTimeout, AckIds };
 
 struct Op {
     const char* name;
@@ -535,6 +613,10 @@ std::vector<Op> Ops(bool wrong) {
         {"LobbyDtor", Raw(Original_Lobby_CLobbyProtocol_Destroy), Raw(&Lobby_CLobbyProtocol_Destroy), Kind::LobbyDtor},
         {"PlayerProtocolDtor", Raw(Original_Lobby_CPlayerProtocol_Destroy), Raw(&Lobby_CPlayerProtocol_Destroy),
          Kind::PlayerProtocolDtor},
+        {"AdjustTimeout", Raw(Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout),
+         Raw(&Lobby_CLobbyProtocol_AdjustPlayerTimeout), Kind::AdjustTimeout},
+        {"AckIds", Raw(Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds),
+         Raw(&Lobby_CLobbyProtocol_AcknowledgeMessageIds), Kind::AckIds},
         {"BlockSize", Raw(Original_Lobby_CLMMessageBlock_GetSize), Raw(&Lobby_CLMMessageBlock_GetSize),
          Kind::BlockSize},
     };
@@ -582,6 +664,9 @@ std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
         case Kind::Answer:
             return reinterpret_cast<Answer5Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2], g_args[3],
                                                    g_args[4]);
+        case Kind::AdjustTimeout:
+        case Kind::AckIds:
+            return reinterpret_cast<Fn2Hook>(fn)(self, nullptr, g_args[0], g_args[1]);
         default:
             return reinterpret_cast<DtorFn>(fn)(self, nullptr);
     }
@@ -625,6 +710,33 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<0, kResetRecord>(random);
             stubs.Install<0, kObjectConstruct>(random);
             stubs.Install<0, kObjectDestroy>(random);
+            stubs.Install<1, kHasPlayer>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+                test::Rng& r = test::scene::Current().rng;
+                return r.Chance(1, 4) ? (r.Next32() & ~0xFFu) : r.Next32() | 1u;
+            });
+            stubs.Install<1, kGetPlayer>(random);
+            stubs.Install<1, kAdjustConnectionTimeout>(random);
+            stubs.Install<1, kAcknowledgeId>(random);
+            // The message's ids: a uint vector written into the result
+            // (fake vtable; ids in the scene), returned.
+            stubs.Install<1, kMessageIds>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
+                test::Rng& r = test::scene::Current().rng;
+                auto* const out = reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(args[0]));
+                const std::uint32_t capacity = r.Below(7);
+                out->vtable = test::scene::ThisVtableAddress();
+                out->unk04 = 0;
+                out->data = r.Chance(1, 8) ? 0u : test::scene::SceneAt(kIdBlock);
+                out->capacity = capacity;
+                out->filled = static_cast<std::int32_t>(r.Below(capacity + 1));
+                out->length = r.Below(capacity + 1);
+                out->grow = r.Below(6);
+                if (out->data == 0) {  // a vector without block holds nothing
+                    out->capacity = 0;
+                    out->filled = 0;
+                    out->length = 0;
+                }
+                return args[0];
+            });
             stubs.Install<1, kGenericVectorBareResize>(random);
             stubs.Install<0, kSkipListClear>(random);
             stubs.Install<1, kPtrVectorResize>(random);
@@ -648,7 +760,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         };
         test::scene::Result a = run(op.original);
         test::scene::Result b = run(op.ours);
-        if (op.kind == Kind::BlockSize && a.caught.threw && b.caught.threw) {
+        if ((op.kind == Kind::BlockSize || op.kind == Kind::AdjustTimeout) && a.caught.threw && b.caught.threw) {
             // The failed check: the original's unwinding frees the two
             // message strings, ours leaves them (known-differences.md,
             // "Lobby protocol checks"): the heap and its log not compared.

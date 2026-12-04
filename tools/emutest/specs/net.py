@@ -2762,3 +2762,44 @@ SPECS += [
          # the assertion (the state is 3 or 4 there).
          exempt_blocks=(0x006047ef, 0x006048a4, 0x006048af, 0x006048c6, 0x00604957)),
 ]
+SPECS += [
+    # CLobbyProtocol::AdjustPlayerTimeout (session-r17): HasPlayer (AL 0 in
+    # one case in four), GetPlayer and AdjustConnectionTimeout probed.
+    Spec("Lobby_CLobbyProtocol_AdjustPlayerTimeout", 0x006091c0, "thiscall", [anything, anything],
+         callees={0x00608ee0: (1, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1),
+                  0x00609010: (1, "thiscall", "probe"),
+                  0x00606580: (1, "thiscall", "probe")},
+         exempt_blocks=(0x60939a, 0x6093a2, 0x6093a6, 0x6093ac, 0x6093b5)),  # dead: the string cleanup after the noreturn ThrowDataError
+]
+
+
+# CLobbyProtocol::AcknowledgeMessageIds (session-r17): the message's ids
+# (0x603580) probed: it writes a uint vector into its result (ids in
+# scratch, lengths up to the capacity 0..6) and returns it; the vector code
+# runs; GetPlayer and the protocol's 0x6051d0 probed.
+def _ack_ids_vector(m, ecx, a, h):
+    capacity = h % 7
+    data = 0 if (h >> 8) % 8 == 0 else WORLD_BASE + SCRATCH
+    filled = (h >> 12) % (capacity + 1)
+    length = (h >> 16) % (capacity + 1)
+    grow = (h >> 20) % 6
+    if data == 0:  # a vector without block holds nothing
+        capacity = filled = length = 0
+    m.guest_write(a[0], b"".join(v.to_bytes(4, "little") for v in
+                                 (FAKE_VTABLE, 0, data, capacity, filled, length, grow)))
+    return a[0]
+
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_AcknowledgeMessageIds", 0x00609420, "thiscall", [anything, anything],
+         virtuals={0x04: 1}, new_fails=0.05,
+         callees={0x00603580: (1, "thiscall", "probe", _ack_ids_vector, lambda m, ecx, a: (ecx, _stack_or(a[0]))),
+                  0x00609010: (1, "thiscall", "probe"),
+                  0x006051d0: (1, "thiscall", "probe")},
+         # Dead (exempt): 0x609494, a nonzero length after resize(0) (the
+         # local was just constructed, length 0); the inlined checked
+         # index's out-of-range paths (the index runs below the re-read
+         # length).
+         exempt_blocks=(0x609494, 0x6094d8, 0x6094dc, 0x6094fb, 0x609509, 0x60950f, 0x609513, 0x609523, 0x609527,
+                        0x60952b, 0x60952f, 0x609531)),
+]

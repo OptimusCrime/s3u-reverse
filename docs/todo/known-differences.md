@@ -346,3 +346,8 @@ LOGBOOK session entry).
   frame pointer's upper bytes in EAX, AL 0). No emulator spec yet (the
   emulator ends the run at _CxxThrowException, so it never sees the
   original's unwinding delete).
+  CLobbyProtocol::AdjustPlayerTimeout 0x6091c0: its failed check leaks
+  the two strings (as the other protocol checks).
+  CLobbyProtocol::AcknowledgeMessageIds 0x609420: an exception inside
+  (an allocation failure in the vector copy, or a callee throwing) leaves
+  the local id vector's block; the original's EH frame frees it.
