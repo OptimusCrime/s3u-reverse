@@ -1532,4 +1532,7 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+// r18-part5: CTCPConnectionShortcut's names
+inline constexpr GameText kConfiguredInternetConnection{0x79ef70};  // "Configured Internet Connection"
+inline constexpr GameText kInternetConnectionTo{0x79ef90};          // "Internet connection to "
 }  // namespace s3re::game::texts

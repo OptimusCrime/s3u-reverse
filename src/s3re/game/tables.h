@@ -542,4 +542,8 @@ inline constexpr GameGlobal<const std::uint32_t[]> g_buildingTypeIcon{0x659330};
 // ' '..'x' the character class in the low nibble; the entry at
 // class * 8 + state has the next state in the high nibble.
 inline constexpr GameGlobal<const std::uint8_t[89]> g_outputLookupTable{0x65df18};
+// r18-part5: CTCPConnectionShortcut's address elements (dplay.h GUIDs).
+inline constexpr GameGlobal<const std::uint32_t[4]> g_dpaidServiceProvider{0x65b5f8};  // DPAID_ServiceProvider
+inline constexpr GameGlobal<const std::uint32_t[4]> g_dpaidINet{0x65b658};             // DPAID_INet
+inline constexpr GameGlobal<const std::uint32_t[4]> g_dpspGuidTcpip{0x65b4f8};         // DPSPGUID_TCPIP
 }  // namespace s3re::game
