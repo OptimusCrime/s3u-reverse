@@ -12475,3 +12475,18 @@ SPECS += [
                   0x0061eebe: (2, "cdecl", "probe"), 0x0061ef52: (1, "stdcall", "probe", None, crj_nlg_record),
                   0x00401000: (1, "cdecl", "probe")}),
 ]
+
+
+# r19-part2: operator==(const string&, const char*) 0x444710 (string_search.cpp).
+# Exempt: Ghidra's function runs on past the ret at 0x444795 into a missed
+# function start 0x4447a0 (a CLobbyDialog member, not in the inventory).
+STRING_EQUALS_TEXT_OTHER = (
+    0x444796, 0x4447c8, 0x44484d, 0x44484f, 0x444853, 0x44487d, 0x444887, 0x4448ae, 0x4448b0, 0x4448b4,
+    0x4448de, 0x4448e8, 0x444912, 0x444914, 0x444918, 0x444942, 0x44494e, 0x44498e, 0x4449a0, 0x4449cc,
+    0x4449e5, 0x4449e9, 0x4449ed, 0x444a07, 0x444a13, 0x444a18, 0x444a1b, 0x444a27, 0x444a2b, 0x444a2f,
+    0x444a33, 0x444a35, 0x444a3c, 0x444a64, 0x444a7f, 0x444a96, 0x444a9c, 0x444a9f, 0x444ab5, 0x444abf,
+    0x444ac7, 0x444ae0)
+SPECS += [
+    Spec("String_EqualsText", 0x00444710, "fastcall", [one_of(WORLD_BASE + STRING_SELF), text_or_null],
+         presets=string_world, exempt_blocks=STRING_EQUALS_TEXT_OTHER),
+]

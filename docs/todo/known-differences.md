@@ -508,3 +508,16 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **CLobbyManager's constructor 0x4506c0 (r19-part2).** The allocator
+  bytes of the member strings +0x10 and +0xdb4 (and of the locals) come
+  from uninitialized frame bytes ([esp+3], [esp+0xe], [esp+0xf]); ours
+  stores 0 (rule "uninitialized stack data in general"; MSVC 6's
+  allocator is empty, the byte is never read; the test clears both bytes
+  after each run). The EH unwinding of a throwing member constructor
+  (EH map 0x637814) is not mirrored, as in CLobbyManager::Start.
+- **CCreatePlayerDialog's constructor 0x43bf90 (r19-part2).** The three
+  empty strings passed by value to the CEditControl constructors are
+  built in place by string_from_cstr 0x401a10, which leaves the
+  allocator byte as it was on the stack; ours passes 0 (never read).
+  The EH unwinding (funcinfo 0x6346c3) of a throwing member constructor
+  is not mirrored.

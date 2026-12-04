@@ -239,4 +239,74 @@ S3RE_TEST(StringSearch_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe3.failures() > 0);
 }
 
+// ---------------------------------------------------------------------------
+// operator==(const string&, const char*) (0x00444710, r19-part2; was
+// Lobby_sub_444710): __fastcall (ECX = the string, EDX = the text, null
+// meaning "" 0x7a7868), EAX = 1 when equal, else 0 (only AL set, EAX
+// cleared first). The inlined compare as in operator!= 0x413ad0: the common
+// prefix by repe cmpsb, then the lengths. Callers: Lobby_sub_443de0,
+// Lobby_sub_448d20, CDrawThread::PromptForCD, CSoundData::
+// FindDirectoryContainingFile.
+// ---------------------------------------------------------------------------
+
+// Purpose: Standard string comparison with C text (null counts as ""):
+// whether they are equal.
+std::uint32_t __fastcall String_EqualsText(const String* self, const char* text) {
+    return String_NotEqualText(self, text) == 0 ? 1 : 0;
+}
+
+using EqualsTextFn = std::uint32_t(__fastcall*)(const String*, const char*);
+
+S3RE_HOOK(0x00444710, String_EqualsText, EqualsTextFn, Original_String_EqualsText, String_EqualsText);
+
+namespace {
+
+int CompareEqualsText(test::Context& ctx, EqualsTextFn ours, int cases) {
+    std::vector<char> buffer, text;
+    for (int i = 0; i < cases; ++i) {
+        RandomText(ctx.rng(), buffer, 8);
+        String string{};
+        string.ptr = buffer.size() == 1 && ctx.rng().Chance(1, 2) ? nullptr : buffer.data();
+        string.len = static_cast<std::uint32_t>(buffer.size() - 1);
+        string.res = string.len;
+        if (ctx.rng().Chance(1, 2)) {  // the same text, or one character shorter / longer
+            text.assign(buffer.begin(), buffer.end() - 1);
+            if (!text.empty() && ctx.rng().Chance(1, 3)) {
+                text.pop_back();
+            } else if (ctx.rng().Chance(1, 3)) {
+                text.push_back('a');
+            }
+            text.push_back(0);
+        } else {
+            RandomText(ctx.rng(), text, 4);
+        }
+        const char* compareWith = ctx.rng().Chance(1, 8) ? nullptr : text.data();
+        if (!S3RE_EXPECT_EQ(Original_String_EqualsText(&string, compareWith), ours(&string, compareWith))) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: length %u", i, string.len);
+            return 1;
+        }
+    }
+    return 0;
+}
+
+// Wrong: ignores the last character.
+std::uint32_t __fastcall WrongEqualsText(const String* self, const char* text) {
+    if (self->len > 1 && text != nullptr && std::strlen(text) == self->len &&
+        std::memcmp(self->ptr, text, self->len - 1) == 0) {
+        return 1;
+    }
+    return String_EqualsText(self, text);
+}
+
+}  // namespace
+
+S3RE_TEST(StringEqualsText_MatchesOriginal) {
+    CompareEqualsText(ctx, &String_EqualsText, 20000);
+}
+
+S3RE_TEST(StringEqualsText_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareEqualsText(probe, &WrongEqualsText, 20000) > 0);
+}
+
 }  // namespace s3re::msvc6

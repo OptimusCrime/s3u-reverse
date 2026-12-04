@@ -261,3 +261,9 @@
   holds each player's average ping (CNetThread::OnPingTimeReceived
   0x46ec90 writes it; PostStatus reports it): rename it to
   `average_ping` with its users.
+- r19-part2 did 0x4506c0 CLobbyManager's constructor, 0x43bf90
+  CCreatePlayerDialog's constructor, 0x44c020
+  CLobbyDialog::LayoutColumns, 0x44bb50 CLobbyDialog::LayoutChatZone and
+  0x444710 (std::string::equal_cstr). 0x4447a0, right after 0x444710, is
+  a missed function start (a CLobbyDialog member with an EH frame, reads
+  +0x5dfc, SetText on +0x2a5c): add an inventory row.
