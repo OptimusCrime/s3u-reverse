@@ -6563,3 +6563,34 @@ SPECS += [
          exempt_blocks=(0x447f29, 0x447fd6, 0x447fff, 0x44802e, 0x44825b, 0x44813e, 0x448148, 0x44814c, 0x448152,
                         0x4481ce)),
 ]
+
+
+# -- r18-part2: LobbyDialog_OnOptionBox (lobby_dialog_option_box.cpp). The
+# dialog at world 0: shared data +0xc8 -> +0x2000, mask +0x5e9c random; the
+# nine check boxes (+0x4d28 + 0x80 k) and the none/all buttons (+0x51a8,
+# +0x5228) have vbptrs to vbtables at +0x6000 + 8k (displacement 0x10); the
+# argument is one of their elements or anything. Every callee is probed
+# (__RTDynamicCast cdecl, Lobby_SetFlagBits stdcall). Exempt
+# (unreachable): the parts' null checks (0x444b8e, 0x444d03, 0x444d44,
+# 0x444d89: this + offset is never 0).
+P2_OPTION_PARTS = tuple(0x4d28 + 0x80 * k for k in range(9)) + (0x51a8, 0x5228)
+
+
+def p2_option_presets(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4), (0x5e9c, rng.getrandbits(10), 4)]
+    for k, offset in enumerate(P2_OPTION_PARTS):
+        out += [(offset + 4, WORLD_BASE + 0x6000 + 8 * k, 4), (0x6004 + 8 * k, 0x10, 4)]
+    return out
+
+
+SPECS += [
+    Spec("LobbyDialog_OnOptionBox", 0x00444b40, "thiscall",
+         [one_of(*[WORLD_BASE + offset + 4 + 0x10 for offset in P2_OPTION_PARTS], WORLD_BASE + 0x1234)],
+         presets=p2_option_presets,
+         callees={0x0061f9f0: (5, "cdecl", "probe"), 0x0041a9a0: (0, "thiscall", "probe"),
+                  0x0041aa20: (1, "thiscall", "probe"), 0x00444b00: (3, "stdcall", "probe"),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
+                  0x00413b70: (1, "thiscall", "probe")},
+         exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89)),
+]
