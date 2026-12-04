@@ -1541,4 +1541,7 @@ inline constexpr GameText kVisibleGroupsContains{0x7a229c};  // "vVisibleGroups.
 inline constexpr GameText kMsgIdBelowMax{0x7a3cb0};  // "msgid < UINT_MAX"
 // r18-part7: the user description data getters 0x5eae00 / 0x5ebbb0 (net/lobby_user_description_data.cpp)
 inline constexpr GameText kUserDescriptionFits{0x7a28ac};  // "GetSize () >= pos + GetUserDescriptionDatasize ()"
+// r18-part7: Lobby::CLMIdList::GetIds 0x5e9b70 (net/lobby_read_id_list.cpp)
+inline constexpr GameText kIdListHasCount{0x7a280c};  // "GetSize () >= sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)"
+inline constexpr GameText kIdListSizeMatches{0x7a27a0};  // "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (int) + entries * sizeof"
 }  // namespace s3re::game::texts
