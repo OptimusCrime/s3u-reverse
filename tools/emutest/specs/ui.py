@@ -6367,3 +6367,57 @@ SPECS += [
                                                            serial_string(machine, args[2]), args[3])),
                   0x00416140: (2, "thiscall", "probe")}),
 ]
+
+
+# -- r18-part1: GameSettings::ApplySlotInfo (game_settings_slot_info.cpp).
+# The settings at world 0: the player vector (+0x58) and the team vector
+# (+0x3c) with FAKE_VTABLE (slot 1 notify, slot 3 find: the local team and
+# &index recorded by contents, none of the team's bytes: its constructor
+# is probed), blocks at +0x2000 / +0x2600, lengths 0..6 / 0..4. The slot
+# info is the first six dwords (party 0..6 in the byte at +6). Probed:
+# IndexCheck (index h % 6), the party getter (-1 or 0..3), the CTeam
+# constructor / destructor, insertAt (recorded with "local"; grows the team
+# vector's length by one so that the loop ends), the resizes (0 or 1),
+# AddPlayerId, Set, AttachNetPlayer, LogSlot. Dead: the team lookup's
+# out-of-range and growth paths (the loop leaves party < length:
+# 0x437157..0x43719f), the negative-index branches (the slot is a byte:
+# 0x437208, 0x4372c2, 0x43735a), the length clamp after resize (the length
+# is 0 there: 0x437343).
+def slot_info_presets(rng, pool, args):
+    return [(0x58, FAKE_VTABLE, 4), (0x60, WORLD_BASE + 0x2000, 4), (0x64, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x68, rng.randrange(7), 4), (0x6c, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x3c, FAKE_VTABLE, 4), (0x44, WORLD_BASE + 0x2600, 4), (0x48, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x4c, rng.randrange(7), 4), (0x50, rng.choice([0, rng.randrange(5)]), 4)]
+
+
+def slot_info_insert(machine, ecx, args, h):
+    length = int.from_bytes(machine.guest_read(WORLD_BASE + 0x50, 4), "little")
+    machine.guest_write(WORLD_BASE + 0x50, (length + 1).to_bytes(4, "little"))
+    return None
+
+
+def slot_info_word1(rng, pool):
+    slot = rng.choice([rng.randrange(8), rng.randrange(256)])
+    return (rng.getrandbits(32) & 0xFF0000FF) | (slot << 8) | (rng.randrange(7) << 16)
+
+
+SPECS += [
+    Spec("GameSettings_ApplySlotInfo", 0x00437080, "thiscall",
+         [anything, slot_info_word1, anything, anything, anything, anything, anything,
+          lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32), rng.getrandbits(32) & ~0xFF])],
+         presets=slot_info_presets, virtuals={0x4: 1, 0xc: (3, {0: 0, 2: 4})},
+         exempt_blocks=(0x437157, 0x43715b, 0x437170, 0x43717d, 0x437181, 0x437195, 0x437199, 0x43719d, 0x43719f,
+                        0x437208, 0x4372c2, 0x437343, 0x43735a),
+         callees={0x00437950: (1, "thiscall", lambda h: h % 6),
+                  0x0049f590: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 2 else (h >> 1) % 4),
+                  0x004a02d0: (1, "thiscall", "probe"),
+                  0x00438090: (2, "thiscall", "probe", slot_info_insert, lambda machine, ecx, args: (args[0], "local")),
+                  0x004a04d0: (0, "thiscall", "probe"),
+                  0x004382a0: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x00438070: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x00437820: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x004a06d0: (1, "thiscall", "probe"),
+                  0x0049f120: (9, "thiscall", "probe"),
+                  0x0049f190: (4, "thiscall", "probe"),
+                  0x004a01c0: (0, "thiscall", "probe")}),
+]
