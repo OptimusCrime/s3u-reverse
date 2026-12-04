@@ -1629,3 +1629,4 @@ address,name,type,status,notes
 0x007a1d78,texts::kLpFromIsServer,char[],identified,"String ""lpFrom == lpServer"" (the ASSERT of CLobbySession's message handlers that the sender is the server). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a2278,texts::kNotVisibleGroup,char[],identified,"String ""! vVisibleGroups.contains (group)"" (the ASSERT of CGroup::AddVisibleGroup 0x5db880). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1df4,texts::kIndexFound,char[],identified,"String ""index != -1"" (the ASSERT of CLobbySession's message handlers that the named group exists). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
+0x007a205c,texts::kLogRemoveGroupFromGroup,char[],identified,"String ""LOB: OnRemoveGroupFromGroup %i %i"" (CLobbySession::vf27_sub48's DebugLog). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."

@@ -1535,4 +1535,5 @@ inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's ad
 inline constexpr GameText kLpFromIsServer{0x7a1d78};  // "lpFrom == lpServer" (CLobbySession's handlers' ASSERT)
 inline constexpr GameText kNotVisibleGroup{0x7a2278};  // "! vVisibleGroups.contains (group)" (CGroup::AddVisibleGroup's ASSERT)
 inline constexpr GameText kIndexFound{0x7a1df4};  // "index != -1" (CLobbySession's handlers' ASSERT)
+inline constexpr GameText kLogRemoveGroupFromGroup{0x7a205c};  // "LOB: OnRemoveGroupFromGroup %i %i"
 }  // namespace s3re::game::texts
