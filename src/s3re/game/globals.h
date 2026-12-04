@@ -1175,5 +1175,10 @@ struct CxxExceptionRecordTemplate {
 };
 static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
 inline constexpr GameGlobal<const CxxExceptionRecordTemplate> g_cxxExceptionTemplate{0x65db90};
+// --- netdialogs-r17 ---
+// Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
+using MciSendStringAImport = std::uint32_t(__stdcall*)(const char* command, char* returnString,
+                                                       std::uint32_t returnLength, void* callbackWindow);
+inline constexpr GameGlobal<MciSendStringAImport> g_importMciSendStringA{0x655370};  // from _INMM.dll
 
 }  // namespace s3re::game

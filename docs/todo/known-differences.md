@@ -325,3 +325,10 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+
+- **Menus::StopBriefingAudio 0x4979e0 (netdialogs-r17):** the allocator
+  bytes of its two local strings are uninitialized stack bytes in the
+  original (`[esp+3]`, `[esp+0Bh]`), 0 in ours. They never leave the
+  function (the strings are destroyed before it returns; MSVC 6's
+  allocator is never read), so nothing is masked; rule "Uninitialized
+  stack data in general" (docs/reimplementation_notes.md).

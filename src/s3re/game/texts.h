@@ -1472,4 +1472,10 @@ inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
 inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
+// netdialogs-r17: the MCI commands of Menus::PlayBriefingAudio / StopBriefingAudio.
+inline constexpr GameText kMciOpen{0x69f73c};                // "open "
+inline constexpr GameText kMciAliasBriefing{0x69f724};       // " alias siedler3briefing"
+inline constexpr GameText kMciPlayBriefing{0x69f70c};        // "play siedler3briefing"
+inline constexpr GameText kMciStopBriefing{0x69f75c};        // "stop siedler3briefing"
+inline constexpr GameText kMciCloseBriefing{0x69f744};       // "close siedler3briefing"
 }  // namespace s3re::game::texts

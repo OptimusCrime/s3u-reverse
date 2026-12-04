@@ -5991,3 +5991,38 @@ SPECS += [
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,)),
 ]
+
+
+# -- netdialogs-r17: CLoadGameDialog::OnTabButton (load_game_dialog_members.cpp):
+# `this` at WORLD_BASE, the Campaigns button's vbptr (+0x84c) -> a vbtable
+# at +0x900 whose entry [1] is 0x40 (its element at +0x88c); the sender
+# that element or random. The cast, IsChecked and FillList probed;
+# SetChecked recorded with its argument's low byte only (the original
+# builds it with `sete dl`, the rest of EDX left over). Dead: the null
+# check of the button member (0x47a805).
+def ltab_presets(rng, pool, args):
+    return [(0x84c, WORLD_BASE + 0x900, 4), (0x904, 0x40, 4), (0x11c, rng.randrange(256), 1)]
+
+
+# WCValSkipListDictIter<int, String>::value (string_dict_iter_value.cpp):
+# the iterator at WORLD_BASE, its link (+0xc) 0 or 0x10 bytes past a
+# random String at STRING_OTHER; the result at STRING_RESULT. The string
+# code runs for real. Dead: the inlined erase of the empty local's
+# characters (0x499f16, 0x499f3f; the local is always empty).
+def dict_value_presets(rng, pool, args):
+    fields, _ = string_fields(rng, STRING_OTHER, STRING_OTHER_BUFFER)
+    link = 0 if rng.random() < 0.3 else WORLD_BASE + STRING_OTHER + 0x10
+    return fields + [(0xc, link, 4)]
+
+
+SPECS += [
+    Spec("LoadGameDialog_OnTabButton", 0x0047a7d0, "fastcall",
+         [one_of(WORLD_BASE), anything,
+          lambda rng, pool: rng.choice([WORLD_BASE + 0x88c, WORLD_BASE + 0x88c, rng.getrandbits(32)])],
+         presets=ltab_presets, exempt_blocks=(0x0047a805,),
+         callees={0x0061f9f0: (5, "cdecl", "probe"), 0x0041a9a0: (0, "thiscall", "probe"),
+                  0x0041aa20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0] & 0xFF,)),
+                  0x0047a7b0: (0, "thiscall", "probe")}),
+    Spec("StringDictIter_Value", 0x00499e40, "fastcall", [one_of(WORLD_BASE), anything, one_of(STRING_RESULT_PTR)],
+         presets=dict_value_presets, globals=null_string_count, exempt_blocks=(0x00499f16, 0x00499f3f)),
+]
