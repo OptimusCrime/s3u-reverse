@@ -1639,3 +1639,7 @@ address,name,type,status,notes
 0x00657784,vtables::kWCValSkipListDictIter_ulong_CSyncInfo,vtable,identified,"vtable of the iterator over CNetSession's sync dictionary (0x472780). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
 0x0069cd30,texts::kNetOnNetAcknowledge,char[],identified,"String ""NET: OnNetAcknowledge %i %i %i"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."
 0x0069cd04,texts::kNetAcknowledgeRefused,char[],identified,"String ""NET: Acknowledge due to TTP not accepted"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."
+0x0069cd90,texts::kNetExecuteTo,char[],identified,"String ""NET: ExecuteTo: %u"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
+0x0069cd78,texts::kNetReq2Null,char[],identified,"String ""NET: req2 == NULL"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
+0x0069cd50,texts::kNetExecuteToRefused,char[],identified,"String ""NET: ExecuteTo due to TTP not accepted"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
+0x0069cd8c,texts::kReq,char[],identified,"String ""req"" (CNetThread::OnNetExecuteTo 0x46d370: its out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."

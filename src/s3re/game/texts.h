@@ -1539,4 +1539,9 @@ inline constexpr GameText kNetAddingDelSync{0x69d708};      // "NET: Adding Del-
 // r18-part4: CNetThread::OnNetAcknowledge (0x46d190)
 inline constexpr GameText kNetOnNetAcknowledge{0x69cd30};    // "NET: OnNetAcknowledge %i %i %i"
 inline constexpr GameText kNetAcknowledgeRefused{0x69cd04};  // "NET: Acknowledge due to TTP not accepted"
+// r18-part4: CNetThread::OnNetExecuteTo (0x46d370)
+inline constexpr GameText kNetExecuteTo{0x69cd90};          // "NET: ExecuteTo: %u"
+inline constexpr GameText kNetReq2Null{0x69cd78};           // "NET: req2 == NULL"
+inline constexpr GameText kNetExecuteToRefused{0x69cd50};   // "NET: ExecuteTo due to TTP not accepted"
+inline constexpr GameText kReq{0x69cd8c};                   // "req" (its out-of-memory throw)
 }  // namespace s3re::game::texts
