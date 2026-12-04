@@ -448,3 +448,24 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **RequestCreateSessionTCP's by-value string (r18-part3):**
+  CMenuSharedData::RequestCreateSessionTCP 0x467c80
+  (net/menu_shared_create_tcp.cpp) passes the CTCPConnectionShortcut
+  constructor 0x5bacb0 a std::string by value whose first dword is the
+  allocator byte plus three uninitialized frame bytes (ours 0); the
+  constructor never reads them. The test masks exactly those bytes.
+- **SendStepMessages' frame bytes (r18-part3):** CNetThread::SendStepMessages
+  0x46b270 (net/net_thread_send_steps.cpp) passes Net_sub_46b5d0 its
+  flag as a dword whose upper three bytes are uninitialized frame bytes
+  (ours 0; the callee tests the low byte only), and its 0x58-byte status
+  buffer is uninitialized unless FillPingInfo filled it (ours zeroed;
+  0x46b5d0 reads it only with the flag; Net_sub_46b940 gets it on the
+  client path, not analysed yet). The test masks both.
+- **EnterSession's allocator bytes (r18-part3):** Menus::CNetThread::EnterSession
+  0x460e80 (net/menu_net_thread_enter.cpp) builds two empty strings whose
+  allocator bytes come from never-written frame bytes (ours 0); the test
+  compares CreateLocalPlayer's string arguments without that byte.
+- **LeaveSession's allocator byte (r18-part3):** Menus::CNetThread::LeaveSession
+  0x461c00 (net/menu_net_thread_leave.cpp) builds string("") with the
+  allocator byte of a never-written frame byte (ours 0); its only user,
+  CLobbyManager::ChangeState, never reads it.

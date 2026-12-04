@@ -13,14 +13,14 @@
 //   Net_sub_46de70, Net_sub_46e290. With d = +0x378 - +0x234: d >= +0x230
 //   (signed) sets +0x23c; when +0x23c is set, d >= +0x238 and (+0xa4 or
 //   +0xa0 is set): the log "NET: Transfer at %u" (the local player's step,
-//   +0x1d4[+0x9c]) when +0x88, Net_sub_46b270 (the transfer) and +0x234 =
+//   +0x1d4[+0x9c]) when +0x88, CNetThread::SendStepMessages 0x46b270 (the transfer) and +0x234 =
 //   +0x378. Then +0x23c = 0. EAX: CGameThread::Main ignores it.
 // CNetThread::ProcessLogicMessages (0x0046ac80; was Net_sub_46ac80): while
 //   the logic -> net queue (+0x48) has messages (+0x24): the first dword
 //   (MessageQueue::Pop 0x430980), with a size (byte 2) whose dword count
 //   (size >> 2) is 2 or more the rest of the message, into a 100-dword
 //   buffer; by type (byte 0): 5 MarkPlayerAndUpdate 0x46c6c0, 6
-//   Net_sub_46c6e0, 0x20 Net_sub_46c170, 0x21 Net_sub_46c3d0 (each with
+//   CNetThread::SendToPlayerMask 0x46c6e0, 0x20 CNetThread::OnLogicCurrentStep 0x46c170, 0x21 CNetThread::OnLogicRequest 0x46c3d0 (each with
 //   the message); else Win32::ThrowAssertmentFailed("Ungültige
 //   Logiknachricht", "E:\Siedler3\Dirk\Net.cpp", 499). EAX: Step ignores it.
 // CNetThread::ReceivePackets (0x0046ada0; was Net_sub_46ada0): while the
@@ -90,7 +90,7 @@ constexpr std::uintptr_t kProcessLogicMessages = 0x0046ac80;    // ours, below
 constexpr std::uintptr_t kPlayEventsFromFile = 0x0046b080;      // CNetThread::PlayEventsFromFile
 constexpr std::uintptr_t kNet46de70 = 0x0046de70;               // Net_sub_46de70
 constexpr std::uintptr_t kNet46e290 = 0x0046e290;               // Net_sub_46e290
-constexpr std::uintptr_t kTransfer = 0x0046b270;                // Net_sub_46b270 (the transfer)
+constexpr std::uintptr_t kTransfer = 0x0046b270;                // CNetThread::SendStepMessages (the transfer)
 constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop (ours)
 constexpr std::uintptr_t kQueuePush = 0x004309c0;               // MessageQueue::Push (ours)
 constexpr std::uintptr_t kMarkPlayerAndUpdate = 0x0046c6c0;     // ours (net_small.cpp)

@@ -36,7 +36,7 @@
 //   (each link 8 bytes from the list's allocator +0x10, a __fastcall with
 //   ECX = 8, or operator new: {0, element}, WCIsvList::insert 0x60b430,
 //   list +8 = the link; none: the error hook 0x59f200); then with +0xf0 set
-//   Menu_sub_460e80; DebugLog "Menus::CNetThread: Initialisierung
+//   Menus::CNetThread::EnterSession 0x460e80; DebugLog "Menus::CNetThread: Initialisierung
 //   abgeschlossen". EAX: Execute ignores it.
 // Menus::CNetThread::PollSession (0x004625e0; was Menu_sub_4625e0): reads
 //   the shared data's requested state (+8) under its lock (Lock 0x467290 /
@@ -103,7 +103,7 @@ constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::inser
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
-constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menu_sub_460e80
+constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession
 constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // Net_sub_4715b0
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
@@ -144,7 +144,7 @@ struct MenuNetThread {
     String session_name;            // +0xc0 its string
     String text_d0;                 // +0xd0
     String text_e0;                 // +0xe0
-    std::uint8_t start_flag;        // +0xf0 OnStart calls Menu_sub_460e80
+    std::uint8_t start_flag;        // +0xf0 OnStart calls Menus::CNetThread::EnterSession 0x460e80
     std::uint8_t unk0f1[3];
     std::int32_t poll_countdown;    // +0xf4 PollSession: polls left without waiting
     std::uint32_t poll_time;        // +0xf8 PollSession: the last poll

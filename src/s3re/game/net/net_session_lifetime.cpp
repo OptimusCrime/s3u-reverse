@@ -13,7 +13,7 @@
 //   CNetSession (0x657700). EAX: this.
 // CNetSession::CloseSession (0x00470170; was Net_sub_470170; callers
 //   CConsoleThread::vf04 0x404b60, CConsoleThread::LeaveGame 0x405990 (which
-//   returns its EAX) and Menu_sub_461c00): under the game settings' lock
+//   returns its EAX) and Menus::CNetThread::LeaveSession 0x461c00): under the game settings' lock
 //   (CLock(ReturnThis(&g_gameSettings)) 0x60da00): DebugLog "NET:
 //   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
 //   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);

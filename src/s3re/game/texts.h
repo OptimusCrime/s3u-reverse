@@ -1554,4 +1554,11 @@ inline constexpr GameText kHelpRecord{0x6961c0};  // "  -record ..." (ParseComma
 inline constexpr GameText kHelpNetMon{0x696180};  // "  -netmon ..." (ParseCommandLine)
 inline constexpr GameText kHelpDebug{0x696144};  // "  -debug ..." (ParseCommandLine)
 inline constexpr GameText kHelpCdAudio{0x6960e4};  // "  -cdaudioXY ..." (ParseCommandLine)
+inline constexpr GameText kNetOnLogicCurrentStep{0x69cb80};  // "NET: OnLogicCurrentStep: %u max: %u"
+inline constexpr GameText kNetOnLogicRequest{0x69cbd4};      // "NET: OnLogicRequest %i %i"
+inline constexpr GameText kNetLogicRequestBuffered{0x69cba4};  // "NET: LogicRequest buffered due to TTP"
+inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text)
+inline constexpr GameText kNetUnsentAnnounces{0x69cb0c};  // "NET: Did not send %i accounces"
+inline constexpr GameText kNetBundleServerLog{0x69cad8};  // "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"
+inline constexpr GameText kNetBundleClientLog{0x69cb2c};  // "NET: BundleNetDataClient %i %i"
 }  // namespace s3re::game::texts
