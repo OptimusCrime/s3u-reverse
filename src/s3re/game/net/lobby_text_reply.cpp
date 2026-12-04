@@ -1,0 +1,639 @@
+// LobbyClient::priv::CLobbySession::vf34_sub48, ours OnTextMessage
+// (0x005d8270) (Dirk\lobbyclient.cpp; r18-part6): thiscall on the
+// Lobby::CLMMessageHandler base (+0x48 of the session) (sender, message)
+// ret 8. The handler of the lobby server's answer to GetTextMessage
+// (0x5cb4d0, lobby_session_logout.cpp): it stores the text and its
+// arguments for the id GetTextMessage asked for.
+//
+// - ASSERT(lpFrom == lpServer): when the sender is not the session's server
+//   connection (+0x58), the inlined assertion builds the file string
+//   ("E:\Siedler3\Dirk\lobbyclient.cpp" 0x7a1888: _Tidy(false) 0x402170,
+//   a temporary _Tidy(false) + assign(text, strlen) 0x4021c0, a second
+//   temporary copied from it (0x4078a0 (first, 0, npos)), the file string
+//   assign(second, 0, npos) 0x401d60, both temporaries _Tidy(true)) and the
+//   condition string ("lpFrom == lpServer" 0x7a1d78: _Tidy(false); a
+//   temporary from the C string 0x407a50, a second copied from it 0x4078a0,
+//   assign 0x401d60, both _Tidy(true)), then Lobby::ThrowDataError
+//   (0x5ffcc0, ECX the condition, EDX the file, line 2050). Never returns.
+//   Every string's allocator byte is the sender's low byte, except the two
+//   temporaries of the condition string (uninitialized frame bytes; they
+//   are never copied or compared, so not observable).
+// - The message's id (Lobby::ReadMessageDword 0x5e9b60) compared with the id
+//   asked for (+0x1a4): different -> EAX the id, nothing else.
+// - Equal: the text (CLMMessage21::GetText 0x5e9fc0 into a local string)
+//   assigned to the name (+0x1a8; 0x401d60 (text, 0, npos)), the local
+//   destroyed (erase(0, npos) 0x407b10, _Tidy(true)); the argument list
+//   (CLMTextList::GetTextList 0x5ea0f0 into a local WCValVector<String>)
+//   assigned to +0x1b8 (operator= inlined as in GetTextMessage: unless the
+//   same object, resize(0) 0x40a580 and, when non-zero with a length,
+//   length 0; base_copy 0x40a380; grow copied; the length copied with a
+//   block, else 0); the local's vtable set to WCVectorBase<String>
+//   (0x655a24) and its base destructor 0x414770 called. EAX: that
+//   destructor's.
+// Unwinding (EH map 0x6867d8, 13 states): the assertion's strings by stage
+// (the file with _Tidy(true) 0x401d20 until the condition string exists,
+// then with ~string 0x401b60; the temporaries with 0x401d20; the condition
+// string 0x401d20 while it is built, 0x401b60 during the throw); on the
+// main path the text local (0x401b60, 0x401d20 while it is destroyed) and
+// the list local (~WCValOrderedVector<String> 0x409d50).
+
+#include "game/net/lobby_client_layout.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+#include "watcom/vector_base.h"
+
+#include <windows.h>
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+using lobby::LobbySession;
+
+using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
+
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
+
+namespace {
+
+// The session's text-message fields (as in lobby_session_logout.cpp's
+// LogoutFields).
+#pragma pack(push, 1)
+struct TextFields {
+    std::uint8_t unk000[0x1a4];
+    std::uint32_t textId;          // +0x1a4 the id GetTextMessage asked for (-1: none)
+    msvc6::String text;            // +0x1a8 the text ("" until it arrived)
+    watcom::VectorBase arguments;  // +0x1b8 WCValVector<String>: the text's arguments
+};
+#pragma pack(pop)
+static_assert(offsetof(TextFields, textId) == 0x1a4);
+static_assert(offsetof(TextFields, text) == 0x1a8);
+static_assert(offsetof(TextFields, arguments) == 0x1b8);
+
+constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy(bool)
+constexpr std::uintptr_t kStringAssignText = 0x004021c0;     // std::string::assign(const char*, n)
+constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // std::string::assign(const string&, pos, n)
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;       // std::string::_Tidy(true), out of line
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
+constexpr std::uintptr_t kStringSubstr = 0x004078a0;         // std::string(const string&, pos, n, alloc)
+constexpr std::uintptr_t kStringFromText = 0x00407a50;       // std::string(const char*, alloc)
+constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase(pos, n)
+constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;       // Lobby::ThrowDataError (fastcall, line)
+constexpr std::uintptr_t kReadMessageDword = 0x005e9b60;     // Lobby::ReadMessageDword (the message's id)
+constexpr std::uintptr_t kGetText = 0x005e9fc0;              // Lobby::CLMMessage21::GetText (hidden result)
+constexpr std::uintptr_t kGetTextList = 0x005ea0f0;          // Lobby::CLMTextList::GetTextList (hidden result)
+constexpr std::uintptr_t kStringVectorResize = 0x0040a580;   // WCValVector<String>::resize
+constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
+constexpr std::uintptr_t kStringBareDestroy = 0x00414770;    // ~WCBareVectorBase<String>
+constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;  // ~WCValOrderedVector<String> (the EH map's)
+
+constexpr std::int32_t kAssertLine = 2050;  // ASSERT(lpFrom == lpServer)'s line in lobbyclient.cpp
+
+using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c);
+using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d);
+using ThrowFn = void(__fastcall*)(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
+
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
+    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                   std::uint32_t d) {
+    return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
+}
+
+// The assertion's frame: the two strings and their temporaries.
+struct AssertFrame {
+    msvc6::String text;       // the condition
+    msvc6::String file;       // the source file
+    msvc6::String fileFirst;  // the file's temporaries
+    msvc6::String fileSecond;
+    msvc6::String textSecond;  // the condition's temporaries
+    msvc6::String textFirst;
+};
+
+// The EH map's stages of the assertion (0x6867d8 states 0..7).
+enum AssertStage : int {
+    kNone = -1,
+    kFileBuilt = 0,
+    kFileFirstBuilt = 1,
+    kFileSecondBuilt = 2,
+    kFileDone = 3,
+    kTextBuilt = 4,
+    kTextFirstBuilt = 5,
+    kTextSecondBuilt = 6,
+    kThrowing = 7,
+};
+
+void UnwindAssert(int stage, AssertFrame* frame) {
+    switch (stage) {
+    case kFileSecondBuilt:
+        Call(kStringTidyFree, Address(&frame->fileSecond));
+        [[fallthrough]];
+    case kFileFirstBuilt:
+        Call(kStringTidyFree, Address(&frame->fileFirst));
+        [[fallthrough]];
+    case kFileBuilt:
+        Call(kStringTidyFree, Address(&frame->file));
+        return;
+    case kTextSecondBuilt:
+        Call(kStringTidyFree, Address(&frame->textSecond));
+        [[fallthrough]];
+    case kTextFirstBuilt:
+        Call(kStringTidyFree, Address(&frame->textFirst));
+        [[fallthrough]];
+    case kTextBuilt:
+        Call(kStringTidyFree, Address(&frame->text));
+        Call(kStringDestroy, Address(&frame->file));
+        return;
+    case kThrowing:
+        Call(kStringDestroy, Address(&frame->text));
+        [[fallthrough]];
+    case kFileDone:
+        Call(kStringDestroy, Address(&frame->file));
+        return;
+    default:
+        return;
+    }
+}
+
+// How the condition string's first temporary is made.
+enum class ConditionTemp { FromText, TidyAssign };
+
+// One inlined ASSERT of Dirk\lobbyclient.cpp: the file and condition
+// strings (each through two temporaries) and the thrower.
+struct AssertSite {
+    const char* condition;
+    ConditionTemp conditionTemp;
+    std::uintptr_t thrower;  // Lobby::ThrowDataError 0x5ffcc0 or ThrowSyncError 0x600170
+    std::int32_t line;
+};
+
+// `target` (already _Tidy(false)) = `text` through a temporary made from the
+// C string and a copy of it; the stages of the first and second temporary.
+void AssignThroughTemporaries(msvc6::String* target, msvc6::String* first, msvc6::String* second, const char* text,
+                              std::uint8_t allocator, bool fromText, int firstStage, int secondStage, int doneStage,
+                              volatile int* stage) {
+    const std::uint32_t npos = msvc6::detail::Npos();
+    // The temporaries' allocator arguments are uninitialized frame bytes in
+    // the original (never copied anywhere observable).
+    std::uint8_t temporaryAllocator = 0;
+    if (fromText) {
+        Call(kStringFromText, Address(first), Address(text), Address(&temporaryAllocator));
+    } else {
+        first->allocator = allocator;
+        Call(kStringTidy, Address(first), 0);
+        Call(kStringAssignText, Address(first), Address(text), static_cast<std::uint32_t>(std::strlen(text)));
+    }
+    *stage = firstStage;
+    Call(kStringSubstr, Address(second), Address(first), 0, npos, Address(&temporaryAllocator));
+    *stage = secondStage;
+    Call(kStringAssignSubstr, Address(target), Address(second), 0, npos);
+    *stage = firstStage;
+    Call(kStringTidy, Address(second), 1);
+    *stage = doneStage;
+    Call(kStringTidy, Address(first), 1);
+}
+
+void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t allocator, volatile int* stage) {
+    frame->file.allocator = allocator;
+    Call(kStringTidy, Address(&frame->file), 0);
+    *stage = kFileBuilt;
+    AssignThroughTemporaries(&frame->file, &frame->fileFirst, &frame->fileSecond,
+                             texts::kLobbyClientSourceFile.c_str(), allocator, false, kFileFirstBuilt,
+                             kFileSecondBuilt, kFileBuilt, stage);
+    frame->text.allocator = allocator;
+    *stage = kFileDone;
+    Call(kStringTidy, Address(&frame->text), 0);
+    *stage = kTextBuilt;
+    AssignThroughTemporaries(&frame->text, &frame->textFirst, &frame->textSecond, site.condition, allocator,
+                             site.conditionTemp == ConditionTemp::FromText, kTextFirstBuilt, kTextSecondBuilt,
+                             kTextBuilt, stage);
+}
+
+// A failed ASSERT: throws (the thrower never returns). `allocator`: the
+// strings' allocator byte (the original's: a frame byte holding the
+// function's first argument).
+void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
+    AssertFrame frame{};
+    volatile int stage = kNone;
+    __try {
+        BuildAssertStrings(&frame, site, allocator, &stage);
+        stage = kThrowing;
+        reinterpret_cast<ThrowFn>(site.thrower)(&frame.text, &frame.file, site.line);
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindAssert(stage, &frame);
+        }
+    }
+}
+
+// ASSERT(lpFrom == lpServer) of the handler.
+void AssertFromServer(std::uint8_t allocator) {
+    AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kAssertLine}, allocator);
+}
+
+// The received text into the session's text string.
+void TakeText(TextFields* fields, std::uint32_t message) {
+    msvc6::String local;
+    const std::uint32_t text = Call(kGetText, message, Address(&local));
+    volatile bool destroying = false;
+    __try {
+        Call(kStringAssignSubstr, Address(&fields->text), text, 0, msvc6::detail::Npos());
+        destroying = true;
+        Call(kStringErase, Address(&local), 0, msvc6::detail::Npos());
+        Call(kStringTidy, Address(&local), 1);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(destroying ? kStringTidyFree : kStringDestroy, Address(&local));
+        }
+    }
+}
+
+// WCValVector<String>::operator= inlined.
+void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source) {
+    if (target == source) {
+        return;
+    }
+    if (Call(kStringVectorResize, Address(target), 0) != 0 && target->length > 0) {
+        target->length = 0;
+    }
+    Call(kStringVectorBaseCopy, Address(target), Address(source));
+    target->grow = source->grow;
+    target->length = target->data != 0 ? source->length : 0;
+}
+
+// The received arguments into the session's list; EAX the local list's
+// destructor's.
+std::uint32_t TakeArguments(TextFields* fields, std::uint32_t message) {
+    watcom::VectorBase local;
+    const std::uint32_t list = Call(kGetTextList, message, Address(&local));
+    __try {
+        AssignStrings(&fields->arguments, static_cast<const watcom::VectorBase*>(AsPointer(list)));
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kStringVectorDestroy, Address(&local));
+        }
+    }
+    local.vtable = vtables::kWCVectorBase_String;
+    return Call(kStringBareDestroy, Address(&local));
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005d8270, LobbyClient_CLobbySession_vf34_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf34_sub48,
+          LobbyClient_CLobbySession_vf34_sub48);
+
+// Purpose: receives the lobby server's answer to a text-message request
+// (GetTextMessage): when it is the text asked for, keeps its text and
+// arguments for GetTextMessage to hand out.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    auto* const fields = reinterpret_cast<TextFields*>(session);
+    if (sender != session->connectionArg) {
+        AssertFromServer(static_cast<std::uint8_t>(sender));
+    }
+    const std::uint32_t id = Call(kReadMessageDword, message);
+    if (id != fields->textId) {
+        return id;
+    }
+    TakeText(fields, message);
+    return TakeArguments(fields, message);
+}
+
+namespace {
+
+constexpr std::uintptr_t kThrowSyncError = 0x00600170;  // Lobby::ThrowSyncError (fastcall, line)
+constexpr std::uintptr_t kGroupInsertAt = 0x004591f0;   // WCValOrderedVector<CGroup>::insertAt (index, value)
+constexpr std::int32_t kNotVisibleLine = 2470;          // ASSERT(! vVisibleGroups.contains (group))'s line
+constexpr std::uint32_t kFindExact = 0;     // the vector's slot 3 mode of contains
+constexpr std::uint32_t kFindInsert = 3;    // the mode giving the insertion position
+constexpr std::uint32_t kFindSlot = 3;      // the vector's slot (+0xc): find (value, mode, &index)
+
+// The CGroup's visible-groups vector.
+#pragma pack(push, 1)
+struct GroupVisibleFields {
+    std::uint8_t unk000[0xb8];
+    watcom::VectorBase visibleGroups;  // +0xb8 WCValOrderedVector<CGroup> (sorted through slot 3)
+};
+#pragma pack(pop)
+static_assert(offsetof(GroupVisibleFields, visibleGroups) == 0xb8);
+
+using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t value,
+                                          std::uint32_t mode, std::uint32_t* index);
+
+std::uint32_t Find(watcom::VectorBase* vector, std::uint32_t value, std::uint32_t mode, std::uint32_t* index) {
+    const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(vector->vtable));
+    return reinterpret_cast<FindFn>(vtable[kFindSlot])(vector, nullptr, value, mode, index);
+}
+
+}  // namespace
+
+using AddVisibleGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t group);
+std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* edx, std::uint32_t group);
+
+S3RE_HOOK(0x005db880, LobbyClient_CGroup_AddVisibleGroup, AddVisibleGroupFn, Original_LobbyClient_CGroup_AddVisibleGroup,
+          LobbyClient_CGroup_AddVisibleGroup);
+
+// Purpose: adds a group to this group's sorted list of visible groups
+// (asserting that it isn't there yet); used by the lobby protocol's group
+// list handlers (vf07 / vf08).
+std::uint32_t __fastcall LobbyClient_CGroup_AddVisibleGroup(void* self, void* /*edx*/, std::uint32_t group) {
+    watcom::VectorBase* const groups = &static_cast<GroupVisibleFields*>(self)->visibleGroups;
+    if (groups->length != 0) {
+        std::uint32_t found = 0;
+        if (Find(groups, group, kFindExact, &found) != 0) {
+            AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, kThrowSyncError, kNotVisibleLine},
+                         static_cast<std::uint8_t>(group));
+        }
+    }
+    std::uint32_t position = 0;
+    if (groups->length > 0) {
+        Find(groups, group, kFindInsert, &position);
+    }
+    return Call(kGroupInsertAt, Address(groups), position, group);
+}
+
+// ---------------------------------------------------------------------------
+// Tests
+// ---------------------------------------------------------------------------
+//
+// LobbyTextReply: the handler on a random session in the scene kit's scene
+// (self = scene +0x48). Stubs: ReadMessageDword (the asked id 2 times in 3),
+// GetText (a random string over a scene buffer), GetTextList (a random
+// vector header in the local), the vector members, ThrowDataError (always
+// throws a game C++ exception); any stub may throw. The string members run
+// for real on the scene heap. The sender is the server 4 times in 5.
+// Compared (scene::Same): EAX, the exception, the stub calls, the heap log
+// and arena (the assertion's strings), the scene.
+
+namespace {
+
+constexpr std::uint32_t kMessageAt = 0x3000;
+constexpr std::uint32_t kTextBufferAt = 0x3100;
+constexpr std::uint32_t kNameBufferAt = 0x3200;
+constexpr std::uint32_t kCountFrozen = 0xFF;
+
+std::uint32_t g_calls = 0;
+std::uint32_t g_throwAt = 0;
+
+void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
+
+void ThrowGameException() {
+    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
+    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+    static std::uintptr_t vtable[1] = {};
+    static std::uintptr_t object[2] = {};
+    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
+    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
+    void* thrown = object;
+    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(&thrown,
+                                                     reinterpret_cast<const void*>(throw_info::kCHResultPointer));
+}
+
+void MaybeThrow() {
+    if (++g_calls == g_throwAt) {
+        ThrowGameException();
+    }
+}
+
+// A random string: null, or over a scene buffer (count byte, characters, a
+// zero at or after its length).
+void PutRandomString(msvc6::String* string, std::uint32_t bufferAt) {
+    test::Rng& rng = test::scene::Current().rng;
+    string->allocator = static_cast<std::uint8_t>(rng.Next32());
+    if (rng.Chance(1, 5)) {
+        string->ptr = nullptr;
+        string->len = 0;
+    } else {
+        std::uint8_t* const buffer = test::scene::ScenePtr(bufferAt);
+        buffer[0] = rng.Chance(1, 3) ? 0 : (rng.Chance(1, 4) ? kCountFrozen : static_cast<std::uint8_t>(rng.Below(4)));
+        const std::uint32_t length = rng.Below(20);
+        const std::uint32_t zeroAt = length + (rng.Chance(1, 4) ? rng.Below(4) : 0);
+        for (std::uint32_t i = 0; i < zeroAt; ++i) {
+            buffer[1 + i] = static_cast<std::uint8_t>(1 + rng.Below(255));
+        }
+        buffer[1 + zeroAt] = 0;
+        string->ptr = reinterpret_cast<char*>(buffer + 1);
+        string->len = length;
+    }
+    string->res = string->len + rng.Below(8);
+}
+
+void InstallStubs(test::CalleeStubs& stubs) {
+    using A = const std::uint32_t*;
+    auto plain = [](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        return test::scene::Current().rng.Next32();
+    };
+    stubs.Install<1, kThrowDataError>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+        ++g_calls;
+        ThrowGameException();
+        return 0;
+    });
+    stubs.Install<0, kReadMessageDword>([](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        return rng.Chance(2, 3) ? test::scene::Get32(offsetof(TextFields, textId)) : rng.Next32();
+    });
+    stubs.Install<1, kGetText>([](CGameData*, std::uint32_t, A a) {
+        MaybeThrow();
+        PutRandomString(static_cast<msvc6::String*>(AsPointer(a[0])), kTextBufferAt);
+        return a[0];
+    });
+    stubs.Install<1, kGetTextList>([](CGameData*, std::uint32_t, A a) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        auto* const v = static_cast<watcom::VectorBase*>(AsPointer(a[0]));
+        v->vtable = rng.Next32();
+        v->unk04 = rng.Next32();
+        v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+        v->capacity = rng.Next32();
+        v->filled = static_cast<std::int32_t>(rng.Below(5));
+        v->length = rng.Below(5);
+        v->grow = rng.Next32();
+        return a[0];
+    });
+    stubs.Install<1, kStringVectorResize>([](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        return rng.Chance(1, 3) ? 0u : rng.Next32();
+    });
+    stubs.Install<1, kStringVectorBaseCopy>([](CGameData* w, std::uint32_t self, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        auto* const v = static_cast<watcom::VectorBase*>(AsPointer(Address(w) + self));
+        if (Address(v) - Address(w) < test::scene::kSceneBytes) {
+            v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+        }
+        return rng.Next32();
+    });
+    stubs.Install<0, kStringBareDestroy>(plain);
+    stubs.Install<0, kStringVectorDestroy>(plain);
+}
+
+void Compare(test::Context& ctx, void* fn, int cases) {
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(initial.data(), initial.size());
+        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
+        auto* const fields = reinterpret_cast<TextFields*>(initial.data());
+        // The session's text: null or over a scene buffer.
+        if (rng.Chance(1, 4)) {
+            fields->text.ptr = nullptr;
+            fields->text.len = 0;
+        } else {
+            std::uint8_t* const buffer = initial.data() + kNameBufferAt;
+            buffer[0] = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(rng.Next32());
+            fields->text.len = rng.Below(16);
+            buffer[1 + fields->text.len] = 0;
+            fields->text.ptr = reinterpret_cast<char*>(test::scene::SceneAt(kNameBufferAt + 1));
+            fields->text.res = fields->text.len + rng.Below(8);
+        }
+        const std::uint32_t sender = rng.Chance(4, 5) ? session->connectionArg : rng.Next32();
+        test::scene::RunOptions options;
+        options.seed = rng.Next32();
+        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(8) : 0;
+        auto run = [&](void* f) {
+            g_calls = 0;
+            g_throwAt = throwAt;
+            test::CalleeStubs stubs;
+            InstallStubs(stubs);
+            return test::scene::Run(initial.data(), options, [&] {
+                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                                                        nullptr, sender, test::scene::SceneAt(kMessageAt));
+            }, &stubs);
+        };
+        const test::scene::Result a = run(reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf34_sub48));
+        const test::scene::Result b = run(fn);
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "vf34_sub48", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the arguments' length always copied.
+std::uint32_t __fastcall WrongTextReply(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
+    auto* const fields =
+        reinterpret_cast<TextFields*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    const std::uint32_t eax = LobbyClient_CLobbySession_vf34_sub48(self, edx, sender, message);
+    if (fields->arguments.data == 0) {
+        fields->arguments.length = 1;
+    }
+    return eax;
+}
+
+// LobbyGroupVisible: AddVisibleGroup on a random CGroup in the scene; the
+// vector's vtable the kit's logging one (slot 3 returns found 1 time in 3
+// and writes a random index), insertAt and ThrowSyncError stubs (the
+// latter always throws), the string members for real. Compared as above.
+void CompareAddVisible(test::Context& ctx, void* fn, int cases) {
+    test::scene::State& state = test::scene::Current();
+    test::scene::ThisSlot(kFindSlot * 4, 3);
+    state.thisResult = [](int, std::uint32_t, std::uint32_t* args) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        *static_cast<std::uint32_t*>(AsPointer(args[2])) = rng.Next32();
+        return rng.Chance(1, 3) ? (rng.Next32() | 1) : 0u;
+    };
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(initial.data(), initial.size());
+        auto* const fields = reinterpret_cast<GroupVisibleFields*>(initial.data());
+        fields->visibleGroups.vtable = test::scene::ThisVtableAddress();
+        fields->visibleGroups.length = rng.Chance(1, 3) ? 0 : rng.Next32();
+        const std::uint32_t group = rng.Chance(1, 2) ? test::scene::SceneAt(0x2000) : rng.Next32();
+        test::scene::RunOptions options;
+        options.seed = rng.Next32();
+        const std::uint32_t throwAt = rng.Chance(1, 4) ? 1 + rng.Below(4) : 0;
+        auto run = [&](void* f) {
+            g_calls = 0;
+            g_throwAt = throwAt;
+            test::CalleeStubs stubs;
+            using A = const std::uint32_t*;
+            stubs.Install<1, kThrowSyncError>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+                ++g_calls;
+                ThrowGameException();
+                return 0;
+            });
+            stubs.Install<2, kGroupInsertAt>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                return test::scene::Current().rng.Next32();
+            });
+            return test::scene::Run(initial.data(), options, [&] {
+                return reinterpret_cast<AddVisibleGroupFn>(f)(test::scene::ScenePtr(0), nullptr, group);
+            }, &stubs);
+        };
+        const test::scene::Result a = run(reinterpret_cast<void*>(Original_LobbyClient_CGroup_AddVisibleGroup));
+        const test::scene::Result b = run(fn);
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "AddVisibleGroup", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the insertion position searched also in an empty vector.
+std::uint32_t __fastcall WrongAddVisible(void* self, void* edx, std::uint32_t group) {
+    watcom::VectorBase* const groups = &static_cast<GroupVisibleFields*>(self)->visibleGroups;
+    if (groups->length == 0) {
+        std::uint32_t position = 0;
+        Find(groups, group, kFindInsert, &position);
+        return Call(kGroupInsertAt, Address(groups), position, group);
+    }
+    return LobbyClient_CGroup_AddVisibleGroup(self, edx, group);
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyGroupVisible_MatchOriginal) {
+    CompareAddVisible(ctx, reinterpret_cast<void*>(&LobbyClient_CGroup_AddVisibleGroup), 3000);
+}
+
+S3RE_TEST(LobbyGroupVisible_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareAddVisible(probe, reinterpret_cast<void*>(&WrongAddVisible), 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+namespace {
+
+}  // namespace
+
+S3RE_TEST(LobbyTextReply_MatchOriginal) {
+    Compare(ctx, reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf34_sub48), 3000);
+}
+
+S3RE_TEST(LobbyTextReply_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, reinterpret_cast<void*>(&WrongTextReply), 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game

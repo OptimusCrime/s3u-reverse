@@ -1532,4 +1532,6 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+inline constexpr GameText kLpFromIsServer{0x7a1d78};  // "lpFrom == lpServer" (CLobbySession's handlers' ASSERT)
+inline constexpr GameText kNotVisibleGroup{0x7a2278};  // "! vVisibleGroups.contains (group)" (CGroup::AddVisibleGroup's ASSERT)
 }  // namespace s3re::game::texts
