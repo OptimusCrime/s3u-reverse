@@ -74,6 +74,7 @@
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
 #include "game/globals.h"
+#include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -186,6 +187,13 @@ constexpr std::uintptr_t kOpenConnectionConstruct = 0x00603b60;
 constexpr std::uintptr_t kGenericCopy = 0x006045a0;
 constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;
+constexpr std::uintptr_t kCloseConnectionConstruct = 0x00603b40;  // Lobby::CLMCloseConnection()
+constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;     // Win32::ThrowAssertmentFailed
+constexpr std::int32_t kStateCloseFrom3 = 3;  // Close: 3 -> 5 (the states' meanings are not known yet)
+constexpr std::int32_t kStateCloseFrom4 = 4;      // Close: 4 -> 6
+constexpr std::int32_t kStateClosedFrom3 = 5;
+constexpr std::int32_t kStateClosedFrom4 = 6;
+constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
 constexpr std::uint32_t kGenericBlockOffset = 4;  // CLMGeneric's CMemoryBlock
 constexpr std::uintptr_t kAcknowledgeConstruct = 0x00603560;  // CLMAcknowledgeMessages()
 constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAcknowledge(value)
@@ -242,6 +250,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* edx, std::uint32_t accept, std::uint32_t value);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* edx);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -261,6 +270,8 @@ S3RE_HOOK(0x00604e70, Lobby_CPlayerProtocol_SendAcknowledgements, ThisFn,
           Original_Lobby_CPlayerProtocol_SendAcknowledgements, Lobby_CPlayerProtocol_SendAcknowledgements);
 S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages, This1Fn,
           Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
+S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, ThisFn, Original_Lobby_CPlayerProtocol_Close,
+          Lobby_CPlayerProtocol_Close);
 S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, This1Fn, Original_Lobby_MessagesHaveOnlyIds0And1,
           Lobby_MessagesHaveOnlyIds0And1);
 
@@ -359,6 +370,37 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void* /*edx*/) {
     const std::uint32_t result = Call(kGenericDestroy, Address(message));
     p->state = kStateOpening;
     return result;
+}
+
+// CPlayerProtocol::Close (0x00604790, session-r17): () only in state 3 or
+// 4: a local CLMCloseConnection (0x603b40) appended to the message vector
+// at +4 (insertAt(length) inlined as in Open), the local destroyed
+// (0x602190); then state 3 -> 5, or 4 -> 6 with the byte +0x1a0 = 0;
+// another state there (not reachable): Win32::ThrowAssertmentFailed
+// ("Invalid state", protocol.cpp, 1010). EAX: the state read last.
+// Purpose: Closes the connection to a player (probably): queues the "close
+// connection" message and moves to the matching closed state.
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* /*edx*/) {
+    PlayerState* const p = static_cast<PlayerState*>(self);
+    if (p->state != kStateCloseFrom3 && p->state != kStateCloseFrom4) {
+        return static_cast<std::uint32_t>(p->state);
+    }
+    std::uint32_t message[5];  // Lobby::CLMCloseConnection (a CLMGeneric)
+    const std::uint32_t built = Call(kCloseConnectionConstruct, Address(message));
+    InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
+    Call(kGenericDestroy, Address(message));
+    const std::int32_t state = p->state;
+    if (state == kStateCloseFrom3) {
+        p->state = kStateClosedFrom3;
+    } else if (state == kStateCloseFrom4) {
+        p->state = kStateClosedFrom4;
+        p->closeRequested = 0;
+    } else {
+        using ThrowFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        return reinterpret_cast<ThrowFn>(kThrowAssertmentFailed)(texts::kInvalidProtocolState,
+                                                                 texts::kProtocolFile, kInvalidStateLine);
+    }
+    return static_cast<std::uint32_t>(state);
 }
 
 // Purpose: Answers a player's request to open a connection (probably):
@@ -605,6 +647,7 @@ std::vector<Op> Ops(bool wrong) {
         {"SendQueued", Raw(Original_Lobby_CPlayerProtocol_SendQueuedMessages),
          Raw(&Lobby_CPlayerProtocol_SendQueuedMessages), 1, 0xFFFFFFFFu},
         {"Answer", Raw(Original_Lobby_CPlayerProtocol_Answer), Raw(&Lobby_CPlayerProtocol_Answer), 2, 0xFFFFFFFFu},
+        {"Close", Raw(Original_Lobby_CPlayerProtocol_Close), Raw(&Lobby_CPlayerProtocol_Close), 0, 0xFFFFFFFFu},
     };
 }
 
@@ -662,7 +705,11 @@ void Setup(test::Rng& rng, const Op& op) {
             p->state = 0;
         }
     }
-    if (std::strcmp(op.name, "Open") == 0 || std::strcmp(op.name, "Answer") == 0) {
+    if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {
+        p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateCloseFrom4;
+    }
+    if (std::strcmp(op.name, "Open") == 0 || std::strcmp(op.name, "Answer") == 0 ||
+        std::strcmp(op.name, "Close") == 0) {
         const std::uint32_t capacity = rng.Below(6);
         p->sendQueue.data = SceneAt(kListBlock);
         p->sendQueue.capacity = capacity;
@@ -720,6 +767,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
                 stubs.Install<0, kReset>(random);
             }
             stubs.Install<1, kOpenConnectionConstruct>(self);
+            stubs.Install<0, kCloseConnectionConstruct>(self);
             stubs.Install<1, kGenericCopy>(self);
             stubs.Install<1, kMemoryBlockAssign>(self);
             stubs.Install<0, kGenericDestroy>(random);

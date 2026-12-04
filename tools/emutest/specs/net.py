@@ -2750,3 +2750,15 @@ SPECS += [
                                                              rng.getrandbits(32)]), 4)],
          exempt_blocks=(0x60172a, 0x601732, 0x601736, 0x60173c, 0x601745)),  # dead: the string cleanup after the noreturn ThrowDataError
 ]
+# CPlayerProtocol::Close (session-r17, protocol_player_state.cpp): Open's
+# message vector; state 3 or 4 mostly; CLMCloseConnection probed.
+CLOSE_CALLEES = dict(OPEN_CALLEES)
+CLOSE_CALLEES.update({0x00603b40: (0, "thiscall", "this")})               # CLMCloseConnection()
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_Close", 0x00604790, "thiscall", [],
+         presets=lambda rng, pool, args: _open_state(rng, pool, args) + [(0x278, rng.choice([3, 4, 3, 4, rng.randrange(9)]), 4)],
+         callees=CLOSE_CALLEES,
+         # Dead (exempt): as Open's (a negative index; the shift loop), and
+         # the assertion (the state is 3 or 4 there).
+         exempt_blocks=(0x006047ef, 0x006048a4, 0x006048af, 0x006048c6, 0x00604957)),
+]

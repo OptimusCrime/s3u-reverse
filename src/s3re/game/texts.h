@@ -1476,4 +1476,6 @@ inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued
 inline constexpr GameText kLpProtocol{0x7a1854};  // "lpProtocol"
 // CLMMessageBlock::GetSize 0x601550
 inline constexpr GameText kDataLengthAtMostUshrtMax{0x7a35a4};  // "data.Length () <= USHRT_MAX"
+// CPlayerProtocol::Close 0x604790
+inline constexpr GameText kInvalidProtocolState{0x7a3adc};  // "Invalid state"
 }  // namespace s3re::game::texts
