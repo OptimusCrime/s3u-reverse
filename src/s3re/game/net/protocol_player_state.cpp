@@ -288,7 +288,7 @@ S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages, This1Fn,
           Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
 S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, ThisFn, Original_Lobby_CPlayerProtocol_Close,
           Lobby_CPlayerProtocol_Close);
-S3RE_HOOK_UNVERIFIED(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection, This2Fn,
+S3RE_HOOK(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection, This2Fn,
           Original_Lobby_CPlayerProtocol_ReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection);
 S3RE_HOOK(0x00606050, Lobby_CPlayerProtocol_ReceivedCloseConnection, ThisFn,
           Original_Lobby_CPlayerProtocol_ReceivedCloseConnection, Lobby_CPlayerProtocol_ReceivedCloseConnection);
@@ -435,7 +435,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* /*edx*/) 
 // ReceivedOpenConnection" built through two temporaries (the strings'
 // allocator bytes are the flag's byte: the original reuses its argument
 // slot), CReparseError(message, true) 0x600a90. The message string is
-// destroyed by the original's unwinding after the throw, by ours just
+// destroyed (~string 0x401b60: erase, then _Tidy) by the original's unwinding after the throw, by ours just
 // before it (nothing else happens between). Known difference: a throwing
 // CReparseError constructor leaks the block and the string (the original's
 // EH frame frees them).
@@ -484,7 +484,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
         error = Call(kReparseErrorConstruct, Address(block), Address(&message), 1);
-        msvc6::String_Tidy(&message, nullptr, 1);
+        msvc6::String_Destroy(&message, nullptr);  // ~string 0x401b60, as the original's unwinding
     }
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
     reinterpret_cast<ThrowFn>(kCxxThrowException)(&error, throw_info::kCReparseErrorPointer);
@@ -769,12 +769,10 @@ std::vector<Op> Ops(bool wrong) {
         {"Close", Raw(Original_Lobby_CPlayerProtocol_Close), Raw(&Lobby_CPlayerProtocol_Close), 0, 0xFFFFFFFFu},
         {"ReceivedClose", Raw(Original_Lobby_CPlayerProtocol_ReceivedCloseConnection),
          Raw(&Lobby_CPlayerProtocol_ReceivedCloseConnection), 0, 0xFFFFFFFFu},
-        // ReceivedOpenConnection (unverified): its throwing path leaves a
-        // heap byte different from the original's (the first character of
-        // the message buffer: 0 in the original, 'C' in ours; not
-        // understood yet), so it is not in the comparison. EAX would be AL
-        // only (the state-1 path without the flag leaves the original's
-        // SEH frame pointer in the upper bytes).
+        // ReceivedOpenConnection: AL only (the state-1 path without the
+        // flag leaves the original's SEH frame pointer in the upper bytes).
+        {"ReceivedOpen", Raw(Original_Lobby_CPlayerProtocol_ReceivedOpenConnection),
+         Raw(&Lobby_CPlayerProtocol_ReceivedOpenConnection), 2, 0xFFu},
     };
 }
 

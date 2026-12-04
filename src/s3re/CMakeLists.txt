@@ -667,6 +667,18 @@ add_library(s3re SHARED
     game/framework/win32_exception_copies.cpp
     game/framework/win32_app_constructors.cpp
     game/framework/console_command_line.cpp
+    game/framework/win32_cdaudio_init.cpp
+    game/net/lobby_read_text_list.cpp
+    game/net/lobby_read_dword_list.cpp
+    game/net/protocol_player_index_copy.cpp
+    game/net/lobby_session_set_fields.cpp
+    game/net/lobby_hide_group.cpp
+    game/net/protocol_take_in_sequence.cpp
+    game/net/lobby_user_description_data.cpp
+    game/net/protocol_lobby_tick.cpp
+    game/net/lobby_read_id_list.cpp
+    game/net/lobby_invalid_message.cpp
+    game/net/lobby_server_names.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

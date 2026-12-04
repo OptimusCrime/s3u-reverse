@@ -399,12 +399,9 @@ LOGBOOK session entry).
   0x60b840 writes 0 as the result's allocator byte, the original copies
   an uninitialized stack byte (reimplementation_notes.md, uninitialized
   stack data; masked in the test and spec). CPlayerProtocol::
-  ReceivedOpenConnection 0x605e90 is reimplemented but **unverified**
-  (S3RE_HOOK_UNVERIFIED, protocol_player_state.cpp): on its throwing path
-  (a CReparseError thrown by pointer) the scene-kit comparison showed the
-  same calls and heap log but one heap byte different, the first
-  character of the message string's buffer (0 in the original, 'C' in
-  ours); not understood yet. Ours also destroys the message string just
+  ReceivedOpenConnection 0x605e90 (verified r18-part7; the heap byte
+  that differed was the erase of ~string 0x401b60, now called as the
+  original's unwinding does). Ours also destroys the message string just
   before the throw (the original's unwinding does it after), a throwing
   CReparseError constructor leaks the block and the string, and the
   state-1 path without the flag returns 0 (the original leaves its SEH
@@ -481,3 +478,13 @@ LOGBOOK session entry).
   builds a CPlayer temporary from two by-value strings; the second one's
   allocator byte is an uninitialized frame byte (ours 0). It only reaches
   the temporary on the stack, which is destroyed unused.
+- **Win32::CCDAudio::Init 0x615520 (r18-part7,
+  framework/win32_cdaudio_init.cpp):** its catch (...) around
+  SetTimeFormatTMSF (Close, rethrow) runs Close in the SEH filter, i.e.
+  before the frames below Init are unwound (they have nothing to unwind)
+  and still before any outer filter, as after the original's rethrow.
+  The CMCIException catches run after the unwinding, as in the original.
+- `LobbyClient::CLobbyClient::GetLobbyServerNames` 0x5dccb0 (r18-part7,
+  `net/lobby_server_names.cpp`): when a callee throws (only on an
+  allocation failure), the original's unwinding destroys the temporary
+  server vector and the local name vector; ours leaks them.

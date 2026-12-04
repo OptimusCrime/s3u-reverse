@@ -246,6 +246,7 @@ inline constexpr GameText kCDGetTrackCountError{0x7a4b2c};  // "CD: Error during
 inline constexpr GameText kCDPlayError{0x7a4af4};   // "CD: Error during play: %u"
 inline constexpr GameText kCDAudioFile{0x7a4a60};   // "E:\Siedler3\Win32\cdaudio.cpp"
 inline constexpr GameText kCDAudioDevice{0x7a4a80};  // "cdaudio" (the MCI device type)
+inline constexpr GameText kCDOpenError{0x7a4a48};     // "CD: Error during open: " (r18-part7)
 
 // CSoundData (Dirk\SoundData.cpp; the sound loader, sound/sound_data.cpp)
 inline constexpr GameText kSoundDataFile{0x7a3120};        // "E:\Siedler3\Dirk\SoundData.cpp"
@@ -1567,4 +1568,17 @@ inline constexpr GameText kInternetConnectionTo{0x79ef90};          // "Internet
 // r18-part2: LobbyDialog_OpenPrivateChat 0x44aba0.
 inline constexpr GameText kWaitingForAnswer{0x69a588};   // "Warte auf Antwort"
 inline constexpr GameText kNoFreePrivateChat{0x69a56c};  // "No free private chat slot"
+// r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)
+inline constexpr GameText kSizeIsDwords{0x7a390c};  // "(GetSize () - sizeof (MsgHeader)) % sizeof (unsigned int) == 0"
+// r18-part7: Lobby_HideGroup 0x5dbb60 (net/lobby_hide_group.cpp)
+inline constexpr GameText kVisibleGroupsContains{0x7a229c};  // "vVisibleGroups.contains (group)"
+// r18-part7: CPlayerProtocol::TakeInSequence 0x605a40 (net/protocol_take_in_sequence.cpp)
+inline constexpr GameText kMsgIdBelowMax{0x7a3cb0};  // "msgid < UINT_MAX"
+// r18-part7: the user description data getters 0x5eae00 / 0x5ebbb0 (net/lobby_user_description_data.cpp)
+inline constexpr GameText kUserDescriptionFits{0x7a28ac};  // "GetSize () >= pos + GetUserDescriptionDatasize ()"
+// r18-part7: Lobby::CLMIdList::GetIds 0x5e9b70 (net/lobby_read_id_list.cpp)
+inline constexpr GameText kIdListHasCount{0x7a280c};  // "GetSize () >= sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)"
+inline constexpr GameText kIdListSizeMatches{0x7a27a0};  // "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (int) + entries * sizeof"
+// r18-part7: CLMMessageHandler::OnInvalidMessage 0x603c20 (net/lobby_invalid_message.cpp)
+inline constexpr GameText kInvalidMessage{0x7a3a00};  // "Invalid message %u"
 }  // namespace s3re::game::texts

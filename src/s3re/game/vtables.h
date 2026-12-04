@@ -766,6 +766,8 @@ inline constexpr std::uintptr_t kMenusCDrawer = 0x69f640;  // ".?AVCDrawer@priv@
 inline constexpr std::uintptr_t kCSocketErrorPointer = 0x697570;  // ".PAVCSocketError@Lobby@@"
 // netdialogs-r17: CLoadGameDialog::OnTabButton 0x47a7d0's dynamic_cast.
 inline constexpr std::uintptr_t kCButton = 0x697e48;  // ".?AVCButton@@"
+// r18-part7
+inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x7a45a0;  // Win32::CMCIException* (catch in CCDAudio::Init)
 }  // namespace type_descriptor
 
 }  // namespace s3re::game
