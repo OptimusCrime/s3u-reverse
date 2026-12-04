@@ -27,14 +27,18 @@ reported with 1 case in lobby-r17; `--self-test`'s `WrongDescribe` fails
 on a missing symbol).
 
 **Budget (user, 2026-12-04): tokens no longer limited; as many parallel
-agents as reasonable.** Rounds 17 and 18 (seven agents each) are merged.
-Round 19 (seven agents, `wip/r19-part1..7`, from 26e1b0a) works on the
-last 142 classified/unverified game functions (all large: dialog
-constructors with many EH states, lobby vfNN_sub48 handlers, FTP thread,
-console startup), split by address into seven lists; merge it, build,
-`--test`. Left original on purpose: CNetBounceThread::Step 0x46f6f0
-(unverified, needs a whole-game replay). Then the cleanup phase with the
-complete evidence set.
+agents as reasonable.** Rounds 17-19 (seven agents each) are merged.
+Left: 110 classified game functions (`python tools/round_groups.py` or
+the inventory), all large: dialog constructors with many EH states, the
+CLobbySession vfNN_sub48 handlers (shared ASSERT helper in
+net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
+bytes, the FTP thread, console startup, CMenuSharedData requests,
+CNetThread / CNetSession correction loops. Left original on purpose:
+CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
+Next: round 20 on those, then the cleanup phase with the complete
+evidence set. Agents tend to stop early on large functions: tell them
+to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
+skip.
 
 **Decided 2026-12-04 (user):** uninitialized stack data may be replaced by
 a fixed value under documented conditions, and the scene kit
@@ -113,6 +117,30 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-04 (65, part 3): round 19 (seven agents), merged
+
+From 26e1b0a on the last 142 game functions; the agents were cut off by
+the API rate limit for about two hours and resumed at 22:58. 31 functions
+verified: part1 3 (CheckWinsock, DeleteDonePatchKeys, CLogonDialog::LogOn),
+part2 5 (CLobbyManager and CCreatePlayerDialog ctors, LayoutColumns /
+LayoutChatZone, std::string::equal_cstr), part3 3 (CheckMapChecksum with
+the known-map table g_knownMaps, CLobbyManager CreateGame / HostGame),
+part4 6 (CMainMenu button handlers, CheckSerialNumber, CBriefingDialog
+ctor), part5 5 (CCreditsDialog / CMessageBox ctors, CheckLobbyConnection,
+UpdateGameTypeOptions, SetCurrentMap), part6 3 (GetPrivateChatPartner,
+OnConnectionClosed, vf18_sub48 now verified: the round-18 hang was a
+stub throwing during an unwind), part7 6 (protocol GetMessages /
+HoldBackMessagesFrom / SendMessage / OnOpenConnection / ReceivedAcknowledge,
+CUDPSession::Receive). Missing inventory rows found: 0x439c20, 0x439f30,
+0x4447a0, 0x475e70 (backlog ui.md).
+The round-18 full `--test` had died in DirectXGameNetSession: a test
+setup gap (a failed string allocation in TcpShortcutConstruct faults
+inside an `__except`-filter unwind and recurses to a stack overflow);
+fixed on wip/fix-netsession-test, backlog note in known-differences.md
+(String _Copy's catch on allocation failure). Evidence: Debug build,
+full `--test` on the round-19 merge 1900/1900. 14,499 verified
+(86.26 % excluding the platform library, 82.27 % of those bytes).
 
 ### 2026-12-04 (65, part 2): round 18 (seven agents), merged; round 19 started
 
