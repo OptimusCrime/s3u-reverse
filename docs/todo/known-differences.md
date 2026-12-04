@@ -464,3 +464,7 @@ LOGBOOK session entry).
   0x460e80 (net/menu_net_thread_enter.cpp) builds two empty strings whose
   allocator bytes come from never-written frame bytes (ours 0); the test
   compares CreateLocalPlayer's string arguments without that byte.
+- **LeaveSession's allocator byte (r18-part3):** Menus::CNetThread::LeaveSession
+  0x461c00 (net/menu_net_thread_leave.cpp) builds string("") with the
+  allocator byte of a never-written frame byte (ours 0); its only user,
+  CLobbyManager::ChangeState, never reads it.
