@@ -166,9 +166,9 @@ LOGBOOK session entry).
   lobby_client_layout.h. Left below 0x5d2790: CreateGroup 0x5cab50 (many
   string temporaries whose allocator references are uninitialized frame
   bytes), OpenPrivateChat 0x5cb0b0, SendChatMessage 0x5c62b0, Login
-  0x5c50a0, GetLobbyServer 0x5c5730, Lobby_sub_5cb7e0 (an inlined
-  CPrivateChat vector grow with element copies 0x5dc660), Lobby_sub_5cbd00,
-  0x5c67a0, 0x5c8630, 0x5c8e50, the vfNN_sub48 handlers 0x5cc840..0x5d2420,
+  0x5c50a0, GetLobbyServer 0x5c5730, Lobby_sub_5cbd00,
+  0x5c67a0, 0x5c8630, 0x5c8e50, the vfNN_sub48 handlers 0x5cd820..0x5d5990
+  (0x5cb7e0, 0x5cc840 and 0x5d2420 done in r19-part6),
   CLobbySession::CLobbySession 0x5c4930; the pattern for all of them (stub
   every callee, the scene kit for operator delete, a stage variable for
   the EH map's unwinding, the inlined string destruction
@@ -394,4 +394,3 @@ cast within ~8 tiles of the map edge (kept).
   size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
   CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
   their string temporaries comparable).
-- CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
