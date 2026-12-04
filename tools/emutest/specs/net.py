@@ -2749,3 +2749,18 @@ SPECS += [
          callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
          exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b)),
 ]
+
+
+def ntc_globals(rng, pool, args):
+    # The -record / -play options (0x7a800a / 0x7a800b).
+    return [(0x007a800a, rng.choice([0, 0, 1, 2]), 1), (0x007a800b, rng.choice([0, 0, 1, 2]), 1)]
+
+
+# netb-r17: CNetThread::CNetThread (net/net_thread_construct.cpp).
+SPECS += [
+    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2,
+         callees={0x0046a000: net_probe(), 0x00610320: net_probe(), 0x004639e0: net_probe(2),
+                  0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
+                  0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
+]
