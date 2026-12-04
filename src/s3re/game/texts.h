@@ -1609,4 +1609,12 @@ inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerRe
 inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)
 inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub48's ASSERT)
 inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %s" (CLobbySession::vf18_sub48)
+// r19-part7: Lobby::CLMMessageBlock::GetMessages 0x601810 (protocol_block_messages.cpp)
+inline constexpr GameText kDataLengthRoomForHeader{0x7a3788};  // "data.Length () - iPos >= 4"
+inline constexpr GameText kInvalidMessageLengthNoHeader{0x7a374c};  // "Ungültige Länge der Nachricht (kein Platz für Header) %i %i"
+inline constexpr GameText kPosWithinDataLength{0x7a3734};  // "iPos <= data.Length ()"
+inline constexpr GameText kLobInvalidMessageLength{0x7a36ec};  // "LOB: Ungültige Länge der Nachricht"
+inline constexpr GameText kLobMessageIdSize{0x7a36d4};  // "LOB: Message %i Size %i"
+inline constexpr GameText kLobMessageDumpFollows{0x7a36ac};  // "LOB: Nun folgt ein Dump der Nachricht"
+inline constexpr GameText kLobDumpByte{0x7a36a0};  // "DUMP: %i %x"
 }  // namespace s3re::game::texts
