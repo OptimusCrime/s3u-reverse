@@ -5991,3 +5991,117 @@ SPECS += [
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,)),
 ]
+
+
+# -- lobbydialogs-r17: CLobbyManager::MoveSelection / GetSelectedStrings
+# (lobby_manager_members.cpp), the manager at world 0 (lm_presets).
+# MoveSelection: the entry vector's block at +0x3000 (random keys), its
+# find (slot 3) recorded with the value and the index by contents (the
+# value may be the function's local); the bare resize 0x437fe0 and base_find
+# probed (null in a third of the calls), the assertion thrown. The
+# emulator's stack starts zeroed, so the original's uninitialized key (an
+# impossible move) is 0 as ours (known difference, see the function).
+# GetSelectedStrings: the real string-vector code; base_find probed (null or
+# the record +0x2800 + 0x1c), the record's string vector at +0x2800 (block
+# of empty strings at +0x2a00 or none).
+def lm_move_presets(rng, pool, args):
+    keys = [(0x3000 + 4 * i, rng.choice([i, rng.getrandbits(32)]), 4) for i in range(4)]
+    return lm_presets(rng, pool, args) + keys + [
+        (0xde4 + 8, WORLD_BASE + 0x3000, 4), (0xde4 + 0xc, rng.randrange(3), 4),
+        (0xde4 + 0x14, rng.choice([0, 1, 2, 3, 4, 0x80000000 + rng.randrange(1, 4)]), 4)]
+
+
+def lm_strings_presets(rng, pool, args):
+    filled = rng.randrange(4)
+    return lm_move_presets(rng, pool, args) + [
+        (0x2800, FAKE_VTABLE, 4), (0x2808, rng.choice([0, WORLD_BASE + 0x2a00]), 4), (0x280c, filled + rng.randrange(2), 4),
+        (0x2810, filled, 4), (0x2814, rng.randrange(filled + 1), 4), (0x2818, rng.randrange(9), 4)] + [
+        (0x2a00 + 4 * i, 0, 4) for i in range(16)]  # empty strings
+
+
+def lm_strings_copy(machine, ecx, args, h):
+    # The base copy: the local keeps its block with 0..3 (empty) strings,
+    # or loses it.
+    machine.guest_write(ecx + 8, (0 if h % 4 == 0 else WORLD_BASE + 0x2a00).to_bytes(4, "little"))
+    machine.guest_write(ecx + 0x10, (h % 4).to_bytes(4, "little"))
+    return h
+
+
+def lm_strings_find(machine, ecx, args, h):
+    # By the searched key: both finds of one call give the same answer.
+    key = int.from_bytes(machine.guest_read(args[0], 4), "little")
+    return 0 if (key * 2654435761 >> 7) % 3 == 0 else WORLD_BASE + 0x2800 + 0x1c
+
+
+def lm_find_record(machine, ecx, args):
+    return (args[0], args[1], machine.guest_read(args[2], 4))
+
+
+def lm_stack_record(machine, ecx, args):
+    return tuple(("stack", machine.guest_read(a, 0x1c)) if LM_STACK[0] <= a < LM_STACK[1] else a for a in args)
+
+
+SPECS += [
+    Spec("CLobbyManager_MoveSelection", 0x00457330, "thiscall", [one_of(1, 2, 4, 1, 2, 4, 0, 3)],
+         presets=lm_move_presets, virtuals={0x04: 1, 0x0c: (3, {0: 4, 2: 4})}, virtual_effects={0x0c: lm_find_index},
+         callees={0x00437fe0: (1, "thiscall", lambda h: h % 2), 0x00429a00: (1, "thiscall", lambda h: h % 2),
+                  0x0060bab0: (1, "thiscall", lambda h: h % 3), 0x006119b0: (1, "thiscall", "throw")}),
+    Spec("CLobbyManager_GetSelectedStrings", 0x00457790, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=lm_strings_presets, virtuals={0x04: 1},
+         # 0x457860 (the inline operator='s length reset after resize(0)):
+         # the local was just constructed with length 0 (0x414510), so it
+         # never holds; covered in-process (LobbySelectedStrings_*).
+         # 0x45783b (the second find fails): both finds search the same key
+         # in the same list, so it never fails after the first succeeded
+         # (it would read a null vector's fields, original and ours alike).
+         exempt_blocks=(0x00457860, 0x0045783b),
+         callees={0x00429a00: (1, "thiscall", lambda h: h % 2),
+                  0x0040a580: (1, "thiscall", lambda h: h % 2),
+                  0x0040a380: (1, "thiscall", "probe", lm_strings_copy, lm_stack_record),
+                  0x0044cf10: (1, "thiscall", "probe", None, lm_stack_record),
+                  0x0060bab0: (1, "thiscall", "probe", lm_strings_find)}),
+]
+
+
+# CLobbyManager::MergeGroupLists 0x4570f0: the group vector +0x6c8 from
+# lm_presets (real index check 0x44d600); CGroup::GetVectorB8 probed: the
+# vector at +0x2800 (FAKE_VTABLE, 1..3 elements at +0x2a00); the local's
+# constructor probed (it gets a block of FAKE_VTABLE groups at +0x3800 or
+# none, `filled` 0..3, a length and grow), its find (slot 3 of the real
+# sorted-vector vtable, 0x44d730) probed writing the place, insertAt, the
+# bare resize and the copy part probed; the result's bare constructor real.
+def lm_merge_presets(rng, pool, args):
+    groups = [(0x3800 + 0x11c * i, FAKE_VTABLE, 4) for i in range(3)]
+    return lm_presets(rng, pool, args) + groups + [
+        (0x2800, FAKE_VTABLE, 4), (0x2808, WORLD_BASE + 0x2a00, 4), (0x280c, rng.randrange(2), 4),
+        (0x2814, rng.randrange(4), 4),
+        (0x2900, FAKE_VTABLE, 4), (0x2908, WORLD_BASE + 0x2a00, 4), (0x290c, rng.randrange(2), 4),
+        (0x2914, rng.choice([0, 1, 0x80000001]), 4)]
+
+
+def lm_merge_construct(machine, ecx, args, h):
+    machine.guest_write(ecx + 8, (WORLD_BASE + 0x3800 if h & 1 else 0).to_bytes(4, "little"))
+    machine.guest_write(ecx + 0x10, ((h >> 1) % 4).to_bytes(4, "little"))
+    machine.guest_write(ecx + 0x14, ((h >> 3) % 3).to_bytes(4, "little"))
+    machine.guest_write(ecx + 0x18, ((h >> 5) % 9).to_bytes(4, "little"))
+    return ecx
+
+
+def lm_merge_find(machine, ecx, args, h):
+    machine.guest_write(args[2], (h % 5).to_bytes(4, "little"))
+    return h & 1
+
+
+SPECS += [
+    Spec("CLobbyManager_MergeGroupLists", 0x004570f0, "thiscall", [one_of(WORLD_BASE + 0x400)],
+         presets=lm_merge_presets, virtuals={0x00: 1, 0x04: 1},
+         # 0x4571e4 (a negative element index): the index counts up from 0
+         # below the sub-list's length, it never gets negative.
+         exempt_blocks=(0x004571e4,),
+         callees={0x00458500: (2, "thiscall", "probe", lm_merge_construct),
+                  0x005db540: (0, "thiscall", lambda h: WORLD_BASE + (0x2800 if h % 3 else 0x2900)),
+                  0x0044e400: (1, "thiscall", lambda h: h % 2),
+                  0x0044d730: (3, "thiscall", "probe", lm_merge_find, lm_find_record),
+                  0x004591f0: (2, "thiscall", "probe"),
+                  0x0044e5b0: (1, "thiscall", "probe", None, lm_stack_record)}),
+]

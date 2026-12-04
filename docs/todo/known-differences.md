@@ -325,3 +325,18 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+- **CLobbyManager::MoveSelection 0x457330 (lobbydialogs-r17,
+  ui/lobby_manager_members.cpp):** when the move is impossible (up at the
+  first entry, down at the last, or an invalid direction whose assertion
+  returned) the original never writes its local key and then stores that
+  stack dword into +0xf28 (selected key) and returns it, or (when the
+  selected entry is in the skip list) searches the entries for it and
+  stores the found index in +0xe00. Ours uses 0 (rule "Uninitialized stack
+  data in general"). Harmless: the lobby dialog's scroll buttons go through
+  GetSelectionPosition 0x457570 first, and the result is only the lobby
+  list's selection (UI state). The in-process test scrubs the stack before
+  each call, the emulator starts with a zeroed stack, so that path is
+  compared with key 0. GetSelectedStrings 0x457790 and MergeGroupLists
+  0x4570f0 (same file) drop the original's SEH frame: when a callee throws,
+  the original destroys its local vector and the half-built result, ours
+  doesn't (a leak only, after an exception the lobby doesn't survive).

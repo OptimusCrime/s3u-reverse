@@ -1460,6 +1460,8 @@ inline constexpr GameText kLobUnlink{0x69a8c4};  // "LOB: Unlink %i %i"
 // lobbydialogs-r16: CLobbyManager::JoinStateGroup 0x452160.
 inline constexpr GameText kInvalidZone{0x69a7e0};        // "Invalid zone"
 inline constexpr GameText kLobbyManagerFile{0x69a7f0};   // "E:\Siedler3\Dirk\LobbyManager.cpp"
+// lobbydialogs-r17: CLobbyManager::MoveSelection 0x457330.
+inline constexpr GameText kInvalidDirection{0x69a8d8};  // "Invalid direction"
 // lobbydialogs-r16: CLogonStatusDialog::Close 0x43aa30 / RunDownloadDialog 0x43bed0.
 inline constexpr GameText kSurvived{0x6998cc};           // "Survived"
 inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
