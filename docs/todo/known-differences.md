@@ -521,3 +521,12 @@ LOGBOOK session entry).
   allocator byte as it was on the stack; ours passes 0 (never read).
   The EH unwinding (funcinfo 0x6346c3) of a throwing member constructor
   is not mirrored.
+- **String _Copy on allocation failure (fix-netsession, 2026-12-04):**
+  the original `_Copy` 0x402270 keeps try state 0 active after `new`,
+  and MSVC 6's `catch(...)` also catches access violations, so writing
+  through a null block runs its catch (which allocates again); our
+  `String_Copy` has no catch (its comment "the catch branch never runs"
+  is probably wrong). Only on out of memory. Related fragility: unwinding
+  inside an `__except` filter (`UnwindCall`) turns a fault during the
+  unwind into infinite recursion. The DirectXGameNetSession test now
+  fails only allocation 0 for TcpShortcutConstruct because of this.
