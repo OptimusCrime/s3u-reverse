@@ -1483,3 +1483,74 @@ SPECS += [
     Spec("Record8Vector_FixIndex", 0x004729a0, "thiscall", [LD_INDEX], presets=r8_fix_index,
          virtuals={0x04: 1}, new_fails=0.2, exempt_blocks=(0x00472a6a,)),
 ]
+
+
+# -- lobby-r17: the lobby client's string-pair vectors, the CSocketAddress
+# vector's bare resize and the record vector's removeAt
+# (lobby_pair_vectors.cpp; the pair insertAt 0x5e0ea0 in
+# server_data_vector.cpp). As _image_vector: the vector at world 0 (bare
+# resize) or the source at +0x100 (base copy), its block in scratch slot 1
+# with up to 4 elements whose strings have their buffers in scratch slots
+# 5..; filled sometimes negative; operator new fails sometimes. Dead: in the
+# bare resizes, after the _Split of erase(0, npos) the old buffer is
+# unshared or frozen, so the inlined release never just decrements a count;
+# in the address resize also _Grow(0) after the erase never returns true; in the base
+# copies the inlined assign's npos clamp and its self-assignment path (the
+# new element is never the source's); in the pair insertAt as in
+# ServerDataVector_InsertAt (the length clamp after the resize, the inlined
+# assign's npos clamp). In removeAt: the inlined assign's npos
+# clamp and self-assignment path (0x5e0b06..0x5e0b60; neighbours differ).
+def _lobby_elements_vector(rng, at, element, texts):
+    filled = rng.choice([0, 1, 2, 3, 4, -1, -2])
+    capacity = max(filled, 0) + rng.randrange(3)
+    if rng.random() < 0.1:
+        capacity = rng.choice([0, 0xFFFFFFFF, 0xFFFFFFFE])
+    data = 0 if (filled <= 0 and rng.random() < 0.2) else WORLD_BASE + IMAGE_BLOCK
+    fields = [(at + 8, data, 4), (at + 0xc, capacity, 4), (at + 0x10, filled & 0xFFFFFFFF, 4)]
+    slot = 5
+    for i in range(4):
+        for t in texts:
+            f, _ = string_fields(rng, IMAGE_BLOCK + element * i + t, SCRATCH + slot * SCRATCH_SLOT_BYTES)
+            slot += 1
+            fields += f
+    return fields
+
+
+def _lobby_record_vector(rng, pool, args):
+    length = rng.randrange(args[0] + 1, 6)
+    fields = [(8, WORLD_BASE + IMAGE_BLOCK, 4), (0xc, length + rng.randrange(2), 4),
+              (0x10, rng.choice([length, length, 0, 9]), 4), (0x14, length, 4)]
+    ptrs = []
+    for i in range(5):
+        fields.append((IMAGE_BLOCK + 0x20 * i, FAKE_VTABLE, 4))
+        entry, ptr = string_fields(rng, IMAGE_BLOCK + 0x20 * i + 0xc, SCRATCH + (5 + i) * SCRATCH_SLOT_BYTES,
+                                   shared_ptr=rng.choice(ptrs) if ptrs and rng.random() < 0.3 else None)
+        fields += entry
+        if ptr:
+            ptrs.append(ptr)
+    return fields
+
+
+SPECS += [
+    Spec("LobbyPairVector_BareResize", 0x005df470, "thiscall", [between(0, 6)],
+         presets=lambda rng, pool, args: _lobby_elements_vector(rng, 0, 0x20, (0, 0x10)), globals=null_string_count,
+         new_fails=0.1, exempt_blocks=(0x005df5b6,)),
+    Spec("LobbyPairVector_BareResize", 0x005e1460, "thiscall", [between(0, 6)],
+         presets=lambda rng, pool, args: _lobby_elements_vector(rng, 0, 0x20, (0, 0x10)), globals=null_string_count,
+         new_fails=0.1, exempt_blocks=(0x005e15a6,)),
+    Spec("LobbyPairVector_CopyPart", 0x005e0cc0, "thiscall", [one_of(WORLD_BASE + 0x100)],
+         presets=lambda rng, pool, args: _lobby_elements_vector(rng, 0x100, 0x20, (0, 0x10)),
+         globals=null_string_count, new_fails=0.1, exempt_blocks=(0x5e0d8a, 0x5e0d91)),
+    Spec("LobbyPairVector_CopyPart", 0x005e1280, "thiscall", [one_of(WORLD_BASE + 0x100)],
+         presets=lambda rng, pool, args: _lobby_elements_vector(rng, 0x100, 0x20, (0, 0x10)),
+         globals=null_string_count, new_fails=0.1, exempt_blocks=(0x5e134a, 0x5e1351)),
+    Spec("SocketAddressVector_BareResize", 0x005deca0, "thiscall", [between(0, 6)],
+         presets=lambda rng, pool, args: _lobby_elements_vector(rng, 0, 0x24, (0x14,)), globals=null_string_count,
+         new_fails=0.1, exempt_blocks=(0x005dede8, 0x005dee14)),
+    Spec("LobbyPairVector_InsertAt2", 0x005e0ea0, "thiscall", [between(-2, 6), lobby_insert_value(0x20)],
+         presets=lambda rng, pool, args: _lobby_insert_vector(rng, args, 0x20, (0, 0x10)),
+         globals=null_string_count, new_fails=0.1, exempt_blocks=(0x5e0f17, 0x5e1073)),
+    Spec("LobbyRecordVector_RemoveAt", 0x005e0ab0, "thiscall", [between(0, 4)], presets=_lobby_record_vector,
+         globals=null_string_count, virtuals={0x00: 1},
+         exempt_blocks=(0x5e0b06, 0x5e0b0c, 0x5e0b15, 0x5e0b1a, 0x5e0b2a, 0x5e0b2c, 0x5e0b30, 0x5e0b58, 0x5e0b60)),
+]

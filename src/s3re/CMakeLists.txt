@@ -83,6 +83,7 @@ add_library(s3re SHARED
     watcom/protocol_vectors.cpp
     watcom/server_data_vector.cpp
     watcom/record8_vector.cpp
+    watcom/lobby_pair_vectors.cpp
 
     # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
     thirdparty/paintlib.cpp
@@ -514,6 +515,7 @@ add_library(s3re SHARED
     game/net/protocol_players.cpp
     game/net/protocol_index.cpp
     game/net/protocol_player_state.cpp
+    game/net/lobby_group_address.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
