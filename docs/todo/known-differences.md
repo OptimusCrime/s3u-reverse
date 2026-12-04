@@ -447,3 +447,9 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **CLobbySession handlers' ASSERT(lpFrom == lpServer) allocator bytes
+  (r18-part6).** In vf35_sub48 0x5d7d60 (and the handlers built the same
+  way) the assertion's file and condition strings take their allocator
+  byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
+  stack data in general"). Only the thrower's copies (the exception
+  object) could carry them; the in-process tests stub the thrower.

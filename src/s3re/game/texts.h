@@ -1534,4 +1534,5 @@ inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicC
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
 inline constexpr GameText kLpFromIsServer{0x7a1d78};  // "lpFrom == lpServer" (CLobbySession's handlers' ASSERT)
 inline constexpr GameText kNotVisibleGroup{0x7a2278};  // "! vVisibleGroups.contains (group)" (CGroup::AddVisibleGroup's ASSERT)
+inline constexpr GameText kIndexFound{0x7a1df4};  // "index != -1" (CLobbySession's handlers' ASSERT)
 }  // namespace s3re::game::texts

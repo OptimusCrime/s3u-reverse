@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 
@@ -125,6 +127,14 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                    std::uint32_t d) {
     return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
+}
+
+using Fn8 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
+                                       std::uint32_t g, std::uint32_t h);
+std::uint32_t Call8(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                    std::uint32_t d, std::uint32_t e, std::uint32_t f, std::uint32_t g, std::uint32_t h) {
+    return reinterpret_cast<Fn8>(fn)(self, nullptr, a, b, c, d, e, f, g, h);
 }
 
 // The assertion's frame: the two strings and their temporaries.
@@ -192,6 +202,7 @@ struct AssertSite {
     ConditionTemp conditionTemp;
     std::uintptr_t thrower;  // Lobby::ThrowDataError 0x5ffcc0 or ThrowSyncError 0x600170
     std::int32_t line;
+    ConditionTemp fileTemp = ConditionTemp::TidyAssign;  // how the file string's first temporary is made
 };
 
 // `target` (already _Tidy(false)) = `text` through a temporary made from the
@@ -225,7 +236,8 @@ void BuildAssertStrings(AssertFrame* frame, const AssertSite& site, std::uint8_t
     Call(kStringTidy, Address(&frame->file), 0);
     *stage = kFileBuilt;
     AssignThroughTemporaries(&frame->file, &frame->fileFirst, &frame->fileSecond,
-                             texts::kLobbyClientSourceFile.c_str(), allocator, false, kFileFirstBuilt,
+                             texts::kLobbyClientSourceFile.c_str(), allocator,
+                             site.fileTemp == ConditionTemp::FromText, kFileFirstBuilt,
                              kFileSecondBuilt, kFileBuilt, stage);
     frame->text.allocator = allocator;
     *stage = kFileDone;
@@ -471,6 +483,236 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* 
         }
     }
     return Address(self);
+}
+
+// CLobbySession::vf35_sub48 (0x005d7d60) (sender, message) ret 8 on the
+// CLMMessageHandler base (r18-part6):
+// - ASSERT(lpFrom == lpServer) (line 2040): here both strings' first
+//   temporaries come from the C string (0x407a50), and the two strings'
+//   allocator bytes are uninitialized frame bytes (ours: 0; only seen by
+//   ThrowDataError's copies; known difference).
+// - The group the message names, found inline (FindGroup): two strings
+//   default-constructed (0x407880; allocator bytes uninitialized frame
+//   bytes, ours 0, never observable: the CGroup constructor copies their
+//   text) and assigned "" through two temporaries each (0x407a50, 0x4078a0,
+//   0x401d60); a local Lobby::CGroupEntry (0x5e3aa0); a local CGroup
+//   (CGroup_full 0x5da8a0 (the message's id, 0, &second, &first, 0,
+//   &entry, 0, 0)); with groups (+0x11c length), their slot 3 (&group, 1,
+//   &index) gives the index when non-zero, else -1; the CGroup destroyed
+//   (0x5dac50), the entry's address host string (+0x14, 0x401b60), then
+//   both strings (erase(0, npos) 0x407b10 + _Tidy(true)).
+// - ASSERT(index != -1) (line 2043; strings by string_from_cstr 0x401a10
+//   (text, -1); ThrowSyncError).
+// - The message's id list (0x5e9b70 into a local WCValSortedVector<
+//   unsigned>) assigned to the group (CGroup::AssignVectorD4 0x5dbe30 on
+//   the element at base_index_check 0x44d600 (index)); the local destroyed
+//   (0x457a10). EAX: that destructor's.
+// Unwinding (EH map 0x6866e0, 27 states) by stage, as in the original.
+
+namespace {
+
+constexpr std::int32_t kGroupIdsLine = 2040;     // vf35's ASSERT(lpFrom == lpServer)
+constexpr std::int32_t kGroupFoundLine = 2043;   // vf35's ASSERT(index != -1)
+constexpr std::uintptr_t kStringDefault = 0x00407880;   // std::string(const allocator&)
+constexpr std::uintptr_t kStringFromCString = 0x00401a10;  // std::string(const char*, n)
+constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
+constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;    // ~CGroupEntry (the EH map's)
+constexpr std::uintptr_t kGroupConstruct = 0x005da8a0;  // LobbyClient::CGroup::CGroup_full (8 arguments)
+constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
+constexpr std::uintptr_t kGroupIndexCheck = 0x0044d600;  // WCValOrderedVector<CGroup>::base_index_check
+constexpr std::uintptr_t kReadIdList = 0x005e9b70;      // Lobby_sub_5e9b70 (hidden WCValSortedVector<unsigned>)
+constexpr std::uintptr_t kGroupAssignIds = 0x005dbe30;  // LobbyClient::CGroup::AssignVectorD4
+constexpr std::uintptr_t kIdListDestroy = 0x00457a10;   // ~WCValSortedVector<unsigned int>
+constexpr std::uint32_t kFindGroupMode = 1;             // the groups' slot 3 mode used to find the group
+constexpr std::uint32_t kEntryHostOffset = 0x14;        // the entry's address host string
+constexpr std::uint32_t kNotFound = 0xFFFFFFFF;         // index -1
+constexpr std::uint32_t kAllChars = 0xFFFFFFFF;         // the -1 string_from_cstr gets as length
+
+// The find block's frame.
+struct FindFrame {
+    msvc6::String first;    // +0x18 in the original's frame
+    msvc6::String second;   // +0x28
+    msvc6::String firstA;   // +0x5c / +0x6c: the first string's temporaries
+    msvc6::String firstB;
+    msvc6::String secondA;  // +0x4c / +0x3c: the second string's
+    msvc6::String secondB;
+    std::uint8_t entry[0x48];   // Lobby::CGroupEntry
+    std::uint8_t group[0x11c];  // LobbyClient::CGroup
+};
+
+// The EH map's stages of the find block (0x6866e0 states 10..21).
+enum FindStage : int {
+    kFindNone = -1,
+    kFirstBuilt = 10,
+    kFirstABuilt = 11,
+    kFirstBBuilt = 12,
+    kFirstDone = 13,
+    kSecondBuilt = 14,
+    kSecondABuilt = 15,
+    kSecondBBuilt = 16,
+    kSecondDone = 17,
+    kEntryBuilt = 18,
+    kGroupBuilt = 19,
+    kErasingSecond = 20,
+    kErasingFirst = 21,
+};
+
+void UnwindFind(int stage, FindFrame* frame) {
+    switch (stage) {
+    case kFirstBBuilt:
+        Call(kStringTidyFree, Address(&frame->firstB));
+        [[fallthrough]];
+    case kFirstABuilt:
+        Call(kStringTidyFree, Address(&frame->firstA));
+        [[fallthrough]];
+    case kFirstBuilt:
+    case kErasingFirst:
+        Call(kStringTidyFree, Address(&frame->first));
+        return;
+    case kGroupBuilt:
+        Call(kGroupDestroy, Address(frame->group));
+        [[fallthrough]];
+    case kEntryBuilt:
+        Call(kEntryDestroy, Address(frame->entry));
+        [[fallthrough]];
+    case kSecondDone:
+        Call(kStringDestroy, Address(&frame->second));
+        Call(kStringDestroy, Address(&frame->first));
+        return;
+    case kSecondBBuilt:
+        Call(kStringTidyFree, Address(&frame->secondB));
+        [[fallthrough]];
+    case kSecondABuilt:
+        Call(kStringTidyFree, Address(&frame->secondA));
+        [[fallthrough]];
+    case kSecondBuilt:
+    case kErasingSecond:
+        Call(kStringTidyFree, Address(&frame->second));
+        [[fallthrough]];
+    case kFirstDone:
+        Call(kStringDestroy, Address(&frame->first));
+        return;
+    default:
+        return;
+    }
+}
+
+void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t message, std::uint32_t* index,
+                    volatile int* stage) {
+    std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
+    const char* const empty = texts::kEmpty.c_str();
+    Call(kStringDefault, Address(&frame->first), Address(&allocator));
+    *stage = kFirstBuilt;
+    AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
+                             kFirstBBuilt, kFirstBuilt, stage);
+    *stage = kFirstDone;
+    Call(kStringDefault, Address(&frame->second), Address(&allocator));
+    *stage = kSecondBuilt;
+    AssignThroughTemporaries(&frame->second, &frame->secondA, &frame->secondB, empty, 0, true, kSecondABuilt,
+                             kSecondBBuilt, kSecondBuilt, stage);
+    *stage = kSecondDone;
+    const std::uint32_t entry = Call(kEntryConstruct, Address(frame->entry));
+    *stage = kEntryBuilt;
+    const std::uint32_t id = Call(kReadMessageDword, message);
+    Call8(kGroupConstruct, Address(frame->group), id, 0, Address(&frame->second), Address(&frame->first), 0, entry,
+          0, 0);
+    *stage = kGroupBuilt;
+    watcom::VectorBase* const groups = &reinterpret_cast<GroupListFields*>(session)->groups;
+    std::uint32_t found = 0;
+    *index = kNotFound;
+    if (groups->length > 0) {
+        if (Find(groups, Address(frame->group), kFindGroupMode, &found) != 0) {
+            *index = found;
+        }
+    }
+    *stage = kEntryBuilt;
+    Call(kGroupDestroy, Address(frame->group));
+    *stage = kSecondDone;
+    Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+    *stage = kErasingSecond;
+    Call(kStringErase, Address(&frame->second), 0, msvc6::detail::Npos());
+    *stage = kFirstDone;
+    Call(kStringTidy, Address(&frame->second), 1);
+    *stage = kErasingFirst;
+    Call(kStringErase, Address(&frame->first), 0, msvc6::detail::Npos());
+    *stage = kFindNone;
+    Call(kStringTidy, Address(&frame->first), 1);
+}
+
+// The index of the group with the message's id (read by ReadMessageDword) in the session's groups
+// (-1: none).
+std::uint32_t FindGroup(LobbySession* session, std::uint32_t message) {
+    FindFrame frame;
+    volatile int stage = kFindNone;
+    std::uint32_t index = kNotFound;
+    __try {
+        FindGroupSteps(&frame, session, message, &index, &stage);
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindFind(stage, &frame);
+        }
+    }
+    return index;
+}
+
+// ASSERT(index != -1): strings by string_from_cstr, ThrowSyncError.
+void AssertGroupFound(std::int32_t line) {
+    msvc6::String file;
+    msvc6::String text;
+    volatile int stage = kFindNone;
+    __try {
+        Call(kStringFromCString, Address(&file), Address(texts::kLobbyClientSourceFile.c_str()), kAllChars);
+        stage = 0;
+        Call(kStringFromCString, Address(&text), Address(texts::kIndexFound.c_str()), kAllChars);
+        stage = 1;
+        reinterpret_cast<ThrowFn>(kThrowSyncError)(&text, &file, line);
+    } __finally {
+        if (AbnormalTermination()) {
+            if (stage >= 1) {
+                Call(kStringDestroy, Address(&text));
+            }
+            if (stage >= 0) {
+                Call(kStringDestroy, Address(&file));
+            }
+        }
+    }
+}
+
+std::uint32_t AssignGroupIds(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message) {
+    watcom::VectorBase ids;
+    const std::uint32_t list = Call(kReadIdList, message, Address(&ids));
+    __try {
+        const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), index);
+        Call(kGroupAssignIds, groups->data + at * kGroupBytes, list);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kIdListDestroy, Address(&ids));
+        }
+    }
+    return Call(kIdListDestroy, Address(&ids));
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf35_sub48,
+          LobbyClient_CLobbySession_vf35_sub48);
+
+// Purpose: probably the lobby server's id list of a group (its players or
+// subgroups): stored in the session's copy of that group.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kGroupIdsLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    const std::uint32_t index = FindGroup(session, message);
+    if (index == kNotFound) {
+        AssertGroupFound(kGroupFoundLine);
+    }
+    return AssignGroupIds(&reinterpret_cast<GroupListFields*>(session)->groups, index, message);
 }
 
 // ---------------------------------------------------------------------------
@@ -809,6 +1051,107 @@ S3RE_TEST(LobbyGroupStatus_MatchOriginal) {
 S3RE_TEST(LobbyGroupStatus_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareGroupStatus(probe, reinterpret_cast<void*>(&WrongGroupStatus), 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+namespace {
+
+// LobbyGroupIds: vf35_sub48 on a random session (self = scene +0x48); the
+// groups vector with the kit's logging vtable (slot 3 finds 1 time in 2
+// and writes a random index), stubs for the entry (a random host string
+// over a scene buffer), the CGroup, the message readers, the index check,
+// the id list, both throwers; the string members for real. Compared as
+// above.
+void CompareGroupIds(test::Context& ctx, void* fn, int cases) {
+    test::scene::ThisSlot(kFindSlot * 4, 3);
+    test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        *static_cast<std::uint32_t*>(AsPointer(args[2])) = rng.Next32();
+        return rng.Chance(1, 2) ? (rng.Next32() | 1) : 0u;
+    };
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(initial.data(), initial.size());
+        auto* const session = reinterpret_cast<LobbySession*>(initial.data());
+        auto* const fields = reinterpret_cast<GroupListFields*>(initial.data());
+        fields->groups.vtable = test::scene::ThisVtableAddress();
+        fields->groups.data = test::scene::SceneAt(0x1000);
+        fields->groups.length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(4);
+        const std::uint32_t sender = rng.Chance(5, 6) ? session->connectionArg : rng.Next32();
+        test::scene::RunOptions options;
+        options.seed = rng.Next32();
+        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(14) : 0;
+        auto run = [&](void* f) {
+            g_calls = 0;
+            g_throwAt = throwAt;
+            test::CalleeStubs stubs;
+            using A = const std::uint32_t*;
+            auto plain = [](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                return test::scene::Current().rng.Next32();
+            };
+            auto thrower = [](CGameData*, std::uint32_t, A) -> std::uint32_t {
+                ++g_calls;
+                ThrowGameException();
+                return 0;
+            };
+            stubs.Install<1, kThrowDataError>(thrower);
+            stubs.Install<1, kThrowSyncError>(thrower);
+            stubs.Install<0, kReadMessageDword>(plain);
+            stubs.Install<0, kEntryConstruct>([](CGameData* w, std::uint32_t self, A) {
+                MaybeThrow();
+                const std::uint32_t entry = Address(w) + self;
+                PutRandomString(static_cast<msvc6::String*>(AsPointer(entry + kEntryHostOffset)), kTextBufferAt);
+                return entry;
+            });
+            stubs.Install<0, kEntryDestroy>(plain);
+            stubs.Install<8, kGroupConstruct>(plain);
+            stubs.Install<0, kGroupDestroy>(plain);
+            stubs.Install<1, kReadIdList>(plain);
+            stubs.Install<1, kGroupIndexCheck>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                return test::scene::Current().rng.Below(4);
+            });
+            stubs.Install<1, kGroupAssignIds>(plain);
+            stubs.Install<0, kIdListDestroy>(plain);
+            return test::scene::Run(initial.data(), options, [&] {
+                return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
+                                                        nullptr, sender, test::scene::SceneAt(kMessageAt));
+            }, &stubs);
+        };
+        const test::scene::Result a = run(reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf35_sub48));
+        const test::scene::Result b = run(fn);
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "vf35_sub48", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the not-found assertion's line off by one.
+std::uint32_t __fastcall WrongGroupIds(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        return LobbyClient_CLobbySession_vf35_sub48(self, edx, sender, message);
+    }
+    const std::uint32_t index = FindGroup(session, message);
+    if (index == kNotFound) {
+        AssertGroupFound(kGroupFoundLine + 1);
+    }
+    return AssignGroupIds(&reinterpret_cast<GroupListFields*>(session)->groups, index, message);
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyGroupIds_MatchOriginal) {
+    CompareGroupIds(ctx, reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf35_sub48), 3000);
+}
+
+S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe, reinterpret_cast<void*>(&WrongGroupIds), 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
