@@ -31,7 +31,9 @@
 // The value names are std::string globals made at startup (0x7a7788,
 // 0x7a7798, 0x7a7758; passed by address). Temporaries: erased and freed
 // (0x407b10, _Tidy); the unwind actions of the try block destroy them the
-// same way.
+// same way, but the original registers the name temporary only after its
+// assign_cstr_n and the path temporary only after DeleteFileA (an exception
+// there would leave them allocated; ours mirrors that).
 
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -147,11 +149,15 @@ void ReadFile(const PatchRegistryKey* sub, String* file, std::uint8_t allocator)
 void SetName(String* name, const char* text, std::uint8_t allocator) {
     Temp t{};
     framework::MakeEmpty(&t.s, allocator);
+    bool live = false;
     __try {
         msvc6::String_AssignChars(&t.s, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+        live = true;  // state 8 from here (the original)
         msvc6::String_AssignSubstr(name, nullptr, &t.s, 0, g_stringNpos.get());
     } __finally {
-        msvc6::String_Tidy(&t.s, nullptr, 1);
+        if (live) {
+            msvc6::String_Tidy(&t.s, nullptr, 1);
+        }
     }
 }
 
@@ -161,8 +167,8 @@ void DeleteFile(const String* file) {
     bool live = false;
     __try {
         msvc6::String_ConcatString(&t.s, &g_gameFolder.get(), file);
-        live = true;
         g_importDeleteFileA.get()(CStr(t.s));
+        live = true;  // the original registers the temporary (state 9) only after the call
     } __finally {
         if (live) {
             framework::CallEraseAndFree(&t.s);
@@ -257,7 +263,7 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, const 
 }
 
 using DeletePatchKeysFn = void(__fastcall*)(void* self, void* edx, const void* key);
-S3RE_HOOK_UNVERIFIED(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
+S3RE_HOOK(0x00408f10, CConsoleThread_DeleteDonePatchKeys, DeletePatchKeysFn, Original_CConsoleThread_DeleteDonePatchKeys,
           CConsoleThread_DeleteDonePatchKeys);
 
 
