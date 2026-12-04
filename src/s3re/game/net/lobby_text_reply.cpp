@@ -1553,9 +1553,9 @@ void LogChat(std::uint32_t message, std::uint32_t i) {
 
 }  // namespace
 
-// Unverified: the scene test (CompareGroupIds) hung past the first 116
-// cases (r18-part6 ran out of time; the stubs for it are still installed).
-S3RE_HOOK_UNVERIFIED(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf18_sub48,
+// Verified by LobbyGroupIds_MatchOriginal (r19-part6: the earlier hang was
+// the test's double throw during unwinding, now one throw per run).
+S3RE_HOOK(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf18_sub48,
           LobbyClient_CLobbySession_vf18_sub48);
 
 // Purpose: the lobby server's chat response: each of its texts becomes a
@@ -1602,6 +1602,9 @@ std::uint32_t g_throwAt = 0;
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
 void ThrowGameException() {
+    // One throw per run: a stub reaching g_throwAt while an earlier throw
+    // (an assertion or the index check) unwinds would end in terminate().
+    g_throwAt = 0;
     using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
     static std::uintptr_t vtable[1] = {};
@@ -2090,8 +2093,16 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
                 return a[0];
             });
             stubs.Install<0, kOrderedBaseDestroy>(plain);
-            stubs.Install<1, kStringIndexCheck>([](CGameData*, std::uint32_t, A) {
+            // The index check throws on a vector without a block (as the
+            // real one does for an index past the length): reading the
+            // element of a null block would fault in both runs.
+            stubs.Install<1, kStringIndexCheck>([](CGameData* w, std::uint32_t self, A) {
                 MaybeThrow();
+                const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(Address(w) + self));
+                if (v->data == 0) {
+                    ++g_calls;
+                    ThrowGameException();
+                }
                 return test::scene::Current().rng.Below(4);
             });
             stubs.Install<4, kChatConstruct>(plain);
@@ -2143,6 +2154,21 @@ std::uint32_t __fastcall WrongServerList(void* self, void* edx, std::uint32_t se
     return eax;
 }
 
+// Wrong: the chat response's texts handed out without the log line.
+std::uint32_t __fastcall WrongChatResponse(void* self, void* /*edx*/, std::uint32_t sender, std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kChatResponseLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    for (std::uint32_t i = 0; i < TextsLength(message); ++i) {
+        HandOutChat(session, message, i);
+    }
+    return g_textsLengthEax;
+}
+
 // Wrong: the group count returned plus one.
 std::uint32_t __fastcall WrongUpdateGroup(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
     return LobbyClient_CLobbySession_vf36_sub48(self, edx, sender, message) + 1;
@@ -2167,6 +2193,8 @@ S3RE_TEST(LobbyGroupIds_MatchOriginal) {
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf22_sub48), 3000);
     CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf29_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf29_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf18_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf18_sub48), 3000);
 }
 
 S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
@@ -2202,6 +2230,10 @@ S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
     CompareGroupIds(probe8, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf29_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf22_sub48), 300);
     S3RE_EXPECT(probe8.failures() > 0);
+    test::Context probe9(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe9, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf18_sub48),
+                    reinterpret_cast<void*>(&WrongChatResponse), 300);
+    S3RE_EXPECT(probe9.failures() > 0);
 }
 
 namespace {
