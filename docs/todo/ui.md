@@ -209,3 +209,18 @@
   control trees and the lobby client's state: they want the member test
   kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).
+- **Left of round 18 part5 (r18-part5, time):** done there: netsession
+  EnumSessions 0x5bbd60, GetPlayers 0x5bbfe0, CollectSession 0x5bc310,
+  OnDestroyPlayer 0x5bcad0, CTCPConnectionShortcut 0x5bacb0 (all in
+  framework/directx_netsession_game.cpp's scene test) and
+  GamePlayerSetup::ReadNetPlayerData 0x49fbc0 / TakePlayer 0x49ff00
+  (ui/game_player_setup_net_data.cpp). Not started: the netdialogs.cpp
+  dialog constructors and handlers of the part5 list (0x47bf20 ..
+  0x497040), CheckLobbyConnection 0x490f30 (two recursive locks, several
+  locals built from "" with an uninitialized allocator byte [esp+0xf],
+  the 0x900a7 text through 0x5faaa0, message box 0x412380 on 0x7a7af0,
+  a post through 0x416140), CLobbySession's constructor 0x5c4930,
+  Login 0x5c50a0, GetLobbyServer 0x5c5730 (catch(...) with a returned
+  WCValSortedVector<CLobbyServer>), SendChatMessage 0x5c62b0. Test hint:
+  in the netsession scene the players' names must be valid strings
+  (their operator< 0x5c0fa0 copies them), see GetPlayers' Invoke.
