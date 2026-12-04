@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf36_sub48(void* self, void* edx, std::uint32_t sender,
@@ -604,10 +606,15 @@ void UnwindFind(int stage, FindFrame* frame) {
 }
 
 void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t message, std::int32_t parent,
-                    std::uint32_t* index, volatile int* stage) {
+                    bool firstByTidy, std::uint32_t* index, volatile int* stage) {
     std::uint8_t allocator = 0;  // the original's: uninitialized frame bytes
     const char* const empty = texts::kEmpty.c_str();
-    Call(kStringDefault, Address(&frame->first), Address(&allocator));
+    if (firstByTidy) {  // vf21: _Tidy(false) (its allocator byte an uninitialized frame byte)
+        frame->first.allocator = allocator;
+        Call(kStringTidy, Address(&frame->first), 0);
+    } else {
+        Call(kStringDefault, Address(&frame->first), Address(&allocator));
+    }
     *stage = kFirstBuilt;
     AssignThroughTemporaries(&frame->first, &frame->firstA, &frame->firstB, empty, 0, true, kFirstABuilt,
                              kFirstBBuilt, kFirstBuilt, stage);
@@ -651,12 +658,13 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, std::uint32_t messa
 
 // The index of the group with the message's id (read by ReadMessageDword) in the session's groups
 // (-1: none).
-std::uint32_t FindGroup(LobbySession* session, std::uint32_t message, std::int32_t parent = -1) {
+std::uint32_t FindGroup(LobbySession* session, std::uint32_t message, std::int32_t parent = -1,
+                        bool firstByTidy = false) {
     FindFrame frame;
     volatile int stage = kFindNone;
     std::uint32_t index = kNotFound;
     __try {
-        FindGroupSteps(&frame, session, message, parent, &index, &stage);
+        FindGroupSteps(&frame, session, message, parent, firstByTidy, &index, &stage);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFind(stage, &frame);
@@ -991,6 +999,59 @@ S3RE_HOOK(0x005d9090, LobbyClient_CLobbySession_vf37_sub48, TextReplyFn, Origina
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* /*edx*/, std::uint32_t sender,
                                                              std::uint32_t message) {
     return UpdateVisibleGroups(self, sender, message, kMessage33Readers);
+}
+
+// CLobbySession::vf21_sub48 (0x005d8580) (sender, message) ret 8 on the
+// CLMMessageHandler base (r18-part6): ASSERT(lpFrom == lpServer) as in vf35
+// (line 2065); then for each group i of the session (the length re-read):
+// the message's group searched among group i's visible groups (FindGroup
+// with a parent; here the first string is made by _Tidy(false)); when
+// found: the visible group (base_index_check twice) gets
+// CGroup::SetSettings78 (0x5dbf60) with the message's getters (0x5eb160,
+// 0x5eb180, 0x5eb1a0: (dword4, dword8, dword12)). EAX: 0 without groups,
+// else the handler's this.
+
+namespace {
+
+constexpr std::int32_t kGroupSettingsLine = 2065;  // vf21's ASSERT(lpFrom == lpServer)
+constexpr std::uintptr_t kGroupSetSettings = 0x005dbf60;  // LobbyClient::CGroup::SetSettings78
+
+}  // namespace
+
+S3RE_HOOK(0x005d8580, LobbyClient_CLobbySession_vf21_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf21_sub48,
+          LobbyClient_CLobbySession_vf21_sub48);
+
+// Purpose: probably the lobby server's new settings of a group: applied to
+// every group that shows it among its visible groups.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf21_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kGroupSettingsLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    watcom::VectorBase* const groups = &reinterpret_cast<GroupListFields*>(session)->groups;
+    if (groups->length == 0) {
+        return 0;
+    }
+    for (std::uint32_t i = 0; i < groups->length; ++i) {
+        const std::uint32_t found = FindGroup(session, message, static_cast<std::int32_t>(i), true);
+        if (found == kNotFound) {
+            continue;
+        }
+        const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), i);
+        auto* const visible =
+            &static_cast<GroupVisibleFields*>(AsPointer(groups->data + at * kGroupBytes))->visibleGroups;
+        const std::uint32_t atVisible = Call(kGroupIndexCheck, Address(visible), found);
+        const std::uint32_t target = visible->data + atVisible * kGroupBytes;
+        const std::uint32_t d12 = Call(kReadDword12, message);
+        const std::uint32_t d8 = Call(kReadDword8, message);
+        const std::uint32_t d4 = Call(kReadDword4, message);
+        Call(kGroupSetSettings, target, d4, d8, d12);
+    }
+    return Address(self);
 }
 
 // ---------------------------------------------------------------------------
@@ -1453,6 +1514,7 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             });
             stubs.Install<0, kMessage33Readers.getCount>(plain);
             stubs.Install<0, kMessage33Readers.getField>(plain);
+            stubs.Install<3, kGroupSetSettings>(plain);
             stubs.Install<1, kGroupImagesHandler.assign>(plain);
             stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {
@@ -1478,6 +1540,13 @@ std::uint32_t __fastcall WrongGroupIds(void* self, void* edx, std::uint32_t send
     return HandleGroupList(self, sender, message, kGroupIdsHandler, kGroupFoundLine + 1);
 }
 
+// Wrong: EAX the group count (as vf36) instead of this.
+std::uint32_t __fastcall WrongGroupSettings(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
+    const std::uint32_t eax = LobbyClient_CLobbySession_vf21_sub48(self, edx, sender, message);
+    return eax == 0 ? 0 : reinterpret_cast<GroupListFields*>(static_cast<std::uint8_t*>(self) -
+                                                              offsetof(LobbySession, vtable48))->groups.length;
+}
+
 // Wrong: the group count returned plus one.
 std::uint32_t __fastcall WrongUpdateGroup(void* self, void* edx, std::uint32_t sender, std::uint32_t message) {
     return LobbyClient_CLobbySession_vf36_sub48(self, edx, sender, message) + 1;
@@ -1494,6 +1563,8 @@ S3RE_TEST(LobbyGroupIds_MatchOriginal) {
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf36_sub48), 3000);
     CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf37_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf37_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf21_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf21_sub48), 3000);
 }
 
 S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
@@ -1513,6 +1584,10 @@ S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
     CompareGroupIds(probe4, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf37_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf36_sub48), 300);
     S3RE_EXPECT(probe4.failures() > 0);
+    test::Context probe5(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe5, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf21_sub48),
+                    reinterpret_cast<void*>(&WrongGroupSettings), 300);
+    S3RE_EXPECT(probe5.failures() > 0);
 }
 
 namespace {
