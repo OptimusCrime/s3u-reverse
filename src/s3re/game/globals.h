@@ -1195,5 +1195,10 @@ inline constexpr GameGlobal<std::uint8_t> g_cout{0x7e9230};           // MSVCIRT
 
 // The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
 inline constexpr GameGlobal<msvc6::String> g_tutorialMapName{0x7a9648};
+// r19-part1: the value names of the patch entries (std::string globals built
+// at startup; CConsoleThread::DeleteDonePatchKeys 0x408f10).
+inline constexpr GameGlobal<msvc6::String> g_patchDoneValueName{0x7a7788};   // a dword: 0 until handled
+inline constexpr GameGlobal<msvc6::String> g_patchFileValueName{0x7a7798};   // a string: the patch's file
+inline constexpr GameGlobal<msvc6::String> g_patchValue7a7758Name{0x7a7758}; // a dword (read and dropped)
 
 }  // namespace s3re::game

@@ -1627,4 +1627,6 @@ inline constexpr GameText kMapWildcard{0x69b760};  // "*" (CheckMapChecksum 0x45
 inline constexpr GameText kInvalidMapChecksum{0x69b72c};  // "DLG: Invalid map checksum. Map: %x  Expected: %x" (0x45dff0)
 inline constexpr GameText kCloseParenthesisSpace{0x69a8ac};  // ") " (CLobbyManager::CreateGame 0x4542c0: "(user) name")
 inline constexpr GameText kInvalidZoneCapital{0x69a8b4};  // "Invalid Zone" (CLobbyManager::HostGame 0x454780's ASSERT)
+// r19-part1: CLogonDialog::LogOn 0x43a130 (the status dialog's out-of-memory check).
+inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 }  // namespace s3re::game::texts

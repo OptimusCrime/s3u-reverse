@@ -57,7 +57,7 @@
 0x0061ffe9	eh_vector_constructor_iterator 0x61ff7f	its __finally block (called with its frame), replaced with EhVector_Construct (crt_eh_vector.cpp)
 0x0040fdec	GameConfig::ReadSerial 0x40fb40	the code after the second try block (catch of Win32::CHResult* at 0x40fdd9 returns 0x40fdec), replaced with ReadSerial (game_config_registry.cpp)
 0x00404889	CConsoleThread::Main 0x404860	the body after the prologue (Main jumps into it; re/functions.csv row)
-0x00409199	App_sub_408f10 0x408f10	code after a catch inside 0x408f10 (re/functions.csv row)
+0x00409199	CConsoleThread::DeleteDonePatchKeys 0x408f10	code after a catch inside 0x408f10 (the loop continuation), replaced with DeleteDonePatchKeys (console_patch_keys.cpp)
 0x00410acd	GameConfig::WriteCampaigns 0x410910	the continuation of try block 1's catch (Close, then the encoding)
 0x00410d65	GameConfig::WriteCampaigns 0x410910	the continuation of try block 2's catch (Close, flag cleared)
 0x004941dc	Menus::CDrawThread::OnMessage10 0x4941c0	the else branch of OnMessage10 (the jne at 0x4941c8 targets it; replaced with it, menu_thread_members.cpp)
