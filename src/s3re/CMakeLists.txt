@@ -429,7 +429,12 @@ add_library(s3re SHARED
     game/ui/lobby_message_functor.cpp
     game/ui/drawer_stop_video.cpp
     game/ui/map_select_result.cpp
+    game/ui/main_menu_campaign_buttons.cpp
     game/ui/main_menu_help.cpp
+    game/ui/main_menu_option_button.cpp
+    game/ui/main_menu_serial.cpp
+    game/ui/main_menu_single_player.cpp
+    game/ui/main_menu_tutorial.cpp
     game/ui/create_group_confirm.cpp
     game/ui/lobby_serial_prompt.cpp
     game/ui/game_settings_slot_info.cpp
@@ -444,6 +449,7 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_private_chat.cpp
     game/ui/lobby_dialog_set_zone.cpp
     game/ui/lobby_dialog_option_box.cpp
+    game/ui/briefing_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp

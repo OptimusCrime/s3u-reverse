@@ -605,6 +605,9 @@ inline constexpr std::uint32_t kCCreatePlayerDialog = 0x656de8;          // Menu
 inline constexpr std::uint32_t kCCreatePlayerDialog_group = 0x656ddc;    // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCCreatePlayerDialog_element = 0x656d58;  // its CScreenElement part
 inline constexpr std::uint32_t kCCreatePlayerDialog_okFunctor = 0x656df0;  // the OK button's member functor (+0x470)
+inline constexpr std::uint32_t kCBriefingDialog = 0x657dac;          // Menus::priv::CBriefingDialog (r19-part4)
+inline constexpr std::uint32_t kCBriefingDialog_group = 0x657da0;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCBriefingDialog_element = 0x657d1c;  // its CScreenElement part
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -686,6 +689,8 @@ inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657bb0;  // its gro
 // r19-part2
 inline constexpr std::uint32_t kCCreatePlayerDialog = 0x656dfc;        // Menus::priv::CCreatePlayerDialog (+4)
 inline constexpr std::uint32_t kCCreatePlayerDialog_group = 0x656df4;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCBriefingDialog = 0x657db8;        // Menus::priv::CBriefingDialog (+4; r19-part4)
+inline constexpr std::uint32_t kCBriefingDialog_group = 0x657db0;  // its group part (+0x3c)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.

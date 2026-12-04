@@ -267,3 +267,6 @@
   0x444710 (std::string::equal_cstr). 0x4447a0, right after 0x444710, is
   a missed function start (a CLobbyDialog member with an EH frame, reads
   +0x5dfc, SetText on +0x2a5c): add an inventory row.
+- **Missing inventory rows (r19-part4):** 0x475e70 (the main menu's LAN
+  button functor, folded by Ghidra into 0x475e40) and maybe 0x4760b0
+  (Internet) need their own rows.

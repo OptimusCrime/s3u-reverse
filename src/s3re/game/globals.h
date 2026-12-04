@@ -1193,4 +1193,7 @@ inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x655
 inline constexpr GameGlobal<std::uint8_t> g_optionNoPatch{0x7a8019};  // "-nopatch": registry patches not run
 inline constexpr GameGlobal<std::uint8_t> g_cout{0x7e9230};           // MSVCIRT's cout (an ostream_withassign)
 
+// The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
+inline constexpr GameGlobal<msvc6::String> g_tutorialMapName{0x7a9648};
+
 }  // namespace s3re::game
