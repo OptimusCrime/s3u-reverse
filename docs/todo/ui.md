@@ -199,7 +199,7 @@
   0x4506c0), the poll/update loops (CLogonStatusDialog::OnPoll 0x43adb0,
   CLobbyManager::Update 0x4532f0, EnterState 0x451160, 0x455340), the
   CLobbyDialog members 0x4424a0..0x44c020 (list refreshes, chat commands,
-  button handlers), the CChatMessage vector insert 0x458ad0 and the
+  button handlers) and the
   Lobby_sub_* rows 0x43a130, 0x43b488, 0x43b6ec, 0x43c670, 0x43d1e0,
   0x43e510, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
   CLMGameDescription through many empty string temporaries), 0x4564a0,
@@ -209,3 +209,16 @@
   control trees and the lobby client's state: they want the member test
   kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).
+- **Menu / net leftovers after r18-part3** (done in r18-part3:
+  0x4676e0, 0x467c80, 0x460e80, 0x461c00, 0x46b270, 0x46b5d0, 0x46b940,
+  0x46bd40, 0x46c170, 0x46c3d0, 0x46c6e0, 0x458ad0). Left, all doable with
+  the member test kit, only out of time: CMenuSharedData::RequestCreateSession
+  0x467900 and RequestJoinLobbyGame 0x467e00 (SetEvent through the IAT
+  0x6550d4 and a Win32 error throw 0x610de0 on failure: the test needs an
+  IAT patch; an inlined string operator= that equals assign(x, 0, npos)),
+  RequestOpenConnection 0x467390 (inlined vector operator[] on the
+  shortcut list), Menus::CNetThread::vf09 0x45f4c0 (the state machine),
+  OpenSession 0x4605f0 / CreateSession 0x4611e0 / 0x461f60 (try/catch of
+  CDirectPlayException*; their tails are in re/false_starts.tsv), the FTP
+  thread 0x464a10 / 0x464df0 / 0x465520, Window_sub_45dff0 and the lobby
+  manager's 0x455340 / 0x4564a0.
