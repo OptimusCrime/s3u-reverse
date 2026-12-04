@@ -6831,3 +6831,61 @@ SPECS += [
                   0x00413b70: (1, "thiscall", "probe")},
          exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89)),
 ]
+
+
+# r19-part3: CheckMapChecksum 0x45dff0 (ui/map_checksum_check.cpp): the map
+# name string at +0x100 (characters at +0x201, count byte random): a known
+# entry's name from S3.EXE's table 0x69aba8 (a folder pattern with a file
+# name, changed case, cut short or with a suffix) or random; checksum the
+# entry's (mostly) or random; kind mostly the entry's. The real string code
+# runs; _mbsupr probed (ASCII upper case, as for Lobby_ToUpperCopy).
+_KNOWN_MAPS: list = []
+
+
+def known_maps():
+    if not _KNOWN_MAPS:
+        import pefile
+        pe = pefile.PE(S3_EXE_PATH, fast_load=True)
+        table = pe.get_data(0x69aba8 - 0x400000, 0x69af50 - 0x69aba8)
+        for i in range(0, len(table), 12):
+            name, checksum, kind = struct.unpack_from("<III", table, i)
+            text = pe.get_data(name - 0x400000, 64)
+            _KNOWN_MAPS.append((text[:text.index(b"\0")], checksum, kind))
+    return _KNOWN_MAPS
+
+
+def mc_presets(rng, pool, args):
+    name, checksum, kind = rng.choice(known_maps())
+    if rng.randrange(6) == 0:
+        text = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.randrange(30)))
+    else:
+        text = bytearray(name)
+        if b"*" in text:
+            text = text[:text.index(b"*")] + bytes(rng.randrange(0x61, 0x7b) for _ in range(rng.randrange(12)))
+        if rng.randrange(3) == 0:
+            text = bytearray(c ^ 0x20 if 0x61 <= (c | 0x20) <= 0x7a and rng.randrange(2) else c for c in text)
+        if rng.randrange(8) == 0 and text:
+            text = text[:rng.randrange(len(text))]
+        elif rng.randrange(8) == 0:
+            text = text + b"x"
+        text = bytes(text)
+    args[1] = checksum if rng.randrange(3) else rng.getrandbits(32)
+    args[2] = rng.randrange(3) if rng.randrange(8) == 0 else kind
+    if rng.randrange(8) == 0:
+        return [(0x100, rng.getrandbits(8), 1), (0x104, 0, 4), (0x108, 0, 4), (0x10c, 0, 4)]
+    out = [(0x100, rng.getrandbits(8), 1), (0x104, WORLD_BASE + 0x201, 4), (0x108, len(text), 4),
+           (0x10c, len(text) | 31, 4), (0x200, rng.choice([0, 0, 0, 1, 0xff]), 1), (0x201 + len(text), 0, 1)]
+    out += [(0x201 + i, c, 1) for i, c in enumerate(text)]
+    return out
+
+
+SPECS += [
+    Spec("CheckMapChecksum", 0x0045dff0, "thiscall", [one_of(WORLD_BASE + 0x100), anything, anything],
+         eax_mask=0xff, presets=mc_presets,
+         # 0x45e0fe: dead code (the inlined find(const char*) tests the
+         # constant "*" 0x69b760 for null).
+         exempt_blocks=(0x0045e0fe,),
+         callees={0x0061febf: (1, "cdecl", "probe", lm_mbsupr, lambda machine, ecx, args: (
+             machine.guest_read(args[0], 2),))}),
+]
+

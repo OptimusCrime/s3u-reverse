@@ -1623,4 +1623,8 @@ inline constexpr GameText kLobDumpByte{0x7a36a0};  // "DUMP: %i %x"
 // r19-part7: CPlayerProtocol::ReceivedAcknowledge 0x6051d0 (protocol_received_ack.cpp)
 inline constexpr GameText kNonAckContainsMsgid{0x7a3c8c};  // "vNonAckMessages.contains (msgid)"
 inline constexpr GameText kInvalidId{0x7a3c7c};  // "Ungültige ID %i"
+inline constexpr GameText kMapWildcard{0x69b760};  // "*" (CheckMapChecksum 0x45dff0: a pattern's wildcard)
+inline constexpr GameText kInvalidMapChecksum{0x69b72c};  // "DLG: Invalid map checksum. Map: %x  Expected: %x" (0x45dff0)
+inline constexpr GameText kCloseParenthesisSpace{0x69a8ac};  // ") " (CLobbyManager::CreateGame 0x4542c0: "(user) name")
+inline constexpr GameText kInvalidZoneCapital{0x69a8b4};  // "Invalid Zone" (CLobbyManager::HostGame 0x454780's ASSERT)
 }  // namespace s3re::game::texts

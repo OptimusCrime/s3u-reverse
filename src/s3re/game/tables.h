@@ -549,4 +549,15 @@ inline constexpr GameGlobal<const std::uint32_t[4]> g_dpspGuidTcpip{0x65b4f8};  
 // r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
 // picture per campaign (indexed by its argument / 8; -1: none).
 inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a30};
+// r19-part3: the known maps of the map checksum check 0x45dff0 (Dirk\mainwindow.cpp):
+// {name pattern ("Multi\*" or a map file), checksum, kind (0: a folder
+// pattern with '*', 1: one map)}, 78 entries.
+struct KnownMapEntry {
+    const char* name;
+    std::uint32_t checksum;
+    std::uint32_t kind;
+};
+static_assert(sizeof(KnownMapEntry) == 12, "12-byte entries");
+inline constexpr std::size_t kKnownMapCount = (0x69af50 - 0x69aba8) / 12;
+inline constexpr GameGlobal<const KnownMapEntry[kKnownMapCount]> g_knownMaps{0x69aba8};
 }  // namespace s3re::game
