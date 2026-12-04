@@ -6247,7 +6247,7 @@ SPECS += [
 # (0x45108b..0x4510bd: the text is always empty, the probe never writes it);
 # the name copy's n clipped to npos (0x450e9d) and a null buffer with a
 # nonzero length (0x450ecb, 0x450ee6, 0x450f19), as in lobbydialogs-r16.
-def lm_start_presets(rng, pool, args):
+def p2_lm_start_presets(rng, pool, args):
     def string(at, chars):
         length = rng.randrange(21)
         if rng.randrange(5) == 0:
@@ -6261,7 +6261,7 @@ SPECS += [
     Spec("CLobbyManager_Start", 0x00450e60, "thiscall",
          [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x200, WORLD_BASE + 0x10), anything,
           one_of(0, 0, 1, 0x100, 0xffffffff)],
-         presets=lm_start_presets, eax_mask=0,
+         presets=p2_lm_start_presets, eax_mask=0,
          callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
                   0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
          exempt_blocks=(0x45108b, 0x4510b5, 0x450e9d, 0x450ecb, 0x450ee6, 0x450f19)),
@@ -6276,7 +6276,7 @@ SPECS += [
 # local texts, the CGroupInfo) are recorded as their contents without the
 # texts' allocator bytes (uninitialized frame bytes of the original) and
 # without the CGroupInfo's bytes its constructor leaves (+8..+0x18, +0x38..).
-def lm_update_game_record(machine, ecx, args):
+def p2_lm_update_game_record(machine, ecx, args):
     out = []
     for k, value in enumerate(args):
         if LM_STACK[0] <= value < LM_STACK[1]:
@@ -6297,7 +6297,7 @@ SPECS += [
                   0x004504e0: (4, "thiscall", "probe"), 0x00602580: (0, "thiscall", "probe"),
                   0x00601270: (0, "thiscall", "probe"), 0x00618250: (0, "thiscall", "probe"),
                   0x00602190: (0, "thiscall", "probe"),
-                  0x005dd5d0: (10, "thiscall", "probe", None, lm_update_game_record)}),
+                  0x005dd5d0: (10, "thiscall", "probe", None, p2_lm_update_game_record)}),
 ]
 
 
@@ -6313,7 +6313,7 @@ SPECS += [
 # first temporary's delete (0x4434cc: the text still shares its buffer),
 # the _Eos after erase(0, npos) (0x44357c: _Grow(0) returns false) and the
 # final count decrement (0x44359f: the split leaves the text unshared).
-def mb_presets(rng, pool, args):
+def p2_mb_presets(rng, pool, args):
     length = rng.choice([0, rng.randrange(41)])
     text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
     return [(4, WORLD_BASE + 0x900, 4), (0x904, 0x40 - 4, 4), (0x44, FAKE_VTABLE, 4),
@@ -6321,32 +6321,32 @@ def mb_presets(rng, pool, args):
         (0x2800 + k, text[k], 1) for k in range(len(text))]
 
 
-def mb_message_record(machine, ecx, args):
+def p2_mb_message_record(machine, ecx, args):
     ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(args[0] + 4, 12)))
     chars = bytes(machine.guest_read(ptr, length)) if ptr else b""
     return ("text", ptr, length, res, chars, args[1])
 
 
-def mb_message_effect(machine, ecx, args, h):
+def p2_mb_message_effect(machine, ecx, args, h):
     ptr = struct.unpack("<I", bytes(machine.guest_read(args[0] + 4, 4)))[0]
     if ptr:
         machine.guest_write(ptr - 1, bytes([(0, 1, 5, 0xff)[h % 4]]))
 
 
-def mb_group_record(machine, ecx, args):
+def p2_mb_group_record(machine, ecx, args):
     return ("local" if LM_STACK[0] <= args[0] < LM_STACK[1] else args[0], args[1])
 
 
 SPECS += [
-    Spec("LobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=mb_presets,
+    Spec("LobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=p2_mb_presets,
          callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
                   0x0060da20: (0, "thiscall", "probe"),
                   0x00601270: (0, "thiscall", lambda h: 3 if h % 2 else h & 0xFFFFFFFF),
-                  0x00452390: (2, "thiscall", "probe", None, mb_group_record),
+                  0x00452390: (2, "thiscall", "probe", None, p2_mb_group_record),
                   0x004373c0: (0, "thiscall", lambda h: h & 0x1FF),
                   0x005dac50: (0, "thiscall", "probe"), 0x00416140: (2, "thiscall", "probe"),
                   0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
-                  0x00496d50: (2, "thiscall", "probe", mb_message_effect, mb_message_record)},
+                  0x00496d50: (2, "thiscall", "probe", p2_mb_message_effect, p2_mb_message_record)},
          exempt_blocks=(0x4434cc, 0x44357c, 0x44359f)),
 ]
 
@@ -6354,40 +6354,91 @@ SPECS += [
 # -- r18-part2: LobbyDialog_JoinGroupAt (lobby_dialog_join_group.cpp). The
 # dialog at world 0: shared data +0xc8 -> +0x2000, the group vector's block
 # (+0x5da8 + 8) at +0x3000; TextAddress gives 0 or a text at +0x2800 (as
-# mb_presets). Callees probed: the index check (0..3), GetFlag80,
+# p2_mb_presets). Callees probed: the index check (0..3), GetFlag80,
 # GetDword2C (bit 0x1000 half the time), the lock, ChangeState (its local
 # password recorded without the allocator padding), ShowMessageBox (as for
 # ShowLobbyMessage) and ShowMessageBox3 (both strings recorded field by
 # field; 1 half the time). Exempt (unreachable): the final count decrement
 # of the message text (0x442f5c: the out-of-line erase splits a shared
 # buffer first, so the count is 0 or 0xff on release).
-def jg_presets(rng, pool, args):
+def p2_jg_presets(rng, pool, args):
     length = rng.choice([0, rng.randrange(41)])
     text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
     return [(0xc8, WORLD_BASE + 0x2000, 4), (0x5da8 + 8, WORLD_BASE + 0x3000, 4)] + [
         (0x2800 + k, text[k], 1) for k in range(len(text))]
 
 
-def jg_string(machine, address):
+def p2_jg_string(machine, address):
     allocator = bytes(machine.guest_read(address, 1))
     ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(address + 4, 12)))
     return (allocator, ptr, length, res, bytes(machine.guest_read(ptr, length)) if ptr else b"")
 
 
-def jg_box3_record(machine, ecx, args):
-    return (jg_string(machine, args[0]), jg_string(machine, args[1]), args[2])
+def p2_jg_box3_record(machine, ecx, args):
+    return (p2_jg_string(machine, args[0]), p2_jg_string(machine, args[1]), args[2])
 
 
 SPECS += [
     Spec("LobbyDialog_JoinGroupAt", 0x00442c90, "thiscall",
-         [anything, one_of(0xFFFFFFFF, 0, 1, 2, 0x1234567, 0xFFFFFF00)], presets=jg_presets, eax_mask=0,
+         [anything, one_of(0xFFFFFFFF, 0, 1, 2, 0x1234567, 0xFFFFFF00)], presets=p2_jg_presets, eax_mask=0,
          callees={0x0044d600: (1, "thiscall", lambda h: h % 4), 0x005db520: (0, "thiscall", "probe"),
                   0x0049d8f0: (0, "thiscall", lambda h: (h & 0xFFFFEFFF) | (0x1000 if h % 2 else 0)),
                   0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
-                  0x00496d50: (2, "thiscall", "probe", mb_message_effect, mb_message_record),
-                  0x00496f20: (3, "thiscall", lambda h: 1 if h % 2 else h % 3, None, jg_box3_record),
+                  0x00496d50: (2, "thiscall", "probe", p2_mb_message_effect, p2_mb_message_record),
+                  0x00496f20: (3, "thiscall", lambda h: 1 if h % 2 else h % 3, None, p2_jg_box3_record),
                   0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
                   0x0060da20: (0, "thiscall", "probe"),
                   0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
          exempt_blocks=(0x442f5c,)),
+]
+
+
+# -- r18-part2: LobbyDialog_CreateGroup (lobby_dialog_create_group.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000; TextAddress gives 0
+# or a text at +0x2800; the group's validity random; operator new
+# sometimes fails, the CCreateGroupDialog constructor probe returns the
+# block (or null) with a vbptr to the vbtable at +0x300 (ls_construct;
+# FAKE_VTABLE at block + 0x44, slot 0 the deleting destructor);
+# RunModalDialog returns 0..3. GetStateGroup's local result recorded as
+# "local"; the string arguments (ShowMessageBox, GetTexts, the manager's
+# 0x4542c0) recorded by pointer, length, capacity and characters, not the
+# allocator bytes (uninitialized frame bytes of the original). Exempt
+# (unreachable): the password's count decrement after its erase (0x4432de:
+# the out-of-line erase splits a shared buffer first).
+def p2_lcg_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x304, 0x40, 4)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def p2_lcg_three_record(machine, ecx, args):
+    return tuple(p2_jg_string(machine, a)[1:] for a in args)
+
+
+def p2_lcg_get_texts(machine, ecx, args, h):
+    # The password (second string) gets a buffer at +0x2a01 (count byte
+    # 0, 1 or 0xff): the release paths after the erase.
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x2a00, bytes([(0, 1, 0xff)[h % 3]]) + b"x" * length + b"\0")
+        machine.guest_write(args[1] + 4, struct.pack("<III", WORLD_BASE + 0x2a01, length, length))
+
+
+SPECS += [
+    Spec("LobbyDialog_CreateGroup", 0x00442fb0, "thiscall", [anything], presets=p2_lcg_presets, eax_mask=0,
+         new_fails=0.15, virtuals={0: 1},
+         callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
+                  0x005db590: (1, "thiscall", "probe"), 0x005da3a0: (0, "thiscall", lambda h: h % 2),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x00452390: (2, "thiscall", "probe", None, p2_mb_group_record),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", None, p2_mb_message_record),
+                  0x00496cd0: (1, "thiscall", lambda h: h % 4),
+                  0x0043d9a0: (3, "thiscall", "probe", ls_construct),
+                  0x0043e2c0: (3, "thiscall", "probe", p2_lcg_get_texts, p2_lcg_three_record),
+                  0x004542c0: (3, "thiscall", "probe", None, p2_lcg_three_record),
+                  0x00610960: (1, "thiscall", "throw")},
+         exempt_blocks=(0x4432de,)),
 ]
