@@ -1538,4 +1538,5 @@ inline constexpr GameText kNetLogicRequestBuffered{0x69cba4};  // "NET: LogicReq
 inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text)
 inline constexpr GameText kNetUnsentAnnounces{0x69cb0c};  // "NET: Did not send %i accounces"
 inline constexpr GameText kNetBundleServerLog{0x69cad8};  // "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"
+inline constexpr GameText kNetBundleClientLog{0x69cb2c};  // "NET: BundleNetDataClient %i %i"
 }  // namespace s3re::game::texts

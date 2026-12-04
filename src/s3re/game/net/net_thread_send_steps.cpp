@@ -6,7 +6,7 @@
 //   local message {0x11, 0, 8, 1, dword value = 0} followed by a flag byte
 //   (0) and a 0x58-byte status buffer.
 //   Without the byte +0xa4: when CheckPlayersOverdue 0x46bd40: FillPingInfo
-//   0x46bfe0(&buffer) and PostStatus 0x46db40(&buffer); then Net_sub_46b940
+//   0x46bfe0(&buffer) and PostStatus 0x46db40(&buffer); then CNetThread::BundleNetDataClient 0x46b940
 //   (0, &buffer).
 //   With it (the host): value = +0x224 when that is above Net_sub_46dc60()
 //   + +0x228, else Net_sub_46dc60() + +0x228 (called again); when the
@@ -59,7 +59,7 @@ constexpr std::uintptr_t kPostStatus = 0x0046db40;          // CNetThread::PostS
 constexpr std::uintptr_t kStepBase = 0x0046dc60;            // Net_sub_46dc60
 constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(message)
 constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
-constexpr std::uintptr_t kSendClient = 0x0046b940;          // Net_sub_46b940(0, buffer)
+constexpr std::uintptr_t kSendClient = 0x0046b940;          // CNetThread::BundleNetDataClient(0, buffer)
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;

@@ -1632,3 +1632,4 @@ address,name,type,status,notes
 0x0069cbcc,texts::kLpNew,char[],identified,"String ""lpNew"". Declared in src/s3re/game/texts.h; used by net_thread_command_message.cpp."
 0x0069cb0c,texts::kNetUnsentAnnounces,char[],identified,"String ""NET: Did not send %i accounces"". Declared in src/s3re/game/texts.h; used by net_thread_bundle_server.cpp."
 0x0069cad8,texts::kNetBundleServerLog,char[],identified,"String ""NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"". Declared in src/s3re/game/texts.h; used by net_thread_bundle_server.cpp."
+0x0069cb2c,texts::kNetBundleClientLog,char[],identified,"String ""NET: BundleNetDataClient %i %i"". Declared in src/s3re/game/texts.h; used by net_thread_bundle_client.cpp."
