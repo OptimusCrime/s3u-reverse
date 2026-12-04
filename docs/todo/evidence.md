@@ -391,7 +391,9 @@ cast within ~8 tiles of the map edge (kept).
   net/lobby_address_parse.cpp) and 0x5ecee0 (CSocketAddress::GetText,
   net/lobby_address_text.cpp); left in the lobby group: GetServers
   0x5e1710, the readers 0x5e8640 / 0x5e8a40 / 0x5e9220 / 0x5e9b70, the
-  size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
-  CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
-  their string temporaries comparable).
+  size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters)
+  (the scene kit's fake heap now makes their string temporaries
+  comparable; their pair/list strings take allocator bytes from
+  uninitialized frame bytes, so a test must mask those heap bytes).
+  r19-part7 did CUDPSession::Receive 0x5ee5d0 (net/lobby_udp_receive.cpp).
 - CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
