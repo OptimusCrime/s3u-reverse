@@ -325,3 +325,13 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+- **Lobby string allocator bytes (lobby-r17):** CSocketAddress::GetText
+  0x5ecee0 (net/lobby_address_text.cpp) gives its result the allocator
+  byte of an uninitialized frame byte (ours 0; masked in the test and the
+  emulator spec); the pair insertAt 0x5e0ea0 has the appended element's
+  second allocator byte from an uninitialized frame byte, as 0x5f40f0
+  (ours 0). Allocator bytes carry no behaviour (the empty allocator).
+  Not reproduced either: the unwinding of 0x5eca70 / 0x5ecee0 /
+  0x5dc870 on a throw (out of memory only). CLobbyClient's constructor
+  0x5dc870 reproduces the inserted addresses' allocator byte (the low
+  byte of its local's stack address) from _AddressOfReturnAddress().

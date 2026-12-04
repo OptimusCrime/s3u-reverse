@@ -568,6 +568,10 @@ inline constexpr std::uint32_t kWCValOrderedVector_CImageDescription = 0x65d240;
 inline constexpr std::uint32_t kWCValSkipListDictIter_MessageBlock = 0x65d5d8;  // WCValSkipListDictIter<unsigned int, Lobby::CLMMessageBlock>
 // lobby-r16: Dirk\Lobby.cpp's game status message and message readers
 inline constexpr std::uint32_t kCLMGameStatus = 0x65d378;  // Lobby::CLMGameStatus (net/lobby_messages.cpp)
+// lobby-r17: LobbyClient::CLobbyClient's constructor (net/lobby_client_construct.cpp)
+inline constexpr std::uint32_t kCLobbyClient = 0x65d284;                       // LobbyClient::CLobbyClient
+inline constexpr std::uint32_t kWCValSortedVector_CLobbyServer = 0x65d204;     // WCValSortedVector<LobbyClient::priv::CLobbyServer>
+
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
