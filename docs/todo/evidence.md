@@ -144,7 +144,7 @@ LOGBOOK session entry).
   (net/lobby_client_construct.cpp) and destructor 0x5dca40
   (net/lobby_client_destroy.cpp); still left there: the handlers
   vf07..vf31 0x5d2790..0x5d96b0, CGroup 0x5db880 / 0x5dbb60 / 0x5dbf80,
-  GetLobbyServerNames 0x5dccb0, 0x5dce50,
+  GetLobbyServerNames 0x5dccb0 (0x5dce50 done: SetTexts),
   0x5dd090); also the group's
   Sound_sub_5c45e3, CLobbySession::CLobbySession 0x5c4930 (in Dsound.cpp's
   range), Win32_sub_5c4f9e, CHelperThread::vf00_sub1c 0x5e1680. The

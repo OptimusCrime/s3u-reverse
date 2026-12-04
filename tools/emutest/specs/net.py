@@ -2749,3 +2749,18 @@ SPECS += [
          globals=null_string_count, virtuals={0x04: 1}, callees={0x005dd380: (0, "thiscall", "probe")},
          exempt_blocks=(0x005dcb11, 0x005dcb15, 0x005dcb59, 0x005dcb5d)),
 ]
+
+
+# -- lobby-r17: CLobbyClient::SetTexts (lobby_client_texts.cpp): random
+# strings at +0x6c / +0x80 / +0x90 and the source string at STRING_OTHER;
+# each argument that string or one of the targets (self-assignment). EAX
+# not compared (the caller ignores it). Dead: the inlined assigns' npos
+# clamps (0x5dce70, 0x5dcf28, 0x5dcfe0).
+LOBBY_CLIENT_TEXT_ARG = one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE + 0x6c,
+                               WORLD_BASE + 0x80, WORLD_BASE + 0x90)
+
+SPECS += [
+    Spec("LobbyClient_CLobbyClient_SetTexts", 0x005dce50, "thiscall", [LOBBY_CLIENT_TEXT_ARG] * 3,
+         presets=member_strings((0x6c, 0x80, 0x90), (0,)), globals=null_string_count, eax_mask=0,
+         exempt_blocks=(0x005dce70, 0x005dcf28, 0x005dcfe0)),
+]
