@@ -2659,6 +2659,15 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         options.seed = rng.Next64();
         if (rng.Chance(1, 4)) {
             options.failAllocation = static_cast<int>(rng.Below(3));
+            if (op.args == Args::TcpShortcut) {
+                // Only the connection buffer (allocation 0, the "lpConnection"
+                // out-of-memory throw). The later ones are the names' string
+                // buffers: _Copy (0x402270) then writes through the null block
+                // and leaves the bogus pointer 1 in the string, whose unwind
+                // frees it again: a fault inside our __except filter, which
+                // re-enters itself until the stack overflows (the process dies).
+                options.failAllocation = 0;
+            }
         }
         const auto run = [&](std::uintptr_t fn) {
             test::CalleeStubs stubs;
