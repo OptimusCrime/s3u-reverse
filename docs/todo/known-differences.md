@@ -508,3 +508,13 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **CMainMenu button functors and CheckSerialNumber (r19-part4):**
+  OnTutorialButton 0x4753c0, OnOptionButton 0x475640,
+  OnCampaignButton 0x475a20 and CheckSerialNumber 0x476920 build local
+  std::strings whose allocator bytes are uninitialized frame bytes in
+  the original (OnCampaignButton's main string: the sender's low byte,
+  reproduced); ours use 0 (rule "uninitialized stack data in
+  general"). The bytes stay in the stack strings and never leave the
+  functions; OnTutorialButton's ReadPartySetup flag byte is never read
+  back. The in-process tests compare everything else (no emulator
+  specs for these five).
