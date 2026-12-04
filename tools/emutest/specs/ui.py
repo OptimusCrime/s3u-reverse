@@ -6345,3 +6345,25 @@ SPECS += [
                   0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
                   0x00416140: (2, "thiscall", "probe")}),
 ]
+
+
+# -- r18-part1: Lobby_ForgetLogin (lobby_serial_prompt.cpp): this = world 0
+# with the vbptr of serial_presets; SetLobbyLogin probed, its strings
+# recorded by contents. EAX compared only when the flag's low byte is set
+# (otherwise the original leaves the SEH chain pointer's upper bytes).
+# Dead: the inlined release's branches for a buffer (the strings are
+# copies of "" and stay without one: 0x439bb7..0x439bc9). Past the end
+# (0x439c1c..): padding and the unlisted functions 0x439c20 / 0x439f30.
+FORGET_LOGIN_OUTSIDE = (0x439c1c, 0x439c4c, 0x439c83, 0x439d13, 0x439d4e, 0x439d50, 0x439d54, 0x439d7e, 0x439d88,
+                        0x439da0, 0x439daa, 0x439dae, 0x439dbe, 0x439dc6, 0x439dd4, 0x439de8, 0x439e42, 0x439e49,
+                        0x439e4d, 0x439e75, 0x439e7d, 0x439e7f, 0x439e83, 0x439ea9, 0x439eb3, 0x439ee9, 0x439eed,
+                        0x439ef1, 0x439efb, 0x439f03, 0x439f26)
+SPECS += [
+    Spec("Lobby_ForgetLogin", 0x004399d0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32), rng.getrandbits(32) & ~0xFF])],
+         presets=serial_presets, exempt_blocks=(0x439bb7, 0x439bbf, 0x439bc3, 0x439bc9) + FORGET_LOGIN_OUTSIDE,
+         callees={0x00412380: (4, "thiscall", "probe", None,
+                               lambda machine, ecx, args: (ecx, args[0], serial_string(machine, args[1]),
+                                                           serial_string(machine, args[2]), args[3])),
+                  0x00416140: (2, "thiscall", "probe")}),
+]

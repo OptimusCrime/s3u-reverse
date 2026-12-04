@@ -30,6 +30,20 @@
 //   locals (the result's allocator byte is the low byte of the serial
 //   local's stack address, as 0x408cc0 makes it; frame-dependent in both)
 //   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
+//
+// Lobby_ForgetLogin (0x004399d0, was Lobby_sub_4399d0): (bool close) ret 4,
+//   thiscall on the same dialog; called with 0 by 0x4394fb and with 1 by
+//   the stub 0x439f30 (which returns its EAX). Nothing when `close` is 0.
+//   Otherwise PostCommand(1, 0) to the virtual base, then two empty
+//   strings, each a copy of "" through two temporaries (assign(s, n)
+//   0x4021c0, assign(x, 0, -1) 0x401d60, the local assign(x, 0, npos); the
+//   temporaries freed with _Tidy(true)), the second built first, are
+//   stored as the lobby login (GameConfig::SetLobbyLogin 0x412380 (0,
+//   &first, &second, 0)). The first is destroyed with erase(0, npos)
+//   0x407b10 and the inlined release, the second with erase and _Tidy(true)
+//   (its EAX is the function's). EAX with `close` 0: the upper bytes of
+//   the SEH chain pointer with the low byte 0 (ours 0; the only such caller
+//   ignores it).
 
 #include "game/globals.h"
 #include "game/texts.h"
@@ -195,8 +209,53 @@ String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
     return result;
 }
 
+namespace {
+
+constexpr std::uintptr_t kAssignChars = 0x004021c0;   // assign(s, n) (ours)
+constexpr std::uintptr_t kSetLobbyLogin = 0x00412380; // GameConfig::SetLobbyLogin (ours)
+constexpr std::uint32_t kCloseCommand = 1;            // PostCommand(1, 0)
+
+// A copy of "" in `out` (emptied first) through two temporaries.
+void CopyEmptyText(String* out) {
+    Empty(out);
+    const char* empty = texts::kEmpty.c_str();
+    String first;
+    Empty(&first);
+    CallThis<String*>(kAssignChars, &first, empty, msvc6::detail::Length(empty));
+    String second;
+    Empty(&second);
+    CallThis<String*>(kAssignSubstr, &second, static_cast<const String*>(&first), 0u, kAll);
+    CallThis<String*>(kAssignSubstr, out, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+    Tidy(&second, 1);
+    Tidy(&first, 1);
+}
+
+}  // namespace
+
+// Purpose: Probably closes the lobby log-on dialog and forgets the stored
+// lobby login (name and password set to empty).
+std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
+    if (static_cast<std::uint8_t>(close) == 0) {
+        return 0;  // the original: the SEH chain pointer's upper bytes (unused)
+    }
+    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCloseCommand, 0u);
+    String second;
+    CopyEmptyText(&second);
+    String first;
+    CopyEmptyText(&first);
+    CallThis<std::uint32_t>(kSetLobbyLogin, Config(), 0u, static_cast<const String*>(&first),
+                            static_cast<const String*>(&second), 0u);
+    CallThis<String*>(kErase, &first, 0u, msvc6::detail::Npos());
+    msvc6::detail::TidyFreeReturningEax(&first);
+    CallThis<String*>(kErase, &second, 0u, msvc6::detail::Npos());
+    return CallThis<std::uint32_t>(kTidy, &second, 1u);
+}
+
 using AskSerialFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
+using ForgetLoginFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t close);
 S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
+S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, ForgetLoginFn, Original_Lobby_ForgetLogin, Lobby_ForgetLogin);
 
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the owner in the scene (vbptr to a vbtable in the
@@ -377,14 +436,71 @@ String* __fastcall WrongAskSerial(std::uintptr_t self, void*, String* result) {
 
 }  // namespace
 
+std::uint32_t __fastcall SetLoginStub(const void* config, void*, std::uint32_t flag, const String* first,
+                                      const String* second, std::uint32_t last) {
+    scene::Log({static_cast<std::uint32_t>(kSetLobbyLogin), config == Config() ? 1u : 0u, flag,
+                scene::Norm(scene::Address(first)) != 0 ? 1u : 0u, last});
+    LogString(first);
+    LogString(second);
+    return 0x10910000u;
+}
+
+void CompareForget(test::Context& ctx, ForgetLoginFn ours, int cases) {
+    test::ScopedJump setLogin(kSetLobbyLogin, reinterpret_cast<const void*>(&SetLoginStub));
+    test::ScopedJump post(kPostCommand, reinterpret_cast<const void*>(&PostStub));
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(scene::Current().scene, scene::kSceneBytes);
+        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
+        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
+        std::memcpy(initial, scene::Current().scene, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        const std::uint32_t close = fill.Chance(1, 3) ? (fill.Next32() & 0xffffff00u) : fill.Next32();
+        const std::uint32_t eaxMask = (close & 0xff) != 0 ? 0xffffffffu : 0;
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const scene::Result a = scene::Run(
+            initial, options, [&] { return scene::Norm(Original_Lobby_ForgetLogin(self, nullptr, close)) & eaxMask; });
+        const scene::Result b =
+            scene::Run(initial, options, [&] { return scene::Norm(ours(self, nullptr, close)) & eaxMask; });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_ForgetLogin", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the login stored with the first argument 1.
+std::uint32_t __fastcall WrongForgetLogin(std::uintptr_t self, void*, std::uint32_t close) {
+    if (static_cast<std::uint8_t>(close) == 0) {
+        return 0;
+    }
+    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCloseCommand, 0u);
+    String second;
+    CopyEmptyText(&second);
+    String first;
+    CopyEmptyText(&first);
+    CallThis<std::uint32_t>(kSetLobbyLogin, Config(), 1u, static_cast<const String*>(&first),
+                            static_cast<const String*>(&second), 0u);
+    CallThis<String*>(kErase, &first, 0u, msvc6::detail::Npos());
+    msvc6::detail::TidyFreeReturningEax(&first);
+    CallThis<String*>(kErase, &second, 0u, msvc6::detail::Npos());
+    return CallThis<std::uint32_t>(kTidy, &second, 1u);
+}
+
 S3RE_TEST(LobbySerialPrompt_MatchOriginal) {
     Compare(ctx, &Lobby_AskSerial, 3000);
+    CompareForget(ctx, &Lobby_ForgetLogin, 500);
 }
 
 S3RE_TEST(LobbySerialPrompt_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, &WrongAskSerial, 300);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context forget(ctx.name(), 2, /*quiet=*/true);
+    CompareForget(forget, &WrongForgetLogin, 100);
+    S3RE_EXPECT(forget.failures() > 0);
 }
 
 }  // namespace s3re::game
