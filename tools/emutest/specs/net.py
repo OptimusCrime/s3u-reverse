@@ -2701,3 +2701,31 @@ SPECS += [
          callees={WINSOCK_ENTRY: (1, "stdcall", lambda h: 0xFFFFFFFF if h & 1 else (h >> 8) & 0xFFFFFFFF)},
          exempt_blocks=(0x005ecb0f, 0x005eccc5)),
 ]
+
+
+# -- lobby-r17: CSocketAddress::GetText (lobby_address_text.cpp). The address
+# at world 0 with a random host name (+0x14; empty ones take the inet_ntoa
+# path); Resolve (0x5ed710) a probe; the WinSock entry inet_ntoa a callee
+# that returns the text at STRING_TEXT or null, ntohs one recorded by the
+# low 16 bits of its argument (the original passes the port in CX, the upper
+# half of ECX is a leftover of earlier calls, which ntohs ignores); the result at
+# STRING_RESULT, whose allocator byte comes from an uninitialized byte of
+# the original's frame (ignored). Dead: 0x5ecf40, the inlined compare's
+# path for a null text (the text is a constant).
+NTOHS_ENTRY = WINSOCK_ENTRY + 0x10
+
+
+def lobby_address_gettext_globals(rng, pool, args):
+    return ([(0x007e8c2c + 4 * 6, rng.choice([NTOHS_ENTRY, NTOHS_ENTRY, 0]), 4),
+             (0x007e8c2c + 4 * 7, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4)]
+            + null_string_count(rng, pool, args))
+
+
+SPECS += [
+    Spec("Lobby_CSocketAddress_GetText", 0x005ecee0, "thiscall", [one_of(STRING_RESULT_PTR), between(0, 3)],
+         presets=member_strings((0x14,)), globals=lobby_address_gettext_globals,
+         callees={0x005ed710: (0, "thiscall", "probe"),
+                  WINSOCK_ENTRY: (1, "stdcall", lambda h: WORLD_BASE + STRING_TEXT if h & 3 else 0),
+                  NTOHS_ENTRY: (1, "stdcall", "probe", None, lambda machine, ecx, args: (args[0] & 0xFFFF,))},
+         ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005ecf40,)),
+]

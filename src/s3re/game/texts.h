@@ -1472,4 +1472,5 @@ inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
 inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
+inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
 }  // namespace s3re::game::texts
