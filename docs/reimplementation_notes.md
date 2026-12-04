@@ -16,6 +16,26 @@ on 2026-11-24.
   inventory row, leave the byte out of the in-process comparison, and
   exclude exactly that byte with `Spec.ignore_bytes` plus a self-test
   pairing.
+- **Uninitialized stack data in general** (user decision 2026-12-04,
+  extends the allocator rule above to every case). When the original
+  copies, stores, sends or branches on bytes of its own frame it never
+  initialized (string allocator bytes, record padding, message bytes,
+  a local read on an "impossible" path such as
+  CLobbyManager::MoveSelection 0x457330), ours may use a fixed value
+  (0 unless a reproducible source as in (a) above exists) and the
+  function can still be `verified`, provided: (1) the difference is
+  written at the function (comment), in its inventory row's notes and
+  in `docs/todo/known-differences.md`; (2) the in-process test and the
+  emulator spec mask exactly those bytes (`Spec.ignore_bytes`) or skip
+  exactly the cases whose outcome depends on them, and every other
+  path is compared; (3) where the value can steer control flow, the
+  note says what the original would do with it and why it is
+  harmless or unreachable. A difference that can change the simulation
+  (world state, commands) is not covered by this rule: reproduce it.
+- **Test heap for code that allocates** (2026-12-04): use the scene kit
+  (`test/scene.h`): it patches operator new / delete (0x61efb9 /
+  0x61e4ef) with a bump allocator over a per-run arena, so both runs
+  get identical blocks (also for Watcom vectors built in locals).
 - **Padding of map effect records** (2026-11-25). The `MapEffect::Make_*`
   functions build a record in an uninitialized 0x4c-byte stack temporary
   and copy all of it, so the five bytes the constructor never writes
