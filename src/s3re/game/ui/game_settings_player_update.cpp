@@ -43,6 +43,26 @@
 //   0x437fc0 with 0). EAX: that id, or -1. The index is always in range
 //   (0..length-1 with a non-empty vector), so the growth paths of the three
 //   lookups are unreachable here (written out as the original has them).
+// GameSettings::AddNetPlayer (0x004342a0; was GameSetup_sub_4342a0)
+//   (player*, netId) ret 8, under the lock: the player's data read into a
+//   0x400-byte local (the player's slot 2 (buffer, &size, 0), size 0x400
+//   before), a Dirk::priv::CLMPlayerdata built from it (0x49cb70 (buffer,
+//   size)); the lowest free network id (LowestFreeNetId 0x433c80). Then a
+//   slot is chosen: for a savegame (+0x28) the first setup whose saved
+//   network id (+0x90's entry, PtrVector index check 0x428ee0) is netId and
+//   whose type (0x49f350, through the index check 0x437950) is 0; by clan
+//   (+0x2b) the team for the message's clan (FindTeamForClan 0x433a90 with
+//   ClanPack 0x49cc00) and the first setup of type 0 with that party
+//   (getter 0x49f590), whose team (team index check 0x437e20 with that
+//   party) then checks the clan (CTeam::CheckClans 0x4a0e10); otherwise the
+//   first setup of type 0. With a slot: SetType(1) (0x49f360) and
+//   AttachNetPlayer(the free id, the player's id (+8), player, 0)
+//   (0x49f190) on it (each through the inlined operator[] growing through
+//   resize 0x438070, no clamp), RequestSlotInfos (0x437060), result 1.
+//   Then every setup is logged (LogSlot 0x4a01c0; operator[] growing
+//   through 0x437820), the message destroyed (~CLMGeneric 0x602190).
+//   AL: 1 when a slot was taken, else 0 (the rest of EAX: the lock's
+//   destructor's).
 //
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
@@ -90,6 +110,21 @@ constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // GamePlayerSetup scala
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;
+constexpr std::uintptr_t kPlayerdataConstruct = 0x0049cb70;  // CLMPlayerdata(data, size)
+constexpr std::uintptr_t kClanPack = 0x0049cc00;        // CLMPlayerdata::ClanPack
+constexpr std::uintptr_t kMessageDestroy = 0x00602190;  // Lobby::CLMGeneric::~CLMGeneric
+constexpr std::uintptr_t kLowestFreeNetId = 0x00433c80;  // GameSettings::LowestFreeNetId
+constexpr std::uintptr_t kFindTeamForClan = 0x00433a90;  // GameSettings::FindTeamForClan
+constexpr std::uintptr_t kParty = 0x0049f590;           // GetMemberDword14 (the setup's party)
+constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;  // WCValSortedVector<CTeam>::IndexCheck
+constexpr std::uintptr_t kCheckClans = 0x004a0e10;      // Dirk::CTeam::CheckClans
+constexpr std::uintptr_t kNetIdIndexCheck = 0x00428ee0;  // watcom::PtrVector::IndexCheck
+constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;  // GameSettings::RequestSlotInfos
+constexpr std::uintptr_t kLogSlot = 0x004a01c0;         // GamePlayerSetup::LogSlot
+constexpr std::size_t kPlayerDataSlot = 2;              // (buffer, size*, 0)
+constexpr std::uint32_t kPlayerDataBytes = 0x400;
+constexpr std::uint32_t kTeamBytes = 0x40;              // sizeof(Dirk::CTeam)
+constexpr std::uint32_t kTypeOpen = 0;                  // an open (human) slot
 constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
 constexpr std::uint32_t kFirstOccurrence = 1;
 constexpr std::int32_t kNotFound = -1;
@@ -181,6 +216,95 @@ std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
 }
 
 }  // namespace
+
+std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void* edx, std::uintptr_t player,
+                                                   std::uint32_t netId);
+using AddFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId);
+S3RE_HOOK(0x004342a0, GameSettings_AddNetPlayer, AddFn, Original_GameSettings_AddNetPlayer, GameSettings_AddNetPlayer);
+
+// Purpose: A network player joined the game setup: give it a free slot
+// (the one saved for it when a savegame is loaded, one in its clan's team,
+// or the first open one) and tell the others; true when it got a slot.
+std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, std::uintptr_t player,
+                                                   std::uint32_t netId) {
+    using IndexFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t index);
+    using DataFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, void* buffer, std::uint32_t* size,
+                                              std::uint32_t zero);
+    using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
+                                                   std::uint32_t id, std::uintptr_t player, std::uint32_t flag);
+    using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+    std::uint32_t lock = 0;
+    reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
+    std::uint8_t added = 0;
+    std::uint32_t size = kPlayerDataBytes;
+    alignas(4) std::uint8_t data[kPlayerDataBytes];
+    const auto* playerVtable =
+        reinterpret_cast<const DataFn*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(player)));
+    playerVtable[kPlayerDataSlot](player, nullptr, data, &size, 0);
+    alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
+    reinterpret_cast<Member2>(kPlayerdataConstruct)(Word(message), nullptr, static_cast<std::uint32_t>(Word(data)),
+                                                    size);
+    const std::uint32_t freeId = reinterpret_cast<Member0>(kLowestFreeNetId)(Word(self), nullptr);
+    auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
+        const std::int32_t checked =
+            reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, static_cast<std::int32_t>(i));
+        return reinterpret_cast<Member0>(getter)(SetupAddress(self, checked), nullptr);
+    };
+    std::uint32_t i = 0;
+    if (self->is_savegame != 0) {
+        for (; i < self->player_setups.length; ++i) {
+            const std::int32_t entry =
+                reinterpret_cast<IndexFn>(kNetIdIndexCheck)(&self->net_ids, nullptr, static_cast<std::int32_t>(i));
+            const auto* ids = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->net_ids.data));
+            if (ids[entry] == netId && setupField(kSetupType, i) == kTypeOpen) {
+                break;
+            }
+        }
+    } else if (self->by_clan != 0) {
+        const std::uint32_t team =
+            reinterpret_cast<Member1>(kFindTeamForClan)(Word(self), nullptr,
+                                                        reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
+        for (; i < self->player_setups.length; ++i) {
+            if (setupField(kSetupType, i) == kTypeOpen && setupField(kParty, i) == team) {
+                break;
+            }
+        }
+        if (i < self->player_setups.length) {
+            const std::uint32_t party = setupField(kParty, i);
+            const std::int32_t checked =
+                reinterpret_cast<IndexFn>(kTeamIndexCheck)(&self->teams, nullptr, static_cast<std::int32_t>(party));
+            const std::uintptr_t teamAddress = self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes;
+            reinterpret_cast<Member1>(kCheckClans)(teamAddress, nullptr,
+                                                   reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
+        }
+    } else {
+        for (; i < self->player_setups.length; ++i) {
+            if (setupField(kSetupType, i) == kTypeOpen) {
+                break;
+            }
+        }
+    }
+    if (i < self->player_setups.length) {
+        const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
+        const auto index = static_cast<std::int32_t>(i);
+        reinterpret_cast<Member1>(kSetType)(
+            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), index), nullptr,
+            kTypeLocal);
+        reinterpret_cast<AttachNetFn>(kAttachNetPlayer)(
+            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), index), nullptr,
+            freeId, playerId, player, 0);
+        reinterpret_cast<Member0>(kRequestSlotInfos)(Word(self), nullptr);
+        added = 1;
+    }
+    for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
+        reinterpret_cast<Member0>(kLogSlot)(
+            InlinedVectorAtResize<sizeof(GamePlayerSetup), kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)),
+            nullptr);
+    }
+    reinterpret_cast<Member0>(kMessageDestroy)(Word(message), nullptr);
+    const std::uint32_t eax = reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
+    return (eax & 0xffffff00u) | added;
+}
 
 std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
 using NetIdFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
@@ -355,6 +479,12 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
             return g_choices.host;
         case kRequestedRace:
             return g_choices.race;
+        case kFindTeamForClan:
+            return g_choices.race & 3;
+        case kTeamIndexCheck:
+            return raw[0] & 3;
+        case kNetIdIndexCheck:
+            return raw[0] < 8 ? raw[0] : 7;
         case msvc6::kOperatorNew:
             return g_choices.resize != 0 ? static_cast<std::uint32_t>(kit::Current().base + kNewSetup) : 0;
         default:
@@ -394,8 +524,36 @@ void SetupNetIds(test::Rng& r, std::uint8_t* b) {
     }
 }
 
+// AddNetPlayer: the player at kPlayer with its own vtable (slot 2 records
+// 3 arguments, the buffer not recorded), types 0..2, parties 0..3, the
+// savegame and clan flags random, the saved network ids (+0x90) in the
+// buffer, the teams' block in the buffer.
+constexpr std::size_t kPlayerTable = 0x2700;
+constexpr std::size_t kNetIds = 0x2740;      // 8 ints
+constexpr std::size_t kTeams = 0x3000;       // 4 teams (0x40 each)
+constexpr std::uint32_t kPlayerDataId = kit::kVirtual3Id + 0x800 + 4 * kPlayerDataSlot;
+void SetupAdd(test::Rng& r, std::uint8_t* b) {
+    SetupNetIds(r, b);
+    kit::Link(b, kPlayer, kPlayerTable);
+    kit::Put(b, kPlayerTable + 4 * kPlayerDataSlot,
+             static_cast<std::uint32_t>(Word(kit::ThisOutStubFor<kPlayerDataId>(std::make_index_sequence<3>{}))));
+    for (std::uint32_t i = 0; i < 6; ++i) {
+        const std::size_t setup = kSetupBlock + sizeof(GamePlayerSetup) * i;
+        kit::Put(b, setup + offsetof(GamePlayerSetup, type), r.Chance(1, 2) ? 0 : r.Below(3));
+        kit::Put(b, setup + offsetof(GamePlayerSetup, party), r.Below(4));
+    }
+    b[kThis + offsetof(GameSettings, is_savegame)] = r.Chance(1, 3) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
+    b[kThis + offsetof(GameSettings, by_clan)] = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
+    kit::Link(b, kThis + offsetof(GameSettings, net_ids) + 8, kNetIds);
+    for (std::uint32_t i = 0; i < 8; ++i) {
+        kit::Put(b, kNetIds + 4 * i, r.Below(4));
+    }
+    kit::Link(b, kThis + offsetof(GameSettings, teams) + 8, kTeams);
+}
+
 int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &GameSettings_AttachNetPlayerToSlot,
-            DestroyFn destroy = &GameSettings_DestroyPlayer, NetIdFn netId = &GameSettings_NetIdOfPlayer) {
+            DestroyFn destroy = &GameSettings_DestroyPlayer, NetIdFn netId = &GameSettings_NetIdOfPlayer,
+            AddFn add = &GameSettings_AddNetPlayer) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.This<kLockConstruct, 1>()
@@ -415,6 +573,26 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &Gam
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();
     stubs.This<kResizeNoClamp, 1>().This<kSetupDelete, 1>();
+    stubs.ThisOut<kPlayerdataConstruct, 2>()
+        .This<kClanPack, 0>()
+        .This<kMessageDestroy, 0>()
+        .This<kLowestFreeNetId, 0>()
+        .This<kFindTeamForClan, 1>()
+        .This<kTeamIndexCheck, 1>()
+        .This<kCheckClans, 1>()
+        .This<kNetIdIndexCheck, 1>()
+        .This<kRequestSlotInfos, 0>()
+        .This<kLogSlot, 0>();
+    kit::Compare(
+        ctx, "AddNetPlayer", cases, SetupAdd,
+        [&](std::uintptr_t base, test::Rng& r) {
+            return Original_GameSettings_AddNetPlayer(reinterpret_cast<GameSettings*>(base + kThis), nullptr,
+                                                      base + kPlayer, r.Below(4));
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            return add(reinterpret_cast<GameSettings*>(base + kThis), nullptr, base + kPlayer, r.Below(4));
+        },
+        0xffffffffu, &Effect);
     kit::Compare(
         ctx, "NetIdOfPlayer", cases, SetupNetIds,
         [&](std::uintptr_t base, test::Rng& r) {
@@ -499,6 +677,15 @@ std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t
     return result;
 }
 
+// Wrong: the savegame flag ignored.
+std::uint32_t __fastcall WrongAdd(GameSettings* self, void* edx, std::uintptr_t player, std::uint32_t netId) {
+    const std::uint8_t saved = self->is_savegame;
+    self->is_savegame = 0;
+    const std::uint32_t result = GameSettings_AddNetPlayer(self, edx, player, netId);
+    self->is_savegame = saved;
+    return result;
+}
+
 // Wrong: the flag's whole dword tested.
 std::uint32_t __fastcall WrongDestroy(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag) {
     return GameSettings_DestroyPlayer(self, edx, id, flag != 0 ? 1 : 0);
@@ -530,6 +717,9 @@ S3RE_TEST(GameSettingsPlayerUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe4(ctx.name(), 4, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe4, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
                         &GameSettings_DestroyPlayer, &WrongNetId) > 0);
+    test::Context probe5(ctx.name(), 5, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe5, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
+                        &GameSettings_DestroyPlayer, &GameSettings_NetIdOfPlayer, &WrongAdd) > 0);
 }
 
 }  // namespace s3re::game
