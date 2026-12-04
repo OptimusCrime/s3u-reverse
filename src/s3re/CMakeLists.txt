@@ -536,6 +536,7 @@ add_library(s3re SHARED
     game/net/net_thread_send_steps.cpp
     game/net/net_thread_bundle_server.cpp
     game/net/net_thread_bundle_client.cpp
+    game/net/menu_net_thread_enter.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp

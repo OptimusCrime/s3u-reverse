@@ -460,3 +460,7 @@ LOGBOOK session entry).
   buffer is uninitialized unless FillPingInfo filled it (ours zeroed;
   0x46b5d0 reads it only with the flag; Net_sub_46b940 gets it on the
   client path, not analysed yet). The test masks both.
+- **EnterSession's allocator bytes (r18-part3):** Menus::CNetThread::EnterSession
+  0x460e80 (net/menu_net_thread_enter.cpp) builds two empty strings whose
+  allocator bytes come from never-written frame bytes (ours 0); the test
+  compares CreateLocalPlayer's string arguments without that byte.
