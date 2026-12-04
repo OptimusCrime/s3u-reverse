@@ -6442,3 +6442,51 @@ SPECS += [
                   0x00610960: (1, "thiscall", "throw")},
          exempt_blocks=(0x4432de,)),
 ]
+
+
+# -- r18-part2: LobbyDialog_OnZoneButton (lobby_dialog_zone_button.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000, option mask
+# +0x5e9c random; the four buttons' vbptrs (+0xfb4, +0x1048, +0x10dc,
+# +0x1170) lead to vbtables at +0x6000 + 8k ([1] = 0x10 + 8k); the argument
+# is one of their elements or anything. The CLock constructor probe stores
+# a value in the lock's first dword (4 or random: the state for an unknown
+# button); ChangeState's local text recorded without its allocator byte
+# and given a buffer at +0x3001 now and then (count 0, 1 or 0xff: the
+# inlined split, erase and release). Exempt (unreachable): the _Eos after
+# erase(0, npos) (0x442723: _Grow(0) returns false) and the final count
+# decrement (0x442753: the split leaves the text unshared); the third
+# button's null check (0x44253e: this + 0x10d8 is never 0); the release of
+# the temporary built from "" (0x442636..0x44264a: always empty); the
+# padding after the ret (0x4427ba).
+P2_ZONE_BUTTONS = (0xfb0, 0x1044, 0x10d8, 0x116c)
+
+
+def p2_zone_presets(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4)]
+    for k, offset in enumerate(P2_ZONE_BUTTONS):
+        out += [(offset + 4, WORLD_BASE + 0x6000 + 8 * k, 4), (0x6004 + 8 * k, 0x10 + 8 * k, 4)]
+    return out
+
+
+def p2_zone_lock(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", 4 if h % 3 == 0 else h & 0xFFFFFFFF))
+
+
+def p2_zone_change_state(machine, ecx, args, h):
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x3000, bytes([(0, 1, 0xff)[(h >> 4) % 3]]) + b"y" * length + bytes(1))
+        machine.guest_write(args[2] + 4, struct.pack("<III", WORLD_BASE + 0x3001, length, length))
+
+
+SPECS += [
+    Spec("LobbyDialog_OnZoneButton", 0x004424a0, "thiscall",
+         [one_of(*[WORLD_BASE + offset + 4 + 0x10 + 8 * k for k, offset in enumerate(P2_ZONE_BUTTONS)],
+                 WORLD_BASE + 0x1234)],
+         presets=p2_zone_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
+                  0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
+                  0x005dac50: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)},
+         exempt_blocks=(0x442723, 0x442753, 0x44253e, 0x442636, 0x442640, 0x442644, 0x44264a, 0x4427ba)),
+]
