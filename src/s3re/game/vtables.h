@@ -600,6 +600,8 @@ inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657ba0;    // its C
 inline constexpr std::uint32_t kCCampaignEndDialog_element = 0x657b1c;  // its CScreenElement part
 inline constexpr std::uint32_t kWCValSortedVector_ulong = 0x657688;  // WCValSortedVector<unsigned long>
 inline constexpr std::uint32_t kWCValSkipListDictIter_ulong_CSyncInfo = 0x657784;  // the sync dictionary's iterator
+// r19-part5
+inline constexpr std::uint32_t kCMessageBoxOkFunctor = 0x6583c0;  // CMessageBox's OK functor (+0xd8; OnOk 0x492d40)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -678,6 +680,11 @@ inline constexpr std::uint32_t kCLobbyClientError = 0x65d224;  // LobbyClient::C
 // r18-part4
 inline constexpr std::uint32_t kCCampaignEndDialog = 0x657bb8;        // Menus::priv::CCampaignEndDialog (+4)
 inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657bb0;  // its group part (+0x3c)
+// r19-part5
+inline constexpr std::uint32_t kCCreditsDialog = 0x65831c;        // Menus::priv::CCreditsDialog (+4)
+inline constexpr std::uint32_t kCCreditsDialog_group = 0x658314;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCMessageBox = 0x6583cc;        // Menus::priv::CMessageBox (+4)
+inline constexpr std::uint32_t kCMessageBox_group = 0x6583c4;  // its group part (+0x3c)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
