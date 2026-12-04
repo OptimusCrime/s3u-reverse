@@ -6235,3 +6235,67 @@ SPECS += [
     Spec("StringDictIter_Value", 0x00499e40, "fastcall", [one_of(WORLD_BASE), anything, one_of(STRING_RESULT_PTR)],
          presets=dict_value_presets, globals=null_string_count, exempt_blocks=(0x00499f16, 0x00499f3f)),
 ]
+
+
+# -- r18-part2: CLobbyManager::Start (lobby_manager_start.cpp). The manager
+# at world 0 (its name string +0x10: buffer 0 or at +0x401 with a random
+# count byte); the player name argument at +0x200 (buffer 0 or at +0x301)
+# or the manager's own name (self-assignment). The group constructor and
+# destructor and ChangeState are probed (ChangeState's local text recorded
+# without its allocator byte, an uninitialized frame byte of the original).
+# Exempt: the inlined erase(0, npos) of the local text after ChangeState
+# (0x45108b..0x4510bd: the text is always empty, the probe never writes it);
+# the name copy's n clipped to npos (0x450e9d) and a null buffer with a
+# nonzero length (0x450ecb, 0x450ee6, 0x450f19), as in lobbydialogs-r16.
+def lm_start_presets(rng, pool, args):
+    def string(at, chars):
+        length = rng.randrange(21)
+        if rng.randrange(5) == 0:
+            return [(at + 4, 0, 4), (at + 8, 0, 4), (at + 12, 0, 4)]
+        return [(at + 4, WORLD_BASE + chars + 1, 4), (at + 8, length, 4), (at + 12, length + rng.randrange(8), 4),
+                (chars, rng.choice([0, 1, 0x7f, 0xfd, 0xfe, 0xff]), 1), (chars + 1 + length, 0, 1)]
+    return string(0x10, 0x400) + string(0x200, 0x300)
+
+
+SPECS += [
+    Spec("CLobbyManager_Start", 0x00450e60, "thiscall",
+         [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x200, WORLD_BASE + 0x10), anything,
+          one_of(0, 0, 1, 0x100, 0xffffffff)],
+         presets=lm_start_presets, eax_mask=0,
+         callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
+         exempt_blocks=(0x45108b, 0x4510b5, 0x450e9d, 0x450ecb, 0x450ee6, 0x450f19)),
+]
+
+
+# -- r18-part2: CLobbyManager::UpdateGameGroup (lobby_manager_game_update.cpp).
+# The manager at world 0 (client +4 random); the description's constructor,
+# GetData, Size, GetMember4, ~CLMGeneric and UpdateGroup probed; the real
+# CGroupInfo constructor runs (with the net part's address globals and
+# field callees). UpdateGroup's stack arguments (the three
+# local texts, the CGroupInfo) are recorded as their contents without the
+# texts' allocator bytes (uninitialized frame bytes of the original) and
+# without the CGroupInfo's bytes its constructor leaves (+8..+0x18, +0x38..).
+def lm_update_game_record(machine, ecx, args):
+    out = []
+    for k, value in enumerate(args):
+        if LM_STACK[0] <= value < LM_STACK[1]:
+            if k == 7:  # the CGroupInfo: the fields its constructor sets
+                info = machine.guest_read(value, 0x38)
+                out.append(("info", info[0:8], info[0x18:0x38]))
+            else:
+                out.append(("local", machine.guest_read(value + 4, 12)))
+        else:
+            out.append(value)
+    return tuple(out)
+
+
+SPECS += [
+    Spec("CLobbyManager_UpdateGameGroup", 0x00454db0, "thiscall", [anything, anything, anything, anything, anything],
+         eax_mask=0, globals=lobby_address_globals,
+         callees={**LOBBY_FIELD_CALLEES,
+                  0x004504e0: (4, "thiscall", "probe"), 0x00602580: (0, "thiscall", "probe"),
+                  0x00601270: (0, "thiscall", "probe"), 0x00618250: (0, "thiscall", "probe"),
+                  0x00602190: (0, "thiscall", "probe"),
+                  0x005dd5d0: (10, "thiscall", "probe", None, lm_update_game_record)}),
+]
