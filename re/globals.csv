@@ -1706,3 +1706,6 @@ address,name,type,status,notes
 0x007a1d68,texts::kIndexServer,char[],identified,"String ""bIndexServer"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1d54,texts::kNoServer,char[],identified,"String ""lpServer == NULL"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1fa0,texts::kLogChatResponse,char[],identified,"String ""LOB: Chat Response: %s"" (CLobbySession::vf18_sub48's DebugLog). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
+0x007a1cc0,texts::kLogConnectionClosed,char[],identified,"String ""ConnectionClosed %s %i %i"" (CLobbySession::OnConnectionClosed's DebugLog). Declared in src/s3re/game/texts.h; used by lobby_connection_closed.cpp."
+0x007a1ce0,type_descriptor::kLobbyCAddress,type descriptor,identified,"RTTI type descriptor "".?AVCAddress@Lobby@@"" (source type of CLobbySession::OnConnectionClosed's dynamic_cast). Declared in src/s3re/game/vtables.h; used by lobby_connection_closed.cpp."
+0x007a1d00,type_descriptor::kLobbyCSocketAddress,type descriptor,identified,"RTTI type descriptor "".?AVCSocketAddress@Lobby@@"" (target type of CLobbySession::OnConnectionClosed's dynamic_cast). Declared in src/s3re/game/vtables.h; used by lobby_connection_closed.cpp."
