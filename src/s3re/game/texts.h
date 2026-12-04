@@ -1540,4 +1540,5 @@ inline constexpr GameText kProtocolPending{0x7a1d40};  // "bProtocolPending" (CL
 inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerReceived" (vf22_sub48's ASSERT)
 inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)
 inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub48's ASSERT)
+inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %s" (CLobbySession::vf18_sub48)
 }  // namespace s3re::game::texts

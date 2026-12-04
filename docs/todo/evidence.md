@@ -394,3 +394,4 @@ cast within ~8 tiles of the map edge (kept).
   size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
   CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
   their string temporaries comparable).
+- CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.

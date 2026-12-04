@@ -38,9 +38,11 @@
 // the list local (~WCValOrderedVector<String> 0x409d50).
 
 #include "game/net/lobby_client_layout.h"
+#include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -61,6 +63,8 @@ using lobby::LobbySession;
 using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t sender, std::uint32_t message);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf18_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
@@ -1445,6 +1449,133 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
     return count;
 }
 
+// CLobbySession::vf18_sub48 (0x005d2420) (sender, message) ret 8 on the
+// CLMMessageHandler base (r18-part6), the chat response (CLMMessage35):
+// ASSERT(lpFrom == lpServer) (line 1760; strings by _Tidy(false)); then for
+// i = 0, 1, ...: the message's texts (GetTexts 0x5e2cf0 into a local; its
+// length read, the local's vtable set to WCOrderedVectorBase<String> and
+// 0x44cf50 called); while i is below that length: the texts again (a
+// local), a local CChatMessage (0x5dc210 (the message's id, 0, &text i
+// (IndexCheck 0x428c80), 0)) handed to Lobby_sub_5cbd00 on the session and
+// destroyed (0x5dc350), the local's base destructor (vtable
+// WCVectorBase<String>, 0x414770); the texts a third time (a local):
+// DebugLog "LOB: Chat Response: %s" (text i or ""), the local destroyed
+// inline (vtable WCBareVectorBase<String>; with a block: the error hook,
+// ~string of the `filled` (signed) elements, operator delete; vtable
+// WCExcept). EAX: the last 0x44cf50's.
+
+namespace {
+
+constexpr std::int32_t kChatResponseLine = 1760;
+std::uint32_t g_textsLengthEax = 0;  // the last 0x44cf50's EAX (vf18 returns it)
+constexpr std::uintptr_t kChatGetTexts = 0x005e2cf0;      // Lobby::CLMMessage35::GetTexts (hidden result)
+constexpr std::uintptr_t kOrderedBaseDestroy = 0x0044cf50;  // ~WCBareVectorBase<String> (the 44cf50 one)
+constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;  // WCValOrderedVector<String>::IndexCheck
+constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
+constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // ~CChatMessage
+constexpr std::uintptr_t kSessionTakeChat = 0x005cbd00;   // Lobby_sub_5cbd00 (on the session)
+constexpr std::uintptr_t kTextsInlineDestroy = 0x00423a10;  // the EH map's action during the inline destruction
+constexpr std::uint32_t kStringBytes = 16;
+
+std::uint32_t TextsLength(std::uint32_t message) {
+    watcom::VectorBase local;
+    const auto* const texts = static_cast<const watcom::VectorBase*>(AsPointer(Call(kChatGetTexts, message,
+                                                                                   Address(&local))));
+    const std::uint32_t length = texts->length;
+    local.vtable = vtables::kWCOrderedVectorBase_String;
+    g_textsLengthEax = Call(kOrderedBaseDestroy, Address(&local));
+    return length;
+}
+
+void HandOutChat(LobbySession* session, std::uint32_t message, std::uint32_t i) {
+    watcom::VectorBase texts;
+    std::uint8_t chat[0x20];
+    volatile int stage = -1;
+    __try {
+        const std::uint32_t list = Call(kChatGetTexts, message, Address(&texts));
+        stage = 10;
+        const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(list));
+        const std::uint32_t at = Call(kStringIndexCheck, list, i);
+        const std::uint32_t text = v->data + at * kStringBytes;
+        const std::uint32_t id = Call(kReadMessageDword, message);
+        const std::uint32_t made = Call(kChatConstruct, Address(chat), id, 0, text, 0);
+        stage = 11;
+        Call(kSessionTakeChat, Address(session), made);
+        stage = 10;
+        Call(kChatDestroy, Address(chat));
+        stage = -1;
+    } __finally {
+        if (AbnormalTermination()) {
+            if (stage == 11) {
+                Call(kChatDestroy, Address(chat));
+            }
+            if (stage >= 10) {
+                Call(kStringVectorDestroy, Address(&texts));
+            }
+        }
+    }
+    texts.vtable = vtables::kWCVectorBase_String;
+    Call(kStringBareDestroy, Address(&texts));
+}
+
+void LogChat(std::uint32_t message, std::uint32_t i) {
+    watcom::VectorBase texts;
+    volatile int stage = -1;
+    __try {
+        const std::uint32_t list = Call(kChatGetTexts, message, Address(&texts));
+        stage = 12;
+        const auto* const v = static_cast<const watcom::VectorBase*>(AsPointer(list));
+        const std::uint32_t at = Call(kStringIndexCheck, list, i);
+        const char* text = static_cast<const msvc6::String*>(AsPointer(v->data + at * kStringBytes))->ptr;
+        if (text == nullptr) {
+            text = g_stringNullBuffer.get();  // "" (0x6553a0)
+        }
+        using DebugLogFn = void(__cdecl*)(const char* format, ...);
+        reinterpret_cast<DebugLogFn>(0x00428720)(texts::kLogChatResponse.c_str(), text);
+        // The local's destruction, inlined.
+        texts.vtable = vtables::kWCBareVectorBase_String;
+        stage = 13;
+        if (texts.data != 0) {
+            Call(kErrorHook, Address(&texts));
+            for (std::int32_t k = 0; k < texts.filled; ++k) {
+                Call(kStringDestroy, texts.data + static_cast<std::uint32_t>(k) * kStringBytes);
+            }
+            msvc6::GameOperatorDelete(AsPointer(texts.data));
+        }
+        stage = -1;
+        texts.vtable = vtables::kWCExcept;
+    } __finally {
+        if (AbnormalTermination() && stage >= 12) {
+            Call(stage == 13 ? kTextsInlineDestroy : kStringVectorDestroy, Address(&texts));
+        }
+    }
+}
+
+}  // namespace
+
+// Unverified: the scene test (CompareGroupIds) hung past the first 116
+// cases (r18-part6 ran out of time; the stubs for it are still installed).
+S3RE_HOOK_UNVERIFIED(0x005d2420, LobbyClient_CLobbySession_vf18_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf18_sub48,
+          LobbyClient_CLobbySession_vf18_sub48);
+
+// Purpose: the lobby server's chat response: each of its texts becomes a
+// chat message for the session (and is logged).
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf18_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kChatResponseLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    for (std::uint32_t i = 0; i < TextsLength(message); ++i) {
+        HandOutChat(session, message, i);
+        LogChat(message, i);
+    }
+    return g_textsLengthEax;
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1941,6 +2072,35 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<1, kListBc.read>(plain);
             stubs.Install<1, kListBc.assign>(plain);
             stubs.Install<0, kListBc.destroy>(plain);
+            stubs.Install<1, kChatGetTexts>([](CGameData*, std::uint32_t, A a) {
+                MaybeThrow();
+                test::Rng& r = test::scene::Current().rng;
+                auto* const v = static_cast<watcom::VectorBase*>(AsPointer(a[0]));
+                v->vtable = r.Next32();
+                v->unk04 = r.Next32();
+                v->data = r.Chance(1, 5) ? 0 : test::scene::SceneAt(0x3a00);
+                v->capacity = r.Next32();
+                v->filled = static_cast<std::int32_t>(r.Below(5)) - 1;
+                v->length = r.Below(4);
+                v->grow = r.Next32();
+                for (std::uint32_t k = 0; k < 4; ++k) {
+                    PutRandomString(static_cast<msvc6::String*>(AsPointer(test::scene::SceneAt(0x3a00 + k * 16))),
+                                    0x3b00 + k * 0x40);
+                }
+                return a[0];
+            });
+            stubs.Install<0, kOrderedBaseDestroy>(plain);
+            stubs.Install<1, kStringIndexCheck>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                return test::scene::Current().rng.Below(4);
+            });
+            stubs.Install<4, kChatConstruct>(plain);
+            stubs.Install<0, kChatDestroy>(plain);
+            stubs.Install<1, kSessionTakeChat>(plain);
+            stubs.Install<0, kTextsInlineDestroy>(plain);
+            stubs.Install<0, kStringBareDestroy>(plain);
+            stubs.Install<0, kStringVectorDestroy>(plain);
+            stubs.Install<0, kErrorHook>(plain);
             stubs.Install<1, kGroupImagesHandler.assign>(plain);
             stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {

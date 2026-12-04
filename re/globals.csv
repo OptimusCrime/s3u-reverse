@@ -1634,3 +1634,4 @@ address,name,type,status,notes
 0x007a1d24,texts::kNotAnswerReceived,char[],identified,"String ""! bProtocolAnswerReceived"" (CLobbySession::vf22_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1d68,texts::kIndexServer,char[],identified,"String ""bIndexServer"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1d54,texts::kNoServer,char[],identified,"String ""lpServer == NULL"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
+0x007a1fa0,texts::kLogChatResponse,char[],identified,"String ""LOB: Chat Response: %s"" (CLobbySession::vf18_sub48's DebugLog). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
