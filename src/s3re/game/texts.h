@@ -1474,4 +1474,5 @@ inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event record
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
 // lobbyclient-r17: CLobbySession::vf00_sub48 (net/lobby_session_logout.cpp)
 inline constexpr GameText kDroppedBytes{0x7a1ca8};         // "Dropped %u bytes to %s"
+inline constexpr GameText kSearchingLobbyServer{0x7a1a68};  // "Searching Lobby Server at %s"
 }  // namespace s3re::game::texts
