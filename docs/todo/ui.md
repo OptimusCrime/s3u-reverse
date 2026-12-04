@@ -133,8 +133,12 @@
     members 0x47db90..0x47f480, the CMapSelectDialog members
     0x481ae0..0x484260 (but GetSelectedMap), the CGameSetupDialog members 0x486ea0..0x48abd0,
     the CGameLaunchDialog members 0x48c590..0x4912d0.
-  - GameParams.cpp..LobbyDialogs.cpp: Net_sub_437080, Lobby_sub_439540 /
-    0x4399d0.
+  - GameParams.cpp..LobbyDialogs.cpp: done in r18-part1
+    (GameSettings::ApplySlotInfo 0x437080, Lobby_AskSerial 0x439540,
+    Lobby_ForgetLogin 0x4399d0). Not in the inventory at all: 0x439c20
+    (a member right after Lobby_ForgetLogin: TextAddress 0x9010d, the
+    lock, CEditControl::GetText, calls 0x43a130) and 0x439f30 (push 1;
+    call Lobby_ForgetLogin; ret 4); add rows for them.
   - Done in netdialogs-r17: CLoadGameDialog::OnTabButton, PlayerIdForRow,
     Play/StopBriefingAudio, the <int, String> iterator's value, CMessageBox::OnOk,
     CMainMenu::OnCredits, Lobby_ShowMessage90159 0x439f40, CDrawer::StopVideo,
@@ -200,10 +204,13 @@
   CLobbyManager::Update 0x4532f0, EnterState 0x451160, 0x455340), the
   CLobbyDialog members 0x4424a0..0x44c020 (list refreshes, chat commands,
   button handlers), the CChatMessage vector insert 0x458ad0 and the
-  Lobby_sub_* rows 0x43a130, 0x43b488, 0x43b6ec, 0x43c670, 0x43d1e0,
-  0x43e510, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
+  Lobby_sub_* rows 0x43a130 (the log-on: two dialogs built with operator
+  new and catch frames), 0x43b488, 0x43b6ec, 0x43d1e0 (CDownloadDialog's
+  poll: lock, sprintf, a chain of WinINet error codes each with its text;
+  long but plain, a good next one), 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
   CLMGameDescription through many empty string temporaries), 0x4564a0,
-  (0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
+  (0x43c670 / 0x43e510, the create-player / create-group OK functors, done
+  in r18-part1; 0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
   MoveSelection, 0x444580 Lobby_ToUpperCopy and 0x447c80
   CLobbyDialog::FillGroupList were done in lobbydialogs-r17). Most build or read UI
   control trees and the lobby client's state: they want the member test
