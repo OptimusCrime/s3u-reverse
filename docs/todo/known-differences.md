@@ -514,7 +514,8 @@ LOGBOOK session entry).
   SendMessage 0x606ff0, OnOpenConnection 0x609600, CPlayerProtocol::
   ReceivedAcknowledge 0x6051d0 (net/protocol_block_messages.cpp,
   protocol_send_message.cpp, protocol_open_connection.cpp,
-  protocol_received_ack.cpp). Known differences, as in the other protocol
+  protocol_received_ack.cpp) and CUDPSession::Receive 0x5ee5d0
+  (net/lobby_udp_receive.cpp; its SOCKET_ERROR case is not tested). Known differences, as in the other protocol
   checks: the failed checks' strings (GetMessages lines 311 / 323,
   ReceivedAcknowledge line 1291) leak in ours; the tests do not generate
   those cases. GetMessages' catch(...) dump is an SEH filter (it logs
