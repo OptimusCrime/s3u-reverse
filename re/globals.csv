@@ -1713,3 +1713,5 @@ address,name,type,status,notes
 0x007a36d4,texts::kLobMessageIdSize,char[],identified,"String ""LOB: Message %i Size %i"" (Lobby::CLMMessageBlock::GetMessages). Declared in src/s3re/game/texts.h; used by protocol_block_messages.cpp."
 0x007a36ac,texts::kLobMessageDumpFollows,char[],identified,"String ""LOB: Nun folgt ein Dump der Nachricht"" (Lobby::CLMMessageBlock::GetMessages). Declared in src/s3re/game/texts.h; used by protocol_block_messages.cpp."
 0x007a36a0,texts::kLobDumpByte,char[],identified,"String ""DUMP: %i %x"" (Lobby::CLMMessageBlock::GetMessages). Declared in src/s3re/game/texts.h; used by protocol_block_messages.cpp."
+0x007a3c8c,texts::kNonAckContainsMsgid,char[],identified,"String ""vNonAckMessages.contains (msgid)"" (CPlayerProtocol::ReceivedAcknowledge check, line 1291). Declared in src/s3re/game/texts.h; used by protocol_received_ack.cpp."
+0x007a3c7c,texts::kInvalidId,char[],identified,"String ""Ungültige ID %i"" (CPlayerProtocol::ReceivedAcknowledge). Declared in src/s3re/game/texts.h; used by protocol_received_ack.cpp."

@@ -508,3 +508,18 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **Protocol leftovers done by r19-part7 (in-process scene tests, no
+  emulator specs):** CLMMessageBlock::GetMessages 0x601810,
+  CPlayerProtocol::HoldBackMessagesFrom 0x605600, CLobbyProtocol::
+  SendMessage 0x606ff0, OnOpenConnection 0x609600, CPlayerProtocol::
+  ReceivedAcknowledge 0x6051d0 (net/protocol_block_messages.cpp,
+  protocol_send_message.cpp, protocol_open_connection.cpp,
+  protocol_received_ack.cpp). Known differences, as in the other protocol
+  checks: the failed checks' strings (GetMessages lines 311 / 323,
+  ReceivedAcknowledge line 1291) leak in ours; the tests do not generate
+  those cases. GetMessages' catch(...) dump is an SEH filter (it logs
+  before the loop's temporary is unwound; the logs do not depend on it).
+  Still left in protocol.cpp: CPlayerProtocol::Update 0x6049c0 (timeGetTime
+  through the import 0x655358 and the skip-list iterator: needs a fake
+  clock and a built dictionary), the receive path 0x6075b0 (catch blocks
+  with funclets) / 0x6079d0 / 0x6081b0.
