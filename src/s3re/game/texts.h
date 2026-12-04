@@ -1535,4 +1535,6 @@ inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicC
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
 // r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)
 inline constexpr GameText kSizeIsDwords{0x7a390c};  // "(GetSize () - sizeof (MsgHeader)) % sizeof (unsigned int) == 0"
+// r18-part7: Lobby_HideGroup 0x5dbb60 (net/lobby_hide_group.cpp)
+inline constexpr GameText kVisibleGroupsContains{0x7a229c};  // "vVisibleGroups.contains (group)"
 }  // namespace s3re::game::texts
