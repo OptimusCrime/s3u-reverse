@@ -35,8 +35,9 @@ net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
 bytes, the FTP thread, console startup, CMenuSharedData requests,
 CNetThread / CNetSession correction loops. Left original on purpose:
 CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-Next: round 20 on those, then the cleanup phase with the complete
-evidence set. Agents tend to stop early on large functions: tell them
+**Next (user, 2026-12-05): start with the full evidence runs** (full
+`--test` twice, `run.py --full`, `--self-test`, whole-game checks,
+call counts), then decide; round 20 on the 110 left after that. Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
 
