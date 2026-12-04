@@ -1185,5 +1185,8 @@ using SendMessageTimeoutAImport = std::uint32_t(__stdcall*)(void* window, std::u
                                                             std::uint32_t lParam, std::uint32_t flags,
                                                             std::uint32_t timeout, std::uint32_t* result);
 inline constexpr GameGlobal<SendMessageTimeoutAImport> g_importSendMessageTimeoutA{0x6552d4};  // USER32.dll
+// CMainMenu::OnHelpButton's viewer start.
+using ShellExecuteExAImport = int(__stdcall*)(void* info);
+inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x6552a4};  // SHELL32.dll
 
 }  // namespace s3re::game

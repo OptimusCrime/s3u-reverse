@@ -1485,4 +1485,12 @@ inline constexpr GameText kMciCloseWait{0x69f858};           // "close %s wait"
 inline constexpr GameText kStopAviEnd1{0x69f848};            // "STOPAVI end 1"
 inline constexpr GameText kStopAviEnd2{0x69f838};            // "STOPAVI end 2"
 inline constexpr GameText kStopAviEnd3{0x69f828};            // "STOPAVI end 3"
+// netdialogs-r17: CMainMenu::OnHelpButton 0x4763c0.
+inline constexpr GameText kManualFolder{0x69e85c};           // "Manual"
+inline constexpr GameText kManualPage{0x69e84c};             // "Manual\main.htm"
+inline constexpr GameText kManualViewer{0x69e838};           // "Manual\iviewp32.exe"
+inline constexpr GameText kTipsFolder{0x69e830};             // "Tips"
+inline constexpr GameText kTipsPage{0x69e820};               // "Tips\main.htm"
+inline constexpr GameText kTipsViewer{0x69e80c};             // "Tips\iviewp32.exe"
+inline constexpr GameText kVerbOpen{0x69e804};               // "open"
 }  // namespace s3re::game::texts

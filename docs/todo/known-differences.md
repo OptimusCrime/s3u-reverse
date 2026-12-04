@@ -342,3 +342,6 @@ LOGBOOK session entry).
   of the SEH chain head (a stack address) its prologue loaded into EAX;
   ours the flag zero-extended. Its callers (CGameSetupDialog 0x487988,
   0x487cb9) do not read EAX; the test compares AL on that path.
+- **CMainMenu::OnHelpButton 0x4763c0 (netdialogs-r17):** the allocator
+  bytes of its three local strings (uninitialized `[esp+9]`..`[esp+0Fh]`
+  passed to the default constructor 0x407880): 0 in ours, never read.

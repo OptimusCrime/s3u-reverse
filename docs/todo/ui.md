@@ -125,8 +125,8 @@
     0x496190, PromptForCD 0x497040; CDrawer::InitSurfaces 0x497ef0 (its
     tail 0x49859c is a false start), SetCursor 0x4986b0 (a catch(...)
     that unlocks the surface and rethrows), PlayVideo 0x4988d0.
-  - The dialogs' other members: CMainMenu OnHelpButton 0x4763c0 /
-    CheckSerialNumber 0x476920 (reimplement exactly,
+  - The dialogs' other members: CMainMenu CheckSerialNumber 0x476920
+    (reimplement exactly,
     never quote the blacklist), CCampaignDialog::OnStartMission 0x479a30,
     CBriefingDialog::Draw 0x47a0c0, the CLoadGameDialog list fillers
     0x47ad90 / 0x47b1d0 / OnEntryChosen 0x47a860, the CConnectionDialog
@@ -138,7 +138,7 @@
   - Done in netdialogs-r17: CLoadGameDialog::OnTabButton, PlayerIdForRow,
     Play/StopBriefingAudio, the <int, String> iterator's value, CMessageBox::OnOk,
     CMainMenu::OnCredits, Lobby_ShowMessage90159 0x439f40, CDrawer::StopVideo,
-    CMapSelectDialog::GetSelectedMap.
+    CMapSelectDialog::GetSelectedMap, CMainMenu::OnHelpButton.
 
 ## Network thread and session leftovers (net-r15, net-r16)
 

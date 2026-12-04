@@ -425,6 +425,7 @@ add_library(s3re SHARED
     game/ui/lobby_message_functor.cpp
     game/ui/drawer_stop_video.cpp
     game/ui/map_select_result.cpp
+    game/ui/main_menu_help.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
