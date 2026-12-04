@@ -3,6 +3,81 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-03 (63, part 3): round 15 (network, part 2), merged; paused
+
+Six agents from fa643c7; 347 functions verified, none unverified:
+netdialogs-r15 76 (net help types, Menus::CDrawThread / CDrawer members,
+dialog members and destructors), session-r15 56 (DirectX netsession:
+CConnectionShortcut, CRunningSession, CGameNetSession, CPlayerIndex,
+CGameLocalPlayer / CGameRemotePlayer; in-process tests only; new test kit
+test/scene.*), net-r15 22 (CNetThread Step / ProcessLogicMessages /
+ReceivePackets, Menus::CNetThread, CNetSession small members; the
+lockstep loops and CThread::Execute left original on purpose), lobby-r15
+78 (CLM field getters, CSocketError, CSocketAddress Resolve / compare,
+CUDPSession), lobbydialogs-r15 78 (lobby record vectors, CLobbyManager
+and dialog members / destructors, CSiedlerMainWindow ctor / dtor /
+Create), lobbyclient-r15 37 (CHelperThread lifetime, ~CLobbySession,
+CPlayer / CLobbyClientError, lobby vector members). Found: our
+ThrowGameException leaks the exception block when the exception's
+constructor throws (known-differences.md). Merge fixes: kLpPlayer and
+kWCValOrderedVector_CChatMessage declared twice; superseded backlog
+items removed. Evidence (minimal policy): Debug and Release build,
+`--test` 1610/1610. The user paused the work after this round.
+
+### 2026-12-03 (63, part 2): round 14 (network, part 1), merged
+
+Five agents from 0ef498a; 342 functions verified, none unverified:
+lobby-r14 83 (WinSock loader and wrappers, CLMMessageHandler dispatch and
+the 35 unhandled handlers, CLM request constructors, CSocketAddress),
+session-r14 34 (WinINet wrappers, CInternetHandle / CInternetConnection /
+CFTPSession, DirectPlay CLocalPlayer / CRemotePlayer), protocol-r14 73
+(CLMGeneric and protocol messages, CLMMessageBlock, CPlayerProtocol /
+CLobbyProtocol small members, the Watcom skip-list operations, also used
+by CMapFile and the sound cache: base_random_level counts a run of zero
+bits in one step, same result), net-r14 65 (CNetThread / CNetBounceThread
+/ CNetSession small members, CRC32, CEventFile, GamePlayerSetup network
+members, net vectors), lobbyclient-r14 87 (CLobbyClient forwarders,
+record getters / setters, CPrivateChat, CLobbySession small members,
+lobby containers). Known differences added: CPlayer() string allocator
+bytes, a leak of two strings before a protocol fatal error. Merges: only
+append conflicts (specs, CMakeLists, texts / vtables / globals, csv,
+backlog), kept both sides. Evidence after the merge (minimal policy):
+Debug and Release build, `--test` 1552/1552.
+
+### 2026-12-03 (63): round 13 (non-network leftovers), merged, evidence
+
+Four agents from 98de2c4; verified 13,437 -> 13,546 functions (80.59 %
+excluding the platform library; 69.06 % of those bytes), identical in a
+whole-game check 11,968 -> 11,997 (51.97 %).
+- wip/game-r13 -> 36a4007: 8 functions: AI::SendPrioritizeSite (naked
+  thunk copying the original's uninitialized stack bytes 3, 6, 7; the
+  blocker is resolved, differences in docs/todo/known-differences.md),
+  T_ECONOMY_AGENT::Run / UpdateMaterialShortages,
+  COMP_EmergencyPowersActStone, CSiedlerMainWindow::SetGameCursor /
+  OnMessage, the chat vector's index, Credits::FileHandle::Destroy.
+- wip/ddraw-r13 -> 21f19ac: 54 functions: DirectX::CDirectPlay and
+  CPlayer, the DirectX exceptions, the lobby error classes (SoundData.cpp
+  range), CLobbyServer, CHelperThread OnStart / Main. Corrections:
+  DPConnect / DPLConnect return ThrowIfDPFailed's EAX; Connect's try covers
+  only DPLConnect; CPlayer::operator< compares case-folded copies.
+- wip/console-r13 -> babdc8e: 26 functions: CMenuSharedData locks and
+  lobby state, CNetThreadBase, GameConfig WriteCampaigns / serial / lobby
+  login, the WinINet loader, the waitable bag waits.
+- wip/libs-r13 -> a7aa2c6: 25 functions: the scanf engine _input and
+  helpers, the float conversion internals, atexit, _CxxThrowException,
+  __EH_prolog / _chkstk / _longjmp, Watcom deleters, PaintLib raiseError;
+  every CRT `report` candidate is done. Harness: Outcome registers st0 /
+  eflags / stack / fs0, RaiseException probe, Spec.debug_log_bare /
+  changes_registers. CStaticText_MatchOriginal crashed after a heap
+  change in one filter combination (backlog, evidence.md).
+- Merges: only append conflicts (specs framework.py / net.py,
+  CMakeLists.txt, globals.csv, evidence.md), kept both sides.
+- Evidence on the merge: `--test` 1512/1512 twice (once with the CPU
+  idle); full emulator suite 13,545 functions, 0 mismatches, 3 incomplete
+  (the bounded DrawPanel, RenderTerrain, ProcessEvents); `--self-test`
+  49/49; whole-game checks (saves 1-3, random maps 384,0 / 448,3, both
+  replays) all identical; call counts recorded.
+
 ### 2026-12-02/03 (62): full evidence run, order of the next stages
 
 The user decided the order: full evidence run, round 13 for the
