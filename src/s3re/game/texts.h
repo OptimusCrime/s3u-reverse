@@ -1478,4 +1478,6 @@ inline constexpr GameText kLpProtocol{0x7a1854};  // "lpProtocol"
 inline constexpr GameText kDataLengthAtMostUshrtMax{0x7a35a4};  // "data.Length () <= USHRT_MAX"
 // CPlayerProtocol::Close 0x604790
 inline constexpr GameText kInvalidProtocolState{0x7a3adc};  // "Invalid state"
+// CPlayerProtocol::ReceivedOpenConnection 0x605e90 (the reparse error's message)
+inline constexpr GameText kReceivedOpenConnection{0x7a3cf0};  // "CPlayerProtocol::ReceivedOpenConnection"
 }  // namespace s3re::game::texts

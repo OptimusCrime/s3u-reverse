@@ -333,4 +333,16 @@ LOGBOOK session entry).
   two strings (as the "Lobby protocol checks" item); NarrowToWideString
   0x60b840 writes 0 as the result's allocator byte, the original copies
   an uninitialized stack byte (reimplementation_notes.md, uninitialized
-  stack data; masked in the test and spec).
+  stack data; masked in the test and spec). CPlayerProtocol::
+  ReceivedOpenConnection 0x605e90 is reimplemented but **unverified**
+  (S3RE_HOOK_UNVERIFIED, protocol_player_state.cpp): on its throwing path
+  (a CReparseError thrown by pointer) the scene-kit comparison showed the
+  same calls and heap log but one heap byte different, the first
+  character of the message string's buffer (0 in the original, 'C' in
+  ours); not understood yet. Ours also destroys the message string just
+  before the throw (the original's unwinding does it after), a throwing
+  CReparseError constructor leaks the block and the string, and the
+  state-1 path without the flag returns 0 (the original leaves its SEH
+  frame pointer's upper bytes in EAX, AL 0). No emulator spec yet (the
+  emulator ends the run at _CxxThrowException, so it never sees the
+  original's unwinding delete).

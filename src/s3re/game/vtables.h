@@ -663,6 +663,7 @@ inline constexpr std::uintptr_t kDirectSoundException = 0x682dc8;  // DirectX::C
 inline constexpr std::uintptr_t kAppNotActiveException = 0x67aee8;  // DirectX::CAppNotActiveException*
 inline constexpr std::uintptr_t kCTimeoutPointer = 0x674f38;  // Win32::CTimeout* (thrown by the queue waits)
 inline constexpr std::uintptr_t kCFileNotFoundPointer = 0x67b828;  // Win32::CFileNotFound* (CFile::Open)
+inline constexpr std::uintptr_t kCReparseErrorPointer = 0x68d148;  // Lobby::priv::CReparseError* (session-r17)
 // session 58 (wip/framework-errors)
 inline constexpr std::uintptr_t kCHResultPointer = 0x68ea98;       // Win32::CHResult* (ThrowWin32Error, ThrowHResult)
 inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x68ec98;  // Win32::CMCIException* (ThrowMCIError)

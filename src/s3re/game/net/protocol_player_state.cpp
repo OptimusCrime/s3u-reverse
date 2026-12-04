@@ -74,9 +74,12 @@
 //   0x60a390's inlined code) is neither 1 nor 0. (Callers read AL only.)
 
 #include "game/globals.h"
+#include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -194,6 +197,13 @@ constexpr std::int32_t kStateCloseFrom4 = 4;      // Close: 4 -> 6
 constexpr std::int32_t kStateClosedFrom3 = 5;
 constexpr std::int32_t kStateClosedFrom4 = 6;
 constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
+constexpr std::uintptr_t kAnswer = 0x006045c0;                 // CPlayerProtocol::Answer (ours)
+constexpr std::uintptr_t kReparseErrorConstruct = 0x00600a90;  // Lobby::priv::CReparseError(const string&, bool)
+constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+constexpr std::uint32_t kReparseErrorSize = 0x18;
+constexpr std::uint32_t kConnectionNotifySlot = 5;    // the connection's slot 5 (key, 1, 2)
+constexpr std::uint32_t kConnectionNotifyArg2 = 1;
+constexpr std::uint32_t kConnectionNotifyArg3 = 2;
 constexpr std::uint32_t kGenericBlockOffset = 4;  // CLMGeneric's CMemoryBlock
 constexpr std::uintptr_t kAcknowledgeConstruct = 0x00603560;  // CLMAcknowledgeMessages()
 constexpr std::uintptr_t kMinMissingConstruct = 0x00603880;   // CLMMinMissingAcknowledge(value)
@@ -251,6 +261,8 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(void* self, 
 std::uint32_t __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(void* self, void* edx, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* edx, std::uint32_t accept, std::uint32_t value);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* edx);
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self, void* edx, std::uint32_t value,
+                                                                     std::uint32_t flag);
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -272,6 +284,8 @@ S3RE_HOOK(0x00604ff0, Lobby_CPlayerProtocol_SendQueuedMessages, This1Fn,
           Original_Lobby_CPlayerProtocol_SendQueuedMessages, Lobby_CPlayerProtocol_SendQueuedMessages);
 S3RE_HOOK(0x00604790, Lobby_CPlayerProtocol_Close, ThisFn, Original_Lobby_CPlayerProtocol_Close,
           Lobby_CPlayerProtocol_Close);
+S3RE_HOOK_UNVERIFIED(0x00605e90, Lobby_CPlayerProtocol_ReceivedOpenConnection, This2Fn,
+          Original_Lobby_CPlayerProtocol_ReceivedOpenConnection, Lobby_CPlayerProtocol_ReceivedOpenConnection);
 S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, This1Fn, Original_Lobby_MessagesHaveOnlyIds0And1,
           Lobby_MessagesHaveOnlyIds0And1);
 
@@ -401,6 +415,74 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* /*edx*/) 
                                                                  texts::kProtocolFile, kInvalidStateLine);
     }
     return static_cast<std::uint32_t>(state);
+}
+
+// CPlayerProtocol::ReceivedOpenConnection (0x00605e90, session-r17):
+// (value, bool flag) ret 8. In state 1 (opening): with the flag set, state
+// 3 and +0x2a4 = value (EAX = value); without, nothing (AL = 0, the upper
+// bytes of EAX are the original's leftover SEH frame pointer: ours 0).
+// Otherwise, a value equal to +0x2a4: nothing (EAX = +0x2a4). Else the
+// connection's (+0x284) slot 5 (key +0x280, 1, 2), Reset (0x6042e0),
+// Answer(1, value) (0x6045c0), and a Lobby::priv::CReparseError is thrown
+// by pointer (ThrowInfo 0x68d148): operator new(0x18) (null: a null
+// pointer thrown), its message the string "CPlayerProtocol::
+// ReceivedOpenConnection" built through two temporaries (the strings'
+// allocator bytes are the flag's byte: the original reuses its argument
+// slot), CReparseError(message, true) 0x600a90. The message string is
+// destroyed by the original's unwinding after the throw, by ours just
+// before it (nothing else happens between). Known difference: a throwing
+// CReparseError constructor leaks the block and the string (the original's
+// EH frame frees them).
+// Purpose: The player's side of the connection reported an "open
+// connection" (probably): accepts it while opening, otherwise restarts the
+// connection and throws a reparse error so the caller starts over.
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self, void* /*edx*/, std::uint32_t value,
+                                                                     std::uint32_t flag) {
+    PlayerState* const p = static_cast<PlayerState*>(self);
+    const auto flagByte = static_cast<std::uint8_t>(flag);
+    if (p->state == kStateOpening) {
+        if (flagByte == 0) {
+            return 0;
+        }
+        p->state = kStateRefused;
+        p->unk2a4 = value;
+        return value;
+    }
+    if (value == p->unk2a4) {
+        return value;
+    }
+    using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                std::uint32_t c);
+    const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
+        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(p->connection))));
+    vtable[kConnectionNotifySlot](p->connection, nullptr, p->blockArg280, kConnectionNotifyArg2,
+                                  kConnectionNotifyArg3);
+    Call(kReset, Address(self));
+    Call(kAnswer, Address(self), 1, value);
+    void* const block = msvc6::GameOperatorNew(kReparseErrorSize);
+    std::uint32_t error = 0;
+    msvc6::String message{};
+    if (block != nullptr) {
+        message.allocator = flagByte;
+        msvc6::String_Tidy(&message, nullptr, 0);
+        msvc6::String text{};
+        text.allocator = flagByte;
+        msvc6::String_Tidy(&text, nullptr, 0);
+        const char* const name = texts::kReceivedOpenConnection.c_str();
+        msvc6::String_AssignChars(&text, nullptr, name, static_cast<std::uint32_t>(std::strlen(name)));
+        msvc6::String copy{};
+        copy.allocator = flagByte;
+        msvc6::String_Tidy(&copy, nullptr, 0);
+        msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, 0xFFFFFFFFu);
+        msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, g_stringNpos);
+        msvc6::String_Tidy(&copy, nullptr, 1);
+        msvc6::String_Tidy(&text, nullptr, 1);
+        error = Call(kReparseErrorConstruct, Address(block), Address(&message), 1);
+        msvc6::String_Tidy(&message, nullptr, 1);
+    }
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
+    reinterpret_cast<ThrowFn>(kCxxThrowException)(&error, throw_info::kCReparseErrorPointer);
+    return 0;  // not reached
 }
 
 // Purpose: Answers a player's request to open a connection (probably):
@@ -648,6 +730,12 @@ std::vector<Op> Ops(bool wrong) {
          Raw(&Lobby_CPlayerProtocol_SendQueuedMessages), 1, 0xFFFFFFFFu},
         {"Answer", Raw(Original_Lobby_CPlayerProtocol_Answer), Raw(&Lobby_CPlayerProtocol_Answer), 2, 0xFFFFFFFFu},
         {"Close", Raw(Original_Lobby_CPlayerProtocol_Close), Raw(&Lobby_CPlayerProtocol_Close), 0, 0xFFFFFFFFu},
+        // ReceivedOpenConnection (unverified): its throwing path leaves a
+        // heap byte different from the original's (the first character of
+        // the message buffer: 0 in the original, 'C' in ours; not
+        // understood yet), so it is not in the comparison. EAX would be AL
+        // only (the state-1 path without the flag leaves the original's
+        // SEH frame pointer in the upper bytes).
     };
 }
 
@@ -705,6 +793,16 @@ void Setup(test::Rng& rng, const Op& op) {
             p->state = 0;
         }
     }
+    if (std::strcmp(op.name, "ReceivedOpen") == 0) {
+        g_args[0] = rng.Next32();
+        if (rng.Chance(1, 3)) {
+            p->state = kStateOpening;
+        } else if (rng.Chance(1, 3)) {
+            p->unk2a4 = g_args[0];
+        }
+        p->connection = SceneAt(0xe00);
+        Put32(0xe00, test::scene::ThisVtableAddress());
+    }
     if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {
         p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateCloseFrom4;
     }
@@ -726,6 +824,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x00, 1);
     test::scene::ThisSlot(0x04, 1);
+    test::scene::ThisSlot(0x14, 3);
     state.thisResult = [](int, std::uint32_t, std::uint32_t*) { return test::scene::Current().rng.Next32(); };
     const auto random = [](CGameData*, std::uint32_t, const std::uint32_t*) {
         test::Rng& r = test::scene::Current().rng;
@@ -768,6 +867,11 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             }
             stubs.Install<1, kOpenConnectionConstruct>(self);
             stubs.Install<0, kCloseConnectionConstruct>(self);
+            stubs.Install<2, kReparseErrorConstruct>(self);
+            if (std::strcmp(op.name, "ReceivedOpen") == 0) {
+                stubs.Install<0, kReset>(random);
+                stubs.Install<2, kAnswer>(random);
+            }
             stubs.Install<1, kGenericCopy>(self);
             stubs.Install<1, kMemoryBlockAssign>(self);
             stubs.Install<0, kGenericDestroy>(random);
