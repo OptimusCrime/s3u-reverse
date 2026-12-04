@@ -18,6 +18,14 @@
 //   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
 //   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);
 //   CGameNetSession::DPClose 0x5bb950. EAX: ~CLock's 0x60da20.
+// CNetSession::~CNetSession (0x0046fad0): the vtables (CNetSession, then
+//   the sync dictionary's WCSkipListBase<..., CSyncInfo> 0x657750); the
+//   dictionary: its error hook 0x59f200 when +0x74 is set, clear 0x60bd80,
+//   vtable WCExcept 0x655438; the string +0x118 destroyed as the compiler
+//   inlines it (split, erase(0, npos), then _Tidy(true) 0x402170), the
+//   string +0x108 the same with _Tidy(true) inlined too (operator delete
+//   or the reference count decremented, fields zeroed);
+//   ~CGameNetSession 0x5bb520. EAX: its.
 //
 // Known difference (docs/reimplementation_notes.md "Uninitialized stack
 // data in general"): the constructor's two allocator bytes (+0x108, +0x118)
@@ -30,6 +38,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -49,6 +58,10 @@ constexpr std::uintptr_t kLockDestruct = 0x0060da20;             // Win32::CLock
 constexpr std::uintptr_t kSettingsReset = 0x00433810;            // GameSettings::Reset (ours)
 constexpr std::uintptr_t kDPClose = 0x005bb950;                  // DirectX::CGameNetSession::DPClose (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
+constexpr std::uintptr_t kErrorHook = 0x0059f200;               // the Watcom containers' (empty) error hook
+constexpr std::uintptr_t kGameNetSessionDestruct = 0x005bb520;  // DirectX::CGameNetSession::~CGameNetSession (ours)
+constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
+constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
@@ -65,10 +78,14 @@ struct EmptyString {  // MSVC 6.0 std::string
 };
 struct SyncDictionary {  // WCValSkipListDict<unsigned long, CNetSession::CSyncInfo>
     std::uint32_t vtable;
-    std::uint8_t unk004[0x7c - 0x04];
+    std::uint8_t unk004[0x74 - 0x04];
+    std::uint32_t unk074;  // +0x74 when set, the destructor calls the error hook first
+    std::uint32_t key;     // +0x78
     std::uint32_t unk07c;
     std::uint32_t unk080;
 };
+static_assert(offsetof(SyncDictionary, unk07c) == 0x7c);
+static_assert(offsetof(SyncDictionary, unk074) == 0x74);
 // The members of CNetSession the two functions touch.
 struct NetSessionLifetime {
     std::uint32_t vtable;
@@ -83,7 +100,6 @@ struct NetSessionLifetime {
 };
 #pragma pack(pop)
 static_assert(sizeof(EmptyString) == 16);
-static_assert(offsetof(SyncDictionary, unk07c) == 0x7c);
 static_assert(offsetof(NetSessionLifetime, local_player) == 0xf8);
 static_assert(offsetof(NetSessionLifetime, flags100) == 0x100);
 static_assert(offsetof(NetSessionLifetime, long_name) == 0x108);
@@ -126,6 +142,8 @@ std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void* edx);
 std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void* edx);
 
 S3RE_HOOK(0x0046f9c0, CNetSession_Construct, SessionFn, Original_CNetSession_Construct, CNetSession_Construct);
+std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void* edx);
+S3RE_HOOK(0x0046fad0, CNetSession_Destroy, SessionFn, Original_CNetSession_Destroy, CNetSession_Destroy);
 S3RE_HOOK(0x00470170, CNetSession_CloseSession, SessionFn, Original_CNetSession_CloseSession,
           CNetSession_CloseSession);
 
@@ -145,6 +163,35 @@ std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void*) {
     session->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
     session->vtable = vtables::kCNetSession;
     return static_cast<std::uint32_t>(self);
+}
+
+namespace {
+
+// The inlined destruction of a string member: split, erase(0, npos).
+void EraseAll(EmptyString* s) {
+    msvc6::detail::Erase(reinterpret_cast<msvc6::String*>(s), 0, msvc6::detail::Npos());
+}
+
+}  // namespace
+
+// Purpose: destroys the game's network session object (frees the player
+// names and the sync table, then the DirectPlay session part).
+std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*) {
+    NetSessionLifetime* const session = AsSession(self);
+    session->vtable = vtables::kCNetSession;
+    SyncDictionary* const sync = &session->sync_list;
+    const std::uintptr_t syncAddress = reinterpret_cast<std::uintptr_t>(sync);
+    sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
+    if (sync->unk074 != 0) {
+        Call0(kErrorHook, syncAddress);
+    }
+    Call0(kSkipListClear, syncAddress);
+    sync->vtable = vtables::kWCExcept;
+    EraseAll(&session->short_name);
+    msvc6::String_Tidy(reinterpret_cast<msvc6::String*>(&session->short_name), nullptr, 1);
+    EraseAll(&session->long_name);
+    msvc6::detail::TidyFreeReturningEax(reinterpret_cast<msvc6::String*>(&session->long_name));
+    return Call0(kGameNetSessionDestruct, self);
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -210,6 +257,67 @@ int CompareCloseSession(test::Context& ctx, SessionFn ours, int cases) {
     return ctx.failures() - before;
 }
 
+constexpr std::size_t kTexts = 0x3100;      // the strings' buffers (0x40 bytes each, the count byte first)
+constexpr std::size_t kNewBlocks = 0x3800;  // operator new's blocks (0x80 bytes each)
+constexpr std::size_t kNewCount = 0x37fc;   // how many were handed out
+
+// operator new hands out fixed blocks in the buffer; the rest are hashes.
+std::uint32_t DestroyEffects(const kit::Call& call, const std::uint32_t*) {
+    if (call.callee == kOperatorNew) {
+        auto* const count = reinterpret_cast<std::uint32_t*>(kit::Current().base + kNewCount);
+        return static_cast<std::uint32_t>(kit::Current().base + kNewBlocks + 0x80 * ((*count)++ % 8));
+    }
+    return call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
+}
+
+// The two strings: null, or a text of up to 0x30 characters with a
+// reference count byte (0 / 0xff: unshared, else shared).
+void DestroySetup(test::Rng& r, std::uint8_t* b) {
+    kit::Put(b, kNewCount, 0);
+    if (r.Chance(1, 2)) {
+        kit::Put(b, kThis + 0x928 + 0x74, 0);
+    }
+    for (int i = 0; i < 2; ++i) {
+        const std::size_t string = kThis + 0x108 + 0x10 * i;
+        const std::size_t text = kTexts + 0x40 * i;
+        if (r.Chance(1, 5)) {
+            kit::Put(b, string + 4, 0);
+            continue;
+        }
+        constexpr std::uint8_t kCounts[] = {0, 0xff, 1, 2};
+        b[text] = r.Chance(1, 5) ? static_cast<std::uint8_t>(r.Range(0, 255)) : kCounts[r.Range(0, 3)];
+        const std::int32_t length = r.Range(0, 0x30);
+        for (std::int32_t k = 0; k < length; ++k) {
+            b[text + 1 + k] = static_cast<std::uint8_t>(r.Range(1, 255));
+        }
+        b[text + 1 + length] = 0;
+        kit::Link(b, string + 4, text + 1);
+        kit::Put(b, string + 8, static_cast<std::uint32_t>(length));
+        kit::Put(b, string + 12, static_cast<std::uint32_t>(length + r.Range(0, 8)));
+    }
+}
+
+int CompareDestroy(test::Context& ctx, SessionFn ours, int cases) {
+    const int before = ctx.failures();
+    kit::Stubs stubs;
+    stubs.This<kErrorHook, 0>()
+        .This<kSkipListClear, 0>()
+        .This<kGameNetSessionDestruct, 0>()
+        .Cdecl<kOperatorNew, 1>()
+        .Cdecl<kOperatorDelete, 1>();
+    kit::Compare(
+        ctx, "Destroy", cases, DestroySetup,
+        [&](std::uintptr_t base, test::Rng&) { return Original_CNetSession_Destroy(base + kThis, nullptr); },
+        [&](std::uintptr_t base, test::Rng&) { return ours(base + kThis, nullptr); }, 0xffffffffu, &DestroyEffects);
+    return ctx.failures() - before;
+}
+
+// Wrong: the second string's buffer is never released.
+std::uint32_t __fastcall WrongDestroy(std::uintptr_t self, void* edx) {
+    AsSession(self)->long_name.ptr = 0;
+    return CNetSession_Destroy(self, edx);
+}
+
 // Wrong: leaves the dictionary's +0x80 alone.
 std::uint32_t __fastcall WrongConstruct(std::uintptr_t self, void* edx) {
     const std::uint32_t keep = AsSession(self)->sync_list.unk080;
@@ -231,6 +339,7 @@ std::uint32_t __fastcall WrongCloseSession(std::uintptr_t self, void* edx) {
 S3RE_TEST(NetSessionLifetime_MatchOriginal) {
     S3RE_EXPECT_EQ(CompareConstruct(ctx, &CNetSession_Construct, 500), 0);
     S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 500), 0);
+    S3RE_EXPECT_EQ(CompareDestroy(ctx, &CNetSession_Destroy, 3000), 0);
 }
 
 S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
@@ -238,6 +347,8 @@ S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 200) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareCloseSession(probe2, &WrongCloseSession, 200) > 0);
+    test::Context probe3(ctx.name(), 3, /*quiet=*/true);
+    S3RE_EXPECT(CompareDestroy(probe3, &WrongDestroy, 500) > 0);
 }
 
 }  // namespace s3re::game

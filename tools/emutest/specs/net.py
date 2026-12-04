@@ -2740,3 +2740,12 @@ SPECS += [
                                lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 16)).hex(), args[1], args[2])),
                   0x004318a0: net_probe(), 0x00433e50: net_probe(2)}),
 ]
+
+# netb-r17: ~CNetSession (net/net_session_lifetime.cpp). Dead, as in
+# DirectX_CDirectDrawDevice_Destroy: _Grow(0) false and the count decrement
+# of the free after erase has split a shared buffer.
+SPECS += [
+    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [], presets=member_strings((0x108, 0x118)),
+         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
+         exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b)),
+]
