@@ -1536,4 +1536,6 @@ inline constexpr GameText kLpFromIsServer{0x7a1d78};  // "lpFrom == lpServer" (C
 inline constexpr GameText kNotVisibleGroup{0x7a2278};  // "! vVisibleGroups.contains (group)" (CGroup::AddVisibleGroup's ASSERT)
 inline constexpr GameText kIndexFound{0x7a1df4};  // "index != -1" (CLobbySession's handlers' ASSERT)
 inline constexpr GameText kLogRemoveGroupFromGroup{0x7a205c};  // "LOB: OnRemoveGroupFromGroup %i %i"
+inline constexpr GameText kProtocolPending{0x7a1d40};  // "bProtocolPending" (CLobbySession::vf22_sub48's ASSERT)
+inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerReceived" (vf22_sub48's ASSERT)
 }  // namespace s3re::game::texts
