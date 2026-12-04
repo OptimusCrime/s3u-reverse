@@ -447,3 +447,9 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **CNetSession::SendTypedKeys 0x471ed0 (r18-part4):** the type 0x1b
+  packet's bytes +1 and +3 are never written by the original (two bytes
+  of its frame are sent); ours sends 0 (the test masks them; the
+  receiver reads the type and the keys only). More than 1022 keys would
+  overflow the original's frame; ours copies at most 1022 and sends the
+  same size.

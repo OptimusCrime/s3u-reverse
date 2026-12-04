@@ -542,4 +542,7 @@ inline constexpr GameGlobal<const std::uint32_t[]> g_buildingTypeIcon{0x659330};
 // ' '..'x' the character class in the low nibble; the entry at
 // class * 8 + state has the next state in the high nibble.
 inline constexpr GameGlobal<const std::uint8_t[89]> g_outputLookupTable{0x65df18};
+// r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
+// picture per campaign (indexed by its argument / 8; -1: none).
+inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a30};
 }  // namespace s3re::game

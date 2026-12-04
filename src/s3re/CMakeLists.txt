@@ -430,6 +430,7 @@ add_library(s3re SHARED
     game/ui/drawer_stop_video.cpp
     game/ui/map_select_result.cpp
     game/ui/main_menu_help.cpp
+    game/ui/campaign_end_dialog.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
@@ -543,6 +544,7 @@ add_library(s3re SHARED
     game/net/lobby_client_construct.cpp
     game/net/lobby_client_destroy.cpp
     game/net/lobby_client_texts.cpp
+    game/net/net_session_send_keys.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
