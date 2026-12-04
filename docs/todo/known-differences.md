@@ -513,3 +513,8 @@ LOGBOOK session entry).
   never set by its constructor; the original copies its uninitialized
   frame bytes into the address passed to bind, ours zeros. bind ignores
   sin_zero; the test compares the rest of the sockaddr.
+- **CLogonDialog::LogOn 0x43a130 (r19-part1):** the check box state is
+  IsChecked's AL stored into the low byte of an uninitialized frame dword
+  (0x43a2e5) and passed on as the whole dword (SetByte24, the
+  CLogonStatusDialog constructor, SetLobbyLogin); ours has 0 above the
+  low byte. The callees use the low byte; the test compares the low byte.
