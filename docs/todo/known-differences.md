@@ -447,3 +447,9 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **RequestCreateSessionTCP's by-value string (r18-part3):**
+  CMenuSharedData::RequestCreateSessionTCP 0x467c80
+  (net/menu_shared_create_tcp.cpp) passes the CTCPConnectionShortcut
+  constructor 0x5bacb0 a std::string by value whose first dword is the
+  allocator byte plus three uninitialized frame bytes (ours 0); the
+  constructor never reads them. The test masks exactly those bytes.
