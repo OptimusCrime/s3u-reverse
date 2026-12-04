@@ -6299,3 +6299,53 @@ SPECS += [
                   0x00602190: (0, "thiscall", "probe"),
                   0x005dd5d0: (10, "thiscall", "probe", None, lm_update_game_record)}),
 ]
+
+
+# -- r18-part2: LobbyDialog_ShowLobbyMessage (lobby_dialog_message_box.cpp).
+# The dialog at world 0: vbptr +4 -> vbtable at +0x900 (displacement 0x40,
+# FAKE_VTABLE at the element), the shared data +0xc8 -> +0x2000 (online
+# byte +0x14 random); TextAddress gives 0 or a text at +0x2800 (up to 40
+# letters). The lock, GetState (3 in half the calls), GetStateGroup (its
+# local result recorded as "local"), the group check, ~CGroup, PostCommand
+# probed; ShowMessageBox records the text (pointer, length, capacity and
+# characters, not the allocator byte) and makes its buffer shared now and
+# then (count 0, 1, 5 or 0xff: the split path). Exempt (unreachable): the
+# first temporary's delete (0x4434cc: the text still shares its buffer),
+# the _Eos after erase(0, npos) (0x44357c: _Grow(0) returns false) and the
+# final count decrement (0x44359f: the split leaves the text unshared).
+def mb_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(4, WORLD_BASE + 0x900, 4), (0x904, 0x40 - 4, 4), (0x44, FAKE_VTABLE, 4),
+            (0xc8, WORLD_BASE + 0x2000, 4), (0x2014, rng.choice([0, 1, 0x80]), 1)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def mb_message_record(machine, ecx, args):
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(args[0] + 4, 12)))
+    chars = bytes(machine.guest_read(ptr, length)) if ptr else b""
+    return ("text", ptr, length, res, chars, args[1])
+
+
+def mb_message_effect(machine, ecx, args, h):
+    ptr = struct.unpack("<I", bytes(machine.guest_read(args[0] + 4, 4)))[0]
+    if ptr:
+        machine.guest_write(ptr - 1, bytes([(0, 1, 5, 0xff)[h % 4]]))
+
+
+def mb_group_record(machine, ecx, args):
+    return ("local" if LM_STACK[0] <= args[0] < LM_STACK[1] else args[0], args[1])
+
+
+SPECS += [
+    Spec("LobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=mb_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x00601270: (0, "thiscall", lambda h: 3 if h % 2 else h & 0xFFFFFFFF),
+                  0x00452390: (2, "thiscall", "probe", None, mb_group_record),
+                  0x004373c0: (0, "thiscall", lambda h: h & 0x1FF),
+                  0x005dac50: (0, "thiscall", "probe"), 0x00416140: (2, "thiscall", "probe"),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", mb_message_effect, mb_message_record)},
+         exempt_blocks=(0x4434cc, 0x44357c, 0x44359f)),
+]
