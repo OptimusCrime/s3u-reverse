@@ -114,12 +114,12 @@ void DestroyName(String* s) {
 
 }  // namespace
 
-std::uint32_t __fastcall RunningSessionVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void* edx, const VectorBase* from);
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 using CopyPartFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
-S3RE_HOOK(0x00463510, RunningSessionVector_Resize, ResizeFn, Original_RunningSessionVector_Resize,
-          RunningSessionVector_Resize);
+S3RE_HOOK(0x00463510, RunningSessionVector_BareResize, ResizeFn, Original_RunningSessionVector_BareResize,
+          RunningSessionVector_BareResize);
 S3RE_HOOK(0x00463dd0, RunningSessionVector_CopyPart, CopyPartFn, Original_RunningSessionVector_CopyPart,
           RunningSessionVector_CopyPart);
 
@@ -151,7 +151,7 @@ void CopyName(String* to, const String* x, std::uint8_t allocator) {
 
 // Purpose: Resizes the multiplayer menu's list of found network sessions
 // (emptied with 0 whenever the list is reset).
-std::uint32_t __fastcall RunningSessionVector_Resize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t __fastcall RunningSessionVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     std::uint32_t block = 0;
     if (n != 0) {
@@ -316,7 +316,7 @@ int Compare(test::Context& ctx, ResizeFn resize, int cases, CopyPartFn copy = &R
     kit::Compare(
         ctx, "RunningSessionVector::resize", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return Original_RunningSessionVector_Resize(reinterpret_cast<VectorBase*>(base + kThis), nullptr, size(r));
+            return Original_RunningSessionVector_BareResize(reinterpret_cast<VectorBase*>(base + kThis), nullptr, size(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             return resize(reinterpret_cast<VectorBase*>(base + kThis), nullptr, size(r));
@@ -357,20 +357,20 @@ std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t 
             ptr[-1] = 0;
         }
     }
-    return RunningSessionVector_Resize(self, edx, n);
+    return RunningSessionVector_BareResize(self, edx, n);
 }
 
 }  // namespace
 
 S3RE_TEST(RunningSessionVector_MatchOriginal) {
-    S3RE_EXPECT_EQ(Compare(ctx, &RunningSessionVector_Resize, 3000), 0);
+    S3RE_EXPECT_EQ(Compare(ctx, &RunningSessionVector_BareResize, 3000), 0);
 }
 
 S3RE_TEST(RunningSessionVector_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongResize, 3000) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
-    S3RE_EXPECT(Compare(probe2, &RunningSessionVector_Resize, 3000, &WrongCopy) > 0);
+    S3RE_EXPECT(Compare(probe2, &RunningSessionVector_BareResize, 3000, &WrongCopy) > 0);
 }
 
 }  // namespace s3re::watcom
