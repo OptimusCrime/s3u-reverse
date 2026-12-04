@@ -1532,4 +1532,7 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+// r18-part2: LobbyDialog_OpenPrivateChat 0x44aba0.
+inline constexpr GameText kWaitingForAnswer{0x69a588};   // "Warte auf Antwort"
+inline constexpr GameText kNoFreePrivateChat{0x69a56c};  // "No free private chat slot"
 }  // namespace s3re::game::texts

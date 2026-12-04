@@ -5808,7 +5808,8 @@ SPECS += [
     Spec("CLobbyManager_JoinStateGroup", 0x00452160, "thiscall", [anything, one_of(WORLD_BASE + 0x2000, 0), anything],
          presets=lm_presets, eax_mask=0,
          callees={0x00452120: (3, "thiscall", "probe", None, lm_switch_record),
-                  0x006119b0: (1, "thiscall", "throw")}),
+                  0x006119b0: (1, "thiscall", "throw")},
+         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
 ]
 
 # -- lobbydialogs-r16: blocks of the specs above that are never reached
@@ -6489,4 +6490,33 @@ SPECS += [
                   0x005dac50: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
                   0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)},
          exempt_blocks=(0x442723, 0x442753, 0x44253e, 0x442636, 0x442640, 0x442644, 0x44264a, 0x4427ba)),
+]
+
+
+# -- r18-part2: LobbyDialog_OpenPrivateChat (lobby_dialog_private_chat.cpp).
+# The dialog at world 0; the three slots (+0x5e70..) free (-1) or taken;
+# `waiting` with a low byte 0 or 1 (the callers'; another index would read
+# past the local array). CTextView::SetText probed, its string recorded by
+# allocator byte, length, capacity and characters (not the padding after
+# the allocator byte, nor the frame-own buffer address); the assertion ends
+# the run. The real eh_vector iterators and string code run. Exempt
+# (unreachable): the copy into the "" temporary and its release
+# (0x44ac1f, 0x44ac6b..0x44ac7f: "" never gets a buffer) and the branches
+# for a null text constant (0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82).
+def p2_chat_presets(rng, pool, args):
+    return [(0x5e70 + 4 * k, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.getrandbits(32)]), 4) for k in range(3)]
+
+
+def p2_chat_set_text(machine, ecx, args):
+    allocator = bytes(machine.guest_read(args[0], 1))
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(args[0] + 4, 12)))
+    return (allocator, length, res, bytes(machine.guest_read(ptr, length)) if ptr else b"")
+
+
+SPECS += [
+    Spec("LobbyDialog_OpenPrivateChat", 0x0044aba0, "thiscall", [anything, one_of(0, 1, 0x100, 0xFFFFFF01)],
+         presets=p2_chat_presets,
+         callees={0x00420890: (1, "thiscall", "probe", None, p2_chat_set_text),
+                  0x006119b0: (1, "thiscall", "throw")},
+         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
 ]
