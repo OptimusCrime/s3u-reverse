@@ -40,6 +40,22 @@
 // 0), +0x1a4 = -1; AL = 1. Otherwise AL = 0. The section left (the rest of
 // EAX Leave's). Unwinding (EH map 0x684600): the temporaries (0x401d20,
 // the message through 0x434680), then the section.
+//
+// JoinGroup (0x005ca430) (group, a2) ret 8 (lobbyclient-r17):
+// IsConnectionLost (EAX its own) or, under the section in a try block
+// (catch(...) leaves it and rethrows): the own player's (+0x5c) name into
+// a local string (CPlayer::GetName 0x5da3b0), its address (GetAddress
+// 0x5da4e0), its id and the group's id (0x618250); a Lobby::
+// CLMAddPlayerToGroup (0x5e4e10 (group id, player id, a2, address, name))
+// sent (+0x58) and destroyed. The local string destroyed inline as
+// erase(0, npos) followed by _Tidy(true): a shared buffer (count byte 1..
+// 0xfe) first split (_Tidy(true) 0x402170, _Grow(strlen of the old text,
+// 1) 0x401f80, the text copied, _Eos 0x401f60); erase moves the rest down
+// (memmove 0x61e860) and _Grow(rest, 0) -> length = rest and its zero;
+// the buffer freed (count 0 or 0xff) or its count decremented; the fields
+// zeroed. The section left; EAX: Leave's. Unwinding (EH map 0x684268): the
+// message (0x434680) and the string (0x401b60; during the inline
+// destruction 0x401d20), then the section.
 
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
@@ -67,7 +83,11 @@ using LogoutFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using TextMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t text,
                                                  std::uint32_t arguments);
 
+using JoinGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t group, std::uint32_t a2);
+
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(void* self, void* edx, std::uint32_t group,
+                                                            std::uint32_t a2);
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(void* self, void* edx, std::uint32_t id,
                                                                  std::uint32_t text, std::uint32_t arguments);
 
@@ -121,6 +141,15 @@ constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // Lobby_sub_5deca0 (b
 constexpr std::uintptr_t kStringCompareChars = 0x0040a140;  // std::string::compare(pos, n, text, count)
 constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
 constexpr std::uintptr_t kGetTextConstruct = 0x005ea2c0;   // Lobby::CLMGetTextMessage (id)
+constexpr std::uintptr_t kGetId = 0x00618250;               // Folded_GetMember4 (the object's +4)
+constexpr std::uintptr_t kPlayerGetName = 0x005da3b0;       // LobbyClient::CPlayer::GetName (hidden result)
+constexpr std::uintptr_t kPlayerGetAddress = 0x005da4e0;    // LobbyClient::CPlayer::GetAddress
+constexpr std::uintptr_t kAddPlayerConstruct = 0x005e4e10;  // Lobby::CLMAddPlayerToGroup (5 arguments)
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (the EH map's)
+constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow(n, trim), AL
+constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos(n)
+constexpr std::uintptr_t kMemmove = 0x0061e860;             // the CRT's memmove (cdecl)
+constexpr std::uint8_t kCountFrozen = 0xFF;                 // a buffer's count byte: not shared
 constexpr std::uint32_t kStateLoggedOut = 2;
 constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
@@ -135,6 +164,8 @@ using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
                                        std::uint32_t c);
 using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c, std::uint32_t d);
+using Fn5 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d, std::uint32_t e);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -152,6 +183,10 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                    std::uint32_t d) {
     return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                   std::uint32_t d, std::uint32_t e) {
+    return reinterpret_cast<Fn5>(fn)(self, nullptr, a, b, c, d, e);
 }
 
 // Slot 0 of the object at `object` with one argument.
@@ -341,6 +376,106 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(void* self, vo
     return (Call(kSectionLeave, session->lock) & 0xFFFFFF00u) | got;
 }
 
+namespace {
+
+// erase(0, npos) and _Tidy(true) of a string, inlined.
+void DestroyStringInline(msvc6::String* string) {
+    const std::uint8_t count = string->ptr != nullptr ? static_cast<std::uint8_t>(string->ptr[-1]) : 0;
+    if (string->ptr != nullptr && count != 0 && count != kCountFrozen) {  // _Split
+        const char* const old = string->ptr;
+        Call(kStringTidy, Address(string), 1);
+        const std::uint32_t length = static_cast<std::uint32_t>(std::strlen(old));
+        if ((Call(kStringGrow, Address(string), length, 1) & 0xFF) != 0) {
+            std::memcpy(string->ptr, old, length);
+            Call(kStringEos, Address(string), length);
+        }
+    }
+    const std::uint32_t npos = msvc6::detail::Npos();
+    const std::uint32_t erased = string->len < npos ? string->len : npos;
+    if (erased != 0) {
+        using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t count);
+        reinterpret_cast<MemmoveFn>(kMemmove)(string->ptr, string->ptr + erased, string->len - erased);
+        const std::uint32_t rest = string->len - erased;
+        if ((Call(kStringGrow, Address(string), rest, 0) & 0xFF) != 0) {
+            string->len = rest;
+            string->ptr[rest] = 0;
+        }
+    }
+    char* const text = string->ptr;
+    if (text != nullptr) {
+        const std::uint8_t references = static_cast<std::uint8_t>(text[-1]);
+        if (references == 0 || references == kCountFrozen) {
+            msvc6::GameOperatorDelete(text - 1);
+        } else {
+            text[-1] = static_cast<char>(references - 1);
+        }
+    }
+    string->ptr = nullptr;
+    string->len = 0;
+    string->res = 0;
+}
+
+// Where an exception leaves JoinGroup's local string (the EH map's states).
+enum class NameStage { None, Built, Destroying };
+
+void SendAddPlayer(LobbySession* session, std::uint32_t group, std::uint32_t a2, msvc6::String* name,
+                   volatile NameStage* stage) {
+    const std::uint32_t text = Call(kPlayerGetName, session->ownPlayer, Address(name));
+    *stage = NameStage::Built;
+    const std::uint32_t address = Call(kPlayerGetAddress, session->ownPlayer);
+    const std::uint32_t own = Call(kGetId, session->ownPlayer);
+    const std::uint32_t groupId = Call(kGetId, group);
+    std::uint8_t message[0x14];
+    const std::uint32_t built = Call(kAddPlayerConstruct, Address(message), groupId, own, a2, address, text);
+    __try {
+        Call(kConnectionSend, session->connection, session->connectionArg, built, kSendLast);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kGenericDestroyThunk, Address(message));
+        }
+    }
+    Call(kGenericDestroy, Address(message));
+}
+
+void JoinUnderSection(LobbySession* session, std::uint32_t group, std::uint32_t a2) {
+    msvc6::String name;  // filled by GetName (a hidden result)
+    volatile NameStage stage = NameStage::None;
+    __try {
+        SendAddPlayer(session, group, a2, &name, &stage);
+        stage = NameStage::Destroying;
+        DestroyStringInline(&name);
+    } __finally {
+        if (AbnormalTermination() && stage != NameStage::None) {
+            Call(stage == NameStage::Destroying ? kStringTidyFree : kStringDestroy, Address(&name));
+        }
+    }
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005ca430, LobbyClient_CLobbySession_JoinGroup, JoinGroupFn, Original_LobbyClient_CLobbySession_JoinGroup,
+          LobbyClient_CLobbySession_JoinGroup);
+
+// Purpose: joins a lobby group (tells the server, with the own player's
+// name and address).
+std::uint32_t __fastcall LobbyClient_CLobbySession_JoinGroup(void* self, void* /*edx*/, std::uint32_t group,
+                                                            std::uint32_t a2) {
+    auto* const session = static_cast<LobbySession*>(self);
+    const std::uint32_t lost = Call(kIsConnectionLost, Address(session));
+    if ((lost & 0xFF) != 0) {
+        return lost;
+    }
+    Call(kSectionEnter, session->lock);
+    __try {
+        JoinUnderSection(session, group, a2);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kSectionLeave, session->lock);
+        }
+    }
+    return Call(kSectionLeave, session->lock);
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -359,6 +494,7 @@ constexpr std::uint32_t kGroupsAt = 0x1000;
 constexpr std::uint32_t kMessagesAt = 0x2000;
 constexpr std::uint32_t kPlayerAt = 0x3000;
 constexpr std::uint32_t kElements = 4;
+constexpr std::uint32_t kNameAt = 0x3a00;  // JoinGroup's name buffer
 
 std::uint32_t g_calls = 0;
 std::uint32_t g_throwAt = 0;
@@ -406,13 +542,44 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
     stubs.Install<1, kStringVectorBaseCopy>([](CGameData* w, std::uint32_t self, A) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
-        auto* const v = reinterpret_cast<watcom::VectorBase*>(reinterpret_cast<std::uint8_t*>(w) + self);
+        auto* const v = static_cast<watcom::VectorBase*>(AsPointer(Address(w) + self));
         if (Address(v) - Address(w) < test::scene::kSceneBytes) {
             v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
         }
         return rng.Next32();
     });
     stubs.Install<1, kGetTextConstruct>(plain);
+    stubs.Install<0, kGetId>(plain);
+    stubs.Install<0, kPlayerGetAddress>(plain);
+    stubs.Install<5, kAddPlayerConstruct>(plain);
+    stubs.Install<0, kStringDestroy>(plain);
+    stubs.Install<1, kStringEos>(plain);
+    stubs.Install<2, kStringGrow>(plain);
+    // GetName: the hidden result gets a random string over a scene buffer
+    // (count byte, text, a zero at or after its length).
+    stubs.Install<1, kPlayerGetName>([](CGameData*, std::uint32_t, A a) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        auto* const name = static_cast<msvc6::String*>(AsPointer(a[0]));
+        if (rng.Chance(1, 5)) {
+            name->ptr = nullptr;
+            name->len = 0;
+        } else {
+            constexpr std::uint8_t kCounts[] = {0, 0, 1, 2, 0xfe, 0xff};
+            std::uint8_t* const buffer = test::scene::ScenePtr(kNameAt);
+            buffer[0] = kCounts[rng.Below(6)];
+            const std::uint32_t length = rng.Below(20);
+            const std::uint32_t zeroAt = length + (rng.Chance(1, 4) ? rng.Below(4) : 0);
+            for (std::uint32_t i = 0; i < zeroAt; ++i) {
+                buffer[1 + i] = static_cast<std::uint8_t>(1 + rng.Below(255));
+            }
+            buffer[1 + zeroAt] = 0;
+            name->ptr = reinterpret_cast<char*>(buffer + 1);
+            name->len = length;
+        }
+        name->res = rng.Below(40);
+        return a[0];
+    });
 }
 
 void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt) {
@@ -423,7 +590,7 @@ void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt
     }
 }
 
-enum class Op { Logout, GetText };
+enum class Op { Logout, GetText, Join };
 
 constexpr std::uint32_t kTextAt = 0x3800;       // the caller's std::string
 constexpr std::uint32_t kArgumentsAt = 0x3900;  // the caller's WCValVector<String>
@@ -432,13 +599,18 @@ std::uint32_t CallOp(Op op, void* fn, std::uint32_t id, std::uint32_t arguments)
     if (op == Op::Logout) {
         return reinterpret_cast<LogoutFn>(fn)(test::scene::ScenePtr(0), nullptr);
     }
+    if (op == Op::Join) {
+        return reinterpret_cast<JoinGroupFn>(fn)(test::scene::ScenePtr(0), nullptr, id, arguments);
+    }
     return reinterpret_cast<TextMessageFn>(fn)(test::scene::ScenePtr(0), nullptr, id, test::scene::SceneAt(kTextAt),
                                                arguments);
 }
 
 void Compare(test::Context& ctx, Op op, void* ours, int cases) {
-    void* const original = op == Op::Logout ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Logout)
-                                            : reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_GetTextMessage);
+    void* const original =
+        op == Op::Logout    ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Logout)
+        : op == Op::GetText ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_GetTextMessage)
+                            : reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_JoinGroup);
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x00, 1);  // virtual destructors (flags)
     state.thisResult = [](int, std::uint32_t, std::uint32_t*) {
@@ -477,7 +649,7 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         };
         const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op == Op::Logout ? "Logout" : "GetTextMessage", i)) {
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op == Op::Logout ? "Logout" : op == Op::GetText ? "GetTextMessage" : "JoinGroup", i)) {
             return;
         }
     }
@@ -507,9 +679,20 @@ std::uint32_t __fastcall WrongGetText(void* self, void* edx, std::uint32_t id, s
 
 }  // namespace
 
+// Wrong: the string's count byte not decremented.
+std::uint32_t __fastcall WrongJoin(void* self, void* edx, std::uint32_t group, std::uint32_t a2) {
+    const std::uint8_t before = *test::scene::ScenePtr(kNameAt);
+    const std::uint32_t eax = LobbyClient_CLobbySession_JoinGroup(self, edx, group, a2);
+    if (before != 0 && before != kCountFrozen) {
+        *test::scene::ScenePtr(kNameAt) = before;
+    }
+    return eax;
+}
+
 S3RE_TEST(LobbySessionLogout_MatchOriginal) {
     Compare(ctx, Op::Logout, reinterpret_cast<void*>(&LobbyClient_CLobbySession_Logout), 3000);
     Compare(ctx, Op::GetText, reinterpret_cast<void*>(&LobbyClient_CLobbySession_GetTextMessage), 3000);
+    Compare(ctx, Op::Join, reinterpret_cast<void*>(&LobbyClient_CLobbySession_JoinGroup), 3000);
 }
 
 S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
@@ -519,6 +702,9 @@ S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     Compare(probe2, Op::GetText, reinterpret_cast<void*>(&WrongGetText), 300);
     S3RE_EXPECT(probe2.failures() > 0);
+    test::Context probe3(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe3, Op::Join, reinterpret_cast<void*>(&WrongJoin), 300);
+    S3RE_EXPECT(probe3.failures() > 0);
 }
 
 }  // namespace s3re::game
