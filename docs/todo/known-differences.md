@@ -455,3 +455,7 @@ LOGBOOK session entry).
   that byte differs (masked in DirectXGameNetSession_MatchOriginal).
   Could be reproduced from _AddressOfReturnAddress() as CLobbyClient's
   constructor does. Allocator bytes carry no behaviour.
+- **CGameNetSession::OnDestroyPlayer's temporary (r18-part5):** 0x5bcad0
+  builds a CPlayer temporary from two by-value strings; the second one's
+  allocator byte is an uninitialized frame byte (ours 0). It only reaches
+  the temporary on the stack, which is destroyed unused.
