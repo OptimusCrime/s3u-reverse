@@ -24,6 +24,10 @@
 // string when the second's construction throws (out of memory); the
 // emulator ends the run at a throw and the in-process test doesn't throw.
 // Ours does the same with a __finally.
+// The second string-pair vector's insertAt (0x005e0ea0, was Lobby_sub_5e0ea0;
+// lobby-r17) is the same code with its own bare resize 0x5e1460 (the same
+// bytes as 0x5df470; lobby_pair_vectors.cpp), the same uninitialized byte
+// and the unwinding 0x64c33b.
 
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -80,13 +84,18 @@ using ServerInsertFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, s
                                                   std::uint32_t value);
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* edx, std::int32_t index,
                                                    std::uint32_t value);
+std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* edx, std::int32_t index,
+                                                   std::uint32_t value);
 S3RE_HOOK(0x005f40f0, ServerDataVector_InsertAt, ServerInsertFn, Original_ServerDataVector_InsertAt,
           ServerDataVector_InsertAt);
+S3RE_HOOK(0x005e0ea0, LobbyPairVector_InsertAt2, ServerInsertFn, Original_LobbyPairVector_InsertAt2,
+          LobbyPairVector_InsertAt2);
 
-// Purpose: inserts a copy of a server record (two texts) into the lobby
-// server list's vector at a position, growing it when full.
-std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
-                                                   std::uint32_t value) {
+namespace {
+
+constexpr std::uintptr_t kPairBareResize2 = 0x005e1460;  // the second pair vector's bare resize
+
+std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t value, std::uintptr_t bareResize) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -97,7 +106,7 @@ std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<ResizeFn>(kServerDataBareResize)(self, nullptr, capacity) == 0) {
+        if (reinterpret_cast<ResizeFn>(bareResize)(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -132,6 +141,21 @@ std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx
     ++self->length;
     ++self->filled;
     return 1;
+}
+
+}  // namespace
+
+// Purpose: inserts a copy of a server record (two texts) into the lobby
+// server list's vector at a position, growing it when full.
+std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                   std::uint32_t value) {
+    return InsertPair(self, index, value, kServerDataBareResize);
+}
+
+// Purpose: the same for the second vector of string pairs (0x5e0ea0).
+std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
+                                                   std::uint32_t value) {
+    return InsertPair(self, index, value, kPairBareResize2);
 }
 
 // ---------------------------------------------------------------------------
@@ -254,7 +278,7 @@ Run RunOne(ServerInsertFn fn, const Case& c) {
     return run;
 }
 
-bool Compare(test::Context& ctx, ServerInsertFn insert, int cases) {
+bool Compare(test::Context& ctx, ServerInsertFn original, ServerInsertFn insert, int cases) {
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
         Case c{};
@@ -272,7 +296,7 @@ bool Compare(test::Context& ctx, ServerInsertFn insert, int cases) {
         c.vector.grow = rng.Chance(1, 5) ? 0 : rng.Below(4);
         c.block = c.vector.capacity != 0 || rng.Chance(1, 2);
         c.index = rng.Chance(5, 6) ? rng.Range(-2, 7) : static_cast<std::int32_t>(rng.Next32());
-        const Run a = RunOne(Original_ServerDataVector_InsertAt, c);
+        const Run a = RunOne(original, c);
         const Run b = RunOne(insert, c);
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
         same &= S3RE_EXPECT_MEM_EQ(&a.vector, &b.vector, sizeof(VectorBase));
@@ -308,12 +332,16 @@ std::uint32_t __fastcall WrongInsert(VectorBase* self, void* edx, std::int32_t i
 }  // namespace
 
 S3RE_TEST(ServerDataVectorInsert_MatchOriginal) {
-    Compare(ctx, &ServerDataVector_InsertAt, 4000);
+    Compare(ctx, Original_ServerDataVector_InsertAt, &ServerDataVector_InsertAt, 4000);
+}
+
+S3RE_TEST(LobbyPairVectorInsert_MatchOriginal) {
+    Compare(ctx, Original_LobbyPairVector_InsertAt2, &LobbyPairVector_InsertAt2, 4000);
 }
 
 S3RE_TEST(ServerDataVectorInsert_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongInsert, 400);
+    Compare(probe, Original_ServerDataVector_InsertAt, &WrongInsert, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

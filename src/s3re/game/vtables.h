@@ -586,6 +586,10 @@ inline constexpr std::uint32_t kWCPtrVectorBase_CAcknowledgeType = 0x657628;    
 inline constexpr std::uint32_t kWCPtrVectorBase_CAnnounceType = 0x657610;        // WCPtrVectorBase<CAnnounceType, WCSortedVectorBase<void*>>
 inline constexpr std::uint32_t kWCPtrVectorBase_CExecuteType = 0x65763c;         // WCPtrVectorBase<CExecuteType, WCSortedVectorBase<void*>>
 inline constexpr std::uint32_t kWCValSkipListDictIter_ULongExecuteTypes = 0x657654;  // WCValSkipListDictIter<unsigned long, WCPtrSortedVector<CExecuteType>>
+// lobby-r17: LobbyClient::CLobbyClient's constructor (net/lobby_client_construct.cpp)
+inline constexpr std::uint32_t kCLobbyClient = 0x65d284;                       // LobbyClient::CLobbyClient
+inline constexpr std::uint32_t kWCValSortedVector_CLobbyServer = 0x65d204;     // WCValSortedVector<LobbyClient::priv::CLobbyServer>
+
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a

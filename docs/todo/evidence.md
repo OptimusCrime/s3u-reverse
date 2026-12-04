@@ -136,7 +136,16 @@ LOGBOOK session entry).
   inlined element copies: bare resizes 0x5deca0 (CSocketAddress),
   0x5df470, 0x5e1460, base copies 0x5e0cc0, 0x5e1280, and 0x5e0ab0,
   0x5e0ea0 (the CImageDescription pair 0x5de720 / 0x5e07b0 in
-  watcom/lobby_image_vectors.cpp is the pattern); also the group's
+  watcom/lobby_image_vectors.cpp is the pattern); (lobby-r17 did the
+  upper half's 0x5deca0, 0x5df470, 0x5e1460, 0x5e0cc0, 0x5e1280,
+  0x5e0ab0, 0x5e0ea0 (watcom/lobby_pair_vectors.cpp,
+  server_data_vector.cpp), CGroup::GetAddressText 0x5db390
+  (net/lobby_group_address.cpp) and CLobbyClient's constructor 0x5dc870
+  (net/lobby_client_construct.cpp) and destructor 0x5dca40
+  (net/lobby_client_destroy.cpp); still left there: the handlers
+  vf07..vf31 0x5d2790..0x5d96b0, CGroup 0x5db880 / 0x5dbb60 / 0x5dbf80,
+  GetLobbyServerNames 0x5dccb0 (0x5dce50 done: SetTexts),
+  0x5dd090); also the group's
   Sound_sub_5c45e3, CLobbySession::CLobbySession 0x5c4930 (in Dsound.cpp's
   range), Win32_sub_5c4f9e, CHelperThread::vf00_sub1c 0x5e1680. The
   CPrivateChat find pattern (inlined in ClosePrivateChat and others) is in
@@ -369,3 +378,10 @@ cast within ~8 tiles of the map edge (kept).
   (no emulator spec: WinSock fakes, Watcom vector and the exception-frame
   unwind actions); an emulator spec with WinSock wrapper probes and a
   vector preset would add to it.
+  lobby-r17 did 0x5eca70 (CSocketAddress from "host:port",
+  net/lobby_address_parse.cpp) and 0x5ecee0 (CSocketAddress::GetText,
+  net/lobby_address_text.cpp); left in the lobby group: GetServers
+  0x5e1710, the readers 0x5e8640 / 0x5e8a40 / 0x5e9220 / 0x5e9b70, the
+  size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
+  CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
+  their string temporaries comparable).

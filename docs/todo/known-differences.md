@@ -431,3 +431,19 @@ LOGBOOK session entry).
   (ours: 0); the tests mask exactly those bytes. OnDeletePlayer 0x470980's
   catch (...) { log "LOB: GetPlayerFromId.5"; throw; } around GetPlayer
   logs from an SEH filter in ours (search phase, before the unwind).
+- **Lobby string allocator bytes (lobby-r17):** CSocketAddress::GetText
+  0x5ecee0 (net/lobby_address_text.cpp) gives its result the allocator
+  byte of an uninitialized frame byte (ours 0; masked in the test and the
+  emulator spec); the pair insertAt 0x5e0ea0 has the appended element's
+  second allocator byte from an uninitialized frame byte, as 0x5f40f0
+  (ours 0). Allocator bytes carry no behaviour (the empty allocator).
+  Not reproduced either: the unwinding of 0x5eca70 / 0x5ecee0 /
+  0x5dc870 on a throw (out of memory only). CLobbyClient's constructor
+  0x5dc870 reproduces the inserted addresses' allocator byte (the low
+  byte of its local's stack address) from _AddressOfReturnAddress().
+- **~CLobbyClient's EAX in-process (lobby-r17):** 0x5dca40 returns the EAX
+  of its last vector destructor (~CObject 0x610330 leaves EAX alone; the
+  emulator spec compares it). In-process the original calls our
+  Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
+  so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
+  caller, the scalar deleting destructor 0x5dca20, ignores it.

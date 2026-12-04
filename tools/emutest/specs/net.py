@@ -2958,3 +2958,86 @@ SPECS += [
                   0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
                   0x00463020: net_probe(), 0x0046a050: net_probe()}),
 ]
+
+# -- lobby-r17: CSocketAddress(const string& "host:port") (lobby_address_parse.cpp).
+# The text a string at STRING_OTHER (random contents, sometimes shared with
+# no buffer or over-long); the WinSock entries for htons / inet_addr set or
+# missing (the wrappers' fallbacks; the entry returns INADDR_NONE in half
+# the cases), the loader marked as tried (no LoadLibraryA). Dead: the
+# separator string(1, ':') always has a buffer (0x5ecb0f), and _Grow(0)
+# after erasing the whole host text never returns true (0x5eccc5).
+def lobby_address_text_globals(rng, pool, args):
+    return ([(0x007e8c28, 1, 1)] + null_string_count(rng, pool, args)
+            + [(0x007e8c2c + 4 * 4, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4),
+               (0x007e8c2c + 4 * 5, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4)])
+
+
+SPECS += [
+    Spec("Lobby_CSocketAddress_ConstructFromText", 0x005eca70, "thiscall", [one_of(STRING_OTHER_PTR)],
+         presets=member_strings((), (0,)), globals=lobby_address_text_globals,
+         callees={WINSOCK_ENTRY: (1, "stdcall", lambda h: 0xFFFFFFFF if h & 1 else (h >> 8) & 0xFFFFFFFF)},
+         exempt_blocks=(0x005ecb0f, 0x005eccc5)),
+]
+
+
+# -- lobby-r17: CSocketAddress::GetText (lobby_address_text.cpp). The address
+# at world 0 with a random host name (+0x14; empty ones take the inet_ntoa
+# path); Resolve (0x5ed710) a probe; the WinSock entry inet_ntoa a callee
+# that returns the text at STRING_TEXT or null, ntohs one recorded by the
+# low 16 bits of its argument (the original passes the port in CX, the upper
+# half of ECX is a leftover of earlier calls, which ntohs ignores); the result at
+# STRING_RESULT, whose allocator byte comes from an uninitialized byte of
+# the original's frame (ignored). Dead: 0x5ecf40, the inlined compare's
+# path for a null text (the text is a constant).
+NTOHS_ENTRY = WINSOCK_ENTRY + 0x10
+
+
+def lobby_address_gettext_globals(rng, pool, args):
+    return ([(0x007e8c2c + 4 * 6, rng.choice([NTOHS_ENTRY, NTOHS_ENTRY, 0]), 4),
+             (0x007e8c2c + 4 * 7, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4)]
+            + null_string_count(rng, pool, args))
+
+
+SPECS += [
+    Spec("Lobby_CSocketAddress_GetText", 0x005ecee0, "thiscall", [one_of(STRING_RESULT_PTR), between(0, 3)],
+         presets=member_strings((0x14,)), globals=lobby_address_gettext_globals,
+         callees={0x005ed710: (0, "thiscall", "probe"),
+                  WINSOCK_ENTRY: (1, "stdcall", lambda h: WORLD_BASE + STRING_TEXT if h & 3 else 0),
+                  NTOHS_ENTRY: (1, "stdcall", "probe", None, lambda machine, ecx, args: (args[0] & 0xFFFF,))},
+         ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005ecf40,)),
+]
+
+
+# -- lobby-r17: ~CLobbyClient (lobby_client_destroy.cpp). The object at world
+# 0: random strings at +0x6c / +0x80 / +0x90 / +0xa0, the three vectors
+# empty (filled 0), the session (+4) null or an object with the fake vtable
+# (slot 1, the deleting destructor, recorded); Logout a probe. Dead: the
+# inlined releases of +0x80 / +0x6c after erase(0, npos) (its _Split leaves
+# the buffer unshared or frozen) never just decrement a count.
+def lobby_client_destroy_world(rng, pool, args):
+    fields = member_strings((0x6c, 0x80, 0x90, 0xa0))(rng, pool, args)
+    fields += [(0x18, 0, 4), (0x34, 0, 4), (0x50, 0, 4), (0x200, FAKE_VTABLE, 4),
+               (4, rng.choice([0, WORLD_BASE + 0x200, WORLD_BASE + 0x200]), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("LobbyClient_CLobbyClient_Destroy", 0x005dca40, "thiscall", [], presets=lobby_client_destroy_world,
+         globals=null_string_count, virtuals={0x04: 1}, callees={0x005dd380: (0, "thiscall", "probe")},
+         exempt_blocks=(0x005dcb11, 0x005dcb15, 0x005dcb59, 0x005dcb5d)),
+]
+
+
+# -- lobby-r17: CLobbyClient::SetTexts (lobby_client_texts.cpp): random
+# strings at +0x6c / +0x80 / +0x90 and the source string at STRING_OTHER;
+# each argument that string or one of the targets (self-assignment). EAX
+# not compared (the caller ignores it). Dead: the inlined assigns' npos
+# clamps (0x5dce70, 0x5dcf28, 0x5dcfe0).
+LOBBY_CLIENT_TEXT_ARG = one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE + 0x6c,
+                               WORLD_BASE + 0x80, WORLD_BASE + 0x90)
+
+SPECS += [
+    Spec("LobbyClient_CLobbyClient_SetTexts", 0x005dce50, "thiscall", [LOBBY_CLIENT_TEXT_ARG] * 3,
+         presets=member_strings((0x6c, 0x80, 0x90), (0,)), globals=null_string_count, eax_mask=0,
+         exempt_blocks=(0x005dce70, 0x005dcf28, 0x005dcfe0)),
+]

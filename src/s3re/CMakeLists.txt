@@ -84,6 +84,7 @@ add_library(s3re SHARED
     watcom/server_data_vector.cpp
     watcom/record8_vector.cpp
     watcom/running_session_vector.cpp
+    watcom/lobby_pair_vectors.cpp
 
     # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
     thirdparty/paintlib.cpp
@@ -536,6 +537,12 @@ add_library(s3re SHARED
     game/net/protocol_lifetime.cpp
     game/net/lobby_session_vectors.cpp
     game/net/lobby_session_logout.cpp
+    game/net/lobby_group_address.cpp
+    game/net/lobby_address_parse.cpp
+    game/net/lobby_address_text.cpp
+    game/net/lobby_client_construct.cpp
+    game/net/lobby_client_destroy.cpp
+    game/net/lobby_client_texts.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
