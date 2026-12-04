@@ -420,6 +420,15 @@ add_library(s3re SHARED
     game/ui/ui_text_view_text.cpp
     game/ui/ui_list_destructors.cpp
     game/ui/game_team_slots.cpp
+    game/ui/game_launch_player_row.cpp
+    game/ui/briefing_audio.cpp
+    game/ui/string_dict_iter_value.cpp
+    game/ui/message_box_ok.cpp
+    game/ui/main_menu_credits.cpp
+    game/ui/lobby_message_functor.cpp
+    game/ui/drawer_stop_video.cpp
+    game/ui/map_select_result.cpp
+    game/ui/main_menu_help.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp

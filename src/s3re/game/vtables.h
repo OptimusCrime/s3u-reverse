@@ -737,6 +737,8 @@ inline constexpr std::uintptr_t kDirectXCGameRemotePlayer = 0x69d608;  // ".?AVC
 inline constexpr std::uintptr_t kMenusCDrawer = 0x69f640;  // ".?AVCDrawer@priv@Menus@@"
 // lobbyclient-r15: the catches of CHelperThread::OnIdle 0x5c4520.
 inline constexpr std::uintptr_t kCSocketErrorPointer = 0x697570;  // ".PAVCSocketError@Lobby@@"
+// netdialogs-r17: CLoadGameDialog::OnTabButton 0x47a7d0's dynamic_cast.
+inline constexpr std::uintptr_t kCButton = 0x697e48;  // ".?AVCButton@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

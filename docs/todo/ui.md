@@ -122,27 +122,23 @@
     (a S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there
     with care), OnResultMessage 0x494260, SetActualScreen 0x494550,
     OnMainMenuResult 0x494990, OnGameLaunchResult 0x4955b0, OnGameEnded
-    0x496190, PromptForCD 0x497040; Menus::PlayBriefingAudio 0x4977c0 /
-    StopBriefingAudio 0x4979e0; CDrawer::InitSurfaces 0x497ef0 (its tail
-    0x49859c is a false start), SetCursor 0x4986b0, PlayVideo 0x4988d0,
-    StopVideo 0x498d60.
-  - CLoadGameDialog::OnTabButton 0x47a7d0 (small, but its first
-    SetPressed argument is `sete dl` with the rest of EDX left over from
-    the callee before: needs a stub that compares the low byte only),
-    CGameLaunchDialog::PlayerIdForRow 0x4916d0 (a local vector),
-    WCValSkipListDictIter<int, String>::value 0x499e40 (the empty
-    iterator's default String with uninitialized allocator bytes),
-    CMessageBox::OnOk 0x492d40 (an inlined string assign).
-  - The dialogs' other members: CMainMenu OnHelpButton 0x4763c0 /
-    OnCredits 0x476770 / CheckSerialNumber 0x476920 (reimplement exactly,
+    0x496190, PromptForCD 0x497040; CDrawer::InitSurfaces 0x497ef0 (its
+    tail 0x49859c is a false start), SetCursor 0x4986b0 (a catch(...)
+    that unlocks the surface and rethrows), PlayVideo 0x4988d0.
+  - The dialogs' other members: CMainMenu CheckSerialNumber 0x476920
+    (reimplement exactly,
     never quote the blacklist), CCampaignDialog::OnStartMission 0x479a30,
     CBriefingDialog::Draw 0x47a0c0, the CLoadGameDialog list fillers
     0x47ad90 / 0x47b1d0 / OnEntryChosen 0x47a860, the CConnectionDialog
     members 0x47db90..0x47f480, the CMapSelectDialog members
-    0x481ae0..0x484260, the CGameSetupDialog members 0x486ea0..0x48abd0,
+    0x481ae0..0x484260 (but GetSelectedMap), the CGameSetupDialog members 0x486ea0..0x48abd0,
     the CGameLaunchDialog members 0x48c590..0x4912d0.
   - GameParams.cpp..LobbyDialogs.cpp: Net_sub_437080, Lobby_sub_439540 /
-    0x4399d0 / 0x439f40.
+    0x4399d0.
+  - Done in netdialogs-r17: CLoadGameDialog::OnTabButton, PlayerIdForRow,
+    Play/StopBriefingAudio, the <int, String> iterator's value, CMessageBox::OnOk,
+    CMainMenu::OnCredits, Lobby_ShowMessage90159 0x439f40, CDrawer::StopVideo,
+    CMapSelectDialog::GetSelectedMap, CMainMenu::OnHelpButton.
 
 ## Network thread and session leftovers (net-r15, net-r16)
 

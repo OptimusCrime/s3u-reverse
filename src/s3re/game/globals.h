@@ -1175,5 +1175,18 @@ struct CxxExceptionRecordTemplate {
 };
 static_assert(sizeof(CxxExceptionRecordTemplate) == 32);
 inline constexpr GameGlobal<const CxxExceptionRecordTemplate> g_cxxExceptionTemplate{0x65db90};
+// --- netdialogs-r17 ---
+// Menus::PlayBriefingAudio / StopBriefingAudio's MCI command strings.
+using MciSendStringAImport = std::uint32_t(__stdcall*)(const char* command, char* returnString,
+                                                       std::uint32_t returnLength, void* callbackWindow);
+inline constexpr GameGlobal<MciSendStringAImport> g_importMciSendStringA{0x655370};  // from _INMM.dll
+// Menus::priv::CDrawer::StopVideo's wait for the window thread.
+using SendMessageTimeoutAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
+                                                            std::uint32_t lParam, std::uint32_t flags,
+                                                            std::uint32_t timeout, std::uint32_t* result);
+inline constexpr GameGlobal<SendMessageTimeoutAImport> g_importSendMessageTimeoutA{0x6552d4};  // USER32.dll
+// CMainMenu::OnHelpButton's viewer start.
+using ShellExecuteExAImport = int(__stdcall*)(void* info);
+inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x6552a4};  // SHELL32.dll
 
 }  // namespace s3re::game

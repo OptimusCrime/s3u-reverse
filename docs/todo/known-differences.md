@@ -369,3 +369,23 @@ LOGBOOK session entry).
   0x4570f0 (same file) drop the original's SEH frame: when a callee throws,
   the original destroys its local vector and the half-built result, ours
   doesn't (a leak only, after an exception the lobby doesn't survive).
+
+- **Menus::StopBriefingAudio 0x4979e0 (netdialogs-r17):** the allocator
+  bytes of its two local strings are uninitialized stack bytes in the
+  original (`[esp+3]`, `[esp+0Bh]`), 0 in ours. They never leave the
+  function (the strings are destroyed before it returns; MSVC 6's
+  allocator is never read), so nothing is masked; rule "Uninitialized
+  stack data in general" (docs/reimplementation_notes.md).
+- **Lobby_ShowMessage90159 0x439f40 (netdialogs-r17):** the same for its
+  local message string and the two temporaries (`[esp+0Fh]` copied into
+  each): 0 in ours, never read, nothing masked.
+- **CDrawer::StopVideo 0x498d60 (netdialogs-r17):** the same for its
+  alias string and temporaries (0 in ours, never read).
+- **CMapSelectDialog::GetSelectedMap 0x481e90 (netdialogs-r17):** with
+  +0x2690 set the original returns AL = that flag with the upper bytes
+  of the SEH chain head (a stack address) its prologue loaded into EAX;
+  ours the flag zero-extended. Its callers (CGameSetupDialog 0x487988,
+  0x487cb9) do not read EAX; the test compares AL on that path.
+- **CMainMenu::OnHelpButton 0x4763c0 (netdialogs-r17):** the allocator
+  bytes of its three local strings (uninitialized `[esp+9]`..`[esp+0Fh]`
+  passed to the default constructor 0x407880): 0 in ours, never read.
