@@ -1611,4 +1611,5 @@ inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub4
 inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %s" (CLobbySession::vf18_sub48)
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
+inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
 }  // namespace s3re::game::texts

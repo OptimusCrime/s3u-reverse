@@ -514,3 +514,8 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"). The byte is only copied between the locals; the test records
   the strings passed to ShowMessageBox / SetLobbyLogin by contents.
+- **CMapSelectDialog::SetCurrentMap 0x481ae0 (r19-part5):** the three
+  temporaries of the map number's text take their allocator byte from an
+  uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
+  general"); the byte is only copied between the locals, the test records
+  the text passed to SetText by contents.
