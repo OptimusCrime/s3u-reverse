@@ -531,6 +531,7 @@ add_library(s3re SHARED
     game/net/menu_shared_lobby_connect.cpp
     game/net/net_thread_send_mask.cpp
     game/net/net_thread_tick_message.cpp
+    game/net/net_thread_command_message.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp
     game/net/protocol_messages.cpp
