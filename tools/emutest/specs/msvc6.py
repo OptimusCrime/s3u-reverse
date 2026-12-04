@@ -509,6 +509,22 @@ def string_find_count(rng, pool):
     return rng.choice([0, 0, 1, 1, 2, 3, rng.randrange(8), rng.randrange(0x60)])
 
 
+def string_find_world(rng, pool, args):
+    """string_world, often with `this` and the text over the alphabet "ab"
+    (so that candidates match and mismatch)."""
+    fields = string_world(rng, pool, args)
+    if rng.random() < 0.7:
+        fields += [(STRING_SELF_BUFFER + 1 + i, rng.choice(b"ab"), 1) for i in range(0x60)]
+        text = rng.randint(1, 3)
+        fields += [(STRING_TEXT + i, rng.choice(b"ab"), 1) for i in range(text)]
+        fields.append((STRING_TEXT + text, 0, 1))
+    return fields
+
+
+STRING_FIND_TEXT_DEAD = (0x005d0771, 0x005d0777, 0x005d079b, 0x005d079d, 0x005d07a1, 0x005d07b0, 0x005d07cf,
+                         0x005d07de)
+
+
 SPECS += [
     Spec("String_CStr", 0x00411fc0, "thiscall", [], presets=string_world),
     Spec("String_Find", 0x00409b40, "thiscall", [one_of(STRING_TEXT_PTR), string_find_pos, string_find_count],
@@ -517,6 +533,11 @@ SPECS += [
          presets=string_world),
     # lobbydialogs-r15: compare(const string&) 0x441690 (string_search.cpp).
     Spec("String_CompareString", 0x00441690, "thiscall", [one_of(STRING_OTHER_PTR)], presets=string_world),
+    # lobbyclient-r17: find(const char*, pos) 0x5d0690 (string_search.cpp).
+    # Dead: 0x5d0771.. (the null text's copy of the loop: "" 0x7a7868 has
+    # length 0, which the first test already answers).
+    Spec("String_FindText", 0x005d0690, "thiscall", [text_or_null, string_find_pos], presets=string_find_world,
+         exempt_blocks=STRING_FIND_TEXT_DEAD),
 ]
 
 
