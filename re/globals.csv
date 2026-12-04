@@ -1706,3 +1706,6 @@ address,name,type,status,notes
 0x007a1d68,texts::kIndexServer,char[],identified,"String ""bIndexServer"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1d54,texts::kNoServer,char[],identified,"String ""lpServer == NULL"" (CLobbySession::vf29_sub48's ASSERT). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
 0x007a1fa0,texts::kLogChatResponse,char[],identified,"String ""LOB: Chat Response: %s"" (CLobbySession::vf18_sub48's DebugLog). Declared in src/s3re/game/texts.h; used by lobby_text_reply.cpp."
+0x0069e7d4,texts::kMapSubfolder,char[],identified,"String ""\Map\"" (CMainMenu::OnTutorialButton's map path). Declared in src/s3re/game/texts.h; used by main_menu_tutorial.cpp."
+0x0069e7dc,texts::kLpMap,char[],identified,"String ""lpMap"" (CMainMenu::OnTutorialButton's out-of-memory check). Declared in src/s3re/game/texts.h; used by main_menu_tutorial.cpp."
+0x007a9648,g_tutorialMapName,msvc6::String,identified,"Static std::string ""Tutorial\t1.map"" (StaticInit 0x473f80; text 0x69e6e8): the tutorial map below Map\. Declared in src/s3re/game/globals.h; used by main_menu_tutorial.cpp."

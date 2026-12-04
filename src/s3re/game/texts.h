@@ -1609,4 +1609,6 @@ inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerRe
 inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)
 inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub48's ASSERT)
 inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %s" (CLobbySession::vf18_sub48)
+inline constexpr GameText kMapSubfolder{0x69e7d4};  // "\Map\" (CMainMenu::OnTutorialButton's map path)
+inline constexpr GameText kLpMap{0x69e7dc};         // "lpMap" (CMainMenu::OnTutorialButton's out-of-memory check)
 }  // namespace s3re::game::texts
