@@ -6421,3 +6421,55 @@ SPECS += [
                   0x0049f190: (4, "thiscall", "probe"),
                   0x004a01c0: (0, "thiscall", "probe")}),
 ]
+
+
+# -- r18-part1: CDownloadDialog::OnPoll (download_dialog_poll.cpp). this =
+# world 0, vbptr (+4) -> vbtable at +0x200 ([1] = 0x40); the shared data
+# at +0x1000 (its +0x2d8 random). The case's FTP state at +0x3800: the
+# ended flag (Menu_FtpByte8C) and the error code (GetMemberDword90, one of
+# the listed codes, 0 or another); FtpResponseText hands out the string at
+# +0x600 (characters at +0x1301, possibly empty). TextAddress returns null
+# or a text at +0x3000; SetText (a string by value) recorded by length and
+# characters; sprintf, the string code and operator+ run for real.
+DOWNLOAD_CODES = (0, 0x80072EFD, 0x80072EFF, 0x80072EE2, 0x80072EEF, 0x80072EEE, 0x80072EED, 0x80072EE3, 0x80072F4F,
+                  0x8007007E, 0x80070005)
+
+
+def download_presets(rng, pool, args):
+    length = rng.choice([0, 1 + rng.randrange(20)])
+    out = [(4, WORLD_BASE + 0x200, 4), (0x204, 0x40, 4), (0xc4, WORLD_BASE + 0x1000, 4),
+           (0x3800, rng.choice([0, 0x100, 1, rng.getrandbits(32)]), 4), (0x3804, rng.choice(DOWNLOAD_CODES), 4),
+           (0x604, WORLD_BASE + 0x1301 if length else 0, 4), (0x608, length, 4), (0x60c, length, 4),
+           (0x1300, rng.choice((0, 1, 2, 0xff)), 1), (0x1301 + length, 0, 1)]
+    out += [(0x1301 + i, 0x61 + rng.randrange(26), 1) for i in range(length)]
+    text = rng.randrange(12)
+    return out + [(0x3000 + text, 0, 1)] + [(0x3000 + k, 0x41 + rng.randrange(26), 1) for k in range(text)]
+
+
+def download_word(offset):
+    return lambda machine, ecx, args, h: int.from_bytes(machine.guest_read(WORLD_BASE + offset, 4), "little")
+
+
+def download_response(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, machine.guest_read(WORLD_BASE + 0x604, 12))
+    return args[0]
+
+
+def download_set_text(machine, ecx, args):
+    text = machine.guest_read(args[1], min(args[2], 64)) if args[1] else b""
+    return (args[2], args[3], args[1] != 0, text)
+
+
+SPECS += [
+    Spec("CDownloadDialog_OnPoll", 0x0043d1e0, "thiscall", [anything], presets=download_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "this"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + 0x3000),
+                  0x004653a0: (0, "thiscall", lambda h: h % 100000),
+                  0x004653c0: (0, "thiscall", "probe", download_word(0x3800)),
+                  0x00412360: (0, "thiscall", "probe", download_word(0x3804)),
+                  0x004653f0: (1, "thiscall", "probe", download_response, lambda machine, ecx, args: ("local",)),
+                  0x0041c810: (4, "thiscall", "probe", None, download_set_text),
+                  0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
+                  0x00416140: (2, "thiscall", "probe")}),
+]

@@ -205,12 +205,10 @@
   CLobbyDialog members 0x4424a0..0x44c020 (list refreshes, chat commands,
   button handlers), the CChatMessage vector insert 0x458ad0 and the
   Lobby_sub_* rows 0x43a130 (the log-on: two dialogs built with operator
-  new and catch frames), 0x43b488, 0x43b6ec, 0x43d1e0 (CDownloadDialog's
-  poll: lock, sprintf, a chain of WinINet error codes each with its text;
-  long but plain, a good next one), 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
+  new and catch frames), 0x43b488, 0x43b6ec, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
   CLMGameDescription through many empty string temporaries), 0x4564a0,
-  (0x43c670 / 0x43e510, the create-player / create-group OK functors, done
-  in r18-part1; 0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
+  (0x43c670 / 0x43e510, the create-player / create-group OK functors, and
+  CDownloadDialog::OnPoll 0x43d1e0, done in r18-part1; 0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
   MoveSelection, 0x444580 Lobby_ToUpperCopy and 0x447c80
   CLobbyDialog::FillGroupList were done in lobbydialogs-r17). Most build or read UI
   control trees and the lobby client's state: they want the member test
