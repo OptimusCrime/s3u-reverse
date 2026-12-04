@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf31_sub48(void* self, void* edx, std::uint32_t sender,
@@ -678,18 +680,49 @@ void AssertGroupFound(std::int32_t line) {
     }
 }
 
-std::uint32_t AssignGroupIds(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message) {
-    watcom::VectorBase ids;
-    const std::uint32_t list = Call(kReadIdList, message, Address(&ids));
+// A handler that stores a list from the message in the named group (vf35,
+// vf39): the reader (hidden result), the group's setter, the local list's
+// destructor, the assertions' lines.
+struct GroupListHandler {
+    std::uintptr_t readList;
+    std::uintptr_t assign;
+    std::uintptr_t destroyList;
+    std::int32_t senderLine;
+    std::int32_t foundLine;
+};
+
+constexpr GroupListHandler kGroupIdsHandler{kReadIdList, kGroupAssignIds, kIdListDestroy, kGroupIdsLine,
+                                            kGroupFoundLine};
+
+std::uint32_t AssignGroupList(watcom::VectorBase* groups, std::uint32_t index, std::uint32_t message,
+                              const GroupListHandler& handler) {
+    watcom::VectorBase list;
+    const std::uint32_t read = Call(handler.readList, message, Address(&list));
     __try {
         const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), index);
-        Call(kGroupAssignIds, groups->data + at * kGroupBytes, list);
+        Call(handler.assign, groups->data + at * kGroupBytes, read);
     } __finally {
         if (AbnormalTermination()) {
-            Call(kIdListDestroy, Address(&ids));
+            Call(handler.destroyList, Address(&list));
         }
     }
-    return Call(kIdListDestroy, Address(&ids));
+    return Call(handler.destroyList, Address(&list));
+}
+
+std::uint32_t HandleGroupList(void* self, std::uint32_t sender, std::uint32_t message,
+                              const GroupListHandler& handler, std::int32_t foundLine) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, handler.senderLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    const std::uint32_t index = FindGroup(session, message);
+    if (index == kNotFound) {
+        AssertGroupFound(foundLine);
+    }
+    return AssignGroupList(&reinterpret_cast<GroupListFields*>(session)->groups, index, message, handler);
 }
 
 }  // namespace
@@ -701,18 +734,29 @@ S3RE_HOOK(0x005d7d60, LobbyClient_CLobbySession_vf35_sub48, TextReplyFn, Origina
 // subgroups): stored in the session's copy of that group.
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf35_sub48(void* self, void* /*edx*/, std::uint32_t sender,
                                                              std::uint32_t message) {
-    auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
-    if (sender != session->connectionArg) {
-        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kGroupIdsLine,
-                      ConditionTemp::FromText},
-                     0);
-    }
-    const std::uint32_t index = FindGroup(session, message);
-    if (index == kNotFound) {
-        AssertGroupFound(kGroupFoundLine);
-    }
-    return AssignGroupIds(&reinterpret_cast<GroupListFields*>(session)->groups, index, message);
+    return HandleGroupList(self, sender, message, kGroupIdsHandler, kGroupIdsHandler.foundLine);
+}
+
+// CLobbySession::vf39_sub48 (0x005d4e50) (sender, message) ret 8: as vf35
+// (lines 1909 and 1912), with the message's image list
+// (Lobby::CLMImageList::GetImageList 0x5ec000 into a local
+// WCValOrderedVector<CImageDescription>, destroyed by 0x5dd760) stored by
+// CGroup::SetVector100 (0x5dbf00).
+
+namespace {
+
+constexpr GroupListHandler kGroupImagesHandler{0x005ec000, 0x005dbf00, 0x005dd760, 1909, 1912};
+
+}  // namespace
+
+S3RE_HOOK(0x005d4e50, LobbyClient_CLobbySession_vf39_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf39_sub48,
+          LobbyClient_CLobbySession_vf39_sub48);
+
+// Purpose: probably the lobby server's image list of a group: stored in
+// the session's copy of that group.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    return HandleGroupList(self, sender, message, kGroupImagesHandler, kGroupImagesHandler.foundLine);
 }
 
 // ---------------------------------------------------------------------------
@@ -1062,7 +1106,7 @@ namespace {
 // over a scene buffer), the CGroup, the message readers, the index check,
 // the id list, both throwers; the string members for real. Compared as
 // above.
-void CompareGroupIds(test::Context& ctx, void* fn, int cases) {
+void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
     test::scene::ThisSlot(kFindSlot * 4, 3);
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t* args) {
         MaybeThrow();
@@ -1116,14 +1160,17 @@ void CompareGroupIds(test::Context& ctx, void* fn, int cases) {
             });
             stubs.Install<1, kGroupAssignIds>(plain);
             stubs.Install<0, kIdListDestroy>(plain);
+            stubs.Install<1, kGroupImagesHandler.readList>(plain);
+            stubs.Install<1, kGroupImagesHandler.assign>(plain);
+            stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {
                 return reinterpret_cast<TextReplyFn>(f)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)),
                                                         nullptr, sender, test::scene::SceneAt(kMessageAt));
             }, &stubs);
         };
-        const test::scene::Result a = run(reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf35_sub48));
+        const test::scene::Result a = run(original);
         const test::scene::Result b = run(fn);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "vf35_sub48", i)) {
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "group list handler", i)) {
             return;
         }
     }
@@ -1136,23 +1183,27 @@ std::uint32_t __fastcall WrongGroupIds(void* self, void* edx, std::uint32_t send
     if (sender != session->connectionArg) {
         return LobbyClient_CLobbySession_vf35_sub48(self, edx, sender, message);
     }
-    const std::uint32_t index = FindGroup(session, message);
-    if (index == kNotFound) {
-        AssertGroupFound(kGroupFoundLine + 1);
-    }
-    return AssignGroupIds(&reinterpret_cast<GroupListFields*>(session)->groups, index, message);
+    return HandleGroupList(self, sender, message, kGroupIdsHandler, kGroupFoundLine + 1);
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyGroupIds_MatchOriginal) {
-    CompareGroupIds(ctx, reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf35_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf35_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf35_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf39_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf39_sub48), 3000);
 }
 
 S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGroupIds(probe, reinterpret_cast<void*>(&WrongGroupIds), 300);
+    CompareGroupIds(probe, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf35_sub48),
+                    reinterpret_cast<void*>(&WrongGroupIds), 300);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe2, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf39_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf35_sub48), 300);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 namespace {
