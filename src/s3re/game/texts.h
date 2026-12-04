@@ -1629,4 +1629,7 @@ inline constexpr GameText kCloseParenthesisSpace{0x69a8ac};  // ") " (CLobbyMana
 inline constexpr GameText kInvalidZoneCapital{0x69a8b4};  // "Invalid Zone" (CLobbyManager::HostGame 0x454780's ASSERT)
 // r19-part1: CLogonDialog::LogOn 0x43a130 (the status dialog's out-of-memory check).
 inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
+// r19-part5
+inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
+inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
 }  // namespace s3re::game::texts

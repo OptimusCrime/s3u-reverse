@@ -1192,6 +1192,11 @@ inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x655
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 inline constexpr GameGlobal<std::uint8_t> g_optionNoPatch{0x7a8019};  // "-nopatch": registry patches not run
 inline constexpr GameGlobal<std::uint8_t> g_cout{0x7e9230};           // MSVCIRT's cout (an ostream_withassign)
+// The map type directories of CMapSelectDialog (static strings; r19-part5).
+inline constexpr GameGlobal<msvc6::String> g_mapDirSingle{0x7a9688};      // "Single" (map type 1)
+inline constexpr GameGlobal<msvc6::String> g_mapDirMulti{0x7a9678};       // "Multi" (2)
+inline constexpr GameGlobal<msvc6::String> g_mapDirUser{0x7a9668};        // "User" (3)
+inline constexpr GameGlobal<msvc6::String> g_mapDirSavedMulti{0x7a9658};  // "Save\Multi" (4)
 
 // The static string "Tutorial\t1.map" (initialized by 0x473f80; r19-part4).
 inline constexpr GameGlobal<msvc6::String> g_tutorialMapName{0x7a9648};

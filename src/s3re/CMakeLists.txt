@@ -456,6 +456,11 @@ add_library(s3re SHARED
     game/ui/lobby_create_player_dialog.cpp
     game/ui/map_checksum_check.cpp
     game/ui/lobby_manager_create_game.cpp
+    game/ui/credits_dialog.cpp
+    game/ui/message_box_dialog.cpp
+    game/ui/game_launch_lobby_check.cpp
+    game/ui/game_setup_type_options.cpp
+    game/ui/map_select_set_current.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
