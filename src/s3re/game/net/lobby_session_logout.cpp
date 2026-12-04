@@ -23,6 +23,23 @@
 //   re-read) elements, operator delete of the block (also a null one),
 //   filled = (filled < 0 ? filled : 0), block = capacity = length = 0.
 // The section left; EAX: Leave's.
+//
+// GetTextMessage (0x005cb4d0) (id, std::string* text, WCValVector<String>*
+// arguments) ret 0xc (lobbyclient-r17): AL. IsConnectionLost: AL = 1 (the
+// rest of EAX its own). Otherwise under the section, in a try block
+// (catch(...) leaves it and rethrows): when +0x1a4 is not the id, the
+// name +0x1a8 = "" (as in Logout, the temporary's allocator byte is the
+// id's top byte), the String vector +0x1b8 resized to 0 (length 0), +0x1a4
+// = id and a Lobby::CLMGetTextMessage (0x5ea2c0 (id)) sent (+0x58) and
+// destroyed. Then, when the name differs from "" (compare(0, length, "",
+// 0) 0x40a140 non-zero): *text = the name (0x401d60 (name, 0, npos)); the
+// arguments assigned the vector +0x1b8 unless the same object (operator=
+// inlined: resize(0) 0x40a580 and, when non-zero with a length, length 0;
+// base_copy 0x40a380; grow and, with a block, length copied, else length
+// 0); the name reset to "" again, the vector +0x1b8 resized to 0 (length
+// 0), +0x1a4 = -1; AL = 1. Otherwise AL = 0. The section left (the rest of
+// EAX Leave's). Unwinding (EH map 0x684600): the temporaries (0x401d20,
+// the message through 0x434680), then the section.
 
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
@@ -47,8 +64,12 @@ namespace s3re::game {
 using lobby::LobbySession;
 
 using LogoutFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using TextMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t text,
+                                                 std::uint32_t arguments);
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(void* self, void* edx, std::uint32_t id,
+                                                                 std::uint32_t text, std::uint32_t arguments);
 
 namespace {
 
@@ -97,6 +118,9 @@ constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<Strin
 constexpr std::uintptr_t kVectorDcResize = 0x005df470;    // Lobby_sub_5df470 (the +0xdc vector's resize)
 constexpr std::uintptr_t kAddressesResize = 0x005deca0;   // Lobby_sub_5deca0 (bare resize, CSocketAddress)
 
+constexpr std::uintptr_t kStringCompareChars = 0x0040a140;  // std::string::compare(pos, n, text, count)
+constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
+constexpr std::uintptr_t kGetTextConstruct = 0x005ea2c0;   // Lobby::CLMGetTextMessage (id)
 constexpr std::uint32_t kStateLoggedOut = 2;
 constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
@@ -109,6 +133,8 @@ using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
 using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                        std::uint32_t c);
+using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
@@ -122,6 +148,10 @@ std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::
 }
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                   std::uint32_t d) {
+    return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
 }
 
 // Slot 0 of the object at `object` with one argument.
@@ -145,9 +175,11 @@ void SendLogout(LobbySession* session) {
     Call(kProtocolClose, session->connection, session->connectionArg);
 }
 
-// name = "" through a temporary string.
-void ClearName(msvc6::String* name) {
-    msvc6::String temp{};  // the allocator byte: an uninitialized frame byte in the original
+// name = "" through a temporary string (with the given allocator byte;
+// Logout's is an uninitialized frame byte, never copied).
+void ClearName(msvc6::String* name, std::uint8_t allocator) {
+    msvc6::String temp{};
+    temp.allocator = allocator;
     const char* const empty = reinterpret_cast<const char*>(texts::kEmpty.address());  // "" (0x7a7868)
     Call(kStringTidy, Address(&temp), 0);
     Call(kStringAssignText, Address(&temp), Address(empty), static_cast<std::uint32_t>(std::strlen(empty)));
@@ -184,7 +216,7 @@ void LogoutUnderSection(LobbySession* session) {
     fields->flag115 = 0;
     session->connectionArg = 0;
     fields->unk1a4 = kNoValue;
-    ClearName(&fields->name1a8);
+    ClearName(&fields->name1a8, 0);
     Call(kStringVectorResize, Address(&fields->strings1b8), 0);
     fields->strings1b8.length = 0;
     session->connectionLost = 0;
@@ -223,6 +255,90 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void* /*ed
         }
     }
     return Call(kSectionLeave, session->lock);
+}
+
+namespace {
+
+const char* EmptyText() { return reinterpret_cast<const char*>(texts::kEmpty.address()); }  // "" (0x7a7868)
+
+void ResetStrings(watcom::VectorBase* strings) {
+    Call(kStringVectorResize, Address(strings), 0);
+    strings->length = 0;
+}
+
+void RequestText(LobbySession* session, std::uint32_t id) {
+    std::uint8_t message[0x14];
+    const std::uint32_t built = Call(kGetTextConstruct, Address(message), id);
+    __try {
+        Call(kConnectionSend, session->connection, session->connectionArg, built, kSendLast);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kGenericDestroyThunk, Address(message));
+        }
+    }
+    Call(kGenericDestroy, Address(message));
+}
+
+// WCValVector<String>::operator= inlined.
+void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source) {
+    if (target == source) {
+        return;
+    }
+    if (Call(kStringVectorResize, Address(target), 0) != 0 && target->length > 0) {
+        target->length = 0;
+    }
+    Call(kStringVectorBaseCopy, Address(target), Address(source));
+    target->grow = source->grow;
+    target->length = target->data != 0 ? source->length : 0;
+}
+
+std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, std::uint32_t text,
+                                 std::uint32_t arguments) {
+    auto* const fields = reinterpret_cast<LogoutFields*>(session);
+    const std::uint8_t allocator = static_cast<std::uint8_t>(id >> 24);
+    if (fields->unk1a4 != id) {
+        ClearName(&fields->name1a8, allocator);
+        ResetStrings(&fields->strings1b8);
+        fields->unk1a4 = id;
+        RequestText(session, id);
+    }
+    const char* const empty = EmptyText();
+    if (Call(kStringCompareChars, Address(&fields->name1a8), 0, fields->name1a8.len, Address(empty),
+             static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
+        return 0;
+    }
+    Call(kStringAssignSubstr, text, Address(&fields->name1a8), 0, msvc6::detail::Npos());
+    AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), &fields->strings1b8);
+    ClearName(&fields->name1a8, allocator);
+    ResetStrings(&fields->strings1b8);
+    fields->unk1a4 = kNoValue;
+    return 1;
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005cb4d0, LobbyClient_CLobbySession_GetTextMessage, TextMessageFn,
+          Original_LobbyClient_CLobbySession_GetTextMessage, LobbyClient_CLobbySession_GetTextMessage);
+
+// Purpose: asks the lobby server for a text message (by id) and hands it
+// out with its arguments once it has arrived; whether it was there.
+std::uint32_t __fastcall LobbyClient_CLobbySession_GetTextMessage(void* self, void* /*edx*/, std::uint32_t id,
+                                                                 std::uint32_t text, std::uint32_t arguments) {
+    auto* const session = static_cast<LobbySession*>(self);
+    const std::uint32_t lost = Call(kIsConnectionLost, Address(session));
+    if ((lost & 0xFF) != 0) {
+        return (lost & 0xFFFFFF00u) | 1;
+    }
+    Call(kSectionEnter, session->lock);
+    std::uint8_t got = 0;
+    __try {
+        got = GetTextUnderSection(session, id, text, arguments);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(kSectionLeave, session->lock);
+        }
+    }
+    return (Call(kSectionLeave, session->lock) & 0xFFFFFF00u) | got;
 }
 
 // ---------------------------------------------------------------------------
@@ -283,6 +399,20 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
     stubs.Install<1, kStringVectorResize>(plain);
     stubs.Install<1, kVectorDcResize>(plain);
     stubs.Install<1, kAddressesResize>(plain);
+    stubs.Install<4, kStringCompareChars>([](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        return test::scene::Current().rng.Chance(1, 3) ? 0u : test::scene::Current().rng.Next32();
+    });
+    stubs.Install<1, kStringVectorBaseCopy>([](CGameData* w, std::uint32_t self, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        auto* const v = reinterpret_cast<watcom::VectorBase*>(reinterpret_cast<std::uint8_t*>(w) + self);
+        if (Address(v) - Address(w) < test::scene::kSceneBytes) {
+            v->data = rng.Chance(1, 3) ? 0 : rng.Next32();
+        }
+        return rng.Next32();
+    });
+    stubs.Install<1, kGetTextConstruct>(plain);
 }
 
 void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt) {
@@ -293,7 +423,22 @@ void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt
     }
 }
 
-void Compare(test::Context& ctx, LogoutFn ours, int cases) {
+enum class Op { Logout, GetText };
+
+constexpr std::uint32_t kTextAt = 0x3800;       // the caller's std::string
+constexpr std::uint32_t kArgumentsAt = 0x3900;  // the caller's WCValVector<String>
+
+std::uint32_t CallOp(Op op, void* fn, std::uint32_t id, std::uint32_t arguments) {
+    if (op == Op::Logout) {
+        return reinterpret_cast<LogoutFn>(fn)(test::scene::ScenePtr(0), nullptr);
+    }
+    return reinterpret_cast<TextMessageFn>(fn)(test::scene::ScenePtr(0), nullptr, id, test::scene::SceneAt(kTextAt),
+                                               arguments);
+}
+
+void Compare(test::Context& ctx, Op op, void* ours, int cases) {
+    void* const original = op == Op::Logout ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Logout)
+                                            : reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_GetTextMessage);
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x00, 1);  // virtual destructors (flags)
     state.thisResult = [](int, std::uint32_t, std::uint32_t*) {
@@ -320,17 +465,19 @@ void Compare(test::Context& ctx, LogoutFn ours, int cases) {
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(24) : 0;
-        auto run = [&](LogoutFn fn) {
+        const std::uint32_t id = rng.Chance(1, 3) ? fields->unk1a4 : rng.Next32();
+        const std::uint32_t arguments = rng.Chance(1, 6) ? test::scene::SceneAt(offsetof(LogoutFields, strings1b8))
+                                                         : test::scene::SceneAt(kArgumentsAt);
+        auto run = [&](void* fn) {
             g_calls = 0;
             g_throwAt = throwAt;
             test::CalleeStubs stubs;
             InstallStubs(stubs, lost);
-            return test::scene::Run(initial.data(), options, [&] { return fn(test::scene::ScenePtr(0), nullptr); },
-                                    &stubs);
+            return test::scene::Run(initial.data(), options, [&] { return CallOp(op, fn, id, arguments); }, &stubs);
         };
-        const test::scene::Result a = run(Original_LobbyClient_CLobbySession_Logout);
+        const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, "Logout", i)) {
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op == Op::Logout ? "Logout" : "GetTextMessage", i)) {
             return;
         }
     }
@@ -346,14 +493,32 @@ std::uint32_t __fastcall WrongLogout(void* self, void* edx) {
     return eax;
 }
 
+// Wrong: the arguments' length always copied.
+std::uint32_t __fastcall WrongGetText(void* self, void* edx, std::uint32_t id, std::uint32_t text,
+                                      std::uint32_t arguments) {
+    auto* const fields = static_cast<LogoutFields*>(self);
+    const std::uint32_t length = fields->strings1b8.length;
+    const std::uint32_t eax = LobbyClient_CLobbySession_GetTextMessage(self, edx, id, text, arguments);
+    if ((eax & 0xFF) != 0 && arguments != Address(&fields->strings1b8)) {
+        static_cast<watcom::VectorBase*>(AsPointer(arguments))->length = length;
+    }
+    return eax;
+}
+
 }  // namespace
 
-S3RE_TEST(LobbySessionLogout_MatchOriginal) { Compare(ctx, &LobbyClient_CLobbySession_Logout, 3000); }
+S3RE_TEST(LobbySessionLogout_MatchOriginal) {
+    Compare(ctx, Op::Logout, reinterpret_cast<void*>(&LobbyClient_CLobbySession_Logout), 3000);
+    Compare(ctx, Op::GetText, reinterpret_cast<void*>(&LobbyClient_CLobbySession_GetTextMessage), 3000);
+}
 
 S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongLogout, 300);
+    Compare(probe, Op::Logout, reinterpret_cast<void*>(&WrongLogout), 300);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe2, Op::GetText, reinterpret_cast<void*>(&WrongGetText), 300);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::game
