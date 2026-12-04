@@ -2764,3 +2764,46 @@ SPECS += [
                   0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
                   0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
 ]
+
+
+def ntd_world(rng, pool, args):
+    # ECX = the handle part (WORLD_BASE + 4; the object at WORLD_BASE). The request / announce /
+    # acknowledge vectors: arrays at +0x2800 of 0..7 elements (some null)
+    # with the fake vtable; the event file at +0x3b00 or null.
+    out = []
+    for v, member in enumerate((0x160, 0x198, 0x1b4)):
+        array = 0x2800 + 0x40 * v
+        out += [(member + 8, WORLD_BASE + array, 4), (member + 0x14, rng.randrange(8), 4)]
+        for k in range(8):
+            obj = 0x3000 + 0x100 * v + 0x10 * k
+            out.append((array + 4 * k, 0 if rng.random() < 0.25 else WORLD_BASE + obj, 4))
+            out.append((obj, FAKE_VTABLE, 4))
+    out.append((0x94, 0 if rng.random() < 0.3 else WORLD_BASE + 0x3b00, 4))
+    out.append((0x3b00, FAKE_VTABLE, 4))
+    return out
+
+
+def ntd_value(machine, ecx, args, h):
+    # The dictionary entry's vector copy: an array at +0x2a00 + 0x40 * (h % 4)
+    # with 0..5 entries (pointers into the world or null).
+    array = WORLD_BASE + 0x2a00 + 0x40 * (h % 4)
+    entries = [0 if (h >> (8 + k)) & 3 == 0 else WORLD_BASE + 0x3800 + 0x10 * k for k in range(6)]
+    machine.guest_write(array, struct.pack("<6I", *entries))
+    machine.guest_write(args[0] + 8, struct.pack("<I", array))
+    machine.guest_write(args[0] + 0x14, struct.pack("<I", (h >> 20) % 6))
+    return args[0]
+
+
+# netb-r17: CNetThread::~CNetThread (net/net_thread_destroy.cpp).
+SPECS += [
+    Spec("CNetThread_Destroy", 0x0046a3c0, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=ntd_world, virtuals={0x00: 1},
+         callees={0x004726e0: net_probe(1),
+                  0x00499df0: (0, "thiscall", lambda h: 0 if h % 3 == 0 else 1),
+                  0x00472ef0: (1, "thiscall", "probe", ntd_value,
+                               lambda m, ecx, args: ("stack",)),
+                  0x0049d980: net_probe(), 0x00429a00: net_probe(1),
+                  0x00472bb0: net_probe(), 0x0060bd80: net_probe(), 0x0049d870: net_probe(),
+                  0x0046db20: net_probe(1), 0x0060b560: net_probe(), 0x00472660: net_probe(),
+                  0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
+                  0x00463020: net_probe(), 0x0046a050: net_probe()}),
+]
