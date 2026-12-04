@@ -2680,3 +2680,24 @@ SPECS += [
     Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
          virtuals={0x00: 1}, callees=MNR_CALLEES),
 ]
+
+
+# -- lobby-r17: CSocketAddress(const string& "host:port") (lobby_address_parse.cpp).
+# The text a string at STRING_OTHER (random contents, sometimes shared with
+# no buffer or over-long); the WinSock entries for htons / inet_addr set or
+# missing (the wrappers' fallbacks; the entry returns INADDR_NONE in half
+# the cases), the loader marked as tried (no LoadLibraryA). Dead: the
+# separator string(1, ':') always has a buffer (0x5ecb0f), and _Grow(0)
+# after erasing the whole host text never returns true (0x5eccc5).
+def lobby_address_text_globals(rng, pool, args):
+    return ([(0x007e8c28, 1, 1)] + null_string_count(rng, pool, args)
+            + [(0x007e8c2c + 4 * 4, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4),
+               (0x007e8c2c + 4 * 5, rng.choice([WINSOCK_ENTRY, WINSOCK_ENTRY, 0]), 4)])
+
+
+SPECS += [
+    Spec("Lobby_CSocketAddress_ConstructFromText", 0x005eca70, "thiscall", [one_of(STRING_OTHER_PTR)],
+         presets=member_strings((), (0,)), globals=lobby_address_text_globals,
+         callees={WINSOCK_ENTRY: (1, "stdcall", lambda h: 0xFFFFFFFF if h & 1 else (h >> 8) & 0xFFFFFFFF)},
+         exempt_blocks=(0x005ecb0f, 0x005eccc5)),
+]
