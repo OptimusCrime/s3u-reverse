@@ -2831,3 +2831,130 @@ SPECS += [
          virtuals={0x14: 3}, callees={0x00606310: (0, "thiscall", "probe")},
          exempt_blocks=(0x606230, 0x60623a, 0x60623e, 0x606244, 0x60624d)),  # dead: the string cleanup after the noreturn ThrowDataError
 ]
+
+# netb-r17: CNetSession's constructor and CloseSession (net/net_session_lifetime.cpp).
+SPECS += [
+    # ignore_bytes: the two strings' allocator bytes come from an
+    # uninitialized byte of the original's frame (ours: 0).
+    Spec("CNetSession_Construct", 0x0046f9c0, "thiscall", [],
+         callees={0x005bb410: net_probe(1), 0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
+    Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
+         callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                  0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
+         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241)),  # the unwind funclet (deletes a CLock never allocated)
+]
+
+
+def nsp_world(rng, pool, args):
+    # +0xfc: the record GetPlayer returns in some cases (0x5a5a0000);
+    # +0x100 (closed) zero half of the time.
+    out = [(0xfc, 0x5a5a0000 if rng.random() < 0.7 else rng.getrandbits(32), 4)]
+    if rng.random() < 0.5:
+        out.append((0x100, 0, 1))
+    return out
+
+
+# netb-r17: CNetSession::OnDeletePlayer (net/net_session_players.cpp).
+SPECS += [
+    Spec("CNetSession_OnDeletePlayer", 0x00470980, "thiscall", [one_of(WORLD_BASE + 0x2000)], presets=nsp_world,
+         callees={0x00434ec0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0xFFFFFFFF if h & 1 else h % 20),
+                  0x005bd080: (1, "thiscall", "probe", lambda m, ecx, args, h: 0x5a5a0000 if h & 1 else h),
+                  0x00435590: (1, "thiscall", "probe"),
+                  0x00434a00: (2, "thiscall", "probe"),
+                  0x005bcad0: (1, "thiscall", "probe"),
+                  0x0060bab0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0 if h & 1 else h),
+                  0x0060be20: (1, "thiscall", "probe")}),
+]
+
+
+def nslp_world(rng, pool, args):
+    # The three strings (+0x108, +0x118 and the name at +0x3000): a short
+    # text at +0x3100 + 0x40 * i or a null buffer; +0x4d: the lobby flag.
+    out = [(0x4d, rng.choice([0, 0, 1, rng.randrange(256)]), 1)]
+    for i, at in enumerate((0x108, 0x118, 0x3000)):
+        if rng.random() < 0.2:
+            out.append((at + 4, 0, 4))
+        else:
+            text = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.randrange(0x30)))
+            out.append((at + 4, WORLD_BASE + 0x3100 + 0x40 * i, 4))
+            out += [(0x3100 + 0x40 * i + k, c, 1) for k, c in enumerate(text + b"\0")]
+    return out
+
+
+# netb-r17: CNetSession::CreateLocalPlayer (net/net_session_local_player.cpp).
+SPECS += [
+    Spec("CNetSession_CreateLocalPlayer", 0x00470250, "thiscall", [one_of(WORLD_BASE + 0x3000), anything, anything],
+         presets=nslp_world, new_fails=0.1,
+         callees={0x0049ca80: net_probe(8), 0x00602190: net_probe(), 0x006021b0: net_probe(),
+                  0x00602580: net_probe(), 0x00618250: net_probe(), 0x005bd270: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x005c0ee0: net_probe(1), 0x005c12b0: (3, "thiscall", "probe", None,  # the DPNAME (on the stack) by contents
+                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 16)).hex(), args[1], args[2])),
+                  0x004318a0: net_probe(), 0x00433e50: net_probe(2)}),
+]
+
+# netb-r17: ~CNetSession (net/net_session_lifetime.cpp). Dead, as in
+# DirectX_CDirectDrawDevice_Destroy: _Grow(0) false and the count decrement
+# of the free after erase has split a shared buffer.
+SPECS += [
+    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [], presets=member_strings((0x108, 0x118)),
+         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
+         exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b)),
+]
+
+
+def ntc_globals(rng, pool, args):
+    # The -record / -play options (0x7a800a / 0x7a800b).
+    return [(0x007a800a, rng.choice([0, 0, 1, 2]), 1), (0x007a800b, rng.choice([0, 0, 1, 2]), 1)]
+
+
+# netb-r17: CNetThread::CNetThread (net/net_thread_construct.cpp).
+SPECS += [
+    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2,
+         callees={0x0046a000: net_probe(), 0x00610320: net_probe(), 0x004639e0: net_probe(2),
+                  0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
+                  0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
+]
+
+
+def ntd_world(rng, pool, args):
+    # ECX = the handle part (WORLD_BASE + 4; the object at WORLD_BASE). The request / announce /
+    # acknowledge vectors: arrays at +0x2800 of 0..7 elements (some null)
+    # with the fake vtable; the event file at +0x3b00 or null.
+    out = []
+    for v, member in enumerate((0x160, 0x198, 0x1b4)):
+        array = 0x2800 + 0x40 * v
+        out += [(member + 8, WORLD_BASE + array, 4), (member + 0x14, rng.randrange(8), 4)]
+        for k in range(8):
+            obj = 0x3000 + 0x100 * v + 0x10 * k
+            out.append((array + 4 * k, 0 if rng.random() < 0.25 else WORLD_BASE + obj, 4))
+            out.append((obj, FAKE_VTABLE, 4))
+    out.append((0x94, 0 if rng.random() < 0.3 else WORLD_BASE + 0x3b00, 4))
+    out.append((0x3b00, FAKE_VTABLE, 4))
+    return out
+
+
+def ntd_value(machine, ecx, args, h):
+    # The dictionary entry's vector copy: an array at +0x2a00 + 0x40 * (h % 4)
+    # with 0..5 entries (pointers into the world or null).
+    array = WORLD_BASE + 0x2a00 + 0x40 * (h % 4)
+    entries = [0 if (h >> (8 + k)) & 3 == 0 else WORLD_BASE + 0x3800 + 0x10 * k for k in range(6)]
+    machine.guest_write(array, struct.pack("<6I", *entries))
+    machine.guest_write(args[0] + 8, struct.pack("<I", array))
+    machine.guest_write(args[0] + 0x14, struct.pack("<I", (h >> 20) % 6))
+    return args[0]
+
+
+# netb-r17: CNetThread::~CNetThread (net/net_thread_destroy.cpp).
+SPECS += [
+    Spec("CNetThread_Destroy", 0x0046a3c0, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=ntd_world, virtuals={0x00: 1},
+         callees={0x004726e0: net_probe(1),
+                  0x00499df0: (0, "thiscall", lambda h: 0 if h % 3 == 0 else 1),
+                  0x00472ef0: (1, "thiscall", "probe", ntd_value,
+                               lambda m, ecx, args: ("stack",)),
+                  0x0049d980: net_probe(), 0x00429a00: net_probe(1),
+                  0x00472bb0: net_probe(), 0x0060bd80: net_probe(), 0x0049d870: net_probe(),
+                  0x0046db20: net_probe(1), 0x0060b560: net_probe(), 0x00472660: net_probe(),
+                  0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
+                  0x00463020: net_probe(), 0x0046a050: net_probe()}),
+]

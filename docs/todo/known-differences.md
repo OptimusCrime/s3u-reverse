@@ -423,3 +423,11 @@ LOGBOOK session entry).
   iStateOpen and 5 iStateCloseMe, so protocol_player_state.cpp's
   kStateRefused (3) and the kStateCloseFrom3/4 / kStateClosedFrom3/4
   constants should be renamed (backlog for the merge or the next round).
+- **CNetSession (netb-r17):** the constructor 0x46f9c0 stores an
+  uninitialized frame byte as the allocator byte of the strings +0x108 /
+  +0x118 (ours: 0; never read). SendPlayerSetups 0x4718b0 sends the
+  header's byte 3, each 24-byte entry's byte +0xb and one byte past the
+  last entry (the size is 5 + 24 * count) from frame bytes it never writes
+  (ours: 0); the tests mask exactly those bytes. OnDeletePlayer 0x470980's
+  catch (...) { log "LOB: GetPlayerFromId.5"; throw; } around GetPlayer
+  logs from an SEH filter in ours (search phase, before the unwind).
