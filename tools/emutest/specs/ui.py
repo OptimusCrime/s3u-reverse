@@ -6235,3 +6235,241 @@ SPECS += [
     Spec("StringDictIter_Value", 0x00499e40, "fastcall", [one_of(WORLD_BASE), anything, one_of(STRING_RESULT_PTR)],
          presets=dict_value_presets, globals=null_string_count, exempt_blocks=(0x00499f16, 0x00499f3f)),
 ]
+
+
+# -- r18-part1: the create-group / create-player confirm functors
+# (create_group_confirm.cpp). this = world 0, its vbptr (+4) -> vbtable at
+# +0x200 ([1] = 0x40). GetText probed: an empty string or one of three
+# short texts over "ab" (fields at +0x600 + 16k, characters at +0x1001 +
+# 0x40k with a random count byte), chosen by the call's hash, so the
+# password and its repetition often match. TextAddress returns null or a
+# text at +0x3000; ShowMessageBox recorded by the string's length and
+# characters (the string is a local); PostCommand probed. Dead: the
+# null checks of the constant "" (0x7a7868: 0x43e574..0x43e5b4, 0x43c6bb,
+# 0x43c81d), the _Eos after erase(0, npos)'s _Grow(0) (0x43e608); past the
+# end of 0x43e510: padding and the next function 0x43e770 (0x43e765..).
+def confirm_presets(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x200, 4), (0x204, 0x40, 4)]
+    for k in range(3):
+        at, chars = 0x600 + 16 * k, 0x1001 + 0x40 * k
+        length = rng.randrange(4)
+        out += [(at + 4, WORLD_BASE + chars, 4), (at + 8, length, 4), (at + 12, length + rng.randrange(4), 4),
+                (chars - 1, rng.choice((0, 1, 2, 0x7f, 0xfe, 0xff)), 1), (chars + length, 0, 1)]
+        out += [(chars + i, 0x61 + rng.randrange(2), 1) for i in range(length)]
+    length = rng.choice([0, 1 + rng.randrange(30)])
+    return out + [(0x3000 + length, 0, 1)] + [(0x3000 + k, 0x41 + rng.randrange(26), 1) for k in range(length)]
+
+
+def confirm_get_text(machine, ecx, args, h):
+    k = h % 4
+    fields = bytes(12) if k == 3 else machine.guest_read(WORLD_BASE + 0x600 + 16 * k + 4, 12)
+    machine.guest_write(args[0] + 4, fields)
+    return args[0]
+
+
+def confirm_show_record(machine, ecx, args):
+    ptr = int.from_bytes(machine.guest_read(args[0] + 4, 4), "little")
+    length = int.from_bytes(machine.guest_read(args[0] + 8, 4), "little")
+    text = machine.guest_read(ptr, min(length, 40)) if ptr else b""
+    return (length, ptr != 0, text, args[1])
+
+
+CONFIRM_CALLEES = {
+    0x00418a10: (1, "thiscall", "probe", confirm_get_text, lambda machine, ecx, args: (ecx, "local")),
+    0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3000),
+    0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CCreateGroupDialog_OnConfirm", 0x0043e510, "thiscall", [anything], presets=confirm_presets,
+         callees=CONFIRM_CALLEES,
+         exempt_blocks=(0x43e574, 0x43e589, 0x43e58b, 0x43e59b, 0x43e5a0, 0x43e5a4, 0x43e5a8, 0x43e5ad, 0x43e5b4,
+                        0x43e608, 0x43e765, 0x43e77f, 0x43e78f, 0x43e7b6, 0x43e7ba, 0x43e7ca)),
+    Spec("CCreatePlayerDialog_OnConfirm", 0x0043c670, "thiscall", [anything], presets=confirm_presets,
+         callees=CONFIRM_CALLEES, exempt_blocks=(0x43c6bb, 0x43c81d)),
+]
+
+
+# -- r18-part1: Lobby_AskSerial (lobby_serial_prompt.cpp). this = world 0,
+# its vbptr (+4) -> vbtable at +0x200 ([1] = 0x40); the result at +0x400.
+# The GameConfig members are probed: SerialNumber hands out an empty
+# string or the stored text (fields +0x500, characters at +0x1201);
+# IsValidSerial true in one call of three; SetSerial recorded by contents.
+# ShowMessageBox3 recorded by the prompt's and the serial's contents; it
+# may type the text at +0x510 (characters at +0x1281) into the serial and
+# returns 1 in four calls of five. TextAddress, ShowMessageBox, PostCommand
+# as for the confirm functors. ignore_bytes: the result's allocator byte
+# is the low byte of the serial local's stack address (0x408cc0).
+def serial_presets(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x200, 4), (0x204, 0x40, 4)]
+    for at, chars in ((0x500, 0x1201), (0x510, 0x1281)):
+        length = rng.choice([0, 1 + rng.randrange(24)])
+        out += [(at + 4, WORLD_BASE + chars, 4), (at + 8, length, 4), (at + 12, length + rng.randrange(4), 4),
+                (chars - 1, rng.choice((0, 1, 2, 0x7f, 0xfe, 0xff)), 1), (chars + length, 0, 1)]
+        out += [(chars + i, 0x30 + rng.randrange(10), 1) for i in range(length)]
+    length = rng.choice([0, 1 + rng.randrange(30)])
+    return out + [(0x3000 + length, 0, 1)] + [(0x3000 + k, 0x41 + rng.randrange(26), 1) for k in range(length)]
+
+
+def serial_string(machine, address):
+    ptr = int.from_bytes(machine.guest_read(address + 4, 4), "little")
+    length = int.from_bytes(machine.guest_read(address + 8, 4), "little")
+    return (length, ptr != 0, machine.guest_read(ptr, min(length, 40)) if ptr else b"")
+
+
+def serial_number(machine, ecx, args, h):
+    fields = bytes(12) if h % 3 else machine.guest_read(WORLD_BASE + 0x500 + 4, 12)
+    machine.guest_write(args[0] + 4, fields)
+    return args[0]
+
+
+def serial_input(machine, ecx, args, h):
+    if h % 2 == 0:
+        machine.guest_write(args[1] + 4, machine.guest_read(WORLD_BASE + 0x510 + 4, 12))
+    return (h >> 3) % 4 if (h >> 1) % 5 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_AskSerial", 0x00439540, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=serial_presets,
+         ignore_bytes=(0x400,), exempt_blocks=(0x4395ef, 0x43995b),  # null checks of the constant ""
+         callees={0x00411a90: (1, "thiscall", "probe", serial_number, lambda machine, ecx, args: (ecx, "local")),
+                  0x00411d10: (1, "thiscall", lambda h: 1 if h % 3 == 0 else 0x100, None,
+                               lambda machine, ecx, args: (ecx, serial_string(machine, args[0]))),
+                  0x00411bc0: (1, "thiscall", "probe", None,
+                               lambda machine, ecx, args: (ecx, serial_string(machine, args[0]))),
+                  0x00496f20: (3, "thiscall", "probe", serial_input,
+                               lambda machine, ecx, args: (serial_string(machine, args[0]),
+                                                           serial_string(machine, args[1]), args[2])),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3000),
+                  0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
+                  0x00416140: (2, "thiscall", "probe")}),
+]
+
+
+# -- r18-part1: Lobby_ForgetLogin (lobby_serial_prompt.cpp): this = world 0
+# with the vbptr of serial_presets; SetLobbyLogin probed, its strings
+# recorded by contents. EAX compared only when the flag's low byte is set
+# (otherwise the original leaves the SEH chain pointer's upper bytes).
+# Dead: the inlined release's branches for a buffer (the strings are
+# copies of "" and stay without one: 0x439bb7..0x439bc9). Past the end
+# (0x439c1c..): padding and the unlisted functions 0x439c20 / 0x439f30.
+FORGET_LOGIN_OUTSIDE = (0x439c1c, 0x439c4c, 0x439c83, 0x439d13, 0x439d4e, 0x439d50, 0x439d54, 0x439d7e, 0x439d88,
+                        0x439da0, 0x439daa, 0x439dae, 0x439dbe, 0x439dc6, 0x439dd4, 0x439de8, 0x439e42, 0x439e49,
+                        0x439e4d, 0x439e75, 0x439e7d, 0x439e7f, 0x439e83, 0x439ea9, 0x439eb3, 0x439ee9, 0x439eed,
+                        0x439ef1, 0x439efb, 0x439f03, 0x439f26)
+SPECS += [
+    Spec("Lobby_ForgetLogin", 0x004399d0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32), rng.getrandbits(32) & ~0xFF])],
+         presets=serial_presets, exempt_blocks=(0x439bb7, 0x439bbf, 0x439bc3, 0x439bc9) + FORGET_LOGIN_OUTSIDE,
+         callees={0x00412380: (4, "thiscall", "probe", None,
+                               lambda machine, ecx, args: (ecx, args[0], serial_string(machine, args[1]),
+                                                           serial_string(machine, args[2]), args[3])),
+                  0x00416140: (2, "thiscall", "probe")}),
+]
+
+
+# -- r18-part1: GameSettings::ApplySlotInfo (game_settings_slot_info.cpp).
+# The settings at world 0: the player vector (+0x58) and the team vector
+# (+0x3c) with FAKE_VTABLE (slot 1 notify, slot 3 find: the local team and
+# &index recorded by contents, none of the team's bytes: its constructor
+# is probed), blocks at +0x2000 / +0x2600, lengths 0..6 / 0..4. The slot
+# info is the first six dwords (party 0..6 in the byte at +6). Probed:
+# IndexCheck (index h % 6), the party getter (-1 or 0..3), the CTeam
+# constructor / destructor, insertAt (recorded with "local"; grows the team
+# vector's length by one so that the loop ends), the resizes (0 or 1),
+# AddPlayerId, Set, AttachNetPlayer, LogSlot. Dead: the team lookup's
+# out-of-range and growth paths (the loop leaves party < length:
+# 0x437157..0x43719f), the negative-index branches (the slot is a byte:
+# 0x437208, 0x4372c2, 0x43735a), the length clamp after resize (the length
+# is 0 there: 0x437343).
+def slot_info_presets(rng, pool, args):
+    return [(0x58, FAKE_VTABLE, 4), (0x60, WORLD_BASE + 0x2000, 4), (0x64, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x68, rng.randrange(7), 4), (0x6c, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x3c, FAKE_VTABLE, 4), (0x44, WORLD_BASE + 0x2600, 4), (0x48, rng.choice([0, 1 + rng.randrange(6)]), 4),
+            (0x4c, rng.randrange(7), 4), (0x50, rng.choice([0, rng.randrange(5)]), 4)]
+
+
+def slot_info_insert(machine, ecx, args, h):
+    length = int.from_bytes(machine.guest_read(WORLD_BASE + 0x50, 4), "little")
+    machine.guest_write(WORLD_BASE + 0x50, (length + 1).to_bytes(4, "little"))
+    return None
+
+
+def slot_info_word1(rng, pool):
+    slot = rng.choice([rng.randrange(8), rng.randrange(256)])
+    return (rng.getrandbits(32) & 0xFF0000FF) | (slot << 8) | (rng.randrange(7) << 16)
+
+
+SPECS += [
+    Spec("GameSettings_ApplySlotInfo", 0x00437080, "thiscall",
+         [anything, slot_info_word1, anything, anything, anything, anything, anything,
+          lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32), rng.getrandbits(32) & ~0xFF])],
+         presets=slot_info_presets, virtuals={0x4: 1, 0xc: (3, {0: 0, 2: 4})},
+         exempt_blocks=(0x437157, 0x43715b, 0x437170, 0x43717d, 0x437181, 0x437195, 0x437199, 0x43719d, 0x43719f,
+                        0x437208, 0x4372c2, 0x437343, 0x43735a),
+         callees={0x00437950: (1, "thiscall", lambda h: h % 6),
+                  0x0049f590: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 2 else (h >> 1) % 4),
+                  0x004a02d0: (1, "thiscall", "probe"),
+                  0x00438090: (2, "thiscall", "probe", slot_info_insert, lambda machine, ecx, args: (args[0], "local")),
+                  0x004a04d0: (0, "thiscall", "probe"),
+                  0x004382a0: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x00438070: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x00437820: (1, "thiscall", lambda h: h % 3 != 0),
+                  0x004a06d0: (1, "thiscall", "probe"),
+                  0x0049f120: (9, "thiscall", "probe"),
+                  0x0049f190: (4, "thiscall", "probe"),
+                  0x004a01c0: (0, "thiscall", "probe")}),
+]
+
+
+# -- r18-part1: CDownloadDialog::OnPoll (download_dialog_poll.cpp). this =
+# world 0, vbptr (+4) -> vbtable at +0x200 ([1] = 0x40); the shared data
+# at +0x1000 (its +0x2d8 random). The case's FTP state at +0x3800: the
+# ended flag (Menu_FtpByte8C) and the error code (GetMemberDword90, one of
+# the listed codes, 0 or another); FtpResponseText hands out the string at
+# +0x600 (characters at +0x1301, possibly empty). TextAddress returns null
+# or a text at +0x3000; SetText (a string by value) recorded by length and
+# characters; sprintf, the string code and operator+ run for real.
+DOWNLOAD_CODES = (0, 0x80072EFD, 0x80072EFF, 0x80072EE2, 0x80072EEF, 0x80072EEE, 0x80072EED, 0x80072EE3, 0x80072F4F,
+                  0x8007007E, 0x80070005)
+
+
+def download_presets(rng, pool, args):
+    length = rng.choice([0, 1 + rng.randrange(20)])
+    out = [(4, WORLD_BASE + 0x200, 4), (0x204, 0x40, 4), (0xc4, WORLD_BASE + 0x1000, 4),
+           (0x3800, rng.choice([0, 0x100, 1, rng.getrandbits(32)]), 4), (0x3804, rng.choice(DOWNLOAD_CODES), 4),
+           (0x604, WORLD_BASE + 0x1301 if length else 0, 4), (0x608, length, 4), (0x60c, length, 4),
+           (0x1300, rng.choice((0, 1, 2, 0xff)), 1), (0x1301 + length, 0, 1)]
+    out += [(0x1301 + i, 0x61 + rng.randrange(26), 1) for i in range(length)]
+    text = rng.randrange(12)
+    return out + [(0x3000 + text, 0, 1)] + [(0x3000 + k, 0x41 + rng.randrange(26), 1) for k in range(text)]
+
+
+def download_word(offset):
+    return lambda machine, ecx, args, h: int.from_bytes(machine.guest_read(WORLD_BASE + offset, 4), "little")
+
+
+def download_response(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, machine.guest_read(WORLD_BASE + 0x604, 12))
+    return args[0]
+
+
+def download_set_text(machine, ecx, args):
+    text = machine.guest_read(args[1], min(args[2], 64)) if args[1] else b""
+    return (args[2], args[3], args[1] != 0, text)
+
+
+SPECS += [
+    Spec("CDownloadDialog_OnPoll", 0x0043d1e0, "thiscall", [anything], presets=download_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "this"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 6 == 0 else WORLD_BASE + 0x3000),
+                  0x004653a0: (0, "thiscall", lambda h: h % 100000),
+                  0x004653c0: (0, "thiscall", "probe", download_word(0x3800)),
+                  0x00412360: (0, "thiscall", "probe", download_word(0x3804)),
+                  0x004653f0: (1, "thiscall", "probe", download_response, lambda machine, ecx, args: ("local",)),
+                  0x0041c810: (4, "thiscall", "probe", None, download_set_text),
+                  0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
+                  0x00416140: (2, "thiscall", "probe")}),
+]
