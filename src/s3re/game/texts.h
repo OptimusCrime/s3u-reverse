@@ -1476,4 +1476,5 @@ inline constexpr GameText kNetCloseSession{0x69d33c};      // "NET: CloseSession
 inline constexpr GameText kNetOnDeletePlayer{0x69d50c};       // "NET: OnDeletePlayer mit Id %x"
 inline constexpr GameText kNetDeletingDelSyncEntry{0x69d4e0};  // "NET: Deleting Del-Sync entry for dpid %x"
 inline constexpr GameText kLobGetPlayerFromId5{0x69d4c8};     // "LOB: GetPlayerFromId.5"
+inline constexpr GameText kNetNames{0x69d35c};             // "NET: Names %s %s"
 }  // namespace s3re::game::texts

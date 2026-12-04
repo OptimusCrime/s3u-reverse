@@ -2714,3 +2714,29 @@ SPECS += [
                   0x0060bab0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0 if h & 1 else h),
                   0x0060be20: (1, "thiscall", "probe")}),
 ]
+
+
+def nslp_world(rng, pool, args):
+    # The three strings (+0x108, +0x118 and the name at +0x3000): a short
+    # text at +0x3100 + 0x40 * i or a null buffer; +0x4d: the lobby flag.
+    out = [(0x4d, rng.choice([0, 0, 1, rng.randrange(256)]), 1)]
+    for i, at in enumerate((0x108, 0x118, 0x3000)):
+        if rng.random() < 0.2:
+            out.append((at + 4, 0, 4))
+        else:
+            text = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.randrange(0x30)))
+            out.append((at + 4, WORLD_BASE + 0x3100 + 0x40 * i, 4))
+            out += [(0x3100 + 0x40 * i + k, c, 1) for k, c in enumerate(text + b"\0")]
+    return out
+
+
+# netb-r17: CNetSession::CreateLocalPlayer (net/net_session_local_player.cpp).
+SPECS += [
+    Spec("CNetSession_CreateLocalPlayer", 0x00470250, "thiscall", [one_of(WORLD_BASE + 0x3000), anything, anything],
+         presets=nslp_world, new_fails=0.1,
+         callees={0x0049ca80: net_probe(8), 0x00602190: net_probe(), 0x006021b0: net_probe(),
+                  0x00602580: net_probe(), 0x00618250: net_probe(), 0x005bd270: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x005c0ee0: net_probe(1), 0x005c12b0: (3, "thiscall", "probe", None,  # the DPNAME (on the stack) by contents
+                               lambda m, ecx, args: (bytes(m.uc.mem_read(args[0], 16)).hex(), args[1], args[2])),
+                  0x004318a0: net_probe(), 0x00433e50: net_probe(2)}),
+]

@@ -1576,3 +1576,4 @@ address,name,type,status,notes
 0x0069d50c,texts::kNetOnDeletePlayer,char[],identified,"String ""NET: OnDeletePlayer mit Id %x"" (CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."
 0x0069d4e0,texts::kNetDeletingDelSyncEntry,char[],identified,"String ""NET: Deleting Del-Sync entry for dpid %x"" (CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."
 0x0069d4c8,texts::kLobGetPlayerFromId5,char[],identified,"String ""LOB: GetPlayerFromId.5"" (the catch of CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."
+0x0069d35c,texts::kNetNames,char[],identified,"String ""NET: Names %s %s"" (CNetSession::CreateLocalPlayer 0x470250). Declared in src/s3re/game/texts.h; used by net_session_local_player.cpp."
