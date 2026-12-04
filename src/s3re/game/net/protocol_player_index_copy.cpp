@@ -25,6 +25,13 @@
 // 0x68d2b8) destroys the members built so far, in reverse, and frees the
 // block (operator delete); ours follows the same state chain in a
 // __finally block.
+//
+// CPlayerIndex::operator= (0x00606ae0, was CPlayerProtocol_606ae0): (const
+// CPlayerIndex& other) ret 4: +4 = other+4; the old +8 deleted (its slot 0
+// with 1, when set); when other+8 is set the same clone as above (unwinding
+// FuncInfo 0x68d398, the same chain) stored in +8, a failed new failing the
+// check at line 1620. Without other+8, +8 keeps the deleted pointer. EAX =
+// this.
 
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -56,6 +63,7 @@ static_assert(sizeof(PlayerIndex) == 12);
 
 constexpr std::uint32_t kProtocolSize = 0x2ac;
 constexpr std::int32_t kLineProtocol = 1573;
+constexpr std::int32_t kLineAssignProtocol = 1620;
 
 // Member offsets of CPlayerProtocol.
 constexpr std::uint32_t kMessages = 0x04;
@@ -226,11 +234,42 @@ void* __fastcall Lobby_CPlayerIndex_Copy(void* selfPtr, void* /*edx*/, const voi
     return self;
 }
 
+using DeletingFn = void*(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t flags);
+
+// Purpose: Assigns an entry of the lobby protocol's player index: frees the
+// player's protocol state and clones the other entry's.
+void* __fastcall Lobby_CPlayerIndex_Assign(void* selfPtr, void* /*edx*/, const void* otherPtr) {
+    auto* self = static_cast<PlayerIndex*>(selfPtr);
+    const auto* other = static_cast<const PlayerIndex*>(otherPtr);
+    self->key = other->key;
+    if (self->protocol != 0) {
+        const auto* vtable = reinterpret_cast<const DeletingFn*>(static_cast<std::uintptr_t>(Dword(self->protocol)));
+        vtable[0](self->protocol, nullptr, 1);
+    }
+    if (other->protocol == 0) {
+        return self;
+    }
+    void* const block = msvc6::GameOperatorNew(kProtocolSize);
+    if (block != nullptr) {
+        CopyProtocol(reinterpret_cast<std::uintptr_t>(block), other->protocol);
+    }
+    self->protocol = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+    if (block == nullptr) {
+        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpProtocol.c_str(),
+                                                               texts::kProtocolFile.c_str(), kLineAssignProtocol);
+    }
+    return self;
+}
+
+S3RE_HOOK(0x00606ae0, Lobby_CPlayerIndex_Assign, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Assign,
+          Lobby_CPlayerIndex_Assign);
+
 S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby_CPlayerIndex_Copy,
           Lobby_CPlayerIndex_Copy);
 
 // ---------------------------------------------------------------------------
-// Tests (test/scene.h): the index entry at scene 0x10, the other at 0x20
+// Tests (test/scene.h), for both: the index entry at scene 0x10 (its old
+// protocol a fake object at 0x80 whose slot 0 records, or null), the other at 0x20
 // (its protocol at 0x100, 0x2ac random bytes, or null). Every member
 // constructor, copy and unwinding destructor is a recording stub; one of the
 // first group may throw a SEH exception (the unwinding); operator new may
@@ -243,6 +282,7 @@ namespace {
 constexpr std::size_t kSelf = 0x10;
 constexpr std::size_t kOther = 0x20;
 constexpr std::size_t kProtocol = 0x100;
+constexpr std::size_t kOldProtocol = 0x80;
 constexpr std::uint32_t kThrowCode = 0xE0004444;
 
 std::uintptr_t g_throwAt = 0;  // the stub that raises (0: none)
@@ -259,7 +299,7 @@ void InstallThrowing(test::CalleeStubs& stubs) {
     stubs.Install<N, A>([](CGameData*, std::uint32_t, const std::uint32_t*) { return MaybeThrow(A); });
 }
 
-void Compare(test::Context& ctx, PlayerIndexCopyFn ours, int cases) {
+void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn ours, int cases) {
     static const std::uintptr_t kThrowers[] = {kMessagesConstruct, kMessagesCopy,  kBlocksConstruct,
                                                kBlocksInnerConstruct, kDictCopy,   kRefsConstruct,
                                                kSortedConstruct,   kSortedAssign,  kDwordsCopy,
@@ -269,6 +309,7 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn ours, int cases) {
     for (int n = 0; n < cases; ++n) {
         rng.Fill(initial.data(), 0x400);
         const bool hasProtocol = !rng.Chance(1, 6);
+        const bool hadProtocol = rng.Chance(1, 2);
         const std::uint32_t throwPick = rng.Chance(1, 2) ? 99 : rng.Below(10);
         // A SEH exception from the n-th call of a callee is enough: the
         // first call of the chosen one raises.
@@ -306,13 +347,16 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     test::scene::Put32(kOther + 8, hasProtocol ? test::scene::SceneAt(kProtocol) : 0);
+                    // The old protocol (operator=): a fake object whose slot 0 records, or null.
+                    test::scene::Put32(kSelf + 8, hadProtocol ? test::scene::SceneAt(kOldProtocol) : 0);
+                    test::scene::Put32(kOldProtocol, test::scene::ThisVtableAddress());
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                                f(test::scene::ScenePtr(kSelf), nullptr, test::scene::ScenePtr(kOther)))) -
                            test::scene::SceneAt(0);
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_Lobby_CPlayerIndex_Copy);
+        const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
         g_throwAt = 0;
         if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "CPlayerIndex copy", n)) {
@@ -334,13 +378,19 @@ void* __fastcall WrongCopy(void* self, void* edx, const void* other) {
 }  // namespace
 
 S3RE_TEST(LobbyPlayerIndexCopy_MatchOriginal) {
-    Compare(ctx, &Lobby_CPlayerIndex_Copy, 1500);
+    test::scene::ThisSlot(0, 1);
+    Compare(ctx, Original_Lobby_CPlayerIndex_Copy, &Lobby_CPlayerIndex_Copy, 1500);
+    Compare(ctx, Original_Lobby_CPlayerIndex_Assign, &Lobby_CPlayerIndex_Assign, 1500);
 }
 
 S3RE_TEST(LobbyPlayerIndexCopy_ComparisonDetectsWrongImplementation) {
+    test::scene::ThisSlot(0, 1);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, &WrongCopy, 300);
+    Compare(probe, Original_Lobby_CPlayerIndex_Copy, &WrongCopy, 300);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
+    Compare(probe2, Original_Lobby_CPlayerIndex_Assign, &Lobby_CPlayerIndex_Copy, 300);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::game
