@@ -6520,3 +6520,46 @@ SPECS += [
                   0x006119b0: (1, "thiscall", "throw")},
          exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
 ]
+
+
+# -- r18-part2: CLobbyDialog_SetZone (lobby_dialog_set_zone.cpp). The dialog
+# at world 0: the element container +0x44 has FAKE_VTABLE (slot 3: find,
+# its element and result by contents), its count +0x58 zero or not; the
+# parts' vbptrs (+0x2b0, +0x170, +0xd0, +0x210, +0x350, +0x3f0, +0x2a60)
+# lead to vbtables at +0x3000 + 8k (displacement 0x10); the chat edit's
+# element (+0x2a70) has FAKE_VTABLE + 0x100 (its slot 3, one argument).
+# ShowChild, Clear, SetText (the string by allocator byte and fields) and
+# SetButtonPressed are probed; SetText gives the text a buffer at +0x3101
+# now and then (count 0, 1 or 0xff: the split and the inlined erase).
+# Exempt (unreachable): the parts' null checks (0x447f29, 0x447fd6,
+# 0x447fff, 0x44802e, 0x44825b: this + offset is never 0), the release of
+# the temporary built from "" (0x44813e..0x448152) and the _Eos after
+# erase(0, npos) (0x4481ce: _Grow(0) returns false).
+P2_ZONE_PARTS = (0x2ac, 0x16c, 0xcc, 0x20c, 0x34c, 0x3ec, 0x2a5c)
+
+
+def p2_set_zone_presets(rng, pool, args):
+    out = [(0x44, FAKE_VTABLE, 4), (0x58, rng.choice([0, 1, rng.getrandbits(32)]), 4),
+           (0x2a70, FAKE_VTABLE + 0x100, 4)]
+    for k, offset in enumerate(P2_ZONE_PARTS):
+        out += [(offset + 4, WORLD_BASE + 0x3000 + 8 * k, 4), (0x3004 + 8 * k, 0x10, 4)]
+    return out
+
+
+def p2_set_zone_text(machine, ecx, args, h):
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x3100, bytes([(0, 1, 0xff)[(h >> 4) % 3]]) + b"z" * length + bytes(1))
+        machine.guest_write(args[0] + 4, struct.pack("<III", WORLD_BASE + 0x3101, length, length))
+
+
+SPECS += [
+    Spec("CLobbyDialog_SetZone", 0x00447f00, "thiscall", [one_of(0, 1, 2, 3, 4, 5, 6, 7, 0x103, 0xFFFFFFFF)],
+         presets=p2_set_zone_presets, eax_mask=0,
+         virtuals={0x0c: (3, {0: 4, 2: 4}), 0x10c: (1, {})},
+         callees={0x00417090: (2, "thiscall", "probe"), 0x00420730: (0, "thiscall", "probe"),
+                  0x00418b40: (1, "thiscall", "probe", p2_set_zone_text, p2_chat_set_text),
+                  0x00447ec0: (3, "stdcall", "probe")},
+         exempt_blocks=(0x447f29, 0x447fd6, 0x447fff, 0x44802e, 0x44825b, 0x44813e, 0x448148, 0x44814c, 0x448152,
+                        0x4481ce)),
+]

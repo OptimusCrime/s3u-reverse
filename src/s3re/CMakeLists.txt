@@ -437,6 +437,7 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_create_group.cpp
     game/ui/lobby_dialog_zone_button.cpp
     game/ui/lobby_dialog_private_chat.cpp
+    game/ui/lobby_dialog_set_zone.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
