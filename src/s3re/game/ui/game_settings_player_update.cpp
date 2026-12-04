@@ -30,6 +30,19 @@
 //   without it the setup (inlined operator[] growing inline: copy 0x49eaf0,
 //   destroy 0x49ec80) gets SetType(0). EAX: ~CLock's. Callers: CNetSession
 //   slots 4 and 7 (0x470980, 0x470b40).
+// GameSettings::NetIdOfPlayer (0x00434ec0; was GameSetup_sub_434ec0) (id)
+//   ret 4, under the lock: for each player setup (the length re-read) while
+//   nothing is found: its type (GetMemberDword5C 0x49f350, through the
+//   index check 0x437950; read a second time when not 1) must be 1 (the
+//   local player) or 2 (computer); then its net player (NetPlayer
+//   0x49fbb0; the setup through the inlined operator[] growing through
+//   resize 0x438070, no length clamp) must be set and, looked up again,
+//   have the id (+8); then the result is its network id (getter 0x49f4d0;
+//   the setup through the inlined operator[] growing inline: copy
+//   0x49eaf0, old elements destroyed by the scalar deleting destructor
+//   0x437fc0 with 0). EAX: that id, or -1. The index is always in range
+//   (0..length-1 with a non-empty vector), so the growth paths of the three
+//   lookups are unreachable here (written out as the original has them).
 //
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
@@ -46,6 +59,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <vector>
 
 namespace s3re::game {
 
@@ -69,6 +83,13 @@ constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;       // GamePlayerSetup(const
 constexpr std::uintptr_t kSetType = 0x0049f360;         // GamePlayerSetup::SetType
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
+constexpr std::uintptr_t kSetupType = 0x0049f350;       // GetMemberDword5C (the setup's type)
+constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // GamePlayerSetup::NetPlayer
+constexpr std::uintptr_t kResizeNoClamp = 0x00438070;   // WCValOrderedVector<CPlayer>::resize_clamp_length
+constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // GamePlayerSetup scalar deleting destructor
+constexpr std::uint32_t kTypeLocal = 1;
+constexpr std::uint32_t kTypeComputer = 2;
+constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
 constexpr std::uint32_t kFirstOccurrence = 1;
 constexpr std::int32_t kNotFound = -1;
@@ -115,7 +136,89 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
     return index;
 }
 
+// The inlined operator[] of NetIdOfPlayer's last lookup: as
+// InlinedVectorAt, but the old elements are destroyed by the scalar
+// deleting destructor with 0 (0x435076..0x43516f).
+std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
+    using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);
+    auto at = [vector](std::int32_t i) {
+        return static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * sizeof(GamePlayerSetup));
+    };
+    const std::uint32_t length = vector->length;
+    const auto last = static_cast<std::int32_t>(length - 1);
+    if (index >= 0 && index <= last) {
+        return at(index);
+    }
+    if (length != 0) {
+        return at(index < 0 ? 0 : last);
+    }
+    if (vector->capacity == 0) {
+        const std::int32_t keep = vector->filled < 1 ? vector->filled : 1;
+        const std::uintptr_t block = Word(msvc6::GameOperatorNew(sizeof(GamePlayerSetup)));
+        if (block == 0) {
+            return at(0);
+        }
+        for (std::int32_t i = 0; i < keep; ++i) {
+            const std::uintptr_t to = block + static_cast<std::uint32_t>(i) * sizeof(GamePlayerSetup);
+            if (to != 0) {
+                reinterpret_cast<Member1>(kSetupCopy)(to, nullptr, static_cast<std::uint32_t>(at(i)));
+            }
+        }
+        for (std::int32_t i = 0; i < vector->filled; ++i) {
+            reinterpret_cast<Member1>(kSetupDelete)(at(i), nullptr, 0);
+        }
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vector->data)));
+        vector->filled = keep;
+        vector->data = static_cast<std::uint32_t>(block);
+        vector->capacity = 1;
+        if (vector->length > 1) {
+            vector->length = 1;
+        }
+    }
+    reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(vector->vtable))[1](vector, nullptr, 0);
+    vector->length = 1;
+    return at(0);
+}
+
 }  // namespace
+
+std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void* edx, std::uint32_t id);
+using NetIdFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
+S3RE_HOOK(0x00434ec0, GameSettings_NetIdOfPlayer, NetIdFn, Original_GameSettings_NetIdOfPlayer,
+          GameSettings_NetIdOfPlayer);
+
+// Purpose: The game-setup network id of the local or computer player slot
+// that belongs to the network player `id` (-1 if none).
+std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, std::uint32_t id) {
+    using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
+    std::uint32_t lock = 0;
+    reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
+    std::uint32_t result = kNoNetId;
+    auto typeAt = [self](std::int32_t i) {
+        const std::int32_t checked = reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, i);
+        return reinterpret_cast<Member0>(kSetupType)(SetupAddress(self, checked), nullptr);
+    };
+    auto netPlayerAt = [self](std::int32_t i) {
+        return reinterpret_cast<Member0>(kNetPlayer)(
+            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), i), nullptr);
+    };
+    for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
+        const auto index = static_cast<std::int32_t>(i);
+        if (typeAt(index) != kTypeLocal && typeAt(index) != kTypeComputer) {
+            continue;
+        }
+        if (netPlayerAt(index) == 0) {
+            continue;
+        }
+        const std::uint32_t player = netPlayerAt(index);
+        if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player) + 8) != id) {
+            continue;
+        }
+        result = reinterpret_cast<Member0>(kGetNetId)(SetupAtDeleting(Setups(self), index), nullptr);
+    }
+    reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
+    return result;
+}
 
 std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
 using DestroyFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
@@ -274,8 +377,25 @@ void SetupAttach(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kPlayer + 8, r.Below(8));
 }
 
+// NetIdOfPlayer: types 0..3, net players (objects in the buffer with ids
+// from a small set) or none; the getters and the index check real.
+constexpr std::size_t kNetPlayers = 0x2c00;  // 6 net player objects (0x10 bytes each)
+void SetupNetIds(test::Rng& r, std::uint8_t* b) {
+    SetupAttach(r, b);
+    for (std::uint32_t i = 0; i < 6; ++i) {
+        const std::size_t setup = kSetupBlock + sizeof(GamePlayerSetup) * i;
+        kit::Put(b, setup + offsetof(GamePlayerSetup, type), r.Below(4));
+        if (r.Chance(1, 4)) {
+            kit::Put(b, setup, 0);
+        } else {
+            kit::Link(b, setup, kNetPlayers + 0x10 * i);
+        }
+        kit::Put(b, kNetPlayers + 0x10 * i + 8, r.Below(5));
+    }
+}
+
 int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &GameSettings_AttachNetPlayerToSlot,
-            DestroyFn destroy = &GameSettings_DestroyPlayer) {
+            DestroyFn destroy = &GameSettings_DestroyPlayer, NetIdFn netId = &GameSettings_NetIdOfPlayer) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.This<kLockConstruct, 1>()
@@ -294,6 +414,17 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &Gam
         .Cdecl<0x00428720, 4>()  // DebugLog (format, id, index, flag)
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();
+    stubs.This<kResizeNoClamp, 1>().This<kSetupDelete, 1>();
+    kit::Compare(
+        ctx, "NetIdOfPlayer", cases, SetupNetIds,
+        [&](std::uintptr_t base, test::Rng& r) {
+            return Original_GameSettings_NetIdOfPlayer(reinterpret_cast<GameSettings*>(base + kThis), nullptr,
+                                                       r.Below(5));
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            return netId(reinterpret_cast<GameSettings*>(base + kThis), nullptr, r.Below(5));
+        },
+        0xffffffffu, &Effect);
     kit::Compare(
         ctx, "DestroyPlayer", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
@@ -351,6 +482,23 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
     return GameSettings_AttachNetPlayerToSlot(self, edx, player);
 }
 
+// Wrong: computer players not considered.
+std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t id) {
+    std::vector<std::uint32_t> types;
+    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+        auto* setup = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        types.push_back(setup->type);
+        if (setup->type == kTypeComputer) {
+            setup->type = 0;
+        }
+    }
+    const std::uint32_t result = GameSettings_NetIdOfPlayer(self, edx, id);
+    for (std::uint32_t i = 0; i < types.size(); ++i) {
+        reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)))->type = types[i];
+    }
+    return result;
+}
+
 // Wrong: the flag's whole dword tested.
 std::uint32_t __fastcall WrongDestroy(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag) {
     return GameSettings_DestroyPlayer(self, edx, id, flag != 0 ? 1 : 0);
@@ -379,6 +527,9 @@ S3RE_TEST(GameSettingsPlayerUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe3(ctx.name(), 3, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe3, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
                         &WrongDestroy) > 0);
+    test::Context probe4(ctx.name(), 4, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe4, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
+                        &GameSettings_DestroyPlayer, &WrongNetId) > 0);
 }
 
 }  // namespace s3re::game
