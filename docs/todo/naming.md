@@ -44,3 +44,13 @@ LOGBOOK session entry).
   730f34 behave like the minimap's left margin, top margin and bottom edge
   (ProcessEvents' minimap hit test and tile mapping); rename with
   screen_layout.cpp.
+- **CPlayerProtocol states (session-r17):** the check text of
+  ReceivedCloseConnection 0x606050 ("(state == iStateOpen) || (state ==
+  iStateCloseMe)") names state 3 `iStateOpen` and state 5
+  `iStateCloseMe`; `kStateRefused` (3) and `kStateCloseFrom3/4` /
+  `kStateClosedFrom3/4` in net/protocol_player_state.cpp are mislabelled.
+  Rename after the remaining protocol functions show the other states.
+- **Lobby session fields (lobbyclient-r17):** lobby_session_logout.cpp's
+  local overlay `LogoutFields` (+0x7d, +0xdc, +0xf8, +0x115, +0x118,
+  +0x1a4, +0x1a8, +0x1b8) belongs in `lobby::LobbySession`
+  (lobby_client_layout.h, re/structs.md); +0x1a4 overlaps `statusList`.
