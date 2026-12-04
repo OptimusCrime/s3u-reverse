@@ -334,3 +334,24 @@ LOGBOOK session entry).
   overwritten it. The in-process test masks those bytes and does not record
   the local passed to string::assign (its padding bytes are stack leftovers
   too).
+- **net group, rows below 0x466230, left after neta-r17:** done in
+  neta-r17: 0x460120, 0x461a20, 0x462650, 0x4653f0
+  (net/menu_net_thread_lists.cpp), 0x463510 / 0x463dd0
+  (watcom/running_session_vector.cpp), 0x434690, 0x434a00, 0x434ec0,
+  0x435820 (ui/game_settings_player_update.cpp), 0x435e90
+  (ui/game_settings_request_stamp.cpp). Left, all with C++ EH frames
+  around many string temporaries or DirectPlay calls with catch blocks:
+  the CConsoleThread startup/registry code (0x404b60, 0x405e50,
+  0x406420, 0x407c30, 0x408f10, 0x409270, 0x40b3f0, 0x40d700, 0x410da0,
+  0x4116c0), GameSettings::RemoteSetup 0x4322e0, 0x4342a0 (CNetSession
+  slot 3's player setup, 30 callees), ResolveTeamRequests 0x4360e0,
+  Window_sub_45dff0 (map-name strings), Menus::CNetThread vf09 0x45f4c0,
+  OpenSession 0x4605f0, 0x460e80 (connection start), CreateSession
+  0x4611e0 (a try/catch whose continuation Ghidra split off as 0x461410)
+  and 0x461f60 (likewise: 0x462127 and 0x46241f are its catch
+  continuations, not functions; 0x4609a9 / 0x460b2a are inside
+  OpenSession), the CFTPThread constructors 0x464a10 / 0x464df0 and its
+  Run 0x465520 (0x465e2d is inside it). The identified rows of the list
+  (the _tail false starts, NoOp_ret8, vf25, 0x40a810, 0x466200) need no
+  work. Good next steps: 0x4342a0 and ResolveTeamRequests with the member
+  test kit (game/ui/member_test_kit.h) as in game_settings_player_update.cpp.
