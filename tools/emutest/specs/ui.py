@@ -6349,3 +6349,45 @@ SPECS += [
                   0x00496d50: (2, "thiscall", "probe", mb_message_effect, mb_message_record)},
          exempt_blocks=(0x4434cc, 0x44357c, 0x44359f)),
 ]
+
+
+# -- r18-part2: LobbyDialog_JoinGroupAt (lobby_dialog_join_group.cpp). The
+# dialog at world 0: shared data +0xc8 -> +0x2000, the group vector's block
+# (+0x5da8 + 8) at +0x3000; TextAddress gives 0 or a text at +0x2800 (as
+# mb_presets). Callees probed: the index check (0..3), GetFlag80,
+# GetDword2C (bit 0x1000 half the time), the lock, ChangeState (its local
+# password recorded without the allocator padding), ShowMessageBox (as for
+# ShowLobbyMessage) and ShowMessageBox3 (both strings recorded field by
+# field; 1 half the time). Exempt (unreachable): the final count decrement
+# of the message text (0x442f5c: the out-of-line erase splits a shared
+# buffer first, so the count is 0 or 0xff on release).
+def jg_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x5da8 + 8, WORLD_BASE + 0x3000, 4)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def jg_string(machine, address):
+    allocator = bytes(machine.guest_read(address, 1))
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(address + 4, 12)))
+    return (allocator, ptr, length, res, bytes(machine.guest_read(ptr, length)) if ptr else b"")
+
+
+def jg_box3_record(machine, ecx, args):
+    return (jg_string(machine, args[0]), jg_string(machine, args[1]), args[2])
+
+
+SPECS += [
+    Spec("LobbyDialog_JoinGroupAt", 0x00442c90, "thiscall",
+         [anything, one_of(0xFFFFFFFF, 0, 1, 2, 0x1234567, 0xFFFFFF00)], presets=jg_presets, eax_mask=0,
+         callees={0x0044d600: (1, "thiscall", lambda h: h % 4), 0x005db520: (0, "thiscall", "probe"),
+                  0x0049d8f0: (0, "thiscall", lambda h: (h & 0xFFFFEFFF) | (0x1000 if h % 2 else 0)),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", mb_message_effect, mb_message_record),
+                  0x00496f20: (3, "thiscall", lambda h: 1 if h % 2 else h % 3, None, jg_box3_record),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
+         exempt_blocks=(0x442f5c,)),
+]
