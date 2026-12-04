@@ -684,6 +684,7 @@ add_library(s3re SHARED
     game/net/lobby_read_dword_list.cpp
     game/net/protocol_block_messages.cpp
     game/net/protocol_send_message.cpp
+    game/net/protocol_open_connection.cpp
     game/net/protocol_player_index_copy.cpp
     game/net/lobby_session_set_fields.cpp
     game/net/lobby_hide_group.cpp
