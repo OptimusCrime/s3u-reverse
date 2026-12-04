@@ -1,6 +1,6 @@
-// CNetThread::HandleOwnMessage (0x0046c3d0, Dirk\Net.cpp; was
+// CNetThread::OnLogicRequest (0x0046c3d0, Dirk\Net.cpp; was
 // Net_sub_46c3d0; r18-part3). thiscall (const message*) ret 4; message
-// type 0x21 of CNetThread::Step (net_thread_step.cpp). Name provisional:
+// type 0x21 of CNetThread::Step (net_thread_step.cpp). Named from its DebugLog;
 // probably a message of the local player on its way out.
 //
 //   With the byte +0x88 a DebugLog 0x428720 (0x69cbd4, byte 1, byte 2).
@@ -23,6 +23,7 @@
 //   or the tail moved up one; length and filled counted up.
 //   EAX: unused by the caller (not compared).
 
+#include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -44,10 +45,10 @@ constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packe
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;         // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
 constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
-constexpr std::uint32_t kLogOwnMessage = 0x0069cbd4;      // DebugLog formats (raw-ok: text addresses)
-constexpr std::uint32_t kLogQueued = 0x0069cba4;
-constexpr std::uint32_t kOutOfMemoryText = 0x0069cbcc;    // raw-ok: text address
-constexpr std::uint32_t kOutOfMemoryFile = 0x0069c6c4;    // raw-ok: text address
+const std::uint32_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
+const std::uint32_t kLogQueued = texts::kNetLogicRequestBuffered.address();
+const std::uint32_t kOutOfMemoryText = texts::kLpNew.address();
+const std::uint32_t kOutOfMemoryFile = texts::kNetCppFile.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = 0x14;
 
@@ -138,17 +139,17 @@ std::uint32_t NewPacket(const NetThreadOwnView* thread, std::uint8_t* copy) {
 
 }  // namespace
 
-using HandleOwnMessageFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* message);
+using OnLogicRequestFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* message);
 
-std::uint32_t __fastcall CNetThread_HandleOwnMessage(std::uint32_t self, void* edx, const std::uint8_t* message);
+std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void* edx, const std::uint8_t* message);
 
-S3RE_HOOK(0x0046c3d0, CNetThread_HandleOwnMessage, HandleOwnMessageFn, Original_CNetThread_HandleOwnMessage,
-          CNetThread_HandleOwnMessage);
+S3RE_HOOK(0x0046c3d0, CNetThread_OnLogicRequest, OnLogicRequestFn, Original_CNetThread_OnLogicRequest,
+          CNetThread_OnLogicRequest);
 
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends
 // it at once).
-std::uint32_t __fastcall CNetThread_HandleOwnMessage(std::uint32_t self, void*, const std::uint8_t* message) {
+std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void*, const std::uint8_t* message) {
     auto* const thread = reinterpret_cast<NetThreadOwnView*>(static_cast<std::uintptr_t>(self));
     if (thread->log_ticks != 0) {
         reinterpret_cast<LogFn>(kDebugLog)(kLogOwnMessage, static_cast<std::uint32_t>(message[1]),
@@ -263,7 +264,7 @@ std::uint32_t __fastcall ResizeStub(std::uint32_t self, void*, std::uint32_t siz
     return 1;
 }
 
-int CompareAll(test::Context& ctx, HandleOwnMessageFn ours, int cases) {
+int CompareAll(test::Context& ctx, OnLogicRequestFn ours, int cases) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.This<kPacketConstruct, 2>()
@@ -274,10 +275,10 @@ int CompareAll(test::Context& ctx, HandleOwnMessageFn ours, int cases) {
     test::ScopedJump newStub(msvc6::kOperatorNew, reinterpret_cast<const void*>(&NewStub));
     test::ScopedJump resize(kPtrVectorResize, reinterpret_cast<const void*>(&ResizeStub));
     kit::Compare(
-        ctx, "HandleOwnMessage", cases, Setup,
+        ctx, "OnLogicRequest", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
             ResetArena();
-            const std::uint32_t eax = Original_CNetThread_HandleOwnMessage(
+            const std::uint32_t eax = Original_CNetThread_OnLogicRequest(
                 static_cast<std::uint32_t>(base + kThis), nullptr, reinterpret_cast<const std::uint8_t*>(base + kMessage));
             std::memcpy(reinterpret_cast<std::uint8_t*>(base + 0x3400), g_arena, 0x400);  // the arena compared too
             return eax;
@@ -297,18 +298,18 @@ int CompareAll(test::Context& ctx, HandleOwnMessageFn ours, int cases) {
 std::uint32_t __fastcall WrongSequence(std::uint32_t self, void* edx, const std::uint8_t* message) {
     auto* const thread = reinterpret_cast<NetThreadOwnView*>(static_cast<std::uintptr_t>(self));
     ++thread->sequence;
-    const std::uint32_t result = CNetThread_HandleOwnMessage(self, edx, message);
+    const std::uint32_t result = CNetThread_OnLogicRequest(self, edx, message);
     --thread->sequence;
     return result;
 }
 
 }  // namespace
 
-S3RE_TEST(NetHandleOwnMessage_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_HandleOwnMessage, 3000), 0);
+S3RE_TEST(NetOnLogicRequest_MatchOriginal) {
+    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_OnLogicRequest, 3000), 0);
 }
 
-S3RE_TEST(NetHandleOwnMessage_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(NetOnLogicRequest_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongSequence, 3000) > 0);
 }

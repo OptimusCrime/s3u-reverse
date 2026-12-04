@@ -1532,4 +1532,8 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+inline constexpr GameText kNetOnLogicCurrentStep{0x69cb80};  // "NET: OnLogicCurrentStep: %u max: %u"
+inline constexpr GameText kNetOnLogicRequest{0x69cbd4};      // "NET: OnLogicRequest %i %i"
+inline constexpr GameText kNetLogicRequestBuffered{0x69cba4};  // "NET: LogicRequest buffered due to TTP"
+inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text)
 }  // namespace s3re::game::texts

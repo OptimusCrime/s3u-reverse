@@ -1,6 +1,6 @@
-// CNetThread::HandleTickMessage (0x0046c170, Dirk\Net.cpp; was
+// CNetThread::OnLogicCurrentStep (0x0046c170, Dirk\Net.cpp; was
 // Net_sub_46c170; r18-part3). thiscall (const message*) ret 4; message
-// type 0x20 of CNetThread::Step (net_thread_step.cpp). Name provisional.
+// type 0x20 of CNetThread::Step (net_thread_step.cpp). Named from its DebugLog.
 //
 //   tick = message dword +4; +0x84 counted up; +0x1d4[+0x9c] = tick; with
 //   the byte +0x88 a DebugLog 0x428720 (0x69cb80, tick, +0x224). When tick
@@ -16,6 +16,7 @@
 //   dword, 0); finally a local message {2, 0, 8, 1, +0x224} pushed (2
 //   dwords, 1). EAX: the last Push's.
 
+#include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -39,7 +40,7 @@ constexpr std::uintptr_t kIndexCheck = 0x00428ee0;     // watcom::PtrVector::Ind
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
 constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // Net::DeletePointee_49d980
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize
-constexpr std::uint32_t kTickLogFormat = 0x0069cb80;   // the DebugLog format (raw-ok: text address)
+const std::uint32_t kTickLogFormat = texts::kNetOnLogicCurrentStep.address();
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::uint32_t kHistory = 0x1d4;
 
@@ -110,16 +111,16 @@ std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
 
 }  // namespace
 
-using HandleTickMessageFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const TickMessage* message);
+using OnLogicCurrentStepFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const TickMessage* message);
 
-std::uint32_t __fastcall CNetThread_HandleTickMessage(std::uint32_t self, void* edx, const TickMessage* message);
+std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void* edx, const TickMessage* message);
 
-S3RE_HOOK(0x0046c170, CNetThread_HandleTickMessage, HandleTickMessageFn, Original_CNetThread_HandleTickMessage,
-          CNetThread_HandleTickMessage);
+S3RE_HOOK(0x0046c170, CNetThread_OnLogicCurrentStep, OnLogicCurrentStepFn, Original_CNetThread_OnLogicCurrentStep,
+          CNetThread_OnLogicCurrentStep);
 
 // Purpose: Probably the net thread's handling of a "tick" message: passes
 // the commands stored for the next tick on to the logic and acknowledges.
-std::uint32_t __fastcall CNetThread_HandleTickMessage(std::uint32_t self, void*, const TickMessage* message) {
+std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*, const TickMessage* message) {
     auto* const thread = reinterpret_cast<NetThreadTickView*>(static_cast<std::uintptr_t>(self));
     TickMessage ack{4, 0, 4, 1, 0};
     TickMessage done{2, 0, 8, 1, 0};
@@ -248,7 +249,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     }
 }
 
-int CompareAll(test::Context& ctx, HandleTickMessageFn ours, int cases) {
+int CompareAll(test::Context& ctx, OnLogicCurrentStepFn ours, int cases) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.Cdecl<kDebugLog, 3>()
@@ -259,9 +260,9 @@ int CompareAll(test::Context& ctx, HandleTickMessageFn ours, int cases) {
     test::ScopedJump insert(kMapInsert, reinterpret_cast<const void*>(&InsertStub));
     test::ScopedJump push(kQueuePush, reinterpret_cast<const void*>(&PushStub));
     kit::Compare(
-        ctx, "HandleTickMessage", cases, Setup,
+        ctx, "OnLogicCurrentStep", cases, Setup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CNetThread_HandleTickMessage(static_cast<std::uint32_t>(base + kThis), nullptr,
+            return Original_CNetThread_OnLogicCurrentStep(static_cast<std::uint32_t>(base + kThis), nullptr,
                                                          reinterpret_cast<const TickMessage*>(base + kMessage));
         },
         [&](std::uintptr_t base, test::Rng&) {
@@ -275,7 +276,7 @@ int CompareAll(test::Context& ctx, HandleTickMessageFn ours, int cases) {
 std::uint32_t __fastcall WrongLate(std::uint32_t self, void* edx, const TickMessage* message) {
     auto* const thread = reinterpret_cast<NetThreadTickView*>(static_cast<std::uintptr_t>(self));
     const bool late = message->value >= thread->limit;
-    const std::uint32_t result = CNetThread_HandleTickMessage(self, edx, message);
+    const std::uint32_t result = CNetThread_OnLogicCurrentStep(self, edx, message);
     if (!late) {
         ++thread->late_ticks;
     }
@@ -284,11 +285,11 @@ std::uint32_t __fastcall WrongLate(std::uint32_t self, void* edx, const TickMess
 
 }  // namespace
 
-S3RE_TEST(NetHandleTickMessage_MatchOriginal) {
-    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_HandleTickMessage, 2000), 0);
+S3RE_TEST(NetOnLogicCurrentStep_MatchOriginal) {
+    S3RE_EXPECT_EQ(CompareAll(ctx, &CNetThread_OnLogicCurrentStep, 2000), 0);
 }
 
-S3RE_TEST(NetHandleTickMessage_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(NetOnLogicCurrentStep_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareAll(probe, &WrongLate, 2000) > 0);
 }
