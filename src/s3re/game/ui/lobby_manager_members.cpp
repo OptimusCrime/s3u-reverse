@@ -101,11 +101,13 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "test/scene.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace s3re::game::ui {
 
@@ -2182,6 +2184,134 @@ S3RE_TEST(LobbyMergeGroupLists_MatchOriginal) {
 S3RE_TEST(LobbyMergeGroupLists_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareMergeGroupLists(probe, &WrongMergeGroupLists, 300) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- Lobby_ToUpperCopy 0x444580 (lobbydialogs-r17)
+//
+//   0x00444580 Lobby_ToUpperCopy               thiscall (this = source string,
+//              result) ret 4: an upper-case copy of the string. A local string
+//              (allocator byte the source's) = source (_Tidy(0), assign(x, 0,
+//              npos)); each character through a two-byte text and the CRT's
+//              _mbsupr 0x61febf (read through _Freeze 0x414490, written back
+//              through the inline non-const operator[]: _Grow(len, 0) when
+//              shared, count 0xff; a null buffer reads and writes the static
+//              empty string 0x6553a0); *result (allocator byte the low byte of
+//              `result`) = the local; the local erased inline (erase(0,
+//              npos)) and released (_Tidy(1)). EAX = result. Callers: the
+//              lobby (CPlayer::operator<, CLobbySession::SendChatMessage, the
+//              map checksum check 0x45dff0, ...). (No unwinding: the
+//              original's SEH frame only destroys the local when a callee
+//              throws.)
+
+namespace {
+
+constexpr std::uint32_t kMbsUpr = 0x0061febf;  // the CRT's _mbsupr (platform)
+constexpr std::uint8_t kFrozenCount = 0xff;
+
+// The non-const operator[] as the compiler inlines it (0x444612..0x444655).
+char* WritableAt(msvc6::String* s, std::uint32_t i) {
+    if (s->len < i || s->ptr == nullptr) {
+        return g_stringNullBuffer.get();
+    }
+    const auto count = static_cast<std::uint8_t>(s->ptr[-1]);
+    if (count != 0 && count != kFrozenCount) {
+        msvc6::String_Grow(s, nullptr, s->len, 0);
+    }
+    if (s->ptr != nullptr) {
+        s->ptr[-1] = static_cast<char>(kFrozenCount);
+    }
+    return s->ptr + i;
+}
+
+}  // namespace
+
+// Purpose: Gives an upper-case copy of a string (the lobby compares player
+// names and map names case-insensitively through it).
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result) {
+    msvc6::String local;
+    local.allocator = self->allocator;
+    msvc6::String_Tidy(&local, nullptr, 0);
+    msvc6::String_AssignSubstr(&local, nullptr, self, 0, g_stringNpos.get());
+    char text[2];
+    text[1] = 0;
+    for (std::uint32_t i = 0; i < local.len; ++i) {
+        // 0x4445e5: the read through _Freeze (operator[]).
+        const char* from = g_stringNullBuffer.get();
+        if (local.ptr != nullptr) {
+            msvc6::String_Freeze(&local, nullptr);
+            from = local.ptr + i;
+        }
+        text[0] = *from;
+        reinterpret_cast<char*(__cdecl*)(char*)>(kMbsUpr)(text);
+        *WritableAt(&local, i) = text[0];
+    }
+    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    msvc6::detail::Clear(result);
+    msvc6::String_AssignSubstr(result, nullptr, &local, 0, 0xffffffffu);
+    msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&local, nullptr, 1);
+    return result;
+}
+
+using ToUpperFn = msvc6::String*(__fastcall*)(const msvc6::String* self, void* edx, msvc6::String* result);
+S3RE_HOOK(0x00444580, Lobby_ToUpperCopy, ToUpperFn, Original_Lobby_ToUpperCopy, Lobby_ToUpperCopy);
+
+namespace {
+
+constexpr std::size_t kUpperSource = 0x100;
+constexpr std::size_t kUpperSourceBuffer = 0x200;
+constexpr std::size_t kUpperResult = 0x400;
+
+int CompareToUpper(test::Context& ctx, ToUpperFn ours, int cases) {
+    test::scene::State& state = test::scene::Current();
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(state.scene, test::scene::kSceneBytes);
+        test::scene::PutRandomString(rng, kUpperSource, kUpperSourceBuffer);
+        // (A null buffer with a length is not tested: both would write the
+        // read-only static empty string 0x6553a0.)
+        std::memcpy(initial.data(), state.scene, initial.size());
+        test::scene::RunOptions options;
+        options.seed = rng.Next64();
+        const auto run = [&](ToUpperFn f) {
+            return test::scene::Run(initial.data(), options, [&] {
+                auto* source = reinterpret_cast<const msvc6::String*>(test::scene::ScenePtr(kUpperSource));
+                auto* result = reinterpret_cast<msvc6::String*>(test::scene::ScenePtr(kUpperResult));
+                return test::scene::Address(f(source, nullptr, result));
+            });
+        };
+        const test::scene::Result a = run(Original_Lobby_ToUpperCopy);
+        const test::scene::Result b = run(ours);
+        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ToUpperCopy", i)) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: lower-case characters stay.
+msvc6::String* __fastcall WrongToUpper(const msvc6::String* self, void*, msvc6::String* result) {
+    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    msvc6::detail::Clear(result);
+    msvc6::String_AssignSubstr(result, nullptr, self, 0, 0xffffffffu);
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyToUpperCopy_MatchOriginal) {
+    CompareToUpper(ctx, &Lobby_ToUpperCopy, 3000);
+}
+
+S3RE_TEST(LobbyToUpperCopy_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareToUpper(probe, &WrongToUpper, 300) > 0);
 }
 
 }  // namespace s3re::game::ui

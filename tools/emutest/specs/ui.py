@@ -6105,3 +6105,34 @@ SPECS += [
                   0x004591f0: (2, "thiscall", "probe"),
                   0x0044e5b0: (1, "thiscall", "probe", None, lm_stack_record)}),
 ]
+
+
+# Lobby_ToUpperCopy 0x444580: the source string at world 0 (no buffer, or
+# characters at +0x101 with a random count byte, length up to 20), the result
+# at +0x400; the real string code, _mbsupr probed (recorded by the text).
+def lm_upper_presets(rng, pool, args):
+    length = rng.randrange(21)
+    if rng.randrange(5) == 0:
+        return [(0, rng.getrandbits(8), 1), (4, 0, 4), (8, 0, 4), (0xc, 0, 4)]
+    chars = [(0x101 + i, rng.choice([rng.randrange(1, 256), rng.randrange(0x61, 0x7b)]), 1) for i in range(length)]
+    return [(0, rng.getrandbits(8), 1), (4, WORLD_BASE + 0x101, 4), (8, length, 4), (0xc, length + rng.randrange(8), 4),
+            (0x100, rng.choice([0, 0, 1, 2, 0xfe, 0xff]), 1), (0x101 + length, 0, 1)] + chars
+
+
+def lm_mbsupr(machine, ecx, args, h):
+    # _mbsupr on the two-byte text (the CRT's code-page tables need its
+    # start-up): ASCII upper case.
+    c = machine.guest_read(args[0], 1)[0]
+    if 0x61 <= c <= 0x7a:
+        machine.guest_write(args[0], bytes([c - 0x20]))
+    return args[0]
+
+
+# Never reached: 0x4445fd / 0x444650 (a null buffer with a length: both
+# would write the read-only static empty string), 0x444631 (_Grow in the
+# write: the read's _Freeze just set the count to 0xff), 0x4446d9 (the _Eos
+# after erase(0, npos): _Grow(0) returns false).
+SPECS += [Spec("Lobby_ToUpperCopy", 0x00444580, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=lm_upper_presets,
+               exempt_blocks=(0x004445fd, 0x00444631, 0x00444650, 0x004446d9),
+               callees={0x0061febf: (1, "cdecl", "probe", lm_mbsupr, lambda machine, ecx, args: (
+                   machine.guest_read(args[0], 2),))})]
