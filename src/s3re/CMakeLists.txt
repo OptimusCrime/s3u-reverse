@@ -507,6 +507,9 @@ add_library(s3re SHARED
     game/net/net_bounce_thread.cpp
     game/net/net_thread_timing.cpp
     game/net/net_session_open.cpp
+    game/net/net_session_lifetime.cpp
+    game/net/net_session_setups.cpp
+    game/net/net_session_players.cpp
     game/net/menu_net_thread_requests.cpp
     game/net/net_help_types.cpp
     game/net/protocol_lists.cpp

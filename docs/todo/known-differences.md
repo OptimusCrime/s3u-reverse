@@ -325,3 +325,11 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+- **CNetSession (netb-r17):** the constructor 0x46f9c0 stores an
+  uninitialized frame byte as the allocator byte of the strings +0x108 /
+  +0x118 (ours: 0; never read). SendPlayerSetups 0x4718b0 sends the
+  header's byte 3, each 24-byte entry's byte +0xb and one byte past the
+  last entry (the size is 5 + 24 * count) from frame bytes it never writes
+  (ours: 0); the tests mask exactly those bytes. OnDeletePlayer 0x470980's
+  catch (...) { log "LOB: GetPlayerFromId.5"; throw; } around GetPlayer
+  logs from an SEH filter in ours (search phase, before the unwind).

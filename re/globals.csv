@@ -1572,3 +1572,7 @@ address,name,type,status,notes
 0x0069d1e0,texts::kNetEventRecorded,char[],identified,"String ""NET: Event recorded at ExecuteStep: %u"" (CNetBounceThread::Step 0x46f6f0 with -netmon). Declared in src/s3re/game/texts.h; used by net_bounce_thread.cpp."
 0x0069cab0,texts::kNetEventQueued,char[],identified,"String ""NET: Event queued for ExecuteStep: %u"" (CNetBounceThread::Step 0x46f6f0 with -netmon). Declared in src/s3re/game/texts.h; used by net_bounce_thread.cpp."
 0x006970f8,g_applicationGuid,const uint32_t[4],identified,"The game's DirectPlay application GUID: the guidApplication of the sessions it creates and joins (CNetSession::OpenGame 0x46ff80). Declared in src/s3re/game/globals.h; used by net_session_open.cpp."
+0x0069d33c,texts::kNetCloseSession,char[],identified,"String ""NET: CloseSession"" (CNetSession::CloseSession 0x470170). Declared in src/s3re/game/texts.h; used by net_session_lifetime.cpp."
+0x0069d50c,texts::kNetOnDeletePlayer,char[],identified,"String ""NET: OnDeletePlayer mit Id %x"" (CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."
+0x0069d4e0,texts::kNetDeletingDelSyncEntry,char[],identified,"String ""NET: Deleting Del-Sync entry for dpid %x"" (CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."
+0x0069d4c8,texts::kLobGetPlayerFromId5,char[],identified,"String ""LOB: GetPlayerFromId.5"" (the catch of CNetSession::OnDeletePlayer 0x470980). Declared in src/s3re/game/texts.h; used by net_session_players.cpp."

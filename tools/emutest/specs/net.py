@@ -2680,3 +2680,37 @@ SPECS += [
     Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
          virtuals={0x00: 1}, callees=MNR_CALLEES),
 ]
+
+# netb-r17: CNetSession's constructor and CloseSession (net/net_session_lifetime.cpp).
+SPECS += [
+    # ignore_bytes: the two strings' allocator bytes come from an
+    # uninitialized byte of the original's frame (ours: 0).
+    Spec("CNetSession_Construct", 0x0046f9c0, "thiscall", [],
+         callees={0x005bb410: net_probe(1), 0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
+    Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
+         callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                  0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
+         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241)),  # the unwind funclet (deletes a CLock never allocated)
+]
+
+
+def nsp_world(rng, pool, args):
+    # +0xfc: the record GetPlayer returns in some cases (0x5a5a0000);
+    # +0x100 (closed) zero half of the time.
+    out = [(0xfc, 0x5a5a0000 if rng.random() < 0.7 else rng.getrandbits(32), 4)]
+    if rng.random() < 0.5:
+        out.append((0x100, 0, 1))
+    return out
+
+
+# netb-r17: CNetSession::OnDeletePlayer (net/net_session_players.cpp).
+SPECS += [
+    Spec("CNetSession_OnDeletePlayer", 0x00470980, "thiscall", [one_of(WORLD_BASE + 0x2000)], presets=nsp_world,
+         callees={0x00434ec0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0xFFFFFFFF if h & 1 else h % 20),
+                  0x005bd080: (1, "thiscall", "probe", lambda m, ecx, args, h: 0x5a5a0000 if h & 1 else h),
+                  0x00435590: (1, "thiscall", "probe"),
+                  0x00434a00: (2, "thiscall", "probe"),
+                  0x005bcad0: (1, "thiscall", "probe"),
+                  0x0060bab0: (1, "thiscall", "probe", lambda m, ecx, args, h: 0 if h & 1 else h),
+                  0x0060be20: (1, "thiscall", "probe")}),
+]

@@ -1472,4 +1472,8 @@ inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
 inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
+inline constexpr GameText kNetCloseSession{0x69d33c};      // "NET: CloseSession"
+inline constexpr GameText kNetOnDeletePlayer{0x69d50c};       // "NET: OnDeletePlayer mit Id %x"
+inline constexpr GameText kNetDeletingDelSyncEntry{0x69d4e0};  // "NET: Deleting Del-Sync entry for dpid %x"
+inline constexpr GameText kLobGetPlayerFromId5{0x69d4c8};     // "LOB: GetPlayerFromId.5"
 }  // namespace s3re::game::texts

@@ -568,6 +568,9 @@ inline constexpr std::uint32_t kWCValOrderedVector_CImageDescription = 0x65d240;
 inline constexpr std::uint32_t kWCValSkipListDictIter_MessageBlock = 0x65d5d8;  // WCValSkipListDictIter<unsigned int, Lobby::CLMMessageBlock>
 // lobby-r16: Dirk\Lobby.cpp's game status message and message readers
 inline constexpr std::uint32_t kCLMGameStatus = 0x65d378;  // Lobby::CLMGameStatus (net/lobby_messages.cpp)
+// netb-r17: CNetSession and its sync dictionary (net/net_session_lifetime.cpp)
+inline constexpr std::uint32_t kCNetSession = 0x657700;                       // CNetSession
+inline constexpr std::uint32_t kWCValSkipListDict_ULongSyncInfo = 0x657734;  // WCValSkipListDict<unsigned long, CNetSession::CSyncInfo>
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
