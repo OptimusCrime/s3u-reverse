@@ -5300,3 +5300,30 @@ SPECS += [
     Spec("CSiedlerMainWindow_Construct", 0x0045aca0, "thiscall", [anything, anything], callees=SMW_CALLEES),
     Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES),
 ]
+
+
+# -- r18-part1: CConsoleThread::ParseCommandLine (console_command_line.cpp).
+# this = world 0, its command line (+0x14) a string of random options (and
+# near misses) at +0x400, or null. GameConfig::SetDword2C, the MSVCIRT
+# stream calls and the manipulator probed; exit ends the run ("throw": it
+# does not return, the original leaves its argument on the stack). Dead:
+# the null checks of the constant option texts (0x405f0b .. 0x40615f), the
+# inlined _Split's copy of a shared buffer (the local owns its copy:
+# 0x40635b, 0x40635f), the _Eos after erase(0, npos)'s _Grow(0) (0x4063bb). The globals it sets are compared by the
+# emulator.
+def cmdline_presets(rng, pool, args):
+    words = [b"-debug", b"-netmon", b"-record", b"-play", b"-player", b"-demo", b"-detach", b"-nodetach", b"-nopatch",
+             b"-help", b"-deb", b"-x", b"map.map"]
+    line = b" ".join(rng.choice(words) for _ in range(rng.randrange(6))) + b"\0"
+    pointer = 0 if rng.random() < 0.1 else WORLD_BASE + 0x400
+    return [(0x14, pointer, 4)] + [(0x400 + i, c, 1) for i, c in enumerate(line)]
+
+
+SPECS += [
+    Spec("CConsoleThread_ParseCommandLine", 0x00405e50, "thiscall", [], presets=cmdline_presets,
+         exempt_blocks=(0x405f0b, 0x405f57, 0x405fa0, 0x405fe5, 0x40602e, 0x40607e, 0x4060c8, 0x406116, 0x40615f,
+                        0x40635b, 0x40635f, 0x4063bb),
+         callees={0x004120c0: (1, "thiscall", "probe"), 0x0061c6b2: (1, "thiscall", "probe"),
+                  0x0061c4f0: (1, "thiscall", "probe"), 0x004063f0: (1, "thiscall", "this"),
+                  0x0061f097: (1, "cdecl", "throw")}),
+]

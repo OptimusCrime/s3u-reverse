@@ -644,6 +644,7 @@ add_library(s3re SHARED
     game/framework/win32_app_destructors.cpp
     game/framework/win32_exception_copies.cpp
     game/framework/win32_app_constructors.cpp
+    game/framework/console_command_line.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

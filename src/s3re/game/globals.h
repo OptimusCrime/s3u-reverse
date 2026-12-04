@@ -1189,4 +1189,8 @@ inline constexpr GameGlobal<SendMessageTimeoutAImport> g_importSendMessageTimeou
 using ShellExecuteExAImport = int(__stdcall*)(void* info);
 inline constexpr GameGlobal<ShellExecuteExAImport> g_importShellExecuteExA{0x6552a4};  // SHELL32.dll
 
+// The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
+inline constexpr GameGlobal<std::uint8_t> g_optionNoPatch{0x7a8019};  // "-nopatch": registry patches not run
+inline constexpr GameGlobal<std::uint8_t> g_cout{0x7e9230};           // MSVCIRT's cout (an ostream_withassign)
+
 }  // namespace s3re::game

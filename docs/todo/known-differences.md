@@ -341,9 +341,10 @@ LOGBOOK session entry).
   0x435820 (ui/game_settings_player_update.cpp), 0x435e90
   (ui/game_settings_request_stamp.cpp), 0x4342a0 (AddNetPlayer). Left, all with C++ EH frames
   around many string temporaries or DirectPlay calls with catch blocks:
-  the CConsoleThread startup/registry code (0x404b60, 0x405e50,
+  the CConsoleThread startup/registry code (0x404b60 (0x405e50
+  ParseCommandLine done in r18-part1),
   0x406420, 0x407c30, 0x408f10, 0x409270, 0x40b3f0, 0x40d700, 0x410da0,
-  0x4116c0), GameSettings::RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0,
+  0x4116c0: a WinSock check with a catch(...) that clears +0x39), GameSettings::RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0,
   Window_sub_45dff0 (map-name strings), Menus::CNetThread vf09 0x45f4c0,
   OpenSession 0x4605f0, 0x460e80 (connection start), CreateSession
   0x4611e0 (a try/catch whose continuation Ghidra split off as 0x461410)
