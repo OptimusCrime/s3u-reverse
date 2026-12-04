@@ -1472,4 +1472,6 @@ inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
 inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
+// lobbyclient-r17: CLobbySession::vf00_sub48 (net/lobby_session_logout.cpp)
+inline constexpr GameText kDroppedBytes{0x7a1ca8};         // "Dropped %u bytes to %s"
 }  // namespace s3re::game::texts

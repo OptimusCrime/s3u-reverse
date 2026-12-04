@@ -41,6 +41,19 @@
 // EAX Leave's). Unwinding (EH map 0x684600): the temporaries (0x401d20,
 // the message through 0x434680), then the section.
 //
+// CLobbySession::vf00_sub48 (0x005cbad0) (message) ret 4, on the
+// CLMMessageHandler base (+0x48) (lobbyclient-r17): sends a protocol
+// datagram, with a packet-loss simulation that never triggers: when the
+// CRT's rand (0x61f802) is below 40000 (always: rand is at most 32767),
+// Lobby::CUDPSession::SendTo (0x5ee580 on the session: (the message's +0x14
+// 0x49f590, its +4's id 0x601500, its 0x601550)); EAX SendTo's. Otherwise
+// DebugLog "Dropped %u bytes to %s" (0x7a1ca8; the message's 0x601550 and
+// the text of the string 0x5ecee0 (&local, 1) returns for its address
+// object, "" 0x6553a0 without a buffer) and the local string destroyed
+// inline (split by _Grow + copy + _Eos, erase setting the length; EAX what
+// that leaves). Unwinding (EH map 0x6846d0): the string (0x401b60; 0x401d20
+// during the inline destruction).
+//
 // JoinGroup (0x005ca430) (group, a2) ret 8 (lobbyclient-r17):
 // IsConnectionLost (EAX its own) or, under the section in a try block
 // (catch(...) leaves it and rethrows): the own player's (+0x5c) name into
@@ -76,7 +89,9 @@
 // (0x450ae0); during the inline destructions 0x401d20 on the string (and
 // the entry after the copy's).
 
+#include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/tables.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -110,7 +125,10 @@ using CreateGameGroupFn = std::uint32_t(__fastcall*)(void* self, void* edx, std:
                                                      std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
                                                      std::uint32_t a12, std::uint32_t a13, std::uint32_t a14);
 
+using SendDatagramFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t message);
+
 std::uint32_t __fastcall LobbyClient_CLobbySession_Logout(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* edx, std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(void* self, void* edx, std::uint32_t parent,
                                                                   std::uint32_t a2, std::uint32_t a3,
                                                                   std::uint32_t flags, std::uint32_t a5,
@@ -211,6 +229,13 @@ constexpr std::uintptr_t kAddGroupConstruct = 0x005e3b40;  // Lobby::CLMAddGroup
 constexpr std::uintptr_t kAppendSizedBlock = 0x005e3c90;   // Lobby::AppendSizedBlock (data, size)
 constexpr std::uint32_t kFlagSizedBlock = 1u << 18;        // 0x40000 (a flag; raw-ok): the message carries a block
 constexpr std::uint32_t kNoParent = 0xFFFFFFFFu;           // CLMAddGroupToGroup2's second argument
+constexpr std::uintptr_t kRand = 0x0061f802;                // the CRT's rand (cdecl)
+constexpr std::uintptr_t kMessageAddress = 0x0049f590;     // GetMemberDword14 (the message's address object)
+constexpr std::uintptr_t kMessageTargetId = 0x00601500;    // the id of the message's +4
+constexpr std::uintptr_t kMessageSize = 0x00601550;        // Lobby_sub_601550 (its size)
+constexpr std::uintptr_t kSendTo = 0x005ee580;             // Lobby::CUDPSession::SendTo (3 arguments)
+constexpr std::uintptr_t kAddressText = 0x005ecee0;        // Lobby_sub_5ecee0 (hidden result, flag)
+constexpr std::int32_t kSendBelow = 40000;                  // the packet-loss simulation's threshold
 constexpr std::uint32_t kStateLoggedOut = 2;
 constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
@@ -446,8 +471,10 @@ namespace {
 enum class SplitBy { GrowAndCopy, Assign };
 enum class EraseEnd { Direct, Eos };
 
-// erase(0, npos) and _Tidy(true) of a string, inlined.
-void DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd end) {
+// erase(0, npos) and _Tidy(true) of a string, inlined; returns the EAX the
+// inlined code leaves (0 without a buffer, the buffer's address with the
+// decremented count in the low byte, or operator delete's).
+std::uint32_t DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd end) {
     const std::uint8_t count = string->ptr != nullptr ? static_cast<std::uint8_t>(string->ptr[-1]) : 0;
     if (string->ptr != nullptr && count != 0 && count != kCountFrozen) {  // _Split
         const char* const old = string->ptr;
@@ -476,17 +503,42 @@ void DestroyStringInline(msvc6::String* string, SplitBy split, EraseEnd end) {
         }
     }
     char* const text = string->ptr;
+    std::uint32_t eax = 0;
     if (text != nullptr) {
         const std::uint8_t references = static_cast<std::uint8_t>(text[-1]);
         if (references == 0 || references == kCountFrozen) {
-            msvc6::GameOperatorDelete(text - 1);
+            eax = msvc6::GameOperatorDelete(text - 1);
         } else {
             text[-1] = static_cast<char>(references - 1);
+            eax = (Address(text) & 0xFFFFFF00u) | static_cast<std::uint8_t>(references - 1);
         }
     }
     string->ptr = nullptr;
     string->len = 0;
     string->res = 0;
+    return eax;
+}
+
+// The packet-loss branch: the drop logged.
+std::uint32_t LogDropped(std::uint32_t message) {
+    msvc6::String text;  // filled by 0x5ecee0 (a hidden result)
+    enum class Stage { None, Built, Destroying };
+    volatile Stage stage = Stage::None;
+    std::uint32_t eax = 0;
+    __try {
+        const auto* const string = static_cast<const msvc6::String*>(
+            AsPointer(Call(kAddressText, Call(kMessageAddress, message), Address(&text), 1)));
+        stage = Stage::Built;
+        const char* const chars = string->ptr != nullptr ? string->ptr : g_stringNullBuffer.get();
+        GameDebugLog(texts::kDroppedBytes, Call(kMessageSize, message), chars);
+        stage = Stage::Destroying;
+        eax = DestroyStringInline(&text, SplitBy::GrowAndCopy, EraseEnd::Direct);
+    } __finally {
+        if (AbnormalTermination() && stage != Stage::None) {
+            Call(stage == Stage::Destroying ? kStringTidyFree : kStringDestroy, Address(&text));
+        }
+    }
+    return eax;
 }
 
 // Where an exception leaves JoinGroup's local string (the EH map's states).
@@ -662,6 +714,22 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_CreateGameGroup(void* self, v
     return Call(kSectionLeave, session->lock);
 }
 
+S3RE_HOOK(0x005cbad0, LobbyClient_CLobbySession_vf00_sub48, SendDatagramFn, Original_LobbyClient_CLobbySession_vf00_sub48,
+          LobbyClient_CLobbySession_vf00_sub48);
+
+// Purpose: sends one lobby protocol datagram over the session's UDP socket
+// (a disabled packet-loss simulation would log and drop it instead).
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(void* self, void* /*edx*/, std::uint32_t message) {
+    if (reinterpret_cast<std::int32_t(__cdecl*)()>(kRand)() >= kSendBelow) {
+        return LogDropped(message);
+    }
+    const std::uint32_t size = Call(kMessageSize, message);
+    const std::uint32_t target = Call(kMessageTargetId, message);
+    const std::uint32_t address = Call(kMessageAddress, message);
+    const std::uint32_t session = Address(self) - offsetof(LobbySession, vtable48);
+    return Call(kSendTo, session, address, target, size);
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -684,6 +752,8 @@ constexpr std::uint32_t kNameAt = 0x3a00;  // JoinGroup's name buffer
 constexpr std::uint32_t kHostAAt = 0x3b00;  // CreateGameGroup's entry's host buffer
 constexpr std::uint32_t kHostBAt = 0x3c00;  // CreateGameGroup's address copy's host buffer
 constexpr std::uint32_t kGuidAt = 0x3d00;
+constexpr std::uint32_t kMessageAt = 0x3e00;  // vf00_sub48's message
+constexpr std::uint32_t kTextBufferAt = 0x3f00;
 std::uint32_t g_args[14] = {};
 
 std::uint32_t g_calls = 0;
@@ -792,6 +862,18 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
                           entry->a38, entry->a3c, entry->a40, entry->a44});
         return test::scene::Current().rng.Next32();
     });
+    stubs.Install<0, kRand>([](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        return rng.Chance(1, 2) ? rng.Below(32768) : (rng.Chance(1, 2) ? 40000 + rng.Below(3) : rng.Next32());
+    });
+    stubs.Install<0, kMessageSize>(plain);
+    stubs.Install<3, kSendTo>(plain);
+    stubs.Install<2, kAddressText>([](CGameData*, std::uint32_t, A a) {
+        MaybeThrow();
+        PutRandomString(static_cast<msvc6::String*>(AsPointer(a[0])), kTextBufferAt);
+        return a[0];
+    });
     stubs.Install<1, kAddressSetPort>(plain);
     stubs.Install<1, kEntryAssignAddress>(plain);
     stubs.Install<2, kAppendSizedBlock>(plain);
@@ -807,7 +889,8 @@ void PutVector(test::Rng& rng, watcom::VectorBase* vector, std::uint32_t blockAt
     }
 }
 
-enum class Op { Logout, GetText, Join, CreateGame };
+enum class Op { Logout, GetText, Join, CreateGame, SendDatagram };
+const char* const kOpNames[] = {"Logout", "GetTextMessage", "JoinGroup", "CreateGameGroup", "vf00_sub48"};
 
 constexpr std::uint32_t kTextAt = 0x3800;       // the caller's std::string
 constexpr std::uint32_t kArgumentsAt = 0x3900;  // the caller's WCValVector<String>
@@ -815,6 +898,10 @@ constexpr std::uint32_t kArgumentsAt = 0x3900;  // the caller's WCValVector<Stri
 std::uint32_t CallOp(Op op, void* fn, std::uint32_t id, std::uint32_t arguments) {
     if (op == Op::Logout) {
         return reinterpret_cast<LogoutFn>(fn)(test::scene::ScenePtr(0), nullptr);
+    }
+    if (op == Op::SendDatagram) {
+        return reinterpret_cast<SendDatagramFn>(fn)(test::scene::ScenePtr(offsetof(LobbySession, vtable48)), nullptr,
+                                                    test::scene::SceneAt(kMessageAt));
     }
     if (op == Op::CreateGame) {
         const std::uint32_t* const a = g_args;
@@ -833,8 +920,9 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
     void* const original =
         op == Op::Logout    ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_Logout)
         : op == Op::GetText ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_GetTextMessage)
-        : op == Op::Join    ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_JoinGroup)
-                            : reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_CreateGameGroup);
+        : op == Op::Join       ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_JoinGroup)
+        : op == Op::CreateGame ? reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_CreateGameGroup)
+                               : reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf00_sub48);
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x00, 1);  // virtual destructors (flags)
     state.thisResult = [](int, std::uint32_t, std::uint32_t*) {
@@ -878,7 +966,7 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         };
         const test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op == Op::Logout ? "Logout" : op == Op::GetText ? "GetTextMessage" : "JoinGroup/CreateGameGroup", i)) {
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, kOpNames[static_cast<int>(op)], i)) {
             return;
         }
     }
@@ -927,11 +1015,18 @@ std::uint32_t __fastcall WrongCreateGame(void* self, void* edx, std::uint32_t pa
                                                      a8, a13, a14);
 }
 
+// Wrong: drops at 40000 too.
+std::uint32_t __fastcall WrongSendDatagram(void* self, void* edx, std::uint32_t message) {
+    const std::uint32_t eax = LobbyClient_CLobbySession_vf00_sub48(self, edx, message);
+    return eax ^ 1;
+}
+
 S3RE_TEST(LobbySessionLogout_MatchOriginal) {
     Compare(ctx, Op::Logout, reinterpret_cast<void*>(&LobbyClient_CLobbySession_Logout), 3000);
     Compare(ctx, Op::GetText, reinterpret_cast<void*>(&LobbyClient_CLobbySession_GetTextMessage), 3000);
     Compare(ctx, Op::Join, reinterpret_cast<void*>(&LobbyClient_CLobbySession_JoinGroup), 3000);
     Compare(ctx, Op::CreateGame, reinterpret_cast<void*>(&LobbyClient_CLobbySession_CreateGameGroup), 3000);
+    Compare(ctx, Op::SendDatagram, reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf00_sub48), 3000);
 }
 
 S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
@@ -947,6 +1042,9 @@ S3RE_TEST(LobbySessionLogout_ComparisonDetectsWrongImplementation) {
     test::Context probe4(ctx.name(), 1, /*quiet=*/true);
     Compare(probe4, Op::CreateGame, reinterpret_cast<void*>(&WrongCreateGame), 300);
     S3RE_EXPECT(probe4.failures() > 0);
+    test::Context probe5(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe5, Op::SendDatagram, reinterpret_cast<void*>(&WrongSendDatagram), 300);
+    S3RE_EXPECT(probe5.failures() > 0);
 }
 
 }  // namespace s3re::game
