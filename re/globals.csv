@@ -1637,3 +1637,5 @@ address,name,type,status,notes
 0x0069d708,texts::kNetAddingDelSync,char[],identified,"String ""NET: Adding Del-Sync entry for dpid %x"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
 0x00657688,vtables::kWCValSortedVector_ulong,vtable,identified,"vtable of WCValSortedVector<unsigned long> (slot 3 find). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
 0x00657784,vtables::kWCValSkipListDictIter_ulong_CSyncInfo,vtable,identified,"vtable of the iterator over CNetSession's sync dictionary (0x472780). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
+0x0069cd30,texts::kNetOnNetAcknowledge,char[],identified,"String ""NET: OnNetAcknowledge %i %i %i"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."
+0x0069cd04,texts::kNetAcknowledgeRefused,char[],identified,"String ""NET: Acknowledge due to TTP not accepted"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."

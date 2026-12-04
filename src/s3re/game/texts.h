@@ -1536,4 +1536,7 @@ inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's ad
 inline constexpr GameText kNetClearingSyncEntry{0x69d770};  // "NET: Clearing Sync entry %x %u"
 inline constexpr GameText kNetAddingAddSync{0x69d730};      // "NET: Adding Add-Sync entry for dpid %x"
 inline constexpr GameText kNetAddingDelSync{0x69d708};      // "NET: Adding Del-Sync entry for dpid %x"
+// r18-part4: CNetThread::OnNetAcknowledge (0x46d190)
+inline constexpr GameText kNetOnNetAcknowledge{0x69cd30};    // "NET: OnNetAcknowledge %i %i %i"
+inline constexpr GameText kNetAcknowledgeRefused{0x69cd04};  // "NET: Acknowledge due to TTP not accepted"
 }  // namespace s3re::game::texts
