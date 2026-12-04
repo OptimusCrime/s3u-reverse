@@ -144,6 +144,26 @@ LOGBOOK session entry).
   so far: CGroup() leaves its strings' allocator bytes from an
   uninitialized frame byte; CGroup::Clear's entry sin_zero comes from an
   uninitialized local (both ignore_bytes + self-test pairings).
+- **Lobby client below 0x5d2790 after lobbyclient-r17.** Done in r17
+  (net/lobby_session_vectors.cpp, lobby_session_chats.cpp,
+  lobby_session_logout.cpp, msvc6/string_search.cpp): TakeChatMessages,
+  GetPrivateChats, SendPrivateChatMessage, AnswerPrivateChat, LeaveGroup,
+  Logout, GetTextMessage, JoinGroup, CreateGameGroup, Logon (was
+  Lobby_sub_5c5c10), vf00_sub48 (send datagram), std::string::find_cstr
+  0x5d0690. Their CLobbySession fields not yet in lobby::LobbySession
+  (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4 (inside statusList's
+  declared span: statusList is probably shorter), +0x1a8, +0x1b8) are in
+  lobby_session_logout.cpp's LogoutFields; move them into
+  lobby_client_layout.h. Left below 0x5d2790: CreateGroup 0x5cab50 (many
+  string temporaries whose allocator references are uninitialized frame
+  bytes), OpenPrivateChat 0x5cb0b0, SendChatMessage 0x5c62b0, Login
+  0x5c50a0, GetLobbyServer 0x5c5730, Lobby_sub_5cb7e0 (an inlined
+  CPrivateChat vector grow with element copies 0x5dc660), Lobby_sub_5cbd00,
+  0x5c67a0, 0x5c8630, 0x5c8e50, the vfNN_sub48 handlers 0x5cc840..0x5d2420,
+  CLobbySession::CLobbySession 0x5c4930; the pattern for all of them (stub
+  every callee, the scene kit for operator delete, a stage variable for
+  the EH map's unwinding, the inlined string destruction
+  DestroyStringInline) is in lobby_session_logout.cpp.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end

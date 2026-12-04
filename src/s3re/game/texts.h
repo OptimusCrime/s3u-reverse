@@ -1508,4 +1508,7 @@ inline constexpr GameText kReceivedOpenConnection{0x7a3cf0};  // "CPlayerProtoco
 inline constexpr GameText kIsPlayerContained{0x7a4010};  // "IsPlayerContained (lpPlayer)"
 // CPlayerProtocol::ReceivedCloseConnection 0x606050
 inline constexpr GameText kStateOpenOrCloseMe{0x7a3d18};  // "(state == iStateOpen) || (state == iStateCloseMe)"
+// lobbyclient-r17: CLobbySession::vf00_sub48 (net/lobby_session_logout.cpp)
+inline constexpr GameText kDroppedBytes{0x7a1ca8};         // "Dropped %u bytes to %s"
+inline constexpr GameText kSearchingLobbyServer{0x7a1a68};  // "Searching Lobby Server at %s"
 }  // namespace s3re::game::texts

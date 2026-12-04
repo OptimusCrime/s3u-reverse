@@ -1602,3 +1602,5 @@ address,name,type,status,notes
 0x007a3cf0,texts::kReceivedOpenConnection,char[],identified,"String ""CPlayerProtocol::ReceivedOpenConnection"" (the message of the CReparseError thrown by 0x605e90). Declared in src/s3re/game/texts.h; used by protocol_player_state.cpp."
 0x007a4010,texts::kIsPlayerContained,char[],identified,"String ""IsPlayerContained (lpPlayer)"" (the check of CLobbyProtocol::AdjustPlayerTimeout 0x6091c0). Declared in src/s3re/game/texts.h; used by protocol_lifetime.cpp."
 0x007a3d18,texts::kStateOpenOrCloseMe,char[],identified,"String ""(state == iStateOpen) || (state == iStateCloseMe)"" (the check of CPlayerProtocol::ReceivedCloseConnection 0x606050). Declared in src/s3re/game/texts.h; used by protocol_player_state.cpp."
+0x007a1ca8,texts::kDroppedBytes,char[],identified,"String ""Dropped %u bytes to %s"" (the lobby packet-loss simulation's log line). Declared in src/s3re/game/texts.h; used by lobby_session_logout.cpp."
+0x007a1a68,texts::kSearchingLobbyServer,char[],identified,"String ""Searching Lobby Server at %s"" (logged by the lobby logon). Declared in src/s3re/game/texts.h; used by lobby_session_logout.cpp."

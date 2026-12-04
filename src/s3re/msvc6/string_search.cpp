@@ -20,6 +20,9 @@
 //   not checked, read only when the common length is not 0): -1 / 1 at the
 //   first difference (unsigned bytes), otherwise -1 when this is shorter,
 //   1 when longer, 0 when equal.
+// std::string::find(const char* s, pos) (0x005d0690, Dirk\lobbyclient.cpp's
+//   unit; lobbyclient-r17): thiscall, ret 8: find(s, pos, strlen(s)) of
+//   0x409b40 inlined, a null s read as "" (0x7a7868).
 
 #include "msvc6/string.h"
 
@@ -74,6 +77,16 @@ std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, s
     return detail::Npos();
 }
 
+// Purpose: Standard string find(text, pos): where the C text `s` (null
+// meaning "") first occurs at or after `pos` (npos if nowhere); used by the
+// lobby client.
+std::uint32_t __fastcall String_FindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
+    if (s == nullptr) {
+        s = reinterpret_cast<const char*>(game::texts::kEmpty.address());  // "" (0x7a7868)
+    }
+    return String_Find(self, edx, s, pos, detail::Length(s));
+}
+
 // Purpose: Standard string comparison with C text (null counts as ""):
 // whether they differ.
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text) {
@@ -106,11 +119,13 @@ std::int32_t __fastcall String_CompareString(const String* self, void*, const St
 
 using CStrFn = const char*(__fastcall*)(const String*, void*);
 using FindFn = std::uint32_t(__fastcall*)(const String*, void*, const char*, std::uint32_t, std::uint32_t);
+using FindTextFn = std::uint32_t(__fastcall*)(const String*, void*, const char*, std::uint32_t);
 using NotEqualTextFn = std::uint32_t(__fastcall*)(const String*, const char*);
 using CompareStringFn = std::int32_t(__fastcall*)(const String*, void*, const String*);
 
 S3RE_HOOK(0x00411fc0, String_CStr, CStrFn, Original_String_CStr, String_CStr);
 S3RE_HOOK(0x00409b40, String_Find, FindFn, Original_String_Find, String_Find);
+S3RE_HOOK(0x005d0690, String_FindText, FindTextFn, Original_String_FindText, String_FindText);
 S3RE_HOOK(0x00413ad0, String_NotEqualText, NotEqualTextFn, Original_String_NotEqualText, String_NotEqualText);
 S3RE_HOOK(0x00441690, String_CompareString, CompareStringFn, Original_String_CompareString, String_CompareString);
 
@@ -127,6 +142,7 @@ struct Functions {
     FindFn find;
     NotEqualTextFn notEqual;
     CompareStringFn compare = &String_CompareString;
+    FindTextFn findText = &String_FindText;
 };
 
 void RandomText(test::Rng& rng, std::vector<char>& out, std::uint32_t maxLength) {
@@ -169,6 +185,8 @@ void CompareStrings(test::Context& ctx, const Functions& ours, int cases) {
                             reinterpret_cast<std::uintptr_t>(ours.cStr(&string, nullptr))) ||
             !S3RE_EXPECT_EQ(Original_String_Find(&string, nullptr, text.data(), pos, n),
                             ours.find(&string, nullptr, text.data(), pos, n)) ||
+            !S3RE_EXPECT_EQ(Original_String_FindText(&string, nullptr, compareWith, pos),
+                            ours.findText(&string, nullptr, compareWith, pos)) ||
             !S3RE_EXPECT_EQ(Original_String_NotEqualText(&string, compareWith),
                             ours.notEqual(&string, compareWith)) ||
             !S3RE_EXPECT_EQ(Original_String_CompareString(&string, nullptr, &other),
@@ -197,6 +215,11 @@ std::int32_t __fastcall WrongCompare(const String* self, void* edx, const String
     return String_CompareString(self, edx, other);
 }
 
+// Starts the search one character late.
+std::uint32_t __fastcall WrongFindText(const String* self, void* edx, const char* s, std::uint32_t pos) {
+    return String_FindText(self, edx, s, pos + (pos < self->len ? 1 : 0));
+}
+
 }  // namespace
 
 S3RE_TEST(StringSearch_MatchesOriginal) {
@@ -210,6 +233,10 @@ S3RE_TEST(StringSearch_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     CompareStrings(probe2, {&String_CStr, &String_Find, &String_NotEqualText, &WrongCompare}, 20000);
     S3RE_EXPECT(probe2.failures() > 0);
+    test::Context probe3(ctx.name(), 1, /*quiet=*/true);
+    CompareStrings(probe3, {&String_CStr, &String_Find, &String_NotEqualText, &String_CompareString, &WrongFindText},
+                   20000);
+    S3RE_EXPECT(probe3.failures() > 0);
 }
 
 }  // namespace s3re::msvc6
