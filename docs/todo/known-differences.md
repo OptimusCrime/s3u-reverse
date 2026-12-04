@@ -335,3 +335,9 @@ LOGBOOK session entry).
   0x5dc870 on a throw (out of memory only). CLobbyClient's constructor
   0x5dc870 reproduces the inserted addresses' allocator byte (the low
   byte of its local's stack address) from _AddressOfReturnAddress().
+- **~CLobbyClient's EAX in-process (lobby-r17):** 0x5dca40 returns the EAX
+  of its last vector destructor (~CObject 0x610330 leaves EAX alone; the
+  emulator spec compares it). In-process the original calls our
+  Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
+  so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
+  caller, the scalar deleting destructor 0x5dca20, ignores it.

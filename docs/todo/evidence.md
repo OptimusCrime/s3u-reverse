@@ -141,9 +141,10 @@ LOGBOOK session entry).
   0x5e0ab0, 0x5e0ea0 (watcom/lobby_pair_vectors.cpp,
   server_data_vector.cpp), CGroup::GetAddressText 0x5db390
   (net/lobby_group_address.cpp) and CLobbyClient's constructor 0x5dc870
-  (net/lobby_client_construct.cpp); still left there: the handlers
+  (net/lobby_client_construct.cpp) and destructor 0x5dca40
+  (net/lobby_client_destroy.cpp); still left there: the handlers
   vf07..vf31 0x5d2790..0x5d96b0, CGroup 0x5db880 / 0x5dbb60 / 0x5dbf80,
-  ~CLobbyClient 0x5dca40, GetLobbyServerNames 0x5dccb0, 0x5dce50,
+  GetLobbyServerNames 0x5dccb0, 0x5dce50,
   0x5dd090); also the group's
   Sound_sub_5c45e3, CLobbySession::CLobbySession 0x5c4930 (in Dsound.cpp's
   range), Win32_sub_5c4f9e, CHelperThread::vf00_sub1c 0x5e1680. The

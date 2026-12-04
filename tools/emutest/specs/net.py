@@ -2729,3 +2729,23 @@ SPECS += [
                   NTOHS_ENTRY: (1, "stdcall", "probe", None, lambda machine, ecx, args: (args[0] & 0xFFFF,))},
          ignore_bytes=(STRING_RESULT,), exempt_blocks=(0x005ecf40,)),
 ]
+
+
+# -- lobby-r17: ~CLobbyClient (lobby_client_destroy.cpp). The object at world
+# 0: random strings at +0x6c / +0x80 / +0x90 / +0xa0, the three vectors
+# empty (filled 0), the session (+4) null or an object with the fake vtable
+# (slot 1, the deleting destructor, recorded); Logout a probe. Dead: the
+# inlined releases of +0x80 / +0x6c after erase(0, npos) (its _Split leaves
+# the buffer unshared or frozen) never just decrement a count.
+def lobby_client_destroy_world(rng, pool, args):
+    fields = member_strings((0x6c, 0x80, 0x90, 0xa0))(rng, pool, args)
+    fields += [(0x18, 0, 4), (0x34, 0, 4), (0x50, 0, 4), (0x200, FAKE_VTABLE, 4),
+               (4, rng.choice([0, WORLD_BASE + 0x200, WORLD_BASE + 0x200]), 4)]
+    return fields
+
+
+SPECS += [
+    Spec("LobbyClient_CLobbyClient_Destroy", 0x005dca40, "thiscall", [], presets=lobby_client_destroy_world,
+         globals=null_string_count, virtuals={0x04: 1}, callees={0x005dd380: (0, "thiscall", "probe")},
+         exempt_blocks=(0x005dcb11, 0x005dcb15, 0x005dcb59, 0x005dcb5d)),
+]

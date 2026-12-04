@@ -519,6 +519,7 @@ add_library(s3re SHARED
     game/net/lobby_address_parse.cpp
     game/net/lobby_address_text.cpp
     game/net/lobby_client_construct.cpp
+    game/net/lobby_client_destroy.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
