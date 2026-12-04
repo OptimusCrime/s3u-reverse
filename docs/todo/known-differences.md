@@ -515,3 +515,9 @@ LOGBOOK session entry).
   allocator is empty, the byte is never read; the test clears both bytes
   after each run). The EH unwinding of a throwing member constructor
   (EH map 0x637814) is not mirrored, as in CLobbyManager::Start.
+- **CCreatePlayerDialog's constructor 0x43bf90 (r19-part2).** The three
+  empty strings passed by value to the CEditControl constructors are
+  built in place by string_from_cstr 0x401a10, which leaves the
+  allocator byte as it was on the stack; ours passes 0 (never read).
+  The EH unwinding (funcinfo 0x6346c3) of a throwing member constructor
+  is not mirrored.

@@ -447,6 +447,7 @@ add_library(s3re SHARED
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
+    game/ui/lobby_create_player_dialog.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
