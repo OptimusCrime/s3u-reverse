@@ -325,3 +325,12 @@ LOGBOOK session entry).
   index inlined three times, straightforward with the kit), 0x6075b0,
   0x6079d0, 0x6081b0, 0x6091c0, 0x609420, 0x609600; 0x60b2d0, 0x60b840
   NarrowToWideString. No known differences found by session-r16.
+- **Session group, round 17 (session-r17, net/protocol_lifetime.cpp,
+  framework/wide_strings.cpp):** CPlayerIndex::Open / Answer 0x606970 /
+  0x606a10 do not free the 0x2ac-byte CPlayerProtocol block when its
+  constructor throws (the original's EH frame does; same class as the
+  first item); CLMMessageBlock::GetSize 0x601550's failed check leaks its
+  two strings (as the "Lobby protocol checks" item); NarrowToWideString
+  0x60b840 writes 0 as the result's allocator byte, the original copies
+  an uninitialized stack byte (reimplementation_notes.md, uninitialized
+  stack data; masked in the test and spec).

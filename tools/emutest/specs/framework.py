@@ -1978,6 +1978,64 @@ SELF_TEST += [
 ]
 
 
+# -- session-r17: NarrowToWideString (wide_strings.cpp) ---------------------
+# The same shape: ECX = the result (scratch slot 1), EDX = the source at
+# world 0x100 (a std::string), its buffer in scratch slot 2 (count byte 0):
+# no zero characters (a zero piece loops for ever in both). The CRT's
+# mbstowcs 0x622587 and _mbstrlen 0x622543 can't run here (locale lock):
+# probes modelling the C locale (bytes widened, the zero included, at most
+# `count` characters; _mbstrlen = strlen). The result's allocator byte is
+# the original's stack garbage: ignored.
+def n2w_source(rng, pool, args):
+    length = rng.choice([0, 0, 1, 2, rng.randrange(30), rng.randrange(30)])
+    ptr = 0 if length == 0 and rng.random() < 0.5 else WORLD_BASE + W2N_TEXT + 2
+    out = [(0x100, rng.getrandbits(8), 1), (0x104, ptr, 4), (0x108, length, 4), (0x10c, length, 4),
+           (W2N_TEXT + 1, 0, 1)]
+    for k in range(length):
+        out.append((W2N_TEXT + 2 + k, rng.randrange(0x20, 0x7f) if rng.random() < 0.7 else rng.randrange(0x80, 0x100), 1))
+    out.append((W2N_TEXT + 2 + length, 0, 1))
+    return out
+
+
+def n2w_mbstowcs(machine, ecx, args, h):
+    to, source, count = args
+    out, written = bytearray(), 0
+    for k in range(count):
+        byte = machine.guest_read(source + k, 1)[0]
+        out += bytes((byte, 0))
+        if byte == 0:
+            break
+        written += 1
+    if out:
+        machine.guest_write(to, bytes(out))
+    return written
+
+
+def n2w_mbstrlen(machine, ecx, args, h):
+    n = 0
+    while machine.guest_read(args[0] + n, 1)[0] != 0:
+        n += 1
+    return n
+
+
+N2W_CALLEES = {0x00622587: (3, "cdecl", "probe", n2w_mbstowcs), 0x00622543: (2, "cdecl", "probe", n2w_mbstrlen)}
+
+SPECS += [
+    Spec("NarrowToWideString", 0x0060b840, "fastcall", [one_of(WORLD_BASE + W2N_RESULT), one_of(WORLD_BASE + 0x100)],
+         presets=n2w_source, globals=null_string_count, ignore_bytes=(W2N_RESULT,), new_fails=0.05,
+         callees=N2W_CALLEES,
+         # Dead: 0x60b8ac / 0x60b8c9, a source without buffer but with a
+         # length (it would convert "" for ever); 0x60b97d, the local's
+         # delete (the result's assign has shared its buffer, so its count
+         # byte is at least 1; an empty piece would loop for ever).
+         exempt_blocks=(0x0060b8ac, 0x0060b8c9, 0x0060b97d)),
+]
+SELF_TEST += [
+    Spec("WrongNarrowToWideString", 0x0060b840, "fastcall",
+         [one_of(WORLD_BASE + W2N_RESULT), one_of(WORLD_BASE + 0x100)], presets=n2w_source,
+         ignore_bytes=(W2N_RESULT,), callees=N2W_CALLEES),
+]
+
 # -- Win32::CCriticalSection::Enter / Leave, Win32::CLock (win32_locks.cpp,
 # wip/text-r6). The section / lock at world 0 (Enter/LeaveCriticalSection
 # are API probes recording the section's address); the lock's section

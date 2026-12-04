@@ -2680,3 +2680,61 @@ SPECS += [
     Spec("MenuCNetThread_SelectSession", 0x00460420, "thiscall", [anything] * 24, presets=mnr_world,
          virtuals={0x00: 1}, callees=MNR_CALLEES),
 ]
+
+
+# -- session-r17: the lobby protocol's constructors, CLobbyProtocol's
+# destructor, CPlayerIndex open / answer (net/protocol_lifetime.cpp). The
+# object at world 0; member constructors, CObject, the CPlayerProtocol
+# constructor (returns this, or null in one case in four), Open / Answer and
+# ThrowOutOfMemory (returns as a probe) probed; timeGetTime is an API probe.
+LIFETIME_CALLEES = {
+    0x0060a070: (2, "thiscall", "probe"),   # WCVectorBase<CLMGeneric>(capacity, grow)
+    0x00609ed0: (3, "thiscall", "probe"),   # the message block skip list
+    0x00601370: (2, "thiscall", "probe"),   # CLMMessageBlock(a, b)
+    0x00609f20: (3, "thiscall", "probe"),   # the <uint, int> skip list
+    0x00609f50: (2, "thiscall", "probe"),   # WCSortedVectorBase<uint>(capacity, grow)
+    0x00609f00: (0, "thiscall", "probe"),   # the message block node
+    0x00603ef0: (0, "thiscall", "probe"),   # Lobby_ResetRecord_603ef0
+    0x00610320: (0, "thiscall", "probe"),   # Win32::CObject::CObject
+    0x00610330: (0, "thiscall", "probe"),   # Win32::CObject::~CObject
+    0x00604420: (0, "thiscall", "probe"),   # CPlayerProtocol::Open
+    0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
+    0x00610960: (1, "thiscall", "probe"),   # Win32::ThrowOutOfMemory (fastcall text, file; line)
+    0x00603f20: (4, "thiscall", "probe", lambda m, ecx, a, h: 0 if h & 3 == 0 else ecx),  # CPlayerProtocol(..)
+}
+
+
+def _index_entry_state(rng, pool, args):
+    return [(0x8, rng.choice([0, 0, WORLD_BASE + 0x400]), 4)]
+
+
+def _lobby_dtor_state(rng, pool, args):
+    data = 0 if rng.random() < 0.15 else WORLD_BASE + SCRATCH
+    filled = rng.choice([0, rng.randrange(7), rng.randrange(7), 0x80000000 | rng.getrandbits(31)])
+    if data == 0:
+        filled = rng.choice([0, 0xFFFFFFFF, 0xFFFFFFFE])
+    return [(0x28, data, 4), (0x30, filled, 4)] + [(SCRATCH + 12 * k, FAKE_VTABLE, 4) for k in range(8)]
+
+
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_Construct", 0x00603f20, "thiscall", [anything] * 4,
+         callees={k: v for k, v in LIFETIME_CALLEES.items() if k != 0x00603f20}),
+    Spec("Lobby_CPlayerIndex_Open", 0x00606970, "thiscall", [anything] * 3, presets=_index_entry_state,
+         new_fails=0.2, callees=LIFETIME_CALLEES),
+    Spec("Lobby_CPlayerIndex_Answer", 0x00606a10, "thiscall", [anything] * 5, presets=_index_entry_state,
+         new_fails=0.2, callees=LIFETIME_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Construct", 0x00606e00, "thiscall", [anything] * 3, new_fails=0.2,
+         callees=LIFETIME_CALLEES),
+    # Dead (exempt): the bare base's destructor with a block (the inlined
+    # clear has just set it to null).
+    Spec("Lobby_CLobbyProtocol_Destroy", 0x00606ef0, "thiscall", [], presets=_lobby_dtor_state,
+         virtuals={0x00: 1}, callees=LIFETIME_CALLEES,
+         exempt_blocks=(0x00606f8f, 0x00606f9f, 0x00606fa1, 0x00606fb9)),
+]
+SPECS += [
+    # CLMMessageBlock::GetSize: the CMemoryBlock at +4 (its used size at +0x10).
+    Spec("Lobby_CLMMessageBlock_GetSize", 0x00601550, "thiscall", [],
+         presets=lambda rng, pool, args: [(0x10, rng.choice([rng.randrange(0x10010), 0xFFFF, 0x10000,
+                                                             rng.getrandbits(32)]), 4)],
+         exempt_blocks=(0x60172a, 0x601732, 0x601736, 0x60173c, 0x601745)),  # dead: the string cleanup after the noreturn ThrowDataError
+]

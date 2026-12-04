@@ -1472,4 +1472,8 @@ inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
 inline constexpr GameText kLpEventFile{0x69c6b8};          // "lpEventFile"
 inline constexpr GameText kNetEventRecorded{0x69d1e0};     // "NET: Event recorded at ExecuteStep: %u"
 inline constexpr GameText kNetEventQueued{0x69cab0};       // "NET: Event queued for ExecuteStep: %u"
+// session-r17: CPlayerIndex open / answer (net/protocol_lifetime.cpp)
+inline constexpr GameText kLpProtocol{0x7a1854};  // "lpProtocol"
+// CLMMessageBlock::GetSize 0x601550
+inline constexpr GameText kDataLengthAtMostUshrtMax{0x7a35a4};  // "data.Length () <= USHRT_MAX"
 }  // namespace s3re::game::texts

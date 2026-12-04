@@ -514,6 +514,7 @@ add_library(s3re SHARED
     game/net/protocol_players.cpp
     game/net/protocol_index.cpp
     game/net/protocol_player_state.cpp
+    game/net/protocol_lifetime.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

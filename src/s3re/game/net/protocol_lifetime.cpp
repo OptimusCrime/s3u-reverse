@@ -1,0 +1,589 @@
+// Lobby protocol objects coming and going (Dirk\protocol.cpp; session-r17):
+// the constructors of Lobby::priv::CPlayerProtocol and Lobby::CLobbyProtocol,
+// CLobbyProtocol's destructor, and CPlayerIndex's open / answer, which
+// create the player's CPlayerProtocol on first use. All thiscall; names are
+// ours. Callees are called through their S3.EXE addresses (most are ours).
+//
+// CPlayerProtocol::CPlayerProtocol (0x00603f20): (connection, arg27c, key,
+//   arg250) ret 0x10, EAX = this. The members in order: +0x004
+//   WCValOrderedVector<CLMGeneric>(10, 5) (0x60a070, then its vtable
+//   0x65d518); +0x020 the message block skip list dict (0x609ed0(3, 8, 0),
+//   its CLMMessageBlock at +0x09c (0x601370(0, 0)), vtable 0x65d56c);
+//   +0x0c0 the <uint, int> skip list (0x609f20(3, 8, 0), vtable 0x658778);
+//   +0x140, +0x15c, +0x178 three WCValSortedVector<uint>(10, 5) (0x609f50,
+//   vtable 0x6571b8); +0x194/+0x198/+0x19c = 0 and the byte +0x1a0 = 0
+//   (stored before the next member); +0x1a4 a second message block skip
+//   list dict (0x609ed0(3, 8, 0), its node at +0x21c 0x609f00, vtable
+//   0x65d56c). Then +0x244 = 0, +0x248 = timeGetTime (called twice, the
+//   first result unused), +0x24c = 0, +0x250 = arg250, +0x254 = timeGetTime
+//   (twice again), 0x603ef0 on +0x258, the fields +0x284 = connection,
+//   +0x274 = +0x278 = 0, +0x27c = arg27c, +0x280 = key, +0x288..+0x298 = 0,
+//   the byte +0x29c = 0, +0x2a4 = 0, +0x2a8 = 60000, the vtable 0x65d564,
+//   0x6f into +0x024, +0x17c, +0x160, +0x144 and +0x008 (the +4 field of
+//   the first five members), and last the seven dwords at +0x258 cleared.
+//   +0x29d..+0x2a3 are not written.
+// CPlayerIndex::Open (0x00606970): (a, b, c) ret 0xc: without a
+//   CPlayerProtocol (+8 null) one is made: operator new(0x2ac), the
+//   constructor above with (a, b, key +4, c) (skipped when new returned
+//   null), its EAX stored at +8; null there: Win32::ThrowOutOfMemory
+//   ("lpProtocol", protocol.cpp, 1589). Then CPlayerProtocol::Open
+//   (0x604420) on +8; EAX: its.
+// CPlayerIndex::Answer (0x00606a10): (a, b, c, accept, value) ret 0x14: the
+//   same (line 1602), then CPlayerProtocol::Answer (0x6045c0)(accept,
+//   value).
+// CLobbyProtocol::CLobbyProtocol (0x00606e00): (a, b, c) ret 0xc, EAX =
+//   this: Win32::CObject (0x610320), 0x603ef0 on +4, the player index
+//   WCValOrderedVector<CPlayerIndex> at +0x20 (+4 = 0, the bare vtable
+//   0x65d610, capacity 10, filled 0, a block of 0x78 bytes (capacity 0
+//   when new returns null), length 0, grow 5, vtable 0x65d5fc), +0x3c..+0x44
+//   = a, b, c, the vtable 0x65d5f4, +0x24 = 0x7f, then the dwords
+//   +0x04c..+0x44f and +0x450..+0x853 cleared.
+// CLobbyProtocol::~CLobbyProtocol (0x00606ef0): the vtable 0x65d5f4, the
+//   index vector's clear inlined: each filled entry's slot 0 (flags 0),
+//   operator delete of the block, data 0, filled = (filled < 0 ? filled :
+//   0), capacity and length 0; then the bare base's destructor (vtable
+//   0x65d610, with a block: the library's empty error hook 0x59f200 (left
+//   out), the entries' slot 0, delete; never taken: the block is null by
+//   then), the WCExcept vtable 0x655438, and Win32::CObject's destructor
+//   (0x610330). EAX: that destructor's.
+//
+// CLMMessageBlock::GetSize (0x00601550): () the size of the block's
+//   CMemoryBlock (+4, CMemoryBlock::Size 0x601270); above 0xffff:
+//   CheckFailed("data.Length () <= USHRT_MAX", 265) (ThrowDataError, never
+//   returns); else the size again (a second call). EAX: it.
+//
+// Known differences (as the other constructors and checks here,
+// known-differences.md): when the CPlayerProtocol constructor throws, the
+// original's EH frame frees the 0x2ac-byte block, ours leaves it; a failed
+// GetSize check leaks its two message strings (the original's unwinding
+// frees them).
+
+#include "game/global_access.h"
+#include "game/globals.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "game/net/protocol.h"
+#include "hooks.h"
+#include "msvc6/game_heap.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+#include "watcom/vector_base.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+namespace {
+
+#pragma pack(push, 1)
+// Lobby::priv::CPlayerProtocol (0x2ac bytes) as its constructor writes it.
+struct PlayerProtocolObject {
+    std::uint32_t vtable;               // +0x000 0x65d564
+    std::uint8_t sendQueue[0x1c];       // +0x004 WCValOrderedVector<CLMGeneric>
+    std::uint8_t received[0x7c];        // +0x020 WCValSkipListDict<uint, CLMMessageBlock> (its block at +0x7c)
+    std::uint8_t receivedBlock[0x24];   // +0x09c its CLMMessageBlock
+    std::uint8_t references[0x80];      // +0x0c0 WCValSkipListDict<uint, int>
+    std::uint8_t sorted140[0x1c];       // +0x140 WCValSortedVector<uint>
+    std::uint8_t sorted15c[0x1c];       // +0x15c WCValSortedVector<uint>
+    std::uint8_t pending[0x1c];         // +0x178 WCValSortedVector<uint>
+    std::uint32_t nextReceived;         // +0x194
+    std::uint32_t unk198;               // +0x198
+    std::uint32_t acknowledged;         // +0x19c
+    std::uint8_t closeRequested;        // +0x1a0
+    std::uint8_t unknown1a1[3];         // +0x1a1
+    std::uint8_t blocks[0x78];          // +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (its node at +0x78)
+    std::uint8_t blocksNode[0x28];      // +0x21c
+    std::uint32_t pendingBlocks;        // +0x244
+    std::uint32_t sinceStamp;           // +0x248
+    std::uint32_t unk24c;               // +0x24c
+    std::uint32_t stamp250;             // +0x250
+    std::uint32_t timer;                // +0x254
+    std::uint32_t cleared258[7];        // +0x258
+    std::uint32_t unk274;               // +0x274
+    std::int32_t state;                 // +0x278
+    std::uint32_t arg27c;               // +0x27c
+    std::uint32_t blockArg280;          // +0x280 the player's key
+    std::uint32_t connection;           // +0x284
+    std::uint32_t unk288[5];            // +0x288..+0x298
+    std::uint8_t unk29c;                // +0x29c
+    std::uint8_t unknown29d[3];         // +0x29d
+    std::uint32_t randomId;             // +0x2a0
+    std::uint32_t unk2a4;               // +0x2a4
+    std::uint32_t timeout;              // +0x2a8
+};
+static_assert(sizeof(PlayerProtocolObject) == 0x2ac);
+static_assert(offsetof(PlayerProtocolObject, blocks) == 0x1a4);
+static_assert(offsetof(PlayerProtocolObject, pendingBlocks) == 0x244);
+static_assert(offsetof(PlayerProtocolObject, cleared258) == 0x258);
+static_assert(offsetof(PlayerProtocolObject, timeout) == 0x2a8);
+
+// Lobby::priv::CPlayerIndex (12 bytes).
+struct PlayerIndexObject {
+    std::uint32_t vtable;    // +0
+    std::uint32_t key;       // +4
+    std::uint32_t protocol;  // +8 the player's CPlayerProtocol (owned)
+};
+
+// Lobby::CLobbyProtocol (0x854 bytes).
+struct LobbyProtocolObject {
+    std::uint32_t vtable;                // +0x000 0x65d5f4 (a Win32::CObject)
+    std::uint8_t record[0x1c];           // +0x004 (0x603ef0)
+    watcom::VectorBase index;            // +0x020 WCValOrderedVector<CPlayerIndex>
+    std::uint32_t args[3];               // +0x03c
+    std::uint8_t unknown048[4];          // +0x048
+    std::uint32_t table04c[257];         // +0x04c
+    std::uint32_t table450[257];         // +0x450
+};
+static_assert(offsetof(LobbyProtocolObject, index) == 0x20);
+static_assert(offsetof(LobbyProtocolObject, args) == 0x3c);
+static_assert(offsetof(LobbyProtocolObject, table450) == 0x450);
+static_assert(sizeof(LobbyProtocolObject) == 0x854);
+#pragma pack(pop)
+
+constexpr std::uintptr_t kGenericVectorConstruct = 0x0060a070;   // WCVectorBase<CLMGeneric>(capacity, grow)
+constexpr std::uintptr_t kBlockDictConstruct = 0x00609ed0;       // WCSkipListBase<uint, CLMMessageBlock>(a, b, c)
+constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;    // CLMMessageBlock(a, b)
+constexpr std::uintptr_t kReferenceDictConstruct = 0x00609f20;   // WCSkipListBase<uint, int>(a, b, c)
+constexpr std::uintptr_t kSortedVectorConstruct = 0x00609f50;    // WCSortedVectorBase<uint>(capacity, grow)
+constexpr std::uintptr_t kBlockNodeConstruct = 0x00609f00;       // Lobby_MessageBlockNode_Construct
+constexpr std::uintptr_t kResetRecord = 0x00603ef0;              // Lobby_ResetRecord_603ef0
+constexpr std::uintptr_t kPlayerProtocolConstruct = 0x00603f20;
+constexpr std::uintptr_t kPlayerProtocolOpen = 0x00604420;
+constexpr std::uintptr_t kPlayerProtocolAnswer = 0x006045c0;
+constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
+constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject
+constexpr std::uintptr_t kObjectDestroy = 0x00610330;            // Win32::CObject::~CObject
+constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;          // Lobby::CMemoryBlock::Size
+constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
+constexpr std::int32_t kBlockSizeCheckLine = 265;
+constexpr std::size_t kMessageBlockMemory = 4;                   // CLMMessageBlock's CMemoryBlock
+
+constexpr std::uint32_t kListCapacity = 10;
+constexpr std::uint32_t kListGrow = 5;
+constexpr std::uint32_t kSkipListArgA = 3;
+constexpr std::uint32_t kSkipListArgB = 8;
+constexpr std::uint32_t kMemberMark = 0x6f;        // written into the +4 field of the first five members
+constexpr std::uint32_t kDefaultTimeout = 60000;   // ms
+constexpr std::uint32_t kPlayerProtocolSize = 0x2ac;
+constexpr std::uint32_t kPlayerIndexSize = 12;
+constexpr std::uint32_t kIndexMark = 0x7f;         // CLobbyProtocol's +0x24
+constexpr std::int32_t kOpenCheckLine = 1589;      // protocol.cpp
+constexpr std::int32_t kAnswerCheckLine = 1602;
+
+using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
+using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c);
+using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                       std::uint32_t c, std::uint32_t d);
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
+}
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                   std::uint32_t d) {
+    return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
+}
+
+std::uint32_t Now() {
+    const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
+    return timeGetTimeImport();
+}
+
+// The two timeGetTime calls of the constructor's timestamps (the first
+// result is unused).
+std::uint32_t StampTwice() {
+    Now();
+    return Now();
+}
+
+// The block of a player's CPlayerProtocol, made on first use (CPlayerIndex
+// open / answer).
+void EnsureProtocol(PlayerIndexObject* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                    std::int32_t checkLine) {
+    if (self->protocol != 0) {
+        return;
+    }
+    void* const block = msvc6::GameOperatorNew(kPlayerProtocolSize);
+    std::uint32_t protocol = 0;
+    if (block != nullptr) {
+        protocol = Call(kPlayerProtocolConstruct, Address(block), a, b, self->key, c);
+    }
+    self->protocol = protocol;
+    if (protocol == 0) {
+        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
+        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpProtocol.c_str(), texts::kProtocolFile.c_str(),
+                                                    checkLine);
+    }
+}
+
+// The inlined clear of a WCValOrderedVector<CPlayerIndex>: the filled
+// entries' scalar deleting destructors (flags 0), then the block.
+void DestroyEntries(watcom::VectorBase* index) {
+    for (std::int32_t i = 0; i < index->filled; ++i) {
+        const std::uint32_t entry = index->data + static_cast<std::uint32_t>(i) * kPlayerIndexSize;
+        using SlotFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t flags);
+        const auto* vtable = reinterpret_cast<const SlotFn*>(static_cast<std::uintptr_t>(
+            *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(entry))));
+        vtable[0](entry, nullptr, 0);
+    }
+    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(index->data)));
+}
+
+}  // namespace
+
+// Purpose: builds a lobby player's protocol state (the message queues,
+// acknowledgement lists and timers of one connection).
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, std::uint32_t connection,
+                                                         std::uint32_t arg27c, std::uint32_t key,
+                                                         std::uint32_t arg250) {
+    static_cast<void>(edx);
+    auto* const p = static_cast<PlayerProtocolObject*>(self);
+    Call(kGenericVectorConstruct, Address(p->sendQueue), kListCapacity, kListGrow);
+    std::uint32_t vtable = vtables::kWCValOrderedVector_CLMGeneric;
+    std::memcpy(p->sendQueue, &vtable, 4);
+    Call(kBlockDictConstruct, Address(p->received), kSkipListArgA, kSkipListArgB, 0);
+    Call(kMessageBlockConstruct, Address(p->receivedBlock), 0, 0);
+    vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
+    std::memcpy(p->received, &vtable, 4);
+    Call(kReferenceDictConstruct, Address(p->references), kSkipListArgA, kSkipListArgB, 0);
+    vtable = vtables::kReferenceDict;
+    std::memcpy(p->references, &vtable, 4);
+    vtable = vtables::kWCValSortedVector_uint;
+    Call(kSortedVectorConstruct, Address(p->sorted140), kListCapacity, kListGrow);
+    std::memcpy(p->sorted140, &vtable, 4);
+    Call(kSortedVectorConstruct, Address(p->sorted15c), kListCapacity, kListGrow);
+    std::memcpy(p->sorted15c, &vtable, 4);
+    Call(kSortedVectorConstruct, Address(p->pending), kListCapacity, kListGrow);
+    std::memcpy(p->pending, &vtable, 4);
+    p->nextReceived = 0;
+    p->unk198 = 0;
+    p->acknowledged = 0;
+    p->closeRequested = 0;
+    Call(kBlockDictConstruct, Address(p->blocks), kSkipListArgA, kSkipListArgB, 0);
+    Call(kBlockNodeConstruct, Address(p->blocksNode));
+    vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
+    std::memcpy(p->blocks, &vtable, 4);
+    p->pendingBlocks = 0;
+    p->sinceStamp = StampTwice();
+    p->unk24c = 0;
+    p->stamp250 = arg250;
+    p->timer = StampTwice();
+    Call(kResetRecord, Address(p->cleared258));
+    p->connection = connection;
+    p->unk274 = 0;
+    p->state = 0;
+    p->arg27c = arg27c;
+    p->blockArg280 = key;
+    for (std::uint32_t& field : p->unk288) {
+        field = 0;
+    }
+    p->unk29c = 0;
+    p->unk2a4 = 0;
+    p->timeout = kDefaultTimeout;
+    p->vtable = vtables::kCPlayerProtocol;
+    // The +4 field of the first five members.
+    std::memcpy(p->received + 4, &kMemberMark, 4);
+    std::memcpy(p->pending + 4, &kMemberMark, 4);
+    std::memcpy(p->sorted15c + 4, &kMemberMark, 4);
+    std::memcpy(p->sorted140 + 4, &kMemberMark, 4);
+    std::memcpy(p->sendQueue + 4, &kMemberMark, 4);
+    for (std::uint32_t& field : p->cleared258) {
+        field = 0;
+    }
+    return Address(self);
+}
+
+// Purpose: opens the connection to a lobby player, creating the player's
+// protocol state on first use.
+std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                 std::uint32_t c) {
+    static_cast<void>(edx);
+    auto* const entry = static_cast<PlayerIndexObject*>(self);
+    EnsureProtocol(entry, a, b, c, kOpenCheckLine);
+    return Call(kPlayerProtocolOpen, entry->protocol);
+}
+
+// Purpose: answers a lobby player's connection request (accept or refuse),
+// creating the player's protocol state on first use.
+std::uint32_t __fastcall Lobby_CPlayerIndex_Answer(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                   std::uint32_t c, std::uint32_t accept, std::uint32_t value) {
+    static_cast<void>(edx);
+    auto* const entry = static_cast<PlayerIndexObject*>(self);
+    EnsureProtocol(entry, a, b, c, kAnswerCheckLine);
+    return Call(kPlayerProtocolAnswer, entry->protocol, accept, value);
+}
+
+// Purpose: builds the lobby protocol object (the player index and its
+// tables).
+std::uint32_t __fastcall Lobby_CLobbyProtocol_Construct(void* self, void* edx, std::uint32_t a, std::uint32_t b,
+                                                        std::uint32_t c) {
+    static_cast<void>(edx);
+    auto* const p = static_cast<LobbyProtocolObject*>(self);
+    Call(kObjectConstruct, Address(self));
+    Call(kResetRecord, Address(p->record));
+    watcom::VectorBase& index = p->index;
+    index.unk04 = 0;
+    index.vtable = vtables::kWCBareVectorBase_LobbyPlayerIndex;
+    index.capacity = kListCapacity;
+    index.filled = 0;
+    index.data = Address(msvc6::GameOperatorNew(kListCapacity * kPlayerIndexSize));
+    if (index.data == 0) {
+        index.capacity = 0;
+    }
+    index.length = 0;
+    index.grow = kListGrow;
+    index.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
+    p->args[0] = a;
+    p->args[1] = b;
+    p->args[2] = c;
+    p->vtable = vtables::kCLobbyProtocol;
+    index.unk04 = kIndexMark;
+    for (std::size_t i = 0; i < 257; ++i) {
+        p->table04c[i] = 0;
+        p->table450[i] = 0;
+    }
+    return Address(self);
+}
+
+// Purpose: destroys the lobby protocol object and every player's entry.
+std::uint32_t __fastcall Lobby_CLobbyProtocol_Destroy(void* self, void* edx) {
+    static_cast<void>(edx);
+    auto* const p = static_cast<LobbyProtocolObject*>(self);
+    p->vtable = vtables::kCLobbyProtocol;
+    watcom::VectorBase& index = p->index;
+    // WCValOrderedVector<CPlayerIndex>::clear, inlined.
+    const std::int32_t keptFilled = index.filled < 0 ? index.filled : 0;
+    DestroyEntries(&index);
+    index.data = 0;
+    index.filled = keptFilled;
+    index.capacity = 0;
+    index.length = 0;
+    // The bare base's destructor (its block is always null here).
+    index.vtable = vtables::kWCBareVectorBase_LobbyPlayerIndex;
+    if (index.data != 0) {
+        DestroyEntries(&index);
+    }
+    index.vtable = vtables::kWCExcept;
+    return Call(kObjectDestroy, Address(self));
+}
+
+// Purpose: the size of a lobby message block's data, checked to fit the
+// 16-bit size field of the protocol.
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx) {
+    static_cast<void>(edx);
+    const std::uint32_t memory = Address(self) + kMessageBlockMemory;
+    if (Call(kMemoryBlockSize, memory) > kMaxBlockSize) {
+        protocol::CheckFailed(texts::kDataLengthAtMostUshrtMax, kBlockSizeCheckLine);
+    }
+    return Call(kMemoryBlockSize, memory);
+}
+
+using Ctor4Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+using Open3Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+using Answer5Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+                                             std::uint32_t, std::uint32_t);
+using DtorFn = std::uint32_t(__fastcall*)(void*, void*);
+
+S3RE_HOOK(0x00603f20, Lobby_CPlayerProtocol_Construct, Ctor4Fn, Original_Lobby_CPlayerProtocol_Construct,
+          Lobby_CPlayerProtocol_Construct);
+S3RE_HOOK(0x00606970, Lobby_CPlayerIndex_Open, Open3Fn, Original_Lobby_CPlayerIndex_Open, Lobby_CPlayerIndex_Open);
+S3RE_HOOK(0x00606a10, Lobby_CPlayerIndex_Answer, Answer5Fn, Original_Lobby_CPlayerIndex_Answer,
+          Lobby_CPlayerIndex_Answer);
+S3RE_HOOK(0x00606e00, Lobby_CLobbyProtocol_Construct, Open3Fn, Original_Lobby_CLobbyProtocol_Construct,
+          Lobby_CLobbyProtocol_Construct);
+S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, DtorFn, Original_Lobby_CLobbyProtocol_Destroy,
+          Lobby_CLobbyProtocol_Destroy);
+S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
+          Lobby_CLMMessageBlock_GetSize);
+
+// ---------------------------------------------------------------------------
+// Tests: both versions run on the scene kit (test/scene.h: its heap is the
+// operator new / delete) with every callee a recording stub (the member
+// constructors, CObject, the CPlayerProtocol constructor / Open / Answer,
+// ThrowOutOfMemory, which then returns as a stub does) and timeGetTime
+// faked. The index entries' slot 0 is the scene's fake vtable. Compared:
+// EAX, the scene, the heap and all calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::size_t kSelf = 0x100;
+constexpr std::size_t kEntries = 0xc00;
+
+std::uint32_t g_clock = 0;
+std::uint32_t __stdcall FakeTimeGetTime() { return g_clock += 7; }
+
+enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize };
+
+struct Op {
+    const char* name;
+    std::uintptr_t original;
+    std::uintptr_t ours;
+    Kind kind;
+};
+
+template <typename Fn>
+std::uintptr_t Raw(Fn fn) {
+    return reinterpret_cast<std::uintptr_t>(fn);
+}
+
+// Wrong version: the index mark one off.
+std::uint32_t __fastcall WrongLobbyCtor(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    const std::uint32_t result = Lobby_CLobbyProtocol_Construct(self, edx, a, b, c);
+    static_cast<LobbyProtocolObject*>(self)->index.unk04 = kIndexMark - 1;
+    return result;
+}
+
+std::vector<Op> Ops(bool wrong) {
+    return {
+        {"PlayerProtocolCtor", Raw(Original_Lobby_CPlayerProtocol_Construct), Raw(&Lobby_CPlayerProtocol_Construct),
+         Kind::PlayerProtocolCtor},
+        {"Open", Raw(Original_Lobby_CPlayerIndex_Open), Raw(&Lobby_CPlayerIndex_Open), Kind::Open},
+        {"Answer", Raw(Original_Lobby_CPlayerIndex_Answer), Raw(&Lobby_CPlayerIndex_Answer), Kind::Answer},
+        {"LobbyCtor", Raw(Original_Lobby_CLobbyProtocol_Construct),
+         wrong ? Raw(&WrongLobbyCtor) : Raw(&Lobby_CLobbyProtocol_Construct), Kind::LobbyCtor},
+        {"LobbyDtor", Raw(Original_Lobby_CLobbyProtocol_Destroy), Raw(&Lobby_CLobbyProtocol_Destroy), Kind::LobbyDtor},
+        {"BlockSize", Raw(Original_Lobby_CLMMessageBlock_GetSize), Raw(&Lobby_CLMMessageBlock_GetSize),
+         Kind::BlockSize},
+    };
+}
+
+std::uint32_t g_args[5];
+
+void Setup(test::Rng& rng, const Op& op) {
+    for (std::uint32_t& arg : g_args) {
+        arg = rng.Next32();
+    }
+    void* const self = test::scene::ScenePtr(kSelf);
+    if (op.kind == Kind::Open || op.kind == Kind::Answer) {
+        auto* const entry = static_cast<PlayerIndexObject*>(self);
+        entry->protocol = rng.Chance(1, 2) ? 0u : test::scene::SceneAt(0x2000);
+    }
+    if (op.kind == Kind::BlockSize) {
+        // The CMemoryBlock's used size (+0xc of it).
+        test::scene::Put32(kSelf + kMessageBlockMemory + 0xc,
+                           rng.Chance(1, 2) ? rng.Below(0x10010) : (rng.Chance(1, 2) ? 0xFFFFu + rng.Below(3)
+                                                                                     : rng.Next32()));
+    }
+    if (op.kind == Kind::LobbyDtor) {
+        auto* const p = static_cast<LobbyProtocolObject*>(self);
+        p->index.data = rng.Chance(1, 6) ? 0u : test::scene::SceneAt(kEntries);
+        p->index.filled = rng.Chance(1, 6) ? static_cast<std::int32_t>(rng.Next32()) | INT32_MIN
+                                           : static_cast<std::int32_t>(rng.Below(7));
+        if (p->index.data == 0) {
+            p->index.filled = rng.Chance(1, 2) ? 0 : -static_cast<std::int32_t>(rng.Below(3));
+        }
+        for (std::uint32_t k = 0; k < 8; ++k) {
+            test::scene::Put32(kEntries + k * kPlayerIndexSize, test::scene::ThisVtableAddress());
+        }
+    }
+}
+
+std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
+    void* const self = test::scene::ScenePtr(kSelf);
+    switch (op.kind) {
+        case Kind::PlayerProtocolCtor:
+            return reinterpret_cast<Ctor4Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2], g_args[3]);
+        case Kind::Open:
+        case Kind::LobbyCtor:
+            return reinterpret_cast<Open3Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2]);
+        case Kind::Answer:
+            return reinterpret_cast<Answer5Fn>(fn)(self, nullptr, g_args[0], g_args[1], g_args[2], g_args[3],
+                                                   g_args[4]);
+        default:
+            return reinterpret_cast<DtorFn>(fn)(self, nullptr);
+    }
+}
+
+int Compare(test::Context& ctx, bool wrong, int cases) {
+    const std::vector<Op> ops = Ops(wrong);
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    test::scene::State& state = test::scene::Current();
+    test::scene::ThisSlot(0x00, 1);
+    state.thisResult = [](int, std::uint32_t, std::uint32_t*) { return test::scene::Current().rng.Next32(); };
+    const auto random = [](CGameData*, std::uint32_t, const std::uint32_t*) {
+        return test::scene::Current().rng.Next32();
+    };
+    // The CPlayerProtocol constructor: mostly `this`, sometimes null.
+    const auto constructed = [](CGameData* world, std::uint32_t ecx, const std::uint32_t*) {
+        return test::scene::Current().rng.Chance(1, 4)
+                   ? 0u
+                   : ecx + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
+    };
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng& rng = ctx.rng();
+        const Op& op = ops[rng.Below(static_cast<std::uint32_t>(ops.size()))];
+        rng.Fill(state.scene, test::scene::kSceneBytes);
+        Setup(rng, op);
+        std::memcpy(initial.data(), state.scene, initial.size());
+        test::scene::RunOptions options;
+        options.seed = rng.Next64();
+        if (rng.Chance(1, 6)) {
+            options.failAllocation = 0;
+        }
+        const auto run = [&](std::uintptr_t fn) {
+            test::CalleeStubs stubs;
+            stubs.Install<2, kGenericVectorConstruct>(random);
+            stubs.Install<3, kBlockDictConstruct>(random);
+            stubs.Install<2, kMessageBlockConstruct>(random);
+            stubs.Install<3, kReferenceDictConstruct>(random);
+            stubs.Install<2, kSortedVectorConstruct>(random);
+            stubs.Install<0, kBlockNodeConstruct>(random);
+            stubs.Install<0, kResetRecord>(random);
+            stubs.Install<0, kObjectConstruct>(random);
+            stubs.Install<0, kObjectDestroy>(random);
+            stubs.Install<0, kPlayerProtocolOpen>(random);
+            stubs.Install<2, kPlayerProtocolAnswer>(random);
+            stubs.Install<1, kThrowOutOfMemory>(random);
+            if (op.kind != Kind::PlayerProtocolCtor) {
+                stubs.Install<4, kPlayerProtocolConstruct>(constructed);
+            }
+            const auto patch = reinterpret_cast<std::uintptr_t>(&FakeTimeGetTime);
+            test::PatchBytes(g_importTimeGetTime.address(), &patch, 4);
+            g_clock = 1000;
+            const test::scene::Result result =
+                test::scene::Run(initial.data(), options, [&] { return RunOp(op, fn); }, &stubs);
+            test::UnpatchBytes(g_importTimeGetTime.address());
+            return result;
+        };
+        test::scene::Result a = run(op.original);
+        test::scene::Result b = run(op.ours);
+        if (op.kind == Kind::BlockSize && a.caught.threw && b.caught.threw) {
+            // The failed check: the original's unwinding frees the two
+            // message strings, ours leaves them (known-differences.md,
+            // "Lobby protocol checks"): the heap and its log not compared.
+            a.log.clear();
+            b.log.clear();
+            b.heap = a.heap;
+        }
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op.name, i)) {
+            ++failures;
+        }
+    }
+    state.thisResult = nullptr;
+    return failures;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyProtocolLifetime_MatchOriginal) {
+    Compare(ctx, false, 5000);
+}
+
+S3RE_TEST(LobbyProtocolLifetime_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe, true, 500) > 0);
+}
+
+}  // namespace s3re::game
