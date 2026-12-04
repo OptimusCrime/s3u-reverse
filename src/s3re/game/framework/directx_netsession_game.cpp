@@ -82,6 +82,13 @@
 //     index entry's player inserted sorted (0x4729a0, find mode 3,
 //     insertAt 0x428d10). The result: 0x468330(0, 0), CopyPart 0x4732f0,
 //     grow and length as EnumSessions. EAX = the result.
+//   CollectSession 0x5bc310 (desc, timeout*, flags, list) stdcall ret 0x10
+//     (r18-part5): EnumSessions' callback: flags DPESC_TIMEDOUT -> 0;
+//     otherwise a local CRunningSession(desc) (0x5bb0b0) inserted sorted
+//     into the list (find slot 3 mode 3; the inlined insertAt growing
+//     through 0x463bc0 by grow, copy constructor 0x45ffd0, operator=
+//     0x5be000), the local destroyed (~CRunningSession 0x45f060 on a
+//     throw, else its name inline). EAX 1.
 //   OnDestroyPlayer (slot 4) 0x5bcad0 (msg) ret 4 (r18-part5): a temporary
 //     CPlayer(id, "", "") built and destroyed unused; the index entry of
 //     the message's id: its player deleted (checked operator[]), then the
@@ -329,6 +336,12 @@ constexpr std::uintptr_t kStringFromText = 0x00401a10;      // string(const char
 constexpr std::uintptr_t kPlayerConstructNamed = 0x005c0bb0;  // CPlayer(id, string, string)
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 constexpr std::size_t kPlayerBytes = 0x2c;                  // a CPlayer (a temporary here)
+// CollectSession 0x5bc310 (r18-part5)
+constexpr std::uintptr_t kSessionCopyConstruct = 0x0045ffd0;  // CRunningSession(const CRunningSession&)
+constexpr std::uintptr_t kSessionAssign = 0x005be000;         // CRunningSession::operator=
+constexpr std::uintptr_t kSessionDestroy = 0x0045f060;        // ~CRunningSession
+constexpr std::uintptr_t kRunningSessionsResize = 0x00463bc0;
+constexpr std::uint32_t kEnumSessionsTimedOut = 1;            // DPESC_TIMEDOUT
 constexpr std::uint32_t kEnumSessionsStopAsync = 0x20;       // DPENUMSESSIONS_STOPASYNC
 constexpr std::uint32_t kFindSessionMilliseconds = 20000;
 constexpr std::uint32_t kFindSessionPollMilliseconds = 250;
@@ -1648,6 +1661,78 @@ void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
     }
 }
 
+namespace {
+
+// The running session's sorted insert (the find through the vector's slot
+// 3 with mode 3; the inlined insertAt growing through 0x463bc0).
+void InsertSession(VectorBase* list, std::uint8_t* local) {
+    std::int32_t at = 0;
+    if (list->length != 0) {
+        Virtual(list, kSlotFind, Ptr(local), kFindInsert, Ptr(&at));
+    }
+    if (at > static_cast<std::int32_t>(list->length)) {
+        at = static_cast<std::int32_t>(list->length);  // (the library's empty error hook 0x59f200 first)
+    } else if (at < 0) {
+        at = 0;
+    }
+    if (list->length == list->capacity) {
+        if (list->grow == 0 || Call(kRunningSessionsResize, list, list->capacity + list->grow) == 0) {
+            return;
+        }
+    }
+    const auto element = [list](std::uint32_t i) { return list->data + i * kRunningSessionBytes; };
+    const auto length = static_cast<std::int32_t>(list->length);
+    if (at == length) {
+        if (element(static_cast<std::uint32_t>(at)) != 0) {
+            Call(kSessionCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))),
+                 Ptr(local));
+        }
+    } else {
+        const std::uint32_t last = element(static_cast<std::uint32_t>(length));
+        if (last != 0) {
+            Call(kSessionCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(last)),
+                 last - kRunningSessionBytes);
+        }
+        for (std::int32_t i = length - 2; i >= at; --i) {
+            Call(kSessionAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
+        }
+        Call(kSessionAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(local));
+    }
+    ++list->length;
+    ++list->filled;
+}
+
+int DestroyLocalSession(std::uint8_t* local) {
+    Call(kSessionDestroy, local);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void InsertSessionGuarded(VectorBase* list, std::uint8_t* local) {
+    __try {
+        InsertSession(list, local);
+    } __except (DestroyLocalSession(local)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: IDirectPlay4::EnumSessions callback of EnumSessions: adds each
+// session found to the sorted list of running sessions; stops on the
+// timeout.
+std::uint32_t __stdcall DirectX_CDirectPlay_CollectSession(const void* desc, std::uint32_t* timeout,
+                                                          std::uint32_t flags, VectorBase* list) {
+    static_cast<void>(timeout);
+    if (flags == kEnumSessionsTimedOut) {
+        return 0;
+    }
+    alignas(4) std::uint8_t local[kRunningSessionBytes];
+    Call(kSessionDescConstruct, local, Ptr(desc));
+    InsertSessionGuarded(list, local);
+    // The local destroyed (its name: split, erase, freed; inlined).
+    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(local + kRunningSessionName), nullptr);
+    return 1;
+}
+
 // Purpose: dispatches a DirectPlay system message to the session's handler
 // for it.
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(void* self, void*, const std::uint32_t* message,
@@ -1711,6 +1796,10 @@ S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, FindSessionFn,
           Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
 using EnumSessionsFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, SessionDescValue desc,
                                                 std::uint32_t flags);
+using CollectSessionFn = std::uint32_t(__stdcall*)(const void* desc, std::uint32_t* timeout, std::uint32_t flags,
+                                                   VectorBase* list);
+S3RE_HOOK(0x005bc310, DirectX_CDirectPlay_CollectSession, CollectSessionFn, Original_DirectX_CDirectPlay_CollectSession,
+          DirectX_CDirectPlay_CollectSession);
 using OnDestroyPlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::uint32_t* message);
 S3RE_HOOK(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, OnDestroyPlayerFn,
           Original_DirectX_CGameNetSession_OnDestroyPlayer, DirectX_CGameNetSession_OnDestroyPlayer);
@@ -1949,6 +2038,9 @@ constexpr std::size_t kOut = 0xc00;           // a SessionDesc
 constexpr std::size_t kDesc = 0xc80;          // a DPSESSIONDESC2
 constexpr std::size_t kGuid = 0xe00;          // a GUID
 constexpr std::size_t kList = 0xd00;          // the player list of GetPlayers (+0x90)
+constexpr std::size_t kSessions = 0x1200;      // a WCValSortedVector<CRunningSession> (CollectSession)
+constexpr std::size_t kSessionData = 0x1300;   // its elements (up to 8 x 0x60)
+constexpr std::size_t kSessionNames = 0x1600;  // their names' buffers (8 x 0x40)
 constexpr std::size_t kNameBuffers = 0x1000;  // the players' name buffers (GetPlayers, 4 x 0x40)
 constexpr std::size_t kListData = 0xd40;      // its entries (up to 16)
 constexpr std::uint32_t kListSlots = 32;      // its virtual members: slots 32.. of the fake vtable
@@ -1973,6 +2065,13 @@ void ThrowDirectPlayException() {
 
 // The stub effects: a random EAX, sometimes a throw.
 std::uint32_t Returns(game::CGameData*, std::uint32_t, const std::uint32_t*) { return Rand(); }
+// SessionDesc(desc) (0x5bb0b0): the description copied, an empty name.
+std::uint32_t DescConstructEffect(game::CGameData*, std::uint32_t self, const std::uint32_t* args) {
+    auto* const out = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self));
+    std::memcpy(out, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[0])), kRunningSessionName);
+    std::memset(out + kRunningSessionName, 0, kRunningSessionBytes - kRunningSessionName);
+    return self;
+}
 std::uint32_t MayThrow(game::CGameData*, std::uint32_t, const std::uint32_t*) {
     if (Chance(1, 4)) {
         ThrowDirectPlayException();
@@ -2085,6 +2184,19 @@ void Setup(test::Rng& rng) {
     RandomVector(rng, kSession + 0x10, kIndexData, kMaxIndex, kIndexSlots);
     RandomVector(rng, kSession + 0x2c, kShortcutData, 4, 0);
     RandomVector(rng, kList, kListData, kMaxIndex - 1, kListSlots);
+    RandomVector(rng, kSessions, kSessionData, 8, kListSlots);
+    if (Get32(kSessions + 8) == 0) {
+        Put32(kSessions + 0x14, 0);
+        Put32(kSessions + 0x10, 0);
+    } else {
+        // filled = length (the copies loop over filled); names valid strings
+        Put32(kSessions + 0x10, Get32(kSessions + 0x14));
+    }
+    Put32(kSessions + 0x18, rng.Chance(1, 4) ? 0 : 1 + rng.Below(3));
+    for (std::uint32_t i = 0; i < 8; ++i) {
+        test::scene::PutRandomString(rng, kSessionData + i * kRunningSessionBytes + kRunningSessionName,
+                                     kSessionNames + i * 0x40);
+    }
     Put32(kSession + 0x90, SceneAt(kList));
     // The application GUID (+0x48 points to it): GUID_NULL or another.
     Put32(kSession + 0x48, SceneAt(kGuid));
@@ -2146,7 +2258,7 @@ std::uint32_t SelfAddress(Self self) {
 
 enum class Args {
     None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, Data, Send, Receive, Out, Find, System,
-    EnumConnection, EnumPlayer, EnumSessions, GetPlayers
+    EnumConnection, EnumPlayer, EnumSessions, GetPlayers, CollectSession
 };
 
 std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
@@ -2193,6 +2305,11 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
                                              std::uint32_t);
         return reinterpret_cast<Fn>(fn)(1 + g_args[0] % 40, g_args[1], SceneAt(kMessage), g_args[2],
                                         SceneAt(kSession));
+    }
+    case Args::CollectSession: {
+        using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+        return reinterpret_cast<Fn>(fn)(SceneAt(kDesc), SceneAt(kSize), (g_args[0] & 7) == 0 ? 1 : g_args[1] % 3,
+                                        SceneAt(kSessions));
     }
     case Args::EnumSessions: {
         using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, SessionDescValue,
@@ -2284,7 +2401,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(0, kDPLConnect, MayThrow);
     S3RE_STUB(3, kDPLGetConnectionSettings, SettingsEffect);
     S3RE_STUB(2, kDPGetSessionDesc, MayThrow);
-    S3RE_STUB(1, kSessionDescConstruct, Returns);
+    S3RE_STUB(1, kSessionDescConstruct, DescConstructEffect);
     S3RE_STUB(5, kShortcutConstruct, MayThrow);
     S3RE_STUB(1, kShortcutCopyConstruct, MayThrow);
     S3RE_STUB(1, kPlayerListResize, Returns);
@@ -2526,10 +2643,20 @@ const Op* Ops(std::size_t* count, bool wrong) {
             S3RE_OP("DirectPlayEnumSessions", 0x005bbd60, DirectX_CDirectPlay_EnumSessions, ~0u, Session,
                     EnumSessions),
             S3RE_OP("DirectPlayGetPlayers", 0x005bbfe0, DirectX_CDirectPlay_GetPlayers, ~0u, Session, GetPlayers),
+            S3RE_OP("DirectPlayCollectSession", 0x005bc310, DirectX_CDirectPlay_CollectSession, ~0u, Session,
+                    CollectSession),
             S3RE_OP("SessionOnDestroyPlayer", 0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, ~0u, Session,
                     Message),
         };
-        wrongOps = {ops[3], ops[25], ops[36], ops[ops.size() - 3], ops[ops.size() - 2]};
+        const auto named = [](const char* name) {
+            for (const Op& op : ops) {
+                if (std::strcmp(op.name, name) == 0) {
+                    return op;
+                }
+            }
+            return ops[0];
+        };
+        wrongOps = {ops[3], ops[25], ops[36], named("DirectPlayEnumSessions"), named("DirectPlayGetPlayers")};
         wrongOps[4].ours = Addr(&WrongGetPlayers);
         wrongOps[3].ours = Addr(&WrongEnumSessions);
         wrongOps[0].ours = Addr(&WrongClose);
