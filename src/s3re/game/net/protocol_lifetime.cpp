@@ -22,6 +22,19 @@
 //   0x6f into +0x024, +0x17c, +0x160, +0x144 and +0x008 (the +4 field of
 //   the first five members), and last the seven dwords at +0x258 cleared.
 //   +0x29d..+0x2a3 are not written.
+// CPlayerProtocol::~CPlayerProtocol (0x00604120): () the vtable 0x65d564;
+//   the members' clears: +0x004 bare_resize(0) (0x60a1d0) and its length
+//   (+0x14 of it) 0, the skip lists +0x020 and +0x0c0 clear (0x60bd80), the
+//   three uint vectors +0x140, +0x15c, +0x178 resize(0) (0x429a00) and
+//   length 0 each; then the members' destructors in reverse order: +0x1a4
+//   (vtable 0x65d56c, its block at +0x220 destroyed 0x6014b0, vtable
+//   0x65d588, the library's empty error hook 0x59f200 when its count +0x74
+//   is set (left out), clear, vtable WCExcept 0x655438); the uint vectors
+//   +0x178, +0x15c, +0x140 (vtable 0x657170, ~WCBareVectorBase 0x458590);
+//   +0x0c0 (vtable 0x6587cc, (hook), clear, ~WCSkipNonTempBase 0x423a10);
+//   +0x020 (vtable 0x65d56c, its block +0x09c destroyed, vtable 0x65d588,
+//   (hook), clear, 0x423a10); +0x004 (vtable 0x65d5a4,
+//   ~WCBareVectorBase<CLMGeneric> 0x60a130). EAX: the last call's.
 // CPlayerIndex::Open (0x00606970): (a, b, c) ret 0xc: without a
 //   CPlayerProtocol (+8 null) one is made: operator new(0x2ac), the
 //   constructor above with (a, b, key +4, c) (skipped when new returned
@@ -157,6 +170,13 @@ constexpr std::uintptr_t kPlayerProtocolAnswer = 0x006045c0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;            // Win32::CObject::~CObject
+constexpr std::uintptr_t kGenericVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
+constexpr std::uintptr_t kSkipListClear = 0x0060bd80;            // WCSkipNonTempBase::clear
+constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;          // watcom::PtrVector::resize
+constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;        // ~WCBareVectorBase<unsigned int>
+constexpr std::uintptr_t kSkipListBaseDestroy = 0x00423a10;      // ~WCSkipNonTempBase
+constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;      // ~CLMMessageBlock
+constexpr std::uintptr_t kGenericVectorDestroy = 0x0060a130;     // ~WCBareVectorBase<CLMGeneric>
 constexpr std::uintptr_t kMemoryBlockSize = 0x00601270;          // Lobby::CMemoryBlock::Size
 constexpr std::uint32_t kMaxBlockSize = 0xFFFF;                  // USHRT_MAX
 constexpr std::int32_t kBlockSizeCheckLine = 265;
@@ -183,6 +203,10 @@ using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
+std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
+    using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
+    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
+}
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
 }
@@ -303,6 +327,60 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, 
     return Address(self);
 }
 
+namespace {
+
+void SetVtable(std::uint8_t* member, std::uint32_t vtable) { std::memcpy(member, &vtable, 4); }
+
+// A member vector's length (+0x14) set to 0.
+void ClearLength(std::uint8_t* member) {
+    constexpr std::uint32_t kZero = 0;
+    std::memcpy(member + offsetof(watcom::VectorBase, length), &kZero, 4);
+}
+
+// The destructor of a WCValSkipListDict<uint, CLMMessageBlock> member
+// (its block at +0x7c); the empty error hook is left out.
+void DestroyBlockDict(std::uint8_t* dict, bool destroyBase) {
+    constexpr std::size_t kDictBlock = 0x7c;
+    SetVtable(dict, vtables::kWCValSkipListDict_UIntMessageBlock);
+    Call(kMessageBlockDestroy, Address(dict + kDictBlock));
+    SetVtable(dict, vtables::kWCSkipListBase_UIntMessageBlock);
+    Call(kSkipListClear, Address(dict));
+    if (destroyBase) {
+        Call(kSkipListBaseDestroy, Address(dict));
+    } else {
+        SetVtable(dict, vtables::kWCExcept);
+    }
+}
+
+}  // namespace
+
+// Purpose: destroys a lobby player's protocol state (its queues and
+// lists).
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
+    static_cast<void>(edx);
+    auto* const p = static_cast<PlayerProtocolObject*>(self);
+    p->vtable = vtables::kCPlayerProtocol;
+    Call(kGenericVectorBareResize, Address(p->sendQueue), 0);
+    ClearLength(p->sendQueue);
+    Call(kSkipListClear, Address(p->received));
+    Call(kSkipListClear, Address(p->references));
+    for (std::uint8_t* vector : {p->sorted140, p->sorted15c, p->pending}) {
+        Call(kPtrVectorResize, Address(vector), 0);
+        ClearLength(vector);
+    }
+    DestroyBlockDict(p->blocks, false);
+    for (std::uint8_t* vector : {p->pending, p->sorted15c, p->sorted140}) {
+        SetVtable(vector, vtables::kWCVectorBase_uint);
+        Call(kUIntVectorDestroy, Address(vector));
+    }
+    SetVtable(p->references, vtables::kReferenceSkipListBase);
+    Call(kSkipListClear, Address(p->references));
+    Call(kSkipListBaseDestroy, Address(p->references));
+    DestroyBlockDict(p->received, true);
+    SetVtable(p->sendQueue, vtables::kWCVectorBase_CLMGeneric);
+    return Call(kGenericVectorDestroy, Address(p->sendQueue));
+}
+
 // Purpose: opens the connection to a lobby player, creating the player's
 // protocol state on first use.
 std::uint32_t __fastcall Lobby_CPlayerIndex_Open(void* self, void* edx, std::uint32_t a, std::uint32_t b,
@@ -403,6 +481,8 @@ S3RE_HOOK(0x00606e00, Lobby_CLobbyProtocol_Construct, Open3Fn, Original_Lobby_CL
           Lobby_CLobbyProtocol_Construct);
 S3RE_HOOK(0x00606ef0, Lobby_CLobbyProtocol_Destroy, DtorFn, Original_Lobby_CLobbyProtocol_Destroy,
           Lobby_CLobbyProtocol_Destroy);
+S3RE_HOOK(0x00604120, Lobby_CPlayerProtocol_Destroy, DtorFn, Original_Lobby_CPlayerProtocol_Destroy,
+          Lobby_CPlayerProtocol_Destroy);
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
 
@@ -423,7 +503,7 @@ constexpr std::size_t kEntries = 0xc00;
 std::uint32_t g_clock = 0;
 std::uint32_t __stdcall FakeTimeGetTime() { return g_clock += 7; }
 
-enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize };
+enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize, PlayerProtocolDtor };
 
 struct Op {
     const char* name;
@@ -453,6 +533,8 @@ std::vector<Op> Ops(bool wrong) {
         {"LobbyCtor", Raw(Original_Lobby_CLobbyProtocol_Construct),
          wrong ? Raw(&WrongLobbyCtor) : Raw(&Lobby_CLobbyProtocol_Construct), Kind::LobbyCtor},
         {"LobbyDtor", Raw(Original_Lobby_CLobbyProtocol_Destroy), Raw(&Lobby_CLobbyProtocol_Destroy), Kind::LobbyDtor},
+        {"PlayerProtocolDtor", Raw(Original_Lobby_CPlayerProtocol_Destroy), Raw(&Lobby_CPlayerProtocol_Destroy),
+         Kind::PlayerProtocolDtor},
         {"BlockSize", Raw(Original_Lobby_CLMMessageBlock_GetSize), Raw(&Lobby_CLMMessageBlock_GetSize),
          Kind::BlockSize},
     };
@@ -543,6 +625,13 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<0, kResetRecord>(random);
             stubs.Install<0, kObjectConstruct>(random);
             stubs.Install<0, kObjectDestroy>(random);
+            stubs.Install<1, kGenericVectorBareResize>(random);
+            stubs.Install<0, kSkipListClear>(random);
+            stubs.Install<1, kPtrVectorResize>(random);
+            stubs.Install<0, kUIntVectorDestroy>(random);
+            stubs.Install<0, kSkipListBaseDestroy>(random);
+            stubs.Install<0, kMessageBlockDestroy>(random);
+            stubs.Install<0, kGenericVectorDestroy>(random);
             stubs.Install<0, kPlayerProtocolOpen>(random);
             stubs.Install<2, kPlayerProtocolAnswer>(random);
             stubs.Install<1, kThrowOutOfMemory>(random);

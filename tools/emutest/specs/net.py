@@ -2701,6 +2701,13 @@ LIFETIME_CALLEES = {
     0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
     0x00610960: (1, "thiscall", "probe"),   # Win32::ThrowOutOfMemory (fastcall text, file; line)
     0x00603f20: (4, "thiscall", "probe", lambda m, ecx, a, h: 0 if h & 3 == 0 else ecx),  # CPlayerProtocol(..)
+    0x0060a1d0: (1, "thiscall", "probe"),   # WCValOrderedVector<CLMGeneric>::bare_resize
+    0x0060bd80: (0, "thiscall", "probe"),   # WCSkipNonTempBase::clear
+    0x00429a00: (1, "thiscall", "probe"),   # watcom::PtrVector::resize
+    0x00458590: (0, "thiscall", "probe"),   # ~WCBareVectorBase<unsigned int>
+    0x00423a10: (0, "thiscall", "probe"),   # ~WCSkipNonTempBase
+    0x006014b0: (0, "thiscall", "probe"),   # ~CLMMessageBlock
+    0x0060a130: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CLMGeneric>
 }
 
 
@@ -2719,6 +2726,11 @@ def _lobby_dtor_state(rng, pool, args):
 SPECS += [
     Spec("Lobby_CPlayerProtocol_Construct", 0x00603f20, "thiscall", [anything] * 4,
          callees={k: v for k, v in LIFETIME_CALLEES.items() if k != 0x00603f20}),
+    # The skip lists' counts (+0x74 of +0x020, +0x0c0, +0x1a4) random: the
+    # empty error hook 0x59f200 runs as code (ours leaves it out).
+    Spec("Lobby_CPlayerProtocol_Destroy", 0x00604120, "thiscall", [], callees=LIFETIME_CALLEES,
+         presets=lambda rng, pool, args: [(off, rng.choice([0, rng.getrandbits(32)]), 4)
+                                          for off in (0x94, 0x134, 0x218)]),
     Spec("Lobby_CPlayerIndex_Open", 0x00606970, "thiscall", [anything] * 3, presets=_index_entry_state,
          new_fails=0.2, callees=LIFETIME_CALLEES),
     Spec("Lobby_CPlayerIndex_Answer", 0x00606a10, "thiscall", [anything] * 5, presets=_index_entry_state,
