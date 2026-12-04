@@ -11,6 +11,17 @@
 // again the same way, the first index first, the addresses taken from the
 // data afterwards) and the party requests resolved (ResolveTeamRequests
 // 0x4360e0). EAX: ~CLock's. Caller: CNetSession::SetPlayerData 0x470aa0.
+// GameSettings::AttachNetPlayerToSlot (0x00434690; was GameSetup_sub_434690)
+//   (player*) ret 4, without the lock: the first player setup (0..length-1,
+//   the length re-read; through the out-of-line index check 0x437950)
+//   whose id (+4, folded getter 0x618250) equals the player's id (+8); none
+//   found: EAX = the length (0 for an empty vector). Otherwise the setup at
+//   that index is looked up twice through the inlined operator[] (growth
+//   through resize 0x437820; the first lookup first, the addresses taken
+//   from the data afterwards) and the second one gets
+//   AttachNetPlayer(the first one's network id (getter 0x49f4d0), the
+//   player's id, player, 0) (0x49f190); EAX: its. Caller: CNetSession's
+//   slot 3 (0x470490) on a client, with the player made by 0x5bd080.
 //
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
@@ -39,6 +50,10 @@ constexpr std::uintptr_t kIsHost = 0x004318a0;          // GameSettings::IsHost 
 constexpr std::uintptr_t kRequestedRace = 0x0049f540;   // GamePlayerSetup::RequestedRace
 constexpr std::uintptr_t kSetRace = 0x0049f520;         // GamePlayerSetup::SetRace
 constexpr std::uintptr_t kResolveRequests = 0x004360e0;  // GameSettings::ResolveTeamRequests
+constexpr std::uintptr_t kIndexCheck = 0x00437950;     // WCValOrderedVector<CPlayer>::IndexCheck
+constexpr std::uintptr_t kGetMember4 = 0x00618250;     // Folded_GetMember4 (the setup's id04)
+constexpr std::uintptr_t kGetNetId = 0x0049f4d0;       // GetMemberDword10 (the setup's network id)
+constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // GamePlayerSetup::AttachNetPlayer
 constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
 constexpr std::uint32_t kFirstOccurrence = 1;
 constexpr std::int32_t kNotFound = -1;
@@ -69,6 +84,36 @@ std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
 }
 
 }  // namespace
+
+std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, std::uintptr_t player);
+using AttachFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uintptr_t player);
+S3RE_HOOK(0x00434690, GameSettings_AttachNetPlayerToSlot, AttachFn, Original_GameSettings_AttachNetPlayerToSlot,
+          GameSettings_AttachNetPlayerToSlot);
+
+// Purpose: On a client, attaches a network player that joined to the game
+// setup's slot with the same id.
+std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, std::uintptr_t player) {
+    using IndexFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
+    using AttachNetFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t netId,
+                                                   std::uint32_t id, std::uintptr_t player, std::uint32_t flag);
+    const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
+    std::uint32_t i = 0;
+    for (; i < self->player_setups.length; ++i) {
+        const std::int32_t checked =
+            reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, static_cast<std::int32_t>(i));
+        if (reinterpret_cast<Member0>(kGetMember4)(SetupAddress(self, checked), nullptr) == playerId) {
+            break;
+        }
+    }
+    if (i >= self->player_setups.length) {
+        return self->player_setups.length;
+    }
+    const std::int32_t first = SetupIndex(self, static_cast<std::int32_t>(i));
+    const std::int32_t second = SetupIndex(self, static_cast<std::int32_t>(i));
+    const std::uint32_t netId = reinterpret_cast<Member0>(kGetNetId)(SetupAddress(self, first), nullptr);
+    return reinterpret_cast<AttachNetFn>(kAttachNetPlayer)(SetupAddress(self, second), nullptr, netId, playerId,
+                                                           player, 0);
+}
 
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void* edx, std::uint32_t id);
 using UpdateFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
@@ -167,7 +212,22 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     }
 }
 
-int Compare(test::Context& ctx, UpdateFn ours, int cases) {
+// AttachNetPlayerToSlot: the setups' ids (+4) and the player's id (+8)
+// from a small set, so that some match; the getters and the index check
+// are the real ones.
+constexpr std::size_t kPlayer = 0x2800;
+void SetupAttach(test::Rng& r, std::uint8_t* b) {
+    Setup(r, b);
+    const std::size_t vector = kThis + offsetof(GameSettings, player_setups);
+    const std::uint32_t length = r.Chance(1, 8) ? 0 : 1 + r.Below(6);
+    kit::Put(b, vector + 0x14, length);
+    for (std::uint32_t i = 0; i < 6; ++i) {
+        kit::Put(b, kSetupBlock + sizeof(GamePlayerSetup) * i + 4, r.Below(8));
+    }
+    kit::Put(b, kPlayer + 8, r.Below(8));
+}
+
+int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &GameSettings_AttachNetPlayerToSlot) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.This<kLockConstruct, 1>()
@@ -179,7 +239,18 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases) {
         .This<kIsHost, 0>()
         .This<kRequestedRace, 0>()
         .This<kSetRace, 1>()
-        .This<kResolveRequests, 0>();
+        .This<kResolveRequests, 0>()
+        .This<kAttachNetPlayer, 4>();
+    kit::Compare(
+        ctx, "AttachNetPlayerToSlot", cases, SetupAttach,
+        [&](std::uintptr_t base, test::Rng&) {
+            return Original_GameSettings_AttachNetPlayerToSlot(reinterpret_cast<GameSettings*>(base + kThis), nullptr,
+                                                               base + kPlayer);
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            return attach(reinterpret_cast<GameSettings*>(base + kThis), nullptr, base + kPlayer);
+        },
+        0xffffffffu, &Effect);
     kit::Compare(
         ctx, "UpdatePlayerFromNet", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
@@ -191,6 +262,28 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases) {
         },
         0xffffffffu, &Effect);
     return ctx.failures() - before;
+}
+
+// Wrong: the last matching setup instead of the first.
+std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr_t player) {
+    const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
+    const std::uint32_t length = self->player_setups.length;
+    for (std::uint32_t i = length; i-- > 0;) {
+        auto* setup = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        if (setup->id04 == playerId) {
+            for (std::uint32_t k = 0; k < i; ++k) {  // hide the earlier matches
+                auto* other = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(k)));
+                if (other->id04 == playerId) {
+                    other->id04 ^= 0x100;
+                    const std::uint32_t result = GameSettings_AttachNetPlayerToSlot(self, edx, player);
+                    other->id04 ^= 0x100;
+                    return result;
+                }
+            }
+            break;
+        }
+    }
+    return GameSettings_AttachNetPlayerToSlot(self, edx, player);
 }
 
 // Wrong: the race applied without asking IsHost.
@@ -211,6 +304,8 @@ S3RE_TEST(GameSettingsPlayerUpdate_MatchOriginal) {
 S3RE_TEST(GameSettingsPlayerUpdate_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongUpdate, 3000) > 0);
+    test::Context probe2(ctx.name(), 2, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe2, &GameSettings_UpdatePlayerFromNet, 3000, &WrongAttach) > 0);
 }
 
 }  // namespace s3re::game
