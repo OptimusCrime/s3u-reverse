@@ -43,7 +43,7 @@
 //   Unlock 0x4672b0); in states 4 and 5 (join, create): when the countdown
 //   +0xf4 is above 0, or 2,500 ms have passed since +0xf8 (timeGetTime),
 //   +0xf8 = timeGetTime(), the countdown drops by one (not below 0) and
-//   Net_sub_4715b0 runs on the session (+0x48). EAX: the caller ignores it.
+//   CNetSession::SendAliveToPlayers 0x4715b0 runs on the session (+0x48). EAX: the caller ignores it.
 // DirectX::CRunningSession's copy constructor (0x0045ffd0; was
 //   Menu_sub_45ffd0): (other) ret 4: the first 0x50 bytes copied; the
 //   string at +0x50 built empty with the low byte of `other`'s address as
@@ -103,8 +103,8 @@ constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::inser
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;            // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
-constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession
-constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // Net_sub_4715b0
+constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
+constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
 constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;    // ~WCBareVectorBase<unsigned int> (ours)

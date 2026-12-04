@@ -31,7 +31,7 @@
 //   a non-zero length set to 0; assign 0x463a10), the second local
 //   destroyed (vtable 0x657404, the empty hook left out, its block freed);
 //   after the unlock, a non-empty local is sent through the session
-//   (Net_sub_471ed0). The local destroyed the same way. EAX: operator
+//   (CNetSession::SendTypedKeys 0x471ed0). The local destroyed the same way. EAX: operator
 //   delete's, or 0 without a block.
 // Menu_FtpResponseText (0x004653f0; was Menu_sub_4653f0) (string* result)
 //   ret 4: the FTP transfer object's string at +0x94 copied into result
@@ -95,7 +95,7 @@ constexpr std::uintptr_t kKeysAssign = 0x00463a10;       // WCValOrderedVector<u
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::PlayerSetupById
 constexpr std::uintptr_t kTakeTypedKeys = 0x0049f9d0;    // GamePlayerSetup::TakeTypedKeys
-constexpr std::uintptr_t kSendKeys = 0x00471ed0;         // Net_sub_471ed0
+constexpr std::uintptr_t kSendKeys = 0x00471ed0;         // CNetSession::SendTypedKeys (ours)
 constexpr std::uintptr_t kSessionsResize = 0x00463510;   // WCBareVectorBase<CRunningSession>::resize
 constexpr std::uintptr_t kSessionInit = 0x005bb040;      // NetSession::Init_5bb040 (CRunningSession)
 constexpr std::uintptr_t kStringAssign = 0x00401d60;     // std::string::assign(x, pos, n)

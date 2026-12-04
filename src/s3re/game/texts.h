@@ -1581,4 +1581,24 @@ inline constexpr GameText kIdListHasCount{0x7a280c};  // "GetSize () >= sizeof (
 inline constexpr GameText kIdListSizeMatches{0x7a27a0};  // "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (int) + entries * sizeof"
 // r18-part7: CLMMessageHandler::OnInvalidMessage 0x603c20 (net/lobby_invalid_message.cpp)
 inline constexpr GameText kInvalidMessage{0x7a3a00};  // "Invalid message %u"
+// r18-part4: CNetSession::SyncPlayerList (0x471a60)
+inline constexpr GameText kNetClearingSyncEntry{0x69d770};  // "NET: Clearing Sync entry %x %u"
+inline constexpr GameText kNetAddingAddSync{0x69d730};      // "NET: Adding Add-Sync entry for dpid %x"
+inline constexpr GameText kNetAddingDelSync{0x69d708};      // "NET: Adding Del-Sync entry for dpid %x"
+// r18-part4: CNetThread::OnNetAcknowledge (0x46d190)
+inline constexpr GameText kNetOnNetAcknowledge{0x69cd30};    // "NET: OnNetAcknowledge %i %i %i"
+inline constexpr GameText kNetAcknowledgeRefused{0x69cd04};  // "NET: Acknowledge due to TTP not accepted"
+// r18-part4: CNetThread::OnNetExecuteTo (0x46d370)
+inline constexpr GameText kNetExecuteTo{0x69cd90};          // "NET: ExecuteTo: %u"
+inline constexpr GameText kNetReq2Null{0x69cd78};           // "NET: req2 == NULL"
+inline constexpr GameText kNetExecuteToRefused{0x69cd50};   // "NET: ExecuteTo due to TTP not accepted"
+inline constexpr GameText kReq{0x69cd8c};                   // "req" (its out-of-memory throw)
+// r18-part4: CNetThread::OnPingTimeReceived (0x46ec90)
+inline constexpr GameText kNetPingTimeReceived{0x69d1a0};  // "NET: Ping time received %u, %u"
+inline constexpr GameText kNetTimingsAdapted{0x69d138};    // "NET: Timings angepaßt an Spieler %i mit Ping von %u. Latency: ..."
+// r18-part4: CNetThread::OnNetRequest (0x46c8d0)
+inline constexpr GameText kNetOnNetRequest{0x69cc30};    // "NET: OnNetRequest %i %i %i"
+inline constexpr GameText kNetRequestRefused{0x69cbf0};  // "NET: Request due to TTP not accepted"
+inline constexpr GameText kLpNew{0x69cbcc};              // "lpNew" (its out-of-memory throw)
+inline constexpr GameText kNetAnnounce{0x69cc18};        // "NET: Announce %u, %u"
 }  // namespace s3re::game::texts

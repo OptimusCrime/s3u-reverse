@@ -444,6 +444,7 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_private_chat.cpp
     game/ui/lobby_dialog_set_zone.cpp
     game/ui/lobby_dialog_option_box.cpp
+    game/ui/campaign_end_dialog.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
@@ -569,6 +570,16 @@ add_library(s3re SHARED
     game/net/lobby_client_construct.cpp
     game/net/lobby_client_destroy.cpp
     game/net/lobby_client_texts.cpp
+    game/net/net_session_send_keys.cpp
+    game/net/net_thread_min_step.cpp
+    game/net/net_session_sync_players.cpp
+    game/net/net_session_send_alive.cpp
+    game/net/net_thread_broadcast_execute.cpp
+    game/net/net_session_become_host.cpp
+    game/net/net_thread_acknowledge.cpp
+    game/net/net_thread_execute_to.cpp
+    game/net/net_thread_ping.cpp
+    game/net/net_thread_request.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

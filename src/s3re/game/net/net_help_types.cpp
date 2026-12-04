@@ -45,7 +45,7 @@
 //
 // NetPendingPacket (a packet CNetThread sent and keeps until every player
 // acknowledged it; 0x30 bytes, built by CNetThread::PlayEventsFromFile and
-// Net_sub_46c8d0, freed by ~CNetThread):
+// CNetThread::OnNetRequest 0x46c8d0, freed by ~CNetThread):
 // NetPendingPacket_Construct (0x0049d820; was Net_sub_49d820): (data, time,
 //   const byte* present) ret 0xc: +0 = data, +0x2c = time, +4[i] = 1 for
 //   the 20 players not present (present[i] == 0), else 0; the 20 resend

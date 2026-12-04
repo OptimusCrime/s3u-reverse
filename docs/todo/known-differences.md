@@ -488,3 +488,17 @@ LOGBOOK session entry).
   `net/lobby_server_names.cpp`): when a callee throws (only on an
   allocation failure), the original's unwinding destroys the temporary
   server vector and the local name vector; ours leaks them.
+- **CNetSession::SendTypedKeys 0x471ed0 (r18-part4):** the type 0x1b
+  packet's bytes +1 and +3 are never written by the original (two bytes
+  of its frame are sent); ours sends 0 (the test masks them; the
+  receiver reads the type and the keys only). More than 1022 keys would
+  overflow the original's frame; ours copies at most 1022 and sends the
+  same size.
+- **CNetSession::SyncPlayerList 0x471a60 (r18-part4):** the Del-Sync
+  loop searches the dictionary with the id of the last settings record
+  (a stale local); with no record at all that local is uninitialized in
+  the original, ours uses 0. The settings always hold the local player
+  while a session runs; the test always has at least one record.
+- **CNetSession::SendAliveToPlayers 0x4715b0 (r18-part4):** the type
+  0x10 message's bytes +1, +3 and +5..+7 are never written by the
+  original (frame bytes are sent); ours sends 0 (masked in the test).

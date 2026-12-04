@@ -594,6 +594,12 @@ inline constexpr std::uint32_t kWCValSortedVector_CLobbyServer = 0x65d204;     /
 inline constexpr std::uint32_t kWCValSortedVector_CRunningSession = 0x657384;  // WCValSortedVector<DirectX::CRunningSession>
 // r18-part5: CDirectPlay::GetPlayers 0x5bbfe0 (its temporary and its result).
 inline constexpr std::uint32_t kWCPtrSortedVector_CPlayer = 0x6573bc;  // WCPtrSortedVector<DirectX::CPlayer>
+// r18-part4
+inline constexpr std::uint32_t kCCampaignEndDialog = 0x657bac;          // Menus::priv::CCampaignEndDialog
+inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657ba0;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCCampaignEndDialog_element = 0x657b1c;  // its CScreenElement part
+inline constexpr std::uint32_t kWCValSortedVector_ulong = 0x657688;  // WCValSortedVector<unsigned long>
+inline constexpr std::uint32_t kWCValSkipListDictIter_ulong_CSyncInfo = 0x657784;  // the sync dictionary's iterator
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -669,6 +675,9 @@ inline constexpr std::uint32_t kCStructuredException = 0x65d74c;  // Win32::CStr
 // lobbyclient-r15
 inline constexpr std::uint32_t kCHelperThread = 0x65d00c;  // LobbyClient::priv::CHelperThread (0, 0x18, 0x44)
 inline constexpr std::uint32_t kCLobbyClientError = 0x65d224;  // LobbyClient::CLobbyClientError
+// r18-part4
+inline constexpr std::uint32_t kCCampaignEndDialog = 0x657bb8;        // Menus::priv::CCampaignEndDialog (+4)
+inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657bb0;  // its group part (+0x3c)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.

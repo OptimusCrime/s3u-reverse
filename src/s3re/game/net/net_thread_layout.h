@@ -56,7 +56,7 @@ struct NetThread {
     std::uint32_t max_execute_to[kNetPlayers];  // +0x314 per player: the step it may execute to (MaxExecuteTo)
     std::uint8_t max_execute_received[kNetPlayers];  // +0x364 per player: a MaxExecuteTo came
     std::uint32_t now;              // +0x378 the current time (ms; timeGetTime at each Step)
-    std::uint32_t ping;             // +0x37c the measured ping time (ms; Net_sub_46ec90)
+    std::uint32_t ping;             // +0x37c the measured ping time (ms; CNetThread::OnPingTimeReceived 0x46ec90)
     std::uint32_t status_steps[kNetPlayers];  // +0x380 per player: the step PostStatus reports
     std::uint8_t unk3d0[0xe20 - 0x3d0];
     std::uint32_t bad_packet_times[kNetPlayers];  // +0xe20 per player: when a bad packet was last reported

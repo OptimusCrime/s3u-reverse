@@ -546,4 +546,7 @@ inline constexpr GameGlobal<const std::uint8_t[89]> g_outputLookupTable{0x65df18
 inline constexpr GameGlobal<const std::uint32_t[4]> g_dpaidServiceProvider{0x65b5f8};  // DPAID_ServiceProvider
 inline constexpr GameGlobal<const std::uint32_t[4]> g_dpaidINet{0x65b658};             // DPAID_INet
 inline constexpr GameGlobal<const std::uint32_t[4]> g_dpspGuidTcpip{0x65b4f8};         // DPSPGUID_TCPIP
+// r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
+// picture per campaign (indexed by its argument / 8; -1: none).
+inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a30};
 }  // namespace s3re::game

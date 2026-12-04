@@ -113,7 +113,7 @@
   Still open, roughly by effort:
   - The dialog constructors (1..9 KB each: controls, texts, functors;
     use NewObject-style unwinding): CLogonDialog 0x438d70,
-    CCampaignEndDialog 0x476d60, CNationSelectDialog 0x476f10,
+    CNationSelectDialog 0x476f10,
     CCampaignDialog 0x478b90, CBriefingDialog 0x479de0, CLoadGameDialog
     0x47a320, CConnectionDialog 0x47bf20, CMapSelectDialog 0x47fea0,
     CGameSetupDialog 0x484410, CGameLaunchDialog 0x48b8d0, CGameStatsDialog
@@ -257,3 +257,7 @@
   lies inside it), 0x448d20, 0x449b40, 0x44a590, 0x44aeb0, 0x44bb50,
   0x44c020, 0x4506c0 (CLobbyManager's constructor), 0x451160, 0x452510,
   0x4532f0, 0x4542c0, 0x454780.
+- r18-part4: `NetThread::status_steps` (+0x380, net/net_thread_layout.h)
+  holds each player's average ping (CNetThread::OnPingTimeReceived
+  0x46ec90 writes it; PostStatus reports it): rename it to
+  `average_ping` with its users.
