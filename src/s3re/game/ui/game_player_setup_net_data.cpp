@@ -18,11 +18,25 @@
 //   to 0x602190); one from the assign also destroys the local string
 //   (0x401b60) first.
 // Callers: GamePlayerSetup::AttachNetPlayer 0x49f190,
-// GameSettings::UpdatePlayerFromNet 0x435820 and one more.
+// GameSettings::UpdatePlayerFromNet 0x435820 and TakePlayer below.
+//
+// GamePlayerSetup::TakePlayer (0x0049ff00; was Net_sub_49ff00) (other*)
+// ret 4 (r18-part5): the setup takes over the player of `other` (a waiting
+// player moved into a slot, game_team_slots.cpp): +0x00, +0x04, byte
+// +0x0c, +0x10, +0x5c, byte +0x60 copied; +0x64 only when byte +0x68 is 0;
+// +0x78 = +0xa4 = 0; byte +0x54; the 16-bit string +0x28 =
+// other's (assign(x, 0, npos) inlined); +0x6c, +0x58, +0x70, +0x08, +0xb8
+// copied; other's SetType(0) (0x49f360); SendSetup (0x49fdf0). With a
+// network player: +0x18 = its name (GetName 0x5c0f20; assign inlined),
+// then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
+// player SendSetup's.
 
+#include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/wstring.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 
@@ -137,6 +151,53 @@ using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 S3RE_HOOK(0x0049fbc0, GamePlayerSetup_ReadNetPlayerData, ReadNetPlayerDataFn,
           Original_GamePlayerSetup_ReadNetPlayerData, GamePlayerSetup_ReadNetPlayerData);
 
+namespace {
+
+constexpr std::uintptr_t kSetupSetType = 0x0049f360;
+constexpr std::uintptr_t kSetupSendSetup = 0x0049fdf0;
+constexpr std::uintptr_t kSetupReadNetPlayerData = 0x0049fbc0;
+constexpr std::uintptr_t kPlayerGetName = 0x005c0f20;  // DirectX::CPlayer::GetName: const string*
+constexpr std::uint32_t kTypeHuman = 0;
+
+}  // namespace
+
+// Purpose: moves a player (probably a waiting one) from another setup into
+// this slot: ids, type, race, party, name and the network player's data.
+std::uint32_t __fastcall GamePlayerSetup_TakePlayer(void* self, void*, GamePlayerSetup* other) {
+    auto* const setup = static_cast<GamePlayerSetup*>(self);
+    setup->net_player = other->net_player;
+    setup->id04 = other->id04;
+    setup->attach_flag = other->attach_flag;
+    setup->value10 = other->value10;
+    setup->type = other->type;
+    setup->byte60 = other->byte60;
+    if (setup->race_byte == 0) {
+        setup->race = other->race;
+    }
+    setup->ping_count = 0;
+    setup->ping_next = 0;
+    setup->flag54 = other->flag54;
+    msvc6::WString_AssignSubstr(&setup->wtext28, nullptr, &other->wtext28, 0, static_cast<std::uint32_t>(g_wstringNpos));
+    setup->race6c = other->race6c;
+    setup->value58 = other->value58;
+    setup->party70 = other->party70;
+    setup->version = other->version;
+    setup->clan = other->clan;
+    Call1(kSetupSetType, other, kTypeHuman);
+    const std::uint32_t eax = Call0(kSetupSendSetup, setup);
+    if (setup->net_player == 0) {
+        return eax;
+    }
+    const auto* const name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+        Call0(kPlayerGetName, reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)))));
+    msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
+    return Call0(kSetupReadNetPlayerData, setup);
+}
+
+using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, GamePlayerSetup* other);
+S3RE_HOOK(0x0049ff00, GamePlayerSetup_TakePlayer, TakePlayerFn, Original_GamePlayerSetup_TakePlayer,
+          GamePlayerSetup_TakePlayer);
+
 // ---------------------------------------------------------------------------
 // Test (scene kit): a GamePlayerSetup at scene 0 (random bytes, its string
 // +0xbc empty or a scene buffer), the network player at 0x200 (the fake
@@ -216,6 +277,116 @@ std::uint32_t __fastcall WrongRead(void* self, void* edx) {
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// TakePlayer's test (scene kit): the setup at 0x000 and `other` at 0x100
+// (random bytes; their strings +0x18 and +0x28 random, the wide one empty
+// or a buffer with its count byte), the network player 0x300 or none; the
+// callees stubbed (SetType, SendSetup, GetName returning a random string
+// at 0x380, ReadNetPlayerData). Compared: EAX, the scene, the heap and the
+// stub calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::size_t kOther = 0x100;
+constexpr std::size_t kNetPlayer = 0x300;
+constexpr std::size_t kName = 0x380;
+
+void PutRandomWide(test::Rng& rng, std::size_t offset, std::size_t bufferOffset) {
+    auto* const w = reinterpret_cast<msvc6::WString*>(test::scene::ScenePtr(offset));
+    if (rng.Chance(1, 4)) {
+        w->ptr = nullptr;
+        w->len = 0;
+        w->res = 0;
+        return;
+    }
+    const std::uint32_t length = rng.Below(20);
+    std::uint8_t* const buffer = test::scene::ScenePtr(bufferOffset);
+    buffer[0] = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : rng.Chance(1, 2) ? 0xFF : 1 + rng.Below(4));
+    auto* const chars = reinterpret_cast<std::uint16_t*>(buffer + 1);
+    for (std::uint32_t i = 0; i < length; ++i) {
+        chars[i] = static_cast<std::uint16_t>('A' + rng.Below(26));
+    }
+    chars[length] = 0;
+    w->ptr = chars;
+    w->len = length;
+    w->res = length + rng.Below(4);
+}
+
+std::uint32_t StubReturns(game::CGameData*, std::uint32_t, const std::uint32_t*) {
+    return test::scene::Current().rng.Next32();
+}
+std::uint32_t StubName(game::CGameData*, std::uint32_t, const std::uint32_t*) {
+    return test::scene::SceneAt(kName);
+}
+
+int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
+    test::scene::State& state = test::scene::Current();
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    int failures = 0;
+    for (int n = 0; n < cases && failures < 3; ++n) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(state.scene, test::scene::kSceneBytes);
+        for (const std::size_t at : {kSetup, kOther}) {
+            test::scene::PutRandomString(rng, at + offsetof(GamePlayerSetup, text18), 0x400 + at);
+            PutRandomWide(rng, at + offsetof(GamePlayerSetup, wtext28), 0x480 + at);
+        }
+        test::scene::PutRandomString(rng, kName, 0x600);
+        if (rng.Chance(1, 8)) {
+            // the name is the setup's own string
+            std::memcpy(test::scene::ScenePtr(kName), test::scene::ScenePtr(kSetup + 0x18), sizeof(String));
+        }
+        test::scene::Put32(kOther, rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kNetPlayer));
+        test::scene::ScenePtr(kSetup)[offsetof(GamePlayerSetup, race_byte)] =
+            static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
+        std::memcpy(initial.data(), state.scene, initial.size());
+        test::scene::RunOptions options;
+        options.seed = rng.Next64();
+        if (rng.Chance(1, 4)) {
+            options.failAllocation = static_cast<int>(rng.Below(3));
+        }
+        const auto run = [&](TakePlayerFn f) {
+            test::CalleeStubs stubs;
+            stubs.Install<1, kSetupSetType>(StubReturns);
+            stubs.Install<0, kSetupSendSetup>(StubReturns);
+            stubs.Install<0, kPlayerGetName>(StubName);
+            stubs.Install<0, kSetupReadNetPlayerData>(StubReturns);
+            return test::scene::Run(
+                initial.data(), options,
+                [&] {
+                    return f(test::scene::ScenePtr(kSetup), nullptr,
+                             reinterpret_cast<GamePlayerSetup*>(test::scene::ScenePtr(kOther)));
+                },
+                &stubs);
+        };
+        const test::scene::Result a = run(Original_GamePlayerSetup_TakePlayer);
+        const test::scene::Result b = run(fn);
+        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "TakePlayer", n)) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: the race always copied.
+std::uint32_t __fastcall WrongTake(void* self, void* edx, GamePlayerSetup* other) {
+    const std::uint32_t eax = GamePlayerSetup_TakePlayer(self, edx, other);
+    static_cast<GamePlayerSetup*>(self)->race = other->race;
+    return eax;
+}
+
+}  // namespace
+
+S3RE_TEST(GamePlayerSetupTakePlayer_MatchOriginal) {
+    CompareTake(ctx, &GamePlayerSetup_TakePlayer, 3000);
+}
+
+S3RE_TEST(GamePlayerSetupTakePlayer_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareTake(probe, &WrongTake, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 S3RE_TEST(GamePlayerSetupReadNetData_MatchOriginal) {
     Compare(ctx, &GamePlayerSetup_ReadNetPlayerData, 3000);
