@@ -453,3 +453,10 @@ LOGBOOK session entry).
   constructor 0x5bacb0 a std::string by value whose first dword is the
   allocator byte plus three uninitialized frame bytes (ours 0); the
   constructor never reads them. The test masks exactly those bytes.
+- **SendStepMessages' frame bytes (r18-part3):** CNetThread::SendStepMessages
+  0x46b270 (net/net_thread_send_steps.cpp) passes Net_sub_46b5d0 its
+  flag as a dword whose upper three bytes are uninitialized frame bytes
+  (ours 0; the callee tests the low byte only), and its 0x58-byte status
+  buffer is uninitialized unless FillPingInfo filled it (ours zeroed;
+  0x46b5d0 reads it only with the flag; Net_sub_46b940 gets it on the
+  client path, not analysed yet). The test masks both.

@@ -1,6 +1,6 @@
 // CNetThread::CheckPlayersOverdue (0x0046bd40, Dirk\Net.cpp; was
 // Net_sub_46bd40; r18-part3). thiscall () -> bool (AL); called twice by
-// Net_sub_46b270. Name provisional.
+// CNetThread::SendStepMessages 0x46b270. Name provisional.
 //
 //   A local WCValSortedVector<int> (0x4376b0(10, 5), vtable 0x655a0c).
 //   With the byte +0xa4: the local assigned from
