@@ -83,6 +83,7 @@ add_library(s3re SHARED
     watcom/protocol_vectors.cpp
     watcom/server_data_vector.cpp
     watcom/record8_vector.cpp
+    watcom/running_session_vector.cpp
 
     # thirdparty/: libpng 1.0.2, zlib 1.1.3 and PaintLib (the PNG decoder)
     thirdparty/paintlib.cpp
