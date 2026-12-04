@@ -450,3 +450,7 @@ LOGBOOK session entry).
   before the frames below Init are unwound (they have nothing to unwind)
   and still before any outer filter, as after the original's rethrow.
   The CMCIException catches run after the unwinding, as in the original.
+- `LobbyClient::CLobbyClient::GetLobbyServerNames` 0x5dccb0 (r18-part7,
+  `net/lobby_server_names.cpp`): when a callee throws (only on an
+  allocation failure), the original's unwinding destroys the temporary
+  server vector and the local name vector; ours leaks them.

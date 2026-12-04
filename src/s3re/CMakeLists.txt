@@ -651,6 +651,7 @@ add_library(s3re SHARED
     game/net/protocol_lobby_tick.cpp
     game/net/lobby_read_id_list.cpp
     game/net/lobby_invalid_message.cpp
+    game/net/lobby_server_names.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
