@@ -1544,4 +1544,6 @@ inline constexpr GameText kUserDescriptionFits{0x7a28ac};  // "GetSize () >= pos
 // r18-part7: Lobby::CLMIdList::GetIds 0x5e9b70 (net/lobby_read_id_list.cpp)
 inline constexpr GameText kIdListHasCount{0x7a280c};  // "GetSize () >= sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (unsigned int)"
 inline constexpr GameText kIdListSizeMatches{0x7a27a0};  // "GetSize () == sizeof (MsgHeader) + sizeof (unsigned int) + sizeof (int) + entries * sizeof"
+// r18-part7: CLMMessageHandler::OnInvalidMessage 0x603c20 (net/lobby_invalid_message.cpp)
+inline constexpr GameText kInvalidMessage{0x7a3a00};  // "Invalid message %u"
 }  // namespace s3re::game::texts
