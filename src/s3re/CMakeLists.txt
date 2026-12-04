@@ -430,6 +430,8 @@ add_library(s3re SHARED
     game/ui/drawer_stop_video.cpp
     game/ui/map_select_result.cpp
     game/ui/main_menu_help.cpp
+    game/ui/create_group_confirm.cpp
+    game/ui/lobby_serial_prompt.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp

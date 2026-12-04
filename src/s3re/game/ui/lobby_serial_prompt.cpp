@@ -1,0 +1,390 @@
+// The lobby log-on's serial number prompt (between Dirk\GameParams.cpp and
+// Dirk\LobbyDialogs.cpp; r18-part1).
+//
+// Lobby_AskSerial (0x00439540, was Lobby_sub_439540): (String* result)
+//   ret 4 -> result, thiscall on a lobby dialog (vbptr +4, CGraphicsData
+//   +0xc4, the menu thread +0xc8); called by 0x43a130.
+//   The serial = g_config's (GameConfig::SerialNumber 0x411a90 into a
+//   temporary, assign(x, 0, npos) 0x401d60, the temporary destroyed with
+//   erase(0, npos) 0x407b10 and _Tidy(true) 0x402170). When it is empty
+//   (compare("") 0x40a0e0), a loop: the prompt text 0x90004 (TextAddress
+//   0x5faaa0, all variants; copied through string(const char*, alloc)
+//   0x407a50 and string(x, 0, -1, alloc) 0x4078a0 into a local emptied by
+//   _Tidy(false); no text: empty) is shown with an input field for the
+//   serial (Menus::CDrawThread::ShowMessageBox3 0x496f20 (&text, &serial,
+//   15)) and destroyed (erase, _Tidy(true)).
+//   - Result 1 and a valid serial (GameConfig::IsValidSerial 0x411d10):
+//     GameConfig::SetSerial 0x411bc0 stores it; done.
+//   - Result 1, invalid: the message 0x90017 (built the same way) is shown
+//     (ShowMessageBox 0x496d50 (&text, 1)), destroyed; ask again.
+//   - Another result: PostCommand(1, 0) 0x416140 to the virtual base
+//     (this + 4 + vbtable[1]); then the stored serial is cleared
+//     (SetSerial with a local made by string(alloc) 0x407880 and assigned
+//     a copy of "" through two constructed temporaries; erase, _Tidy) and
+//     the serial set to "" (a temporary string(""), assign(x, 0, npos),
+//     _Tidy(true)).
+//   Finally the result is constructed as a copy (string(x, 0, -1) 0x408cc0)
+//   and the serial destroyed (~string 0x401b60).
+//   The allocator bytes of the locals and the allocator arguments are
+//   uninitialized stack bytes in the original (0 in ours); they reach only
+//   locals (the result's allocator byte is the low byte of the serial
+//   local's stack address, as 0x408cc0 makes it; frame-dependent in both)
+//   (docs/reimplementation_notes.md, "Uninitialized stack data in general").
+
+#include "game/globals.h"
+#include "game/texts.h"
+#include "hooks.h"
+#include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace s3re::game {
+
+namespace {
+
+using msvc6::String;
+
+constexpr std::uintptr_t kSerialNumber = 0x00411a90;    // GameConfig::SerialNumber(out) (ours)
+constexpr std::uintptr_t kIsValidSerial = 0x00411d10;   // GameConfig::IsValidSerial (ours)
+constexpr std::uintptr_t kSetSerial = 0x00411bc0;       // GameConfig::SetSerial (ours)
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress (ours)
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox (ours)
+constexpr std::uintptr_t kShowInputBox = 0x00496f20;    // Menus::CDrawThread::ShowMessageBox3 (ours)
+constexpr std::uintptr_t kPostCommand = 0x00416140;     // CScreenElement::PostCommand (ours)
+constexpr std::uintptr_t kCompareText = 0x0040a0e0;     // compare(const char*) (ours)
+constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // assign(x, pos, n) (ours)
+constexpr std::uintptr_t kConstructText = 0x00407a50;   // string(const char*, alloc) (ours)
+constexpr std::uintptr_t kConstructSubstr = 0x004078a0; // string(x, pos, n, alloc) (ours)
+constexpr std::uintptr_t kConstructEmpty = 0x00407880;  // string(alloc) (ours)
+constexpr std::uintptr_t kConstructCopy = 0x00408cc0;   // string(x, pos, n) (ours)
+constexpr std::uintptr_t kErase = 0x00407b10;           // erase(pos, n) (ours)
+constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
+constexpr std::uintptr_t kDestroy = 0x00401b60;         // ~string (ours)
+constexpr std::uint32_t kPromptText = 0x90004;   // raw-ok: a text id (CGraphicsData::TextAddress)
+constexpr std::uint32_t kInvalidText = 0x90017;  // raw-ok: a text id
+constexpr std::int32_t kAllVariants = -1;
+constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1 the original pushes as n
+constexpr std::uint32_t kInputFlags = 15;    // ShowMessageBox3's third argument
+constexpr std::uint32_t kInputOk = 1;        // ShowMessageBox3's result for OK
+constexpr std::uint32_t kShowFlag = 1;       // ShowMessageBox's second argument
+constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
+constexpr std::uint8_t kAllocator = 0;       // uninitialized stack bytes in the original
+const std::uint8_t kAllocatorByte = kAllocator;
+
+const void* Config() { return &g_config.get(); }
+
+#pragma pack(push, 1)
+struct SerialPromptOwner {
+    std::uint8_t unk000[4];
+    std::uintptr_t vbptr;       // 0x04: the virtual base's vbtable
+    std::uint8_t unk008[0xbc];
+    std::uintptr_t graphics;    // 0xc4: CGraphicsData
+    std::uintptr_t drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
+};
+#pragma pack(pop)
+static_assert(offsetof(SerialPromptOwner, vbptr) == 0x04);
+static_assert(offsetof(SerialPromptOwner, graphics) == 0xc4);
+static_assert(offsetof(SerialPromptOwner, drawThread) == 0xc8);
+
+template <typename R, typename... Args>
+R CallThis(std::uintptr_t address, const void* self, Args... args) {
+    using Fn = R(__fastcall*)(const void*, void*, Args...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
+}
+
+void Tidy(String* s, std::uint32_t built) { CallThis<void>(kTidy, s, built); }
+
+void Empty(String* s) {
+    s->allocator = kAllocator;
+    Tidy(s, 0);
+}
+
+// erase(0, npos), then _Tidy(true): how the function destroys its locals.
+void EraseAndTidy(String* s) {
+    CallThis<String*>(kErase, s, 0u, msvc6::detail::Npos());
+    Tidy(s, 1);
+}
+
+// `text` copied into `out` through two constructed temporaries.
+void CopyTextInto(String* out, const char* text) {
+    String first;
+    CallThis<String*>(kConstructText, &first, text, &kAllocatorByte);
+    String second;
+    CallThis<String*>(kConstructSubstr, &second, static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+    CallThis<String*>(kAssignSubstr, out, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+    Tidy(&second, 1);
+    Tidy(&first, 1);
+}
+
+// The text `id` in a local emptied first (no text: empty).
+void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
+    const char* text = CallThis<const char*>(kTextAddress, reinterpret_cast<const void*>(owner->graphics), id,
+                                             kAllVariants);
+    Empty(out);
+    if (text != nullptr) {
+        CopyTextInto(out, text);
+    }
+}
+
+std::uintptr_t Element(const SerialPromptOwner* owner) {
+    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(owner->vbptr)[1];
+    return reinterpret_cast<std::uintptr_t>(&owner->vbptr) + displacement;
+}
+
+// Asks for the serial until a valid one is entered (stored) or the prompt
+// is cancelled (the stored serial cleared, `serial` set to "").
+void PromptForSerial(SerialPromptOwner* owner, String* serial) {
+    const void* config = Config();
+    const void* drawThread = reinterpret_cast<const void*>(owner->drawThread);
+    for (;;) {
+        String prompt;
+        LoadText(owner, kPromptText, &prompt);
+        const bool ok = CallThis<std::uint32_t>(kShowInputBox, drawThread, static_cast<const String*>(&prompt),
+                                                serial, kInputFlags) == kInputOk;
+        EraseAndTidy(&prompt);
+        if (!ok) {
+            break;
+        }
+        if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(kIsValidSerial, config,
+                                                              static_cast<const String*>(serial))) != 0) {
+            CallThis<std::uint32_t>(kSetSerial, config, static_cast<const String*>(serial));
+            return;
+        }
+        String message;
+        LoadText(owner, kInvalidText, &message);
+        CallThis<std::uint32_t>(kShowMessageBox, drawThread, static_cast<const String*>(&message), kShowFlag);
+        EraseAndTidy(&message);
+    }
+    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCancelCommand, 0u);
+    String cleared;
+    CallThis<String*>(kConstructEmpty, &cleared, &kAllocatorByte);
+    CopyTextInto(&cleared, texts::kEmpty.c_str());
+    CallThis<std::uint32_t>(kSetSerial, config, static_cast<const String*>(&cleared));
+    EraseAndTidy(&cleared);
+    String empty;
+    CallThis<String*>(kConstructText, &empty, texts::kEmpty.c_str(), &kAllocatorByte);
+    CallThis<String*>(kAssignSubstr, serial, static_cast<const String*>(&empty), 0u, msvc6::detail::Npos());
+    Tidy(&empty, 1);
+}
+
+}  // namespace
+
+// Purpose: Returns the CD-key serial for logging on to the lobby: the
+// stored one, or one the player is asked for (an invalid entry is refused
+// and asked again; cancelling closes the dialog and leaves it empty).
+String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
+    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+    String serial;
+    Empty(&serial);
+    {
+        String stored;
+        String* text = CallThis<String*>(kSerialNumber, Config(), &stored);
+        CallThis<String*>(kAssignSubstr, &serial, static_cast<const String*>(text), 0u, msvc6::detail::Npos());
+        EraseAndTidy(&stored);
+    }
+    if (CallThis<std::int32_t>(kCompareText, &serial, texts::kEmpty.c_str()) == 0) {
+        PromptForSerial(owner, &serial);
+    }
+    CallThis<String*>(kConstructCopy, result, static_cast<const String*>(&serial), 0u, kAll);
+    CallThis<std::uint32_t>(kDestroy, &serial);
+    return result;
+}
+
+using AskSerialFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);
+S3RE_HOOK(0x00439540, Lobby_AskSerial, AskSerialFn, Original_Lobby_AskSerial, Lobby_AskSerial);
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h): the owner in the scene (vbptr to a vbtable in the
+// scene), the GameConfig members recording stubs (SerialNumber hands out an
+// empty or a short stored serial; IsValidSerial random; SetSerial records
+// the string), TextAddress null or a text of the scene, ShowMessageBox3 a
+// stub that records the prompt and the serial, may type a new serial into
+// it (a buffer of the scene or empty) and returns 1 most of the time (the
+// loop ends after a few rounds: IsValidSerial turns true), ShowMessageBox
+// and PostCommand recording stubs. Compared: the result (EAX normalized),
+// the scene, the heap and the call log.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kThis = 0x800;
+constexpr std::size_t kVbTable = 0x100;
+constexpr std::size_t kGraphics = 0x200;
+constexpr std::size_t kThread = 0x300;
+constexpr std::size_t kResult = 0x400;
+constexpr std::size_t kStoredChars = 0x500;  // count byte before
+constexpr std::size_t kTypedChars = 0x580;   // count byte before
+constexpr std::size_t kText = 0x600;
+
+void LogString(const String* s) {
+    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
+    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
+        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+    }
+}
+
+void PutShortText(String* out, std::size_t chars, test::Rng& rng) {
+    static constexpr std::uint8_t kCounts[] = {0, 1, 2, 0xff};
+    std::uint8_t* p = scene::ScenePtr(chars);
+    p[-1] = kCounts[rng.Below(4)];
+    const std::uint32_t length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(24);
+    for (std::uint32_t i = 0; i < length; ++i) {
+        p[i] = static_cast<std::uint8_t>('0' + rng.Below(10));
+    }
+    p[length] = 0;
+    out->ptr = reinterpret_cast<char*>(p);
+    out->len = length;
+    out->res = length + rng.Below(4);
+}
+
+String* __fastcall SerialNumberStub(const void* config, void*, String* out) {
+    scene::Log({static_cast<std::uint32_t>(kSerialNumber), config == Config() ? 1u : 0u,
+                scene::Norm(scene::Address(out))});
+    test::Rng& rng = scene::Current().rng;
+    if (rng.Chance(2, 3)) {
+        out->ptr = nullptr;
+        out->len = 0;
+        out->res = 0;
+    } else {
+        PutShortText(out, kStoredChars, rng);
+    }
+    return out;
+}
+
+std::uint32_t __fastcall IsValidStub(const void* config, void*, const String* serial) {
+    scene::Log({static_cast<std::uint32_t>(kIsValidSerial), config == Config() ? 1u : 0u,
+                scene::Norm(scene::Address(serial))});
+    LogString(serial);
+    return 0x1a2b3c00u | (scene::Current().rng.Chance(1, 3) ? 1u : 0u);
+}
+
+std::uint32_t __fastcall SetSerialStub(const void* config, void*, const String* serial) {
+    scene::Log({static_cast<std::uint32_t>(kSetSerial), config == Config() ? 1u : 0u,
+                scene::Norm(scene::Address(serial))});
+    LogString(serial);
+    return 0x5e70000u;
+}
+
+const char* __fastcall TextStub(const void* graphics, void*, std::uint32_t id, std::int32_t variant) {
+    scene::Log({static_cast<std::uint32_t>(kTextAddress), scene::Norm(scene::Address(graphics)), id,
+                static_cast<std::uint32_t>(variant)});
+    if (scene::Current().rng.Chance(1, 5)) {
+        return nullptr;
+    }
+    return reinterpret_cast<const char*>(scene::SceneAt(kText));
+}
+
+// The serial typed in: replaced by a buffer of the scene (a string the
+// box owns, as far as the test goes) or kept.
+std::uint32_t __fastcall InputStub(const void* thread, void*, const String* text, String* serial,
+                                   std::uint32_t flags) {
+    scene::Log({static_cast<std::uint32_t>(kShowInputBox), scene::Norm(scene::Address(thread)),
+                scene::Norm(scene::Address(text)), scene::Norm(scene::Address(serial)), flags});
+    LogString(text);
+    LogString(serial);
+    test::Rng& rng = scene::Current().rng;
+    if (rng.Chance(1, 2)) {
+        PutShortText(serial, kTypedChars, rng);
+    }
+    return rng.Chance(1, 5) ? rng.Below(4) : kInputOk;
+}
+
+std::uint32_t __fastcall ShowStub(const void* thread, void*, const String* text, std::uint32_t flag) {
+    scene::Log({static_cast<std::uint32_t>(kShowMessageBox), scene::Norm(scene::Address(thread)),
+                scene::Norm(scene::Address(text)), flag});
+    LogString(text);
+    return 0x5b0c0000u ^ flag;
+}
+
+std::uint32_t __fastcall PostStub(const void* element, void*, std::uint32_t command, std::uint32_t value) {
+    scene::Log({static_cast<std::uint32_t>(kPostCommand), scene::Norm(scene::Address(element)), command, value});
+    return 0x9057c000u ^ command;
+}
+
+void Compare(test::Context& ctx, AskSerialFn ours, int cases) {
+    test::ScopedJump serialNumber(kSerialNumber, reinterpret_cast<const void*>(&SerialNumberStub));
+    test::ScopedJump isValid(kIsValidSerial, reinterpret_cast<const void*>(&IsValidStub));
+    test::ScopedJump setSerial(kSetSerial, reinterpret_cast<const void*>(&SetSerialStub));
+    test::ScopedJump textAddress(kTextAddress, reinterpret_cast<const void*>(&TextStub));
+    test::ScopedJump input(kShowInputBox, reinterpret_cast<const void*>(&InputStub));
+    test::ScopedJump show(kShowMessageBox, reinterpret_cast<const void*>(&ShowStub));
+    test::ScopedJump post(kPostCommand, reinterpret_cast<const void*>(&PostStub));
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        scene::Put32(kThis + 0x04, scene::SceneAt(kVbTable));
+        scene::Put32(kVbTable + 4, 0x40 + 4 * fill.Below(16));
+        scene::Put32(kThis + 0xc4, scene::SceneAt(kGraphics));
+        scene::Put32(kThis + 0xc8, scene::SceneAt(kThread));
+        if (fill.Chance(1, 5)) {
+            s[kText] = 0;
+        } else {
+            scene::PutText(fill, kText);
+        }
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        auto* result = reinterpret_cast<String*>(scene::ScenePtr(kResult));
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const scene::Result a = scene::Run(initial, options, [&] {
+            const std::uint32_t eax = scene::Norm(scene::Address(Original_Lobby_AskSerial(self, nullptr, result)));
+            result->allocator = 0;  // the low byte of the serial local's (stack) address (0x408cc0)
+            return eax;
+        });
+        const scene::Result b =
+            scene::Run(initial, options, [&] {
+                const std::uint32_t eax = scene::Norm(scene::Address(ours(self, nullptr, result)));
+                result->allocator = 0;
+                return eax;
+            });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "Lobby_AskSerial", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: an invalid serial is accepted (stored without asking again).
+String* __fastcall WrongAskSerial(std::uintptr_t self, void*, String* result) {
+    auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
+    String serial;
+    Empty(&serial);
+    String stored;
+    String* text = CallThis<String*>(kSerialNumber, Config(), &stored);
+    CallThis<String*>(kAssignSubstr, &serial, static_cast<const String*>(text), 0u, msvc6::detail::Npos());
+    EraseAndTidy(&stored);
+    if (serial.len == 0) {
+        String prompt;
+        LoadText(owner, kPromptText, &prompt);
+        CallThis<std::uint32_t>(kShowInputBox, reinterpret_cast<const void*>(owner->drawThread),
+                                static_cast<const String*>(&prompt), &serial, kInputFlags);
+        EraseAndTidy(&prompt);
+        CallThis<std::uint32_t>(kSetSerial, Config(),
+                                static_cast<const String*>(&serial));
+    }
+    CallThis<String*>(kConstructCopy, result, static_cast<const String*>(&serial), 0u, kAll);
+    CallThis<std::uint32_t>(kDestroy, &serial);
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbySerialPrompt_MatchOriginal) {
+    Compare(ctx, &Lobby_AskSerial, 3000);
+}
+
+S3RE_TEST(LobbySerialPrompt_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongAskSerial, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game
