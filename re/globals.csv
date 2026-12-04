@@ -1664,3 +1664,5 @@ address,name,type,status,notes
 0x0065b4f8,g_dpspGuidTcpip,const uint32_t[4],identified,"DPSPGUID_TCPIP (dplay.h GUID; CTCPConnectionShortcut 0x5bacb0). Declared in src/s3re/game/tables.h; used by directx_netsession_game.cpp."
 0x0079ef70,texts::kConfiguredInternetConnection,char[],identified,"String ""Configured Internet Connection"" (CTCPConnectionShortcut 0x5bacb0: the short name). Declared in src/s3re/game/texts.h; used by directx_netsession_game.cpp."
 0x0079ef90,texts::kInternetConnectionTo,char[],identified,"String ""Internet connection to "" (CTCPConnectionShortcut 0x5bacb0: the long name + host). Declared in src/s3re/game/texts.h; used by directx_netsession_game.cpp."
+0x0069a588,texts::kWaitingForAnswer,char[],identified,"String ""Warte auf Antwort"" (the private chat's text while waiting; LobbyDialog_OpenPrivateChat 0x44aba0). Declared in src/s3re/game/texts.h; used by lobby_dialog_private_chat.cpp."
+0x0069a56c,texts::kNoFreePrivateChat,char[],identified,"String ""No free private chat slot"" (assertion of LobbyDialog_OpenPrivateChat 0x44aba0). Declared in src/s3re/game/texts.h; used by lobby_dialog_private_chat.cpp."

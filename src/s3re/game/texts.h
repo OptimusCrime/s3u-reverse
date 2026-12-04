@@ -1564,4 +1564,7 @@ inline constexpr GameText kNetBundleClientLog{0x69cb2c};  // "NET: BundleNetData
 // r18-part5: CTCPConnectionShortcut's names
 inline constexpr GameText kConfiguredInternetConnection{0x79ef70};  // "Configured Internet Connection"
 inline constexpr GameText kInternetConnectionTo{0x79ef90};          // "Internet connection to "
+// r18-part2: LobbyDialog_OpenPrivateChat 0x44aba0.
+inline constexpr GameText kWaitingForAnswer{0x69a588};   // "Warte auf Antwort"
+inline constexpr GameText kNoFreePrivateChat{0x69a56c};  // "No free private chat slot"
 }  // namespace s3re::game::texts

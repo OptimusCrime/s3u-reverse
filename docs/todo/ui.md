@@ -245,3 +245,15 @@
   WCValSortedVector<CLobbyServer>), SendChatMessage 0x5c62b0. Test hint:
   in the netsession scene the players' names must be valid strings
   (their operator< 0x5c0fa0 copies them), see GetPlayers' Invoke.
+- r18-part2 (2026-12-04) did 0x450e60 CLobbyManager::Start, 0x454db0
+  UpdateGameGroup, 0x443340 ShowLobbyMessage, 0x442c90 JoinGroupAt,
+  0x442fb0 CreateGroup, 0x4424a0 OnZoneButton, 0x44aba0 OpenPrivateChat,
+  0x447f00 CLobbyDialog::SetZone, 0x444b40 OnOptionBox (pattern for
+  dialogs whose fields lie past the kit buffer: a static dialog block
+  outside it, fakes that record string arguments field by field without
+  the allocator byte and padding). Left for lack of time: 0x441850,
+  0x4427e0, 0x4435f0, 0x443de0, 0x444710, 0x444f50, 0x445700, 0x446270,
+  0x4482d0, 0x4489d0 (decodes an image; its catch handler 0x448b9e..0x448d1f
+  lies inside it), 0x448d20, 0x449b40, 0x44a590, 0x44aeb0, 0x44bb50,
+  0x44c020, 0x4506c0 (CLobbyManager's constructor), 0x451160, 0x452510,
+  0x4532f0, 0x4542c0, 0x454780.

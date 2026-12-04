@@ -5808,7 +5808,8 @@ SPECS += [
     Spec("CLobbyManager_JoinStateGroup", 0x00452160, "thiscall", [anything, one_of(WORLD_BASE + 0x2000, 0), anything],
          presets=lm_presets, eax_mask=0,
          callees={0x00452120: (3, "thiscall", "probe", None, lm_switch_record),
-                  0x006119b0: (1, "thiscall", "throw")}),
+                  0x006119b0: (1, "thiscall", "throw")},
+         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
 ]
 
 # -- lobbydialogs-r16: blocks of the specs above that are never reached
@@ -6472,4 +6473,361 @@ SPECS += [
                   0x0041c810: (4, "thiscall", "probe", None, download_set_text),
                   0x00496d50: (2, "thiscall", "probe", None, confirm_show_record),
                   0x00416140: (2, "thiscall", "probe")}),
+]
+
+# -- r18-part2: CLobbyManager::Start (lobby_manager_start.cpp). The manager
+# at world 0 (its name string +0x10: buffer 0 or at +0x401 with a random
+# count byte); the player name argument at +0x200 (buffer 0 or at +0x301)
+# or the manager's own name (self-assignment). The group constructor and
+# destructor and ChangeState are probed (ChangeState's local text recorded
+# without its allocator byte, an uninitialized frame byte of the original).
+# Exempt: the inlined erase(0, npos) of the local text after ChangeState
+# (0x45108b..0x4510bd: the text is always empty, the probe never writes it);
+# the name copy's n clipped to npos (0x450e9d) and a null buffer with a
+# nonzero length (0x450ecb, 0x450ee6, 0x450f19), as in lobbydialogs-r16.
+def p2_lm_start_presets(rng, pool, args):
+    def string(at, chars):
+        length = rng.randrange(21)
+        if rng.randrange(5) == 0:
+            return [(at + 4, 0, 4), (at + 8, 0, 4), (at + 12, 0, 4)]
+        return [(at + 4, WORLD_BASE + chars + 1, 4), (at + 8, length, 4), (at + 12, length + rng.randrange(8), 4),
+                (chars, rng.choice([0, 1, 0x7f, 0xfd, 0xfe, 0xff]), 1), (chars + 1 + length, 0, 1)]
+    return string(0x10, 0x400) + string(0x200, 0x300)
+
+
+SPECS += [
+    Spec("CLobbyManager_Start", 0x00450e60, "thiscall",
+         [one_of(WORLD_BASE + 0x200, WORLD_BASE + 0x200, WORLD_BASE + 0x10), anything,
+          one_of(0, 0, 1, 0x100, 0xffffffff)],
+         presets=p2_lm_start_presets, eax_mask=0,
+         callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
+         exempt_blocks=(0x45108b, 0x4510b5, 0x450e9d, 0x450ecb, 0x450ee6, 0x450f19)),
+]
+
+
+# -- r18-part2: CLobbyManager::UpdateGameGroup (lobby_manager_game_update.cpp).
+# The manager at world 0 (client +4 random); the description's constructor,
+# GetData, Size, GetMember4, ~CLMGeneric and UpdateGroup probed; the real
+# CGroupInfo constructor runs (with the net part's address globals and
+# field callees). UpdateGroup's stack arguments (the three
+# local texts, the CGroupInfo) are recorded as their contents without the
+# texts' allocator bytes (uninitialized frame bytes of the original) and
+# without the CGroupInfo's bytes its constructor leaves (+8..+0x18, +0x38..).
+def p2_lm_update_game_record(machine, ecx, args):
+    out = []
+    for k, value in enumerate(args):
+        if LM_STACK[0] <= value < LM_STACK[1]:
+            if k == 7:  # the CGroupInfo: the fields its constructor sets
+                info = machine.guest_read(value, 0x38)
+                out.append(("info", info[0:8], info[0x18:0x38]))
+            else:
+                out.append(("local", machine.guest_read(value + 4, 12)))
+        else:
+            out.append(value)
+    return tuple(out)
+
+
+SPECS += [
+    Spec("CLobbyManager_UpdateGameGroup", 0x00454db0, "thiscall", [anything, anything, anything, anything, anything],
+         eax_mask=0, globals=lobby_address_globals,
+         callees={**LOBBY_FIELD_CALLEES,
+                  0x004504e0: (4, "thiscall", "probe"), 0x00602580: (0, "thiscall", "probe"),
+                  0x00601270: (0, "thiscall", "probe"), 0x00618250: (0, "thiscall", "probe"),
+                  0x00602190: (0, "thiscall", "probe"),
+                  0x005dd5d0: (10, "thiscall", "probe", None, p2_lm_update_game_record)}),
+]
+
+
+# -- r18-part2: LobbyDialog_ShowLobbyMessage (lobby_dialog_message_box.cpp).
+# The dialog at world 0: vbptr +4 -> vbtable at +0x900 (displacement 0x40,
+# FAKE_VTABLE at the element), the shared data +0xc8 -> +0x2000 (online
+# byte +0x14 random); TextAddress gives 0 or a text at +0x2800 (up to 40
+# letters). The lock, GetState (3 in half the calls), GetStateGroup (its
+# local result recorded as "local"), the group check, ~CGroup, PostCommand
+# probed; ShowMessageBox records the text (pointer, length, capacity and
+# characters, not the allocator byte) and makes its buffer shared now and
+# then (count 0, 1, 5 or 0xff: the split path). Exempt (unreachable): the
+# first temporary's delete (0x4434cc: the text still shares its buffer),
+# the _Eos after erase(0, npos) (0x44357c: _Grow(0) returns false) and the
+# final count decrement (0x44359f: the split leaves the text unshared).
+def p2_mb_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(4, WORLD_BASE + 0x900, 4), (0x904, 0x40 - 4, 4), (0x44, FAKE_VTABLE, 4),
+            (0xc8, WORLD_BASE + 0x2000, 4), (0x2014, rng.choice([0, 1, 0x80]), 1)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def p2_mb_message_record(machine, ecx, args):
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(args[0] + 4, 12)))
+    chars = bytes(machine.guest_read(ptr, length)) if ptr else b""
+    return ("text", ptr, length, res, chars, args[1])
+
+
+def p2_mb_message_effect(machine, ecx, args, h):
+    ptr = struct.unpack("<I", bytes(machine.guest_read(args[0] + 4, 4)))[0]
+    if ptr:
+        machine.guest_write(ptr - 1, bytes([(0, 1, 5, 0xff)[h % 4]]))
+
+
+def p2_mb_group_record(machine, ecx, args):
+    return ("local" if LM_STACK[0] <= args[0] < LM_STACK[1] else args[0], args[1])
+
+
+SPECS += [
+    Spec("LobbyDialog_ShowLobbyMessage", 0x00443340, "thiscall", [anything], presets=p2_mb_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x00601270: (0, "thiscall", lambda h: 3 if h % 2 else h & 0xFFFFFFFF),
+                  0x00452390: (2, "thiscall", "probe", None, p2_mb_group_record),
+                  0x004373c0: (0, "thiscall", lambda h: h & 0x1FF),
+                  0x005dac50: (0, "thiscall", "probe"), 0x00416140: (2, "thiscall", "probe"),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", p2_mb_message_effect, p2_mb_message_record)},
+         exempt_blocks=(0x4434cc, 0x44357c, 0x44359f)),
+]
+
+
+# -- r18-part2: LobbyDialog_JoinGroupAt (lobby_dialog_join_group.cpp). The
+# dialog at world 0: shared data +0xc8 -> +0x2000, the group vector's block
+# (+0x5da8 + 8) at +0x3000; TextAddress gives 0 or a text at +0x2800 (as
+# p2_mb_presets). Callees probed: the index check (0..3), GetFlag80,
+# GetDword2C (bit 0x1000 half the time), the lock, ChangeState (its local
+# password recorded without the allocator padding), ShowMessageBox (as for
+# ShowLobbyMessage) and ShowMessageBox3 (both strings recorded field by
+# field; 1 half the time). Exempt (unreachable): the final count decrement
+# of the message text (0x442f5c: the out-of-line erase splits a shared
+# buffer first, so the count is 0 or 0xff on release).
+def p2_jg_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x5da8 + 8, WORLD_BASE + 0x3000, 4)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def p2_jg_string(machine, address):
+    allocator = bytes(machine.guest_read(address, 1))
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(address + 4, 12)))
+    return (allocator, ptr, length, res, bytes(machine.guest_read(ptr, length)) if ptr else b"")
+
+
+def p2_jg_box3_record(machine, ecx, args):
+    return (p2_jg_string(machine, args[0]), p2_jg_string(machine, args[1]), args[2])
+
+
+SPECS += [
+    Spec("LobbyDialog_JoinGroupAt", 0x00442c90, "thiscall",
+         [anything, one_of(0xFFFFFFFF, 0, 1, 2, 0x1234567, 0xFFFFFF00)], presets=p2_jg_presets, eax_mask=0,
+         callees={0x0044d600: (1, "thiscall", lambda h: h % 4), 0x005db520: (0, "thiscall", "probe"),
+                  0x0049d8f0: (0, "thiscall", lambda h: (h & 0xFFFFEFFF) | (0x1000 if h % 2 else 0)),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", p2_mb_message_effect, p2_mb_message_record),
+                  0x00496f20: (3, "thiscall", lambda h: 1 if h % 2 else h % 3, None, p2_jg_box3_record),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", None, lm_switch_record)},
+         exempt_blocks=(0x442f5c,)),
+]
+
+
+# -- r18-part2: LobbyDialog_CreateGroup (lobby_dialog_create_group.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000; TextAddress gives 0
+# or a text at +0x2800; the group's validity random; operator new
+# sometimes fails, the CCreateGroupDialog constructor probe returns the
+# block (or null) with a vbptr to the vbtable at +0x300 (ls_construct;
+# FAKE_VTABLE at block + 0x44, slot 0 the deleting destructor);
+# RunModalDialog returns 0..3. GetStateGroup's local result recorded as
+# "local"; the string arguments (ShowMessageBox, GetTexts, the manager's
+# 0x4542c0) recorded by pointer, length, capacity and characters, not the
+# allocator bytes (uninitialized frame bytes of the original). Exempt
+# (unreachable): the password's count decrement after its erase (0x4432de:
+# the out-of-line erase splits a shared buffer first).
+def p2_lcg_presets(rng, pool, args):
+    length = rng.choice([0, rng.randrange(41)])
+    text = bytes(rng.randrange(97, 123) for _ in range(length)) + b"\0"
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x304, 0x40, 4)] + [
+        (0x2800 + k, text[k], 1) for k in range(len(text))]
+
+
+def p2_lcg_three_record(machine, ecx, args):
+    return tuple(p2_jg_string(machine, a)[1:] for a in args)
+
+
+def p2_lcg_get_texts(machine, ecx, args, h):
+    # The password (second string) gets a buffer at +0x2a01 (count byte
+    # 0, 1 or 0xff): the release paths after the erase.
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x2a00, bytes([(0, 1, 0xff)[h % 3]]) + b"x" * length + b"\0")
+        machine.guest_write(args[1] + 4, struct.pack("<III", WORLD_BASE + 0x2a01, length, length))
+
+
+SPECS += [
+    Spec("LobbyDialog_CreateGroup", 0x00442fb0, "thiscall", [anything], presets=p2_lcg_presets, eax_mask=0,
+         new_fails=0.15, virtuals={0: 1},
+         callees={0x005da750: (0, "thiscall", "probe"), 0x005dac50: (0, "thiscall", "probe"),
+                  0x005db590: (1, "thiscall", "probe"), 0x005da3a0: (0, "thiscall", lambda h: h % 2),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"),
+                  0x00452390: (2, "thiscall", "probe", None, p2_mb_group_record),
+                  0x005faaa0: (2, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x2800),
+                  0x00496d50: (2, "thiscall", "probe", None, p2_mb_message_record),
+                  0x00496cd0: (1, "thiscall", lambda h: h % 4),
+                  0x0043d9a0: (3, "thiscall", "probe", ls_construct),
+                  0x0043e2c0: (3, "thiscall", "probe", p2_lcg_get_texts, p2_lcg_three_record),
+                  0x004542c0: (3, "thiscall", "probe", None, p2_lcg_three_record),
+                  0x00610960: (1, "thiscall", "throw")},
+         exempt_blocks=(0x4432de,)),
+]
+
+
+# -- r18-part2: LobbyDialog_OnZoneButton (lobby_dialog_zone_button.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000, option mask
+# +0x5e9c random; the four buttons' vbptrs (+0xfb4, +0x1048, +0x10dc,
+# +0x1170) lead to vbtables at +0x6000 + 8k ([1] = 0x10 + 8k); the argument
+# is one of their elements or anything. The CLock constructor probe stores
+# a value in the lock's first dword (4 or random: the state for an unknown
+# button); ChangeState's local text recorded without its allocator byte
+# and given a buffer at +0x3001 now and then (count 0, 1 or 0xff: the
+# inlined split, erase and release). Exempt (unreachable): the _Eos after
+# erase(0, npos) (0x442723: _Grow(0) returns false) and the final count
+# decrement (0x442753: the split leaves the text unshared); the third
+# button's null check (0x44253e: this + 0x10d8 is never 0); the release of
+# the temporary built from "" (0x442636..0x44264a: always empty); the
+# padding after the ret (0x4427ba).
+P2_ZONE_BUTTONS = (0xfb0, 0x1044, 0x10d8, 0x116c)
+
+
+def p2_zone_presets(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4)]
+    for k, offset in enumerate(P2_ZONE_BUTTONS):
+        out += [(offset + 4, WORLD_BASE + 0x6000 + 8 * k, 4), (0x6004 + 8 * k, 0x10 + 8 * k, 4)]
+    return out
+
+
+def p2_zone_lock(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", 4 if h % 3 == 0 else h & 0xFFFFFFFF))
+
+
+def p2_zone_change_state(machine, ecx, args, h):
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x3000, bytes([(0, 1, 0xff)[(h >> 4) % 3]]) + b"y" * length + bytes(1))
+        machine.guest_write(args[2] + 4, struct.pack("<III", WORLD_BASE + 0x3001, length, length))
+
+
+SPECS += [
+    Spec("LobbyDialog_OnZoneButton", 0x004424a0, "thiscall",
+         [one_of(*[WORLD_BASE + offset + 4 + 0x10 + 8 * k for k, offset in enumerate(P2_ZONE_BUTTONS)],
+                 WORLD_BASE + 0x1234)],
+         presets=p2_zone_presets,
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
+                  0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
+                  0x005dac50: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)},
+         exempt_blocks=(0x442723, 0x442753, 0x44253e, 0x442636, 0x442640, 0x442644, 0x44264a, 0x4427ba)),
+]
+
+
+# -- r18-part2: LobbyDialog_OpenPrivateChat (lobby_dialog_private_chat.cpp).
+# The dialog at world 0; the three slots (+0x5e70..) free (-1) or taken;
+# `waiting` with a low byte 0 or 1 (the callers'; another index would read
+# past the local array). CTextView::SetText probed, its string recorded by
+# allocator byte, length, capacity and characters (not the padding after
+# the allocator byte, nor the frame-own buffer address); the assertion ends
+# the run. The real eh_vector iterators and string code run. Exempt
+# (unreachable): the copy into the "" temporary and its release
+# (0x44ac1f, 0x44ac6b..0x44ac7f: "" never gets a buffer) and the branches
+# for a null text constant (0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82).
+def p2_chat_presets(rng, pool, args):
+    return [(0x5e70 + 4 * k, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.getrandbits(32)]), 4) for k in range(3)]
+
+
+def p2_chat_set_text(machine, ecx, args):
+    allocator = bytes(machine.guest_read(args[0], 1))
+    ptr, length, res = struct.unpack("<III", bytes(machine.guest_read(args[0] + 4, 12)))
+    return (allocator, length, res, bytes(machine.guest_read(ptr, length)) if ptr else b"")
+
+
+SPECS += [
+    Spec("LobbyDialog_OpenPrivateChat", 0x0044aba0, "thiscall", [anything, one_of(0, 1, 0x100, 0xFFFFFF01)],
+         presets=p2_chat_presets,
+         callees={0x00420890: (1, "thiscall", "probe", None, p2_chat_set_text),
+                  0x006119b0: (1, "thiscall", "throw")},
+         exempt_blocks=(0x44ac1f, 0x44ac6b, 0x44ac75, 0x44ac79, 0x44ac7f, 0x44ac8a, 0x44acab, 0x44ad61, 0x44ad82)),
+]
+
+
+# -- r18-part2: CLobbyDialog_SetZone (lobby_dialog_set_zone.cpp). The dialog
+# at world 0: the element container +0x44 has FAKE_VTABLE (slot 3: find,
+# its element and result by contents), its count +0x58 zero or not; the
+# parts' vbptrs (+0x2b0, +0x170, +0xd0, +0x210, +0x350, +0x3f0, +0x2a60)
+# lead to vbtables at +0x3000 + 8k (displacement 0x10); the chat edit's
+# element (+0x2a70) has FAKE_VTABLE + 0x100 (its slot 3, one argument).
+# ShowChild, Clear, SetText (the string by allocator byte and fields) and
+# SetButtonPressed are probed; SetText gives the text a buffer at +0x3101
+# now and then (count 0, 1 or 0xff: the split and the inlined erase).
+# Exempt (unreachable): the parts' null checks (0x447f29, 0x447fd6,
+# 0x447fff, 0x44802e, 0x44825b: this + offset is never 0), the release of
+# the temporary built from "" (0x44813e..0x448152) and the _Eos after
+# erase(0, npos) (0x4481ce: _Grow(0) returns false).
+P2_ZONE_PARTS = (0x2ac, 0x16c, 0xcc, 0x20c, 0x34c, 0x3ec, 0x2a5c)
+
+
+def p2_set_zone_presets(rng, pool, args):
+    out = [(0x44, FAKE_VTABLE, 4), (0x58, rng.choice([0, 1, rng.getrandbits(32)]), 4),
+           (0x2a70, FAKE_VTABLE + 0x100, 4)]
+    for k, offset in enumerate(P2_ZONE_PARTS):
+        out += [(offset + 4, WORLD_BASE + 0x3000 + 8 * k, 4), (0x3004 + 8 * k, 0x10, 4)]
+    return out
+
+
+def p2_set_zone_text(machine, ecx, args, h):
+    if h % 3:
+        length = 1 + h % 9
+        machine.guest_write(WORLD_BASE + 0x3100, bytes([(0, 1, 0xff)[(h >> 4) % 3]]) + b"z" * length + bytes(1))
+        machine.guest_write(args[0] + 4, struct.pack("<III", WORLD_BASE + 0x3101, length, length))
+
+
+SPECS += [
+    Spec("CLobbyDialog_SetZone", 0x00447f00, "thiscall", [one_of(0, 1, 2, 3, 4, 5, 6, 7, 0x103, 0xFFFFFFFF)],
+         presets=p2_set_zone_presets, eax_mask=0,
+         virtuals={0x0c: (3, {0: 4, 2: 4}), 0x10c: (1, {})},
+         callees={0x00417090: (2, "thiscall", "probe"), 0x00420730: (0, "thiscall", "probe"),
+                  0x00418b40: (1, "thiscall", "probe", p2_set_zone_text, p2_chat_set_text),
+                  0x00447ec0: (3, "stdcall", "probe")},
+         exempt_blocks=(0x447f29, 0x447fd6, 0x447fff, 0x44802e, 0x44825b, 0x44813e, 0x448148, 0x44814c, 0x448152,
+                        0x4481ce)),
+]
+
+
+# -- r18-part2: LobbyDialog_OnOptionBox (lobby_dialog_option_box.cpp). The
+# dialog at world 0: shared data +0xc8 -> +0x2000, mask +0x5e9c random; the
+# nine check boxes (+0x4d28 + 0x80 k) and the none/all buttons (+0x51a8,
+# +0x5228) have vbptrs to vbtables at +0x6000 + 8k (displacement 0x10); the
+# argument is one of their elements or anything. Every callee is probed
+# (__RTDynamicCast cdecl, Lobby_SetFlagBits stdcall). Exempt
+# (unreachable): the parts' null checks (0x444b8e, 0x444d03, 0x444d44,
+# 0x444d89: this + offset is never 0).
+P2_OPTION_PARTS = tuple(0x4d28 + 0x80 * k for k in range(9)) + (0x51a8, 0x5228)
+
+
+def p2_option_presets(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4), (0x5e9c, rng.getrandbits(10), 4)]
+    for k, offset in enumerate(P2_OPTION_PARTS):
+        out += [(offset + 4, WORLD_BASE + 0x6000 + 8 * k, 4), (0x6004 + 8 * k, 0x10, 4)]
+    return out
+
+
+SPECS += [
+    Spec("LobbyDialog_OnOptionBox", 0x00444b40, "thiscall",
+         [one_of(*[WORLD_BASE + offset + 4 + 0x10 for offset in P2_OPTION_PARTS], WORLD_BASE + 0x1234)],
+         presets=p2_option_presets,
+         callees={0x0061f9f0: (5, "cdecl", "probe"), 0x0041a9a0: (0, "thiscall", "probe"),
+                  0x0041aa20: (1, "thiscall", "probe"), 0x00444b00: (3, "stdcall", "probe"),
+                  0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: (0, "thiscall", "probe"), 0x00457030: (1, "thiscall", "probe"),
+                  0x00413b70: (1, "thiscall", "probe")},
+         exempt_blocks=(0x444b8e, 0x444d03, 0x444d44, 0x444d89)),
 ]
