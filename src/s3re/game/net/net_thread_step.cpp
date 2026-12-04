@@ -20,7 +20,7 @@
 //   (MessageQueue::Pop 0x430980), with a size (byte 2) whose dword count
 //   (size >> 2) is 2 or more the rest of the message, into a 100-dword
 //   buffer; by type (byte 0): 5 MarkPlayerAndUpdate 0x46c6c0, 6
-//   CNetThread::SendToPlayerMask 0x46c6e0, 0x20 Net_sub_46c170, 0x21 Net_sub_46c3d0 (each with
+//   CNetThread::SendToPlayerMask 0x46c6e0, 0x20 CNetThread::HandleTickMessage 0x46c170, 0x21 Net_sub_46c3d0 (each with
 //   the message); else Win32::ThrowAssertmentFailed("Ungültige
 //   Logiknachricht", "E:\Siedler3\Dirk\Net.cpp", 499). EAX: Step ignores it.
 // CNetThread::ReceivePackets (0x0046ada0; was Net_sub_46ada0): while the
