@@ -643,6 +643,7 @@ add_library(s3re SHARED
     game/framework/win32_cdaudio_init.cpp
     game/net/lobby_read_text_list.cpp
     game/net/lobby_read_dword_list.cpp
+    game/net/protocol_player_index_copy.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
