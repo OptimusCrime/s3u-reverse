@@ -1533,4 +1533,6 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+// r18-part7: CLMGeneric::ReadDwordList 0x603580 (net/lobby_read_dword_list.cpp)
+inline constexpr GameText kSizeIsDwords{0x7a390c};  // "(GetSize () - sizeof (MsgHeader)) % sizeof (unsigned int) == 0"
 }  // namespace s3re::game::texts
