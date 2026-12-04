@@ -43,7 +43,7 @@ constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;  // NetPendingPacket::IsA
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;        // GetMemberDword2C: the packet's send time
 constexpr std::uintptr_t kAcknowledge = 0x0049d890;     // NetPendingPacket::Acknowledge(player)
 constexpr std::uintptr_t kFreeData = 0x0049d870;        // NetPendingPacket::FreeData
-constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // Net_sub_46ec90(player, ping ms)
+constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // CNetThread::OnPingTimeReceived(player, ping ms) (ours)
 constexpr std::uint32_t kFindSlot = 3;
 constexpr std::uint32_t kFindExact = 1;
 

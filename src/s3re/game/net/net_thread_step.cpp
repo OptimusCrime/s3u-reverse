@@ -37,7 +37,7 @@
 //   2, while below size) go by type (byte 0) to: 6 PassToLogic 0x46c8b0,
 //   0x10 NoOp_ret8 0x45c380, 0x13 CNetThread::OnNetAcknowledge 0x46d190, 0x16 CNetThread::OnNetNewHost 0x46d6a0,
 //   0x17 CNetThread::OnMaxExecuteTo 0x46d7c0, 0x20 OnNetCurrentStep 0x46d610, 0x21
-//   Net_sub_46c8d0 (message, i); 0x11 CNetThread::OnNetExecuteTo 0x46d370, 0x12 OnNetAnnounce
+//   CNetThread::OnNetRequest 0x46c8d0 (message, i); 0x11 CNetThread::OnNetExecuteTo 0x46d370, 0x12 OnNetAnnounce
 //   0x46cbd0, 0x18 CorrectExecuteTo 0x46d820, 0x22 PostStatus 0x46db40
 //   (message); others: the log "Invalid NetMessage %i" and the packet's
 //   end. A wrong CRC: +0x60 += 1 and ReportBadPacket(i). EAX: Step ignores

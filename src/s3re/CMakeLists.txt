@@ -553,6 +553,7 @@ add_library(s3re SHARED
     game/net/net_thread_acknowledge.cpp
     game/net/net_thread_execute_to.cpp
     game/net/net_thread_ping.cpp
+    game/net/net_thread_request.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp
