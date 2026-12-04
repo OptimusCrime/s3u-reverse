@@ -372,6 +372,7 @@ add_library(s3re SHARED
     game/ui/game_settings_ids.cpp
     game/ui/game_settings_counts.cpp
     game/ui/game_settings_request_stamp.cpp
+    game/ui/game_settings_player_update.cpp
     game/ui/game_teams.cpp
     game/ui/screen_element.cpp
     game/ui/ui_button_scroll.cpp
