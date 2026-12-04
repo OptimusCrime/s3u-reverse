@@ -332,3 +332,6 @@ LOGBOOK session entry).
   function (the strings are destroyed before it returns; MSVC 6's
   allocator is never read), so nothing is masked; rule "Uninitialized
   stack data in general" (docs/reimplementation_notes.md).
+- **Lobby_ShowMessage90159 0x439f40 (netdialogs-r17):** the same for its
+  local message string and the two temporaries (`[esp+0Fh]` copied into
+  each): 0 in ours, never read, nothing masked.

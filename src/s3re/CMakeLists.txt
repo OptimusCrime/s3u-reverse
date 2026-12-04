@@ -421,6 +421,8 @@ add_library(s3re SHARED
     game/ui/briefing_audio.cpp
     game/ui/string_dict_iter_value.cpp
     game/ui/message_box_ok.cpp
+    game/ui/main_menu_credits.cpp
+    game/ui/lobby_message_functor.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp
