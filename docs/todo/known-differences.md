@@ -508,3 +508,8 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **CConsoleThread::CheckWinsock 0x4116c0 (r19-part1):** the local
+  CSocketAddress(0, 0) temporary's sin_zero bytes (+0x0c..+0x13) are
+  never set by its constructor; the original copies its uninitialized
+  frame bytes into the address passed to bind, ours zeros. bind ignores
+  sin_zero; the test compares the rest of the sockaddr.
