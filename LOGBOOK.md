@@ -27,11 +27,14 @@ reported with 1 case in lobby-r17; `--self-test`'s `WrongDescribe` fails
 on a missing symbol).
 
 **Budget (user, 2026-12-04): tokens no longer limited; as many parallel
-agents as reasonable.** Round 17 (seven agents) is merged with a full
-`--test` (1713/1713). Round 18 (seven agents, `wip/r18-part1..7`, from
-272f657) works on the last 214 classified game functions, split by
-address into seven lists; merge it, build, `--test`. Then the cleanup
-phase with the complete evidence set.
+agents as reasonable.** Rounds 17 and 18 (seven agents each) are merged.
+Round 19 (seven agents, `wip/r19-part1..7`, from 26e1b0a) works on the
+last 142 classified/unverified game functions (all large: dialog
+constructors with many EH states, lobby vfNN_sub48 handlers, FTP thread,
+console startup), split by address into seven lists; merge it, build,
+`--test`. Left original on purpose: CNetBounceThread::Step 0x46f6f0
+(unverified, needs a whole-game replay). Then the cleanup phase with the
+complete evidence set.
 
 **Decided 2026-12-04 (user):** uninitialized stack data may be replaced by
 a fixed value under documented conditions, and the scene kit
@@ -110,6 +113,29 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-04 (65, part 2): round 18 (seven agents), merged; round 19 started
+
+Round 18 from 272f657 on the last 214 classified game functions, split
+by address: part1 7 (ParseCommandLine, Lobby_AskSerial, the create
+dialogs' OnConfirm, CDownloadDialog::OnPoll, ApplySlotInfo), part2 9
+(CLobbyManager::Start / UpdateGameGroup, lobby dialog handlers), part3
+12 (CNetThread SendStepMessages / Bundle* / CheckPlayersOverdue /
+OnLogicRequest, Menus::CNetThread Enter/LeaveSession, ConnectToLobby),
+part4 11 (CNetThread / CNetSession lockstep message handlers,
+SyncPlayerList, BecomeHost, CCampaignEndDialog), part5 7 (CDirectPlay
+EnumSessions / GetPlayers / CollectSession, ReadNetPlayerData), part6 11
++ 1 unverified (CLobbySession vfNN_sub48 handlers with a shared ASSERT /
+unwind helper in lobby_text_reply.cpp; vf18_sub48 0x5d2420 unverified:
+its scene test hung after 116 cases), part7 15 (protocol readers,
+CPlayerIndex copy / assign, UpdatePlayers, CCDAudio::Init,
+ReceivedOpenConnection now verified). Merge fixes: kLpNew declared twice,
+a use-before-declaration in a test, duplicate functions.csv rows from a
+union merge, duplicated constants in menu_net_thread.cpp; the union
+merge script now closes a specs block before the next one. Missing
+inventory rows 0x439c20 / 0x439f30 (backlog ui.md). Evidence: Debug
+build; full `--test` started on the merge. 14,468 verified (86.07 %
+excluding the platform library, 80.94 % of those bytes).
 
 ### 2026-12-04 (65): round 17 (seven agents), merged; round 18 started
 
