@@ -6,7 +6,7 @@
 //   player) ret 8, the handler of net message 0x17: with debug logging
 //   "NET: MaxExecuteToReceived: %u, %u" (message +4, +8); per player:
 //   max_execute_received = 1, max_execute_to = message +4, player_steps =
-//   message +8; then Net_sub_46f250. EAX: its (the callers pass it on).
+//   message +8; then CNetThread::BroadcastCorrectExecuteTo 0x46f250. EAX: its (the callers pass it on).
 // CNetThread::OnNetNewHost (0x0046d6a0; was Net_sub_46d6a0): (message,
 //   player) ret 8, the handler of net message 0x16: a MaxExecuteTo message
 //   {0x17, 0, 12, 0; last_step; player_steps[local_index]} on the stack;
@@ -80,7 +80,7 @@ namespace {
 using net::kNetPlayers;
 using net::NetThread;
 
-constexpr std::uintptr_t kNet46f250 = 0x0046f250;           // Net_sub_46f250
+constexpr std::uintptr_t kNet46f250 = 0x0046f250;           // CNetThread::BroadcastCorrectExecuteTo (ours)
 constexpr std::uintptr_t kOnMaxExecuteTo = 0x0046d7c0;      // CNetThread::OnMaxExecuteTo (ours, below)
 constexpr std::uintptr_t kSessionHostRecord = 0x00471590;   // Net_sub_471590 (the session's player record)
 constexpr std::uintptr_t kSettingsPlayerIndex = 0x00434ec0;  // GameSetup_sub_434ec0 (index of a net id; -1: none)
