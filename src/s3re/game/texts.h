@@ -1612,4 +1612,15 @@ inline constexpr GameText kLogChatResponse{0x7a1fa0};  // "LOB: Chat Response: %
 inline constexpr GameText kLogConnectionClosed{0x7a1cc0};  // "ConnectionClosed %s %i %i" (CLobbySession::OnConnectionClosed)
 inline constexpr GameText kMapSubfolder{0x69e7d4};  // "\Map\" (CMainMenu::OnTutorialButton's map path)
 inline constexpr GameText kLpMap{0x69e7dc};         // "lpMap" (CMainMenu::OnTutorialButton's out-of-memory check)
+// r19-part7: Lobby::CLMMessageBlock::GetMessages 0x601810 (protocol_block_messages.cpp)
+inline constexpr GameText kDataLengthRoomForHeader{0x7a3788};  // "data.Length () - iPos >= 4"
+inline constexpr GameText kInvalidMessageLengthNoHeader{0x7a374c};  // "Ungültige Länge der Nachricht (kein Platz für Header) %i %i"
+inline constexpr GameText kPosWithinDataLength{0x7a3734};  // "iPos <= data.Length ()"
+inline constexpr GameText kLobInvalidMessageLength{0x7a36ec};  // "LOB: Ungültige Länge der Nachricht"
+inline constexpr GameText kLobMessageIdSize{0x7a36d4};  // "LOB: Message %i Size %i"
+inline constexpr GameText kLobMessageDumpFollows{0x7a36ac};  // "LOB: Nun folgt ein Dump der Nachricht"
+inline constexpr GameText kLobDumpByte{0x7a36a0};  // "DUMP: %i %x"
+// r19-part7: CPlayerProtocol::ReceivedAcknowledge 0x6051d0 (protocol_received_ack.cpp)
+inline constexpr GameText kNonAckContainsMsgid{0x7a3c8c};  // "vNonAckMessages.contains (msgid)"
+inline constexpr GameText kInvalidId{0x7a3c7c};  // "Ungültige ID %i"
 }  // namespace s3re::game::texts
