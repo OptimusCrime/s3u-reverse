@@ -18,7 +18,7 @@
 //   0x434cd0 (resize 0x437fe0(0), DwordVector_Assign 0x463ab0; the
 //   temporary: vtable 0x6559f8, 0x414590). For each index i < length: id
 //   (IndexCheck); when +0x23d[id] is set, +0x251[id] is not and id !=
-//   +0x9c: Net_sub_46b5d0(id, &message, flag dword, &buffer). (Inlined
+//   +0x9c: CNetThread::BundleNetDataServer 0x46b5d0(id, &message, flag dword, &buffer). (Inlined
 //   bounds checks with unreachable fallbacks, as in CheckPlayersOverdue.)
 //   Finally the local vector destroyed inline (vtable 0x655a5c, the empty
 //   hook 0x59f200 and operator delete of a block).
@@ -58,7 +58,7 @@ constexpr std::uintptr_t kFillPingInfo = 0x0046bfe0;        // CNetThread::FillP
 constexpr std::uintptr_t kPostStatus = 0x0046db40;          // CNetThread::PostStatus(buffer)
 constexpr std::uintptr_t kStepBase = 0x0046dc60;            // Net_sub_46dc60
 constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(message)
-constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // Net_sub_46b5d0(id, message, flag, buffer)
+constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
 constexpr std::uintptr_t kSendClient = 0x0046b940;          // Net_sub_46b940(0, buffer)
 
 constexpr std::uint32_t kLocalCapacity = 10;
@@ -253,7 +253,7 @@ std::uint32_t __fastcall MessageStub(std::uint32_t self, void*, std::uint32_t me
                                    *reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(message + 8)), 0};
     return kit::Record(static_cast<std::uint32_t>(kSendMessage46d370), self, args, 2, false);
 }
-// Net_sub_46b5d0(id, message, flag, buffer): the flag's low byte only.
+// CNetThread::BundleNetDataServer(id, message, flag, buffer): the flag's low byte only.
 std::uint32_t __fastcall SendToPlayerStub(std::uint32_t self, void*, std::uint32_t id, std::uint32_t message,
                                           std::uint32_t flag, std::uint32_t buffer) {
     const std::uint32_t args[5] = {id, Hash(message, 8), flag & 0xff, kit::Normalize(buffer), 0};

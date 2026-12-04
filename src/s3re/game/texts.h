@@ -1536,4 +1536,6 @@ inline constexpr GameText kNetOnLogicCurrentStep{0x69cb80};  // "NET: OnLogicCur
 inline constexpr GameText kNetOnLogicRequest{0x69cbd4};      // "NET: OnLogicRequest %i %i"
 inline constexpr GameText kNetLogicRequestBuffered{0x69cba4};  // "NET: LogicRequest buffered due to TTP"
 inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-of-memory assertion text)
+inline constexpr GameText kNetUnsentAnnounces{0x69cb0c};  // "NET: Did not send %i accounces"
+inline constexpr GameText kNetBundleServerLog{0x69cad8};  // "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"
 }  // namespace s3re::game::texts
