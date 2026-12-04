@@ -22,14 +22,25 @@
 //   AttachNetPlayer(the first one's network id (getter 0x49f4d0), the
 //   player's id, player, 0) (0x49f190); EAX: its. Caller: CNetSession's
 //   slot 3 (0x470490) on a client, with the player made by 0x5bd080.
+// GameSettings::DestroyPlayer (0x00434a00; was GameSetup_sub_434a00) (id,
+//   flag) ret 8, under the lock: the setup index found as in
+//   UpdatePlayerFromNet (-1: none), DebugLog("PARAMS: DestroyPlayer %i %i
+//   %i", id, index, flag & 0xff); then with the flag the setup (inlined
+//   operator[] growing through resize 0x437820) gets SetType(3) (0x49f360),
+//   without it the setup (inlined operator[] growing inline: copy 0x49eaf0,
+//   destroy 0x49ec80) gets SetType(0). EAX: ~CLock's. Callers: CNetSession
+//   slots 4 and 7 (0x470980, 0x470b40).
 //
 // Known difference (as elsewhere): an exception in a callee leaves the
 // local setup undestroyed (the original's EH frame destroys it).
 
+#include "game/debug_log.h"
+#include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
@@ -54,6 +65,10 @@ constexpr std::uintptr_t kIndexCheck = 0x00437950;     // WCValOrderedVector<CPl
 constexpr std::uintptr_t kGetMember4 = 0x00618250;     // Folded_GetMember4 (the setup's id04)
 constexpr std::uintptr_t kGetNetId = 0x0049f4d0;       // GetMemberDword10 (the setup's network id)
 constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // GamePlayerSetup::AttachNetPlayer
+constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;       // GamePlayerSetup(const&)
+constexpr std::uintptr_t kSetType = 0x0049f360;         // GamePlayerSetup::SetType
+constexpr std::uint32_t kTypeHuman = 0;
+constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
 constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
 constexpr std::uint32_t kFirstOccurrence = 1;
 constexpr std::int32_t kNotFound = -1;
@@ -83,7 +98,46 @@ std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
     return Setups(self)->data + static_cast<std::uint32_t>(index) * sizeof(GamePlayerSetup);
 }
 
+// The index of the setup made for `id`, found through the vector's slot 3
+// (-1: none or an empty vector); the local setup destroyed.
+std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
+    alignas(4) std::uint8_t local[sizeof(GamePlayerSetup)];
+    reinterpret_cast<Member1>(kSetupConstruct)(Word(local), nullptr, id);
+    std::int32_t found = 0;
+    std::int32_t index = kNotFound;
+    if (self->player_setups.length != 0) {
+        const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(self->player_setups.vtable));
+        if (vtable[kFindSlot](&self->player_setups, nullptr, local, kFirstOccurrence, &found) != 0) {
+            index = found;
+        }
+    }
+    reinterpret_cast<Member0>(kSetupDestruct)(Word(local), nullptr);
+    return index;
+}
+
 }  // namespace
+
+std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
+using DestroyFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag);
+S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, DestroyFn, Original_GameSettings_DestroyPlayer,
+          GameSettings_DestroyPlayer);
+
+// Purpose: A network player left the game setup: its slot is marked (type
+// 3 with the flag, probably "left"; otherwise reset to an open human slot).
+std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
+    std::uint32_t lock = 0;
+    reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
+    const std::int32_t index = FindSetup(self, id);
+    GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
+    if (flag & 0xff) {
+        reinterpret_cast<Member1>(kSetType)(SetupAddress(self, SetupIndex(self, index)), nullptr, kTypeLeft);
+    } else {
+        const std::uintptr_t setup =
+            InlinedVectorAt<sizeof(GamePlayerSetup), kSetupCopy, kSetupDestruct>(Setups(self), index);
+        reinterpret_cast<Member1>(kSetType)(setup, nullptr, kTypeHuman);
+    }
+    return reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
+}
 
 std::uint32_t __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void* edx, std::uintptr_t player);
 using AttachFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uintptr_t player);
@@ -126,17 +180,7 @@ S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, UpdateFn, Original_GameS
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
-    alignas(4) std::uint8_t local[sizeof(GamePlayerSetup)];
-    reinterpret_cast<Member1>(kSetupConstruct)(Word(local), nullptr, id);
-    std::int32_t found = 0;
-    std::int32_t index = kNotFound;
-    if (self->player_setups.length != 0) {
-        const auto* vtable = reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(self->player_setups.vtable));
-        if (vtable[kFindSlot](&self->player_setups, nullptr, local, kFirstOccurrence, &found) != 0) {
-            index = found;
-        }
-    }
-    reinterpret_cast<Member0>(kSetupDestruct)(Word(local), nullptr);
+    const std::int32_t index = FindSetup(self, id);
     reinterpret_cast<Member0>(kReadNetData)(SetupAddress(self, SetupIndex(self, index)), nullptr);
     if (reinterpret_cast<Member0>(kIsHost)(Word(self), nullptr) & 0xff) {
         const std::int32_t from = SetupIndex(self, index);
@@ -165,6 +209,7 @@ using kit::kThis;
 
 constexpr std::size_t kSetupBlock = 0x2000;   // up to 6 setups (0xcc each)
 constexpr std::size_t kVectorTable = 0x2600;  // the player vector's vtable (4 slots)
+constexpr std::size_t kNewSetup = 0x2a00;     // operator new's block (one setup)
 constexpr std::uint32_t kFindId = kit::kVirtual3Id + 4 * kFindSlot;
 constexpr std::uint32_t kNotifyId = kit::kVirtualId + 4;
 
@@ -207,6 +252,8 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
             return g_choices.host;
         case kRequestedRace:
             return g_choices.race;
+        case msvc6::kOperatorNew:
+            return g_choices.resize != 0 ? static_cast<std::uint32_t>(kit::Current().base + kNewSetup) : 0;
         default:
             return 0x5a5a0000u ^ call.callee;
     }
@@ -227,7 +274,8 @@ void SetupAttach(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kPlayer + 8, r.Below(8));
 }
 
-int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &GameSettings_AttachNetPlayerToSlot) {
+int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &GameSettings_AttachNetPlayerToSlot,
+            DestroyFn destroy = &GameSettings_DestroyPlayer) {
     const int before = ctx.failures();
     kit::Stubs stubs;
     stubs.This<kLockConstruct, 1>()
@@ -240,7 +288,24 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = &Gam
         .This<kRequestedRace, 0>()
         .This<kSetRace, 1>()
         .This<kResolveRequests, 0>()
-        .This<kAttachNetPlayer, 4>();
+        .This<kAttachNetPlayer, 4>()
+        .This<kSetType, 1>()
+        .This<kSetupCopy, 1>()
+        .Cdecl<0x00428720, 4>()  // DebugLog (format, id, index, flag)
+        .Cdecl<msvc6::kOperatorNew, 1>()
+        .Cdecl<msvc6::kOperatorDelete, 1>();
+    kit::Compare(
+        ctx, "DestroyPlayer", cases, Setup,
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t id = r.Next32();
+            return Original_GameSettings_DestroyPlayer(reinterpret_cast<GameSettings*>(base + kThis), nullptr, id,
+                                                       r.Chance(1, 2) ? 0 : r.Next32());
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t id = r.Next32();
+            return destroy(reinterpret_cast<GameSettings*>(base + kThis), nullptr, id, r.Chance(1, 2) ? 0 : r.Next32());
+        },
+        0xffffffffu, &Effect);
     kit::Compare(
         ctx, "AttachNetPlayerToSlot", cases, SetupAttach,
         [&](std::uintptr_t base, test::Rng&) {
@@ -286,6 +351,11 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
     return GameSettings_AttachNetPlayerToSlot(self, edx, player);
 }
 
+// Wrong: the flag's whole dword tested.
+std::uint32_t __fastcall WrongDestroy(GameSettings* self, void* edx, std::uint32_t id, std::uint32_t flag) {
+    return GameSettings_DestroyPlayer(self, edx, id, flag != 0 ? 1 : 0);
+}
+
 // Wrong: the race applied without asking IsHost.
 std::uint32_t __fastcall WrongUpdate(GameSettings* self, void* edx, std::uint32_t id) {
     const std::uint32_t host = g_choices.host;
@@ -306,6 +376,9 @@ S3RE_TEST(GameSettingsPlayerUpdate_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(Compare(probe, &WrongUpdate, 3000) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe2, &GameSettings_UpdatePlayerFromNet, 3000, &WrongAttach) > 0);
+    test::Context probe3(ctx.name(), 3, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe3, &GameSettings_UpdatePlayerFromNet, 3000, &GameSettings_AttachNetPlayerToSlot,
+                        &WrongDestroy) > 0);
 }
 
 }  // namespace s3re::game
