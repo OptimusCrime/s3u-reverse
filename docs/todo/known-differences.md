@@ -502,3 +502,9 @@ LOGBOOK session entry).
 - **CNetSession::SendAliveToPlayers 0x4715b0 (r18-part4):** the type
   0x10 message's bytes +1, +3 and +5..+7 are never written by the
   original (frame bytes are sent); ours sends 0 (masked in the test).
+- **CLobbySession handlers' ASSERT(lpFrom == lpServer) allocator bytes
+  (r18-part6).** In vf35_sub48 0x5d7d60 (and the handlers built the same
+  way) the assertion's file and condition strings take their allocator
+  byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
+  stack data in general"). Only the thrower's copies (the exception
+  object) could carry them; the in-process tests stub the thrower.

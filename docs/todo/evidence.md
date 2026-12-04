@@ -173,6 +173,15 @@ LOGBOOK session entry).
   every callee, the scene kit for operator delete, a stage variable for
   the EH map's unwinding, the inlined string destruction
   DestroyStringInline) is in lobby_session_logout.cpp.
+- **Lobby handlers after r18-part6.** Done (net/lobby_text_reply.cpp):
+  vf34_sub48 0x5d8270 (the GetTextMessage reply), vf31_sub48 0x5d96b0,
+  CGroup::AddVisibleGroup 0x5db880 (was Lobby_sub_5db880). The file has
+  a reusable inlined-ASSERT helper (AssertFailed: file and condition
+  strings through two temporaries each, the 8-stage EH unwinding shared by
+  these handlers, ThrowDataError or ThrowSyncError); the other handlers
+  (vf05..vf39) have several assertions, some built with 0x401a10 /
+  0x407880 instead (a second helper variant is needed), plus CGroup
+  record work (0x5e3aa0, 0x5da8a0, 0x5dac50, 0x44d600).
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
@@ -385,3 +394,4 @@ cast within ~8 tiles of the map edge (kept).
   size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
   CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
   their string temporaries comparable).
+- CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
