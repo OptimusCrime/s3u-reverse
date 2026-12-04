@@ -207,14 +207,9 @@
   Lobby_sub_* rows 0x43a130, 0x43b488, 0x43b6ec, 0x43c670, 0x43d1e0,
   0x43e510, 0x452510, 0x4542c0, 0x454780, 0x454db0 (builds and sends a
   CLMGameDescription through many empty string temporaries), 0x4564a0,
-  0x4570f0 and 0x457790 (return a WCValVector copy built in a local
-  vector: the local's real Watcom code allocates, so the member kit needs
-  an operator new stub that hands out buffer blocks, as GetSelectedText's
-  test does), 0x457330 (CLobbyManager::MoveSelection(direction 1, 2 or
-  4): when the move is impossible it stores or searches an uninitialized
-  stack dword, which ours can't reproduce; the buttons that call it are
-  probably disabled then through GetSelectionPosition: settle and
-  document that difference before replacing it). Most build or read UI
+  (0x4570f0 MergeGroupLists, 0x457790 GetSelectedStrings and 0x457330
+  MoveSelection, 0x444580 Lobby_ToUpperCopy and 0x447c80
+  CLobbyDialog::FillGroupList were done in lobbydialogs-r17). Most build or read UI
   control trees and the lobby client's state: they want the member test
   kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).

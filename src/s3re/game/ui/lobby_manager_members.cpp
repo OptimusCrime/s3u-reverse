@@ -101,10 +101,13 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "test/scene.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <vector>
 
 namespace s3re::game::ui {
 
@@ -1543,6 +1546,993 @@ S3RE_TEST(FoldedGetMember8_MatchOriginal) {
 S3RE_TEST(FoldedGetMember8_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(CompareGetMember8(probe, &WrongGetMember8, 50) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- CLobbyManager::MoveSelection 0x457330 (lobbydialogs-r17)
+//
+//   0x00457330 MoveSelection                   (direction) ret 4: moves the
+//              selection in the entry list (+0xde4) one entry up (1), down
+//              (2) or to the last entry (4); other values: the assertion
+//              "Invalid direction" (LobbyManager.cpp line 0x3b8). The current
+//              position is the selected key's (+0xf28) index in the entries
+//              (vector find, -1 when missing or empty) or, without a key, the
+//              selected index +0xe00. Then the entry at the selected index
+//              (inline index check) is looked up in the skip list +0xe04:
+//              missing -> the new key is stored in +0xf28 (EAX the key);
+//              found -> +0xe00 = the new key's index in the entries (-1 when
+//              missing), +0xf2c = 1 (EAX the index). Callers ignore EAX.
+//
+// Known difference (docs/reimplementation_notes.md, "Uninitialized stack
+// data in general"): when the move is impossible (up at the first entry,
+// down at the last, or after the assertion's stub returned), the original
+// never writes its local `key` and then stores that stack dword into +0xf28
+// or searches the entries for it. Ours uses 0 there. The lobby dialog's
+// scroll buttons call it only when GetSelectionPosition 0x457570 says the
+// move is possible (flags 1 / 2 / 4), so the garbage path is not reached in
+// practice; even then it only changes the lobby list's selection (UI state,
+// not the simulation). The in-process test scrubs the stack and the emulator
+// starts with a zeroed stack, so both compare that path too.
+
+namespace {
+
+enum MoveDirection : std::uint32_t {
+    kMoveUp = 1,
+    kMoveDown = 2,
+    kMoveToLast = 4,
+};
+constexpr std::int32_t kInvalidDirectionLine = 0x3b8;
+constexpr std::uint32_t kEntriesBareResize = 0x00437fe0;  // watcom::PtrVector::resize_437fe0
+
+std::uint32_t FindEntry(std::uintptr_t entries, const std::uint32_t* value, std::int32_t* index) {
+    using FindFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const std::uint32_t*, std::uint32_t,
+                                              std::int32_t*);
+    const std::uint32_t vtable = Field<std::uint32_t>(entries, vec::kVtable);
+    return reinterpret_cast<FindFn*>(vtable)[vec::kSlotFind](entries, nullptr, value, 1, index);
+}
+
+// The inline index check of MoveSelection (0x4573f6.., 0x45748c..): an
+// index outside 0..length-1 becomes 0 or length-1 (with a call of the empty
+// function 0x59f200); an empty vector gets a block of one element (bare
+// resize 0x437fe0 when it has none; if that fails, index 0 as it is) and
+// one default element (slot 1, length 1).
+std::int32_t MoveSelectionIndex(std::uintptr_t entries, std::int32_t index) {
+    const std::uint32_t length = Field<std::uint32_t>(entries, vec::kLength);
+    const std::int32_t last = static_cast<std::int32_t>(length - 1);
+    if (index >= 0 && index <= last) {
+        return index;
+    }
+    if (length != 0) {
+        index = index < 0 ? 0 : last;
+        CallThis(callee::kNoOp, entries);
+        return index;
+    }
+    CallThis(callee::kNoOp, entries);
+    CallThis(callee::kNoOp, entries);
+    if (Field<std::uint32_t>(entries, vec::kCapacity) == 0 && CallThis(kEntriesBareResize, entries, 1u) == 0) {
+        return 0;
+    }
+    const std::uint32_t vtable = Field<std::uint32_t>(entries, vec::kVtable);
+    using SlotFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
+    reinterpret_cast<SlotFn*>(vtable)[vec::kSlotInsertDefault](entries, nullptr, 0);
+    Field<std::uint32_t>(entries, vec::kLength) = 1;
+    return 0;
+}
+
+}  // namespace
+
+// Purpose: Moves the lobby list's selection one entry up, one down or to
+// the last entry (the list's scroll buttons, probably also the arrow keys).
+std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*, std::uint32_t direction) {
+    const std::uintptr_t entries = self + lm::kEntries;
+    std::uint32_t key = 0;  // uninitialized in the original (see above)
+
+    // 0x457336..0x457386: the current position.
+    std::int32_t current;
+    if (Field<std::uint32_t>(self, lm::kSelectedKey) != kNone) {
+        std::int32_t found = 0;
+        if (Field<std::uint32_t>(entries, vec::kLength) != 0 &&
+            FindEntry(entries, &Field<std::uint32_t>(self, lm::kSelectedKey), &found) != 0) {
+            current = found;
+        } else {
+            current = -1;
+        }
+    } else {
+        current = Field<std::int32_t>(self, lm::kSelectedIndex);
+    }
+
+    // 0x45738b..0x457487: the new entry's key.
+    switch (direction) {
+    case kMoveDown:
+        if (static_cast<std::uint32_t>(current + 1) < Field<std::uint32_t>(entries, vec::kLength)) {
+            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, current + 1);
+            key = Field<std::uint32_t*>(entries, vec::kData)[index];
+        }
+        break;
+    case kMoveUp:
+        if (current > 0) {
+            const std::uint32_t index = CallThis(callee::kIndexCheck, entries, current - 1);
+            key = Field<std::uint32_t*>(entries, vec::kData)[index];
+        }
+        break;
+    case kMoveToLast: {
+        const std::int32_t index =
+            MoveSelectionIndex(entries, static_cast<std::int32_t>(Field<std::uint32_t>(entries, vec::kLength) - 1));
+        key = Field<std::uint32_t*>(entries, vec::kData)[index];
+        break;
+    }
+    default: {
+        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
+        reinterpret_cast<AssertFn>(callee::kThrowAssert)(texts::kInvalidDirection, texts::kLobbyManagerFile,
+                                                         kInvalidDirectionLine);
+        break;
+    }
+    }
+
+    // 0x45748c..0x45750f: is the selected entry in the skip list?
+    const std::int32_t selected = MoveSelectionIndex(entries, Field<std::int32_t>(self, lm::kSelectedIndex));
+    const std::uintptr_t list = self + lm::kEntryList;
+    Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[selected];
+    if (CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey) == 0) {
+        Field<std::uint32_t>(self, lm::kSelectedKey) = key;
+        return key;
+    }
+    // 0x457526..0x457567: select the new key's index.
+    std::int32_t found = 0;
+    std::int32_t index = -1;
+    if (Field<std::uint32_t>(entries, vec::kLength) != 0 && FindEntry(entries, &key, &found) != 0) {
+        index = found;
+    }
+    Field<std::int32_t>(self, lm::kSelectedIndex) = index;
+    Field<std::uint8_t>(self, lm::kSelectionChanged) = 1;
+    return static_cast<std::uint32_t>(index);
+}
+
+S3RE_HOOK(0x00457330, CLobbyManager_MoveSelection, Fn1, Original_CLobbyManager_MoveSelection,
+          CLobbyManager_MoveSelection);
+
+namespace {
+
+constexpr std::size_t kEntryVtable = 0x3b00;  // slot 1 the kit's, slot 3 FakeEntryFind
+
+// The entries' find (value*, mode, index*): recorded with the value by
+// contents (it lies in the caller's frame), effect as the kit's slot 3.
+std::uint32_t __fastcall FakeEntryFind(std::uintptr_t self, void*, const std::uint32_t* value, std::uint32_t mode,
+                                       std::int32_t* index) {
+    const std::uint32_t args[4] = {reinterpret_cast<std::uint32_t>(value), mode, reinterpret_cast<std::uint32_t>(index),
+                                   *value};
+    return kit::Record(kit::kVirtual3Id + 4 * vec::kSlotFind, static_cast<std::uint32_t>(self), args, 4, false);
+}
+
+void MoveSelectionSetup(test::Rng& rng, std::uint8_t* b) {
+    ManagerSetup(rng, b);
+    SmallVector(rng, b, kThis + lm::kEntries, kEntryVtable, 4, true);
+    std::uint32_t slot1;
+    std::memcpy(&slot1, b + kit::kVtable + 4, 4);
+    kit::Put(b, kEntryVtable + 4, slot1);
+    kit::Put(b, kEntryVtable + 4 * vec::kSlotFind, reinterpret_cast<std::uint32_t>(&FakeEntryFind));
+    // At most 4 entries: the real index check 0x428ee0 clamps to the length
+    // and the keys are read from the block.
+    kit::Put(b, kThis + lm::kEntries + vec::kLength, rng.Below(5));
+    for (std::uint32_t i = 0; i < 4; ++i) {
+        kit::Put(b, kBlock + 4 * i, rng.Below(3) == 0 ? i : rng.Next32());  // the entry keys
+    }
+}
+
+// Clears the stack below the caller, so that the original's uninitialized
+// key is 0 as ours.
+__declspec(noinline) void ScrubMoveStack() {
+    volatile std::uint8_t area[4096];
+    for (std::size_t i = 0; i < sizeof(area); ++i) {
+        area[i] = 0;
+    }
+}
+
+std::uint32_t Direction(test::Rng& rng) {
+    static constexpr std::uint32_t kDirections[] = {1, 2, 4, 1, 2, 4, 0, 3};
+    return kDirections[rng.Below(8)];
+}
+
+int CompareMoveSelection(test::Context& ctx, Fn1 ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<callee::kPtrVectorResize, 1>()
+        .This<kEntriesBareResize, 1>()
+        .This<callee::kSkipListFind, 1>()
+        .This<callee::kNoOp, 0>()
+        .Cdecl<callee::kOperatorNew, 1>()
+        .Cdecl<callee::kOperatorDelete, 1>()
+        .Fast<callee::kThrowAssert, 1>();
+    const bool ok = kit::Compare(
+        ctx, "MoveSelection", cases, MoveSelectionSetup,
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t direction = Direction(r);
+            ScrubMoveStack();
+            return Original_CLobbyManager_MoveSelection(base + kThis, nullptr, direction);
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t direction = Direction(r);
+            ScrubMoveStack();
+            return ours(base + kThis, nullptr, direction);
+        },
+        0xffffffffu, &Effect);
+    return ok ? 0 : 1;
+}
+
+// Wrong: "down" stops one entry early.
+std::uint32_t __fastcall WrongMoveSelection(std::uintptr_t self, void* edx, std::uint32_t direction) {
+    if (direction == kMoveDown &&
+        Field<std::int32_t>(self, lm::kSelectedIndex) + 2 == Field<std::int32_t>(self, lm::kEntries + vec::kLength)) {
+        direction = 0;
+    }
+    return CLobbyManager_MoveSelection(self, edx, direction);
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyMoveSelection_MatchOriginal) {
+    CompareMoveSelection(ctx, &CLobbyManager_MoveSelection, 3000);
+}
+
+S3RE_TEST(LobbyMoveSelection_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareMoveSelection(probe, &WrongMoveSelection, 3000) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- CLobbyManager::GetSelectedStrings 0x457790 (lobbydialogs-r17)
+//
+//   0x00457790 GetSelectedStrings              (result) ret 4: hidden result
+//              WCValOrderedVector<String>. A local string vector (0x414510,
+//              capacity 10, grow 5); when an entry is selected (+0xe00 != -1)
+//              and its key (index through 0x428ee0) is in the skip list
+//              +0xe90 (search key +0xe90+0x78, base_find 0x60bab0, done
+//              twice), the local becomes a copy of the found record's string
+//              vector (found pointer - 0x1c; the inline operator=: resize(0)
+//              0x40a580, base copy 0x40a380, grow and length). *result is
+//              built from it (0x428c10 capacity 0, assign 0x44cf10), then the
+//              local destroyed inline (bare-base vtable, the strings' deleting
+//              destructors 0x44e300(0) over `filled`, operator delete). EAX =
+//              result. (The original's SEH frame only destroys the local and
+//              the result when a callee throws; ours has no unwinding.)
+
+namespace {
+
+constexpr std::int32_t kEntryStrings = 0xe90;  // skip list: entry key -> record with a string vector
+constexpr std::int32_t kStringsBeforeFound = 0x1c;
+constexpr std::uint32_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
+constexpr std::uint32_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
+constexpr std::uint32_t kStringVectorCopy = 0x0040a380;       // WCBareVectorBase<String>::base_copy
+constexpr std::uint32_t kStringVectorBare = 0x00428c10;       // WCBareVectorBase<String>(capacity)
+constexpr std::uint32_t kStringVectorAssign = 0x0044cf10;     // WCValVector<String>::assign
+constexpr std::uint32_t kStringDelete = 0x0044e300;           // String scalar deleting destructor
+constexpr std::uint32_t kStringBytes = 16;
+constexpr std::uint32_t kLocalCapacity = 10;
+constexpr std::uint32_t kLocalGrow = 5;
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+// The selected entry's key looked up in the skip list +0xe90.
+std::uint32_t FindSelectedStrings(std::uintptr_t self) {
+    const std::uintptr_t entries = self + lm::kEntries;
+    const std::uintptr_t list = self + kEntryStrings;
+    const std::uint32_t index = CallThis(callee::kIndexCheck, entries, Field<std::uint32_t>(self, lm::kSelectedIndex));
+    Field<std::uint32_t>(list, lm::kEntryListKey) = Field<std::uint32_t*>(entries, vec::kData)[index];
+    return CallThis(callee::kSkipListFind, list, list + lm::kEntryListKey);
+}
+
+}  // namespace
+
+// Purpose: Gives a copy of the string list stored for the lobby list's
+// selected entry (probably the selected group's or player's details),
+// empty when nothing is selected.
+watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(std::uintptr_t self, void*,
+                                                                watcom::VectorBase* result) {
+    watcom::VectorBase local{};
+    CallThis(kStringVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
+    local.vtable = vtables::kWCValOrderedVector_String;
+    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1 && FindSelectedStrings(self) != 0) {
+        const std::uint32_t found = FindSelectedStrings(self);
+        std::uint32_t source = 0;
+        if (found != 0) {
+            source = found - kStringsBeforeFound;
+        } else {
+            CallThis(callee::kNoOp, self + kEntryStrings);
+        }
+        // 0x457844: the inline operator= (its self check never holds).
+        if (Address(&local) != source) {
+            if (CallThis(kStringVectorResize, Address(&local), 0u) != 0 && local.length != 0) {
+                local.length = 0;
+            }
+            CallThis(kStringVectorCopy, Address(&local), source);
+            const auto* from = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(source));
+            local.grow = from->grow;
+            local.length = local.data != 0 ? from->length : 0;
+        }
+    }
+    // 0x45788a: the result.
+    CallThis(kStringVectorBare, Address(result), 0u);
+    result->length = 0;
+    result->grow = 0;
+    result->vtable = vtables::kWCValOrderedVector_String;
+    CallThis(kStringVectorAssign, Address(result), Address(&local));
+    // 0x4578bb: the local's destructor, inline.
+    local.vtable = vtables::kWCBareVectorBase_String;
+    if (local.data != 0) {
+        CallThis(callee::kNoOp, Address(&local));
+        for (std::int32_t i = 0; i < local.filled; ++i) {
+            CallThis(kStringDelete, local.data + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
+        }
+        CallCdecl(callee::kOperatorDelete, local.data);
+    }
+    return result;
+}
+
+using StringsFn = watcom::VectorBase*(__fastcall*)(std::uintptr_t self, void* edx, watcom::VectorBase* result);
+S3RE_HOOK(0x00457790, CLobbyManager_GetSelectedStrings, StringsFn, Original_CLobbyManager_GetSelectedStrings,
+          CLobbyManager_GetSelectedStrings);
+
+namespace {
+
+constexpr std::size_t kStringsResult = 0x2d00;   // the result vector
+constexpr std::size_t kStringsRecord = 0x2c00;   // found - 0x1c: the record's string vector
+
+// The local's constructor: records the call and gives the vector a block
+// of strings (at kBlock, `filled` 0..3) or none.
+std::uint32_t __fastcall FakeStringVectorConstruct(std::uintptr_t self, void*, std::uint32_t capacity,
+                                                   std::uint32_t grow) {
+    const std::uint32_t args[2] = {capacity, grow};
+    const std::uint32_t eax = kit::Record(kStringVectorConstruct, static_cast<std::uint32_t>(self), args, 2);
+    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+    vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
+    return eax;
+}
+
+// The base copy: gives the local a block or none (as a real copy would).
+std::uint32_t __fastcall FakeStringVectorCopy(std::uintptr_t self, void*, std::uint32_t other) {
+    const std::uint32_t eax = kit::Record(kStringVectorCopy, static_cast<std::uint32_t>(self), &other, 1);
+    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+    vector->data = (eax & 2) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    return eax;
+}
+
+// The skip list's find: null in a third of the calls, else the record
+// (its string vector 0x1c before the found pointer).
+std::uint32_t StringsEffect(const kit::Call& call, const std::uint32_t* raw) {
+    if (call.callee == callee::kSkipListFind) {
+        // Both finds of one run search the same key: the same answer (a
+        // second null would crash the original as ours).
+        std::uint32_t hash = 0x9e3779b9u ^ call.args[0];
+        hash = hash * 31 + *reinterpret_cast<const std::uint32_t*>(raw[0]);
+        if (hash % 3 == 0) {
+            return 0;
+        }
+        return static_cast<std::uint32_t>(kit::Current().base + kStringsRecord + kStringsBeforeFound);
+    }
+    return Effect(call, raw);
+}
+
+void StringsSetup(test::Rng& rng, std::uint8_t* b) {
+    EntriesSetup<false>(rng, b);
+    kit::Put(b, kStringsRecord + 0x14, rng.Below(5));     // length
+    kit::Put(b, kStringsRecord + 0x18, rng.Below(9));     // grow
+}
+
+int CompareSelectedStrings(test::Context& ctx, StringsFn ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<callee::kPtrVectorResize, 1>()
+        .This<callee::kSkipListFind, 1>()
+        .This<callee::kNoOp, 0>()
+        .This<kStringVectorResize, 1>()
+        .This<kStringVectorBare, 1>()
+        .This<kStringVectorAssign, 1>()
+        .This<kStringDelete, 1>()
+        .Cdecl<callee::kOperatorNew, 1>()
+        .Cdecl<callee::kOperatorDelete, 1>();
+    test::PatchJump(kStringVectorConstruct, reinterpret_cast<const void*>(&FakeStringVectorConstruct));
+    test::PatchJump(kStringVectorCopy, reinterpret_cast<const void*>(&FakeStringVectorCopy));
+    const bool ok = kit::Compare(
+        ctx, "GetSelectedStrings", cases, StringsSetup,
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
+            ScrubMoveStack();
+            return Address(Original_CLobbyManager_GetSelectedStrings(base + kThis, nullptr, result));
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
+            ScrubMoveStack();
+            return Address(ours(base + kThis, nullptr, result));
+        },
+        0xffffffffu, &StringsEffect);
+    test::UnpatchJump(kStringVectorConstruct);
+    test::UnpatchJump(kStringVectorCopy);
+    return ok ? 0 : 1;
+}
+
+// Wrong: the copy keeps the local's grow.
+watcom::VectorBase* __fastcall WrongSelectedStrings(std::uintptr_t self, void* edx, watcom::VectorBase* result) {
+    watcom::VectorBase* r = CLobbyManager_GetSelectedStrings(self, edx, result);
+    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1) {
+        r->grow ^= 1;
+    }
+    return r;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbySelectedStrings_MatchOriginal) {
+    CompareSelectedStrings(ctx, &CLobbyManager_GetSelectedStrings, 3000);
+}
+
+S3RE_TEST(LobbySelectedStrings_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareSelectedStrings(probe, &WrongSelectedStrings, 300) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- CLobbyManager::MergeGroupLists 0x4570f0 (lobbydialogs-r17)
+//
+//   0x004570f0 MergeGroupLists                 (result) ret 4: hidden result
+//              WCValSortedVector<CGroup>. A local sorted group vector
+//              (0x458500, capacity 10, grow 5); for each group of the vector
+//              +0x6c8 (index check 0x44d600) every element of its vector +0xb8
+//              (CGroup::GetVectorB8 0x5db540, re-read per element; inline
+//              index check with the bare resize 0x44e400) is inserted into the
+//              local at its sorted place (the local's find slot 3 with mode 3
+//              when it is not empty, then insertAt 0x4591f0). *result is built
+//              from the local (0x4586f0 capacity 0, copy part 0x44e5b0, grow
+//              and length), then the local destroyed inline (bare-base vtable,
+//              the groups' virtual deleting destructors (0) over `filled`,
+//              operator delete). EAX = result. (No unwinding, as
+//              GetSelectedStrings.)
+
+namespace {
+
+constexpr std::uint32_t kGroupVectorConstruct = 0x00458500;  // WCVectorBase<CGroup>(capacity, grow)
+constexpr std::uint32_t kGroupIndexCheck = 0x0044d600;       // WCValOrderedVector<CGroup>::base_index_check
+constexpr std::uint32_t kGroupGetVectorB8 = 0x005db540;      // CGroup::GetVectorB8
+constexpr std::uint32_t kGroupResize = 0x0044e400;           // WCValVector<CGroup>::resize
+constexpr std::uint32_t kGroupInsertAt = 0x004591f0;         // WCValOrderedVector<CGroup>::insertAt
+constexpr std::uint32_t kGroupBareVector = 0x004586f0;       // WCBareVectorBase<CGroup>(capacity)
+constexpr std::uint32_t kGroupCopyPart = 0x0044e5b0;         // WCValVector<CGroup>::base_construct
+constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
+constexpr std::uint32_t kFindInsertPlace = 3;
+
+// The inline index check of MergeGroupLists (0x457192..0x4571ec): as
+// MoveSelectionIndex, with the group vector's bare resize.
+std::int32_t GroupListIndex(std::uintptr_t vector, std::int32_t index) {
+    const std::uint32_t length = Field<std::uint32_t>(vector, vec::kLength);
+    const std::int32_t last = static_cast<std::int32_t>(length - 1);
+    if (index >= 0 && index <= last) {
+        return index;
+    }
+    if (length != 0) {
+        index = index < 0 ? 0 : last;
+        CallThis(callee::kNoOp, vector);
+        return index;
+    }
+    CallThis(callee::kNoOp, vector);
+    CallThis(callee::kNoOp, vector);
+    if (Field<std::uint32_t>(vector, vec::kCapacity) == 0 && CallThis(kGroupResize, vector, 1u) == 0) {
+        return 0;
+    }
+    const std::uint32_t vtable = Field<std::uint32_t>(vector, vec::kVtable);
+    using SlotFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
+    reinterpret_cast<SlotFn*>(vtable)[vec::kSlotInsertDefault](vector, nullptr, 0);
+    Field<std::uint32_t>(vector, vec::kLength) = 1;
+    return 0;
+}
+
+// Group i's own group vector (+0xb8).
+std::uintptr_t GroupSubList(std::uintptr_t groups, std::uint32_t i) {
+    const std::uint32_t index = CallThis(kGroupIndexCheck, groups, i);
+    return CallThis(kGroupGetVectorB8, Field<std::uint32_t>(groups, vec::kData) + index * vec::kGroupBytes);
+}
+
+}  // namespace
+
+// Purpose: Gives one sorted list of the groups listed under all groups of
+// the lobby's group list (probably the games or players of every channel).
+watcom::VectorBase* __fastcall CLobbyManager_MergeGroupLists(std::uintptr_t self, void*, watcom::VectorBase* result) {
+    watcom::VectorBase local{};
+    CallThis(kGroupVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
+    local.vtable = vtables::kWCValSortedVector_CGroup;
+    const std::uintptr_t groups = self + lm::kGroupVector;
+    for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
+        if (Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength) == 0) {
+            continue;
+        }
+        std::uint32_t j = 0;
+        do {
+            const std::uintptr_t sub = GroupSubList(groups, i);
+            const std::int32_t k = GroupListIndex(sub, static_cast<std::int32_t>(j));
+            const std::uint32_t element =
+                Field<std::uint32_t>(sub, vec::kData) + static_cast<std::uint32_t>(k) * vec::kGroupBytes;
+            std::int32_t place = 0;
+            if (local.length != 0) {
+                using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t, std::uint32_t,
+                                                          std::int32_t*);
+                const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.vtable));
+                reinterpret_cast<FindFn>(vtable[vec::kSlotFind])(&local, nullptr, element, kFindInsertPlace, &place);
+            }
+            CallThis(kGroupInsertAt, Address(&local), static_cast<std::uint32_t>(place), element);
+            ++j;
+        } while (j < Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength));
+    }
+    // 0x457278: the result.
+    CallThis(kGroupBareVector, Address(result), 0u);
+    result->length = 0;
+    result->grow = 0;
+    result->vtable = vtables::kWCValSortedVector_CGroup;
+    CallThis(kGroupCopyPart, Address(result), Address(&local));
+    result->grow = local.grow;
+    result->length = result->data != 0 ? local.length : 0;
+    // 0x4572c2: the local's destructor, inline.
+    local.vtable = vtables::kWCBareVectorBase_CGroup;
+    if (local.data != 0) {
+        CallThis(callee::kNoOp, Address(&local));
+        for (std::int32_t b = 0; b < local.filled; ++b) {
+            const std::uintptr_t group = local.data + static_cast<std::uint32_t>(b) * vec::kGroupBytes;
+            using DeleteFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
+            reinterpret_cast<DeleteFn*>(Field<std::uint32_t>(group, 0))[0](group, nullptr, 0);
+        }
+        CallCdecl(callee::kOperatorDelete, local.data);
+    }
+    return result;
+}
+
+S3RE_HOOK(0x004570f0, CLobbyManager_MergeGroupLists, StringsFn, Original_CLobbyManager_MergeGroupLists,
+          CLobbyManager_MergeGroupLists);
+
+namespace {
+
+constexpr std::size_t kSubList = 0x2e00;    // the vector GetVectorB8 returns
+constexpr std::size_t kSubBlock = 0x700;    // its block (elements only addressed)
+
+std::uint32_t __fastcall FakeGroupVectorConstruct(std::uintptr_t self, void*, std::uint32_t capacity,
+                                                  std::uint32_t grow) {
+    const std::uint32_t args[2] = {capacity, grow};
+    const std::uint32_t eax = kit::Record(kGroupVectorConstruct, static_cast<std::uint32_t>(self), args, 2);
+    auto* vector = reinterpret_cast<watcom::VectorBase*>(self);
+    vector->data = (eax & 1) != 0 ? static_cast<std::uint32_t>(kit::Current().base + kBlock) : 0;
+    vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
+    vector->length = (eax >> 3) % 3;
+    vector->grow = eax >> 5;
+    return eax;
+}
+
+std::uint32_t MergeEffect(const kit::Call& call, const std::uint32_t* raw) {
+    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
+    hash = hash * 31 + call.self;
+    for (std::uint32_t i = 0; i < call.count; ++i) {
+        hash = hash * 31 + call.args[i];
+    }
+    hash = hash * 31 + static_cast<std::uint32_t>(kit::Current().log->size());
+    hash ^= hash >> 13;
+    switch (call.callee) {
+    case kGroupIndexCheck: return hash % 3;
+    case kGroupGetVectorB8: return static_cast<std::uint32_t>(kit::Current().base + kSubList);
+    case kGroupSortedFind:
+        *reinterpret_cast<std::int32_t*>(raw[2]) = static_cast<std::int32_t>(hash % 5);
+        return hash & 1;
+    default: return hash % 3 == 0 ? 0 : hash;
+    }
+}
+
+void MergeSetup(test::Rng& rng, std::uint8_t* b) {
+    ManagerSetup(rng, b);
+    SmallVector(rng, b, kSubList, kit::kVtable, vec::kGroupBytes, true);
+    kit::Link(b, kSubList + vec::kData, kSubBlock);
+    for (std::uint32_t i = 0; i < 4; ++i) {
+        kit::FakeObject(b, kBlock + i * vec::kGroupBytes);
+    }
+}
+
+int CompareMergeGroupLists(test::Context& ctx, StringsFn ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<kGroupIndexCheck, 1>()
+        .This<kGroupGetVectorB8, 0>()
+        .This<kGroupResize, 1>()
+        .This<kGroupSortedFind, 3>()
+        .This<kGroupInsertAt, 2>()
+        .This<kGroupBareVector, 1>()
+        .This<kGroupCopyPart, 1>()
+        .This<callee::kNoOp, 0>()
+        .Cdecl<callee::kOperatorDelete, 1>();
+    test::PatchJump(kGroupVectorConstruct, reinterpret_cast<const void*>(&FakeGroupVectorConstruct));
+    const bool ok = kit::Compare(
+        ctx, "MergeGroupLists", cases, MergeSetup,
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
+            ScrubMoveStack();
+            return Address(Original_CLobbyManager_MergeGroupLists(base + kThis, nullptr, result));
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            auto* result = reinterpret_cast<watcom::VectorBase*>(base + kStringsResult);
+            ScrubMoveStack();
+            return Address(ours(base + kThis, nullptr, result));
+        },
+        0xffffffffu, &MergeEffect);
+    test::UnpatchJump(kGroupVectorConstruct);
+    return ok ? 0 : 1;
+}
+
+// Wrong: inserts at the place + 1.
+watcom::VectorBase* __fastcall WrongMergeGroupLists(std::uintptr_t self, void* edx, watcom::VectorBase* result) {
+    watcom::VectorBase* r = CLobbyManager_MergeGroupLists(self, edx, result);
+    r->length += Field<std::uint32_t>(self, lm::kGroupVector + vec::kLength) != 0 ? 1 : 0;
+    return r;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyMergeGroupLists_MatchOriginal) {
+    CompareMergeGroupLists(ctx, &CLobbyManager_MergeGroupLists, 3000);
+}
+
+S3RE_TEST(LobbyMergeGroupLists_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareMergeGroupLists(probe, &WrongMergeGroupLists, 300) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- Lobby_ToUpperCopy 0x444580 (lobbydialogs-r17)
+//
+//   0x00444580 Lobby_ToUpperCopy               thiscall (this = source string,
+//              result) ret 4: an upper-case copy of the string. A local string
+//              (allocator byte the source's) = source (_Tidy(0), assign(x, 0,
+//              npos)); each character through a two-byte text and the CRT's
+//              _mbsupr 0x61febf (read through _Freeze 0x414490, written back
+//              through the inline non-const operator[]: _Grow(len, 0) when
+//              shared, count 0xff; a null buffer reads and writes the static
+//              empty string 0x6553a0); *result (allocator byte the low byte of
+//              `result`) = the local; the local erased inline (erase(0,
+//              npos)) and released (_Tidy(1)). EAX = result. Callers: the
+//              lobby (CPlayer::operator<, CLobbySession::SendChatMessage, the
+//              map checksum check 0x45dff0, ...). (No unwinding: the
+//              original's SEH frame only destroys the local when a callee
+//              throws.)
+
+namespace {
+
+constexpr std::uint32_t kMbsUpr = 0x0061febf;  // the CRT's _mbsupr (platform)
+constexpr std::uint8_t kFrozenCount = 0xff;
+
+// The non-const operator[] as the compiler inlines it (0x444612..0x444655).
+char* WritableAt(msvc6::String* s, std::uint32_t i) {
+    if (s->len < i || s->ptr == nullptr) {
+        return g_stringNullBuffer.get();
+    }
+    const auto count = static_cast<std::uint8_t>(s->ptr[-1]);
+    if (count != 0 && count != kFrozenCount) {
+        msvc6::String_Grow(s, nullptr, s->len, 0);
+    }
+    if (s->ptr != nullptr) {
+        s->ptr[-1] = static_cast<char>(kFrozenCount);
+    }
+    return s->ptr + i;
+}
+
+}  // namespace
+
+// Purpose: Gives an upper-case copy of a string (the lobby compares player
+// names and map names case-insensitively through it).
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result) {
+    msvc6::String local;
+    local.allocator = self->allocator;
+    msvc6::String_Tidy(&local, nullptr, 0);
+    msvc6::String_AssignSubstr(&local, nullptr, self, 0, g_stringNpos.get());
+    char text[2];
+    text[1] = 0;
+    for (std::uint32_t i = 0; i < local.len; ++i) {
+        // 0x4445e5: the read through _Freeze (operator[]).
+        const char* from = g_stringNullBuffer.get();
+        if (local.ptr != nullptr) {
+            msvc6::String_Freeze(&local, nullptr);
+            from = local.ptr + i;
+        }
+        text[0] = *from;
+        reinterpret_cast<char*(__cdecl*)(char*)>(kMbsUpr)(text);
+        *WritableAt(&local, i) = text[0];
+    }
+    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    msvc6::detail::Clear(result);
+    msvc6::String_AssignSubstr(result, nullptr, &local, 0, 0xffffffffu);
+    msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&local, nullptr, 1);
+    return result;
+}
+
+using ToUpperFn = msvc6::String*(__fastcall*)(const msvc6::String* self, void* edx, msvc6::String* result);
+S3RE_HOOK(0x00444580, Lobby_ToUpperCopy, ToUpperFn, Original_Lobby_ToUpperCopy, Lobby_ToUpperCopy);
+
+namespace {
+
+constexpr std::size_t kUpperSource = 0x100;
+constexpr std::size_t kUpperSourceBuffer = 0x200;
+constexpr std::size_t kUpperResult = 0x400;
+
+int CompareToUpper(test::Context& ctx, ToUpperFn ours, int cases) {
+    test::scene::State& state = test::scene::Current();
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(state.scene, test::scene::kSceneBytes);
+        test::scene::PutRandomString(rng, kUpperSource, kUpperSourceBuffer);
+        // (A null buffer with a length is not tested: both would write the
+        // read-only static empty string 0x6553a0.)
+        std::memcpy(initial.data(), state.scene, initial.size());
+        test::scene::RunOptions options;
+        options.seed = rng.Next64();
+        const auto run = [&](ToUpperFn f) {
+            return test::scene::Run(initial.data(), options, [&] {
+                auto* source = reinterpret_cast<const msvc6::String*>(test::scene::ScenePtr(kUpperSource));
+                auto* result = reinterpret_cast<msvc6::String*>(test::scene::ScenePtr(kUpperResult));
+                return test::scene::Address(f(source, nullptr, result));
+            });
+        };
+        const test::scene::Result a = run(Original_Lobby_ToUpperCopy);
+        const test::scene::Result b = run(ours);
+        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ToUpperCopy", i)) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: lower-case characters stay.
+msvc6::String* __fastcall WrongToUpper(const msvc6::String* self, void*, msvc6::String* result) {
+    result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
+    msvc6::detail::Clear(result);
+    msvc6::String_AssignSubstr(result, nullptr, self, 0, 0xffffffffu);
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyToUpperCopy_MatchOriginal) {
+    CompareToUpper(ctx, &Lobby_ToUpperCopy, 3000);
+}
+
+S3RE_TEST(LobbyToUpperCopy_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareToUpper(probe, &WrongToUpper, 300) > 0);
+}
+
+}  // namespace s3re::game::ui
+
+namespace s3re::game::ui {
+
+// ---- CLobbyDialog::FillGroupList 0x447c80 (lobbydialogs-r17)
+//
+//   0x00447c80 CLobbyDialog::FillGroupList     thiscall (this unused; list
+//              box, WCValOrderedVector<CGroup>*) ret 8: refills the list box
+//              with the groups' names, keeping the selection: the selected
+//              item's text (a local string, allocator byte the low byte of
+//              the list box pointer; CListBox::GetSelection 0x41f3a0 twice,
+//              GetItems 0x41f240, the items' index check 0x428c80,
+//              assign(x, 0, npos)); CListBox::Clear 0x41f1e0; for each group
+//              (inline index check, bare resize 0x44e400) its name
+//              (CGroup::GetName 0x5db130 into a local) added (AddItem
+//              0x41f250(name, 0)), the name erased inline (erase(0, npos))
+//              and released; then the old text searched in the items (slot 3
+//              (&text, 1, &index), -1 when missing or no items) and selected
+//              (SetSelection 0x41f3b0(index, 1)); the text erased and
+//              released. Only caller OnChatCommandButton 0x446270, which
+//              ignores EAX. (No unwinding, as above.)
+
+namespace {
+
+constexpr std::uint32_t kListGetSelection = 0x0041f3a0;  // CListBox::GetSelection
+constexpr std::uint32_t kListGetItems = 0x0041f240;      // CListBox::GetItems
+constexpr std::uint32_t kListClear = 0x0041f1e0;         // CListBox::Clear
+constexpr std::uint32_t kListAddItem = 0x0041f250;       // CListBox::AddItem(text, data)
+constexpr std::uint32_t kListSetSelection = 0x0041f3b0;  // CListBox::SetSelection(index, notify)
+constexpr std::uint32_t kGroupGetName = 0x005db130;      // LobbyClient::CGroup::GetName(result)
+constexpr std::uint32_t kItemIndexCheck = 0x00428c80;    // WCValOrderedVector<String>::IndexCheck
+constexpr std::uint32_t kStringElementBytes = 16;
+
+}  // namespace
+
+// Purpose: Refills one of the lobby dialog's list boxes with the names of a
+// group list (probably the channels or games), keeping the selected name
+// selected.
+std::uint32_t __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, std::uintptr_t listBox,
+                                                    std::uintptr_t groups) {
+    msvc6::String selected;
+    selected.allocator = static_cast<std::uint8_t>(listBox);
+    msvc6::String_Tidy(&selected, nullptr, 0);
+    if (CallThis(kListGetSelection, listBox) != kNone) {
+        const std::uint32_t index = CallThis(kListGetSelection, listBox);
+        const std::uintptr_t items = CallThis(kListGetItems, listBox);
+        const std::uint32_t i = CallThis(kItemIndexCheck, items, index);
+        const std::uint32_t text = Field<std::uint32_t>(items, vec::kData) + i * kStringElementBytes;
+        msvc6::String_AssignSubstr(&selected, nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
+                                   g_stringNpos.get());
+    }
+    CallThis(kListClear, listBox);
+    for (std::uint32_t b = 0; b < Field<std::uint32_t>(groups, vec::kLength); ++b) {
+        const std::int32_t k = GroupListIndex(groups, static_cast<std::int32_t>(b));
+        const std::uint32_t group = Field<std::uint32_t>(groups, vec::kData) + static_cast<std::uint32_t>(k) * vec::kGroupBytes;
+        msvc6::String name;  // constructed by GetName
+        const std::uint32_t text = CallThis(kGroupGetName, group, Address(&name));
+        CallThis(kListAddItem, listBox, text, 0u);
+        msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(&name, nullptr, 1);
+    }
+    // 0x447e05: select the old text again.
+    const std::uintptr_t items = CallThis(kListGetItems, listBox);
+    std::int32_t found = 0;
+    std::int32_t index = -1;
+    if (Field<std::uint32_t>(items, vec::kLength) != 0) {
+        using FindFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, const msvc6::String*, std::uint32_t,
+                                                  std::int32_t*);
+        const std::uint32_t vtable = Field<std::uint32_t>(items, vec::kVtable);
+        if (reinterpret_cast<FindFn*>(vtable)[vec::kSlotFind](items, nullptr, &selected, 1, &found) != 0) {
+            index = found;
+        }
+    }
+    CallThis(kListSetSelection, listBox, static_cast<std::uint32_t>(index), 1u);
+    msvc6::detail::Erase(&selected, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&selected, nullptr, 1);
+    return 0;  // EAX unused by the caller
+}
+
+using FillGroupListFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t listBox,
+                                                   std::uintptr_t groups);
+S3RE_HOOK(0x00447c80, CLobbyDialog_FillGroupList, FillGroupListFn, Original_CLobbyDialog_FillGroupList,
+          CLobbyDialog_FillGroupList);
+
+namespace {
+
+constexpr std::size_t kFillListBox = 0x100;    // the list box (only addressed)
+constexpr std::size_t kFillGroups = 0x2e00;    // the group vector
+constexpr std::size_t kFillItems = 0x2e40;     // the list box's items (strings at kFillStrings)
+constexpr std::size_t kFillStrings = 0x2c00;   // 4 strings
+constexpr std::size_t kFillChars = 0x2c80;     // their characters (0x20 each, count byte first)
+constexpr std::size_t kFillNameChars = 0x2d80; // GetName's text (count byte first)
+constexpr std::size_t kFillVtable = 0x3b00;    // slot 1 the kit's, slot 3 FakeStringFind
+
+// The items' find (&text, mode, &index): recorded with the text's buffer and
+// length (the string lies in the caller's frame).
+std::uint32_t __fastcall FakeStringFind(std::uintptr_t self, void*, const msvc6::String* text, std::uint32_t mode,
+                                        std::int32_t* index) {
+    const std::uint32_t args[5] = {Address(text), mode, Address(index), Address(text->ptr), text->len};
+    return kit::Record(kit::kVirtual3Id + 4 * vec::kSlotFind, static_cast<std::uint32_t>(self), args, 5, false);
+}
+
+// GetName: the result an empty string or a short text in the buffer (count
+// byte 0: the erase moves it, the release frees it).
+std::uint32_t __fastcall FakeGroupGetName(std::uintptr_t self, void*, msvc6::String* result) {
+    const std::uint32_t raw = Address(result);
+    const std::uint32_t eax = kit::Record(kGroupGetName, static_cast<std::uint32_t>(self), &raw, 1, false);
+    std::uint8_t* base = reinterpret_cast<std::uint8_t*>(kit::Current().base);
+    std::memset(result, 0, sizeof(*result));  // (the real one leaves the padding: frame bytes)
+    if ((eax & 3) != 0) {
+        const std::uint32_t length = eax % 7;
+        base[kFillNameChars] = 0;
+        for (std::uint32_t k = 0; k < length; ++k) {
+            base[kFillNameChars + 1 + k] = static_cast<std::uint8_t>('A' + (eax >> (k + 3)) % 26);
+        }
+        base[kFillNameChars + 1 + length] = 0;
+        result->ptr = reinterpret_cast<char*>(base + kFillNameChars + 1);
+        result->len = length;
+        result->res = length;
+    }
+    return raw;
+}
+
+std::uint32_t FillEffect(const kit::Call& call, const std::uint32_t* raw) {
+    std::uint32_t hash = 0x9e3779b9u ^ call.callee;
+    hash = hash * 31 + call.self;
+    for (std::uint32_t i = 0; i < call.count; ++i) {
+        hash = hash * 31 + call.args[i];
+    }
+    hash = hash * 31 + static_cast<std::uint32_t>(kit::Current().log->size());
+    hash ^= hash >> 13;
+    switch (call.callee) {
+    case kItemIndexCheck: return hash % 4;
+    case kListGetItems: return static_cast<std::uint32_t>(kit::Current().base + kFillItems);
+    case kListGetSelection: return hash % 4 == 0 ? kNone : hash % 5;
+    case kit::kVirtual3Id + 4 * vec::kSlotFind:
+        *reinterpret_cast<std::int32_t*>(raw[2]) = static_cast<std::int32_t>(hash % 6);
+        return hash & 1;
+    case callee::kOperatorNew: return static_cast<std::uint32_t>(kit::Current().base + kNewBlock);
+    default: return hash % 3 == 0 ? 0 : hash;
+    }
+}
+
+void FillSetup(test::Rng& rng, std::uint8_t* b) {
+    SmallVector(rng, b, kFillGroups, kit::kVtable, vec::kGroupBytes, true);
+    SmallVector(rng, b, kFillItems, kFillVtable, kStringElementBytes, true);
+    kit::Link(b, kFillItems + vec::kData, kFillStrings);
+    std::uint32_t slot1;
+    std::memcpy(&slot1, b + kit::kVtable + 4, 4);
+    kit::Put(b, kFillVtable + 4, slot1);
+    kit::Put(b, kFillVtable + 4 * vec::kSlotFind, reinterpret_cast<std::uint32_t>(&FakeStringFind));
+    static constexpr std::uint8_t kCounts[] = {0, 1, 5, 0xfe, 0xff};
+    for (std::uint32_t i = 0; i < 4; ++i) {
+        const std::size_t s = kFillStrings + i * kStringElementBytes;
+        const std::size_t chars = kFillChars + i * 0x20;
+        b[s] = static_cast<std::uint8_t>(rng.Next32());
+        if (rng.Below(4) == 0) {
+            kit::Put(b, s + 4, 0);
+            kit::Put(b, s + 8, 0);
+            kit::Put(b, s + 12, 0);
+            continue;
+        }
+        const std::uint32_t length = rng.Below(12);
+        b[chars] = kCounts[rng.Below(5)];
+        for (std::uint32_t k = 0; k < length; ++k) {
+            b[chars + 1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
+        }
+        b[chars + 1 + length] = 0;
+        kit::Link(b, s + 4, chars + 1);
+        kit::Put(b, s + 8, length);
+        kit::Put(b, s + 12, length + rng.Below(4));
+    }
+}
+
+int CompareFillGroupList(test::Context& ctx, FillGroupListFn ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<kListGetSelection, 0>()
+        .This<kListGetItems, 0>()
+        .This<kListClear, 0>()
+        .This<kListAddItem, 2>()
+        .This<kListSetSelection, 2>()
+        .This<kItemIndexCheck, 1>()
+        .This<kGroupResize, 1>()
+        .This<callee::kNoOp, 0>()
+        .Cdecl<callee::kOperatorNew, 1>()
+        .Cdecl<callee::kOperatorDelete, 1>();
+    test::PatchJump(kGroupGetName, reinterpret_cast<const void*>(&FakeGroupGetName));
+    const bool ok = kit::Compare(
+        ctx, "FillGroupList", cases, FillSetup,
+        [&](std::uintptr_t base, test::Rng&) {
+            ScrubMoveStack();
+            return Original_CLobbyDialog_FillGroupList(base + kThis, nullptr, base + kFillListBox, base + kFillGroups);
+        },
+        [&](std::uintptr_t base, test::Rng&) {
+            ScrubMoveStack();
+            return ours(base + kThis, nullptr, base + kFillListBox, base + kFillGroups);
+        },
+        0, &FillEffect);
+    test::UnpatchJump(kGroupGetName);
+    return ok ? 0 : 1;
+}
+
+// Wrong: selects without notifying.
+std::uint32_t __fastcall WrongFillGroupList(std::uintptr_t self, void* edx, std::uintptr_t listBox,
+                                            std::uintptr_t groups) {
+    CLobbyDialog_FillGroupList(self, edx, listBox, groups);
+    CallThis(kListSetSelection, listBox, 0u, 0u);
+    return 0;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyFillGroupList_MatchOriginal) {
+    CompareFillGroupList(ctx, &CLobbyDialog_FillGroupList, 3000);
+}
+
+S3RE_TEST(LobbyFillGroupList_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareFillGroupList(probe, &WrongFillGroupList, 300) > 0);
 }
 
 }  // namespace s3re::game::ui
