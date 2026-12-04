@@ -49,7 +49,7 @@ constexpr std::int32_t kSharedOnline = 0x14;  // CMenuSharedData: byte
 constexpr std::int32_t kSharedManager = 0x164;  // CMenuSharedData: CLobbyManager*
 constexpr std::uint32_t kStateCheckGroup = 3;
 constexpr std::uint32_t kCommandClose = 12;
-constexpr std::uint32_t kMessageText = 0x900b3;
+constexpr std::uint32_t kMessageText = 0x900b3;  // a text id (raw-ok: not a world offset)
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;
 
 constexpr std::uint32_t kGetLock = 0x004672d0;        // CMenuSharedData::GetLock
