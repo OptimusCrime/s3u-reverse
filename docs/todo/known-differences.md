@@ -447,3 +447,11 @@ LOGBOOK session entry).
   Win32_CObject_Destroy, which is `void` (EAX whatever the compiler left),
   so LobbyClientDestroy_MatchOriginal does not compare EAX. The only
   caller, the scalar deleting destructor 0x5dca20, ignores it.
+- **CDirectPlay::EnumSessions' name allocator bytes (r18-part5):**
+  0x5bbd60's result is filled by CopyPart 0x463dd0, which gives every
+  copied name the low byte of the source vector's address as its
+  allocator byte; the source is EnumSessions' stack temporary, which sits
+  elsewhere in our frame (game/framework/directx_netsession_game.cpp), so
+  that byte differs (masked in DirectXGameNetSession_MatchOriginal).
+  Could be reproduced from _AddressOfReturnAddress() as CLobbyClient's
+  constructor does. Allocator bytes carry no behaviour.

@@ -590,6 +590,10 @@ inline constexpr std::uint32_t kWCValSkipListDictIter_ULongExecuteTypes = 0x6576
 inline constexpr std::uint32_t kCLobbyClient = 0x65d284;                       // LobbyClient::CLobbyClient
 inline constexpr std::uint32_t kWCValSortedVector_CLobbyServer = 0x65d204;     // WCValSortedVector<LobbyClient::priv::CLobbyServer>
 
+// r18-part5: CDirectPlay::EnumSessions 0x5bbd60 (its temporary and its result).
+inline constexpr std::uint32_t kWCValSortedVector_CRunningSession = 0x657384;  // WCValSortedVector<DirectX::CRunningSession>
+// r18-part5: CDirectPlay::GetPlayers 0x5bbfe0 (its temporary and its result).
+inline constexpr std::uint32_t kWCPtrSortedVector_CPlayer = 0x6573bc;  // WCPtrSortedVector<DirectX::CPlayer>
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
