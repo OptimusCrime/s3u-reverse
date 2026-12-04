@@ -335,3 +335,10 @@ LOGBOOK session entry).
 - **Lobby_ShowMessage90159 0x439f40 (netdialogs-r17):** the same for its
   local message string and the two temporaries (`[esp+0Fh]` copied into
   each): 0 in ours, never read, nothing masked.
+- **CDrawer::StopVideo 0x498d60 (netdialogs-r17):** the same for its
+  alias string and temporaries (0 in ours, never read).
+- **CMapSelectDialog::GetSelectedMap 0x481e90 (netdialogs-r17):** with
+  +0x2690 set the original returns AL = that flag with the upper bytes
+  of the SEH chain head (a stack address) its prologue loaded into EAX;
+  ours the flag zero-extended. Its callers (CGameSetupDialog 0x487988,
+  0x487cb9) do not read EAX; the test compares AL on that path.

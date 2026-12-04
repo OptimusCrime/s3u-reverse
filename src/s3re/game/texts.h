@@ -1478,4 +1478,11 @@ inline constexpr GameText kMciAliasBriefing{0x69f724};       // " alias siedler3
 inline constexpr GameText kMciPlayBriefing{0x69f70c};        // "play siedler3briefing"
 inline constexpr GameText kMciStopBriefing{0x69f75c};        // "stop siedler3briefing"
 inline constexpr GameText kMciCloseBriefing{0x69f744};       // "close siedler3briefing"
+// netdialogs-r17: Menus::priv::CDrawer::StopVideo 0x498d60.
+inline constexpr GameText kVideoAlias{0x69f820};             // "test"
+inline constexpr GameText kStopAvi{0x69f868};                // "STOPAVI"
+inline constexpr GameText kMciCloseWait{0x69f858};           // "close %s wait"
+inline constexpr GameText kStopAviEnd1{0x69f848};            // "STOPAVI end 1"
+inline constexpr GameText kStopAviEnd2{0x69f838};            // "STOPAVI end 2"
+inline constexpr GameText kStopAviEnd3{0x69f828};            // "STOPAVI end 3"
 }  // namespace s3re::game::texts
