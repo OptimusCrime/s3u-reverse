@@ -1643,3 +1643,5 @@ address,name,type,status,notes
 0x0069cd78,texts::kNetReq2Null,char[],identified,"String ""NET: req2 == NULL"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
 0x0069cd50,texts::kNetExecuteToRefused,char[],identified,"String ""NET: ExecuteTo due to TTP not accepted"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
 0x0069cd8c,texts::kReq,char[],identified,"String ""req"" (CNetThread::OnNetExecuteTo 0x46d370: its out-of-memory throw). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
+0x0069d1a0,texts::kNetPingTimeReceived,char[],identified,"String ""NET: Ping time received %u, %u"" (CNetThread::OnPingTimeReceived 0x46ec90). Declared in src/s3re/game/texts.h; used by net_thread_ping.cpp."
+0x0069d138,texts::kNetTimingsAdapted,char[],identified,"String ""NET: Timings angepasst an Spieler %i mit Ping von %u. Latency: ..."" (CNetThread::OnPingTimeReceived 0x46ec90). Declared in src/s3re/game/texts.h; used by net_thread_ping.cpp."

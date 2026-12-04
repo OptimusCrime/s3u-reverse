@@ -209,3 +209,7 @@
   control trees and the lobby client's state: they want the member test
   kit with many callee stubs, or a whole-lobby runtime check (no
   recording covers the lobby yet).
+- r18-part4: `NetThread::status_steps` (+0x380, net/net_thread_layout.h)
+  holds each player's average ping (CNetThread::OnPingTimeReceived
+  0x46ec90 writes it; PostStatus reports it): rename it to
+  `average_ping` with its users.

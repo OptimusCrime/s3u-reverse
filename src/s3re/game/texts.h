@@ -1544,4 +1544,7 @@ inline constexpr GameText kNetExecuteTo{0x69cd90};          // "NET: ExecuteTo: 
 inline constexpr GameText kNetReq2Null{0x69cd78};           // "NET: req2 == NULL"
 inline constexpr GameText kNetExecuteToRefused{0x69cd50};   // "NET: ExecuteTo due to TTP not accepted"
 inline constexpr GameText kReq{0x69cd8c};                   // "req" (its out-of-memory throw)
+// r18-part4: CNetThread::OnPingTimeReceived (0x46ec90)
+inline constexpr GameText kNetPingTimeReceived{0x69d1a0};  // "NET: Ping time received %u, %u"
+inline constexpr GameText kNetTimingsAdapted{0x69d138};    // "NET: Timings angepaßt an Spieler %i mit Ping von %u. Latency: ..."
 }  // namespace s3re::game::texts
