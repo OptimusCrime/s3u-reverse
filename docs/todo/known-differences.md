@@ -351,3 +351,6 @@ LOGBOOK session entry).
   CLobbyProtocol::AcknowledgeMessageIds 0x609420: an exception inside
   (an allocation failure in the vector copy, or a callee throwing) leaves
   the local id vector's block; the original's EH frame frees it.
+  CPlayerProtocol::CheckIdle 0x606310: its failed check (ThrowSyncError)
+  leaks the two strings, whose allocator bytes are 0 in ours and stack
+  leftovers in the original.

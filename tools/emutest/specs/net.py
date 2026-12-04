@@ -2803,3 +2803,10 @@ SPECS += [
          exempt_blocks=(0x609494, 0x6094d8, 0x6094dc, 0x6094fb, 0x609509, 0x60950f, 0x609513, 0x609523, 0x609527,
                         0x60952b, 0x60952f, 0x609531)),
 ]
+SPECS += [
+    # CPlayerProtocol::CheckIdle (session-r17): IsIdle probed (AL 0 in one
+    # case in four); ThrowSyncError runs (the run ends at its throw).
+    Spec("Lobby_CPlayerProtocol_CheckIdle", 0x00606310, "thiscall", [],
+         callees={0x00606550: (0, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1)},
+         exempt_blocks=(0x6064e1, 0x6064e9, 0x6064ed, 0x6064f3, 0x6064fc)),  # dead: the string cleanup after the noreturn ThrowSyncError
+]

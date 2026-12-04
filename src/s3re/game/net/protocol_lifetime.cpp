@@ -82,6 +82,10 @@
 //   (0x609010)->0x6051d0(id). The local's destructor inlined (vtable
 //   0x657158; a block: (hook) and operator delete). EAX: the delete's, or 0
 //   without a block.
+// CPlayerProtocol::CheckIdle (0x00606310, our name): () IsIdle (0x606550)
+//   (ECX passed on); AL 0: Lobby::ThrowSyncError (0x600170) with the
+//   strings "false" and protocol.cpp (built as the other protocol checks
+//   build theirs), line 1536 (never returns). EAX: IsIdle's.
 //
 // Known differences (as the other constructors and checks here,
 // known-differences.md): when the CPlayerProtocol constructor throws, the
@@ -96,6 +100,7 @@
 #include "game/net/protocol.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -199,6 +204,9 @@ constexpr std::uintptr_t kHasPlayer = 0x00608ee0;                // CLobbyProtoc
 constexpr std::uintptr_t kGetPlayer = 0x00609010;                // CLobbyProtocol::GetPlayer(key)
 constexpr std::uintptr_t kAdjustConnectionTimeout = 0x00606580;  // CPlayerProtocol::AdjustConnectionTimeout(v)
 constexpr std::int32_t kPlayerContainedLine = 2135;
+constexpr std::uintptr_t kIsIdle = 0x00606550;                   // CPlayerProtocol::IsIdle
+constexpr std::uintptr_t kThrowSyncError = 0x00600170;           // Lobby::ThrowSyncError(text, file; line)
+constexpr std::int32_t kIdleCheckLine = 1536;
 constexpr std::uintptr_t kUIntBareVectorConstruct = 0x005de130;  // WCBareVectorBase<uint>(capacity)
 constexpr std::uintptr_t kMessageIds = 0x00603580;               // the message's ids (hidden result vector)
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;        // DwordVector_Assign
@@ -538,6 +546,24 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
     return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
 }
 
+// Purpose: asserts that a lobby player's connection is idle (throws the
+// lobby's sync error otherwise).
+std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(void* self, void* edx) {
+    static_cast<void>(edx);
+    const std::uint32_t idle = Call(kIsIdle, Address(self));
+    if ((idle & 0xFF) == 0) {
+        msvc6::String file{};
+        msvc6::String_AssignChars(&file, nullptr, texts::kProtocolFile.c_str(),
+                                  static_cast<std::uint32_t>(std::strlen(texts::kProtocolFile.c_str())));
+        msvc6::String message{};
+        msvc6::String_AssignChars(&message, nullptr, texts::kFalse.c_str(),
+                                  static_cast<std::uint32_t>(std::strlen(texts::kFalse.c_str())));
+        using ThrowFn = void(__fastcall*)(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
+        reinterpret_cast<ThrowFn>(kThrowSyncError)(&message, &file, kIdleCheckLine);
+    }
+    return idle;
+}
+
 using Ctor4Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
 using Open3Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t);
 using Answer5Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
@@ -560,6 +586,8 @@ S3RE_HOOK(0x006091c0, Lobby_CLobbyProtocol_AdjustPlayerTimeout, Fn2Hook,
           Original_Lobby_CLobbyProtocol_AdjustPlayerTimeout, Lobby_CLobbyProtocol_AdjustPlayerTimeout);
 S3RE_HOOK(0x00609420, Lobby_CLobbyProtocol_AcknowledgeMessageIds, Fn2Hook,
           Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds, Lobby_CLobbyProtocol_AcknowledgeMessageIds);
+S3RE_HOOK(0x00606310, Lobby_CPlayerProtocol_CheckIdle, DtorFn, Original_Lobby_CPlayerProtocol_CheckIdle,
+          Lobby_CPlayerProtocol_CheckIdle);
 S3RE_HOOK(0x00601550, Lobby_CLMMessageBlock_GetSize, DtorFn, Original_Lobby_CLMMessageBlock_GetSize,
           Lobby_CLMMessageBlock_GetSize);
 
@@ -581,7 +609,7 @@ constexpr std::size_t kIdBlock = 0xd00;
 std::uint32_t g_clock = 0;
 std::uint32_t __stdcall FakeTimeGetTime() { return g_clock += 7; }
 
-enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize, PlayerProtocolDtor, AdjustTimeout, AckIds };
+enum class Kind { PlayerProtocolCtor, Open, Answer, LobbyCtor, LobbyDtor, BlockSize, PlayerProtocolDtor, AdjustTimeout, AckIds, CheckIdle };
 
 struct Op {
     const char* name;
@@ -617,6 +645,8 @@ std::vector<Op> Ops(bool wrong) {
          Raw(&Lobby_CLobbyProtocol_AdjustPlayerTimeout), Kind::AdjustTimeout},
         {"AckIds", Raw(Original_Lobby_CLobbyProtocol_AcknowledgeMessageIds),
          Raw(&Lobby_CLobbyProtocol_AcknowledgeMessageIds), Kind::AckIds},
+        {"CheckIdle", Raw(Original_Lobby_CPlayerProtocol_CheckIdle), Raw(&Lobby_CPlayerProtocol_CheckIdle),
+         Kind::CheckIdle},
         {"BlockSize", Raw(Original_Lobby_CLMMessageBlock_GetSize), Raw(&Lobby_CLMMessageBlock_GetSize),
          Kind::BlockSize},
     };
@@ -717,6 +747,10 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<1, kGetPlayer>(random);
             stubs.Install<1, kAdjustConnectionTimeout>(random);
             stubs.Install<1, kAcknowledgeId>(random);
+            stubs.Install<0, kIsIdle>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+                test::Rng& r = test::scene::Current().rng;
+                return r.Chance(1, 3) ? (r.Next32() & ~0xFFu) : r.Next32() | 1u;
+            });
             // The message's ids: a uint vector written into the result
             // (fake vtable; ids in the scene), returned.
             stubs.Install<1, kMessageIds>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
@@ -760,7 +794,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         };
         test::scene::Result a = run(op.original);
         test::scene::Result b = run(op.ours);
-        if ((op.kind == Kind::BlockSize || op.kind == Kind::AdjustTimeout) && a.caught.threw && b.caught.threw) {
+        if ((op.kind == Kind::BlockSize || op.kind == Kind::AdjustTimeout || op.kind == Kind::CheckIdle) && a.caught.threw && b.caught.threw) {
             // The failed check: the original's unwinding frees the two
             // message strings, ours leaves them (known-differences.md,
             // "Lobby protocol checks"): the heap and its log not compared.
