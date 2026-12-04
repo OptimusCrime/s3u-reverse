@@ -2692,3 +2692,142 @@ SPECS += [
          presets=member_strings((0x94,)), globals=null_string_count,
          exempt_blocks=(0x0046541f, 0x00465430, 0x0046544b, 0x00465472)),
 ]
+
+# -- session-r17: the lobby protocol's constructors, CLobbyProtocol's
+# destructor, CPlayerIndex open / answer (net/protocol_lifetime.cpp). The
+# object at world 0; member constructors, CObject, the CPlayerProtocol
+# constructor (returns this, or null in one case in four), Open / Answer and
+# ThrowOutOfMemory (returns as a probe) probed; timeGetTime is an API probe.
+LIFETIME_CALLEES = {
+    0x0060a070: (2, "thiscall", "probe"),   # WCVectorBase<CLMGeneric>(capacity, grow)
+    0x00609ed0: (3, "thiscall", "probe"),   # the message block skip list
+    0x00601370: (2, "thiscall", "probe"),   # CLMMessageBlock(a, b)
+    0x00609f20: (3, "thiscall", "probe"),   # the <uint, int> skip list
+    0x00609f50: (2, "thiscall", "probe"),   # WCSortedVectorBase<uint>(capacity, grow)
+    0x00609f00: (0, "thiscall", "probe"),   # the message block node
+    0x00603ef0: (0, "thiscall", "probe"),   # Lobby_ResetRecord_603ef0
+    0x00610320: (0, "thiscall", "probe"),   # Win32::CObject::CObject
+    0x00610330: (0, "thiscall", "probe"),   # Win32::CObject::~CObject
+    0x00604420: (0, "thiscall", "probe"),   # CPlayerProtocol::Open
+    0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
+    0x00610960: (1, "thiscall", "probe"),   # Win32::ThrowOutOfMemory (fastcall text, file; line)
+    0x00603f20: (4, "thiscall", "probe", lambda m, ecx, a, h: 0 if h & 3 == 0 else ecx),  # CPlayerProtocol(..)
+    0x0060a1d0: (1, "thiscall", "probe"),   # WCValOrderedVector<CLMGeneric>::bare_resize
+    0x0060bd80: (0, "thiscall", "probe"),   # WCSkipNonTempBase::clear
+    0x00429a00: (1, "thiscall", "probe"),   # watcom::PtrVector::resize
+    0x00458590: (0, "thiscall", "probe"),   # ~WCBareVectorBase<unsigned int>
+    0x00423a10: (0, "thiscall", "probe"),   # ~WCSkipNonTempBase
+    0x006014b0: (0, "thiscall", "probe"),   # ~CLMMessageBlock
+    0x0060a130: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CLMGeneric>
+}
+
+
+def _index_entry_state(rng, pool, args):
+    return [(0x8, rng.choice([0, 0, WORLD_BASE + 0x400]), 4)]
+
+
+def _lobby_dtor_state(rng, pool, args):
+    data = 0 if rng.random() < 0.15 else WORLD_BASE + SCRATCH
+    filled = rng.choice([0, rng.randrange(7), rng.randrange(7), 0x80000000 | rng.getrandbits(31)])
+    if data == 0:
+        filled = rng.choice([0, 0xFFFFFFFF, 0xFFFFFFFE])
+    return [(0x28, data, 4), (0x30, filled, 4)] + [(SCRATCH + 12 * k, FAKE_VTABLE, 4) for k in range(8)]
+
+
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_Construct", 0x00603f20, "thiscall", [anything] * 4,
+         callees={k: v for k, v in LIFETIME_CALLEES.items() if k != 0x00603f20}),
+    # The skip lists' counts (+0x74 of +0x020, +0x0c0, +0x1a4) random: the
+    # empty error hook 0x59f200 runs as code (ours leaves it out).
+    Spec("Lobby_CPlayerProtocol_Destroy", 0x00604120, "thiscall", [], callees=LIFETIME_CALLEES,
+         presets=lambda rng, pool, args: [(off, rng.choice([0, rng.getrandbits(32)]), 4)
+                                          for off in (0x94, 0x134, 0x218)]),
+    Spec("Lobby_CPlayerIndex_Open", 0x00606970, "thiscall", [anything] * 3, presets=_index_entry_state,
+         new_fails=0.2, callees=LIFETIME_CALLEES),
+    Spec("Lobby_CPlayerIndex_Answer", 0x00606a10, "thiscall", [anything] * 5, presets=_index_entry_state,
+         new_fails=0.2, callees=LIFETIME_CALLEES),
+    Spec("Lobby_CLobbyProtocol_Construct", 0x00606e00, "thiscall", [anything] * 3, new_fails=0.2,
+         callees=LIFETIME_CALLEES),
+    # Dead (exempt): the bare base's destructor with a block (the inlined
+    # clear has just set it to null).
+    Spec("Lobby_CLobbyProtocol_Destroy", 0x00606ef0, "thiscall", [], presets=_lobby_dtor_state,
+         virtuals={0x00: 1}, callees=LIFETIME_CALLEES,
+         exempt_blocks=(0x00606f8f, 0x00606f9f, 0x00606fa1, 0x00606fb9)),
+]
+SPECS += [
+    # CLMMessageBlock::GetSize: the CMemoryBlock at +4 (its used size at +0x10).
+    Spec("Lobby_CLMMessageBlock_GetSize", 0x00601550, "thiscall", [],
+         presets=lambda rng, pool, args: [(0x10, rng.choice([rng.randrange(0x10010), 0xFFFF, 0x10000,
+                                                             rng.getrandbits(32)]), 4)],
+         exempt_blocks=(0x60172a, 0x601732, 0x601736, 0x60173c, 0x601745)),  # dead: the string cleanup after the noreturn ThrowDataError
+]
+# CPlayerProtocol::Close (session-r17, protocol_player_state.cpp): Open's
+# message vector; state 3 or 4 mostly; CLMCloseConnection probed.
+CLOSE_CALLEES = dict(OPEN_CALLEES)
+CLOSE_CALLEES.update({0x00603b40: (0, "thiscall", "this")})               # CLMCloseConnection()
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_Close", 0x00604790, "thiscall", [],
+         presets=lambda rng, pool, args: _open_state(rng, pool, args) + [(0x278, rng.choice([3, 4, 3, 4, rng.randrange(9)]), 4)],
+         callees=CLOSE_CALLEES,
+         # Dead (exempt): as Open's (a negative index; the shift loop), and
+         # the assertion (the state is 3 or 4 there).
+         exempt_blocks=(0x006047ef, 0x006048a4, 0x006048af, 0x006048c6, 0x00604957)),
+]
+SPECS += [
+    # CLobbyProtocol::AdjustPlayerTimeout (session-r17): HasPlayer (AL 0 in
+    # one case in four), GetPlayer and AdjustConnectionTimeout probed.
+    Spec("Lobby_CLobbyProtocol_AdjustPlayerTimeout", 0x006091c0, "thiscall", [anything, anything],
+         callees={0x00608ee0: (1, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1),
+                  0x00609010: (1, "thiscall", "probe"),
+                  0x00606580: (1, "thiscall", "probe")},
+         exempt_blocks=(0x60939a, 0x6093a2, 0x6093a6, 0x6093ac, 0x6093b5)),  # dead: the string cleanup after the noreturn ThrowDataError
+]
+
+
+# CLobbyProtocol::AcknowledgeMessageIds (session-r17): the message's ids
+# (0x603580) probed: it writes a uint vector into its result (ids in
+# scratch, lengths up to the capacity 0..6) and returns it; the vector code
+# runs; GetPlayer and the protocol's 0x6051d0 probed.
+def _ack_ids_vector(m, ecx, a, h):
+    capacity = h % 7
+    data = 0 if (h >> 8) % 8 == 0 else WORLD_BASE + SCRATCH
+    filled = (h >> 12) % (capacity + 1)
+    length = (h >> 16) % (capacity + 1)
+    grow = (h >> 20) % 6
+    if data == 0:  # a vector without block holds nothing
+        capacity = filled = length = 0
+    m.guest_write(a[0], b"".join(v.to_bytes(4, "little") for v in
+                                 (FAKE_VTABLE, 0, data, capacity, filled, length, grow)))
+    return a[0]
+
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_AcknowledgeMessageIds", 0x00609420, "thiscall", [anything, anything],
+         virtuals={0x04: 1}, new_fails=0.05,
+         callees={0x00603580: (1, "thiscall", "probe", _ack_ids_vector, lambda m, ecx, a: (ecx, _stack_or(a[0]))),
+                  0x00609010: (1, "thiscall", "probe"),
+                  0x006051d0: (1, "thiscall", "probe")},
+         # Dead (exempt): 0x609494, a nonzero length after resize(0) (the
+         # local was just constructed, length 0); the inlined checked
+         # index's out-of-range paths (the index runs below the re-read
+         # length).
+         exempt_blocks=(0x609494, 0x6094d8, 0x6094dc, 0x6094fb, 0x609509, 0x60950f, 0x609513, 0x609523, 0x609527,
+                        0x60952b, 0x60952f, 0x609531)),
+]
+SPECS += [
+    # CPlayerProtocol::CheckIdle (session-r17): IsIdle probed (AL 0 in one
+    # case in four); ThrowSyncError runs (the run ends at its throw).
+    Spec("Lobby_CPlayerProtocol_CheckIdle", 0x00606310, "thiscall", [],
+         callees={0x00606550: (0, "thiscall", "probe", lambda m, ecx, a, h: (h & ~0xFF) if h & 3 == 0 else h | 1)},
+         exempt_blocks=(0x6064e1, 0x6064e9, 0x6064ed, 0x6064f3, 0x6064fc)),  # dead: the string cleanup after the noreturn ThrowSyncError
+]
+SPECS += [
+    # CPlayerProtocol::ReceivedCloseConnection (session-r17): state 3 or 5
+    # mostly (else the check throws), the connection at world 0x600 (fake
+    # vtable, slot 5), CheckIdle probed.
+    Spec("Lobby_CPlayerProtocol_ReceivedCloseConnection", 0x00606050, "thiscall", [],
+         presets=lambda rng, pool, args: [(0x278, rng.choice([3, 5, 3, 5, rng.randrange(9)]), 4),
+                                          (0x284, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4)],
+         virtuals={0x14: 3}, callees={0x00606310: (0, "thiscall", "probe")},
+         exempt_blocks=(0x606230, 0x60623a, 0x60623e, 0x606244, 0x60624d)),  # dead: the string cleanup after the noreturn ThrowDataError
+]

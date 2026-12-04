@@ -1496,4 +1496,16 @@ inline constexpr GameText kTipsFolder{0x69e830};             // "Tips"
 inline constexpr GameText kTipsPage{0x69e820};               // "Tips\main.htm"
 inline constexpr GameText kTipsViewer{0x69e80c};             // "Tips\iviewp32.exe"
 inline constexpr GameText kVerbOpen{0x69e804};               // "open"
+// session-r17: CPlayerIndex open / answer (net/protocol_lifetime.cpp)
+inline constexpr GameText kLpProtocol{0x7a1854};  // "lpProtocol"
+// CLMMessageBlock::GetSize 0x601550
+inline constexpr GameText kDataLengthAtMostUshrtMax{0x7a35a4};  // "data.Length () <= USHRT_MAX"
+// CPlayerProtocol::Close 0x604790
+inline constexpr GameText kInvalidProtocolState{0x7a3adc};  // "Invalid state"
+// CPlayerProtocol::ReceivedOpenConnection 0x605e90 (the reparse error's message)
+inline constexpr GameText kReceivedOpenConnection{0x7a3cf0};  // "CPlayerProtocol::ReceivedOpenConnection"
+// CLobbyProtocol::AdjustPlayerTimeout 0x6091c0
+inline constexpr GameText kIsPlayerContained{0x7a4010};  // "IsPlayerContained (lpPlayer)"
+// CPlayerProtocol::ReceivedCloseConnection 0x606050
+inline constexpr GameText kStateOpenOrCloseMe{0x7a3d18};  // "(state == iStateOpen) || (state == iStateCloseMe)"
 }  // namespace s3re::game::texts

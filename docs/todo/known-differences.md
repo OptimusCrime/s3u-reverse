@@ -389,3 +389,37 @@ LOGBOOK session entry).
 - **CMainMenu::OnHelpButton 0x4763c0 (netdialogs-r17):** the allocator
   bytes of its three local strings (uninitialized `[esp+9]`..`[esp+0Fh]`
   passed to the default constructor 0x407880): 0 in ours, never read.
+- **Session group, round 17 (session-r17, net/protocol_lifetime.cpp,
+  framework/wide_strings.cpp):** CPlayerIndex::Open / Answer 0x606970 /
+  0x606a10 do not free the 0x2ac-byte CPlayerProtocol block when its
+  constructor throws (the original's EH frame does; same class as the
+  first item); CLMMessageBlock::GetSize 0x601550's failed check leaks its
+  two strings (as the "Lobby protocol checks" item); NarrowToWideString
+  0x60b840 writes 0 as the result's allocator byte, the original copies
+  an uninitialized stack byte (reimplementation_notes.md, uninitialized
+  stack data; masked in the test and spec). CPlayerProtocol::
+  ReceivedOpenConnection 0x605e90 is reimplemented but **unverified**
+  (S3RE_HOOK_UNVERIFIED, protocol_player_state.cpp): on its throwing path
+  (a CReparseError thrown by pointer) the scene-kit comparison showed the
+  same calls and heap log but one heap byte different, the first
+  character of the message string's buffer (0 in the original, 'C' in
+  ours); not understood yet. Ours also destroys the message string just
+  before the throw (the original's unwinding does it after), a throwing
+  CReparseError constructor leaks the block and the string, and the
+  state-1 path without the flag returns 0 (the original leaves its SEH
+  frame pointer's upper bytes in EAX, AL 0). No emulator spec yet (the
+  emulator ends the run at _CxxThrowException, so it never sees the
+  original's unwinding delete).
+  CLobbyProtocol::AdjustPlayerTimeout 0x6091c0: its failed check leaks
+  the two strings (as the other protocol checks).
+  CLobbyProtocol::AcknowledgeMessageIds 0x609420: an exception inside
+  (an allocation failure in the vector copy, or a callee throwing) leaves
+  the local id vector's block; the original's EH frame frees it.
+  CPlayerProtocol::CheckIdle 0x606310: its failed check (ThrowSyncError)
+  leaks the two strings, whose allocator bytes are 0 in ours and stack
+  leftovers in the original.
+  CPlayerProtocol::ReceivedCloseConnection 0x606050: its failed check
+  leaks the two strings. Its check text names the states: 3 is
+  iStateOpen and 5 iStateCloseMe, so protocol_player_state.cpp's
+  kStateRefused (3) and the kStateCloseFrom3/4 / kStateClosedFrom3/4
+  constants should be renamed (backlog for the merge or the next round).

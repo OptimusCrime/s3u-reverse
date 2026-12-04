@@ -568,6 +568,11 @@ inline constexpr std::uint32_t kWCValOrderedVector_CImageDescription = 0x65d240;
 inline constexpr std::uint32_t kWCValSkipListDictIter_MessageBlock = 0x65d5d8;  // WCValSkipListDictIter<unsigned int, Lobby::CLMMessageBlock>
 // lobby-r16: Dirk\Lobby.cpp's game status message and message readers
 inline constexpr std::uint32_t kCLMGameStatus = 0x65d378;  // Lobby::CLMGameStatus (net/lobby_messages.cpp)
+// session-r17: the lobby protocol's constructors (net/protocol_lifetime.cpp)
+inline constexpr std::uint32_t kCPlayerProtocol = 0x65d564;  // Lobby::priv::CPlayerProtocol
+inline constexpr std::uint32_t kCLobbyProtocol = 0x65d5f4;   // Lobby::CLobbyProtocol
+inline constexpr std::uint32_t kWCValOrderedVector_CLMGeneric = 0x65d518;        // WCValOrderedVector<Lobby::CLMGeneric>
+inline constexpr std::uint32_t kWCValOrderedVector_LobbyPlayerIndex = 0x65d5fc;  // WCValOrderedVector<Lobby::priv::CPlayerIndex>
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -658,6 +663,7 @@ inline constexpr std::uintptr_t kDirectSoundException = 0x682dc8;  // DirectX::C
 inline constexpr std::uintptr_t kAppNotActiveException = 0x67aee8;  // DirectX::CAppNotActiveException*
 inline constexpr std::uintptr_t kCTimeoutPointer = 0x674f38;  // Win32::CTimeout* (thrown by the queue waits)
 inline constexpr std::uintptr_t kCFileNotFoundPointer = 0x67b828;  // Win32::CFileNotFound* (CFile::Open)
+inline constexpr std::uintptr_t kCReparseErrorPointer = 0x68d148;  // Lobby::priv::CReparseError* (session-r17)
 // session 58 (wip/framework-errors)
 inline constexpr std::uintptr_t kCHResultPointer = 0x68ea98;       // Win32::CHResult* (ThrowWin32Error, ThrowHResult)
 inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x68ec98;  // Win32::CMCIException* (ThrowMCIError)
