@@ -1532,4 +1532,8 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
+// r18-part4: CNetSession::SyncPlayerList (0x471a60)
+inline constexpr GameText kNetClearingSyncEntry{0x69d770};  // "NET: Clearing Sync entry %x %u"
+inline constexpr GameText kNetAddingAddSync{0x69d730};      // "NET: Adding Add-Sync entry for dpid %x"
+inline constexpr GameText kNetAddingDelSync{0x69d708};      // "NET: Adding Del-Sync entry for dpid %x"
 }  // namespace s3re::game::texts

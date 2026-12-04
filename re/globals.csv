@@ -1632,3 +1632,8 @@ address,name,type,status,notes
 0x00657b1c,vtables::kCCampaignEndDialog_element,vtable,identified,"CCampaignEndDialog's CScreenElement part. Declared in src/s3re/game/vtables.h; used by campaign_end_dialog.cpp."
 0x00657bb8,vbtables::kCCampaignEndDialog,vbtable,identified,"vbtable of CCampaignEndDialog (+4; entry [1] 0x154). Declared in src/s3re/game/vtables.h; used by campaign_end_dialog.cpp."
 0x00657bb0,vbtables::kCCampaignEndDialog_group,vbtable,identified,"vbtable of CCampaignEndDialog's group part (+0x3c; entry [1] 0x11c). Declared in src/s3re/game/vtables.h; used by campaign_end_dialog.cpp."
+0x0069d770,texts::kNetClearingSyncEntry,char[],identified,"String ""NET: Clearing Sync entry %x %u"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
+0x0069d730,texts::kNetAddingAddSync,char[],identified,"String ""NET: Adding Add-Sync entry for dpid %x"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
+0x0069d708,texts::kNetAddingDelSync,char[],identified,"String ""NET: Adding Del-Sync entry for dpid %x"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
+0x00657688,vtables::kWCValSortedVector_ulong,vtable,identified,"vtable of WCValSortedVector<unsigned long> (slot 3 find). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
+0x00657784,vtables::kWCValSkipListDictIter_ulong_CSyncInfo,vtable,identified,"vtable of the iterator over CNetSession's sync dictionary (0x472780). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."

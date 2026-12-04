@@ -594,6 +594,8 @@ inline constexpr std::uint32_t kWCValSortedVector_CLobbyServer = 0x65d204;     /
 inline constexpr std::uint32_t kCCampaignEndDialog = 0x657bac;          // Menus::priv::CCampaignEndDialog
 inline constexpr std::uint32_t kCCampaignEndDialog_group = 0x657ba0;    // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCCampaignEndDialog_element = 0x657b1c;  // its CScreenElement part
+inline constexpr std::uint32_t kWCValSortedVector_ulong = 0x657688;  // WCValSortedVector<unsigned long>
+inline constexpr std::uint32_t kWCValSkipListDictIter_ulong_CSyncInfo = 0x657784;  // the sync dictionary's iterator
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a

@@ -453,3 +453,8 @@ LOGBOOK session entry).
   receiver reads the type and the keys only). More than 1022 keys would
   overflow the original's frame; ours copies at most 1022 and sends the
   same size.
+- **CNetSession::SyncPlayerList 0x471a60 (r18-part4):** the Del-Sync
+  loop searches the dictionary with the id of the last settings record
+  (a stale local); with no record at all that local is uninitialized in
+  the original, ours uses 0. The settings always hold the local player
+  while a session runs; the test always has at least one record.
