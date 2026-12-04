@@ -1538,4 +1538,6 @@ inline constexpr GameText kIndexFound{0x7a1df4};  // "index != -1" (CLobbySessio
 inline constexpr GameText kLogRemoveGroupFromGroup{0x7a205c};  // "LOB: OnRemoveGroupFromGroup %i %i"
 inline constexpr GameText kProtocolPending{0x7a1d40};  // "bProtocolPending" (CLobbySession::vf22_sub48's ASSERT)
 inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerReceived" (vf22_sub48's ASSERT)
+inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)
+inline constexpr GameText kNoServer{0x7a1d54};  // "lpServer == NULL" (vf29_sub48's ASSERT)
 }  // namespace s3re::game::texts

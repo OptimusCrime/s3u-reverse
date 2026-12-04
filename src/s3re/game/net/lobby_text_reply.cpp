@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf27_sub48(void* self, void* edx, std::uint32_t sender,
@@ -1301,6 +1303,148 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf22_sub48(void* self, void* 
     return count;
 }
 
+// CLobbySession::vf29_sub48 (0x005ccc50) (sender, message) ret 8 on the
+// CLMMessageHandler base (r18-part6), the index server's answer to the
+// logon (CLMMessage18):
+// - ASSERT(bIndexServer) (+0x114; line 1474; strings by _Tidy(false));
+// - ASSERT(lpServer == NULL) (+0x58; line 1475; strings default-constructed);
+// - ASSERT(bProtocolPending) (+0x7d; line 1476; default-constructed);
+// - ASSERT(! bProtocolAnswerReceived) (+0x7e; line 1477; both strings by
+//   string_from_cstr);
+// - the protocol's Update_608ec0 (sender); +0x7e = 1; +0x80 = 102; +0xd8 =
+//   CLMMessage18::GetDword4 (0x5e83f0); three lists into locals assigned to
+//   +0x84 (0x5e8640, operator= 0x5df2b0, ~ 0x44c980), +0xa0 (0x5e8a40,
+//   0x5df2b0, ~ 0x409d50), +0xbc (0x5e9220, 0x5de1a0, ~ 0x44caa0); +0x58 =
+//   the sender; for each player of the protocol (GetPlayerCount re-read,
+//   signed): Update_608ea0 (GetPlayerKeyAt (i)), unless +0xd8 is 0 and the
+//   key (read once more for the check) is the sender. EAX: the last
+//   GetPlayerCount.
+
+namespace {
+
+constexpr std::int32_t kIndexServerLine = 1474;
+constexpr std::int32_t kNoServerLine = 1475;
+constexpr std::int32_t kLogonPendingLine = 1476;
+constexpr std::int32_t kLogonAnsweredLine = 1477;
+constexpr std::uint32_t kLogonAnswerState = 102;  // +0x80 after the answer (meaning not known)
+
+#pragma pack(push, 1)
+struct LogonAnswerFields {
+    std::uint8_t unk000[0x7d];
+    std::uint8_t protocolPending;  // +0x7d
+    std::uint8_t answerReceived;   // +0x7e
+    std::uint8_t unk07f;
+    std::uint32_t state80;         // +0x80
+    watcom::VectorBase list84;     // +0x84 WCValSortedVector<String>
+    watcom::VectorBase listA0;     // +0xa0 WCValOrderedVector<String>
+    watcom::VectorBase listBc;     // +0xbc WCValOrderedVector<unsigned>
+    std::uint32_t dwordD8;         // +0xd8 CLMMessage18::GetDword4
+    std::uint8_t unk0dc[0x38];
+    std::uint8_t indexServer;      // +0x114 bIndexServer
+};
+#pragma pack(pop)
+static_assert(offsetof(LogonAnswerFields, state80) == 0x80);
+static_assert(offsetof(LogonAnswerFields, listBc) == 0xbc);
+static_assert(offsetof(LogonAnswerFields, dwordD8) == 0xd8);
+static_assert(offsetof(LogonAnswerFields, indexServer) == 0x114);
+
+struct ListReader {
+    std::uintptr_t read;     // hidden result
+    std::uintptr_t assign;   // operator= on the session's list
+    std::uintptr_t destroy;  // the local's destructor
+};
+constexpr ListReader kList84{0x005e8640, 0x005df2b0, 0x0044c980};
+constexpr ListReader kListA0{0x005e8a40, 0x005df2b0, 0x00409d50};
+constexpr ListReader kListBc{0x005e9220, 0x005de1a0, 0x0044caa0};
+constexpr std::uintptr_t kAnswerDword4 = 0x005e83f0;  // Lobby::CLMMessage18::GetDword4
+
+void TakeList(watcom::VectorBase* target, std::uint32_t message, const ListReader& reader) {
+    watcom::VectorBase local;
+    const std::uint32_t list = Call(reader.read, message, Address(&local));
+    __try {
+        Call(reader.assign, Address(target), list);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call(reader.destroy, Address(&local));
+        }
+    }
+    Call(reader.destroy, Address(&local));
+}
+
+// An ASSERT with both strings from string_from_cstr (vf29's fourth).
+void AssertBothCStrings(const char* condition, std::uintptr_t thrower, std::int32_t line) {
+    msvc6::String file;
+    msvc6::String text;
+    volatile int stage = kFindNone;
+    __try {
+        Call(kStringFromCString, Address(&file), Address(texts::kLobbyClientSourceFile.c_str()), kAllChars);
+        stage = 0;
+        Call(kStringFromCString, Address(&text), Address(condition), kAllChars);
+        stage = 1;
+        reinterpret_cast<ThrowFn>(thrower)(&text, &file, line);
+    } __finally {
+        if (AbnormalTermination()) {
+            if (stage >= 1) {
+                Call(kStringDestroy, Address(&text));
+            }
+            if (stage >= 0) {
+                Call(kStringDestroy, Address(&file));
+            }
+        }
+    }
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005ccc50, LobbyClient_CLobbySession_vf29_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf29_sub48,
+          LobbyClient_CLobbySession_vf29_sub48);
+
+// Purpose: the index server's answer to the logon: stores its lists, makes
+// the sender the session's server and updates the protocol's players.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    auto* const fields = reinterpret_cast<LogonAnswerFields*>(session);
+    if (fields->indexServer == 0) {
+        AssertFailed({texts::kIndexServer.c_str(), ConditionTemp::FromText, kThrowDataError, kIndexServerLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    if (session->connectionArg != 0) {
+        AssertSite site{texts::kNoServer.c_str(), ConditionTemp::FromText, kThrowDataError, kNoServerLine,
+                        ConditionTemp::FromText};
+        site.stringsByDefault = true;
+        AssertFailed(site, 0);
+    }
+    if (fields->protocolPending == 0) {
+        AssertSite site{texts::kProtocolPending.c_str(), ConditionTemp::FromText, kThrowDataError,
+                        kLogonPendingLine, ConditionTemp::FromText};
+        site.stringsByDefault = true;
+        AssertFailed(site, 0);
+    }
+    if (fields->answerReceived != 0) {
+        AssertBothCStrings(texts::kNotAnswerReceived.c_str(), kThrowDataError, kLogonAnsweredLine);
+    }
+    Call(kProtocolUpdateSender, session->connection, sender);
+    fields->answerReceived = 1;
+    fields->state80 = kLogonAnswerState;
+    fields->dwordD8 = Call(kAnswerDword4, message);
+    TakeList(&fields->list84, message, kList84);
+    TakeList(&fields->listA0, message, kListA0);
+    TakeList(&fields->listBc, message, kListBc);
+    session->connectionArg = sender;
+    std::uint32_t count = Call(kPlayerCount, session->connection);
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(count); ++i) {
+        const std::uint32_t at = static_cast<std::uint32_t>(i);
+        if (fields->dwordD8 != 0 || Call(kPlayerKeyAt, session->connection, at) != sender) {
+            Call(kProtocolUpdatePlayer, session->connection, Call(kPlayerKeyAt, session->connection, at));
+        }
+        count = Call(kPlayerCount, session->connection);
+    }
+    return count;
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -1671,10 +1815,15 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             element->visibleGroups.data = test::scene::SceneAt(0x2000);
             element->visibleGroups.length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(3);
         }
+        if (rng.Chance(1, 2)) {
+            session->connectionArg = 0;  // vf29 asserts that there is no server yet
+        }
         const std::uint32_t sender = rng.Chance(5, 6) ? session->connectionArg : rng.Next32();
         auto* const serverFields = reinterpret_cast<ServerListFields*>(initial.data());  // vf22's flags
         serverFields->protocolPending = rng.Chance(5, 6) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
         serverFields->answerReceived = rng.Chance(5, 6) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        auto* const answerFields = reinterpret_cast<LogonAnswerFields*>(initial.data());  // vf29's
+        answerFields->indexServer = rng.Chance(5, 6) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
@@ -1779,6 +1928,19 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             });
             stubs.Install<1, kPlayerKeyAt>(plain);
             stubs.Install<1, kProtocolUpdatePlayer>(plain);
+            stubs.Install<0, kAnswerDword4>([](CGameData*, std::uint32_t, A) {
+                MaybeThrow();
+                test::Rng& r = test::scene::Current().rng;
+                return r.Chance(1, 2) ? 0u : r.Next32();
+            });
+            stubs.Install<1, kList84.read>(plain);
+            stubs.Install<1, kList84.assign>(plain);
+            stubs.Install<0, kList84.destroy>(plain);
+            stubs.Install<1, kListA0.read>(plain);
+            stubs.Install<0, kListA0.destroy>(plain);
+            stubs.Install<1, kListBc.read>(plain);
+            stubs.Install<1, kListBc.assign>(plain);
+            stubs.Install<0, kListBc.destroy>(plain);
             stubs.Install<1, kGroupImagesHandler.assign>(plain);
             stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {
@@ -1843,6 +2005,8 @@ S3RE_TEST(LobbyGroupIds_MatchOriginal) {
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf27_sub48), 3000);
     CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf22_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf22_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf29_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf29_sub48), 3000);
 }
 
 S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
@@ -1874,6 +2038,10 @@ S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
     CompareGroupIds(probe7, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf22_sub48),
                     reinterpret_cast<void*>(&WrongServerList), 300);
     S3RE_EXPECT(probe7.failures() > 0);
+    test::Context probe8(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe8, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf29_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf22_sub48), 300);
+    S3RE_EXPECT(probe8.failures() > 0);
 }
 
 namespace {
