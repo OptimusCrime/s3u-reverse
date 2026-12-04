@@ -508,3 +508,9 @@ LOGBOOK session entry).
   byte from uninitialized frame bytes; ours use 0 (rule "uninitialized
   stack data in general"). Only the thrower's copies (the exception
   object) could carry them; the in-process tests stub the thrower.
+- **CGameLaunchDialog::CheckLobbyConnection 0x490f30 (r19-part5):** its
+  five local strings (the lost-connection message, the empty login name
+  and password and their temporaries) take their allocator byte from an
+  uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
+  general"). The byte is only copied between the locals; the test records
+  the strings passed to ShowMessageBox / SetLobbyLogin by contents.
