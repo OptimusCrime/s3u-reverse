@@ -432,6 +432,7 @@ add_library(s3re SHARED
     game/ui/main_menu_campaign_buttons.cpp
     game/ui/main_menu_help.cpp
     game/ui/main_menu_option_button.cpp
+    game/ui/main_menu_serial.cpp
     game/ui/main_menu_single_player.cpp
     game/ui/main_menu_tutorial.cpp
     game/ui/create_group_confirm.cpp
