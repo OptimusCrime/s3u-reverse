@@ -1561,4 +1561,7 @@ inline constexpr GameText kLpNew{0x69cbcc};                  // "lpNew" (an out-
 inline constexpr GameText kNetUnsentAnnounces{0x69cb0c};  // "NET: Did not send %i accounces"
 inline constexpr GameText kNetBundleServerLog{0x69cad8};  // "NET: BundleNetDataServer Step: %i Size: %i  TTP: %i"
 inline constexpr GameText kNetBundleClientLog{0x69cb2c};  // "NET: BundleNetDataClient %i %i"
+// r18-part5: CTCPConnectionShortcut's names
+inline constexpr GameText kConfiguredInternetConnection{0x79ef70};  // "Configured Internet Connection"
+inline constexpr GameText kInternetConnectionTo{0x79ef90};          // "Internet connection to "
 }  // namespace s3re::game::texts

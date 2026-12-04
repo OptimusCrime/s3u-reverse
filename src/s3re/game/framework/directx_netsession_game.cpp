@@ -64,6 +64,44 @@
 //   GetSessionDesc 0x5bbd10 (SessionDesc* out) ret 4: DPGetSessionDesc(a
 //     0x400-byte buffer, &size) (0x5c0900), then out constructed from the
 //     buffer (0x5bb0b0). EAX = out.
+//   CDirectPlay::EnumSessions 0x5bbd60 (hidden result, DPSESSIONDESC2 by
+//     value, flags) ret 0x58 (r18-part5): a temporary
+//     WCValSortedVector<CRunningSession> (capacity 10, grow 5; 0x499690)
+//     filled by IDirectPlay4::EnumSessions(&desc, 0, 0x5bc310, &temp,
+//     flags) (slot 0x34; failure thrown as "CDirectPlay::DPEnumSessions");
+//     the result constructed empty (0x499690(0)) and given the temporary's
+//     elements (CopyPart 0x463dd0; length only with a block, grow copied);
+//     the temporary destroyed inline (names 0x401b60, block freed). EAX =
+//     the result.
+//   CDirectPlay::GetPlayers 0x5bbfe0 (hidden result, CRunningSession*)
+//     ret 8 (r18-part5): a temporary WCPtrSortedVector<CPlayer> (0x462c70
+//     (10, 5), exception flags 0x6e); with a running session: +0x90 = the
+//     temporary, IDirectPlay4::EnumPlayers(its GetInstance, 0x5bc770, this,
+//     DPENUMPLAYERS_SESSION) (slot 0x30, "CDirectPlay::DPEnumPlayers"),
+//     +0x90 = 0 (also in a catch (...) that rethrows); without one, every
+//     index entry's player inserted sorted (0x4729a0, find mode 3,
+//     insertAt 0x428d10). The result: 0x468330(0, 0), CopyPart 0x4732f0,
+//     grow and length as EnumSessions. EAX = the result.
+//   CTCPConnectionShortcut(string host by value) 0x5bacb0 ret 0x10
+//     (r18-part5): CConnectionShortcut() (0x5ba300), vtable 0x65ccb8; a
+//     local CDirectPlay (0x5c0700): DPLConnect, DPLCreateCompoundAddress(
+//     {DPAID_ServiceProvider: DPSPGUID_TCPIP, DPAID_INet: host and its
+//     zero}, 2, a 0x400-byte buffer, &size), DPLDisconnect; the provider
+//     DPSPGUID_TCPIP, the address copied to a new block (null:
+//     ThrowOutOfMemory("lpConnection", line 197)); short name "Configured
+//     Internet Connection", long name "Internet connection to " + host;
+//     flags 0; ~CDirectPlay; the host destroyed. EAX = this.
+//   CollectSession 0x5bc310 (desc, timeout*, flags, list) stdcall ret 0x10
+//     (r18-part5): EnumSessions' callback: flags DPESC_TIMEDOUT -> 0;
+//     otherwise a local CRunningSession(desc) (0x5bb0b0) inserted sorted
+//     into the list (find slot 3 mode 3; the inlined insertAt growing
+//     through 0x463bc0 by grow, copy constructor 0x45ffd0, operator=
+//     0x5be000), the local destroyed (~CRunningSession 0x45f060 on a
+//     throw, else its name inline). EAX 1.
+//   OnDestroyPlayer (slot 4) 0x5bcad0 (msg) ret 4 (r18-part5): a temporary
+//     CPlayer(id, "", "") built and destroyed unused; the index entry of
+//     the message's id: its player deleted (checked operator[]), then the
+//     entry removed. EAX: ~CPlayer's.
 //   FindSession 0x5bbed0 (DPSESSIONDESC2* desc, flags) ret 8: remembers
 //     desc's guidInstance (+0x94), found (+0xf4) = 0, DebugLog "NET:
 //     Starting find session"; for 20 seconds (timeGetTime through the
@@ -183,6 +221,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/callee_stub.h"
 #include "test/scene.h"
@@ -273,6 +312,55 @@ constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABL
 constexpr std::uint32_t kCollectConnectionCallback = 0x005bc1a0;
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
+// CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
+constexpr std::uintptr_t kRunningSessionsConstruct = 0x00499690;  // WCBareVectorBase<CRunningSession>(capacity)
+constexpr std::uintptr_t kRunningSessionsCopyPart = 0x00463dd0;
+constexpr std::uintptr_t kRunningSessionsDestroy = 0x004629a0;    // ~WCValSortedVector<CRunningSession>
+constexpr std::uintptr_t kRunningSessionsBareDestroy = 0x005bde60;  // ~WCBareVectorBase<CRunningSession>
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;              // std::string::~string
+constexpr std::uint32_t kCollectSessionCallback = 0x005bc310;
+constexpr std::uint32_t kRunningSessionsCapacity = 10;
+constexpr std::uint32_t kRunningSessionsGrow = 5;
+constexpr std::uint32_t kRunningSessionBytes = 0x60;
+constexpr std::uint32_t kRunningSessionName = 0x50;  // the element's std::string
+// CDirectPlay::GetPlayers 0x5bbfe0 (r18-part5)
+constexpr std::uintptr_t kPlayerVectorConstruct = 0x00462c70;  // WCSortedVectorBase<void*>(capacity, grow)
+constexpr std::uintptr_t kPlayerVectorConstructEmpty = 0x00468330;  // WCVectorBase<void*>(0, 0)
+constexpr std::uintptr_t kPlayerVectorCopyPart = 0x004732f0;
+constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462b00;    // ~WCPtrSortedVector<CPlayer>
+constexpr std::uintptr_t kPlayerVectorBareDestroy = 0x005bdf70;  // ~WCBareVectorBase<void*>
+constexpr std::uintptr_t kPlayerVectorInsertAt = 0x00428d10;
+constexpr std::uintptr_t kIndexFixIndex = 0x004729a0;          // the index's checked operator[]
+constexpr std::uintptr_t kRunningSessionGetInstance = 0x005bb200;
+constexpr std::uint32_t kCollectPlayerCallback = 0x005bc770;
+constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
+constexpr std::uint32_t kPlayerVectorCapacity = 10;
+constexpr std::uint32_t kPlayerVectorGrow = 5;
+constexpr std::uint32_t kPlayerVectorExceptions = 0x6e;
+// CGameNetSession::OnDestroyPlayer 0x5bcad0 (r18-part5)
+constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy(bool)
+constexpr std::uintptr_t kStringAssignChars = 0x004021c0;   // assign(const char*, n)
+constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;  // assign(const string&, pos, n)
+constexpr std::uintptr_t kStringFromText = 0x00401a10;      // string(const char*, n)
+constexpr std::uintptr_t kPlayerConstructNamed = 0x005c0bb0;  // CPlayer(id, string, string)
+constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
+constexpr std::size_t kPlayerBytes = 0x2c;                  // a CPlayer (a temporary here)
+// CollectSession 0x5bc310 (r18-part5)
+constexpr std::uintptr_t kSessionCopyConstruct = 0x0045ffd0;  // CRunningSession(const CRunningSession&)
+constexpr std::uintptr_t kSessionAssign = 0x005be000;         // CRunningSession::operator=
+constexpr std::uintptr_t kSessionDestroy = 0x0045f060;        // ~CRunningSession
+constexpr std::uintptr_t kRunningSessionsResize = 0x00463bc0;
+constexpr std::uint32_t kEnumSessionsTimedOut = 1;            // DPESC_TIMEDOUT
+// CTCPConnectionShortcut(host) 0x5bacb0 (r18-part5)
+constexpr std::uintptr_t kShortcutBaseConstruct = 0x005ba300;  // CConnectionShortcut()
+constexpr std::uintptr_t kDPLCreateCompoundAddress = 0x005c0a50;
+constexpr std::uintptr_t kDPLDisconnect = 0x005c0870;
+constexpr std::uintptr_t kStringConcatTextLeft = 0x00408e50;    // operator+(const char*, const string&) (fastcall)
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;
+constexpr std::uint32_t kLineTcpConnection = 197;
+constexpr std::uint32_t kAddressBufferBytes = 0x400;
+constexpr std::uint32_t kGuidBytes = 16;
+constexpr std::size_t kLocalDirectPlayBytes = 0x10;
 constexpr std::uint32_t kEnumSessionsStopAsync = 0x20;       // DPENUMSESSIONS_STOPASYNC
 constexpr std::uint32_t kFindSessionMilliseconds = 20000;
 constexpr std::uint32_t kFindSessionPollMilliseconds = 250;
@@ -1331,6 +1419,442 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(void* self, void*, s
     return found;
 }
 
+// The by-value DPSESSIONDESC2 of EnumSessions.
+struct SessionDescValue {
+    std::uint32_t words[20];
+};
+static_assert(sizeof(SessionDescValue) == 0x50);
+
+namespace {
+
+// The temporary's unwinding (EH states 1 and 3 of 0x5bbd60): the result
+// first when it was being filled, then the temporary; the exception goes on.
+int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
+    if (result != nullptr) {
+        Call(kRunningSessionsBareDestroy, result);
+    }
+    Call(kRunningSessionsDestroy, temp);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// IDirectPlay4::EnumSessions into `temp`; a failure thrown as
+// "CDirectPlay::DPEnumSessions" (inlined as in ThrowIfDPFailed).
+void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue* desc, std::uint32_t flags) {
+    // The original reads the interface's vtable before its EH state says
+    // the temporary is alive: a fault there (no interface) unwinds nothing.
+    const volatile std::uint32_t vtable = *static_cast<const volatile std::uint32_t*>(session->play.play);
+    static_cast<void>(vtable);
+    __try {
+        const std::int32_t hr =
+            PlayCall(session, kPlayEnumSessions, Ptr(desc), 0u, kCollectSessionCallback, Ptr(temp), flags);
+        if (hr != 0) {
+            ThrowDirectPlayError(hr, texts::kDPEnumSessions);
+        }
+    } __except (UnwindRunningSessions(temp, nullptr)) {
+    }
+}
+
+// The result: an empty vector given the temporary's elements.
+void CopyInto(VectorBase* result, VectorBase* temp) {
+    __try {
+        Call(kRunningSessionsCopyPart, result, Ptr(temp));
+    } __except (UnwindRunningSessions(temp, result)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: the sessions DirectPlay finds for a session description (the
+// list of running games to join), returned by value.
+// Known difference (uninitialized stack data rule): CopyPart 0x463dd0 gives
+// each copied name the low byte of the temporary's address as its
+// allocator byte; our temporary sits elsewhere on the stack, so that byte
+// of the result's elements differs (the test masks it).
+VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(void* self, void*, VectorBase* result, SessionDescValue desc,
+                                                       std::uint32_t flags) {
+    VectorBase temp;
+    Call(kRunningSessionsConstruct, &temp, kRunningSessionsCapacity);
+    temp.length = 0;
+    temp.grow = kRunningSessionsGrow;
+    temp.vtable = vtables::kWCValSortedVector_CRunningSession;
+    EnumInto(AsSession(self), &temp, &desc, flags);
+
+    Call(kRunningSessionsConstruct, result, 0);
+    result->length = 0;
+    result->grow = 0;
+    result->vtable = vtables::kWCValSortedVector_CRunningSession;
+    CopyInto(result, &temp);
+    result->grow = temp.grow;
+    result->length = result->data != 0 ? temp.length : 0;
+
+    // The temporary's destructor, inlined (as 0x4629a0; its empty "clear"
+    // 0x59f200 call has no effect).
+    temp.vtable = vtables::kWCBareVectorBase_CRunningSession;
+    if (temp.data != 0) {
+        for (std::int32_t i = 0; i < temp.filled; ++i) {
+            Call(kStringDestroy, reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                                     temp.data + static_cast<std::uint32_t>(i) * kRunningSessionBytes +
+                                     kRunningSessionName)));
+        }
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(temp.data)));
+    }
+    return result;
+}
+
+namespace {
+
+// GetPlayers' unwinding (EH states 1 and 5 of 0x5bbfe0): the result first
+// when it was being filled, then the temporary; the exception goes on.
+int UnwindPlayers(VectorBase* temp, VectorBase* result) {
+    if (result != nullptr) {
+        Call(kPlayerVectorBareDestroy, result);
+    }
+    Call(kPlayerVectorDestroy, temp);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// The catch (...) around the enumeration: the list pointer cleared, the
+// exception rethrown.
+int ClearPlayerList(CGameNetSession* session) {
+    session->playerList = nullptr;
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
+    __try {
+        session->playerList = temp;
+        const std::uint32_t instance = Call(kRunningSessionGetInstance, runningSession);
+        const std::int32_t hr =
+            PlayCall(session, kPlayEnumPlayers, instance, kCollectPlayerCallback, Ptr(session), kEnumPlayersSession);
+        if (hr != 0) {
+            ThrowDirectPlayError(hr, texts::kDPEnumPlayers);
+        }
+    } __except (ClearPlayerList(session)) {
+    }
+    session->playerList = nullptr;
+}
+
+// DirectPlay's players of the running session, collected into `temp`
+// through the EnumPlayers callback (CollectPlayer 0x5bc770).
+void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
+    __try {
+        EnumPlayersTry(session, temp, runningSession);
+    } __except (UnwindPlayers(temp, nullptr)) {
+    }
+}
+
+// The players of the session's index, inserted sorted into `temp`.
+void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
+    __try {
+        VectorBase* const index = &session->playerIndex;
+        for (std::uint32_t i = 0; i < index->length; ++i) {
+            const std::uint32_t at = Call(kIndexFixIndex, index, i);
+            std::uint32_t player = Ptr(IndexEntries(index)[at].player);
+            std::int32_t position = 0;
+            if (temp->length != 0) {
+                Virtual(temp, kSlotFind, Ptr(&player), kFindInsert, Ptr(&position));
+            }
+            Call(kPlayerVectorInsertAt, temp, static_cast<std::uint32_t>(position), Ptr(&player));
+        }
+    } __except (UnwindPlayers(temp, nullptr)) {
+    }
+}
+
+void CopyPlayers(VectorBase* result, VectorBase* temp) {
+    __try {
+        Call(kPlayerVectorCopyPart, result, Ptr(temp));
+    } __except (UnwindPlayers(temp, result)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: the players of a running session (asked from DirectPlay), or
+// without one the players of the session's own index, as a sorted list
+// returned by value.
+VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(void* self, void*, VectorBase* result,
+                                                     const void* runningSession) {
+    CGameNetSession* const session = AsSession(self);
+    VectorBase temp;
+    Call(kPlayerVectorConstruct, &temp, kPlayerVectorCapacity, kPlayerVectorGrow);
+    temp.vtable = vtables::kWCPtrSortedVector_CPlayer;
+    temp.unk04 = kPlayerVectorExceptions;
+    if (runningSession != nullptr) {
+        EnumPlayersInto(session, &temp, runningSession);
+    } else {
+        CopyIndexPlayers(session, &temp);
+    }
+
+    Call(kPlayerVectorConstructEmpty, result, 0, 0);
+    result->vtable = vtables::kWCPtrSortedVector_CPlayer;
+    CopyPlayers(result, &temp);
+    result->grow = temp.grow;
+    result->length = result->data != 0 ? temp.length : 0;
+
+    // The temporary's destructor, inlined (its empty "clear" 0x59f200 call
+    // has no effect).
+    temp.vtable = vtables::kWCBareVectorBase_voidp;
+    if (temp.data != 0) {
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(temp.data)));
+    }
+    return result;
+}
+
+void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, void* player);
+void RemoveFromIndex(CGameNetSession* session, std::uint32_t id);
+
+// Purpose: DPSYS_DESTROYPLAYERORGROUP: the player leaves the session: its
+// record deleted and its index entry removed.
+// The original first builds a temporary CPlayer(id, "", "") from two
+// by-value strings made the long way (copies of copies of ""), which is
+// destroyed again unused; the strings' allocator bytes (the low byte of
+// the message pointer; the second one an uninitialized frame byte, ours 0)
+// only reach that temporary.
+std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, void*, const std::uint32_t* message) {
+    using msvc6::String;
+    const auto allocator = static_cast<std::uint8_t>(Ptr(message));
+    const std::uint32_t id = message[2];  // the DPSYS message's player id (+8)
+
+    // The first by-value string: "" through two temporaries.
+    String first{};
+    first.allocator = allocator;
+    Call(kStringTidy, &first, 0);
+    {
+        String text{};
+        text.allocator = allocator;
+        Call(kStringTidy, &text, 0);
+        Call(kStringAssignChars, &text, static_cast<std::uint32_t>(texts::kEmpty.address()), 0);  // strlen("")
+        String copy{};
+        copy.allocator = allocator;
+        Call(kStringTidy, &copy, 0);
+        Call(kStringAssignSubstr, &copy, Ptr(&text), 0, kWholeString);
+        Call(kStringAssignSubstr, &first, Ptr(&copy), 0, msvc6::detail::Npos());
+        Call(kStringTidy, &copy, 1);
+        Call(kStringTidy, &text, 1);
+    }
+    String second{};
+    Call(kStringFromText, &second, static_cast<std::uint32_t>(texts::kEmpty.address()), kWholeString);
+
+    alignas(4) std::uint8_t player[kPlayerBytes];
+    using PlayerCtorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t id, String name0c, String name1c);
+    reinterpret_cast<PlayerCtorFn>(kPlayerConstructNamed)(player, nullptr, id, second, first);
+
+    RemoveDestroyedPlayer(AsSession(self), id, player);
+    return Call(kPlayerDestroy, player);
+}
+
+namespace {
+
+// The temporary CPlayer destroyed when the index part throws or faults.
+int DestroyTemporaryPlayer(void* player) {
+    Call(kPlayerDestroy, player);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+}  // namespace
+
+void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, void* player) {
+    __try {
+        RemoveFromIndex(session, id);
+    } __except (DestroyTemporaryPlayer(player)) {
+    }
+}
+
+void RemoveFromIndex(CGameNetSession* session, std::uint32_t id) {
+    // The entry's player deleted (through the checked operator[]).
+    VectorBase* const index = &session->playerIndex;
+    const PlayerIndex key{id, nullptr};
+    std::int32_t at = 0;
+    std::int32_t position = -1;
+    if (index->length != 0 && Find(index, &key, kFindExact, &at)) {
+        position = at;
+    }
+    const std::uint32_t checked = watcom::CheckedIndex(index, position, [&] { return Resize(index, 1); });
+    Call(kIndexDeletePlayer, &IndexEntries(index)[checked]);
+
+    // The entry removed.
+    const PlayerIndex again{id, nullptr};
+    std::int32_t found = 0;
+    if (index->length != 0 && Find(index, &again, kFindExact, &found)) {
+        RemoveIndexAt(index, found);
+    }
+}
+
+namespace {
+
+// The running session's sorted insert (the find through the vector's slot
+// 3 with mode 3; the inlined insertAt growing through 0x463bc0).
+void InsertSession(VectorBase* list, std::uint8_t* local) {
+    std::int32_t at = 0;
+    if (list->length != 0) {
+        Virtual(list, kSlotFind, Ptr(local), kFindInsert, Ptr(&at));
+    }
+    if (at > static_cast<std::int32_t>(list->length)) {
+        at = static_cast<std::int32_t>(list->length);  // (the library's empty error hook 0x59f200 first)
+    } else if (at < 0) {
+        at = 0;
+    }
+    if (list->length == list->capacity) {
+        if (list->grow == 0 || Call(kRunningSessionsResize, list, list->capacity + list->grow) == 0) {
+            return;
+        }
+    }
+    const auto element = [list](std::uint32_t i) { return list->data + i * kRunningSessionBytes; };
+    const auto length = static_cast<std::int32_t>(list->length);
+    if (at == length) {
+        if (element(static_cast<std::uint32_t>(at)) != 0) {
+            Call(kSessionCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))),
+                 Ptr(local));
+        }
+    } else {
+        const std::uint32_t last = element(static_cast<std::uint32_t>(length));
+        if (last != 0) {
+            Call(kSessionCopyConstruct, reinterpret_cast<void*>(static_cast<std::uintptr_t>(last)),
+                 last - kRunningSessionBytes);
+        }
+        for (std::int32_t i = length - 2; i >= at; --i) {
+            Call(kSessionAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(i + 1))), element(i));
+        }
+        Call(kSessionAssign, reinterpret_cast<void*>(static_cast<std::uintptr_t>(element(at))), Ptr(local));
+    }
+    ++list->length;
+    ++list->filled;
+}
+
+int DestroyLocalSession(std::uint8_t* local) {
+    Call(kSessionDestroy, local);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+void InsertSessionGuarded(VectorBase* list, std::uint8_t* local) {
+    __try {
+        InsertSession(list, local);
+    } __except (DestroyLocalSession(local)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: IDirectPlay4::EnumSessions callback of EnumSessions: adds each
+// session found to the sorted list of running sessions; stops on the
+// timeout.
+std::uint32_t __stdcall DirectX_CDirectPlay_CollectSession(const void* desc, std::uint32_t* timeout,
+                                                          std::uint32_t flags, VectorBase* list) {
+    static_cast<void>(timeout);
+    if (flags == kEnumSessionsTimedOut) {
+        return 0;
+    }
+    alignas(4) std::uint8_t local[kRunningSessionBytes];
+    Call(kSessionDescConstruct, local, Ptr(desc));
+    InsertSessionGuarded(list, local);
+    // The local destroyed (its name: split, erase, freed; inlined).
+    msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(local + kRunningSessionName), nullptr);
+    return 1;
+}
+
+// A DPCOMPOUNDADDRESSELEMENT.
+struct AddressElement {
+    std::uint32_t guidDataType[4];
+    std::uint32_t dataSize;
+    std::uint32_t data;
+};
+static_assert(sizeof(AddressElement) == 0x18);
+
+namespace {
+
+int UnwindCall(std::uintptr_t fn, void* object) {
+    Call(fn, object);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+// The short name: "Configured Internet Connection" through a local (EH
+// state 3: the local freed on a throw).
+void AssignShortName(msvc6::String* name) {
+    msvc6::String local{};
+    Call(kStringTidy, &local, 0);
+    __try {
+        Call(kStringAssignChars, &local, static_cast<std::uint32_t>(texts::kConfiguredInternetConnection.address()),
+             msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
+        Call(kStringAssignSubstr, name, Ptr(&local), 0, msvc6::detail::Npos());
+    } __except (UnwindCall(kStringTidyFree, &local)) {
+    }
+    Call(kStringTidy, &local, 1);
+}
+
+// The long name: "Internet connection to " + host (EH state 4: the sum
+// destroyed on a throw).
+void AssignLongName(msvc6::String* name, const msvc6::String* host) {
+    msvc6::String sum{};
+    using ConcatFn = msvc6::String*(__fastcall*)(msvc6::String* result, const char* left, const msvc6::String* right);
+    const msvc6::String* const result =
+        reinterpret_cast<ConcatFn>(kStringConcatTextLeft)(&sum, texts::kInternetConnectionTo.c_str(), host);
+    __try {
+        msvc6::String_AssignSubstr(name, nullptr, result, 0, msvc6::detail::Npos());
+    } __except (UnwindCall(kStringDestroy, &sum)) {
+    }
+    msvc6::String_Destroy(&sum, nullptr);
+}
+
+// The body with the local CDirectPlay alive (EH state 2).
+void BuildTcpConnection(CConnectionShortcut* shortcut, void* play, const msvc6::String* host) {
+    __try {
+        AddressElement elements[2];
+        std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
+        elements[0].dataSize = kGuidBytes;
+        elements[0].data = static_cast<std::uint32_t>(g_dpspGuidTcpip.address());
+        std::memcpy(elements[1].guidDataType, g_dpaidINet.get(), kGuidBytes);
+        elements[1].dataSize = host->len + 1;
+        elements[1].data = host->ptr != nullptr ? Ptr(host->ptr) : static_cast<std::uint32_t>(g_stringNullBuffer.address());
+        std::uint32_t size = kAddressBufferBytes;
+        std::uint8_t buffer[kAddressBufferBytes];
+        Call(kDPLConnect, play);
+        Call(kDPLCreateCompoundAddress, play, Ptr(elements), 2, Ptr(buffer), Ptr(&size));
+        Call(kDPLDisconnect, play);
+        std::memcpy(&shortcut->serviceProvider, g_dpspGuidTcpip.get(), kGuidBytes);
+        shortcut->connection = msvc6::GameOperatorNew(size);
+        if (shortcut->connection == nullptr) {
+            reinterpret_cast<FailFn>(kThrowOutOfMemory)(texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(),
+                                                        kLineTcpConnection);
+        }
+        std::memcpy(shortcut->connection, buffer, size);
+        shortcut->connectionSize = size;
+        AssignShortName(&shortcut->shortName);
+        AssignLongName(&shortcut->longName, host);
+        shortcut->flags = 0;
+    } __except (UnwindCall(kDirectPlayDestroy, play)) {
+    }
+}
+
+void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
+    Call(kShortcutBaseConstruct, shortcut);
+    __try {
+        shortcut->vtable = vtables::kCTCPConnectionShortcut;
+        alignas(4) std::uint8_t play[kLocalDirectPlayBytes];
+        Call(kDirectPlayConstruct, play);
+        BuildTcpConnection(shortcut, play, host);
+        Call(kDirectPlayDestroy, play);
+    } __except (UnwindCall(kShortcutDestroy, shortcut)) {
+    }
+}
+
+void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
+    __try {
+        ConstructTcp(shortcut, host);
+    } __except (UnwindCall(kStringDestroy, host)) {
+    }
+}
+
+}  // namespace
+
+// Purpose: the connection record of a TCP/IP connection to a host (an
+// Internet game): its DirectPlay address built by the lobby interface.
+void* __fastcall DirectX_CTCPConnectionShortcut_Construct(void* self, void*, msvc6::String host) {
+    ConstructTcpGuarded(static_cast<CConnectionShortcut*>(self), &host);
+    // The by-value host destroyed (inlined: split, erase, freed).
+    msvc6::String_Destroy(&host, nullptr);
+    return self;
+}
+
 // Purpose: dispatches a DirectPlay system message to the session's handler
 // for it.
 void __fastcall DirectX_CGameNetSession_OnSystemMessage(void* self, void*, const std::uint32_t* message,
@@ -1392,6 +1916,23 @@ S3RE_HOOK(0x005bbd10, DirectX_CGameNetSession_GetSessionDesc, GetDescFn,
           Original_DirectX_CGameNetSession_GetSessionDesc, DirectX_CGameNetSession_GetSessionDesc);
 S3RE_HOOK(0x005bbed0, DirectX_CGameNetSession_FindSession, FindSessionFn,
           Original_DirectX_CGameNetSession_FindSession, DirectX_CGameNetSession_FindSession);
+using EnumSessionsFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, SessionDescValue desc,
+                                                std::uint32_t flags);
+using TcpShortcutFn = void*(__fastcall*)(void* self, void* edx, msvc6::String host);
+S3RE_HOOK(0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, TcpShortcutFn,
+          Original_DirectX_CTCPConnectionShortcut_Construct, DirectX_CTCPConnectionShortcut_Construct);
+using CollectSessionFn = std::uint32_t(__stdcall*)(const void* desc, std::uint32_t* timeout, std::uint32_t flags,
+                                                   VectorBase* list);
+S3RE_HOOK(0x005bc310, DirectX_CDirectPlay_CollectSession, CollectSessionFn, Original_DirectX_CDirectPlay_CollectSession,
+          DirectX_CDirectPlay_CollectSession);
+using OnDestroyPlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, const std::uint32_t* message);
+S3RE_HOOK(0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, OnDestroyPlayerFn,
+          Original_DirectX_CGameNetSession_OnDestroyPlayer, DirectX_CGameNetSession_OnDestroyPlayer);
+S3RE_HOOK(0x005bbd60, DirectX_CDirectPlay_EnumSessions, EnumSessionsFn, Original_DirectX_CDirectPlay_EnumSessions,
+          DirectX_CDirectPlay_EnumSessions);
+using GetPlayersFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result, const void* runningSession);
+S3RE_HOOK(0x005bbfe0, DirectX_CDirectPlay_GetPlayers, GetPlayersFn, Original_DirectX_CDirectPlay_GetPlayers,
+          DirectX_CDirectPlay_GetPlayers);
 S3RE_HOOK(0x005bcdc0, DirectX_CGameNetSession_OnSystemMessage, SystemMessageFn,
           Original_DirectX_CGameNetSession_OnSystemMessage, DirectX_CGameNetSession_OnSystemMessage);
 
@@ -1622,6 +2163,12 @@ constexpr std::size_t kOut = 0xc00;           // a SessionDesc
 constexpr std::size_t kDesc = 0xc80;          // a DPSESSIONDESC2
 constexpr std::size_t kGuid = 0xe00;          // a GUID
 constexpr std::size_t kList = 0xd00;          // the player list of GetPlayers (+0x90)
+constexpr std::size_t kHost = 0x1700;          // the host string (CTCPConnectionShortcut)
+constexpr std::size_t kHostBuffer = 0x1710;    // its buffer
+constexpr std::size_t kSessions = 0x1200;      // a WCValSortedVector<CRunningSession> (CollectSession)
+constexpr std::size_t kSessionData = 0x1300;   // its elements (up to 8 x 0x60)
+constexpr std::size_t kSessionNames = 0x1600;  // their names' buffers (8 x 0x40)
+constexpr std::size_t kNameBuffers = 0x1000;  // the players' name buffers (GetPlayers, 4 x 0x40)
 constexpr std::size_t kListData = 0xd40;      // its entries (up to 16)
 constexpr std::uint32_t kListSlots = 32;      // its virtual members: slots 32.. of the fake vtable
 constexpr std::uint32_t kListFind = (kListSlots + 3) * 4;
@@ -1645,6 +2192,24 @@ void ThrowDirectPlayException() {
 
 // The stub effects: a random EAX, sometimes a throw.
 std::uint32_t Returns(game::CGameData*, std::uint32_t, const std::uint32_t*) { return Rand(); }
+// DPLCreateCompoundAddress: some address bytes and their size.
+std::uint32_t CompoundAddressEffect(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
+    const std::uint32_t eax = MayThrow(d, self, args);
+    auto* const buffer = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(args[2]));
+    auto* const size = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[3]));
+    *size = Rand() % 0x80;
+    for (std::uint32_t i = 0; i < *size; ++i) {
+        buffer[i] = static_cast<std::uint8_t>(Rand());
+    }
+    return eax;
+}
+// SessionDesc(desc) (0x5bb0b0): the description copied, an empty name.
+std::uint32_t DescConstructEffect(game::CGameData*, std::uint32_t self, const std::uint32_t* args) {
+    auto* const out = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self));
+    std::memcpy(out, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[0])), kRunningSessionName);
+    std::memset(out + kRunningSessionName, 0, kRunningSessionBytes - kRunningSessionName);
+    return self;
+}
 std::uint32_t MayThrow(game::CGameData*, std::uint32_t, const std::uint32_t*) {
     if (Chance(1, 4)) {
         ThrowDirectPlayException();
@@ -1757,6 +2322,19 @@ void Setup(test::Rng& rng) {
     RandomVector(rng, kSession + 0x10, kIndexData, kMaxIndex, kIndexSlots);
     RandomVector(rng, kSession + 0x2c, kShortcutData, 4, 0);
     RandomVector(rng, kList, kListData, kMaxIndex - 1, kListSlots);
+    RandomVector(rng, kSessions, kSessionData, 8, kListSlots);
+    if (Get32(kSessions + 8) == 0) {
+        Put32(kSessions + 0x14, 0);
+        Put32(kSessions + 0x10, 0);
+    } else {
+        // filled = length (the copies loop over filled); names valid strings
+        Put32(kSessions + 0x10, Get32(kSessions + 0x14));
+    }
+    Put32(kSessions + 0x18, rng.Chance(1, 4) ? 0 : 1 + rng.Below(3));
+    for (std::uint32_t i = 0; i < 8; ++i) {
+        test::scene::PutRandomString(rng, kSessionData + i * kRunningSessionBytes + kRunningSessionName,
+                                     kSessionNames + i * 0x40);
+    }
     Put32(kSession + 0x90, SceneAt(kList));
     // The application GUID (+0x48 points to it): GUID_NULL or another.
     Put32(kSession + 0x48, SceneAt(kGuid));
@@ -1818,7 +2396,7 @@ std::uint32_t SelfAddress(Self self) {
 
 enum class Args {
     None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, Data, Send, Receive, Out, Find, System,
-    EnumConnection, EnumPlayer
+    EnumConnection, EnumPlayer, EnumSessions, GetPlayers, CollectSession, TcpShortcut
 };
 
 std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
@@ -1865,6 +2443,44 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
                                              std::uint32_t);
         return reinterpret_cast<Fn>(fn)(1 + g_args[0] % 40, g_args[1], SceneAt(kMessage), g_args[2],
                                         SceneAt(kSession));
+    }
+    case Args::TcpShortcut: {
+        // The base constructor is stubbed: the names start empty.
+        std::memset(ScenePtr(kShortcut + 0x1c), 0, 0x20);
+        test::scene::PutRandomString(test::scene::Current().rng, kHost, kHostBuffer);
+        msvc6::String host;
+        std::memcpy(&host, ScenePtr(kHost), sizeof(host));
+        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, msvc6::String);
+        return reinterpret_cast<Fn>(fn)(SceneAt(kShortcut), 0, host);
+    }
+    case Args::CollectSession: {
+        using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+        return reinterpret_cast<Fn>(fn)(SceneAt(kDesc), SceneAt(kSize), (g_args[0] & 7) == 0 ? 1 : g_args[1] % 3,
+                                        SceneAt(kSessions));
+    }
+    case Args::EnumSessions: {
+        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, SessionDescValue,
+                                              std::uint32_t);
+        SessionDescValue desc;
+        std::memcpy(&desc, ScenePtr(kDesc), sizeof(desc));
+        return reinterpret_cast<Fn>(fn)(at, 0, SceneAt(kOut), desc, g_args[1]);
+    }
+    case Args::GetPlayers: {
+        // The index holds players only (their compare reads them).
+        for (std::uint32_t i = 0; i < kMaxIndex; ++i) {
+            if (Get32(kIndexData + 8 * i + 4) == 0) {
+                Put32(kIndexData + 8 * i + 4, SceneAt(kPlayer));
+            }
+        }
+        if (Get32(kSession + 0x10 + 8) == 0) {
+            Put32(kSession + 0x10 + 0x14, 0);  // no block: an empty index
+        }
+        // The players' names are valid strings (their operator< compares them).
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x0c, kNameBuffers);
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x1c, kNameBuffers + 0x40);
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer2 + 0x0c, kNameBuffers + 0x80);
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer2 + 0x1c, kNameBuffers + 0xc0);
+        return reinterpret_cast<Fn2>(fn)(at, 0, SceneAt(kOut), (g_args[0] & 1) == 0 ? 0 : SceneAt(kDesc));
     }
     case Args::Receive:
         return reinterpret_cast<Fn3>(fn)(at, 0, g_args[0], SceneAt(kSize),
@@ -1932,7 +2548,9 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(0, kDPLConnect, MayThrow);
     S3RE_STUB(3, kDPLGetConnectionSettings, SettingsEffect);
     S3RE_STUB(2, kDPGetSessionDesc, MayThrow);
-    S3RE_STUB(1, kSessionDescConstruct, Returns);
+    S3RE_STUB(1, kSessionDescConstruct, DescConstructEffect);
+    S3RE_STUB(4, kDPLCreateCompoundAddress, CompoundAddressEffect);
+    S3RE_STUB(0, kDPLDisconnect, MayThrow);
     S3RE_STUB(5, kShortcutConstruct, MayThrow);
     S3RE_STUB(1, kShortcutCopyConstruct, MayThrow);
     S3RE_STUB(1, kPlayerListResize, Returns);
@@ -1941,6 +2559,61 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
 }
 
 const Op* Ops(std::size_t* count, bool wrong);
+
+// EnumSessions' result: the allocator bytes of its elements' names (the
+// low byte of the temporary's stack address, see the known difference)
+// cleared in the heap copy.
+void MaskSessionAllocators(test::scene::Result& result) {
+    std::uint32_t data = 0;
+    std::uint32_t capacity = 0;
+    std::memcpy(&data, result.scene.data() + kOut + 8, 4);
+    std::memcpy(&capacity, result.scene.data() + kOut + 0x0c, 4);
+    const std::uint32_t heap = test::scene::Address(test::scene::Current().heap);
+    for (std::uint32_t i = 0; i < capacity && i < 64; ++i) {
+        const std::uint32_t at = data - heap + i * kRunningSessionBytes + kRunningSessionName;
+        if (data >= heap && at < result.heap.size()) {
+            result.heap[at] = 0;
+        }
+    }
+}
+
+// GetPlayers' callback (CollectPlayer 0x5bc770) as seen from GetPlayers:
+// the list gets players.
+void CollectPlayers(VectorBase* list) {
+    if (list == nullptr || list->data == 0 || Chance(1, 5)) {
+        return;
+    }
+    const std::uint32_t count = Rand() % (list->capacity + 1);
+    auto* const entries = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(list->data));
+    for (std::uint32_t i = 0; i < count; ++i) {
+        entries[i] = Chance(1, 2) ? SceneAt(kPlayer) : SceneAt(kPlayer2);
+    }
+    list->filled = static_cast<std::int32_t>(count);
+    list->length = count;
+}
+
+// EnumSessions' callback (0x5bc310) as seen from EnumSessions: the
+// temporary gets up to its capacity of sessions (random descriptions,
+// empty names), sometimes another grow.
+void CollectSessions(VectorBase* temp) {
+    if (temp->data == 0 || Chance(1, 5)) {
+        return;
+    }
+    const std::uint32_t count = Rand() % (temp->capacity + 1);
+    auto* const bytes = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(temp->data));
+    for (std::uint32_t i = 0; i < count; ++i) {
+        std::uint8_t* const element = bytes + i * kRunningSessionBytes;
+        for (std::uint32_t b = 0; b < kRunningSessionName; ++b) {
+            element[b] = static_cast<std::uint8_t>(Rand());
+        }
+        std::memset(element + kRunningSessionName, 0, kRunningSessionBytes - kRunningSessionName);
+    }
+    temp->filled = static_cast<std::int32_t>(count);
+    temp->length = count;
+    if (Chance(1, 4)) {
+        temp->grow = Rand() % 8;
+    }
+}
 
 int Compare(test::Context& ctx, bool wrong, int cases) {
     std::size_t count = 0;
@@ -1960,7 +2633,15 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::ComSlot(kPlayOpen, 2);
     test::scene::ComSlot(kPlayEnumPlayers, 4);
     test::scene::ComSlot(kPlayEnumSessions, 5);
-    state.comEffect = [](int slot, std::uint32_t*) {
+    state.comEffect = [](int slot, std::uint32_t* args) {
+        if (slot == static_cast<int>(kPlayEnumPlayers) && args[1] == kCollectPlayerCallback) {
+            CollectPlayers(AsSession(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[2])))->playerList);
+            return;
+        }
+        if (slot == static_cast<int>(kPlayEnumSessions) && args[2] == kCollectSessionCallback) {
+            CollectSessions(reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(args[3])));
+            return;
+        }
         if (slot == static_cast<int>(kPlayEnumSessions) && Chance(1, 3)) {
             ScenePtr(kSession)[offsetof(CGameNetSession, found)] = static_cast<std::uint8_t>(Chance(1, 2) ? 1 : Rand());
         }
@@ -1990,6 +2671,9 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
                 initial.data(), options, [&] { return Invoke(fn, op.self, op.args); }, &stubs);
             test::UnpatchBytes(g_importSleep.address());
             test::UnpatchBytes(g_importTimeGetTime.address());
+            if (op.args == Args::EnumSessions) {
+                MaskSessionAllocators(result);
+            }
             return result;
         };
         const test::scene::Result a = run(op.original);
@@ -2021,6 +2705,25 @@ void __fastcall WrongSystemMessage(void* self, void* edx, const std::uint32_t* m
         return;
     }
     DirectX_CGameNetSession_OnSystemMessage(self, edx, message, size);
+}
+
+// EnumSessions dropping the last session found.
+VectorBase* __fastcall WrongEnumSessions(void* self, void* edx, VectorBase* result, SessionDescValue desc,
+                                         std::uint32_t flags) {
+    VectorBase* const out = DirectX_CDirectPlay_EnumSessions(self, edx, result, desc, flags);
+    if (out->length != 0) {
+        --out->length;
+    }
+    return out;
+}
+
+// GetPlayers forgetting to clear the list pointer.
+VectorBase* __fastcall WrongGetPlayers(void* self, void* edx, VectorBase* result, const void* runningSession) {
+    VectorBase* const out = DirectX_CDirectPlay_GetPlayers(self, edx, result, runningSession);
+    if (runningSession != nullptr) {
+        AsSession(self)->playerList = out;
+    }
+    return out;
 }
 
 template <typename Fn>
@@ -2086,8 +2789,27 @@ const Op* Ops(std::size_t* count, bool wrong) {
             S3RE_OP("SessionGetConnections", 0x005bbb00, DirectX_CGameNetSession_GetConnections, ~0u, Session, None),
             S3RE_OP("SessionCollectPlayer", 0x005bc770, DirectX_CGameNetSession_CollectPlayer, ~0u, Session,
                     EnumPlayer),
+            S3RE_OP("DirectPlayEnumSessions", 0x005bbd60, DirectX_CDirectPlay_EnumSessions, ~0u, Session,
+                    EnumSessions),
+            S3RE_OP("DirectPlayGetPlayers", 0x005bbfe0, DirectX_CDirectPlay_GetPlayers, ~0u, Session, GetPlayers),
+            S3RE_OP("TcpShortcutConstruct", 0x005bacb0, DirectX_CTCPConnectionShortcut_Construct, ~0u, Session,
+                    TcpShortcut),
+            S3RE_OP("DirectPlayCollectSession", 0x005bc310, DirectX_CDirectPlay_CollectSession, ~0u, Session,
+                    CollectSession),
+            S3RE_OP("SessionOnDestroyPlayer", 0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, ~0u, Session,
+                    Message),
         };
-        wrongOps = {ops[3], ops[25], ops[36]};
+        const auto named = [](const char* name) {
+            for (const Op& op : ops) {
+                if (std::strcmp(op.name, name) == 0) {
+                    return op;
+                }
+            }
+            return ops[0];
+        };
+        wrongOps = {ops[3], ops[25], ops[36], named("DirectPlayEnumSessions"), named("DirectPlayGetPlayers")};
+        wrongOps[4].ours = Addr(&WrongGetPlayers);
+        wrongOps[3].ours = Addr(&WrongEnumSessions);
         wrongOps[0].ours = Addr(&WrongClose);
         wrongOps[1].ours = Addr(&WrongReceive);
         wrongOps[2].ours = Addr(&WrongSystemMessage);

@@ -434,6 +434,7 @@ add_library(s3re SHARED
     game/ui/lobby_serial_prompt.cpp
     game/ui/game_settings_slot_info.cpp
     game/ui/download_dialog_poll.cpp
+    game/ui/game_player_setup_net_data.cpp
 
     # game/graphics/: graphics data, landscape colours, DirectDraw surface
     game/graphics/draw_thread_start.cpp

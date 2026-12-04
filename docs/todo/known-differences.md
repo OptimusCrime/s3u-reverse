@@ -469,3 +469,15 @@ LOGBOOK session entry).
   0x461c00 (net/menu_net_thread_leave.cpp) builds string("") with the
   allocator byte of a never-written frame byte (ours 0); its only user,
   CLobbyManager::ChangeState, never reads it.
+- **CDirectPlay::EnumSessions' name allocator bytes (r18-part5):**
+  0x5bbd60's result is filled by CopyPart 0x463dd0, which gives every
+  copied name the low byte of the source vector's address as its
+  allocator byte; the source is EnumSessions' stack temporary, which sits
+  elsewhere in our frame (game/framework/directx_netsession_game.cpp), so
+  that byte differs (masked in DirectXGameNetSession_MatchOriginal).
+  Could be reproduced from _AddressOfReturnAddress() as CLobbyClient's
+  constructor does. Allocator bytes carry no behaviour.
+- **CGameNetSession::OnDestroyPlayer's temporary (r18-part5):** 0x5bcad0
+  builds a CPlayer temporary from two by-value strings; the second one's
+  allocator byte is an uninitialized frame byte (ours 0). It only reaches
+  the temporary on the stack, which is destroyed unused.

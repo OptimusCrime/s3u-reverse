@@ -119,7 +119,7 @@ constexpr std::uintptr_t kIsHost = 0x004318a0;              // GameSettings::IsH
 constexpr std::uintptr_t kHostSetupChanged = 0x0049fea0;    // network (not reimplemented)
 constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's name (netPlayer + 0xc)
 constexpr std::uintptr_t kNetPlayerDataSize = 0x005c0f70;
-constexpr std::uintptr_t kReadNetPlayerData = 0x0049fbc0;    // network (not reimplemented)
+constexpr std::uintptr_t kReadNetPlayerData = 0x0049fbc0;    // GamePlayerSetup::ReadNetPlayerData (r18-part5)
 
 template <typename R = std::uint32_t, typename... Args>
 R CallThis(std::uintptr_t address, const void* self, Args... args) {

@@ -58,7 +58,7 @@ constexpr std::uintptr_t kIdVectorResize2 = 0x00437fe0;    // watcom::PtrVector:
 constexpr std::uintptr_t kPlayerVectorResizeClamp = 0x00438070;  // WCValOrderedVector<CPlayer>::resize_clamp_length (ours)
 constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;  // WCValOrderedVector<CPlayer>::resize (ours)
 constexpr std::uintptr_t kPlayerVectorInsertAt = 0x004379e0;  // WCValOrderedVector<CPlayer>::insertAt (ours)
-constexpr std::uintptr_t kSetupTakePlayer = 0x0049ff00;    // GamePlayerSetup: takes a waiting player (original)
+constexpr std::uintptr_t kSetupTakePlayer = 0x0049ff00;    // GamePlayerSetup::TakePlayer (r18-part5)
 
 constexpr std::uint32_t kPlayerBytes = 0xcc;
 constexpr std::int32_t kNoMaximum = -1;
