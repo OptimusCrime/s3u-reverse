@@ -646,6 +646,8 @@ add_library(s3re SHARED
     game/net/protocol_player_index_copy.cpp
     game/net/lobby_session_set_fields.cpp
     game/net/lobby_hide_group.cpp
+    game/net/protocol_take_in_sequence.cpp
+    game/net/lobby_user_description_data.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
