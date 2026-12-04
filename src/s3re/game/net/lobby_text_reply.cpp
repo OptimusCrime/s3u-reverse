@@ -62,6 +62,8 @@ using TextReplyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint3
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf34_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* edx, std::uint32_t sender,
+                                                             std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf36_sub48(void* self, void* edx, std::uint32_t sender,
                                                              std::uint32_t message);
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf39_sub48(void* self, void* edx, std::uint32_t sender,
@@ -796,6 +798,26 @@ constexpr std::uintptr_t kReadDword8 = 0x005eb180;
 constexpr std::uintptr_t kReadDword4 = 0x005eb160;
 constexpr std::uintptr_t kGroupUpdate = 0x005dbf80;     // Lobby_sub_5dbf80 (the visible group's update)
 
+// The message class's readers (vf36: CLMUpdateGroup, its group copied into
+// a CGroupEntry; vf37: CLMMessage33, the group passed as read).
+struct UpdateReaders {
+    std::uintptr_t getGroup;     // hidden result (an entry)
+    std::uintptr_t gotDestroy;   // the EH map's destructor of that result
+    bool copyGroup;              // copied into a CGroupEntry (0x5e3af0) and that copy passed
+    std::uintptr_t getText3;
+    std::uintptr_t getText2;
+    std::uintptr_t getText1;
+    std::uintptr_t getCount;
+    std::uintptr_t getField;
+    std::int32_t senderLine;
+};
+
+constexpr UpdateReaders kUpdateGroupReaders{kUpdateGetGroup, kGotEntryDestroy, true, kUpdateGetText3,
+                                            kUpdateGetText2, kUpdateGetText1, kUpdateGetCount,
+                                            kUpdateField5eae00, kUpdateGroupLine};
+constexpr UpdateReaders kMessage33Readers{0x005eb670, kEntryDestroy, false, 0x005eb490, 0x005eb2f0,
+                                          0x005eb1c0, 0x005eb9c0, 0x005ebbb0, 2102};
+
 struct UpdateFrame {
     std::uint8_t got[0x48];    // GetGroup's result (+0x104)
     std::uint8_t entry[0x48];  // the copy (+0xbc)
@@ -816,7 +838,7 @@ enum UpdateStage : int {
     kErasingText3 = 29,
 };
 
-void UnwindUpdate(int stage, UpdateFrame* frame) {
+void UnwindUpdate(int stage, UpdateFrame* frame, const UpdateReaders& readers) {
     switch (stage) {
     case kErasingText1:
         Call(kStringTidyFree, Address(&frame->text1));
@@ -845,23 +867,28 @@ void UnwindUpdate(int stage, UpdateFrame* frame) {
     default:
         return;
     }
-    if (stage != kGotBuilt) {
+    if (stage != kGotBuilt && readers.copyGroup) {
         Call(kEntryDestroy, Address(frame->entry));
     }
-    Call(kGotEntryDestroy, Address(frame->got));
+    Call(readers.gotDestroy, Address(frame->got));
 }
 
 void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std::uint32_t parent,
-                             std::uint32_t found, std::uint32_t message, volatile int* stage) {
-    const std::uint32_t got = Call(kUpdateGetGroup, message, Address(frame->got));
+                             std::uint32_t found, std::uint32_t message, const UpdateReaders& readers,
+                             volatile int* stage) {
+    const std::uint32_t got = Call(readers.getGroup, message, Address(frame->got));
     *stage = kGotBuilt;
-    Call(kEntryCopy, Address(frame->entry), got);
-    *stage = kCopyBuilt;
-    const std::uint32_t text3 = Call(kUpdateGetText3, message, Address(&frame->text3));
+    std::uint32_t group = got;
+    if (readers.copyGroup) {
+        Call(kEntryCopy, Address(frame->entry), got);
+        group = Address(frame->entry);
+        *stage = kCopyBuilt;
+    }
+    const std::uint32_t text3 = Call(readers.getText3, message, Address(&frame->text3));
     *stage = kText3Built;
-    const std::uint32_t text2 = Call(kUpdateGetText2, message, Address(&frame->text2));
+    const std::uint32_t text2 = Call(readers.getText2, message, Address(&frame->text2));
     *stage = kText2Built;
-    const std::uint32_t text1 = Call(kUpdateGetText1, message, Address(&frame->text1));
+    const std::uint32_t text1 = Call(readers.getText1, message, Address(&frame->text1));
     *stage = kText1Built;
     const std::uint32_t at = Call(kGroupIndexCheck, Address(groups), parent);
     auto* const visible =
@@ -869,8 +896,8 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     const std::uint32_t atVisible = Call(kGroupIndexCheck, Address(visible), found);
     const std::uint32_t target = visible->data + atVisible * kGroupBytes;
     // The message's fields, pushed as they are read: the update's arguments.
-    const std::uint32_t count = Call(kUpdateGetCount, message);
-    const std::uint32_t field = Call(kUpdateField5eae00, message);
+    const std::uint32_t count = Call(readers.getCount, message);
+    const std::uint32_t field = Call(readers.getField, message);
     const std::uint32_t d12 = Call(kReadDword12, message);
     const std::uint32_t d8 = Call(kReadDword8, message);
     const std::uint32_t d4 = Call(kReadDword4, message);
@@ -878,7 +905,7 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
                                                 std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
                                                 std::uint32_t, std::uint32_t, std::uint32_t);
     reinterpret_cast<UpdateFn>(kGroupUpdate)(target, nullptr, d4, text1, text2, text3, d8, d12,
-                                             Address(frame->entry), field, count);
+                                             group, field, count);
     const std::uint32_t npos = msvc6::detail::Npos();
     *stage = kErasingText1;
     Call(kStringErase, Address(&frame->text1), 0, npos);
@@ -890,25 +917,52 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, watcom::VectorBase* groups, std
     Call(kStringTidy, Address(&frame->text2), 1);
     *stage = kErasingText3;
     Call(kStringErase, Address(&frame->text3), 0, npos);
-    *stage = kCopyBuilt;
+    *stage = readers.copyGroup ? kCopyBuilt : kGotBuilt;
     Call(kStringTidy, Address(&frame->text3), 1);
-    *stage = kGotBuilt;
-    Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+    if (readers.copyGroup) {
+        *stage = kGotBuilt;
+        Call(kStringDestroy, Address(frame->entry + kEntryHostOffset));
+    }
     *stage = kUpdateNone;
     Call(kStringDestroy, Address(frame->got + kEntryHostOffset));
 }
 
 void UpdateVisibleGroup(watcom::VectorBase* groups, std::uint32_t parent, std::uint32_t found,
-                        std::uint32_t message) {
+                        std::uint32_t message, const UpdateReaders& readers) {
     UpdateFrame frame;
     volatile int stage = kUpdateNone;
     __try {
-        UpdateVisibleGroupSteps(&frame, groups, parent, found, message, &stage);
+        UpdateVisibleGroupSteps(&frame, groups, parent, found, message, readers, &stage);
     } __finally {
         if (AbnormalTermination()) {
-            UnwindUpdate(stage, &frame);
+            UnwindUpdate(stage, &frame, readers);
         }
     }
+}
+
+}  // namespace
+
+namespace {
+
+std::uint32_t UpdateVisibleGroups(void* self, std::uint32_t sender, std::uint32_t message,
+                                  const UpdateReaders& readers) {
+    auto* const session =
+        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
+    if (sender != session->connectionArg) {
+        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, readers.senderLine,
+                      ConditionTemp::FromText},
+                     0);
+    }
+    watcom::VectorBase* const groups = &reinterpret_cast<GroupListFields*>(session)->groups;
+    std::uint32_t length = groups->length;
+    for (std::uint32_t i = 0; i < length; length = groups->length) {
+        const std::uint32_t found = FindGroup(session, message, static_cast<std::int32_t>(i));
+        if (found != kNotFound) {
+            UpdateVisibleGroup(groups, i, found, message, readers);
+        }
+        ++i;
+    }
+    return length;
 }
 
 }  // namespace
@@ -920,23 +974,23 @@ S3RE_HOOK(0x005d8a50, LobbyClient_CLobbySession_vf36_sub48, TextReplyFn, Origina
 // shows it among its visible groups gets the new data.
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf36_sub48(void* self, void* /*edx*/, std::uint32_t sender,
                                                              std::uint32_t message) {
-    auto* const session =
-        reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(self) - offsetof(LobbySession, vtable48));
-    if (sender != session->connectionArg) {
-        AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, kThrowDataError, kUpdateGroupLine,
-                      ConditionTemp::FromText},
-                     0);
-    }
-    watcom::VectorBase* const groups = &reinterpret_cast<GroupListFields*>(session)->groups;
-    std::uint32_t length = groups->length;
-    for (std::uint32_t i = 0; i < length; length = groups->length) {
-        const std::uint32_t found = FindGroup(session, message, static_cast<std::int32_t>(i));
-        if (found != kNotFound) {
-            UpdateVisibleGroup(groups, i, found, message);
-        }
-        ++i;
-    }
-    return length;
+    return UpdateVisibleGroups(self, sender, message, kUpdateGroupReaders);
+}
+
+// CLobbySession::vf37_sub48 (0x005d9090) (sender, message) ret 8: as vf36
+// (line 2102) with Lobby::CLMMessage33's readers (GetGroup 0x5eb670, its
+// result destroyed by ~CGroupEntry 0x450ae0 and passed without a copy;
+// GetText3 0x5eb490, GetText2 0x5eb2f0, GetText1 0x5eb1c0, GetCount
+// 0x5eb9c0, Lobby_sub_5ebbb0).
+
+S3RE_HOOK(0x005d9090, LobbyClient_CLobbySession_vf37_sub48, TextReplyFn, Original_LobbyClient_CLobbySession_vf37_sub48,
+          LobbyClient_CLobbySession_vf37_sub48);
+
+// Purpose: probably another group update from the lobby server (message
+// 33), applied like vf36's to every group that shows the group.
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf37_sub48(void* self, void* /*edx*/, std::uint32_t sender,
+                                                             std::uint32_t message) {
+    return UpdateVisibleGroups(self, sender, message, kMessage33Readers);
 }
 
 // ---------------------------------------------------------------------------
@@ -1380,6 +1434,25 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<0, kReadDword8>(plain);
             stubs.Install<0, kReadDword4>(plain);
             stubs.Install<9, kGroupUpdate>(plain);
+            stubs.Install<1, kMessage33Readers.getGroup>([putString](CGameData*, std::uint32_t, A a) {
+                MaybeThrow();
+                putString(a[0] + kEntryHostOffset, 0x3400);
+                return a[0];
+            });
+            stubs.Install<1, kMessage33Readers.getText1>([putString](CGameData*, std::uint32_t, A a) {
+                MaybeThrow();
+                return putString(a[0], 0x3600);
+            });
+            stubs.Install<1, kMessage33Readers.getText2>([putString](CGameData*, std::uint32_t, A a) {
+                MaybeThrow();
+                return putString(a[0], 0x3700);
+            });
+            stubs.Install<1, kMessage33Readers.getText3>([putString](CGameData*, std::uint32_t, A a) {
+                MaybeThrow();
+                return putString(a[0], 0x3800);
+            });
+            stubs.Install<0, kMessage33Readers.getCount>(plain);
+            stubs.Install<0, kMessage33Readers.getField>(plain);
             stubs.Install<1, kGroupImagesHandler.assign>(plain);
             stubs.Install<0, kGroupImagesHandler.destroyList>(plain);
             return test::scene::Run(initial.data(), options, [&] {
@@ -1419,6 +1492,8 @@ S3RE_TEST(LobbyGroupIds_MatchOriginal) {
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf39_sub48), 3000);
     CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf36_sub48),
                     reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf36_sub48), 3000);
+    CompareGroupIds(ctx, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf37_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf37_sub48), 3000);
 }
 
 S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
@@ -1434,6 +1509,10 @@ S3RE_TEST(LobbyGroupIds_ComparisonDetectsWrongImplementation) {
     CompareGroupIds(probe3, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf36_sub48),
                     reinterpret_cast<void*>(&WrongUpdateGroup), 300);
     S3RE_EXPECT(probe3.failures() > 0);
+    test::Context probe4(ctx.name(), 1, /*quiet=*/true);
+    CompareGroupIds(probe4, reinterpret_cast<void*>(Original_LobbyClient_CLobbySession_vf37_sub48),
+                    reinterpret_cast<void*>(&LobbyClient_CLobbySession_vf36_sub48), 300);
+    S3RE_EXPECT(probe4.failures() > 0);
 }
 
 namespace {
