@@ -588,3 +588,8 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"); the byte is only copied between the locals, the test records
   the text passed to SetText by contents.
+- **r20-part3 (net):** CNetSession::GetUsableConnections 0x46fca0
+  (net/net_session_connections.cpp) and CNetThread::ReportSilentPlayers
+  0x46de70 (net/net_thread_timeouts.cpp) don't unwind their local
+  vectors when a callee throws (DirectPlay errors, out of memory); the
+  original's EH frames destroy them. Same class as the first item.

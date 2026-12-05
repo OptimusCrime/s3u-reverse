@@ -3041,3 +3041,141 @@ SPECS += [
          presets=member_strings((0x6c, 0x80, 0x90), (0,)), globals=null_string_count, eax_mask=0,
          exempt_blocks=(0x005dce70, 0x005dcf28, 0x005dcfe0)),
 ]
+
+
+# -- r20-part3: CNetSession::GetUsableConnections (net_session_connections.cpp).
+# The session at world 0 (+4 the IDirectPlay4A or null, +0xc the interface
+# version), its connection list (GetConnections' result, a probe) at world
+# 0x100 with up to 8 shortcuts at 0x200 (the fake vtable; the provider GUID
+# at +4: modem, serial, nearly one of them or random); the result at 0x140.
+# The local list's members that copy elements are probes whose effects copy
+# the vector header (Assign, CopyPart) or the GUID (operator=); DPGetCaps
+# writes random flags. The local's constructor runs.
+# (Dead blocks: see exempt_blocks.)
+R20P3_GUID_MODEM = bytes.fromhex("60a7ea4468cbcf119c4e00a0c905425e")
+R20P3_GUID_SERIAL = bytes.fromhex("60681d0fd988cf119c4e00a0c905425e")
+
+
+def r20p3_connections_world(rng, pool, args):
+    out = [(4, rng.choice([0, 0, rng.getrandbits(32)]), 4),
+           (0xc, rng.choice([0, 2, 3, 3, 4, 5, 0xFFFFFFFF]), 4)]
+    count = 0 if rng.random() < 0.1 else rng.randrange(9)
+    out += [(0x108, 0 if rng.random() < 0.08 else WORLD_BASE + 0x200, 4), (0x10c, 8, 4), (0x110, count, 4),
+            (0x114, count, 4)]
+    for i in range(8):
+        element = 0x200 + 0x40 * i
+        out.append((element, FAKE_VTABLE, 4))
+        roll = rng.randrange(4)
+        if roll < 2:
+            guid = bytearray(R20P3_GUID_MODEM if roll == 0 else R20P3_GUID_SERIAL)
+            if rng.random() < 0.15:
+                guid[rng.randrange(16)] ^= 1
+            out += [(element + 4 + k, b, 1) for k, b in enumerate(guid)]
+    return out
+
+
+def _r20p3_copy_header(machine, ecx, args, h):
+    source = machine.guest_read(args[0] + 8, 0x14)
+    data, capacity, filled, length, grow = struct.unpack("<5I", source)
+    machine.guest_write(ecx + 8, struct.pack("<5I", data, capacity, filled, length if data else 0, grow))
+    return ecx
+
+
+def _r20p3_assign_guid(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, machine.guest_read(args[0] + 4, 20))
+    return ecx
+
+
+def _r20p3_caps(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, struct.pack("<I", 0x40 if h & 1 else (h >> 8) & 0xFFFFFFBF))
+
+
+R20P3_CONNECTIONS_CALLEES = {
+    0x005bbb00: (0, "thiscall", lambda h: WORLD_BASE + 0x100),                      # GetConnections
+    0x004685b0: (1, "thiscall", "probe"),                                           # resize
+    0x00472ad0: (1, "thiscall", "probe", _r20p3_copy_header),                       # Assign
+    0x00473120: (1, "thiscall", "probe", _r20p3_copy_header,
+                 lambda m, ecx, a: (_stack_or(a[0]),)),                              # CopyPart
+    0x005ba9c0: (1, "thiscall", "probe", _r20p3_assign_guid),                       # operator=
+    0x005c07f0: (0, "thiscall", "probe"),                                           # DPConnect
+    0x005c2030: (0, "thiscall", "probe"),                                           # release
+    0x005bb810: (1, "thiscall", "probe"),                                           # Connect
+    0x005c0a20: (2, "thiscall", "probe", _r20p3_caps,
+                 lambda m, ecx, a: (_stack_or(a[0]), a[1])),                         # DPGetCaps
+    0x00468420: (0, "thiscall", "probe"),                                           # ~WCBareVectorBase
+}
+
+SPECS += [
+    Spec("CNetSession_GetUsableConnections", 0x0046fca0, "thiscall", [one_of(WORLD_BASE + 0x140)],
+         presets=r20p3_connections_world, virtuals={0x00: 1}, callees=R20P3_CONNECTIONS_CALLEES,
+         # Dead: the inlined removeAt's empty-vector branch (an element is
+         # removed only at an index below the length).
+         exempt_blocks=(0x0046fd7c, 0x0046fe72)),
+]
+
+
+# -- r20-part3: CNetThread::ReportSilentPlayers (net_thread_timeouts.cpp). The
+# thread at world 0: +0xa4 / +0x30c flags, +0x9c the local index, now
+# (+0x378) and the timeout (+0x308) with the per-player times (+0x268) and
+# reports (+0x2b8) near the thresholds, 0..5 pending packets (+0x198, block
+# at 0x1000). The id list (SortedPlayerIdsOfType1, a probe) gets 0..6 ids
+# at 0x1100 (its destructor a probe); the local's constructor, resize,
+# assign and the checked operator[] run. IsAcknowledged / the send time /
+# Push are probes (Push recorded with the message's 8 bytes).
+def r20p3_silent_world(rng, pool, args):
+    now = rng.randrange(30000) if rng.random() < 0.25 else rng.getrandbits(32)
+    timeout = rng.getrandbits(32) if rng.random() < 0.12 else 1000 + rng.randrange(8000)
+    local = rng.randrange(20)
+    out = [(0xa4, 0 if rng.random() < 0.15 else rng.randrange(1, 256), 1),
+           (0x30c, 0 if rng.random() < 0.85 else 1, 1), (0x9c, local, 4), (0x378, now, 4), (0x308, timeout, 4)]
+    for p in range(20):
+        out.append((0x23d + p, 0 if rng.random() < 0.2 else rng.randrange(1, 4), 1))
+        edge = (timeout + rng.randrange(3) - 1) & 0xFFFFFFFF
+        out.append((0x268 + 4 * p, (now - edge if rng.random() < 0.33 else now - rng.randrange(2 * timeout + 2))
+                    & 0xFFFFFFFF, 4))
+        report = (0 if rng.random() < 0.33 else
+                  (now - (timeout + rng.randrange(3) - 1)) if rng.random() < 0.5 else rng.getrandbits(32))
+        out.append((0x2b8 + 4 * p, report & 0xFFFFFFFF, 4))
+    out += [(0x198 + 8, WORLD_BASE + 0x1000, 4), (0x198 + 0x14, rng.randrange(6), 4)]
+    out += [(0x1000 + 4 * k, WORLD_BASE + 0x1200 + 0x20 * k, 4) for k in range(8)]
+    count = 0 if rng.random() < 0.1 else rng.randrange(1, 7)
+    ids = [local if rng.random() < 0.17 else rng.randrange(20) for _ in range(8)]
+    out += [(0x1100 + 4 * k, ids[k], 4) for k in range(8)]
+    out += [(0x1180, count, 4), (0x1184, now, 4), (0x1188, timeout, 4)]
+    return out
+
+
+def _r20p3_player_ids(machine, ecx, args, h):
+    count = struct.unpack("<I", machine.guest_read(WORLD_BASE + 0x1180, 4))[0]
+    machine.guest_write(args[0] + 4, struct.pack("<6I", 0, WORLD_BASE + 0x1100 if count else 0, count, count,
+                                                 count, 5))
+    return args[0]
+
+
+def _r20p3_push_record(machine, ecx, args):
+    return (machine.guest_read(args[0], 8), args[1], args[2])
+
+
+R20P3_SILENT_CALLEES = {
+    0x00434cd0: (1, "thiscall", "probe", _r20p3_player_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x004145f0: (0, "thiscall", "probe"),                    # ~WCBareVectorBase<int> (the id list)
+    0x0049d8c0: (1, "thiscall", "probe"),                    # IsAcknowledged (AL)
+    0x0049d8f0: (0, "thiscall", "probe",
+                 lambda m, ecx, a, h: ((struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1184, 4))[0]
+                                        - struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1188, 4))[0]
+                                        - 10000 - (h % 3) + 1) if h & 1 else (h >> 16)) & 0xFFFFFFFF),
+    0x004309c0: (3, "thiscall", "probe", None, _r20p3_push_record),  # MessageQueue::Push
+}
+
+SPECS += [
+    Spec("CNetThread_ReportSilentPlayers", 0x0046de70, "thiscall", [], presets=r20p3_silent_world,
+         callees=R20P3_SILENT_CALLEES, eax_mask=0,
+         # Dead: the out-of-range paths of the three inlined operator[] copies
+         # in the message part (the index is below the local's length, which
+         # nothing in the loop changes).
+         exempt_blocks=(0x0046e0be, 0x0046e0c2, 0x0046e0dc, 0x0046e0eb, 0x0046e0ef, 0x0046e108, 0x0046e10c,
+                        0x0046e110, 0x0046e112, 0x0046e137, 0x0046e13b, 0x0046e155, 0x0046e164, 0x0046e168,
+                        0x0046e181, 0x0046e185, 0x0046e189, 0x0046e18b, 0x0046e1cc, 0x0046e1d0, 0x0046e1ef,
+                        0x0046e1fd, 0x0046e203, 0x0046e207, 0x0046e218, 0x0046e21c, 0x0046e220, 0x0046e224,
+                        0x0046e226)),
+]
