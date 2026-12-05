@@ -183,7 +183,7 @@ void OnGroupMessage(Cleanups& c, LobbySession* session, std::uint32_t message, c
 
     std::uint32_t senderId = Call(kGetMember4, player);
     index = 0;
-    if (VectorFind(reinterpret_cast<VectorBase*>(session->unk170), &senderId, kContainsMode, &index)) {
+    if (VectorFind(reinterpret_cast<VectorBase*>(session->ignoredPlayers), &senderId, kContainsMode, &index)) {
         GameDebugLog(texts::kLogDroppingChat, Call(h.readPlayerId, message));
         return;
     }
@@ -437,7 +437,7 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, const ChatH
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         PutVector(reinterpret_cast<VectorBase*>(session->groups11c), rng, 0x1000);
         PutVector(reinterpret_cast<VectorBase*>(session->privateChats), rng, 0x1800);
-        PutVector(reinterpret_cast<VectorBase*>(session->unk170), rng, 0x2000);
+        PutVector(reinterpret_cast<VectorBase*>(session->ignoredPlayers), rng, 0x2000);
         PutVector(reinterpret_cast<VectorBase*>(initial.data() + kPlayersAt), rng, 0x2500);
         const std::uint32_t sender = rng.Next32();
         test::scene::RunOptions options;
