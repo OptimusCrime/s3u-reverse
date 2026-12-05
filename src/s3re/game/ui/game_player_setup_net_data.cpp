@@ -80,17 +80,17 @@ std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 
-int Unwind(std::uintptr_t fn, void* object) {
-    Call0(fn, object);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.
 void AssignText(String* to, String* local) {
     __try {
         msvc6::String_AssignSubstr(to, nullptr, local, 0, msvc6::detail::Npos());
-    } __except (Unwind(kStringDestroy, local)) {
+    } __finally {
+        // The original's unwind action: runs while the exception unwinds,
+        // after the inner frames (e.g. a failed check's strings).
+        if (AbnormalTermination()) {
+            Call0(kStringDestroy, local);
+        }
     }
 }
 
@@ -112,7 +112,10 @@ void CopyFields(GamePlayerSetup* setup, void* message) {
         Call0(kStringSplit, &local);
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&local, nullptr, 1);
-    } __except (Unwind(kGenericDestroy, message)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kGenericDestroy, message);
+        }
     }
 }
 
