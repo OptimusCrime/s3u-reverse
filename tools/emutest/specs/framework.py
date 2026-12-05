@@ -5388,3 +5388,90 @@ SPECS += [
                   0x0061c4f0: (1, "thiscall", ccl_stream), 0x004063f0: (1, "thiscall", "this"),
                   0x0061f097: (1, "cdecl", "throw")}),
 ]
+
+
+# -- r20-part1: CConsoleThread::OnStart 0x40b3f0 (console_on_start.cpp).
+# ECX = the CThread base at world +0xd8 ("fastcall": ours is __fastcall),
+# so the console thread is world 0: its vbtable (+4) at COS_VBTABLE, its
+# command line (+0x14) a text at COS_LINE or null. Every callee is a probe
+# except the string members, the CRT's _mbsrchr and the folded getter
+# GetMemberDword2C (g_config +0x2c set per case): ChecksumCode returns
+# EDX:EAX (an effect sets EDX); operator new fails in some cases
+# (ThrowOutOfMemory ends the run, "throw"); GetModuleFileNameA goes
+# through its import slot to a probe at an int3 byte (COS_MODULE_PROBE)
+# that writes a path into the buffer (the API probe's failures would leave
+# the original's buffer uninitialized; ours starts it empty, see the
+# header); time / localtime / asctime are probes (asctime: a text at
+# COS_DATE or null), their stack pointer arguments not recorded;
+# GameConfig::ParseCommandLine recorded with its line's text.
+COS_VBTABLE = 0x100
+COS_LINE = 0x400
+COS_DATE = 0x500
+COS_TM = 0x600
+COS_MODULE_PROBE = 0x006308ea  # an int3 after an EH handler stub, never executed
+COS_PATHS = [rb"C:\Spiele\Siedler3\S3.EXE", rb"D:\S3.EXE", b"S3.EXE", b"", rb"\\srv\s3\ "[:-1],
+             rb"C:\a\b\Siedler 3 Ultimate Collection\S3.EXE"]
+COS_DATES = [b"Sat Dec 05 17:30:00 2026\n", b"Mon Jan 01 00:00:00 2001\n", b"short\n", b"",
+             b"Thu Mar 30 23:59:59 2000\nand more"]
+
+
+def cos_presets(rng, pool, args):
+    fields = [(4, WORLD_BASE + COS_VBTABLE, 4), (COS_VBTABLE + 4, 0x40 + 4 * rng.randrange(64), 4)]
+    if rng.random() < 0.15:
+        fields.append((0x14, 0, 4))
+    else:
+        line = bytes(rng.randint(1, 255) for _ in range(rng.randrange(40)))
+        fields += [(0x14, WORLD_BASE + COS_LINE, 4)] + [(COS_LINE + i, c, 1) for i, c in enumerate(line + b"\0")]
+    date = rng.choice(COS_DATES)
+    fields += [(COS_DATE + i, c, 1) for i, c in enumerate(date + b"\0")]
+    return fields
+
+
+def cos_globals(rng, pool, args):
+    detach = rng.choice([0, 1, 2, 3, 0x101, 0x102, 0xFFFFFF02])
+    return [(0x007a7af0 + 0x2c, detach, 4), (0x006550ac, COS_MODULE_PROBE, 4)]
+
+
+def cos_checksum_edx(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.uc.reg_write(UC_X86_REG_EDX, (h >> 32) & 0xFFFFFFFF)
+
+
+def cos_module_path(machine, ecx, args, h):
+    path = COS_PATHS[h % len(COS_PATHS)]
+    machine.guest_write(args[1], path + b"\0")
+    return len(path)
+
+
+def cos_time(machine, ecx, args, h):
+    if args[0]:
+        machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    return h & 0xFFFFFFFF
+
+
+def cos_line_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", bytes(machine.guest_read(args[0] + 4, 8)))
+    return (bytes(machine.guest_read(ptr, min(length, 64))) if ptr else None, length)
+
+
+def cos_no_args(machine, ecx, args):
+    return ()
+
+
+SPECS += [
+    Spec("CConsoleThread_OnStart", 0x0040b3f0, "fastcall", [one_of(WORLD_BASE + 0xd8), anything],
+         presets=cos_presets, globals=cos_globals, new_fails=0.1,
+         callees={0x0060eff0: (0, "thiscall", lambda h: h & 0xFFFFFFFF, cos_checksum_edx),
+                  0x0060ca30: (3, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x0060c530: (4, "thiscall", "probe"),
+                  0x0040d700: (0, "thiscall", "probe"),
+                  COS_MODULE_PROBE: (3, "stdcall", "probe", cos_module_path, cos_no_args),
+                  0x00405e50: (0, "thiscall", "probe"),
+                  0x00410da0: (1, "thiscall", "probe", None, cos_line_record),
+                  0x0061f6a7: (1, "cdecl", "probe", cos_time, cos_no_args),
+                  0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + COS_TM, None, cos_no_args),
+                  0x0061f455: (1, "cdecl", lambda h: 0 if h % 8 == 0 else WORLD_BASE + COS_DATE),
+                  0x0060e9d0: (1, "thiscall", "probe"), 0x00409270: (0, "thiscall", "probe"),
+                  0x00406420: (0, "thiscall", "probe"), 0x00407c30: (0, "thiscall", "probe"),
+                  0x0060edb0: (1, "thiscall", "probe"), 0x005b5a30: (0, "thiscall", "probe")}),
+]

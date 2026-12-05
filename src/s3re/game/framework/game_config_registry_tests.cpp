@@ -15,6 +15,7 @@
 #include "game/framework/game_config_registry.h"
 
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "msvc6/string.h"
@@ -41,6 +42,14 @@ constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;  // WCSortedVectorBas
 constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;   // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;       // GameConfig::SetCampaignId (verified)
 constexpr std::uintptr_t kKeySetValue = 0x00617c80;         // CRegistryKey::SetValue (verified)
+// r20-part1: GameConfig::ReadSettings (console_config_read_settings.cpp) and its callees.
+constexpr std::uintptr_t kReadSettings = 0x0040d700;
+constexpr std::uintptr_t kReadSerial = 0x0040fb40;
+constexpr std::uintptr_t kReadCampaigns = 0x00410370;
+constexpr std::uintptr_t kIsValidSerial = 0x00411d10;
+constexpr std::uintptr_t kGetValueCount = 0x00617320;
+constexpr std::uintptr_t kGetValueInfo = 0x00617350;
+constexpr std::uintptr_t kStringVectorResize = 0x0040a580;
 
 struct RegistryTestCase {
     std::uint32_t seed = 0;
@@ -165,7 +174,12 @@ void InstallRegistryStubs(test::CalleeStubs& stubs) {
         return 0;
     });
     stubs.Install<1, kKeyQueryDword>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
-        return LogCall("QueryDword " + ContentsOf(a[0]));
+        const std::uint32_t h = LogCall("QueryDword " + ContentsOf(a[0]));
+        if (g_tested == kReadSettings && (h & 3) != 0) {
+            // Mostly small values (the settings' ranges and their edges).
+            return static_cast<std::uint32_t>(static_cast<std::int32_t>((h >> 4) % 20) - 2);
+        }
+        return h;
     });
     stubs.Install<6, kKeySetString>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
         // The by-value string (a[1..4]) belongs to the callee: freed here.
@@ -185,6 +199,34 @@ void InstallRegistryStubs(test::CalleeStubs& stubs) {
         LogCall("SetValue " + TextOf(a[0]) + " " + Hex(a[1]) + " " + BytesOf(a[2], a[3]) + " " + Hex(a[3]));
         return 0;
     });
+    if (g_tested == kReadSettings) {
+        stubs.Install<0, kReadSerial>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+            LogCall("ReadSerial");
+            return 0;
+        });
+        stubs.Install<0, kReadCampaigns>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+            LogCall("ReadCampaigns");
+            return 0;
+        });
+        stubs.Install<1, kIsValidSerial>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
+            const std::uint32_t h = LogCall("IsValidSerial " + ContentsOf(a[0]));
+            return ((h & 1) != 0 ? 1u : 0u) | (h & 0xFF00);
+        });
+        stubs.Install<0, kGetValueCount>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
+            const std::uint32_t h = LogCall("GetValueCount");
+            return (h & 15) == 0 ? 0xFFFFFFFFu : (h >> 4) % 5;
+        });
+        stubs.Install<2, kGetValueInfo>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
+            const std::uint32_t h = LogCall("GetValueInfo " + Hex(a[1]));
+            auto* info = reinterpret_cast<framework::CRegistryValueInfo*>(static_cast<std::uintptr_t>(a[0]));
+            info->vtable = vtables::kCRegistryValueInfo;
+            framework::MakeEmpty(&info->name, 0);
+            const std::string text = "server" + Hex(h % 1000) + ":3344";
+            msvc6::String_AssignChars(&info->name, nullptr, text.data(), static_cast<std::uint32_t>(text.size()));
+            info->value = h;
+            return a[0];
+        });
+    }
     if (g_tested != kWriteCampaigns) {
         stubs.Install<0, kWriteCampaigns>([](CGameData*, std::uint32_t, A) -> std::uint32_t {
             LogCall("WriteCampaigns");
@@ -212,7 +254,21 @@ struct RegistryRun {
     std::vector<std::uint32_t> idFields;  // capacity, filled, length, grow, then the ids
     std::uint32_t eax = 0;
     bool threw = false;
+    std::vector<std::string> servers;  // ReadSettings: the index server vector's texts
+    std::uint32_t groupSet = 0;        // ReadSettings: g_gfxGroupSet after the run
 };
+
+// ReadSettings: GetUserNameA through its import slot.
+int __stdcall UserNameStub(char* buffer, std::uint32_t* size) {
+    const std::uint32_t h = LogCall("GetUserNameA " + Hex(*size));
+    if ((h & 7) == 0) {
+        return 0;
+    }
+    const std::string name = "user" + Hex(h % 4096);
+    std::memcpy(buffer, name.c_str(), name.size() + 1);
+    *size = static_cast<std::uint32_t>(name.size()) + 1;
+    return 1;
+}
 
 // Clears the stack below the caller, so that the uninitialized locals of
 // the original (ReadCampaigns' value types) don't keep values of an earlier
@@ -269,16 +325,47 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
         reinterpret_cast<SetIdFn>(kSetCampaignId)(config, nullptr, id, 1);
     }
     config->campaign_ids_changed = start.bytes[offsetof(GameConfig, campaign_ids_changed)];
+    auto* servers = reinterpret_cast<watcom::VectorBase*>(config->object3c);
+    if (g_tested == kReadSettings) {
+        // An empty vector of strings with a random growth step; the group set.
+        static const std::uint32_t kGrowth[] = {0, 1, 4, 24};
+        servers->vtable = vtables::kWCValOrderedVector_String;
+        servers->data = 0;
+        servers->capacity = 0;
+        servers->filled = 0;
+        servers->grow = kGrowth[start.bytes[0x3c] % 4];
+        g_gfxGroupSet = start.bytes[0x3d] % 6;
+    }
 
     g_log = &run.log;
     g_callIndex = 0;
     {
         test::CalleeStubs stubs;
         InstallRegistryStubs(stubs);
+        const std::uint32_t userNameStub = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&UserNameStub));
+        if (g_tested == kReadSettings) {
+            test::PatchBytes(g_importGetUserNameA.address(), &userNameStub, 4);
+        }
         ScrubStack();
         run.threw = RunGuarded(fn, config, &run.eax);
+        if (g_tested == kReadSettings) {
+            test::UnpatchBytes(g_importGetUserNameA.address());
+        }
     }
     g_log = nullptr;
+    if (g_tested == kReadSettings) {
+        const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(servers->data));
+        for (std::uint32_t i = 0; entries != nullptr && i < servers->length && i < servers->capacity; ++i) {
+            run.servers.push_back(entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len)
+                                                           : std::string("<null>"));
+        }
+        run.servers.push_back(Hex(servers->capacity) + " " + Hex(static_cast<std::uint32_t>(servers->filled)) + " " +
+                              Hex(servers->length));
+        using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t n);
+        reinterpret_cast<ResizeFn>(kStringVectorResize)(servers, nullptr, 0);
+        servers->data = 0;
+        run.groupSet = g_gfxGroupSet;
+    }
 
     run.serial = TakeText(&config->serial, &run.count);
     run.playerName = TakeText(&config->player_name);
@@ -326,7 +413,7 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
         g_case.seed = ctx.rng().Next32();
         if (ctx.rng().Chance(2, 3)) {
             // WriteCampaigns makes about 100 rand calls before its second try block.
-            g_case.throwAt = 1 + ctx.rng().Below(g_tested == kWriteCampaigns ? 240 : 24);
+            g_case.throwAt = 1 + ctx.rng().Below(g_tested == kWriteCampaigns ? 240 : g_tested == kReadSettings ? 110 : 24);
             g_case.throwInfo = ctx.rng().Chance(7, 8) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
         }
         const RegistryRun expected = RunRegistry(original, start);
@@ -339,6 +426,8 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
         same = S3RE_EXPECT(expected.playerName == actual.playerName) && same;
         same = S3RE_EXPECT(expected.fontName == actual.fontName) && same;
         same = S3RE_EXPECT(expected.idFields == actual.idFields) && same;
+        same = S3RE_EXPECT(expected.servers == actual.servers) && same;
+        same = S3RE_EXPECT_EQ(expected.groupSet, actual.groupSet) && same;
         if (!expected.threw) {
             same = S3RE_EXPECT_EQ(expected.eax, actual.eax) && same;
         }
@@ -395,7 +484,33 @@ std::uint32_t __fastcall WrongSettingsBanner(GameConfig* self, void* edx) {
     return result;
 }
 
+// Wrong: the second CDAudio flag (+0x5f) taken as != 0 instead of > 1.
+std::uint32_t __fastcall WrongReadSettingsCdAudio(GameConfig* self, void* edx) {
+    const std::uint32_t result = GameConfig_ReadSettings(self, edx);
+    if (self->bytes58[6] != 0) {
+        self->bytes58[7] = 1;
+    }
+    return result;
+}
+
 }  // namespace
+
+S3RE_TEST(GameConfigReadSettings_MatchesOriginal) {
+    const std::uint32_t groupSet = g_gfxGroupSet;
+    g_tested = kReadSettings;
+    CompareRegistry(ctx, Original_GameConfig_ReadSettings, &GameConfig_ReadSettings, 1000);
+    g_tested = 0;
+    g_gfxGroupSet = groupSet;
+}
+
+S3RE_TEST(GameConfigReadSettings_ComparisonDetectsWrongImplementation) {
+    const std::uint32_t groupSet = g_gfxGroupSet;
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    g_tested = kReadSettings;
+    S3RE_EXPECT(CompareRegistry(probe, Original_GameConfig_ReadSettings, &WrongReadSettingsCdAudio, 200) > 0);
+    g_tested = 0;
+    g_gfxGroupSet = groupSet;
+}
 
 S3RE_TEST(GameConfigReadSerial_MatchesOriginal) {
     CompareRegistry(ctx, Original_GameConfig_ReadSerial, &GameConfig_ReadSerial, 1000);

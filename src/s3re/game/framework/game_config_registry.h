@@ -38,10 +38,13 @@ std::uint32_t __fastcall GameConfig_WriteSerial(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_WriteSettings(GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_WriteCampaigns(GameConfig* self, void* edx);
+// r20-part1 (console_config_read_settings.cpp).
+std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void* edx);
 extern ConfigFn Original_GameConfig_ReadSerial;
 extern ConfigFn Original_GameConfig_WriteSerial;
 extern ConfigFn Original_GameConfig_ReadCampaigns;
 extern ConfigFn Original_GameConfig_WriteSettings;
 extern ConfigFn Original_GameConfig_WriteCampaigns;
+extern ConfigFn Original_GameConfig_ReadSettings;
 
 }  // namespace s3re::game::config_registry
