@@ -269,7 +269,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     });
     stubs.Install<1, kAddressCopy>([](CGameData* w, std::uint32_t s, A a) {
         MaybeThrow();
-        auto* const words = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(w) + s);
+        auto* const words = static_cast<std::uint32_t*>(Pointer(Address(w) + s));
         const auto* const from = static_cast<const std::uint32_t*>(Pointer(a[0]));
         for (int k = 0; k < 9; ++k) {
             words[k] = from[k] ^ test::scene::Current().rng.Next32();
