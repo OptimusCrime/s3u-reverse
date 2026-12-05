@@ -599,6 +599,7 @@ add_library(s3re SHARED
     game/net/lobby_text_reply.cpp
     game/net/lobby_message18_lists.cpp
     game/net/lobby_get_servers.cpp
+    game/net/lobby_group_players.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

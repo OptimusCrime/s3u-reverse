@@ -1,0 +1,126 @@
+#pragma once
+
+// Shared parts of the CLobbySession message handlers (the vfNN_sub48
+// members on the Lobby::CLMMessageHandler base at +0x48; Dirk\lobbyclient.cpp;
+// r20-part5), in the style of lobby_frames.h. Each handler is
+// (sender, message) ret 8 with ECX = the session + 0x48.
+//
+// - ASSERT(lpFrom == lpServer): the sender must be the session's server
+//   connection (+0x58). The file string is made by _Tidy(false) + two
+//   temporaries; the condition string by the default constructor or by
+//   _Tidy(false) (per handler) + two temporaries; ThrowDataError.
+// - FindGroup: the inlined search of the session's groups (+0x11c,
+//   WCValSortedVector<CGroup>) for the group with the id a message reader
+//   gives: two strings default-constructed and assigned "" through two
+//   temporaries each, a local Lobby::CGroupEntry (0x5e3aa0), a local CGroup
+//   (CGroup_full 0x5da8a0 (id, 0, &second, &first, 0, &entry, 0, 0); the id
+//   read after the entry is made); with groups, the vector's slot 3 (&group,
+//   1, &index) gives the index when non-zero, else -1; the CGroup destroyed
+//   (0x5dac50), the entry's address host string (+0x14, ~string), then both
+//   strings (erase + _Tidy(true)). Unwinding by stage (the entry by
+//   ~CGroupEntry 0x450ae0).
+// - ASSERT(index != -1): the file string default-constructed + two
+//   temporaries, the condition by string(text, -1); ThrowSyncError.
+
+#include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_frames.h"
+#include "game/texts.h"
+#include "watcom/vector_base.h"
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game::lobby_handlers {
+
+using namespace lobby_frames;
+using lobby::LobbySession;
+using watcom::VectorBase;
+
+inline constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
+inline constexpr std::uintptr_t kEntryDestroy = 0x00450ae0;    // ~CGroupEntry (the EH maps')
+inline constexpr std::uintptr_t kGroupConstruct = 0x005da8a0;  // LobbyClient::CGroup::CGroup_full (8 arguments)
+inline constexpr std::uintptr_t kGroupDestroy = 0x005dac50;    // LobbyClient::CGroup::~CGroup
+inline constexpr std::uintptr_t kGroupIndexCheck = 0x0044d600;  // WCValOrderedVector<CGroup>::base_index_check
+inline constexpr std::uintptr_t kPlayerDefault = 0x005d9e20;   // LobbyClient::CPlayer::CPlayer
+inline constexpr std::uintptr_t kPlayerFull = 0x005d9f40;      // LobbyClient::CPlayer::CPlayer_full (ret 0x38)
+inline constexpr std::uintptr_t kPlayerDestroy = 0x005da200;   // LobbyClient::CPlayer::~CPlayer
+inline constexpr std::uintptr_t kAddressDestroy = 0x00411980;  // ~Lobby::CSocketAddress
+
+inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string
+inline constexpr std::uint32_t kGroupBytes = 0x11c;
+inline constexpr std::uint32_t kFindGroupMode = 1;  // the groups' slot 3 mode that finds a group
+inline constexpr std::uint32_t kFindSlot = 3;
+inline constexpr std::uint32_t kNotFound = 0xFFFFFFFFu;
+
+inline constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
+inline constexpr StringRecipe kDefaultTemps{Make::DefaultThenTemps, FirstTemp::FromText};
+inline constexpr StringRecipe kFromChars{Make::FromChars};
+
+inline LobbySession* SessionOf(void* handler) {
+    return reinterpret_cast<LobbySession*>(static_cast<std::uint8_t*>(handler) - offsetof(LobbySession, vtable48));
+}
+
+inline VectorBase* GroupsOf(LobbySession* session) {
+    return reinterpret_cast<VectorBase*>(session->groups11c);
+}
+
+// The address of group `index` after the vector's index check (0x44d600).
+inline std::uint32_t GroupAt(LobbySession* session, std::uint32_t index) {
+    VectorBase* const groups = GroupsOf(session);
+    const std::uint32_t at = Call(kGroupIndexCheck, groups, index);
+    return groups->data + at * kGroupBytes;
+}
+
+inline void AssertFromServer(const StringRecipe& conditionRecipe, std::int32_t line) {
+    AssertFailed({texts::kLobbyClientSourceFile.c_str(), kTidyTemps, texts::kLpFromIsServer.c_str(), conditionRecipe,
+                  kThrowDataError, line});
+}
+
+inline void AssertIndexFound(std::int32_t line) {
+    AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(), kFromChars,
+                  kThrowSyncError, line});
+}
+
+using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const void* value, std::uint32_t mode,
+                                          std::uint32_t* index);
+
+// The inlined search (see above). `readId`: the message's reader of the
+// group id. Returns the index or -1. Its objects go on `c` while they live.
+inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, std::uint32_t message, std::uintptr_t readId) {
+    String first{};
+    String second{};
+    std::uint8_t entry[0x48] = {};
+    std::uint8_t group[kGroupBytes] = {};
+    const char* const empty = texts::kEmpty.c_str();
+    BuildString(c, &first, empty, kDefaultTemps);
+    BuildString(c, &second, empty, kDefaultTemps);
+    const std::uint32_t entryAddress = Call(kEntryConstruct, entry);
+    c.Push(kEntryDestroy, entry);
+    const std::uint32_t id = Call(readId, message);
+    Call(kGroupConstruct, group, id, 0, Address(&second), Address(&first), 0, entryAddress, 0, 0);
+    c.Push(kGroupDestroy, group);
+    VectorBase* const groups = GroupsOf(session);
+    std::uint32_t found = 0;
+    std::uint32_t index = kNotFound;
+    if (groups->length != 0) {
+        const auto* const vtable = static_cast<const std::uintptr_t*>(Pointer(groups->vtable));
+        if (reinterpret_cast<FindFn>(vtable[kFindSlot])(groups, nullptr, group, kFindGroupMode, &found) != 0) {
+            index = found;
+        }
+    }
+    c.Pop();
+    Call(kGroupDestroy, group);
+    c.Pop();
+    Call(kStringDestroy, entry + kEntryHostOffset);
+    c.Retarget(kStringTidyFree);
+    Call(kStringErase, &second, 0, Npos());
+    c.Pop();
+    Call(kStringTidy, &second, 1);
+    c.Retarget(kStringTidyFree);
+    Call(kStringErase, &first, 0, Npos());
+    c.Pop();
+    Call(kStringTidy, &first, 1);
+    return index;
+}
+
+}  // namespace s3re::game::lobby_handlers
