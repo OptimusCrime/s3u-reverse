@@ -55,9 +55,9 @@ constexpr std::uint32_t kGames = 0x5dc4;      // WCValOrderedVector<LobbyClient:
 constexpr std::uint32_t kGameCount = 0x5dd8;  // its count (+0x14)
 constexpr std::uint32_t kVectorData = 8;
 constexpr std::uint32_t kDescriptionBytes = 0x14;
-constexpr Dword kTextNoGames = 0x9016d;
-constexpr Dword kTextNoSavedGames = 0x9001f;  // probably: the state group is a savegame group
-constexpr Dword kTextFull = 0x9016b;          // appended to the name (probably "full" / running)
+constexpr Dword kTextNoGames = 0x9016d;  // raw-ok: a text id
+constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: the state group is a savegame group
+constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
 constexpr std::uint32_t kTopLine = 0x00425140;
