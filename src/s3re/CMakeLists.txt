@@ -455,6 +455,7 @@ add_library(s3re SHARED
     game/ui/main_menu_serial.cpp
     game/ui/main_menu_single_player.cpp
     game/ui/main_menu_tutorial.cpp
+    game/ui/main_menu_construct.cpp
     game/ui/create_group_confirm.cpp
     game/ui/lobby_serial_prompt.cpp
     game/ui/game_settings_slot_info.cpp

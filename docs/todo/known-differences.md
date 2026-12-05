@@ -882,3 +882,8 @@ LOGBOOK session entry).
 - The three local strings' allocator bytes are an uninitialized frame byte in the original; ours are 0 (passed by pointer to OpenSession / CreateSession, which assign from them; never read).
 - The copy of the chosen session for OpenSession (0x45ffd0) takes the low byte of the local's address as its name's allocator byte; our local sits elsewhere (OpenSession owns and destroys the copy; never read).
 - The unwinding (funcinfo of 0x6399f3) is not mirrored: when a callee throws (DirectPlay errors are caught inside the callees; only the asserts, VERIFY(PulseEvent) and out-of-memory reach here), the locals' buffers stay allocated.
+
+## r21-part1: Menus::priv::CMainMenu::CMainMenu 0x474010
+
+- The local strings' allocator bytes (the option button's texts, the static text's empty string, the version string passed by value to CStaticText::SetText) are an uninitialized frame byte in the original; ours are 0 (the callees copy or take over the text; never read).
+- The original guards the construction of strings from constant texts with a null check that is never taken; ours leaves it out.

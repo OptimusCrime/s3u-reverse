@@ -631,6 +631,11 @@ inline constexpr std::uint32_t kConnectionElementFunctor = 0x657f34;   // CFunct
 inline constexpr std::uint32_t kConnectionSelectFunctor = 0x657f3c;    // CFunctor2<CScreenElement*, int, CConnectionDialog>
 // r19-part5
 inline constexpr std::uint32_t kCMessageBoxOkFunctor = 0x6583c0;  // CMessageBox's OK functor (+0xd8; OnOk 0x492d40)
+// r21-part1
+inline constexpr std::uint32_t kCMainMenu = 0x657afc;          // Menus::priv::CMainMenu
+inline constexpr std::uint32_t kCMainMenu_group = 0x657af0;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCMainMenu_element = 0x657a6c;  // its CScreenElement part
+inline constexpr std::uint32_t kCMainMenuFunctor = 0x657b04;   // its member functors (+0x890..+0x950)
 // r20-part1 (lobby dialogs)
 inline constexpr std::uint32_t kCLogonStatusDialog = 0x656cf4;          // Menus::priv::CLogonStatusDialog
 inline constexpr std::uint32_t kCLogonStatusDialog_group = 0x656ce8;    // its CScreenGroup part (+0x38)
@@ -749,6 +754,8 @@ inline constexpr std::uint32_t kCLoadGameDialog = 0x657e90;        // Menus::pri
 inline constexpr std::uint32_t kCLoadGameDialog_group = 0x657e88;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCGameStatsDialog = 0x658274;        // Menus::priv::CGameStatsDialog (+4)
 inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65826c;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCMainMenu = 0x657b10;        // Menus::priv::CMainMenu (+4; r21-part1)
+inline constexpr std::uint32_t kCMainMenu_group = 0x657b08;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCCampaignDialog = 0x657d10;        // Menus::priv::CCampaignDialog (+4)
 inline constexpr std::uint32_t kCCampaignDialog_group = 0x657d08;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCGameLaunchDialog = 0x6581cc;        // Menus::priv::CGameLaunchDialog (+4)

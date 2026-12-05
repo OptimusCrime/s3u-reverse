@@ -942,6 +942,8 @@ inline constexpr GameText kMenuNetThreadFile{0x69b98c};  // "E:\Siedler3\Dirk\Me
 inline constexpr GameText kMenuNetThreadInitDone{0x69b9b0};  // "Menus::CNetThread: Initialisierung abgeschlossen"
 inline constexpr GameText kInvalidNetstate{0x69ba0c};  // "Invalid Netstate" (Menus::CNetThread::Step)
 inline constexpr GameText kWasSollDas{0x69b9e4};  // "was soll das?" (Menus::CNetThread::Step)
+inline constexpr GameText kBlah{0x69e7cc};  // "Blah" (CMainMenu::CMainMenu, the option button's first text)
+inline constexpr GameText kVersionFormat{0x69e7bc};  // "Version %i.%2i" (CMainMenu::CMainMenu)
 inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"
 inline constexpr GameText kNetInvalidLogicMessage{0x69ca44};  // "Ungültige Logiknachricht"
 inline constexpr GameText kNetCppFile{0x69c6c4};  // "E:\Siedler3\Dirk\Net.cpp"
