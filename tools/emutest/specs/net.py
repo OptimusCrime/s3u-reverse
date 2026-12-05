@@ -3322,3 +3322,89 @@ SPECS += [
          # i < length) and the assertion (alive needs the active flag).
          exempt_blocks=(0x46e3b4, 0x46eb7d) + R20P3_PRESENCE_DEAD_INDEX),
 ]
+
+
+# -- r20-part3: CNetSession::OnCreatePlayer (net_session_add_player.cpp).
+# The session at world 0 (+0xf8: the DirectPlay wrapper, FAKE_VTABLE at
+# 0x1000), the joining player at 0x200; the map name a string whose text
+# lies at 0x2001 (reference count byte 0x2000: 0, shared or frozen). The
+# setup packet is recorded by the Send slot's effect without the original's
+# uninitialized bytes (1, 3, the name's tail). The catch (...) handlers only
+# log and rethrow: the emulator ends a run at a throw, so they're exempt
+# (in-process: the SEH filters pass every exception on).
+R20P3_ADD_HANDLERS = (0x00470517, 0x004705bb, 0x004708eb, 0x0047094e, 0x00470964)
+# Dead in the inlined string destructor (erase(0, npos), then _Tidy(true)):
+# after the split the buffer is unshared and the new length is 0, so the
+# length-error call, the shared-buffer and non-empty paths of the erase and
+# the final reference-count decrement can't run.
+R20P3_ADD_STRING_DEAD = (0x00470769, 0x00470781, 0x00470785, 0x004707a5, 0x004707aa, 0x004707b6, 0x004707d8)
+
+
+def r20p3_add_world(rng, pool, args):
+    name = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.choice([0, 1, 7, rng.randrange(255)])))
+    out = [(0x100, rng.choice([0, 0, 0, 1, rng.randrange(256)]), 1), (0xf8, WORLD_BASE + 0x1000, 4),
+           (0x1000, FAKE_VTABLE, 4), (0x208, rng.getrandbits(32), 4),
+           (0x2000, rng.choice([0, 0, 1, 2, 0xFF]), 1), (0x2001 + len(name), 0, 1), (0x1ff0, len(name), 4),
+           (0x1ff4, rng.choice([0, 1]) if name else 1, 4)]
+    out += [(0x2001 + k, b, 1) for k, b in enumerate(name)]
+    return out
+
+
+def _r20p3_map_name(machine, ecx, args, h):
+    length = _r20p3_u32(machine, WORLD_BASE + 0x1ff0)
+    ptr = WORLD_BASE + 0x2001 if _r20p3_u32(machine, WORLD_BASE + 0x1ff4) else 0
+    machine.guest_write(args[0] + 4, struct.pack("<III", ptr, length if ptr else 0, (length + 8) if ptr else 0))
+    return args[0]
+
+
+def _r20p3_random_map(machine, ecx, args, h):
+    for k in range(5):
+        machine.guest_write(args[k], struct.pack("<I", (h >> k) * 2654435761 & 0xFFFFFFFF))
+
+
+def _r20p3_guid(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<QQ", h, h * 3 & (1 << 64) - 1))
+    return args[0]
+
+
+def _r20p3_tick_seed(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    machine.guest_write(args[1], struct.pack("<H", h >> 40 & 0xFFFF))
+
+
+def _r20p3_send_setup(machine, ecx, args, h):
+    packet = bytearray(machine.guest_read(args[2], 0x13b))
+    packet[1] = packet[3] = 0
+    end = packet.index(0, 6) if 0 in packet[6:0x106] else 0x106
+    packet[end:0x106] = bytes(0x106 - end)
+    machine.probe_calls.append(("setup packet", bytes(packet)))
+
+
+R20P3_ADD_CALLEES = {
+    0x004318a0: (0, "thiscall", "probe"),                        # GameSettings::IsHost (AL)
+    0x005bc950: (1, "thiscall", "probe"),                        # CGameNetSession::OnCreatePlayer
+    0x005bd080: (1, "thiscall", "probe"),                        # GetPlayer
+    0x00471800: (3, "thiscall", "probe"),                        # SendKillPlayer
+    0x0060bab0: (1, "thiscall", lambda h: h & 1, None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_find
+    0x0060be20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_remove
+    0x00434690: (1, "thiscall", "probe"),                        # AttachNetPlayerToSlot
+    0x004373c0: (0, "thiscall", "probe"),                        # IsSavegame (AL)
+    0x004342a0: (2, "thiscall", "probe"),                        # AddNetPlayer (AL)
+    0x00436f80: (5, "thiscall", "probe", _r20p3_random_map, lambda m, ecx, a: ()),  # RandomMapParams
+    0x00435aa0: (0, "thiscall", "probe"), 0x00435ab0: (0, "thiscall", "probe"),
+    0x00435660: (0, "thiscall", "probe"), 0x00412300: (0, "thiscall", "probe"),
+    0x0049f540: (0, "thiscall", "probe"),
+    0x00436a60: (1, "thiscall", "probe", _r20p3_map_name, lambda m, ecx, a: ()),  # MapName(out)
+    0x00412340: (0, "thiscall", "probe"), 0x004a6a30: (0, "thiscall", "probe"),
+    0x00437400: (1, "thiscall", "probe", _r20p3_guid, lambda m, ecx, a: ()),       # GameGuid(out)
+    0x00437430: (2, "thiscall", "probe", _r20p3_tick_seed, lambda m, ecx, a: ()),  # SavedTickAndSeed
+    0x00436f70: (0, "thiscall", "probe"), 0x00437450: (0, "thiscall", "probe"),
+    0x00437460: (0, "thiscall", "probe"), 0x00437470: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CNetSession_OnCreatePlayer", 0x00470490, "thiscall", [one_of(WORLD_BASE + 0x200)], eax_mask=0,
+         presets=r20p3_add_world, callees=R20P3_ADD_CALLEES, virtuals={0x10: (4, {2: ((0, 1),)})},
+         virtual_effects={0x10: _r20p3_send_setup},
+         exempt_blocks=R20P3_ADD_HANDLERS + R20P3_ADD_STRING_DEAD),
+]

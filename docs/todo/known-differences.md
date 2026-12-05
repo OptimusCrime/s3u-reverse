@@ -594,3 +594,9 @@ LOGBOOK session entry).
   0x46d820 (net/net_thread_correct_execute.cpp) don't unwind their local
   vectors when a callee throws (DirectPlay errors, out of memory); the
   original's EH frames destroy them. Same class as the first item.
+- r20-part3 (net): CNetSession::OnCreatePlayer 0x470490
+  (net/net_session_add_player.cpp) sends zeros in the game setup packet's
+  bytes the original leaves uninitialized (bytes 1 and 3, the map name's
+  tail after its zero, and RandomMapParams' first four values when the map
+  has no random-map chunk); a map name over 255 characters overruns the
+  packet in both, into different neighbours.
