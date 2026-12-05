@@ -451,7 +451,7 @@ section; 0x5b6c20 `mov eax,ecx; ret` returns it, 0x4672d0 returns its address).
 | +0x168 | LobbyClient::CGroup (the lobby game) |
 | +0x284 / +0x2a0 | String vectors; +0x2bc WCValOrderedVector<unsigned int> |
 
-Requested states (from Menus::CNetThread::vf09 0x45f4c0, "Invalid Netstate" assert, and the request
+Requested states (from Menus::CNetThread::Step 0x45f4c0, "Invalid Netstate" assert, and the request
 functions): 1 = idle/error, 2 = connection open (enumerate sessions; RequestOpenConnection),
 3 = session selected (OnGameSelected / RequestLeaveSession), 4 = join (RequestJoinLobbyGame, Join
 button), 5 = create/host (RequestCreateSession), 6 = connected. The net thread steps its state up or

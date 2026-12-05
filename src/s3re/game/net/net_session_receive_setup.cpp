@@ -1,6 +1,6 @@
 // CNetSession::ReceiveSetupMessage (0x00470e10; was Net_sub_470e10;
 // Dirk\Net.cpp, r20-part3): thiscall () ret 0 -> a status for the menu
-// thread (Menus::CNetThread::vf09 0x45f4c0 reads EAX).
+// thread (Menus::CNetThread::Step 0x45f4c0 reads EAX).
 //
 // Receives one message of the game-setup phase (the DirectPlay wrapper
 // +0xf8, slot 7 (buffer of 0x400 bytes, &size, &from): AL) and handles it

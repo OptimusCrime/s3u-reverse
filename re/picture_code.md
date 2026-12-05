@@ -227,7 +227,7 @@ format code is in 0x5a8f20..0x5b50ad.
   constructs a CPNGDecoder (0x5a45c0) on the stack and calls
   CPicDecoder::vf01 (0x5a4a00: open file and decode) with the path
   `<string at 0x7a7c80> + "Banner\Banner.png"` (0x69a4d0) and 0x20.
-  `Menu_sub_465520` (= Menus::priv::CFTPThread vf05, MenuPrivTools.cpp)
+  `Menus::priv::CFTPThread::Main` 0x465520 (vf05, MenuPrivTools.cpp)
   uses "Banner.png" (0x69c0c0), probably to download it by FTP.
 - So the PNG/zlib code decodes the **online lobby's advertising banner**,
   a file downloaded at runtime. It is not in the GOG install (no `*.png`

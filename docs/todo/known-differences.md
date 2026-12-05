@@ -904,3 +904,19 @@ LOGBOOK session entry).
 - The local CGroup / CPlayer / CPrivateChat objects are zero-filled before their constructors in ours; the original's are uninitialized frame bytes, which the constructors overwrite (their stubs in the tests don't, and nothing reads them before an assignment).
 - OnAddGroupToGroup / OnAddGroupToGroup2: the CStatusMessage and the CLMGetImageList request are built in reused frame slots in the original (the old strings' places); ours have their own locals. Only their addresses reach the callees (appended / sent by pointer); the tests record stack addresses as one marker.
 - OnResult: the same (assertion strings' allocator bytes; status messages in reused frame slots in the original).
+
+## r21-part1: Menus::CNetThread::Step 0x45f4c0
+
+- The three local strings' allocator bytes are an uninitialized frame byte in the original; ours are 0 (passed by pointer to OpenSession / CreateSession, which assign from them; never read).
+- The copy of the chosen session for OpenSession (0x45ffd0) takes the low byte of the local's address as its name's allocator byte; our local sits elsewhere (OpenSession owns and destroys the copy; never read).
+- The unwinding (funcinfo of 0x6399f3) is not mirrored: when a callee throws (DirectPlay errors are caught inside the callees; only the asserts, VERIFY(PulseEvent) and out-of-memory reach here), the locals' buffers stay allocated.
+
+## r21-part1: Menus::priv::CMainMenu::CMainMenu 0x474010
+
+- The local strings' allocator bytes (the option button's texts, the static text's empty string, the version string passed by value to CStaticText::SetText) are an uninitialized frame byte in the original; ours are 0 (the callees copy or take over the text; never read).
+- The original guards the construction of strings from constant texts with a null check that is never taken; ours leaves it out.
+
+## r21-part1: Menus::priv::CFTPThread::Main 0x465520
+
+- The allocator bytes of the local strings (folder, file), the VERIFY location strings and the temporaries built from texts are uninitialized frame bytes in the original ([ebp-0x11] / [ebp-0x12]); ours are 0. The by-value string passed to CRegistryKey::SetString is built over stack garbage in the original; ours has allocator byte 0. None of them is read.
+- The original guards the strings built from constant texts with a null check that is never taken; ours leaves it out.

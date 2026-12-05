@@ -1,7 +1,7 @@
 // Menus::CNetThread::CreateSession (0x004611e0; was Menu_sub_4611e0;
 // Dirk\MenuNetThread.cpp, r20-part3): thiscall (const String* playerName,
 // const String* sessionName, const String* password) ret 0xc, called by
-// Menus::CNetThread::vf09 0x45f874 (EAX not used). The row 0x461410 is the
+// Menus::CNetThread::Step 0x45f874 (EAX not used). The row 0x461410 is the
 // continuation after its catch block.
 //
 //   DebugLog "NET: CreateSession begin"; BeginNetOperation(0) 0x468270.

@@ -951,6 +951,10 @@ inline constexpr GameText kLpPlayer{0x69d350};  // "lpPlayer"
 inline constexpr GameText kNetSyncEntry{0x69d790};  // "NET: Sync entry %x %u"
 inline constexpr GameText kMenuNetThreadFile{0x69b98c};  // "E:\Siedler3\Dirk\MenuNetThread.cpp"
 inline constexpr GameText kMenuNetThreadInitDone{0x69b9b0};  // "Menus::CNetThread: Initialisierung abgeschlossen"
+inline constexpr GameText kInvalidNetstate{0x69ba0c};  // "Invalid Netstate" (Menus::CNetThread::Step)
+inline constexpr GameText kWasSollDas{0x69b9e4};  // "was soll das?" (Menus::CNetThread::Step)
+inline constexpr GameText kBlah{0x69e7cc};  // "Blah" (CMainMenu::CMainMenu, the option button's first text)
+inline constexpr GameText kVersionFormat{0x69e7bc};  // "Version %i.%2i" (CMainMenu::CMainMenu)
 inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"
 inline constexpr GameText kNetInvalidLogicMessage{0x69ca44};  // "Ungültige Logiknachricht"
 inline constexpr GameText kNetCppFile{0x69c6c4};  // "E:\Siedler3\Dirk\Net.cpp"
@@ -1862,6 +1866,26 @@ inline constexpr GameText kNetSendSlotinfos{0x69d584};  // "NET: Send Slotinfos"
 inline constexpr GameText kFtpNoProblems{0x69c018};  // "No problems so far"
 inline constexpr GameText kFtpStartDownloading{0x69c03c};  // "FTP: Start downloading file %s"
 inline constexpr GameText kFtpThreeStrings{0x69c02c};  // "FTP: %s %s %s"
+// r21-part1: CFTPThread::Main 0x465520
+inline constexpr GameText kFtpRunEntered{0x69c1d0};  // "FTP: Run entered"
+inline constexpr GameText kVerifyDwRetval{0x69c19c};  // "dwRetval != 0" (CFTPThread::Main's VERIFY)
+inline constexpr GameText kMenuPrivToolsFile{0x69c1ac};  // "E:\Siedler3\Dirk\MenuPrivTools.cpp"
+inline constexpr GameText kVerifyBRetval{0x69c184};  // "bRetval" (CFTPThread::Main's VERIFYs)
+inline constexpr GameText kPatchesFolderName{0x69c194};  // "Patches" (the download folder of patches)
+inline constexpr GameText kBannerFolderName{0x69c18c};  // "Banner" (the download folder of the lobby banner)
+inline constexpr GameText kSiedler3Agent{0x69c178};  // "Siedler3" (the internet agent name)
+inline constexpr GameText kFtpConnectionEstablished{0x69c15c};  // "FTP: Connection established"
+inline constexpr GameText kFtpConnecting{0x69c138};  // "FTP: Connecting to ftp-server %s"
+inline constexpr GameText kFtpPatchServer{0x69c128};  // the patch server's address (an IP address)
+inline constexpr GameText kFtpUsingPassword{0x69c104};  // "FTP: Using password protected site"
+inline constexpr GameText kFtpPatchUser{0x69c0e0};  // the patch server's user name
+inline constexpr GameText kFtpPatchPassword{0x69c0f4};  // the patch server's password
+inline constexpr GameText kFtpSessionOpened{0x69c0cc};  // "FTP: Session opened"
+inline constexpr GameText kBannerFileName{0x69c0c0};  // "Banner.png"
+inline constexpr GameText kFtpFtpingFrom{0x69c0ac};  // "FTP: FTPing from "
+inline constexpr GameText kFtpTo{0x69c0a4};  // " to "
+inline constexpr GameText kFtpFileReceived{0x69c090};  // "FTP: File received"
+inline constexpr GameText kPatchInstalledLog{0x69c05c};  // "PATCH: File installed in registry with key %i, %s"
 inline constexpr GameText kNetCaughtDPlayException{0x69bccc};  // "NET: Caught DPlay-Exception "
 inline constexpr GameText kNetCreateSessionBegin{0x69bcec};  // "NET: CreateSession begin"
 inline constexpr GameText kNetLobbyGamePassword{0x69bc40};  // "ein13password" (the lobby games' DirectPlay password)

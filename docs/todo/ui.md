@@ -225,11 +225,11 @@
   0x6550d4 and a Win32 error throw 0x610de0 on failure: the test needs an
   IAT patch; an inlined string operator= that equals assign(x, 0, npos)),
   RequestOpenConnection 0x467390 (inlined vector operator[] on the
-  shortcut list), Menus::CNetThread::vf09 0x45f4c0 (the state machine),
-  OpenSession 0x4605f0 / CreateSession 0x4611e0 / 0x461f60 (try/catch of
-  CDirectPlayException*; their tails are in re/false_starts.tsv), the FTP
-  thread 0x464a10 / 0x464df0 / 0x465520, Window_sub_45dff0 and the lobby
-  manager's 0x455340 / 0x4564a0.
+  shortcut list), OpenSession 0x4605f0 / CreateSession 0x4611e0 / 0x461f60
+  (try/catch of CDirectPlayException*; their tails are in
+  re/false_starts.tsv), Window_sub_45dff0 and the lobby manager's 0x455340
+  / 0x4564a0 (Menus::CNetThread::Step 0x45f4c0 and CFTPThread::Main
+  0x465520 done in r21-part1).
 - **Left of round 18 part5 (r18-part5, time):** done there: netsession
   EnumSessions 0x5bbd60, GetPlayers 0x5bbfe0, CollectSession 0x5bc310,
   OnDestroyPlayer 0x5bcad0, CTCPConnectionShortcut 0x5bacb0 (all in

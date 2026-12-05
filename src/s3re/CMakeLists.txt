@@ -455,6 +455,7 @@ add_library(s3re SHARED
     game/ui/main_menu_serial.cpp
     game/ui/main_menu_single_player.cpp
     game/ui/main_menu_tutorial.cpp
+    game/ui/main_menu_construct.cpp
     game/ui/create_group_confirm.cpp
     game/ui/lobby_serial_prompt.cpp
     game/ui/game_settings_slot_info.cpp
@@ -601,6 +602,7 @@ add_library(s3re SHARED
     game/net/net_session_add_player.cpp
     game/net/net_session_receive_setup.cpp
     game/net/ftp_thread_construct.cpp
+    game/net/ftp_thread_main.cpp
     game/net/menu_net_thread_create.cpp
     game/net/menu_net_thread_open.cpp
     game/net/menu_net_thread_sessions.cpp
@@ -631,6 +633,7 @@ add_library(s3re SHARED
     game/net/protocol_index.cpp
     game/net/protocol_player_state.cpp
     game/net/menu_net_thread_lists.cpp
+    game/net/menu_net_thread_step.cpp
     game/net/protocol_lifetime.cpp
     game/net/lobby_session_vectors.cpp
     game/net/lobby_session_logout.cpp

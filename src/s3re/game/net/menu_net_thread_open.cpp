@@ -1,7 +1,7 @@
 // Menus::CNetThread::OpenSession (0x004605f0; Dirk\MenuNetThread.cpp,
 // r20-part3): thiscall (CRunningSession session by value (0x60 bytes),
 // const String* playerName, const String* password, bool lobby) ret 0x6c,
-// called by Menus::CNetThread::vf09 0x45f82f (EAX not used): joins a
+// called by Menus::CNetThread::Step 0x45f82f (EAX not used): joins a
 // session. The rows 0x4609a9 and 0x460b2a are continuations after its
 // catch blocks.
 //
