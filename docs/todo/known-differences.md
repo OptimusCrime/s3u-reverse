@@ -608,3 +608,9 @@ LOGBOOK session entry).
   the chat or game group, where nothing reads them (sockaddr padding and
   unused words). The unwinding (73 EH states) is not mirrored; none of the
   callees throws in the lobby. Tests mask the words.
+- **CLobbyDialog::UpdatePrivateChatSlots 0x44a590 and OnLeaveButton
+  0x4427e0 (r20-part2):** the inline empty strings take uninitialized
+  allocator bytes in the original (ours 0; freed before return, never
+  read). UpdatePrivateChatSlots does not mirror the unwinding of its
+  temporaries (26 EH states; only an out-of-memory in the text copies
+  could throw).

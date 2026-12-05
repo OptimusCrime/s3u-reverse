@@ -6946,3 +6946,61 @@ SPECS += [
     Spec("CLobbyManager_TakeStatusMessage", 0x00452510, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0xff,
          presets=ltm_world, globals=null_string_count, callees=LTM_CALLEES),
 ]
+
+# -- r20-part2: LobbyDialog_OnLeaveButton (lobby_dialog_zone_button.cpp): as
+# OnZoneButton with state -1 (the argument unused). Exempt (unreachable, as
+# for OnZoneButton): the release of the temporary built from ""
+# (0x4428d1..0x4428e5: always empty), the _Eos after erase(0, npos)
+# (0x4429bd) and the final count decrement (0x4429e0).
+SPECS += [
+    Spec("LobbyDialog_OnLeaveButton", 0x004427e0, "thiscall", [anything], presets=p2_zone_presets,
+         cover_until=0x00442a29, exempt_blocks=(0x4428d1, 0x4428db, 0x4428df, 0x4428e5, 0x4429bd, 0x4429e0),
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
+                  0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
+                  0x005dac50: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)}),
+]
+
+# -- r20-part2: CLobbyDialog::UpdatePrivateChatSlots (lobby_dialog_private_chats.cpp).
+# The dialog at world 0: the private chat vector +0x5e18 (FAKE_VTABLE, slot 3
+# find: index written by gv_find_effect, also out of range; its data at
+# +0x8000, element bytes +0x174 lazily random; length 0..4), the three ids
+# (+0x5e70.., -1 now and then) and flags (+0x5e7c..). CPrivateChat(id) is
+# probed (it writes its vtable, recorded by find), ~CPrivateChat probed;
+# FixIndex and IsFlag174 run. GetText (both kinds) writes an empty string
+# to its result; SetText records the text by contents.
+def upc_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 4])
+    out = [(0x5e18, FAKE_VTABLE, 4), (0x5e20, WORLD_BASE + 0x8000, 4), (0x5e24, length, 4), (0x5e2c, length, 4)]
+    for k in range(3):
+        out += [(0x5e70 + 4 * k, rng.choice([0xFFFFFFFF, rng.getrandbits(32)]), 4),
+                (0x5e7c + k, rng.choice([0, 1]), 1)]
+    for c in range(4):
+        out.append((0x8000 + 0x17c * c + 0x174, rng.choice([0, 1]), 1))
+    return out
+
+
+def _upc_chat(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", 0x65d27c))
+    return ecx
+
+
+def _upc_get_text(machine, ecx, args, h):
+    machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+UPC_CALLEES = {
+    0x005dc5f0: (1, "thiscall", "this", _upc_chat),
+    0x005dc6f0: (0, "thiscall", "probe"),
+    0x00420760: (1, "thiscall", "probe", _upc_get_text, lambda m, ecx, a: ()),
+    0x00418a10: (1, "thiscall", "probe", _upc_get_text, lambda m, ecx, a: ()),
+    0x00420890: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_UpdatePrivateChatSlots", 0x0044a590, "thiscall", [], eax_mask=0, presets=upc_world,
+         globals=null_string_count, callees=UPC_CALLEES, virtuals={0x0c: (3, {0: 4, 2: 4})},
+         virtual_effects={0x0c: gv_find_effect}),
+]

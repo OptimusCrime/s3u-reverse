@@ -1752,3 +1752,4 @@ address,name,type,status,notes
 0x007a9668,g_mapDirUser,std::string,identified,"Static string ""User"" (map type 3). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x007a9658,g_mapDirSavedMulti,std::string,identified,"Static string ""Save\Multi"" (map type 4). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x0069eec8,texts::kInvalidDirectory,char[],identified,"String ""Invalid directory"" (CMapSelectDialog::SetCurrentMap's ASSERT). Declared in src/s3re/game/texts.h; used by map_select_set_current.cpp."
+0x0069a4d0,texts::kBannerFile,char[],identified,"String ""Banner\Banner.png"" Declared in src/s3re/game/texts.h; used by lobby_dialog_banner.cpp."

@@ -1,0 +1,431 @@
+// CLobbyDialog::LoadBanner (0x004489d0, Dirk\LobbyDialogs.cpp; r20-part2;
+// was Lobby_sub_4489d0). thiscall () -> void. Callers: the lobby dialog's
+// setup and CLobbyDialog::CloseDownloadDialog 0x448960 (after the banner
+// download). Loads <game folder>Banner\Banner.png with PaintLib into the
+// dialog's banner surface (the CStaticSurface at +0x550):
+//   CAnyBmp bmp (0x5a4350); CPNGDecoder decoder (0x5a45c0);
+//   try {
+//     string path = g_gameFolder + "Banner\\Banner.png" (0x401c70);
+//     decoder.MakeBmpFromFile(path.c_str(), &bmp, 32) (0x5a4a00);
+//     path destroyed inline (erase 0x407b10, _Tidy(true));
+//     surface = GetSurface (0x41df30); Lock(0, &desc, 0) (0x5bf050);
+//     for y < min(bmp.height, desc.height), x < min(bmp.width, desc.width)
+//       (unsigned): the BGRA pixel as a 16-bit colour, 5-6-5 when the red
+//       mask is 0xf800, else 5-5-5, at the word (pitch * y >> 1) + x;
+//     hr = surface->dd->Unlock(desc.lpSurface) (slot 0x80);
+//     if CheckResult(hr, "CSurface::DDUnlock") (0x5bf2e0) is
+//       DDERR_SURFACELOST: Unlock and CheckResult once more;
+//   } catch (CTextException e) {   // by value (copy 0x5a42c0)
+//     if e's code is 4, 3 or 5 (Folded_GetMember4, read up to three times):
+//       the lobby pair (+0x5e54, +0x5e58, the string +0x5e5c) is reset
+//       from a default Lobby pair (Lobby::Init_5ebfb0; the string assigned
+//       inline as assign(x, 0, npos), the local's string erased inline and
+//       freed);
+//     ~e (0x5a4330);
+//   }
+//   ~decoder (0x5a4600); ~bmp (0x5a43e0).
+// The catch block (0x448b9e..0x448d1f) is part of this function.
+//
+// The catch by value: an SEH filter that never handles copies the thrown
+// CTextException with its copy constructor in the search pass (where the
+// runtime's BuildCatchObject does), and a C++ catch (...) runs the catch
+// block (other exceptions rethrown); our runtime then destroys the thrown
+// object through its ThrowInfo, after the block, as the original's does.
+// (Handling it with __except instead destroyed the thrown object during
+// the unwinding, before the catch block.) The unwinding (funcinfo of 0x636588) is mirrored: the path string
+// (state 3) when the exception leaves the try block, the decoder and the
+// bitmap when any other exception leaves the function.
+// Known difference (uninitialized stack data): the default pair's string
+// takes the top byte of its own address as allocator byte in the original
+// (Init_5ebfb0); it is only assigned from, so nothing keeps it.
+
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/catch_match.h"
+#include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+
+#include <windows.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game::ui {
+
+namespace {
+
+using msvc6::String;
+using Dword = std::uint32_t;
+
+template <typename T>
+T& Ref(std::uintptr_t address) {
+    return *reinterpret_cast<T*>(address);  // raw-ok: lobby dialog fields and PaintLib locals (offsets below)
+}
+
+template <typename... Args>
+Dword CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
+    using Fn = Dword(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<Dword>(args))...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<Dword>(args)...);
+}
+
+inline std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
+
+namespace dialog {  // Menus::priv::CLobbyDialog
+constexpr std::uint32_t kBannerSurface = 0x550;  // CStaticSurface
+constexpr std::uint32_t kLobbyPairA = 0x5e54;
+constexpr std::uint32_t kLobbyPairB = 0x5e58;
+constexpr std::uint32_t kLobbyPairText = 0x5e5c;  // std::string
+}  // namespace dialog
+
+namespace fn {
+constexpr std::uint32_t kAnyBmpConstruct = 0x005a4350;    // CAnyBmp::CAnyBmp
+constexpr std::uint32_t kAnyBmpDestroy = 0x005a43e0;      // CAnyBmp::~CAnyBmp
+constexpr std::uint32_t kPngDecoderConstruct = 0x005a45c0;
+constexpr std::uint32_t kPngDecoderDestroy = 0x005a4600;
+constexpr std::uint32_t kMakeBmpFromFile = 0x005a4a00;    // CPicDecoder::MakeBmpFromFile
+constexpr std::uint32_t kGetSurface = 0x0041df30;         // CStaticSurface::GetSurface
+constexpr std::uint32_t kSurfaceLock = 0x005bf050;        // DirectX::CSurface::Lock
+constexpr std::uint32_t kCheckResult = 0x005bf2e0;        // DirectX::CSurface::CheckResult
+constexpr std::uint32_t kTextExceptionCopy = 0x005a42c0;  // CTextException(const CTextException&)
+constexpr std::uint32_t kTextExceptionDestroy = 0x005a4330;
+constexpr std::uint32_t kLobbyPairInit = 0x005ebfb0;      // Lobby::Init_5ebfb0
+}  // namespace fn
+
+constexpr std::uint32_t kBannerBpp = 32;
+constexpr std::uint32_t kRedMask565 = 0xf800;
+constexpr Dword kSurfaceLost = 0x887601c2;  // DDERR_SURFACELOST
+constexpr int kSlotUnlock = 0x80 / 4;       // IDirectDrawSurface::Unlock
+constexpr std::uint32_t kDdSurface = 0x8;   // CSurface's IDirectDrawSurface*
+
+// The PaintLib locals and the DDSURFACEDESC fields read.
+constexpr std::uint32_t kBmpWidth = 0x4, kBmpHeight = 0x8, kBmpLines = 0x1c;
+constexpr std::uint32_t kDescHeight = 0x8, kDescWidth = 0xc, kDescPitch = 0x10, kDescSurface = 0x24,
+                        kDescRedMask = 0x58;
+constexpr std::uint32_t kTextExceptionBytes = 0xc;
+constexpr std::uint32_t kTextExceptionCode = 0x4;
+
+// The catch clause's type (".?AVCTextException@@") and code values.
+constexpr char kTextExceptionName[] = ".?AVCTextException@@";
+constexpr int kCodeResetsPair[] = {4, 3, 5};
+
+// The state of the original's unwind map that matters here.
+struct Frame {
+    alignas(4) std::uint8_t bmp[0x20];
+    alignas(4) std::uint8_t decoder[0x18];
+    String path;
+    bool bmpBuilt = false;
+    bool decoderBuilt = false;
+    bool pathBuilt = false;
+};
+
+// The copy of a thrown CTextException, made where the runtime builds the
+// catch object: in the first (search) pass, before the unwinding.
+struct CaughtText {
+    bool matched = false;
+    alignas(4) std::uint8_t copy[kTextExceptionBytes];
+};
+
+int CopyTextException(const EXCEPTION_POINTERS* info, CaughtText* out) {
+    const EXCEPTION_RECORD* record = info->ExceptionRecord;
+    // Matched like a pointer catch, but the object is the thrown one itself.
+    const msvc6::CatchMatch match =
+        msvc6::MatchPointerCatch(record, type_descriptor::kCTextException, kTextExceptionName);
+    if (match.matched && !out->matched) {
+        out->matched = true;
+        CallThis(fn::kTextExceptionCopy, Addr(out->copy), static_cast<std::uintptr_t>(record->ExceptionInformation[1]));
+    }
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
+std::uint16_t Pixel16(const std::uint8_t* bgra, bool is565) {
+    const std::uint32_t r = bgra[2] & 0xf8u;
+    const std::uint32_t b = static_cast<std::uint32_t>(bgra[0] >> 3);
+    if (is565) {
+        return static_cast<std::uint16_t>((((r << 5) + (bgra[1] & 0xfcu)) << 3) | b);
+    }
+    return static_cast<std::uint16_t>((((r << 5) + (bgra[1] & 0xf8u)) << 2) | b);
+}
+
+void CopyPixels(std::uintptr_t bmp, const std::uint8_t* desc) {
+    const auto descField = [desc](std::uint32_t offset) { return *reinterpret_cast<const Dword*>(desc + offset); };
+    const Dword surface = descField(kDescSurface);
+    for (Dword y = 0; y < std::min(Ref<Dword>(bmp + kBmpHeight), descField(kDescHeight)); ++y) {
+        const std::uint8_t* row = Ref<std::uint8_t**>(bmp + kBmpLines)[y];
+        for (Dword x = 0; x < std::min(Ref<Dword>(bmp + kBmpWidth), descField(kDescWidth)); ++x) {
+            const bool is565 = descField(kDescRedMask) == kRedMask565;
+            const std::int32_t rowWords = static_cast<std::int32_t>(descField(kDescPitch) * y) >> 1;
+            const Dword index = static_cast<Dword>(rowWords) + x;
+            Ref<std::uint16_t>(surface + index * 2) = Pixel16(row + x * 4, is565);
+        }
+    }
+}
+
+Dword Unlock(std::uintptr_t surface, Dword bits) {
+    const std::uintptr_t dd = Ref<std::uintptr_t>(surface + kDdSurface);
+    using UnlockFn = Dword(__stdcall*)(std::uintptr_t self, Dword bits);
+    const Dword hr = reinterpret_cast<UnlockFn>(Ref<const std::uintptr_t*>(dd)[kSlotUnlock])(dd, bits);
+    return CallThis(fn::kCheckResult, surface, hr, texts::kDDUnlock.address());
+}
+
+// The try block (states 2..4).
+void LoadIntoSurface(std::uintptr_t self, Frame& f) {
+    msvc6::String_ConcatChars(&f.path, &g_gameFolder.get(), texts::kBannerFile.c_str());
+    f.pathBuilt = true;
+    CallThis(fn::kMakeBmpFromFile, Addr(f.decoder), Addr(msvc6::detail::CStr(&f.path)), Addr(f.bmp), kBannerBpp);
+    f.pathBuilt = false;
+    msvc6::String_Erase(&f.path, nullptr, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(&f.path, nullptr, 1);
+
+    const std::uintptr_t surface = CallThis(fn::kGetSurface, self + dialog::kBannerSurface);
+    alignas(4) std::uint8_t desc[0x6c];  // DDSURFACEDESC; Lock fills it
+    CallThis(fn::kSurfaceLock, surface, 0, Addr(desc), 0);
+    CopyPixels(Addr(f.bmp), desc);
+    const Dword bits = *reinterpret_cast<const Dword*>(desc + kDescSurface);
+    if (Unlock(surface, bits) == kSurfaceLost) {
+        Unlock(surface, bits);
+    }
+}
+
+// The catch block.
+void OnTextException(std::uintptr_t self, std::uint8_t* caught) {
+    const int code = *reinterpret_cast<const std::int32_t*>(caught + kTextExceptionCode);
+    if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
+        alignas(4) std::uint8_t pair[0x18];
+        CallThis(fn::kLobbyPairInit, Addr(pair));
+        Ref<Dword>(self + dialog::kLobbyPairA) = *reinterpret_cast<const Dword*>(pair);
+        Ref<Dword>(self + dialog::kLobbyPairB) = *reinterpret_cast<const Dword*>(pair + 4);
+        auto* const text = reinterpret_cast<String*>(pair + 8);
+        msvc6::String_AssignSubstr(&Ref<String>(self + dialog::kLobbyPairText), nullptr, text, 0,
+                                   msvc6::detail::Npos());
+        msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
+        msvc6::String_Tidy(text, nullptr, 1);
+    }
+    CallThis(fn::kTextExceptionDestroy, Addr(caught));
+}
+
+// The try block with a filter that only builds the catch object.
+void LoadWithCopy(std::uintptr_t self, Frame& f, CaughtText* caught) {
+    __try {
+        LoadIntoSurface(self, f);
+    } __except (CopyTextException(GetExceptionInformation(), caught)) {
+    }
+}
+
+// try { } catch (CTextException e): a C++ catch (...) of our compiler, so
+// that its runtime destroys the thrown object after the catch block, as the
+// original's does; other exceptions are rethrown.
+void TryLoad(std::uintptr_t self, Frame& f) {
+    CaughtText caught;
+    try {
+        LoadWithCopy(self, f, &caught);
+    } catch (...) {
+        if (!caught.matched) {
+            throw;
+        }
+        if (f.pathBuilt) {  // the unwinding to the try's state
+            f.pathBuilt = false;
+            msvc6::String_Destroy(&f.path, nullptr);
+        }
+        OnTextException(self, caught.copy);
+    }
+}
+
+void LoadBanner(std::uintptr_t self, Frame& f) {
+    __try {
+        CallThis(fn::kAnyBmpConstruct, Addr(f.bmp));
+        f.bmpBuilt = true;
+        CallThis(fn::kPngDecoderConstruct, Addr(f.decoder));
+        f.decoderBuilt = true;
+        TryLoad(self, f);
+    } __finally {
+        if (AbnormalTermination() && f.pathBuilt) {
+            msvc6::String_Destroy(&f.path, nullptr);
+        }
+        if (f.decoderBuilt) {
+            CallThis(fn::kPngDecoderDestroy, Addr(f.decoder));
+        }
+        if (f.bmpBuilt) {
+            CallThis(fn::kAnyBmpDestroy, Addr(f.bmp));
+        }
+    }
+}
+
+}  // namespace
+
+void __fastcall CLobbyDialog_LoadBanner(std::uintptr_t self, void* edx);
+using LoadBannerFn = decltype(&CLobbyDialog_LoadBanner);
+
+S3RE_HOOK(0x004489d0, CLobbyDialog_LoadBanner, LoadBannerFn, Original_CLobbyDialog_LoadBanner, CLobbyDialog_LoadBanner);
+
+// Purpose: Loads the lobby's advertising banner (Banner\Banner.png, the
+// downloaded picture) into the lobby dialog's banner surface; when the file
+// is missing or broken the remembered banner pair is reset (probably so the
+// next lobby visit downloads it again).
+void __fastcall CLobbyDialog_LoadBanner(std::uintptr_t self, void*) {
+    Frame f;
+    LoadBanner(self, f);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h): the dialog in a separate buffer (its fields lie past
+// the scene), the CSurface at scene +0x100 (its IDirectDrawSurface a FakeCom
+// at +0x40), the pixels at +0x1000. Faked: MakeBmpFromFile (creates the
+// bitmap, 1..8 x 1..8, random pixels, or throws CTextException code 1..6
+// through CPicDecoder::raiseError), GetSurface, Lock (desc: size 0..9 x
+// 0..9, pitch 2 * width + 0..3, red mask 0xf800 or 0x7c00) and CheckResult
+// (DDERR_SURFACELOST sometimes; or throws a CTextException). Compared: the
+// scene, heap, calls, and the dialog's pair fields with the string by
+// contents.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kSurface = 0x100;
+constexpr std::size_t kDdSurfaceObject = 0x40;
+constexpr std::size_t kPixels = 0x1000;
+constexpr std::size_t kDialogBytes = 0x5e70;
+
+alignas(16) std::uint8_t g_dialog[kDialogBytes];
+alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
+std::uint32_t g_throwCheck = 0;  // CheckResult throws in this run
+
+void Raise(int code) {
+    using RaiseFn = void(__cdecl*)(std::int32_t code, const char* text);
+    reinterpret_cast<RaiseFn>(0x005a4c40)(code, texts::kDDUnlock.c_str());
+}
+
+Dword __fastcall FakeMakeBmp(std::uintptr_t decoder, void*, Dword file, Dword bmp, Dword bpp) {
+    scene::Log({0x5a4a00u, scene::Norm(static_cast<Dword>(decoder)), bpp});
+    const char* name = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(file));
+    for (; *name != 0; ++name) {
+        scene::Log({static_cast<std::uint8_t>(*name)});
+    }
+    test::Rng& rng = scene::Current().rng;
+    if (rng.Chance(1, 4)) {
+        Raise(1 + static_cast<int>(rng.Below(6)));
+    }
+    const std::int32_t w = 1 + static_cast<std::int32_t>(rng.Below(8));
+    const std::int32_t h = 1 + static_cast<std::int32_t>(rng.Below(8));
+    using CreateFn = Dword(__fastcall*)(Dword, void*, std::int32_t, std::int32_t, Dword, Dword);
+    reinterpret_cast<CreateFn>(0x005a4d20)(bmp, nullptr, w, h, 32, 0);  // CBmp::Create
+    for (std::int32_t y = 0; y < h; ++y) {
+        rng.Fill(Ref<std::uint8_t**>(bmp + kBmpLines)[y], static_cast<std::size_t>(w) * 4);
+    }
+    return 0;
+}
+Dword __fastcall FakeGetSurface(std::uintptr_t self, void*) {
+    scene::Log({0x41df30u, static_cast<Dword>(self - Addr(g_dialog))});
+    return scene::SceneAt(kSurface);
+}
+Dword __fastcall FakeLock(std::uintptr_t self, void*, Dword rect, Dword desc, Dword flags) {
+    scene::Log({0x5bf050u, scene::Norm(static_cast<Dword>(self)), rect, flags});
+    test::Rng& rng = scene::Current().rng;
+    const Dword w = rng.Below(10), h = rng.Below(10);
+    Ref<Dword>(desc + kDescWidth) = w;
+    Ref<Dword>(desc + kDescHeight) = h;
+    Ref<Dword>(desc + kDescPitch) = 2 * w + rng.Below(4);
+    Ref<Dword>(desc + kDescSurface) = scene::SceneAt(kPixels);
+    Ref<Dword>(desc + kDescRedMask) = rng.Chance(1, 2) ? kRedMask565 : 0x7c00;
+    return 0;
+}
+Dword __fastcall FakeCheckResult(std::uintptr_t self, void*, Dword hr, Dword text) {
+    scene::Log({0x5bf2e0u, scene::Norm(static_cast<Dword>(self)), hr, text});
+    test::Rng& rng = scene::Current().rng;
+    if (g_throwCheck != 0 && rng.Chance(1, 2)) {
+        Raise(1 + static_cast<int>(rng.Below(6)));
+    }
+    return rng.Chance(1, 2) ? kSurfaceLost : hr;
+}
+
+struct DialogState {
+    Dword pairA, pairB;
+    std::vector<std::uint8_t> text;
+    Dword textLen;
+    bool textBuffer;
+};
+
+DialogState Snapshot() {
+    DialogState s;
+    s.pairA = *reinterpret_cast<Dword*>(g_dialog + dialog::kLobbyPairA);
+    s.pairB = *reinterpret_cast<Dword*>(g_dialog + dialog::kLobbyPairB);
+    const auto* text = reinterpret_cast<const String*>(g_dialog + dialog::kLobbyPairText);
+    s.textLen = text->len;
+    s.textBuffer = text->ptr != nullptr;
+    if (text->ptr != nullptr) {
+        s.text.assign(text->ptr, text->ptr + text->len);
+    }
+    return s;
+}
+
+int Compare(test::Context& ctx, LoadBannerFn ours, int cases) {
+    test::ScopedJump j1(fn::kMakeBmpFromFile, reinterpret_cast<const void*>(&FakeMakeBmp));
+    test::ScopedJump j2(fn::kGetSurface, reinterpret_cast<const void*>(&FakeGetSurface));
+    test::ScopedJump j3(fn::kSurfaceLock, reinterpret_cast<const void*>(&FakeLock));
+    test::ScopedJump j4(fn::kCheckResult, reinterpret_cast<const void*>(&FakeCheckResult));
+    scene::ComSlot(0x80, 1);
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(initial, sizeof(initial));
+        const scene::FakeCom com;
+        std::memcpy(initial + kDdSurfaceObject, &com, sizeof(com));
+        const Dword comAddress = scene::Address(scene::Current().scene + kDdSurfaceObject);
+        std::memcpy(initial + kSurface + kDdSurface, &comAddress, 4);
+        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
+        // The pair's string: empty, or a heap-less text in the dialog buffer.
+        auto* const text = reinterpret_cast<String*>(g_dialogInitial + dialog::kLobbyPairText);
+        text->ptr = nullptr;
+        text->len = 0;
+        text->res = 0;
+        g_throwCheck = fill.Chance(1, 4) ? 1 : 0;
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        DialogState states[2];
+        const auto run = [&](LoadBannerFn f, DialogState* out) {
+            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
+            scene::Result result = scene::Run(initial, options, [&] {
+                f(Addr(g_dialog), nullptr);
+                return 0u;
+            });
+            *out = Snapshot();
+            return result;
+        };
+        const scene::Result a = run(Original_CLobbyDialog_LoadBanner, &states[0]);
+        const scene::Result b = run(ours, &states[1]);
+        bool same = scene::Same(ctx, a, b, 0, "LoadBanner", i);
+        same &= S3RE_EXPECT_EQ(states[0].pairA, states[1].pairA);
+        same &= S3RE_EXPECT_EQ(states[0].pairB, states[1].pairB);
+        same &= S3RE_EXPECT_EQ(states[0].textLen, states[1].textLen);
+        same &= S3RE_EXPECT(states[0].textBuffer == states[1].textBuffer && states[0].text == states[1].text);
+        if (!same) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: the pair's first dword is not reset.
+void __fastcall WrongLoadBanner(std::uintptr_t self, void* edx) {
+    const Dword a = Ref<Dword>(self + dialog::kLobbyPairA);
+    CLobbyDialog_LoadBanner(self, edx);
+    Ref<Dword>(self + dialog::kLobbyPairA) = a;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyLoadBanner_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_LoadBanner, 1500), 0); }
+
+S3RE_TEST(LobbyLoadBanner_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe, &WrongLoadBanner, 400) > 0);
+}
+
+}  // namespace s3re::game::ui

@@ -1632,4 +1632,6 @@ inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
+// r20-part2
+inline constexpr GameText kBannerFile{0x69a4d0};  // "Banner\Banner.png" (CLobbyDialog::LoadBanner)
 }  // namespace s3re::game::texts
