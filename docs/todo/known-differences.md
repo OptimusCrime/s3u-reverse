@@ -615,7 +615,11 @@ LOGBOOK session entry).
   unwinding (funcinfo 0x63482d) is mirrored except state 4's action (a
   DebugLog call the original makes when the inlined resize of the first
   server string throws, i.e. only when that resize runs out of memory).
-- **CCreateGroupDialog's constructor 0x43d9a0 (r20-part1).** The EH
+- **CCreateGroupDialog's constructor 0x43d9a0 (r20-part1).** The three
+  captions' strings (and their temporaries) take their allocator byte
+  from the low byte of the mostDerived argument's slot, which by then
+  holds a stack address (0x43dad2); ours 0 (never read; the test leaves
+  that byte out). The EH
   unwinding (funcinfo 0x634a99, states 0..0x1f) of a throwing callee is
   not mirrored (members built so far stay undestroyed).
 - **CLogonStatusDialog::OnPoll 0x43adb0 (r20-part1).** Its message and
@@ -625,8 +629,9 @@ LOGBOOK session entry).
   strings by contents). When a callee throws inside one of the two try
   blocks while a message string is alive, the original's unwinding
   destroys that string, ours leaves it (the exceptions the catch blocks
-  take come from Login / GetLobbyServerNames, before any string exists);
-  the function's locals (the three vectors and the lock) are destroyed on
+  take come from Login / GetLobbyServerNames, before any string exists;
+  the serial number string alive around SetTexts is destroyed as in the
+  original); the function's locals (the three vectors and the lock) are destroyed on
   any exception leaving it, as in the original. The first catch block's
   `throw;` for unhandled error codes is a filter that passes them on
   (same outcome: the outer handler gets the same exception).

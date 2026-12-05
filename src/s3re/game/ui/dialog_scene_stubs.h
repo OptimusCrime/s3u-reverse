@@ -52,7 +52,6 @@ struct Rect {
 };
 
 // Where the stubs put their results (scene offsets).
-constexpr std::size_t kImageAt = 0x3f00;  // GuiImagePointer's result
 constexpr std::size_t kTextAt = 0x3e00;   // the text TextAddress returns (scene::PutText it)
 
 inline std::uint32_t Norm(std::uint32_t value) { return scene::Norm(value); }
@@ -71,16 +70,27 @@ inline std::uint32_t __fastcall ElementStub(void* self, void*) {
     scene::Log({kIdElement, NormP(self)});
     return scene::Address(self);
 }
+// As the real one: the image pointer written to *out, EAX = out.
 inline std::uint32_t __fastcall ImageStub(void* self, void*, std::uint32_t* out, std::uint32_t id) {
     scene::Log({kIdImage, NormP(self), NormP(out), id});
-    scene::Put32(kImageAt, scene::Current().rng.Next32());
-    return scene::SceneAt(kImageAt);
+    *out = scene::Current().rng.Next32();
+    return scene::Address(out);
 }
 inline std::uint32_t __fastcall ScaleStub(void* self, void*, Rect* out, std::uint32_t l, std::uint32_t t,
                                           std::uint32_t r, std::uint32_t b) {
     scene::Log({kIdScale, NormP(self), NormP(out), l, t, r, b});
     *out = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
     return scene::Address(out);
+}
+// CStaticText(const RECT*, const string&, flags) 0x41c3e0 (the string's
+// allocator byte compared when g_textStringAllocatorKnown).
+constexpr std::uint32_t kTextConstructString = 0x0041c3e0;
+inline bool g_textStringAllocatorKnown = true;
+inline std::uint32_t __fastcall TextStringStub(void* self, void*, const Rect* rect, const String* text,
+                                               std::uint32_t flags) {
+    scene::Log({kIdText, NormP(self), rect->left, rect->top, rect->right, rect->bottom, NormP(text), flags});
+    LogString(text, g_textStringAllocatorKnown);
+    return scene::Address(self);
 }
 inline std::uint32_t __fastcall DialogStub(void* self, void*, Rect rect, std::uint32_t background,
                                            std::uint32_t most) {
