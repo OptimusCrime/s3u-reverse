@@ -1463,6 +1463,14 @@ inline constexpr GameText kInvalidZone{0x69a7e0};        // "Invalid zone"
 inline constexpr GameText kLobbyManagerFile{0x69a7f0};   // "E:\Siedler3\Dirk\LobbyManager.cpp"
 // lobbydialogs-r17: CLobbyManager::MoveSelection 0x457330.
 inline constexpr GameText kInvalidDirection{0x69a8d8};  // "Invalid direction"
+// r20-part2: CLobbyManager::Update 0x4532f0, the message theme groups by language.
+inline constexpr GameText kMessageThemesGerman{0x69a898};  // "MessageThemesGerman"
+inline constexpr GameText kMessageThemesEnglish{0x69a880};  // "MessageThemesEnglish"
+inline constexpr GameText kMessageThemesItalian{0x69a868};  // "MessageThemesItalian"
+inline constexpr GameText kMessageThemesFrench{0x69a854};  // "MessageThemesFrench"
+inline constexpr GameText kMessageThemesPolish{0x69a840};  // "MessageThemesPolish"
+inline constexpr GameText kMessageThemesSpanish{0x69a828};  // "MessageThemesSpanish"
+inline constexpr GameText kMessageThemesKorean{0x69a814};  // "MessageThemesKorean"
 // lobbydialogs-r16: CLogonStatusDialog::Close 0x43aa30 / RunDownloadDialog 0x43bed0.
 inline constexpr GameText kSurvived{0x6998cc};           // "Survived"
 inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"

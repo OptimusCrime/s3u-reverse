@@ -656,3 +656,10 @@ LOGBOOK session entry).
 - The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0.
 - EAX is whatever the last call left (the one caller ignores it); not matched.
 - The unwinding (funcinfo 0x638c1f) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::Update 0x4532f0 (unverified)
+
+- Registered with S3RE_HOOK_UNVERIFIED: the emulator spec CLobbyManager_Update passes with full coverage, but an in-process differential test (S3RE_TEST with a wrong-implementation test) is still to be written; then switch to S3RE_HOOK and `verified`.
+- The local strings' allocator bytes, the CGroupEntry's frame leftovers and the bytes CGroup() leaves unset in the English theme group are uninitialized stack data in the original; ours are 0.
+- A language (+0xde0) below 0 makes the original read its own frame below the seven theme names; ours treats it as no match (languages are 0..6).
+- EAX is whatever the last destructor left (callers ignore it); not matched. The unwinding (funcinfo 0x6381e3) is not mirrored: only out-of-memory can throw.

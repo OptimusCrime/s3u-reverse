@@ -7648,3 +7648,125 @@ SPECS += [
          virtual_effects={0xc: _lso_find_effect}, cover_until=0x0045702c,
          exempt_blocks=(0x00456564,)),  # the null check of the "" literal
 ]
+
+# -- r20-part2: CLobbyManager::Update (lobby_manager_update.cpp).
+# The manager at world 0: state +0xc 0..7, language +0xde0 -1..7, the id
+# vector +0xde4 (fake vtable: find probed, writes a position; data
+# +0xdec in world, count +0xdf8 0..3), selection +0xe00 -1 or 0..3, the
+# pending id +0xf28, the option groups +0x6d0/+0x6dc. Every callee is
+# probed; the local containers' constructors zero them, the vector
+# assignments give them 0..2 elements in world memory, the string makers
+# write empty strings.
+def _lu_zero(size):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx, bytes(size))
+        return ecx
+    return effect
+
+
+def _lu_fill(data):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + data))
+        machine.guest_write(ecx + 0x14, struct.pack("<I", h % 3))
+    return effect
+
+
+def _lu_string_at(index, offset=0):
+    def effect(machine, ecx, args, h):
+        target = (ecx if index is None else args[index]) + offset
+        machine.guest_write(target, bytes(16))
+        return ecx
+    return effect
+
+
+def _lu_keyed(size):
+    """The keyed pairs' constructors: the key from *args[0], then zeros."""
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx, machine.guest_read(args[0], 4) + bytes(size))
+        return ecx
+    return effect
+
+
+def _lu_ids_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x14, struct.pack("<I", h % 4))
+
+
+def _lu_find_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+def _lu_norm(value):
+    return value if value >= WORLD_BASE else "stack"
+
+
+LU_CALLEES = {
+    0x00457f20: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x00457fb0: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x00457ea0: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x005dc810: (0, "thiscall", "this", _lu_zero(12)),
+    0x005da750: (0, "thiscall", "this", _lu_zero(0x11c)),
+    0x005dd3d0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x005dd4c0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x0044e400: (1, "thiscall", "probe"),
+    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x3000), lambda m, ecx, a: (a[0],)),
+    0x0044e4c0: (1, "thiscall", "probe"),
+    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x4000), lambda m, ecx, a: (a[0],)),
+    0x0044d690: (0, "thiscall", "probe"),
+    0x0044de40: (0, "thiscall", "probe"),
+    0x00458770: (0, "thiscall", "probe"),
+    0x0044dd10: (0, "thiscall", "probe"),
+    0x00414770: (0, "thiscall", "probe"),
+    0x0040a280: (0, "thiscall", "probe"),
+    0x00409d50: (0, "thiscall", "probe"),
+    0x004524c0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
+    0x004373c0: (0, "thiscall", "probe"),
+    0x005db550: (0, "thiscall", lambda h: WORLD_BASE + 0x5000 if h & 1 else WORLD_BASE + 0xde4),
+    0x005db540: (0, "thiscall", lambda h: WORLD_BASE + 0x5100),
+    0x00437fe0: (1, "thiscall", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", _lu_ids_assign),
+    0x00428ee0: (1, "thiscall", lambda h: h & 3),
+    0x0060bab0: (1, "thiscall", "probe"),
+    0x0060bbe0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx, m.guest_read(a[0], 4))),
+    0x005dd6e0: (3, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0])),
+    0x00458060: (2, "thiscall", "this", _lu_keyed(16),
+                 lambda m, ecx, a: (m.guest_read(a[0], 4),)),
+    0x004582b0: (2, "thiscall", "this", _lu_keyed(0x1c), lambda m, ecx, a: (m.guest_read(a[0], 4),)),
+    0x00408cc0: (3, "thiscall", "this", _lu_string_at(None), lambda m, ecx, a: (a[1], a[2])),
+    0x00409c40: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x0044d600: (1, "thiscall", lambda h: h & 3),
+    0x0044ddb0: (1, "thiscall", lambda h: h & 3),
+    0x005db130: (1, "thiscall", "probe", _lu_string_at(0), lambda m, ecx, a: (ecx,)),
+    0x0040a0e0: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0],)),
+    0x00452120: (3, "thiscall", "probe", None, lambda m, ecx, a: (
+        _lu_norm(a[0]), a[1], lobby_string_contents(m, a[2]))),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: (a[0],)),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x00618250: (0, "thiscall", "probe"),
+    0x00606ac0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x00451100: (0, "thiscall", "probe"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x00458ad0: (2, "thiscall", "probe"),
+}
+
+
+def _lu_world(rng, pool, args):
+    return [(0x4, WORLD_BASE + 0x100, 4), (0xc, rng.choice([1, 1, 6, 6, 6, 2, 3, 4, 5, 0, 7]), 4),
+            (0xde0, rng.choice([0, 1, 2, 6, 7, 3]), 4), (0xde4, FAKE_VTABLE, 4),
+            (0xdec, WORLD_BASE + 0x6000, 4), (0xdf8, rng.randrange(4), 4),
+            (0xe00, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(4)]), 4),
+            (0xf28, rng.choice([0xFFFFFFFF, rng.randrange(1 << 32)]), 4),
+            (0x6d0, WORLD_BASE + 0x7000, 4), (0x6dc, rng.randrange(3), 4), (0xdd8, rng.randrange(3), 4)]
+
+
+SPECS += [
+    Spec("CLobbyManager_Update", 0x004532f0, "thiscall", [lambda rng, pool: rng.randrange(2)], eax_mask=0,
+         presets=_lu_world, globals=null_string_count, callees=LU_CALLEES,
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
+         cover_until=0x0045411c,
+         # the null checks of a theme name (only a negative language reaches
+         # one: the original then reads its own frame) and of a literal
+         exempt_blocks=(0x0045384e, 0x004539f0)),
+]
