@@ -7577,3 +7577,38 @@ SPECS += [
           lambda rng, pool: WORLD_BASE + 0x3000, lambda rng, pool: WORLD_BASE + 0x3100],
          eax_mask=0, presets=_es_world, globals=null_string_count, callees=ES_CALLEES, cover_until=0x00451e7a),
 ]
+
+# -- r20-part2: CLobbyManager::StartGame (lobby_manager_start_game.cpp).
+# The manager at world 0 (client +4 = world +0x100); the mask: no option
+# bit or a lowest bit 0..8 with random higher bits. Probed: CGroup(),
+# CGroup(...) (its arguments), operator=, ~CGroup, CGroupEntry and
+# CGroupInfo (empty their host strings), CreateGroup, the flags getter,
+# UpdateGroup (its arguments, the strings by contents), insert.
+def _lsg_mask(rng, pool):
+    low = rng.randrange(10)
+    if low == 9:
+        return rng.getrandbits(32) & ~0x1FF
+    return ((rng.getrandbits(32) << (low + 1)) | (1 << low)) & 0xFFFFFFFF
+
+
+LSG_CALLEES = {
+    0x005da750: (0, "thiscall", "this"),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005e2d20: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd610: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
+    0x0049d8f0: (0, "thiscall", "probe"),
+    0x005dd5d0: (10, "thiscall", "probe", None, lambda m, ecx, a: (
+        ecx, a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]),
+        lobby_string_contents(m, a[4]), a[5], a[6], a[8], a[9])),
+    0x00458a20: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+}
+
+SPECS += [
+    Spec("CLobbyManager_StartGame", 0x00455340, "thiscall", [_lsg_mask], eax_mask=0,
+         presets=lambda rng, pool, args: [(4, WORLD_BASE + 0x100, 4)], globals=null_string_count,
+         callees=LSG_CALLEES, cover_until=0x00456497),
+]

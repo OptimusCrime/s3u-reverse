@@ -644,3 +644,9 @@ LOGBOOK session entry).
 - The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0 (copied into the state's group by SetGroup, where nothing reads them).
 - EAX is whatever the last call left (callers ignore it); not matched.
 - The unwinding (funcinfo 0x637c9b) is not mirrored: only out-of-memory or the "Invalid zone" assert can throw, and the assert happens before anything is allocated.
+
+## r20-part2: CLobbyManager::StartGame 0x455340
+
+- The local strings' allocator bytes, the CGroupEntry's and CGroupInfo's frame leftovers and the bytes CGroup() 0x5da750 leaves unset in the option group are uninitialized stack data in the original; ours are 0 (the option group is passed to CreateGroup and copied by insert).
+- EAX is whatever ~CGroup left (the one caller ignores it); not matched.
+- The unwinding (funcinfo 0x638967) is not mirrored: only out-of-memory can throw.
