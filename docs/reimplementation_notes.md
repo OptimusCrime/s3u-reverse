@@ -32,6 +32,15 @@ on 2026-11-24.
   note says what the original would do with it and why it is
   harmless or unreachable. A difference that can change the simulation
   (world state, commands) is not covered by this rule: reproduce it.
+- **Mirrored frames** (r20-part5): where copies take allocator bytes from
+  the addresses of the original's locals (Watcom vector insertAt/copies of
+  lobby records), a replacement can keep those locals at the original's
+  places: `S3RE_FRAME_THUNK` (`game/net/lobby_frames.h`) is a naked entry
+  that reserves the original's frame below the return address and passes
+  its base to the body; install it with `S3RE_HOOK_NAKED` (a counting
+  thunk would add a frame). The uninitialized bytes the original reads
+  there are then read from the same places; in-process tests zero the
+  stack below first (`test/stack_fill.h`), so both runs see the same bytes.
 - **Test heap for code that allocates** (2026-12-04): use the scene kit
   (`test/scene.h`): it patches operator new / delete (0x61efb9 /
   0x61e4ef) with a bump allocator over a per-run arena, so both runs

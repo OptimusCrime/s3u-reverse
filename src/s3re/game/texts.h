@@ -1632,4 +1632,7 @@ inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
+// r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
+inline constexpr GameText kPosBelowSize{0x7a278c};  // "pos < GetSize ()"
+inline constexpr GameText kIBelowLength{0x7a234c};  // "i < length"
 }  // namespace s3re::game::texts

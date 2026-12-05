@@ -1,0 +1,244 @@
+// Lobby::CLMLobbyServerList::GetServers (0x005e1710, Dirk\Lobby.cpp;
+// r20-part5): (hidden result WCValOrderedVector<CServerData>*) ret 4 on the
+// lobby server list message; EAX = result. Called by
+// CLobbySession::vf22_sub48 (0x5cd310), which stores the list at +0xdc.
+//
+// A local CServerData (two strings: the first default-constructed
+// 0x407880, the second by string_empty 0x523540, whose allocator byte is
+// the high byte of its own address), a local vector (0x5f3f40 (10, 5),
+// vtable 0x65d0e0, +4 = 0x6a). From offset 4 while it is below GetSize ()
+// (signed; nothing for a size up to 4): the first text (the address
+// CheckedAt gives; null: assign("", 0)) into the first string through one
+// temporary from the text (0x407a50) and assign(temp, 0, npos), the offset
+// advanced by its length + 1; ASSERT(i < length) (line 99; both strings by
+// _Tidy(false) + two temporaries) unless the offset is still below the
+// size; the second text likewise into the second string; the pair appended
+// (insertAt 0x5f40f0 (length, &pair)). The result: 0x5f3f40 (0, 0), vtable
+// 0x65d0e0, assigned from the local (0x5f40b0); the local (vtable 0x65d0e0)
+// destroyed by 0x5df7a0, then the second and the first string (~string).
+// Unwinding (EH map 0x687be0): the pair's strings (~CServerData 0x5e1b10
+// once both exist), the local vector (0x5dd9c0), the result while it is
+// assigned (0x5df7a0) and, once it is finished, by 0x5dd9c0; the assertion's
+// strings by stage.
+//
+// Allocator bytes: the name's comes from an uninitialized frame byte and
+// insertAt / operator= take further bytes from the addresses of the pair
+// and the local vector; ours keeps both at the original's places in a
+// mirrored frame (S3RE_FRAME_THUNK, lobby_frames.h) and reads the name's
+// byte where the original does, so the result is the same. Known
+// difference (uninitialized stack data): the assertion strings and the
+// temporaries take 0 (only ThrowDataError's copies see the former).
+
+#include "game/net/lobby_frames.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+#include "test/stack_fill.h"
+#include "watcom/vector_base.h"
+
+#include <cstdint>
+#include <cstring>
+#include <vector>
+
+namespace s3re::game {
+
+namespace {
+
+using namespace lobby_frames;
+using watcom::VectorBase;
+
+#pragma pack(push, 1)
+struct ServerData {  // Lobby::CLMLobbyServerList::CServerData
+    String name;     // +0x00 (probably the server's name)
+    String address;  // +0x10 (probably its address)
+};
+#pragma pack(pop)
+static_assert(sizeof(ServerData) == 0x20);
+
+constexpr std::uintptr_t kStringEmpty = 0x00523540;       // std::string::string_empty
+constexpr std::uintptr_t kServerDataDestroy = 0x005e1b10;  // ~CServerData
+constexpr std::uintptr_t kServersConstruct = 0x005f3f40;   // WCOrderedVectorBase<CServerData>(capacity, grow)
+constexpr std::uintptr_t kServersInsertAt = 0x005f40f0;    // insertAt(index, &value)
+constexpr std::uintptr_t kServersAssign = 0x005f40b0;      // operator=
+constexpr std::uintptr_t kServersBareDestroy = 0x005df7a0;  // ~WCBareVectorBase<CServerData>
+constexpr std::uintptr_t kServersUnwind = 0x005dd9c0;      // the EH map's destructor
+
+constexpr std::uint32_t kListCapacity = 10;
+constexpr std::uint32_t kListGrow = 5;
+constexpr std::uint32_t kListField04 = 0x6a;  // stored at the local vector's +4 (unused there)
+constexpr std::uint32_t kFirstText = 4;
+constexpr std::int32_t kInsideLine = 99;     // ASSERT(i < length)
+
+constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromText};
+
+// The text at `address` into `target` (null: ""); `allocator`: the
+// temporary's allocator byte.
+void ReadText(Cleanups& c, String* target, std::uint32_t address, const std::uint8_t* allocator) {
+    if (address == 0) {
+        const char* const empty = texts::kEmpty.c_str();
+        Call(kStringAssignChars, target, Address(empty), static_cast<std::uint32_t>(std::strlen(empty)));
+        return;
+    }
+    String temp{};
+    Call(kStringFromText, &temp, address, Address(allocator));
+    c.Push(kStringTidyFree, &temp);
+    Call(kStringAssignSubstr, target, Address(&temp), 0, Npos());
+    c.Pop();
+    Call(kStringTidy, &temp, 1);
+}
+
+// The original's frame (F = return address slot - 0xe4).
+constexpr std::size_t kFrameBelowReturn = 0xe4;
+constexpr std::size_t kPairAt = 0x3c;            // the CServerData local
+constexpr std::size_t kListAt = 0x5c;            // the vector local
+constexpr std::size_t kNameAllocatorAt = 0x12;   // the name's allocator byte (uninitialized)
+constexpr std::size_t kNameTempAllocatorAt = 0x0e;     // the name's temporary's
+constexpr std::size_t kAddressTempAllocatorAt = 0x11;  // the address's temporary's
+
+}  // namespace
+
+using GetServersFn = VectorBase*(__fastcall*)(std::uint32_t message, void* edx, VectorBase* result);
+void Lobby_CLMLobbyServerList_GetServers();
+std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args);
+
+S3RE_FRAME_THUNK(Lobby_CLMLobbyServerList_GetServers, GetServersBody, 0xe4, 4)
+
+S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
+                Original_Lobby_CLMLobbyServerList_GetServers,
+                Lobby_CLMLobbyServerList_GetServers);
+
+// Purpose: reads the lobby server list (pairs of texts, probably name and
+// address of each server) out of the lobby server's answer to the logon.
+std::uint32_t __fastcall GetServersBody(std::uint32_t message, std::uint8_t* frame, const std::uint32_t* args) {
+    auto* const result = static_cast<VectorBase*>(Pointer(args[0]));
+    ServerData& pair = *FrameAt<ServerData>(frame, kPairAt);
+    VectorBase& list = *FrameAt<VectorBase>(frame, kListAt);
+    Cleanups c;
+    volatile std::uint32_t resultConstructed = 0;
+    Guarded(c, [&] {
+        c.PushIf(kServersUnwind, Address(result), &resultConstructed);
+        Call(kStringDefault, &pair.name, Address(frame + kNameAllocatorAt));
+        c.Push(kStringDestroy, &pair.name);
+        Call(kStringEmpty, &pair.address);
+        c.Retarget(kServerDataDestroy);
+        Call(kServersConstruct, &list, kListCapacity, kListGrow);
+        c.Push(kServersUnwind, &list);
+        list.vtable = vtables::kWCValOrderedVector_CServerData;
+        list.unk04 = kListField04;
+        std::uint32_t offset = kFirstText;
+        const auto size = static_cast<std::int32_t>(MessageSize(message));
+        if (size > static_cast<std::int32_t>(offset)) {
+            do {
+                ReadText(c, &pair.name, MessageAt(message, offset), frame + kNameTempAllocatorAt);
+                offset += pair.name.len + 1;
+                if (!(static_cast<std::int32_t>(offset) < size)) {
+                    AssertFailed({texts::kLobbyFile.c_str(), kTidyTemps, texts::kIBelowLength.c_str(), kTidyTemps,
+                                  kThrowDataError, kInsideLine});
+                }
+                ReadText(c, &pair.address, MessageAt(message, offset), frame + kAddressTempAllocatorAt);
+                offset += pair.address.len + 1;
+                Call(kServersInsertAt, &list, list.length, Address(&pair));
+            } while (static_cast<std::int32_t>(offset) < size);
+        }
+        Call(kServersConstruct, result, 0, 0);
+        c.Push(kServersBareDestroy, result);
+        result->vtable = vtables::kWCValOrderedVector_CServerData;
+        Call(kServersAssign, result, Address(&list));
+        c.Pop();
+        resultConstructed = 1;
+        c.Pop();
+        list.vtable = vtables::kWCValOrderedVector_CServerData;
+        Call(kServersBareDestroy, &list);
+        c.Retarget(kStringDestroy);  // the name is left
+        Call(kStringDestroy, &pair.address);
+        c.Pop();
+        Call(kStringDestroy, &pair.name);
+    });
+    return Address(result);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h heap; everything real): a message at scene 0x100
+// whose block holds the header and 0..5 pairs of texts (an odd text count
+// now and then, so the check fails; the size word sometimes 0..6 or cut;
+// the block sometimes shorter, so CheckedAt throws). The stack below is
+// zeroed before each run (the original's uninitialized allocator bytes
+// read 0 like ours). Compared: EAX (relative), the exception, the scene,
+// the heap and the logs.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+constexpr std::size_t kMessage = 0x100;
+constexpr std::size_t kResult = 0x200;
+constexpr std::size_t kBuffer = 0x400;
+
+void Compare(test::Context& ctx, GetServersFn ours, int cases) {
+    test::Rng& rng = ctx.rng();
+    std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
+    for (int n = 0; n < cases; ++n) {
+        std::memset(initial.data(), 0, initial.size());
+        rng.Fill(initial.data() + kResult, 0x1c);
+        std::vector<std::uint8_t> bytes = {static_cast<std::uint8_t>(rng.Next32()), 0, 0, 0};
+        const std::uint32_t texts = 2 * rng.Below(6) + (rng.Chance(1, 10) ? 1 : 0);
+        for (std::uint32_t i = 0; i < texts; ++i) {
+            const std::uint32_t length = rng.Chance(1, 5) ? 0 : rng.Below(12);
+            for (std::uint32_t k = 0; k < length; ++k) {
+                bytes.push_back(static_cast<std::uint8_t>(1 + rng.Below(255)));
+            }
+            bytes.push_back(0);
+        }
+        std::uint32_t size = static_cast<std::uint32_t>(bytes.size());
+        if (rng.Chance(1, 10)) {
+            size = rng.Below(7);
+        } else if (size > 4 && rng.Chance(1, 8)) {
+            size -= 1 + rng.Below(size - 4);
+        }
+        bytes[2] = static_cast<std::uint8_t>(size);
+        bytes[3] = static_cast<std::uint8_t>(size >> 8);
+        std::uint32_t used = static_cast<std::uint32_t>(bytes.size());
+        if (used > 5 && rng.Chance(1, 10)) {
+            used -= 1 + rng.Below(4);
+        }
+        std::memcpy(initial.data() + kBuffer, bytes.data(), bytes.size());
+        auto run = [&](GetServersFn f) {
+            return test::scene::Run(initial.data(), test::scene::RunOptions{}, [&] {
+                test::scene::Put32(kMessage + 8, test::scene::SceneAt(kBuffer));
+                test::scene::Put32(kMessage + 0xc, used);
+                test::scene::Put32(kMessage + 0x10, used);
+                test::ZeroStackBelow();
+                return Address(f(test::scene::SceneAt(kMessage), nullptr,
+                                 reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)))) -
+                       test::scene::SceneAt(0);
+            });
+        };
+        const test::scene::Result a = run(Original_Lobby_CLMLobbyServerList_GetServers);
+        const test::scene::Result b = run(ours);
+        if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "GetServers", n)) {
+            return;
+        }
+    }
+}
+
+// Wrong: the local vector's +4 left at 0 (it is copied into the result).
+VectorBase* __fastcall WrongGetServers(std::uint32_t message, void* edx, VectorBase* result) {
+    reinterpret_cast<GetServersFn>(&Lobby_CLMLobbyServerList_GetServers)(message, edx, result);
+    result->capacity += 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyGetServers_MatchOriginal) {
+    Compare(ctx, reinterpret_cast<GetServersFn>(&Lobby_CLMLobbyServerList_GetServers), 2000);
+}
+
+S3RE_TEST(LobbyGetServers_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongGetServers, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game
