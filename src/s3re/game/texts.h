@@ -1664,4 +1664,8 @@ inline constexpr GameText kNetRequestingNetId{0x69d5d0};  // "NET: Requesting Ne
 inline constexpr GameText kNetKillPlayerReceived{0x69d5b4};  // "NET: KillPlayer received"
 inline constexpr GameText kNetLoadGameInfoReceived{0x69d598};  // "NET: LoadGameInfo received"
 inline constexpr GameText kNetSendSlotinfos{0x69d584};  // "NET: Send Slotinfos"
+inline constexpr GameText kFtpSlash{0x69c014};  // "/"
+inline constexpr GameText kFtpNoProblems{0x69c018};  // "No problems so far"
+inline constexpr GameText kFtpStartDownloading{0x69c03c};  // "FTP: Start downloading file %s"
+inline constexpr GameText kFtpThreeStrings{0x69c02c};  // "FTP: %s %s %s"
 }  // namespace s3re::game::texts

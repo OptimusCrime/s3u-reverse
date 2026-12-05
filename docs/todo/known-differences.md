@@ -606,3 +606,6 @@ LOGBOOK session entry).
   the upper bytes of RemoteSetup's bool arguments 17 and 18 and of
   TypeChatKey's key (register leftovers in the original; the callees read
   the low byte / word). No unwinding of the map-name strings.
+- r20-part3 (net): the CFTPThread constructors 0x464a10 / 0x464df0
+  (net/ftp_thread_construct.cpp) don't unwind their bases, members and
+  local strings when a callee throws.

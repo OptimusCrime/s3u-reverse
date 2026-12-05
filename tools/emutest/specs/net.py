@@ -3489,3 +3489,64 @@ SPECS += [
          callees=R20P3_SETUP_CALLEES, virtuals={0x1c: (3, {1: 4}, {"masks": {0: 0, 2: 0}}), 0x10: (4, {2: ((0, 1),)})},
          virtual_effects={0x1c: _r20p3_receive, 0x10: _r20p3_setup_send}, exempt_blocks=R20P3_SETUP_STRING_DEAD),
 ]
+
+
+# -- r20-part3: the CFTPThread constructors (ftp_thread_construct.cpp). The
+# object at world 0 (its vbptr preset for the not-most-derived case), the
+# URL a string at 0x200 (text at 0x301, "ftp://host/dir.../file"), the file
+# list a WCValOrderedVector<String> at 0x400 (strings 0x420.., texts
+# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The Win32 base
+# constructors are probes; the string and vector code runs.
+R20P3_FTP_BASES = {
+    0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
+    0x0060f290: (3, "thiscall", "probe"), 0x00618a50: (0, "thiscall", "probe"),
+    0x00619110: (1, "thiscall", "probe"),
+}
+# Dead in the inlined string destructors: the unused local string (files)
+# is empty, so its erase moves nothing and _Grow(0) fails; the file name
+# (file) was just erased, which unshares it, so its reference count is 0.
+# The null-text fallbacks ("" for the logs) of the URL and the path: both
+# always have text (the path at least "/"). The C-string constant "/" is
+# never null, so the branches to the empty string 0x7a7868 can't run.
+R20P3_FTP_FILES_DEAD = (0x00464d7a, 0x00464da4, 0x00464c21, 0x00464cb4)
+R20P3_FTP_FILE_DEAD = (0x004652a2, 0x004652ed, 0x00465336, 0x0046533a, 0x00465028, 0x004650c5, 0x0046516d,
+                       0x004651b3)
+
+
+def _r20p3_name(rng, longest):
+    return bytes(rng.randrange(0x61, 0x7b) for _ in range(1 + rng.randrange(longest)))
+
+
+def r20p3_ftp_world(rng, pool, args):
+    url = b"ftp://" + (b"" if rng.random() < 0.1 else _r20p3_name(rng, 12))
+    depth = rng.randrange(4)
+    for k in range(depth + 1):
+        url += b"/"
+        if k < depth or rng.random() > 0.15:
+            url += _r20p3_name(rng, 10)
+    out = [(0, 0x006574ac, 4),  # vbtables::kCFTPThread
+           (0x200, rng.randrange(256), 1), (0x204, WORLD_BASE + 0x301, 4), (0x208, len(url), 4),
+           (0x20c, len(url) + rng.randrange(4), 4), (0x300, rng.choice([0, 0xFF]), 1)]
+    out += [(0x301 + k, b, 1) for k, b in enumerate(url)] + [(0x301 + len(url), 0, 1)]
+    count = rng.randrange(7)
+    out += [(0x408, WORLD_BASE + 0x420, 4), (0x40c, 6, 4), (0x410, count, 4), (0x414, count, 4)]
+    for k in range(6):
+        name = _r20p3_name(rng, 12)
+        text = 0x500 + 0x40 * k
+        out += [(0x420 + 16 * k + 4, WORLD_BASE + text + 1, 4), (0x420 + 16 * k + 8, len(name), 4),
+                (0x420 + 16 * k + 12, len(name), 4), (text, rng.randrange(3), 1)]
+        out += [(text + 1 + j, b, 1) for j, b in enumerate(name)] + [(text + 1 + len(name), 0, 1)]
+    sizes = rng.randrange(7)
+    out += [(0x488, WORLD_BASE + 0x4a0, 4), (0x48c, 8, 4), (0x490, sizes, 4), (0x494, sizes, 4)]
+    return out
+
+
+SPECS += [
+    Spec("CFTPThread_ConstructFiles", 0x00464a10, "thiscall",
+         [one_of(WORLD_BASE + 0x200), one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x480), anything,
+          one_of(0, 1, 2)],
+         presets=r20p3_ftp_world, callees=R20P3_FTP_BASES, exempt_blocks=R20P3_FTP_FILES_DEAD),
+    Spec("CFTPThread_ConstructFile", 0x00464df0, "thiscall",
+         [one_of(WORLD_BASE + 0x200), anything, anything, one_of(0, 1, 2)],
+         presets=r20p3_ftp_world, callees=R20P3_FTP_BASES, exempt_blocks=R20P3_FTP_FILE_DEAD),
+]

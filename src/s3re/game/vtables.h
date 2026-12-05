@@ -610,6 +610,10 @@ inline constexpr std::uint32_t kCBriefingDialog_group = 0x657da0;    // its CScr
 inline constexpr std::uint32_t kCBriefingDialog_element = 0x657d1c;  // its CScreenElement part
 // r19-part5
 inline constexpr std::uint32_t kCMessageBoxOkFunctor = 0x6583c0;  // CMessageBox's OK functor (+0xd8; OnOk 0x492d40)
+// r20-part3: Menus::priv::CFTPThread (its constructors 0x464a10 / 0x464df0)
+inline constexpr std::uint32_t kCFTPThread_thread = 0x657488;   // its Win32::CThread base (virtual, +0xa8)
+inline constexpr std::uint32_t kCFTPThread_waitable = 0x65747c;  // the CThread base's second vtable (+0xac)
+inline constexpr std::uint32_t kCFTPThread_queue = 0x65746c;    // its Win32::CMessageQueue base (virtual, +0xd0)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -638,6 +642,7 @@ inline constexpr std::uint32_t kCDirectSoundException = 0x65ceac;   // DirectX::
 inline constexpr std::uint32_t kCAppNotActiveException = 0x65cbb8;  // DirectX::CAppNotActiveException
 // session 58 (wip/framework-errors)
 inline constexpr std::uint32_t kCHResult = 0x65d8e8;      // Win32::CHResult
+inline constexpr std::uint32_t kCFTPThread = 0x6574ac;    // Menus::priv::CFTPThread (r20-part3)
 inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIException
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout

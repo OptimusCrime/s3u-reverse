@@ -557,6 +557,7 @@ add_library(s3re SHARED
     game/net/net_thread_left_players.cpp
     game/net/net_session_add_player.cpp
     game/net/net_session_receive_setup.cpp
+    game/net/ftp_thread_construct.cpp
     game/net/net_session_lifetime.cpp
     game/net/net_session_setups.cpp
     game/net/net_session_players.cpp
