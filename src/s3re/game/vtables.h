@@ -370,6 +370,7 @@ inline constexpr std::uint32_t kWCValSortedVector_uint = 0x6571b8;             /
 inline constexpr std::uint32_t kWCVectorBase_LobbyPlayer = 0x65d254;           // WCVectorBase<LobbyClient::CPlayer>
 inline constexpr std::uint32_t kWCBareVectorBase_CLMMessageBlock = 0x65d5b8;    // <Lobby::CLMMessageBlock>
 inline constexpr std::uint32_t kWCOrderedVectorBase_CLMMessageBlock = 0x65d624;  // <Lobby::CLMMessageBlock>
+inline constexpr std::uint32_t kWCValOrderedVector_CLMMessageBlock = 0x65d5c4;  // WCValOrderedVector<Lobby::CLMMessageBlock> (r20-part5)
 inline constexpr std::uint32_t kWCOrderedVectorBase_CLMGeneric = 0x65d504;      // <Lobby::CLMGeneric>
 inline constexpr std::uint32_t kWCVectorBase_CLMGeneric = 0x65d5a4;             // <Lobby::CLMGeneric>
 inline constexpr std::uint32_t kWCVectorBase_CSocketAddress = 0x65d28c;         // <Lobby::CSocketAddress>
@@ -742,6 +743,8 @@ inline constexpr std::uintptr_t kBadCast = 0x6907b0;        // bad_cast
 inline constexpr std::uintptr_t kBadTypeid = 0x690770;      // bad_typeid
 // lobbyclient-r15: Lobby::CSocketError* (caught by the lobby client's helper thread)
 inline constexpr std::uintptr_t kCSocketErrorPointer = 0x689b98;
+// r20-part5: CLobbySession::GetLobbyServer's throw
+inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x683540;  // LobbyClient::CLobbyClientError*
 }  // namespace throw_info
 
 // Type descriptors (catch types).

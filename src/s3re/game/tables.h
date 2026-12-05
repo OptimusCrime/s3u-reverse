@@ -317,6 +317,11 @@ inline constexpr GameGlobal<const volatile std::uint32_t> g_stringNpos{0x655390}
 inline constexpr GameGlobal<char[1]> g_stringNullBuffer{0x6553a0};
 // Lobby::CLMMessageBlock's resend delays (ms) by the number of resends so
 // far (0x6017c0; 750, 1500, 3000, 5000, 5000).
+// Lobby::priv::CPlayerProtocol's idle steps (ms since the last block
+// received; Update 0x6049c0 moves to the next on reaching one, and the
+// last (0) times the connection out): 750, 2000, 5000, 15000, 30000,
+// 60000, 0.
+inline constexpr GameGlobal<const std::int32_t[7]> g_protocolIdleSteps{0x65d47c};
 inline constexpr GameGlobal<const std::int32_t[5]> g_messageResendDelays{0x65d498};
 // The same for std::wstring (16-bit characters): the shared empty buffer
 // (a zero word; its "count byte" 0x655dc7 is read and can be incremented

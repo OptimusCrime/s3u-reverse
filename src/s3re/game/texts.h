@@ -1647,4 +1647,8 @@ inline constexpr GameText kLogSocketInitFailed{0x7a1860};  // "LOB: Fehler beim 
 // r20-part5: CLobbySession::GetLobbyServer (0x5c5730)
 inline constexpr GameText kGetLobbyServer{0x7a1a3c};  // "LobbyClient::CLobbySession::GetLobbyServer"
 
+// r20-part5: CLobbySession::SendChatMessage (0x5c62b0)
+inline constexpr GameText kChatCommandPrefix{0x69c014};  // "/"
+inline constexpr GameText kChatSpaceRun{0x7a1a88};       // "     " (five spaces)
+
 }  // namespace s3re::game::texts
