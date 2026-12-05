@@ -454,6 +454,24 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_set_zone.cpp
     game/ui/lobby_dialog_option_box.cpp
     game/ui/briefing_dialog_construct.cpp
+    game/ui/load_game_dialog_construct.cpp
+    game/ui/load_game_dialog_entry.cpp
+    game/ui/game_stats_dialog_construct.cpp
+    game/ui/campaign_dialog_construct.cpp
+    game/ui/game_launch_dialog_construct.cpp
+    game/ui/prompt_for_cd.cpp
+    game/ui/draw_thread_game_ended.cpp
+    game/ui/game_launch_slot_cells.cpp
+    game/ui/game_launch_chat_cell.cpp
+    game/ui/map_select_type_tabs.cpp
+    game/ui/game_setup_team_setup.cpp
+    game/ui/connection_game_selected.cpp
+    game/ui/connection_idle.cpp
+    game/ui/game_setup_apply_teams.cpp
+    game/ui/map_select_open.cpp
+    game/ui/game_setup_update_controls.cpp
+    game/ui/connection_dialog_construct.cpp
+    game/ui/nation_select_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp

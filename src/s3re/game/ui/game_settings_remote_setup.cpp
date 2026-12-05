@@ -228,8 +228,8 @@ bool OpenSavegame(GameSettings* self) {
     {
         String constant{};
         CallThis<void>(kStringTidy, &constant, 0);
-        CallThis(kStringAssignChars, &constant, AddressOf(texts::kSaveMultiFolderSlash.c_str()),
-                 static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiFolderSlash)));
+        CallThis(kStringAssignChars, &constant, AddressOf(texts::kSaveMultiPath.c_str()),
+                 static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
         const std::uint8_t allocator = 0;  // (an uninitialized byte in the original's frame)
         String copy{};
         CallThis(kStringFromSubstr, &copy, AddressOf(&constant), 0, kWholeString, AddressOf(&allocator));
@@ -300,7 +300,7 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 // Step 3, a map file (0x4328e7..0x432a1b). Returns whether it failed.
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     String folder{};
-    Concat(kConcatChars, &folder, &g_gameFolder.get(), texts::kMapFolderSlash.c_str());
+    Concat(kConcatChars, &folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
     String path{};
     Concat(kConcatString, &path, &folder, &self->map_name);
     CallThis<void>(kMapFileOpen, self->map_file, AddressOf(&path), fileformats::kOpenRead);

@@ -596,6 +596,11 @@ inline constexpr GameText kWindowsErrorText{0x7a47b4};  // "Windows error #%x (%
 inline constexpr GameText kWindowsError{0x7a4790};      // "Windows error #%x occurred at %s."
 inline constexpr GameText kMciError{0x7a483c};          // "MCI Error #"
 inline constexpr GameText kOpenParenthesis{0x69ed40};   // " ("
+inline constexpr GameText kDirectPlayErrorPrefix{0x69ed44};  // "DirectPlay error: " (CConnectionDialog::OnIdle 0x47e270)
+inline constexpr GameText kSaveMultiPath{0x699508};    // "Save\Multi\\" (CMapSelectDialog::OpenSelectedMap 0x483760)
+inline constexpr GameText kMapFolder{0x6994d0};        // "Map\\"
+inline constexpr GameText kBackslash{0x6994d8};        // "\\"
+inline constexpr GameText kMapLogFormat{0x69ef88};     // "MAP: %s %u"
 inline constexpr GameText kCloseParenthesisAt{0x7a4848};  // ") at "
 inline constexpr GameText kMultimediaError{0x7a4804};   // "Multimedia Error #"
 inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
@@ -1474,6 +1479,13 @@ inline constexpr GameText kLpFtp{0x699b14};                      // "lpFTP"
 inline constexpr GameText kLogonResult{0x6999a0};                // "LogonResult %u" (CLogonStatusDialog::OnPoll)
 // netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
+// r20-part4: Menus::CDrawThread::PromptForCD 0x497040's assert and debug log.
+inline constexpr GameText kNetdialogsInvalidSwitch{0x69f6fc};  // "Invalid switch"
+inline constexpr GameText kCdCheck1{0x69f6ec};                // "CHECK.1: %i %i"
+inline constexpr GameText kCdCheck2{0x69f6dc};                // "CHECK.2: %i %i"
+inline constexpr GameText kCdCheck3{0x69f6c8};                // "CHECK.3: %i %i %i"
+inline constexpr GameText kCdCheck4{0x69f6b4};                // "CHECK.4: %i %i %i"
+inline constexpr GameText kVideoErrorFormat{0x69f674};          // "%s (Error code %i)" (CDrawThread::OnGameEnded)
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
 inline constexpr GameText kLpAddr{0x7a2b24};     // "lpAddr"
 inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
@@ -1653,7 +1665,7 @@ inline constexpr GameText kLogSocketInitFailed{0x7a1860};  // "LOB: Fehler beim 
 inline constexpr GameText kGetLobbyServer{0x7a1a3c};  // "LobbyClient::CLobbySession::GetLobbyServer"
 
 // r20-part5: CLobbySession::SendChatMessage (0x5c62b0)
-inline constexpr GameText kChatCommandPrefix{0x69c014};  // "/"
+inline constexpr GameText kSlash{0x69c014};  // "/" (the chat command prefix in SendChatMessage; the FTP path separator in CFTPThread)
 inline constexpr GameText kChatSpaceRun{0x7a1a88};       // "     " (five spaces)
 
 // r20-part1: GameConfig::ParseCommandLine 0x410da0 (console_config_command_line.cpp)
@@ -1761,11 +1773,8 @@ inline constexpr GameText kUpdateStartError{0x6968f8};  // "There was an error s
 inline constexpr GameText kNetRemoteSetupMap{0x699574};       // "NET: RemoteSetup with Map %s"
 inline constexpr GameText kNetRemoteSetupAmazons{0x69954c};   // "NET: RemoteSetup with AmazonsSupport %i"
 inline constexpr GameText kNetRemoteSetupAmazons2{0x699520};  // "NET: RemoteSetup with AmazonsSupport %i %i"
-inline constexpr GameText kSaveMultiFolderSlash{0x699508};    // "Save\Multi\"
 inline constexpr GameText kCfgCounter2{0x6994ec};             // "CFG: Counter %i %i"
 inline constexpr GameText kCfgThreeValues{0x6994dc};          // "CFG: %i %i %i"
-inline constexpr GameText kBackslash{0x6994d8};               // "\"
-inline constexpr GameText kMapFolderSlash{0x6994d0};          // "Map\"
 // r20-part1: CConsoleThread::OnStart 0x40b3f0 (console_on_start.cpp)
 inline constexpr GameText kLpMouseTypeChanged{0x6970c8};  // "Dirk::Globals::lpMouseTypeChanged"
 inline constexpr GameText kConsoleInitFile{0x697030};     // "E:\Siedler3\Dirk\ConsoleInit.cpp"
@@ -1812,7 +1821,6 @@ inline constexpr GameText kNetRequestingNetId{0x69d5d0};  // "NET: Requesting Ne
 inline constexpr GameText kNetKillPlayerReceived{0x69d5b4};  // "NET: KillPlayer received"
 inline constexpr GameText kNetLoadGameInfoReceived{0x69d598};  // "NET: LoadGameInfo received"
 inline constexpr GameText kNetSendSlotinfos{0x69d584};  // "NET: Send Slotinfos"
-inline constexpr GameText kFtpSlash{0x69c014};  // "/"
 inline constexpr GameText kFtpNoProblems{0x69c018};  // "No problems so far"
 inline constexpr GameText kFtpStartDownloading{0x69c03c};  // "FTP: Start downloading file %s"
 inline constexpr GameText kFtpThreeStrings{0x69c02c};  // "FTP: %s %s %s"

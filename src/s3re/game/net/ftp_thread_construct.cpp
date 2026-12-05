@@ -133,8 +133,8 @@ const char* CStrOrNull(const String& s) { return s.ptr != nullptr ? s.ptr : g_st
 
 // The slash after "ftp://host": find("/", from, 1).
 std::uint32_t FindSlash(const String* s, std::uint32_t from) {
-    return Call3(kStringFind, Word(s), Word(texts::kFtpSlash.c_str()), from,
-                 static_cast<std::uint32_t>(std::strlen(texts::kFtpSlash.c_str())));
+    return Call3(kStringFind, Word(s), Word(texts::kSlash.c_str()), from,
+                 static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
 }
 
 // target = substr; then the temporary emptied (erase) and released.
@@ -273,10 +273,10 @@ std::uint32_t __fastcall CFTPThread_ConstructFile(std::uint32_t self, void*, con
     SplitUrl(ftp, url, &url);
     // The file: what follows the path's last slash.
     msvc6::String_AssignSubstr(&file, nullptr, &ftp->path, 0, kNpos);
-    while (Call3(kStringFind, Word(&file), Word(texts::kFtpSlash.c_str()), 0,
-                 static_cast<std::uint32_t>(std::strlen(texts::kFtpSlash.c_str()))) != kNpos) {
-        const std::uint32_t slash = Call3(kStringFind, Word(&file), Word(texts::kFtpSlash.c_str()), 0,
-                                          static_cast<std::uint32_t>(std::strlen(texts::kFtpSlash.c_str())));
+    while (Call3(kStringFind, Word(&file), Word(texts::kSlash.c_str()), 0,
+                 static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str()))) != kNpos) {
+        const std::uint32_t slash = Call3(kStringFind, Word(&file), Word(texts::kSlash.c_str()), 0,
+                                          static_cast<std::uint32_t>(std::strlen(texts::kSlash.c_str())));
         AssignPiece(&file, &file, slash + 1, kNpos, &url);
     }
     // The path keeps the directory.

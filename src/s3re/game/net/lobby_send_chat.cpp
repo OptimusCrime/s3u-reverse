@@ -105,7 +105,7 @@ bool IsCommand(Cleanups& c, std::uint8_t* frame, String* copy) {
     c.Push(kStringDestroy, first);
     const std::uint32_t made = Call(kToUpperCopy, first, Address(upper));
     c.Push(kStringDestroy, upper);
-    const bool command = Call(kCompareText, made, Address(texts::kChatCommandPrefix.c_str())) == 0;
+    const bool command = Call(kCompareText, made, Address(texts::kSlash.c_str())) == 0;
     EraseAndFree(c, upper);
     EraseAndFree(c, first);
     return command;

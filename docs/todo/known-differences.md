@@ -727,3 +727,77 @@ LOGBOOK session entry).
   (net/menu_net_thread_open.cpp): a temporary string's allocator byte
   comes from a never-written frame byte (ours 0; no behaviour); no
   unwinding for other exceptions than CDirectPlayException*.
+- **CLoadGameDialog::OnEntryChosen 0x47a860 (r20-part4):** the inlined
+  string(string(text)) of the two savegame error messages passes an
+  unwritten frame byte (esp+0x13) as the inner copy's allocator; ours
+  uses 0 (rule "uninitialized stack data in general"). That temporary is
+  assigned to the message and freed at once; its allocator byte is never
+  read. The test records the message passed to ShowMessageBox by
+  contents (and its own allocator byte, which comes from the index).
+- **CLoadGameDialog::CLoadGameDialog 0x47a320 (r20-part4):** the
+  SetChecked arguments are `sete al` / `mov cl, [+0x11c]` with the upper
+  bytes left over from the previous call's EAX / ECX; ours passes 0 above
+  the low byte (SetChecked reads only the low byte; the test compares the
+  low byte).
+- **CGameStatsDialog::CGameStatsDialog 0x491820 (r20-part4):** its local
+  strings (the title's empty string, each row number's text and their
+  string(string(chars)) temporaries) take their allocator byte from an
+  unwritten frame byte (esp+0x13); ours use 0 (rule "uninitialized stack
+  data in general"). Only copied between the locals; the test records
+  the strings passed to the callees by contents.
+
+- **CCampaignDialog::CCampaignDialog (0x478b90, r20-part4):** the inner
+  string copies of the two text views take their allocator byte from
+  graphicsData's argument slot, which the original reuses (text address,
+  erase's leftover length); ours replicates that. The copies are freed at
+  once and the byte is never read. The never-taken null branch of the ""
+  constant is left out.
+- **CDrawThread::PromptForCD 0x497040 (r20-part4):** the result string's
+  allocator byte comes from an unwritten frame byte; ours 0 (rule
+  "uninitialized stack data in general"). Never read.
+- **CDrawThread::OnGameEnded 0x496190 (r20-part4):** CLogonDialog's
+  `flag` and `extra` arguments are pushed as dwords whose upper bytes are
+  unwritten frame bytes (only the low byte is set); ours 0 there. EAX's
+  upper bytes are left over (AL = 1); ours 0. The local strings' allocator
+  bytes (from esp+3 / esp+0x13) are 0 in ours.
+- **CGameLaunchDialog::OnRemovePlayerCell 0x48c8b0, OnCloseSlotCell
+  0x48cfd0 (r20-part4):** the message strings' allocator bytes come from
+  unwritten frame bytes (esp+0x13, esp+0x37); ours 0. EAX is left over;
+  ours 0 (CListViewFunctor::Invoke drops it).
+- **CGameLaunchDialog::OnChatCell 0x48d620 (r20-part4):** TypeChatKey's
+  character is pushed as EDX with only DX set (upper half left over);
+  ours zero-extended (TypeChatKey reads the word). EAX left over; ours 0.
+- **CMapSelectDialog::UpdateMapTypeTabs 0x482d00 (r20-part4):** the
+  SetChecked flags are `sete` bytes whose upper bytes are left over from
+  the previous call; ours 0 there (SetChecked reads the low byte).
+- **CConnectionDialog::OnGameSelected 0x47ecc0, CGameSetupDialog::
+  OnTeamSetupSelected 0x486ea0 (r20-part4):** EAX left over; ours 0
+  (the functor's Invoke drops it).
+- **CConnectionDialog::OnIdle 0x47e270 (r20-part4):** the local strings'
+  allocator bytes come from unwritten frame bytes (esp+0x12, +0x13,
+  +0x1b, +0x33); ours 0. EAX left over; ours 0.
+- **CGameSetupDialog::ApplyTeamSetup 0x48a150 (r20-part4):** the inlined
+  Watcom appends and index checks are made through the equivalent
+  insertAt 0x428d10 / PtrVector_Index (the empty error hook 0x59f200
+  calls they contain are left out). EAX left over; ours 0.
+- **CMapSelectDialog::OpenSelectedMap 0x483760 (r20-part4):** the
+  temporaries' allocator bytes come from unwritten frame bytes; ours 0.
+  The two local WCValVector<int> are filled (random map) and destroyed
+  unused, like the original. A string allocation failing inside it is not
+  covered by the in-process test (it faults inside a recording stub); only
+  the vectors' blocks fail there.
+- **CGameSetupDialog::UpdateControls 0x488dc0 (r20-part4):** the
+  temporaries' allocator bytes come from unwritten frame bytes (esp+0x12,
+  +0x13); ours 0. The inlined Watcom index checks of the unchanged-count
+  path are made through PtrVector_Index (the empty error hook 0x59f200
+  calls left out). EAX left over; ours 0.
+- **CConnectionDialog::CConnectionDialog 0x47bf20 (r20-part4):** the
+  in-process test doesn't combine a failed allocation (which makes both
+  versions fault on the null child) with a stub throwing during that
+  unwind (terminate()).
+- **CNationSelectDialog::CNationSelectDialog 0x476f10 (r20-part4):** in
+  mode 1 the third text (0x90128) is built with allocator bytes from the
+  argument string's own stack address (the original stores that address
+  in the slot it reads them from); ours uses our copy's address, so the
+  byte SetText receives differs. The test's SetText stub compares the
+  contents only.
