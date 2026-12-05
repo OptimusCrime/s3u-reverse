@@ -289,3 +289,9 @@
   fields `byte150`, `random_race_amazons`, `dwords120` need names.
 - `s3re_launcher --test` silently ignores a long filter (~300 characters,
   17 parts) and runs every test (round 20).
+- Round 21 part 1: menu_shared_layout.h +0x13c `lobby_player_name` is
+  used as the player name and +0x14c `player_name` as the password
+  (rename); functor targets 0x475e70 (LAN button) and 0x4760b0 have no
+  inventory rows; Menus::CNetThread::Step 0x45f4c0 doesn't mirror the
+  original's unwinding; the r18-part5 bullet here and the known-differences
+  leftovers list still name 0x45f4c0 / 0x465520 as not started (stale).
