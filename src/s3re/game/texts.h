@@ -1629,6 +1629,13 @@ inline constexpr GameText kLpFromIsServer{0x7a1d78};  // "lpFrom == lpServer" (C
 inline constexpr GameText kNotVisibleGroup{0x7a2278};  // "! vVisibleGroups.contains (group)" (CGroup::AddVisibleGroup's ASSERT)
 inline constexpr GameText kIndexFound{0x7a1df4};  // "index != -1" (CLobbySession's handlers' ASSERT)
 inline constexpr GameText kLogRemoveGroupFromGroup{0x7a205c};  // "LOB: OnRemoveGroupFromGroup %i %i"
+inline constexpr GameText kLogChatPartnerLeftGroup{0x7a2080};  // "LOB: PrivateChat partner left the group %i %i" (OnRemovePlayerFromGroup)
+inline constexpr GameText kJoinedGroupsContain{0x7a1f70};  // "vJoinedGroups.contains (lpMsg->GetGroupId ())" (OnChatMessage's ASSERT)
+inline constexpr GameText kGroupMemberContains{0x7a1f3c};  // "group.GetMember ().contains (lpMsg->GetPlayerId ())" (OnChatMessage's ASSERT)
+inline constexpr GameText kLogDroppingChat{0x7a1f18};  // "LOBBY: Dropping chatmessage from %i" (OnChatMessage)
+inline constexpr GameText kPrivateChatsContain{0x7a1ee8};  // "vPrivateChats.contains (lpMsg->GetPlayerId ())" (OnChatMessage's ASSERT)
+inline constexpr GameText kChatAddressIsSender{0x7a1ec8};  // "chat.GetAddress () == lpFrom" (OnChatMessage's ASSERT)
+inline constexpr GameText kChatPartnerIsSender{0x7a1e8c};  // "chat.GetPlayer ().GetPlayerId () == lpMsg->GetPlayerId ()" (OnChatMessage's ASSERT)
 inline constexpr GameText kProtocolPending{0x7a1d40};  // "bProtocolPending" (CLobbySession::vf22_sub48's ASSERT)
 inline constexpr GameText kNotAnswerReceived{0x7a1d24};  // "! bProtocolAnswerReceived" (vf22_sub48's ASSERT)
 inline constexpr GameText kIndexServer{0x7a1d68};  // "bIndexServer" (CLobbySession::vf29_sub48's ASSERT)

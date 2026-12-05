@@ -876,3 +876,8 @@ LOGBOOK session entry).
 - The local strings' allocator bytes, the CGroupEntry's frame leftovers and the bytes CGroup() leaves unset in the English theme group are uninitialized stack data in the original; ours are 0.
 - A language (+0xde0) below 0 makes the original read its own frame below the seven theme names; ours treats it as no match (languages are 0..6).
 - EAX is whatever the last destructor left (callers ignore it); not matched. The unwinding (funcinfo 0x6381e3) is not mirrored: only out-of-memory can throw.
+
+## r21-part3: CLobbySession handlers (OnRemovePlayerFromGroup 0x5d6af0, OnChatMessage 0x5d0800, OnChatMessage2 0x5d1610)
+
+- The assertion strings', the inlined group searches' strings' and their temporaries' allocator bytes are uninitialized frame bytes in the original; ours are 0 (rule "uninitialized stack data in general"; only the throwers' copies and the local CGroup's copies see them). The in-process tests clear the stack below the call (test/stack_fill.h), so the original reads 0 there too.
+- The local CGroup / CPlayer / CPrivateChat objects are zero-filled before their constructors in ours; the original's are uninitialized frame bytes, which the constructors overwrite (their stubs in the tests don't, and nothing reads them before an assignment).
