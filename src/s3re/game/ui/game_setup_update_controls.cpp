@@ -130,11 +130,11 @@ constexpr std::size_t kUpdating = 0x3250;
 constexpr std::size_t kPartySetupNames = 0x3254;
 constexpr std::size_t kPartySetups = 0x32c8;
 
-constexpr std::uint32_t kTextFreeSetup = 0x9008c;
+constexpr std::uint32_t kTextFreeSetup = 0x9008c;  // raw-ok: text id
 constexpr std::uint32_t kTextsSetup1[] = {0x9007f, 0x90080, 0x90081, 0x900ab};
 constexpr std::uint32_t kTextsSetup2[] = {0x90082, 0x90083, 0x90084, 0x90085, 0x90086};
-constexpr std::uint32_t kTextTitleLocked = 0x90047;
-constexpr std::uint32_t kTextTitle = 0x90048;
+constexpr std::uint32_t kTextTitleLocked = 0x90047;  // raw-ok: text id
+constexpr std::uint32_t kTextTitle = 0x90048;  // raw-ok: text id
 constexpr std::uint32_t kFrameCell = 0x2000d;
 constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
