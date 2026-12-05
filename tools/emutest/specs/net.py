@@ -1014,7 +1014,7 @@ def lc_client(rng, pool, args):
 
 
 LC_FORWARDERS = (
-    ("LobbyClient_CLobbyClient_Login", 0x005dcc70, 7, 0x005c50a0),
+    ("LobbyClient_CLobbyClient_GetPatchInfos", 0x005dcc70, 7, 0x005c50a0),
     ("LobbyClient_CLobbyClient_Logout", 0x005dd380, 0, 0x005c5e80),
     ("LobbyClient_CLobbyClient_GetOwnPlayer", 0x005dd3b0, 1, 0x005c6110),
     ("LobbyClient_CLobbyClient_TakeChatMessages", 0x005dd4c0, 1, 0x005c6160),

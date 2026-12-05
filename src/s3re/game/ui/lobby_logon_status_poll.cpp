@@ -14,7 +14,7 @@
 //   timeout (states 1..3): timeGetTime - (+0xd0) > App::WaitTime(8)
 //     0x40d0e0: message text 0x90062, in state 3 CLobbyClient::Logout
 //     0x5dd380 (shared +0x160), Close(1);
-//   state 1 (try block, catch (CLobbyClientError*)): CLobbyClient::Login
+//   state 1 (try block, catch (CLobbyClientError*)): CLobbyClient::GetPatchInfos
 //     0x5dcc70 (g_versionNumber, the dword at 0x7a7ff8, GameConfig::Dword28
 //     0x4120a0, &the three vectors, &result); true: result 0 -> state 2,
 //     status text 0x90061; else message 0x90064 with buttons (kind 3), yes
@@ -152,7 +152,7 @@ constexpr std::uint32_t kShowMessageBox = 0x00496d50;         // CDrawThread::Sh
 constexpr std::uint32_t kLogout = 0x005dd380;                 // CLobbyClient::Logout
 constexpr std::uint32_t kClose = 0x0043aa30;                  // CLogonStatusDialog::Close(command)
 constexpr std::uint32_t kDword28 = 0x004120a0;                // GameConfig::Dword28
-constexpr std::uint32_t kLogin = 0x005dcc70;                  // CLobbyClient::Login
+constexpr std::uint32_t kLogin = 0x005dcc70;                  // CLobbyClient::GetPatchInfos
 constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
 constexpr std::uint32_t kStringsResize = 0x0044e340;          // WCValVector<String>::resize
 constexpr std::uint32_t kStringsAssign = 0x0044cf10;          // WCValVector<String>::operator=

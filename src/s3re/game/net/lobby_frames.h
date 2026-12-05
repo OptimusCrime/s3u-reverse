@@ -90,8 +90,12 @@ public:
     int Depth() const { return count_; }
     void PopTo(int depth) { count_ = depth; }
 
-    void Unwind() {
-        while (count_ > 0) {
+    void Unwind() { UnwindTo(0); }
+
+    // Calls the destructors of the entries above `depth`, newest first (a
+    // catch block entered: the objects of its try block are gone).
+    void UnwindTo(int depth) {
+        while (count_ > depth) {
             count_ = count_ - 1;
             const Entry& entry = entries_[count_];
             if (entry.flag == nullptr || (*entry.flag & entry.mask) != 0) {
