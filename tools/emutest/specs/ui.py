@@ -7251,3 +7251,173 @@ SPECS += [
          presets=_ocs_world, globals=null_string_count, callees=OCS_CALLEES, cover_until=0x00445be9,
          exempt_blocks=(0x00445748, 0x00445891, 0x004459d4)),  # the buttons' null checks (dead)
 ]
+
+# -- r20-part2: CLobbyDialog::ShowServerInfo (lobby_dialog_server_info.cpp).
+# 22 stack dwords: received, showMotd, &title (a world string at +0x3000:
+# "" or "ab"), the lines vector by value (data +0x3100: five one-letter
+# strings; count 0..3), six numbers (the first 0 half the time), the
+# banner by value (id 0..2, second 0..1, the name null or "xy"). The dialog
+# at world 0 (shown banner +0x5e54: id 0..2, second 0..1, name empty; the
+# download +0x5e6c 0 or set). Probed: sprintf (writes the text "%i" or "-"
+# asks for), the list/text view calls and the vector members (insertAt
+# counts up, IndexCheck returns the index), ~string 0x401b60 (contents),
+# DebugLog, CFTPThread (null 1 in 8), Start, the banner assignment,
+# ThrowOutOfMemory (a throw). EAX not compared.
+def _ssi_world(rng, pool, args):
+    out = [(0x3000, 0, 4), (0x3004, WORLD_BASE + 0x3011 if rng.random() < 0.5 else 0, 4), (0x3008, 2, 4),
+           (0x300c, 2, 4), (0x3010, int.from_bytes(b"\0ab\0", "little"), 4),
+           (0x3300, int.from_bytes(b"\0xy\0", "little"), 4),
+           (0x5e54, rng.randrange(3), 4), (0x5e58, rng.randrange(2), 4), (0x5e60, 0, 4), (0x5e64, 0, 4),
+           (0x5e68, 0, 4), (0x5e6c, rng.choice([0, 0, 0x1234]), 4),
+           (0x3404, WORLD_BASE + 0x3410, 4), (0x3414, 0x20, 4)]
+    if out[1][1] == 0:
+        out[2] = (0x3008, 0, 4)
+    for k in range(5):
+        out += [(0x3100 + 16 * k + 4, WORLD_BASE + 0x3200 + 4 * k + 1, 4), (0x3100 + 16 * k + 8, 1, 4),
+                (0x3200 + 4 * k, int.from_bytes(bytes([0, 0x61 + k, 0, 0]), "little"), 4)]
+    return out
+
+
+def _ssi_globals(rng, pool, args):
+    # g_app: null or a world object whose vbptr (+4 -> +0x3410) gives 0x20.
+    return null_string_count(rng, pool, args) + [(0x007e9168, rng.choice([0, WORLD_BASE + 0x3400]), 4)]
+
+
+def _ssi_args():
+    word = lambda rng, pool: rng.getrandbits(32)
+    small = lambda rng, pool: rng.randrange(5) - 1 & 0xFFFFFFFF
+    out = [lambda rng, pool: rng.choice([0, 1, 0x100, 0x37]), lambda rng, pool: rng.choice([0, 1, 0x200]),
+           lambda rng, pool: WORLD_BASE + 0x3000,
+           word, word, lambda rng, pool: WORLD_BASE + 0x3100, word, word, lambda rng, pool: rng.randrange(4), word,
+           lambda rng, pool: rng.choice([0, 0, 1, 7])] + [small] * 5
+    def banner_ptr(rng, pool):
+        return rng.choice([0, WORLD_BASE + 0x3301])
+    out += [lambda rng, pool: rng.choice([0, 1, 2, 2]), lambda rng, pool: rng.randrange(2), word, banner_ptr,
+            lambda rng, pool: 2, lambda rng, pool: 2]
+    return out
+
+
+def _ssi_sprintf(machine, ecx, args, h):
+    if args[1] == 0x00696c40:
+        text = str(args[2] - (1 << 32) if args[2] >> 31 else args[2]).encode()
+    else:
+        text = machine.guest_read(args[1], 1)
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+def _ssi_insert(machine, ecx, args, h):
+    count = int.from_bytes(machine.guest_read(ecx + 0x14, 4), "little")
+    machine.guest_write(ecx + 0x14, struct.pack("<I", count + 1))
+    return 1
+
+
+SSI_CALLEES = {
+    0x0061f27e: (3, "cdecl", "probe", _ssi_sprintf, lambda m, ecx, a: (a[1], a[2] if a[1] == 0x00696c40 else 0)),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00420730: (0, "thiscall", "probe"),
+    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00420d60: (1, "thiscall", "probe"),
+    0x004148a0: (2, "thiscall", "probe", _ssi_insert, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x00409d50: (0, "thiscall", "probe"),
+    0x00401b60: (0, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, ecx),)),
+    0x00428720: (7, "cdecl", "probe"),
+    0x00464df0: (4, "thiscall", "probe", lambda m, ecx, a, h: 0 if h % 8 == 0 else ecx,
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1], a[2], a[3])),
+    0x00610960: (1, "thiscall", "throw"),
+    0x0060f390: (1, "thiscall", "probe"),
+    0x004499e0: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_ShowServerInfo", 0x00448d20, "thiscall", _ssi_args(), eax_mask=0, presets=_ssi_world,
+         globals=_ssi_globals, callees=SSI_CALLEES, cover_until=0x004499d9,
+         exempt_blocks=(0x0044993f,)),  # operator new returning null
+]
+
+# -- r20-part2: CLobbyDialog::FillGameList (lobby_dialog_game_list.cpp). The
+# dialog at world 0 (shared data +0xc8 -> +0x2000; games vector data
+# +0x5dcc -> +0x6000, 0x11c bytes a game; count +0x5dd8 0..3), the list a
+# world address. The CGroup getters run on the games (fields set to small
+# values; +0x68 / +0x6c sometimes the build info). Probed: the list view
+# calls, TextAddress (a world text), GetStateGroup (byte +0x28), ~CGroup,
+# the vector's index check (the index), the group data thunks, the
+# description members (names: world strings with reference count 1, so
+# never freed), CGroup::GetName (likewise), sprintf (formatted here).
+def _fgl_world(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4), (0x5dcc, WORLD_BASE + 0x6000, 4),
+           (0x5dd8, rng.choice([0, 1, 2, 3]), 4), (0x3000, int.from_bytes(b"full", "little"), 4), (0x3004, 0, 4),
+           (0x3010, int.from_bytes(b"\x01Hof", "little"), 4), (0x3014, 0, 4)]
+    for k in range(3):
+        base = 0x6000 + 0x11c * k
+        same = rng.random() < 0.5
+        out += [(base + 0x68, 0 if same else 7, 4), (base + 0x6c, 0 if same or rng.random() < 0.3 else 9, 4),
+                (base + 0x70, rng.randrange(4), 4), (base + 0x64, rng.randrange(2000) - 300 & 0xFFFFFFFF, 4),
+                (base + 0x7c, rng.randrange(9), 4), (base + 0x78, rng.randrange(9), 4),
+                (base + 0xb0, rng.choice([0, 0, 5]), 4), (base + 0x74, rng.randrange(4), 4),
+                (base + 0x80, rng.randrange(4), 4)]
+    return out
+
+
+def _fgl_globals(rng, pool, args):
+    return null_string_count(rng, pool, args) + [(0x007a8000, 0, 4), (0x007a8004, 0, 4)]
+
+
+def _fgl_name(machine, ecx, args, h):
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01")  # reference count 1: never freed
+    ptr = 0 if h % 5 == 0 else WORLD_BASE + 0x3011  # sometimes no buffer
+    machine.guest_write(args[0], struct.pack("<IIII", 0, ptr, h % 4 if ptr else 0, 3 if ptr else 0))
+    return args[0]
+
+
+def _fgl_cstring(machine, address):
+    out = b""
+    while len(out) < 64:
+        c = machine.guest_read(address + len(out), 1)
+        if c == b"\0":
+            break
+        out += c
+    return out
+
+
+def _fgl_sprintf(machine, ecx, args, h):
+    fmt = _fgl_cstring(machine, args[1]).decode("latin-1")
+    values, k = [], 2
+    for conv in __import__("re").findall(r"%2?[si]", fmt):
+        v = args[k]
+        k += 1
+        values.append(_fgl_cstring(machine, v).decode("latin-1") if conv == "%s" else (v - (1 << 32) if v >> 31 else v))
+    text = (fmt.replace("%i", "%d").replace("%2i", "%2d") % tuple(values)).encode("latin-1")
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+FGL_CALLEES = {
+    0x00425140: (0, "thiscall", lambda h: (h % 6) - 1 & 0xFFFFFFFF),
+    0x00423a70: (0, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00424780: (3, "thiscall", "probe"),
+    0x00424570: (0, "thiscall", lambda h: h % 4),
+    0x00424580: (0, "thiscall", lambda h: h % 6),
+    0x00425110: (1, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3000),
+    0x00452390: (2, "thiscall", "probe", lambda m, ecx, a, h: (m.guest_write(a[0] + 0x28, bytes([h & 1])), a[0])[1],
+                 lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x0044d600: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x005dc1a0: (0, "thiscall", "probe"),
+    0x005dc1b0: (0, "thiscall", "probe"),
+    0x00450560: (2, "thiscall", "this"),
+    0x00450590: (1, "thiscall", "probe", _fgl_name, lambda m, ecx, a: ()),
+    0x005e9b60: (0, "thiscall", lambda h: h % 20),
+    0x00602190: (0, "thiscall", "probe"),
+    0x005db130: (1, "thiscall", "probe", _fgl_name, lambda m, ecx, a: ()),
+    0x0061f27e: (5, "cdecl", "probe", _fgl_sprintf, lambda m, ecx, a: (a[1],)),  # 5: room for the values
+}
+
+SPECS += [
+    Spec("CLobbyDialog_FillGameList", 0x0044aeb0, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
+         presets=_fgl_world, globals=_fgl_globals, callees=FGL_CALLEES, cover_until=0x0044bb49),
+]

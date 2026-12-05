@@ -626,3 +626,9 @@ LOGBOOK session entry).
 - EAX of OnSendChat and OnPrivateChatSend is whatever the last `_Tidy` left (handler slots; callers ignore it); not matched.
 - The unwinding (funcinfos 0x635b89, 0x635e0b, 0x635fa3) is not mirrored: only out-of-memory, or the "Invalid sender" assert of OnPrivateChatSend (which leaves only an empty string, no allocation), can throw.
 - OnPrivateChatButton opens a chat only when the last slot (+0x5e78) is NOT -1 (sic, as the original tests it); kept.
+
+## r20-part2: CLobbyDialog::ShowServerInfo 0x448d20, FillGameList 0x44aeb0
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- ShowServerInfo's EAX is whatever the last `~string` left (its one caller ignores it); not matched.
+- The unwinding (funcinfos 0x636894, 0x636d9b) is not mirrored: only out-of-memory can throw (ShowServerInfo's own ThrowOutOfMemory for the FTP thread is mirrored).

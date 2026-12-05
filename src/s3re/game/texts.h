@@ -1640,4 +1640,14 @@ inline constexpr GameText kLobbyChatRefused{0x69a430};        // "Der angewählte
 inline constexpr GameText kLobbyChatFailed{0x69a400};         // "Es gab Probleme mit dem Aufbau des PrivateChat"
 inline constexpr GameText kLobbyPickChatPartner{0x69a28c};   // "Zuerst muß ein Spieler für den Chat ausgewählt werden"
 inline constexpr GameText kLobbyChatWithYourself{0x69a25c};  // "Willst Du wirklich mit dir selber quatschen?"
+inline constexpr GameText kDash{0x69a548};  // "-" (CLobbyDialog::ShowServerInfo)
+inline constexpr GameText kLoadingMessage{0x69a534};  // "Loading message..."
+inline constexpr GameText kNoMessageOfTheDay{0x69a514};  // "No message of the day present"
+inline constexpr GameText kLobbyBannerLog{0x69a4f0};  // "LOBBY: Banner %i %i %s <-> %i %i %s"
+inline constexpr GameText kLpFtpThread{0x69a4e4};  // "lpFtpThread" (ThrowOutOfMemory)
+inline constexpr GameText kTwoStrings{0x69a5c8};  // "%s %s" (CLobbyDialog::FillGameList)
+inline constexpr GameText kNameAndVersion{0x69a5b8};  // "%s (%i.%2i)" (CLobbyDialog::FillGameList)
+inline constexpr GameText kIntSlashInt{0x69a5b0};  // "%i/%i" (CLobbyDialog::FillGameList)
+inline constexpr GameText kLeague{0x69a5a8};  // "Liga" (CLobbyDialog::FillGameList)
+inline constexpr GameText kClanLeague{0x69a59c};  // "Clanliga" (CLobbyDialog::FillGameList)
 }  // namespace s3re::game::texts
