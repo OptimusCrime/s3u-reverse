@@ -1632,4 +1632,8 @@ inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
+// r20-part3
+inline constexpr GameText kNetCorrectExecuteTo{0x69cf34};  // "NET: CorrectExecuteTo: %u"
+inline constexpr GameText kNetTtpDeactivated{0x69cf1c};  // "NET: TTP deactivated"
+inline constexpr GameText kNetRequestsRetransmitted{0x69cefc};  // "NET: %u Requests retransmitted"
 }  // namespace s3re::game::texts

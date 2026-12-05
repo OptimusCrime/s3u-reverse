@@ -3179,3 +3179,84 @@ SPECS += [
                         0x0046e1fd, 0x0046e203, 0x0046e207, 0x0046e218, 0x0046e21c, 0x0046e220, 0x0046e224,
                         0x0046e226)),
 ]
+
+
+# -- r20-part3: CNetThread::CorrectExecuteTo (net_thread_correct_execute.cpp).
+# The thread at world 0, the message at world 0x80 (step near the keys).
+# The dictionary iterator's members are probes that walk 0..8 planned
+# entries (world 0x300: count, node bits; keys at 0x100, some entries
+# without a node); the iterator keeps its position in its own +4. Each
+# entry's value: a vector of 0..5 execute types (some null) at 0x1000.
+# The vectors (+0x160, +0x17c with requests at 0x1500, +0x198, +0x1b4)
+# have blocks at 0x1400.. / 0x1800..; their code (resize, insertAt, the
+# steps' find, operator[], the destructors) runs.
+def r20p3_correct_world(rng, pool, args):
+    step = rng.getrandbits(32) if rng.random() < 0.12 else 100 + rng.randrange(100)
+    out = [(0x88, rng.choice([0, 1]), 1), (0xa4, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x9c, rng.randrange(20), 4), (0x84, step, 4)]
+    for e in range(8):
+        key = rng.getrandbits(32) if rng.random() < 0.12 else (step + rng.randrange(7) - 3) & 0xFFFFFFFF
+        out += [(0x100 + 4 * e, key, 4), (0x140 + 4 * e, WORLD_BASE + 0x100 + 4 * e, 4),
+                (0x380 + 4 * e, rng.randrange(6), 4)]
+        for k in range(8):
+            out.append((0x1000 + 0x20 * e + 4 * k, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1200 + 0x10 * k, 4))
+    out += [(0x300, rng.randrange(9), 4), (0x304, 0xFF if rng.random() < 0.5 else rng.getrandbits(32), 4)]
+    for at, block, length, capacity in ((0x160, 0x1800, rng.randrange(4), rng.choice([16, 3])),
+                                        (0x17c, 0x1400, rng.randrange(6), 8),
+                                        (0x198, 0x1900, rng.randrange(5), 8), (0x1b4, 0x1a00, rng.randrange(5), 8)):
+        out += [(at + 8, WORLD_BASE + block, 4), (at + 0xc, capacity, 4), (at + 0x10, length, 4),
+                (at + 0x14, length, 4), (at + 0x18, rng.randrange(6), 4)]
+    out += [(0x1400 + 4 * k, WORLD_BASE + 0x1500 + 0x10 * k, 4) for k in range(8)]
+    return out
+
+
+def _r20p3_u32(machine, address):
+    return struct.unpack("<I", machine.guest_read(address, 4))[0]
+
+
+def _r20p3_iter_construct(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, struct.pack("<I", 0))
+    machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
+    return ecx
+
+
+def _r20p3_iter_increment(machine, ecx, args, h):
+    position = _r20p3_u32(machine, ecx + 4)
+    if position >= _r20p3_u32(machine, WORLD_BASE + 0x300):
+        machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
+        return 0
+    node = WORLD_BASE + 0x140 + 4 * position if (_r20p3_u32(machine, WORLD_BASE + 0x304) >> position) & 1 else 0
+    machine.guest_write(ecx + 4, struct.pack("<I", position + 1))
+    machine.guest_write(ecx + 0xc, struct.pack("<I", node))
+    return position + 1
+
+
+def _r20p3_iter_key(machine, ecx, args, h):
+    return WORLD_BASE + 0x100 + 4 * (_r20p3_u32(machine, ecx + 4) - 1)
+
+
+def _r20p3_iter_value(machine, ecx, args, h):
+    entry = _r20p3_u32(machine, ecx + 4) - 1
+    length = _r20p3_u32(machine, WORLD_BASE + 0x380 + 4 * entry)
+    machine.guest_write(args[0] + 4, struct.pack("<6I", 0, WORLD_BASE + 0x1000 + 0x20 * entry, 8, length, length, 5))
+    return args[0]
+
+
+R20P3_CORRECT_CALLEES = {
+    0x004726e0: (1, "thiscall", "probe", _r20p3_iter_construct),
+    0x00499df0: (0, "thiscall", "probe", _r20p3_iter_increment),
+    0x00473100: (0, "thiscall", "probe", _r20p3_iter_key),
+    0x00472ef0: (1, "thiscall", "probe", _r20p3_iter_value, lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x0046db20: (1, "thiscall", "probe"),                                    # the execute type's deletion
+    0x0046d370: (1, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8),)),  # OnNetExecuteTo
+    0x0060be20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_remove
+    0x0046c8d0: (2, "thiscall", "probe"),                                    # OnNetRequest
+}
+
+SPECS += [
+    Spec("CNetThread_CorrectExecuteTo", 0x0046d820, "thiscall", [one_of(WORLD_BASE + 0x80)],
+         presets=r20p3_correct_world, callees=R20P3_CORRECT_CALLEES,
+         # Dead: the second key read without a node (the first read of the
+         # same entry had one; value() doesn't move the iterator).
+         exempt_blocks=(0x0046d999,)),
+]

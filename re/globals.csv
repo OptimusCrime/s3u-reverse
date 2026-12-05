@@ -1752,3 +1752,6 @@ address,name,type,status,notes
 0x007a9668,g_mapDirUser,std::string,identified,"Static string ""User"" (map type 3). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x007a9658,g_mapDirSavedMulti,std::string,identified,"Static string ""Save\Multi"" (map type 4). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x0069eec8,texts::kInvalidDirectory,char[],identified,"String ""Invalid directory"" (CMapSelectDialog::SetCurrentMap's ASSERT). Declared in src/s3re/game/texts.h; used by map_select_set_current.cpp."
+0x0069cf34,texts::kNetCorrectExecuteTo,char[],identified,"String ""NET: CorrectExecuteTo: %u"". Declared in src/s3re/game/texts.h; used by net_thread_correct_execute.cpp."
+0x0069cf1c,texts::kNetTtpDeactivated,char[],identified,"String ""NET: TTP deactivated"". Declared in src/s3re/game/texts.h; used by net_thread_correct_execute.cpp."
+0x0069cefc,texts::kNetRequestsRetransmitted,char[],identified,"String ""NET: %u Requests retransmitted"". Declared in src/s3re/game/texts.h; used by net_thread_correct_execute.cpp."

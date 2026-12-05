@@ -590,6 +590,7 @@ LOGBOOK session entry).
   the text passed to SetText by contents.
 - **r20-part3 (net):** CNetSession::GetUsableConnections 0x46fca0
   (net/net_session_connections.cpp) and CNetThread::ReportSilentPlayers
-  0x46de70 (net/net_thread_timeouts.cpp) don't unwind their local
+  0x46de70 (net/net_thread_timeouts.cpp) and CNetThread::CorrectExecuteTo
+  0x46d820 (net/net_thread_correct_execute.cpp) don't unwind their local
   vectors when a callee throws (DirectPlay errors, out of memory); the
   original's EH frames destroy them. Same class as the first item.
