@@ -620,10 +620,21 @@ inline constexpr std::uint32_t kCLogonDialog_group = 0x656c30;     // its CScree
 inline constexpr std::uint32_t kCLogonDialog_element = 0x656bac;   // its CScreenElement part
 inline constexpr std::uint32_t kCLogonDialog_functor = 0x656c4c;   // its member functors (+0x530, +0x548, +0x560)
 inline constexpr std::uint32_t kCLogonDialog_functor578 = 0x656c44;  // the member functor at +0x578 (0x439c20)
-inline constexpr std::uint32_t kCDownloadDialog = 0x656e98;          // Menus::priv::CDownloadDialog
-inline constexpr std::uint32_t kCDownloadDialog_group = 0x656e8c;    // its CScreenGroup part (+0x38)
-inline constexpr std::uint32_t kCDownloadDialog_element = 0x656e08;  // its CScreenElement part
 inline constexpr std::uint32_t kCDownloadDialog_functor = 0x656ea0;  // its member functors (+0xd8, +0xf0)
+inline constexpr std::uint32_t kCCreateGroupDialog = 0x656f48;          // Menus::priv::CCreateGroupDialog
+inline constexpr std::uint32_t kCCreateGroupDialog_group = 0x656f3c;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCCreateGroupDialog_element = 0x656eb8;  // its CScreenElement part
+inline constexpr std::uint32_t kCCreateGroupDialog_functor = 0x656f50;  // its member functors (+0x500, +0x518)
+// r20-part1: Menus::priv::CLobbyDialog (its destructor 0x441850, lobby_dialog_destroy.cpp)
+inline constexpr std::uint32_t kCLobbyDialog = 0x656ff8;          // Menus::priv::CLobbyDialog
+inline constexpr std::uint32_t kCLobbyDialog_group = 0x656fec;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCLobbyDialog_element = 0x656f68;  // its CScreenElement part (virtual base)
+inline constexpr std::uint32_t kWCOrderedVectorBase_CStatusMessage = 0x6570f4;  // <LobbyClient::CStatusMessage>
+inline constexpr std::uint32_t kWCSortedVectorBase_LobbyCPlayer = 0x6570c8;     // <LobbyClient::CPlayer>
+inline constexpr std::uint32_t kCLobbyDialog_functor1 = 0x657010;  // CFunctor1<CScreenElement*, CLobbyDialog, ..> (its handlers)
+inline constexpr std::uint32_t kCLobbyDialog_functor2 = 0x657008;  // CFunctor2<CScreenElement*, int, CLobbyDialog, ..>
+inline constexpr std::uint32_t kCLobbyDialog_functor2b = 0x657000; // a second CFunctor2<CScreenElement*, int, CLobbyDialog, ..>
+inline constexpr std::uint32_t kWCValOrderedVector_CStatusMessage = 0x657018;  // WCValOrderedVector<LobbyClient::CStatusMessage>
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -719,6 +730,10 @@ inline constexpr std::uint32_t kCLogonDialog = 0x656c58;        // Menus::priv::
 inline constexpr std::uint32_t kCLogonDialog_group = 0x656c50;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCDownloadDialog = 0x656eac;        // Menus::priv::CDownloadDialog (+4)
 inline constexpr std::uint32_t kCDownloadDialog_group = 0x656ea4;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCCreateGroupDialog = 0x656f5c;        // Menus::priv::CCreateGroupDialog (+4)
+inline constexpr std::uint32_t kCCreateGroupDialog_group = 0x656f54;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCLobbyDialog = 0x6570a4;        // Menus::priv::CLobbyDialog (+4)
+inline constexpr std::uint32_t kCLobbyDialog_group = 0x65709c;  // its group part (+0x3c)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
@@ -763,6 +778,8 @@ inline constexpr std::uintptr_t kBadCast = 0x6907b0;        // bad_cast
 inline constexpr std::uintptr_t kBadTypeid = 0x690770;      // bad_typeid
 // lobbyclient-r15: Lobby::CSocketError* (caught by the lobby client's helper thread)
 inline constexpr std::uintptr_t kCSocketErrorPointer = 0x689b98;
+// r20-part1: LobbyClient::CLobbyClientError* (CLogonStatusDialog::OnPoll's catches)
+inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x683540;
 }  // namespace throw_info
 
 // Type descriptors (catch types).
@@ -821,6 +838,7 @@ inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x7a45a0;  // Win32::CMC
 // r19-part6: CLobbySession::OnConnectionClosed 0x5cc840's dynamic_cast.
 inline constexpr std::uintptr_t kLobbyCAddress = 0x7a1ce0;        // ".?AVCAddress@Lobby@@"
 inline constexpr std::uintptr_t kLobbyCSocketAddress = 0x7a1d00;  // ".?AVCSocketAddress@Lobby@@"
+inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x6998d8;  // ".PAVCLobbyClientError@LobbyClient@@" (CLogonStatusDialog::OnPoll)
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

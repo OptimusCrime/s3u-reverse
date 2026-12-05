@@ -1471,6 +1471,7 @@ inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\Lo
 inline constexpr GameText kPatchUsingFtpServer{0x699b3c};        // "PATCH: Using FTP server %s"
 inline constexpr GameText kPatchDownloadingPatchfile{0x699b1c};  // "PATCH: Downloading Patchfile %s"
 inline constexpr GameText kLpFtp{0x699b14};                      // "lpFTP"
+inline constexpr GameText kLogonResult{0x6999a0};                // "LogonResult %u" (CLogonStatusDialog::OnPoll)
 // netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
@@ -1753,4 +1754,11 @@ inline constexpr GameText kTestRunOn{0x6970b0};           // "Siedler3 test run 
 inline constexpr GameText kLogRule{0x697084};             // "==========================================" (42)
 inline constexpr GameText kLogVersion{0x697074};          // "VERSION %i.%i"
 inline constexpr GameText kLogVersionBuild{0x697054};     // "Siedler3 Version %i.%i: (%x,%x)"
+// The lobby's chat buttons and their help texts (CLobbyDialog 0x43e800).
+inline constexpr GameText kLobbyHelp{0x69a22c};        // "Help"
+inline constexpr GameText kLobbyWhisper{0x69a224};     // "Whisper"
+inline constexpr GameText kLobbyIgnore{0x69a21c};      // "Ignore"
+inline constexpr GameText kLobbyHelpTip{0x69a1f8};     // "Shows a help about chat commands"
+inline constexpr GameText kLobbyWhisperTip{0x69a1dc};  // "/whisper playername: text"
+inline constexpr GameText kLobbyIgnoreTip{0x69a1c8};   // "/ignore playername"
 }  // namespace s3re::game::texts

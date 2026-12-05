@@ -1122,6 +1122,28 @@ inline constexpr GameGlobal<msvc6::String> g_fontSizeValueName{0x7a7d78};       
 inline constexpr GameGlobal<msvc6::String> g_bannerIdValueName{0x7a7d48};         // "BannerId"
 inline constexpr GameGlobal<msvc6::String> g_bannerSubIdValueName{0x7a7d38};      // "BannerSubId"
 inline constexpr GameGlobal<msvc6::String> g_newbieValueName{0x7a7ca8};           // "Newbie"
+// r20-part1: the other value names GameConfig::ReadSettings 0x40d700 reads.
+inline constexpr GameGlobal<msvc6::String> g_noAlphaValueName{0x7a7f58};          // "NoAlpha"
+inline constexpr GameGlobal<msvc6::String> g_noFlipValueName{0x7a7f68};           // "NoFlip"
+inline constexpr GameGlobal<msvc6::String> g_systemBackBufferValueName{0x7a7e68}; // "SystemBackBuffer"
+inline constexpr GameGlobal<msvc6::String> g_fogSpeedValueName{0x7a7e38};         // "FogSpeed"
+inline constexpr GameGlobal<msvc6::String> g_scrollModeValueName{0x7a7e28};       // "ScrollMode"
+inline constexpr GameGlobal<msvc6::String> g_scrollSpeedValueName{0x7a7e18};      // "ScrollSpeed"
+inline constexpr GameGlobal<msvc6::String> g_buildHelpValueName{0x7a7e08};        // "BuildHelp"
+inline constexpr GameGlobal<msvc6::String> g_soundFormatValueName{0x7a7df8};      // "SoundFormat"
+inline constexpr GameGlobal<msvc6::String> g_cdAudioValueName{0x7a7de8};          // "CDAudio"
+inline constexpr GameGlobal<msvc6::String> g_videoFormatValueName{0x7a7dd8};      // "VideoFormat"
+inline constexpr GameGlobal<msvc6::String> g_messageLevelValueName{0x7a7db8};     // "MessageLevel"
+inline constexpr GameGlobal<msvc6::String> g_missionValueName{0x7a7d28};          // "Mission"
+inline constexpr GameGlobal<msvc6::String> g_plusValueName{0x7a7d18};             // "Plus"
+inline constexpr GameGlobal<msvc6::String> g_goldValueName{0x7a7d08};             // "Gold"
+inline constexpr GameGlobal<msvc6::String> g_tipsAndTricksValueName{0x7a7cc8};    // "Tips&Tricks"
+inline constexpr GameGlobal<msvc6::String> g_languageValueName{0x7a7cf8};         // "Language"
+// The lobby's index server list key: the base key 0x7a7fc8 + "\Index Server"
+// (initializer 0x40bca0); its values' names are "host:port" entries.
+inline constexpr GameGlobal<msvc6::String> g_indexServerKeyPath{0x7a7fa8};
+// The index server used when that key lists none.
+inline constexpr GameGlobal<msvc6::String> g_defaultIndexServer{0x7a7c98};  // "siedler3svr.bluebyte.de:3344"
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
 inline constexpr GameGlobal<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};
@@ -1141,6 +1163,9 @@ inline constexpr GameGlobal<std::int32_t> g_crtNewMode{0x7e95cc};
 // r20-part1: MSVCIRT's filebuf::openprot (a static const int, the default
 // protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
 inline constexpr GameGlobal<std::int32_t> g_filebufOpenprot{0x65da4c};
+// r20-part1: the name of the application mutex CConsoleThread::OnStart
+// 0x40b3f0 creates (a static std::string "MutexSiedler3", initializer 0x40b3b0).
+inline constexpr GameGlobal<msvc6::String> g_appMutexName{0x7a7870};
 // libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
@@ -1208,5 +1233,30 @@ inline constexpr GameGlobal<msvc6::String> g_tutorialMapName{0x7a9648};
 inline constexpr GameGlobal<msvc6::String> g_patchDoneValueName{0x7a7788};   // a dword: 0 until handled
 inline constexpr GameGlobal<msvc6::String> g_patchFileValueName{0x7a7798};   // a string: the patch's file
 inline constexpr GameGlobal<msvc6::String> g_patchValue7a7758Name{0x7a7758}; // a dword (read and dropped)
+
+// r20-part1: GameSettings::RemoteSetup 0x4322e0 compares the map name with "\\" + it.
+inline constexpr GameGlobal<msvc6::String> g_randomMapName{0x7a8680};  // "Random" (StaticInit_7a8680 0x4316f0)
+
+// r20-part1: the patch runner 0x407c30 and InstallMissionCDGraphics 0x409270
+// (console_patch_runner.cpp, console_mission_cd.cpp). More std::string
+// globals built at startup next to the patch value names (StaticInit stubs
+// 0x4040c0..0x4042f0), and KERNEL32 imports.
+inline constexpr GameGlobal<msvc6::String> g_convertGfxArgument{0x7a7708};  // "gfx" (FileConvert's mode argument)
+inline constexpr GameGlobal<msvc6::String> g_fileConvertExeName{0x7a7718};  // "fileconvert.exe"
+inline constexpr GameGlobal<msvc6::String> g_s3ExeName{0x7a7728};           // "s3.exe"
+inline constexpr GameGlobal<msvc6::String> g_updateExeName{0x7a7738};       // "update.exe"
+inline constexpr GameGlobal<msvc6::String> g_patchConvertValueName{0x7a7748};  // "Convert" (a string value of the patch key)
+inline constexpr GameGlobal<msvc6::String> g_patchKeyNameValueName{0x7a7768};  // "KeyName" (a string value)
+inline constexpr GameGlobal<msvc6::String> g_patchInPatchValueName{0x7a7778};  // "InPatch" (a dword value)
+inline constexpr GameGlobal<msvc6::String> g_patchesKeyPath{0x7a7808};  // the registry path of the patch key (+ "\Patches")
+using CopyFileAImport = int(__stdcall*)(const char* existing, const char* target, int failIfExists);
+using SetFileAttributesAImport = int(__stdcall*)(const char* name, std::uint32_t attributes);
+using GetCurrentProcessImport = void*(__stdcall*)();
+using DuplicateHandleImport = int(__stdcall*)(void* sourceProcess, void* source, void* targetProcess, void** target,
+                                              std::uint32_t access, int inherit, std::uint32_t options);
+inline constexpr GameGlobal<CopyFileAImport> g_importCopyFileA{0x6550ec};
+inline constexpr GameGlobal<SetFileAttributesAImport> g_importSetFileAttributesA{0x655094};
+inline constexpr GameGlobal<GetCurrentProcessImport> g_importGetCurrentProcess{0x655090};
+inline constexpr GameGlobal<DuplicateHandleImport> g_importDuplicateHandle{0x65509c};
 
 }  // namespace s3re::game
