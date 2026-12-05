@@ -758,6 +758,9 @@ int wmain(int argc, wchar_t** argv) {
 
     if (testMode) {
         PrintTestResults(DirectoryOf(dllPath) + L"\\s3re.log");
+        if (exitCode != 0) {
+            fwprintf(stderr, L"s3re_launcher: S3.EXE exited with code 0x%08lx\n", exitCode);
+        }
         return exitCode == 0 ? 0 : 1;
     }
 
