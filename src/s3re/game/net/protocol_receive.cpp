@@ -129,7 +129,6 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <cstdio>
 #include <cstring>
 #include <vector>
 
@@ -781,59 +780,6 @@ std::uint32_t RandomHasPlayerBits(test::Rng& rng) {
     }
 }
 
-
-// Debug aid (printed before scene::Same's own report): the first
-// differences of the logs, the stub calls and the heap.
-void DumpDifference(test::Context& ctx, const test::scene::Result& a, const test::scene::Result& b) {
-    const std::size_t logs = a.log.size() < b.log.size() ? a.log.size() : b.log.size();
-    for (std::size_t i = 0; i <= logs; ++i) {
-        if (i < logs ? a.log[i] == b.log[i] : a.log.size() == b.log.size()) {
-            continue;
-        }
-        for (const auto* log : {&a.log, &b.log}) {
-            char line[256] = {};
-            int used = std::snprintf(line, sizeof(line), "  log %zu/%zu at %zu:", log->size(), logs, i);
-            for (std::size_t k = i < 4 ? 0 : i - 4; k < i + 8 && k < log->size() && used < 230; ++k) {
-                used += std::snprintf(line + used, sizeof(line) - used, " %x", (*log)[k]);
-            }
-            ctx.Fail(__FILE__, __LINE__, "%s", line);
-        }
-        break;
-    }
-    const std::size_t calls = a.stubs.size() < b.stubs.size() ? a.stubs.size() : b.stubs.size();
-    for (std::size_t i = 0; i < calls; ++i) {
-        if (a.stubs[i] == b.stubs[i]) {
-            continue;
-        }
-        for (const auto* side : {&a.stubs, &b.stubs}) {
-            const test::StubCall& c = (*side)[i];
-            ctx.Fail(__FILE__, __LINE__, "  call %zu: %08x ecx %08x args %08x %08x %08x %08x %08x %08x %08x", i,
-                     static_cast<unsigned>(c.callee), c.self, c.args[0], c.args[1], c.args[2], c.args[3], c.args[4],
-                     c.args[5], c.args[6]);
-        }
-        break;
-    }
-    for (std::size_t i = 0; i < a.heap.size(); ++i) {
-        if (a.heap[i] == b.heap[i]) {
-            continue;
-        }
-        const std::size_t from = i & ~static_cast<std::size_t>(15);
-        for (std::size_t row = from >= 32 ? from - 32 : 0; row < from + 32; row += 16) {
-            char line[256] = {};
-            int used = std::snprintf(line, sizeof(line), "  heap %04zx:", row);
-            for (const auto* heap : {&a.heap, &b.heap}) {
-                for (std::size_t k = 0; k < 16; ++k) {
-                    used += std::snprintf(line + used, sizeof(line) - used, "%s%02x", k % 4 == 0 ? " " : "",
-                                          (*heap)[row + k]);
-                }
-                used += std::snprintf(line + used, sizeof(line) - used, " |");
-            }
-            ctx.Fail(__FILE__, __LINE__, "%s", line);
-        }
-        break;
-    }
-}
-
 void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
     test::Rng& rng = ctx.rng();
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
@@ -872,7 +818,6 @@ void CompareFilter(test::Context& ctx, FilterReceivedBlockFn ours, int cases) {
         const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_FilterReceivedBlock);
         const test::scene::Result b = run(ours);
         test::scene::Current().thisResult = nullptr;
-        DumpDifference(ctx, a, b);
         if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "FilterReceivedBlock", n)) {
             return;
         }
@@ -1024,7 +969,6 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
         const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_HandleBlockMessages);
         const test::scene::Result b = run(ours);
         test::scene::Current().thisResult = nullptr;
-        DumpDifference(ctx, a, b);
         if (!test::scene::Same(ctx, a, b, 0, "HandleBlockMessages", n)) {
             return;
         }
@@ -1234,7 +1178,6 @@ void CompareReceive(test::Context& ctx, ReceiveDataFn ours, int cases) {
         };
         const test::scene::Result a = run(Original_Lobby_CLobbyProtocol_ReceiveData);
         const test::scene::Result b = run(ours);
-        DumpDifference(ctx, a, b);
         if (!test::scene::Same(ctx, a, b, 0, "ReceiveData", n)) {
             return;
         }
