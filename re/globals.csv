@@ -1753,3 +1753,7 @@ address,name,type,status,notes
 0x007a9658,g_mapDirSavedMulti,std::string,identified,"Static string ""Save\Multi"" (map type 4). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x0069eec8,texts::kInvalidDirectory,char[],identified,"String ""Invalid directory"" (CMapSelectDialog::SetCurrentMap's ASSERT). Declared in src/s3re/game/texts.h; used by map_select_set_current.cpp."
 0x0069a4d0,texts::kBannerFile,char[],identified,"String ""Banner\Banner.png"" Declared in src/s3re/game/texts.h; used by lobby_dialog_banner.cpp."
+0x0069a490,texts::kLobbyWrongPassword,char[],identified,"String ""Das Passwort stimmte nicht"" (CLobbyDialog::ProcessStatusMessages' message boxes). Declared in src/s3re/game/texts.h; used by lobby_dialog_status.cpp."
+0x0069a460,texts::kLobbyGroupChangeFailed,char[],identified,"String ""Der Wechsel in die Gruppe hat nicht geklappt"" (CLobbyDialog::ProcessStatusMessages' message boxes). Declared in src/s3re/game/texts.h; used by lobby_dialog_status.cpp."
+0x0069a430,texts::kLobbyChatRefused,char[],identified,"String ""Der angewählte Spieler wollte nicht quatschen"" (CLobbyDialog::ProcessStatusMessages' message boxes). Declared in src/s3re/game/texts.h; used by lobby_dialog_status.cpp."
+0x0069a400,texts::kLobbyChatFailed,char[],identified,"String ""Es gab Probleme mit dem Aufbau des PrivateChat"" (CLobbyDialog::ProcessStatusMessages' message boxes). Declared in src/s3re/game/texts.h; used by lobby_dialog_status.cpp."

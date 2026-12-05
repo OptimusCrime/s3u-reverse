@@ -1634,4 +1634,8 @@ inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessa
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
 // r20-part2
 inline constexpr GameText kBannerFile{0x69a4d0};  // "Banner\Banner.png" (CLobbyDialog::LoadBanner)
+inline constexpr GameText kLobbyWrongPassword{0x69a490};     // "Das Passwort stimmte nicht"
+inline constexpr GameText kLobbyGroupChangeFailed{0x69a460};  // "Der Wechsel in die Gruppe hat nicht geklappt"
+inline constexpr GameText kLobbyChatRefused{0x69a430};        // "Der angewählte Spieler wollte nicht quatschen"
+inline constexpr GameText kLobbyChatFailed{0x69a400};         // "Es gab Probleme mit dem Aufbau des PrivateChat"
 }  // namespace s3re::game::texts

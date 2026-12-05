@@ -614,3 +614,8 @@ LOGBOOK session entry).
   read). UpdatePrivateChatSlots does not mirror the unwinding of its
   temporaries (26 EH states; only an out-of-memory in the text copies
   could throw).
+- **CLobbyDialog::ProcessStatusMessages 0x4482d0 and OnJoinGame 0x4435f0
+  (r20-part2):** the message-box strings take uninitialized allocator
+  bytes in the original (ours 0; freed before return). The unwinding of
+  their locks, groups and strings is not mirrored (only an out-of-memory
+  could throw).

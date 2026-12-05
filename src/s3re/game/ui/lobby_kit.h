@@ -15,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace s3re::game::ui::lobby {
@@ -74,10 +75,15 @@ Dword CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
 // (docs/reimplementation_notes.md, "Uninitialized stack data").
 enum class EmptyStart { kTidy, kDefault };
 
-// s = string(string(""), 0, -1): string(const char*) 0x407a50 into a
-// temporary, its copy 0x4078a0, assign 0x401d60, both temporaries freed
-// (the `if ("")` of the inlined null check is always taken).
-inline void BuildEmpty(String* s, EmptyStart start) {
+// s = string(string(text), 0, -1) as the compiler inlines it: s starts
+// empty (`start`); when `text` is not null, a temporary holds the text
+// (`kConstruct`: string(const char*) 0x407a50; `kAssign`: _Tidy(false)
+// and assign(text, strlen) 0x4021c0), a second one copies it (0x4078a0
+// (x, 0, -1)), s = that copy (assign(x, 0, npos) 0x401d60), both
+// temporaries freed (_Tidy(true), the copy first).
+enum class TextTemp { kConstruct, kAssign };
+
+inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp temp) {
     const std::uint8_t allocator = 0;
     if (start == EmptyStart::kTidy) {
         s->allocator = allocator;
@@ -85,17 +91,28 @@ inline void BuildEmpty(String* s, EmptyStart start) {
     } else {
         msvc6::String_Default(s, nullptr, &allocator);
     }
-    const char* const empty = texts::kEmpty.c_str();
-    if (empty == nullptr) {
+    if (text == nullptr) {
         return;
     }
-    String text;
-    msvc6::String_FromText(&text, nullptr, empty, &allocator);
+    String held;
+    if (temp == TextTemp::kConstruct) {
+        msvc6::String_FromText(&held, nullptr, text, &allocator);
+    } else {
+        held.allocator = allocator;
+        msvc6::String_Tidy(&held, nullptr, 0);
+        msvc6::String_AssignChars(&held, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+    }
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &text, 0, kAllChars, &allocator);
+    msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
     msvc6::String_AssignSubstr(s, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&text, nullptr, 1);
+    msvc6::String_Tidy(&held, nullptr, 1);
+}
+
+// s = string(string(""), 0, -1) (the `if ("")` of the inlined null check
+// is always taken).
+inline void BuildEmpty(String* s, EmptyStart start) {
+    BuildText(s, texts::kEmpty.c_str(), start, TextTemp::kConstruct);
 }
 
 // The inlined destructor: erase(0, npos) 0x407b10, _Tidy(true).

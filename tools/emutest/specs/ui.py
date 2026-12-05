@@ -7004,3 +7004,117 @@ SPECS += [
          globals=null_string_count, callees=UPC_CALLEES, virtuals={0x0c: (3, {0: 4, 2: 4})},
          virtual_effects={0x0c: gv_find_effect}),
 ]
+
+# -- r20-part2: CLobbyDialog::ProcessStatusMessages (lobby_dialog_status.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000, its vbptr (+4) ->
+# a vbtable at +0x6000 ([1] = 0x40), slot ids +0x5e70.. random. Probed:
+# the lock, TakeStatusMessage (writes kind 1..7, value 0/3/6/random, id one
+# of the slots' or random; false now and then, which ends the loop),
+# ShowMessageBox (the text by contents), TextAddress (a game text or 0),
+# insertAt (index and the message's words) and PostCommand.
+def psm_world(rng, pool, args):
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4)] + \
+        [(0x5e70 + 4 * k, rng.getrandbits(32), 4) for k in range(3)]
+
+
+def _psm_take(machine, ecx, args, h):
+    if h % 4 == 0:
+        return 0x100
+    kind = 1 + (h >> 4) % 7
+    value = (0, 0, 3, 6, (h >> 20) & 0xFFFFFFFF)[(h >> 8) % 5]
+    slot = (h >> 12) % 4
+    ident = int.from_bytes(machine.guest_read(WORLD_BASE + 0x5e70 + 4 * slot, 4), "little") if slot < 3 \
+        else (h >> 40) & 0xFFFFFF
+    machine.guest_write(args[0], struct.pack("<III", kind, value, ident))
+    return 0x101
+
+
+PSM_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00452510: (1, "thiscall", "probe", _psm_take, lambda m, ecx, a: ()),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490)[h % 2]),
+    0x0044e080: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[1], 12))),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_ProcessStatusMessages", 0x004482d0, "thiscall", [], eax_mask=0xff, presets=psm_world,
+         globals=null_string_count, callees=PSM_CALLEES),
+]
+
+# -- r20-part2: CLobbyDialog::OnJoinGame (lobby_dialog_join_game.cpp). The
+# dialog at world 0 (vbptr +4 -> vbtable at +0x6000, [1] = 0x40), the game
+# list's data at +0x8000 (0..3 groups; +0x68 / +0x6c the build's
+# (g_buildInfo set to 0x11 / 0x22) or not, +0x70, +0x74, +0x80 small), the
+# shared data at +0x2000 (busy byte +0x14). g_config's Amazons byte random.
+# CGroup() and ~CGroup probed (the group code has its own specs); operator= probed, copying
+# +0x68..+0x83 from the source; GetOwnPlayer writes the id (+8) read by
+# Folded_GetMember8, ~CPlayer probed; PromptForCD answers "" or "x" (a
+# buffer at +0x3001); the message box and RequestJoinLobbyGame texts by
+# contents.
+JG_LIST = 0x8000
+
+
+def jg_world(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4), (0xc8, WORLD_BASE + 0x2000, 4),
+           (0x2014, rng.choice([0, 0, 1]), 1), (0x5dcc, WORLD_BASE + JG_LIST, 4)]
+    length = rng.choice([0, 1, 2, 3])
+    out += [(0x5dd0, length, 4), (0x5dd8, length, 4)]
+    for g in range(3):
+        at = JG_LIST + 0x11c * g
+        good = rng.random() < 0.8
+        out += [(at + 0x68, 0x11 if good else rng.getrandbits(32), 4), (at + 0x6c, 0x22 if good else 7, 4),
+                (at + 0x70, rng.choice([0, 1, 2, 3]), 4), (at + 0x74, rng.choice([2, 2, 0, 1]), 4),
+                (at + 0x80, rng.choice([0, 0, 1, 2]), 4)]
+    return out
+
+
+def jg_globals(rng, pool, args):
+    return [(0x007a8000, 0x11, 4), (0x007a8004, 0x22, 4), (0x007a7af0 + 0x158, rng.choice([0, 1]), 1)] + \
+        null_string_count(rng, pool, args)
+
+
+def _jg_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x68, machine.guest_read(args[0] + 0x68, 0x1c))
+    return ecx
+
+
+def _jg_own_player(machine, ecx, args, h):
+    machine.guest_write(args[0] + 8, struct.pack("<I", (0, 5)[h % 2]))
+    return args[0]
+
+
+def _jg_prompt(machine, ecx, args, h):
+    if h % 3:
+        machine.guest_write(WORLD_BASE + 0x3000, b"\0x\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + 0x3001, 1, 1))
+    else:
+        machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+JG_CALLEES = {
+    0x005da750: (0, "thiscall", "this"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x005db590: (1, "thiscall", "this", _jg_assign, lambda m, ecx, a: (a[0],)),
+    0x005dd3b0: (1, "thiscall", "probe", _jg_own_player, lambda m, ecx, a: ()),
+    0x005da200: (0, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490)[h % 2]),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00497040: (3, "thiscall", "probe", _jg_prompt, lambda m, ecx, a: (a[1], a[2])),
+    0x00467e00: (2, "thiscall", "probe", None,
+                 lambda m, ecx, a: (m.guest_read(a[0] + 0x68, 0x1c), lobby_string_contents(m, a[1]))),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnJoinGame", 0x004435f0, "thiscall", [anything, one_of(0, 1, 2, 3, 0xFFFFFFFF)],
+         presets=jg_world, globals=jg_globals, callees=JG_CALLEES, cover_until=0x00443d0d,
+         exempt_blocks=(0x00443ae3,)),  # the null branch of the inlined compare with ""
+]
