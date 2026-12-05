@@ -32,21 +32,14 @@ net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
 bytes, the FTP thread, console startup, CMenuSharedData requests,
 CNetThread / CNetSession correction loops. Left original on purpose:
 CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-**Round 20 merged (session 66).** Left: 18 classified game functions
-(`python tools/round_groups.py` or the inventory), the hardest ones:
-Menus::CNetThread::vf09 0x45f4c0, the FTP thread's Run 0x465520 (+ tail
-0x465e2d), CMainMenu ctor 0x474010; CLobbySession Login 0x5c50a0,
-RunChatCommand 0x5c67a0 (~2000 instructions), 0x5c8630, 0x5c8e50,
-AddChatMessage 0x5cbd00, the handlers vf30/15/16/07/08/28_sub48; the
-protocol receive loop 0x6075b0 and its parsers 0x6079d0 / 0x6081b0 (do
-the parsers first). Unverified: CLobbyManager::Update 0x4532f0 (spec
-passes; needs an in-process test), CNetBounceThread::Step 0x46f6f0
-(needs a whole-game replay). **Round 21 running:** four agents in `../wt-r21-part1..4`
-(branches `wip/r21-part1..4`, from 37226c2): part1 menu net vf09 / FTP
-Run / CMainMenu ctor, part2 Login / RunChatCommand / 0x5c8630 / 0x5c8e50 /
-AddChatMessage, part3 the six sub48 handlers, part4 the protocol parsers
-and receive loop + CLobbyManager::Update's in-process test. Agents must
-not spawn helpers (user caps the total at 5).
+**Round 21 merged (session 66): every game function has a hook.** Left
+unverified on purpose: CNetBounceThread::Step 0x46f6f0 (needs a
+whole-game replay). The network/lobby rounds are done. Next: the cleanup
+phase (user, 2026-12-03): the full evidence set (full `--test` twice,
+`run.py --full`, `--self-test`, whole-game checks, call counts) on the
+round-20/21 code, then the backlog (`TODO.md`); ask the user what comes
+after (e.g. the remaining `identified` compiler / trivial rows, specs for
+the lobby code that has in-process tests only, Phase 2 planning).
 Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
@@ -128,6 +121,35 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-05/06 (66, part 3): round 21 (four agents), merged; two test fixes
+
+From 37226c2 on the last 18 classified game functions + CLobbyManager::
+Update's in-process test; no helper agents this time. All verified:
+part1 3 (Menus::CNetThread::Step was vf09, CFTPThread::Main was
+Menu_sub_465520 + tail folded, CMainMenu ctor), part2 5 (CLobbySession
+IgnorePlayer, ToggleChatLog, AddChatMessage, GetPatchInfos (was Login: no
+serial handling), RunChatCommand), part3 6 (the last sub48 handlers:
+OnRemovePlayerFromGroup, OnChatMessage / 2, OnAddGroupToGroup / 2,
+OnResult), part4 3 + 1 (CLobbyProtocol FilterReceivedBlock /
+HandleBlockMessages / ReceiveData with specs; CLobbyManager::Update now
+verified; protocol::CheckFailed frees its strings while unwinding, as the
+original). Most have in-process evidence only (C++ EH frames). Merge fix:
+part3 still used LobbySession::unk170 (renamed ignoredPlayers by part2).
+Full `--test` on the merge: 2077/2078; fixed afterwards:
+- GamePlayerSetupReadNetData (2ec8381): our ReadNetPlayerData (r18)
+  destroyed its locals in `__except` filters (search phase), before the
+  inner CheckFailed frame's `__finally`; now `__try/__finally` like the
+  original's unwind actions. Same pattern elsewhere (backlog evidence.md).
+- LobbyVectorMembers (cbb00b3): its assign case let `filled` exceed
+  `capacity`, so both versions overflowed a real game heap block (crash in
+  malloc 0x628a8c when run alone, 0xc0000005 at shutdown in larger runs);
+  `filled` is now kept within capacity. The launcher prints S3.EXE's raw
+  exit code when a test run exits nonzero (055add1).
+Evidence: Debug + Release build; full `--test` 2077/2078 before the fixes;
+after them the agents' filtered runs: "GamePlayerSetup|NetHelp|Lobby|
+Protocol" 331/331, "Lobby" 303/303 with exit code 0. 14,599 verified
+(86.85 % excluding the platform library).
 
 ### 2026-12-05 (66, part 2): round 20 (five agents), merged
 

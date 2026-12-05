@@ -400,3 +400,16 @@ cast within ~8 tiles of the map edge (kept).
   uninitialized frame bytes, so a test must mask those heap bytes).
   r19-part7 did CUDPSession::Receive 0x5ee5d0 (net/lobby_udp_receive.cpp).
 - CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
+
+- Destructors run inside `__except` filters (search phase) give the wrong
+  free order whenever an inner frame has a `__finally` (found with
+  ReadNetPlayerData, round 21): net/lobby_game_description.cpp
+  (AppendFields), framework/directx_netsession*.cpp,
+  directx_play_players.cpp, msvc6/crt_eh_vector.cpp. Check each against
+  the original's unwind map; use `__try/__finally` + AbnormalTermination.
+- Tests that run real operator new must keep vector `filled` within
+  `capacity` (LobbyVectorMembers overflowed a real heap block, round 21);
+  audit other vector tests for the same.
+- Lobby code with in-process evidence only (rounds 20/21, C++ EH frames):
+  emulator specs if the harness learns C++ throw/catch and mirrored
+  frames; no whole-game check reaches the lobby.
