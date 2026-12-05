@@ -654,6 +654,10 @@ add_library(s3re SHARED
     game/net/lobby_message18_lists.cpp
     game/net/lobby_get_servers.cpp
     game/net/lobby_group_players.cpp
+    game/net/lobby_remove_player.cpp
+    game/net/lobby_chat_received.cpp
+    game/net/lobby_add_group.cpp
+    game/net/lobby_result.cpp
     game/net/lobby_own_player.cpp
     game/net/lobby_logon_to_server.cpp
     game/net/lobby_create_group.cpp
