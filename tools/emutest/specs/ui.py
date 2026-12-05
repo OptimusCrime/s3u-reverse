@@ -7118,3 +7118,43 @@ SPECS += [
          presets=jg_world, globals=jg_globals, callees=JG_CALLEES, cover_until=0x00443d0d,
          exempt_blocks=(0x00443ae3,)),  # the null branch of the inlined compare with ""
 ]
+
+# -- r20-part2: CLobbyDialog::OnSendChat (lobby_dialog_send_chat.cpp). The
+# dialog at world 0 (shared data +0xc8 -> +0x2000). Probed: the lock,
+# GetStateGroup (writes the result's byte +0x28: 0 or 1), ~CGroup, the edit
+# control's GetText (an empty text or "hi" in a buffer at +0x3001 with
+# reference count 0, 1 or 0xff), SetText and SendGroupChat (texts by contents). EAX is not
+# compared (what the last _Tidy left; a handler slot).
+def _osc_state_group(machine, ecx, args, h):
+    machine.guest_write(args[0] + 0x28, bytes([h % 3 != 0]))
+    return args[0]
+
+
+def _osc_get_text(machine, ecx, args, h):
+    if h % 3:
+        machine.guest_write(WORLD_BASE + 0x3000, b"\0hi\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + 0x3001, 2, 2))
+    else:
+        machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+OSC_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00452390: (2, "thiscall", "probe", _osc_state_group, lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x00418a10: (1, "thiscall", "probe", _osc_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x00454140: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnSendChat", 0x00443de0, "thiscall", [anything], eax_mask=0,
+         presets=lambda rng, pool, args: [(0xc8, WORLD_BASE + 0x2000, 4)], globals=null_string_count,
+         callees=OSC_CALLEES, cover_until=0x004440c5,
+         # Exempt: the null branch of "", the _Eos after erase(0, npos), and the
+         # temporary's count decrement (erase 0x407b10 split it before).
+         exempt_blocks=(0x00443f13, 0x00444096, 0x00443ede, 0x00443ee2)),
+]
