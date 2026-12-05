@@ -604,6 +604,7 @@ add_library(s3re SHARED
     game/net/lobby_logon_to_server.cpp
     game/net/lobby_create_group.cpp
     game/net/lobby_open_private_chat.cpp
+    game/net/lobby_session_construct.cpp
 
     # game/sound/: the sound data (CSoundData, the SND files)
     game/sound/sound_data.cpp

@@ -1639,4 +1639,12 @@ inline constexpr GameText kIBelowLength{0x7a234c};  // "i < length"
 inline constexpr GameText kLpPlayerIsNull{0x7a20b0};  // "lpPlayer == NULL" (their ASSERT)
 inline constexpr GameText kLogClanLogon{0x7a20c4};    // "CLAN-logon: %i %s"
 
+// r20-part5: CLobbySession::CLobbySession (0x5c4930)
+inline constexpr GameText kLpGuard{0x7a1880};         // "lpGuard" (ThrowOutOfMemory)
+inline constexpr GameText kLpHelperThread{0x7a1844};  // "lpHelperThread" (ThrowOutOfMemory)
+inline constexpr GameText kLogSocketInitFailed{0x7a1860};  // "LOB: Fehler beim SocketInit %i"
+
+// r20-part5: CLobbySession::GetLobbyServer (0x5c5730)
+inline constexpr GameText kGetLobbyServer{0x7a1a3c};  // "LobbyClient::CLobbySession::GetLobbyServer"
+
 }  // namespace s3re::game::texts
