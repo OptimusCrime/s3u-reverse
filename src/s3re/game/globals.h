@@ -362,6 +362,9 @@ inline constexpr GameGlobal<GameConfig> g_config{0x7a7af0};
 // "Save\Multi"; empty or ending in a backslash). CLogicThread::SaveGame
 // builds its paths from it; the tests point it at a temporary folder.
 inline constexpr GameGlobal<msvc6::String> g_gameFolder{0x7a7c80};
+// "Saved Game" (a static string, StaticInit_7a8f38 0x45eea0): the map name
+// of a loaded game in a lobby game's description (CreateSession 0x4611e0).
+inline constexpr GameGlobal<msvc6::String> g_savedGameName{0x7a8f38};
 // The game's version x100 (0xa0: 1.60), written as the savegame version.
 inline constexpr GameGlobal<std::int32_t> g_versionNumber{0x6970f0};
 // The game's DirectPlay application GUID (the sessions' guidApplication;

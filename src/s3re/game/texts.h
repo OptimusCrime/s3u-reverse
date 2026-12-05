@@ -1669,4 +1669,9 @@ inline constexpr GameText kFtpNoProblems{0x69c018};  // "No problems so far"
 inline constexpr GameText kFtpStartDownloading{0x69c03c};  // "FTP: Start downloading file %s"
 inline constexpr GameText kFtpThreeStrings{0x69c02c};  // "FTP: %s %s %s"
 inline constexpr GameText kNetCaughtDPlayException{0x69bccc};  // "NET: Caught DPlay-Exception "
+inline constexpr GameText kNetCreateSessionBegin{0x69bcec};  // "NET: CreateSession begin"
+inline constexpr GameText kNetLobbyGamePassword{0x69bc40};  // "ein13password" (the lobby games' DirectPlay password)
+inline constexpr GameText kNetClanCreate{0x69bbd8};  // "CLAN-Create %i %s"
+inline constexpr GameText kNetLeaveCreateSession{0x69bca0};  // "NET: Leave CreateSession with result %x: %s"
+inline constexpr GameText kBackslashText{0x6994d8};  // "\\"
 }  // namespace s3re::game::texts

@@ -616,3 +616,9 @@ LOGBOOK session entry).
   description) into the shared data +0xcc; ours copies zeros for the
   leftovers (the same overlap otherwise). Exceptions other than
   CDirectPlayException* don't destroy the local vectors (no unwinding).
+- r20-part3 (net): Menus::CNetThread::CreateSession 0x4611e0
+  (net/menu_net_thread_create.cpp): the fresh session description copied
+  into the thread's +0x74..+0xbf holds the original's stack leftovers
+  (ours zeros); OpenGame's flag argument carries register leftovers above
+  its low byte (ours zeros); no unwinding for other exceptions than
+  CDirectPlayException*.
