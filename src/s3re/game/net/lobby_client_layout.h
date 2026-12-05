@@ -158,8 +158,14 @@ struct LobbySession {
     std::uint8_t groups11c[0x1c]; // +0x11c WCValSortedVector<CGroup> (returned by 0x5c6150)
     std::uint8_t privateChats[0x1c];  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
     std::uint8_t chatMessages[0x1c];  // +0x154 WCValOrderedVector<CChatMessage>
-    std::uint8_t unk170[0x1c];        // +0x170 WCValSortedVector<unsigned int>
+    std::uint8_t ignoredPlayers[0x1c];  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
     std::uint8_t statusList[0x1c];  // +0x18c a Watcom value list of Triples (+8 its last link)
+    msvc6::String unk1a8;           // +0x1a8
+    std::uint8_t unk1b8[0x1c];      // +0x1b8 a string vector
+    std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
+    std::uint8_t pad1d5[3];
+    std::uint8_t chatLog[0x58];     // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
+    std::uint8_t chatBacklog[0x1c]; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 };
 static_assert(offsetof(LobbySession, lock) == 0x4c);
 static_assert(offsetof(LobbySession, connection) == 0x54);
@@ -169,6 +175,10 @@ static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
 static_assert(offsetof(LobbySession, groups11c) == 0x11c);
 static_assert(offsetof(LobbySession, privateChats) == 0x138);
 static_assert(offsetof(LobbySession, statusList) == 0x18c);
+static_assert(offsetof(LobbySession, ignoredPlayers) == 0x170);
+static_assert(offsetof(LobbySession, chatLogEnabled) == 0x1d4);
+static_assert(offsetof(LobbySession, chatLog) == 0x1d8);
+static_assert(offsetof(LobbySession, chatBacklog) == 0x230);
 
 // LobbyClient::priv::CHelperThread (the part before its virtual bases;
 // vbtable 0x65d00c: CThread at +0x18, CMessageQueue at +0x44). Its

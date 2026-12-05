@@ -1676,6 +1676,14 @@ inline constexpr GameText kGetLobbyServer{0x7a1a3c};  // "LobbyClient::CLobbySes
 inline constexpr GameText kSlash{0x69c014};  // "/" (the chat command prefix in SendChatMessage; the FTP path separator in CFTPThread)
 inline constexpr GameText kChatSpaceRun{0x7a1a88};       // "     " (five spaces)
 
+// r21-part2: CLobbySession::IgnorePlayer (0x5c8630, net/lobby_ignore_player.cpp)
+inline constexpr GameText kLogIgnoringPlayer{0x7a1c00};      // "LOBBY: Ignoring Player %s"
+inline constexpr GameText kLogIgnoringPlayerFlag{0x7a1be0};  // "LOBBY: Ignoring Player %s %i"
+inline constexpr GameText kLogIgnoringPlayerId{0x7a1bc0};    // "LOBBY: Ignoring Player %i %s %i"
+inline constexpr GameText kIgnoringAllFrom{0x7a1b98};        // "Ignoring all chat messages from player "
+inline constexpr GameText kNoLongerIgnoring{0x7a1b68};       // "No longer ignoring chat messages from player "
+inline constexpr GameText kIgnorePlayerPrefix{0x7a1b58};     // "Ignore: Player "
+
 // r20-part1: GameConfig::ParseCommandLine 0x410da0 (console_config_command_line.cpp)
 inline constexpr GameText kOptionMesse{0x697508};    // "-messe"
 inline constexpr GameText kOptionMouse{0x697500};    // "-mouse"
