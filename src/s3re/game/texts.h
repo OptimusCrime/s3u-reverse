@@ -1683,6 +1683,18 @@ inline constexpr GameText kLogIgnoringPlayerId{0x7a1bc0};    // "LOBBY: Ignoring
 inline constexpr GameText kIgnoringAllFrom{0x7a1b98};        // "Ignoring all chat messages from player "
 inline constexpr GameText kNoLongerIgnoring{0x7a1b68};       // "No longer ignoring chat messages from player "
 inline constexpr GameText kIgnorePlayerPrefix{0x7a1b58};     // "Ignore: Player "
+// r21-part2: the chat log, AddChatMessage 0x5cbd00 / ToggleChatLog 0x5c8e50 (net/lobby_chat_log.cpp)
+inline constexpr GameText kChatNone{0x7a1ca0};          // "None" (a chat line's group / sender before they are known)
+inline constexpr GameText kChatLogFile{0x7a1c7c};     // "Chatlog.txt"
+inline constexpr GameText kNewChatSession{0x7a1c6c};  // "New Chatsession"
+inline constexpr GameText kServerName{0x7a1c44};      // "[Server]" (the sender of a line with sender id 0)
+inline constexpr GameText kSpaceBracket{0x7a1c40};    // " ["
+inline constexpr GameText kBracketSpace{0x7a1c3c};    // "] "
+inline constexpr GameText kPidName{0x7a1c50};         // "[PID %u]"
+inline constexpr GameText kBacklogStart{0x7a1c5c};    // "Backlog start: "
+inline constexpr GameText kBacklogEnd{0x7a1c30};      // "Backlog end"
+inline constexpr GameText kChatLogOff{0x7a1c88};      // "Chat log deactivated"
+inline constexpr GameText kChatLogOn{0x7a1c1c};       // "Chat log activated"
 
 // r20-part1: GameConfig::ParseCommandLine 0x410da0 (console_config_command_line.cpp)
 inline constexpr GameText kOptionMesse{0x697508};    // "-messe"
