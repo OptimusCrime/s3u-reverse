@@ -609,3 +609,10 @@ LOGBOOK session entry).
 - r20-part3 (net): the CFTPThread constructors 0x464a10 / 0x464df0
   (net/ftp_thread_construct.cpp) don't unwind their bases, members and
   local strings when a callee throws.
+- r20-part3 (net): Menus::CNetThread::RefreshSessionLists 0x461f60
+  (net/menu_net_thread_sessions.cpp): when the selected session is
+  reset, the original copies a fresh description whose words 1..19 are
+  its own stack leftovers (words 4.. of the first one: the enumeration's
+  description) into the shared data +0xcc; ours copies zeros for the
+  leftovers (the same overlap otherwise). Exceptions other than
+  CDirectPlayException* don't destroy the local vectors (no unwinding).

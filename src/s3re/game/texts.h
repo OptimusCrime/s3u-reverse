@@ -1668,4 +1668,5 @@ inline constexpr GameText kFtpSlash{0x69c014};  // "/"
 inline constexpr GameText kFtpNoProblems{0x69c018};  // "No problems so far"
 inline constexpr GameText kFtpStartDownloading{0x69c03c};  // "FTP: Start downloading file %s"
 inline constexpr GameText kFtpThreeStrings{0x69c02c};  // "FTP: %s %s %s"
+inline constexpr GameText kNetCaughtDPlayException{0x69bccc};  // "NET: Caught DPlay-Exception "
 }  // namespace s3re::game::texts

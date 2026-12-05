@@ -3550,3 +3550,83 @@ SPECS += [
          [one_of(WORLD_BASE + 0x200), anything, anything, one_of(0, 1, 2)],
          presets=r20p3_ftp_world, callees=R20P3_FTP_BASES, exempt_blocks=R20P3_FTP_FILE_DEAD),
 ]
+
+
+# -- r20-part3: Menus::CNetThread::RefreshSessionLists 0x461f60
+# (menu_net_thread_sessions.cpp). The thread at world 0 (+0x44 the shared
+# data at 0x400, +0xe0 the password string, its text at 0x300), the shared
+# session list's vtable FAKE_VTABLE-like at 0x200 (slot 3 the find), the
+# player pointers at 0x800. The
+# vector constructors, operations and destructors, the DirectPlay calls and
+# the lock are probes (the stack vectors filled by their effects); the
+# strings and Init_5bb040 run as code. The calls do not throw, so the catch
+# blocks are exempt (the in-process tests throw CDirectPlayExceptions).
+# The local session list has no block here (its destruction lies in the
+# row 0x46241f; the in-process tests give it elements).
+# ignore_bytes: the reset copies a fresh description whose words 1..19 are
+# the original's stack leftovers into the selected session (+0xcc).
+def _r20p3_vector(machine, address, capacity, grow, data=0, filled=0):
+    machine.guest_write(address, struct.pack("<7I", 0, 0, data, capacity, filled, filled, grow))
+
+
+def _r20p3_list_ctor(machine, ecx, args, h):
+    _r20p3_vector(machine, ecx, args[0], args[1])
+
+
+def _r20p3_result(machine, ecx, args, h):
+    _r20p3_vector(machine, args[0], 3, 4)
+    return args[0]
+
+
+def _r20p3_find(machine, ecx, args, h):
+    return 0 if h % 3 == 0 else 1 + h % 7
+
+
+def r20p3_sessions_world(rng, pool, args):
+    out = [(0x44, WORLD_BASE + 0x400, 4), (0x48, rng.getrandbits(32), 4), (0xe4, 0, 4),
+           (0x408, rng.choice([0, 1, 2, 2, 3, 3, 3, 3, 4, 5, 6]), 4),
+           (0x470, 0 if rng.random() < 0.8 else 1 + rng.randrange(255), 1),
+           (0x434, FAKE_VTABLE, 4), (0x448, 0 if rng.random() < 0.25 else 1 + rng.randrange(5), 4),
+           (0x478, 0x90000, 4), (0x520, 0, 4), (0x524, 0, 4), (0x528, 0, 4),
+           (0x458, WORLD_BASE + 0x800, 4), (0x464, rng.randrange(9), 4)]
+    if rng.random() < 0.5:
+        n = rng.randrange(12)
+        out += [(0xe4, WORLD_BASE + 0x301, 4)] + [(0x301 + k, 0x61 + rng.randrange(26), 1) for k in range(n)]
+        out += [(0x301 + n, 0, 1)]
+    for i in range(8):
+        if rng.random() >= 0.25:
+            out += [(0x800 + 4 * i, WORLD_BASE + 0xa00 + 8 * i, 4), (0xa00 + 8 * i, FAKE_VTABLE, 4)]
+        else:
+            out += [(0x800 + 4 * i, 0, 4)]
+    return out
+
+
+_R20P3_STACK1 = lambda m, ecx, a: (_stack_or(a[0]),)
+R20P3_SESSIONS_CALLEES = {
+    0x00462cf0: (2, "thiscall", "this", _r20p3_list_ctor),                 # WCVectorBase<CRunningSession>
+    0x00462c70: (2, "thiscall", "this", lambda m, ecx, a, h: _r20p3_vector(m, ecx, a[0], a[1])),
+    0x004672d0: (0, "thiscall", "probe"),                                  # CMenuSharedData::GetLock
+    0x0060da00: (1, "thiscall", "probe"),                                  # Win32::CLock::CLock
+    0x0060da20: (0, "thiscall", "probe"),
+    0x005bbd60: (22, "thiscall", "probe", _r20p3_result,
+                 lambda m, ecx, a: (_stack_or(a[0]), *a[1:])),             # CDirectPlay::EnumSessions
+    0x005bbfe0: (2, "thiscall", "probe", _r20p3_result,
+                 lambda m, ecx, a: (_stack_or(a[0]), _stack_or(a[1]),
+                                    m.guest_read(a[1], 4) + m.guest_read(a[1] + 16, 8) if a[1] else b"")),
+    0x00463bc0: (1, "thiscall", "probe"), 0x00463b80: (1, "thiscall", "probe", None, _R20P3_STACK1),
+    0x00463730: (0, "thiscall", "probe"), 0x00461c00: (2, "thiscall", "probe"),
+    0x00468200: (1, "thiscall", "probe"), 0x00437fe0: (1, "thiscall", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00462f10: (0, "thiscall", "probe"),
+    0x00429a00: (1, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"),
+    0x004639c0: (1, "thiscall", "probe"), 0x0061e4ef: (1, "cdecl", "probe"),
+}
+# The first catch block (0x4620a2..0x462123; 0x462127.. and 0x46241f.. are
+# rows of their own, re/false_starts.tsv).
+R20P3_SESSIONS_CATCH = (0x004620a2, 0x00462116, 0x0046211e)
+
+SPECS += [
+    Spec("MenuCNetThread_RefreshSessionLists", 0x00461f60, "thiscall", [],
+         presets=r20p3_sessions_world, callees=R20P3_SESSIONS_CALLEES,
+         virtuals={0x0: 1, 0xc: (3, {}, {"masks": {2: 0}})}, virtual_effects={0xc: _r20p3_find},
+         exempt_blocks=R20P3_SESSIONS_CATCH, ignore_bytes=tuple(range(0x4d0, 0x51c))),
+]

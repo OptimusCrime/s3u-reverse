@@ -1792,3 +1792,5 @@ address,name,type,status,notes
 0x0069c018,texts::kFtpNoProblems,char[],identified,"String ""No problems so far"". Declared in src/s3re/game/texts.h; used by ftp_thread_construct.cpp."
 0x0069c03c,texts::kFtpStartDownloading,char[],identified,"String ""FTP: Start downloading file %s"". Declared in src/s3re/game/texts.h; used by ftp_thread_construct.cpp."
 0x0069c02c,texts::kFtpThreeStrings,char[],identified,"String ""FTP: %s %s %s"". Declared in src/s3re/game/texts.h; used by ftp_thread_construct.cpp."
+0x0069bccc,texts::kNetCaughtDPlayException,char[],identified,"String ""NET: Caught DPlay-Exception "". Declared in src/s3re/game/texts.h; used by src/s3re/game/net/menu_net_thread_sessions.cpp."
+0x006573ec,vtables::kWCSortedVectorBase_CRunningSession,vtable,identified,"vtable of WCSortedVectorBase<DirectX::CRunningSession> (RTTI); EnumSessions' result as the base before ~WCBareVectorBase 0x463730. Declared in src/s3re/game/vtables.h; used by menu_net_thread_sessions.cpp (0x461f60)."
