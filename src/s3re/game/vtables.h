@@ -258,6 +258,7 @@ inline constexpr std::uint32_t kCentrumCheckAgent = 0x65a5c0;        // CCentrum
 inline constexpr std::uint32_t kWCExcept = 0x655438;                    // WCExcept (base of the containers)
 inline constexpr std::uint32_t kWCIsvListBase = 0x655fa4;               // WCIsvListBase
 inline constexpr std::uint32_t kWCIterExcept = 0x656a38;                // WCIterExcept (base of the iterators)
+inline constexpr std::uint32_t kStringDictIter = 0x658118;              // WCValSkipListDictIter<int, String>
 inline constexpr std::uint32_t kWCIsvSListBase_CScreenElementP = 0x655bc4;  // WCIsvSListBase<WCNIsvSLink<CScreenElement*>>
 inline constexpr std::uint32_t kWCIsvSListBase_bool = 0x655be0;            // WCIsvSListBase<WCNIsvSLink<bool>>
 inline constexpr std::uint32_t kWCValListBase_bool = 0x655bec;             // WCValListBase<bool, WCIsvSListBase<..>, ..>

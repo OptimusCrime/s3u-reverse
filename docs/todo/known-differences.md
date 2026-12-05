@@ -647,3 +647,8 @@ LOGBOOK session entry).
   unused, like the original. A string allocation failing inside it is not
   covered by the in-process test (it faults inside a recording stub); only
   the vectors' blocks fail there.
+- **CGameSetupDialog::UpdateControls 0x488dc0 (r20-part4):** the
+  temporaries' allocator bytes come from unwritten frame bytes (esp+0x12,
+  +0x13); ours 0. The inlined Watcom index checks of the unchanged-count
+  path are made through PtrVector_Index (the empty error hook 0x59f200
+  calls left out). EAX left over; ours 0.
