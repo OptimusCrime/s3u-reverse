@@ -41,8 +41,12 @@ AddChatMessage 0x5cbd00, the handlers vf30/15/16/07/08/28_sub48; the
 protocol receive loop 0x6075b0 and its parsers 0x6079d0 / 0x6081b0 (do
 the parsers first). Unverified: CLobbyManager::Update 0x4532f0 (spec
 passes; needs an in-process test), CNetBounceThread::Step 0x46f6f0
-(needs a whole-game replay). Next: round 21 on these (fewer agents: 2-4;
-tell them not to spawn helper agents: the user caps the total at 5).
+(needs a whole-game replay). **Round 21 running:** four agents in `../wt-r21-part1..4`
+(branches `wip/r21-part1..4`, from 37226c2): part1 menu net vf09 / FTP
+Run / CMainMenu ctor, part2 Login / RunChatCommand / 0x5c8630 / 0x5c8e50 /
+AddChatMessage, part3 the six sub48 handlers, part4 the protocol parsers
+and receive loop + CLobbyManager::Update's in-process test. Agents must
+not spawn helpers (user caps the total at 5).
 Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
