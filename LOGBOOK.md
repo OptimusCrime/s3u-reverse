@@ -32,14 +32,18 @@ net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
 bytes, the FTP thread, console startup, CMenuSharedData requests,
 CNetThread / CNetSession correction loops. Left original on purpose:
 CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-**Full evidence run done (session 66, 2026-12-05), all clean. Round 20
-running:** five agents (user: at most 5) in worktrees
-`../wt-r20-part1..5` (branches `wip/r20-part1..5`, from a74409f) on the
-109 classified game functions, split by address (part1 console /
-GameSettings / lobby dialog ctors 20, part2 lobby dialog handlers /
-CLobbyManager / CMenuSharedData 20, part3 Menus::CNetThread / FTP /
-CNetThread 20, part4 netdialogs 19, part5 CLobbySession / Lobby /
-protocol 30). Merge each, build, one `--test`. Agents tend to stop early on large functions: tell them
+**Round 20 merged (session 66).** Left: 18 classified game functions
+(`python tools/round_groups.py` or the inventory), the hardest ones:
+Menus::CNetThread::vf09 0x45f4c0, the FTP thread's Run 0x465520 (+ tail
+0x465e2d), CMainMenu ctor 0x474010; CLobbySession Login 0x5c50a0,
+RunChatCommand 0x5c67a0 (~2000 instructions), 0x5c8630, 0x5c8e50,
+AddChatMessage 0x5cbd00, the handlers vf30/15/16/07/08/28_sub48; the
+protocol receive loop 0x6075b0 and its parsers 0x6079d0 / 0x6081b0 (do
+the parsers first). Unverified: CLobbyManager::Update 0x4532f0 (spec
+passes; needs an in-process test), CNetBounceThread::Step 0x46f6f0
+(needs a whole-game replay). Next: round 21 on these (fewer agents: 2-4;
+tell them not to spawn helper agents: the user caps the total at 5).
+Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
 
@@ -120,6 +124,37 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-05 (66, part 2): round 20 (five agents), merged
+
+From a74409f on the 109 classified game functions; three agents were cut
+off by the 5-hour usage limit and resumed. 82 functions verified, 1
+unverified: part1 17 + 2 folded (console Main / EnterState / OnStart /
+RunPatches / map renaming / mission CD, GameConfig ReadSettings /
+ParseCommandLine, GameSettings RemoteSetup / ResolveTeamRequests, the
+logon / download / create-group / lobby dialog ctors, ~CLobbyDialog,
+CLogonStatusDialog::OnPoll; it spawned three helper agents of its own,
+against the 5-agent cap), part2 19 + CLobbyManager::Update unverified
+(lobby dialog handlers, CLobbyManager EnterState / StartGame / SetOption /
+TakeStatusMessage, the three CMenuSharedData requests), part3 11
+(CNetThread CorrectExecuteTo / ReportSilentPlayers / UpdatePlayerPresence,
+CNetSession GetUsableConnections / OnCreatePlayer / ReceiveSetupMessage,
+CFTPThread ctors, Menus::CNetThread CreateSession / OpenSession /
+RefreshSessionLists; five tail rows folded), part4 19 (all netdialogs
+leftovers incl. PromptForCD), part5 17 (CLobbySession ctor /
+GetLobbyServer / SendChatMessage / CreateGroup / OpenPrivateChat, five
+sub48 handlers, LogonToServer, GetServers, CLMMessage18 lists,
+CPlayerProtocol::Update). Many have in-process tests only (dialog ctors,
+exception-heavy code). Merge fixes: append conflicts kept on both sides;
+texts declared twice by different agents unified (kSaveMultiPath,
+kMapFolder, kBackslash, kSlash); specs/net.py lost a `]` again; four
+Latin-1 bytes in texts.h comments. Backlog from the reports: functor
+targets without inventory rows 0x48d930, 0x48d9e0, 0x48ddf0, 0x48c530,
+0x48c540, 0x47df70, 0x47efd0; specs for CreateSession / OpenSession;
+long `--test` filters (~300 chars) are silently dropped by the launcher;
+thunk 0x40a790 still identified. Evidence: Debug + Release build, full
+`--test` 2046/2046. 14,581 verified (86.75 % excluding the platform
+library).
 
 ### 2026-12-05 (66): full evidence run, all clean
 

@@ -279,3 +279,13 @@
   OpenSession 0x4605f0, CreateSession 0x4611e0, 0x461f60 (with its catch
   continuations, re/false_starts.tsv); CFTPThread 0x464a10 / 0x464df0 and
   0x465520. All large with EH frames; only out of time.
+
+- Round 20 reports: functor targets without inventory rows 0x48d930,
+  0x48d9e0, 0x48ddf0, 0x48c530, 0x48c540, 0x47df70, 0x47efd0
+  (netdialogs); emulator specs for Menus::CNetThread CreateSession
+  0x4611e0 / OpenSession 0x4605f0; an in-process test for
+  CLobbyManager::Update 0x4532f0 (then verified); the thunk 0x40a790
+  (CConsoleThread::vf04_subd8_thunk) is still `identified`; g_config
+  fields `byte150`, `random_race_amazons`, `dwords120` need names.
+- `s3re_launcher --test` silently ignores a long filter (~300 characters,
+  17 parts) and runs every test (round 20).
