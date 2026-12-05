@@ -1638,4 +1638,6 @@ inline constexpr GameText kLobbyWrongPassword{0x69a490};     // "Das Passwort st
 inline constexpr GameText kLobbyGroupChangeFailed{0x69a460};  // "Der Wechsel in die Gruppe hat nicht geklappt"
 inline constexpr GameText kLobbyChatRefused{0x69a430};        // "Der angewählte Spieler wollte nicht quatschen"
 inline constexpr GameText kLobbyChatFailed{0x69a400};         // "Es gab Probleme mit dem Aufbau des PrivateChat"
+inline constexpr GameText kLobbyPickChatPartner{0x69a28c};   // "Zuerst muß ein Spieler für den Chat ausgewählt werden"
+inline constexpr GameText kLobbyChatWithYourself{0x69a25c};  // "Willst Du wirklich mit dir selber quatschen?"
 }  // namespace s3re::game::texts

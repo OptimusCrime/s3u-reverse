@@ -7158,3 +7158,96 @@ SPECS += [
          # temporary's count decrement (erase 0x407b10 split it before).
          exempt_blocks=(0x00443f13, 0x00444096, 0x00443ede, 0x00443ee2)),
 ]
+
+# -- r20-part2: CLobbyDialog::OnPrivateChatButton (lobby_dialog_invite_chat.cpp).
+# The dialog at world 0 (shared data +0xc8 -> +0x2000; selected player
+# +0x5e48: -1, the own id 7, a slot's id or another; slots 100..103 or -1).
+# The CPlayer members are probed with effects that keep the id (+4):
+# CPlayer() writes 0, CPlayer(id) the id, GetOwnPlayer 7, operator= copies
+# it; EqualField4 runs. ShowMessageBox records the text; GetStateGroup,
+# ~CGroup, OpenPrivateChat (the player's id) and the slot opener 0x44aba0
+# probed.
+def _opc_world(rng, pool, args):
+    slots = [rng.choice([0xFFFFFFFF, 100, 101, 102, 103]) for _ in range(3)]
+    selected = rng.choice([0xFFFFFFFF, 7, rng.choice(slots), 100 + rng.randrange(6)])
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x5e48, selected, 4)] + \
+        [(0x5e70 + 4 * k, slots[k], 4) for k in range(3)]
+
+
+def _opc_set_id(value):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx + 4, struct.pack("<I", value(args)))
+        return ecx
+    return effect
+
+
+def _opc_own(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, struct.pack("<I", 7))
+    return args[0]
+
+
+def _opc_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, machine.guest_read(args[0] + 4, 4))
+    return ecx
+
+
+OPC_CALLEES = {
+    0x005d9e20: (0, "thiscall", "this", _opc_set_id(lambda a: 0), lambda m, ecx, a: ()),
+    0x005d9ec0: (1, "thiscall", "this", _opc_set_id(lambda a: a[0])),
+    0x005da500: (1, "thiscall", "this", _opc_assign, lambda m, ecx, a: ()),
+    0x005da200: (0, "thiscall", "probe"),
+    0x005dd3b0: (1, "thiscall", "probe", _opc_own, lambda m, ecx, a: ()),
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00452390: (2, "thiscall", lambda h: 0, lambda m, ecx, a, h: a[0], lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd650: (3, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[1] + 4, 4), a[2])),
+    0x0044aba0: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatButton", 0x00444f50, "thiscall", [anything], presets=_opc_world,
+         globals=null_string_count, callees=OPC_CALLEES, cover_until=0x004453c7,
+         exempt_blocks=(0x00445124, 0x0044528e)),  # the _Eos after erase(0, npos) (never taken)
+]
+
+# -- r20-part2: CLobbyDialog::OnPrivateChatSend (lobby_dialog_chat_send.cpp).
+# The dialog at world 0: the send buttons' vbptrs (+0x43b8, +0x4438,
+# +0x44b8) lead to vbtables at +0x5e90 + 8k (offset 0x10 + 8k); the sender
+# one of their elements or another address (the assert throws: the probe
+# for 0x6119b0 ends the case as a throw). Probed: the lock, GetText (an empty text or
+# "hi" with reference count 0, 1 or 0xff), SetText and
+# SendPrivateChatMessage (texts by contents), CPrivateChat(id) / ~ (probes).
+def _ocs_world(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4)] + [(0x5e70 + 4 * k, rng.getrandbits(32), 4) for k in range(3)]
+    for k, button in enumerate((0x43b4, 0x4434, 0x44b4)):
+        out += [(button + 4, WORLD_BASE + 0x5e90 + 8 * k, 4), (0x5e94 + 8 * k, 0x10 + 8 * k, 4)]
+    return out
+
+
+def _ocs_sender(rng, pool):
+    k = rng.randrange(4)
+    if k == 3:
+        return WORLD_BASE + 0x30
+    return WORLD_BASE + (0x43b4, 0x4434, 0x44b4)[k] + 4 + 0x10 + 8 * k
+
+
+OCS_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00418a10: (1, "thiscall", "probe", _osc_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x005dc5f0: (1, "thiscall", "probe"),
+    0x005dc6f0: (0, "thiscall", "probe"),
+    0x005dd6b0: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[1]),)),
+    0x006119b0: (1, "thiscall", "throw"),  # fastcall: ECX recorded, the line on the stack
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatSend", 0x00445700, "thiscall", [_ocs_sender], eax_mask=0,
+         presets=_ocs_world, globals=null_string_count, callees=OCS_CALLEES, cover_until=0x00445be9,
+         exempt_blocks=(0x00445748, 0x00445891, 0x004459d4)),  # the buttons' null checks (dead)
+]

@@ -77,11 +77,12 @@ enum class EmptyStart { kTidy, kDefault };
 
 // s = string(string(text), 0, -1) as the compiler inlines it: s starts
 // empty (`start`); when `text` is not null, a temporary holds the text
-// (`kConstruct`: string(const char*) 0x407a50; `kAssign`: _Tidy(false)
-// and assign(text, strlen) 0x4021c0), a second one copies it (0x4078a0
-// (x, 0, -1)), s = that copy (assign(x, 0, npos) 0x401d60), both
+// (`kConstruct`: string(const char*) 0x407a50; `kAssign`, `kAssignCopy`:
+// _Tidy(false) and assign(text, strlen) 0x4021c0), a second one copies it
+// (0x4078a0 (x, 0, -1); `kAssignCopy`: _Tidy(false) and assign(x, 0, -1)
+// 0x401d60), s = that copy (assign(x, 0, npos) 0x401d60), both
 // temporaries freed (_Tidy(true), the copy first).
-enum class TextTemp { kConstruct, kAssign };
+enum class TextTemp { kConstruct, kAssign, kAssignCopy };
 
 inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp temp) {
     const std::uint8_t allocator = 0;
@@ -103,7 +104,13 @@ inline void BuildText(String* s, const char* text, EmptyStart start, TextTemp te
         msvc6::String_AssignChars(&held, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
     }
     String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
+    if (temp == TextTemp::kAssignCopy) {
+        copy.allocator = allocator;
+        msvc6::String_Tidy(&copy, nullptr, 0);
+        msvc6::String_AssignSubstr(&copy, nullptr, &held, 0, kAllChars);
+    } else {
+        msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
+    }
     msvc6::String_AssignSubstr(s, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&held, nullptr, 1);

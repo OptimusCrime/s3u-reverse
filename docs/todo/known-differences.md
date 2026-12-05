@@ -619,3 +619,10 @@ LOGBOOK session entry).
   bytes in the original (ours 0; freed before return). The unwinding of
   their locks, groups and strings is not mirrored (only an out-of-memory
   could throw).
+
+## r20-part2: lobby chat handlers (OnSendChat 0x443de0, OnPrivateChatButton 0x444f50, OnPrivateChatSend 0x445700)
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- EAX of OnSendChat and OnPrivateChatSend is whatever the last `_Tidy` left (handler slots; callers ignore it); not matched.
+- The unwinding (funcinfos 0x635b89, 0x635e0b, 0x635fa3) is not mirrored: only out-of-memory, or the "Invalid sender" assert of OnPrivateChatSend (which leaves only an empty string, no allocation), can throw.
+- OnPrivateChatButton opens a chat only when the last slot (+0x5e78) is NOT -1 (sic, as the original tests it); kept.
