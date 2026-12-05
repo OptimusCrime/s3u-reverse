@@ -225,7 +225,19 @@ LOGBOOK session entry).
   per-root answers (already there). Done in console-r12: ReadSerial /
   WriteSerial (0x40fb40 with its false start 0x40fdec, 0x40ff70),
   ReadCampaigns 0x410370, WriteSettings 0x40f4a0; in console-r13:
-  WriteCampaigns 0x410910 (false starts 0x410acd / 0x410d65).
+  WriteCampaigns 0x410910 (false starts 0x410acd / 0x410d65); in r20-part1:
+  OnStart 0x40b3f0, ReadSettings (was App_sub_40d700) and
+  GameConfig::ParseCommandLine 0x410da0.
+- **CConsoleThread::OnStart 0x40b3f0 (r20-part1):** when
+  GetModuleFileNameA fails the original takes the game folder from its
+  uninitialized 1024-byte stack buffer (up to the last backslash found in
+  whatever is there); ours starts the buffer empty, so the folder is the
+  whole (empty) text. Also, an exception thrown by a callee (ThrowOutOfMemory
+  for the CEvent, a string allocation) leaks the live local strings where
+  the original's unwind map destroys them. Neither happens in practice.
+- **GameConfig::ReadSettings 0x40d700 (r20-part1):** the original reads
+  "CDAudio" twice (+0x5e = v != 0, +0x5f = v > 1) and its ScrollSpeed range
+  check (below 1 and above 10) can never be true; both kept as they are.
 - **GameConfig::ReadCampaigns 0x410370 (console-r12):** the original's two
   value types (ebp-0x48 / ebp-0x4c) are uninitialized: when a value is
   missing (or its QueryValue throws) while the other one exists, the
@@ -357,7 +369,7 @@ LOGBOOK session entry).
   around many string temporaries or DirectPlay calls with catch blocks:
   the CConsoleThread startup/registry code (0x404b60 (0x405e50
   ParseCommandLine done in r18-part1),
-  0x406420, 0x407c30, 0x408f10, 0x409270, 0x40b3f0, 0x40d700, 0x410da0,
+  0x406420, 0x407c30, 0x408f10, 0x409270 (0x40b3f0, 0x40d700, 0x410da0 done in r20-part1),
   0x4116c0: a WinSock check with a catch(...) that clears +0x39), GameSettings::RemoteSetup 0x4322e0, ResolveTeamRequests 0x4360e0,
   Window_sub_45dff0 (map-name strings), Menus::CNetThread vf09 0x45f4c0,
   OpenSession 0x4605f0, 0x460e80 (connection start), CreateSession
@@ -602,3 +614,78 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"); the byte is only copied between the locals, the test records
   the text passed to SetText by contents.
+- **CLogonStatusDialog's constructor 0x43a5a0 (r20-part1).** The
+  string passed by value to CStaticText::SetText (and the two
+  temporaries the original copies the text through) take their
+  allocator byte from the low byte of the argument's stack address;
+  ours passes 0 (never read; the test leaves that byte out). The EH
+  unwinding (funcinfo 0x6342a1) of a throwing callee is not mirrored:
+  the shared data's lock would stay held and the members built so far
+  undestroyed (the callees throw only on fatal errors).
+- **CLogonDialog's constructor 0x438d70 (r20-part1).** The EH unwinding
+  (funcinfo 0x633fed, states 0..0xd) of a throwing callee is not
+  mirrored (members built so far stay undestroyed).
+- **CDownloadDialog's constructor 0x43cad0 (r20-part1).** Its EH
+  unwinding (funcinfo 0x63482d) is mirrored except state 4's action (a
+  DebugLog call the original makes when the inlined resize of the first
+  server string throws, i.e. only when that resize runs out of memory).
+- **CCreateGroupDialog's constructor 0x43d9a0 (r20-part1).** The three
+  captions' strings (and their temporaries) take their allocator byte
+  from the low byte of the mostDerived argument's slot, which by then
+  holds a stack address (0x43dad2); ours 0 (never read; the test leaves
+  that byte out). The EH
+  unwinding (funcinfo 0x634a99, states 0..0x1f) of a throwing callee is
+  not mirrored (members built so far stay undestroyed).
+- **CLogonStatusDialog::OnPoll 0x43adb0 (r20-part1).** Its message and
+  status strings and their temporaries take their allocator byte from
+  uninitialized frame bytes, and Login's result dword is uninitialized
+  until Login writes it; ours use 0 (never read; the test records the
+  strings by contents). When a callee throws inside one of the two try
+  blocks while a message string is alive, the original's unwinding
+  destroys that string, ours leaves it (the exceptions the catch blocks
+  take come from Login / GetLobbyServerNames, before any string exists;
+  the serial number string alive around SetTexts is destroyed as in the
+  original); the function's locals (the three vectors and the lock) are destroyed on
+  any exception leaving it, as in the original. The first catch block's
+  `throw;` for unhandled error codes is a filter that passes them on
+  (same outcome: the outer handler gets the same exception).
+- **GameSettings::ResolveTeamRequests 0x4360e0 (r20-part1).** The EH
+  unwinding of a throwing callee (the lock, the setup copy and the local
+  vectors) is not mirrored.
+- **GameSettings::RemoteSetup 0x4322e0 (r20-part1).** The substring
+  temporary of the savegame folder takes its allocator byte from an
+  uninitialized frame byte; ours uses 0 (never read). The EH unwinding
+  of a throwing callee (lock, map file, strings) is not mirrored.
+- **~CLobbyDialog 0x441850 (r20-part1).** No exception frames: a
+  throwing member destructor doesn't run the rest. The two empty login
+  strings' allocator bytes (uninitialized frame bytes) are 0 in ours.
+- **CLobbyDialog's constructor 0x43e800 (r20-part1).** The local strings'
+  allocator bytes (copies of whatever the original's argument slot
+  [esp+0x78] holds at that point) and the edit lines' by-value strings'
+  ones (uninitialized) are 0 in ours; the member string +0x5e38's is
+  mirrored. CButton::SetChecked gets 0 / 1; the original pushes a whole
+  register whose upper bytes are leftovers (the callee reads the low
+  byte). The EH unwinding (funcinfo 0x63515f, states 0..0x86) of a
+  throwing callee is not mirrored.
+- **CConsoleThread::EnterState 0x404b60 (r20-part1,
+  console_enter_state.cpp).** EnterMenus' argument is a dword whose low
+  byte is the lobby flag; the original never writes its upper three bytes
+  (an uninitialized frame dword), ours passes 0 there. The title string
+  "S3" and its two temporaries take their allocator byte from an
+  uninitialized frame byte (ours 0; freed before the function returns).
+  The CDirectDrawException thrown on a failed SetCooperativeLevel /
+  SetDisplayMode comes from DirectX::ThrowIfDDFailed 0x405d10 (the
+  original inlines it; same object, throw info and frees).
+- **CConsoleThread::RenameOldMultiplayerMaps 0x406420 (r20-part1,
+  console_map_renaming.cpp).** The "other error" branch (a sprintf of the
+  path string's four dwords and the result) is unreachable: the CRT's
+  rename 0x61f2d0 returns only 0 or -1; ours keeps it.
+- **CConsoleThread::RunPatches 0x407c30 (r20-part1,
+  console_patch_runner.cpp).** The allocator bytes of fileName, keyName,
+  folder, the sub key's name temporary and the VERIFY's location string
+  are uninitialized frame bytes in the original, 0 in ours; the "KeyName"
+  argument built by string(keyName, 0, npos) 0x408cc0 takes the low byte
+  of keyName's frame address (different frames). All are freed unread.
+- **CConsoleThread::InstallMissionCDGraphics 0x409270 and RunPatches
+  (r20-part1).** The VERIFY location string's allocator byte is an
+  uninitialized frame byte (ours 0, freed unread).

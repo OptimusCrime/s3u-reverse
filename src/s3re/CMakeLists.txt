@@ -374,6 +374,10 @@ add_library(s3re SHARED
     game/ui/game_settings_counts.cpp
     game/ui/game_settings_request_stamp.cpp
     game/ui/game_settings_player_update.cpp
+    game/ui/game_settings_team_requests.cpp
+    game/ui/game_settings_remote_setup.cpp
+    game/ui/lobby_dialog_destroy.cpp
+    game/ui/lobby_dialog_construct.cpp
     game/ui/game_teams.cpp
     game/ui/screen_element.cpp
     game/ui/ui_button_scroll.cpp
@@ -454,6 +458,11 @@ add_library(s3re SHARED
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
     game/ui/lobby_create_player_dialog.cpp
+    game/ui/lobby_logon_status_dialog.cpp
+    game/ui/lobby_logon_dialog.cpp
+    game/ui/lobby_download_dialog.cpp
+    game/ui/lobby_create_group_dialog.cpp
+    game/ui/lobby_logon_status_poll.cpp
     game/ui/map_checksum_check.cpp
     game/ui/lobby_manager_create_game.cpp
     game/ui/credits_dialog.cpp
@@ -727,6 +736,14 @@ add_library(s3re SHARED
     game/net/lobby_connection_closed.cpp
     game/framework/console_winsock_check.cpp
     game/framework/console_patch_keys.cpp
+    game/framework/console_main_loop.cpp
+    game/framework/console_map_renaming.cpp
+    game/framework/console_mission_cd.cpp
+    game/framework/console_enter_state.cpp
+    game/framework/console_patch_runner.cpp
+    game/framework/console_config_command_line.cpp
+    game/framework/console_on_start.cpp
+    game/framework/console_config_read_settings.cpp
     game/ui/lobby_logon.cpp
 )
 

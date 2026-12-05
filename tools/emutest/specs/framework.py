@@ -5327,3 +5327,151 @@ SPECS += [
                   0x0061c4f0: (1, "thiscall", "probe"), 0x004063f0: (1, "thiscall", "this"),
                   0x0061f097: (1, "cdecl", "throw")}),
 ]
+
+
+# -- r20-part1: GameConfig::ParseCommandLine 0x410da0
+# (console_config_command_line.cpp). this = the configuration at world 0
+# (its start map +0x15c empty or a string with a buffer), the line a
+# std::string at CCL_LINE with its text at CCL_TEXT: random switches, near
+# misses, quoted / unquoted / open-quoted arguments, "-version" with and
+# without a name. The MSVCIRT calls of the version file are probed: the
+# ofstream constructor and open, and the stream operators, which return a
+# world stream CCL_STREAM (vbtable at CCL_VBTABLE, its ios at +0x20, LockFlg
+# random) so that the inlined "<< hex" runs; exit ends the run ("throw").
+# Dead: the null checks of the constant switch texts; the compiler's null
+# checks of the streams before the inlined "<< hex" and setf (0x41131a,
+# 0x41136b, 0x4113b0: the operators return their stream, never null); the
+# inlined erase of a non-empty file name at the end (0x411428, 0x411452: a
+# name is only taken on the way to exit, which does not return).
+CCL_LINE = 0x2000
+CCL_TEXT = 0x2101
+CCL_STREAM = 0x3000
+CCL_VBTABLE = 0x3100
+CCL_START_MAP_BUFFER = 0x2400
+CCL_WORDS = [b"-messe", b"-mouse", b"-blit", b"-noalpha", b"-map ", b"-map  ", b"-map \"", b"-map", b"-mess",
+             b"-version ", b"-version \"", b"-version", b"\"", b"abc", b"My Map.map", b"x\"y", b"  ", b"-debug"]
+
+
+def ccl_presets(rng, pool, args):
+    text = b""
+    for _ in range(rng.randrange(7)):
+        text += rng.choice(CCL_WORDS)
+        if rng.random() < 0.66:
+            text += b" "
+    fields = [(CCL_TEXT - 1, 0, 1)] + [(CCL_TEXT + i, c, 1) for i, c in enumerate(text + b"\0")]
+    if not text and rng.random() < 0.5:
+        fields += [(CCL_LINE + 4, 0, 4), (CCL_LINE + 8, 0, 4), (CCL_LINE + 12, 0, 4)]
+    else:
+        fields += [(CCL_LINE + 4, WORLD_BASE + CCL_TEXT, 4), (CCL_LINE + 8, len(text), 4),
+                   (CCL_LINE + 12, len(text) + rng.randrange(8), 4)]
+    if rng.random() < 0.5:
+        fields += string_fields(rng, 0x15c, CCL_START_MAP_BUFFER)[0]
+    else:
+        fields += [(0x160, 0, 4), (0x164, 0, 4), (0x168, 0, 4)]
+    lock = rng.choice([-1, 0, 1])
+    fields += [(CCL_STREAM, WORLD_BASE + CCL_VBTABLE, 4), (CCL_VBTABLE + 4, 0x20, 4),
+               (CCL_STREAM + 0x20 + 0x34, lock & 0xFFFFFFFF, 4)]
+    return fields
+
+
+def ccl_stream(h):
+    return WORLD_BASE + CCL_STREAM
+
+
+SPECS += [
+    Spec("GameConfig_ParseCommandLine", 0x00410da0, "thiscall", [one_of(WORLD_BASE + CCL_LINE)],
+         presets=ccl_presets,
+         exempt_blocks=(0x410dfa, 0x410e55, 0x410e99, 0x410edd, 0x410f25, 0x410f69, 0x410fb5, 0x411012, 0x4110d5,
+                        0x411119, 0x411165, 0x4111c2, 0x41131a, 0x41136b, 0x4113b0, 0x411428, 0x411452),
+         callees={0x0061ccc8: (1, "thiscall", "this"), 0x0061cdba: (3, "thiscall", "probe"),
+                  0x0061c6b2: (1, "thiscall", ccl_stream), 0x0061cc17: (1, "thiscall", ccl_stream),
+                  0x0061c4f0: (1, "thiscall", ccl_stream), 0x004063f0: (1, "thiscall", "this"),
+                  0x0061f097: (1, "cdecl", "throw")}),
+]
+
+
+# -- r20-part1: CConsoleThread::OnStart 0x40b3f0 (console_on_start.cpp).
+# ECX = the CThread base at world +0xd8 ("fastcall": ours is __fastcall),
+# so the console thread is world 0: its vbtable (+4) at COS_VBTABLE, its
+# command line (+0x14) a text at COS_LINE or null. Every callee is a probe
+# except the string members, the CRT's _mbsrchr and the folded getter
+# GetMemberDword2C (g_config +0x2c set per case): ChecksumCode returns
+# EDX:EAX (an effect sets EDX); operator new fails in some cases
+# (ThrowOutOfMemory ends the run, "throw"); GetModuleFileNameA goes
+# through its import slot to a probe at an int3 byte (COS_MODULE_PROBE)
+# that writes a path into the buffer (the API probe's failures would leave
+# the original's buffer uninitialized; ours starts it empty, see the
+# header); time / localtime / asctime are probes (asctime: a text at
+# COS_DATE or null), their stack pointer arguments not recorded;
+# GameConfig::ParseCommandLine recorded with its line's text.
+COS_VBTABLE = 0x100
+COS_LINE = 0x400
+COS_DATE = 0x500
+COS_TM = 0x600
+COS_MODULE_PROBE = 0x006308ea  # an int3 after an EH handler stub, never executed
+COS_PATHS = [rb"C:\Spiele\Siedler3\S3.EXE", rb"D:\S3.EXE", b"S3.EXE", b"", rb"\\srv\s3\ "[:-1],
+             rb"C:\a\b\Siedler 3 Ultimate Collection\S3.EXE"]
+COS_DATES = [b"Sat Dec 05 17:30:00 2026\n", b"Mon Jan 01 00:00:00 2001\n", b"short\n", b"",
+             b"Thu Mar 30 23:59:59 2000\nand more"]
+
+
+def cos_presets(rng, pool, args):
+    fields = [(4, WORLD_BASE + COS_VBTABLE, 4), (COS_VBTABLE + 4, 0x40 + 4 * rng.randrange(64), 4)]
+    if rng.random() < 0.15:
+        fields.append((0x14, 0, 4))
+    else:
+        line = bytes(rng.randint(1, 255) for _ in range(rng.randrange(40)))
+        fields += [(0x14, WORLD_BASE + COS_LINE, 4)] + [(COS_LINE + i, c, 1) for i, c in enumerate(line + b"\0")]
+    date = rng.choice(COS_DATES)
+    fields += [(COS_DATE + i, c, 1) for i, c in enumerate(date + b"\0")]
+    return fields
+
+
+def cos_globals(rng, pool, args):
+    detach = rng.choice([0, 1, 2, 3, 0x101, 0x102, 0xFFFFFF02])
+    return [(0x007a7af0 + 0x2c, detach, 4), (0x006550ac, COS_MODULE_PROBE, 4)]
+
+
+def cos_checksum_edx(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.uc.reg_write(UC_X86_REG_EDX, (h >> 32) & 0xFFFFFFFF)
+
+
+def cos_module_path(machine, ecx, args, h):
+    path = COS_PATHS[h % len(COS_PATHS)]
+    machine.guest_write(args[1], path + b"\0")
+    return len(path)
+
+
+def cos_time(machine, ecx, args, h):
+    if args[0]:
+        machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    return h & 0xFFFFFFFF
+
+
+def cos_line_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", bytes(machine.guest_read(args[0] + 4, 8)))
+    return (bytes(machine.guest_read(ptr, min(length, 64))) if ptr else None, length)
+
+
+def cos_no_args(machine, ecx, args):
+    return ()
+
+
+SPECS += [
+    Spec("CConsoleThread_OnStart", 0x0040b3f0, "fastcall", [one_of(WORLD_BASE + 0xd8), anything],
+         presets=cos_presets, globals=cos_globals, new_fails=0.1,
+         callees={0x0060eff0: (0, "thiscall", lambda h: h & 0xFFFFFFFF, cos_checksum_edx),
+                  0x0060ca30: (3, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "this"),
+                  0x00610960: (1, "thiscall", "throw"), 0x0060c530: (4, "thiscall", "probe"),
+                  0x0040d700: (0, "thiscall", "probe"),
+                  COS_MODULE_PROBE: (3, "stdcall", "probe", cos_module_path, cos_no_args),
+                  0x00405e50: (0, "thiscall", "probe"),
+                  0x00410da0: (1, "thiscall", "probe", None, cos_line_record),
+                  0x0061f6a7: (1, "cdecl", "probe", cos_time, cos_no_args),
+                  0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + COS_TM, None, cos_no_args),
+                  0x0061f455: (1, "cdecl", lambda h: 0 if h % 8 == 0 else WORLD_BASE + COS_DATE),
+                  0x0060e9d0: (1, "thiscall", "probe"), 0x00409270: (0, "thiscall", "probe"),
+                  0x00406420: (0, "thiscall", "probe"), 0x00407c30: (0, "thiscall", "probe"),
+                  0x0060edb0: (1, "thiscall", "probe"), 0x005b5a30: (0, "thiscall", "probe")}),
+]

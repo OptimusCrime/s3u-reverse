@@ -24,7 +24,9 @@ static_assert(sizeof(EventObject) == 0x14);
 
 struct ConsoleThreadFields {
     std::uint32_t vtable;         // +0x00 0x6553fc
-    std::uint8_t unk004[0x44 - 4];
+    std::uint8_t unk004[4];
+    std::uint32_t value08;        // +0x08 EnterState passes it to CCDAudio::Init (with the window's HWND)
+    std::uint8_t unk00c[0x44 - 0xc];
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState)
     std::uint32_t console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
@@ -55,7 +57,7 @@ struct ConsoleThreadFields {
     std::uint8_t ready_b0;        // +0xb0 set when CountStartupStep reaches 4, cleared by LeaveGame
     std::uint8_t exiting_b1;      // +0xb1 set by OnExit; LeaveState then also destroys the objects vf04 made
     std::uint8_t network_b2;      // +0xb2 a network session (EnterMenus starts the menu net thread)
-    std::uint8_t unk0b3;
+    std::uint8_t winsock_b3;      // +0xb3 WinSock works (EnterState: GameConfig::Byte39); the lobby objects need it
     std::uint32_t steps_b4;       // +0xb4 CountStartupStep's counter
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
