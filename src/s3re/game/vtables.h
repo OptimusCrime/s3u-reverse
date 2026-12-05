@@ -295,6 +295,7 @@ inline constexpr std::uint32_t kWCBareVectorBase_CRunningSession = 0x65739c;  //
 inline constexpr std::uint32_t kWCOrderedVectorBase_int = 0x656b98;           // WCOrderedVectorBase<int>
 inline constexpr std::uint32_t kWCVectorBase_uint = 0x657170;                 // WCVectorBase<unsigned int>
 inline constexpr std::uint32_t kWCSortedVectorBase_voidp = 0x6573d4;          // WCSortedVectorBase<void*>
+inline constexpr std::uint32_t kWCSortedVectorBase_CRunningSession = 0x6573ec;  // WCSortedVectorBase<DirectX::CRunningSession>
 inline constexpr std::uint32_t kWCOrderedVectorBase_uint = 0x6574bc;          // WCOrderedVectorBase<unsigned int>
 inline constexpr std::uint32_t kWCSortedVectorBase_ulong = 0x65776c;          // WCSortedVectorBase<unsigned long>
 inline constexpr std::uint32_t kWCOrderedVectorBase_voidp = 0x65779c;         // WCOrderedVectorBase<void*>
@@ -636,6 +637,10 @@ inline constexpr std::uint32_t kCLobbyDialog_functor1 = 0x657010;  // CFunctor1<
 inline constexpr std::uint32_t kCLobbyDialog_functor2 = 0x657008;  // CFunctor2<CScreenElement*, int, CLobbyDialog, ..>
 inline constexpr std::uint32_t kCLobbyDialog_functor2b = 0x657000; // a second CFunctor2<CScreenElement*, int, CLobbyDialog, ..>
 inline constexpr std::uint32_t kWCValOrderedVector_CStatusMessage = 0x657018;  // WCValOrderedVector<LobbyClient::CStatusMessage>
+// r20-part3: Menus::priv::CFTPThread (its constructors 0x464a10 / 0x464df0)
+inline constexpr std::uint32_t kCFTPThread_thread = 0x657488;   // its Win32::CThread base (virtual, +0xa8)
+inline constexpr std::uint32_t kCFTPThread_waitable = 0x65747c;  // the CThread base's second vtable (+0xac)
+inline constexpr std::uint32_t kCFTPThread_queue = 0x65746c;    // its Win32::CMessageQueue base (virtual, +0xd0)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -664,6 +669,7 @@ inline constexpr std::uint32_t kCDirectSoundException = 0x65ceac;   // DirectX::
 inline constexpr std::uint32_t kCAppNotActiveException = 0x65cbb8;  // DirectX::CAppNotActiveException
 // session 58 (wip/framework-errors)
 inline constexpr std::uint32_t kCHResult = 0x65d8e8;      // Win32::CHResult
+inline constexpr std::uint32_t kCFTPThread = 0x6574ac;    // Menus::priv::CFTPThread (r20-part3)
 inline constexpr std::uint32_t kCMCIException = 0x65d910;  // Win32::CMCIException
 inline constexpr std::uint32_t kCMMException = 0x65d8fc;   // Win32::CMMException
 inline constexpr std::uint32_t kCTimeout = 0x65d938;       // Win32::CTimeout
@@ -840,6 +846,8 @@ inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x7a45a0;  // Win32::CMC
 inline constexpr std::uintptr_t kLobbyCAddress = 0x7a1ce0;        // ".?AVCAddress@Lobby@@"
 inline constexpr std::uintptr_t kLobbyCSocketAddress = 0x7a1d00;  // ".?AVCSocketAddress@Lobby@@"
 inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x6998d8;  // ".PAVCLobbyClientError@LobbyClient@@" (CLogonStatusDialog::OnPoll)
+// r20-part3: CNetThread::UpdatePlayerPresence 0x46e290's dynamic_cast target.
+inline constexpr std::uintptr_t kDirectXCRemotePlayer = 0x69d030;  // ".?AVCRemotePlayer@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

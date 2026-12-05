@@ -7,7 +7,7 @@
 //   EAX: the caller's.
 // GameSettings_LocalNetId (0x004373f0; was Net_sub_4373f0): +0xac.
 // GameSettings_SavedTickAndSeed (0x00437430; was Net_sub_437430): (dword*
-//   tick, word* seed) ret 8: *tick = +0xc0, *seed = +0xc4 (CNetSession::vf03).
+//   tick, word* seed) ret 8: *tick = +0xc0, *seed = +0xc4 (CNetSession::OnCreatePlayer 0x470490).
 //   EAX: the low word is the seed, the rest from the tick.
 // TeamVector_ResizeClampLength (0x004382a0; was GameSetup_sub_4382a0): (n) ret 4: the
 //   Watcom vector's base resize 0x437d00(n); when it succeeds, a length

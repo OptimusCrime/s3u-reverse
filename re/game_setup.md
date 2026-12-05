@@ -66,7 +66,7 @@ positions min(((size - 32)^2 >> 14) + 1, 20), +0x10 = 0, so the start
 goods are the dialog's goods setting). `CLogicThread::OnStart` passes
 seed, size and symmetry of chunk 5 to `CGameData::GenerateRandomMap`
 0x5166d0. **`field0c` is not read by the generator or the simulation**,
-only by GameSettings 0x436f80 for `CNetSession::vf03` and the game-info
+only by GameSettings 0x436f80 for `CNetSession::OnCreatePlayer 0x470490` and the game-info
 screen (0x48e180). So the landscape's own resources (ore, stone, trees)
 can't be set: they come from the generator, size and seed.
 

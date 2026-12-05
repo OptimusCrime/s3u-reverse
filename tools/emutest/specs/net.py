@@ -3041,3 +3041,592 @@ SPECS += [
          presets=member_strings((0x6c, 0x80, 0x90), (0,)), globals=null_string_count, eax_mask=0,
          exempt_blocks=(0x005dce70, 0x005dcf28, 0x005dcfe0)),
 ]
+
+
+# -- r20-part3: CNetSession::GetUsableConnections (net_session_connections.cpp).
+# The session at world 0 (+4 the IDirectPlay4A or null, +0xc the interface
+# version), its connection list (GetConnections' result, a probe) at world
+# 0x100 with up to 8 shortcuts at 0x200 (the fake vtable; the provider GUID
+# at +4: modem, serial, nearly one of them or random); the result at 0x140.
+# The local list's members that copy elements are probes whose effects copy
+# the vector header (Assign, CopyPart) or the GUID (operator=); DPGetCaps
+# writes random flags. The local's constructor runs.
+# (Dead blocks: see exempt_blocks.)
+R20P3_GUID_MODEM = bytes.fromhex("60a7ea4468cbcf119c4e00a0c905425e")
+R20P3_GUID_SERIAL = bytes.fromhex("60681d0fd988cf119c4e00a0c905425e")
+
+
+def r20p3_connections_world(rng, pool, args):
+    out = [(4, rng.choice([0, 0, rng.getrandbits(32)]), 4),
+           (0xc, rng.choice([0, 2, 3, 3, 4, 5, 0xFFFFFFFF]), 4)]
+    count = 0 if rng.random() < 0.1 else rng.randrange(9)
+    out += [(0x108, 0 if rng.random() < 0.08 else WORLD_BASE + 0x200, 4), (0x10c, 8, 4), (0x110, count, 4),
+            (0x114, count, 4)]
+    for i in range(8):
+        element = 0x200 + 0x40 * i
+        out.append((element, FAKE_VTABLE, 4))
+        roll = rng.randrange(4)
+        if roll < 2:
+            guid = bytearray(R20P3_GUID_MODEM if roll == 0 else R20P3_GUID_SERIAL)
+            if rng.random() < 0.15:
+                guid[rng.randrange(16)] ^= 1
+            out += [(element + 4 + k, b, 1) for k, b in enumerate(guid)]
+    return out
+
+
+def _r20p3_copy_header(machine, ecx, args, h):
+    source = machine.guest_read(args[0] + 8, 0x14)
+    data, capacity, filled, length, grow = struct.unpack("<5I", source)
+    machine.guest_write(ecx + 8, struct.pack("<5I", data, capacity, filled, length if data else 0, grow))
+    return ecx
+
+
+def _r20p3_assign_guid(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, machine.guest_read(args[0] + 4, 20))
+    return ecx
+
+
+def _r20p3_caps(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, struct.pack("<I", 0x40 if h & 1 else (h >> 8) & 0xFFFFFFBF))
+
+
+R20P3_CONNECTIONS_CALLEES = {
+    0x005bbb00: (0, "thiscall", lambda h: WORLD_BASE + 0x100),                      # GetConnections
+    0x004685b0: (1, "thiscall", "probe"),                                           # resize
+    0x00472ad0: (1, "thiscall", "probe", _r20p3_copy_header),                       # Assign
+    0x00473120: (1, "thiscall", "probe", _r20p3_copy_header,
+                 lambda m, ecx, a: (_stack_or(a[0]),)),                              # CopyPart
+    0x005ba9c0: (1, "thiscall", "probe", _r20p3_assign_guid),                       # operator=
+    0x005c07f0: (0, "thiscall", "probe"),                                           # DPConnect
+    0x005c2030: (0, "thiscall", "probe"),                                           # release
+    0x005bb810: (1, "thiscall", "probe"),                                           # Connect
+    0x005c0a20: (2, "thiscall", "probe", _r20p3_caps,
+                 lambda m, ecx, a: (_stack_or(a[0]), a[1])),                         # DPGetCaps
+    0x00468420: (0, "thiscall", "probe"),                                           # ~WCBareVectorBase
+}
+
+SPECS += [
+    Spec("CNetSession_GetUsableConnections", 0x0046fca0, "thiscall", [one_of(WORLD_BASE + 0x140)],
+         presets=r20p3_connections_world, virtuals={0x00: 1}, callees=R20P3_CONNECTIONS_CALLEES,
+         # Dead: the inlined removeAt's empty-vector branch (an element is
+         # removed only at an index below the length).
+         exempt_blocks=(0x0046fd7c, 0x0046fe72)),
+]
+
+
+# -- r20-part3: CNetThread::ReportSilentPlayers (net_thread_timeouts.cpp). The
+# thread at world 0: +0xa4 / +0x30c flags, +0x9c the local index, now
+# (+0x378) and the timeout (+0x308) with the per-player times (+0x268) and
+# reports (+0x2b8) near the thresholds, 0..5 pending packets (+0x198, block
+# at 0x1000). The id list (SortedPlayerIdsOfType1, a probe) gets 0..6 ids
+# at 0x1100 (its destructor a probe); the local's constructor, resize,
+# assign and the checked operator[] run. IsAcknowledged / the send time /
+# Push are probes (Push recorded with the message's 8 bytes).
+def r20p3_silent_world(rng, pool, args):
+    now = rng.randrange(30000) if rng.random() < 0.25 else rng.getrandbits(32)
+    timeout = rng.getrandbits(32) if rng.random() < 0.12 else 1000 + rng.randrange(8000)
+    local = rng.randrange(20)
+    out = [(0xa4, 0 if rng.random() < 0.15 else rng.randrange(1, 256), 1),
+           (0x30c, 0 if rng.random() < 0.85 else 1, 1), (0x9c, local, 4), (0x378, now, 4), (0x308, timeout, 4)]
+    for p in range(20):
+        out.append((0x23d + p, 0 if rng.random() < 0.2 else rng.randrange(1, 4), 1))
+        edge = (timeout + rng.randrange(3) - 1) & 0xFFFFFFFF
+        out.append((0x268 + 4 * p, (now - edge if rng.random() < 0.33 else now - rng.randrange(2 * timeout + 2))
+                    & 0xFFFFFFFF, 4))
+        report = (0 if rng.random() < 0.33 else
+                  (now - (timeout + rng.randrange(3) - 1)) if rng.random() < 0.5 else rng.getrandbits(32))
+        out.append((0x2b8 + 4 * p, report & 0xFFFFFFFF, 4))
+    out += [(0x198 + 8, WORLD_BASE + 0x1000, 4), (0x198 + 0x14, rng.randrange(6), 4)]
+    out += [(0x1000 + 4 * k, WORLD_BASE + 0x1200 + 0x20 * k, 4) for k in range(8)]
+    count = 0 if rng.random() < 0.1 else rng.randrange(1, 7)
+    ids = [local if rng.random() < 0.17 else rng.randrange(20) for _ in range(8)]
+    out += [(0x1100 + 4 * k, ids[k], 4) for k in range(8)]
+    out += [(0x1180, count, 4), (0x1184, now, 4), (0x1188, timeout, 4)]
+    return out
+
+
+def _r20p3_player_ids(machine, ecx, args, h):
+    count = struct.unpack("<I", machine.guest_read(WORLD_BASE + 0x1180, 4))[0]
+    machine.guest_write(args[0] + 4, struct.pack("<6I", 0, WORLD_BASE + 0x1100 if count else 0, count, count,
+                                                 count, 5))
+    return args[0]
+
+
+def _r20p3_push_record(machine, ecx, args):
+    return (machine.guest_read(args[0], 8), args[1], args[2])
+
+
+R20P3_SILENT_CALLEES = {
+    0x00434cd0: (1, "thiscall", "probe", _r20p3_player_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x004145f0: (0, "thiscall", "probe"),                    # ~WCBareVectorBase<int> (the id list)
+    0x0049d8c0: (1, "thiscall", "probe"),                    # IsAcknowledged (AL)
+    0x0049d8f0: (0, "thiscall", "probe",
+                 lambda m, ecx, a, h: ((struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1184, 4))[0]
+                                        - struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1188, 4))[0]
+                                        - 10000 - (h % 3) + 1) if h & 1 else (h >> 16)) & 0xFFFFFFFF),
+    0x004309c0: (3, "thiscall", "probe", None, _r20p3_push_record),  # MessageQueue::Push
+}
+
+SPECS += [
+    Spec("CNetThread_ReportSilentPlayers", 0x0046de70, "thiscall", [], presets=r20p3_silent_world,
+         callees=R20P3_SILENT_CALLEES, eax_mask=0,
+         # Dead: the out-of-range paths of the three inlined operator[] copies
+         # in the message part (the index is below the local's length, which
+         # nothing in the loop changes).
+         exempt_blocks=(0x0046e0be, 0x0046e0c2, 0x0046e0dc, 0x0046e0eb, 0x0046e0ef, 0x0046e108, 0x0046e10c,
+                        0x0046e110, 0x0046e112, 0x0046e137, 0x0046e13b, 0x0046e155, 0x0046e164, 0x0046e168,
+                        0x0046e181, 0x0046e185, 0x0046e189, 0x0046e18b, 0x0046e1cc, 0x0046e1d0, 0x0046e1ef,
+                        0x0046e1fd, 0x0046e203, 0x0046e207, 0x0046e218, 0x0046e21c, 0x0046e220, 0x0046e224,
+                        0x0046e226)),
+]
+
+
+# -- r20-part3: CNetThread::CorrectExecuteTo (net_thread_correct_execute.cpp).
+# The thread at world 0, the message at world 0x80 (step near the keys).
+# The dictionary iterator's members are probes that walk 0..8 planned
+# entries (world 0x300: count, node bits; keys at 0x100, some entries
+# without a node); the iterator keeps its position in its own +4. Each
+# entry's value: a vector of 0..5 execute types (some null) at 0x1000.
+# The vectors (+0x160, +0x17c with requests at 0x1500, +0x198, +0x1b4)
+# have blocks at 0x1400.. / 0x1800..; their code (resize, insertAt, the
+# steps' find, operator[], the destructors) runs.
+def r20p3_correct_world(rng, pool, args):
+    step = rng.getrandbits(32) if rng.random() < 0.12 else 100 + rng.randrange(100)
+    out = [(0x88, rng.choice([0, 1]), 1), (0xa4, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x9c, rng.randrange(20), 4), (0x84, step, 4)]
+    for e in range(8):
+        key = rng.getrandbits(32) if rng.random() < 0.12 else (step + rng.randrange(7) - 3) & 0xFFFFFFFF
+        out += [(0x100 + 4 * e, key, 4), (0x140 + 4 * e, WORLD_BASE + 0x100 + 4 * e, 4),
+                (0x380 + 4 * e, rng.randrange(6), 4)]
+        for k in range(8):
+            out.append((0x1000 + 0x20 * e + 4 * k, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1200 + 0x10 * k, 4))
+    out += [(0x300, rng.randrange(9), 4), (0x304, 0xFF if rng.random() < 0.5 else rng.getrandbits(32), 4)]
+    for at, block, length, capacity in ((0x160, 0x1800, rng.randrange(4), rng.choice([16, 3])),
+                                        (0x17c, 0x1400, rng.randrange(6), 8),
+                                        (0x198, 0x1900, rng.randrange(5), 8), (0x1b4, 0x1a00, rng.randrange(5), 8)):
+        out += [(at + 8, WORLD_BASE + block, 4), (at + 0xc, capacity, 4), (at + 0x10, length, 4),
+                (at + 0x14, length, 4), (at + 0x18, rng.randrange(6), 4)]
+    out += [(0x1400 + 4 * k, WORLD_BASE + 0x1500 + 0x10 * k, 4) for k in range(8)]
+    return out
+
+
+def _r20p3_u32(machine, address):
+    return struct.unpack("<I", machine.guest_read(address, 4))[0]
+
+
+def _r20p3_iter_construct(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, struct.pack("<I", 0))
+    machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
+    return ecx
+
+
+def _r20p3_iter_increment(machine, ecx, args, h):
+    position = _r20p3_u32(machine, ecx + 4)
+    if position >= _r20p3_u32(machine, WORLD_BASE + 0x300):
+        machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
+        return 0
+    node = WORLD_BASE + 0x140 + 4 * position if (_r20p3_u32(machine, WORLD_BASE + 0x304) >> position) & 1 else 0
+    machine.guest_write(ecx + 4, struct.pack("<I", position + 1))
+    machine.guest_write(ecx + 0xc, struct.pack("<I", node))
+    return position + 1
+
+
+def _r20p3_iter_key(machine, ecx, args, h):
+    return WORLD_BASE + 0x100 + 4 * (_r20p3_u32(machine, ecx + 4) - 1)
+
+
+def _r20p3_iter_value(machine, ecx, args, h):
+    entry = _r20p3_u32(machine, ecx + 4) - 1
+    length = _r20p3_u32(machine, WORLD_BASE + 0x380 + 4 * entry)
+    machine.guest_write(args[0] + 4, struct.pack("<6I", 0, WORLD_BASE + 0x1000 + 0x20 * entry, 8, length, length, 5))
+    return args[0]
+
+
+R20P3_CORRECT_CALLEES = {
+    0x004726e0: (1, "thiscall", "probe", _r20p3_iter_construct),
+    0x00499df0: (0, "thiscall", "probe", _r20p3_iter_increment),
+    0x00473100: (0, "thiscall", "probe", _r20p3_iter_key),
+    0x00472ef0: (1, "thiscall", "probe", _r20p3_iter_value, lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x0046db20: (1, "thiscall", "probe"),                                    # the execute type's deletion
+    0x0046d370: (1, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8),)),  # OnNetExecuteTo
+    0x0060be20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_remove
+    0x0046c8d0: (2, "thiscall", "probe"),                                    # OnNetRequest
+}
+
+SPECS += [
+    Spec("CNetThread_CorrectExecuteTo", 0x0046d820, "thiscall", [one_of(WORLD_BASE + 0x80)],
+         presets=r20p3_correct_world, callees=R20P3_CORRECT_CALLEES,
+         # Dead: the second key read without a node (the first read of the
+         # same entry had one; value() doesn't move the iterator).
+         exempt_blocks=(0x0046d999,)),
+]
+
+
+# -- r20-part3: CNetThread::UpdatePlayerPresence (net_thread_left_players.cpp).
+# Dead: the inlined operator[] copies' out-of-range paths in the NoAck dump
+# (the index is below the length).
+R20P3_PRESENCE_DEAD_INDEX = (0x46e4b0, 0x46e4b4, 0x46e4ce, 0x46e4da, 0x46e4de, 0x46e4ee, 0x46e4f2, 0x46e4f6, 0x46e4f8, 0x46e51e, 0x46e522, 0x46e537, 0x46e543, 0x46e547, 0x46e557, 0x46e55b, 0x46e55f, 0x46e561, 0x46e582, 0x46e586, 0x46e59b, 0x46e5a7, 0x46e5ab, 0x46e5bb, 0x46e5bf, 0x46e5c3, 0x46e5c5, 0x46e5e6, 0x46e5ea, 0x46e5ff, 0x46e60b, 0x46e60f, 0x46e61f, 0x46e623, 0x46e627, 0x46e629, 0x46e64a, 0x46e64e, 0x46e663, 0x46e66f, 0x46e673, 0x46e683, 0x46e687, 0x46e68b, 0x46e68d, 0x46e6ae, 0x46e6b2, 0x46e6c7, 0x46e6d3, 0x46e6d7, 0x46e6e7, 0x46e6eb, 0x46e6ef, 0x46e6f1, 0x46e712, 0x46e716, 0x46e72b, 0x46e737, 0x46e73b, 0x46e74b, 0x46e74f, 0x46e753, 0x46e755, 0x46e776, 0x46e77a, 0x46e78f, 0x46e79b, 0x46e79f, 0x46e7af, 0x46e7b3, 0x46e7b7, 0x46e7b9, 0x46e7da, 0x46e7de, 0x46e7f3, 0x46e7ff, 0x46e803, 0x46e813, 0x46e817, 0x46e81b, 0x46e81d, 0x46e83e, 0x46e842, 0x46e857, 0x46e863, 0x46e867, 0x46e877, 0x46e87b, 0x46e87f, 0x46e881, 0x46e8a2, 0x46e8a6, 0x46e8bb, 0x46e8c7, 0x46e8cb, 0x46e8db, 0x46e8df, 0x46e8e3, 0x46e8e5, 0x46e902, 0x46e906, 0x46e91b, 0x46e928, 0x46e93c, 0x46e940, 0x46e944, 0x46e946)
+# The thread at world 0; 0..6 pending packets (vector +0x198: block 0x1000,
+# packets 0x1100 + 0x10 k, their data 0x1200 + 0x10 k); the local player
+# (+0x98) and the player records are FAKE_VTABLE objects at 0x800 / 0x900.
+def r20p3_presence_world(rng, pool, args):
+    count = rng.randrange(7)
+    debug = rng.choice([0, 1])
+    out = [(0x88, debug, 1), (0x8a, rng.choice([0, 1, rng.randrange(256)]), 1),
+           (0xa4, rng.choice([0, 1]), 1), (0x30c, rng.choice([0, 1]), 1),
+           (0xa0, rng.choice([0, rng.getrandbits(32)]), 4), (0x9c, rng.randrange(20), 4),
+           (0xa8, 0xFFFFFFFF if rng.random() < 0.2 else rng.randrange(20), 4),
+           (0x98, WORLD_BASE + 0x800, 4), (0x800, FAKE_VTABLE, 4), (0x900, FAKE_VTABLE, 4),
+           (0x198 + 8, WORLD_BASE + 0x1000, 4), (0x198 + 0xc, 8, 4), (0x198 + 0x10, count, 4),
+           (0x198 + 0x14, count, 4), (0x380, rng.randrange(2), 1), (0x904, FAKE_VTABLE, 4)]
+    for p in range(20):
+        out += [(0x23d + p, 0 if rng.random() < 0.5 else 1 + rng.randrange(3), 1),
+                (0x251 + p, 0 if rng.random() < 0.67 else 1, 1)]
+    for k in range(8):
+        null = not debug and rng.random() < 0.1
+        out += [(0x1000 + 4 * k, 0 if null else WORLD_BASE + 0x1100 + 0x10 * k, 4),
+                (0x1100 + 0x10 * k, WORLD_BASE + 0x1200 + 0x10 * k, 4)]
+    return out
+
+
+def _r20p3_presence_cast(machine, ecx, args, h):
+    # The same answer for both casts of one case (world 0x380: remote or not).
+    return args[0] + 4 if machine.guest_read(WORLD_BASE + 0x380, 1)[0] & 1 else 0
+
+
+def _r20p3_message_record(machine, ecx, args):
+    return (machine.guest_read(args[0], 4 * args[1]), args[1], args[2])
+
+
+R20P3_PRESENCE_CALLEES = {
+    0x00470440: (1, "thiscall", "probe"),                                   # Net_IsLocalPlayerId (AL)
+    0x0049d890: (1, "thiscall", "probe"),                                   # Acknowledge (AL)
+    0x0049d8c0: (1, "thiscall", "probe"),                                   # IsAcknowledged (AL)
+    0x0049d870: (0, "thiscall", "probe"),                                   # FreeData
+    0x004309c0: (3, "thiscall", "probe", None, _r20p3_message_record),     # MessageQueue::Push
+    0x00435590: (1, "thiscall", "probe"),                                   # GameSettings::HasPlayerId (AL)
+    0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x900),              # NetPlayerOfId
+    0x0061f9f0: (5, "cdecl", "probe", _r20p3_presence_cast),               # __RTDynamicCast
+    0x0046f250: (0, "thiscall", "probe"),                                   # BroadcastCorrectExecuteTo
+    0x00470e00: (0, "thiscall", "probe"),                                   # may become the host (AL)
+    0x0046dbd0: (2, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8), a[1])),  # Crc32
+    0x0046d6a0: (2, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8), a[1])),  # OnNetNewHost
+    0x006119b0: (1, "thiscall", "throw"),                                   # ThrowAssertmentFailed
+}
+
+SPECS += [
+    Spec("CNetThread_UpdatePlayerPresence", 0x0046e290, "thiscall", [], presets=r20p3_presence_world,
+         callees=R20P3_PRESENCE_CALLEES, eax_mask=0,
+         virtuals={0x04: 0, 0x0c: 0, 0x10: (4, {2: 12})},
+         # Dead besides the index paths: removeAt's empty-vector hook (inside
+         # i < length) and the assertion (alive needs the active flag).
+         exempt_blocks=(0x46e3b4, 0x46eb7d) + R20P3_PRESENCE_DEAD_INDEX),
+]
+
+
+# -- r20-part3: CNetSession::OnCreatePlayer (net_session_add_player.cpp).
+# The session at world 0 (+0xf8: the DirectPlay wrapper, FAKE_VTABLE at
+# 0x1000), the joining player at 0x200; the map name a string whose text
+# lies at 0x2001 (reference count byte 0x2000: 0, shared or frozen). The
+# setup packet is recorded by the Send slot's effect without the original's
+# uninitialized bytes (1, 3, the name's tail). The catch (...) handlers only
+# log and rethrow: the emulator ends a run at a throw, so they're exempt
+# (in-process: the SEH filters pass every exception on).
+R20P3_ADD_HANDLERS = (0x00470517, 0x004705bb, 0x004708eb, 0x0047094e, 0x00470964)
+# Dead in the inlined string destructor (erase(0, npos), then _Tidy(true)):
+# after the split the buffer is unshared and the new length is 0, so the
+# length-error call, the shared-buffer and non-empty paths of the erase and
+# the final reference-count decrement can't run.
+R20P3_ADD_STRING_DEAD = (0x00470769, 0x00470781, 0x00470785, 0x004707a5, 0x004707aa, 0x004707b6, 0x004707d8)
+
+
+def r20p3_add_world(rng, pool, args):
+    name = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.choice([0, 1, 7, rng.randrange(255)])))
+    out = [(0x100, rng.choice([0, 0, 0, 1, rng.randrange(256)]), 1), (0xf8, WORLD_BASE + 0x1000, 4),
+           (0x1000, FAKE_VTABLE, 4), (0x208, rng.getrandbits(32), 4),
+           (0x2000, rng.choice([0, 0, 1, 2, 0xFF]), 1), (0x2001 + len(name), 0, 1), (0x1ff0, len(name), 4),
+           (0x1ff4, rng.choice([0, 1]) if name else 1, 4)]
+    out += [(0x2001 + k, b, 1) for k, b in enumerate(name)]
+    return out
+
+
+def _r20p3_map_name(machine, ecx, args, h):
+    length = _r20p3_u32(machine, WORLD_BASE + 0x1ff0)
+    ptr = WORLD_BASE + 0x2001 if _r20p3_u32(machine, WORLD_BASE + 0x1ff4) else 0
+    machine.guest_write(args[0] + 4, struct.pack("<III", ptr, length if ptr else 0, (length + 8) if ptr else 0))
+    return args[0]
+
+
+def _r20p3_random_map(machine, ecx, args, h):
+    for k in range(5):
+        machine.guest_write(args[k], struct.pack("<I", (h >> k) * 2654435761 & 0xFFFFFFFF))
+
+
+def _r20p3_guid(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<QQ", h, h * 3 & (1 << 64) - 1))
+    return args[0]
+
+
+def _r20p3_tick_seed(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    machine.guest_write(args[1], struct.pack("<H", h >> 40 & 0xFFFF))
+
+
+def _r20p3_send_setup(machine, ecx, args, h):
+    packet = bytearray(machine.guest_read(args[2], 0x13b))
+    packet[1] = packet[3] = 0
+    end = packet.index(0, 6) if 0 in packet[6:0x106] else 0x106
+    packet[end:0x106] = bytes(0x106 - end)
+    machine.probe_calls.append(("setup packet", bytes(packet)))
+
+
+R20P3_ADD_CALLEES = {
+    0x004318a0: (0, "thiscall", "probe"),                        # GameSettings::IsHost (AL)
+    0x005bc950: (1, "thiscall", "probe"),                        # CGameNetSession::OnCreatePlayer
+    0x005bd080: (1, "thiscall", "probe"),                        # GetPlayer
+    0x00471800: (3, "thiscall", "probe"),                        # SendKillPlayer
+    0x0060bab0: (1, "thiscall", lambda h: h & 1, None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_find
+    0x0060be20: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[0], 4))),  # base_remove
+    0x00434690: (1, "thiscall", "probe"),                        # AttachNetPlayerToSlot
+    0x004373c0: (0, "thiscall", "probe"),                        # IsSavegame (AL)
+    0x004342a0: (2, "thiscall", "probe"),                        # AddNetPlayer (AL)
+    0x00436f80: (5, "thiscall", "probe", _r20p3_random_map, lambda m, ecx, a: ()),  # RandomMapParams
+    0x00435aa0: (0, "thiscall", "probe"), 0x00435ab0: (0, "thiscall", "probe"),
+    0x00435660: (0, "thiscall", "probe"), 0x00412300: (0, "thiscall", "probe"),
+    0x0049f540: (0, "thiscall", "probe"),
+    0x00436a60: (1, "thiscall", "probe", _r20p3_map_name, lambda m, ecx, a: ()),  # MapName(out)
+    0x00412340: (0, "thiscall", "probe"), 0x004a6a30: (0, "thiscall", "probe"),
+    0x00437400: (1, "thiscall", "probe", _r20p3_guid, lambda m, ecx, a: ()),       # GameGuid(out)
+    0x00437430: (2, "thiscall", "probe", _r20p3_tick_seed, lambda m, ecx, a: ()),  # SavedTickAndSeed
+    0x00436f70: (0, "thiscall", "probe"), 0x00437450: (0, "thiscall", "probe"),
+    0x00437460: (0, "thiscall", "probe"), 0x00437470: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CNetSession_OnCreatePlayer", 0x00470490, "thiscall", [one_of(WORLD_BASE + 0x200)], eax_mask=0,
+         presets=r20p3_add_world, callees=R20P3_ADD_CALLEES, virtuals={0x10: (4, {2: ((0, 1),)})},
+         virtual_effects={0x10: _r20p3_send_setup},
+         exempt_blocks=R20P3_ADD_HANDLERS + R20P3_ADD_STRING_DEAD),
+]
+
+
+# -- r20-part3: CNetSession::ReceiveSetupMessage (net_session_receive_setup.cpp).
+# The session at world 0 (+0xf8: FAKE_VTABLE object at 0x1000, +0xfc the
+# host); the Receive slot's effect copies the case's message (world 0x3000,
+# its type one of the handled ones mostly) and size into the buffer and the
+# sender (0x200, id +8) into `from`. The string code runs.
+R20P3_SETUP_TYPES = (5, 0x10, 0x14, 0x19, 0x1a, 0x1b, 0x1c)
+# Dead in the map-name strings (all allocator bytes are copied from one
+# byte, so the copies share the text's buffer): the temporary's delete
+# (still shared when released), and in the inlined destructor of the
+# name, now the only owner: the split, the _Grow-succeeded _Eos and the
+# final reference-count decrement.
+R20P3_SETUP_STRING_DEAD = (0x00470fe9, 0x004710e1, 0x004710e6, 0x00471143, 0x00471168, 0x0047116d)
+
+
+def r20p3_setup_world(rng, pool, args):
+    kind = rng.choice(R20P3_SETUP_TYPES + (rng.randrange(256),))
+    size = rng.choice([0x13b, 8, 4, 5, 6, 4 + rng.randrange(0x3c), 4 + rng.randrange(0x3fc)])  # below 4: runs off
+    out = [(0xf8, WORLD_BASE + 0x1000, 4), (0x1000, FAKE_VTABLE, 4), (0xfc, rng.getrandbits(32), 4),
+           (0x208, rng.getrandbits(32), 4), (0x2ff0, size, 4), (0x3000, kind, 1)]
+    for at in range(0x100, 0x108):
+        out.append((at, 1 if rng.random() < 0.08 else 0, 1))
+    out[-8] = (0x100, rng.choice([0, 0, 1]), 1)
+    out += [(0x3001, rng.choice([0, 1, 2, rng.randrange(256)]), 1), (0x3004, rng.choice([0, 1, 2, 3]), 1),
+            (0x3005, rng.choice([0, 2, rng.randrange(256)]), 1), (0x3139, rng.randrange(256), 1)]
+    name = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.choice([0, 3, rng.randrange(255)])))
+    out += [(0x3006 + k, b, 1) for k, b in enumerate(name)] + [(0x3006 + len(name), 0, 1)]
+    return out
+
+
+def _r20p3_receive(machine, ecx, args, h):
+    size = _r20p3_u32(machine, WORLD_BASE + 0x2ff0)
+    machine.guest_write(args[0], machine.guest_read(WORLD_BASE + 0x3000, 0x400))
+    machine.guest_write(args[1], struct.pack("<I", size))
+    machine.guest_write(args[2], struct.pack("<I", WORLD_BASE + 0x200))
+
+
+def _r20p3_setup_send(machine, ecx, args, h):
+    data = bytearray(machine.guest_read(args[2], min(args[3], 0x400)))
+    if len(data) >= 8 and data[0] == 0x1c and args[3] == 8:
+        data[1] = data[3] = 0
+    machine.probe_calls.append(("send data", bytes(data)))
+
+
+def _r20p3_remote_setup_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", machine.guest_read(args[3] + 4, 8))
+    text = machine.guest_read(ptr, length) if ptr else b""
+    shown = list(args)
+    shown[3] = ("name", text)
+    shown[12] = machine.guest_read(args[12], 16)
+    shown[16] &= 0xFF
+    shown[17] &= 0xFF
+    return tuple(shown)
+
+
+R20P3_SETUP_CALLEES = {
+    0x004714d0: (1, "thiscall", "probe"),            # RememberRemotePlayer
+    0x00471a60: (1, "thiscall", "probe", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # SyncPlayerList
+    0x00471df0: (0, "thiscall", "probe"),            # CombinedSyncFlags
+    0x0059f200: (0, "thiscall", "probe"),            # the empty hook
+    0x004322e0: (19, "thiscall", "probe", None, _r20p3_remote_setup_record),  # RemoteSetup (AL)
+    0x004373c0: (0, "thiscall", "probe"), 0x004373f0: (0, "thiscall", "probe"),
+    0x00434ec0: (1, "thiscall", lambda h: 0xFFFFFFFF if h % 4 == 0 else h % 20),  # NetIdOfPlayer
+    0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 4),   # LocalPlayerId
+    0x00435390: (1, "thiscall", "probe"),            # PlayerSetupById
+    0x0049fae0: (1, "thiscall", "probe"),            # AddPing
+    0x005ff4d0: (0, "thiscall", "probe"),            # (AL)
+    0x0049f750: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0] & 0xFFFF)),  # TypeChatKey
+    0x004342a0: (2, "thiscall", "probe"),            # AddNetPlayer (AL)
+    0x00471800: (3, "thiscall", "probe"),            # SendKillPlayer
+    0x004318a0: (0, "thiscall", "probe"), 0x004653c0: (0, "thiscall", "probe"),
+    0x004718b0: (1, "thiscall", "probe"),            # SendPlayerSetups
+    0x0049f4f0: (1, "thiscall", "probe"),            # SetValue58
+}
+
+SPECS += [
+    Spec("CNetSession_ReceiveSetupMessage", 0x00470e10, "thiscall", [], presets=r20p3_setup_world,
+         callees=R20P3_SETUP_CALLEES, virtuals={0x1c: (3, {1: 4}, {"masks": {0: 0, 2: 0}}), 0x10: (4, {2: ((0, 1),)})},
+         virtual_effects={0x1c: _r20p3_receive, 0x10: _r20p3_setup_send}, exempt_blocks=R20P3_SETUP_STRING_DEAD),
+]
+
+
+# -- r20-part3: the CFTPThread constructors (ftp_thread_construct.cpp). The
+# object at world 0 (its vbptr preset for the not-most-derived case), the
+# URL a string at 0x200 (text at 0x301, "ftp://host/dir.../file"), the file
+# list a WCValOrderedVector<String> at 0x400 (strings 0x420.., texts
+# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The Win32 base
+# constructors are probes; the string and vector code runs.
+R20P3_FTP_BASES = {
+    0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
+    0x0060f290: (3, "thiscall", "probe"), 0x00618a50: (0, "thiscall", "probe"),
+    0x00619110: (1, "thiscall", "probe"),
+}
+# Dead in the inlined string destructors: the unused local string (files)
+# is empty, so its erase moves nothing and _Grow(0) fails; the file name
+# (file) was just erased, which unshares it, so its reference count is 0.
+# The null-text fallbacks ("" for the logs) of the URL and the path: both
+# always have text (the path at least "/"). The C-string constant "/" is
+# never null, so the branches to the empty string 0x7a7868 can't run.
+R20P3_FTP_FILES_DEAD = (0x00464d7a, 0x00464da4, 0x00464c21, 0x00464cb4)
+R20P3_FTP_FILE_DEAD = (0x004652a2, 0x004652ed, 0x00465336, 0x0046533a, 0x00465028, 0x004650c5, 0x0046516d,
+                       0x004651b3)
+
+
+def _r20p3_name(rng, longest):
+    return bytes(rng.randrange(0x61, 0x7b) for _ in range(1 + rng.randrange(longest)))
+
+
+def r20p3_ftp_world(rng, pool, args):
+    url = b"ftp://" + (b"" if rng.random() < 0.1 else _r20p3_name(rng, 12))
+    depth = rng.randrange(4)
+    for k in range(depth + 1):
+        url += b"/"
+        if k < depth or rng.random() > 0.15:
+            url += _r20p3_name(rng, 10)
+    out = [(0, 0x006574ac, 4),  # vbtables::kCFTPThread
+           (0x200, rng.randrange(256), 1), (0x204, WORLD_BASE + 0x301, 4), (0x208, len(url), 4),
+           (0x20c, len(url) + rng.randrange(4), 4), (0x300, rng.choice([0, 0xFF]), 1)]
+    out += [(0x301 + k, b, 1) for k, b in enumerate(url)] + [(0x301 + len(url), 0, 1)]
+    count = rng.randrange(7)
+    out += [(0x408, WORLD_BASE + 0x420, 4), (0x40c, 6, 4), (0x410, count, 4), (0x414, count, 4)]
+    for k in range(6):
+        name = _r20p3_name(rng, 12)
+        text = 0x500 + 0x40 * k
+        out += [(0x420 + 16 * k + 4, WORLD_BASE + text + 1, 4), (0x420 + 16 * k + 8, len(name), 4),
+                (0x420 + 16 * k + 12, len(name), 4), (text, rng.randrange(3), 1)]
+        out += [(text + 1 + j, b, 1) for j, b in enumerate(name)] + [(text + 1 + len(name), 0, 1)]
+    sizes = rng.randrange(7)
+    out += [(0x488, WORLD_BASE + 0x4a0, 4), (0x48c, 8, 4), (0x490, sizes, 4), (0x494, sizes, 4)]
+    return out
+
+
+SPECS += [
+    Spec("CFTPThread_ConstructFiles", 0x00464a10, "thiscall",
+         [one_of(WORLD_BASE + 0x200), one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x480), anything,
+          one_of(0, 1, 2)],
+         presets=r20p3_ftp_world, callees=R20P3_FTP_BASES, exempt_blocks=R20P3_FTP_FILES_DEAD),
+    Spec("CFTPThread_ConstructFile", 0x00464df0, "thiscall",
+         [one_of(WORLD_BASE + 0x200), anything, anything, one_of(0, 1, 2)],
+         presets=r20p3_ftp_world, callees=R20P3_FTP_BASES, exempt_blocks=R20P3_FTP_FILE_DEAD),
+]
+
+
+# -- r20-part3: Menus::CNetThread::RefreshSessionLists 0x461f60
+# (menu_net_thread_sessions.cpp). The thread at world 0 (+0x44 the shared
+# data at 0x400, +0xe0 the password string, its text at 0x300), the shared
+# session list's vtable FAKE_VTABLE-like at 0x200 (slot 3 the find), the
+# player pointers at 0x800. The
+# vector constructors, operations and destructors, the DirectPlay calls and
+# the lock are probes (the stack vectors filled by their effects); the
+# strings and Init_5bb040 run as code. The calls do not throw, so the catch
+# blocks are exempt (the in-process tests throw CDirectPlayExceptions).
+# The local session list has no block here (its destruction lies in the
+# row 0x46241f; the in-process tests give it elements).
+# ignore_bytes: the reset copies a fresh description whose words 1..19 are
+# the original's stack leftovers into the selected session (+0xcc).
+def _r20p3_vector(machine, address, capacity, grow, data=0, filled=0):
+    machine.guest_write(address, struct.pack("<7I", 0, 0, data, capacity, filled, filled, grow))
+
+
+def _r20p3_list_ctor(machine, ecx, args, h):
+    _r20p3_vector(machine, ecx, args[0], args[1])
+
+
+def _r20p3_result(machine, ecx, args, h):
+    _r20p3_vector(machine, args[0], 3, 4)
+    return args[0]
+
+
+def _r20p3_find(machine, ecx, args, h):
+    return 0 if h % 3 == 0 else 1 + h % 7
+
+
+def r20p3_sessions_world(rng, pool, args):
+    out = [(0x44, WORLD_BASE + 0x400, 4), (0x48, rng.getrandbits(32), 4), (0xe4, 0, 4),
+           (0x408, rng.choice([0, 1, 2, 2, 3, 3, 3, 3, 4, 5, 6]), 4),
+           (0x470, 0 if rng.random() < 0.8 else 1 + rng.randrange(255), 1),
+           (0x434, FAKE_VTABLE, 4), (0x448, 0 if rng.random() < 0.25 else 1 + rng.randrange(5), 4),
+           (0x478, 0x90000, 4), (0x520, 0, 4), (0x524, 0, 4), (0x528, 0, 4),
+           (0x458, WORLD_BASE + 0x800, 4), (0x464, rng.randrange(9), 4)]
+    if rng.random() < 0.5:
+        n = rng.randrange(12)
+        out += [(0xe4, WORLD_BASE + 0x301, 4)] + [(0x301 + k, 0x61 + rng.randrange(26), 1) for k in range(n)]
+        out += [(0x301 + n, 0, 1)]
+    for i in range(8):
+        if rng.random() >= 0.25:
+            out += [(0x800 + 4 * i, WORLD_BASE + 0xa00 + 8 * i, 4), (0xa00 + 8 * i, FAKE_VTABLE, 4)]
+        else:
+            out += [(0x800 + 4 * i, 0, 4)]
+    return out
+
+
+_R20P3_STACK1 = lambda m, ecx, a: (_stack_or(a[0]),)
+R20P3_SESSIONS_CALLEES = {
+    0x00462cf0: (2, "thiscall", "this", _r20p3_list_ctor),                 # WCVectorBase<CRunningSession>
+    0x00462c70: (2, "thiscall", "this", lambda m, ecx, a, h: _r20p3_vector(m, ecx, a[0], a[1])),
+    0x004672d0: (0, "thiscall", "probe"),                                  # CMenuSharedData::GetLock
+    0x0060da00: (1, "thiscall", "probe"),                                  # Win32::CLock::CLock
+    0x0060da20: (0, "thiscall", "probe"),
+    0x005bbd60: (22, "thiscall", "probe", _r20p3_result,
+                 lambda m, ecx, a: (_stack_or(a[0]), *a[1:])),             # CDirectPlay::EnumSessions
+    0x005bbfe0: (2, "thiscall", "probe", _r20p3_result,
+                 lambda m, ecx, a: (_stack_or(a[0]), _stack_or(a[1]),
+                                    m.guest_read(a[1], 4) + m.guest_read(a[1] + 16, 8) if a[1] else b"")),
+    0x00463bc0: (1, "thiscall", "probe"), 0x00463b80: (1, "thiscall", "probe", None, _R20P3_STACK1),
+    0x00463730: (0, "thiscall", "probe"), 0x00461c00: (2, "thiscall", "probe"),
+    0x00468200: (1, "thiscall", "probe"), 0x00437fe0: (1, "thiscall", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00462f10: (0, "thiscall", "probe"),
+    0x00429a00: (1, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"),
+    0x004639c0: (1, "thiscall", "probe"), 0x0061e4ef: (1, "cdecl", "probe"),
+}
+# The first catch block (0x4620a2..0x462123; 0x462127.. and 0x46241f.. are
+# rows of their own, re/false_starts.tsv).
+R20P3_SESSIONS_CATCH = (0x004620a2, 0x00462116, 0x0046211e)
+
+SPECS += [
+    Spec("MenuCNetThread_RefreshSessionLists", 0x00461f60, "thiscall", [],
+         presets=r20p3_sessions_world, callees=R20P3_SESSIONS_CALLEES,
+         virtuals={0x0: 1, 0xc: (3, {}, {"masks": {2: 0}})}, virtual_effects={0xc: _r20p3_find},
+         exempt_blocks=R20P3_SESSIONS_CATCH, ignore_bytes=tuple(range(0x4d0, 0x51c))),
+]

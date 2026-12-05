@@ -560,6 +560,16 @@ add_library(s3re SHARED
     game/net/net_bounce_thread.cpp
     game/net/net_thread_timing.cpp
     game/net/net_session_open.cpp
+    game/net/net_session_connections.cpp
+    game/net/net_thread_timeouts.cpp
+    game/net/net_thread_correct_execute.cpp
+    game/net/net_thread_left_players.cpp
+    game/net/net_session_add_player.cpp
+    game/net/net_session_receive_setup.cpp
+    game/net/ftp_thread_construct.cpp
+    game/net/menu_net_thread_create.cpp
+    game/net/menu_net_thread_open.cpp
+    game/net/menu_net_thread_sessions.cpp
     game/net/net_session_lifetime.cpp
     game/net/net_session_setups.cpp
     game/net/net_session_players.cpp

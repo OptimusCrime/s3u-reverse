@@ -34,13 +34,13 @@
 //   +0xc, +0x10, +0x14 and the chunk is released (ReleaseChunk(5, 0)); in
 //   either case *settingsSeed = the dword +0x88 (the seed word and the two
 //   bytes after it). EAX: GetChunk's result's leftovers (the only caller,
-//   CNetSession::vf03, ignores it). Was GameSetup_sub_436f80.
+//   CNetSession::OnCreatePlayer 0x470490, ignores it). Was GameSetup_sub_436f80.
 // GameSettings::DeleteMapFile (0x004373d0): () deletes the map file +0x84
 //   through its virtual slot 0 (the scalar deleting destructor, flags 1)
 //   when there is one, then clears the pointer. Called by
 //   CLogicThread::OnStart once the world is built. Was Logic_sub_4373d0.
 // GameSettings::ValueC8 (0x00436f70): () -> the dword +0xc8 (read by
-//   CNetThread::OnStart and CNetSession::vf03). Was GameSetup_sub_436f70.
+//   CNetThread::OnStart and CNetSession::OnCreatePlayer 0x470490). Was GameSetup_sub_436f70.
 // GameSettings::FirstSetupHasParty (0x00431900): () -> AL, under the lock:
 //   0 without player setups, else whether the first setup's party (getter
 //   0x49f590) is not -1. The vector's operator[](0) is inlined; with a

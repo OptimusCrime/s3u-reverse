@@ -689,3 +689,41 @@ LOGBOOK session entry).
 - **CConsoleThread::InstallMissionCDGraphics 0x409270 and RunPatches
   (r20-part1).** The VERIFY location string's allocator byte is an
   uninitialized frame byte (ours 0, freed unread).
+- **r20-part3 (net):** CNetSession::GetUsableConnections 0x46fca0
+  (net/net_session_connections.cpp) and CNetThread::ReportSilentPlayers
+  0x46de70 (net/net_thread_timeouts.cpp) and CNetThread::CorrectExecuteTo
+  0x46d820 (net/net_thread_correct_execute.cpp) don't unwind their local
+  vectors when a callee throws (DirectPlay errors, out of memory); the
+  original's EH frames destroy them. Same class as the first item.
+- r20-part3 (net): CNetSession::OnCreatePlayer 0x470490
+  (net/net_session_add_player.cpp) sends zeros in the game setup packet's
+  bytes the original leaves uninitialized (bytes 1 and 3, the map name's
+  tail after its zero, and RandomMapParams' first four values when the map
+  has no random-map chunk); a map name over 255 characters overruns the
+  packet in both, into different neighbours.
+- r20-part3 (net): CNetSession::ReceiveSetupMessage 0x470e10
+  (net/net_session_receive_setup.cpp) sends zeros in bytes 1 and 3 of its
+  LoadGameInfo request (uninitialized in the original) and passes zeros in
+  the upper bytes of RemoteSetup's bool arguments 17 and 18 and of
+  TypeChatKey's key (register leftovers in the original; the callees read
+  the low byte / word). No unwinding of the map-name strings.
+- r20-part3 (net): the CFTPThread constructors 0x464a10 / 0x464df0
+  (net/ftp_thread_construct.cpp) don't unwind their bases, members and
+  local strings when a callee throws.
+- r20-part3 (net): Menus::CNetThread::RefreshSessionLists 0x461f60
+  (net/menu_net_thread_sessions.cpp): when the selected session is
+  reset, the original copies a fresh description whose words 1..19 are
+  its own stack leftovers (words 4.. of the first one: the enumeration's
+  description) into the shared data +0xcc; ours copies zeros for the
+  leftovers (the same overlap otherwise). Exceptions other than
+  CDirectPlayException* don't destroy the local vectors (no unwinding).
+- r20-part3 (net): Menus::CNetThread::CreateSession 0x4611e0
+  (net/menu_net_thread_create.cpp): the fresh session description copied
+  into the thread's +0x74..+0xbf holds the original's stack leftovers
+  (ours zeros); OpenGame's flag argument carries register leftovers above
+  its low byte (ours zeros); no unwinding for other exceptions than
+  CDirectPlayException*.
+- r20-part3 (net): Menus::CNetThread::OpenSession 0x4605f0
+  (net/menu_net_thread_open.cpp): a temporary string's allocator byte
+  comes from a never-written frame byte (ours 0; no behaviour); no
+  unwinding for other exceptions than CDirectPlayException*.
