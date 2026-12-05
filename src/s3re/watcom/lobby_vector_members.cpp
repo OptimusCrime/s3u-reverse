@@ -648,6 +648,14 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp) {
                 // below the elements in the world block.
                 v->capacity = rng.Chance(1, 8) ? 0u - rng.Below(3) : rng.Below(20);
                 v->filled = static_cast<std::int32_t>(rng.Chance(1, 8) ? 0u - rng.Below(3) : rng.Below(20));
+                if (op == kOpAssign && static_cast<std::int32_t>(v->capacity) > 0 &&
+                    v->filled > static_cast<std::int32_t>(v->capacity)) {
+                    // The dword assignment copies `filled` elements into a
+                    // fresh game heap block of `capacity`: more would write
+                    // past it and corrupt the game's real CRT heap (the
+                    // address copy's elements are stubs, no writes).
+                    v->filled = static_cast<std::int32_t>(rng.Below(v->capacity + 1));
+                }
             }
             if (op <= kOpRemoveChecked && v->length == 0x80000000) {
                 v->length = 4;  // the removals have no check: the block holds up to 9 elements
