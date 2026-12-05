@@ -318,8 +318,12 @@ LOGBOOK session entry).
 
 - **Lobby protocol checks (protocol-r14, net/protocol_messages.cpp):** a
   failed check (CheckFailed / CheckFailedFormatted before ThrowDataError
-  0x5ffcc0 / 0x5fff00) leaks its two std::string temporaries; the
-  original's EH frames free them. Same class as the first item.
+  0x5ffcc0 / 0x5fff00) leaked its two std::string temporaries; the
+  original's EH frames free them. Fixed in r21-part4 (a __finally frees
+  them while the exception unwinds, message first, as the originals'
+  unwind maps do), since the receive loop 0x6075b0 catches the CDataError
+  and the lobby goes on. The "leaks the two strings" notes below on
+  CheckFailed users are out of date for these two strings.
 - **ThrowIfDPFailed / ThrowIfDDFailed (graphics/directx_surface.cpp,
   ThrowGameException) do not free the exception block when the
   exception's constructor throws** (found by session-r15): the originals
@@ -870,9 +874,26 @@ LOGBOOK session entry).
 - EAX is whatever the last call left (the one caller ignores it); not matched.
 - The unwinding (funcinfo 0x638c1f) is not mirrored: only out-of-memory can throw.
 
-## r20-part2: CLobbyManager::Update 0x4532f0 (unverified)
+## r20-part2: CLobbyManager::Update 0x4532f0
 
-- Registered with S3RE_HOOK_UNVERIFIED: the emulator spec CLobbyManager_Update passes with full coverage, but an in-process differential test (S3RE_TEST with a wrong-implementation test) is still to be written; then switch to S3RE_HOOK and `verified`.
+- Verified in r21-part4 (in-process test LobbyManagerUpdate, emulator spec CLobbyManager_Update); the differences below remain.
 - The local strings' allocator bytes, the CGroupEntry's frame leftovers and the bytes CGroup() leaves unset in the English theme group are uninitialized stack data in the original; ours are 0.
 - A language (+0xde0) below 0 makes the original read its own frame below the seven theme names; ours treats it as no match (languages are 0..6).
 - EAX is whatever the last destructor left (callers ignore it); not matched. The unwinding (funcinfo 0x6381e3) is not mirrored: only out-of-memory can throw.
+
+## r21-part4: the lobby protocol's receive side (net/protocol_receive.cpp)
+
+- CLobbyProtocol::ReceiveData 0x6075b0 passes three byte flags as dwords
+  (ReceiveBlock's second argument, HandleBlockMessages' fifth and
+  seventh); the original's upper three bytes are leftovers of its frame,
+  ours are 0 (uninitialized stack data, 2026-12-04 rule). Every receiver
+  reads the low byte only (ReceiveBlock, HandleBlockMessages, and deliver
+  on through OnOpenConnection, ReceivedOpenConnection and Answer); the
+  in-process test compares the low bytes, the spec records them by their
+  low byte.
+- ReceiveData and HandleBlockMessages 0x6079d0 return 0; the originals
+  leave whatever the last call left (the callers ignore EAX).
+- The failed checks' two strings (protocol::CheckFailed and
+  CheckFailedFormatted) are now freed while the exception unwinds, with
+  ~string 0x401b60 (message first, then the file name) as the originals'
+  unwind maps do; earlier they leaked (see "Lobby protocol checks").

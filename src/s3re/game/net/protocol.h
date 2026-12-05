@@ -18,7 +18,9 @@ namespace s3re::game::protocol {
 // Builds the two strings of a failed check in protocol.cpp (the expression
 // text and the file name; each one buffer from the game's heap, as the
 // original's inlined string constructors leave them) and calls
-// Lobby::ThrowDataError (0x5ffcc0). Never returns.
+// Lobby::ThrowDataError (0x5ffcc0). Never returns; while the exception
+// unwinds, the two strings are freed (message, then file), as the
+// original's frames do.
 [[noreturn]] void CheckFailed(const GameText& text, std::int32_t line);
 // The same through Lobby::ThrowDataErrorFormatted (0x5fff00), which first
 // logs `format` with the values.

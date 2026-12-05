@@ -882,6 +882,10 @@ inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x6998d8;  // ".PAVC
 inline constexpr std::uintptr_t kDirectXCRemotePlayer = 0x69d030;  // ".?AVCRemotePlayer@DirectX@@"
 // r20-part2: CLobbyDialog::LoadBanner 0x4489d0's catch (by value).
 inline constexpr std::uintptr_t kCTextException = 0x69a4b0;  // ".?AVCTextException@@"
+// r21-part4: the catches of CLobbyProtocol::ReceiveData 0x6075b0.
+inline constexpr std::uintptr_t kCDataErrorPointer = 0x7a3380;     // ".PAVCDataError@priv@Lobby@@"
+inline constexpr std::uintptr_t kCSyncErrorPointer = 0x7a33a8;     // ".PAVCSyncError@priv@Lobby@@"
+inline constexpr std::uintptr_t kCReparseErrorPointer = 0x7a3cc8;  // ".PAVCReparseError@priv@Lobby@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game
