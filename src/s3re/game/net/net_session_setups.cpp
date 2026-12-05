@@ -1,6 +1,6 @@
 // CNetSession::SendPlayerSetups (0x004718b0; was Net_sub_4718b0; Dirk\Net.cpp,
 // netb-r17): thiscall (closed) ret 4. Callers CNetSession::CloseJoining
-// 0x471510 (with 1) and Net_sub_470e10 (the GameSetup handler).
+// 0x471510 (with 1) and CNetSession::ReceiveSetupMessage 0x470e10 (the GameSetup handler).
 //
 // Builds one message with every player's setup and sends it to all players
 // through the local player's record (+0xf8, slot 4: (to 0 = everybody,
@@ -25,7 +25,7 @@
 // data in general"; docs/todo/known-differences.md): the header's byte 3,
 // each entry's byte +0xb and the byte past the last entry are bytes of the
 // original's frame it never writes, sent as they are; ours sends 0. The
-// receiver (Net_sub_470e10) reads the entries' defined fields only
+// receiver (CNetSession::ReceiveSetupMessage 0x470e10) reads the entries' defined fields only
 // (probably; the protocol carries them only as padding).
 
 #include "game/globals.h"
