@@ -214,3 +214,11 @@ SELF_TEST += [
     Spec("WrongGroupClear", 0x005dadf0, "thiscall", [], presets=group_clear_world,
          globals=group_clear_globals, callees=GROUP_CLEAR_CALLEES, ignore_bytes=GROUP_SIN_ZERO),
 ]
+
+SELF_TEST += [
+    # ignore_bytes on RequestOpenConnection's copied description bytes
+    # +0xd0..+0x11b: the wrong request leaves dwSize (+0xcc) at 1.
+    Spec("WrongRequestOpenConnectionSize", 0x00467390, "thiscall",
+         [one_of(0, 1, 2, 3), MSR_STRING_ARG], presets=msr_world, globals=null_string_count,
+         callees=MSR_CALLEES, virtuals={0x04: 1}, ignore_bytes=tuple(range(0xd0, 0x11c))),
+]

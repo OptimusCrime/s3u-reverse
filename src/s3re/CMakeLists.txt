@@ -560,6 +560,7 @@ add_library(s3re SHARED
     game/net/menu_net_thread_requests.cpp
     game/net/menu_shared_create_tcp.cpp
     game/net/menu_shared_lobby_connect.cpp
+    game/net/menu_shared_requests.cpp
     game/net/net_thread_send_mask.cpp
     game/net/net_thread_tick_message.cpp
     game/net/net_thread_command_message.cpp

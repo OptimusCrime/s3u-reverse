@@ -3041,3 +3041,100 @@ SPECS += [
          presets=member_strings((0x6c, 0x80, 0x90), (0,)), globals=null_string_count, eax_mask=0,
          exempt_blocks=(0x005dce70, 0x005dcf28, 0x005dcfe0)),
 ]
+
+
+# -- r20-part2: CMenuSharedData::RequestOpenConnection / RequestCreateSession
+# / RequestJoinLobbyGame (net/menu_shared_requests.cpp). The shared data at
+# the world: its event at +0x3000 (handle random), the shortcut list (+0x18)
+# with the fake vtable (slot 4: the grow call of an empty list), its block
+# at +0x4000 (four shortcuts, each TCP/IP or not; capacity and length 0..4),
+# the current shortcut's provider TCP/IP or not, the strings +0xbc, +0x11c,
+# +0x12c, +0x14c random; the argument strings at STRING_OTHER (+0x10), or
+# the shared data's own (self-assignment); the lobby game at +0x6000 (its
+# GUID +0x54 random). Lock / Unlock, IndexCheck (an index 0..3), resize,
+# the CTCPConnectionShortcut constructor (its by-value string recorded
+# without the allocator dword: an uninitialized frame byte and padding in
+# the original, see the known difference), the shortcut's operator= (the
+# local recorded as "local") and destructor, CGroup::Clear and operator=
+# probed (other groups' code, or their effects on stack locals);
+# GetAddressText probed with an effect that builds its string (a frozen
+# buffer at +0x6400). The string members, GetServiceProvider, the
+# CRunningSession constructors and GetBlock54 run as code. ThrowWin32Error
+# ends the run (recorded with its message). Ignored: RequestOpenConnection's
+# description bytes +0xd0..+0x11b, copied from the frame (the original's
+# leftovers; ours zeros; self-test WrongRequestOpenConnectionSize).
+MSR_TCPIP = bytes.fromhex("e05ee9367785cf11960c0080c7534e82")  # DPSPGUID_TCPIP (0x65b4f8)
+
+
+def _msr_provider(rng, at):
+    if rng.random() < 0.5:
+        return [(at + i, b, 1) for i, b in enumerate(MSR_TCPIP)]
+    if rng.random() < 0.5:
+        k = rng.randrange(16)
+        return [(at + i, b ^ (rng.randint(1, 255) if i == k else 0), 1) for i, b in enumerate(MSR_TCPIP)]
+    return []
+
+
+def msr_world(rng, pool, args):
+    fields = member_strings((0xbc, 0x11c, 0x12c, 0x14c), (0, 0x10))(rng, pool, args)
+    fields += [(0, WORLD_BASE + 0x3000, 4), (0x08, rng.choice([0, 1, 0, 1, rng.randrange(7)]), 4),
+               (0x18, FAKE_VTABLE, 4), (0x20, WORLD_BASE + 0x4000, 4),
+               (0x24, rng.choice([0, 0, rng.randrange(5)]), 4), (0x2c, rng.choice([0, 0, rng.randrange(5)]), 4)]
+    for k in range(4):
+        fields += _msr_provider(rng, 0x4000 + 0x40 * k + 4)
+    fields += _msr_provider(rng, 0x80)
+    fields += [(0x6400, 0xff, 1)] + [(0x6401 + i, rng.randint(1, 255), 1) for i in range(12)] + [(0x640d, 0, 1)]
+    return fields
+
+
+def _msr_address_text(machine, ecx, args, h):
+    """CGroup::GetAddressText(result): a string on the frozen buffer +0x6400."""
+    length = h % 13
+    machine.guest_write(args[0], bytes(4) + (WORLD_BASE + 0x6401).to_bytes(4, "little")
+                        + length.to_bytes(4, "little") + (12).to_bytes(4, "little"))
+    return args[0]
+
+
+def _msr_thrower_record(machine, ecx, args):
+    """ThrowWin32Error: ECX, EDX, line, code and the location's pointer,
+    length and capacity (its first dword is an uninitialized allocator byte
+    and padding in the original)."""
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (ecx, machine.uc.reg_read(UC_X86_REG_EDX), *args[:-1], machine.guest_read(args[-1] + 4, 12))
+
+
+def _msr_local(value):
+    return "local" if 0x00200000 <= value < 0x00300000 else value  # emu.STACK_BASE / STACK_SIZE
+
+
+MSR_CALLEES = {
+    0x00467290: (0, "thiscall", "probe"), 0x004672b0: (0, "thiscall", "probe"),
+    0x004684c0: (1, "thiscall", lambda h: h % 4), 0x004685b0: (1, "thiscall", "probe"),
+    0x005bacb0: (4, "thiscall", "this", None, lambda machine, ecx, args: tuple(args[1:])),
+    0x005ba9c0: (1, "thiscall", "this", None, lambda machine, ecx, args: (_msr_local(args[0]),)),
+    0x005ba7b0: (0, "thiscall", "probe"), 0x005dadf0: (0, "thiscall", "probe"),
+    0x005db590: (1, "thiscall", "this"),
+    0x005db390: (1, "thiscall", "probe", _msr_address_text, lambda machine, ecx, args: ("local",)),
+    0x00610de0: (3, "thiscall", "throw", None, _msr_thrower_record),
+}
+MSR_STRING_ARG = one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, STRING_OTHER_PTR + 0x10, WORLD_BASE + 0xbc,
+                        WORLD_BASE + 0x12c, WORLD_BASE + 0x14c)
+
+SPECS += [
+    Spec("CMenuSharedData_RequestOpenConnection", 0x00467390, "thiscall",
+         [one_of(-2 & 0xFFFFFFFF, 0xFFFFFFFF, 0, 1, 2, 3, 4, 5), MSR_STRING_ARG],
+         presets=msr_world, globals=null_string_count, callees=MSR_CALLEES, virtuals={0x04: 1},
+         ignore_bytes=tuple(range(0xd0, 0x11c)),
+         # dead: the erase of the default session's name (always empty);
+         # the location's erase after ThrowWin32Error (never returns)
+         exempt_blocks=(0x46754e, 0x467581, 0x46768c)),
+    Spec("CMenuSharedData_RequestCreateSession", 0x00467900, "thiscall", [MSR_STRING_ARG, MSR_STRING_ARG],
+         presets=msr_world, globals=null_string_count, callees=MSR_CALLEES,
+         # dead: the inlined operator='s npos clamp; after ThrowWin32Error
+         exempt_blocks=(0x467a9a, 0x467c2c)),
+    Spec("CMenuSharedData_RequestJoinLobbyGame", 0x00467e00, "thiscall",
+         [one_of(WORLD_BASE + 0x6000), MSR_STRING_ARG],
+         presets=msr_world, globals=null_string_count, callees=MSR_CALLEES,
+         # dead: the null check of the static "" (0x7a7868); after ThrowWin32Error
+         exempt_blocks=(0x467fea, 0x46800d, 0x468175)),
+]

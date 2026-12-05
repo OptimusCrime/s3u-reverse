@@ -588,3 +588,14 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"); the byte is only copied between the locals, the test records
   the text passed to SetText by contents.
+- **CMenuSharedData::RequestOpenConnection 0x467390 (r20-part2,
+  net/menu_shared_requests.cpp):** the session description it resets is
+  copied from a default CRunningSession (0x5bb040) that only sets its
+  first dword and its name: the original copies 76 frame bytes (the
+  destroyed local shortcut's and older calls' leftovers) into +0xd0..+0x11b
+  of the shared data, ours zeros. The net thread opens a session with the
+  description only when joining, after a chosen session or
+  RequestJoinLobbyGame has overwritten it. The three requests' strings
+  take uninitialized allocator bytes (ours 0); the by-value one reaches
+  the CTCPConnectionShortcut constructor, which ignores it. Tests mask
+  both.
