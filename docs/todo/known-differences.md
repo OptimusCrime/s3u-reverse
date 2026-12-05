@@ -69,6 +69,20 @@ LOGBOOK session entry).
   net/lobby_client_objects.cpp):** the two strings' allocator bytes (+0xc,
   +0x1c) are an uninitialized local of the original's frame, 0 in ours
   (never read; ignore_bytes and a self-test pairing).
+- **CLobbySession::CreateGroup 0x5cab50 (r20-part5,
+  net/lobby_create_group.cpp):** the three strings' and their
+  temporaries' allocator bytes are uninitialized frame bytes in the
+  original, 0 in ours (the message's constructor only reads the texts).
+  The other r20-part5 lobby members (OpenPrivateChat, LogonToServer,
+  the CLobbySession constructor, GetLobbyServer, SendChatMessage) mirror
+  the original's frame instead, so theirs match.
+- **lobby_frames.h `Cleanups` and catch blocks (r20-part5):** a
+  `catch (...) { Leave(); throw; }` is modelled as an unwind entry; if
+  that entry itself threw (a new exception out of the catch block), the
+  older entries would not run, unlike the original. Only reachable when
+  LeaveCriticalSection throws (it cannot), so the tests' Leave stubs
+  never throw. Likewise the tests never throw from a stub while the
+  function's own exception unwinds (the original would call terminate()).
 
 ## Libraries and the standalone build
 - **C runtime functions the game code calls, and which behaviour must be
