@@ -631,6 +631,7 @@ add_library(s3re SHARED
     game/net/protocol_index.cpp
     game/net/protocol_player_state.cpp
     game/net/menu_net_thread_lists.cpp
+    game/net/menu_net_thread_step.cpp
     game/net/protocol_lifetime.cpp
     game/net/lobby_session_vectors.cpp
     game/net/lobby_session_logout.cpp

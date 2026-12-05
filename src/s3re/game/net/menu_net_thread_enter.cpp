@@ -1,6 +1,6 @@
 // Menus::CNetThread::EnterSession (0x00460e80, Dirk\MenuNetThread.cpp; was
 // Menu_sub_460e80; r18-part3). thiscall (), no stack arguments; called by
-// Menus::CNetThread::vf09 0x45f478. Name provisional.
+// Menus::CNetThread::Step 0x45f478. Name provisional.
 //
 //   BeginNetOperation(0) 0x468270 on the shared data (+0x44);
 //   RefreshConnectionShortcuts 0x460120; Net_CallSession5bb910 0x470160 on

@@ -876,3 +876,9 @@ LOGBOOK session entry).
 - The local strings' allocator bytes, the CGroupEntry's frame leftovers and the bytes CGroup() leaves unset in the English theme group are uninitialized stack data in the original; ours are 0.
 - A language (+0xde0) below 0 makes the original read its own frame below the seven theme names; ours treats it as no match (languages are 0..6).
 - EAX is whatever the last destructor left (callers ignore it); not matched. The unwinding (funcinfo 0x6381e3) is not mirrored: only out-of-memory can throw.
+
+## r21-part1: Menus::CNetThread::Step 0x45f4c0
+
+- The three local strings' allocator bytes are an uninitialized frame byte in the original; ours are 0 (passed by pointer to OpenSession / CreateSession, which assign from them; never read).
+- The copy of the chosen session for OpenSession (0x45ffd0) takes the low byte of the local's address as its name's allocator byte; our local sits elsewhere (OpenSession owns and destroys the copy; never read).
+- The unwinding (funcinfo of 0x6399f3) is not mirrored: when a callee throws (DirectPlay errors are caught inside the callees; only the asserts, VERIFY(PulseEvent) and out-of-memory reach here), the locals' buffers stay allocated.

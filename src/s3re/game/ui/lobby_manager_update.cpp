@@ -1,6 +1,6 @@
 // CLobbyManager::Update (0x004532f0, Dirk\LobbyManager.cpp; r20-part2).
 // thiscall (unused argument) ret 4; EAX is what the last destructor left
-// (callers: CLogicThread::UpdateLobby, Menus::CNetThread::vf09, the lobby
+// (callers: CLogicThread::UpdateLobby, Menus::CNetThread::Step, the lobby
 // dialog functor 0x4465e0; not compared).
 // Locals, in the original's construction order: groups (sorted CGroup
 // vector, 0x457f20(10, 5), vtable 0x65707c), messages (CChatMessage

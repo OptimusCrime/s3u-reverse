@@ -1,6 +1,6 @@
 // Menus::CNetThread::RefreshSessionLists (0x00461f60; was Menu_sub_461f60;
 // Dirk\MenuNetThread.cpp, r20-part3): thiscall () ret 0, called by
-// Menus::CNetThread::vf09 0x45f4c0 (EAX not used). The rows 0x462127 and
+// Menus::CNetThread::Step 0x45f4c0 (EAX not used). The rows 0x462127 and
 // 0x46241f are continuations inside it (after the catch blocks).
 //
 //   A local session list L (WCValSortedVector<CRunningSession>, 0x462cf0(10,

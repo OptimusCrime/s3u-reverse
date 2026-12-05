@@ -15,7 +15,7 @@
 
 namespace s3re::game {
 
-// The requested / current net states (+0x0c / +0x08; Menus::CNetThread::vf09
+// The requested / current net states (+0x0c / +0x08; Menus::CNetThread::Step
 // 0x45f4c0 steps toward the request one level at a time).
 enum class MenuNetState : std::int32_t {
     kNone = 0,             // offline (leave the lobby game)

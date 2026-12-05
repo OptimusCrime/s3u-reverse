@@ -940,6 +940,8 @@ inline constexpr GameText kLpPlayer{0x69d350};  // "lpPlayer"
 inline constexpr GameText kNetSyncEntry{0x69d790};  // "NET: Sync entry %x %u"
 inline constexpr GameText kMenuNetThreadFile{0x69b98c};  // "E:\Siedler3\Dirk\MenuNetThread.cpp"
 inline constexpr GameText kMenuNetThreadInitDone{0x69b9b0};  // "Menus::CNetThread: Initialisierung abgeschlossen"
+inline constexpr GameText kInvalidNetstate{0x69ba0c};  // "Invalid Netstate" (Menus::CNetThread::Step)
+inline constexpr GameText kWasSollDas{0x69b9e4};  // "was soll das?" (Menus::CNetThread::Step)
 inline constexpr GameText kNetTransferAt{0x69ca30};  // "NET: Transfer at %u"
 inline constexpr GameText kNetInvalidLogicMessage{0x69ca44};  // "Ungültige Logiknachricht"
 inline constexpr GameText kNetCppFile{0x69c6c4};  // "E:\Siedler3\Dirk\Net.cpp"

@@ -1,6 +1,6 @@
 // Menus::CNetThread::LeaveSession (0x00461c00, Dirk\MenuNetThread.cpp; was
 // Menu_sub_461c00; r18-part3). thiscall (state, bool setRequest) ret 8;
-// called by Menus::CNetThread::vf09 (with (1, 1) three times and (1, 0)).
+// called by Menus::CNetThread::Step (with (1, 1) three times and (1, 0)).
 // Name provisional.
 //
 //   BeginNetOperation(setRequest) 0x468270. The local player's link (+0x4c

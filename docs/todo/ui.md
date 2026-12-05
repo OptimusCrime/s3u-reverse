@@ -225,7 +225,7 @@
   0x6550d4 and a Win32 error throw 0x610de0 on failure: the test needs an
   IAT patch; an inlined string operator= that equals assign(x, 0, npos)),
   RequestOpenConnection 0x467390 (inlined vector operator[] on the
-  shortcut list), Menus::CNetThread::vf09 0x45f4c0 (the state machine),
+  shortcut list), Menus::CNetThread::Step 0x45f4c0 (the state machine),
   OpenSession 0x4605f0 / CreateSession 0x4611e0 / 0x461f60 (try/catch of
   CDirectPlayException*; their tails are in re/false_starts.tsv), the FTP
   thread 0x464a10 / 0x464df0 / 0x465520, Window_sub_45dff0 and the lobby
