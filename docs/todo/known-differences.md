@@ -652,3 +652,13 @@ LOGBOOK session entry).
   +0x13); ours 0. The inlined Watcom index checks of the unchanged-count
   path are made through PtrVector_Index (the empty error hook 0x59f200
   calls left out). EAX left over; ours 0.
+- **CConnectionDialog::CConnectionDialog 0x47bf20 (r20-part4):** the
+  in-process test doesn't combine a failed allocation (which makes both
+  versions fault on the null child) with a stub throwing during that
+  unwind (terminate()).
+- **CNationSelectDialog::CNationSelectDialog 0x476f10 (r20-part4):** in
+  mode 1 the third text (0x90128) is built with allocator bytes from the
+  argument string's own stack address (the original stores that address
+  in the slot it reads them from); ours uses our copy's address, so the
+  byte SetText receives differs. The test's SetText stub compares the
+  contents only.

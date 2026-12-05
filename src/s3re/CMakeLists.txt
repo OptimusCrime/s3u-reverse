@@ -467,6 +467,7 @@ add_library(s3re SHARED
     game/ui/map_select_open.cpp
     game/ui/game_setup_update_controls.cpp
     game/ui/connection_dialog_construct.cpp
+    game/ui/nation_select_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
