@@ -7421,3 +7421,124 @@ SPECS += [
     Spec("CLobbyDialog_FillGameList", 0x0044aeb0, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
          presets=_fgl_world, globals=_fgl_globals, callees=FGL_CALLEES, cover_until=0x0044bb49),
 ]
+
+# -- r20-part2: CLobbyDialog::Refresh (lobby_dialog_refresh.cpp). The dialog
+# at world 0: 0..4 players (vector +0x5dfc with the fake vtable, data +0x6000;
+# find, slot 3, modelled: ids 100 + line), selected / firstShown ids,
+# shownOffset, +0x5e94; the group name empty. The messages vector at +0x7000
+# (data +0x7100, 0..4 messages: sender 0, a player's id or another; flags
+# +0x1c). CPlayer(id) keeps the id (+4); the list/text view calls, the
+# index checks (the index), the name / string getters (a world string with
+# reference count 1: "BB", "x" or no buffer), FillGameList,
+# UpdatePrivateChatSlots, SetChecked, LayoutChatZone, TextAddress and the
+# static text's SetText (the by-value string's contents; not freed) probed.
+def _rf_world(rng, pool, args):
+    players = rng.randrange(5)
+
+    def pick_id():
+        return rng.getrandbits(32) if rng.random() < 0.25 else 100 + rng.randrange(players + 2)
+    out = [(0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x6000, 4), (0x5e10, players, 4),
+           (0x5e48, pick_id(), 4), (0x5e4c, pick_id(), 4), (0x5e50, rng.randrange(4) - 1 & 0xFFFFFFFF, 4),
+           (0x5e94, rng.choice([0, rng.getrandbits(32)]), 4), (0x5e3c, 0, 4), (0x5e40, 0, 4), (0x5e44, 0, 4),
+           (0x7008, WORLD_BASE + 0x7100, 4), (0x7014, rng.randrange(5), 4),
+           (0x3000, int.from_bytes(b"Raum", "little"), 4), (0x3004, 0, 4)]
+    for k in range(4):
+        sender = rng.choice([0, rng.getrandbits(32), 100 + rng.randrange(players + 1), 100])
+        out += [(0x7100 + 0x20 * k + 8, sender, 4), (0x7100 + 0x20 * k + 0x1c, rng.randrange(4), 4)]
+    for k in range(4):
+        out += [(0x6000 + 0x54 * k + 0x50, rng.randrange(4), 4)]
+    return out
+
+
+def _rf_string(machine, ecx, args, h):
+    kind = h % 3
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01BB\0\x01x\0")
+    if kind == 0:
+        value = struct.pack("<IIII", 0, 0, 0, 0)
+    elif kind == 1:
+        value = struct.pack("<IIII", 0, WORLD_BASE + 0x3011, 2, 2)
+    else:
+        value = struct.pack("<IIII", 0, WORLD_BASE + 0x3015, 1, 1)
+    machine.guest_write(args[0], value)
+    return args[0]
+
+
+def _rf_find(machine, ecx, args, h):
+    ident = int.from_bytes(machine.guest_read(args[0] + 4, 4), "little")
+    count = int.from_bytes(machine.guest_read(ecx + 0x14, 4), "little")
+    if 100 <= ident < 100 + count:
+        machine.guest_write(args[2], struct.pack("<I", ident - 100))
+        return 1
+    return 0
+
+
+RF_CALLEES = {
+    0x0044bb50: (0, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3000),
+    # SetText(string by value): the four words on the stack; its contents recorded.
+    0x0041c810: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[2], m.guest_read(a[1], a[2]) if a[1] else None)),
+    0x00423a70: (0, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00424780: (3, "thiscall", "probe"),
+    0x00424570: (0, "thiscall", lambda h: h % 5),
+    0x00425110: (1, "thiscall", "probe"),
+    0x00425090: (2, "thiscall", "probe"),
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0044ddb0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x005da3b0: (1, "thiscall", "probe", _rf_string, lambda m, ecx, a: ()),
+    0x00613910: (1, "thiscall", "probe", _rf_string, lambda m, ecx, a: ()),
+    0x005d9ec0: (1, "thiscall", "this", lambda m, ecx, a, h: (m.guest_write(ecx + 4, struct.pack("<I", a[0])), ecx)[1],
+                 lambda m, ecx, a: (a[0],)),
+    0x005da200: (0, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x0044aeb0: (1, "thiscall", "probe"),
+    0x0044a590: (0, "thiscall", "probe"),
+    0x0041aa20: (1, "thiscall", "probe"),
+    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_Refresh", 0x00449b40, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
+         presets=_rf_world, globals=null_string_count, callees=RF_CALLEES,
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True})}, virtual_effects={0xc: _rf_find},
+         cover_until=0x0044a582,
+         # Dead: the null branch of the literal "BB"; the inlined _Tidy(true)'s
+         # count decrement after erase(0, npos) (the erase leaves the buffer
+         # unshared); the inlined erase's _Eos (its _Grow(0) is false).
+         exempt_blocks=(0x00449e35, 0x0044a32f, 0x0044a333, 0x0044a379, 0x0044a37d, 0x0044a3fa, 0x0044a3fe,
+                        0x0044a4be, 0x0044a535)),
+]
+
+# -- r20-part2: CLobbyDialog::OnChatCommandButton (lobby_dialog_chat_command.cpp).
+# The dialog at world 0: the vbptrs of the three buttons (+0x3344,
+# +0x33d8, +0x346c), the edit (+0x2a60) and the dialog (+4) lead to
+# vbtables at +0x3480 + 8k (offsets 0x10 + 4k); the edit's base has the
+# fake vtable (slot 3 probed). The sender one of the buttons' elements or
+# another address. Probed: SetText (contents), SelectLine, OnSendChat.
+_CC_VBPTRS = (0x3344, 0x33d8, 0x346c, 0x2a60, 0x0004)
+
+
+def _cc_world(rng, pool, args):
+    out = []
+    for k, vbptr in enumerate(_CC_VBPTRS):
+        out += [(vbptr, WORLD_BASE + 0x3480 + 8 * k, 4), (0x3484 + 8 * k, 0x10 + 4 * k, 4)]
+    out += [(0x2a60 + 0x10 + 12, FAKE_VTABLE, 4)]
+    return out
+
+
+def _cc_sender(rng, pool):
+    k = rng.randrange(4)
+    return WORLD_BASE + 0x30 if k == 3 else WORLD_BASE + _CC_VBPTRS[k] + 0x10 + 4 * k
+
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatCommandButton", 0x00446270, "thiscall", [_cc_sender], eax_mask=0, presets=_cc_world,
+         globals=null_string_count, virtuals={0xc: 1},
+         callees={0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+                  0x00425090: (2, "thiscall", "probe"), 0x00443de0: (1, "thiscall", "probe")},
+         cover_until=0x004465df,
+         # null checks of constant literals and of members (this + offset),
+         # and this == 0 for the dialog's base: never taken
+         exempt_blocks=(0x004462b5, 0x00446347, 0x00446368, 0x0044638d, 0x004463a1, 0x00446428, 0x0044644d,
+                        0x00446481, 0x00446505, 0x00446526, 0x00446593)),
+]

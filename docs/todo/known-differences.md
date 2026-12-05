@@ -632,3 +632,9 @@ LOGBOOK session entry).
 - The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
 - ShowServerInfo's EAX is whatever the last `~string` left (its one caller ignores it); not matched.
 - The unwinding (funcinfos 0x636894, 0x636d9b) is not mirrored: only out-of-memory can throw (ShowServerInfo's own ThrowOutOfMemory for the FTP thread is mirrored).
+
+## r20-part2: CLobbyDialog::Refresh 0x449b40, OnChatCommandButton 0x446270
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- OnChatCommandButton's EAX is whatever the last `_Tidy` left (a handler slot); not matched.
+- The unwinding (funcinfos of Refresh and 0x636078) is not mirrored: only out-of-memory can throw.

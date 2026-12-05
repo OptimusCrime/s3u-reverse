@@ -1650,4 +1650,10 @@ inline constexpr GameText kNameAndVersion{0x69a5b8};  // "%s (%i.%2i)" (CLobbyDi
 inline constexpr GameText kIntSlashInt{0x69a5b0};  // "%i/%i" (CLobbyDialog::FillGameList)
 inline constexpr GameText kLeague{0x69a5a8};  // "Liga" (CLobbyDialog::FillGameList)
 inline constexpr GameText kClanLeague{0x69a59c};  // "Clanliga" (CLobbyDialog::FillGameList)
+inline constexpr GameText kBb{0x69a568};  // "BB" (CLobbyDialog::Refresh)
+inline constexpr GameText kServerPrefix{0x69a54c};  // "[Server]: " (CLobbyDialog::Refresh)
+inline constexpr GameText kWhispered{0x69a558};  // " [whispered]: " (CLobbyDialog::Refresh)
+inline constexpr GameText kChatHelp{0x69a2e8};  // "/help" (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kChatWhisper{0x69a250};  // "/whisper " (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kChatIgnore{0x69a2e0};  // "/ignore" (CLobbyDialog::OnChatCommandButton)
 }  // namespace s3re::game::texts

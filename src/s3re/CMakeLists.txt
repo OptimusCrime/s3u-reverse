@@ -396,6 +396,8 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_chat_send.cpp
     game/ui/lobby_dialog_server_info.cpp
     game/ui/lobby_dialog_game_list.cpp
+    game/ui/lobby_dialog_refresh.cpp
+    game/ui/lobby_dialog_chat_command.cpp
     game/ui/lobby_dialog_destructors.cpp
     game/ui/lobby_dialog_members.cpp
     game/ui/ui_list_selection.cpp
