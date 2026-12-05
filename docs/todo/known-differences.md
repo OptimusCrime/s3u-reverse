@@ -641,3 +641,9 @@ LOGBOOK session entry).
   Watcom appends and index checks are made through the equivalent
   insertAt 0x428d10 / PtrVector_Index (the empty error hook 0x59f200
   calls they contain are left out). EAX left over; ours 0.
+- **CMapSelectDialog::OpenSelectedMap 0x483760 (r20-part4):** the
+  temporaries' allocator bytes come from unwritten frame bytes; ours 0.
+  The two local WCValVector<int> are filled (random map) and destroyed
+  unused, like the original. A string allocation failing inside it is not
+  covered by the in-process test (it faults inside a recording stub); only
+  the vectors' blocks fail there.

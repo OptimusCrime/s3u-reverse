@@ -597,6 +597,10 @@ inline constexpr GameText kWindowsError{0x7a4790};      // "Windows error #%x oc
 inline constexpr GameText kMciError{0x7a483c};          // "MCI Error #"
 inline constexpr GameText kOpenParenthesis{0x69ed40};   // " ("
 inline constexpr GameText kDirectPlayErrorPrefix{0x69ed44};  // "DirectPlay error: " (CConnectionDialog::OnIdle 0x47e270)
+inline constexpr GameText kSaveMultiPath{0x699508};    // "Save\Multi\\" (CMapSelectDialog::OpenSelectedMap 0x483760)
+inline constexpr GameText kMapFolder{0x6994d0};        // "Map\\"
+inline constexpr GameText kBackslash{0x6994d8};        // "\\"
+inline constexpr GameText kMapLogFormat{0x69ef88};     // "MAP: %s %u"
 inline constexpr GameText kCloseParenthesisAt{0x7a4848};  // ") at "
 inline constexpr GameText kMultimediaError{0x7a4804};   // "Multimedia Error #"
 inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
