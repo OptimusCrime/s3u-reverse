@@ -608,6 +608,13 @@ inline constexpr std::uint32_t kCCreatePlayerDialog_okFunctor = 0x656df0;  // th
 inline constexpr std::uint32_t kCBriefingDialog = 0x657dac;          // Menus::priv::CBriefingDialog (r19-part4)
 inline constexpr std::uint32_t kCBriefingDialog_group = 0x657da0;    // its CScreenGroup part (+0x38)
 inline constexpr std::uint32_t kCBriefingDialog_element = 0x657d1c;  // its CScreenElement part
+// r20-part4: the CLoadGameDialog constructor 0x47a320
+inline constexpr std::uint32_t kCLoadGameDialog = 0x657e54;          // Menus::priv::CLoadGameDialog
+inline constexpr std::uint32_t kCLoadGameDialog_group = 0x657e48;    // its CScreenGroup part (+0x38)
+inline constexpr std::uint32_t kCLoadGameDialog_element = 0x657dc4;  // its CScreenElement part
+inline constexpr std::uint32_t kLoadGameSelectFunctor = 0x657e64;    // CSelectFunctor<CLoadGameDialog>
+inline constexpr std::uint32_t kLoadGameDefaultFunctor = 0x657e5c;   // CDefaultFunctor<CLoadGameDialog>
+inline constexpr std::uint32_t kWCValOrderedVector_GameChunkDescription = 0x657e6c;
 // r19-part5
 inline constexpr std::uint32_t kCMessageBoxOkFunctor = 0x6583c0;  // CMessageBox's OK functor (+0xd8; OnOk 0x492d40)
 }  // namespace vtables
@@ -693,6 +700,9 @@ inline constexpr std::uint32_t kCCreatePlayerDialog = 0x656dfc;        // Menus:
 inline constexpr std::uint32_t kCCreatePlayerDialog_group = 0x656df4;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCBriefingDialog = 0x657db8;        // Menus::priv::CBriefingDialog (+4; r19-part4)
 inline constexpr std::uint32_t kCBriefingDialog_group = 0x657db0;  // its group part (+0x3c)
+// r20-part4
+inline constexpr std::uint32_t kCLoadGameDialog = 0x657e90;        // Menus::priv::CLoadGameDialog (+4)
+inline constexpr std::uint32_t kCLoadGameDialog_group = 0x657e88;  // its group part (+0x3c)
 // r19-part5
 inline constexpr std::uint32_t kCCreditsDialog = 0x65831c;        // Menus::priv::CCreditsDialog (+4)
 inline constexpr std::uint32_t kCCreditsDialog_group = 0x658314;  // its group part (+0x3c)

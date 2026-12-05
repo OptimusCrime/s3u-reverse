@@ -588,3 +588,15 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"); the byte is only copied between the locals, the test records
   the text passed to SetText by contents.
+- **CLoadGameDialog::OnEntryChosen 0x47a860 (r20-part4):** the inlined
+  string(string(text)) of the two savegame error messages passes an
+  unwritten frame byte (esp+0x13) as the inner copy's allocator; ours
+  uses 0 (rule "uninitialized stack data in general"). That temporary is
+  assigned to the message and freed at once; its allocator byte is never
+  read. The test records the message passed to ShowMessageBox by
+  contents (and its own allocator byte, which comes from the index).
+- **CLoadGameDialog::CLoadGameDialog 0x47a320 (r20-part4):** the
+  SetChecked arguments are `sete al` / `mov cl, [+0x11c]` with the upper
+  bytes left over from the previous call's EAX / ECX; ours passes 0 above
+  the low byte (SetChecked reads only the low byte; the test compares the
+  low byte).
