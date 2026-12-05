@@ -21,10 +21,7 @@ their specs run by name (`run.py <filter> --build Debug`; `--changed` in a
 fresh worktree selects the whole suite), after the merge the build and
 one `--test`. The second `--test`, the full emulator suite, `--self-test`
 and the whole-game checks wait for the cleanup phase after all code is
-reversed (also: rerun `WCValListBase_CGameThread_DestroyLink` and
-`Win32_CStructuredException_Describe`, which a crashed worker pool
-reported with 1 case in lobby-r17; `--self-test`'s `WrongDescribe` fails
-on a missing symbol).
+reversed.
 
 **Budget (user, 2026-12-04): tokens no longer limited; as many parallel
 agents as reasonable.** Rounds 17-19 (seven agents each) are merged.
@@ -35,9 +32,8 @@ net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
 bytes, the FTP thread, console startup, CMenuSharedData requests,
 CNetThread / CNetSession correction loops. Left original on purpose:
 CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-**Next (user, 2026-12-05): start with the full evidence runs** (full
-`--test` twice, `run.py --full`, `--self-test`, whole-game checks,
-call counts), then decide; round 20 on the 110 left after that. Agents tend to stop early on large functions: tell them
+**Full evidence run done (session 66, 2026-12-05), all clean; next:
+round 20 on the 110 left.** Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
 
@@ -119,6 +115,26 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-05 (66): full evidence run, all clean
+
+The complete evidence set on 8a42a5e (plus one test-helper rename), no
+shortcuts:
+- `--test` run 1, nothing else on the CPU: 1900/1900 passed.
+- `--test` run 2, next to the full emulator suite: 1900/1900 passed.
+- Full emulator suite (`--full --require-coverage`): 14,272 functions,
+  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
+  ProcessEvents specs). The two lobby-r17 leftovers
+  (WCValListBase_CGameThread_DestroyLink, Win32_CStructuredException_Describe)
+  pass with 2000 cases.
+- `--self-test`: 53/53 caught, RAM "separate". Fix: lobby_socket_error.cpp's
+  test helper `WrongDescribe` renamed `WrongSocketErrorDescribe` (two
+  anonymous-namespace symbols of one name made the lookup find none).
+- Whole-game checks against the original: check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (2,000 ticks),
+  scripted-seed127 (3,000 ticks) and random768-seed4321-input7 (1,500
+  ticks) replays: all identical. Call counts recorded: 12,077 of 14,499
+  verified seen in a whole game, 2,407 tests only, 15 never measured.
+
 ### 2026-12-04 (65, part 3): round 19 (seven agents), merged
 
 From 26e1b0a on the last 142 game functions; the agents were cut off by
@@ -189,52 +205,3 @@ specs file lost the `]` between two appended blocks (fixed by hand).
 Backlog: protocol state names, lobby session fields (naming.md).
 Evidence: Debug build, full `--test` 1713/1713 (before the lobby merge),
 lobby's 23 tests after it.
-
-### 2026-12-03 (64, part 3): round 16 part 3 (two agents), merged
-
-From 771dde6. lobby-r16 11 (the CGamePlayerStatus vector members,
-WCValSortedVector<unsigned int>::insert, the server-data and image
-vectors' assign / insertAt, CLMGameStatus ctor, CUDPSession::AddSender,
-the two list readers 0x5ec000 / 0x5ea0f0, whose copied strings get the
-low byte of a local's address as allocator byte, reproduced), net-r16 12
-(GamePlayerSetup chat line / typed keys / SendSetup, CNetBounceThread
-ctor, CNetThread::SetTimesFromPing, CNetSession::OpenGame,
-Menus::CNetThread OpenConnection / SelectSession, a vector index fix;
-CNetBounceThread::Step 0x46f6f0 registered UNVERIFIED: the single-player
-command echo, needs whole-game replays incl. -record / -play). Known
-differences: unwinding when a constructor's callee throws, uninitialized
-allocator bytes. Merge: append conflicts in five files. Evidence: Debug
-build, full `--test` (due this part) 1656/1656.
-
-### 2026-12-03 (64, part 2): round 16 part 2 (two agents), merged
-
-From 62c9099. netdialogs-r16 14 (the destructors of seven big menu
-dialogs incl. ~CConnectionDialog, Menus::CDrawThread ctor / dtor,
-CLoadGameDialog::FillList, CListViewFunctor::Invoke, two vector index
-fixes, a skip-list insert), session-r16 31 (the CLMGeneric /
-CPlayerIndex / CLMMessageBlock vectors, CLobbyProtocol player members,
-CPlayerProtocol Reset / Open / Answer / send / receive helpers). No known
-differences. Leftovers listed in docs/todo/ui.md and
-known-differences.md ("Session group left after round 16"). Merge: one
-append conflict in specs/watcom.py. Evidence: agents' filtered tests and
-`run.py --changed`; Debug build after the merge (full `--test` skipped
-by the new policy). 14,300 verified, 74.00 % of the bytes.
-
-### 2026-12-03 (64): round 16 part 1 (two agents), merged
-
-Resumed with a smaller round to save tokens: two agents from 0504778.
-lobbyclient-r16 15 (CGroup ctors / dtor / operator= / Clear / getters /
-RemovePlayer, CLobbyClient::GetGroups, CChatMessage ctor / dtor, the
-CImageDescription vector's bare_resize and base copy), lobbydialogs-r16
-10 (CLogonStatusDialog Close / RunDownloadDialog, the create dialogs'
-GetTexts, Lobby_ClearSerial, CLobbyManager UnlinkGameGroups /
-GetSelectedText / JoinStateGroup, LobbyKeyedText, CLMGameDescription::
-GetName). Known differences: uninitialized string allocator bytes and
-CGroup::Clear's sin_zero (unread). Blockers noted in the backlog:
-0x4570f0 / 0x457790 need an operator new stub for test buffers;
-MoveSelection 0x457330 reads an uninitialized stack dword. Merge: append
-conflicts only; fixed three re/functions.csv rows (0x5ed970, 0x5ee0c0,
-0x5ee0e0) with an unquoted comma that crashed `source_files.py apply`
-(inventory check doesn't catch it). Open: `run.py --self-test` stops at
-"WrongDescribe: 0 matching symbols in s3re.map"; CDrawer_DrawPanel
-needs `--full` time (cleanup phase). Evidence: Debug build, `--test` 1620/1620.

@@ -3,6 +3,55 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-03 (64, part 3): round 16 part 3 (two agents), merged
+
+From 771dde6. lobby-r16 11 (the CGamePlayerStatus vector members,
+WCValSortedVector<unsigned int>::insert, the server-data and image
+vectors' assign / insertAt, CLMGameStatus ctor, CUDPSession::AddSender,
+the two list readers 0x5ec000 / 0x5ea0f0, whose copied strings get the
+low byte of a local's address as allocator byte, reproduced), net-r16 12
+(GamePlayerSetup chat line / typed keys / SendSetup, CNetBounceThread
+ctor, CNetThread::SetTimesFromPing, CNetSession::OpenGame,
+Menus::CNetThread OpenConnection / SelectSession, a vector index fix;
+CNetBounceThread::Step 0x46f6f0 registered UNVERIFIED: the single-player
+command echo, needs whole-game replays incl. -record / -play). Known
+differences: unwinding when a constructor's callee throws, uninitialized
+allocator bytes. Merge: append conflicts in five files. Evidence: Debug
+build, full `--test` (due this part) 1656/1656.
+
+### 2026-12-03 (64, part 2): round 16 part 2 (two agents), merged
+
+From 62c9099. netdialogs-r16 14 (the destructors of seven big menu
+dialogs incl. ~CConnectionDialog, Menus::CDrawThread ctor / dtor,
+CLoadGameDialog::FillList, CListViewFunctor::Invoke, two vector index
+fixes, a skip-list insert), session-r16 31 (the CLMGeneric /
+CPlayerIndex / CLMMessageBlock vectors, CLobbyProtocol player members,
+CPlayerProtocol Reset / Open / Answer / send / receive helpers). No known
+differences. Leftovers listed in docs/todo/ui.md and
+known-differences.md ("Session group left after round 16"). Merge: one
+append conflict in specs/watcom.py. Evidence: agents' filtered tests and
+`run.py --changed`; Debug build after the merge (full `--test` skipped
+by the new policy). 14,300 verified, 74.00 % of the bytes.
+
+### 2026-12-03 (64): round 16 part 1 (two agents), merged
+
+Resumed with a smaller round to save tokens: two agents from 0504778.
+lobbyclient-r16 15 (CGroup ctors / dtor / operator= / Clear / getters /
+RemovePlayer, CLobbyClient::GetGroups, CChatMessage ctor / dtor, the
+CImageDescription vector's bare_resize and base copy), lobbydialogs-r16
+10 (CLogonStatusDialog Close / RunDownloadDialog, the create dialogs'
+GetTexts, Lobby_ClearSerial, CLobbyManager UnlinkGameGroups /
+GetSelectedText / JoinStateGroup, LobbyKeyedText, CLMGameDescription::
+GetName). Known differences: uninitialized string allocator bytes and
+CGroup::Clear's sin_zero (unread). Blockers noted in the backlog:
+0x4570f0 / 0x457790 need an operator new stub for test buffers;
+MoveSelection 0x457330 reads an uninitialized stack dword. Merge: append
+conflicts only; fixed three re/functions.csv rows (0x5ed970, 0x5ee0c0,
+0x5ee0e0) with an unquoted comma that crashed `source_files.py apply`
+(inventory check doesn't catch it). Open: `run.py --self-test` stops at
+"WrongDescribe: 0 matching symbols in s3re.map"; CDrawer_DrawPanel
+needs `--full` time (cleanup phase). Evidence: Debug build, `--test` 1620/1620.
+
 ### 2026-12-03 (63, part 3): round 15 (network, part 2), merged; paused
 
 Six agents from fa643c7; 347 functions verified, none unverified:

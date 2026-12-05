@@ -517,7 +517,7 @@ int CompareResolve(test::Context& ctx, ResolveFn ours, int cases) {
 }
 
 // Wrong: the description without " at ".
-String* __fastcall WrongDescribe(void* self, void*, String* result) {
+String* __fastcall WrongSocketErrorDescribe(void* self, void*, String* result) {
     String whole;
     String head;
     const std::uint8_t allocator = 0;
@@ -558,7 +558,7 @@ S3RE_TEST(LobbySocketError_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         Functions wrong = Ours();
-        wrong.describe = &WrongDescribe;
+        wrong.describe = &WrongSocketErrorDescribe;
         S3RE_EXPECT(CompareErrors(probe, wrong, 500) > 0);
     }
     {
