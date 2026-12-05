@@ -634,3 +634,10 @@ LOGBOOK session entry).
 - **CConnectionDialog::OnGameSelected 0x47ecc0, CGameSetupDialog::
   OnTeamSetupSelected 0x486ea0 (r20-part4):** EAX left over; ours 0
   (the functor's Invoke drops it).
+- **CConnectionDialog::OnIdle 0x47e270 (r20-part4):** the local strings'
+  allocator bytes come from unwritten frame bytes (esp+0x12, +0x13,
+  +0x1b, +0x33); ours 0. EAX left over; ours 0.
+- **CGameSetupDialog::ApplyTeamSetup 0x48a150 (r20-part4):** the inlined
+  Watcom appends and index checks are made through the equivalent
+  insertAt 0x428d10 / PtrVector_Index (the empty error hook 0x59f200
+  calls they contain are left out). EAX left over; ours 0.

@@ -596,6 +596,7 @@ inline constexpr GameText kWindowsErrorText{0x7a47b4};  // "Windows error #%x (%
 inline constexpr GameText kWindowsError{0x7a4790};      // "Windows error #%x occurred at %s."
 inline constexpr GameText kMciError{0x7a483c};          // "MCI Error #"
 inline constexpr GameText kOpenParenthesis{0x69ed40};   // " ("
+inline constexpr GameText kDirectPlayErrorPrefix{0x69ed44};  // "DirectPlay error: " (CConnectionDialog::OnIdle 0x47e270)
 inline constexpr GameText kCloseParenthesisAt{0x7a4848};  // ") at "
 inline constexpr GameText kMultimediaError{0x7a4804};   // "Multimedia Error #"
 inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
