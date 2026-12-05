@@ -622,3 +622,7 @@ LOGBOOK session entry).
   (ours zeros); OpenGame's flag argument carries register leftovers above
   its low byte (ours zeros); no unwinding for other exceptions than
   CDirectPlayException*.
+- r20-part3 (net): Menus::CNetThread::OpenSession 0x4605f0
+  (net/menu_net_thread_open.cpp): a temporary string's allocator byte
+  comes from a never-written frame byte (ours 0; no behaviour); no
+  unwinding for other exceptions than CDirectPlayException*.
