@@ -32,8 +32,14 @@ net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
 bytes, the FTP thread, console startup, CMenuSharedData requests,
 CNetThread / CNetSession correction loops. Left original on purpose:
 CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-**Full evidence run done (session 66, 2026-12-05), all clean; next:
-round 20 on the 110 left.** Agents tend to stop early on large functions: tell them
+**Full evidence run done (session 66, 2026-12-05), all clean. Round 20
+running:** five agents (user: at most 5) in worktrees
+`../wt-r20-part1..5` (branches `wip/r20-part1..5`, from a74409f) on the
+109 classified game functions, split by address (part1 console /
+GameSettings / lobby dialog ctors 20, part2 lobby dialog handlers /
+CLobbyManager / CMenuSharedData 20, part3 Menus::CNetThread / FTP /
+CNetThread 20, part4 netdialogs 19, part5 CLobbySession / Lobby /
+protocol 30). Merge each, build, one `--test`. Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
 
