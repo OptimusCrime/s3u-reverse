@@ -600,3 +600,9 @@ LOGBOOK session entry).
   tail after its zero, and RandomMapParams' first four values when the map
   has no random-map chunk); a map name over 255 characters overruns the
   packet in both, into different neighbours.
+- r20-part3 (net): CNetSession::ReceiveSetupMessage 0x470e10
+  (net/net_session_receive_setup.cpp) sends zeros in bytes 1 and 3 of its
+  LoadGameInfo request (uninitialized in the original) and passes zeros in
+  the upper bytes of RemoteSetup's bool arguments 17 and 18 and of
+  TypeChatKey's key (register leftovers in the original; the callees read
+  the low byte / word). No unwinding of the map-name strings.

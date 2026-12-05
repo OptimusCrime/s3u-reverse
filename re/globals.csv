@@ -1779,3 +1779,8 @@ address,name,type,status,notes
 0x0069d3a0,texts::kNetLeavingOnAddPlayer,char[],identified,"String ""NET: Leaving OnAddPlayer"". Declared in src/s3re/game/texts.h; used by net_session_add_player.cpp."
 0x0069d388,texts::kLobGetPlayerFromId4,char[],identified,"String ""LOB: GetPlayerFromId.4"". Declared in src/s3re/game/texts.h; used by net_session_add_player.cpp."
 0x0069d370,texts::kLobGetPlayerFromId2,char[],identified,"String ""LOB: GetPlayerFromId.2"". Declared in src/s3re/game/texts.h; used by net_session_add_player.cpp."
+0x0069d5ec,texts::kNetReceivedGameSetup,char[],identified,"String ""NET: Received GameSetup"". Declared in src/s3re/game/texts.h; used by net_session_receive_setup.cpp."
+0x0069d5d0,texts::kNetRequestingNetId,char[],identified,"String ""NET: Requesting NetId %i"". Declared in src/s3re/game/texts.h; used by net_session_receive_setup.cpp."
+0x0069d5b4,texts::kNetKillPlayerReceived,char[],identified,"String ""NET: KillPlayer received"". Declared in src/s3re/game/texts.h; used by net_session_receive_setup.cpp."
+0x0069d598,texts::kNetLoadGameInfoReceived,char[],identified,"String ""NET: LoadGameInfo received"". Declared in src/s3re/game/texts.h; used by net_session_receive_setup.cpp."
+0x0069d584,texts::kNetSendSlotinfos,char[],identified,"String ""NET: Send Slotinfos"". Declared in src/s3re/game/texts.h; used by net_session_receive_setup.cpp."

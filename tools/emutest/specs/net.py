@@ -3408,3 +3408,84 @@ SPECS += [
          virtual_effects={0x10: _r20p3_send_setup},
          exempt_blocks=R20P3_ADD_HANDLERS + R20P3_ADD_STRING_DEAD),
 ]
+
+
+# -- r20-part3: CNetSession::ReceiveSetupMessage (net_session_receive_setup.cpp).
+# The session at world 0 (+0xf8: FAKE_VTABLE object at 0x1000, +0xfc the
+# host); the Receive slot's effect copies the case's message (world 0x3000,
+# its type one of the handled ones mostly) and size into the buffer and the
+# sender (0x200, id +8) into `from`. The string code runs.
+R20P3_SETUP_TYPES = (5, 0x10, 0x14, 0x19, 0x1a, 0x1b, 0x1c)
+# Dead in the map-name strings (all allocator bytes are copied from one
+# byte, so the copies share the text's buffer): the temporary's delete
+# (still shared when released), and in the inlined destructor of the
+# name, now the only owner: the split, the _Grow-succeeded _Eos and the
+# final reference-count decrement.
+R20P3_SETUP_STRING_DEAD = (0x00470fe9, 0x004710e1, 0x004710e6, 0x00471143, 0x00471168, 0x0047116d)
+
+
+def r20p3_setup_world(rng, pool, args):
+    kind = rng.choice(R20P3_SETUP_TYPES + (rng.randrange(256),))
+    size = rng.choice([0x13b, 8, 4, 5, 6, 4 + rng.randrange(0x3c), 4 + rng.randrange(0x3fc)])  # below 4: runs off
+    out = [(0xf8, WORLD_BASE + 0x1000, 4), (0x1000, FAKE_VTABLE, 4), (0xfc, rng.getrandbits(32), 4),
+           (0x208, rng.getrandbits(32), 4), (0x2ff0, size, 4), (0x3000, kind, 1)]
+    for at in range(0x100, 0x108):
+        out.append((at, 1 if rng.random() < 0.08 else 0, 1))
+    out[-8] = (0x100, rng.choice([0, 0, 1]), 1)
+    out += [(0x3001, rng.choice([0, 1, 2, rng.randrange(256)]), 1), (0x3004, rng.choice([0, 1, 2, 3]), 1),
+            (0x3005, rng.choice([0, 2, rng.randrange(256)]), 1), (0x3139, rng.randrange(256), 1)]
+    name = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.choice([0, 3, rng.randrange(255)])))
+    out += [(0x3006 + k, b, 1) for k, b in enumerate(name)] + [(0x3006 + len(name), 0, 1)]
+    return out
+
+
+def _r20p3_receive(machine, ecx, args, h):
+    size = _r20p3_u32(machine, WORLD_BASE + 0x2ff0)
+    machine.guest_write(args[0], machine.guest_read(WORLD_BASE + 0x3000, 0x400))
+    machine.guest_write(args[1], struct.pack("<I", size))
+    machine.guest_write(args[2], struct.pack("<I", WORLD_BASE + 0x200))
+
+
+def _r20p3_setup_send(machine, ecx, args, h):
+    data = bytearray(machine.guest_read(args[2], min(args[3], 0x400)))
+    if len(data) >= 8 and data[0] == 0x1c and args[3] == 8:
+        data[1] = data[3] = 0
+    machine.probe_calls.append(("send data", bytes(data)))
+
+
+def _r20p3_remote_setup_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", machine.guest_read(args[3] + 4, 8))
+    text = machine.guest_read(ptr, length) if ptr else b""
+    shown = list(args)
+    shown[3] = ("name", text)
+    shown[12] = machine.guest_read(args[12], 16)
+    shown[16] &= 0xFF
+    shown[17] &= 0xFF
+    return tuple(shown)
+
+
+R20P3_SETUP_CALLEES = {
+    0x004714d0: (1, "thiscall", "probe"),            # RememberRemotePlayer
+    0x00471a60: (1, "thiscall", "probe", None, lambda m, ecx, a: (_stack_or(a[0]),)),  # SyncPlayerList
+    0x00471df0: (0, "thiscall", "probe"),            # CombinedSyncFlags
+    0x0059f200: (0, "thiscall", "probe"),            # the empty hook
+    0x004322e0: (19, "thiscall", "probe", None, _r20p3_remote_setup_record),  # RemoteSetup (AL)
+    0x004373c0: (0, "thiscall", "probe"), 0x004373f0: (0, "thiscall", "probe"),
+    0x00434ec0: (1, "thiscall", lambda h: 0xFFFFFFFF if h % 4 == 0 else h % 20),  # NetIdOfPlayer
+    0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 4),   # LocalPlayerId
+    0x00435390: (1, "thiscall", "probe"),            # PlayerSetupById
+    0x0049fae0: (1, "thiscall", "probe"),            # AddPing
+    0x005ff4d0: (0, "thiscall", "probe"),            # (AL)
+    0x0049f750: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0] & 0xFFFF)),  # TypeChatKey
+    0x004342a0: (2, "thiscall", "probe"),            # AddNetPlayer (AL)
+    0x00471800: (3, "thiscall", "probe"),            # SendKillPlayer
+    0x004318a0: (0, "thiscall", "probe"), 0x004653c0: (0, "thiscall", "probe"),
+    0x004718b0: (1, "thiscall", "probe"),            # SendPlayerSetups
+    0x0049f4f0: (1, "thiscall", "probe"),            # SetValue58
+}
+
+SPECS += [
+    Spec("CNetSession_ReceiveSetupMessage", 0x00470e10, "thiscall", [], presets=r20p3_setup_world,
+         callees=R20P3_SETUP_CALLEES, virtuals={0x1c: (3, {1: 4}, {"masks": {0: 0, 2: 0}}), 0x10: (4, {2: ((0, 1),)})},
+         virtual_effects={0x1c: _r20p3_receive, 0x10: _r20p3_setup_send}, exempt_blocks=R20P3_SETUP_STRING_DEAD),
+]

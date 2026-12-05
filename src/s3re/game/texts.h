@@ -1659,4 +1659,9 @@ inline constexpr GameText kNetKillPlayerGameFull{0x69d3bc};  // "NET: Sende Kill
 inline constexpr GameText kNetLeavingOnAddPlayer{0x69d3a0};  // "NET: Leaving OnAddPlayer"
 inline constexpr GameText kLobGetPlayerFromId4{0x69d388};  // "LOB: GetPlayerFromId.4"
 inline constexpr GameText kLobGetPlayerFromId2{0x69d370};  // "LOB: GetPlayerFromId.2"
+inline constexpr GameText kNetReceivedGameSetup{0x69d5ec};  // "NET: Received GameSetup"
+inline constexpr GameText kNetRequestingNetId{0x69d5d0};  // "NET: Requesting NetId %i"
+inline constexpr GameText kNetKillPlayerReceived{0x69d5b4};  // "NET: KillPlayer received"
+inline constexpr GameText kNetLoadGameInfoReceived{0x69d598};  // "NET: LoadGameInfo received"
+inline constexpr GameText kNetSendSlotinfos{0x69d584};  // "NET: Send Slotinfos"
 }  // namespace s3re::game::texts
