@@ -613,3 +613,18 @@ LOGBOOK session entry).
   erase's leftover length); ours replicates that. The copies are freed at
   once and the byte is never read. The never-taken null branch of the ""
   constant is left out.
+- **CDrawThread::PromptForCD 0x497040 (r20-part4):** the result string's
+  allocator byte comes from an unwritten frame byte; ours 0 (rule
+  "uninitialized stack data in general"). Never read.
+- **CDrawThread::OnGameEnded 0x496190 (r20-part4):** CLogonDialog's
+  `flag` and `extra` arguments are pushed as dwords whose upper bytes are
+  unwritten frame bytes (only the low byte is set); ours 0 there. EAX's
+  upper bytes are left over (AL = 1); ours 0. The local strings' allocator
+  bytes (from esp+3 / esp+0x13) are 0 in ours.
+- **CGameLaunchDialog::OnRemovePlayerCell 0x48c8b0, OnCloseSlotCell
+  0x48cfd0 (r20-part4):** the message strings' allocator bytes come from
+  unwritten frame bytes (esp+0x13, esp+0x37); ours 0. EAX is left over;
+  ours 0 (CListViewFunctor::Invoke drops it).
+- **CGameLaunchDialog::OnChatCell 0x48d620 (r20-part4):** TypeChatKey's
+  character is pushed as EDX with only DX set (upper half left over);
+  ours zero-extended (TypeChatKey reads the word). EAX left over; ours 0.

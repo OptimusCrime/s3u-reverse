@@ -1105,6 +1105,9 @@ inline constexpr GameGlobal<msvc6::String> g_serialValueName{0x7a7f88};
 inline constexpr GameGlobal<msvc6::String> g_clsidKeyPath{0x7a7d68};
 // "Seed": the serial's keystream seed in that key (initializer 0x40ca50).
 inline constexpr GameGlobal<msvc6::String> g_seedValueName{0x7a7d58};
+// r20-part4: "S3Qota1.DAT" (static initializer 0x473390, Dirk\Net.cpp), the
+// marker file handed to ProtectCD_RunEmbeddedCheck by PromptForCD 0x497040.
+inline constexpr GameGlobal<msvc6::String> g_amazonsCdMarker{0x7a9808};
 // The registry value names of the settings (GameConfig::ReadCampaigns
 // 0x410370, GameConfig::WriteSettings 0x40f4a0).
 inline constexpr GameGlobal<msvc6::String> g_campaignsValueName{0x7a7ce8};        // "Campaigns"

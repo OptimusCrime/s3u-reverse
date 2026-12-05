@@ -1469,6 +1469,13 @@ inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
 inline constexpr GameText kLobbyDialogsFile{0x699774};   // "E:\Siedler3\Dirk\LobbyDialogs.cpp"
 // netdialogs-r16: Menus::CDrawThread::CDrawThread 0x492f50 (the timer's out-of-memory check).
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
+// r20-part4: Menus::CDrawThread::PromptForCD 0x497040's assert and debug log.
+inline constexpr GameText kNetdialogsInvalidSwitch{0x69f6fc};  // "Invalid switch"
+inline constexpr GameText kCdCheck1{0x69f6ec};                // "CHECK.1: %i %i"
+inline constexpr GameText kCdCheck2{0x69f6dc};                // "CHECK.2: %i %i"
+inline constexpr GameText kCdCheck3{0x69f6c8};                // "CHECK.3: %i %i %i"
+inline constexpr GameText kCdCheck4{0x69f6b4};                // "CHECK.4: %i %i %i"
+inline constexpr GameText kVideoErrorFormat{0x69f674};          // "%s (Error code %i)" (CDrawThread::OnGameEnded)
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).
 inline constexpr GameText kLpAddr{0x7a2b24};     // "lpAddr"
 inline constexpr GameText kLplpFrom{0x7a2b18};   // "*lplpFrom"
