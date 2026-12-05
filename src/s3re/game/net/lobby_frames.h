@@ -78,9 +78,10 @@ class Cleanups {
 public:
     void Push(std::uintptr_t destructor, const void* object) { PushIf(destructor, Address(object), nullptr); }
     void Push(std::uintptr_t destructor, std::uint32_t object) { PushIf(destructor, object, nullptr); }
-    // Destroyed only while bit 0 of *flag is set (checked when unwinding).
-    void PushIf(std::uintptr_t destructor, std::uint32_t object, const volatile std::uint32_t* flag) {
-        entries_[count_] = Entry{destructor, object, flag};
+    // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
+    void PushIf(std::uintptr_t destructor, std::uint32_t object, const volatile std::uint32_t* flag,
+                std::uint32_t mask = 1) {
+        entries_[count_] = Entry{destructor, object, flag, mask};
         count_ = count_ + 1;
     }
     void Pop() { count_ = count_ - 1; }
@@ -93,7 +94,7 @@ public:
         while (count_ > 0) {
             count_ = count_ - 1;
             const Entry& entry = entries_[count_];
-            if (entry.flag == nullptr || (*entry.flag & 1) != 0) {
+            if (entry.flag == nullptr || (*entry.flag & entry.mask) != 0) {
                 Call(entry.destructor, entry.object);
             }
         }
@@ -104,6 +105,7 @@ private:
         std::uintptr_t destructor;
         std::uint32_t object;
         const volatile std::uint32_t* flag;
+        std::uint32_t mask;
     };
     Entry entries_[32] = {};
     volatile int count_ = 0;

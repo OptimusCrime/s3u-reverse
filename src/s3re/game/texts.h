@@ -1635,4 +1635,8 @@ inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (
 // r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
 inline constexpr GameText kPosBelowSize{0x7a278c};  // "pos < GetSize ()"
 inline constexpr GameText kIBelowLength{0x7a234c};  // "i < length"
+// r20-part5: CLobbySession::OnMessage14 / OnClanLogon (vf32/vf33_sub48)
+inline constexpr GameText kLpPlayerIsNull{0x7a20b0};  // "lpPlayer == NULL" (their ASSERT)
+inline constexpr GameText kLogClanLogon{0x7a20c4};    // "CLAN-logon: %i %s"
+
 }  // namespace s3re::game::texts

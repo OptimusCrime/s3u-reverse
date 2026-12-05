@@ -46,6 +46,16 @@ inline constexpr std::uintptr_t kPlayerFull = 0x005d9f40;      // LobbyClient::C
 inline constexpr std::uintptr_t kPlayerDestroy = 0x005da200;   // LobbyClient::CPlayer::~CPlayer
 inline constexpr std::uintptr_t kAddressDestroy = 0x00411980;  // ~Lobby::CSocketAddress
 
+// Lobby::CSocketAddress passed by value (0x24 bytes).
+struct AddressByValue {
+    std::uint32_t words[9];
+};
+static_assert(sizeof(AddressByValue) == 0x24);
+
+using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t dword8, std::uint32_t count,
+                                                std::uint32_t textA, std::uint32_t textB, AddressByValue address,
+                                                std::uint32_t last);
+
 inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string
 inline constexpr std::uint32_t kGroupBytes = 0x11c;
 inline constexpr std::uint32_t kFindGroupMode = 1;  // the groups' slot 3 mode that finds a group

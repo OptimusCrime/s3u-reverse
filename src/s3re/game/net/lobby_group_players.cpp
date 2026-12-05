@@ -33,6 +33,7 @@
 // ThrowDataError's / ThrowSyncError's copies and CGroup_full's copies (in
 // the local CGroup, destroyed right away) see them.
 
+#include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -51,16 +52,6 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_handlers;
-
-// Lobby::CSocketAddress passed by value (0x24 bytes).
-struct AddressByValue {
-    std::uint32_t words[9];
-};
-static_assert(sizeof(AddressByValue) == 0x24);
-
-using PlayerFullFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t dword8, std::uint32_t count,
-                                                std::uint32_t textA, std::uint32_t textB, AddressByValue address,
-                                                std::uint32_t last);
 
 constexpr std::uintptr_t kGroupInsertPlayer = 0x005db790;  // LobbyClient::CGroup::InsertVector9c(&player)
 
@@ -223,65 +214,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_OnMessage38(void* self, void*
 
 namespace {
 
-constexpr std::uint32_t kMessageAt = 0x3000;
-constexpr std::uintptr_t kThrowDataErrorAddress = 0x005ffcc0;
-constexpr std::uintptr_t kThrowSyncErrorAddress = 0x00600170;
-
-std::uint32_t g_calls = 0;
-std::uint32_t g_throwAt = 0;
-
-void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
-
-void ThrowGameException() {
-    g_throwAt = 0;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    static std::uintptr_t vtable[1] = {};
-    static std::uintptr_t object[2] = {};
-    vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
-    object[0] = reinterpret_cast<std::uintptr_t>(vtable);
-    void* thrown = object;
-    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(&thrown,
-                                                     reinterpret_cast<const void*>(throw_info::kCHResultPointer));
-}
-
-void MaybeThrow() {
-    if (++g_calls == g_throwAt) {
-        ThrowGameException();
-    }
-}
-
-void PutRandomString(msvc6::String* string, std::uint32_t bufferAt) {
-    test::Rng& rng = test::scene::Current().rng;
-    string->allocator = static_cast<std::uint8_t>(rng.Next32());
-    if (rng.Chance(1, 5)) {
-        string->ptr = nullptr;
-        string->len = 0;
-    } else {
-        std::uint8_t* const buffer = test::scene::ScenePtr(bufferAt);
-        buffer[0] = rng.Chance(1, 3) ? 0 : static_cast<std::uint8_t>(rng.Below(3));
-        const std::uint32_t length = rng.Below(20);
-        for (std::uint32_t i = 0; i < length; ++i) {
-            buffer[1 + i] = static_cast<std::uint8_t>(1 + rng.Below(255));
-        }
-        buffer[1 + length] = 0;
-        string->ptr = reinterpret_cast<char*>(buffer + 1);
-        string->len = length;
-    }
-    string->res = string->len + rng.Below(8);
-}
-
-std::uint32_t __fastcall FakePlayerFull(void* self, void*, std::uint32_t dword8, std::uint32_t count,
-                                        std::uint32_t textA, std::uint32_t textB, AddressByValue address,
-                                        std::uint32_t last) {
-    test::scene::Log({0xf0110000u, test::scene::Norm(Address(self)), dword8, count, test::scene::Norm(textA),
-                      test::scene::Norm(textB), last});
-    for (std::uint32_t word : address.words) {
-        test::scene::Log({test::scene::Norm(word)});
-    }
-    MaybeThrow();
-    return Address(self);
-}
+using namespace lobby_handlers::testing;
 
 void InstallStubs(test::CalleeStubs& stubs, const PlayerHandler& h) {
     using A = const std::uint32_t*;
