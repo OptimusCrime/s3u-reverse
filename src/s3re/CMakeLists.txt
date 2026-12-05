@@ -459,6 +459,9 @@ add_library(s3re SHARED
     game/ui/draw_thread_game_ended.cpp
     game/ui/game_launch_slot_cells.cpp
     game/ui/game_launch_chat_cell.cpp
+    game/ui/map_select_type_tabs.cpp
+    game/ui/game_setup_team_setup.cpp
+    game/ui/connection_game_selected.cpp
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp

@@ -628,3 +628,9 @@ LOGBOOK session entry).
 - **CGameLaunchDialog::OnChatCell 0x48d620 (r20-part4):** TypeChatKey's
   character is pushed as EDX with only DX set (upper half left over);
   ours zero-extended (TypeChatKey reads the word). EAX left over; ours 0.
+- **CMapSelectDialog::UpdateMapTypeTabs 0x482d00 (r20-part4):** the
+  SetChecked flags are `sete` bytes whose upper bytes are left over from
+  the previous call; ours 0 there (SetChecked reads the low byte).
+- **CConnectionDialog::OnGameSelected 0x47ecc0, CGameSetupDialog::
+  OnTeamSetupSelected 0x486ea0 (r20-part4):** EAX left over; ours 0
+  (the functor's Invoke drops it).
