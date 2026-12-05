@@ -10,7 +10,7 @@
 //   with App::WaitTime(1) 0x40d0e0 and 0). Then +0x378 = timeGetTime(),
 //   ReceivePackets 0x46ada0,
 //   ProcessLogicMessages 0x46ac80, PlayEventsFromFile 0x46b080,
-//   Net_sub_46de70, Net_sub_46e290. With d = +0x378 - +0x234: d >= +0x230
+//   CNetThread::ReportSilentPlayers 0x46de70, CNetThread::UpdatePlayerPresence 0x46e290. With d = +0x378 - +0x234: d >= +0x230
 //   (signed) sets +0x23c; when +0x23c is set, d >= +0x238 and (+0xa4 or
 //   +0xa0 is set): the log "NET: Transfer at %u" (the local player's step,
 //   +0x1d4[+0x9c]) when +0x88, CNetThread::SendStepMessages 0x46b270 (the transfer) and +0x234 =
@@ -26,7 +26,7 @@
 // CNetThread::ReceivePackets (0x0046ada0; was Net_sub_46ada0): while the
 //   local player (+0x98) has packets (slot 5): slot 7 (buffer, &size,
 //   &sender) with size = 0x9c40 receives one into a 40,000-byte stack
-//   buffer; when it fails (AL != 1) Net_sub_46e290 and on. Else the
+//   buffer; when it fails (AL != 1) CNetThread::UpdatePlayerPresence 0x46e290 and on. Else the
 //   sender's index i = GameSetup_sub_434ec0(g_gameSettings, sender +8),
 //   the log "NET: Received netpacket at Step: %i From: %i Size: %i" (the
 //   local player's step, i, size) when +0x88; with i != -1, +0x23d[i] set
@@ -88,8 +88,8 @@ constexpr std::uintptr_t kBagWaitFor = 0x00463100;              // CWin32Waitabl
 constexpr std::uintptr_t kReceivePackets = 0x0046ada0;          // ours, below
 constexpr std::uintptr_t kProcessLogicMessages = 0x0046ac80;    // ours, below
 constexpr std::uintptr_t kPlayEventsFromFile = 0x0046b080;      // CNetThread::PlayEventsFromFile
-constexpr std::uintptr_t kNet46de70 = 0x0046de70;               // Net_sub_46de70
-constexpr std::uintptr_t kNet46e290 = 0x0046e290;               // Net_sub_46e290
+constexpr std::uintptr_t kNet46de70 = 0x0046de70;               // CNetThread::ReportSilentPlayers 0x46de70
+constexpr std::uintptr_t kNet46e290 = 0x0046e290;               // CNetThread::UpdatePlayerPresence 0x46e290
 constexpr std::uintptr_t kTransfer = 0x0046b270;                // CNetThread::SendStepMessages (the transfer)
 constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop (ours)
 constexpr std::uintptr_t kQueuePush = 0x004309c0;               // MessageQueue::Push (ours)

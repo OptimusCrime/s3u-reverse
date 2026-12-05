@@ -1,4 +1,4 @@
-// CNetThread::ReportSilentPlayers (0x0046de70; was Net_sub_46de70; Dirk\Net.cpp,
+// CNetThread::ReportSilentPlayers (0x0046de70; was CNetThread::ReportSilentPlayers 0x46de70; Dirk\Net.cpp,
 // r20-part3): thiscall () ret 0, called by CNetThread::Step 0x46b9b0 (EAX
 // clobbered there).
 //

@@ -17,7 +17,7 @@
 // CNetBounceThread::OnExit (0x0046f6b0, slot 6): the same with the flags at
 //   +0x59 / +0x5a, the file at +0x54 and the header value step (+0x6c) + 5.
 // CNetThread_MarkPlayerAndUpdate (0x0046c6c0; was Net_sub_46c6c0): (packet)
-//   ret 4: the byte +0x251[packet[1]] = 1, then Net_sub_46e290 (this). EAX:
+//   ret 4: the byte +0x251[packet[1]] = 1, then CNetThread::UpdatePlayerPresence 0x46e290 (this). EAX:
 //   its.
 // CNetThread_PassToLogic (0x0046c8b0; was Net_sub_46c8b0): (packet, unused)
 //   ret 8: MessageQueue::Push(+0x4c the net -> logic queue, packet, packet
@@ -147,7 +147,7 @@ constexpr std::uintptr_t kNetSessionDestroy = 0x0046fad0;       // CNetSession::
 constexpr std::uintptr_t kGameThreadOnExit = 0x005b6470;        // DirectX::CGameThread::OnExit (ours)
 constexpr std::uintptr_t kEventFileSetHeader = 0x0049ded0;      // CEventFile::SetHeaderValue (ours)
 constexpr std::uintptr_t kEventFileClose = 0x0049dda0;          // CEventFile::Close (ours)
-constexpr std::uintptr_t kNetUpdate46e290 = 0x0046e290;         // Net_sub_46e290
+constexpr std::uintptr_t kNetUpdate46e290 = 0x0046e290;         // CNetThread::UpdatePlayerPresence 0x46e290
 constexpr std::uintptr_t kMessageQueuePush = 0x004309c0;        // MessageQueue::Push (ours)
 constexpr std::uintptr_t kSetMemberByte7CToOne = 0x005b7160;    // (ours)
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;             // __RTDynamicCast (CRT, cdecl)

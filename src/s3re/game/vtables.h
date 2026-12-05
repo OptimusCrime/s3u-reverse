@@ -800,6 +800,8 @@ inline constexpr std::uintptr_t kCMCIExceptionPointer = 0x7a45a0;  // Win32::CMC
 // r19-part6: CLobbySession::OnConnectionClosed 0x5cc840's dynamic_cast.
 inline constexpr std::uintptr_t kLobbyCAddress = 0x7a1ce0;        // ".?AVCAddress@Lobby@@"
 inline constexpr std::uintptr_t kLobbyCSocketAddress = 0x7a1d00;  // ".?AVCSocketAddress@Lobby@@"
+// r20-part3: CNetThread::UpdatePlayerPresence 0x46e290's dynamic_cast target.
+inline constexpr std::uintptr_t kDirectXCRemotePlayer = 0x69d030;  // ".?AVCRemotePlayer@DirectX@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

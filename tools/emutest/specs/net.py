@@ -3260,3 +3260,65 @@ SPECS += [
          # same entry had one; value() doesn't move the iterator).
          exempt_blocks=(0x0046d999,)),
 ]
+
+
+# -- r20-part3: CNetThread::UpdatePlayerPresence (net_thread_left_players.cpp).
+# Dead: the inlined operator[] copies' out-of-range paths in the NoAck dump
+# (the index is below the length).
+R20P3_PRESENCE_DEAD_INDEX = (0x46e4b0, 0x46e4b4, 0x46e4ce, 0x46e4da, 0x46e4de, 0x46e4ee, 0x46e4f2, 0x46e4f6, 0x46e4f8, 0x46e51e, 0x46e522, 0x46e537, 0x46e543, 0x46e547, 0x46e557, 0x46e55b, 0x46e55f, 0x46e561, 0x46e582, 0x46e586, 0x46e59b, 0x46e5a7, 0x46e5ab, 0x46e5bb, 0x46e5bf, 0x46e5c3, 0x46e5c5, 0x46e5e6, 0x46e5ea, 0x46e5ff, 0x46e60b, 0x46e60f, 0x46e61f, 0x46e623, 0x46e627, 0x46e629, 0x46e64a, 0x46e64e, 0x46e663, 0x46e66f, 0x46e673, 0x46e683, 0x46e687, 0x46e68b, 0x46e68d, 0x46e6ae, 0x46e6b2, 0x46e6c7, 0x46e6d3, 0x46e6d7, 0x46e6e7, 0x46e6eb, 0x46e6ef, 0x46e6f1, 0x46e712, 0x46e716, 0x46e72b, 0x46e737, 0x46e73b, 0x46e74b, 0x46e74f, 0x46e753, 0x46e755, 0x46e776, 0x46e77a, 0x46e78f, 0x46e79b, 0x46e79f, 0x46e7af, 0x46e7b3, 0x46e7b7, 0x46e7b9, 0x46e7da, 0x46e7de, 0x46e7f3, 0x46e7ff, 0x46e803, 0x46e813, 0x46e817, 0x46e81b, 0x46e81d, 0x46e83e, 0x46e842, 0x46e857, 0x46e863, 0x46e867, 0x46e877, 0x46e87b, 0x46e87f, 0x46e881, 0x46e8a2, 0x46e8a6, 0x46e8bb, 0x46e8c7, 0x46e8cb, 0x46e8db, 0x46e8df, 0x46e8e3, 0x46e8e5, 0x46e902, 0x46e906, 0x46e91b, 0x46e928, 0x46e93c, 0x46e940, 0x46e944, 0x46e946)
+# The thread at world 0; 0..6 pending packets (vector +0x198: block 0x1000,
+# packets 0x1100 + 0x10 k, their data 0x1200 + 0x10 k); the local player
+# (+0x98) and the player records are FAKE_VTABLE objects at 0x800 / 0x900.
+def r20p3_presence_world(rng, pool, args):
+    count = rng.randrange(7)
+    debug = rng.choice([0, 1])
+    out = [(0x88, debug, 1), (0x8a, rng.choice([0, 1, rng.randrange(256)]), 1),
+           (0xa4, rng.choice([0, 1]), 1), (0x30c, rng.choice([0, 1]), 1),
+           (0xa0, rng.choice([0, rng.getrandbits(32)]), 4), (0x9c, rng.randrange(20), 4),
+           (0xa8, 0xFFFFFFFF if rng.random() < 0.2 else rng.randrange(20), 4),
+           (0x98, WORLD_BASE + 0x800, 4), (0x800, FAKE_VTABLE, 4), (0x900, FAKE_VTABLE, 4),
+           (0x198 + 8, WORLD_BASE + 0x1000, 4), (0x198 + 0xc, 8, 4), (0x198 + 0x10, count, 4),
+           (0x198 + 0x14, count, 4), (0x380, rng.randrange(2), 1), (0x904, FAKE_VTABLE, 4)]
+    for p in range(20):
+        out += [(0x23d + p, 0 if rng.random() < 0.5 else 1 + rng.randrange(3), 1),
+                (0x251 + p, 0 if rng.random() < 0.67 else 1, 1)]
+    for k in range(8):
+        null = not debug and rng.random() < 0.1
+        out += [(0x1000 + 4 * k, 0 if null else WORLD_BASE + 0x1100 + 0x10 * k, 4),
+                (0x1100 + 0x10 * k, WORLD_BASE + 0x1200 + 0x10 * k, 4)]
+    return out
+
+
+def _r20p3_presence_cast(machine, ecx, args, h):
+    # The same answer for both casts of one case (world 0x380: remote or not).
+    return args[0] + 4 if machine.guest_read(WORLD_BASE + 0x380, 1)[0] & 1 else 0
+
+
+def _r20p3_message_record(machine, ecx, args):
+    return (machine.guest_read(args[0], 4 * args[1]), args[1], args[2])
+
+
+R20P3_PRESENCE_CALLEES = {
+    0x00470440: (1, "thiscall", "probe"),                                   # Net_IsLocalPlayerId (AL)
+    0x0049d890: (1, "thiscall", "probe"),                                   # Acknowledge (AL)
+    0x0049d8c0: (1, "thiscall", "probe"),                                   # IsAcknowledged (AL)
+    0x0049d870: (0, "thiscall", "probe"),                                   # FreeData
+    0x004309c0: (3, "thiscall", "probe", None, _r20p3_message_record),     # MessageQueue::Push
+    0x00435590: (1, "thiscall", "probe"),                                   # GameSettings::HasPlayerId (AL)
+    0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x900),              # NetPlayerOfId
+    0x0061f9f0: (5, "cdecl", "probe", _r20p3_presence_cast),               # __RTDynamicCast
+    0x0046f250: (0, "thiscall", "probe"),                                   # BroadcastCorrectExecuteTo
+    0x00470e00: (0, "thiscall", "probe"),                                   # may become the host (AL)
+    0x0046dbd0: (2, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8), a[1])),  # Crc32
+    0x0046d6a0: (2, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[0], 8), a[1])),  # OnNetNewHost
+    0x006119b0: (1, "thiscall", "throw"),                                   # ThrowAssertmentFailed
+}
+
+SPECS += [
+    Spec("CNetThread_UpdatePlayerPresence", 0x0046e290, "thiscall", [], presets=r20p3_presence_world,
+         callees=R20P3_PRESENCE_CALLEES, eax_mask=0,
+         virtuals={0x04: 0, 0x0c: 0, 0x10: (4, {2: 12})},
+         # Dead besides the index paths: removeAt's empty-vector hook (inside
+         # i < length) and the assertion (alive needs the active flag).
+         exempt_blocks=(0x46e3b4, 0x46eb7d) + R20P3_PRESENCE_DEAD_INDEX),
+]
