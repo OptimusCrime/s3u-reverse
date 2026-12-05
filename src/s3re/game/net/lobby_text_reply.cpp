@@ -1456,7 +1456,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf29_sub48(void* self, void* 
 // length read, the local's vtable set to WCOrderedVectorBase<String> and
 // 0x44cf50 called); while i is below that length: the texts again (a
 // local), a local CChatMessage (0x5dc210 (the message's id, 0, &text i
-// (IndexCheck 0x428c80), 0)) handed to Lobby_sub_5cbd00 on the session and
+// (IndexCheck 0x428c80), 0)) handed to CLobbySession::AddChatMessage on the session and
 // destroyed (0x5dc350), the local's base destructor (vtable
 // WCVectorBase<String>, 0x414770); the texts a third time (a local):
 // DebugLog "LOB: Chat Response: %s" (text i or ""), the local destroyed
@@ -1473,7 +1473,7 @@ constexpr std::uintptr_t kOrderedBaseDestroy = 0x0044cf50;  // ~WCBareVectorBase
 constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;  // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
 constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // ~CChatMessage
-constexpr std::uintptr_t kSessionTakeChat = 0x005cbd00;   // Lobby_sub_5cbd00 (on the session)
+constexpr std::uintptr_t kSessionTakeChat = 0x005cbd00;   // CLobbySession::AddChatMessage (on the session)
 constexpr std::uintptr_t kTextsInlineDestroy = 0x00423a10;  // the EH map's action during the inline destruction
 constexpr std::uint32_t kStringBytes = 16;
 

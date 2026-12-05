@@ -21,7 +21,7 @@
 // 0x618250, text, 0)) sent on the connection (0x606ff0 (the chat's id
 // 0x5dc770, message, 0)) and destroyed (0x602190); a LobbyClient::
 // CChatMessage (0x5dc210: (id of the chat's partner 0x5dc760, id of the
-// own player, text, 1)) handed to Lobby_sub_5cbd00 and destroyed
+// own player, text, 1)) handed to CLobbySession::AddChatMessage and destroyed
 // (0x5dc350); catch(...) leaves the section and rethrows; the section left.
 // The local chat destroyed; EAX: its destructor's. Unwinding (EH map
 // 0x684190): the temporaries (the CLMChatMessage2 through the thunk
@@ -101,7 +101,7 @@ constexpr std::uintptr_t kGenericDestroy = 0x00602190;    // Lobby::CLMGeneric::
 constexpr std::uintptr_t kGenericDestroyThunk = 0x00434680;  // jmp 0x602190 (the EH map's unwind action)
 constexpr std::uintptr_t kChatMessageConstruct = 0x005dc210;  // LobbyClient::CChatMessage (4 arguments)
 constexpr std::uintptr_t kChatMessageDestroy = 0x005dc350;    // LobbyClient::CChatMessage::~CChatMessage
-constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // Lobby_sub_5cbd00 (the message)
+constexpr std::uintptr_t kAddChatMessage = 0x005cbd00;    // CLobbySession::AddChatMessage (the message)
 constexpr std::uintptr_t kResultConstruct = 0x005e1dd0;  // Lobby::CLMResult (code, player id)
 constexpr std::uintptr_t kChatsIndexCheck = 0x0044db00;  // the private chats' base_index_check
 constexpr std::uintptr_t kChatsBareResize = 0x0044d9e0;  // the private chats' bare_resize

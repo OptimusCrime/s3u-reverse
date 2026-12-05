@@ -1632,4 +1632,23 @@ inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
+// r20-part5: the lobby message readers (net/lobby_message18_lists.cpp, ...)
+inline constexpr GameText kPosBelowSize{0x7a278c};  // "pos < GetSize ()"
+inline constexpr GameText kIBelowLength{0x7a234c};  // "i < length"
+// r20-part5: CLobbySession::OnMessage14 / OnClanLogon (vf32/vf33_sub48)
+inline constexpr GameText kLpPlayerIsNull{0x7a20b0};  // "lpPlayer == NULL" (their ASSERT)
+inline constexpr GameText kLogClanLogon{0x7a20c4};    // "CLAN-logon: %i %s"
+
+// r20-part5: CLobbySession::CLobbySession (0x5c4930)
+inline constexpr GameText kLpGuard{0x7a1880};         // "lpGuard" (ThrowOutOfMemory)
+inline constexpr GameText kLpHelperThread{0x7a1844};  // "lpHelperThread" (ThrowOutOfMemory)
+inline constexpr GameText kLogSocketInitFailed{0x7a1860};  // "LOB: Fehler beim SocketInit %i"
+
+// r20-part5: CLobbySession::GetLobbyServer (0x5c5730)
+inline constexpr GameText kGetLobbyServer{0x7a1a3c};  // "LobbyClient::CLobbySession::GetLobbyServer"
+
+// r20-part5: CLobbySession::SendChatMessage (0x5c62b0)
+inline constexpr GameText kChatCommandPrefix{0x69c014};  // "/"
+inline constexpr GameText kChatSpaceRun{0x7a1a88};       // "     " (five spaces)
+
 }  // namespace s3re::game::texts

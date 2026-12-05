@@ -226,6 +226,24 @@ bool Same(Context& ctx, const Result& a, const Result& b, std::uint32_t eaxMask,
             }
             ctx.Fail(__FILE__, __LINE__, "    log:%s", line.c_str());
         }
+        // The first differing stub call (count and both sides).
+        const std::size_t n = a.stubs.size() < b.stubs.size() ? a.stubs.size() : b.stubs.size();
+        for (std::size_t i = 0; i <= n; ++i) {
+            if (i < n ? a.stubs[i] == b.stubs[i] : a.stubs.size() == b.stubs.size()) {
+                continue;
+            }
+            ctx.Fail(__FILE__, __LINE__, "    stubs: %zu / %zu calls, first difference at %zu", a.stubs.size(),
+                     b.stubs.size(), i);
+            for (const auto* calls : {&a.stubs, &b.stubs}) {
+                for (std::size_t k = i < 3 ? 0 : i - 3; k <= i && k < calls->size(); ++k) {
+                    const StubCall& call = (*calls)[k];
+                    ctx.Fail(__FILE__, __LINE__, "      %08x ecx %08x args %08x %08x %08x %08x %08x %08x",
+                             static_cast<unsigned>(call.callee), call.self, call.args[0], call.args[1],
+                             call.args[2], call.args[3], call.args[4], call.args[5]);
+                }
+            }
+            break;
+        }
     }
     return same;
 }

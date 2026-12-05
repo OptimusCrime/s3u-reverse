@@ -123,12 +123,21 @@ struct LobbyClient {
     std::uint32_t vtable;     // +0x00
     std::uint32_t session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
     std::uint8_t vector08[0x1c];  // +0x08 handed to a new session (CLobbySession::SetVector60)
-    std::uint8_t unk24[0x58];
+    std::uint8_t servers[0x1c];    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
+    std::uint8_t addresses[0x1c];  // +0x40 WCValOrderedVector<CSocketAddress> (length at +0x54)
+    std::uint8_t unk5c[0x10];
+    std::uint8_t logon6c[0x10];    // +0x6c passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
     std::uint32_t loginArg;   // +0x7c the first argument of the last Login (0x5dcc70)
-    std::uint8_t unk80[0x30];
+    std::uint8_t logon80[0x10];    // +0x80 passed to Logon
+    std::uint8_t logon90[0x10];    // +0x90 passed to Logon
+    msvc6::String serverName;      // +0xa0 the server LogonToServer was given
     std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
-    std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0)
+    std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
 };
+static_assert(offsetof(LobbyClient, servers) == 0x24);
+static_assert(offsetof(LobbyClient, addresses) == 0x40);
+static_assert(offsetof(LobbyClient, logon6c) == 0x6c);
+static_assert(offsetof(LobbyClient, serverName) == 0xa0);
 static_assert(offsetof(LobbyClient, session) == 0x04);
 static_assert(offsetof(LobbyClient, loginArg) == 0x7c);
 static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
