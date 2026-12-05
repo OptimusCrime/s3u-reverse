@@ -6,7 +6,7 @@
 // forwards every stack argument unchanged in the same order.
 //
 //   address    ours                       session member    args
-//   0x5dcc70   Login                      0x5c50a0          7 (also +0x7c = the second argument)
+//   0x5dcc70   GetPatchInfos              0x5c50a0          7 (also +0x7c = the second argument)
 //   0x5dd380   Logout                     0x5c5e80          0 (then byte +0xb0 = 0; EAX the session's)
 //   0x5dd3b0   GetOwnPlayer(result)       0x5c6110          1 (EAX = result)
 //   0x5dd4c0   TakeChatMessages(result)   0x5c6160          1 (EAX = result)
@@ -83,7 +83,7 @@ std::uint32_t CallSession(void* self, Args... args) {
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-constexpr std::uintptr_t kSessionLogin = 0x005c50a0;
+constexpr std::uintptr_t kSessionGetPatchInfos = 0x005c50a0;
 constexpr std::uintptr_t kSessionLogout = 0x005c5e80;
 constexpr std::uintptr_t kSessionGetOwnPlayer = 0x005c6110;
 constexpr std::uintptr_t kSessionTakeChatMessages = 0x005c6160;
@@ -114,8 +114,8 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 
 using D = std::uint32_t;
 
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Login(void* self, void* edx, D a0, D a1, D a2, D a3, D a4, D a5,
-                                                         D a6);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(void* self, void* edx, D a0, D a1, D a2, D a3, D a4,
+                                                                 D a5, D a6);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(void* self, void* edx, D result);
@@ -144,15 +144,16 @@ std::uint32_t __stdcall Lobby_CallCompare_5ddb60(D a, D b);
 
 using CallCompareFn = std::uint32_t(__stdcall*)(D a, D b);
 
-S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_Login, ThisFn<7>, Original_LobbyClient_CLobbyClient_Login,
-          LobbyClient_CLobbyClient_Login);
+S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, ThisFn<7>,
+          Original_LobbyClient_CLobbyClient_GetPatchInfos, LobbyClient_CLobbyClient_GetPatchInfos);
 
-// Purpose: logs in to the lobby server (the session checks the game
-// version first); remembers the second argument.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_Login(void* self, void* /*edx*/, D a0, D a1, D a2, D a3, D a4,
-                                                         D a5, D a6) {
+// Purpose: asks the lobby's index servers for the patch infos of this
+// game version (CheckFileVersion), and collects their answer on a later
+// call; remembers the second argument.
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(void* self, void* /*edx*/, D a0, D a1, D a2, D a3, D a4,
+                                                                 D a5, D a6) {
     static_cast<LobbyClient*>(self)->loginArg = a1;
-    return CallSession<kSessionLogin>(self, a0, a1, a2, a3, a4, a5, a6);
+    return CallSession<kSessionGetPatchInfos>(self, a0, a1, a2, a3, a4, a5, a6);
 }
 
 S3RE_HOOK(0x005dd380, LobbyClient_CLobbyClient_Logout, ThisFn<0>, Original_LobbyClient_CLobbyClient_Logout,
@@ -537,7 +538,7 @@ std::uint32_t __fastcall WrongOpenPrivateChat(void* self, void* /*edx*/, D a0, D
 
 S3RE_TEST(LobbyClientForwarders_MatchOriginal) {
     constexpr int kCases = 300;
-    bool ok = S3RE_FORWARDER(7, kSessionLogin, LobbyClient_CLobbyClient_Login) &&
+    bool ok = S3RE_FORWARDER(7, kSessionGetPatchInfos, LobbyClient_CLobbyClient_GetPatchInfos) &&
               S3RE_FORWARDER(0, kSessionLogout, LobbyClient_CLobbyClient_Logout) &&
               S3RE_FORWARDER(1, kSessionGetOwnPlayer, LobbyClient_CLobbyClient_GetOwnPlayer) &&
               S3RE_FORWARDER(1, kSessionTakeChatMessages, LobbyClient_CLobbyClient_TakeChatMessages) &&

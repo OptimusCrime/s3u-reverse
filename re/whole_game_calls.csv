@@ -96075,13 +96075,13 @@ address,name,source,ticks,calls,commit,date,note
 0x005dcbd0,LobbyClient::CLobbyClient::NewSession,save:slot 1.sav,2000,0,8a42a5e,2026-12-05,
 0x005dcbd0,LobbyClient::CLobbyClient::NewSession,save:slot 2.sav,2000,0,8a42a5e,2026-12-05,
 0x005dcbd0,LobbyClient::CLobbyClient::NewSession,save:slot 3.sav,2000,0,8a42a5e,2026-12-05,
-0x005dcc70,LobbyClient::CLobbyClient::Login,"random:384,0 seed 1234",2000,0,8a42a5e,2026-12-05,
-0x005dcc70,LobbyClient::CLobbyClient::Login,"random:448,3 seed 1234",2000,0,8a42a5e,2026-12-05,
-0x005dcc70,LobbyClient::CLobbyClient::Login,replay:random768-seed4321-input7,1500,0,8a42a5e,2026-12-05,seed 4321
-0x005dcc70,LobbyClient::CLobbyClient::Login,replay:scripted-seed127,3000,0,8a42a5e,2026-12-05,seed 1234
-0x005dcc70,LobbyClient::CLobbyClient::Login,save:slot 1.sav,2000,0,8a42a5e,2026-12-05,
-0x005dcc70,LobbyClient::CLobbyClient::Login,save:slot 2.sav,2000,0,8a42a5e,2026-12-05,
-0x005dcc70,LobbyClient::CLobbyClient::Login,save:slot 3.sav,2000,0,8a42a5e,2026-12-05,
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,"random:384,0 seed 1234",2000,0,8a42a5e,2026-12-05,
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,"random:448,3 seed 1234",2000,0,8a42a5e,2026-12-05,
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,replay:random768-seed4321-input7,1500,0,8a42a5e,2026-12-05,seed 4321
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,replay:scripted-seed127,3000,0,8a42a5e,2026-12-05,seed 1234
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,save:slot 1.sav,2000,0,8a42a5e,2026-12-05,
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,save:slot 2.sav,2000,0,8a42a5e,2026-12-05,
+0x005dcc70,LobbyClient::CLobbyClient::GetPatchInfos,save:slot 3.sav,2000,0,8a42a5e,2026-12-05,
 0x005dccb0,LobbyClient::CLobbyClient::GetLobbyServerNames,"random:384,0 seed 1234",2000,0,8a42a5e,2026-12-05,
 0x005dccb0,LobbyClient::CLobbyClient::GetLobbyServerNames,"random:448,3 seed 1234",2000,0,8a42a5e,2026-12-05,
 0x005dccb0,LobbyClient::CLobbyClient::GetLobbyServerNames,replay:random768-seed4321-input7,1500,0,8a42a5e,2026-12-05,seed 4321
