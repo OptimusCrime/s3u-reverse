@@ -650,3 +650,9 @@ LOGBOOK session entry).
 - The local strings' allocator bytes, the CGroupEntry's and CGroupInfo's frame leftovers and the bytes CGroup() 0x5da750 leaves unset in the option group are uninitialized stack data in the original; ours are 0 (the option group is passed to CreateGroup and copied by insert).
 - EAX is whatever ~CGroup left (the one caller ignores it); not matched.
 - The unwinding (funcinfo 0x638967) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::SetOption 0x4564a0
+
+- The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0.
+- EAX is whatever the last call left (the one caller ignores it); not matched.
+- The unwinding (funcinfo 0x638c1f) is not mirrored: only out-of-memory can throw.

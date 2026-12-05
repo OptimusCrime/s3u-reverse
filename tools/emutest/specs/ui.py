@@ -7612,3 +7612,39 @@ SPECS += [
          presets=lambda rng, pool, args: [(4, WORLD_BASE + 0x100, 4)], globals=null_string_count,
          callees=LSG_CALLEES, cover_until=0x00456497),
 ]
+
+# -- r20-part2: CLobbyManager::SetOption (lobby_manager_set_option.cpp).
+# The manager at world 0: the option vector +0x6c8 with the fake vtable
+# (slot 3 find(group, mode, &position) probed, writes a position 0..3),
+# data +0x6d0, count +0x6dc 0..3; on 0 or not, the type 30..38. Probed:
+# CGroupEntry, CGroup(...) (its arguments), ~CGroup, contains, index, the
+# slot mapping, ReleaseGroup, removeAt, insertAt, SetGroup (the name by
+# contents).
+def _lso_find_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+LSO_CALLEES = {
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dfba0: (1, "thiscall", lambda h: h & 1, None, lambda m, ecx, a: (ecx,)),
+    0x005dfca0: (1, "thiscall", lambda h: h & 7, None, lambda m, ecx, a: (ecx,)),
+    0x0044d600: (1, "thiscall", lambda h: h & 3),
+    0x00451eb0: (1, "thiscall", "probe"),
+    0x004588d0: (1, "thiscall", "probe"),
+    0x004591f0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0])),
+    0x00451120: (3, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0], lobby_string_contents(m, a[2]))),
+}
+
+SPECS += [
+    Spec("CLobbyManager_SetOption", 0x004564a0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 0, 1, rng.randrange(1, 1 << 9)]), lambda rng, pool: 30 + rng.randrange(9)],
+         eax_mask=0,
+         presets=lambda rng, pool, args: [(0x6c8, FAKE_VTABLE, 4), (0x6d0, WORLD_BASE + 0x2000, 4),
+                                          (0x6dc, rng.randrange(4), 4)],
+         globals=null_string_count, callees=LSO_CALLEES, virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})},
+         virtual_effects={0xc: _lso_find_effect}, cover_until=0x0045702c,
+         exempt_blocks=(0x00456564,)),  # the null check of the "" literal
+]
