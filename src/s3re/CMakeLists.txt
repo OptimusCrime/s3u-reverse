@@ -390,6 +390,22 @@ add_library(s3re SHARED
     game/ui/ui_updown.cpp
     game/ui/ui_dialog_setters.cpp
     game/ui/lobby_manager_members.cpp
+    game/ui/lobby_manager_status.cpp
+    game/ui/lobby_manager_enter_state.cpp
+    game/ui/lobby_manager_start_game.cpp
+    game/ui/lobby_manager_set_option.cpp
+    game/ui/lobby_manager_update.cpp
+    game/ui/lobby_dialog_banner.cpp
+    game/ui/lobby_dialog_private_chats.cpp
+    game/ui/lobby_dialog_status.cpp
+    game/ui/lobby_dialog_join_game.cpp
+    game/ui/lobby_dialog_send_chat.cpp
+    game/ui/lobby_dialog_invite_chat.cpp
+    game/ui/lobby_dialog_chat_send.cpp
+    game/ui/lobby_dialog_server_info.cpp
+    game/ui/lobby_dialog_game_list.cpp
+    game/ui/lobby_dialog_refresh.cpp
+    game/ui/lobby_dialog_chat_command.cpp
     game/ui/lobby_dialog_destructors.cpp
     game/ui/lobby_dialog_members.cpp
     game/ui/ui_list_selection.cpp
@@ -597,6 +613,7 @@ add_library(s3re SHARED
     game/net/menu_net_thread_requests.cpp
     game/net/menu_shared_create_tcp.cpp
     game/net/menu_shared_lobby_connect.cpp
+    game/net/menu_shared_requests.cpp
     game/net/net_thread_send_mask.cpp
     game/net/net_thread_tick_message.cpp
     game/net/net_thread_command_message.cpp

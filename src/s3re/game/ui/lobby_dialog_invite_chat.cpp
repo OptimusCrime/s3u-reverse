@@ -1,0 +1,277 @@
+// CLobbyDialog::OnPrivateChatButton (0x00444f50, Dirk\LobbyDialogs.cpp;
+// r20-part2; was Lobby_sub_444f50). thiscall (unused) ret 4; EAX is
+// ~CPlayer's (a handler slot, no direct callers).
+//   CPlayer own (0x5d9e20); under the shared data's lock (+0xc8): own =
+//   the lobby client's (+0x160) own player (GetOwnPlayer 0x5dd3b0 into a
+//   temporary, operator= 0x5da500, the temporary destroyed 0x5da200);
+//   selected = +0x5e48 (the player picked in the player list):
+//   - -1: message box (1) "Zuerst muß ein Spieler für den Chat ausgewählt
+//     werden";
+//   - the own player (EqualField4 0x606ac0 against CPlayer(selected)
+//     0x5d9ec0, destroyed): message box (2) "Willst Du wirklich mit dir
+//     selber quatschen?";
+//   - otherwise, unless a private chat slot already has that partner
+//     (+0x5e70, +0x5e74, +0x5e78) or the last slot is empty (+0x5e78 ==
+//     -1; sic, as the original tests it): under the lock again: the client's OpenPrivateChat 0x5dd650
+//     (the manager's (+0x164) state group (GetStateGroup 0x452390 (&group,
+//     0)), &CPlayer(selected), 0); the group and the player destroyed;
+//     then LobbyDialog_OpenPrivateChat 0x44aba0 (selected, 0).
+//   ~own.
+// The message box texts are built inline (_Tidy, then a temporary assigned
+// the text with strlen and copied: (x, 0, -1) by assign 0x401d60 for the
+// first, by the copy constructor 0x4078a0 for the second) and destroyed
+// inline (_Split, erase, _Tidy(true)).
+// Known differences (uninitialized stack data): the strings' allocator
+// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b).
+
+#include "game/texts.h"
+#include "game/ui/lobby_kit.h"
+#include "hooks.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+
+#include <cstring>
+
+namespace s3re::game::ui {
+
+namespace {
+
+using namespace lobby;
+
+namespace pc {
+constexpr std::uint32_t kMenuThread = 0xc0;
+constexpr std::uint32_t kSharedData = 0xc8;
+constexpr std::uint32_t kSharedClient = 0x160;
+constexpr std::uint32_t kSharedManager = 0x164;
+constexpr std::uint32_t kSelectedPlayer = 0x5e48;
+constexpr std::uint32_t kSlotIds = 0x5e70;
+constexpr int kSlots = 3;
+constexpr Dword kNone = 0xffffffffu;
+constexpr std::uint32_t kPlayerBytes = 0x54;  // sizeof(LobbyClient::CPlayer)
+
+constexpr std::uint32_t kPlayerDefault = 0x005d9e20;  // CPlayer()
+constexpr std::uint32_t kPlayerWithId = 0x005d9ec0;   // CPlayer(id)
+constexpr std::uint32_t kPlayerAssign = 0x005da500;
+constexpr std::uint32_t kPlayerDestroy = 0x005da200;
+constexpr std::uint32_t kGetOwnPlayer = 0x005dd3b0;
+constexpr std::uint32_t kOpenPrivateChat = 0x005dd650;  // CLobbyClient::OpenPrivateChat
+constexpr std::uint32_t kGetStateGroup = 0x00452390;
+constexpr std::uint32_t kAddChatSlot = 0x0044aba0;      // LobbyDialog_OpenPrivateChat
+constexpr std::uint32_t kGetLock = 0x004672d0;
+constexpr std::uint32_t kLockConstruct = 0x0060da00;
+constexpr std::uint32_t kLockDestroy = 0x0060da20;
+constexpr std::uint32_t kShowMessageBox = 0x00496d50;
+constexpr Dword kBoxOk = 1;
+constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
+}  // namespace pc
+
+struct Lock {
+    alignas(4) std::uint8_t bytes[0x10];
+    explicit Lock(std::uintptr_t shared) {
+        CallThis(pc::kLockConstruct, Addr(bytes), CallThis(pc::kGetLock, shared));
+    }
+    void Release() { CallThis(pc::kLockDestroy, Addr(bytes)); }
+};
+
+void ShowBox(std::uintptr_t self, const char* text, TextTemp temp, Dword kind) {
+    String message;
+    BuildText(&message, text, EmptyStart::kTidy, temp);
+    CallThis(pc::kShowMessageBox, Field<Dword>(self, pc::kMenuThread), Addr(&message), kind);
+    EraseAndTidy(&message);
+}
+
+bool IsOwnPlayer(const std::uint8_t* own, Dword selected) {
+    alignas(4) std::uint8_t player[pc::kPlayerBytes];
+    CallThis(pc::kPlayerWithId, Addr(player), selected);
+    const bool same = (CallThis(fn::kGroupEquals, Addr(own), Addr(player)) & 0xff) != 0;
+    CallThis(pc::kPlayerDestroy, Addr(player));
+    return same;
+}
+
+void StartChat(std::uintptr_t self, Dword selected) {
+    const std::uintptr_t shared = Field<Dword>(self, pc::kSharedData);
+    Lock lock(shared);
+    alignas(4) std::uint8_t player[pc::kPlayerBytes];
+    CallThis(pc::kPlayerWithId, Addr(player), Field<Dword>(self, pc::kSelectedPlayer));
+    alignas(4) std::uint8_t group[kGroupBytes];
+    const Dword got = CallThis(pc::kGetStateGroup, Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedManager),
+                               Addr(group), 0);
+    CallThis(pc::kOpenPrivateChat, Field<Dword>(Field<Dword>(self, pc::kSharedData), pc::kSharedClient), got,
+             Addr(player), 0);
+    CallThis(fn::kGroupDestroy, Addr(group));
+    CallThis(pc::kPlayerDestroy, Addr(player));
+    CallThis(pc::kAddChatSlot, self, Field<Dword>(self, pc::kSelectedPlayer), 0);
+    lock.Release();
+    (void)selected;
+}
+
+}  // namespace
+
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(std::uintptr_t self, void* edx, Dword unused);
+using OnPrivateChatFn = decltype(&CLobbyDialog_OnPrivateChatButton);
+
+S3RE_HOOK(0x00444f50, CLobbyDialog_OnPrivateChatButton, OnPrivateChatFn, Original_CLobbyDialog_OnPrivateChatButton,
+          CLobbyDialog_OnPrivateChatButton);
+
+// Purpose: Starts a private chat with the player selected in the lobby's
+// player list (in a free chat slot), or tells the player to pick someone
+// else first.
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatButton(std::uintptr_t self, void*, Dword) {
+    alignas(4) std::uint8_t own[pc::kPlayerBytes];
+    CallThis(pc::kPlayerDefault, Addr(own));
+    {
+        Lock lock(Field<Dword>(self, pc::kSharedData));
+        alignas(4) std::uint8_t mine[pc::kPlayerBytes];
+        const std::uintptr_t shared = Field<Dword>(self, pc::kSharedData);
+        const Dword got = CallThis(pc::kGetOwnPlayer, Field<Dword>(shared, pc::kSharedClient), Addr(mine));
+        CallThis(pc::kPlayerAssign, Addr(own), got);
+        CallThis(pc::kPlayerDestroy, Addr(mine));
+        lock.Release();
+    }
+    const Dword selected = Field<Dword>(self, pc::kSelectedPlayer);
+    if (selected == pc::kNone) {
+        ShowBox(self, texts::kLobbyPickChatPartner.c_str(), TextTemp::kAssignCopy, pc::kBoxOk);
+    } else if (IsOwnPlayer(own, selected)) {
+        ShowBox(self, texts::kLobbyChatWithYourself.c_str(), TextTemp::kAssign, pc::kBoxQuestion);
+    } else {
+        bool open = false;
+        for (int k = 0; k < pc::kSlots; ++k) {
+            open |= Field<Dword>(self, pc::kSlotIds + 4 * k) == selected;
+            if (open) {
+                break;
+            }
+        }
+        if (!open && Field<Dword>(self, pc::kSlotIds + 4 * (pc::kSlots - 1)) != pc::kNone) {
+            StartChat(self, selected);
+        }
+    }
+    return CallThis(pc::kPlayerDestroy, Addr(own));
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h): the dialog in a separate buffer (selected -1, one
+// of the slots' ids, the own player's id or random; slots -1 or random),
+// the shared data at scene +0x100. Faked: the lock, GetOwnPlayer (a real
+// CPlayer(id 7)), ShowMessageBox (by contents), GetStateGroup (a real
+// CGroup()), OpenPrivateChat (the player's id) and OpenPrivateChat slot
+// (0x44aba0, its arguments). CPlayer code and the strings run. Compared:
+// scene, heap, calls, EAX.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kDialogBytes = 0x5e80;
+constexpr std::size_t kShared = 0x100;
+constexpr Dword kOwnId = 7;
+
+alignas(16) std::uint8_t g_dialog[kDialogBytes];
+alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
+
+Dword __fastcall FakeGetLock(std::uintptr_t self, void*) {
+    scene::Log({0x4672d0u, scene::Norm(static_cast<Dword>(self))});
+    return 0x1234;
+}
+Dword __fastcall FakeLock(std::uintptr_t, void*, Dword section) {
+    scene::Log({0x60da00u, section});
+    return 0;
+}
+Dword __fastcall FakeUnlock(std::uintptr_t, void*) {
+    scene::Log({0x60da20u});
+    return 0x77;
+}
+Dword __fastcall FakeOwnPlayer(std::uintptr_t self, void*, Dword result) {
+    scene::Log({0x5dd3b0u, scene::Norm(static_cast<Dword>(self))});
+    CallThis(pc::kPlayerWithId, result, kOwnId);
+    return result;
+}
+Dword __fastcall FakeShow(std::uintptr_t self, void*, Dword text, Dword kind) {
+    scene::Log({0x496d50u, scene::Norm(static_cast<Dword>(self)), kind});
+    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text));
+    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
+    for (Dword i = 0; s->ptr != nullptr && i < s->len; ++i) {
+        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+    }
+    return 0;
+}
+Dword __fastcall FakeStateGroup(std::uintptr_t self, void*, Dword result, Dword which) {
+    scene::Log({0x452390u, scene::Norm(static_cast<Dword>(self)), which});
+    CallThis(fn::kGroupDefault, result);
+    return result;
+}
+Dword __fastcall FakeOpenChat(std::uintptr_t self, void*, Dword group, Dword player, Dword zero) {
+    scene::Log({0x5dd650u, scene::Norm(static_cast<Dword>(self)), Field<Dword>(player, 4), zero});
+    (void)group;
+    return 0;
+}
+Dword __fastcall FakeAddSlot(std::uintptr_t self, void*, Dword id, Dword zero) {
+    scene::Log({0x44aba0u, static_cast<Dword>(self - Addr(g_dialog)), id, zero});
+    return 0;
+}
+
+int Compare(test::Context& ctx, OnPrivateChatFn ours, int cases) {
+    test::ScopedJump j1(pc::kGetLock, reinterpret_cast<const void*>(&FakeGetLock));
+    test::ScopedJump j2(pc::kLockConstruct, reinterpret_cast<const void*>(&FakeLock));
+    test::ScopedJump j3(pc::kLockDestroy, reinterpret_cast<const void*>(&FakeUnlock));
+    test::ScopedJump j4(pc::kGetOwnPlayer, reinterpret_cast<const void*>(&FakeOwnPlayer));
+    test::ScopedJump j5(pc::kShowMessageBox, reinterpret_cast<const void*>(&FakeShow));
+    test::ScopedJump j6(pc::kGetStateGroup, reinterpret_cast<const void*>(&FakeStateGroup));
+    test::ScopedJump j7(pc::kOpenPrivateChat, reinterpret_cast<const void*>(&FakeOpenChat));
+    test::ScopedJump j8(pc::kAddChatSlot, reinterpret_cast<const void*>(&FakeAddSlot));
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(initial, sizeof(initial));
+        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
+        const auto put = [](std::size_t offset, Dword value) { std::memcpy(g_dialogInitial + offset, &value, 4); };
+        put(pc::kSharedData, scene::SceneAt(kShared));
+        Dword slots[3];
+        for (int k = 0; k < 3; ++k) {
+            slots[k] = fill.Chance(1, 3) ? pc::kNone : 100 + fill.Below(4);
+            put(pc::kSlotIds + 4 * k, slots[k]);
+        }
+        const Dword pick = fill.Below(5);
+        put(pc::kSelectedPlayer, pick == 0 ? pc::kNone : pick == 1 ? kOwnId : pick == 2 ? slots[fill.Below(3)]
+                                                                                        : 100 + fill.Below(6));
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const auto run = [&](OnPrivateChatFn f) {
+            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
+            return scene::Run(initial, options, [&] { return f(Addr(g_dialog), nullptr, 3); });
+        };
+        const scene::Result a = run(Original_CLobbyDialog_OnPrivateChatButton);
+        const scene::Result b = run(ours);
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "OnPrivateChatButton", i)) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+}  // namespace
+
+// Wrong: a chat is started even when the last slot is empty.
+std::uint32_t __fastcall WrongOnPrivateChatButton(std::uintptr_t self, void* edx, Dword unused) {
+    Dword& last = Field<Dword>(self, pc::kSlotIds + 8);
+    const Dword saved = last;
+    if (saved == pc::kNone) {
+        last = 12345;
+    }
+    const std::uint32_t result = CLobbyDialog_OnPrivateChatButton(self, edx, unused);
+    last = saved;
+    return result;
+}
+
+S3RE_TEST(LobbyOnPrivateChatButton_MatchOriginal) {
+    S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnPrivateChatButton, 2000), 0);
+}
+
+S3RE_TEST(LobbyOnPrivateChatButton_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe, &WrongOnPrivateChatButton, 500) > 0);
+}
+
+}  // namespace s3re::game::ui

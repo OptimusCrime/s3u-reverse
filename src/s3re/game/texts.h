@@ -1468,6 +1468,14 @@ inline constexpr GameText kInvalidZone{0x69a7e0};        // "Invalid zone"
 inline constexpr GameText kLobbyManagerFile{0x69a7f0};   // "E:\Siedler3\Dirk\LobbyManager.cpp"
 // lobbydialogs-r17: CLobbyManager::MoveSelection 0x457330.
 inline constexpr GameText kInvalidDirection{0x69a8d8};  // "Invalid direction"
+// r20-part2: CLobbyManager::Update 0x4532f0, the message theme groups by language.
+inline constexpr GameText kMessageThemesGerman{0x69a898};  // "MessageThemesGerman"
+inline constexpr GameText kMessageThemesEnglish{0x69a880};  // "MessageThemesEnglish"
+inline constexpr GameText kMessageThemesItalian{0x69a868};  // "MessageThemesItalian"
+inline constexpr GameText kMessageThemesFrench{0x69a854};  // "MessageThemesFrench"
+inline constexpr GameText kMessageThemesPolish{0x69a840};  // "MessageThemesPolish"
+inline constexpr GameText kMessageThemesSpanish{0x69a828};  // "MessageThemesSpanish"
+inline constexpr GameText kMessageThemesKorean{0x69a814};  // "MessageThemesKorean"
 // lobbydialogs-r16: CLogonStatusDialog::Close 0x43aa30 / RunDownloadDialog 0x43bed0.
 inline constexpr GameText kSurvived{0x6998cc};           // "Survived"
 inline constexpr GameText kLpDialog{0x699768};           // "lpDialog"
@@ -1839,4 +1847,28 @@ inline constexpr GameText kNetOpenSessionStep6{0x69bbbc};  // "NET: OpenSession 
 inline constexpr GameText kNetOpenSessionStep7{0x69bba0};  // "NET: OpenSession begin.7"
 inline constexpr GameText kNetOpenSessionStep8{0x69bb84};  // "NET: OpenSession begin.8"
 inline constexpr GameText kNetLeaveOpenSession{0x69bb58};  // "NET: Leave OpenSession with result %x: %s"
+// r20-part2
+inline constexpr GameText kBannerFile{0x69a4d0};  // "Banner\Banner.png" (CLobbyDialog::LoadBanner)
+inline constexpr GameText kLobbyWrongPassword{0x69a490};     // "Das Passwort stimmte nicht"
+inline constexpr GameText kLobbyGroupChangeFailed{0x69a460};  // "Der Wechsel in die Gruppe hat nicht geklappt"
+inline constexpr GameText kLobbyChatRefused{0x69a430};        // "Der angewählte Spieler wollte nicht quatschen"
+inline constexpr GameText kLobbyChatFailed{0x69a400};         // "Es gab Probleme mit dem Aufbau des PrivateChat"
+inline constexpr GameText kLobbyPickChatPartner{0x69a28c};   // "Zuerst muß ein Spieler für den Chat ausgewählt werden"
+inline constexpr GameText kLobbyChatWithYourself{0x69a25c};  // "Willst Du wirklich mit dir selber quatschen?"
+inline constexpr GameText kDash{0x69a548};  // "-" (CLobbyDialog::ShowServerInfo)
+inline constexpr GameText kLoadingMessage{0x69a534};  // "Loading message..."
+inline constexpr GameText kNoMessageOfTheDay{0x69a514};  // "No message of the day present"
+inline constexpr GameText kLobbyBannerLog{0x69a4f0};  // "LOBBY: Banner %i %i %s <-> %i %i %s"
+inline constexpr GameText kLpFtpThread{0x69a4e4};  // "lpFtpThread" (ThrowOutOfMemory)
+inline constexpr GameText kTwoStrings{0x69a5c8};  // "%s %s" (CLobbyDialog::FillGameList)
+inline constexpr GameText kNameAndVersion{0x69a5b8};  // "%s (%i.%2i)" (CLobbyDialog::FillGameList)
+inline constexpr GameText kIntSlashInt{0x69a5b0};  // "%i/%i" (CLobbyDialog::FillGameList)
+inline constexpr GameText kLeague{0x69a5a8};  // "Liga" (CLobbyDialog::FillGameList)
+inline constexpr GameText kClanLeague{0x69a59c};  // "Clanliga" (CLobbyDialog::FillGameList)
+inline constexpr GameText kBb{0x69a568};  // "BB" (CLobbyDialog::Refresh)
+inline constexpr GameText kServerPrefix{0x69a54c};  // "[Server]: " (CLobbyDialog::Refresh)
+inline constexpr GameText kWhispered{0x69a558};  // " [whispered]: " (CLobbyDialog::Refresh)
+inline constexpr GameText kChatHelp{0x69a2e8};  // "/help" (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kChatWhisper{0x69a250};  // "/whisper " (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kChatIgnore{0x69a2e0};  // "/ignore" (CLobbyDialog::OnChatCommandButton)
 }  // namespace s3re::game::texts

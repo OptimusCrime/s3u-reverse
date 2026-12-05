@@ -6889,3 +6889,884 @@ SPECS += [
              machine.guest_read(args[0], 2),))}),
 ]
 
+
+
+# -- r20-part2: CLobbyManager::TakeStatusMessage (ui/lobby_manager_status.cpp).
+# The manager at the world (state 0..6, mostly 3 / 5; the chat and game
+# groups' ids +0x494 / +0x6ec random or 0), the message at +0x2000.
+# CLobbyClient::TakeStatusMessage probed with an effect that writes the
+# message (kind 1, 2, 6 or other; value 0 or not; id sometimes the chat
+# group's) and returns AL. The group code is probed (its own specs in
+# net.py): CGroupEntry writes an empty host string, CGroup_full is recorded
+# with its strings by contents (the entry and the group live in the frame);
+# LeaveGroup, ChangeState (state, the text), operator= and Clear probed.
+# The strings run.
+def lobby_string_contents(machine, address):
+    data = machine.guest_read(address + 4, 8)
+    ptr, length = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:], "little")
+    return (length, machine.guest_read(ptr, length) if ptr else None)
+
+
+def _ltm_message(machine, ecx, args, h):
+    kind = (1, 1, 2, 2, 6, 6, 0, 3)[h & 7]
+    value = 0 if (h >> 3) & 1 else (h >> 8) & 0xFFFFFFFF
+    chat_id = int.from_bytes(machine.guest_read(WORLD_BASE + 0x494, 4), "little")
+    ident = chat_id if (h >> 4) & 1 else (h >> 40) & 0xFFFFFF
+    machine.guest_write(args[0], kind.to_bytes(4, "little") + value.to_bytes(4, "little")
+                        + ident.to_bytes(4, "little"))
+    return 0x1200 if (h >> 5) & 7 == 0 else 0x3401
+
+
+def _ltm_entry(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x14, bytes(16))  # an empty host string
+    return ecx
+
+
+def ltm_world(rng, pool, args):
+    return [(0xc, rng.choice([3, 3, 5, 5, 0, 1, 2, 4, 6]), 4),
+            (0x494, rng.choice([0, rng.getrandbits(32)]), 4), (0x6ec, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+LTM_CALLEES = {
+    0x005dd530: (1, "thiscall", "probe", _ltm_message),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005da750: (0, "thiscall", "this"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd520: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x00606ac0: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x004520e0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[2]))),
+    0x005dadf0: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyManager_TakeStatusMessage", 0x00452510, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0xff,
+         presets=ltm_world, globals=null_string_count, callees=LTM_CALLEES),
+]
+
+# -- r20-part2: LobbyDialog_OnLeaveButton (lobby_dialog_zone_button.cpp): as
+# OnZoneButton with state -1 (the argument unused). Exempt (unreachable, as
+# for OnZoneButton): the release of the temporary built from ""
+# (0x4428d1..0x4428e5: always empty), the _Eos after erase(0, npos)
+# (0x4429bd) and the final count decrement (0x4429e0).
+SPECS += [
+    Spec("LobbyDialog_OnLeaveButton", 0x004427e0, "thiscall", [anything], presets=p2_zone_presets,
+         cover_until=0x00442a29, exempt_blocks=(0x4428d1, 0x4428db, 0x4428df, 0x4428e5, 0x4429bd, 0x4429e0),
+         callees={0x004672d0: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe", p2_zone_lock),
+                  0x0060da20: (0, "thiscall", "probe"), 0x005da750: (0, "thiscall", "probe"),
+                  0x005dac50: (0, "thiscall", "probe"),
+                  0x004520e0: (3, "thiscall", "probe", p2_zone_change_state, lm_switch_record)}),
+]
+
+# -- r20-part2: CLobbyDialog::UpdatePrivateChatSlots (lobby_dialog_private_chats.cpp).
+# The dialog at world 0: the private chat vector +0x5e18 (FAKE_VTABLE, slot 3
+# find: index written by gv_find_effect, also out of range; its data at
+# +0x8000, element bytes +0x174 lazily random; length 0..4), the three ids
+# (+0x5e70.., -1 now and then) and flags (+0x5e7c..). CPrivateChat(id) is
+# probed (it writes its vtable, recorded by find), ~CPrivateChat probed;
+# FixIndex and IsFlag174 run. GetText (both kinds) writes an empty string
+# to its result; SetText records the text by contents.
+def upc_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 4])
+    out = [(0x5e18, FAKE_VTABLE, 4), (0x5e20, WORLD_BASE + 0x8000, 4), (0x5e24, length, 4), (0x5e2c, length, 4)]
+    for k in range(3):
+        out += [(0x5e70 + 4 * k, rng.choice([0xFFFFFFFF, rng.getrandbits(32)]), 4),
+                (0x5e7c + k, rng.choice([0, 1]), 1)]
+    for c in range(4):
+        out.append((0x8000 + 0x17c * c + 0x174, rng.choice([0, 1]), 1))
+    return out
+
+
+def _upc_chat(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", 0x65d27c))
+    return ecx
+
+
+def _upc_get_text(machine, ecx, args, h):
+    machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+UPC_CALLEES = {
+    0x005dc5f0: (1, "thiscall", "this", _upc_chat),
+    0x005dc6f0: (0, "thiscall", "probe"),
+    0x00420760: (1, "thiscall", "probe", _upc_get_text, lambda m, ecx, a: ()),
+    0x00418a10: (1, "thiscall", "probe", _upc_get_text, lambda m, ecx, a: ()),
+    0x00420890: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_UpdatePrivateChatSlots", 0x0044a590, "thiscall", [], eax_mask=0, presets=upc_world,
+         globals=null_string_count, callees=UPC_CALLEES, virtuals={0x0c: (3, {0: 4, 2: 4})},
+         virtual_effects={0x0c: gv_find_effect}),
+]
+
+# -- r20-part2: CLobbyDialog::ProcessStatusMessages (lobby_dialog_status.cpp).
+# The dialog at world 0: shared data +0xc8 -> +0x2000, its vbptr (+4) ->
+# a vbtable at +0x6000 ([1] = 0x40), slot ids +0x5e70.. random. Probed:
+# the lock, TakeStatusMessage (writes kind 1..7, value 0/3/6/random, id one
+# of the slots' or random; false now and then, which ends the loop),
+# ShowMessageBox (the text by contents), TextAddress (a game text or 0),
+# insertAt (index and the message's words) and PostCommand.
+def psm_world(rng, pool, args):
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4)] + \
+        [(0x5e70 + 4 * k, rng.getrandbits(32), 4) for k in range(3)]
+
+
+def _psm_take(machine, ecx, args, h):
+    if h % 4 == 0:
+        return 0x100
+    kind = 1 + (h >> 4) % 7
+    value = (0, 0, 3, 6, (h >> 20) & 0xFFFFFFFF)[(h >> 8) % 5]
+    slot = (h >> 12) % 4
+    ident = int.from_bytes(machine.guest_read(WORLD_BASE + 0x5e70 + 4 * slot, 4), "little") if slot < 3 \
+        else (h >> 40) & 0xFFFFFF
+    machine.guest_write(args[0], struct.pack("<III", kind, value, ident))
+    return 0x101
+
+
+PSM_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00452510: (1, "thiscall", "probe", _psm_take, lambda m, ecx, a: ()),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490)[h % 2]),
+    0x0044e080: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], m.guest_read(a[1], 12))),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_ProcessStatusMessages", 0x004482d0, "thiscall", [], eax_mask=0xff, presets=psm_world,
+         globals=null_string_count, callees=PSM_CALLEES),
+]
+
+# -- r20-part2: CLobbyDialog::OnJoinGame (lobby_dialog_join_game.cpp). The
+# dialog at world 0 (vbptr +4 -> vbtable at +0x6000, [1] = 0x40), the game
+# list's data at +0x8000 (0..3 groups; +0x68 / +0x6c the build's
+# (g_buildInfo set to 0x11 / 0x22) or not, +0x70, +0x74, +0x80 small), the
+# shared data at +0x2000 (busy byte +0x14). g_config's Amazons byte random.
+# CGroup() and ~CGroup probed (the group code has its own specs); operator= probed, copying
+# +0x68..+0x83 from the source; GetOwnPlayer writes the id (+8) read by
+# Folded_GetMember8, ~CPlayer probed; PromptForCD answers "" or "x" (a
+# buffer at +0x3001); the message box and RequestJoinLobbyGame texts by
+# contents.
+JG_LIST = 0x8000
+
+
+def jg_world(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4), (0xc8, WORLD_BASE + 0x2000, 4),
+           (0x2014, rng.choice([0, 0, 1]), 1), (0x5dcc, WORLD_BASE + JG_LIST, 4)]
+    length = rng.choice([0, 1, 2, 3])
+    out += [(0x5dd0, length, 4), (0x5dd8, length, 4)]
+    for g in range(3):
+        at = JG_LIST + 0x11c * g
+        good = rng.random() < 0.8
+        out += [(at + 0x68, 0x11 if good else rng.getrandbits(32), 4), (at + 0x6c, 0x22 if good else 7, 4),
+                (at + 0x70, rng.choice([0, 1, 2, 3]), 4), (at + 0x74, rng.choice([2, 2, 0, 1]), 4),
+                (at + 0x80, rng.choice([0, 0, 1, 2]), 4)]
+    return out
+
+
+def jg_globals(rng, pool, args):
+    return [(0x007a8000, 0x11, 4), (0x007a8004, 0x22, 4), (0x007a7af0 + 0x158, rng.choice([0, 1]), 1)] + \
+        null_string_count(rng, pool, args)
+
+
+def _jg_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x68, machine.guest_read(args[0] + 0x68, 0x1c))
+    return ecx
+
+
+def _jg_own_player(machine, ecx, args, h):
+    machine.guest_write(args[0] + 8, struct.pack("<I", (0, 5)[h % 2]))
+    return args[0]
+
+
+def _jg_prompt(machine, ecx, args, h):
+    if h % 3:
+        machine.guest_write(WORLD_BASE + 0x3000, b"\0x\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + 0x3001, 1, 1))
+    else:
+        machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+JG_CALLEES = {
+    0x005da750: (0, "thiscall", "this"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x005db590: (1, "thiscall", "this", _jg_assign, lambda m, ecx, a: (a[0],)),
+    0x005dd3b0: (1, "thiscall", "probe", _jg_own_player, lambda m, ecx, a: ()),
+    0x005da200: (0, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490)[h % 2]),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00497040: (3, "thiscall", "probe", _jg_prompt, lambda m, ecx, a: (a[1], a[2])),
+    0x00467e00: (2, "thiscall", "probe", None,
+                 lambda m, ecx, a: (m.guest_read(a[0] + 0x68, 0x1c), lobby_string_contents(m, a[1]))),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnJoinGame", 0x004435f0, "thiscall", [anything, one_of(0, 1, 2, 3, 0xFFFFFFFF)],
+         presets=jg_world, globals=jg_globals, callees=JG_CALLEES, cover_until=0x00443d0d,
+         exempt_blocks=(0x00443ae3,)),  # the null branch of the inlined compare with ""
+]
+
+# -- r20-part2: CLobbyDialog::OnSendChat (lobby_dialog_send_chat.cpp). The
+# dialog at world 0 (shared data +0xc8 -> +0x2000). Probed: the lock,
+# GetStateGroup (writes the result's byte +0x28: 0 or 1), ~CGroup, the edit
+# control's GetText (an empty text or "hi" in a buffer at +0x3001 with
+# reference count 0, 1 or 0xff), SetText and SendGroupChat (texts by contents). EAX is not
+# compared (what the last _Tidy left; a handler slot).
+def _osc_state_group(machine, ecx, args, h):
+    machine.guest_write(args[0] + 0x28, bytes([h % 3 != 0]))
+    return args[0]
+
+
+def _osc_get_text(machine, ecx, args, h):
+    if h % 3:
+        machine.guest_write(WORLD_BASE + 0x3000, b"\0hi\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + 0x3001, 2, 2))
+    else:
+        machine.guest_write(args[0], bytes(16))
+    return args[0]
+
+
+OSC_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00452390: (2, "thiscall", "probe", _osc_state_group, lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x00418a10: (1, "thiscall", "probe", _osc_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x00454140: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnSendChat", 0x00443de0, "thiscall", [anything], eax_mask=0,
+         presets=lambda rng, pool, args: [(0xc8, WORLD_BASE + 0x2000, 4)], globals=null_string_count,
+         callees=OSC_CALLEES, cover_until=0x004440c5,
+         # Exempt: the null branch of "", the _Eos after erase(0, npos), and the
+         # temporary's count decrement (erase 0x407b10 split it before).
+         exempt_blocks=(0x00443f13, 0x00444096, 0x00443ede, 0x00443ee2)),
+]
+
+# -- r20-part2: CLobbyDialog::OnPrivateChatButton (lobby_dialog_invite_chat.cpp).
+# The dialog at world 0 (shared data +0xc8 -> +0x2000; selected player
+# +0x5e48: -1, the own id 7, a slot's id or another; slots 100..103 or -1).
+# The CPlayer members are probed with effects that keep the id (+4):
+# CPlayer() writes 0, CPlayer(id) the id, GetOwnPlayer 7, operator= copies
+# it; EqualField4 runs. ShowMessageBox records the text; GetStateGroup,
+# ~CGroup, OpenPrivateChat (the player's id) and the slot opener 0x44aba0
+# probed.
+def _opc_world(rng, pool, args):
+    slots = [rng.choice([0xFFFFFFFF, 100, 101, 102, 103]) for _ in range(3)]
+    selected = rng.choice([0xFFFFFFFF, 7, rng.choice(slots), 100 + rng.randrange(6)])
+    return [(0xc8, WORLD_BASE + 0x2000, 4), (0x5e48, selected, 4)] + \
+        [(0x5e70 + 4 * k, slots[k], 4) for k in range(3)]
+
+
+def _opc_set_id(value):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx + 4, struct.pack("<I", value(args)))
+        return ecx
+    return effect
+
+
+def _opc_own(machine, ecx, args, h):
+    machine.guest_write(args[0] + 4, struct.pack("<I", 7))
+    return args[0]
+
+
+def _opc_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, machine.guest_read(args[0] + 4, 4))
+    return ecx
+
+
+OPC_CALLEES = {
+    0x005d9e20: (0, "thiscall", "this", _opc_set_id(lambda a: 0), lambda m, ecx, a: ()),
+    0x005d9ec0: (1, "thiscall", "this", _opc_set_id(lambda a: a[0])),
+    0x005da500: (1, "thiscall", "this", _opc_assign, lambda m, ecx, a: ()),
+    0x005da200: (0, "thiscall", "probe"),
+    0x005dd3b0: (1, "thiscall", "probe", _opc_own, lambda m, ecx, a: ()),
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00452390: (2, "thiscall", lambda h: 0, lambda m, ecx, a, h: a[0], lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd650: (3, "thiscall", "probe", None, lambda m, ecx, a: (m.guest_read(a[1] + 4, 4), a[2])),
+    0x0044aba0: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatButton", 0x00444f50, "thiscall", [anything], presets=_opc_world,
+         globals=null_string_count, callees=OPC_CALLEES, cover_until=0x004453c7,
+         exempt_blocks=(0x00445124, 0x0044528e)),  # the _Eos after erase(0, npos) (never taken)
+]
+
+# -- r20-part2: CLobbyDialog::OnPrivateChatSend (lobby_dialog_chat_send.cpp).
+# The dialog at world 0: the send buttons' vbptrs (+0x43b8, +0x4438,
+# +0x44b8) lead to vbtables at +0x5e90 + 8k (offset 0x10 + 8k); the sender
+# one of their elements or another address (the assert throws: the probe
+# for 0x6119b0 ends the case as a throw). Probed: the lock, GetText (an empty text or
+# "hi" with reference count 0, 1 or 0xff), SetText and
+# SendPrivateChatMessage (texts by contents), CPrivateChat(id) / ~ (probes).
+def _ocs_world(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4)] + [(0x5e70 + 4 * k, rng.getrandbits(32), 4) for k in range(3)]
+    for k, button in enumerate((0x43b4, 0x4434, 0x44b4)):
+        out += [(button + 4, WORLD_BASE + 0x5e90 + 8 * k, 4), (0x5e94 + 8 * k, 0x10 + 8 * k, 4)]
+    return out
+
+
+def _ocs_sender(rng, pool):
+    k = rng.randrange(4)
+    if k == 3:
+        return WORLD_BASE + 0x30
+    return WORLD_BASE + (0x43b4, 0x4434, 0x44b4)[k] + 4 + 0x10 + 8 * k
+
+
+OCS_CALLEES = {
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe"),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x00418a10: (1, "thiscall", "probe", _osc_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+    0x005dc5f0: (1, "thiscall", "probe"),
+    0x005dc6f0: (0, "thiscall", "probe"),
+    0x005dd6b0: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[1]),)),
+    0x006119b0: (1, "thiscall", "throw"),  # fastcall: ECX recorded, the line on the stack
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatSend", 0x00445700, "thiscall", [_ocs_sender], eax_mask=0,
+         presets=_ocs_world, globals=null_string_count, callees=OCS_CALLEES, cover_until=0x00445be9,
+         exempt_blocks=(0x00445748, 0x00445891, 0x004459d4)),  # the buttons' null checks (dead)
+]
+
+# -- r20-part2: CLobbyDialog::ShowServerInfo (lobby_dialog_server_info.cpp).
+# 22 stack dwords: received, showMotd, &title (a world string at +0x3000:
+# "" or "ab"), the lines vector by value (data +0x3100: five one-letter
+# strings; count 0..3), six numbers (the first 0 half the time), the
+# banner by value (id 0..2, second 0..1, the name null or "xy"). The dialog
+# at world 0 (shown banner +0x5e54: id 0..2, second 0..1, name empty; the
+# download +0x5e6c 0 or set). Probed: sprintf (writes the text "%i" or "-"
+# asks for), the list/text view calls and the vector members (insertAt
+# counts up, IndexCheck returns the index), ~string 0x401b60 (contents),
+# DebugLog, CFTPThread (null 1 in 8), Start, the banner assignment,
+# ThrowOutOfMemory (a throw). EAX not compared.
+def _ssi_world(rng, pool, args):
+    out = [(0x3000, 0, 4), (0x3004, WORLD_BASE + 0x3011 if rng.random() < 0.5 else 0, 4), (0x3008, 2, 4),
+           (0x300c, 2, 4), (0x3010, int.from_bytes(b"\0ab\0", "little"), 4),
+           (0x3300, int.from_bytes(b"\0xy\0", "little"), 4),
+           (0x5e54, rng.randrange(3), 4), (0x5e58, rng.randrange(2), 4), (0x5e60, 0, 4), (0x5e64, 0, 4),
+           (0x5e68, 0, 4), (0x5e6c, rng.choice([0, 0, 0x1234]), 4),
+           (0x3404, WORLD_BASE + 0x3410, 4), (0x3414, 0x20, 4)]
+    if out[1][1] == 0:
+        out[2] = (0x3008, 0, 4)
+    for k in range(5):
+        out += [(0x3100 + 16 * k + 4, WORLD_BASE + 0x3200 + 4 * k + 1, 4), (0x3100 + 16 * k + 8, 1, 4),
+                (0x3200 + 4 * k, int.from_bytes(bytes([0, 0x61 + k, 0, 0]), "little"), 4)]
+    return out
+
+
+def _ssi_globals(rng, pool, args):
+    # g_app: null or a world object whose vbptr (+4 -> +0x3410) gives 0x20.
+    return null_string_count(rng, pool, args) + [(0x007e9168, rng.choice([0, WORLD_BASE + 0x3400]), 4)]
+
+
+def _ssi_args():
+    word = lambda rng, pool: rng.getrandbits(32)
+    small = lambda rng, pool: rng.randrange(5) - 1 & 0xFFFFFFFF
+    out = [lambda rng, pool: rng.choice([0, 1, 0x100, 0x37]), lambda rng, pool: rng.choice([0, 1, 0x200]),
+           lambda rng, pool: WORLD_BASE + 0x3000,
+           word, word, lambda rng, pool: WORLD_BASE + 0x3100, word, word, lambda rng, pool: rng.randrange(4), word,
+           lambda rng, pool: rng.choice([0, 0, 1, 7])] + [small] * 5
+    def banner_ptr(rng, pool):
+        return rng.choice([0, WORLD_BASE + 0x3301])
+    out += [lambda rng, pool: rng.choice([0, 1, 2, 2]), lambda rng, pool: rng.randrange(2), word, banner_ptr,
+            lambda rng, pool: 2, lambda rng, pool: 2]
+    return out
+
+
+def _ssi_sprintf(machine, ecx, args, h):
+    if args[1] == 0x00696c40:
+        text = str(args[2] - (1 << 32) if args[2] >> 31 else args[2]).encode()
+    else:
+        text = machine.guest_read(args[1], 1)
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+def _ssi_insert(machine, ecx, args, h):
+    count = int.from_bytes(machine.guest_read(ecx + 0x14, 4), "little")
+    machine.guest_write(ecx + 0x14, struct.pack("<I", count + 1))
+    return 1
+
+
+SSI_CALLEES = {
+    0x0061f27e: (3, "cdecl", "probe", _ssi_sprintf, lambda m, ecx, a: (a[1], a[2] if a[1] == 0x00696c40 else 0)),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00420730: (0, "thiscall", "probe"),
+    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00420d60: (1, "thiscall", "probe"),
+    0x004148a0: (2, "thiscall", "probe", _ssi_insert, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x00409d50: (0, "thiscall", "probe"),
+    0x00401b60: (0, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, ecx),)),
+    0x00428720: (7, "cdecl", "probe"),
+    0x00464df0: (4, "thiscall", "probe", lambda m, ecx, a, h: 0 if h % 8 == 0 else ecx,
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1], a[2], a[3])),
+    0x00610960: (1, "thiscall", "throw"),
+    0x0060f390: (1, "thiscall", "probe"),
+    0x004499e0: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_ShowServerInfo", 0x00448d20, "thiscall", _ssi_args(), eax_mask=0, presets=_ssi_world,
+         globals=_ssi_globals, callees=SSI_CALLEES, cover_until=0x004499d9,
+         exempt_blocks=(0x0044993f,)),  # operator new returning null
+]
+
+# -- r20-part2: CLobbyDialog::FillGameList (lobby_dialog_game_list.cpp). The
+# dialog at world 0 (shared data +0xc8 -> +0x2000; games vector data
+# +0x5dcc -> +0x6000, 0x11c bytes a game; count +0x5dd8 0..3), the list a
+# world address. The CGroup getters run on the games (fields set to small
+# values; +0x68 / +0x6c sometimes the build info). Probed: the list view
+# calls, TextAddress (a world text), GetStateGroup (byte +0x28), ~CGroup,
+# the vector's index check (the index), the group data thunks, the
+# description members (names: world strings with reference count 1, so
+# never freed), CGroup::GetName (likewise), sprintf (formatted here).
+def _fgl_world(rng, pool, args):
+    out = [(0xc8, WORLD_BASE + 0x2000, 4), (0x5dcc, WORLD_BASE + 0x6000, 4),
+           (0x5dd8, rng.choice([0, 1, 2, 3]), 4), (0x3000, int.from_bytes(b"full", "little"), 4), (0x3004, 0, 4),
+           (0x3010, int.from_bytes(b"\x01Hof", "little"), 4), (0x3014, 0, 4)]
+    for k in range(3):
+        base = 0x6000 + 0x11c * k
+        same = rng.random() < 0.5
+        out += [(base + 0x68, 0 if same else 7, 4), (base + 0x6c, 0 if same or rng.random() < 0.3 else 9, 4),
+                (base + 0x70, rng.randrange(4), 4), (base + 0x64, rng.randrange(2000) - 300 & 0xFFFFFFFF, 4),
+                (base + 0x7c, rng.randrange(9), 4), (base + 0x78, rng.randrange(9), 4),
+                (base + 0xb0, rng.choice([0, 0, 5]), 4), (base + 0x74, rng.randrange(4), 4),
+                (base + 0x80, rng.randrange(4), 4)]
+    return out
+
+
+def _fgl_globals(rng, pool, args):
+    return null_string_count(rng, pool, args) + [(0x007a8000, 0, 4), (0x007a8004, 0, 4)]
+
+
+def _fgl_name(machine, ecx, args, h):
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01")  # reference count 1: never freed
+    ptr = 0 if h % 5 == 0 else WORLD_BASE + 0x3011  # sometimes no buffer
+    machine.guest_write(args[0], struct.pack("<IIII", 0, ptr, h % 4 if ptr else 0, 3 if ptr else 0))
+    return args[0]
+
+
+def _fgl_cstring(machine, address):
+    out = b""
+    while len(out) < 64:
+        c = machine.guest_read(address + len(out), 1)
+        if c == b"\0":
+            break
+        out += c
+    return out
+
+
+def _fgl_sprintf(machine, ecx, args, h):
+    fmt = _fgl_cstring(machine, args[1]).decode("latin-1")
+    values, k = [], 2
+    for conv in __import__("re").findall(r"%2?[si]", fmt):
+        v = args[k]
+        k += 1
+        values.append(_fgl_cstring(machine, v).decode("latin-1") if conv == "%s" else (v - (1 << 32) if v >> 31 else v))
+    text = (fmt.replace("%i", "%d").replace("%2i", "%2d") % tuple(values)).encode("latin-1")
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+FGL_CALLEES = {
+    0x00425140: (0, "thiscall", lambda h: (h % 6) - 1 & 0xFFFFFFFF),
+    0x00423a70: (0, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00424780: (3, "thiscall", "probe"),
+    0x00424570: (0, "thiscall", lambda h: h % 4),
+    0x00424580: (0, "thiscall", lambda h: h % 6),
+    0x00425110: (1, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3000),
+    0x00452390: (2, "thiscall", "probe", lambda m, ecx, a, h: (m.guest_write(a[0] + 0x28, bytes([h & 1])), a[0])[1],
+                 lambda m, ecx, a: (a[1],)),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x0044d600: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x005dc1a0: (0, "thiscall", "probe"),
+    0x005dc1b0: (0, "thiscall", "probe"),
+    0x00450560: (2, "thiscall", "this"),
+    0x00450590: (1, "thiscall", "probe", _fgl_name, lambda m, ecx, a: ()),
+    0x005e9b60: (0, "thiscall", lambda h: h % 20),
+    0x00602190: (0, "thiscall", "probe"),
+    0x005db130: (1, "thiscall", "probe", _fgl_name, lambda m, ecx, a: ()),
+    0x0061f27e: (5, "cdecl", "probe", _fgl_sprintf, lambda m, ecx, a: (a[1],)),  # 5: room for the values
+}
+
+SPECS += [
+    Spec("CLobbyDialog_FillGameList", 0x0044aeb0, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
+         presets=_fgl_world, globals=_fgl_globals, callees=FGL_CALLEES, cover_until=0x0044bb49),
+]
+
+# -- r20-part2: CLobbyDialog::Refresh (lobby_dialog_refresh.cpp). The dialog
+# at world 0: 0..4 players (vector +0x5dfc with the fake vtable, data +0x6000;
+# find, slot 3, modelled: ids 100 + line), selected / firstShown ids,
+# shownOffset, +0x5e94; the group name empty. The messages vector at +0x7000
+# (data +0x7100, 0..4 messages: sender 0, a player's id or another; flags
+# +0x1c). CPlayer(id) keeps the id (+4); the list/text view calls, the
+# index checks (the index), the name / string getters (a world string with
+# reference count 1: "BB", "x" or no buffer), FillGameList,
+# UpdatePrivateChatSlots, SetChecked, LayoutChatZone, TextAddress and the
+# static text's SetText (the by-value string's contents; not freed) probed.
+def _rf_world(rng, pool, args):
+    players = rng.randrange(5)
+
+    def pick_id():
+        return rng.getrandbits(32) if rng.random() < 0.25 else 100 + rng.randrange(players + 2)
+    out = [(0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x6000, 4), (0x5e10, players, 4),
+           (0x5e48, pick_id(), 4), (0x5e4c, pick_id(), 4), (0x5e50, rng.randrange(4) - 1 & 0xFFFFFFFF, 4),
+           (0x5e94, rng.choice([0, rng.getrandbits(32)]), 4), (0x5e3c, 0, 4), (0x5e40, 0, 4), (0x5e44, 0, 4),
+           (0x7008, WORLD_BASE + 0x7100, 4), (0x7014, rng.randrange(5), 4),
+           (0x3000, int.from_bytes(b"Raum", "little"), 4), (0x3004, 0, 4)]
+    for k in range(4):
+        sender = rng.choice([0, rng.getrandbits(32), 100 + rng.randrange(players + 1), 100])
+        out += [(0x7100 + 0x20 * k + 8, sender, 4), (0x7100 + 0x20 * k + 0x1c, rng.randrange(4), 4)]
+    for k in range(4):
+        out += [(0x6000 + 0x54 * k + 0x50, rng.randrange(4), 4)]
+    return out
+
+
+def _rf_string(machine, ecx, args, h):
+    kind = h % 3
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01BB\0\x01x\0")
+    if kind == 0:
+        value = struct.pack("<IIII", 0, 0, 0, 0)
+    elif kind == 1:
+        value = struct.pack("<IIII", 0, WORLD_BASE + 0x3011, 2, 2)
+    else:
+        value = struct.pack("<IIII", 0, WORLD_BASE + 0x3015, 1, 1)
+    machine.guest_write(args[0], value)
+    return args[0]
+
+
+def _rf_find(machine, ecx, args, h):
+    ident = int.from_bytes(machine.guest_read(args[0] + 4, 4), "little")
+    count = int.from_bytes(machine.guest_read(ecx + 0x14, 4), "little")
+    if 100 <= ident < 100 + count:
+        machine.guest_write(args[2], struct.pack("<I", ident - 100))
+        return 1
+    return 0
+
+
+RF_CALLEES = {
+    0x0044bb50: (0, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3000),
+    # SetText(string by value): the four words on the stack; its contents recorded.
+    0x0041c810: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[2], m.guest_read(a[1], a[2]) if a[1] else None)),
+    0x00423a70: (0, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00424780: (3, "thiscall", "probe"),
+    0x00424570: (0, "thiscall", lambda h: h % 5),
+    0x00425110: (1, "thiscall", "probe"),
+    0x00425090: (2, "thiscall", "probe"),
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0044ddb0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x005da3b0: (1, "thiscall", "probe", _rf_string, lambda m, ecx, a: ()),
+    0x00613910: (1, "thiscall", "probe", _rf_string, lambda m, ecx, a: ()),
+    0x005d9ec0: (1, "thiscall", "this", lambda m, ecx, a, h: (m.guest_write(ecx + 4, struct.pack("<I", a[0])), ecx)[1],
+                 lambda m, ecx, a: (a[0],)),
+    0x005da200: (0, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x0044aeb0: (1, "thiscall", "probe"),
+    0x0044a590: (0, "thiscall", "probe"),
+    0x0041aa20: (1, "thiscall", "probe"),
+    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_Refresh", 0x00449b40, "thiscall", [lambda rng, pool: WORLD_BASE + 0x7000],
+         presets=_rf_world, globals=null_string_count, callees=RF_CALLEES,
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True})}, virtual_effects={0xc: _rf_find},
+         cover_until=0x0044a582,
+         # Dead: the null branch of the literal "BB"; the inlined _Tidy(true)'s
+         # count decrement after erase(0, npos) (the erase leaves the buffer
+         # unshared); the inlined erase's _Eos (its _Grow(0) is false).
+         exempt_blocks=(0x00449e35, 0x0044a32f, 0x0044a333, 0x0044a379, 0x0044a37d, 0x0044a3fa, 0x0044a3fe,
+                        0x0044a4be, 0x0044a535)),
+]
+
+# -- r20-part2: CLobbyDialog::OnChatCommandButton (lobby_dialog_chat_command.cpp).
+# The dialog at world 0: the vbptrs of the three buttons (+0x3344,
+# +0x33d8, +0x346c), the edit (+0x2a60) and the dialog (+4) lead to
+# vbtables at +0x3480 + 8k (offsets 0x10 + 4k); the edit's base has the
+# fake vtable (slot 3 probed). The sender one of the buttons' elements or
+# another address. Probed: SetText (contents), SelectLine, OnSendChat.
+_CC_VBPTRS = (0x3344, 0x33d8, 0x346c, 0x2a60, 0x0004)
+
+
+def _cc_world(rng, pool, args):
+    out = []
+    for k, vbptr in enumerate(_CC_VBPTRS):
+        out += [(vbptr, WORLD_BASE + 0x3480 + 8 * k, 4), (0x3484 + 8 * k, 0x10 + 4 * k, 4)]
+    out += [(0x2a60 + 0x10 + 12, FAKE_VTABLE, 4)]
+    return out
+
+
+def _cc_sender(rng, pool):
+    k = rng.randrange(4)
+    return WORLD_BASE + 0x30 if k == 3 else WORLD_BASE + _CC_VBPTRS[k] + 0x10 + 4 * k
+
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatCommandButton", 0x00446270, "thiscall", [_cc_sender], eax_mask=0, presets=_cc_world,
+         globals=null_string_count, virtuals={0xc: 1},
+         callees={0x00418b40: (1, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]),)),
+                  0x00425090: (2, "thiscall", "probe"), 0x00443de0: (1, "thiscall", "probe")},
+         cover_until=0x004465df,
+         # null checks of constant literals and of members (this + offset),
+         # and this == 0 for the dialog's base: never taken
+         exempt_blocks=(0x004462b5, 0x00446347, 0x00446368, 0x0044638d, 0x004463a1, 0x00446428, 0x0044644d,
+                        0x00446481, 0x00446505, 0x00446526, 0x00446593)),
+]
+
+# -- r20-part2: CLobbyManager::EnterState (lobby_manager_enter_state.cpp).
+# The manager at world 0 (state +0xc 0..7, saved state +0xb78 0..7, the
+# last chat name +0xdb4 empty); the arguments: state -1 or 0..7, the group
+# +0x3000 (validity probed), the name +0x3100 ("ab" with reference count 1
+# or no buffer). Probed: SetGroup (slot, group, the name's contents),
+# CGroupEntry (empties the host string), CGroup(...) (its arguments),
+# ~CGroup, Clear, SetOptionMask, IsValid, the assert (a throw).
+def _es_world(rng, pool, args):
+    has = rng.random() < 0.5
+    return [(0xc, rng.randrange(8), 4), (0xb78, rng.randrange(8), 4), (0xdb8, 0, 4), (0xdbc, 0, 4),
+            (0xdc0, 0, 4), (0x3100, 0, 4), (0x3104, WORLD_BASE + 0x3201 if has else 0, 4),
+            (0x3108, 2 if has else 0, 4), (0x310c, 2 if has else 0, 4),
+            (0x3200, int.from_bytes(b"\x01ab\0", "little"), 4)]
+
+
+ES_CALLEES = {
+    0x00451120: (3, "thiscall", "probe", None, lambda m, ecx, a: (
+        a[0], a[1] if a[1] >= WORLD_BASE else "stack", lobby_string_contents(m, a[2]))),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dadf0: (0, "thiscall", "probe"),
+    0x00457030: (1, "thiscall", "probe"),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x006119b0: (1, "thiscall", "throw"),
+}
+
+SPECS += [
+    Spec("CLobbyManager_EnterState", 0x00451160, "thiscall",
+         [lambda rng, pool: rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(8)]),
+          lambda rng, pool: WORLD_BASE + 0x3000, lambda rng, pool: WORLD_BASE + 0x3100],
+         eax_mask=0, presets=_es_world, globals=null_string_count, callees=ES_CALLEES, cover_until=0x00451e7a),
+]
+
+# -- r20-part2: CLobbyManager::StartGame (lobby_manager_start_game.cpp).
+# The manager at world 0 (client +4 = world +0x100); the mask: no option
+# bit or a lowest bit 0..8 with random higher bits. Probed: CGroup(),
+# CGroup(...) (its arguments), operator=, ~CGroup, CGroupEntry and
+# CGroupInfo (empty their host strings), CreateGroup, the flags getter,
+# UpdateGroup (its arguments, the strings by contents), insert.
+def _lsg_mask(rng, pool):
+    low = rng.randrange(10)
+    if low == 9:
+        return rng.getrandbits(32) & ~0x1FF
+    return ((rng.getrandbits(32) << (low + 1)) | (1 << low)) & 0xFFFFFFFF
+
+
+LSG_CALLEES = {
+    0x005da750: (0, "thiscall", "this"),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005e2d20: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd610: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
+    0x0049d8f0: (0, "thiscall", "probe"),
+    0x005dd5d0: (10, "thiscall", "probe", None, lambda m, ecx, a: (
+        ecx, a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]),
+        lobby_string_contents(m, a[4]), a[5], a[6], a[8], a[9])),
+    0x00458a20: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+}
+
+SPECS += [
+    Spec("CLobbyManager_StartGame", 0x00455340, "thiscall", [_lsg_mask], eax_mask=0,
+         presets=lambda rng, pool, args: [(4, WORLD_BASE + 0x100, 4)], globals=null_string_count,
+         callees=LSG_CALLEES, cover_until=0x00456497),
+]
+
+# -- r20-part2: CLobbyManager::SetOption (lobby_manager_set_option.cpp).
+# The manager at world 0: the option vector +0x6c8 with the fake vtable
+# (slot 3 find(group, mode, &position) probed, writes a position 0..3),
+# data +0x6d0, count +0x6dc 0..3; on 0 or not, the type 30..38. Probed:
+# CGroupEntry, CGroup(...) (its arguments), ~CGroup, contains, index, the
+# slot mapping, ReleaseGroup, removeAt, insertAt, SetGroup (the name by
+# contents).
+def _lso_find_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+LSO_CALLEES = {
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dfba0: (1, "thiscall", lambda h: h & 1, None, lambda m, ecx, a: (ecx,)),
+    0x005dfca0: (1, "thiscall", lambda h: h & 7, None, lambda m, ecx, a: (ecx,)),
+    0x0044d600: (1, "thiscall", lambda h: h & 3),
+    0x00451eb0: (1, "thiscall", "probe"),
+    0x004588d0: (1, "thiscall", "probe"),
+    0x004591f0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0])),
+    0x00451120: (3, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0], lobby_string_contents(m, a[2]))),
+}
+
+SPECS += [
+    Spec("CLobbyManager_SetOption", 0x004564a0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 0, 1, rng.randrange(1, 1 << 9)]), lambda rng, pool: 30 + rng.randrange(9)],
+         eax_mask=0,
+         presets=lambda rng, pool, args: [(0x6c8, FAKE_VTABLE, 4), (0x6d0, WORLD_BASE + 0x2000, 4),
+                                          (0x6dc, rng.randrange(4), 4)],
+         globals=null_string_count, callees=LSO_CALLEES, virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})},
+         virtual_effects={0xc: _lso_find_effect}, cover_until=0x0045702c,
+         exempt_blocks=(0x00456564,)),  # the null check of the "" literal
+]
+
+# -- r20-part2: CLobbyManager::Update (lobby_manager_update.cpp).
+# The manager at world 0: state +0xc 0..7, language +0xde0 -1..7, the id
+# vector +0xde4 (fake vtable: find probed, writes a position; data
+# +0xdec in world, count +0xdf8 0..3), selection +0xe00 -1 or 0..3, the
+# pending id +0xf28, the option groups +0x6d0/+0x6dc. Every callee is
+# probed; the local containers' constructors zero them, the vector
+# assignments give them 0..2 elements in world memory, the string makers
+# write empty strings.
+def _lu_zero(size):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx, bytes(size))
+        return ecx
+    return effect
+
+
+def _lu_fill(data):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + data))
+        machine.guest_write(ecx + 0x14, struct.pack("<I", h % 3))
+    return effect
+
+
+def _lu_string_at(index, offset=0):
+    def effect(machine, ecx, args, h):
+        target = (ecx if index is None else args[index]) + offset
+        machine.guest_write(target, bytes(16))
+        return ecx
+    return effect
+
+
+def _lu_keyed(size):
+    """The keyed pairs' constructors: the key from *args[0], then zeros."""
+    def effect(machine, ecx, args, h):
+        machine.guest_write(ecx, machine.guest_read(args[0], 4) + bytes(size))
+        return ecx
+    return effect
+
+
+def _lu_ids_assign(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x14, struct.pack("<I", h % 4))
+
+
+def _lu_find_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+def _lu_norm(value):
+    return value if value >= WORLD_BASE else "stack"
+
+
+LU_CALLEES = {
+    0x00457f20: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x00457fb0: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x00457ea0: (2, "thiscall", "this", _lu_zero(0x1c)),
+    0x005dc810: (0, "thiscall", "this", _lu_zero(12)),
+    0x005da750: (0, "thiscall", "this", _lu_zero(0x11c)),
+    0x005dd3d0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x005dd4c0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x0044e400: (1, "thiscall", "probe"),
+    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x3000), lambda m, ecx, a: (a[0],)),
+    0x0044e4c0: (1, "thiscall", "probe"),
+    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x4000), lambda m, ecx, a: (a[0],)),
+    0x0044d690: (0, "thiscall", "probe"),
+    0x0044de40: (0, "thiscall", "probe"),
+    0x00458770: (0, "thiscall", "probe"),
+    0x0044dd10: (0, "thiscall", "probe"),
+    0x00414770: (0, "thiscall", "probe"),
+    0x0040a280: (0, "thiscall", "probe"),
+    0x00409d50: (0, "thiscall", "probe"),
+    0x004524c0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
+    0x004373c0: (0, "thiscall", "probe"),
+    0x005db550: (0, "thiscall", lambda h: WORLD_BASE + 0x5000 if h & 1 else WORLD_BASE + 0xde4),
+    0x005db540: (0, "thiscall", lambda h: WORLD_BASE + 0x5100),
+    0x00437fe0: (1, "thiscall", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", _lu_ids_assign),
+    0x00428ee0: (1, "thiscall", lambda h: h & 3),
+    0x0060bab0: (1, "thiscall", "probe"),
+    0x0060bbe0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx, m.guest_read(a[0], 4))),
+    0x005dd6e0: (3, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0])),
+    0x00458060: (2, "thiscall", "this", _lu_keyed(16),
+                 lambda m, ecx, a: (m.guest_read(a[0], 4),)),
+    0x004582b0: (2, "thiscall", "this", _lu_keyed(0x1c), lambda m, ecx, a: (m.guest_read(a[0], 4),)),
+    0x00408cc0: (3, "thiscall", "this", _lu_string_at(None), lambda m, ecx, a: (a[1], a[2])),
+    0x00409c40: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x0044d600: (1, "thiscall", lambda h: h & 3),
+    0x0044ddb0: (1, "thiscall", lambda h: h & 3),
+    0x005db130: (1, "thiscall", "probe", _lu_string_at(0), lambda m, ecx, a: (ecx,)),
+    0x0040a0e0: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0],)),
+    0x00452120: (3, "thiscall", "probe", None, lambda m, ecx, a: (
+        _lu_norm(a[0]), a[1], lobby_string_contents(m, a[2]))),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: (a[0],)),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x00618250: (0, "thiscall", "probe"),
+    0x00606ac0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x00451100: (0, "thiscall", "probe"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x00458ad0: (2, "thiscall", "probe"),
+}
+
+
+def _lu_world(rng, pool, args):
+    return [(0x4, WORLD_BASE + 0x100, 4), (0xc, rng.choice([1, 1, 6, 6, 6, 2, 3, 4, 5, 0, 7]), 4),
+            (0xde0, rng.choice([0, 1, 2, 6, 7, 3]), 4), (0xde4, FAKE_VTABLE, 4),
+            (0xdec, WORLD_BASE + 0x6000, 4), (0xdf8, rng.randrange(4), 4),
+            (0xe00, rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(4)]), 4),
+            (0xf28, rng.choice([0xFFFFFFFF, rng.randrange(1 << 32)]), 4),
+            (0x6d0, WORLD_BASE + 0x7000, 4), (0x6dc, rng.randrange(3), 4), (0xdd8, rng.randrange(3), 4)]
+
+
+SPECS += [
+    Spec("CLobbyManager_Update", 0x004532f0, "thiscall", [lambda rng, pool: rng.randrange(2)], eax_mask=0,
+         presets=_lu_world, globals=null_string_count, callees=LU_CALLEES,
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
+         cover_until=0x0045411c,
+         # the null checks of a theme name (only a negative language reaches
+         # one: the original then reads its own frame) and of a literal
+         exempt_blocks=(0x0045384e, 0x004539f0)),
+]

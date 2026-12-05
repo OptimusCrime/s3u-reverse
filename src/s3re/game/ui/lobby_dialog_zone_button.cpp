@@ -15,6 +15,12 @@
 //                destroyed (0x5dac50), the text split, erased and freed
 //                (all inlined);
 //              - state 4: manager->SetOptionMask(+0x5e9c) (0x457030).
+//   0x004427e0 LobbyDialog_OnLeaveButton (button) (r20-part2; was
+//              Lobby_sub_4427e0): the same with state -1 (`button` unused):
+//              under the lock, ChangeState(-1, default CGroup, empty text)
+//              (the text built the same way; no allocations). EAX is
+//              ~CLock's. Stored as a handler by CLobbyDialog's constructor
+//              (0x440199).
 //
 // The text's allocator byte is an uninitialized byte of the original's
 // frame ([esp+13h]); the text is freed before the function returns and the
@@ -43,6 +49,7 @@ constexpr std::int32_t kOptionMask = 0x5e9c;    // the option mask for state 4
 constexpr std::int32_t kButtons[] = {0xfb0, 0x1044, 0x10d8, 0x116c};
 constexpr std::uint32_t kStates[] = {1, 2, 4, 6};
 constexpr std::uint32_t kStateGameList = 4;
+constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
 constexpr std::int32_t kButtonVbPtr = 0x4;
 constexpr std::size_t kLockBytes = 0x10;
 constexpr std::size_t kGroupBytes = 0x11c;
@@ -95,21 +102,11 @@ void ReleaseInline(msvc6::String* s) {
     s->res = 0;
 }
 
-}  // namespace
-
-// Purpose: Switches the lobby to the zone of the pressed button (probably
-// the lobby rooms, groups, game list and game setup tabs).
-std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, std::uint32_t button) {
-    alignas(4) std::uint8_t lock[zb::kLockBytes];
-    CallThis(zb::kLockConstruct, Address(lock), CallThis(zb::kGetLock, Field<std::uintptr_t>(self, zb::kSharedData)));
-    std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(lock);  // the original's leftover register value
-    for (std::size_t k = 0; k < 4; ++k) {
-        if (button == ButtonElement(self, zb::kButtons[k])) {
-            state = zb::kStates[k];
-            break;
-        }
-    }
-    // 0x442584..0x44265b: an empty text (from "" through two temporaries).
+// 0x442584..0x44272f (0x442815..0x442a0a in OnLeaveButton): an empty text
+// (from "" through two temporaries, no allocations), a default CGroup,
+// manager->ChangeState(state, group, &text), the group destroyed, the text
+// split, erased and released inline.
+void ChangeStateWithEmptyText(std::uintptr_t self, std::uint32_t state) {
     msvc6::String text;
     text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
@@ -141,6 +138,23 @@ std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, st
         }
     }
     ReleaseInline(&text);
+}
+
+}  // namespace
+
+// Purpose: Switches the lobby to the zone of the pressed button (probably
+// the lobby rooms, groups, game list and game setup tabs).
+std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, std::uint32_t button) {
+    alignas(4) std::uint8_t lock[zb::kLockBytes];
+    CallThis(zb::kLockConstruct, Address(lock), CallThis(zb::kGetLock, Field<std::uintptr_t>(self, zb::kSharedData)));
+    std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(lock);  // the original's leftover register value
+    for (std::size_t k = 0; k < 4; ++k) {
+        if (button == ButtonElement(self, zb::kButtons[k])) {
+            state = zb::kStates[k];
+            break;
+        }
+    }
+    ChangeStateWithEmptyText(self, state);
     if (state == zb::kStateGameList) {
         CallThis(zb::kSetOptionMask,
                  Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager),
@@ -150,6 +164,18 @@ std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, st
 }
 
 using ZoneButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t button);
+
+// Purpose: Leaves the current lobby zone (probably the dialog's back or
+// leave button): the lobby manager changes to state -1.
+std::uint32_t __fastcall LobbyDialog_OnLeaveButton(std::uintptr_t self, void*, std::uint32_t /*button*/) {
+    alignas(4) std::uint8_t lock[zb::kLockBytes];
+    CallThis(zb::kLockConstruct, Address(lock), CallThis(zb::kGetLock, Field<std::uintptr_t>(self, zb::kSharedData)));
+    ChangeStateWithEmptyText(self, zb::kStateLeave);
+    return CallThis(zb::kLockDestroy, Address(lock));
+}
+
+S3RE_HOOK(0x004427e0, LobbyDialog_OnLeaveButton, ZoneButtonFn, Original_LobbyDialog_OnLeaveButton,
+          LobbyDialog_OnLeaveButton);
 
 S3RE_HOOK(0x004424a0, LobbyDialog_OnZoneButton, ZoneButtonFn, Original_LobbyDialog_OnZoneButton,
           LobbyDialog_OnZoneButton);
@@ -197,7 +223,7 @@ std::uint32_t __fastcall FakeChangeState(std::uintptr_t self, void*, std::uint32
 
 void ZoneSetup(test::Rng&, std::uint8_t*) {}
 
-int CompareZoneButton(test::Context& ctx, ZoneButtonFn ours, int cases) {
+int CompareZoneButton(test::Context& ctx, ZoneButtonFn original, ZoneButtonFn ours, int cases) {
     kit::Stubs stubs;
     stubs.This<zb::kGetLock, 0>()
         .This<zb::kLockDestroy, 0>()
@@ -218,7 +244,7 @@ int CompareZoneButton(test::Context& ctx, ZoneButtonFn ours, int cases) {
             return fn(self, nullptr, button);
         };
     };
-    const bool ok = kit::Compare(ctx, "ZoneButton", cases, ZoneSetup, run(Original_LobbyDialog_OnZoneButton),
+    const bool ok = kit::Compare(ctx, "ZoneButton", cases, ZoneSetup, run(original),
                                  run(ours));
     test::UnpatchJump(zb::kChangeState);
     test::UnpatchJump(zb::kLockConstruct);
@@ -235,12 +261,26 @@ std::uint32_t __fastcall WrongZoneButton(std::uintptr_t self, void* edx, std::ui
 }  // namespace
 
 S3RE_TEST(LobbyZoneButton_MatchOriginal) {
-    CompareZoneButton(ctx, &LobbyDialog_OnZoneButton, 3000);
+    CompareZoneButton(ctx, Original_LobbyDialog_OnZoneButton, &LobbyDialog_OnZoneButton, 3000);
 }
 
 S3RE_TEST(LobbyZoneButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareZoneButton(probe, &WrongZoneButton, 300) > 0);
+    S3RE_EXPECT(CompareZoneButton(probe, Original_LobbyDialog_OnZoneButton, &WrongZoneButton, 300) > 0);
+}
+
+S3RE_TEST(LobbyLeaveButton_MatchOriginal) {
+    CompareZoneButton(ctx, Original_LobbyDialog_OnLeaveButton, &LobbyDialog_OnLeaveButton, 1000);
+}
+
+// Wrong: state 1 instead of -1 (ChangeState records the state).
+std::uint32_t __fastcall WrongLeaveButton(std::uintptr_t self, void* edx, std::uint32_t) {
+    return LobbyDialog_OnZoneButton(self, edx, static_cast<std::uint32_t>(ButtonElement(self, zb::kButtons[0])));
+}
+
+S3RE_TEST(LobbyLeaveButton_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareZoneButton(probe, Original_LobbyDialog_OnLeaveButton, &WrongLeaveButton, 300) > 0);
 }
 
 }  // namespace s3re::game::ui

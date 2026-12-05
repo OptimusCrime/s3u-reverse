@@ -880,6 +880,8 @@ inline constexpr std::uintptr_t kLobbyCSocketAddress = 0x7a1d00;  // ".?AVCSocke
 inline constexpr std::uintptr_t kCLobbyClientErrorPointer = 0x6998d8;  // ".PAVCLobbyClientError@LobbyClient@@" (CLogonStatusDialog::OnPoll)
 // r20-part3: CNetThread::UpdatePlayerPresence 0x46e290's dynamic_cast target.
 inline constexpr std::uintptr_t kDirectXCRemotePlayer = 0x69d030;  // ".?AVCRemotePlayer@DirectX@@"
+// r20-part2: CLobbyDialog::LoadBanner 0x4489d0's catch (by value).
+inline constexpr std::uintptr_t kCTextException = 0x69a4b0;  // ".?AVCTextException@@"
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

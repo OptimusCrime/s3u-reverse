@@ -801,3 +801,78 @@ LOGBOOK session entry).
   in the slot it reads them from); ours uses our copy's address, so the
   byte SetText receives differs. The test's SetText stub compares the
   contents only.
+- **CMenuSharedData::RequestOpenConnection 0x467390 (r20-part2,
+  net/menu_shared_requests.cpp):** the session description it resets is
+  copied from a default CRunningSession (0x5bb040) that only sets its
+  first dword and its name: the original copies 76 frame bytes (the
+  destroyed local shortcut's and older calls' leftovers) into +0xd0..+0x11b
+  of the shared data, ours zeros. The net thread opens a session with the
+  description only when joining, after a chosen session or
+  RequestJoinLobbyGame has overwritten it. The three requests' strings
+  take uninitialized allocator bytes (ours 0); the by-value one reaches
+  the CTCPConnectionShortcut constructor, which ignores it. Tests mask
+  both.
+- **CLobbyManager::TakeStatusMessage 0x452510 (r20-part2,
+  ui/lobby_manager_status.cpp):** the group it builds from a status
+  message (and the CGroup() it hands to ChangeState) live in the frame:
+  the entry fields CGroupEntry 0x5e3aa0 leaves unset (group +0x3c, +0x40,
+  +0x68, +0x6c), +0x78..+0x80 of CGroup() and the strings' allocator bytes
+  are frame leftovers in the original, ours 0; operator= copies them into
+  the chat or game group, where nothing reads them (sockaddr padding and
+  unused words). The unwinding (73 EH states) is not mirrored; none of the
+  callees throws in the lobby. Tests mask the words.
+- **CLobbyDialog::UpdatePrivateChatSlots 0x44a590 and OnLeaveButton
+  0x4427e0 (r20-part2):** the inline empty strings take uninitialized
+  allocator bytes in the original (ours 0; freed before return, never
+  read). UpdatePrivateChatSlots does not mirror the unwinding of its
+  temporaries (26 EH states; only an out-of-memory in the text copies
+  could throw).
+- **CLobbyDialog::ProcessStatusMessages 0x4482d0 and OnJoinGame 0x4435f0
+  (r20-part2):** the message-box strings take uninitialized allocator
+  bytes in the original (ours 0; freed before return). The unwinding of
+  their locks, groups and strings is not mirrored (only an out-of-memory
+  could throw).
+
+## r20-part2: lobby chat handlers (OnSendChat 0x443de0, OnPrivateChatButton 0x444f50, OnPrivateChatSend 0x445700)
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- EAX of OnSendChat and OnPrivateChatSend is whatever the last `_Tidy` left (handler slots; callers ignore it); not matched.
+- The unwinding (funcinfos 0x635b89, 0x635e0b, 0x635fa3) is not mirrored: only out-of-memory, or the "Invalid sender" assert of OnPrivateChatSend (which leaves only an empty string, no allocation), can throw.
+- OnPrivateChatButton opens a chat only when the last slot (+0x5e78) is NOT -1 (sic, as the original tests it); kept.
+
+## r20-part2: CLobbyDialog::ShowServerInfo 0x448d20, FillGameList 0x44aeb0
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- ShowServerInfo's EAX is whatever the last `~string` left (its one caller ignores it); not matched.
+- The unwinding (funcinfos 0x636894, 0x636d9b) is not mirrored: only out-of-memory can throw (ShowServerInfo's own ThrowOutOfMemory for the FTP thread is mirrored).
+
+## r20-part2: CLobbyDialog::Refresh 0x449b40, OnChatCommandButton 0x446270
+
+- The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
+- OnChatCommandButton's EAX is whatever the last `_Tidy` left (a handler slot); not matched.
+- The unwinding (funcinfos of Refresh and 0x636078) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::EnterState 0x451160
+
+- The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0 (copied into the state's group by SetGroup, where nothing reads them).
+- EAX is whatever the last call left (callers ignore it); not matched.
+- The unwinding (funcinfo 0x637c9b) is not mirrored: only out-of-memory or the "Invalid zone" assert can throw, and the assert happens before anything is allocated.
+
+## r20-part2: CLobbyManager::StartGame 0x455340
+
+- The local strings' allocator bytes, the CGroupEntry's and CGroupInfo's frame leftovers and the bytes CGroup() 0x5da750 leaves unset in the option group are uninitialized stack data in the original; ours are 0 (the option group is passed to CreateGroup and copied by insert).
+- EAX is whatever ~CGroup left (the one caller ignores it); not matched.
+- The unwinding (funcinfo 0x638967) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::SetOption 0x4564a0
+
+- The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0.
+- EAX is whatever the last call left (the one caller ignores it); not matched.
+- The unwinding (funcinfo 0x638c1f) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::Update 0x4532f0 (unverified)
+
+- Registered with S3RE_HOOK_UNVERIFIED: the emulator spec CLobbyManager_Update passes with full coverage, but an in-process differential test (S3RE_TEST with a wrong-implementation test) is still to be written; then switch to S3RE_HOOK and `verified`.
+- The local strings' allocator bytes, the CGroupEntry's frame leftovers and the bytes CGroup() leaves unset in the English theme group are uninitialized stack data in the original; ours are 0.
+- A language (+0xde0) below 0 makes the original read its own frame below the seven theme names; ours treats it as no match (languages are 0..6).
+- EAX is whatever the last destructor left (callers ignore it); not matched. The unwinding (funcinfo 0x6381e3) is not mirrored: only out-of-memory can throw.

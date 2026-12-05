@@ -1,0 +1,403 @@
+// CLobbyDialog::ShowServerInfo (0x00448d20, Dirk\LobbyDialogs.cpp;
+// r20-part2; was Lobby_sub_448d20). thiscall with 0x58 bytes of arguments,
+// two of them objects passed by value (the callee destroys them), ret 0x58.
+// Called once, from the lobby dialog's update (0x4470c7), with the server
+// info the lobby manager collected. EAX is what the final ~string left
+// (not used).
+//   arguments: received (byte), showMotd (byte), const string* title,
+//   WCValOrderedVector<string> lines (by value), int stats[6], and the
+//   banner's CImageDescription {id, second, string name} (by value);
+//   the six numbers of the list view (+0x9d0) cells (line, column) (2,2)
+//   (4,2) (5,2) (2,1) (4,1) (5,1): sprintf "%i" of stats[k], or "-" (one sprintf for
+//   all six) when stats[0] is 0 (SetCellText 0x4245c0; each text built inline from the char buffer,
+//   destroyed by erase + _Tidy(true));
+//   the text view (+0x578):
+//   - !received: Clear 0x420730, AppendLine("Loading message...", 1);
+//   - received && showMotd: Clear; when *title == "" (0x444710) and no
+//     lines: lines.insertAt(0, "No message of the day present"), else
+//     lines.insertAt(0, *title) and insertAt(1, ""); every line appended
+//     (AppendLine(lines[IndexCheck(i)], 1)); ScrollTo(0) 0x420d60;
+//   - a banner (id != 0) that differs from the shown one (+0x5e54;
+//     CImageDescription::operator== 0x5ebfd0): DebugLog "LOBBY: Banner %i
+//     %i %s <-> %i %i %s"; unless a download runs (+0x5e6c): a new
+//     CFTPThread (0xd8 bytes, 0x464df0 (&banner.name, 0, 1, 1); null:
+//     Win32::ThrowOutOfMemory "lpFtpThread", line 2139) stored in +0x5e6c
+//     and started (Win32::CMessagedThread::Start 0x60f390 with g_app's
+//     virtual base, or null), the banner kept (+0x5e54 = banner, 0x4499e0);
+//   the by-value lines (0x409d50) and banner name (0x401b60) destroyed.
+// Known differences (uninitialized stack data): the strings' allocator
+// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636894).
+
+#include "game/globals.h"
+#include "game/tables.h"
+#include "game/texts.h"
+#include "game/ui/lobby_kit.h"
+#include "hooks.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+
+#include <cstdarg>
+#include <cstddef>
+#include <cstdio>
+#include <utility>
+#include <cstring>
+
+namespace s3re::game::ui {
+
+namespace {
+
+using namespace lobby;
+
+namespace si {
+constexpr std::uint32_t kTextView = 0x578;  // CTextView (the message of the day)
+constexpr std::uint32_t kListView = 0x9d0;  // CListView (the server numbers)
+constexpr std::uint32_t kBanner = 0x5e54;   // CImageDescription {id, second, string name}
+constexpr std::uint32_t kBannerName = 0x5e5c;
+constexpr std::uint32_t kDownload = 0x5e6c;  // CFTPThread* (the banner download)
+constexpr std::uint32_t kThreadBytes = 0xd8;
+constexpr std::int32_t kOutOfMemoryLine = 2139;
+
+constexpr std::uint32_t kSprintf = 0x0061f27e;
+constexpr std::uint32_t kSetCellText = 0x004245c0;
+constexpr std::uint32_t kClear = 0x00420730;
+constexpr std::uint32_t kAppendLine = 0x00420a40;
+constexpr std::uint32_t kScrollTo = 0x00420d60;
+constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)
+constexpr std::uint32_t kInsertAt = 0x004148a0;    // WCValOrderedVector<string>::insertAt
+constexpr std::uint32_t kIndexCheck = 0x00428c80;
+constexpr std::uint32_t kVectorDestroy = 0x00409d50;
+constexpr std::uint32_t kImageEquals = 0x005ebfd0;
+constexpr std::uint32_t kDebugLog = 0x00428720;
+constexpr std::uint32_t kOperatorNew = 0x0061efb9;
+constexpr std::uint32_t kFtpThread = 0x00464df0;  // CFTPThread::CFTPThread
+constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;
+constexpr std::uint32_t kStartThread = 0x0060f390;  // Win32::CMessagedThread::Start
+constexpr std::uint32_t kAssignBanner = 0x004499e0;
+constexpr std::uint32_t kAppVirtualBase = 4;  // g_app's vbptr
+constexpr std::uint32_t kVectorData = 8;
+constexpr std::uint32_t kVectorCount = 0x14;
+constexpr std::uint32_t kLineBytes = 0x10;  // sizeof(string)
+
+struct Cell {  // SetCellText(line, column, text)
+    Dword line;
+    Dword column;
+};
+constexpr Cell kCells[6] = {{2, 2}, {4, 2}, {5, 2}, {2, 1}, {4, 1}, {5, 1}};
+}  // namespace si
+
+#pragma pack(push, 1)
+struct Banner {
+    Dword id;
+    Dword second;
+    String name;
+};
+struct ServerInfoArgs {
+    Dword received;  // a bool (low byte)
+    Dword showMotd;  // a bool (low byte)
+    const String* title;
+    std::uint8_t lines[0x1c];  // WCValOrderedVector<string>
+    std::int32_t stats[6];
+    Banner banner;
+};
+#pragma pack(pop)
+static_assert(sizeof(ServerInfoArgs) == 0x58);
+static_assert(offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
+
+void SetCells(std::uintptr_t self, const ServerInfoArgs& a) {
+    using SprintfFn = int(__cdecl*)(char*, const char*, ...);
+    const bool known = a.stats[0] != 0;
+    char buffer[256];
+    if (!known) {
+        reinterpret_cast<SprintfFn>(si::kSprintf)(buffer, texts::kDash.c_str());  // once, for every cell
+    }
+    for (int k = 0; k < 6; ++k) {
+        if (known) {
+            reinterpret_cast<SprintfFn>(si::kSprintf)(buffer, texts::kIntFormat.c_str(), a.stats[k]);
+        }
+        // The first four numbers start with _Tidy(false), the rest (and
+        // every "-") with string(allocator).
+        String text;
+        BuildText(&text, buffer, known && k < 4 ? EmptyStart::kTidy : EmptyStart::kDefault, TextTemp::kConstruct);
+        CallThis(si::kSetCellText, self + si::kListView, si::kCells[k].line, si::kCells[k].column, Addr(&text));
+        EraseAndTidy(&text);
+    }
+}
+
+void ShowMessageOfTheDay(std::uintptr_t self, ServerInfoArgs& a) {
+    const std::uintptr_t view = self + si::kTextView;
+    const std::uintptr_t lines = Addr(a.lines);
+    CallThis(si::kClear, view);
+    using EqualsFn = Dword(__fastcall*)(const String*, const char*);
+    const bool emptyTitle = (reinterpret_cast<EqualsFn>(si::kEqualsText)(a.title, texts::kEmpty.c_str()) & 0xff) != 0;
+    if (emptyTitle && Field<Dword>(lines, si::kVectorCount) == 0) {
+        String none;
+        CallThis(fn::kStringFromChars, Addr(&none), texts::kNoMessageOfTheDay.address(), kAllChars);
+        CallThis(si::kInsertAt, lines, 0, Addr(&none));
+        Destroy(&none);
+    } else {
+        CallThis(si::kInsertAt, lines, 0, Addr(a.title));
+        String gap;
+        FromEmptyText(&gap);
+        CallThis(si::kInsertAt, lines, 1, Addr(&gap));
+        Destroy(&gap);
+    }
+    for (Dword i = 0; i < Field<Dword>(lines, si::kVectorCount); ++i) {
+        const Dword index = CallThis(si::kIndexCheck, lines, i);
+        CallThis(si::kAppendLine, view, index * si::kLineBytes + Field<Dword>(lines, si::kVectorData), 1);
+    }
+    CallThis(si::kScrollTo, view, 0);
+}
+
+const char* TextOrEmpty(const char* text) { return text != nullptr ? text : reinterpret_cast<const char*>(g_stringNullBuffer.get()); }
+
+void StartBannerDownload(std::uintptr_t self, ServerInfoArgs& a) {
+    const std::uintptr_t shown = self + si::kBanner;
+    using LogFn = void(__cdecl*)(const char*, ...);
+    reinterpret_cast<LogFn>(si::kDebugLog)(texts::kLobbyBannerLog.c_str(), a.banner.id, a.banner.second,
+                                           TextOrEmpty(a.banner.name.ptr), Field<Dword>(shown, 0),
+                                           Field<Dword>(shown, 4), TextOrEmpty(Field<String>(self, si::kBannerName).ptr));
+    if (Field<Dword>(self, si::kDownload) != 0) {
+        return;
+    }
+    using NewFn = void*(__cdecl*)(std::uint32_t);
+    void* memory = reinterpret_cast<NewFn>(si::kOperatorNew)(si::kThreadBytes);
+    const Dword thread = memory != nullptr ? CallThis(si::kFtpThread, Addr(memory), Addr(&a.banner.name), 0, 1, 1) : 0;
+    Field<Dword>(self, si::kDownload) = thread;
+    if (thread == 0) {
+        using ThrowFn = void(__fastcall*)(const char*, const char*, std::int32_t);
+        reinterpret_cast<ThrowFn>(si::kThrowOutOfMemory)(texts::kLpFtpThread.c_str(), texts::kLobbyDialogsFile.c_str(),
+                                                         si::kOutOfMemoryLine);
+    }
+    std::uintptr_t app = Addr(g_app.get());
+    if (app != 0) {
+        const std::uintptr_t vbptr = app + si::kAppVirtualBase;
+        app = vbptr + Field<std::int32_t>(Field<std::uintptr_t>(vbptr, 0), 4);
+    }
+    CallThis(si::kStartThread, Field<Dword>(self, si::kDownload), app);
+    CallThis(si::kAssignBanner, shown, Addr(&a.banner));
+}
+
+}  // namespace
+
+std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(std::uintptr_t self, void* edx, ServerInfoArgs args);
+using ShowServerInfoFn = decltype(&CLobbyDialog_ShowServerInfo);
+
+S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CLobbyDialog_ShowServerInfo,
+          CLobbyDialog_ShowServerInfo);
+
+// Purpose: Shows what the lobby server sent about itself: its six numbers
+// (probably players and games), the message of the day, and starts the
+// download of a new banner picture.
+std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(std::uintptr_t self, void*, ServerInfoArgs args) {
+    SetCells(self, args);
+    if ((args.received & 0xff) == 0) {
+        CallThis(si::kClear, self + si::kTextView);
+        String loading;
+        BuildText(&loading, texts::kLoadingMessage.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
+        CallThis(si::kAppendLine, self + si::kTextView, Addr(&loading), 1);
+        Destroy(&loading);
+    } else if ((args.showMotd & 0xff) != 0) {
+        ShowMessageOfTheDay(self, args);
+    }
+    if (args.banner.id != 0 &&
+        (CallThis(si::kImageEquals, Addr(&args.banner), self + si::kBanner) & 0xff) == 0) {
+        StartBannerDownload(self, args);
+    }
+    CallThis(si::kVectorDestroy, Addr(args.lines));
+    Destroy(&args.banner.name);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h): the dialog in a separate buffer (the shown banner
+// id 0..2, second 0..1, name null; the download 0 or set). The arguments
+// built in the scene: the title and banner name real strings (0..3
+// characters), the lines a fake vector (data: 0..3 real strings plus room
+// for the two inserted ones). Faked: sprintf (logged, then vsprintf); SetCellText,
+// Clear, AppendLine, ScrollTo (texts by contents), insertAt (by contents;
+// count + 1), IndexCheck (the index), the vector's destructor, DebugLog
+// (its arguments), CFTPThread (the name by contents), Start. Compared:
+// scene, heap, calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kDialogBytes = 0x5e80;
+
+alignas(16) std::uint8_t g_dialog[kDialogBytes];
+alignas(16) std::uint8_t g_dialogInitial[kDialogBytes];
+
+Dword Rel(std::uintptr_t p) { return static_cast<Dword>(p - Addr(g_dialog)); }
+
+void LogText(Dword address) {
+    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
+    scene::Log({s->len, s->ptr == nullptr ? 0u : 1u});
+    for (Dword i = 0; s->ptr != nullptr && i < s->len; ++i) {
+        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+    }
+}
+void LogChars(const char* text) {
+    for (; *text != 0; ++text) {
+        scene::Log({static_cast<std::uint8_t>(*text)});
+    }
+    scene::Log({0xabcdu});
+}
+
+int __cdecl FakeSprintf(char* buffer, const char* format, ...) {
+    scene::Log({0x61f27eu, static_cast<Dword>(Addr(format))});
+    va_list list;
+    va_start(list, format);
+    const int n = std::vsprintf(buffer, format, list);
+    va_end(list);
+    return n;
+}
+Dword __fastcall FakeSetCell(std::uintptr_t self, void*, Dword line, Dword column, Dword text) {
+    scene::Log({0x4245c0u, Rel(self), line, column});
+    LogText(text);
+    return 0;
+}
+Dword __fastcall FakeClear(std::uintptr_t self, void*) {
+    scene::Log({0x420730u, Rel(self)});
+    return 0;
+}
+Dword __fastcall FakeAppend(std::uintptr_t self, void*, Dword text, Dword scroll) {
+    scene::Log({0x420a40u, Rel(self), scroll});
+    LogText(text);
+    return 0;
+}
+Dword __fastcall FakeScroll(std::uintptr_t self, void*, Dword line) {
+    scene::Log({0x420d60u, Rel(self), line});
+    return 0;
+}
+Dword __fastcall FakeInsertAt(std::uintptr_t self, void*, Dword index, Dword text) {
+    scene::Log({0x4148a0u, index});
+    LogText(text);
+    Field<Dword>(self, si::kVectorCount) += 1;
+    return 1;
+}
+Dword __fastcall FakeIndexCheck(std::uintptr_t, void*, Dword index) {
+    scene::Log({0x428c80u, index});
+    return index;
+}
+Dword __fastcall FakeVectorDestroy(std::uintptr_t, void*) {
+    scene::Log({0x409d50u});
+    return 0;
+}
+void __cdecl FakeDebugLog(const char* format, Dword a, Dword b, const char* c, Dword d, Dword e, const char* f) {
+    scene::Log({0x428720u, static_cast<Dword>(Addr(format)), a, b, d, e});
+    LogChars(c);
+    LogChars(f);
+}
+Dword __fastcall FakeFtpThread(std::uintptr_t self, void*, Dword name, Dword x, Dword y, Dword z) {
+    scene::Log({0x464df0u, scene::Norm(static_cast<Dword>(self)), x, y, z});
+    LogText(name);
+    return scene::Current().rng.Chance(1, 8) ? 0 : static_cast<Dword>(self);
+}
+Dword __fastcall FakeStart(std::uintptr_t self, void*, Dword app) {
+    scene::Log({0x60f390u, scene::Norm(static_cast<Dword>(self)), app});
+    return 0;
+}
+Dword __fastcall FakeOutOfMemory(const char* text, const char*, std::int32_t line) {
+    scene::Log({0x610960u, static_cast<Dword>(Addr(text)), static_cast<Dword>(line)});
+    return 0;
+}
+
+int Compare(test::Context& ctx, ShowServerInfoFn ours, int cases) {
+    test::ScopedJump j1(si::kSetCellText, reinterpret_cast<const void*>(&FakeSetCell));
+    test::ScopedJump j2(si::kClear, reinterpret_cast<const void*>(&FakeClear));
+    test::ScopedJump j3(si::kAppendLine, reinterpret_cast<const void*>(&FakeAppend));
+    test::ScopedJump j4(si::kScrollTo, reinterpret_cast<const void*>(&FakeScroll));
+    test::ScopedJump j5(si::kInsertAt, reinterpret_cast<const void*>(&FakeInsertAt));
+    test::ScopedJump j6(si::kIndexCheck, reinterpret_cast<const void*>(&FakeIndexCheck));
+    test::ScopedJump j7(si::kVectorDestroy, reinterpret_cast<const void*>(&FakeVectorDestroy));
+    test::ScopedJump j8(si::kDebugLog, reinterpret_cast<const void*>(&FakeDebugLog));
+    test::ScopedJump j9(si::kFtpThread, reinterpret_cast<const void*>(&FakeFtpThread));
+    test::ScopedJump j10(si::kStartThread, reinterpret_cast<const void*>(&FakeStart));
+    test::ScopedJump j12(si::kSprintf, reinterpret_cast<const void*>(&FakeSprintf));
+    test::ScopedJump j11(si::kThrowOutOfMemory, reinterpret_cast<const void*>(&FakeOutOfMemory));
+    static std::uint8_t initial[scene::kSceneBytes];
+    static const char kChars[] = "abc";
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(initial, sizeof(initial));
+        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
+        const auto put = [](std::size_t offset, Dword value) { std::memcpy(g_dialogInitial + offset, &value, 4); };
+        put(si::kBanner, fill.Below(3));
+        put(si::kBanner + 4, fill.Below(2));
+        put(si::kBannerName + 4, 0);
+        put(si::kBannerName + 8, 0);
+        put(si::kBannerName + 12, 0);
+        put(si::kDownload, fill.Chance(1, 3) ? 0x5000 : 0);
+        ServerInfoArgs pattern{};
+        fill.Fill(reinterpret_cast<std::uint8_t*>(&pattern), sizeof(pattern));
+        pattern.received = fill.Chance(1, 4) ? 0x100 : 1 + fill.Below(255);
+        pattern.showMotd = fill.Chance(1, 4) ? 0x200 : 1;
+        for (int k = 0; k < 6; ++k) {
+            pattern.stats[k] = static_cast<std::int32_t>(fill.Below(5)) - 1;
+        }
+        if (fill.Chance(1, 2)) {
+            pattern.stats[0] = 0;
+        }
+        pattern.banner.id = fill.Chance(1, 4) ? 0 : fill.Below(3);
+        pattern.banner.second = fill.Below(2);
+        const Dword titleLength = fill.Below(3);
+        const Dword nameLength = fill.Below(4);
+        const Dword lineCount = fill.Chance(1, 3) ? 0 : fill.Below(4);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const auto run = [&](ShowServerInfoFn f) {
+            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
+            return scene::Run(initial, options, [&] {
+                ServerInfoArgs args = pattern;
+                String title;
+                msvc6::String_FromChars(&title, nullptr, kChars, titleLength);
+                args.title = &title;
+                msvc6::String_FromChars(&args.banner.name, nullptr, kChars, nameLength);
+                String lines[5];
+                for (Dword k = 0; k < 5; ++k) {
+                    msvc6::String_FromChars(&lines[k], nullptr, kChars + (k % 3), 1);
+                }
+                Field<Dword>(Addr(args.lines), si::kVectorData) = Addr(lines);
+                Field<Dword>(Addr(args.lines), si::kVectorCount) = lineCount;
+                f(Addr(g_dialog), nullptr, args);
+                for (String& line : lines) {
+                    msvc6::String_Tidy(&line, nullptr, 1);
+                }
+                msvc6::String_Tidy(&title, nullptr, 1);
+                return 0u;
+            });
+        };
+        static std::uint8_t dialogAfter[kDialogBytes];
+        const scene::Result a = run(Original_CLobbyDialog_ShowServerInfo);
+        std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
+        const scene::Result b = run(ours);
+        if (!scene::Same(ctx, a, b, 0, "ShowServerInfo", i)) {
+            ++failures;
+        } else if (std::memcmp(dialogAfter, g_dialog, sizeof(dialogAfter)) != 0) {
+            ctx.Fail(__FILE__, __LINE__, "ShowServerInfo case %d: the dialog differs", i);
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+}  // namespace
+
+// Wrong: two cells swapped.
+std::uint32_t __fastcall WrongShowServerInfo(std::uintptr_t self, void* edx, ServerInfoArgs args) {
+    std::swap(args.stats[1], args.stats[4]);
+    return CLobbyDialog_ShowServerInfo(self, edx, args);
+}
+
+S3RE_TEST(LobbyShowServerInfo_MatchOriginal) { S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_ShowServerInfo, 2000), 0); }
+
+S3RE_TEST(LobbyShowServerInfo_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(Compare(probe, &WrongShowServerInfo, 300) > 0);
+}
+
+}  // namespace s3re::game::ui
