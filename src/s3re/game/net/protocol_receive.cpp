@@ -762,7 +762,7 @@ void UseListenerSlots() {
     test::scene::ThisSlot(4 * kSlotFilterBegin, 1);
     test::scene::ThisSlot(4 * kSlotFilter, 2);
     test::scene::ThisSlot(4 * kSlotFilterEnd, 1);
-    test::scene::ThisSlot(4 * 4, 2);  // Dispatch(key, message)
+    test::scene::ThisSlot(4 * 4, 2);  // Dispatch(block, message)
     test::scene::ThisSlot(4 * 6, 2);  // the connection timeout (key, value)
     test::scene::Current().thisResult = [](int, std::uint32_t, std::uint32_t*) -> std::uint32_t {
         test::Rng& rng = test::scene::Current().rng;

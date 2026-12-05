@@ -48,8 +48,12 @@
 #include "game/vtables.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstring>
+#include <vector>
 
 namespace s3re::game::ui {
 
@@ -355,7 +359,7 @@ void CollectChatMessages(std::uintptr_t self, Vector& messages) {
 std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void* edx, Dword unused);
 using UpdateFn = decltype(&CLobbyManager_Update);
 
-S3RE_HOOK_UNVERIFIED(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Update, CLobbyManager_Update);
+S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Update, CLobbyManager_Update);
 
 // Purpose: The lobby manager's per-frame update: takes the server's group
 // list and new chat messages, refreshes the groups of the current screen,
@@ -440,6 +444,245 @@ std::uint32_t __fastcall CLobbyManager_Update(std::uintptr_t self, void*, Dword)
     groups.vtable() = up::kGroupVectorBaseVtable;
     CallThis(up::kGroupsBareDestroy, groups.at());
     return 0;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h; r21-part4): the manager at scene offset 0, its bytes
+// random, then the fields the code reads: the client +4 (a scene address,
+// never dereferenced), state +0xc 0..7, the option groups (data +0x6d0,
+// count +0x6dc 0..2), the chat log's count +0xdd8, language +0xde0 (0..7,
+// sometimes 100; a negative one is a known difference), the id vector
+// +0xde4 (the fake thiscall vtable: find writes a position 0..3; data
+// +0xdec -> 16 random ids at 0x1800, count +0xdf8 0..3), selection +0xe00
+// (-1 or 0..3), the pending id +0xf28. Every callee is a recording stub,
+// as in the emulator spec CLobbyManager_Update: the local containers'
+// constructors zero them, the vector assignments give them 0..2 elements
+// (data in the scene), the string makers write empty strings, the keyed
+// pairs copy the key; boolean answers come with random upper bytes.
+// Logged by contents: the strings SwitchGroup and CGroup(...) get, the
+// keys the dictionaries get. Compared: the scene (the manager), the heap,
+// all logs and stub calls (EAX not: the callers ignore it).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kManagerBytes = 0xf40;
+constexpr std::size_t kClientAt = 0x1000;
+constexpr std::size_t kIdsAt = 0x1800;
+constexpr std::size_t kGroupsAt = 0x2000;
+constexpr std::size_t kMessagesAt = 0x2400;
+constexpr std::size_t kOtherIdsAt = 0x2800;
+constexpr std::size_t kThemesAt = 0x2900;
+constexpr std::size_t kOptionsAt = 0x3000;
+
+std::uint32_t Next() { return scene::Current().rng.Next32(); }
+
+// A boolean answer: AL 0 or 1 under random upper bytes, sometimes 0 / 1.
+std::uint32_t RandomBool() {
+    const std::uint32_t r = Next();
+    switch (r % 5) {
+    case 0: return 0;
+    case 1: return 1;
+    default: return (Next() & 0xffffff00u) | ((r >> 8) & 1);
+    }
+}
+
+std::uintptr_t Ecx(std::uint32_t self) { return self + scene::SceneAt(0); }
+
+void LogString(Dword address) {
+    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
+    scene::Log({0x57000000u | s->len, s->ptr == nullptr ? 0u : 1u});
+    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
+        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+    }
+}
+
+void Zero(std::uintptr_t at, std::size_t bytes) { std::memset(reinterpret_cast<void*>(at), 0, bytes); }
+
+template <std::size_t Bytes>
+std::uint32_t ZeroThis(game::CGameData*, std::uint32_t self, const std::uint32_t*) {
+    Zero(Ecx(self), Bytes);
+    return static_cast<std::uint32_t>(Ecx(self));
+}
+
+template <std::size_t DataAt>
+std::uint32_t FillVector(game::CGameData*, std::uint32_t self, const std::uint32_t*) {
+    Field<Dword>(Ecx(self), up::kVecData) = scene::SceneAt(DataAt);
+    Field<Dword>(Ecx(self), up::kVecCount) = Next() % 3;
+    return Next();
+}
+
+// The keyed pairs: the key from *args[0], then zeros.
+template <std::size_t Bytes>
+std::uint32_t Keyed(game::CGameData*, std::uint32_t self, const std::uint32_t* args) {
+    const Dword key = Field<Dword>(args[0], 0);
+    scene::Log({0x4e70000u, key});
+    Field<Dword>(Ecx(self), 0) = key;
+    Zero(Ecx(self) + 4, Bytes);
+    return static_cast<std::uint32_t>(Ecx(self));
+}
+
+std::uint32_t Random(game::CGameData*, std::uint32_t, const std::uint32_t*) { return Next(); }
+std::uint32_t Bool(game::CGameData*, std::uint32_t, const std::uint32_t*) { return RandomBool(); }
+std::uint32_t Slot(game::CGameData*, std::uint32_t, const std::uint32_t*) { return Next() & 3; }
+std::uint32_t This(game::CGameData*, std::uint32_t self, const std::uint32_t*) {
+    return static_cast<std::uint32_t>(Ecx(self));
+}
+
+void InstallUpdateStubs(test::CalleeStubs& stubs) {
+    using A = const std::uint32_t*;
+    stubs.Install<2, up::kGroupVectorBase>(&ZeroThis<up::kVecBytes>);
+    stubs.Install<2, up::kMessageVectorBase>(&ZeroThis<up::kVecBytes>);
+    stubs.Install<2, up::kStringVectorBase>(&ZeroThis<up::kVecBytes>);
+    stubs.Install<0, up::kZeroThreeDwords>(&ZeroThis<12>);
+    stubs.Install<0, fn::kGroupDefault>(&ZeroThis<kGroupBytes>);
+    stubs.Install<1, up::kGetGroups>([](game::CGameData*, std::uint32_t, A args) {
+        return Next() % 4 == 0 ? Next() : args[0];
+    });
+    stubs.Install<1, up::kTakeChatMessages>([](game::CGameData*, std::uint32_t, A args) {
+        return Next() % 4 == 0 ? Next() : args[0];
+    });
+    stubs.Install<1, up::kGroupsResize>(&Random);
+    stubs.Install<1, up::kGroupsAssign>(&FillVector<kGroupsAt>);
+    stubs.Install<1, up::kMessagesResize>(&Random);
+    stubs.Install<1, up::kMessagesAssign>(&FillVector<kMessagesAt>);
+    stubs.Install<0, up::kGroupsBareDestroy>(&Random);
+    stubs.Install<0, up::kMessagesBareDestroy>(&Random);
+    stubs.Install<0, up::kGroupsBareDestroy2>(&Random);
+    stubs.Install<0, up::kMessagesBareDestroy2>(&Random);
+    stubs.Install<0, up::kStringsBareDestroy>(&Random);
+    stubs.Install<0, up::kStringsBareDestroyTemp>(&Random);
+    stubs.Install<0, up::kLinesDestroy>(&Random);
+    stubs.Install<2, up::kRefresh>(&Random);
+    stubs.Install<0, up::kIsSavegame>(&Bool);
+    stubs.Install<0, up::kGetVectorD4>([](game::CGameData*, std::uint32_t, A) {
+        return Next() % 2 == 0 ? scene::SceneAt(kOtherIdsAt) : scene::SceneAt(up::kIds);
+    });
+    stubs.Install<0, up::kGetVectorB8>([](game::CGameData*, std::uint32_t, A) { return scene::SceneAt(kThemesAt); });
+    stubs.Install<1, up::kIdsResize>(&Random);
+    stubs.Install<1, up::kIdsAssign>([](game::CGameData*, std::uint32_t self, A) {
+        Field<Dword>(Ecx(self), up::kVecCount) = Next() % 4;
+        return Next();
+    });
+    stubs.Install<1, up::kIdsIndex>(&Slot);
+    stubs.Install<1, up::kDictFind>(&Bool);
+    stubs.Install<1, up::kDictInsert>([](game::CGameData*, std::uint32_t, A args) {
+        scene::Log({0xd1c70000u, Field<Dword>(args[0], 0)});
+        return Next();
+    });
+    stubs.Install<3, up::kGetTextMessage>(&Bool);
+    stubs.Install<2, up::kKeyedText>(&Keyed<sizeof(String)>);
+    stubs.Install<2, up::kKeyedLines>(&Keyed<up::kVecBytes>);
+    stubs.Install<3, up::kStringCopy>(&ZeroThis<sizeof(String)>);
+    stubs.Install<1, up::kLinesCopy>(&This);
+    stubs.Install<1, up::kGroupSlot>(&Slot);
+    stubs.Install<1, up::kMessageSlot>(&Slot);
+    stubs.Install<1, up::kGroupName>([](game::CGameData*, std::uint32_t, A args) {
+        Zero(args[0], sizeof(String));
+        return args[0];
+    });
+    stubs.Install<1, up::kCompareChars>([](game::CGameData*, std::uint32_t, A) {
+        return Next() % 3 == 0 ? 0u : Next();
+    });
+    stubs.Install<3, up::kSwitchGroup>([](game::CGameData*, std::uint32_t, A args) {
+        LogString(args[2]);
+        return Next();
+    });
+    stubs.Install<1, fn::kGroupAssign>(&This);
+    stubs.Install<0, fn::kGroupIsValid>(&Bool);
+    stubs.Install<0, fn::kEntryConstruct>([](game::CGameData*, std::uint32_t self, A) {
+        Zero(Ecx(self) + kEntryHost, sizeof(String));  // an empty host string
+        return static_cast<std::uint32_t>(Ecx(self));
+    });
+    stubs.Install<8, fn::kGroupFull>([](game::CGameData*, std::uint32_t self, A args) {
+        LogString(args[2]);
+        LogString(args[3]);
+        return static_cast<std::uint32_t>(Ecx(self));
+    });
+    stubs.Install<0, fn::kGetMember4>(&Random);
+    stubs.Install<1, fn::kGroupEquals>(&Bool);
+    stubs.Install<0, fn::kGetMember8>([](game::CGameData*, std::uint32_t, A) { return Next() % 2 == 0 ? 0u : Next(); });
+    stubs.Install<0, fn::kGroupDestroy>(&Random);
+    stubs.Install<2, up::kChatLogInsertAt>(&Random);
+}
+
+// The ids' find (virtual slot 3): a position 0..3, found or not.
+std::uint32_t FindResult(int slot, std::uint32_t, std::uint32_t* args) {
+    if (slot == static_cast<int>(up::kFindSlot)) {
+        Field<Dword>(args[2], 0) = Next() & 3;
+        return Next() % 3 == 0 ? 0u : Next() % 2 == 0 ? 1u : Next();
+    }
+    return 0;
+}
+
+using UpdateFnPtr = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Dword);
+
+int CompareUpdate(test::Context& ctx, UpdateFnPtr ours, int cases) {
+    test::Rng& rng = ctx.rng();
+    std::vector<std::uint8_t> initial(scene::kSceneBytes);
+    int failures = 0;
+    for (int n = 0; n < cases && failures < 3; ++n) {
+        rng.Fill(initial.data(), initial.size());
+        const auto put = [&](std::size_t offset, Dword value) { std::memcpy(initial.data() + offset, &value, 4); };
+        static const Dword kStates[] = {1, 1, 6, 6, 6, 2, 3, 4, 5, 0, 7};
+        static const Dword kLanguages[] = {0, 1, 2, 3, 6, 7, 100};
+        put(manager::kState, kStates[rng.Below(11)]);
+        put(up::kOptionsData, 0);  // set in the run (a scene address)
+        put(up::kOptionsCount, rng.Below(3));
+        put(up::kChatLog + up::kVecCount, rng.Below(3));
+        put(up::kLanguage, kLanguages[rng.Below(7)]);
+        put(up::kIds + up::kVecCount, rng.Below(4));
+        put(up::kSelection, rng.Chance(2, 3) ? up::kNone : rng.Below(4));
+        put(up::kPendingId, rng.Chance(1, 2) ? up::kNone : rng.Next32());
+        const Dword unused = rng.Next32();
+        const std::uint64_t seed = rng.Next32();
+        auto run = [&](UpdateFnPtr f) {
+            test::CalleeStubs stubs;
+            InstallUpdateStubs(stubs);
+            scene::RunOptions options;
+            options.seed = seed;
+            return scene::Run(
+                initial.data(), options,
+                [&]() -> std::uint32_t {
+                    scene::ThisSlot(up::kFindSlot, 3);
+                    scene::Current().thisResult = &FindResult;
+                    scene::Put32(manager::kClient, scene::SceneAt(kClientAt));
+                    scene::Put32(up::kOptionsData, scene::SceneAt(kOptionsAt));
+                    scene::Put32(up::kIds, scene::ThisVtableAddress());
+                    scene::Put32(up::kIds + up::kVecData, scene::SceneAt(kIdsAt));
+                    f(scene::SceneAt(0), nullptr, unused);
+                    return 0;
+                },
+                &stubs);
+        };
+        const scene::Result a = run(Original_CLobbyManager_Update);
+        const scene::Result b = run(ours);
+        scene::Current().thisResult = nullptr;
+        if (!scene::Same(ctx, a, b, 0, "LobbyManagerUpdate", n)) {
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: in state 6 the changed flag +0xf2c ends up flipped.
+std::uint32_t __fastcall WrongUpdate(std::uintptr_t self, void* edx, Dword unused) {
+    const std::uint32_t r = CLobbyManager_Update(self, edx, unused);
+    if (Field<Dword>(self, manager::kState) == 6) {
+        Field<std::uint8_t>(self, up::kChanged) ^= 1;
+    }
+    return r;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyManagerUpdate_MatchOriginal) { S3RE_EXPECT_EQ(CompareUpdate(ctx, &CLobbyManager_Update, 3000), 0); }
+
+S3RE_TEST(LobbyManagerUpdate_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareUpdate(probe, &WrongUpdate, 300) > 0);
 }
 
 }  // namespace s3re::game::ui
