@@ -98,10 +98,12 @@
 //   +0x14, +0x18 = 0, EAX = this.
 //
 // Known difference: a failed check throws from inside the function; the
-// original's exception frame destroys its temporaries (the check's strings,
-// a ReadString's local string, the base object of a half-built message)
-// while the exception unwinds, ours leak them. That only happens on the way
-// to the lobby's error report (same convention as Lobby_ThrowDataError).
+// original's exception frame destroys its temporaries (a ReadString's local
+// string, the base object of a half-built message) while the exception
+// unwinds, ours leak them. That only happens on the way to the lobby's error
+// report (same convention as Lobby_ThrowDataError). The check's own two
+// strings are freed as the original's unwinding does (since r21-part4: the
+// receive loop 0x6075b0 catches the CDataError and goes on).
 
 #include "game/framework/framework_layout.h"
 #include "game/debug_log.h"
@@ -247,6 +249,16 @@ void MakeString(String* s, const char* text) {
     StringAssignChars(s, text, static_cast<std::uint32_t>(std::strlen(text)));
 }
 
+// The original's unwinding of a failed check (r21-part4): the exception
+// leaves the frame that built the two strings, which destroys the message
+// first, then the file name, each with ~string 0x401b60 (erase, which
+// leaves a zero over the first character, then _Tidy(true)).
+void FreeCheckStrings(String* message, String* file) {
+    constexpr std::uintptr_t kStringDestroy = 0x00401b60;
+    GameFunction<void(__fastcall*)(String*, void*)>(kStringDestroy)(message, nullptr);
+    GameFunction<void(__fastcall*)(String*, void*)>(kStringDestroy)(file, nullptr);
+}
+
 }  // namespace
 
 // ---------------------------------------------------------------------------
@@ -261,7 +273,11 @@ void CheckFailed(const GameText& text, std::int32_t line) {
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     using ThrowFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
-    GameFunction<ThrowFn>(kThrowDataError)(&message, &file, line);
+    __try {
+        GameFunction<ThrowFn>(kThrowDataError)(&message, &file, line);
+    } __finally {
+        FreeCheckStrings(&message, &file);
+    }
     __assume(0);  // ThrowDataError never returns
 }
 
@@ -271,7 +287,11 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     using ThrowFn = void(__cdecl*)(const String*, const String*, std::int32_t, const char*, ...);
-    GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a);
+    __try {
+        GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a);
+    } __finally {
+        FreeCheckStrings(&message, &file);
+    }
     __assume(0);
 }
 
@@ -282,7 +302,11 @@ void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameTex
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     using ThrowFn = void(__cdecl*)(const String*, const String*, std::int32_t, const char*, ...);
-    GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a, b);
+    __try {
+        GameFunction<ThrowFn>(kThrowDataErrorFormatted)(&message, &file, line, format.c_str(), a, b);
+    } __finally {
+        FreeCheckStrings(&message, &file);
+    }
     __assume(0);
 }
 

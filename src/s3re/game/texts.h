@@ -128,6 +128,17 @@ inline constexpr GameText kProtocolFile{0x7a34fc};      // "E:\Siedler3\Dirk\pro
 inline constexpr GameText kNewDataName{0x7a3570};       // "lpNewData"
 inline constexpr GameText kDuringResize{0x7a355c};      // "PROT: During Resize"
 inline constexpr GameText kDuringAppend{0x7a3548};      // "PROT: During Append"
+// r21-part4: CLobbyProtocol's receive side (net/protocol_receive.cpp)
+inline constexpr GameText kProtocolNotClosed{0x7a3fdc};      // "! GetPlayerProtocol (lpFrom).ConnectionClosed ()"
+inline constexpr GameText kFilterMessageBegin{0x7a3fb8};     // "MsgHandler.FilterMessageBegin (msg)"
+inline constexpr GameText kNeedsExistingProtocol{0x7a3f8c};  // "Message type requires existing protocol %i"
+inline constexpr GameText kFilterMessage{0x7a3f60};          // "MsgHandler.FilterMessage (msg, vMsgs [i])"
+inline constexpr GameText kFilterMessageEnd{0x7a3f3c};       // "MsgHandler.FilterMessageEnd (msg)"
+inline constexpr GameText kMsgIdGuaranteed{0x7a3f1c};        // "iMsgId != iMsgIdUnguaranteed"
+inline constexpr GameText kMsgIdIs1{0x7a3f10};               // "iMsgId == 1"
+// "PROT: OpenConnection can only be delivered in message with id 1, got id %i"
+inline constexpr GameText kOpenConnectionNeedsId1{0x7a3ec4};
+inline constexpr GameText kGotDataError{0x7a3e94};           // "Got an data error from %s. Message parsed to %u"
 // wip/lobby-r14: Dirk\Lobby.cpp (net/lobby_message_handler.cpp, net/lobby_winsock.cpp)
 inline constexpr GameText kLobbyFile{0x7a2358};  // "E:\Siedler3\Dirk\Lobby.cpp"
 // wip/lobby-r15: the size checks of the lobby messages' field getters (net/lobby_message_fields.cpp)

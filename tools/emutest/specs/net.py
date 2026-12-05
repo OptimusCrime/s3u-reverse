@@ -3727,3 +3727,122 @@ SPECS += [
          # dead: the null check of the static "" (0x7a7868); after ThrowWin32Error
          exempt_blocks=(0x467fea, 0x46800d, 0x468175)),
 ]
+
+
+# The lobby protocol's receive side (r21-part4, protocol_receive.cpp). The
+# protocol is the world: its listener (+0x3c) at world 0x600 with the fake
+# vtable (slots 1..3 FilterMessage*, 4 Dispatch, 6 the timeout; AL 0 in one
+# call in eight); vMsgs at scratch slot 1, its 0..4 elements of 20 bytes at
+# slot 2 (the real IndexCheck reads them by address only), the message block
+# at slot 0. GetId is probed (ids 0, 1, 2, 3, 254, 255 or any byte), so are
+# the other protocol members; the vector members that copy CLMGeneric
+# elements are probed too (their own specs cover them).
+def _rcv_al(h):
+    return (h & ~0xFF) if h % 8 == 0 else h | 1
+
+
+def _rcv_id(h):
+    return (h & ~0xFF) | (0, 1, 2, 3, 254, 255, h & 0xFF)[(h >> 8) % 7]
+
+
+def _rcv_world(rng, pool, args):
+    count = rng.choice([0, 1, 2, 3, 4, rng.randrange(5)])
+    elements = WORLD_BASE + SCRATCH + 2 * SCRATCH_SLOT_BYTES
+    vector = SCRATCH + SCRATCH_SLOT_BYTES
+    return [(0x3c, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4),
+            (vector, FAKE_VTABLE, 4), (vector + 4, 0, 4), (vector + 8, elements, 4), (vector + 0xc, 8, 4),
+            (vector + 0x10, count, 4), (vector + 0x14, count, 4), (vector + 0x18, 5, 4)]
+
+
+def _rcv_local(machine, ecx, args):
+    return tuple(_stack_or(a) for a in args)
+
+
+RECEIVE_CALLEES = {
+    0x00608ee0: (1, "thiscall", _rcv_al),                                   # HasPlayer
+    0x00609010: (1, "thiscall", "probe"),                                   # GetPlayer
+    0x00604980: (0, "thiscall", _rcv_al),                                   # IsClosedOrIdle
+    0x006021a0: (0, "thiscall", _rcv_id),                                   # CLMGeneric::GetId
+    0x00601810: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], _rcv_local),  # GetMessages
+    0x0060a2f0: (1, "thiscall", "probe", None, _rcv_local),                 # vector operator=
+    0x0060a630: (0, "thiscall", "probe"),                                   # ~WCBareVectorBase (temporary)
+    0x0060b1c0: (1, "thiscall", "probe"),                                   # vector resize
+    0x0060a350: (1, "thiscall", "probe", None, _rcv_local),                 # vector copy
+    0x0060a590: (0, "thiscall", "probe"),                                   # ~WCBareVectorBase (temporary)
+    0x00601d70: (0, "thiscall", lambda h: (0, 1, 1, h & 0xFFFFFFFF)[h % 4]),  # FirstMessageId
+    0x006095b0: (2, "thiscall", "probe"),                                   # Receive_6095b0
+    0x006038f0: (0, "thiscall", "probe"),                                   # GetDwordPayload
+    0x00609420: (2, "thiscall", "probe"),                                   # AcknowledgeMessageIds
+    0x006095e0: (2, "thiscall", "probe"),                                   # Update_6095e0
+    0x005e9b60: (0, "thiscall", "probe"),                                   # ReadMessageDword
+    0x00609600: (3, "thiscall", "probe"),                                   # OnOpenConnection
+    0x00605a40: (1, "thiscall", "probe"),                                   # TakeInSequence
+    0x00605d90: (1, "thiscall", "probe"),                                   # AcknowledgeUpTo
+    # ReadDwordList writes a uint vector into its result (as for
+    # AcknowledgeMessageIds); the uint vector code runs.
+    0x00603580: (1, "thiscall", "probe", _ack_ids_vector, _rcv_local),
+}
+RECEIVE_VIRTUALS = {0x04: (1, {}, {"returns": _rcv_al}), 0x08: (2, {}, {"returns": _rcv_al}),
+                    0x0c: (1, {}, {"returns": _rcv_al}), 0x10: 2, 0x18: 2}
+
+
+# ReceiveData: every protocol member probed; FilterReceivedBlock's probe
+# puts 0..2 messages (fake vtables) into vMsgs, so the end's element
+# destructors run; TakeNextBlock answers AL 1 in one call in three.
+def _rcv_fill_messages(machine, ecx, args, h):
+    vector = args[2]
+    data = struct.unpack("<I", machine.guest_read(vector + 8, 4))[0]
+    capacity = struct.unpack("<I", machine.guest_read(vector + 0xc, 4))[0]
+    count = min(h % 3, capacity)
+    if data == 0:
+        return None
+    for i in range(count):
+        machine.guest_write(data + 20 * i, FAKE_VTABLE.to_bytes(4, "little"))
+    machine.guest_write(vector + 0x10, count.to_bytes(4, "little"))
+    return None
+
+
+def _rcv_flags(*low_byte):
+    """Records stack addresses as "local" and the arguments in `low_byte`
+    by their low byte (the original passes its byte flags as dwords whose
+    upper bytes are leftovers of its frame)."""
+    def record(machine, ecx, args):
+        return tuple(a & 0xFF if i in low_byte else _stack_or(a) for i, a in enumerate(args))
+    return record
+
+
+DATA_CALLEES = {
+    0x006081b0: (3, "thiscall", "probe", _rcv_fill_messages, _rcv_local),  # FilterReceivedBlock
+    0x00608080: (1, "thiscall", lambda h: h & ~0xFF if h % 2 else h | 1, None, _rcv_local),  # only ids 0 and 1
+    0x00608ee0: (1, "thiscall", _rcv_al),                                   # HasPlayer
+    0x00609010: (1, "thiscall", "probe"),                                   # GetPlayer
+    0x00605970: (2, "thiscall", "probe", None, _rcv_flags(1)),              # ReceiveBlock
+    0x00605840: (1, "thiscall", lambda h: h | 1 if h % 3 == 0 else h & ~0xFF, None, _rcv_local),  # TakeNextBlock
+    0x006079d0: (7, "thiscall", "probe", None, _rcv_flags(4, 6)),           # HandleBlockMessages
+    0x00601400: (3, "thiscall", "this"),                                    # CLMMessageBlock(key, data, size)
+    0x00601370: (2, "thiscall", "this"),                                    # CLMMessageBlock(key, id)
+    0x006014b0: (0, "thiscall", "probe"),                                   # ~CLMMessageBlock
+}
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_FilterReceivedBlock", 0x006081b0, "thiscall",
+         [anything, scratch(0), scratch(1)], presets=_rcv_world, callees=RECEIVE_CALLEES,
+         virtuals=RECEIVE_VIRTUALS,
+         exempt_blocks=(0x608291,)),  # dead: the inlined string constructor's null check of the constant file name
+    Spec("Lobby_CLobbyProtocol_HandleBlockMessages", 0x006079d0, "thiscall",
+         [anything, scratch(0), scratch(1), anything, anything, scratch(3), anything], eax_mask=0,
+         presets=_rcv_world, callees=RECEIVE_CALLEES, virtuals=RECEIVE_VIRTUALS,
+         # dead: the dispatch's inlined checked index out of range (the index
+         # runs below the re-read length)
+         exempt_blocks=(0x607b99, 0x607b9d, 0x607bb7, 0x607bc3, 0x607bc8, 0x607bcb, 0x607bd7, 0x607bdb, 0x607bdf,
+                        0x607be3, 0x607be5)),
+    Spec("Lobby_CLobbyProtocol_ReceiveData", 0x006075b0, "thiscall", [anything, anything, anything], eax_mask=0,
+         new_fails=0.1, callees=DATA_CALLEES, virtuals={0x00: 1},
+         # only reachable by a C++ exception: the three catch handlers and
+         # their continuation (the in-process test LobbyReceiveData covers them)
+         exempt_blocks=(0x60773a, 0x60776c, 0x607771, 0x607794, 0x60779b, 0x60779f, 0x6077c7, 0x6077ce, 0x6077d0,
+                        0x6077d4, 0x6077f8, 0x607802, 0x607808, 0x607812, 0x60781a, 0x60781e, 0x607824, 0x60782d,
+                        0x607845, 0x607862, 0x60786e, 0x607882, 0x607891, 0x607898, 0x60789e, 0x6078a4, 0x6078b6,
+                        0x6078bd, 0x6078d0, 0x6078e9, 0x6078fd, 0x60790c, 0x607913, 0x607919, 0x60791f, 0x60792a,
+                        0x607930, 0x607936)),
+]
