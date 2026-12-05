@@ -638,3 +638,9 @@ LOGBOOK session entry).
 - The local strings' allocator bytes are uninitialized frame bytes in the original; ours are 0.
 - OnChatCommandButton's EAX is whatever the last `_Tidy` left (a handler slot); not matched.
 - The unwinding (funcinfos of Refresh and 0x636078) is not mirrored: only out-of-memory can throw.
+
+## r20-part2: CLobbyManager::EnterState 0x451160
+
+- The local strings' allocator bytes and the CGroupEntry's frame leftovers are uninitialized stack data in the original; ours are 0 (copied into the state's group by SetGroup, where nothing reads them).
+- EAX is whatever the last call left (callers ignore it); not matched.
+- The unwinding (funcinfo 0x637c9b) is not mirrored: only out-of-memory or the "Invalid zone" assert can throw, and the assert happens before anything is allocated.

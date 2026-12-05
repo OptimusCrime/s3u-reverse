@@ -7542,3 +7542,38 @@ SPECS += [
          exempt_blocks=(0x004462b5, 0x00446347, 0x00446368, 0x0044638d, 0x004463a1, 0x00446428, 0x0044644d,
                         0x00446481, 0x00446505, 0x00446526, 0x00446593)),
 ]
+
+# -- r20-part2: CLobbyManager::EnterState (lobby_manager_enter_state.cpp).
+# The manager at world 0 (state +0xc 0..7, saved state +0xb78 0..7, the
+# last chat name +0xdb4 empty); the arguments: state -1 or 0..7, the group
+# +0x3000 (validity probed), the name +0x3100 ("ab" with reference count 1
+# or no buffer). Probed: SetGroup (slot, group, the name's contents),
+# CGroupEntry (empties the host string), CGroup(...) (its arguments),
+# ~CGroup, Clear, SetOptionMask, IsValid, the assert (a throw).
+def _es_world(rng, pool, args):
+    has = rng.random() < 0.5
+    return [(0xc, rng.randrange(8), 4), (0xb78, rng.randrange(8), 4), (0xdb8, 0, 4), (0xdbc, 0, 4),
+            (0xdc0, 0, 4), (0x3100, 0, 4), (0x3104, WORLD_BASE + 0x3201 if has else 0, 4),
+            (0x3108, 2 if has else 0, 4), (0x310c, 2 if has else 0, 4),
+            (0x3200, int.from_bytes(b"\x01ab\0", "little"), 4)]
+
+
+ES_CALLEES = {
+    0x00451120: (3, "thiscall", "probe", None, lambda m, ecx, a: (
+        a[0], a[1] if a[1] >= WORLD_BASE else "stack", lobby_string_contents(m, a[2]))),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dadf0: (0, "thiscall", "probe"),
+    0x00457030: (1, "thiscall", "probe"),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x006119b0: (1, "thiscall", "throw"),
+}
+
+SPECS += [
+    Spec("CLobbyManager_EnterState", 0x00451160, "thiscall",
+         [lambda rng, pool: rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(8)]),
+          lambda rng, pool: WORLD_BASE + 0x3000, lambda rng, pool: WORLD_BASE + 0x3100],
+         eax_mask=0, presets=_es_world, globals=null_string_count, callees=ES_CALLEES, cover_until=0x00451e7a),
+]

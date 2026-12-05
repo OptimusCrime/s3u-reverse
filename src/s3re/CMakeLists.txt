@@ -387,6 +387,7 @@ add_library(s3re SHARED
     game/ui/ui_dialog_setters.cpp
     game/ui/lobby_manager_members.cpp
     game/ui/lobby_manager_status.cpp
+    game/ui/lobby_manager_enter_state.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
     game/ui/lobby_dialog_status.cpp
