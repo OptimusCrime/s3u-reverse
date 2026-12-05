@@ -606,3 +606,10 @@ LOGBOOK session entry).
   unwritten frame byte (esp+0x13); ours use 0 (rule "uninitialized stack
   data in general"). Only copied between the locals; the test records
   the strings passed to the callees by contents.
+
+- **CCampaignDialog::CCampaignDialog (0x478b90, r20-part4):** the inner
+  string copies of the two text views take their allocator byte from
+  graphicsData's argument slot, which the original reuses (text address,
+  erase's leftover length); ours replicates that. The copies are freed at
+  once and the byte is never read. The never-taken null branch of the ""
+  constant is left out.

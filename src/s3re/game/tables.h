@@ -549,6 +549,14 @@ inline constexpr GameGlobal<const std::uint32_t[4]> g_dpspGuidTcpip{0x65b4f8};  
 // r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
 // picture per campaign (indexed by its argument / 8; -1: none).
 inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a30};
+// r20-part4: CCampaignDialog's constructor (0x478b90): per campaign mission
+// (0..71) the text id of its briefing (the upper text view; 0x70000 + n)
+// and of its second text (the lower text view; 0x70048 + n; 71 entries, the
+// 72nd read is g_campaignEndPictures[0]), and the briefing audio file
+// ("S3\Mis_V\R\srgs01.wav", ...; "" for missions 24..47).
+inline constexpr GameGlobal<const std::uint32_t[72]> g_missionBriefingTexts{0x6577f4};
+inline constexpr GameGlobal<const std::uint32_t[71]> g_missionSecondTexts{0x657914};
+inline constexpr GameGlobal<const char* const[72]> g_missionBriefingAudio{0x69d8c8};
 // r19-part3: the known maps of the map checksum check 0x45dff0 (Dirk\mainwindow.cpp):
 // {name pattern ("Multi\*" or a map file), checksum, kind (0: a folder
 // pattern with '*', 1: one map)}, 78 entries.
