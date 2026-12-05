@@ -599,3 +599,12 @@ LOGBOOK session entry).
   take uninitialized allocator bytes (ours 0); the by-value one reaches
   the CTCPConnectionShortcut constructor, which ignores it. Tests mask
   both.
+- **CLobbyManager::TakeStatusMessage 0x452510 (r20-part2,
+  ui/lobby_manager_status.cpp):** the group it builds from a status
+  message (and the CGroup() it hands to ChangeState) live in the frame:
+  the entry fields CGroupEntry 0x5e3aa0 leaves unset (group +0x3c, +0x40,
+  +0x68, +0x6c), +0x78..+0x80 of CGroup() and the strings' allocator bytes
+  are frame leftovers in the original, ours 0; operator= copies them into
+  the chat or game group, where nothing reads them (sockaddr padding and
+  unused words). The unwinding (73 EH states) is not mirrored; none of the
+  callees throws in the lobby. Tests mask the words.

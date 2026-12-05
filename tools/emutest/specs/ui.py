@@ -6889,3 +6889,60 @@ SPECS += [
              machine.guest_read(args[0], 2),))}),
 ]
 
+
+
+# -- r20-part2: CLobbyManager::TakeStatusMessage (ui/lobby_manager_status.cpp).
+# The manager at the world (state 0..6, mostly 3 / 5; the chat and game
+# groups' ids +0x494 / +0x6ec random or 0), the message at +0x2000.
+# CLobbyClient::TakeStatusMessage probed with an effect that writes the
+# message (kind 1, 2, 6 or other; value 0 or not; id sometimes the chat
+# group's) and returns AL. The group code is probed (its own specs in
+# net.py): CGroupEntry writes an empty host string, CGroup_full is recorded
+# with its strings by contents (the entry and the group live in the frame);
+# LeaveGroup, ChangeState (state, the text), operator= and Clear probed.
+# The strings run.
+def lobby_string_contents(machine, address):
+    data = machine.guest_read(address + 4, 8)
+    ptr, length = int.from_bytes(data[:4], "little"), int.from_bytes(data[4:], "little")
+    return (length, machine.guest_read(ptr, length) if ptr else None)
+
+
+def _ltm_message(machine, ecx, args, h):
+    kind = (1, 1, 2, 2, 6, 6, 0, 3)[h & 7]
+    value = 0 if (h >> 3) & 1 else (h >> 8) & 0xFFFFFFFF
+    chat_id = int.from_bytes(machine.guest_read(WORLD_BASE + 0x494, 4), "little")
+    ident = chat_id if (h >> 4) & 1 else (h >> 40) & 0xFFFFFF
+    machine.guest_write(args[0], kind.to_bytes(4, "little") + value.to_bytes(4, "little")
+                        + ident.to_bytes(4, "little"))
+    return 0x1200 if (h >> 5) & 7 == 0 else 0x3401
+
+
+def _ltm_entry(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x14, bytes(16))  # an empty host string
+    return ecx
+
+
+def ltm_world(rng, pool, args):
+    return [(0xc, rng.choice([3, 3, 5, 5, 0, 1, 2, 4, 6]), 4),
+            (0x494, rng.choice([0, rng.getrandbits(32)]), 4), (0x6ec, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+LTM_CALLEES = {
+    0x005dd530: (1, "thiscall", "probe", _ltm_message),
+    0x005e3aa0: (0, "thiscall", "this", _ltm_entry),
+    0x005da8a0: (8, "thiscall", "this", None, lambda m, ecx, a: (
+        a[0], a[1], lobby_string_contents(m, a[2]), lobby_string_contents(m, a[3]), a[4], a[6], a[7])),
+    0x005da750: (0, "thiscall", "this"),
+    0x005dac50: (0, "thiscall", "probe"),
+    0x005dd520: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x005db590: (1, "thiscall", "this", None, lambda m, ecx, a: ()),
+    0x00606ac0: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),
+    0x005da3a0: (0, "thiscall", "probe"),
+    0x004520e0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[2]))),
+    0x005dadf0: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CLobbyManager_TakeStatusMessage", 0x00452510, "thiscall", [one_of(WORLD_BASE + 0x2000)], eax_mask=0xff,
+         presets=ltm_world, globals=null_string_count, callees=LTM_CALLEES),
+]
