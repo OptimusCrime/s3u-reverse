@@ -703,6 +703,8 @@ inline constexpr std::uint32_t kCBriefingDialog_group = 0x657db0;  // its group 
 // r20-part4
 inline constexpr std::uint32_t kCLoadGameDialog = 0x657e90;        // Menus::priv::CLoadGameDialog (+4)
 inline constexpr std::uint32_t kCLoadGameDialog_group = 0x657e88;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCGameStatsDialog = 0x658274;        // Menus::priv::CGameStatsDialog (+4)
+inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65826c;  // its group part (+0x3c)
 // r19-part5
 inline constexpr std::uint32_t kCCreditsDialog = 0x65831c;        // Menus::priv::CCreditsDialog (+4)
 inline constexpr std::uint32_t kCCreditsDialog_group = 0x658314;  // its group part (+0x3c)

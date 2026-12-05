@@ -600,3 +600,9 @@ LOGBOOK session entry).
   bytes left over from the previous call's EAX / ECX; ours passes 0 above
   the low byte (SetChecked reads only the low byte; the test compares the
   low byte).
+- **CGameStatsDialog::CGameStatsDialog 0x491820 (r20-part4):** its local
+  strings (the title's empty string, each row number's text and their
+  string(string(chars)) temporaries) take their allocator byte from an
+  unwritten frame byte (esp+0x13); ours use 0 (rule "uninitialized stack
+  data in general"). Only copied between the locals; the test records
+  the strings passed to the callees by contents.

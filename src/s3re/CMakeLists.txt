@@ -452,6 +452,7 @@ add_library(s3re SHARED
     game/ui/briefing_dialog_construct.cpp
     game/ui/load_game_dialog_construct.cpp
     game/ui/load_game_dialog_entry.cpp
+    game/ui/game_stats_dialog_construct.cpp
     game/ui/campaign_end_dialog.cpp
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
