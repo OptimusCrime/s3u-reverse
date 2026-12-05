@@ -54,3 +54,8 @@ LOGBOOK session entry).
   local overlay `LogoutFields` (+0x7d, +0xdc, +0xf8, +0x115, +0x118,
   +0x1a4, +0x1a8, +0x1b8) belongs in `lobby::LobbySession`
   (lobby_client_layout.h, re/structs.md); +0x1a4 overlaps `statusList`.
+
+- Round 21 part 4: rename `Receive_6095b0` -> `OnMinMissingAcknowledge` and
+  `Update_6095e0` -> `OnCloseConnection` after confirming what they do;
+  older inventory notes saying protocol::CheckFailed "leaks the two
+  strings" are out of date (it frees them while unwinding since r21-part4).
