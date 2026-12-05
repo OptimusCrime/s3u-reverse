@@ -454,6 +454,8 @@ add_library(s3re SHARED
     game/ui/lobby_manager_constructor.cpp
     game/ui/lobby_dialog_columns.cpp
     game/ui/lobby_create_player_dialog.cpp
+    game/ui/lobby_logon_status_dialog.cpp
+    game/ui/lobby_logon_dialog.cpp
     game/ui/map_checksum_check.cpp
     game/ui/lobby_manager_create_game.cpp
     game/ui/credits_dialog.cpp

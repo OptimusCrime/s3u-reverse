@@ -588,3 +588,14 @@ LOGBOOK session entry).
   uninitialized frame byte; ours use 0 (rule "uninitialized stack data in
   general"); the byte is only copied between the locals, the test records
   the text passed to SetText by contents.
+- **CLogonStatusDialog's constructor 0x43a5a0 (r20-part1).** The
+  string passed by value to CStaticText::SetText (and the two
+  temporaries the original copies the text through) take their
+  allocator byte from the low byte of the argument's stack address;
+  ours passes 0 (never read; the test leaves that byte out). The EH
+  unwinding (funcinfo 0x6342a1) of a throwing callee is not mirrored:
+  the shared data's lock would stay held and the members built so far
+  undestroyed (the callees throw only on fatal errors).
+- **CLogonDialog's constructor 0x438d70 (r20-part1).** The EH unwinding
+  (funcinfo 0x633fed, states 0..0xd) of a throwing callee is not
+  mirrored (members built so far stay undestroyed).
