@@ -25,6 +25,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <functional>
 #include <map>
@@ -199,6 +200,25 @@ inline void SceneVbPtr(std::size_t at, std::size_t table, std::int32_t displacem
     scene::Put32(table, 0xfffffffcu);
     scene::Put32(table + 4, static_cast<std::uint32_t>(displacement));
     scene::Put32(at + static_cast<std::size_t>(displacement), scene::ThisVtableAddress());
+}
+
+// Reports where two call logs first differ (12 words of each from there).
+inline void ReportLogDifference(test::Context& ctx, const scene::Result& a, const scene::Result& b) {
+    std::size_t i = 0;
+    while (i < a.log.size() && i < b.log.size() && a.log[i] == b.log[i]) {
+        ++i;
+    }
+    if (i == a.log.size() && i == b.log.size()) {
+        return;
+    }
+    for (const auto* log : {&a.log, &b.log}) {
+        char line[256] = {};
+        int used = std::snprintf(line, sizeof(line), "    log from %u:", static_cast<unsigned>(i));
+        for (std::size_t k = i; k < log->size() && k < i + 12 && used > 0 && used < 240; ++k) {
+            used += std::snprintf(line + used, sizeof(line) - used, " %x", (*log)[k]);
+        }
+        ctx.Fail(__FILE__, __LINE__, "%s", line);
+    }
 }
 
 // One run of `call` with the stubs counting from 0 and throwing at `throwAt`.

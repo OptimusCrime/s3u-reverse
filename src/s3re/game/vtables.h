@@ -616,6 +616,11 @@ inline constexpr std::uint32_t kLoadGameSelectFunctor = 0x657e64;    // CSelectF
 inline constexpr std::uint32_t kLoadGameDefaultFunctor = 0x657e5c;   // CDefaultFunctor<CLoadGameDialog>
 inline constexpr std::uint32_t kWCValOrderedVector_GameChunkDescription = 0x657e6c;
 inline constexpr std::uint32_t kCampaignDefaultFunctor = 0x657d04;  // CDefaultFunctor<CCampaignDialog>
+inline constexpr std::uint32_t kCGameLaunchDialog = 0x6581b0;           // Menus::priv::CGameLaunchDialog
+inline constexpr std::uint32_t kCGameLaunchDialog_group = 0x6581a4;     // its group part (+0x38)
+inline constexpr std::uint32_t kCGameLaunchDialog_element = 0x658120;   // its CScreenElement part
+inline constexpr std::uint32_t kGameLaunchDefaultFunctor = 0x6581c0;    // CDefaultFunctor<CGameLaunchDialog>
+inline constexpr std::uint32_t kGameLaunchListViewFunctor = 0x6581b8;   // CListViewFunctor<CGameLaunchDialog>
 // r19-part5
 inline constexpr std::uint32_t kCMessageBoxOkFunctor = 0x6583c0;  // CMessageBox's OK functor (+0xd8; OnOk 0x492d40)
 }  // namespace vtables
@@ -708,6 +713,8 @@ inline constexpr std::uint32_t kCGameStatsDialog = 0x658274;        // Menus::pr
 inline constexpr std::uint32_t kCGameStatsDialog_group = 0x65826c;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCCampaignDialog = 0x657d10;        // Menus::priv::CCampaignDialog (+4)
 inline constexpr std::uint32_t kCCampaignDialog_group = 0x657d08;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCGameLaunchDialog = 0x6581cc;        // Menus::priv::CGameLaunchDialog (+4)
+inline constexpr std::uint32_t kCGameLaunchDialog_group = 0x6581c4;  // its group part (+0x3c)
 // r19-part5
 inline constexpr std::uint32_t kCCreditsDialog = 0x65831c;        // Menus::priv::CCreditsDialog (+4)
 inline constexpr std::uint32_t kCCreditsDialog_group = 0x658314;  // its group part (+0x3c)
