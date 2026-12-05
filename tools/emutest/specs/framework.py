@@ -5327,3 +5327,64 @@ SPECS += [
                   0x0061c4f0: (1, "thiscall", "probe"), 0x004063f0: (1, "thiscall", "this"),
                   0x0061f097: (1, "cdecl", "throw")}),
 ]
+
+
+# -- r20-part1: GameConfig::ParseCommandLine 0x410da0
+# (console_config_command_line.cpp). this = the configuration at world 0
+# (its start map +0x15c empty or a string with a buffer), the line a
+# std::string at CCL_LINE with its text at CCL_TEXT: random switches, near
+# misses, quoted / unquoted / open-quoted arguments, "-version" with and
+# without a name. The MSVCIRT calls of the version file are probed: the
+# ofstream constructor and open, and the stream operators, which return a
+# world stream CCL_STREAM (vbtable at CCL_VBTABLE, its ios at +0x20, LockFlg
+# random) so that the inlined "<< hex" runs; exit ends the run ("throw").
+# Dead: the null checks of the constant switch texts; the compiler's null
+# checks of the streams before the inlined "<< hex" and setf (0x41131a,
+# 0x41136b, 0x4113b0: the operators return their stream, never null); the
+# inlined erase of a non-empty file name at the end (0x411428, 0x411452: a
+# name is only taken on the way to exit, which does not return).
+CCL_LINE = 0x2000
+CCL_TEXT = 0x2101
+CCL_STREAM = 0x3000
+CCL_VBTABLE = 0x3100
+CCL_START_MAP_BUFFER = 0x2400
+CCL_WORDS = [b"-messe", b"-mouse", b"-blit", b"-noalpha", b"-map ", b"-map  ", b"-map \"", b"-map", b"-mess",
+             b"-version ", b"-version \"", b"-version", b"\"", b"abc", b"My Map.map", b"x\"y", b"  ", b"-debug"]
+
+
+def ccl_presets(rng, pool, args):
+    text = b""
+    for _ in range(rng.randrange(7)):
+        text += rng.choice(CCL_WORDS)
+        if rng.random() < 0.66:
+            text += b" "
+    fields = [(CCL_TEXT - 1, 0, 1)] + [(CCL_TEXT + i, c, 1) for i, c in enumerate(text + b"\0")]
+    if not text and rng.random() < 0.5:
+        fields += [(CCL_LINE + 4, 0, 4), (CCL_LINE + 8, 0, 4), (CCL_LINE + 12, 0, 4)]
+    else:
+        fields += [(CCL_LINE + 4, WORLD_BASE + CCL_TEXT, 4), (CCL_LINE + 8, len(text), 4),
+                   (CCL_LINE + 12, len(text) + rng.randrange(8), 4)]
+    if rng.random() < 0.5:
+        fields += string_fields(rng, 0x15c, CCL_START_MAP_BUFFER)[0]
+    else:
+        fields += [(0x160, 0, 4), (0x164, 0, 4), (0x168, 0, 4)]
+    lock = rng.choice([-1, 0, 1])
+    fields += [(CCL_STREAM, WORLD_BASE + CCL_VBTABLE, 4), (CCL_VBTABLE + 4, 0x20, 4),
+               (CCL_STREAM + 0x20 + 0x34, lock & 0xFFFFFFFF, 4)]
+    return fields
+
+
+def ccl_stream(h):
+    return WORLD_BASE + CCL_STREAM
+
+
+SPECS += [
+    Spec("GameConfig_ParseCommandLine", 0x00410da0, "thiscall", [one_of(WORLD_BASE + CCL_LINE)],
+         presets=ccl_presets,
+         exempt_blocks=(0x410dfa, 0x410e55, 0x410e99, 0x410edd, 0x410f25, 0x410f69, 0x410fb5, 0x411012, 0x4110d5,
+                        0x411119, 0x411165, 0x4111c2, 0x41131a, 0x41136b, 0x4113b0, 0x411428, 0x411452),
+         callees={0x0061ccc8: (1, "thiscall", "this"), 0x0061cdba: (3, "thiscall", "probe"),
+                  0x0061c6b2: (1, "thiscall", ccl_stream), 0x0061cc17: (1, "thiscall", ccl_stream),
+                  0x0061c4f0: (1, "thiscall", ccl_stream), 0x004063f0: (1, "thiscall", "this"),
+                  0x0061f097: (1, "cdecl", "throw")}),
+]

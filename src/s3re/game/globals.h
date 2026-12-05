@@ -1138,6 +1138,9 @@ inline constexpr GameGlobal<std::uint8_t> g_cerr{0x7e92d0};
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
 inline constexpr GameGlobal<std::int32_t> g_crtNewMode{0x7e95cc};
+// r20-part1: MSVCIRT's filebuf::openprot (a static const int, the default
+// protection GameConfig::ParseCommandLine 0x410da0 passes to ofstream::open).
+inline constexpr GameGlobal<std::int32_t> g_filebufOpenprot{0x65da4c};
 // libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.

@@ -1632,4 +1632,17 @@ inline constexpr GameText kLpStatusDialog{0x699758};  // "lpStatusDialog"
 // r19-part5
 inline constexpr GameText kLpInput{0x69f5e0};  // "lpInput" (CMessageBox::CMessageBox's ASSERT)
 inline constexpr GameText kInvalidDirectory{0x69eec8};  // "Invalid directory" (CMapSelectDialog::SetCurrentMap's ASSERT)
+// r20-part1: GameConfig::ParseCommandLine 0x410da0 (console_config_command_line.cpp)
+inline constexpr GameText kOptionMesse{0x697508};    // "-messe"
+inline constexpr GameText kOptionMouse{0x697500};    // "-mouse"
+inline constexpr GameText kOptionBlit{0x6974f8};     // "-blit"
+inline constexpr GameText kOptionNoAlpha{0x6974ec};  // "-noalpha"
+inline constexpr GameText kOptionMap{0x6974e4};      // "-map "
+inline constexpr GameText kDoubleQuote{0x696b9c};    // "\""
+inline constexpr GameText kCfgStartupMap{0x6974cc};  // "CFG: StartupMap %s"
+inline constexpr GameText kOptionVersion{0x6974c0};  // "-version "
+inline constexpr GameText kVersionInfosTitle{0x6974a8};  // "Siedler3 Version Infos:"
+inline constexpr GameText kVersionLabel{0x697498};   // "Version: "
+inline constexpr GameText kBuildLabel{0x697490};     // "Build: "
+inline constexpr GameText kCfgVersionFilename{0x697474};  // "CFG: VersionFilename %s"
 }  // namespace s3re::game::texts

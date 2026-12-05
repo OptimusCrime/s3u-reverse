@@ -716,6 +716,7 @@ add_library(s3re SHARED
     game/net/lobby_connection_closed.cpp
     game/framework/console_winsock_check.cpp
     game/framework/console_patch_keys.cpp
+    game/framework/console_config_command_line.cpp
     game/ui/lobby_logon.cpp
 )
 
