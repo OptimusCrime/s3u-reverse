@@ -727,6 +727,8 @@ inline constexpr GameGlobal<VirtualQueryImport> g_importVirtualQuery{0x6551fc};
 inline constexpr GameGlobal<VirtualProtectImport> g_importVirtualProtect{0x6550a8};
 inline constexpr GameGlobal<GetCurrentDirectoryAImport> g_importGetCurrentDirectoryA{0x6550b8};
 inline constexpr GameGlobal<SetCurrentDirectoryAImport> g_importSetCurrentDirectoryA{0x6550c8};
+using CreateDirectoryAImport = int(__stdcall*)(const char* path, void* security);
+inline constexpr GameGlobal<CreateDirectoryAImport> g_importCreateDirectoryA{0x6550cc};  // (r21-part1: CFTPThread::Main)
 inline constexpr GameGlobal<FindFirstFileAImport> g_importFindFirstFileA{0x65508c};
 inline constexpr GameGlobal<FindCloseImport> g_importFindClose{0x655098};
 
@@ -1259,6 +1261,13 @@ inline constexpr GameGlobal<msvc6::String> g_patchConvertValueName{0x7a7748};  /
 inline constexpr GameGlobal<msvc6::String> g_patchKeyNameValueName{0x7a7768};  // "KeyName" (a string value)
 inline constexpr GameGlobal<msvc6::String> g_patchInPatchValueName{0x7a7778};  // "InPatch" (a dword value)
 inline constexpr GameGlobal<msvc6::String> g_patchesKeyPath{0x7a7808};  // the registry path of the patch key (+ "\Patches")
+// r21-part1: Dirk\MenuNetThread.cpp's own copies (CFTPThread::Main 0x465520
+// records a downloaded patch in the registry).
+inline constexpr GameGlobal<msvc6::String> g_ftpPatchesKeyPath{0x7a91b8};      // the registry path + "\Patches"
+inline constexpr GameGlobal<msvc6::String> g_ftpPatchIdValueName{0x7a9158};    // "PatchId" (a dword value)
+inline constexpr GameGlobal<msvc6::String> g_ftpFileNameValueName{0x7a9148};   // "FileName" (a string value)
+inline constexpr GameGlobal<msvc6::String> g_ftpInstalledValueName{0x7a9138};  // "Installed" (a dword value)
+inline constexpr GameGlobal<msvc6::String> g_ftpVersionValueName{0x7a9108};    // "Version" (a dword value)
 using CopyFileAImport = int(__stdcall*)(const char* existing, const char* target, int failIfExists);
 using SetFileAttributesAImport = int(__stdcall*)(const char* name, std::uint32_t attributes);
 using GetCurrentProcessImport = void*(__stdcall*)();

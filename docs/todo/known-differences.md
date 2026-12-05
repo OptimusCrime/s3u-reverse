@@ -887,3 +887,8 @@ LOGBOOK session entry).
 
 - The local strings' allocator bytes (the option button's texts, the static text's empty string, the version string passed by value to CStaticText::SetText) are an uninitialized frame byte in the original; ours are 0 (the callees copy or take over the text; never read).
 - The original guards the construction of strings from constant texts with a null check that is never taken; ours leaves it out.
+
+## r21-part1: Menus::priv::CFTPThread::Main 0x465520
+
+- The allocator bytes of the local strings (folder, file), the VERIFY location strings and the temporaries built from texts are uninitialized frame bytes in the original ([ebp-0x11] / [ebp-0x12]); ours are 0. The by-value string passed to CRegistryKey::SetString is built over stack garbage in the original; ours has allocator byte 0. None of them is read.
+- The original guards the strings built from constant texts with a null check that is never taken; ours leaves it out.

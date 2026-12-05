@@ -368,7 +368,7 @@ then GetValueCount + GetValueInfo(i) loop: a list of online index servers
 
 **HKLM\...\1.0\Patches** (+ per-patch sub keys): the patch/update code
 `App_sub_407c30`, `App_sub_407f2a`, `App_sub_408f10` (Console.cpp area)
-and the FTP patch thread `Menu_sub_465520`/`Menu_sub_465e2d`: values
+and the FTP patch thread `Menus::priv::CFTPThread::Main` 0x465520: values
 `InPatch`, `Convert`, `KeyName`, `FileName`, `Version`, `Installed`,
 `PatchId` ("PATCH: File installed in registry with k...", "Siedler3 Patch
 Info"); `DeleteSubKey` at 0x409135 removes a patch entry. The other string
@@ -400,7 +400,7 @@ patcher handles.
   its `OnStatusCallback` on INTERNET_STATUS_RESPONSE_RECEIVED);
   `GetFile` = FtpGetFileA. Slot 0 of both derived classes is the folded
   scalar deleting destructor 0x618a70.
-- Users: the FTP patch download in `Menu_sub_465520` (0x464a8e, 0x464e6e
+- Users: the FTP patch download in `CFTPThread::Main` 0x465520 (0x464a8e, 0x464e6e
   construct CInternetConnection; 0x46593d Open; 0x4659be/0x465a0f
   FTPConnect; 0x465d3d GetFile; "FTP: File received"), probably the
   thread class `Menus::priv::CFTPThread`. Network/online code, low

@@ -69,7 +69,7 @@
 0x00461410	Menus::CNetThread::CreateSession 0x4611e0	the continuation after its catch (the funclet returns 0x46140d) up to the ret 0Ch (neta-r17)
 0x00462127	Menu_sub_461f60 0x461f60	the continuation after its catch (the funclet returns 0x462124; uses its EBP frame) (neta-r17)
 0x0046241f	Menu_sub_461f60 0x461f60	more of 0x461f60 after a second catch (jumped to from 0x4623fb) up to its ret (neta-r17)
-0x00465e2d	Menus::priv::CFTPThread Run 0x465520	the continuation after a catch (the funclet returns 0x465e2a; uses its EBP frame) (neta-r17)
+0x00465e2d	Menus::priv::CFTPThread::Main 0x465520	the continuation after a catch (the funclet returns 0x465e2a; uses its EBP frame) (neta-r17)
 0x0043b488	Menus::priv::CLogonStatusDialog::OnPoll 0x43adb0	the continuation after a catch (funclets return 0x43b485; uses OnPoll's EBP frame) (r18-part1)
 0x0043b6ec	Menus::priv::CLogonStatusDialog::OnPoll 0x43adb0	the continuation after a catch (the funclet returns 0x43b6e9) up to OnPoll's end (r18-part1)
 0x00471b8e	CNetSession::SyncPlayerList 0x471a60	the loop over the settings records and the rest of 0x471a60, reached by falling through from 0x471b8c (uses its EBP frame; 0 callers) (r18-part4)
