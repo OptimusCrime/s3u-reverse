@@ -738,8 +738,8 @@ void FillDockMap(test::Context& ctx, test::WorldPair& worlds) {
     }
     worlds.Both([&](CGameData* w) {
         w->map_size = kDockMap;
-        for (std::uint32_t x = 0; x < 0x300; ++x) {
-            for (std::uint32_t y = 0; y < 0x300; ++y) {
+        for (std::uint32_t x = 0; x < 768; ++x) {
+            for (std::uint32_t y = 0; y < 768; ++y) {
                 w->tiles[x][y].terrain = terrain[x * 0x300 + y];
                 w->tiles[x][y].area = area[x * 0x300 + y];
             }

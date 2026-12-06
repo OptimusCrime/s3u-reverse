@@ -224,8 +224,8 @@ S3RE_TEST(CGameData_FindPlayerByField0C_ComparisonDetectsWrongImplementation) {
 
 // Exhaustive over all race bytes and the interesting goods, random elsewhere.
 S3RE_TEST(GoodAllowedForRace_MatchesOriginal) {
-    for (std::uint32_t race = 0; race < 0x100; ++race) {
-        for (std::uint32_t type = 0; type < 0x40; ++type) {
+    for (std::uint32_t race = 0; race < 256; ++race) {
+        for (std::uint32_t type = 0; type < 64; ++type) {
             const std::uint32_t r = race | (ctx.rng().Next32() & 0xffffff00u);
             const std::uint32_t expected = Original_GoodAllowedForRace(r, type) & 0xff;
             const std::uint32_t actual = GoodAllowedForRace(r, type) & 0xff;

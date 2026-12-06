@@ -501,7 +501,7 @@ int Compare(test::Context& ctx, ResolveFn ours, int cases) {
         }
         bool seen[3] = {};
         for (const test::StubCall& call : a.stubs) {
-            seen[0] |= call.callee == kTakePlayer && call.self >> 24 != 0x57;  // an open slot taken
+            seen[0] |= call.callee == kTakePlayer && call.self >> 24 != 0x57;  // an open slot taken; noqa-style: an address byte
             seen[1] |= call.callee == kAddWaitingPlayer;
             seen[2] |= call.callee == kRequestSlotInfos;
         }

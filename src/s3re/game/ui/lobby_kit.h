@@ -174,10 +174,10 @@ inline void RecordGroup(Dword address) {
     const auto* words = reinterpret_cast<const Dword*>(static_cast<std::uintptr_t>(address));
     for (std::uint32_t i = 0; i < kGroupBytes / 4; ++i) {
         const std::uint32_t offset = i * 4;
-        if (offset == 0x08 || offset == 0x18 || offset == 0x3c || offset == 0x40 || offset == 0x44 || offset == 0x68 ||
-            offset == 0x6c || offset == 0x78 || offset == 0x7c || offset == 0x80) {
+        if (offset == 0x08 || offset == 0x18 || offset == 0x3c || offset == 0x40 || offset == 0x44 || offset == 0x68 ||  // noqa-style: offsets
+            offset == 0x6c || offset == 0x78 || offset == 0x7c || offset == 0x80) {  // noqa-style: offsets
             Recorded().push_back(0);
-        } else if (offset == 0x28) {
+        } else if (offset == 0x28) {  // noqa-style: offsets
             Recorded().push_back(words[i] & 0xff);
         } else {
             Recorded().push_back(N(words[i]));

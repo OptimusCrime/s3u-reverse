@@ -2,7 +2,7 @@
 // hover event (0x525866..0x5339a1).
 //
 // The click position is the thread's mouse position (+0x44/+0x48, set by
-// the MouseMove events). Above the minimap's bottom (g_layout730f34) and
+// the MouseMove events). Above the minimap's bottom (g_minimapBottom) and
 // left of its diagonal edge: the minimap buttons (left of the minimap) or a
 // jump to the clicked minimap point; elsewhere in the sidebar
 // (x < g_sidebarWidth): the panel, in cells of g_uiCellSize pixels from the
@@ -63,9 +63,9 @@ void CenterCameraOnMinimapPoint(Run& run) {
     CLogicThread* thread = run.thread;
     CGameData* world = run.world();
     const std::int32_t size = static_cast<std::int32_t>(world->map_size);
-    const std::int32_t y = thread->mouse_y - g_layout730f30;
+    const std::int32_t y = thread->mouse_y - g_minimapTop;
     const std::int32_t width = g_minimapWidth;
-    std::int32_t tileX = ((y / 2 - width / 2 - g_layout730f2c + thread->mouse_x) * size) / width;
+    std::int32_t tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
     std::int32_t tileY = (size * y) / width;
     const std::int32_t last = size - 1;
     if (tileX < 0) {
@@ -90,8 +90,8 @@ namespace {
 void MinimapButtons(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t cell = g_uiCellSize;
-    const std::int32_t column = (thread->mouse_x - g_layout730f2c) / cell;
-    const std::int32_t row = (thread->mouse_y - g_layout730f30) / cell;
+    const std::int32_t column = (thread->mouse_x - g_minimapLeft) / cell;
+    const std::int32_t row = (thread->mouse_y - g_minimapTop) / cell;
     if (column < 0 || column >= kMinimapButtonColumns || row < 0 || row >= kMinimapButtonRows) {
         return;
     }
@@ -206,10 +206,10 @@ void ClickByPosition(Run& run) {
     CLogicThread* thread = run.thread;
     const std::int32_t x = thread->mouse_x;
     const std::int32_t y = thread->mouse_y;
-    if (y < g_layout730f34) {
-        const std::int32_t half = (g_layout730f34 - y) / 2;
+    if (y < g_minimapBottom) {
+        const std::int32_t half = (g_minimapBottom - y) / 2;
         if (x < half + g_sidebarWidth) {
-            if (x < half + g_layout730f2c) {
+            if (x < half + g_minimapLeft) {
                 MinimapButtons(run);
             } else if (g_optionRecord == 0 && run.Acting()) {  // 0x5269fd: the minimap itself
                 Feedback(run);

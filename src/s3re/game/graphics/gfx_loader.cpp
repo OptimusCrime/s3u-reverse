@@ -677,7 +677,7 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
     }
 
     // The shading masks of the pixel format.
-    if (masks[0] == 0xf800 && masks[1] == 0x7e0 && masks[2] == 0x1f) {  // RGB565
+    if (masks[0] == 0xf800 && masks[1] == 0x7e0 && masks[2] == 0x1f) {  // RGB565; noqa-style: pixel masks
         g_shadeMasks->pixel[0] = 0x7bef;
         g_shadeMasks->pixel[1] = 0x39e7;
         g_shadeMasks->pixel[2] = 0x18e3;
@@ -690,7 +690,7 @@ void __fastcall CGraphicsData_Open(void* self, void* /*edx*/, const void* format
         g_shadeMasks->pair[4] = 0x200020;
         g_shadeMasks->shadow[0] = 0x7bef7bef;
         g_shadeMasks->shadow[1] = 0x7bef7bef;
-    } else if (masks[0] == 0x7c00 && masks[1] == 0x3e0 && masks[2] == 0x1f) {  // RGB555
+    } else if (masks[0] == 0x7c00 && masks[1] == 0x3e0 && masks[2] == 0x1f) {  // RGB555; noqa-style: pixel masks
         g_shadeMasks->pixel[0] = 0x3def;
         g_shadeMasks->pixel[1] = 0x1ce7;
         g_shadeMasks->pixel[2] = 0xc63;

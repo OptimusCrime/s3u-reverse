@@ -163,11 +163,11 @@ constexpr GeologistSign kSigns[] = {
 // near), [1] a first sign of its kind (none near).
 std::uint32_t SignNotification(std::uint32_t found, bool deposit) {
     switch (found) {
-    case 0xe9: return deposit ? 0x24 : 0x1f;
-    case 0xeb: return deposit ? 0x25 : 0x20;
-    case 0xed: return deposit ? 0x26 : 0x21;
-    case 0xef: return deposit ? 0x27 : 0x22;
-    case 0xf1: return deposit ? 0x28 : 0x23;
+    case 0xe9: return deposit ? 0x24 : 0x1f;  // noqa-style: object ids and notification kinds
+    case 0xeb: return deposit ? 0x25 : 0x20;  // noqa-style: object ids and notification kinds
+    case 0xed: return deposit ? 0x26 : 0x21;  // noqa-style: object ids and notification kinds
+    case 0xef: return deposit ? 0x27 : 0x22;  // noqa-style: object ids and notification kinds
+    case 0xf1: return deposit ? 0x28 : 0x23;  // noqa-style: object ids and notification kinds
     default: return 0;
     }
 }

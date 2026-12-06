@@ -163,13 +163,13 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
     RawAt<std::int32_t>(bytes, 0x80) = 0x80;
     RawAt<std::int32_t>(bytes, 0x8c) = 0;
     RawAt<std::int32_t>(bytes, 0x90) = 0;
-    for (std::size_t at = 0xb8; at <= 0xd8; at += 4) {
+    for (std::size_t at = 0xb8; at <= 0xd8; at += 4) {  // noqa-style: offsets
         RawAt<std::int32_t>(bytes, at) = 0;
     }
     RawAt<std::int32_t>(bytes, 0x84) = 0xffff;
     CallWorld(kSetPromotionCost, world, p);
     std::memset(bytes + 0x20, 0, 0x18 * 4);
-    for (std::size_t at = 0x94; at < 0xb4; at += 4) {
+    for (std::size_t at = 0x94; at < 0xb4; at += 4) {  // noqa-style: offsets
         RawAt<std::int32_t>(bytes, at) = 1;
     }
     bytes[0x124] = 0;

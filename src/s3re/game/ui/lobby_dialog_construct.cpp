@@ -903,7 +903,7 @@ std::uint32_t TextHash(const String* s) {
 }
 
 std::uint32_t __cdecl FakeNew(std::uint32_t size) {
-    const bool list = size == 0xb18 || size == 0x348 || size == 0xed8 || size == 0x78;
+    const bool list = size == 0xb18 || size == 0x348 || size == 0xed8 || size == 0x78;  // noqa-style: object sizes
     if (list) {
         const std::uint32_t args[1] = {size};
         kit::Record(lobby::kOperatorNew, 0, args, 1, false);

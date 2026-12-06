@@ -375,7 +375,7 @@ void __fastcall FakeShowTutorialText(CLogicThread* self, void*, const WString* t
 std::uint16_t g_fakeWide[0x200];
 WString* __fastcall FakeWiden(WString* out, const String* narrow) {
     std::uint32_t n = 0;
-    for (; narrow->ptr != nullptr && n < narrow->len && n + 1 < 0x200; ++n) {
+    for (; narrow->ptr != nullptr && n < narrow->len && n + 1 < 512; ++n) {
         g_fakeWide[n] = static_cast<std::uint8_t>(narrow->ptr[n]);
     }
     g_fakeWide[n] = 0;

@@ -423,7 +423,7 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x10, 4);
     state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x10) {
+        if (slot == 0x10) {  // noqa-style: vtable offsets
             test::scene::Log({0x5e7d0000u, test::scene::Norm(args[0]), args[1], PacketHash(args[2]), args[3]});
         }
         return 0;

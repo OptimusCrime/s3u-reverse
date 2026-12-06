@@ -724,9 +724,9 @@ void UpdateShipyard(CGameData* world, std::uint32_t n) {
         if (shipyard.workshop.extra_tiles == kExtraTilesTaken) {
             const std::uint8_t state = shipyard.workshop.state;
             int column = -1;
-            if (state >= 0x30 && state <= 0x33) {
+            if (state >= 0x30 && state <= 0x33) {  // noqa-style: production states
                 column = 0;
-            } else if (state >= 0x40 && state <= 0x43) {
+            } else if (state >= 0x40 && state <= 0x43) {  // noqa-style: production states
                 column = 1;
             }
             if (column >= 0) {
@@ -1526,7 +1526,7 @@ public:
         static constexpr std::uint8_t kBuildups[] = {1, 1, 2, 2, 3};
         const auto buildup = static_cast<std::uint8_t>(!site ? 0 : rng().Chance(5, 6) ? kBuildups[rng().Below(5)] : rng().Below(256));
         std::uint8_t bytes[0x21] = {};
-        for (std::uint32_t k = 0x16; k < 0x21; ++k) {
+        for (std::uint32_t k = 0x16; k < 0x21; ++k) {  // noqa-style: offsets
             bytes[k] = static_cast<std::uint8_t>(rng().Chance(3, 5) ? rng().Below(9) : kBytes[rng().Below(sizeof(kBytes))]);
         }
         bytes[0x18] = static_cast<std::uint8_t>(rng().Next32());

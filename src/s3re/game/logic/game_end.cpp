@@ -108,8 +108,8 @@ std::uint32_t __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self,
         if (player == kNoPlayer || record.buildup != 0) {
             continue;
         }
-        const std::uint8_t type = record.art;
-        if (type != 0xf && type != 0x10 && type != 0x12) {
+        const BuildingType type = TypeOf(record);
+        if (type != BuildingType::SmallTower && type != BuildingType::LargeTower && type != BuildingType::Castle) {
             continue;
         }
         if (world->players[player].active != 0) {  // players above 19 read past the records

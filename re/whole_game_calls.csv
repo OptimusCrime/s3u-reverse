@@ -19296,13 +19296,13 @@ address,name,source,ticks,calls,commit,date,note
 0x00462f70,WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable::~WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
 0x00462f70,WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable::~WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
 0x00462f70,WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable::~WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
-0x00462f80,WCValListBase_Win32_CWin32Waitable_WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable_WCNIsvSLink_Win32_CWin32Waitable::ctor_or_dtor_462f80,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
+0x00462f80,WCValListBase_Win32_CWin32Waitable::~WCValListBase_Win32_CWin32Waitable,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
 0x00462ff0,Menu_RemoveWaitable,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
 0x00462ff0,Menu_RemoveWaitable,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
 0x00462ff0,Menu_RemoveWaitable,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
@@ -97261,13 +97261,13 @@ address,name,source,ticks,calls,commit,date,note
 0x005dfe40,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::vf01,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
 0x005dfe40,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::vf01,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
 0x005dfe40,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::vf01,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x005dfe80,WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::ctor_or_dtor_5dfe80,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x005dfe80,WCValListBase_LobbyClient_CStatusMessage::~WCValListBase_LobbyClient_CStatusMessage,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
 0x005dfef0,WCValSList_LobbyClient_CStatusMessage::append,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
 0x005dfef0,WCValSList_LobbyClient_CStatusMessage::append,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
 0x005dfef0,WCValSList_LobbyClient_CStatusMessage::append,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321

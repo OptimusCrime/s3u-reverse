@@ -375,7 +375,7 @@ void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths,
         String& s = Entries(&vector)[i];
         s.allocator = static_cast<std::uint8_t>(i * 13);
         if (shareWith[i] >= 0 && Entries(&vector)[shareWith[i]].ptr != nullptr &&
-            static_cast<std::uint8_t>(Entries(&vector)[shareWith[i]].ptr[-1]) < 0xfd) {
+            static_cast<std::uint8_t>(Entries(&vector)[shareWith[i]].ptr[-1]) < 0xfd) {  // noqa-style: string count byte markers
             s = Entries(&vector)[shareWith[i]];
             s.allocator = static_cast<std::uint8_t>(i * 13);
             s.ptr[-1] = static_cast<char>(s.ptr[-1] + 1);
@@ -495,7 +495,7 @@ void CompareDestructor(test::Context& ctx, StringVectorDestructorFn original, St
         // The outside string: shares element `outside`'s buffer (if it has one).
         String outA{}, outB{};
         if (count != 0 && Entries(pa)[outside].ptr != nullptr &&
-            static_cast<std::uint8_t>(Entries(pa)[outside].ptr[-1]) < 0xfd) {
+            static_cast<std::uint8_t>(Entries(pa)[outside].ptr[-1]) < 0xfd) {  // noqa-style: string count byte markers
             outA = Entries(pa)[outside];
             outB = Entries(pb)[outside];
             ++outA.ptr[-1];

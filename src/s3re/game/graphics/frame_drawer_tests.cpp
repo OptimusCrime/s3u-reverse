@@ -130,9 +130,9 @@ struct SavedGlobals {
 void SetGlobals(test::Rng& rng, std::uint32_t* g) {
     g[0] = static_cast<std::uint32_t>(rng.Range(136, 216));    // sidebar
     g[1] = static_cast<std::uint32_t>(rng.Range(20, 129));     // minimap width
-    g[2] = static_cast<std::uint32_t>(rng.Range(0, 40));       // minimap x (layout2c)
-    g[3] = static_cast<std::uint32_t>(rng.Range(0, 40));       // minimap y (layout30)
-    g[4] = static_cast<std::uint32_t>(rng.Range(100, 230));    // layout34
+    g[2] = static_cast<std::uint32_t>(rng.Range(0, 40));       // minimap x (minimapLeft)
+    g[3] = static_cast<std::uint32_t>(rng.Range(0, 40));       // minimap y (minimapTop)
+    g[4] = static_cast<std::uint32_t>(rng.Range(100, 230));    // minimapBottom
     g[5] = static_cast<std::uint32_t>(rng.Range(400, 640));    // screen width
     g[6] = static_cast<std::uint32_t>(rng.Range(300, 480));    // screen height
     g[7] = static_cast<std::uint32_t>(rng.Range(640, 800));    // display width
@@ -149,9 +149,9 @@ void SetGlobals(test::Rng& rng, std::uint32_t* g) {
 void ApplyGlobals(const std::uint32_t* g, test::Rng& rng) {
     g_sidebarWidth = static_cast<std::int32_t>(g[0]);
     g_minimapWidth = static_cast<std::int32_t>(g[1]);
-    g_layout730f2c = static_cast<std::int32_t>(g[2]);
-    g_layout730f30 = static_cast<std::int32_t>(g[3]);
-    g_layout730f34 = static_cast<std::int32_t>(g[4]);
+    g_minimapLeft = static_cast<std::int32_t>(g[2]);
+    g_minimapTop = static_cast<std::int32_t>(g[3]);
+    g_minimapBottom = static_cast<std::int32_t>(g[4]);
     g_screenWidth = g[5];
     g_screenHeight = g[6];
     g_displayWidth = static_cast<std::int32_t>(g[7]);
@@ -321,7 +321,7 @@ Outcome RunFrame(DrawFrameFn fn, const Fixture& fx, std::vector<std::uint8_t>& w
             if (a[0] % 8 == 6) {
                 return 0u;  // no text
             }
-            return a[0] > 0x10000 ? base + kTextsAt : base + kTextsAt + 0x40 * (a[0] % 4);
+            return a[0] > 0x10000 ? base + kTextsAt : base + kTextsAt + 0x40 * (a[0] % 4);  // noqa-style: an address range
         };
         auto drawn = [](CGameData*, std::uint32_t self, const std::uint32_t* a) {
             // self: the image local; a[1]: the position; a[2]: the clip.
@@ -434,7 +434,7 @@ struct GlobalsBackup {
         screenH = g_screenHeight;
         tick = g_gameTick;
         protect = g_victoryProtectActive;
-        const std::int32_t v[] = {g_sidebarWidth, g_minimapWidth, g_layout730f2c, g_layout730f30, g_layout730f34,
+        const std::int32_t v[] = {g_sidebarWidth, g_minimapWidth, g_minimapLeft, g_minimapTop, g_minimapBottom,
                                   g_displayWidth, g_displayHeight, g_displayMode, g_dragSelecting, g_dragStartX,
                                   g_dragStartY, g_lastMouseX, g_lastMouseY, g_gameOutcome, g_layout730f20,
                                   g_layout7dfd58, g_hitAreaDrawCount, g_hitAreaReadCount, g_hitAreaReadHalf,
@@ -449,9 +449,9 @@ struct GlobalsBackup {
         g_victoryProtectActive = protect;
         g_sidebarWidth = values[0];
         g_minimapWidth = values[1];
-        g_layout730f2c = values[2];
-        g_layout730f30 = values[3];
-        g_layout730f34 = values[4];
+        g_minimapLeft = values[2];
+        g_minimapTop = values[3];
+        g_minimapBottom = values[4];
         g_displayWidth = values[5];
         g_displayHeight = values[6];
         g_displayMode = values[7];

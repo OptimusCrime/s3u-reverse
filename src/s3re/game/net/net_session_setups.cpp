@@ -195,7 +195,7 @@ std::uint32_t PacketHash(const std::uint8_t* packet, std::uint32_t size) {
         // Masked: the bytes the original never writes (header +3, each
         // entry's +0xb, the byte past the last entry).
         const bool unwritten = i == kHeaderBytes - 1 || i + 1 == size ||
-                               (i >= kHeaderBytes && (i - kHeaderBytes) % kEntryBytes == 0x0b);
+                               (i >= kHeaderBytes && (i - kHeaderBytes) % kEntryBytes == 0x0b);  // noqa-style: offsets
         hash = (hash ^ (unwritten ? 0 : packet[i])) * 16777619u;
     }
     return hash;

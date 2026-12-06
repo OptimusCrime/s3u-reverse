@@ -424,7 +424,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
     });
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t number = 1 + ctx.rng().Below(50);
-        const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Below(0x39) : ctx.rng().Below(0x40));
+        const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Below(kBuildingTypeCount) : ctx.rng().Below(64));
         const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
         const auto x = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
         const auto y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
@@ -438,9 +438,10 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
         std::int32_t flags[4];
         for (int p = 0; p < 4; ++p) {
             // Races above 3 only reach the soldier tile of military
-            // buildings (types 0xf/0x10/0x12 have no table-driven piles);
-            // elsewhere they would index past the race tables.
-            const bool military = type == 0xf || type == 0x10 || type == 0x12;
+            // buildings (the towers and the castle have no table-driven
+            // piles); elsewhere they would index past the race tables.
+            const bool military = type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
+                                  type == Value(BuildingType::Castle);
             races[p] = military && ctx.rng().Chance(1, 5) ? static_cast<std::int32_t>(ctx.rng().Below(8))
                                                          : static_cast<std::int32_t>(ctx.rng().Below(4));
             flags[p] = static_cast<std::int32_t>(ctx.rng().Next32());

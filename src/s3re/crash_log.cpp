@@ -102,7 +102,7 @@ bool AfterCall(std::uintptr_t address) {
         return false;
     }
     const auto* b = reinterpret_cast<const std::uint8_t*>(address - 6);
-    return b[1] == 0xE8 || (b[0] == 0xFF && (b[1] & 0x38) == 0x10) ||
+    return b[1] == 0xE8 || (b[0] == 0xFF && (b[1] & 0x38) == 0x10) ||  // noqa-style: x86 opcode bytes
            (b[4] == 0xFF && (b[5] & 0x38) == 0x10) || (b[3] == 0xFF && (b[4] & 0x38) == 0x10);
 }
 
@@ -145,7 +145,7 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
         }
         const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(slot);
         if (InGameCode(value) && Readable(value - 5, 5) &&
-            *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {
+            *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {  // noqa-style: x86 opcode bytes
             S3RE_LOG("crash:   stack esp+%03x: %08x", i * 4, value);
         }
     }
@@ -187,7 +187,7 @@ void LogAllThreadStacks(const char* why) {
                         break;
                     }
                     const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(slot);
-                    if (value >= 0x10000 && AfterCall(value)) {
+                    if (value >= 0x10000 && AfterCall(value)) {  // noqa-style: an address range
                         DescribeAddress(value, where, sizeof(where));
                         if (where[0] != '?') {
                             S3RE_LOG("%s:   esp+%03x: %08x %s", why, i * 4, value, where);

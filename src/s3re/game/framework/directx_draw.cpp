@@ -881,7 +881,7 @@ void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* /*edx*/) {
     // The original converts to the CFlipSurface part with a null check
     // (null when base - 0x14 is null) and back.
     auto* const bytes = static_cast<std::uint8_t*>(base);
-    std::uint8_t* const flipPart = bytes - 0x14 != nullptr ? bytes - 0x10 : nullptr;
+    std::uint8_t* const flipPart = bytes - 0x14 != nullptr ? bytes - 0x10 : nullptr;  // noqa-style: offsets
     ViaGame(0x005bf640, DirectX_CFlipSurface_Destroy)(flipPart + 0x10, nullptr);
 }
 

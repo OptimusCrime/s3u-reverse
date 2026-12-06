@@ -293,7 +293,7 @@ std::uint32_t __fastcall CListBox_OnResized(std::uintptr_t self, void* /*edx*/, 
 // Purpose: Default constructor of a list view column record (no index).
 std::uintptr_t __fastcall CColumn_ConstructDefault(std::uintptr_t self, void* /*edx*/) {
     Field<std::int32_t>(self, 0) = -1;
-    for (std::int32_t offset = 4; offset < 0x20; offset += 4) {
+    for (std::int32_t offset = 4; offset < 0x20; offset += 4) {  // noqa-style: offsets
         Field<std::uint32_t>(self, offset) = 0;
     }
     return self;

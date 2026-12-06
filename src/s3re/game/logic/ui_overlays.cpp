@@ -42,6 +42,7 @@
 //   tail-return EAX, but theirs is ignored or overwritten: not reproduced.
 //   ret 4.
 
+#include "game/enums/buildings.h"
 #include "game/layout.h"
 #include "game/replacements.h"
 #include "game/logic/logic_thread_layout.h"
@@ -78,15 +79,15 @@ void MarkOverlayTile(CGameData* world, Tile& tile, std::uint32_t value) {
 // The offset table entry whose distance gives the working area of a building type; 0 = none.
 std::uint32_t WorkAreaEntry(std::uint32_t type) {
     switch (type) {
-    case 0x02: return 3000;
-    case 0x03: return 3000;
-    case 0x05: return 1500;
-    case 0x0e: return 150;
-    case 0x18: return 300;
-    case 0x19: return 2000;
-    case 0x1e: return 800;
-    case 0x24: return 400;
-    case 0x33: return 1500;
+    case Value(BuildingType::Woodcutter): return 3000;
+    case Value(BuildingType::Stonecutter): return 3000;
+    case Value(BuildingType::Forester): return 1500;
+    case Value(BuildingType::Vineyard): return 150;
+    case Value(BuildingType::Farm): return 300;
+    case Value(BuildingType::Fishery): return 2000;
+    case Value(BuildingType::Waterworks): return 800;
+    case Value(BuildingType::RiceFarm): return 400;
+    case Value(BuildingType::Apiary): return 1500;
     default: return 0;
     }
 }
@@ -190,10 +191,10 @@ void __fastcall CLogicThread_DrawBuildingRouteOverlay(CLogicThread* self, void*,
     const std::uint8_t type = record.art;
     std::uint32_t x = building;
     std::uint32_t y = building;
-    if (type == 0x22) {
+    if (type == Value(BuildingType::Marketplace)) {
         x = record.x;
         y = record.y;
-    } else if (type == 0x21) {
+    } else if (type == Value(BuildingType::Harbour)) {
         x = record.work_x;
         y = record.work_y;
     }

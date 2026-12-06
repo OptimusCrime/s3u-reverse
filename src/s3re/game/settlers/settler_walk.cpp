@@ -1212,8 +1212,8 @@ void CompareAddTileTraffic(test::Context& ctx, TileFn candidate, int cases) {
 }
 
 void CompareJobFn(test::Context& ctx, JobFn original, JobFn candidate) {
-    for (std::uint32_t i = 0; i < 0x20000; ++i) {
-        const std::uint32_t job = i < 0x400 ? i : (i < 0x800 ? (ctx.rng().Next32() & 0xffff0000u) | (i & 0x1ff)
+    for (std::uint32_t i = 0; i < 131072; ++i) {
+        const std::uint32_t job = i < 1024 ? i : (i < 2048 ? (ctx.rng().Next32() & 0xffff0000u) | (i & 511)
                                                              : ctx.rng().Next32());
         const std::uint32_t expected = original(nullptr, nullptr, job);
         const std::uint32_t actual = candidate(nullptr, nullptr, job);
@@ -1441,7 +1441,7 @@ void SanitizeWalkWorld(test::Context& ctx, test::WorldPair& worlds) {
             r.art = art;
         });
     }
-    for (std::uint32_t a = 0; a < 0x1000; ++a) {
+    for (std::uint32_t a = 0; a < 4096; ++a) {
         const auto player = static_cast<std::uint8_t>(rng.Below(5));
         worlds.Both([&](CGameData* w) { w->areas[a].player = player; });
     }

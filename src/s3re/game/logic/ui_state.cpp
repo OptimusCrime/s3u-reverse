@@ -53,6 +53,7 @@
 //   player (+0x2d2d4), then clears the int32 +0x2d264. EAX = the
 //   CenterCameraOnTile EAX (one caller tail-returns it). Plain ret.
 
+#include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/replacements.h"
@@ -293,7 +294,7 @@ std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* 
     std::uint32_t changed = 1;
     if (count == 1) {
         const std::uint32_t settler = settlers[0];
-        if (owner(settler) == U32(world->local_player) && type(settler) == 0x24 && U32(world->ui_special_menu) != 1) {
+        if (owner(settler) == U32(world->local_player) && type(settler) == Value(SettlerType::Mage) && U32(world->ui_special_menu) != 1) {
             world->ui_special_menu = 1;
             world->ui_2d29c = 0;
             world->refresh_ui = 1;
@@ -311,12 +312,12 @@ std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* 
         if (same) {
             std::uint32_t menu = 0;
             switch (firstType) {
-                case 0x2c: menu = 2; break;
-                case 0x2b: menu = 3; break;
-                case 0x29: menu = 4; break;
-                case 0x28: menu = 5; break;
-                case 0x16: menu = 6; break;
-                case 0x17: menu = 7; break;
+                case Value(SettlerType::Ferry): menu = 2; break;
+                case Value(SettlerType::TradeShip): menu = 3; break;
+                case Value(SettlerType::Catapult): menu = 4; break;
+                case Value(SettlerType::Pioneer): menu = 5; break;
+                case Value(SettlerType::Geologist): menu = 6; break;
+                case Value(SettlerType::Thief): menu = 7; break;
                 default: break;
             }
             if (menu != 0) {

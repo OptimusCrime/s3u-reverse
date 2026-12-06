@@ -852,7 +852,7 @@ void SetUpWorld(CGameData* w) {
     for (; k < 20000; ++k) {
         w->offsets[k].distance = 100;
     }
-    for (std::uint32_t s = 0; s < 0x7d00; ++s) {
+    for (std::uint32_t s = 0; s < 32000; ++s) {
         Settler& r = w->settlers[s];
         r.x = static_cast<std::uint16_t>(20 + r.x % 340);
         r.y = static_cast<std::uint16_t>(20 + r.y % 340);

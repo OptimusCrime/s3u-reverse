@@ -225,7 +225,7 @@ std::uint32_t PlayerDataEffect(int slot, std::uint32_t, std::uint32_t* args) {
     for (std::uint32_t i = 0; i < n; ++i) {
         buffer[i] = static_cast<std::uint8_t>(s.rng.Next32());
     }
-    if (n >= 0x24 && s.rng.Chance(2, 3)) {
+    if (n >= 0x24 && s.rng.Chance(2, 3)) {  // noqa-style: offsets
         // A string at 0x1c: a length dword and that many characters.
         const std::uint32_t length = s.rng.Below(n - 0x20 + 1);
         std::memcpy(buffer + 0x1c, &length, 4);

@@ -397,7 +397,7 @@ NodeRun RunNode(NewNodeFn fn, const std::uint8_t* initialNode, std::int32_t leve
     if (run.eax != 0) {
         run.eax -= reinterpret_cast<std::uint32_t>(g_node);
         auto* v = reinterpret_cast<VectorBase*>(g_node + 4);
-        if (v->data != 0 && run.eax == 0x20) {  // (0x472c70 / 0x459030: a vector copy at +4)
+        if (v->data != 0 && run.eax == 0x20) {  // (0x472c70 / 0x459030: a vector copy at +4); noqa-style: offsets
             for (std::int32_t k = 0; k < v->filled && k < 8; ++k) {
                 if (strings) {
                     const auto& str = reinterpret_cast<const msvc6::String*>(v->data)[k];

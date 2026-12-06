@@ -485,14 +485,14 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
     test::scene::ThisSlot(0x10, 4);
     test::scene::ThisSlot(0x1c, 3);
     state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x1c) {
+        if (slot == 0x1c) {  // noqa-style: vtable offsets
             std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), ScenePtr(kMessage),
                         kBufferBytes);
             *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[1])) = g_setup.size;
             *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[2])) = SceneAt(kFrom);
             return g_setup.received;
         }
-        if (slot == 0x10) {
+        if (slot == 0x10) {  // noqa-style: vtable offsets
             std::uint8_t data[kBufferBytes] = {};
             const std::uint32_t n = args[3] < kBufferBytes ? args[3] : kBufferBytes;
             std::memcpy(data, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[2])), n);

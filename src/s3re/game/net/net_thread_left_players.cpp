@@ -482,7 +482,7 @@ int Compare(test::Context& ctx, UpdatePlayerPresenceFn ours, int cases) {
     test::scene::ThisSlot(0x0c, 0);
     test::scene::ThisSlot(0x10, 4);
     state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x10) {  // the local player's Send: the packet's bytes
+        if (slot == 0x10) {  // the local player's Send: the packet's bytes; noqa-style: vtable offsets
             const std::uint32_t* const packet = Words(args[2]);
             test::scene::Log({0x5e7d0000u, packet[0], packet[1], packet[2]});
         }

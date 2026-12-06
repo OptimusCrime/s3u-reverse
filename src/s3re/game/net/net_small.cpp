@@ -1064,7 +1064,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     {
         // Small values in the key area so that equal keys occur.
         const auto smallKeys = [](test::Rng& r, std::uint8_t* b) {
-            for (std::size_t i = 0; i < 0x100; i += 4) {
+            for (std::size_t i = 0; i < 0x100; i += 4) {  // noqa-style: offsets
                 kit::Put(b, kOther - 0x20 + i, r.Below(3));
             }
         };

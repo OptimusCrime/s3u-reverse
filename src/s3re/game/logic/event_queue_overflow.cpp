@@ -195,7 +195,7 @@ StringView View(const String& s, const char* source) {
 
 // The count byte of an argument buffer that survives the call.
 std::uint32_t SurvivingCount(const char* buffer, std::uint8_t count) {
-    if (buffer == nullptr || count == 0 || count >= 0xfe) {
+    if (buffer == nullptr || count == 0 || count >= 0xfe) {  // noqa-style: string count byte markers
         return 0xffff;
     }
     return static_cast<std::uint8_t>(buffer[-1]);

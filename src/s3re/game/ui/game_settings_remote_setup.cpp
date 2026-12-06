@@ -531,7 +531,7 @@ std::uint32_t LogPath(CGameData*, std::uint32_t, const std::uint32_t* args) {
 
 std::uint32_t LogChunk(CGameData*, std::uint32_t, const std::uint32_t* args) {
     const auto* words = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[2]));
-    const std::uint32_t size = words[1] == 0x18 || words[1] == 0x20 ? words[1] : 8;
+    const std::uint32_t size = words[1] == 0x18 || words[1] == 0x20 ? words[1] : 8;  // noqa-style: sizes as in the disassembly
     std::vector<std::uint32_t> logged{0xadd00000u};
     for (std::uint32_t i = 0; i < size / 4; ++i) {
         logged.push_back(words[i]);

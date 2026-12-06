@@ -24,7 +24,7 @@
 //   g_fastForwarding is set (then nothing changes and it returns 1). For
 //   the mode (+0xa0 re-read for modes 2 and 3) that differs from
 //   g_displayMode: the layout globals as Render::SetScreenLayout sets them,
-//   except that 640x480 gets g_layout730f2c = 4 (SetScreenLayout: 5), then
+//   except that 640x480 gets g_minimapLeft = 4 (SetScreenLayout: 5), then
 //   SetDisplayMode(width, height, 16, 0, 0) and g_logicStartState = 250
 //   (CLogicThread::Step then redoes its first-step setup). Returns 1. The
 //   upper bytes of EAX are the caller's / a callee's in the original (the
@@ -84,11 +84,11 @@ static_assert(offsetof(DisplayOptions, display_mode) == 0xa0);
 // The layout globals per display mode as ChangeDisplayMode writes them.
 struct ModeLayout {
     std::int32_t mode, width, height, viewWidth, viewHeight, layout20, sidebarWidth;
-    std::int32_t minimapWidth, layout2c, layout30, layout34, cellSize, originX, originY;
+    std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
 };
 
 constexpr ModeLayout kModeLayouts[] = {
-    {1, 640, 480, 504, 480, 437, 136, 128, 4, 10, 142, 3, 8, 152},  // layout2c 4 (SetScreenLayout: 5)
+    {1, 640, 480, 504, 480, 437, 136, 128, 4, 10, 142, 3, 8, 152},  // minimapLeft 4 (SetScreenLayout: 5)
     {2, 800, 600, 624, 600, 540, 176, 160, 8, 5, 170, 4, 8, 171},
     {3, 1024, 768, 808, 768, 697, 216, 208, 6, 8, 224, 5, 8, 228},
 };
@@ -116,9 +116,9 @@ void ApplyModeLayout(const ModeLayout& layout) {
     g_sidebarWidth = layout.sidebarWidth;
     g_layout7dfd58 = 0;
     g_minimapWidth = layout.minimapWidth;
-    g_layout730f2c = layout.layout2c;
-    g_layout730f30 = layout.layout30;
-    g_layout730f34 = layout.layout34;
+    g_minimapLeft = layout.minimapLeft;
+    g_minimapTop = layout.minimapTop;
+    g_minimapBottom = layout.minimapBottom;
     g_uiCellSize = layout.cellSize;
     g_drawOriginX = static_cast<std::uint32_t>(layout.originX);
     g_drawOriginY = static_cast<std::uint32_t>(layout.originY);
@@ -380,12 +380,12 @@ std::uint32_t __fastcall WrongSetDisplayMode(CDrawer* self, void* edx, std::uint
     return CDrawer_SetDisplayMode(self, edx, width, height, bpp, refresh == 0 ? 1 : refresh, flags);
 }
 
-// Wrong: 640x480 gets SetScreenLayout's layout2c (5).
+// Wrong: 640x480 gets SetScreenLayout's minimapLeft (5).
 std::uint32_t __fastcall WrongChangeDisplayMode(CDrawer* self, void* edx, const DisplayOptions* options) {
     const std::int32_t before = g_displayMode;
     const std::uint32_t result = CDrawer_ChangeDisplayMode(self, edx, options);
     if (before != 1 && g_displayMode == 1) {
-        g_layout730f2c = 5;
+        g_minimapLeft = 5;
     }
     return result;
 }

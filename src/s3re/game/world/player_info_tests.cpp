@@ -81,7 +81,7 @@ std::vector<test::StubCall> RunWithStubs(WorldFn fn, CGameData* world, const Cas
         if (c.textsMissing) {
             return 0u;
         }
-        const char* text = args[0] == 0x900c1 ? kLocalName : kComputerName;
+        const char* text = args[0] == 0x900c1 ? kLocalName : kComputerName;  // noqa-style: a text id
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));
     });
     stubs.Install<1, kLogPlayerLand>();

@@ -253,21 +253,21 @@ constexpr std::int32_t kMenu12 = 12;
 
 void PanelDrawer::DrawFrame() {
     SpriteForMode(kPanelBackground, 0, 0, &screen_);
-    SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_layout730f34.get()), &screen_);
+    SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_minimapBottom.get()), &screen_);
     // The original sets the buttons' last-drawn state here (0x4b4ed9).
     data_->panel_buttons_drawn = 0xffffffff;
 
     // The minimap buttons (0x4b4ee3..0x4b50d7): mode, settlers, buildings.
     const std::uint32_t c = Cell();
-    const std::uint32_t left = static_cast<std::uint32_t>(g_layout730f2c.get());
-    const std::uint32_t top = static_cast<std::uint32_t>(g_layout730f30.get());
+    const std::uint32_t left = static_cast<std::uint32_t>(g_minimapLeft.get());
+    const std::uint32_t top = static_cast<std::uint32_t>(g_minimapTop.get());
     const std::int32_t mode = g_minimapMode;
     Gui(mode == 1 ? Img(kPanelGui, 342) : mode == 0 ? Img(kPanelGui, 345) : Img(kPanelGui, 348), left + 10 * c, top + c);
     const std::int32_t settlers = g_minimapShowSettlers;
     Gui(settlers == 0 ? Img(kPanelGui, 351) : settlers == 2 ? Img(kPanelGui, 354) : Img(kPanelGui, 357), left + 7 * c,
         top + 7 * c);
     Gui(g_minimapShowBuildings == 0 ? Img(kPanelGui, 363) : Img(kPanelGui, 360), left + 4 * c, top + 13 * c);
-    SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_layout730f34.get()), &screen_);
+    SpriteForMode(kMinimapBackground, 0, static_cast<std::uint32_t>(g_minimapBottom.get()), &screen_);
 
     // The menu tabs (0x4b515c..0x4b5444).
     const std::int32_t menu = data_->unk060;
