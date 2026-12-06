@@ -581,8 +581,8 @@ SPECS += [
          presets=player_index_world, virtuals={0x00: 1}),
     Spec("Lobby_CLobbyProtocol_Update_608ea0", 0x00608ea0, "thiscall", [anything], callees=PLAYER_CALLEES),
     Spec("Lobby_CLobbyProtocol_Update_608ec0", 0x00608ec0, "thiscall", [anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_Update_6095e0", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_Receive_6095b0", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
+    Spec("Lobby_CLobbyProtocol_OnCloseConnection", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_OnMinMissingAcknowledge", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
          presets=protocol_world, callees=PLAYER_CALLEES),
     Spec("Lobby_CLobbyProtocol_GetPlayerCount", 0x00608f70, "thiscall", []),
     Spec("Lobby_RemoveKey_609c10", 0x00609c10, "thiscall", [one_of(WORLD_BASE + BLOCK_SOURCE)],
@@ -3770,10 +3770,10 @@ RECEIVE_CALLEES = {
     0x0060a350: (1, "thiscall", "probe", None, _rcv_local),                 # vector copy
     0x0060a590: (0, "thiscall", "probe"),                                   # ~WCBareVectorBase (temporary)
     0x00601d70: (0, "thiscall", lambda h: (0, 1, 1, h & 0xFFFFFFFF)[h % 4]),  # FirstMessageId
-    0x006095b0: (2, "thiscall", "probe"),                                   # Receive_6095b0
+    0x006095b0: (2, "thiscall", "probe"),                                   # OnMinMissingAcknowledge
     0x006038f0: (0, "thiscall", "probe"),                                   # GetDwordPayload
     0x00609420: (2, "thiscall", "probe"),                                   # AcknowledgeMessageIds
-    0x006095e0: (2, "thiscall", "probe"),                                   # Update_6095e0
+    0x006095e0: (2, "thiscall", "probe"),                                   # OnCloseConnection
     0x005e9b60: (0, "thiscall", "probe"),                                   # ReadMessageDword
     0x00609600: (3, "thiscall", "probe"),                                   # OnOpenConnection
     0x00605a40: (1, "thiscall", "probe"),                                   # TakeInSequence

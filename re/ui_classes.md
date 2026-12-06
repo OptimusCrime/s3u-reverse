@@ -535,14 +535,21 @@ functor at control+8), 22 = 0x40 (dialog result). Controls keep functors at +8 (
 
 ### Function starts Ghidra missed (handlers merged into the preceding row)
 
-Real functions that are not in re/ghidra_functions.tsv / extra_functions.tsv (each is a functor target
-stored by a constructor, so certain): 0x47df70 CConnectionDialog Search-for-games button, 0x47efd0
-CConnectionDialog New Game button (calls RequestOpenConnection, then result), 0x482c10, 0x482c30,
-0x482fb0, 0x4833a0 (CMapSelectDialog), 0x487030, 0x4871f0, 0x487d50, 0x4882e0 (CGameSetupDialog;
-0x4882e0 is Cancel), 0x48c530, 0x48c540, 0x48d930 (Ready column), 0x48d9e0 (team column), 0x48ddf0
-(CGameLaunchDialog). Rows 0x47ecc0, 0x482d00, 0x486ea0 and 0x48d620 therefore cover more than one
-function in Ghidra; the names apply to the real start only. Worth adding as kind `manual` to
-re/extra_functions.tsv.
+Real functions that are not in re/ghidra_functions.tsv (each is a functor target stored by a
+constructor, so certain). wip/b1-part3 added all 32 as kind `manual` to re/extra_functions.tsv with
+inventory rows: CLogonDialog 0x439c20 OnPoll, 0x439f30 OnCancel; CLogonStatusDialog 0x43ada0
+OnCancel; CCreateGroupDialog 0x43e770 OnThirdButton; CLobbyDialog 0x4427c0 OnExitButton, 0x442a30
+OnRoomListCell, 0x443d10 OnEditActivated, 0x4440d0 OnChatPlayerCell, 0x4447a0 OnChatPlayerSelected,
+0x4449a0 OnChatPlayerSelection, 0x4453d0 OnPrivateChatInvite, 0x445bf0 OnClosePrivateChat, 0x445d30
+OnGroupListCell, 0x445f90 OnMoveSelectionButton, 0x4465e0 OnIdle; CMainMenu 0x475e70 OnLanButton,
+0x4760b0 OnInternetButton; CConnectionDialog 0x47df70 OnSearchGames, 0x47efd0 OnNewGame;
+CMapSelectDialog 0x482c10 OnCancel, 0x482c30 OnOk, 0x482fb0 OnTabButton, 0x4833a0 OnMapSelected;
+CGameSetupDialog 0x487030 OnTeamCountChanged, 0x4871f0 OnLadderButton, 0x487d50
+OnPlayersPerTeamChanged, 0x4882e0 OnCancel; CGameLaunchDialog 0x48c530 / 0x48c540 OnHoverOn /
+OnHoverOff, 0x48d930 OnReadyCell (the Ready column), 0x48d9e0 OnTeamCell (column 3), 0x48ddf0
+OnRaceButton. Rows 0x47ecc0, 0x482d00, 0x486ea0 and 0x48d620 used to cover more than one function
+in Ghidra; the names apply to the real start only. (The lobby names other than the exit, edit and
+cancel ones are provisional.)
 
 ### Corrections of existing names
 

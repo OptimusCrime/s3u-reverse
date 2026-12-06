@@ -802,6 +802,7 @@ add_library(s3re SHARED
     game/framework/console_on_start.cpp
     game/framework/console_config_read_settings.cpp
     game/ui/lobby_logon.cpp
+    game/ui/dialog_small_functors.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

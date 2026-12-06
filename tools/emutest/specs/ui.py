@@ -7770,3 +7770,93 @@ SPECS += [
          # one: the original then reads its own frame) and of a literal
          exempt_blocks=(0x0045384e, 0x004539f0)),
 ]
+
+
+# -- wip/b1-part3: small dialog functors whose starts Ghidra missed
+# (dialog_small_functors.cpp). `this` at the world base; the vbptrs at +4
+# and of the members (create-group +0x1ec / +0x470, the lobby's edits
+# +0x2a60 / +0x4208 / +0x4298 / +0x4328) lead to vbtables at 0x7000 whose
+# displacements put the elements at 0x8000 + 0x40 k (each with the fake
+# vtable); the edit functor's sender is one of them or random. The map
+# choice's tab, map name (a world text) and length are set; the launch
+# dialog's shared data (+0xc4) at 0x800 with its state +8. Every callee is
+# probed: GetSelection returns -1 in a quarter of the cases, PlayerIdForRow
+# -1 in an eighth, the player-id getters 0 or 1 (equal half the time),
+# GuiImagePointer a world pointer (its output argument, a stack local, and
+# the CLocks' `this` are recorded as "stack"); SetFlag54's argument is
+# compared by its low byte (the original's `sete dl` leaves the rest of
+# EDX). The map OK's second copy of the string compare (behind the `je`
+# on the constant "" pointer 0x7a7868, never null) is dead: exempt; the
+# constant is sometimes made non-empty (sf_empty_text) to reach the
+# compare's other branches.
+SF_VBTABLE = 0x7000
+SF_VBPTRS = (0x4, 0x1ec, 0x470, 0x2a60, 0x4208, 0x4298, 0x4328)
+
+
+def sf_element(k):
+    return 0x8000 + 0x40 * k
+
+
+def sf_world(rng, pool, args):
+    length = rng.choice([0, 0, rng.randrange(4)])
+    name = 0 if length == 0 and rng.random() < 0.3 else WORLD_BASE + 0x9000  # null only when empty
+    out = [(0xc4, WORLD_BASE + 0x800, 4), (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4),
+           (0x2618, rng.choice([0, 0, rng.randrange(5)]), 4), (0x2630, name, 4), (0x2634, length, 4),
+           (0x9000, sf_text(rng), 4)]
+    for k, vb in enumerate(SF_VBPTRS):
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4),
+                (sf_element(k), FAKE_VTABLE, 4)]
+    return out
+
+
+def sf_text(rng):
+    # Up to three characters of "AB" (little-endian dword).
+    return sum(rng.choice((0x41, 0x42)) << (8 * i) for i in range(rng.randrange(4)))
+
+
+def sf_empty_text(rng, pool, args):
+    # The constant "" (0x7a7868) sometimes made non-empty, so that the map
+    # OK's inlined compare reaches its byte and length branches (both
+    # sides read it). Always written: globals keep what a case wrote.
+    return [(0x7a7868, sf_text(rng) if rng.random() < 0.5 else 0, 4)]
+
+
+def sf_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(3, 7)] + [rng.getrandbits(32)])
+
+
+
+
+SF_CALLEES = {
+    0x004399d0: net_probe(1), 0x0043aa30: net_probe(1), 0x00417090: net_probe(2),
+    0x005fac70: (2, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc), None, lambda m, ecx, a: ("stack", a[1])),
+    0x00416140: net_probe(2), 0x00427920: net_probe(1),
+    0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h & 3 == 0 else h & 0xff),
+    0x00431900: net_probe(0, "thiscall", md_flag), 0x004672d0: net_probe(), 0x0060da00: net_probe(1),
+    0x0060da20: net_probe(), 0x004916d0: (1, "thiscall", lambda h: 0xFFFFFFFF if h & 7 == 0 else h & 0xf),
+    0x004351e0: net_probe(1), 0x0049f4d0: (0, "thiscall", lambda h: h & 1),
+    0x00434cb0: (0, "thiscall", lambda h: h >> 8 & 1), 0x0049f600: net_probe(0, "thiscall", md_flag),
+    0x0049f610: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0] & 0xFF,)),
+}
+
+
+def sf_spec(name, address, args, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE), anything, *args], presets=sf_world,
+                callees=SF_CALLEES, **kwargs)
+
+
+SPECS += [
+    sf_spec("CLogonDialog_OnCancel", 0x00439f30, [anything]),
+    sf_spec("CLogonStatusDialog_OnCancel", 0x0043ada0, [anything]),
+    # The null check of the member +0x46c (`this` + 0x46c == 0) is never taken: its xor eax, eax is exempt.
+    sf_spec("CCreateGroupDialog_OnThirdButton", 0x0043e770, [anything], exempt_blocks=(0x0043e7b6,)),
+    sf_spec("CLobbyDialog_OnExitButton", 0x004427c0, [anything]),
+    sf_spec("CLobbyDialog_OnEditActivated", 0x00443d10, [sf_sender]),
+    sf_spec("CMapSelectDialog_OnCancel", 0x00482c10, [anything]),
+    sf_spec("CMapSelectDialog_OnOk", 0x00482c30, [anything], globals=sf_empty_text,
+            exempt_blocks=(0x00482c82, 0x00482c9a, 0x00482c9c)),
+    sf_spec("CGameSetupDialog_OnCancel", 0x004882e0, [anything]),
+    sf_spec("CGameLaunchDialog_OnHoverOn", 0x0048c530, [anything], eax_mask=0),
+    sf_spec("CGameLaunchDialog_OnHoverOff", 0x0048c540, [anything], eax_mask=0),
+    sf_spec("CGameLaunchDialog_OnReadyCell", 0x0048d930, [anything] * 3),
+]
