@@ -490,13 +490,13 @@ void UpdateLandscapeTile(CGameData* world) {
         // the first 19 is needed to go on.
         bool treeNear = false;
         U trees = 0;
-        for (U i = 0; i <= 0xc8; ++i) {
+        for (U i = 0; i <= 200; ++i) {
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
             const U ty = static_cast<U>(world->offsets[i].dy) + y();
             if (Callee<Fn2>(kIsOnMap)(world, nullptr, tx, ty) != 0) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
                 if (o >= kObjectFirstTree && o <= kObjectLastCuttableTree) {
-                    if (!treeNear && i <= 0x12) {
+                    if (!treeNear && i <= 18) {
                         treeNear = true;
                     }
                     ++trees;
@@ -787,7 +787,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
         }
     }
     // Landscape tiles: interesting objects, terrain and fish.
-    const U span = size + 2 < 0x300 ? size + 2 : 0x300;
+    const U span = size + 2 < layout::kMapRowTiles ? size + 2 : layout::kMapRowTiles;
     for (U x = 0; x < span; ++x) {
         for (U y = 0; y < span; ++y) {
             Tile& t = w->tiles[x][y];

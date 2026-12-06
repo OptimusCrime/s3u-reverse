@@ -342,7 +342,7 @@ void SetUpTiles(test::Context& ctx, test::WorldPair& worlds, U size) {
     for (U p = 0; p < 21; ++p) {
         w->players[p].team = static_cast<std::int32_t>(rng.Below(3));
     }
-    const U span = size + 4 < 0x300 ? size + 4 : 0x300;
+    const U span = size + 4 < layout::kMapRowTiles ? size + 4 : layout::kMapRowTiles;
     for (U x = 0; x < span; ++x) {
         for (U y = 0; y < span; ++y) {
             Tile& t = w->tiles[x][y];

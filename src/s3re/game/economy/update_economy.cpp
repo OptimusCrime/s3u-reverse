@@ -1589,8 +1589,8 @@ public:
             static constexpr std::uint8_t kKinds[] = {0, 1, 2, 2, 1, 3};
             const std::uint8_t kind = kKinds[rng().Below(6)];
             const auto route = static_cast<std::uint16_t>(rng().Chance(1, 10) ? 0xffff : rng().Below(384));
-            std::uint8_t offered[0x24], coming[0x24];
-            for (std::uint32_t g = 1; g < 0x24; ++g) {
+            std::uint8_t offered[layout::kGoodsTypes], coming[layout::kGoodsTypes];
+            for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
                 offered[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? 0 : rng().Below(4));
                 coming[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? offered[g] : rng().Below(4));
             }
@@ -1599,7 +1599,7 @@ public:
                 layout::Trade& t = *(w->trades + trade);
                 t.mode = kind;
                 t.route_x[3] = route;
-                for (std::uint32_t g = 1; g < 0x24; ++g) {
+                for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
                     t.ordered[g] = offered[g];
                     t.coming[g] = coming[g];
                 }
@@ -1723,7 +1723,7 @@ public:
                 ar.piles_by_goods[g] = head;
             });
         }
-        for (std::uint32_t t = 0; t < 0x33; ++t) {
+        for (std::uint32_t t = 0; t < 51; ++t) {
             const auto weight = static_cast<std::uint8_t>(rng().Chance(1, 5) ? 0 : 1 + rng().Below(255));
             const auto counter = static_cast<std::uint16_t>(rng().Below(300));
             Both([&](CGameData* w) {
