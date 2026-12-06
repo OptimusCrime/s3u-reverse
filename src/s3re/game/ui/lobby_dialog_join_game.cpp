@@ -12,7 +12,7 @@
 //     if the game's +0x68 / +0x6c (0x413b60, 0x49f540) are the build's
 //     (g_buildInfo 0x7a8000 / 0x7a8004):
 //       - its +0x70 bit 0 (0x49dec0: an Amazons game) and the Amazons not
-//         installed (GameConfig::RandomRaceAmazons 0x413bd0): message
+//         installed (GameConfig::HasAmazons 0x413bd0): message
 //         0x9015d;
 //       - else its flag +0x80 (GetFlag80 0x5db520): message 0x900a6;
 //       - else its +0x74 (0x412300) is 2 and the own player's id
@@ -73,7 +73,7 @@ constexpr std::uint32_t kFixIndex = 0x0044d600;      // WCValOrderedVector<CGrou
 constexpr std::uint32_t kVersion = 0x00413b60;       // folded getter +0x68
 constexpr std::uint32_t kRevision = 0x0049f540;      // folded getter +0x6c
 constexpr std::uint32_t kGameFlags = 0x0049dec0;     // folded getter +0x70
-constexpr std::uint32_t kAmazonsInstalled = 0x00413bd0;  // GameConfig::RandomRaceAmazons
+constexpr std::uint32_t kAmazonsInstalled = 0x00413bd0;  // GameConfig::HasAmazons
 constexpr std::uint32_t kGroupFlag80 = 0x005db520;   // CGroup::GetFlag80
 constexpr std::uint32_t kStartGoods = 0x00412300;    // folded getter +0x74
 constexpr std::uint32_t kGetOwnPlayer = 0x005dd3b0;  // CLobbyClient::GetOwnPlayer

@@ -481,7 +481,7 @@ static_assert(sizeof(SafetyAgent) == 0x1c);
 // Two global objects of Rainer\CompMapWorkerAgent.cpp (computer players
 // A2, session 48; meanings mostly unknown, G: the computer players' unit
 // groups and armies). Many arrays are per player and per unit group (the
-// world's 10 settler lists per player, CGameData::player_lists), indexed
+// world's 10 settler lists per player, CGameData::active_settlers), indexed
 // player * 10 + group.
 constexpr std::size_t kUnitGroups = 10;
 

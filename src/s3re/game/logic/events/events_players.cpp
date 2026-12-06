@@ -8,7 +8,7 @@
 //   The frame's slot158 keeps "were they exactly the team" (key F5 of a
 //   later event reads it: events_keys.cpp). Tooltip 0x80091.
 //   One row per active player (in player order, from row 36 in steps of
-//   5, 4 or 3 rows by g_strengthDivisor, rows top - 2 .. top, columns
+//   5, 4 or 3 rows by g_activePlayerCount, rows top - 2 .. top, columns
 //   12..38): toggles that player as a recipient (not the local player).
 //   Tooltip 0x80092.
 
@@ -31,17 +31,17 @@ bool In(std::int32_t value, std::int32_t low, std::int32_t high) {
     return value >= low && value <= high;
 }
 
-// 0x52ea16: the rows per player line by g_strengthDivisor (probably the
-// number of players of the game: the lines get closer when there are more).
-std::int32_t RowStep(std::uint32_t divisor) {
-    if (divisor <= 12) {
+// 0x52ea16: the rows per player line by g_activePlayerCount (the lines get
+// closer when there are more players).
+std::int32_t RowStep(std::uint32_t playerCount) {
+    if (playerCount <= 12) {
         return 5;
     }
-    return divisor > 15 ? 3 : 4;
+    return playerCount > 15 ? 3 : 4;
 }
 
 // 0x52eb71: whether line `line` can be clicked. As in the original, with
-// g_strengthDivisor <= 12 the lines 12..14 can be clicked too (the second
+// g_activePlayerCount <= 12 the lines 12..14 can be clicked too (the second
 // test is reached when the first one fails).
 bool LineClickable(std::uint32_t divisor, std::int32_t line) {
     if (divisor <= 12 && line < 12) {
@@ -109,7 +109,7 @@ void PlayersClick(Run& run) {
     if (run.world()->ui_selection_mode != kMenuPlayers) {
         return;
     }
-    const std::int32_t step = RowStep(g_strengthDivisor);
+    const std::int32_t step = RowStep(g_activePlayerCount);
     const std::int32_t column = run.column;
     const auto row = static_cast<std::uint32_t>(run.row);
     if (In(column, 5, 34) && In(run.row, 29, 32)) {
@@ -122,7 +122,7 @@ void PlayersClick(Run& run) {
     // 0x52eb67: the player lines.
     std::int32_t bottom = kFirstRowBottom;
     for (std::int32_t line = 0; line < kPlayers; ++line, bottom += step) {
-        if (!LineClickable(g_strengthDivisor, line) || !In(column, 12, 38)) {
+        if (!LineClickable(g_activePlayerCount, line) || !In(column, 12, 38)) {
             continue;
         }
         if (row < static_cast<std::uint32_t>(bottom - kRowHeight) || row > static_cast<std::uint32_t>(bottom)) {

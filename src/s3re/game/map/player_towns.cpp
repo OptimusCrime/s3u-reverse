@@ -10,7 +10,7 @@
 //   rest up to 0x80000003 (a 0x80000002 marker where a pair would start is
 //   skipped, and then the next pair is read without checking for the end)
 //   gets the footprint flag and WearPath. Then the 31 x 31 heights of the
-//   levelling window (footprint_scratch[0], cell i * 31 + j) go to the
+//   levelling window (digger_footprints[0], cell i * 31 + j) go to the
 //   tiles (x - 15 + i, y - 15 + j), and UpdateShadeAround runs on each of
 //   them (j outer, i inner). BuildingDone(building), the building's
 //   garrison word +8 = 0xffff, RecalculateTerritory(x, y), then a
@@ -129,7 +129,7 @@ constexpr std::uint32_t kMarkNoStakes = 0x80000001;
 constexpr std::uint32_t kMarkBorder = 0x80000002;
 constexpr std::uint32_t kMarkEnd = 0x80000003;
 
-// The levelling window (footprint_scratch[0]): 31 x 31 heights around the
+// The levelling window (digger_footprints[0]): 31 x 31 heights around the
 // building, cell i * 31 + j for tile (x - 15 + i, y - 15 + j).
 constexpr std::int32_t kGrid = 31;
 constexpr std::int32_t kGridCentre = 15;
@@ -243,7 +243,7 @@ void ApplyLevelledHeights(CGameData* world, std::uint32_t x, std::uint32_t y) {
     for (std::int32_t j = 0; j < kGrid; ++j) {
         for (std::int32_t i = 0; i < kGrid; ++i) {
             TileAtOffset(world, TileOffset(x - kGridCentre + i, y - kGridCentre + j)).height =
-                world->footprint_scratch[0][i * kGrid + j];
+                world->digger_footprints[0][i * kGrid + j];
         }
     }
     for (std::int32_t j = 0; j < kGrid; ++j) {

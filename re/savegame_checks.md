@@ -60,7 +60,7 @@ in batch 29 they were also merged into the inventory notes:
 | Address | Function | Calls |
 |---|---|---|
 | 0x004c7b00 | Render::PackColour | 0 / 1459269 / 0 |
-| 0x004fefd0 | CGameData::AllocTable36700Record | 116 / 28 / 24 |
+| 0x004fefd0 | CGameData::AddTimer | 116 / 28 / 24 |
 | 0x00505fd0 | CGameData::PileNeighbourBuildingByteE | 1 / 0 / 0 |
 | 0x00506080 | CGameData::MakePileEmpty | 1 / 0 / 0 |
 | 0x0050dff0 | CGameData::RemoveSettlerFromLists | 13 / 0 / 0 |

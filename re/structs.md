@@ -41,7 +41,7 @@ Six independent proofs:
    to +0x4, +0x6, +0x7, +0x8, +0xA, +0x11 and clears +0x0, +0x2, +0x9,
    +0x10, +0x12, +0x14 of a record at 0x67444 (pointer 0x6744F, 0x4FD5C4).
 5. The dword at **0x67440 is the high-water mark of table 0x36700**
-   (AllocTable36700Record 0x4FEFD0, LoadGame chunk 0xE, UpdateEnvironment
+   (AddTimer 0x4FEFD0, LoadGame chunk 0xE, UpdateEnvironment
    0x4E78B8), and the region after the array starts at exactly
    0xDE7444 = 0x67444 + 0xD80000 (presence max index).
 6. **Runtime dump**: with base 0x67444, word +0x0 of the tile under every
@@ -325,7 +325,7 @@ settler_queries.cpp.
 ## Effect (20 bytes, 10000 at world+0x36700; "table 36700")
 
 Records 1..9998; high-water mark at world+0x67440. Free: word +0x0 = 0.
-AllocTable36700Record (0x4FEFD0) stores ten words; UpdateEnvironment
+AddTimer (0x4FEFD0) stores ten words; UpdateEnvironment
 (0x4E78CF) walks 1..hwm.
 
 | Off | Size | Meaning | Conf. |
@@ -1006,4 +1006,4 @@ C++ structs in `src/s3re/game/net/lobby_client_layout.h`.
 |---|---|---|
 | Lobby::CLobbyProtocol | | +0x20 a sorted WCValOrderedVector<CPlayerIndex> (its length +0x34 = the player count; slot 3 find(const CPlayerIndex*, start, int* at)); net/protocol_index.cpp |
 | Lobby::priv::CPlayerIndex | 0xc | +0 vtable 0x65d5ec, +4 key, +8 the player's CPlayerProtocol* (owned) |
-| Lobby::priv::CPlayerProtocol | 0x2ac | +4 WCValOrderedVector<CLMGeneric> (messages to send; length +0x18), +0x20 skip list of the blocks sent and not acknowledged (count +0x94), +0xc0 skip list counting resends per block id (key slot +0x138), +0x140 / +0x15c / +0x178 dword vectors (+0x178: ids waiting for their acknowledgement), +0x194 last id received in sequence, +0x198, +0x19c last value acknowledged, byte +0x1a0 close requested, +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (blocks received ahead; head +0x214, +0x218 probably its count), +0x244 highest held-back id, +0x248 last send of acknowledgements or resends, +0x250 the minimum time between them, +0x254 the time of the last block received, +0x24c idle step (index into 0x65d47c), +0x278 state (0 idle, 1 opening, 2 accepted, 3 refused, 6 closing, 7 timed out (Update 0x6049c0) / 8 closed), +0x280 first argument of the blocks it builds, +0x284 the connection (slot 0 sends a block), byte +0x29c, +0x2a0 random id 1..255, +0x2a4, +0x2a8 connection timeout (60000); net/protocol_player.h (struct), protocol_player_state.cpp, protocol_player_update.cpp, protocol_players.cpp |
+| Lobby::priv::CPlayerProtocol | 0x2ac | +4 WCValOrderedVector<CLMGeneric> (messages to send; length +0x18), +0x20 skip list of the blocks sent and not acknowledged (count +0x94), +0xc0 skip list counting resends per block id (key slot +0x138), +0x140 / +0x15c / +0x178 dword vectors (+0x178: ids waiting for their acknowledgement), +0x194 last id received in sequence, +0x198, +0x19c last value acknowledged, byte +0x1a0 close requested, +0x1a4 WCValSkipListDict<uint, CLMMessageBlock> (blocks received ahead; head +0x214, +0x218 probably its count), +0x244 highest held-back id, +0x248 last send of acknowledgements or resends, +0x250 the minimum time between them, +0x254 the time of the last block received, +0x24c idle step (index into 0x65d47c), +0x278 state (0 idle, 1 opening (our CLMOpenConnection sent), 2 answered (an incoming open answered, its acknowledgement awaited), 3 open (`iStateOpen` in the check texts; also after a refusing Answer), 4 closed by the peer, 5 close me (`iStateCloseMe`: our Close sent), 6 closed on both sides, 7 timed out (Update 0x6049c0), 8 SetClosed; named in wip/b1-part3), +0x280 first argument of the blocks it builds, +0x284 the connection (slot 0 sends a block), byte +0x29c, +0x2a0 random id 1..255, +0x2a4, +0x2a8 connection timeout (60000); net/protocol_player.h (struct), protocol_player_state.cpp, protocol_player_update.cpp, protocol_players.cpp |

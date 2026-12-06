@@ -581,8 +581,8 @@ SPECS += [
          presets=player_index_world, virtuals={0x00: 1}),
     Spec("Lobby_CLobbyProtocol_Update_608ea0", 0x00608ea0, "thiscall", [anything], callees=PLAYER_CALLEES),
     Spec("Lobby_CLobbyProtocol_Update_608ec0", 0x00608ec0, "thiscall", [anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_Update_6095e0", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
-    Spec("Lobby_CLobbyProtocol_Receive_6095b0", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
+    Spec("Lobby_CLobbyProtocol_OnCloseConnection", 0x006095e0, "thiscall", [anything, anything], callees=PLAYER_CALLEES),
+    Spec("Lobby_CLobbyProtocol_OnMinMissingAcknowledge", 0x006095b0, "thiscall", [anything, PROTOCOL_OTHER],
          presets=protocol_world, callees=PLAYER_CALLEES),
     Spec("Lobby_CLobbyProtocol_GetPlayerCount", 0x00608f70, "thiscall", []),
     Spec("Lobby_RemoveKey_609c10", 0x00609c10, "thiscall", [one_of(WORLD_BASE + BLOCK_SOURCE)],
@@ -3770,10 +3770,10 @@ RECEIVE_CALLEES = {
     0x0060a350: (1, "thiscall", "probe", None, _rcv_local),                 # vector copy
     0x0060a590: (0, "thiscall", "probe"),                                   # ~WCBareVectorBase (temporary)
     0x00601d70: (0, "thiscall", lambda h: (0, 1, 1, h & 0xFFFFFFFF)[h % 4]),  # FirstMessageId
-    0x006095b0: (2, "thiscall", "probe"),                                   # Receive_6095b0
+    0x006095b0: (2, "thiscall", "probe"),                                   # OnMinMissingAcknowledge
     0x006038f0: (0, "thiscall", "probe"),                                   # GetDwordPayload
     0x00609420: (2, "thiscall", "probe"),                                   # AcknowledgeMessageIds
-    0x006095e0: (2, "thiscall", "probe"),                                   # Update_6095e0
+    0x006095e0: (2, "thiscall", "probe"),                                   # OnCloseConnection
     0x005e9b60: (0, "thiscall", "probe"),                                   # ReadMessageDword
     0x00609600: (3, "thiscall", "probe"),                                   # OnOpenConnection
     0x00605a40: (1, "thiscall", "probe"),                                   # TakeInSequence
@@ -3845,4 +3845,228 @@ SPECS += [
                         0x607845, 0x607862, 0x60786e, 0x607882, 0x607891, 0x607898, 0x60789e, 0x6078a4, 0x6078b6,
                         0x6078bd, 0x6078d0, 0x6078e9, 0x6078fd, 0x60790c, 0x607913, 0x607919, 0x60791f, 0x60792a,
                         0x607930, 0x607936)),
+]
+
+
+# -- b1-part1: Menus::CNetThread::CreateSession 0x4611e0
+# (menu_net_thread_create.cpp). The thread at world 0 (its strings +0xc0,
+# +0xd0, +0xe0), the arguments playerName / sessionName / password at
+# STRING_OTHER (+0, +0x10, +0x20), the CMenuSharedData at world 0x1000
+# (online 0 or 1; its pointer vector +0x50 with entries at world 0x1800 or
+# null, FAKE_VTABLE slot 0 the scalar deleting destructor). The string code,
+# Init_5bb040, GetInstance and the shared lock run as code; the network,
+# lobby and game-settings callees are probed. Callees that fill a result
+# (GetOwnPlayer, GetMemberString1c, MapName, GetSessionDesc,
+# ErrorCodeToString) write an empty string (and a session description) to
+# it; stack addresses are recorded as "stack".
+NCS_SHARED = 0x1000
+NCS_ENTRIES = 0x1800
+
+
+def ncs_stack(machine, value):
+    import emu
+    return "stack" if emu.STACK_BASE <= value < emu.STACK_BASE + emu.STACK_SIZE else value
+
+
+def ncs_args(machine, ecx, args):
+    return tuple(ncs_stack(machine, a) for a in args)
+
+
+def ncs_string_at(machine, at, h):
+    """A result string: empty, or a short text in its own buffer (world
+    0x3800 + 0x40 per probe call, a count byte before it)."""
+    if h % 3 == 0:
+        machine.guest_write(at, bytes([h & 0xFF]) + bytes(15))
+        return
+    n = (h >> 8) % 12 + 1
+    buffer = WORLD_BASE + 0x3800 + 0x40 * (len(machine.probe_calls) % 64)
+    machine.guest_write(buffer, bytes([(0, 0, 1, 2)[(h >> 4) % 4]]) +
+                        bytes(0x41 + (h >> (12 + i)) % 26 for i in range(n)) + b"\0")
+    machine.guest_write(at, bytes([h & 0xFF, 0, 0, 0]) + struct.pack("<III", buffer + 1, n, n))
+
+
+def ncs_empty_result(machine, ecx, args, h):
+    ncs_string_at(machine, args[0], h)
+    return args[0]
+
+
+def ncs_empty_ecx(machine, ecx, args, h):
+    ncs_string_at(machine, ecx, h)
+    return ecx
+
+
+def ncs_session_desc(machine, ecx, args, h):
+    rng = random.Random(h)
+    desc = bytes(rng.getrandbits(8) for _ in range(0x50))
+    if rng.random() < 0.3:
+        desc = bytes(4) + desc[4:]
+    machine.guest_write(args[0], desc)
+    ncs_string_at(machine, args[0] + 0x50, h >> 1)
+    return args[0]
+
+
+def ncs_world(rng, pool, args):
+    fields = member_strings((0xc0, 0xd0, 0xe0), (0x0, 0x10, 0x20))(rng, pool, args)
+    vector = NCS_SHARED + 0x50
+    length = rng.choice([0, 1, 2, rng.randrange(6)])
+    fields += [(0x44, WORLD_BASE + NCS_SHARED, 4), (0x48, rng.getrandbits(32), 4), (0xf0, rng.getrandbits(8), 1),
+               (NCS_SHARED + 0x15c, rng.choice([0, 1]), 1),
+               (vector + 8, WORLD_BASE + NCS_ENTRIES, 4), (vector + 0x14, length, 4)]
+    for i in range(8):
+        entry = rng.choice([0, WORLD_BASE + NCS_ENTRIES + 0x40 + 8 * i])
+        fields += [(NCS_ENTRIES + 4 * i, entry, 4), (NCS_ENTRIES + 0x40 + 8 * i, FAKE_VTABLE, 4)]
+    return fields
+
+
+def ncs_settings(count=0):
+    return (count, "thiscall", lambda h: (0, 1, 2, 3, h & 0xFFFFFFFF)[h % 5])
+
+
+NCS_CALLEES = {
+    0x00468270: (1, "thiscall", "probe"),  # BeginNetOperation
+    0x004682a0: (1, "thiscall", "probe"),  # EndNetOperation
+    # OpenGame(0, &name, &password, flag): the flag's upper bytes are register
+    # leftovers in the original (known difference): its low byte recorded.
+    0x0046ff80: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], a[2], a[3] & 0xFF)),
+    0x005dd3b0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], ncs_args),  # GetOwnPlayer(result*)
+    0x00451100: (0, "thiscall", lambda h: h & 0xFFFFFFFF),                    # the player's id
+    0x005da200: (0, "thiscall", "probe"),                                     # ~CPlayer
+    0x00613910: (1, "thiscall", "probe", ncs_empty_result, ncs_args),         # its name (result*)
+    0x00470250: (3, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3000, None, ncs_args),
+    0x00463b50: (1, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3100, None,
+                 lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),          # base_new_link(&value)
+    0x0060b430: (1, "thiscall", "probe"),                                     # WCIsvList::insert
+    0x005bbd10: (1, "thiscall", "probe", ncs_session_desc, ncs_args),         # GetSessionDesc(out*)
+    0x00463510: (1, "thiscall", "probe"), 0x00429a00: (1, "thiscall", "probe"),
+    0x00461c00: (2, "thiscall", "probe"), 0x00468200: (1, "thiscall", "probe"),
+    0x00601270: (0, "thiscall", lambda h: (3, 4, 0, 5)[h % 4]),               # the lobby manager's state
+    0x004373c0: ncs_settings(), 0x00435aa0: ncs_settings(), 0x00435ab0: ncs_settings(),
+    0x00437450: ncs_settings(), 0x00435660: ncs_settings(), 0x00435ca0: ncs_settings(),
+    0x00435ac0: ncs_settings(), 0x00436b90: ncs_settings(),
+    0x00436a60: (1, "thiscall", "probe", ncs_empty_result, ncs_args),         # MapName(result*)
+    0x00454780: (9, "thiscall", "probe", None, ncs_args),                     # CLobbyManager::HostGame
+    0x005c0430: (0, "thiscall", "probe", ncs_empty_ecx),                      # ErrorCodeToString (fastcall)
+}
+
+SPECS += [
+    # ignore_bytes: the description's words 1..19 (+0x74..+0xbf) are the
+    # original's stack leftovers (Init_5bb040 sets only dwSize; known
+    # difference, ours zeros). Exempt: the catch block (0x46138c, 0x4613ff,
+    # 0x461407, 0x46140d) and the hr < 0 path (0x46162f: LeaveSession,
+    # SetNetError): hr comes only from a caught CDirectPlayException
+    # (in-process test MenuNetThreadCreate_*). Dead: the null-text branch of
+    # an inlined string(const char*) (0x461339: a constant text) and the
+    # shared-count decrements after erase (0x4617ea, 0x4617ee, 0x461996,
+    # 0x46199a: _Split has made the buffer the string's own) and the _Eos
+    # after erase (0x4618fc, 0x461959: the new length is always 0).
+    Spec("MenuCNetThread_CreateSession", 0x004611e0, "thiscall",
+         [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), one_of(STRING_OTHER_PTR + 0x20)],
+         presets=ncs_world, globals=null_string_count, new_fails=0.05, callees=NCS_CALLEES,
+         virtuals={0: 1}, ignore_bytes=tuple(range(0x74, 0xc0)), eax_mask=0,  # EAX not used (Step 0x45f874)
+         cover_until=0x004619cf,  # through the continuation 0x461410 (re/false_starts.tsv) to the ret 0Ch
+         exempt_blocks=(0x0046138c, 0x004613ff, 0x00461407, 0x0046140d, 0x0046162f, 0x00461339, 0x004617ea,
+                        0x004617ee, 0x00461996, 0x0046199a, 0x004618fc, 0x00461959)),
+]
+
+
+# -- b1-part1: Menus::CNetThread::OpenSession 0x4605f0
+# (menu_net_thread_open.cpp): the CRunningSession by value (24 dwords: its
+# DPSESSIONDESC2 and its name string, the name's text at world 0x3700 with
+# a count byte before it, or none), then playerName, password (STRING_OTHER
+# +0, +0x20) and `lobby` (0/1, its top byte the strings' allocator).
+# FindSession records the DPSESSIONDESC2 by contents and fills flags and
+# player counts; the rest as for CreateSession.
+NOS_NAME = 0x3700
+
+
+_NOS_CURRENT: dict = {}
+
+
+def nos_arg(index):
+    """Generator of argument `index`: argument 0 draws the whole list (the
+    generators run in order, run.py), the others take their part of it."""
+    def generate(rng, pool):
+        if index == 0:
+            desc = [rng.getrandbits(32) for _ in range(20)]
+            if rng.random() < 0.5:
+                desc[1] = 0
+            n = rng.choice([0, 1, 5])
+            ptr = 0 if rng.random() < 0.2 else WORLD_BASE + NOS_NAME + 1
+            name = [rng.getrandbits(8) << 24 | rng.getrandbits(8), ptr, n if ptr else 0, n if ptr else 0]
+            lobby = rng.choice([0, 1]) | (rng.getrandbits(8) << 24)
+            _NOS_CURRENT["args"] = desc + name + [STRING_OTHER_PTR, STRING_OTHER_PTR + 0x20, lobby]
+        return _NOS_CURRENT["args"][index]
+    return generate
+
+
+def nos_world(rng, pool, args):
+    fields = ncs_world(rng, pool, args)
+    n = args[22]
+    fields += [(NOS_NAME, rng.choice([0, 0, 1, 0xff]), 1)]
+    fields += [(NOS_NAME + 1 + i, rng.randint(0x41, 0x5a), 1) for i in range(n)] + [(NOS_NAME + 1 + n, 0, 1)]
+    return fields
+
+
+def nos_find_effect(machine, ecx, args, h):
+    flags = rng_flags = (h & 0x20) | ((h >> 8) & 0x10)
+    maximum = (h >> 16) % 4
+    current = maximum if h & 0x40 else (h >> 20) % 4
+    machine.guest_write(args[0] + 4, struct.pack("<I", rng_flags))
+    machine.guest_write(args[0] + 0x28, struct.pack("<II", maximum, current))
+    return h & 1
+
+
+NOS_CALLEES = {**NCS_CALLEES,
+               0x004682d0: (0, "thiscall", lambda h: h % 5 == 0),  # IsRequestSuperseded
+               0x0046ff80: (4, "thiscall", "probe", None, ncs_args),  # OpenGame(&desc, &name (local), &password, 0)
+               0x005bbed0: (2, "thiscall", "probe", nos_find_effect,
+                            lambda m, ecx, a: (bytes(m.guest_read(a[0], 0x50)), a[1])),
+               0x004520e0: (3, "thiscall", "probe", None, ncs_args)}  # CLobbyManager::ChangeState
+
+SPECS += [
+    Spec("MenuCNetThread_OpenSession", 0x004605f0, "thiscall", [nos_arg(i) for i in range(27)],
+         presets=nos_world, globals=null_string_count, new_fails=0.05, callees=NOS_CALLEES,
+         virtuals={0: 1}, eax_mask=0,  # EAX not used (Step 0x45f82f)
+         cover_until=0x00460e74,  # through the continuations 0x4609a9 and 0x460b2a to the ret 6Ch
+         # Exempt: the two catch blocks (0x460987..0x4609a6, 0x460b08..0x460b27;
+         # C++ exceptions only, in-process test MenuNetThreadOpen_*). Dead: the
+         # null-text branches of inlined string(const char*) on constant texts
+         # (0x4606e7, 0x4608b4) and the _Eos after erase in inlined
+         # destructors (0x460d6b, 0x460dc8, 0x460e47: the new length is 0).
+         exempt_blocks=(0x00460987, 0x00460998, 0x004609a0, 0x004609a6, 0x00460b08, 0x00460b19, 0x00460b21,
+                        0x00460b27, 0x004606e7, 0x004608b4, 0x00460d6b, 0x00460dc8, 0x00460e47)),
+]
+
+
+# -- b1-part1: CSocketError's and CUDPSession's scalar deleting destructors
+# (the destructor runs as code for CSocketError, is probed for CUDPSession:
+# its own exception frame unwinds Watcom members), and
+# CUDPSession::RemoveSender(address by value): the senders' sorted vector
+# at +0x2c (FAKE_VTABLE; its find, slot 0xc (&key, 1, &index), probed: it
+# writes an index below the length), the data at world 0x400 (+0x34),
+# length +0x40 and +0x3c; the removed entry's ~CSocketAddress 0x411980
+# probed, the entry freed.
+def udp_senders(rng, pool, args):
+    length = rng.choice([0, 1, 2, 5])
+    fields = [(0x2c, FAKE_VTABLE, 4), (0x34, WORLD_BASE + 0x400, 4), (0x40, length, 4),
+              (0x3c, length + rng.choice([0, 0, 3]), 4)]
+    fields += [(0x400 + 4 * i, rng.choice([0, WORLD_BASE + 0x500 + 0x20 * i]), 4) for i in range(8)]
+    return fields
+
+
+def udp_find_effect(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    if length:
+        machine.guest_write(args[2], struct.pack("<I", h % length))
+    return 0 if h % 4 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_CSocketError_ScalarDeletingDestructor", 0x005ed970, "thiscall", [one_of(0, 1, 2, 3)],
+         presets=SOCKET_ERROR_STRINGS),
+    Spec("Lobby_CUDPSession_ScalarDeletingDestructor", 0x005ee0c0, "thiscall", [one_of(0, 1, 2, 3)],
+         callees={0x005ee0e0: (0, "thiscall", "probe")}),
+    Spec("Lobby_CUDPSession_RemoveSender", 0x005eea60, "thiscall", [anything], presets=udp_senders,
+         callees={0x00411980: (0, "thiscall", "probe")}, eax_mask=0,  # EAX not used (0x5c464f)
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: udp_find_effect}),
 ]

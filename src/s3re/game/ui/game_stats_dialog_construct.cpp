@@ -306,11 +306,11 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         }
         for (int p = 0; p < kPlayers; ++p) {
             const PlayerInfo& info = g_playerInfo[p];
-            if (info.unk04 == 0) {
+            if (info.rank == 0) {
                 continue;
             }
             for (int k = 0; k < kStatistics; ++k) {
-                const auto value = static_cast<std::uint32_t>(info.fields[2 + k]);
+                const auto value = static_cast<std::uint32_t>(info.stats.words()[2 + k]);
                 if (value > maxima[k]) {
                     maxima[k] = value;
                 }
@@ -320,7 +320,7 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
         // 0x491dd1: one row per player.
         for (int p = 0; p < kPlayers; ++p) {
             PlayerInfo& info = g_playerInfo[p];
-            const std::int32_t rows = info.unk04;
+            const std::int32_t rows = info.rank;
             if (rows == 0) {
                 continue;
             }
@@ -340,10 +340,10 @@ std::uintptr_t __fastcall CGameStatsDialog_Construct(std::uintptr_t self, void*,
             msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
             state = 10;
             TidyInline(&frame.text);
-            CallThis(kSetCellFrame, list, row, 2, kFrameImage, static_cast<std::uint32_t>(info.fields[0]) * 2, 0);
+            CallThis(kSetCellFrame, list, row, 2, kFrameImage, static_cast<std::uint32_t>(info.stats.team) * 2, 0);
             CallThis(kSetCellText, list, row, 3, &info.name);
             for (int k = 0; k < kStatistics; ++k) {
-                CallThis(kSetCellProgress, list, row, 4 + k, maxima[k], static_cast<std::uint32_t>(info.fields[2 + k]));
+                CallThis(kSetCellProgress, list, row, 4 + k, maxima[k], static_cast<std::uint32_t>(info.stats.words()[2 + k]));
             }
         }
 
@@ -406,7 +406,7 @@ void Prepare(test::Rng& fill, PlayerInfo* players, std::int32_t& outcome) {
     for (int p = 0; p < kPlayers; ++p) {
         PlayerInfo& info = players[p];
         std::memset(&info, 0, sizeof(info));
-        info.unk04 = fill.Chance(1, 3) ? 0 : static_cast<std::int32_t>(1 + fill.Below(fill.Chance(1, 8) ? 30 : 8));
+        info.rank = fill.Chance(1, 3) ? 0 : static_cast<std::int32_t>(1 + fill.Below(fill.Chance(1, 8) ? 30 : 8));
         if (fill.Chance(1, 2)) {
             std::memset(&info.name, 0, sizeof(info.name));
         } else {
@@ -415,8 +415,8 @@ void Prepare(test::Rng& fill, PlayerInfo* players, std::int32_t& outcome) {
             info.name.res = info.name.len;
             *scene::ScenePtr(0x3000 + 0x40 * static_cast<std::size_t>(p)) = 0;
         }
-        for (std::int32_t& field : info.fields) {
-            field = fill.Chance(1, 4) ? static_cast<std::int32_t>(fill.Next32()) : static_cast<std::int32_t>(fill.Below(50));
+        for (std::int32_t* field = info.stats.words(); field != info.stats.words() + 11; ++field) {
+            *field = fill.Chance(1, 4) ? static_cast<std::int32_t>(fill.Next32()) : static_cast<std::int32_t>(fill.Below(50));
         }
     }
 }

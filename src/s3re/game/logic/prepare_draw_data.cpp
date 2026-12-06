@@ -102,7 +102,7 @@ constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // std::string::ass
 constexpr std::uintptr_t kWStringAssignCopy = 0x00523a40;    // std::wstring::assign_copy(x)
 constexpr std::uintptr_t kMessageLineAssign = 0x00523330;    // MessageLine::Assign(x)
 constexpr std::uintptr_t kCollectVisible = 0x00544390;       // MapEffects::CollectVisible (8 arguments)
-constexpr std::uintptr_t kTypeAllowedForRace = 0x004ffd60;   // BuildingTypeAllowedForRace(race, good), stdcall -> AL
+constexpr std::uintptr_t kTypeAllowedForRace = 0x004ffd60;   // GoodAllowedForRace(race, good), stdcall -> AL
 constexpr std::uintptr_t kCountClass0 = 0x0050e750;          // CGameData::CountAreaSettlersOfClass0(area)
 constexpr std::uintptr_t kCountOfType = 0x0050e820;          // CGameData::CountAreaSettlersOfType(area, type)
 constexpr std::uintptr_t kCountListNear = 0x0050e8f0;        // CGameData::CountListSettlersNear(first, distance, x, y, region)
@@ -189,7 +189,7 @@ inline std::int32_t PanelGood(std::int32_t i) {
     return g_panelGoods[i];
 }
 
-// BuildingTypeAllowedForRace for the local player's race (its low byte) and
+// GoodAllowedForRace for the local player's race (its low byte) and
 // panel good i: 1 or 0 (`neg al; sbb; neg`).
 inline std::int32_t AllowedForLocalRace(CGameData* world, std::int32_t i) {
     const std::int32_t good = PanelGood(i);

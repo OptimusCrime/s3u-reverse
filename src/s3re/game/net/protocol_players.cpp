@@ -205,9 +205,9 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(void* self,
 std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void* edx);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_6095e0(void* self, void* edx, std::uint32_t index,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnCloseConnection(void* self, void* edx, std::uint32_t index,
                                                            std::uint32_t unused);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Receive_6095b0(void* self, void* edx, std::uint32_t index,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(void* self, void* edx, std::uint32_t index,
                                                             std::uint32_t message);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(void* self, void* edx);
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* edx, std::uint32_t key);
@@ -403,22 +403,22 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void* /*
     return Call(kPlayerUpdate_606310, PlayerAt(self, index));
 }
 
-S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_Update_6095e0, This2Fn, Original_Lobby_CLobbyProtocol_Update_6095e0,
-          Lobby_CLobbyProtocol_Update_6095e0);
+S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection, This2Fn, Original_Lobby_CLobbyProtocol_OnCloseConnection,
+          Lobby_CLobbyProtocol_OnCloseConnection);
 
 // Purpose: Runs a step of one player's protocol (0x606050) by index (the
 // second argument is not used).
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_6095e0(void* self, void* /*edx*/, std::uint32_t index,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnCloseConnection(void* self, void* /*edx*/, std::uint32_t index,
                                                            std::uint32_t /*unused*/) {
     return Call(kPlayerUpdate_606050, PlayerAt(self, index));
 }
 
-S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_Receive_6095b0, This2Fn, Original_Lobby_CLobbyProtocol_Receive_6095b0,
-          Lobby_CLobbyProtocol_Receive_6095b0);
+S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge, This2Fn, Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
+          Lobby_CLobbyProtocol_OnMinMissingAcknowledge);
 
 // Purpose: Passes the value of a received one-dword message to a player's
 // protocol (0x605d90), if the player exists.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_Receive_6095b0(void* self, void* /*edx*/, std::uint32_t index,
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(void* self, void* /*edx*/, std::uint32_t index,
                                                             std::uint32_t message) {
     const std::uint32_t found = Call(kHasPlayer, self, index);
     if ((found & 0xFF) == 0) {
@@ -530,8 +530,8 @@ struct Ops {
     ThisFn indexDestroy;
     This1Fn update608ea0;
     This1Fn update608ec0;
-    This2Fn update6095e0;
-    This2Fn receive6095b0;
+    This2Fn onCloseConnection;
+    This2Fn onMinMissingAcknowledge;
     ThisFn playerCount;
     This1Fn removeKey;
     ThisFn nodeConstruct;
@@ -557,8 +557,8 @@ Ops OriginalOps() {
             Original_Lobby_CPlayerIndex_Destroy,
             Original_Lobby_CLobbyProtocol_Update_608ea0,
             Original_Lobby_CLobbyProtocol_Update_608ec0,
-            Original_Lobby_CLobbyProtocol_Update_6095e0,
-            Original_Lobby_CLobbyProtocol_Receive_6095b0,
+            Original_Lobby_CLobbyProtocol_OnCloseConnection,
+            Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
             Original_Lobby_CLobbyProtocol_GetPlayerCount,
             Original_Lobby_RemoveKey_609c10,
             Original_Lobby_MessageBlockNode_Construct,
@@ -584,8 +584,8 @@ Ops OurOps() {
             &Lobby_CPlayerIndex_Destroy,
             &Lobby_CLobbyProtocol_Update_608ea0,
             &Lobby_CLobbyProtocol_Update_608ec0,
-            &Lobby_CLobbyProtocol_Update_6095e0,
-            &Lobby_CLobbyProtocol_Receive_6095b0,
+            &Lobby_CLobbyProtocol_OnCloseConnection,
+            &Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
             &Lobby_CLobbyProtocol_GetPlayerCount,
             &Lobby_RemoveKey_609c10,
             &Lobby_MessageBlockNode_Construct,
@@ -672,8 +672,8 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
         case 13: ops.indexDestroy(self, nullptr); return 0;
         case 14: return ops.update608ea0(self, nullptr, a);
         case 15: return ops.update608ec0(self, nullptr, a);
-        case 16: return ops.update6095e0(self, nullptr, a, b);
-        case 17: return ops.receive6095b0(self, nullptr, a, Address(message));
+        case 16: return ops.onCloseConnection(self, nullptr, a, b);
+        case 17: return ops.onMinMissingAcknowledge(self, nullptr, a, Address(message));
         case 18: return ops.playerCount(self, nullptr);
         case 19: return ops.removeKey(self, nullptr, Address(buffer + 0x3f0));
         case 20: {

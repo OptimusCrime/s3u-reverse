@@ -94,7 +94,7 @@ constexpr std::uintptr_t kBlockSize = 0x00601550;     // CLMMessageBlock::GetSiz
 constexpr std::uint32_t kSlotFind = 3;                // the vector's +0xc: (const T*, mode, int* index)
 constexpr std::uint32_t kFindContains = 0;
 constexpr std::uint32_t kFindInsertPosition = 3;
-constexpr std::int32_t kStateOpening = 2;
+constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
@@ -180,7 +180,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(void* self, v
     if (!RecordAcknowledged(p, &msgid)) {
         return 0;
     }
-    if (p->state == kStateOpening && msgid == kOpeningMessageId) {
+    if (p->state == kStateAnswered && msgid == kOpeningMessageId) {
         p->state = kStateOpen;
     }
     if (Find(&p->unacknowledged, msgid) == 0) {
@@ -259,7 +259,7 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
         const std::uint32_t base = rng.Chance(1, 4) ? rng.Next32() : rng.Below(50);
         p->acknowledged = base;
         if (rng.Chance(1, 3)) {
-            p->state = rng.Chance(1, 2) ? kStateOpening : rng.Below(8);
+            p->state = rng.Chance(1, 2) ? kStateAnswered : rng.Below(8);
         }
         std::vector<std::uint32_t> ids;
         std::uint32_t next = base + 2;

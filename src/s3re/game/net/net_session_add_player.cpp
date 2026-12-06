@@ -26,8 +26,8 @@
 //     GameSetup".
 //   DebugLog "NET: Leaving OnAddPlayer".
 //
-// The catch (...) blocks only log and rethrow: SEH filters that log and
-// pass the exception on. The packet: bytes 1 and 3, the map name's bytes
+// The catch (...) blocks only log and rethrow: a __finally that logs while
+// the exception unwinds. The packet: bytes 1 and 3, the map name's bytes
 // after its terminating zero, and the random-map values RandomMapParams
 // leaves unwritten (no random-map chunk: the first four) are uninitialized
 // stack bytes in the original; ours sends zeros there (known difference).
@@ -178,28 +178,37 @@ int LogAndPass(const GameText& text) {
 void KillJoiningPlayer(std::uint32_t self, std::uint32_t id, std::uint32_t reason, const GameText& catchText) {
     __try {
         Call3(kSendKillPlayer, self, Call1(kGetPlayer, self, id), kAllPlayers, reason);
-    } __except (LogAndPass(catchText)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(catchText);
+        }
     }
 }
 
 void AttachPlayerGuarded(std::uint32_t self, std::uint32_t id) {
     __try {
         Call1(kAttachNetPlayer, static_cast<std::uint32_t>(g_gameSettings.address()), Call1(kGetPlayer, self, id));
-    } __except (LogAndPass(texts::kLobGetPlayerFromId1_5)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(texts::kLobGetPlayerFromId1_5);
+        }
     }
 }
 
 // 0x4705d1..0x4705fe: AL 1 for a savegame, else AddNetPlayer's AL.
 std::uint8_t AddPlayerGuarded(std::uint32_t self, std::uint32_t id) {
+    std::uint8_t added = 1;
     __try {
-        if (SettingsFlag(kIsSavegame) != 0) {
-            return 1;
+        if (SettingsFlag(kIsSavegame) == 0) {
+            added = static_cast<std::uint8_t>(Call2(kAddNetPlayer, static_cast<std::uint32_t>(g_gameSettings.address()),
+                                                    Call1(kGetPlayer, self, id), kAllPlayers));
         }
-        return static_cast<std::uint8_t>(Call2(kAddNetPlayer, static_cast<std::uint32_t>(g_gameSettings.address()),
-                                               Call1(kGetPlayer, self, id), kAllPlayers));
-    } __except (LogAndPass(texts::kLobGetPlayerFromId2)) {
-        return 0;
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(texts::kLobGetPlayerFromId2);
+        }
     }
+    return added;
 }
 
 void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacket* packet) {
@@ -210,7 +219,10 @@ void SendSetupGuarded(std::uint32_t self, std::uint32_t id, const GameSetupPacke
             static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(dp))));
         reinterpret_cast<Member4>(vtable[kSlotSend])(dp, nullptr, player, kSendGuaranteed, Word(packet),
                                                      sizeof(GameSetupPacket));
-    } __except (LogAndPass(texts::kLobGetPlayerFromId3)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(texts::kLobGetPlayerFromId3);
+        }
     }
 }
 

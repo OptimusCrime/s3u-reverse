@@ -188,13 +188,22 @@ needs a decision.
     UpdateControls 0x488dc0, RequestOpenConnection 0x467390,
     UpdatePrivateChatSlots 0x44a590, OnLeaveButton 0x4427e0,
     ProcessStatusMessages 0x4482d0, OnJoinGame 0x4435f0, the r20-part2 /
-    r21 lobby handlers (OnSendChat, OnPrivateChatButton, OnPrivateChatSend, ShowServerInfo, FillGameList, Refresh, OnChatCommandButton, CLobbyManager::EnterState / StartGame / SetOption / Update, the CLobbySession handlers), Menus::CNetThread::Step 0x45f4c0,
-    CFTPThread::Main 0x465520 (last section).
+    r21 lobby handlers (OnSendChat, OnPrivateChatButton,
+    OnPrivateChatSend, ShowServerInfo, FillGameList, Refresh,
+    OnChatCommandButton, CLobbyManager::EnterState / StartGame / SetOption
+    / Update, the CLobbySession handlers), Menus::CNetThread::Step
+    0x45f4c0,
+    CFTPThread::Main 0x465520 (the folder and file strings, the VERIFY
+    location strings, the by-value string for CRegistryKey::SetString).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low
     byte of the temporary vector's address; could use
     `_AddressOfReturnAddress()` as CLobbyClient's constructor does),
+    CDirectPlay::CollectSession 0x5bc310 (the CRunningSession copy
+    constructor 0x45ffd0 reads [esp+8] at entry, one slot past its
+    argument: CollectSession's saved EDI in the original, a slot of our
+    frame in ours; the emulator spec ignores those bytes),
     Menus::CNetThread::Step's copy of the chosen session (0x45ffd0),
     CNationSelectDialog 0x476f10 (mode 1, the third text),
     CLogonStatusDialog 0x43a5a0 (the by-value string), CCreateGroupDialog
@@ -338,8 +347,3 @@ needs a decision.
   (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
   MSVC 6 strings), GamePlayerSetup's wstring members (0x49f620,
   0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.
-
-## r21-part1: Menus::priv::CFTPThread::Main 0x465520
-
-- The allocator bytes of the local strings (folder, file), the VERIFY location strings and the temporaries built from texts are uninitialized frame bytes in the original ([ebp-0x11] / [ebp-0x12]); ours are 0. The by-value string passed to CRegistryKey::SetString is built over stack garbage in the original; ours has allocator byte 0. None of them is read.
-- The original guards the strings built from constant texts with a null check that is never taken; ours leaves it out.

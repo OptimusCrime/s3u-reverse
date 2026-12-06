@@ -10,7 +10,7 @@
 //   timed event of type 2 (UpdateEnvironment). x, y clamped to the map
 //   (signed); then by spell (jump table 0x5482bc): 0..3 0x548340(player, x,
 //   y, spell); 4 0x548fb0; 5 RevealSpot; 6 BurnTrees; 7 AddFish; 8
-//   HalveResources; 9 GrowTrees (player, x, y); 10, 12, 16, 17, 24, 25
+//   HalveResources; 9 GrowCrops (player, x, y); 10, 12, 16, 17, 24, 25
 //   0x549f40(player, x, y, spell); 11 0x54a370; 13 0x54a7c0 and 14 0x54a540
 //   (player, x, y, a4); 15 0x54a1e0; 18..20, 27 0x549bd0 ("xxx about to
 //   execute EventConvert..."); 21..23, 26 0x5499b0 ("EventGodlyG..."); 28
@@ -37,7 +37,7 @@
 // CGameData::SpellHalveResources (0x005497f0): (player, x, y) spell 8: the
 //   resource amount (low nibble) of the first 100 offsets' tiles is halved
 //   ((r >> 1) & 7 | r & 0xf0); paid if any tile was on the map. ret 0xc.
-// CGameData::SpellGrowTrees (0x005498a0): (player, x, y) spell 9: growing
+// CGameData::SpellGrowCrops (0x005498a0): (player, x, y) spell 9: growing
 //   crops (grain, vines, rice) among the first 200 offsets advance three
 //   stages within their kind (0x55..0x5d up to 0x5d, 0x5e..0x66 up to 0x66, 0x67..0x6f up to
 //   0x6f, one after the other on the same tile); paid if any grew. ret 0xc.
@@ -95,7 +95,7 @@ constexpr std::uintptr_t kRevealSpot = 0x00549530;
 constexpr std::uintptr_t kBurnTrees = 0x00549650;
 constexpr std::uintptr_t kAddFish = 0x00549700;
 constexpr std::uintptr_t kHalveResources = 0x005497f0;
-constexpr std::uintptr_t kGrowTrees = 0x005498a0;
+constexpr std::uintptr_t kGrowCrops = 0x005498a0;
 constexpr std::uintptr_t kSpell549f40 = 0x00549f40;
 constexpr std::uintptr_t kSpell11 = 0x0054a370;
 constexpr std::uintptr_t kSpell13 = 0x0054a7c0;
@@ -268,15 +268,15 @@ U __fastcall CGameData_SpellHalveResources(CGameData* world, void*, U player, st
 }
 
 // Purpose: Spell 9: makes the crops (grain, vines, rice) around a spot grow
-// faster. (Named GrowTrees before the objects were known; the ranges are the
-// three crops of game/enums/objects.h, not trees.)
-U __fastcall CGameData_SpellGrowTrees(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
-    constexpr U kSpell = Value(Spell::GrowTrees);
+// faster. (Was SpellGrowTrees, named before the objects were known; the
+// ranges are the three crops of game/enums/objects.h, not trees.)
+U __fastcall CGameData_SpellGrowCrops(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+    constexpr U kSpell = Value(Spell::GrowCrops);
     if (!HasMana(world, player, kSpell)) {
         return 0;
     }
     bool done = false;
-    ForArea(world, Spell::GrowTrees, x, y, [&](Tile& t) {
+    ForArea(world, Spell::GrowCrops, x, y, [&](Tile& t) {
         // The three crops (planted .. done); one after the other on the
         // same tile, as in the original.
         static constexpr std::uint8_t kKinds[3][2] = {{kObjectGrainSown, kObjectGrainDone},
@@ -328,8 +328,8 @@ U __fastcall CGameData_ExecuteSpell(CGameData* world, void*, U player, std::int3
         return Callee<Fn3>(kAddFish)(world, nullptr, player, ux, uy);
     case Spell::HalveResources:
         return Callee<Fn3>(kHalveResources)(world, nullptr, player, ux, uy);
-    case Spell::GrowTrees:
-        return Callee<Fn3>(kGrowTrees)(world, nullptr, player, ux, uy);
+    case Spell::GrowCrops:
+        return Callee<Fn3>(kGrowCrops)(world, nullptr, player, ux, uy);
     case Spell::Spell10: case Spell::Spell12: case Spell::Spell16: case Spell::Spell17: case Spell::Spell24:
     case Spell::Spell25:
         return Callee<Fn4>(kSpell549f40)(world, nullptr, player, ux, uy, spell);
@@ -376,8 +376,8 @@ S3RE_HOOK(0x00549650, CGameData_SpellBurnTrees, SpellFn, Original_CGameData_Spel
 S3RE_HOOK(0x00549700, CGameData_SpellAddFish, SpellFn, Original_CGameData_SpellAddFish, CGameData_SpellAddFish);
 S3RE_HOOK(0x005497f0, CGameData_SpellHalveResources, SpellFn, Original_CGameData_SpellHalveResources,
           CGameData_SpellHalveResources);
-S3RE_HOOK(0x005498a0, CGameData_SpellGrowTrees, SpellFn, Original_CGameData_SpellGrowTrees,
-          CGameData_SpellGrowTrees);
+S3RE_HOOK(0x005498a0, CGameData_SpellGrowCrops, SpellFn, Original_CGameData_SpellGrowCrops,
+          CGameData_SpellGrowCrops);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -491,7 +491,7 @@ void InstallHandlerStubs(test::CalleeStubs& stubs) {
     stubs.Install<3, kBurnTrees>();
     stubs.Install<3, kAddFish>();
     stubs.Install<3, kHalveResources>();
-    stubs.Install<3, kGrowTrees>();
+    stubs.Install<3, kGrowCrops>();
     stubs.Install<4, kSpell549f40>();
     stubs.Install<3, kSpell11>();
     stubs.Install<4, kSpell13>();
@@ -532,14 +532,14 @@ void CompareExecute(test::Context& ctx, ExecuteFn candidate, int cases) {
 }
 
 // Wrong: the tree growth of one kind stops one stage early.
-U __fastcall WrongSpellGrowTrees(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
+U __fastcall WrongSpellGrowCrops(CGameData* world, void*, U player, std::int32_t x, std::int32_t y) {
     std::vector<std::uint8_t> before;
     for (U tx = 0; tx < world->map_size; ++tx) {
         for (U ty = 0; ty < world->map_size; ++ty) {
             before.push_back(world->tiles[tx][ty].object);
         }
     }
-    CGameData_SpellGrowTrees(world, nullptr, player, x, y);
+    CGameData_SpellGrowCrops(world, nullptr, player, x, y);
     std::size_t n = 0;
     for (U tx = 0; tx < world->map_size; ++tx) {
         for (U ty = 0; ty < world->map_size; ++ty, ++n) {
@@ -574,12 +574,12 @@ S3RE_TEST(CGameData_SpellAddFish_MatchesOriginal) {
 S3RE_TEST(CGameData_SpellHalveResources_MatchesOriginal) {
     CompareSpell(ctx, Original_CGameData_SpellHalveResources, &CGameData_SpellHalveResources, 200);
 }
-S3RE_TEST(CGameData_SpellGrowTrees_MatchesOriginal) {
-    CompareSpell(ctx, Original_CGameData_SpellGrowTrees, &CGameData_SpellGrowTrees, 200);
+S3RE_TEST(CGameData_SpellGrowCrops_MatchesOriginal) {
+    CompareSpell(ctx, Original_CGameData_SpellGrowCrops, &CGameData_SpellGrowCrops, 200);
 }
-S3RE_TEST(CGameData_SpellGrowTrees_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(CGameData_SpellGrowCrops_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSpell(probe, Original_CGameData_SpellGrowTrees, &WrongSpellGrowTrees, 500);
+    CompareSpell(probe, Original_CGameData_SpellGrowCrops, &WrongSpellGrowCrops, 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CGameData_SpellRevealMap_MatchesOriginal) {

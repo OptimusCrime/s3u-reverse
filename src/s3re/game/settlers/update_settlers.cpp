@@ -159,7 +159,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     Stub<1, kMinerJobDig>(stubs);
     Stub<2, kTileSlope>(stubs);
     Stub<4, kNotifyLocalPlayer>(stubs);
-    Stub<10, kAllocTable36700Record>(stubs);
+    Stub<10, kAddTimer>(stubs);
     Stub<1, kClearAreaGoodsSettings1D2>(stubs);
     Stub<3, kAddStatistic>(stubs);
     Stub<3, kAddPlayerCounter>(stubs);
@@ -342,9 +342,9 @@ std::uint32_t StubReturn(std::uintptr_t callee, std::uint32_t h) {
 }
 
 void CompareUpdateSettlers(test::Context& ctx, UpdateSettlersFn candidate, const FamilyTest& family, int cases) {
-    PlayerTally* const tallies = &g_playerTallies[0];
-    constexpr std::size_t kTallyBytes = sizeof(PlayerTally) * 20 + 0x10;  // and 16 bytes before (0x7acfc4..)
-    std::uint8_t* const tallyBytes = reinterpret_cast<std::uint8_t*>(tallies) - 0x10;
+    // The statistics 0x7acfc4..0x7ad524 (from the first record's +0x1c, as before).
+    constexpr std::size_t kTallyBytes = sizeof(PlayerInfo) * 20 + 0x10;
+    std::uint8_t* const tallyBytes = reinterpret_cast<std::uint8_t*>(&g_playerInfo[0].stats.player);
     const std::vector<std::uint8_t> savedTallies(tallyBytes, tallyBytes + kTallyBytes);
     const std::uint32_t savedTick = g_gameTick;
     test::WorldPair worlds(ctx, kTestWorld);

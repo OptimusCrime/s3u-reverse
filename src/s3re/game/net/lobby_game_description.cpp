@@ -52,21 +52,20 @@ void AppendString(void* self, const String* text) {
     reinterpret_cast<void(__fastcall*)(void*, void*, const String*)>(kAppendString)(self, nullptr, text);
 }
 
-void DestroyMessageUnwinding(void* self) {
+int DestroyAndPass(void* self) {
     Lobby_CLMGeneric_Destroy(self, nullptr);
+    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    bool done = false;
     __try {
         AppendDword(self, a);
         AppendDword(self, b);
         AppendDword(self, c & 0xff);
         AppendString(self, name);
-        done = true;
     } __finally {
-        if (!done) {
-            DestroyMessageUnwinding(self);
+        if (AbnormalTermination()) {
+            DestroyAndPass(self);
         }
     }
 }

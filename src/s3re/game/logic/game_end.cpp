@@ -43,6 +43,7 @@
 
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -288,14 +289,14 @@ void SetUpPlayers(test::Context& ctx, test::WorldPair& worlds) {
     }
 }
 
-// Wrong: counts type 0x11 too.
+// Wrong: counts mills (17, between the military types) too.
 std::uint32_t __fastcall WrongCountMilitaryBuildings(CLogicThread* self, void* edx, std::int32_t* out) {
     CGameData* world = WorldOf(self);
     const std::uint32_t result = CLogicThread_CountMilitaryBuildings(self, edx, out);
     for (std::uint32_t building = 1; building <= world->building_high_water; ++building) {
         const Building& record = world->buildings[building];
         const std::uint32_t player = record.owner;
-        if (player != kNoPlayer && record.buildup == 0 && record.art == 0x11 && world->players[player].active != 0) {
+        if (player != kNoPlayer && record.buildup == 0 && TypeOf(record) == BuildingType::Mill && world->players[player].active != 0) {
             out[player] += 1;
         }
     }

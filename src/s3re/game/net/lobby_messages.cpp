@@ -50,9 +50,8 @@
 //     each). For i < length the index is always i; the rest is the
 //     template's code.
 // An exception while appending (out of memory) destroys the CLMGeneric
-// (~CLMGeneric 0x602190) on the way out; ours does it in an SEH filter that
-// lets the exception pass on (the original's unwinding does it a little
-// later, before the catching handler runs either way).
+// (~CLMGeneric 0x602190) on the way out (ours in a __finally, after the
+// inner frames, as the original's unwind action).
 
 #include "game/vtables.h"
 #include "hooks.h"
@@ -170,24 +169,22 @@ void AppendGroup(void* self, const GroupRecord* group, bool entry) {
     }
 }
 
-void DestroyMessageUnwinding(void* self) {
+int DestroyAndPass(void* self) {
     Lobby_CLMGeneric_Destroy(self, nullptr);
+    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // The shared shape: CLMGeneric(id), the vtable, then `fields` under the
-// exception frame that destroys the CLMGeneric (a __finally: while
-// unwinding, after the inner frames, as the original).
+// exception frame that destroys the CLMGeneric.
 template <typename Fields>
 void* Build(void* self, std::uint32_t id, std::uint32_t vtable, Fields fields) {
     Lobby_CLMGeneric_Construct(self, nullptr, id);
     *static_cast<std::uint32_t*>(self) = vtable;
-    bool done = false;
     __try {
         fields();
-        done = true;
     } __finally {
-        if (!done) {
-            DestroyMessageUnwinding(self);
+        if (AbnormalTermination()) {
+            DestroyAndPass(self);
         }
     }
     return self;

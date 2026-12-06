@@ -16,7 +16,7 @@
 //   0x00593040 AI::Army::GroupFightingShareAbove(player, group, percent)
 //              thiscall (on g_aiGroupOrders, unused), ret 0xc: 1 if more
 //              than `percent` % of the unit group's members
-//              (CGameData::player_lists of g_aiMapWorld, index player * 10
+//              (CGameData::active_settlers of g_aiMapWorld, index player * 10
 //              + group, not range-checked) are fighting (job UnitFighting,
 //              142), else 0; for an empty group AL = 0 with the index's
 //              upper bytes in EAX (reproduced; the caller tests AL). The
@@ -58,7 +58,7 @@ using layout::kPlayers;
 namespace {
 
 constexpr std::int32_t kInitialGroupSize = 7;
-constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CGameData::player_lists)
+constexpr std::uint32_t kGroupSlots = 100;   // settlers per unit group list (CGameData::active_settlers)
 constexpr std::uint32_t kOrderBits = 32000;  // the settler bitset's size
 constexpr double kPercent = 100.0;
 
@@ -130,11 +130,11 @@ std::uint32_t __fastcall AI_Army_GroupFightingShareAbove(AiGroupOrders* /*self*/
                                                          std::int32_t percent) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;
-    const auto length = static_cast<std::uint32_t>((&world->player_list_lengths[0][0])[index]);
+    const auto length = static_cast<std::uint32_t>((&world->active_settler_counts[0][0])[index]);
     if (length == 0) {
         return index & 0xffffff00u;  // AL = 0 on top of the index arithmetic
     }
-    const std::uint16_t* members = &world->player_lists[0][0][0] + index * kGroupSlots;
+    const std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
     double fighting = 0.0;
     for (std::uint32_t i = 0; i < length; ++i) {
         if (world->settlers[members[i]].job == SettlerJob::UnitFighting) {
@@ -250,11 +250,11 @@ constexpr std::uint32_t kMaxHunters = 24;
 
 void SetUpUnitGroup(test::Rng& rng, CGameData* world, std::uint32_t player, std::uint32_t group) {
     const std::uint32_t length = rng.Chance(1, 8) ? 0 : 1 + rng.Below(rng.Chance(1, 2) ? 10 : kGroupSlots);
-    world->player_list_lengths[player][group] = static_cast<std::int32_t>(length);
+    world->active_settler_counts[player][group] = static_cast<std::int32_t>(length);
     const std::uint32_t share = rng.Below(101);  // fighting members in percent (roughly)
     for (std::uint32_t i = 0; i < length; ++i) {
         const auto settler = static_cast<std::uint16_t>(1 + player * 1000 + group * 100 + i);
-        world->player_lists[player][group][i] = settler;
+        world->active_settlers[player][group][i] = settler;
         world->settlers[settler].job = rng.Below(100) < share ? SettlerJob::UnitFighting
                                                               : static_cast<SettlerJob>(rng.Below(300));
     }
@@ -338,13 +338,13 @@ std::uint32_t __fastcall WrongFightingShare(AiGroupOrders* /*self*/, void* /*edx
                                             std::uint32_t group, std::int32_t percent) {
     // Wrong: "at least" instead of "more than".
     const CGameData* world = g_aiMapWorld;
-    const auto length = static_cast<std::uint32_t>(world->player_list_lengths[player][group]);
+    const auto length = static_cast<std::uint32_t>(world->active_settler_counts[player][group]);
     if (length == 0) {
         return (player * kUnitGroups + group) & 0xffffff00u;
     }
     double fighting = 0.0;
     for (std::uint32_t i = 0; i < length; ++i) {
-        if (world->settlers[world->player_lists[player][group][i]].job == SettlerJob::UnitFighting) {
+        if (world->settlers[world->active_settlers[player][group][i]].job == SettlerJob::UnitFighting) {
             fighting += 1.0;
         }
     }

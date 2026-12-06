@@ -8,7 +8,7 @@
 //   0xffff, bytes +0x12..+0x59 = 0. Returns its number, 0 if none is free
 //   (record 999 is never used). Only 0x4dbc50 calls it and stores the
 //   number at building +0x34. ret 4.
-// CGameData::AllocTable36700Record (0x004fefd0): (ten uint16 values) takes
+// CGameData::AddTimer (0x004fefd0): (ten uint16 values) takes
 //   the first free record 1..9998 of the 20-byte records at world+0x36700
 //   (free: uint16 +0x0 == 0), raises the high-water mark (uint32 at
 //   world+0x67440, right before the tile records) and stores the ten values.
@@ -76,7 +76,7 @@
 
 namespace s3re::game {
 
-using layout::Effect;
+using layout::Timer;
 using layout::Event;
 using layout::NotificationTimer;
 using layout::PendingEvent;
@@ -86,7 +86,7 @@ using layout::Trade;
 namespace {
 
 constexpr std::uint32_t kBuildingExtraLimit = layout::kMaxTrade + 1;  // 999: never used
-constexpr std::uint32_t kTable36700Limit = layout::kMaxEffect + 1;    // 9999: never used
+constexpr std::uint32_t kTimerLimit = layout::kMaxTimer + 1;    // 9999: never used
 
 constexpr std::uint32_t kRingEntries = 1000;
 constexpr std::uint32_t kDedupedType = 6;
@@ -169,23 +169,23 @@ std::uint32_t __fastcall CGameData_AllocBuildingExtra(CGameData* world, void*,
 
 // Purpose: Finds a free record in a table of small 20-byte records (purpose unknown) and stores ten values
 // in it.
-std::uint32_t __fastcall CGameData_AllocTable36700Record(CGameData* world, void*, std::uint32_t a0,
+std::uint32_t __fastcall CGameData_AddTimer(CGameData* world, void*, std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2,
                                                          std::uint32_t a3, std::uint32_t a4,
                                                          std::uint32_t a5, std::uint32_t a6,
                                                          std::uint32_t a7, std::uint32_t a8,
                                                          std::uint32_t a9) {
     std::uint32_t record = 1;
-    while (world->effects[record].type != 0 && record != kTable36700Limit) {
+    while (world->timers[record].type != 0 && record != kTimerLimit) {
         ++record;
     }
-    if (record == kTable36700Limit) {
-        return Address(&world->effects[kTable36700Limit]);
+    if (record == kTimerLimit) {
+        return Address(&world->timers[kTimerLimit]);
     }
-    if (record > world->effects_high_water) {
-        world->effects_high_water = record;
+    if (record > world->timer_high_water) {
+        world->timer_high_water = record;
     }
-    Effect& effect = world->effects[record];
+    Timer& effect = world->timers[record];
     effect.type = static_cast<std::uint16_t>(a0);
     effect.countdown = static_cast<std::uint16_t>(a1);
     const std::uint32_t params[] = {a2, a3, a4, a5, a6, a7, a8, a9};
@@ -193,7 +193,7 @@ std::uint32_t __fastcall CGameData_AllocTable36700Record(CGameData* world, void*
         effect.params[i] = static_cast<std::uint16_t>(params[i]);
     }
     // world + 20 * record (not the record's address: the original's index arithmetic).
-    return Address(world) + record * static_cast<std::uint32_t>(sizeof(Effect));
+    return Address(world) + record * static_cast<std::uint32_t>(sizeof(Timer));
 }
 
 // Purpose: Adds an event to the world's event queue (e.g. 'settler changed', 'building finished'), from
@@ -403,8 +403,8 @@ std::uint32_t __fastcall CGameData_QueuePendingEvent(CGameData* world, void*, st
 
 S3RE_HOOK(0x004df0a0, CGameData_AllocBuildingExtra, ValueFn, Original_CGameData_AllocBuildingExtra,
           CGameData_AllocBuildingExtra);
-S3RE_HOOK(0x004fefd0, CGameData_AllocTable36700Record, Alloc36700Fn,
-          Original_CGameData_AllocTable36700Record, CGameData_AllocTable36700Record);
+S3RE_HOOK(0x004fefd0, CGameData_AddTimer, Alloc36700Fn,
+          Original_CGameData_AddTimer, CGameData_AddTimer);
 S3RE_HOOK(0x004e8ad0, CGameData_QueueEvent, QueueEventFn, Original_CGameData_QueueEvent,
           CGameData_QueueEvent);
 S3RE_HOOK(0x004e8ba0, CGameData_QueuePendingEvent, QueuePendingEventFn, Original_CGameData_QueuePendingEvent,
@@ -535,22 +535,22 @@ S3RE_TEST(CGameData_AllocBuildingExtra_MatchesOriginal) {
     });
 }
 
-S3RE_TEST(CGameData_AllocTable36700Record_MatchesOriginal) {
+S3RE_TEST(CGameData_AddTimer_MatchesOriginal) {
     Compare(ctx, 100, true, [&](test::WorldPair& worlds, std::uint32_t& expected, std::uint32_t& actual) {
         FillTable(
-            ctx, worlds, kTable36700Limit, 0, 0,
+            ctx, worlds, kTimerLimit, 0, 0,
             [](CGameData* w, std::uint32_t record, std::uint32_t value) {
-                w->effects[record].type = static_cast<std::uint16_t>(value);
+                w->timers[record].type = static_cast<std::uint16_t>(value);
             },
-            [](CGameData* w) -> std::uint32_t& { return w->effects_high_water; });
+            [](CGameData* w) -> std::uint32_t& { return w->timer_high_water; });
         std::uint32_t v[10];
         for (auto& value : v) {
             value = ctx.rng().Next32();
         }
-        expected = Relative(Original_CGameData_AllocTable36700Record(worlds.original(), nullptr, v[0], v[1], v[2],
+        expected = Relative(Original_CGameData_AddTimer(worlds.original(), nullptr, v[0], v[1], v[2],
                                                                      v[3], v[4], v[5], v[6], v[7], v[8], v[9]),
                             worlds.original());
-        actual = Relative(CGameData_AllocTable36700Record(worlds.ours(), nullptr, v[0], v[1], v[2], v[3], v[4],
+        actual = Relative(CGameData_AddTimer(worlds.ours(), nullptr, v[0], v[1], v[2], v[3], v[4],
                                                           v[5], v[6], v[7], v[8], v[9]),
                           worlds.ours());
     });

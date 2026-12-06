@@ -144,7 +144,7 @@ constexpr std::uintptr_t kConfigByte5B = 0x004122c0;
 constexpr std::uintptr_t kConfigByte5D = 0x004122d0;
 constexpr std::uintptr_t kConfigByte5C = 0x004122e0;
 constexpr std::uintptr_t kConfigDword84 = 0x00412340;          // GetMemberDword84
-constexpr std::uintptr_t kConfigAmazons = 0x00413bd0;          // RandomRaceAmazons
+constexpr std::uintptr_t kConfigAmazons = 0x00413bd0;          // HasAmazons
 constexpr std::uintptr_t kConfigGfxGroup61 = 0x00413be0;
 constexpr std::uintptr_t kConfigDetachFlags = 0x0049d8f0;      // the folded getter of +0x2c
 // The drawer and its helpers.

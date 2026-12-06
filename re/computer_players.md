@@ -247,6 +247,16 @@ population" curve: population stages 0 / 40 / 100 / 500 / 2000 settlers
 (`g_aiWantedGoldMines` 0, 2, 3, 5, 7; `g_aiWantedWeaponsmiths` 0..4) and
 per-stage float slopes computed by static initializers; the priority
 falls as have * 100 / wanted rises past 10 / 30 / 50 / 70 / 100.
+The "gold mine" and "weaponsmith" counts are rows of the stonecutter
+condition's per-race table at 0x65a8c8 (Roman row 0x65a8c8, Asian row
+0x65a8d2), and their slopes rows of g_aiStonecutterSlopes (0x7e12b0 Roman,
+0x7e1290 Asian): the mine and smith conditions read exactly those
+addresses, so the data is shared. The slopes are written by one static
+initializer per float (up to 0x567845, each `(count[s+1] - count[s]) /
+(stage[s+1] - stage[s])`, from 0x7e12f4 down to 0x7e1280), so the original
+probably declared them as separate scalars (the [8][4] array, reversed,
+is our view of them). The names g_aiWantedGoldMines / g_aiWantedWeaponsmiths
+stay: they say what the code uses those rows for (2026-12-06).
 Session 51 (V): the coal mine 0x568bc0, iron mine 0x568d80 and iron
 smelter 0x568f40 conditions take the higher (16-bit) of two priorities:
 mines per the population's wanted count (the gold mine tables serve all
@@ -502,8 +512,8 @@ byte (settler +2) unchecked: a race above 3 reads the caller's stack
 Most decisions don't write the world directly (the world is read through
 `g_aiWorld` 0x7e3408 and `g_aiMapWorld` 0x7e7b60). Two exceptions, found
 in the session 50 naming pass (re/computer_players_naming.md): the
-military code writes the computer players' `player_lists` /
-`player_list_lengths` itself (AssignSoldier 0x592820, AssignMage 0x5926e0,
+military code writes the computer players' `active_settlers` /
+`active_settler_counts` itself (AssignSoldier 0x592820, AssignMage 0x5926e0,
 SendHunter 0x5935b0, DisbandWeakGroups 0x592bf0, MoveLastGroupInto
 0x592240), and ProcessWorldEvents 0x590da0 consumes the world's event ring
 (advances world +0x366f8). Both are simulation state, so replacements must
@@ -838,6 +848,13 @@ military buildings, have none).
   tree 34 (the large temples') while tree 35 is emptied: after a refill
   the workshops' candidates are gone and the large temples get extra ones.
   Residences, the lookout tower and the hospital are never emptied.
+- **Who reads `site_tree_of_type`** (2026-12-06, from the replaced code,
+  which covers every AI function): only the map worker's medium / large
+  residences (type 24's pointer, the farm's tree; 0x57e44b / 0x57e521).
+  Otherwise MakeBuildOrders and the economy take the
+  tree by the fixed index kSiteTreeOfType, never through the pointers. So
+  the pointers AddArea leaves uninitialized (types 0, 15, 16, 18) are never
+  read.
 - **AddArea** 0x555260 builds the record on its stack (force_production
   1, unk014 0xff, the residences' countdowns from g_aiCandidateDefaults),
   fills it, appends a copy and then works on the new node: building

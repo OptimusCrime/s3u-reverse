@@ -122,8 +122,8 @@ namespace {
 // Per-player tallies in S3.EXE's data (0x44 bytes per player from
 // 0x7acfd4; more fields follow, used elsewhere): probably the statistics
 // shown after a game (re/globals.csv g_playerTallies).
-PlayerTally& Tally(std::uint32_t player) {
-    return g_playerTallies[player];
+PlayerStatistics& Tally(std::uint32_t player) {
+    return g_playerInfo[player].stats;
 }
 
 std::int32_t CampaignMission() {
@@ -445,7 +445,7 @@ void CompareMinerJobEnter(test::Context& ctx, SettlerFn candidate, int cases) {
 
 namespace {
 
-constexpr std::size_t kTallyBytes = 20 * sizeof(PlayerTally);
+constexpr std::size_t kTallyBytes = 20 * sizeof(PlayerInfo);
 
 // Runs both on full worlds with mines: compares the worlds, the tallies
 // (S3.EXE data, restored between the runs) and the DebugLog-free result.
@@ -479,7 +479,7 @@ void CompareMinerJob(test::Context& ctx, SettlerFn original, SettlerFn candidate
     const std::int32_t savedMission = mission;
     const std::uint8_t savedConfig = configByte;
     std::vector<std::uint8_t> tallies(kTallyBytes), before(kTallyBytes);
-    auto* const tallyBytes = reinterpret_cast<std::uint8_t*>(&Tally(0));
+    auto* const tallyBytes = reinterpret_cast<std::uint8_t*>(&Tally(0).meals);  // 0x7acfd4
     std::memcpy(before.data(), tallyBytes, kTallyBytes);
     const std::vector<std::uint8_t> savedTallies = before;
     for (int i = 0; i < cases; ++i) {

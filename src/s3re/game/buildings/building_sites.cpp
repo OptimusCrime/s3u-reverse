@@ -152,7 +152,7 @@ constexpr std::uint32_t kSiteSlots = 30;
 // Sites keep this border to the map edge (x and y in 15..mapSize-16).
 constexpr std::uint32_t kMapMargin = 15;
 
-// The levelling window: two 31 x 31 byte grids in CGameData::footprint_scratch
+// The levelling window: two 31 x 31 byte grids in CGameData::digger_footprints
 // (heights at world+0x1222ed4, states at world+0x1223295).
 constexpr std::int32_t kGrid = 31;
 constexpr std::int32_t kGridCentre = 15;
@@ -229,10 +229,10 @@ bool IsMine(std::uint32_t type) {
 // (x - 15 + i, y - 15 + j). The index may lie outside 0..960 for odd
 // layouts; the original's address arithmetic is the same.
 std::uint8_t& HeightCell(CGameData* world, std::int32_t cell) {
-    return world->footprint_scratch[0][cell];
+    return world->digger_footprints[0][cell];
 }
 std::uint8_t& StateCell(CGameData* world, std::int32_t cell) {
-    return world->footprint_scratch[1][cell];
+    return world->digger_footprints[1][cell];
 }
 std::uint8_t& HeightCell(CGameData* world, std::int32_t i, std::int32_t j) {
     return HeightCell(world, i * kGrid + j);
@@ -1184,7 +1184,7 @@ void ComparePlanSiteLevelling(test::Context& ctx, PlanSiteLevellingFn candidate,
                 ++outcomes[expected == 0 ? 0 : expected == 1 ? 1 : 2];
             }
             if (!S3RE_EXPECT_EQ(expected, actual) ||
-                !worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->footprint_scratch; }) ||
+                !worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->digger_footprints; }) ||
                 ((i % 64 == 63 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
                 ctx.Fail(__FILE__, __LINE__, "  world %d case %d: (%u, %u) type %u player %u height %u", w, i, x, y,
                          type, player, height);

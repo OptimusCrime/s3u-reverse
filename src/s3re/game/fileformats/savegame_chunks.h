@@ -76,10 +76,10 @@ static_assert(sizeof(SaveHeaderChunk) == 0x120);
 // One entry of the player info table (g_playerInfo 0x7acfa8) as saved.
 struct SavedPlayerInfo {
     std::int32_t unk00;         // +0x000
-    std::int32_t unk04;         // +0x004
+    std::int32_t rank;          // +0x004 PlayerInfo::rank
     char name[0x100];           // +0x008 the player's name (assigned up to its first zero); SaveGame
                                 //        strcpys it, the bytes after its zero are heap leftovers
-    std::int32_t fields[11];    // +0x108 -> PlayerInfo +0x18..+0x40
+    std::int32_t fields[11];    // +0x108 -> PlayerInfo +0x18..+0x40 (PlayerStatistics)
 };
 static_assert(offsetof(SavedPlayerInfo, fields) == 0x108);
 static_assert(sizeof(SavedPlayerInfo) == 0x134);
@@ -99,12 +99,12 @@ struct SaveGeneralChunk {       // chunk 1
     std::uint32_t last_drawn_tick;    // +0x30 g_lastDrawnTick
     std::uint32_t game_tick;          // +0x34 g_gameTick
     SavedPlayerInfo players[20];      // +0x38 g_playerInfo
-    std::uint32_t active_players;     // +0x1848 g_strengthDivisor (the number of active players)
+    std::uint32_t active_players;     // +0x1848 g_activePlayerCount (the number of active players)
     std::int32_t game_outcome;        // +0x184c g_gameOutcome
     std::int32_t mission_minus_one;   // +0x1850 g_campaignMission - 1
     std::int32_t tutorial_wait;            // +0x1854
     std::int32_t tutorial_step;            // +0x1858
-    std::uint32_t presence_max_player;  // +0x185c
+    std::uint32_t warmap_max_player;  // +0x185c
 };
 static_assert(offsetof(SaveGeneralChunk, camera_x) == 0x10);
 static_assert(offsetof(SaveGeneralChunk, map_size) == 0x18);
@@ -113,7 +113,7 @@ static_assert(offsetof(SaveGeneralChunk, counter_110a57c) == 0x24);
 static_assert(offsetof(SaveGeneralChunk, last_drawn_tick) == 0x30);
 static_assert(offsetof(SaveGeneralChunk, players) == 0x38);
 static_assert(offsetof(SaveGeneralChunk, active_players) == 0x1848);
-static_assert(offsetof(SaveGeneralChunk, presence_max_player) == 0x185c);
+static_assert(offsetof(SaveGeneralChunk, warmap_max_player) == 0x185c);
 static_assert(sizeof(SaveGeneralChunk) == 0x1860);
 
 // Chunks 2/0 and 2/1: a ring's read and write index, then the ring's
@@ -176,17 +176,17 @@ static_assert(offsetof(SaveTableChunk, records) == 0x0c);
 
 struct SaveDiggerTabChunk {           // chunk 10
     ChunkHeader header;
-    std::uint8_t footprint_scratch[2][31 * 31];  // +0x08
+    std::uint8_t digger_footprints[2][31 * 31];  // +0x08
     std::uint8_t site_cache[0x8ceb0];            // +0x78a
 };
 static_assert(offsetof(SaveDiggerTabChunk, site_cache) == 0x78a);
 
 struct SaveActiveSettlersChunk {      // chunk 12
     ChunkHeader header;
-    std::uint16_t player_lists[20][10][100];     // +0x08
-    std::int32_t player_list_lengths[20][10];    // +0x9c48
+    std::uint16_t active_settlers[20][10][100];     // +0x08
+    std::int32_t active_settler_counts[20][10];    // +0x9c48
 };
-static_assert(offsetof(SaveActiveSettlersChunk, player_list_lengths) == 0x9c48);
+static_assert(offsetof(SaveActiveSettlersChunk, active_settler_counts) == 0x9c48);
 
 struct SaveMessagesChunk {            // chunk 15
     ChunkHeader header;
@@ -197,10 +197,10 @@ static_assert(offsetof(SaveMessagesChunk, notification_timers) == 0x12c8);
 
 struct SaveWarMapChunk {              // chunk 16
     ChunkHeader header;
-    std::uint8_t presence_a[0xb400];  // +0x08
-    std::uint8_t presence_b[0xb400];  // +0xb408
+    std::uint8_t warmap_a[0xb400];  // +0x08
+    std::uint8_t warmap_b[0xb400];  // +0xb408
 };
-static_assert(offsetof(SaveWarMapChunk, presence_b) == 0xb408);
+static_assert(offsetof(SaveWarMapChunk, warmap_b) == 0xb408);
 
 struct SaveObjectiveChunk {           // chunk 0x1d
     ChunkHeader header;

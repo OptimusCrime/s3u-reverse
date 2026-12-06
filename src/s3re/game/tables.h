@@ -172,7 +172,7 @@ inline constexpr GameGlobal<const std::int32_t[8]> g_table658adc{0x658adc};
 inline constexpr GameGlobal<const std::int32_t[4]> g_table659654{0x659654};
 // int32 per index (20 in every entry of the image); ExecuteCommands
 // (0x5389f4) and campaign mission 51 of CheckGameEnd (entry 0) pass entry + 1
-// as the second value of the second effect record (AllocTable36700Record);
+// as the second value of the second effect record (AddTimer);
 // meaning still to be named.
 inline constexpr GameGlobal<const std::int32_t[]> g_table658ee4{0x658ee4};
 
@@ -493,7 +493,7 @@ inline constexpr GameGlobal<const TutorialStep[]> g_tutorialSteps{0x72faf0};
 // The goods of the settler menu's history chart grid (page 4), indexed by
 // world chart_selection (1 + cell; index 0 is 0); signed bytes. The
 // grid's seventh column/row indexes read on past the 34 goods. Passed as
-// the "type" of BuildingTypeAllowedForRace 0x4ffd60 (so its types are
+// the "type" of GoodAllowedForRace 0x4ffd60 (so its types are
 // goods). ProcessEvents 0x52e155.
 inline constexpr GameGlobal<const std::int8_t[]> g_chartGoods{0x65a117};
 // (end of the part)
@@ -532,7 +532,7 @@ inline constexpr GameGlobal<const std::uint32_t[6]> g_mouseDataFormat{0x62ef60};
 // --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the
-// player's goods, the area's settings and BuildingTypeAllowedForRace per
+// player's goods, the area's settings and GoodAllowedForRace per
 // entry; entry chart_selection - 1 is the chart's good.
 inline constexpr GameGlobal<const std::int8_t[]> g_panelGoods{0x658d1c};
 // Per good its position in g_panelGoods + 1 (signed bytes; starts at

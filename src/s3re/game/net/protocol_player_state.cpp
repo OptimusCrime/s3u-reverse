@@ -127,10 +127,17 @@ constexpr std::uintptr_t kMemoryBlockAssign = 0x00600e80;
 constexpr std::uintptr_t kGenericDestroy = 0x00602190;
 constexpr std::uintptr_t kCloseConnectionConstruct = 0x00603b40;  // Lobby::CLMCloseConnection()
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;     // Win32::ThrowAssertmentFailed
-constexpr std::int32_t kStateCloseFrom3 = 3;  // Close: 3 -> 5 (the states' meanings are not known yet)
-constexpr std::int32_t kStateCloseFrom4 = 4;      // Close: 4 -> 6
-constexpr std::int32_t kStateClosedFrom3 = 5;
-constexpr std::int32_t kStateClosedFrom4 = 6;
+// The protocol states (+0x278; wip/b1-part3, named from the writes and the
+// check texts "(state == iStateOpen) || (state == iStateCloseMe)"):
+// 0 idle, 1 opening (our CLMOpenConnection sent), 2 answered (an incoming
+// open answered, its acknowledgement awaited), 3 open (iStateOpen; also
+// after a refusing Answer), 4 closed by the peer (its CLMCloseConnection
+// arrived while open), 5 close me (iStateCloseMe: our Close sent while
+// open), 6 closed (both sides), 7 timed out, 8 SetClosed.
+constexpr std::int32_t kStateOpen = 3;          // iStateOpen; Close: 3 -> 5
+constexpr std::int32_t kStateClosedByPeer = 4;  // Close: 4 -> 6
+constexpr std::int32_t kStateCloseMe = 5;       // iStateCloseMe
+constexpr std::int32_t kStateClosed = 6;
 constexpr std::int32_t kInvalidStateLine = 1010;   // protocol.cpp
 constexpr std::uintptr_t kAnswer = 0x006045c0;                 // CPlayerProtocol::Answer (ours)
 constexpr std::uintptr_t kReparseErrorConstruct = 0x00600a90;  // Lobby::priv::CReparseError(const string&, bool)
@@ -158,8 +165,7 @@ constexpr std::uint32_t kDefaultTimeout = 60000;  // ms
 constexpr int kRandomIdRange = 255;
 constexpr std::int32_t kStateIdle = 0;
 constexpr std::int32_t kStateOpening = 1;          // only the opening message is taken
-constexpr std::int32_t kStateAccepted = 2;         // (Answer: accepted)
-constexpr std::int32_t kStateRefused = 3;          // (Answer: refused)
+constexpr std::int32_t kStateAnswered = 2;         // (Answer: accepted; the acknowledgement awaited)
 constexpr std::uint32_t kOpeningId = 1;
 constexpr std::uint32_t kNodeKeyOffset = 0x28;     // a dictionary node's key lies before it
 constexpr std::size_t kDictHeadOffset = 0x70;
@@ -336,7 +342,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Open(void* self, void* /*edx*/) {
 // connection" message and moves to the matching closed state.
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* /*edx*/) {
     PlayerState* const p = static_cast<PlayerState*>(self);
-    if (p->state != kStateCloseFrom3 && p->state != kStateCloseFrom4) {
+    if (p->state != kStateOpen && p->state != kStateClosedByPeer) {
         return static_cast<std::uint32_t>(p->state);
     }
     std::uint32_t message[5];  // Lobby::CLMCloseConnection (a CLMGeneric)
@@ -344,10 +350,10 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void* /*edx*/) 
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     Call(kGenericDestroy, Address(message));
     const std::int32_t state = p->state;
-    if (state == kStateCloseFrom3) {
-        p->state = kStateClosedFrom3;
-    } else if (state == kStateCloseFrom4) {
-        p->state = kStateClosedFrom4;
+    if (state == kStateOpen) {
+        p->state = kStateCloseMe;
+    } else if (state == kStateClosedByPeer) {
+        p->state = kStateClosed;
         p->closeRequested = 0;
     } else {
         using ThrowFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
@@ -384,7 +390,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self
         if (flagByte == 0) {
             return 0;
         }
-        p->state = kStateRefused;
+        p->state = kStateOpen;
         p->unk2a4 = value;
         return value;
     }
@@ -436,12 +442,12 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(void* self
 // side asked to close is finished.
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(void* self, void* /*edx*/) {
     PlayerState* const p = static_cast<PlayerState*>(self);
-    if (p->state != kStateCloseFrom3 && p->state != kStateClosedFrom3) {
+    if (p->state != kStateOpen && p->state != kStateCloseMe) {
         protocol::CheckFailed(texts::kStateOpenOrCloseMe, kStateOpenCheckLine);
     }
-    if (p->state == kStateCloseFrom3) {
+    if (p->state == kStateOpen) {
         Call(kCheckIdle, Address(self));
-        p->state = kStateCloseFrom4;
+        p->state = kStateClosedByPeer;
         using NotifyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c);
         const auto* vtable = reinterpret_cast<const NotifyFn*>(static_cast<std::uintptr_t>(
@@ -449,9 +455,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(void* sel
         return vtable[kConnectionNotifySlot](p->connection, nullptr, p->blockArg280, 0, 0);
     }
     const std::int32_t state = p->state;
-    if (state == kStateClosedFrom3) {
+    if (state == kStateCloseMe) {
         p->closeRequested = 0;
-        p->state = kStateClosedFrom4;
+        p->state = kStateClosed;
     }
     return static_cast<std::uint32_t>(state);
 }
@@ -468,7 +474,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* /*edx*/,
     const auto accepted = static_cast<std::uint8_t>(accept);
     p->unk29c = accepted;
     if (accepted == 0) {
-        p->state = kStateRefused;
+        p->state = kStateOpen;
         return reset & ~0xFFu;
     }
     p->unk2a4 = value;
@@ -476,7 +482,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Answer(void* self, void* /*edx*/,
     const std::uint32_t built = Call(kOpenConnectionConstruct, Address(message), p->randomId);
     InsertMessage(&p->sendQueue, static_cast<std::int32_t>(p->sendQueue.length), built);
     const std::uint32_t result = Call(kGenericDestroy, Address(message));
-    p->state = kStateAccepted;
+    p->state = kStateAnswered;
     return result;
 }
 
@@ -776,13 +782,13 @@ void Setup(test::Rng& rng, const Op& op) {
     }
     if (std::strcmp(op.name, "ReceivedClose") == 0) {
         if (rng.Chance(5, 6)) {
-            p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateClosedFrom3;
+            p->state = rng.Chance(1, 2) ? kStateOpen : kStateCloseMe;
         }
         p->connection = SceneAt(0xe00);
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {
-        p->state = rng.Chance(1, 2) ? kStateCloseFrom3 : kStateCloseFrom4;
+        p->state = rng.Chance(1, 2) ? kStateOpen : kStateClosedByPeer;
     }
     if (std::strcmp(op.name, "Open") == 0 || std::strcmp(op.name, "Answer") == 0 ||
         std::strcmp(op.name, "Close") == 0) {

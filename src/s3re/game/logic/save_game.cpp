@@ -237,16 +237,16 @@ void WriteGeneral(CGameData* world, CMapFile* file) {
         const PlayerInfo& info = g_playerInfo[i];
         fileformats::SavedPlayerInfo& saved = general->players[i];
         saved.unk00 = info.unk00;
-        saved.unk04 = info.unk04;
+        saved.rank = info.rank;
         CopyText(saved.name, msvc6::detail::CStr(&info.name));
-        std::memcpy(saved.fields, info.fields, sizeof(saved.fields));
+        std::memcpy(saved.fields, info.stats.words(), sizeof(saved.fields));
     }
-    general->active_players = g_strengthDivisor;
+    general->active_players = g_activePlayerCount;
     general->game_outcome = g_gameOutcome;
     general->mission_minus_one = g_campaignMission - 1;
     general->tutorial_wait = world->tutorial_wait;
     general->tutorial_step = world->tutorial_step;
-    general->presence_max_player = world->presence_max_player;
+    general->warmap_max_player = world->warmap_max_player;
     WriteChunk(file, SaveChunk::General, general);
     FreeChunk(general);
 }
@@ -326,10 +326,10 @@ void WriteDiggerTab(CGameData* world, CMapFile* file) {
     auto* digger = NewChunk<fileformats::SaveDiggerTabChunk>(sizeof(fileformats::SaveDiggerTabChunk),
                                                              texts::kSaveLabelDiggerTab, kLineDiggerTab);
     SetHeader(digger->header, SaveChunk::DiggerTab, 0, sizeof(fileformats::SaveDiggerTabChunk));
-    static_assert(sizeof(digger->footprint_scratch) == sizeof(world->footprint_scratch));
+    static_assert(sizeof(digger->digger_footprints) == sizeof(world->digger_footprints));
     static_assert(sizeof(digger->site_cache) == sizeof(world->site_cache));
-    std::memcpy(digger->footprint_scratch[0], world->footprint_scratch[0], sizeof(digger->footprint_scratch[0]));
-    std::memcpy(digger->footprint_scratch[1], world->footprint_scratch[1], sizeof(digger->footprint_scratch[1]));
+    std::memcpy(digger->digger_footprints[0], world->digger_footprints[0], sizeof(digger->digger_footprints[0]));
+    std::memcpy(digger->digger_footprints[1], world->digger_footprints[1], sizeof(digger->digger_footprints[1]));
     std::memcpy(digger->site_cache, world->site_cache, sizeof(digger->site_cache));
     WriteChunk(file, SaveChunk::DiggerTab, digger);
     FreeChunk(digger);
@@ -340,10 +340,10 @@ void WriteActiveSettlers(CGameData* world, CMapFile* file) {
     auto* lists = NewChunk<fileformats::SaveActiveSettlersChunk>(sizeof(fileformats::SaveActiveSettlersChunk),
                                                                  texts::kSaveLabelActiveSettlers, kLineActiveSettlers);
     SetHeader(lists->header, SaveChunk::ActiveSettlers, 0, sizeof(fileformats::SaveActiveSettlersChunk));
-    static_assert(sizeof(lists->player_lists) == sizeof(world->player_lists));
-    static_assert(sizeof(lists->player_list_lengths) == sizeof(world->player_list_lengths));
-    std::memcpy(lists->player_lists, world->player_lists, sizeof(lists->player_lists));
-    std::memcpy(lists->player_list_lengths, world->player_list_lengths, sizeof(lists->player_list_lengths));
+    static_assert(sizeof(lists->active_settlers) == sizeof(world->active_settlers));
+    static_assert(sizeof(lists->active_settler_counts) == sizeof(world->active_settler_counts));
+    std::memcpy(lists->active_settlers, world->active_settlers, sizeof(lists->active_settlers));
+    std::memcpy(lists->active_settler_counts, world->active_settler_counts, sizeof(lists->active_settler_counts));
     WriteChunk(file, SaveChunk::ActiveSettlers, lists);
     FreeChunk(lists);
 }
@@ -366,10 +366,10 @@ void WriteWarMap(CGameData* world, CMapFile* file) {
     auto* warMap = NewChunk<fileformats::SaveWarMapChunk>(sizeof(fileformats::SaveWarMapChunk),
                                                           texts::kSaveLabelWarMap, kLineWarMap);
     SetHeader(warMap->header, SaveChunk::WarMap, 0, sizeof(fileformats::SaveWarMapChunk));
-    static_assert(sizeof(warMap->presence_a) == sizeof(world->presence_a));
-    static_assert(sizeof(warMap->presence_b) == sizeof(world->presence_b));
-    std::memcpy(warMap->presence_a, world->presence_a, sizeof(warMap->presence_a));
-    std::memcpy(warMap->presence_b, world->presence_b, sizeof(warMap->presence_b));
+    static_assert(sizeof(warMap->warmap_a) == sizeof(world->warmap_a));
+    static_assert(sizeof(warMap->warmap_b) == sizeof(world->warmap_b));
+    std::memcpy(warMap->warmap_a, world->warmap_a, sizeof(warMap->warmap_a));
+    std::memcpy(warMap->warmap_b, world->warmap_b, sizeof(warMap->warmap_b));
     WriteChunk(file, SaveChunk::WarMap, warMap);
     FreeChunk(warMap);
 }
@@ -453,7 +453,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     WriteChunkData(file, SaveChunk::Minimap, 0, sizeof(world->minimap), world->minimap);
     WriteActiveSettlers(world, file);
     WriteTable(file, SaveChunk::Trade, world->trade_high_water, world->trades, texts::kSaveLabelTrade, kLineTrade);
-    WriteTable(file, SaveChunk::Timer, world->effects_high_water, world->effects, texts::kSaveLabelTimer, kLineTimer);
+    WriteTable(file, SaveChunk::Timer, world->timer_high_water, world->timers, texts::kSaveLabelTimer, kLineTimer);
     WriteMessages(world, file);
     WriteWarMap(world, file);
     // 0x50a9de..0x50a9ff: the computer players' state.

@@ -47,7 +47,7 @@
 // Status of LoadSaveGame: verified (in-process test on every savegame and
 // synthetic ones; emulator spec, every live block, wip/logic-r4).
 //
-// GameConfig::RandomRaceAmazons (0x00413bd0; on g_config 0x7a7af0): () -> AL
+// GameConfig::HasAmazons (0x00413bd0; on g_config 0x7a7af0): () -> AL
 //   = +0x158 (whether the Amazons are installed; the -map start passes it as
 //   NewGame's argument 11).
 //
@@ -359,8 +359,8 @@ using ConfigFlagFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* ed
 
 std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void* edx, const msvc6::String* path,
                                                    std::uint32_t multiplayer);
-// GameConfig::RandomRaceAmazons 0x413bd0 is hooked in framework/game_config.cpp.
-std::uint32_t __fastcall GameConfig_RandomRaceAmazons(const GameConfig* self, void* edx);
+// GameConfig::HasAmazons 0x413bd0 is hooked in framework/game_config.cpp.
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void* edx);
 using SettingsFlagFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void* edx);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void* edx);

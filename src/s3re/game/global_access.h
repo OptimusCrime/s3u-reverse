@@ -14,7 +14,7 @@
 //   inline constexpr GameGlobal<std::uint32_t> g_gameTick{0x7dfd48};
 //
 // and are used like variables: `g_gameTick & 0x3f`, `g_gameTick = 0`,
-// `g_settlerTypeClass[type]`, `g_aiWorld->tiles`, `&g_playerTallies`.
+// `g_settlerTypeClass[type]`, `g_aiWorld->tiles`, `&g_playerInfo`.
 // The object only holds the address and is constant-initialized (no
 // dynamic initializer), so it works in code the emulator runs, which
 // never runs the DLL's startup code.

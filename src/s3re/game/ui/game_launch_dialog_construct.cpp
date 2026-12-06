@@ -28,10 +28,10 @@
 //   twelve functors {vtable, this, member, 0, 0}: CDefaultFunctor 0x6581c0
 //     +0xbd8 OnCancel 0x48c550, +0xbf0 OnStartGame 0x48c590, +0xc08 OnWarp
 //     0x48c820, +0xc20 OnIdle 0x48e180; CListViewFunctor 0x6581b8 +0xc38
-//     0x48d930, +0xc50 OnChatCell 0x48d620, +0xc68 OnRemovePlayerCell
-//     0x48c8b0, +0xc80 OnCloseSlotCell 0x48cfd0, +0xc98 0x48d9e0;
-//     CDefaultFunctor +0xcb0 0x48ddf0, +0xcc8 0x48c530 (byte +0xcd = 1),
-//     +0xce0 0x48c540 (byte +0xcd = 0);
+//     OnReadyCell 0x48d930, +0xc50 OnChatCell 0x48d620, +0xc68 OnRemovePlayerCell
+//     0x48c8b0, +0xc80 OnCloseSlotCell 0x48cfd0, +0xc98 OnTeamCell 0x48d9e0;
+//     CDefaultFunctor +0xcb0 OnRaceButton 0x48ddf0, +0xcc8 OnHoverOn 0x48c530 (byte +0xcd = 1),
+//     +0xce0 OnHoverOff 0x48c540 (byte +0xcd = 0);
 //   the vtables (+0 0x6581b0, +0x38 0x6581a4, element 0x658120), vtordisp
 //     displacement - 0xcf8; the list's element slot 6 (+0x18) with 1;
 //   the columns: AddColumnWithTextId 0x423d30 (0x900f5, 0, 120, 32, 0);
@@ -121,11 +121,11 @@ constexpr std::uint32_t kOnCancel = 0x0048c550;
 constexpr std::uint32_t kOnStartGame = 0x0048c590;
 constexpr std::uint32_t kOnWarp = 0x0048c820;
 constexpr std::uint32_t kOnIdle = 0x0048e180;
-constexpr std::uint32_t kOnListCell = 0x0048d930;
+constexpr std::uint32_t kOnReadyCell = 0x0048d930;
 constexpr std::uint32_t kOnChatCell = 0x0048d620;
 constexpr std::uint32_t kOnRemovePlayerCell = 0x0048c8b0;
 constexpr std::uint32_t kOnCloseSlotCell = 0x0048cfd0;
-constexpr std::uint32_t kOnReadyCell = 0x0048d9e0;
+constexpr std::uint32_t kOnTeamCell = 0x0048d9e0;
 constexpr std::uint32_t kOnRaceButton = 0x0048ddf0;
 constexpr std::uint32_t kOnHoverOn = 0x0048c530;   // byte +0xcd = 1
 constexpr std::uint32_t kOnHoverOff = 0x0048c540;  // byte +0xcd = 0
@@ -153,11 +153,11 @@ constexpr std::size_t kFunctorCancel = 0xbd8;
 constexpr std::size_t kFunctorStart = 0xbf0;
 constexpr std::size_t kFunctorWarp = 0xc08;
 constexpr std::size_t kFunctorIdle = 0xc20;
-constexpr std::size_t kFunctorListCell = 0xc38;
+constexpr std::size_t kFunctorReady = 0xc38;
 constexpr std::size_t kFunctorChat = 0xc50;
 constexpr std::size_t kFunctorRemove = 0xc68;
 constexpr std::size_t kFunctorClose = 0xc80;
-constexpr std::size_t kFunctorReady = 0xc98;
+constexpr std::size_t kFunctorTeam = 0xc98;
 constexpr std::size_t kFunctorRace = 0xcb0;
 constexpr std::size_t kFunctorHoverOn = 0xcc8;
 constexpr std::size_t kFunctorHoverOff = 0xce0;
@@ -367,11 +367,11 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
         StoreFunctor(self, kFunctorStart, vtables::kGameLaunchDefaultFunctor, kOnStartGame);
         StoreFunctor(self, kFunctorWarp, vtables::kGameLaunchDefaultFunctor, kOnWarp);
         StoreFunctor(self, kFunctorIdle, vtables::kGameLaunchDefaultFunctor, kOnIdle);
-        StoreFunctor(self, kFunctorListCell, vtables::kGameLaunchListViewFunctor, kOnListCell);
+        StoreFunctor(self, kFunctorReady, vtables::kGameLaunchListViewFunctor, kOnReadyCell);
         StoreFunctor(self, kFunctorChat, vtables::kGameLaunchListViewFunctor, kOnChatCell);
         StoreFunctor(self, kFunctorRemove, vtables::kGameLaunchListViewFunctor, kOnRemovePlayerCell);
         StoreFunctor(self, kFunctorClose, vtables::kGameLaunchListViewFunctor, kOnCloseSlotCell);
-        StoreFunctor(self, kFunctorReady, vtables::kGameLaunchListViewFunctor, kOnReadyCell);
+        StoreFunctor(self, kFunctorTeam, vtables::kGameLaunchListViewFunctor, kOnTeamCell);
         StoreFunctor(self, kFunctorRace, vtables::kGameLaunchDefaultFunctor, kOnRaceButton);
         StoreFunctor(self, kFunctorHoverOn, vtables::kGameLaunchDefaultFunctor, kOnHoverOn);
         StoreFunctor(self, kFunctorHoverOff, vtables::kGameLaunchDefaultFunctor, kOnHoverOff);
@@ -389,7 +389,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             CallThis(kAddColumn, list, 0, 60, 32, 0);
         }
         CallThis(kAddColumnWithTextId, list, 0x900f6, 0, 80, 32, 0);
-        CallThis(kAddColumn, list, 3, 24, 0, inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorReady));
+        CallThis(kAddColumn, list, 3, 24, 0, inLobbyNow() ? 0u : static_cast<std::uint32_t>(self + kFunctorTeam));
         CallThis(kSetColumnTooltip, list, 3, 0x900f8);
         CallThis(kAddColumn, list, 5, 24, 0, 0);
         CallThis(kSetColumnTooltip, list, 4, 0x900f9);
@@ -399,7 +399,7 @@ std::uintptr_t __fastcall CGameLaunchDialog_Construct(std::uintptr_t self, void*
             CallThis(kAddColumnWithTextId, list, 0x900f7, 2, 380, 0, self + kFunctorChat);
         }
         if (!inLobbyNow()) {
-            CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorListCell);
+            CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorReady);
             CallThis(kSetColumnTooltip, list, 6, 0x900fa);
             if (static_cast<std::uint8_t>(CallThis(kIsHost, g_gameSettings.address())) != 0) {
                 CallThis(kAddColumn, list, 3, 24, 0, self + kFunctorRemove);

@@ -198,7 +198,7 @@ std::uint32_t __stdcall TileDistance(std::uint32_t x0, std::uint32_t y0, std::ui
                                      std::uint32_t y1);
 
 // world_tables.cpp
-std::uint32_t __fastcall CGameData_AllocTable36700Record(CGameData* world, void* edx, std::uint32_t a0,
+std::uint32_t __fastcall CGameData_AddTimer(CGameData* world, void* edx, std::uint32_t a0,
                                                          std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
                                                          std::uint32_t a4, std::uint32_t a5, std::uint32_t a6,
                                                          std::uint32_t a7, std::uint32_t a8, std::uint32_t a9);

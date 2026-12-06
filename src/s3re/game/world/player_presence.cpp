@@ -28,8 +28,8 @@ namespace s3re::game {
 
 namespace {
 
-// presence_a[bx][by]: 48 blocks per row of 0x300 tiles.
-static_assert(sizeof(CGameData::presence_a[0]) == 960);
+// warmap_a[bx][by]: 48 blocks per row of 0x300 tiles.
+static_assert(sizeof(CGameData::warmap_a[0]) == 960);
 
 }  // namespace
 
@@ -54,10 +54,10 @@ std::uint32_t __fastcall CGameData_IsOtherPlayerNear(CGameData* world, void*, st
     // the same answer.
     for (std::uint32_t by = y0 >> 4; by <= y1 >> 4; ++by) {
         for (std::uint32_t bx = x0 >> 4; bx <= x1 >> 4; ++bx) {
-            // index runs up to presence_max_player (re-read each step), which
+            // index runs up to warmap_max_player (re-read each step), which
             // may lie past the block's 20 bytes; the original reads on.
-            const std::uint8_t* block = world->presence_a[bx][by].player;
-            for (std::uint32_t index = 0; index <= world->presence_max_player; ++index) {
+            const std::uint8_t* block = world->warmap_a[bx][by].player;
+            for (std::uint32_t index = 0; index <= world->warmap_max_player; ++index) {
                 if (index != own && block[index] != 0) {
                     return 1;
                 }
@@ -98,14 +98,14 @@ void CompareIsOtherPlayerNear(test::Context& ctx, NearFn candidate, int cases) {
         const std::uint32_t size = ctx.rng().Chance(1, 2) ? 384 : 16 + ctx.rng().Below(368);
         worlds.Both([&](CGameData* w) { w->map_size = size; });
         const std::uint32_t players = ctx.rng().Below(20);
-        worlds.Both([&](CGameData* w) { w->presence_max_player = players; });
+        worlds.Both([&](CGameData* w) { w->warmap_max_player = players; });
         // Sparse presence: mostly zero bytes, a few players here and there.
         const std::uint32_t density = ctx.rng().Below(64);
         for (std::uint32_t bx = 0; bx < 26; ++bx) {
             for (std::uint32_t by = 0; by < 26; ++by) {
                 for (std::uint32_t index = 0; index < 20; ++index) {
                     const auto value = static_cast<std::uint8_t>(ctx.rng().Below(1024) < density ? 1 : 0);
-                    worlds.Both([&](CGameData* w) { w->presence_a[bx][by].player[index] = value; });
+                    worlds.Both([&](CGameData* w) { w->warmap_a[bx][by].player[index] = value; });
                 }
             }
         }

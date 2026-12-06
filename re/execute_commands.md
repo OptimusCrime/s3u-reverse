@@ -131,7 +131,7 @@ id occurs in `recordings/*.s3rec` (fun8 / random768 / scripted).
 |----|------|---------|--------------|---------|------------|
 | 0x01 | PlaceBuilding | 0x535aa4 | unless campaign mission 0x42: the player needs a finished tower/castle (0x0f/0x10/0x12) with a garrison; CheckBuildingSite(x, y, type, player, 1); if local and selection mode 1 with params: NextSearchGeneration | CheckBuildingSite, NextSearchGeneration (verified) | 94 / 18 / 14 |
 | 0x02 | ScrollCamera | 0x535bea | camera_x/y += two signed 32-bit values, ClampCamera, redraw = 0 (UI state in the world) | ClampCamera (verified) | - |
-| 0x03 | SetSettlerGroup | 0x535cb0 | player_lists[player][group] = up to n settler words, length (0 clears) | - | 18 / - / - |
+| 0x03 | SetSettlerGroup | 0x535cb0 | active_settlers[player][group] = up to n settler words, length (0 clears) | - | 18 / - / - |
 | 0x04 | SetBuildingWorking | 0x536fbf | owner check; request_flags bit 0 = value; off: site -> ClearBuildingFlag02/04/10/08 + RecallSiteCarriers, finished -> RecallBuildingCarriers; UI refresh | **RecallSiteCarriers, RecallBuildingCarriers (new)**, ClearBuildingFlag* (verified) | 126 / - / - |
 | 0x05 | SetWorkArea | 0x5370b4 | for building types 2, 0x1e, 0x0e, 0x19, 0x24, 0x18, 5, 3, 0x33 within distance 60 and the same tile area: work tile (+0x30/+0x32, or +0x0e/+0x14 of a site); clears the worker's +0x10; overlay (DrawWorkAreaOverlay) when selected | TileDistance, DrawWorkAreaOverlay (verified) | 34 / - / - |
 | 0x06 | DestroyBuilding | 0x53729c | owner check; a finished big temple (0x29, 0x2b, 0x2d, 0x37) sets bit 0 of Player +0x8; CrushBuilding; if it failed for the local player: a text (CGraphicsData::TextAddress 0x8018e, sprintf, std::string, 0x60b840, ShowMessage 0x51e440); clears the selection | CrushBuilding (verified), UI text helpers (not ours) | - |
@@ -146,7 +146,7 @@ id occurs in `recordings/*.s3rec` (fun8 / random768 / scripted).
 | 0x12 | SetTradeRoute | 0x5377cf | harbour 0x21 / marketplace 0x22: route points 1..3 and end (Trade +0x2..+0x10; checks of water body / tile area), clear, orders per good (Trade +0x12.., table 0x659414); DrawBuildingRouteOverlay when selected | NeighbourX/Y, DrawBuildingRouteOverlay (verified) | - |
 | 0x13 | SetWorkshopProduction | 0x53858a | water buildings 0x1f/0x2f/0x30/0x32 and shipyard 0x20: production state (+0x1f, by race) or stop (ReleaseBuildingExtraTiles) | ReleaseBuildingExtraTiles (verified) | - |
 | 0x14 | SetShipyardDock | 0x538e45 | finished idle shipyard of the player: BlockBuildingLine, PlaceDockLine(b, x, y) | BlockBuildingLine (verified), **PlaceDockLine (new)** | - |
-| 0x15 | CastSpell | 0x53888e | a priest (type 0x24) of the player with enough mana: within range (table 0x658de4): AllocTable36700Record twice ("Godly Event ... happened at") | TileDistance, AllocTable36700Record (verified) | - |
+| 0x15 | CastSpell | 0x53888e | a priest (type 0x24) of the player with enough mana: within range (table 0x658de4): AddTimer twice ("Godly Event ... happened at") | TileDistance, AddTimer (verified) | - |
 | 0x16 | UnloadShip | 0x538bd3 | ferry (type 0x2c) on water with passengers: first shore tile in 6 directions (8 steps); passengers placed there (PlaceSettlerNear) | NeighbourX/Y, PlaceSettlerNear (verified) | - |
 | 0x17 | SetHarbourDock | 0x538f19 | as 0x14 for a harbour (0x21) | as 0x14 | - |
 | 0x18 | PromoteSoldiers | 0x538fed | kind 1..3 (+0x80: set mana_total to the cost first): if mana_total >= cost and the level rule allows: level+1, mana_total -= cost, SetPromotionCost | **SetPromotionCost (new)** | - |
@@ -177,7 +177,7 @@ Verified before this session: CheckBuildingSite, NextSearchGeneration,
 ClampCamera, ClearBuildingFlag02/04/08/10, SetBuildingFlag02/04/08/10,
 CrushBuilding, BlockBuildingLine, ReleaseBuildingExtraTiles,
 TileDistance, NeighbourX/Y, SetSettlerTarget, PlaceSettlerNear,
-ResetSettlerToIdle, IsOnMap, AllocTable36700Record,
+ResetSettlerToIdle, IsOnMap, AddTimer,
 ClearAreaGoodsSettings1D2, DrawBuildingRouteOverlay, DrawWorkAreaOverlay,
 RemoveSettlerFromGroups, UpdateGroupMenu, CGraphicsData::TextAddress, the
 std::string functions, Win32::ThrowOutOfMemory, MessageQueue::Push/Pop

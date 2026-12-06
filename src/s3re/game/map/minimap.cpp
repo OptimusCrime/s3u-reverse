@@ -36,6 +36,7 @@
 
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -178,7 +179,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
                     return;
                 }
                 const Settler& s = world->settlers[tile.settler];
-                const bool hidden = s.art == 0x17 && (s.flags & 0x10) == 0;
+                const bool hidden = TypeOf(s) == SettlerType::Thief && (s.flags & 0x10) == 0;
                 if (settlers != 2) {
                     if (g_settlerTypeClass[s.art] == 0) {
                         return;
@@ -341,7 +342,7 @@ void SetUpTiles(test::Context& ctx, test::WorldPair& worlds, U size) {
     for (U p = 0; p < 21; ++p) {
         w->players[p].team = static_cast<std::int32_t>(rng.Below(3));
     }
-    const U span = size + 4 < 0x300 ? size + 4 : 0x300;
+    const U span = size + 4 < layout::kMapRowTiles ? size + 4 : layout::kMapRowTiles;
     for (U x = 0; x < span; ++x) {
         for (U y = 0; y < span; ++y) {
             Tile& t = w->tiles[x][y];

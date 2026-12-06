@@ -844,9 +844,9 @@ void Mission51(Check& m) {
                 }
             }
             if (created) {
-                CGameData_AllocTable36700Record(m.World(), nullptr, 1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
+                CGameData_AddTimer(m.World(), nullptr, 1, 1, 1, 207, 358, mage, 1, 0, 0, 0);
                 const auto kind = static_cast<std::uint32_t>(g_table658ee4[0] + 1);
-                CGameData_AllocTable36700Record(m.World(), nullptr, 2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
+                CGameData_AddTimer(m.World(), nullptr, 2, kind, 1, 207, 358, mage, 1, 0, 0, 0);
             }
         }
     }
@@ -923,7 +923,7 @@ void Mission55(Check& m) {
         Lose();
         return;
     }
-    if (static_cast<std::uint32_t>(g_playerTallies[0].unk0c) < 500) {
+    if (static_cast<std::uint32_t>(g_playerInfo[0].stats.offerings) < 500) {
         return;
     }
     if (!m.BuildingNear(508, 463, 5, BuildingType::LargePagoda, -1)) {
@@ -1020,7 +1020,7 @@ void Mission64(Check& m) {
         Lose();
         return;
     }
-    if (static_cast<std::uint32_t>(g_playerTallies[m.Local()].unk0c) >= 600) {
+    if (static_cast<std::uint32_t>(g_playerInfo[m.Local()].stats.offerings) >= 600) {
         Win();
     }
 }
@@ -1285,20 +1285,20 @@ constexpr std::uint32_t kTestOffsets = 48;
 struct SavedGlobals {
     SavedGlobals()
         : outcome(g_gameOutcome), mission(g_campaignMission), tick(g_gameTick), disabled(g_worldUpdateDisabled) {
-        std::memcpy(tallies, &g_playerTallies, sizeof(tallies));
+        std::memcpy(tallies, &g_playerInfo[0].stats.meals, sizeof(tallies));
     }
     ~SavedGlobals() {
         g_gameOutcome = outcome;
         g_campaignMission = mission;
         g_gameTick = tick;
         g_worldUpdateDisabled = disabled;
-        std::memcpy(&g_playerTallies, tallies, sizeof(tallies));
+        std::memcpy(&g_playerInfo[0].stats.meals, tallies, sizeof(tallies));
     }
     std::int32_t outcome;
     std::int32_t mission;
     std::uint32_t tick;
     std::uint8_t disabled;
-    PlayerTally tallies[layout::kPlayers];
+    std::uint8_t tallies[sizeof(PlayerInfo) * layout::kPlayers];  // from +0x2c of the first record
 };
 
 // Places the missions look at (tiles around them get set up per case).
@@ -1367,7 +1367,7 @@ void SetUpGameEndCase(test::Context& ctx, test::WorldPair& worlds, CLogicThread&
     g_gameOutcome = ctx.rng().Chance(1, 20) ? ctx.rng().Range(0, 2) : kUndecided;
     g_worldUpdateDisabled = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
-        g_playerTallies[p].unk0c = ctx.rng().Chance(1, 2) ? static_cast<std::int32_t>(450 + ctx.rng().Below(200))
+        g_playerInfo[p].stats.offerings = ctx.rng().Chance(1, 2) ? static_cast<std::int32_t>(450 + ctx.rng().Below(200))
                                                           : static_cast<std::int32_t>(ctx.rng().Next32());
     }
     const std::uint32_t last = ctx.rng().Chance(1, 10) ? tick - ctx.rng().Below(50) : tick - 50 - ctx.rng().Below(100);

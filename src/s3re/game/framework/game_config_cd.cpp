@@ -715,10 +715,10 @@ std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t
     if (value == kGroupMain || value == kGroupAmazons || value == kGroupGold) {
         bool found = false;
         if (value == kGroupMain) {
-            found = FindInGroup(self, which, {{kCD1, true}, {kCD2, true}, {kMissionCD, self->byte150 != 0},
-                                              {kAmazonsCD, self->random_race_amazons != 0}});
+            found = FindInGroup(self, which, {{kCD1, true}, {kCD2, true}, {kMissionCD, self->has_mission_cd != 0},
+                                              {kAmazonsCD, self->has_amazons != 0}});
         } else if (value == kGroupAmazons) {
-            found = FindInGroup(self, which, {{kCD1, true}, {kAmazonsCD, self->random_race_amazons != 0}});
+            found = FindInGroup(self, which, {{kCD1, true}, {kAmazonsCD, self->has_amazons != 0}});
         } else {
             found = FindInGroup(self, which, {{kGoldCD1, true}, {kGoldCD2, true}});
         }
@@ -820,8 +820,8 @@ int CompareFindCD(test::Context& ctx, FindCDFn fn, int cases) {
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
-        config.byte150 = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
-        config.random_race_amazons = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        config.has_mission_cd = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
+        config.has_amazons = rng.Chance(1, 2) ? 0 : static_cast<std::uint8_t>(1 + rng.Below(255));
         const std::int32_t which = rng.Chance(1, 10) ? static_cast<std::int32_t>(rng.Next32())
                                                      : static_cast<std::int32_t>(rng.Below(11)) - 4;
         const std::uint64_t seed = rng.Next64();

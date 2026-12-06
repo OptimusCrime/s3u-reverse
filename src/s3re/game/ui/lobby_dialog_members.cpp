@@ -27,7 +27,7 @@
 //              CDrawThread::RunModalDialog (0x496cd0) on +0xc8; Close(11 when it
 //              returned 2, else 1); the dialog deleted through its virtual
 //              base's slot 0 (1). The constructor throwing frees the block
-//              (the original's unwind, ours an SEH filter). EAX unused.
+//              (the original's unwind, ours a __finally). EAX unused.
 //
 // CCreatePlayerDialog (constructor 0x43bf90):
 //   0x0043c460 GetTexts (name*, password*) ret 8: the two edit controls' texts
@@ -127,19 +127,20 @@ std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
     return self + vbptr + Field<std::int32_t>(vbtable, 4);
 }
 
-// new's block freed when the constructor throws, while unwinding (after
-// the constructor's own unwinding, as the original's EH state).
+int FreeAndPass(std::uint32_t block) {
+    reinterpret_cast<void(__cdecl*)(std::uint32_t)>(callee::kOperatorDelete)(block);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+
 std::uintptr_t ConstructDownloadDialog(std::uint32_t block, std::uintptr_t self) {
     std::uintptr_t dialog = 0;
-    bool constructed = false;
     __try {
         dialog = CallThis(callee::kDownloadConstruct, block, Field<std::uint32_t>(self, logon_status::kGraphics),
                           Field<std::uint32_t>(self, logon_status::kDrawThread),
                           Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
-        constructed = true;
     } __finally {
-        if (!constructed) {
-            reinterpret_cast<void(__cdecl*)(std::uint32_t)>(callee::kOperatorDelete)(block);
+        if (AbnormalTermination()) {
+            FreeAndPass(block);
         }
     }
     return dialog;

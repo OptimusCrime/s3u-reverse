@@ -337,7 +337,7 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
     const std::int32_t savedMinimap[3] = {g_minimapMode, g_minimapShowBuildings, g_minimapShowSettlers};
     const std::int32_t savedMission = g_campaignMission;
     const std::uint8_t savedCosts = g_showBuildCosts;
-    const std::uint32_t savedDivisor = g_strengthDivisor;
+    const std::uint32_t savedDivisor = g_activePlayerCount;
     std::int32_t savedInputs[8];
     for (int i = 0; i < 4; ++i) {
         savedInputs[i] = g_panelInputGoods[i];
@@ -361,7 +361,7 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
         static constexpr std::int32_t kMissions[] = {0, 55, 67, 3};
         g_campaignMission = kMissions[rng.Below(4)];
         g_showBuildCosts = static_cast<std::uint8_t>(rng.Below(2));
-        g_strengthDivisor = rng.Below(20);
+        g_activePlayerCount = rng.Below(20);
 
         env.list = {};
         env.list.header[7] = static_cast<std::uint8_t>(rng.Below(10));
@@ -424,7 +424,7 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
     g_minimapShowSettlers = savedMinimap[2];
     g_campaignMission = savedMission;
     g_showBuildCosts = savedCosts;
-    g_strengthDivisor = savedDivisor;
+    g_activePlayerCount = savedDivisor;
     for (int i = 0; i < 4; ++i) {
         g_panelInputGoods[i] = savedInputs[i];
         g_panelInputColumns[i] = savedInputs[4 + i];

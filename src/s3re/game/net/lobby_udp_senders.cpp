@@ -63,8 +63,9 @@ std::uint32_t Find(VectorBase* senders, const std::uint32_t* key, std::uint32_t 
     return vtable[kSlotFindWithIndex](senders, nullptr, key, mode, index);
 }
 
-void FreeBlockUnwinding(void* block) {
+int FreeAndPass(void* block) {
     msvc6::GameOperatorDelete(block);
+    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // operator new + the copy constructor (the block freed when it throws).
@@ -74,14 +75,12 @@ std::uint32_t NewCopy(std::uint32_t address) {
         return 0;
     }
     std::uint32_t copy = 0;
-    bool done = false;
     __try {
         using CopyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from);
         copy = reinterpret_cast<CopyFn>(kAddressCopy)(block, nullptr, address);
-        done = true;
     } __finally {
-        if (!done) {
-            FreeBlockUnwinding(block);
+        if (AbnormalTermination()) {
+            FreeAndPass(block);
         }
     }
     return copy;

@@ -99,17 +99,17 @@ void LoadGeneral(CGameData* world, CMapFile* file) {
     PlayerInfo* info = &g_playerInfo[0];
     for (const fileformats::SavedPlayerInfo& saved : general->players) {
         info->unk00 = saved.unk00;
-        info->unk04 = saved.unk04;
+        info->rank = saved.rank;
         reinterpret_cast<AssignTextOrEmptyFn>(kAssignTextOrEmpty)(&info->name, nullptr, saved.name);
-        std::memcpy(info->fields, saved.fields, sizeof(info->fields));
+        std::memcpy(info->stats.words(), saved.fields, sizeof(info->stats));
         ++info;
     }
-    g_strengthDivisor = general->active_players;
+    g_activePlayerCount = general->active_players;
     g_gameOutcome = general->game_outcome;
     g_campaignMission = general->mission_minus_one + 1;
     world->tutorial_wait = general->tutorial_wait;
     world->tutorial_step = general->tutorial_step;
-    world->presence_max_player = general->presence_max_player;
+    world->warmap_max_player = general->warmap_max_player;
     ReleaseChunk(file, SaveChunk::General);
 }
 
@@ -175,10 +175,10 @@ void LoadTable(CMapFile* file, SaveChunk type, std::uint32_t& highWater, Record*
 // 0x5094a7..0x509507: chunk 10, "diggertab".
 void LoadDiggerTab(CGameData* world, CMapFile* file) {
     const auto* digger = GetChunk<fileformats::SaveDiggerTabChunk>(file, SaveChunk::DiggerTab);
-    static_assert(sizeof(digger->footprint_scratch) == sizeof(world->footprint_scratch));
+    static_assert(sizeof(digger->digger_footprints) == sizeof(world->digger_footprints));
     static_assert(sizeof(digger->site_cache) == sizeof(world->site_cache));
-    CopyFrom(world->footprint_scratch[0], digger->footprint_scratch[0], sizeof(digger->footprint_scratch[0]));
-    CopyFrom(world->footprint_scratch[1], digger->footprint_scratch[1], sizeof(digger->footprint_scratch[1]));
+    CopyFrom(world->digger_footprints[0], digger->digger_footprints[0], sizeof(digger->digger_footprints[0]));
+    CopyFrom(world->digger_footprints[1], digger->digger_footprints[1], sizeof(digger->digger_footprints[1]));
     CopyFrom(world->site_cache, digger->site_cache, sizeof(digger->site_cache));
     ReleaseChunk(file, SaveChunk::DiggerTab);
 }
@@ -189,10 +189,10 @@ void LoadMinimapAndLists(CGameData* world, CMapFile* file) {
     CopyFrom(world->minimap, minimap->data, sizeof(world->minimap));
     ReleaseChunk(file, SaveChunk::Minimap);
     const auto* lists = GetChunk<fileformats::SaveActiveSettlersChunk>(file, SaveChunk::ActiveSettlers);
-    static_assert(sizeof(lists->player_lists) == sizeof(world->player_lists));
-    static_assert(sizeof(lists->player_list_lengths) == sizeof(world->player_list_lengths));
-    CopyFrom(world->player_lists, lists->player_lists, sizeof(lists->player_lists));
-    CopyFrom(world->player_list_lengths, lists->player_list_lengths, sizeof(lists->player_list_lengths));
+    static_assert(sizeof(lists->active_settlers) == sizeof(world->active_settlers));
+    static_assert(sizeof(lists->active_settler_counts) == sizeof(world->active_settler_counts));
+    CopyFrom(world->active_settlers, lists->active_settlers, sizeof(lists->active_settlers));
+    CopyFrom(world->active_settler_counts, lists->active_settler_counts, sizeof(lists->active_settler_counts));
     ReleaseChunk(file, SaveChunk::ActiveSettlers);
 }
 
@@ -205,9 +205,9 @@ void LoadMessagesAndWarMap(CGameData* world, CMapFile* file) {
     CopyFrom(world->notification_timers, messages->notification_timers, sizeof(messages->notification_timers));
     ReleaseChunk(file, SaveChunk::Messages);
     const auto* warMap = GetChunk<fileformats::SaveWarMapChunk>(file, SaveChunk::WarMap);
-    static_assert(sizeof(warMap->presence_a) == sizeof(world->presence_a));
-    CopyFrom(world->presence_a, warMap->presence_a, sizeof(warMap->presence_a));
-    CopyFrom(world->presence_b, warMap->presence_b, sizeof(warMap->presence_b));
+    static_assert(sizeof(warMap->warmap_a) == sizeof(world->warmap_a));
+    CopyFrom(world->warmap_a, warMap->warmap_a, sizeof(warMap->warmap_a));
+    CopyFrom(world->warmap_b, warMap->warmap_b, sizeof(warMap->warmap_b));
     ReleaseChunk(file, SaveChunk::WarMap);
 }
 
@@ -316,7 +316,7 @@ void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void* /*edx*/, CMa
     LoadDiggerTab(world, file);
     LoadMinimapAndLists(world, file);
     LoadTable(file, SaveChunk::Trade, world->trade_high_water, world->trades);
-    LoadTable(file, SaveChunk::Timer, world->effects_high_water, world->effects);
+    LoadTable(file, SaveChunk::Timer, world->timer_high_water, world->timers);
     LoadMessagesAndWarMap(world, file);
 
     GameDebugLog(texts::kSavefileVersion, header->version);

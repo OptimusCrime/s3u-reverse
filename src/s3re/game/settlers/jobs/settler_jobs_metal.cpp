@@ -30,6 +30,7 @@
 
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
+#include "game/typed_fields.h"
 #include "test/callee_stub.h"
 
 namespace s3re::game::settler_jobs {
@@ -198,7 +199,7 @@ JobResult SmelterTakeCoal(SettlerContext& ctx, Job next, std::uint32_t animation
 // by 1 for race 1, else by 2.
 JobResult GoldBarDone(SettlerContext& ctx) {
     const std::uint32_t owner = Owner(ctx);
-    AddWrapping(g_playerTallies[owner].points, PlayerAt(ctx.world, owner).race == 1 ? 1u : 2u);
+    AddWrapping(g_playerInfo[owner].stats.points, RaceOf(PlayerAt(ctx.world, owner)) == Race::Egyptian ? 1u : 2u);
     ProduceToOutput(ctx, G::Gold);
     if (CanWorkAgain(ctx, true)) {
         ReserveInputs(ctx, true);
@@ -227,18 +228,10 @@ JobResult MineProductDone(SettlerContext& ctx, Good good, Job next, std::uint32_
 
 // ----------------------------------------------------------------- dying settlers
 
-// The tally word at `byteOffset` from player `owner`'s PlayerTally (the
-// original indexes S3.EXE 0x7acfcc / 0x7acfdc by owner * 17 dwords; -8 is
-// the previous record's last-but-one dword, for player 0 the 8 bytes before
-// the array).
-std::int32_t& TallyWord(std::uint32_t owner, std::int32_t byteOffset) {
-    auto* const base = reinterpret_cast<std::uint8_t*>(&g_playerTallies[0]);
-    return *reinterpret_cast<std::int32_t*>(base + owner * sizeof(PlayerTally) + byteOffset);
-}
-
-// 0x4eef09 (job 0x64): counted (tally 0x7acfcc), job cleared, run again.
+// 0x4eef09 (job 0x64): counted (PlayerStatistics::houses_left, 0x7acfcc +
+// owner * 0x44), job cleared, run again.
 JobResult LeaveHouse(SettlerContext& ctx) {
-    AddWrapping(TallyWord(Owner(ctx), -8), 1);
+    AddWrapping(g_playerInfo[Owner(ctx)].stats.houses_left, 1);
     Call<kClearSettlerJob>(ctx.world, ctx.number);
     return JobResult::Again;
 }
@@ -868,8 +861,8 @@ std::uint32_t __fastcall WrongUpdateSettlersGoldPoints(CGameData* world, void* e
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const layout::Settler& s = world->settlers[n];
         if (s.owner < 20 && s.counter == 0 && s.job == Job::GoldBarDone &&
-            world->players[s.owner].race == 1) {
-            ++g_playerTallies[s.owner].points;
+            RaceOf(world->players[s.owner]) == Race::Egyptian) {
+            ++g_playerInfo[s.owner].stats.points;
         }
     }
     return CGameData_UpdateSettlers(world, edx);

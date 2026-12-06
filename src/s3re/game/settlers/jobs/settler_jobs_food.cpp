@@ -431,7 +431,7 @@ JobResult ProduceAndContinue(SettlerContext& ctx, Good good, std::uint32_t input
 
 // Jobs 0x9e / 0xa2 (0x4f23a9, 0x4f261f, identical): the miller grinds:
 // grain, the mill's sails (MapEffects_Spawn_544dc0) and two sound / effect
-// records (AllocTable36700Record) whose values come per race from the
+// records (AddTimer) whose values come per race from the
 // table 0x658adc.
 JobResult MillerGrind(SettlerContext& ctx) {
     CGameData* world = ctx.world;
@@ -446,11 +446,11 @@ JobResult MillerGrind(SettlerContext& ctx) {
     Call<kSpawn544dc0>(&world->map_effects, g_gameTick.get(), building.race, number, screenX, screenY, x, y);
     const std::int32_t* const table = g_table658adc.get();
     const std::uint32_t first = static_cast<std::uint32_t>(table[building.race]);
-    Call<kAllocTable36700Record>(world, 4, first, number, 2, 0xff, 0, 0, 0, 0, 0);
+    Call<kAddTimer>(world, 4, first, number, 2, 0xff, 0, 0, 0, 0, 0);
     // Reads past the first four entries into the second table (race + 4), as the original.
     const std::uint32_t second =
         static_cast<std::uint32_t>(table[building.race + 4] + table[building.race] - 1);
-    Call<kAllocTable36700Record>(world, 4, second, number, 0, 0xfffffffdu, 0, 0, 0, 0, 0);
+    Call<kAddTimer>(world, 4, second, number, 0, 0xfffffffdu, 0, 0, 0, 0, 0);
     return JobResult::Next;
 }
 

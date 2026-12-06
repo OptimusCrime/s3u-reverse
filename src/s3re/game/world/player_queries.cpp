@@ -4,16 +4,15 @@
 //   0..19 whose record (0x148 bytes at world+0x11943dc) has int32 +0x0 != 0
 //   (taking part), int32 +0x18 == 0 and int32 +0xc == value; -1 if none.
 //   thiscall, ret 4. Meaning of +0xc/+0x18 unknown; callers in 0x5074b0.
-// BuildingTypeAllowedForRace (0x004ffd60): (race, type) -> AL. Callers pass
-//   byte +0x4 of the local player's record (world+0x2d2d4 is the local
-//   player; probably the race) and a type from static UI tables (0x658d1c,
-//   0x65a117; probably building types of the build menu, but not in the
-//   numbering of enums.h' BuildingType). Rules: type 21 (0x15) only for
-//   Romans; 25 (0x19) for Asians and Amazons; 27, 30 and 33 (0x1b, 0x1e,
-//   0x21) for Asians; 28 (0x1c) for Egyptians and Amazons; 29 (0x1d) for
-//   Egyptians; 34 and 35 (0x22, 0x23) for Amazons; all other types for
-//   everybody. Race is the low byte of the first argument,
-//   the type a full int32. ECX is not used (callers load the world into it).
+// GoodAllowedForRace (0x004ffd60; was BuildingTypeAllowedForRace): (race,
+//   good) -> AL. Callers pass byte +0x4 of the local player's record
+//   (world+0x2d2d4 is the local player; the race) and a good from the
+//   static UI goods lists (g_panelGoods 0x658d1c, g_chartGoods 0x65a117).
+//   Rules: wine (21) only for Romans; sulfur (25) for Asians and Amazons;
+//   rice, gunpowder and rice liquor (27, 30, 33) for Asians; gems (28) for
+//   Egyptians and Amazons; beer (29) for Egyptians; mead and honey (34,
+//   35) for Amazons; all other goods for everybody. Race is the low byte
+//   of the first argument, the good a full int32. ECX is not used (callers load the world into it).
 //   The original only sets AL (the rest of EAX is the caller's); every
 //   caller only tests AL. ret 8.
 // CGameData::LogPlayerLandResources (0x00507f60): (player): only a
@@ -31,6 +30,7 @@
 //   thiscall, ret 4.
 
 #include "game/debug_log.h"
+#include "game/enums/goods.h"
 #include "game/enums/objects.h"
 #include "game/enums/races.h"
 #include "game/enums/resources.h"
@@ -73,22 +73,21 @@ std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
     return kNoPlayer;
 }
 
-// Purpose: Some buildings exist only for certain races (Romans, Egyptians, Asians, Amazons). This tells the
-// build menu whether a building type is available to a race.
-// The type numbers are not those of BuildingType (TODO.md), so they stay
-// numbers here; only the low byte of `race` counts.
-std::uint32_t __stdcall BuildingTypeAllowedForRace(std::uint32_t race, std::uint32_t type) {
+// Purpose: Some goods exist only for certain races (wine for the Romans,
+// rice for the Asians, ...). The goods panels and charts ask this whether to
+// show a good to the local player's race. Only the low byte of `race` counts.
+std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good) {
     const auto r = static_cast<Race>(static_cast<std::uint8_t>(race));
-    switch (type) {
-    case 21: return r == Race::Roman;
-    case 25: return r == Race::Asian || r == Race::Amazon;
-    case 27: return r == Race::Asian;
-    case 28: return r == Race::Egyptian || r == Race::Amazon;
-    case 29: return r == Race::Egyptian;
-    case 30: return r == Race::Asian;
-    case 33: return r == Race::Asian;
-    case 34:
-    case 35: return r == Race::Amazon;
+    switch (good) {
+    case Value(Good::Wine): return r == Race::Roman;
+    case Value(Good::Sulfur): return r == Race::Asian || r == Race::Amazon;
+    case Value(Good::Rice): return r == Race::Asian;
+    case Value(Good::Gems): return r == Race::Egyptian || r == Race::Amazon;
+    case Value(Good::Beer): return r == Race::Egyptian;
+    case Value(Good::Gunpowder): return r == Race::Asian;
+    case Value(Good::RiceLiquor): return r == Race::Asian;
+    case Value(Good::Mead):
+    case Value(Good::Honey): return r == Race::Amazon;
     default: return 1;
     }
 }
@@ -164,8 +163,8 @@ S3RE_HOOK(0x00507f60, CGameData_LogPlayerLandResources, LogLandFn, Original_CGam
           CGameData_LogPlayerLandResources);
 S3RE_HOOK(0x00507f10, CGameData_FindPlayerByField0C, FindPlayerFn,
           Original_CGameData_FindPlayerByField0C, CGameData_FindPlayerByField0C);
-S3RE_HOOK(0x004ffd60, BuildingTypeAllowedForRace, RaceTypeFn, Original_BuildingTypeAllowedForRace,
-          BuildingTypeAllowedForRace);
+S3RE_HOOK(0x004ffd60, GoodAllowedForRace, RaceTypeFn, Original_GoodAllowedForRace,
+          GoodAllowedForRace);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -223,13 +222,13 @@ S3RE_TEST(CGameData_FindPlayerByField0C_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-// Exhaustive over all race bytes and the interesting types, random elsewhere.
-S3RE_TEST(BuildingTypeAllowedForRace_MatchesOriginal) {
+// Exhaustive over all race bytes and the interesting goods, random elsewhere.
+S3RE_TEST(GoodAllowedForRace_MatchesOriginal) {
     for (std::uint32_t race = 0; race < 0x100; ++race) {
         for (std::uint32_t type = 0; type < 0x40; ++type) {
             const std::uint32_t r = race | (ctx.rng().Next32() & 0xffffff00u);
-            const std::uint32_t expected = Original_BuildingTypeAllowedForRace(r, type) & 0xff;
-            const std::uint32_t actual = BuildingTypeAllowedForRace(r, type) & 0xff;
+            const std::uint32_t expected = Original_GoodAllowedForRace(r, type) & 0xff;
+            const std::uint32_t actual = GoodAllowedForRace(r, type) & 0xff;
             if (!S3RE_EXPECT_EQ(expected, actual)) {
                 ctx.Fail(__FILE__, __LINE__, "  race %#x, type %#x", r, type);
                 return;
@@ -239,8 +238,8 @@ S3RE_TEST(BuildingTypeAllowedForRace_MatchesOriginal) {
     for (int i = 0; i < 20000; ++i) {
         const std::uint32_t race = ctx.rng().Next32();
         const std::uint32_t type = ctx.rng().Chance(1, 2) ? ctx.rng().Next32() : 0x15 + ctx.rng().Below(16);
-        if (!S3RE_EXPECT_EQ(Original_BuildingTypeAllowedForRace(race, type) & 0xff,
-                            BuildingTypeAllowedForRace(race, type) & 0xff)) {
+        if (!S3RE_EXPECT_EQ(Original_GoodAllowedForRace(race, type) & 0xff,
+                            GoodAllowedForRace(race, type) & 0xff)) {
             ctx.Fail(__FILE__, __LINE__, "  race %#x, type %#x", race, type);
             return;
         }

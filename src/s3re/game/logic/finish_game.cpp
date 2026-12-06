@@ -39,28 +39,24 @@ constexpr std::uint32_t kAppThreadOffset = 0xc;            // the messaged threa
 constexpr std::uint32_t kMessageGameFinished = 0x801;      // probably "show the end-of-game screen"
 constexpr std::int32_t kRanks = 20;
 
-// PlayerInfo::fields indexes (+0x18 + 4 * index).
-constexpr std::size_t kScore = 2;      // +0x20
-constexpr std::size_t kField24 = 3;    // +0x24 (counts twice)
-constexpr std::size_t kField28 = 4;    // +0x28
-constexpr std::size_t kMeals = 5;      // +0x2c (PlayerTally::meals)
-constexpr std::size_t kOreFound = 6;   // +0x30 (PlayerTally::ore_found)
-constexpr std::size_t kPoints = 7;     // +0x34 (PlayerTally::points; halved afterwards)
-constexpr std::size_t kTally0c = 8;    // +0x38 (PlayerTally::unk0c)
-constexpr std::size_t kTally10 = 9;    // +0x3c (PlayerTally::unk10, counts twice)
-constexpr std::size_t kKills = 10;     // +0x40 (PlayerTally::unk14, counts five times)
+// The statistics as the original adds and compares them (32-bit, unsigned).
+std::uint32_t Unsigned(std::int32_t value) {
+    return static_cast<std::uint32_t>(value);
+}
 
-std::uint32_t Field(const PlayerInfo& info, std::size_t index) {
-    return static_cast<std::uint32_t>(info.fields[index]);
+std::uint32_t ScoreOf(const PlayerInfo& info) {
+    return Unsigned(info.stats.score);
 }
 
 void ComputeScores() {
     for (PlayerInfo& info : g_playerInfo.get()) {
-        const std::uint32_t score = 5 * Field(info, kKills) + 2 * (Field(info, kTally10) + Field(info, kField24)) +
-                                    Field(info, kTally0c) + Field(info, kField28) + Field(info, kOreFound) +
-                                    Field(info, kMeals) + Field(info, kPoints);
-        info.fields[kScore] = static_cast<std::int32_t>(score);
-        info.fields[kPoints] = static_cast<std::int32_t>(Field(info, kPoints) >> 1);
+        PlayerStatistics& stats = info.stats;
+        const std::uint32_t score = 5 * Unsigned(stats.kills) +
+                                    2 * (Unsigned(stats.soldiers_trained) + Unsigned(stats.houses_left)) +
+                                    Unsigned(stats.offerings) + Unsigned(stats.materials_used) +
+                                    Unsigned(stats.ore_found) + Unsigned(stats.meals) + Unsigned(stats.points);
+        stats.score = static_cast<std::int32_t>(score);
+        stats.points = static_cast<std::int32_t>(Unsigned(stats.points) >> 1);
     }
 }
 
@@ -70,13 +66,13 @@ void RankPlayers(const CGameData* world) {
         std::int32_t winner = -1;
         for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
             const PlayerInfo& info = g_playerInfo[p];
-            if (info.unk04 == 0 && world->players[p].active != 0 && Field(info, kScore) >= best) {
-                best = Field(info, kScore);
+            if (info.rank == 0 && world->players[p].active != 0 && ScoreOf(info) >= best) {
+                best = ScoreOf(info);
                 winner = static_cast<std::int32_t>(p);
             }
         }
         if (winner != -1) {
-            g_playerInfo[winner].unk04 = rank;
+            g_playerInfo[winner].rank = rank;
         }
     }
 }
@@ -118,6 +114,7 @@ S3RE_HOOK(0x0053e720, CLogicThread_FinishGame, FinishGameFn, Original_CLogicThre
 namespace {
 
 constexpr std::size_t kThreadBytes = sizeof(CLogicThread);
+constexpr std::size_t kStatisticsWords = sizeof(PlayerStatistics) / sizeof(std::int32_t);
 
 struct Outcome {
     std::vector<std::uint8_t> table;
@@ -129,18 +126,18 @@ struct Outcome {
 void RandomTable(test::Rng& rng) {
     for (PlayerInfo& info : g_playerInfo.get()) {
         info.unk00 = static_cast<std::int32_t>(rng.Next32());
-        info.unk04 = rng.Chance(2, 3) ? 0 : (rng.Chance(1, 2) ? rng.Range(1, 20) : static_cast<std::int32_t>(rng.Next32()));
-        for (std::int32_t& field : info.fields) {
-            field = rng.Chance(1, 3) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 50);
+        info.rank = rng.Chance(2, 3) ? 0 : (rng.Chance(1, 2) ? rng.Range(1, 20) : static_cast<std::int32_t>(rng.Next32()));
+        for (std::size_t k = 0; k < kStatisticsWords; ++k) {
+            info.stats.words()[k] = rng.Chance(1, 3) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 50);
         }
         if (rng.Chance(1, 4)) {
-            info.fields[kScore] = 0;
+            info.stats.score = 0;
         }
     }
     if (rng.Chance(1, 3)) {  // equal scores
         for (PlayerInfo& info : g_playerInfo.get()) {
-            for (std::size_t k = kField24; k <= kKills; ++k) {
-                info.fields[k] = 1;
+            for (std::int32_t* counter = &info.stats.houses_left; counter <= &info.stats.kills; ++counter) {
+                *counter = 1;
             }
         }
     }
@@ -209,14 +206,14 @@ void __fastcall WrongFinishGame(CLogicThread* self, void* edx) {
         std::int32_t winner = -1;
         for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
             const PlayerInfo& info = g_playerInfo[p];
-            if (info.unk04 == 0 && self->world->players[p].active != 0 &&
-                (winner == -1 ? Field(info, kScore) >= best : Field(info, kScore) > best)) {
-                best = Field(info, kScore);
+            if (info.rank == 0 && self->world->players[p].active != 0 &&
+                (winner == -1 ? ScoreOf(info) >= best : ScoreOf(info) > best)) {
+                best = ScoreOf(info);
                 winner = static_cast<std::int32_t>(p);
             }
         }
         if (winner != -1) {
-            g_playerInfo[winner].unk04 = rank;
+            g_playerInfo[winner].rank = rank;
         }
     }
     PostToApp(kMessageGameFinished);

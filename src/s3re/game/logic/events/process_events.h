@@ -214,7 +214,7 @@ inline constexpr std::uintptr_t kSettlerStartHealth = 0x00510470;
 inline constexpr std::uintptr_t kPushMessage = 0x004309c0;   // MessageQueue::Push(dwords, count, signal), ECX = the queue
 inline constexpr std::uintptr_t kPopMessage = 0x00430980;    // MessageQueue::Pop(), ECX = the queue -> dword*
 inline constexpr std::uintptr_t kTileDistance = 0x004ff320;  // stdcall (x0, y0, x1, y1)
-inline constexpr std::uintptr_t kBuildingTypeAllowedForRace = 0x004ffd60;
+inline constexpr std::uintptr_t kGoodAllowedForRace = 0x004ffd60;
 inline constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;  // GameSettings::IsMultiplayer, ECX = g_gameSettings 0x7a7a18
 inline constexpr std::uintptr_t kTextAddress = 0x005faaa0;    // CGraphicsData::TextAddress(id)
 }  // namespace callee

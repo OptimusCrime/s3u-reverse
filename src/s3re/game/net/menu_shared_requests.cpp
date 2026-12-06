@@ -27,15 +27,15 @@
 //   the local's, whose inlined destructor follows (_Split 0x4020a0, the
 //   inlined erase, _Tidy(true)). Then the pulse.
 // CMenuSharedData::RequestCreateSession (0x00467900): (const string*
-//   gameName, const string* playerName). Requested state 5 (host); when
+//   gameName, const string* password). Requested state 5 (host); when
 //   the current shortcut's provider is TCP/IP it is replaced by a
 //   CTCPConnectionShortcut made from an empty string (string(string(""),
 //   0, -1) inlined into the by-value argument); game name +0x12c =
-//   *gameName (assign 0x401d60), player name +0x14c = *playerName (the
+//   *gameName (assign 0x401d60), password +0x14c = *password (the
 //   same assign inlined), the lobby group +0x168 cleared (CGroup::Clear
 //   0x5dadf0). Then the pulse.
 // CMenuSharedData::RequestJoinLobbyGame (0x00467e00): (const CGroup* game,
-//   const string* playerName). Only while the net state (+8) is 0 or 1:
+//   const string* password). Only while the net state (+8) is 0 or 1:
 //   requested state 4 (join); the game's host address text
 //   (CGroup::GetAddressText 0x5db390 into a local) makes a
 //   CTCPConnectionShortcut that becomes current (the text destroyed:
@@ -43,7 +43,7 @@
 //   CRunningSession 0x5bb060 made from the game's GUID (CGroup::GetBlock54
 //   0x5db4c0) (copied as above, its name destroyed by erase / _Tidy); game
 //   name = "" (through a local: _Tidy(false), assign(ptr, n) 0x4021c0,
-//   assign, _Tidy(true)), player name = *playerName, lobby group = *game
+//   assign, _Tidy(true)), password = *password, lobby group = *game
 //   (CGroup::operator= 0x5db590). Then the pulse.
 //
 // Unwinding: each function's unwind map (funcinfo 0x675818 / 0x6758e8 /
@@ -419,7 +419,7 @@ void BuildEmptyArgument(CreateFrame& f, String* argument, volatile int& state) {
     msvc6::String_Tidy(&f.pulse.text, nullptr, 1);
 }
 
-std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, const String* playerName) {
+std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, const String* password) {
     MenuSharedData& shared = Shared(self);
     CreateFrame f;
     f.pulse.flags = 0;
@@ -441,7 +441,7 @@ std::uint32_t RequestCreateSession(std::uintptr_t self, const String* gameName, 
         }
         msvc6::String_AssignSubstr(&shared.game_name, nullptr, gameName, 0, msvc6::detail::Npos());
         // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
-        msvc6::String_AssignSubstr(&shared.player_name, nullptr, playerName, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
         Call0(kGroupClear, Addr(shared.lobby_group));
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
     } __finally {
@@ -499,7 +499,7 @@ void UnwindJoin(JoinFrame& f, int state) {
     }
 }
 
-std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, const String* playerName) {
+std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, const String* password) {
     MenuSharedData& shared = Shared(self);
     JoinFrame f;
     f.pulse.flags = 0;
@@ -547,7 +547,7 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
             state = -1;
             msvc6::String_Tidy(&f.text, nullptr, 1);
         }
-        msvc6::String_AssignSubstr(&shared.player_name, nullptr, playerName, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
         Call1(kGroupAssign, Addr(shared.lobby_group), static_cast<std::uint32_t>(game));
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } __finally {
@@ -563,16 +563,16 @@ std::uint32_t RequestJoinLobbyGame(std::uintptr_t self, std::uintptr_t game, con
 using RequestOpenConnectionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t providerIndex,
                                                            const String* address);
 using RequestCreateSessionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const String* gameName,
-                                                          const String* playerName);
+                                                          const String* password);
 using RequestJoinLobbyGameFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t game,
-                                                          const String* playerName);
+                                                          const String* password);
 
 std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t self, void* edx,
                                                                std::uint32_t providerIndex, const String* address);
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(std::uintptr_t self, void* edx, const String* gameName,
-                                                              const String* playerName);
+                                                              const String* password);
 std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(std::uintptr_t self, void* edx, std::uintptr_t game,
-                                                              const String* playerName);
+                                                              const String* password);
 
 S3RE_HOOK(0x00467390, CMenuSharedData_RequestOpenConnection, RequestOpenConnectionFn,
           Original_CMenuSharedData_RequestOpenConnection, CMenuSharedData_RequestOpenConnection);
@@ -592,15 +592,15 @@ std::uint32_t __fastcall CMenuSharedData_RequestOpenConnection(std::uintptr_t se
 // Purpose: Asks the menu net thread to host a new multiplayer game with
 // the given game and player names (over TCP/IP: on this machine).
 std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(std::uintptr_t self, void*, const String* gameName,
-                                                              const String* playerName) {
-    return RequestCreateSession(self, gameName, playerName);
+                                                              const String* password) {
+    return RequestCreateSession(self, gameName, password);
 }
 
 // Purpose: Asks the menu net thread to join a game found in the online
 // lobby: its host's address and session become the connection to open.
 std::uint32_t __fastcall CMenuSharedData_RequestJoinLobbyGame(std::uintptr_t self, void*, std::uintptr_t game,
-                                                              const String* playerName) {
-    return RequestJoinLobbyGame(self, game, playerName);
+                                                              const String* password) {
+    return RequestJoinLobbyGame(self, game, password);
 }
 
 // For the emulator's self-test (specs/self_test.py): RequestOpenConnection
@@ -798,7 +798,7 @@ void SetupScene(test::Rng& rng) {
     scene::PutRandomString(rng, kThis + offsetof(MenuSharedData, text_bc), 0xb00);
     scene::PutRandomString(rng, kThis + offsetof(MenuSharedData, session_name), 0xb40);
     scene::PutRandomString(rng, kThis + offsetof(MenuSharedData, game_name), 0xb80);
-    scene::PutRandomString(rng, kThis + offsetof(MenuSharedData, player_name), 0xbc0);
+    scene::PutRandomString(rng, kThis + offsetof(MenuSharedData, password), 0xbc0);
     scene::PutText(rng, kAddressText);
 }
 
@@ -867,12 +867,12 @@ std::uint32_t __fastcall WrongOpen(std::uintptr_t self, void* edx, std::uint32_t
     return result;
 }
 std::uint32_t __fastcall WrongCreate(std::uintptr_t self, void* edx, const String* gameName,
-                                     const String* playerName) {
-    return CMenuSharedData_RequestCreateSession(self, edx, playerName, gameName);  // names swapped
+                                     const String* password) {
+    return CMenuSharedData_RequestCreateSession(self, edx, password, gameName);  // names swapped
 }
-std::uint32_t __fastcall WrongJoin(std::uintptr_t self, void* edx, std::uintptr_t game, const String* playerName) {
+std::uint32_t __fastcall WrongJoin(std::uintptr_t self, void* edx, std::uintptr_t game, const String* password) {
     Shared(self).net_state = static_cast<std::int32_t>(MenuNetState::kNone);  // the state check ignored
-    return CMenuSharedData_RequestJoinLobbyGame(self, edx, game, playerName);
+    return CMenuSharedData_RequestJoinLobbyGame(self, edx, game, password);
 }
 
 }  // namespace

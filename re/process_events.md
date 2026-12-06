@@ -181,7 +181,7 @@ own bytes of the frame's command buffer.
 - **Menu 6, players** (events_players.cpp, 0x52ea09..0x52ec5a): the team
   button (recipients exactly the team -> everybody, else the team; it
   stores that test in the frame's slot158, which key F5 reads later) and
-  one line per player (toggle the chat recipient; with g_strengthDivisor
+  one line per player (toggle the chat recipient; with g_activePlayerCount
   <= 12 lines 12..14 too).
 - **Menu 5, settler groups** (events_soldiers.cpp, 0x52ec5a..0x52fe70), by
   the page UpdateGroupMenu chose: 0 HoldPosition 0x1b (after

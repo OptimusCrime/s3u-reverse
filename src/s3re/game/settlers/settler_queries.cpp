@@ -419,7 +419,7 @@ void RemoveFromList(std::uint16_t* words, Count& count, std::uint32_t value) {
 // The int32 length of a player's list, read and written as uint32 like the
 // original (no signed overflow on the decrement).
 std::uint32_t& PlayerListLength(CGameData* world, std::uint32_t player, std::uint32_t list) {
-    return reinterpret_cast<std::uint32_t&>(world->player_list_lengths[player][list]);
+    return reinterpret_cast<std::uint32_t&>(world->active_settler_counts[player][list]);
 }
 
 }  // namespace
@@ -437,7 +437,7 @@ std::uint32_t __fastcall CGameData_RemoveSettlerFromLists(CGameData* world, void
         RemoveFromList(groups.lists[list], groups.counts[list], settler);
     }
     for (std::uint32_t list = 0; list < kListCount; ++list) {
-        RemoveFromList(world->player_lists[player][list], PlayerListLength(world, player, list), settler);
+        RemoveFromList(world->active_settlers[player][list], PlayerListLength(world, player, list), settler);
     }
     return 0;
 }
@@ -940,9 +940,9 @@ void CompareRemoveSettler(test::Context& ctx, RemoveSettlerFn candidate, int cas
             std::uint32_t count = 0;
             std::uint16_t words[kListWords];
             FillList(ctx, words, count, settler);
-            SetField(worlds, o->player_list_lengths[player][list], count);
+            SetField(worlds, o->active_settler_counts[player][list], count);
             for (std::uint32_t w = 0; w < kListWords; ++w) {
-                SetField(worlds, o->player_lists[player][list][w], words[w]);
+                SetField(worlds, o->active_settlers[player][list][w], words[w]);
             }
         }
         std::memcpy(globalsBefore, GlobalLists::Base(), kGlobalListBytes);
@@ -1029,7 +1029,7 @@ void CompareSendWorker(test::Context& ctx, SendWorkerFn candidate, int cases) {
         for (std::uint32_t l = 0; l < kListCount; ++l) {
             GlobalSettlerGroups().counts[l] = 0;
             for (std::uint32_t p = 0; p < 20; ++p) {
-                SetField(worlds, o->player_list_lengths[p][l], 0);
+                SetField(worlds, o->active_settler_counts[p][l], 0);
             }
         }
         const std::uint32_t maxDistance = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : ctx.rng().Below(70);

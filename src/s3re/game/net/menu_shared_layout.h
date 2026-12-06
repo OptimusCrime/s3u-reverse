@@ -49,8 +49,8 @@ struct MenuSharedData {
     std::uint8_t session[0x50];        // +0x0cc session description (GUID at +0 of its +8 part)
     msvc6::String session_name;        // +0x11c the session description's string
     msvc6::String game_name;           // +0x12c
-    msvc6::String lobby_player_name;   // +0x13c
-    msvc6::String player_name;         // +0x14c
+    msvc6::String player_name;         // +0x13c the player name (logon / session; OpenSession, CreateSession)
+    msvc6::String password;            // +0x14c the session password (was player_name, renamed wip/b1-part3)
     std::uint8_t online;               // +0x15c logged in to the lobby
     std::uint8_t unlinked;             // +0x15d the lobby game already unlinked
     std::uint8_t unk15e[2];

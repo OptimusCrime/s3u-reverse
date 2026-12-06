@@ -450,6 +450,7 @@ add_library(s3re SHARED
     game/ui/drawer_stop_video.cpp
     game/ui/map_select_result.cpp
     game/ui/main_menu_campaign_buttons.cpp
+    game/ui/main_menu_network_buttons.cpp
     game/ui/main_menu_help.cpp
     game/ui/main_menu_option_button.cpp
     game/ui/main_menu_serial.cpp
@@ -802,6 +803,8 @@ add_library(s3re SHARED
     game/framework/console_on_start.cpp
     game/framework/console_config_read_settings.cpp
     game/ui/lobby_logon.cpp
+    game/ui/dialog_small_functors.cpp
+    game/ui/game_launch_team_cell.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

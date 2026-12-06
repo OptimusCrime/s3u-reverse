@@ -36,26 +36,22 @@ LOGBOOK session entry).
   scalar deleting destructor calls them, or `WCBareVectorBase_T::...` with
   the address; the "ctor_or_dtor" survey names of the remaining
   instantiations (lobby and network vectors) can be named the same way.
-- **BuildingTypeAllowedForRace 0x4ffd60 takes goods (wip/events-r8):**
-  ProcessEvents passes it the goods of g_chartGoods (menu 3 page 4) and
-  g_goodsChoiceGrid (menu 4 page 18), not building types; check the other
-  callers (PrepareDrawData) and rename (GoodAllowedForRace?) if they agree.
 - **Minimap layout globals (wip/events-r8):** g_layout730f2c / 730f30 /
   730f34 behave like the minimap's left margin, top margin and bottom edge
   (ProcessEvents' minimap hit test and tile mapping); rename with
   screen_layout.cpp.
-- **CPlayerProtocol states (session-r17):** the check text of
-  ReceivedCloseConnection 0x606050 ("(state == iStateOpen) || (state ==
-  iStateCloseMe)") names state 3 `iStateOpen` and state 5
-  `iStateCloseMe`; `kStateRefused` (3) and `kStateCloseFrom3/4` /
-  `kStateClosedFrom3/4` in net/protocol_player_state.cpp are mislabelled.
-  Rename after the remaining protocol functions show the other states.
 - **Lobby session fields (lobbyclient-r17):** lobby_session_logout.cpp's
   local overlay `LogoutFields` (+0x7d, +0xdc, +0xf8, +0x115, +0x118,
   +0x1a4, +0x1a8, +0x1b8) belongs in `lobby::LobbySession`
-  (lobby_client_layout.h, re/structs.md); +0x1a4 overlaps `statusList`.
+  (lobby_client_layout.h, re/structs.md); +0x1a4 overlaps `statusList`
+  (0x1c bytes from +0x18c in the struct), so first find the real size of
+  that WCQueue<CStatusMessage> (its constructor in the session
+  constructor), then merge and give the fields names (wip/b1-part3 left
+  it: the overlap needs that analysis).
+- **GameConfig +0x120..+0x130 `cd_found` (wip/b1-part3, was dwords120):**
+  PromptForCD 0x497040 stores the CD found in all five, the menu thread
+  sets them to -1 (0x493ae6..0x494e1b through 0x7a7c10..0x7a7c20) and
+  combines them for IsCDPresent 0x497020; the constructor's values 0, 5,
+  -2, 0x1c, 16 don't fit "a CD index" well. Check what each of the five
+  slots means when the menu thread code is reimplemented.
 
-- Round 21 part 4: rename `Receive_6095b0` -> `OnMinMissingAcknowledge` and
-  `Update_6095e0` -> `OnCloseConnection` after confirming what they do;
-  older inventory notes saying protocol::CheckFailed "leaks the two
-  strings" are out of date (it frees them while unwinding since r21-part4).

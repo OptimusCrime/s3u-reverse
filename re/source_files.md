@@ -78,6 +78,31 @@ Checks against functions we already know:
   Credits/cmy_owners.h. Ranges with only one or two functions (e.g.
   LogicHandleNet.cpp, dinput.cpp) are weak evidence.
 
+### Corrections (2026-12-06)
+
+The vote puts some boundaries one file off. Reading the code gives
+better ones; they are the `OVERRIDES` table in `tools/source_files.py`
+(applied by `scan`, or to the existing csv by `source_files.py
+overrides`), each with its reason. Two patterns were behind most of them:
+
+- **A file's static initializers end it.** MSVC emits the initializer
+  stubs (`StaticInitEntry_*` / `StaticDtor_*`) after the file's own
+  functions, so a run of them marks a file boundary (Pathing.cpp before
+  the CMapFile stream 0x4a55e0, dialog.cpp before CDrawThread 0x42c2d0,
+  Classes.cpp before CCDAudio 0x6154c0).
+- **Each DirectX file starts with its exception class** (probably its
+  error-name strings come before the file's path in the data, so they
+  voted for the previous file); the vote had shifted every file by one: CDirectDrawException 0x5be180 starts Ddraw.cpp,
+  CDirectPlayException 0x5bfdb0 Dplay.cpp, CDirectSoundException 0x5c15d0
+  Dsound.cpp. The CPU detection and surface-copy benchmark 0x5c3740..
+  0x5c4140 is in an unnamed file; LobbyClient::priv's classes from
+  0x5c43c0 start lobbyclient.cpp.
+
+Also: the AI code ends at 0x59dcc0 (the credits' debug printing follows),
+the credits code at 0x5a4220 (0x5b50ad was a false start inside the
+copy-protection check), and 0x61b990..0x61c4a0 is Bruce Dawson's
+ExceptionHandler.cpp, not Detach.cpp.
+
 ### Link order (a hint for unnamed files)
 
 The paths appear in two groups, which are also the order of the code:

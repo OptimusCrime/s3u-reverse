@@ -196,7 +196,7 @@ public:
         }
         Put(g_lastDrawnTick.address(), 4);
         Put(g_gameTick.address(), 4);
-        Put(g_strengthDivisor.address(), 4);
+        Put(g_activePlayerCount.address(), 4);
         Put(g_gameOutcome.address(), 4);
         Put(g_campaignMission.address(), 4);
         Put(g_playerColourIndex.address(), kInfoPlayers * 2);
@@ -204,7 +204,7 @@ public:
         Put(g_worldUpdateDisabled.address(), 1);
         for (std::uint32_t i = 0; i < kInfoPlayers; ++i) {
             Put(reinterpret_cast<std::uintptr_t>(&g_playerInfo[i].unk00), 8);
-            Put(reinterpret_cast<std::uintptr_t>(&g_playerInfo[i].fields[0]), sizeof(PlayerInfo::fields));
+            Put(reinterpret_cast<std::uintptr_t>(&g_playerInfo[i].stats), sizeof(PlayerStatistics));
         }
         Put(reinterpret_cast<std::uintptr_t>(&g_gameSettings->start_goods), 4);
     }
@@ -527,7 +527,7 @@ struct LoadedGlobals {
         LoadedGlobals g{};
         g.lastDrawnTick = g_lastDrawnTick;
         g.gameTick = g_gameTick;
-        g.activePlayers = g_strengthDivisor;
+        g.activePlayers = g_activePlayerCount;
         g.gameOutcome = g_gameOutcome;
         g.campaignMission = g_campaignMission;
         std::memcpy(g.colours, &g_playerColourIndex[0], sizeof(g.colours));
@@ -535,8 +535,8 @@ struct LoadedGlobals {
             const PlayerInfo& p = g_playerInfo[i];
             g.names[i] = TextOf(p.name);
             g.unk[i][0] = p.unk00;
-            g.unk[i][1] = p.unk04;
-            std::memcpy(g.fields[i], p.fields, sizeof(p.fields));
+            g.unk[i][1] = p.rank;
+            std::memcpy(g.fields[i], p.stats.words(), sizeof(p.stats));
         }
         return g;
     }
@@ -717,7 +717,7 @@ void CompareRandomWorlds(test::Context& ctx, SaveGameFn candidate, std::uint32_t
         w->building_high_water = rng.Below(4000);
         w->pile_high_water = rng.Below(32000);
         w->trade_high_water = rng.Below(1000);
-        w->effects_high_water = rng.Below(10000);
+        w->timer_high_water = rng.Below(10000);
         // Names of every length: up to 255 characters (they fit), for players
         // 0..18 sometimes up to 299 (strcpy runs into the record's fields,
         // which are written after it).
@@ -725,13 +725,13 @@ void CompareRandomWorlds(test::Context& ctx, SaveGameFn candidate, std::uint32_t
             const std::uint32_t longest = i + 1 < kInfoPlayers && rng.Chance(1, 4) ? 300 : 256;
             AssignText(&g_playerInfo[i].name, RandomText(rng, rng.Below(longest)));
             rng.Fill(&g_playerInfo[i].unk00, 8);
-            rng.Fill(g_playerInfo[i].fields, sizeof(PlayerInfo::fields));
+            rng.Fill(g_playerInfo[i].stats.words(), sizeof(PlayerStatistics));
         }
         AssignText(&g_gameSettings->map_name, RandomText(rng, rng.Below(256)));
         rng.Fill(&g_playerColourIndex[0], kInfoPlayers * 2);
         g_lastDrawnTick = rng.Next32();
         g_gameTick = rng.Next32();
-        g_strengthDivisor = rng.Next32();
+        g_activePlayerCount = rng.Next32();
         g_gameOutcome = static_cast<std::int32_t>(rng.Next32());
         g_campaignMission = static_cast<std::int32_t>(rng.Next32());
 
@@ -819,7 +819,7 @@ void CompareSlotSaves(test::Context& ctx, SaveGameToSlotFn candidate, std::uint3
         w->building_high_water = rng.Below(400);
         w->pile_high_water = rng.Below(3000);
         w->trade_high_water = rng.Below(100);
-        w->effects_high_water = rng.Below(1000);
+        w->timer_high_water = rng.Below(1000);
         AssignText(&g_gameSettings->map_name, RandomText(rng, rng.Below(64)));
         FakeLogicThread thread;
         SetUpThread(rng, thread, w);
