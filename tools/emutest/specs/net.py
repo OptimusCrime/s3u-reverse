@@ -3846,3 +3846,124 @@ SPECS += [
                         0x6078bd, 0x6078d0, 0x6078e9, 0x6078fd, 0x60790c, 0x607913, 0x607919, 0x60791f, 0x60792a,
                         0x607930, 0x607936)),
 ]
+
+
+# -- b1-part1: Menus::CNetThread::CreateSession 0x4611e0
+# (menu_net_thread_create.cpp). The thread at world 0 (its strings +0xc0,
+# +0xd0, +0xe0), the arguments playerName / sessionName / password at
+# STRING_OTHER (+0, +0x10, +0x20), the CMenuSharedData at world 0x1000
+# (online 0 or 1; its pointer vector +0x50 with entries at world 0x1800 or
+# null, FAKE_VTABLE slot 0 the scalar deleting destructor). The string code,
+# Init_5bb040, GetInstance and the shared lock run as code; the network,
+# lobby and game-settings callees are probed. Callees that fill a result
+# (GetOwnPlayer, GetMemberString1c, MapName, GetSessionDesc,
+# ErrorCodeToString) write an empty string (and a session description) to
+# it; stack addresses are recorded as "stack".
+NCS_SHARED = 0x1000
+NCS_ENTRIES = 0x1800
+
+
+def ncs_stack(machine, value):
+    import emu
+    return "stack" if emu.STACK_BASE <= value < emu.STACK_BASE + emu.STACK_SIZE else value
+
+
+def ncs_args(machine, ecx, args):
+    return tuple(ncs_stack(machine, a) for a in args)
+
+
+def ncs_string_at(machine, at, h):
+    """A result string: empty, or a short text in its own buffer (world
+    0x3800 + 0x40 per probe call, a count byte before it)."""
+    if h % 3 == 0:
+        machine.guest_write(at, bytes([h & 0xFF]) + bytes(15))
+        return
+    n = (h >> 8) % 12 + 1
+    buffer = WORLD_BASE + 0x3800 + 0x40 * (len(machine.probe_calls) % 64)
+    machine.guest_write(buffer, bytes([(0, 0, 1, 2)[(h >> 4) % 4]]) +
+                        bytes(0x41 + (h >> (12 + i)) % 26 for i in range(n)) + b"\0")
+    machine.guest_write(at, bytes([h & 0xFF, 0, 0, 0]) + struct.pack("<III", buffer + 1, n, n))
+
+
+def ncs_empty_result(machine, ecx, args, h):
+    ncs_string_at(machine, args[0], h)
+    return args[0]
+
+
+def ncs_empty_ecx(machine, ecx, args, h):
+    ncs_string_at(machine, ecx, h)
+    return ecx
+
+
+def ncs_session_desc(machine, ecx, args, h):
+    rng = random.Random(h)
+    desc = bytes(rng.getrandbits(8) for _ in range(0x50))
+    if rng.random() < 0.3:
+        desc = bytes(4) + desc[4:]
+    machine.guest_write(args[0], desc)
+    ncs_string_at(machine, args[0] + 0x50, h >> 1)
+    return args[0]
+
+
+def ncs_world(rng, pool, args):
+    fields = member_strings((0xc0, 0xd0, 0xe0), (0x0, 0x10, 0x20))(rng, pool, args)
+    vector = NCS_SHARED + 0x50
+    length = rng.choice([0, 1, 2, rng.randrange(6)])
+    fields += [(0x44, WORLD_BASE + NCS_SHARED, 4), (0x48, rng.getrandbits(32), 4), (0xf0, rng.getrandbits(8), 1),
+               (NCS_SHARED + 0x15c, rng.choice([0, 1]), 1),
+               (vector + 8, WORLD_BASE + NCS_ENTRIES, 4), (vector + 0x14, length, 4)]
+    for i in range(8):
+        entry = rng.choice([0, WORLD_BASE + NCS_ENTRIES + 0x40 + 8 * i])
+        fields += [(NCS_ENTRIES + 4 * i, entry, 4), (NCS_ENTRIES + 0x40 + 8 * i, FAKE_VTABLE, 4)]
+    return fields
+
+
+def ncs_settings(count=0):
+    return (count, "thiscall", lambda h: (0, 1, 2, 3, h & 0xFFFFFFFF)[h % 5])
+
+
+NCS_CALLEES = {
+    0x00468270: (1, "thiscall", "probe"),  # BeginNetOperation
+    0x004682a0: (1, "thiscall", "probe"),  # EndNetOperation
+    # OpenGame(0, &name, &password, flag): the flag's upper bytes are register
+    # leftovers in the original (known difference): its low byte recorded.
+    0x0046ff80: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], a[2], a[3] & 0xFF)),
+    0x005dd3b0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], ncs_args),  # GetOwnPlayer(result*)
+    0x00451100: (0, "thiscall", lambda h: h & 0xFFFFFFFF),                    # the player's id
+    0x005da200: (0, "thiscall", "probe"),                                     # ~CPlayer
+    0x00613910: (1, "thiscall", "probe", ncs_empty_result, ncs_args),         # its name (result*)
+    0x00470250: (3, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3000, None, ncs_args),
+    0x00463b50: (1, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3100, None,
+                 lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),          # base_new_link(&value)
+    0x0060b430: (1, "thiscall", "probe"),                                     # WCIsvList::insert
+    0x005bbd10: (1, "thiscall", "probe", ncs_session_desc, ncs_args),         # GetSessionDesc(out*)
+    0x00463510: (1, "thiscall", "probe"), 0x00429a00: (1, "thiscall", "probe"),
+    0x00461c00: (2, "thiscall", "probe"), 0x00468200: (1, "thiscall", "probe"),
+    0x00601270: (0, "thiscall", lambda h: (3, 4, 0, 5)[h % 4]),               # the lobby manager's state
+    0x004373c0: ncs_settings(), 0x00435aa0: ncs_settings(), 0x00435ab0: ncs_settings(),
+    0x00437450: ncs_settings(), 0x00435660: ncs_settings(), 0x00435ca0: ncs_settings(),
+    0x00435ac0: ncs_settings(), 0x00436b90: ncs_settings(),
+    0x00436a60: (1, "thiscall", "probe", ncs_empty_result, ncs_args),         # MapName(result*)
+    0x00454780: (9, "thiscall", "probe", None, ncs_args),                     # CLobbyManager::HostGame
+    0x005c0430: (0, "thiscall", "probe", ncs_empty_ecx),                      # ErrorCodeToString (fastcall)
+}
+
+SPECS += [
+    # ignore_bytes: the description's words 1..19 (+0x74..+0xbf) are the
+    # original's stack leftovers (Init_5bb040 sets only dwSize; known
+    # difference, ours zeros). Exempt: the catch block (0x46138c, 0x4613ff,
+    # 0x461407, 0x46140d) and the hr < 0 path (0x46162f: LeaveSession,
+    # SetNetError): hr comes only from a caught CDirectPlayException
+    # (in-process test MenuNetThreadCreate_*). Dead: the null-text branch of
+    # an inlined string(const char*) (0x461339: a constant text) and the
+    # shared-count decrements after erase (0x4617ea, 0x4617ee, 0x461996,
+    # 0x46199a: _Split has made the buffer the string's own) and the _Eos
+    # after erase (0x4618fc, 0x461959: the new length is always 0).
+    Spec("MenuCNetThread_CreateSession", 0x004611e0, "thiscall",
+         [one_of(STRING_OTHER_PTR), one_of(STRING_OTHER_PTR + 0x10), one_of(STRING_OTHER_PTR + 0x20)],
+         presets=ncs_world, globals=null_string_count, new_fails=0.05, callees=NCS_CALLEES,
+         virtuals={0: 1}, ignore_bytes=tuple(range(0x74, 0xc0)), eax_mask=0,  # EAX not used (Step 0x45f874)
+         cover_until=0x004619cf,  # through the continuation 0x461410 (re/false_starts.tsv) to the ret 0Ch
+         exempt_blocks=(0x0046138c, 0x004613ff, 0x00461407, 0x0046140d, 0x0046162f, 0x00461339, 0x004617ea,
+                        0x004617ee, 0x00461996, 0x0046199a, 0x004618fc, 0x00461959)),
+]
