@@ -8479,3 +8479,184 @@ SPECS += [
          globals=null_string_count, callees=P1CELL_CALLEES, virtuals={0xc: 1},
          exempt_blocks=(0x0044426a,)),  # the null check of the literal "/WHISPER " (dead)
 ]
+
+
+# -- b2-part1: CGameSetupDialog::OnTeamCountChanged (game_setup_team_count.cpp).
+# The dialog at world 0: the updating flag +0x3250 (set a sixth of the
+# time), the team count +0x31c8 0..5, the first new team +0x31cc -3..5,
+# the default values +0x31d0 / +0x31d4 random; the per-team vectors A
+# (+0x31e8) and B (+0x3204) with the fake vtable (slot 4, "length
+# changed", recorded), buffers at 0x9000 / 0x9100, capacity 0..5, filled
+# and length up to it (filled sometimes huge), step 0..3; B now and then
+# with a "negative" length equal to its capacity and no step. PtrVector's
+# resize and insertAt run (operator new fails a tenth of the time).
+# Probed: ReadControls, UpdateGameTypeOptions, UpdateControls, the error
+# hook. EAX by its low byte: with the flag set the original returns AL =
+# the flag and leaves the rest.
+def p1_ptr_vector(rng, at, block, odd=False):
+    capacity = rng.randrange(6)
+    filled = rng.getrandbits(32) if rng.random() < 0.125 else rng.randrange(capacity + 1)
+    length = capacity if rng.random() < 0.33 else rng.randrange(capacity + 1)
+    step = 0 if rng.random() < 0.25 else rng.randrange(4)
+    if odd and rng.random() < 0.08:
+        capacity = length = 0x80000000 + rng.randrange(2)
+        step = 0
+    elif odd and rng.random() < 0.08:
+        length = 0xFFFFFFFF  # the append's negative-length branch: it shifts data[-2] into data[-1]
+    return [(at, FAKE_VTABLE, 4), (at + 8, WORLD_BASE + block, 4), (at + 0xc, capacity, 4), (at + 0x10, filled, 4),
+            (at + 0x14, length, 4), (at + 0x18, step, 4)]
+
+
+def p1tc_world(rng, pool, args):
+    return [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1),
+            (0x31c8, 0 if rng.random() < 0.1 else rng.randrange(6), 4),
+            (0x31cc, (rng.randrange(9) - 3) & 0xFFFFFFFF, 4)] + \
+        p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100, odd=True)
+
+
+P1TC_CALLEES = {0x00488ac0: net_probe(), 0x004887d0: net_probe(), 0x00488dc0: net_probe(), 0x0059f200: net_probe()}
+
+SPECS += [
+    Spec("CGameSetupDialog_OnTeamCountChanged", 0x00487030, "thiscall", [anything], presets=p1tc_world,
+         callees=P1TC_CALLEES, virtuals={0x4: 1}, new_fails=0.1, eax_mask=0xFF,
+         # Exempt: the inline append's length clamp after its resize (the
+         # length equals the old capacity there, the resize grows) and its
+         # shifting loop (only for an insert position below length - 1:
+         # the position is the length or 0 for a negative length; lengths
+         # 0x80000000 / 0x80000001 would run it 2^31 times).
+         exempt_blocks=(0x0048715d, 0x00487191)),
+]
+
+
+# -- b2-part1: CGameSetupDialog::OnPlayersPerTeamChanged
+# (game_setup_players_per_team.cpp). As OnTeamCountChanged (vectors A / B
+# by p1_ptr_vector, the updating flag), plus: the up-downs' vbptrs
+# (+0x24fc, +0x2784) leading to elements at 0x8000 / 0x8040, the sender one
+# of them or random; the flag +0x31b7 0 or 1; the sizes +0x31d0 / +0x31d4
+# -2..5; B's length -1 now and then. GetLineCount probed (0..4, per
+# call). The index checks and both resizes run; operator new fails often
+# (0.35) so that a vector the out-of-line check could not grow reaches the
+# inline checks' empty-vector branches (4x the cases for them).
+def p1ppt_world(rng, pool, args):
+    out = [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1), (0x31b7, rng.randrange(2), 1),
+           (0x31d0, (rng.randrange(8) - 2) & 0xFFFFFFFF, 4), (0x31d4, (rng.randrange(8) - 2) & 0xFFFFFFFF, 4)]
+    for k, control in enumerate((0x24f8, 0x2780)):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    vectors = p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100)
+    if rng.random() < 0.1:  # B with the length -1: the inline check's negative-length branch
+        vectors.append((0x3204 + 0x14, 0xFFFFFFFF, 4))
+    return out + vectors
+
+
+P1PPT_CALLEES = dict(P1TC_CALLEES)
+P1PPT_CALLEES[0x00424580] = (0, "thiscall", lambda h: h % 5)
+
+SPECS += [
+    Spec("CGameSetupDialog_OnPlayersPerTeamChanged", 0x00487d50, "thiscall",
+         [lambda rng, pool: rng.choice([WORLD_BASE + sf_element(0), WORLD_BASE + sf_element(1), rng.getrandbits(32)])],
+         presets=p1ppt_world, callees=P1PPT_CALLEES, virtuals={0x4: 1}, new_fails=0.35, eax_mask=0xFF,
+         case_scale=4,
+         # Exempt: the inline checks' negative-index branches (the row
+         # counts up from 0), the second control's null check, and the
+         # length clamp after B's resize (B is empty there: length 0); and
+         # the inline checks' grow-succeeded branches: a vector is empty
+         # there only when an earlier allocation failed, and the emulator's
+         # new_fails fails every allocation of a case (the in-process test,
+         # failing a single allocation, can reach them).
+         exempt_blocks=(0x00487f8f, 0x0048801d, 0x00488086, 0x004880f0, 0x0048825b, 0x0048812e, 0x00488244,
+                        0x00487f77, 0x00487ff8, 0x0048806e, 0x004880d8, 0x0048823f, 0x00488247)),
+]
+
+
+# -- b2-part1: CGameSetupDialog::OnLadderButton (game_setup_ladder_button.cpp).
+# As OnTeamCountChanged (the updating flag, vectors A / B, team count
+# 0..5), plus the four buttons' vbptrs (+0x1160, +0x13b0, +0x11f4, +0x1288)
+# leading to elements at 0x8000 + 0x40 k, the sender one of them or
+# random, the minutes +0x31e4 random. sprintf and atoi are modelled
+# (cdecl probes: "%i" and the number parsed); ShowMessageBox3 records the
+# question and the value by contents and replaces the value with one of
+# "30", "200", "7", "x" or nothing (a world buffer, count 0). Probed also:
+# ReadControls, ApplyTeamSetup, UpdateControls, TextAddress,
+# ShowMessageBox, the error hook. EAX by its low byte (the updating flag).
+# The invalid cases (both fault) are failed allocations: the MSVC 6 string
+# code writes through the null block.
+P1L_BUTTONS = (0x115c, 0x13ac, 0x11f0, 0x1284)
+P1L_VALUES = (b"30", b"200", b"7", b"x", b"")
+
+
+def p1l_world(rng, pool, args):
+    out = [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1),
+           (0x31c8, rng.choice([2, 2, rng.randrange(6)]), 4), (0x31e4, rng.choice([0, 15, 60, 121, 1234567]), 4)]
+    for k, control in enumerate(P1L_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    out += p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100)
+    out += [(0x9000, rng.choice([1, 2, 3]), 4), (0x9004, rng.choice([1, 2, 3]), 4)]  # A[0], A[1]: equal at times
+    for vector in (0x31e8, 0x3204):
+        if rng.random() < 0.1:  # the length -1: the inline checks' negative-length branches
+            out.append((vector + 0x14, 0xFFFFFFFF, 4))
+    return out
+
+
+def p1l_sprintf(machine, ecx, args, h):
+    value = struct.unpack("<i", struct.pack("<I", args[2]))[0]
+    text = str(value).encode()
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+def p1l_atoi(machine, ecx, args, h):
+    data = b""
+    while len(data) < 16:
+        c = machine.guest_read(args[0] + len(data), 1)
+        if c == b"\0":
+            break
+        data += c
+    digits = b""
+    for c in data:
+        if 48 <= c <= 57 or (c == 45 and not digits):
+            digits += bytes([c])
+        else:
+            break
+    try:
+        return int(digits) & 0xFFFFFFFF
+    except ValueError:
+        return 0
+
+
+def p1l_ask(machine, ecx, args, h):
+    text = P1L_VALUES[h % len(P1L_VALUES)]
+    if h & 0x100:
+        return
+    if not text:
+        machine.guest_write(args[1] + 4, bytes(12))
+        return
+    buffer = WORLD_BASE + 0x3600 + 0x10 * ((h >> 12) & 3)
+    machine.guest_write(buffer, b"\0" + text + b"\0")
+    machine.guest_write(args[1] + 4, struct.pack("<III", buffer + 1, len(text), len(text)))
+
+
+P1L_CALLEES = {
+    0x00488ac0: net_probe(), 0x0048a150: net_probe(), 0x00488dc0: net_probe(), 0x0059f200: net_probe(),
+    0x0061f27e: (3, "cdecl", "probe", p1l_sprintf, lambda m, ecx, a: (m.guest_read(a[1], 3), a[2])),
+    0x0061f39d: (1, "cdecl", "probe", p1l_atoi, lambda m, ecx, a: ()),
+    0x00496f20: (3, "thiscall", "probe", p1l_ask,
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), lobby_string_contents(m, a[1]), a[2])),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CGameSetupDialog_OnLadderButton", 0x004871f0, "thiscall",
+         [lambda rng, pool: rng.choice([WORLD_BASE + sf_element(k) for k in range(4)] * 2 + [rng.getrandbits(32)])],
+         presets=p1l_world, globals=null_string_count, callees=P1L_CALLEES, virtuals={0x4: 1}, new_fails=0.25,
+         eax_mask=0xFF, case_scale=3,
+         # Exempt: the buttons' null checks; the value's release count
+         # decrement (erase(0, npos) unshared it); the inline checks'
+         # grow-succeeded branches after the out-of-line check or the first
+         # inline check could not grow the vector (only when one allocation
+         # fails and a later one succeeds; the emulator fails all of a case).
+         exempt_blocks=(0x0048722e, 0x00487639, 0x0048767e, 0x00487609, 0x0048760d, 0x004876ff, 0x0048775c,
+                        0x00487820)),
+]
