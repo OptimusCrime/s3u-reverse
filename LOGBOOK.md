@@ -38,10 +38,28 @@ whole-game replay). The network/lobby rounds are done. Next: the cleanup
 phase (user, 2026-12-03): the full evidence set on the round-20/21 code
 is done and clean (session 66, part 4). **Decided (user, 2026-12-06):
 first the backlog in parallel rounds (backlog round b1: five agents,
-one per area, worktrees `../wt-b1-partN`; merged, session 66 part 5;
-next b2), then the 2,045 `identified`
+one per area; b1 and b2 merged in session 66; **stopped there by the
+user, 2026-12-07**), then the 2,045 `identified`
 compiler rows and 150 trivial game rows as verified reimplementations,
 so nothing original remains.** Phase 2 planning comes after that.
+**Where to pick up (2026-12-07):** the backlog left after b2 (about 830 lines,
+`TODO.md`): CLobbyDialog::OnIdle 0x4465e0 and the large menu/dialog
+functions still `identified` (ui.md), CNetThread::OnStart 0x46a710,
+~37 large CLobbySession handlers without emulator specs (evidence.md),
+CLogicThread::OnStart / CConsoleThread::OnStart / EnterMenus unwinding
+(known-differences.md), 186 provisional game names and ~200 `unk`
+fields (naming.md), the whole-game evidence items (need game runs: ask
+the user first). Then plan step 2 (compiler/trivial rows). **The user
+asked (2026-12-07) how far a standalone exe is:** answered that besides
+the 2,045 compiler + 162 trivial rows our code still depends on
+S3.EXE's data (globals/tables/texts/vtables at fixed addresses, ~1.6 MB
+.data/.rdata, which can't be committed: load from the user's install),
+~100 direct calls to original addresses (CallAt, GameFunction<>), the
+original's vtables, the `platform` CRT, startup and resources. Proposed
+path: finish step 2 -> an intermediate exe that runs only our code but
+maps S3.EXE's data/resources from the install -> own data and classes ->
+Phase 2 (SDL, macOS). Offered to write that plan in `docs/`; no answer
+yet.
 Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
@@ -123,6 +141,43 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-06/07 (66, part 6): backlog round b2 (five agents), merged; stopped
+
+- part1 (UI): 16 functor targets verified (CLogonDialog::OnPoll,
+  CLobbyDialog chat/room/group cells, CConnectionDialog OnSearchGames /
+  OnNewGame, CMapSelectDialog OnTabButton / OnMapSelected,
+  CGameSetupDialog OnTeamCountChanged / OnLadderButton /
+  OnPlayersPerTeamChanged, CGameLaunchDialog::OnRaceButton); helpers
+  ui/inline_message_kit.h, game_setup_inline_index.h. Left: OnIdle
+  0x4465e0 and the large dialog functions.
+- part2 (missing starts, net): 11 missed starts added and verified
+  (ostream_Flush 0x406410, ~wstring 0x409a50, AI::PairVector::Destroy
+  0x596540, CTextException copy ctor 0x5a42c0, the PNG read/error
+  callbacks, the DirectPlay enum callbacks, ~CLobbyServer 0x5c5a70,
+  0x60e480, the WinINet status thunk 0x618a30); CLogicThread's four lobby
+  members (logic/logic_lobby.cpp) and CNetThread::PlayEventsFromFile
+  verified (not called in the whole-game checks). Left: CNetThread::OnStart.
+- part3 (emulator evidence): 76 network/lobby specs (net functions
+  without a spec ~105 -> 43); fixes: CLobbyProtocol::SendMessage calls
+  GetId before GetSize; CUDPSession::Open zeroes its temporary address;
+  the SendAcknowledgements Debug mismatch was a spec problem.
+  Lobby_CLMLobbyServerList_GetServers mismatches under `--build Debug`
+  only (allocator byte from an unwritten frame byte; noted).
+- part4 (unwinding): catch(...) cleanups after unwinding (~15 functions:
+  CDrawThread::OnStart, CCDAudio::Init, surface copies, GetEffect,
+  ...), UI control constructors, CLogicThread's constructor (7 states),
+  CTimer, VERIFY location strings; helpers framework::UndoOnUnwind /
+  DestroyedOnUnwind, test/unwind_marker.h.
+- part5 (naming): GamePlayerSetup -> Dirk::CPlayer (`DirkPlayer`, 71
+  files); constructors named `Class::Class`; lobby::LobbySession merged
+  (no overlay structs); g_minimapLeft/Top/Bottom; Player flags /
+  town_placed; hex-compare lint enforced (all three lints at 0).
+- Merges: texts.h keep-both; specs/net.py rebuilt from part3's version
+  plus part2's block (a plain keep-both broke a list).
+- Evidence on f9a153c2: full `--test` 2134/2134; full emulator suite
+  14,494 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents). No whole-game checks this round.
 
 ### 2026-12-06 (66, part 5): backlog round b1 (five agents), merged
 
