@@ -1,0 +1,155 @@
+#pragma once
+
+// The inlined message strings of the menu dialogs' handlers
+// (Dirk\LobbyDialogs.cpp, Dirk\netdialogs.cpp): `message = string(
+// string(text), 0, -1)` as MSVC 6 inlines it, with the unwinding states of
+// the original's EH maps, and the inlined release of a string's buffer.
+// Used by CLobbyDialog::OnMoveSelectionButton 0x445f90 and
+// CGameLaunchDialog::OnRaceButton 0x48ddf0 (and OnRoomListCell's twin
+// with the empty text).
+
+#include "game/tables.h"
+#include "game/globals.h"
+#include "game/ui/dialog_construct_kit.h"
+#include "msvc6/string.h"
+
+#include <cstdint>
+#include <cstring>
+
+namespace s3re::game::ui::message {
+
+using msvc6::String;
+
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // string::_Tidy_free
+constexpr std::uint32_t kAllChars = 0xffffffffu;        // the literal -1 of the inlined copy
+constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference count: not shared
+
+inline void TidyFree(String* s) { dialog::CallThis(kStringTidyFree, s); }
+
+inline void StartEmpty(String* s, std::uint8_t allocator) {
+    s->allocator = allocator;
+    msvc6::String_Tidy(s, nullptr, 0);
+}
+
+// message (already started empty; its own unwinding is the caller's) =
+// string(string(text), 0, -1): the text's temporary (`HeldBy::kAssign`:
+// _Tidy(false), assign_cstr_n with strlen; `kConstruct`: string(const
+// char*, allocator) 0x407a50) is freed by _Tidy_free from its copy's start
+// on, the copy (`CopyBy::kAssign`: _Tidy(false), assign_substr(x, 0, -1);
+// `kConstruct`: string(x, 0, -1, allocator) 0x4078a0) from the message's
+// assign_substr(x, 0, npos) on; both temporaries get _Tidy(true) in that
+// last state (the text's is released inline in some originals: the same
+// steps).
+enum class HeldBy { kAssign, kConstruct };
+enum class CopyBy { kAssign, kConstruct };
+
+inline void BuildMessage(String* message, const char* text, std::uint8_t allocator, HeldBy heldBy = HeldBy::kAssign,
+                         CopyBy copyBy = CopyBy::kAssign) {
+    String held;
+    if (heldBy == HeldBy::kAssign) {
+        StartEmpty(&held, allocator);
+        msvc6::String_AssignChars(&held, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+    } else {
+        msvc6::String_FromText(&held, nullptr, text, &allocator);
+    }
+    __try {
+        String copy;
+        if (copyBy == CopyBy::kAssign) {
+            StartEmpty(&copy, allocator);
+            msvc6::String_AssignSubstr(&copy, nullptr, &held, 0, kAllChars);
+        } else {
+            msvc6::String_FromSubstr(&copy, nullptr, &held, 0, kAllChars, &allocator);
+        }
+        __try {
+            msvc6::String_AssignSubstr(message, nullptr, &copy, 0, g_stringNpos.get());
+            msvc6::String_Tidy(&copy, nullptr, 1);
+            msvc6::String_Tidy(&held, nullptr, 1);
+        } __finally {
+            if (AbnormalTermination()) {
+                TidyFree(&copy);
+            }
+        }
+    } __finally {
+        if (AbnormalTermination()) {
+            TidyFree(&held);
+        }
+    }
+}
+
+// The inlined release of a string's buffer (without clearing the string):
+// EAX as the original leaves it: 0 without a buffer, the decremented
+// reference count in the buffer address's low byte for a shared buffer,
+// else operator delete's.
+inline std::uint32_t ReleaseInline(const String* s) {
+    if (s->ptr == nullptr) {
+        return 0;
+    }
+    auto* count = reinterpret_cast<std::uint8_t*>(s->ptr) - 1;
+    if (*count != 0 && *count != kFrozen) {
+        *count = static_cast<std::uint8_t>(*count - 1);
+        return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->ptr)) & 0xffffff00u) | *count;
+    }
+    return dialog::CallCdecl(dialog::kOperatorDelete, count);
+}
+
+constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
+constexpr std::uintptr_t kShowMessageBox = 0x00496d50;  // Menus::CDrawThread::ShowMessageBox
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // ~string
+constexpr std::uintptr_t kStringTidy = 0x00402170;      // string::_Tidy
+constexpr std::uint32_t kAnyRace = 0xffffffffu;         // TextAddress's second argument
+constexpr std::uint32_t kMessageBoxOk = 1;
+
+// How the message is freed at the end: erase(0, npos) 0x407b10 and
+// _Tidy(true) (EAX: _Tidy's), or the erase and ReleaseInline (EAX: its).
+enum class End { kTidy, kRelease };
+
+struct MessageForm {
+    HeldBy held = HeldBy::kAssign;
+    CopyBy copy = CopyBy::kAssign;
+    End end = End::kTidy;
+    std::uint32_t mode = kMessageBoxOk;  // ShowMessageBox's second argument
+    std::uint32_t* answer = nullptr;     // receives ShowMessageBox's EAX
+};
+
+// A game text (TextAddress (id, race) on `graphics`) in a message box
+// (ShowMessageBox (&message, mode) on `drawThread`), the message built inline
+// (empty without a text) and destroyed inline: _Tidy_free while built or
+// erased, ~string around the message box.
+inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t drawThread, std::uint32_t textId,
+                                     std::uint32_t race, std::uint8_t allocator, MessageForm form) {
+    const char* text = reinterpret_cast<const char*>(dialog::CallThis(kTextAddress, graphics, textId, race));
+    String message;
+    StartEmpty(&message, allocator);
+    __try {
+        if (text != nullptr) {
+            BuildMessage(&message, text, allocator, form.held, form.copy);
+        }
+    } __finally {
+        if (AbnormalTermination()) {
+            TidyFree(&message);
+        }
+    }
+    __try {
+        const std::uint32_t answer = dialog::CallThis(kShowMessageBox, drawThread, &message, form.mode);
+        if (form.answer != nullptr) {
+            *form.answer = answer;
+        }
+    } __finally {
+        if (AbnormalTermination()) {
+            dialog::CallThis(kStringDestroy, &message);
+        }
+    }
+    __try {
+        msvc6::String_Erase(&message, nullptr, 0, g_stringNpos.get());
+    } __finally {
+        if (AbnormalTermination()) {
+            TidyFree(&message);
+        }
+    }
+    if (form.end == End::kRelease) {
+        return ReleaseInline(&message);
+    }
+    return dialog::CallThis(kStringTidy, &message, 1u);
+}
+
+}  // namespace s3re::game::ui::message

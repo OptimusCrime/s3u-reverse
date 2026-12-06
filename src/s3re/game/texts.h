@@ -1961,4 +1961,6 @@ inline constexpr GameText kWhispered{0x69a558};  // " [whispered]: " (CLobbyDial
 inline constexpr GameText kChatHelp{0x69a2e8};  // "/help" (CLobbyDialog::OnChatCommandButton)
 inline constexpr GameText kChatWhisper{0x69a250};  // "/whisper " (CLobbyDialog::OnChatCommandButton)
 inline constexpr GameText kChatIgnore{0x69a2e0};  // "/ignore" (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kLobbyWantsToChat{0x69a2c4};  // " will mit Dir reden. Ok?" (CLobbyDialog::OnPrivateChatInvite)
+inline constexpr GameText kWhisperCommandSpace{0x69a244};  // "/WHISPER " (CLobbyDialog::OnChatPlayerCell)
 }  // namespace s3re::game::texts

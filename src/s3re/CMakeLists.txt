@@ -401,6 +401,12 @@ add_library(s3re SHARED
     game/ui/lobby_dialog_join_game.cpp
     game/ui/lobby_dialog_send_chat.cpp
     game/ui/lobby_dialog_invite_chat.cpp
+    game/ui/lobby_dialog_chat_selection.cpp
+    game/ui/lobby_dialog_chat_selected.cpp
+    game/ui/lobby_dialog_list_cells.cpp
+    game/ui/lobby_dialog_move_selection.cpp
+    game/ui/lobby_dialog_chat_invite.cpp
+    game/ui/lobby_dialog_chat_player_cell.cpp
     game/ui/lobby_dialog_chat_send.cpp
     game/ui/lobby_dialog_server_info.cpp
     game/ui/lobby_dialog_game_list.cpp
@@ -482,10 +488,16 @@ add_library(s3re SHARED
     game/ui/game_launch_slot_cells.cpp
     game/ui/game_launch_chat_cell.cpp
     game/ui/map_select_type_tabs.cpp
+    game/ui/map_select_tab_button.cpp
+    game/ui/map_select_map_selected.cpp
     game/ui/game_setup_team_setup.cpp
     game/ui/connection_game_selected.cpp
     game/ui/connection_idle.cpp
+    game/ui/connection_search_new_game.cpp
     game/ui/game_setup_apply_teams.cpp
+    game/ui/game_setup_team_count.cpp
+    game/ui/game_setup_players_per_team.cpp
+    game/ui/game_setup_ladder_button.cpp
     game/ui/map_select_open.cpp
     game/ui/game_setup_update_controls.cpp
     game/ui/connection_dialog_construct.cpp
@@ -496,6 +508,7 @@ add_library(s3re SHARED
     game/ui/lobby_create_player_dialog.cpp
     game/ui/lobby_logon_status_dialog.cpp
     game/ui/lobby_logon_dialog.cpp
+    game/ui/lobby_logon_poll.cpp
     game/ui/lobby_download_dialog.cpp
     game/ui/lobby_create_group_dialog.cpp
     game/ui/lobby_logon_status_poll.cpp
@@ -805,6 +818,7 @@ add_library(s3re SHARED
     game/ui/lobby_logon.cpp
     game/ui/dialog_small_functors.cpp
     game/ui/game_launch_team_cell.cpp
+    game/ui/game_launch_race_button.cpp
 )
 
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)

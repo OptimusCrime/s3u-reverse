@@ -2160,3 +2160,5 @@ address,name,type,status,notes
 0x007a1ae4,texts::kWhisperPlayer,char[],identified,"String ""Whisper: Player "" (r21-part2). Declared in src/s3re/game/texts.h; used by LobbyClient::priv::CLobbySession::RunChatCommand (net/lobby_chat_command.cpp)."
 0x007a1abc,texts::kWhisperInvalidSyntax,char[],identified,"String ""Whisper: Invalid Syntax!"" (r21-part2). Declared in src/s3re/game/texts.h; used by LobbyClient::priv::CLobbySession::RunChatCommand (net/lobby_chat_command.cpp)."
 0x007a1a90,texts::kWhisperUsage,char[],identified,"String ""Whisper: Use /whisper [Player]: [Message]"" (r21-part2). Declared in src/s3re/game/texts.h; used by LobbyClient::priv::CLobbySession::RunChatCommand (net/lobby_chat_command.cpp)."
+0x0069a2c4,texts::kLobbyWantsToChat,char[],identified,"String "" will mit Dir reden. Ok?"" (wip/b2-part1). Declared in src/s3re/game/texts.h; used by CLobbyDialog::OnPrivateChatInvite (ui/lobby_dialog_chat_invite.cpp)."
+0x0069a244,texts::kWhisperCommandSpace,char[],identified,"String ""/WHISPER "" (wip/b2-part1). Declared in src/s3re/game/texts.h; used by CLobbyDialog::OnChatPlayerCell (ui/lobby_dialog_chat_player_cell.cpp)."
