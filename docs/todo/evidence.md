@@ -209,8 +209,6 @@ LOGBOOK session entry).
 - **Run normal vs `--fast` on the other savegames** ("slot 2/3.sav") once;
   only "slot 1.sav" and the recording are shown identical so far. Watch
   `+0x2d2d8` (per-step counter, see LOGBOOK open questions).
-- **Trace cache refinements:** cache the original's runs for
-  check_determinism.py and check_random_map.py too; prune old entries.
 - **Normal vs `--fast` on a random map:** check_random_map.py uses
   `--fast` by default, but normal vs fast has only been compared on file
   maps and a savegame.

@@ -36,13 +36,17 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   (`--no-fast` to opt out).
   Recording with `--synthetic-input` stays at normal speed (that input
   follows the wall clock).
-- **Cached reference traces of the original:** check_replay.py and
-  check_save.py `--against-original` reuse the original's trace from
+- **Cached reference traces of the original:** check_replay.py,
+  check_save.py and check_random_map.py `--against-original` reuse the
+  original's trace from
   `build/trace_cache/` (`tools/trace_cache.py`: key = S3.EXE and input
   hashes, launcher arguments, trace format version and original-mode
   tooling version; a longer cached run serves a shorter one). Flags:
   `--no-cache`, `--refresh-cache`, `--verify-cache` (rerun the original and
-  compare with the cache). **Version rules:** change the trace format or
+  compare with the cache); `python tools/trace_cache.py prune
+  [--older-than DAYS]` removes entries the current DLL can't use.
+  (check_determinism.py runs only our code, so it has nothing to cache.)
+  **Version rules:** change the trace format or
   what it hashes -> bump "s3re determinism trace vN" in
   `src/s3re/tooling/trace/determinism.cpp` (old reference traces, e.g. a
   recording's `.tsv`, must then be regenerated); change any code that runs

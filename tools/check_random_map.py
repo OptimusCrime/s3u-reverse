@@ -18,7 +18,9 @@ Without --against-original: each map is run twice with the original code
 deterministic?
 
 With --against-original: each map is run once with the original code
-(reference) and once with our reimplementations, and the traces are
+(reference; cached in build/trace_cache, tools/trace_cache.py, options
+--no-cache / --refresh-cache / --verify-cache) and once with our
+reimplementations, and the traces are
 compared: the whole-game check for the random map generator and everything
 else the game calls. If they are identical, the call counts are merged into
 re/whole_game_calls.csv as source "random:SIZE,SYM seed N"
@@ -49,19 +51,24 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import game_lock  # noqa: E402
+import trace_cache  # noqa: E402
 import whole_game  # noqa: E402
 
 DEFAULT_MAPS = "384,0;448,3"
 DEFAULT_SEED = 1234
 
 
+def game_command(launcher, random_map, seed, ticks, game_map, extra):
+    timeout = 120 + ticks // 3
+    return [launcher, "--trace-determinism", "--random-map", random_map,
+            "--seed", str(seed), "--exit-after-ticks", str(ticks),
+            "--timeout", str(timeout), *extra,
+            *(["--", "-map", game_map] if game_map else [])]
+
+
 def run_game(launcher, bin_dir, random_map, seed, ticks, game_map, extra, label):
     before = set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv")))
-    timeout = 120 + ticks // 3
-    command = [launcher, "--trace-determinism", "--random-map", random_map,
-               "--seed", str(seed), "--exit-after-ticks", str(ticks),
-               "--timeout", str(timeout), *extra,
-               *(["--", "-map", game_map] if game_map else [])]
+    command = game_command(launcher, random_map, seed, ticks, game_map, extra)
     print(f"{label}: random map {random_map}, seed {seed}, {ticks} ticks", flush=True)
     with game_lock.held("check_random_map"):
         result = subprocess.run(command, capture_output=True, text=True)
@@ -113,6 +120,7 @@ def main():
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
     parser.add_argument("--build", default="Debug")
+    trace_cache.add_arguments(parser)
     args = parser.parse_args()
 
     bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
@@ -132,10 +140,28 @@ def main():
         size, symmetry = int(parts[0]), int(parts[1]) if len(parts) > 1 else 0
         stem = f"random-{size}-{symmetry}-seed{args.seed}" + ("-skip" if args.skip_hooks else "")
         traces, logs = [], []
+        cached = None
         for label, extra in runs:
-            trace, log = run_game(launcher, bin_dir, f"{size},{symmetry}", args.seed,
-                                  args.ticks, args.map,
-                                  extra + (["--fast"] if args.fast else []), label)
+            extra = extra + (["--fast"] if args.fast else [])
+
+            def run(label=label, extra=extra):
+                return run_game(launcher, bin_dir, f"{size},{symmetry}", args.seed,
+                                args.ticks, args.map, extra, label)
+
+            if args.against_original and label == "original":
+                # The original's trace comes from the cache when it has it
+                # (tools/trace_cache.py; random maps have no input file).
+                key = trace_cache.make_key(
+                    "random-map", bin_dir, game_lock.game_dir(), None,
+                    game_command(launcher, f"{size},{symmetry}", args.seed, args.ticks,
+                                 args.map, extra)[1:])
+                trace, cached, cache_ok = trace_cache.reference(args, key, args.ticks, run, work)
+                if not cache_ok:
+                    print("RANDOM MAP CHECK FAILED (the original's trace differs from the cached one)")
+                    return 1
+                log = ""
+            else:
+                trace, log = run()
             if trace is None:
                 return 2
             copy = os.path.join(work, f"{stem}-{label.replace(' ', '-')}.tsv")
@@ -144,7 +170,10 @@ def main():
             print(f"    trace {copy}: ticks {first}..{last}")
             traces.append(copy)
             logs.append(log)
-        ok, report = same_traces(traces[0], traces[1])
+        if cached is not None:
+            ok, report = trace_cache.compare(cached, traces[1], args.ticks, work)
+        else:
+            ok, report = same_traces(traces[0], traces[1])
         all_ok = all_ok and ok
         print(f"  {size},{symmetry}: {runs[0][0]} vs {runs[1][0]}: "
               f"{'identical' if ok else 'DIFFERENT'}", flush=True)
