@@ -3967,3 +3967,72 @@ SPECS += [
          exempt_blocks=(0x0046138c, 0x004613ff, 0x00461407, 0x0046140d, 0x0046162f, 0x00461339, 0x004617ea,
                         0x004617ee, 0x00461996, 0x0046199a, 0x004618fc, 0x00461959)),
 ]
+
+
+# -- b1-part1: Menus::CNetThread::OpenSession 0x4605f0
+# (menu_net_thread_open.cpp): the CRunningSession by value (24 dwords: its
+# DPSESSIONDESC2 and its name string, the name's text at world 0x3700 with
+# a count byte before it, or none), then playerName, password (STRING_OTHER
+# +0, +0x20) and `lobby` (0/1, its top byte the strings' allocator).
+# FindSession records the DPSESSIONDESC2 by contents and fills flags and
+# player counts; the rest as for CreateSession.
+NOS_NAME = 0x3700
+
+
+_NOS_CURRENT: dict = {}
+
+
+def nos_arg(index):
+    """Generator of argument `index`: argument 0 draws the whole list (the
+    generators run in order, run.py), the others take their part of it."""
+    def generate(rng, pool):
+        if index == 0:
+            desc = [rng.getrandbits(32) for _ in range(20)]
+            if rng.random() < 0.5:
+                desc[1] = 0
+            n = rng.choice([0, 1, 5])
+            ptr = 0 if rng.random() < 0.2 else WORLD_BASE + NOS_NAME + 1
+            name = [rng.getrandbits(8) << 24 | rng.getrandbits(8), ptr, n if ptr else 0, n if ptr else 0]
+            lobby = rng.choice([0, 1]) | (rng.getrandbits(8) << 24)
+            _NOS_CURRENT["args"] = desc + name + [STRING_OTHER_PTR, STRING_OTHER_PTR + 0x20, lobby]
+        return _NOS_CURRENT["args"][index]
+    return generate
+
+
+def nos_world(rng, pool, args):
+    fields = ncs_world(rng, pool, args)
+    n = args[22]
+    fields += [(NOS_NAME, rng.choice([0, 0, 1, 0xff]), 1)]
+    fields += [(NOS_NAME + 1 + i, rng.randint(0x41, 0x5a), 1) for i in range(n)] + [(NOS_NAME + 1 + n, 0, 1)]
+    return fields
+
+
+def nos_find_effect(machine, ecx, args, h):
+    flags = rng_flags = (h & 0x20) | ((h >> 8) & 0x10)
+    maximum = (h >> 16) % 4
+    current = maximum if h & 0x40 else (h >> 20) % 4
+    machine.guest_write(args[0] + 4, struct.pack("<I", rng_flags))
+    machine.guest_write(args[0] + 0x28, struct.pack("<II", maximum, current))
+    return h & 1
+
+
+NOS_CALLEES = {**NCS_CALLEES,
+               0x004682d0: (0, "thiscall", lambda h: h % 5 == 0),  # IsRequestSuperseded
+               0x0046ff80: (4, "thiscall", "probe", None, ncs_args),  # OpenGame(&desc, &name (local), &password, 0)
+               0x005bbed0: (2, "thiscall", "probe", nos_find_effect,
+                            lambda m, ecx, a: (bytes(m.guest_read(a[0], 0x50)), a[1])),
+               0x004520e0: (3, "thiscall", "probe", None, ncs_args)}  # CLobbyManager::ChangeState
+
+SPECS += [
+    Spec("MenuCNetThread_OpenSession", 0x004605f0, "thiscall", [nos_arg(i) for i in range(27)],
+         presets=nos_world, globals=null_string_count, new_fails=0.05, callees=NOS_CALLEES,
+         virtuals={0: 1}, eax_mask=0,  # EAX not used (Step 0x45f82f)
+         cover_until=0x00460e74,  # through the continuations 0x4609a9 and 0x460b2a to the ret 6Ch
+         # Exempt: the two catch blocks (0x460987..0x4609a6, 0x460b08..0x460b27;
+         # C++ exceptions only, in-process test MenuNetThreadOpen_*). Dead: the
+         # null-text branches of inlined string(const char*) on constant texts
+         # (0x4606e7, 0x4608b4) and the _Eos after erase in inlined
+         # destructors (0x460d6b, 0x460dc8, 0x460e47: the new length is 0).
+         exempt_blocks=(0x00460987, 0x00460998, 0x004609a0, 0x004609a6, 0x00460b08, 0x00460b19, 0x00460b21,
+                        0x00460b27, 0x004606e7, 0x004608b4, 0x00460d6b, 0x00460dc8, 0x00460e47)),
+]
