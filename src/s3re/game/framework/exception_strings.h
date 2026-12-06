@@ -112,6 +112,20 @@ void DestroyedOnUnwind(String* s, Call call) {
     }
 }
 
+// `body`, with `undo` run while an exception from it unwinds (one EH state
+// of the original: the part built before `body` is destroyed again). Nests
+// for consecutive states, the newest innermost.
+template <typename Body, typename Undo>
+void UndoOnUnwind(Body body, Undo undo) {
+    __try {
+        body();
+    } __finally {
+        if (AbnormalTermination()) {
+            undo();
+        }
+    }
+}
+
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
 [[noreturn]] inline void ThrowPointer(void* object, std::uintptr_t info) {
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
