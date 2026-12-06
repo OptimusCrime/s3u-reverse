@@ -385,13 +385,13 @@ MemberOutcome RunMember(const std::vector<std::uint8_t>& start, bool throwInRest
         std::memcpy(image + at, &v, 4);
     };
     const std::uint8_t nulls = start[0x3ff];
-    const bool someNull = start[0x3fe] < 0x60;
+    const bool someNull = start[0x3fe] < 0x60;  // noqa-style: offsets
     for (std::size_t n = 0; n < sizeof(kObjectOffsets) / sizeof(kObjectOffsets[0]); ++n) {
         const std::uint32_t object = kFakeObjects + 0x20 * static_cast<std::uint32_t>(n);
-        const bool null = someNull && (nulls >> n & 1) != 0 && kObjectOffsets[n] != 0x58;
+        const bool null = someNull && (nulls >> n & 1) != 0 && kObjectOffsets[n] != 0x58;  // noqa-style: offsets
         put(kObjectOffsets[n], null ? 0 : g_memberBase + object);
         put(object, reinterpret_cast<std::uintptr_t>(kFakeObjectVtable));
-        put(object + 4, kObjectOffsets[n] == 0x48 ? reinterpret_cast<std::uintptr_t>(kFakeObjectVtable)
+        put(object + 4, kObjectOffsets[n] == 0x48 ? reinterpret_cast<std::uintptr_t>(kFakeObjectVtable)  // noqa-style: offsets
                                                   : g_memberBase + kFakeInterface);
     }
     put(kFakeInterface, reinterpret_cast<std::uintptr_t>(g_fakeComVtable));

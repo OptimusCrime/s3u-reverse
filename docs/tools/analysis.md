@@ -180,5 +180,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   large or collides with work in progress, add it to `TODO.md` instead of
   skipping it. Prefer the original's real names where the binary gives
   them (RTTI class names such as `CGameData`, German log strings).
-- Constructors aren't named yet. `classes.json` lists the functions that
-  store each vtable (constructors, destructors, or code that inlined them).
+- Constructors are named `Class::Class` (variants by suffix: `_copy`,
+  `_id`, `_<what>`; Watcom instantiations get the address when one class
+  has several, `WCBareVectorBase_int::WCBareVectorBase_int_4377a0`).
+  `classes.json` lists the functions that store each vtable
+  (constructors, destructors, or code that inlined them); every writer
+  that is a constructor or destructor of its own is named (b2-part5).

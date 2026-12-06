@@ -925,7 +925,7 @@ void CompareImages(test::Context& ctx, bool wrongSoundId, int rounds) {
         BuildData(ctx);
         // The sequence tables point at records in the record area (the
         // sequence's frame count dword first).
-        for (std::uint32_t i = 0; i < 0x200; ++i) {
+        for (std::uint32_t i = 0; i < 512; ++i) {
             WriteSequenceRecord(ctx, kRecordArea + 4 + i * sizeof(SequenceRecord));
         }
         auto* const gfx = reinterpret_cast<CGraphicsData*>(g_data);

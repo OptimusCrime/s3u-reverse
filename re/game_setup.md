@@ -34,7 +34,7 @@ CLogicThread::SaveGameToSlot formats it with UuidToStringA and drops the
 text).
 
 **Players.** For each party p and each of its `players[p]` players NewGame
-fills one record (`GamePlayerSetup::Set` 0x49f120): type 0 (human) for the
+fills one record (`Dirk::CPlayer::Set` 0x49f120): type 0 (human) for the
 first `players[p] - computers[p]` players of the party, type 2 (computer)
 for the rest (unless chunk 3 of the map says otherwise). Race, start
 position and two more values come from chunk 2 of the map file (0x2d
@@ -78,7 +78,7 @@ two party vectors, then calls NewGame (ours since wip/console-r9,
 hook on NewGame) replaces the
 map file by a random one (as the dialog builds it), and optionally the
 start goods (arg 9), the party vectors (`--computers N`: N+1 parties of
-one player each; you in party 0) and, through the `GamePlayerSetup::Set`
+one player each; you in party 0) and, through the `Dirk::CPlayer::Set`
 hook (S3RE_HOOK_ALWAYS, game_settings_players.cpp, session 57) during that
 call, the human player's race
 (`--race`). The `-map` file (default `Map\MULTI\384-2-Lakes.map`) is only
@@ -115,7 +115,7 @@ the slot whose net id is +0xac; new game: the first human, or by clan
 the first human of FindTeamForClan's party), gives it the lowest free
 net id (LowestFreeNetId 0x433c80, stored at +0x78), makes it type 1
 (SetType 0x49f360) and attaches the net player (AttachNetPlayer
-0x49f190; in single player none). GamePlayerSetup types: 0 human, 1 the
+0x49f190; in single player none). Dirk::CPlayer types: 0 human, 1 the
 local player, 2 computer, 3 unknown (InitPlayerInfo shows its lobby
 name in parentheses; SetType keeps its race and +0x18 text).
 `CGameData::InitPlayerInfo` 0x4fd0d0 names the player info records:

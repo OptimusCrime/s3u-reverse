@@ -188,8 +188,10 @@ void ThrowRegistryError(std::int32_t result, std::uint32_t line) {
     String location;
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(),
-                                                          line, static_cast<std::uint32_t>(result), &location);
+    framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kErrorCheck.c_str(), texts::kRegistryFile.c_str(),
+                                                              line, static_cast<std::uint32_t>(result), &location);
+    });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 

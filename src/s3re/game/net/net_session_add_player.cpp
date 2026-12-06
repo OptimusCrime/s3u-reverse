@@ -74,7 +74,7 @@ constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Opt
 constexpr std::uintptr_t kByClan = 0x00435ab0;              // GameSettings::ByClan (AL)
 constexpr std::uintptr_t kTeamCount = 0x00435660;           // GameSettings::TeamCount (AL)
 constexpr std::uintptr_t kStartGoods = 0x00412300;          // GameSettings::StartGoods (AL)
-constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // GamePlayerSetup::RequestedRace (on the settings)
+constexpr std::uintptr_t kRequestedRace = 0x0049f540;       // Dirk::CPlayer::RequestedRace (on the settings)
 constexpr std::uintptr_t kMapName = 0x00436a60;             // GameSettings::MapName(String* out)
 constexpr std::uintptr_t kMapFile = 0x00412340;             // GetMemberDword84 (the settings' map file)
 constexpr std::uintptr_t kMapChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
@@ -423,7 +423,7 @@ int CompareAdd(test::Context& ctx, OnCreatePlayerFn ours, int cases) {
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x10, 4);
     state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x10) {
+        if (slot == 0x10) {  // noqa-style: vtable offsets
             test::scene::Log({0x5e7d0000u, test::scene::Norm(args[0]), args[1], PacketHash(args[2]), args[3]});
         }
         return 0;

@@ -111,7 +111,9 @@ void ThrowLastError(const char* expression, const char* file, std::uint32_t line
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, file, line, error, &location);
+    framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, file, line, error, &location);
+    });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 

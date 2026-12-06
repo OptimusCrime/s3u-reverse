@@ -859,7 +859,7 @@ std::uint32_t __fastcall CGameData_CrushBuilding(CGameData* world, void*, std::u
     if (IsOneOf(TypeOf(b), {B::Shipyard, B::CatapultWorkshop, B::BallistaWorkshop, B::CannonWorkshop, B::LargeGong}) &&
         b.buildup == 0) {
         const std::uint8_t state = static_cast<std::uint8_t>(b.workshop.state & 0xf0);
-        if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {
+        if (state != 0 && state != 0x10 && b.workshop.extra_tiles != 0xff) {  // noqa-style: production states
             CallBuildingFn(world, kReleaseBuildingExtraTiles, number);
         }
     }

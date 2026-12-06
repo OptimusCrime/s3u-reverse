@@ -346,20 +346,20 @@ U __fastcall CGameData_NextTransformTerrain(CGameData*, void*, const TerrainGrid
 U __fastcall CGameData_CanTerrainsBorder(CGameData*, void*, const TerrainGrid*, U a, U b) {
     // 0x548d50.
     switch (a) {
-    case 0x10:
+    case 0x10:  // noqa-style: terrain values
         return IsOneOf(b, {0x10, 0x11, 0x30, 0x12, 0x13, 0x14, 0x15, 0x60, 0x61, 0x62, 0x63, 0x70, 0x71, 0x16, 0x17,
                            0x18, 0x1c});
-    case 0x15: return IsOneOf(b, {0x10, 0x15, 0x51});
-    case 0x51: return IsOneOf(b, {0x15, 0x51, 0x50});
-    case 0x20: return IsOneOf(b, {0x20, 0x21, 0x22, 0x23});
-    case 0x23: return IsOneOf(b, {0x20, 0x23, 0x81});
-    case 0x81: return IsOneOf(b, {0x23, 0x81, 0x80});
-    case 0x40: return IsOneOf(b, {0x40, 0x41});
-    case 0x41: return IsOneOf(b, {0x40, 0x41, 0x14});
-    case 0x14: return IsOneOf(b, {0x41, 0x14, 0x10});
-    case 0x90: return IsOneOf(b, {0x90, 0x91});
-    case 0x91: return IsOneOf(b, {0x90, 0x91, 0x17});
-    case 0x17: return IsOneOf(b, {0x91, 0x17, 0x10});
+    case 0x15: return IsOneOf(b, {0x10, 0x15, 0x51});  // noqa-style: terrain values
+    case 0x51: return IsOneOf(b, {0x15, 0x51, 0x50});  // noqa-style: terrain values
+    case 0x20: return IsOneOf(b, {0x20, 0x21, 0x22, 0x23});  // noqa-style: terrain values
+    case 0x23: return IsOneOf(b, {0x20, 0x23, 0x81});  // noqa-style: terrain values
+    case 0x81: return IsOneOf(b, {0x23, 0x81, 0x80});  // noqa-style: terrain values
+    case 0x40: return IsOneOf(b, {0x40, 0x41});  // noqa-style: terrain values
+    case 0x41: return IsOneOf(b, {0x40, 0x41, 0x14});  // noqa-style: terrain values
+    case 0x14: return IsOneOf(b, {0x41, 0x14, 0x10});  // noqa-style: terrain values
+    case 0x90: return IsOneOf(b, {0x90, 0x91});  // noqa-style: terrain values
+    case 0x91: return IsOneOf(b, {0x90, 0x91, 0x17});  // noqa-style: terrain values
+    case 0x17: return IsOneOf(b, {0x91, 0x17, 0x10});  // noqa-style: terrain values
     default: return 0;
     }
 }
@@ -799,7 +799,7 @@ void CompareBorder(test::Context& ctx, GridTerrainFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         U a = 0;
         U b = 0;
-        if (i < 0x101 * 0x101) {
+        if (i < 0x101 * 0x101) {  // every byte pair first; noqa-style: byte pairs
             a = static_cast<U>(i) / 0x101;
             b = static_cast<U>(i) % 0x101;
         } else {
@@ -1056,7 +1056,7 @@ void OriginalTreeCurse(CGameData* world, const U* args) {
 
 // Wrong: the swamp chain's middle edge is 0x51 instead of 0x15.
 U __fastcall WrongNextTransformTerrain(CGameData* world, void*, const TerrainGrid* grid, U from, U to) {
-    if (grid->kind == kKindSwamp && from == 0x10) {
+    if (grid->kind == kKindSwamp && from == 0x10) {  // noqa-style: terrain values
         return 0x51;
     }
     return CGameData_NextTransformTerrain(world, nullptr, grid, from, to);

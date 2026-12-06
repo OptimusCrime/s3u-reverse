@@ -59,7 +59,7 @@ namespace {
 // global is read in between, so the order doesn't show).
 struct ScreenLayout {
     std::int32_t mode, width, height, bitsPerPixel, viewWidth, viewHeight, layout20, sidebarWidth;
-    std::int32_t minimapWidth, layout2c, layout30, layout34, cellSize, originX, originY;
+    std::int32_t minimapWidth, minimapLeft, minimapTop, minimapBottom, cellSize, originX, originY;
     std::uint32_t result;  // EAX
 };
 
@@ -99,9 +99,9 @@ std::uint32_t __stdcall Render_SetScreenLayout(std::uint32_t mode) {
     g_sidebarWidth = layout.sidebarWidth;
     g_layout7dfd58 = 0;
     g_minimapWidth = layout.minimapWidth;
-    g_layout730f2c = layout.layout2c;
-    g_layout730f30 = layout.layout30;
-    g_layout730f34 = layout.layout34;
+    g_minimapLeft = layout.minimapLeft;
+    g_minimapTop = layout.minimapTop;
+    g_minimapBottom = layout.minimapBottom;
     g_uiCellSize = layout.cellSize;
     g_drawOriginX = static_cast<std::uint32_t>(layout.originX);
     g_drawOriginY = static_cast<std::uint32_t>(layout.originY);

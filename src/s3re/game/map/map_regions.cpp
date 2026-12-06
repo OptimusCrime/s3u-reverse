@@ -242,7 +242,7 @@ void SetUpRegionMap(test::Context& ctx, test::WorldPair& worlds) {
         worlds.Both([&](CGameData* w) { w->players[player].race = race; });
     }
     const std::uint32_t owners = ctx.rng().Below(5);
-    const std::uint32_t limit = size < 0x300 ? size : 0x300;
+    const std::uint32_t limit = size < 768 ? size : 768;
     for (std::uint32_t x = 0; x < limit; ++x) {
         for (std::uint32_t y = 0; y < limit; ++y) {
             const std::uint32_t patch = ((x / 9) * 7 + (y / 11) * 3) % 8;

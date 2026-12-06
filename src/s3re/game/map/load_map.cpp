@@ -118,8 +118,8 @@ using layout::Tile;
 // code behind a mutex).
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;             // CMapFile, (type, sub) -> buffer or 0
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;         // CMapFile, (type, sub)
-constexpr std::uintptr_t kPlayerSetup = 0x004351e0;          // GameSettings, (index) -> GamePlayerSetup*
-constexpr std::uintptr_t kPlayerColour = 0x0049fec0;         // GamePlayerSetup, () -> colour index
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;          // GameSettings, (index) -> DirkPlayer*
+constexpr std::uintptr_t kPlayerColour = 0x0049fec0;         // DirkPlayer, () -> colour index
 constexpr std::uintptr_t kBuildingDone = 0x004dbc50;         // (building)
 constexpr std::uintptr_t kAddBuildingSite = 0x004dd280;      // (x, y, player, type) -> building
 constexpr std::uintptr_t kUnblockCastleTiles = 0x004dfa60;   // ()
@@ -557,7 +557,7 @@ constexpr std::uint32_t kColourEntries = 20;
 void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings.get();
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
-        auto* setup = reinterpret_cast<GamePlayerSetup*>(Call<kPlayerSetup>(settings, i));
+        auto* setup = reinterpret_cast<DirkPlayer*>(Call<kPlayerSetup>(settings, i));
         g_playerColourIndex[i] = static_cast<std::uint16_t>(Call<kPlayerColour>(setup));
     }
 }

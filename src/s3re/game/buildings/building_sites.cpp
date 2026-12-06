@@ -1349,7 +1349,7 @@ void SetUpStartRegion(test::Context& ctx, test::WorldPair& worlds, std::uint32_t
         const std::int32_t dy = o->offsets[k].dy;
         const std::uint32_t tx = x + dx;
         const std::uint32_t ty = y + dy;
-        if (tx >= 0x300 || ty >= 0x300) {
+        if (tx >= 768 || ty >= 768) {
             continue;
         }
         Tile& tile = o->tiles[tx][ty];

@@ -517,7 +517,7 @@ void SetUpFinderWorld(test::Rng& rng, CGameData* world, std::vector<AiGridCell>&
     }
     for (AiGridCell& cell : cells) {
         std::uint8_t* bytes = reinterpret_cast<std::uint8_t*>(&cell);
-        for (std::size_t b = 2; b < 0x0f; ++b) {
+        for (std::size_t b = 2; b < 15; ++b) {
             bytes[b] = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(255));
         }
         cell.resources_around[kGridFish] = static_cast<std::uint16_t>(rng.Chance(2, 3) ? 0 : 1 + rng.Below(300));

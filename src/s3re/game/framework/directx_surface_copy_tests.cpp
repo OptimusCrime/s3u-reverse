@@ -25,6 +25,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/unwind_marker.h"
 
 #include <intrin.h>
 #include <windows.h>
@@ -198,7 +199,10 @@ std::uint32_t __fastcall FakeRowCopy(std::uint8_t* srcBits, std::int32_t srcPitc
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t,
                                           const msvc6::String*);
         static const msvc6::String location{};
-        reinterpret_cast<ThrowFn>(0x00610de0)("test", "test", 1, 5, &location);  // Win32::ThrowWin32Error
+        // From a frame whose unwinding is logged: both unlocks must follow it.
+        test::ThrowUnwinding(
+            [] { reinterpret_cast<ThrowFn>(0x00610de0)("test", "test", 1, 5, &location); },  // Win32::ThrowWin32Error
+            [] { g_copyLog->push_back(9); });
     }
     return 0x1234;
 }

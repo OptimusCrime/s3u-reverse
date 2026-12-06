@@ -379,11 +379,11 @@ static_assert(offsetof(Building, hit_points) == 0x38);
 struct Player {
     std::int32_t active;             // 0x000 0 = not playing
     std::int32_t race;               // 0x004
-    std::int32_t unk008;             // 0x008 (savegame version 0x89+)
+    std::int32_t flags;              // 0x008 bit 0: a big temple was destroyed, no more temple mana (BuildingDone, ExecuteCommands; savegame version 0x89+; was unk008)
     std::int32_t team;               // 0x00c team / alliance: fog of war, enemies and the presence maps compare it
     std::int32_t start_x;            // 0x010
     std::int32_t start_y;            // 0x014
-    std::int32_t unk018;             // 0x018
+    std::int32_t town_placed;        // 0x018 1 once PlaceTown gave the player its start town (AddPlayerTowns skips it; FindPlayerByField0C wants 0; was unk018)
     std::int32_t net_slot;           // 0x01c -1 in the constructor; the network id (ExecuteCommands 0xfe/0xff set it; the chat sends to bit net_slot)
     // 0x020: idle-settler list heads per type; entries 0..4 double as the
     // building request counters (use the accessors below for those).

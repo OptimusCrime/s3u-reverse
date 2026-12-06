@@ -850,12 +850,12 @@ SPECS += [
 ]
 
 
-# -- wip/net-r14: CEventFile and GamePlayerSetup's network members
+# -- wip/net-r14: CEventFile and DirkPlayer's network members
 # (net_player_setup.cpp). The object at world 0. The MSVCIRT stream calls
 # and the network / game-settings members (SendSetup 0x49fdf0, the
 # predicates' AL random) are probed; timeGetTime is the emulator's probe.
 NET_SETUP_CALLEES = {
-    0x0049fdf0: net_probe(),                                       # GamePlayerSetup::SendSetup
+    0x0049fdf0: net_probe(),                                       # Dirk::CPlayer::SendSetup
     0x004318d0: net_probe(0, "thiscall", lambda h: h & 0x0101),    # GameSettings::IsMultiplayer
     0x004318a0: net_probe(0, "thiscall", lambda h: h & 0x0101),    # GameSettings::IsHost
     0x00437060: net_probe(),                                       # GameSettings::RequestSlotInfos
@@ -901,26 +901,26 @@ SPECS += [
     # 0x49de56: Win32::ThrowOutOfMemory when operator new fails (never returns).
     Spec("CEventFile_ReadEvent", 0x0049de10, "thiscall", [], presets=net_event_read,
          exempt_blocks=(0x0049de56,)),
-    Spec("GamePlayerSetup_NetPlayer", 0x0049fbb0, "thiscall", []),
+    Spec("DirkPlayer_NetPlayer", 0x0049fbb0, "thiscall", []),
     # AL: both callers test AL.
-    Spec("GamePlayerSetup_Byte60", 0x0049f4c0, "thiscall", [], eax_mask=0xFF),
-    Spec("GamePlayerSetup_Value58", 0x0049f4e0, "thiscall", []),
-    Spec("GamePlayerSetup_RequestedRace", 0x0049f540, "thiscall", []),
-    Spec("GamePlayerSetup_Flag54", 0x0049f600, "thiscall", [], presets=net_setup_fields),
-    Spec("GamePlayerSetup_SetFlag54", 0x0049f610, "thiscall", [anything], callees=NET_SETUP_CALLEES),
-    Spec("GamePlayerSetup_SetValue58", 0x0049f4f0, "thiscall", [net_small_value], presets=net_setup_fields,
+    Spec("DirkPlayer_Byte60", 0x0049f4c0, "thiscall", [], eax_mask=0xFF),
+    Spec("DirkPlayer_Value58", 0x0049f4e0, "thiscall", []),
+    Spec("DirkPlayer_RequestedRace", 0x0049f540, "thiscall", []),
+    Spec("DirkPlayer_Flag54", 0x0049f600, "thiscall", [], presets=net_setup_fields),
+    Spec("DirkPlayer_SetFlag54", 0x0049f610, "thiscall", [anything], callees=NET_SETUP_CALLEES),
+    Spec("DirkPlayer_SetValue58", 0x0049f4f0, "thiscall", [net_small_value], presets=net_setup_fields,
          callees=NET_SETUP_CALLEES),
-    Spec("GamePlayerSetup_SetRace", 0x0049f520, "thiscall", [net_small_value], presets=net_setup_fields,
+    Spec("DirkPlayer_SetRace", 0x0049f520, "thiscall", [net_small_value], presets=net_setup_fields,
          callees=NET_SETUP_CALLEES),
-    Spec("GamePlayerSetup_RefreshSlots", 0x0049fea0, "thiscall", [], callees=NET_SETUP_CALLEES),
-    Spec("GamePlayerSetup_SetRequestedRace", 0x0049f550, "thiscall", [net_small_value], presets=net_setup_fields,
+    Spec("DirkPlayer_RefreshSlots", 0x0049fea0, "thiscall", [], callees=NET_SETUP_CALLEES),
+    Spec("DirkPlayer_SetRequestedRace", 0x0049f550, "thiscall", [net_small_value], presets=net_setup_fields,
          callees=NET_SETUP_CALLEES),
     # EAX: the caller's when the party is the current one (`this` at the one
     # call 0x48ddd2; compared in-process only for the other path).
-    Spec("GamePlayerSetup_RequestParty", 0x0049f5a0, "thiscall", [net_small_value], eax_mask=0,
+    Spec("DirkPlayer_RequestParty", 0x0049f5a0, "thiscall", [net_small_value], eax_mask=0,
          presets=net_setup_fields, callees=NET_SETUP_CALLEES),
-    Spec("GamePlayerSetup_AddPing", 0x0049fae0, "thiscall", [anything], presets=net_pings),
-    Spec("GamePlayerSetup_PingBars", 0x0049fb20, "thiscall", [], presets=net_pings),
+    Spec("DirkPlayer_AddPing", 0x0049fae0, "thiscall", [anything], presets=net_pings),
+    Spec("DirkPlayer_PingBars", 0x0049fb20, "thiscall", [], presets=net_pings),
 ]
 
 
@@ -2411,7 +2411,7 @@ SPECS += [
 ]
 
 
-# -- wip/net-r16: GamePlayerSetup's chat line, typed keys and SendSetup
+# -- wip/net-r16: DirkPlayer's chat line, typed keys and SendSetup
 # (net_player_setup_chat.cpp). The setup at world 0: its 16-bit chat line
 # at +0x28 (block at world 0x1000, sometimes 100 characters or more), the
 # key vector at +0x38 (fake vtable, block at world 0x2000), attached byte
@@ -2460,7 +2460,7 @@ SPECS += [
     # Dead (exempt): npos (0xffffffff) below the length 0x49f64f, and the
     # inlined assign's self-assignment branch 0x49f655..0x49f6a4 (the result
     # is never the line itself).
-    Spec("GamePlayerSetup_ChatLine", 0x0049f620, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_line,
+    Spec("DirkPlayer_ChatLine", 0x0049f620, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_line,
          globals=wstring_null_count,
          exempt_blocks=(0x0049f64f, 0x0049f655, 0x0049f65b, 0x0049f660, 0x0049f670, 0x0049f672, 0x0049f676,
                         0x0049f69c, 0x0049f6a4)),
@@ -2476,13 +2476,13 @@ SPECS += [
     # npos below its length 0x49f8e4, self-assignment 0x49f8ee, the static
     # empty buffer 0x49f912 / 0x49f92e, the copying branch 0x49f95c..0x49f969
     # and freeing the temporary 0x49f9a6 (it is shared) never run.
-    Spec("GamePlayerSetup_TypeChatKey", 0x0049f750, "thiscall", [nps_key], presets=nps_world,
+    Spec("DirkPlayer_TypeChatKey", 0x0049f750, "thiscall", [nps_key], presets=nps_world,
          globals=wstring_null_count, virtuals={0x04: 1}, eax_mask=0,
          exempt_blocks=(0x0049f8e4, 0x0049f8ee, 0x0049f912, 0x0049f92e, 0x0049f95c, 0x0049f964, 0x0049f969,
                         0x0049f9a6)),
-    Spec("GamePlayerSetup_TakeTypedKeys", 0x0049f9d0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_keys,
+    Spec("DirkPlayer_TakeTypedKeys", 0x0049f9d0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=nps_keys,
          virtuals={0x00: 1, 0x04: 1}, new_fails=0.2),
-    Spec("GamePlayerSetup_SendSetup", 0x0049fdf0, "thiscall", [],
+    Spec("DirkPlayer_SendSetup", 0x0049fdf0, "thiscall", [],
          presets=lambda rng, pool, args: [(0, rng.choice([0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000]), 4),
                                           (0xc, rng.choice([0, 1, 1, rng.randrange(256)]), 1)],
          callees=NPS_SEND_CALLEES),

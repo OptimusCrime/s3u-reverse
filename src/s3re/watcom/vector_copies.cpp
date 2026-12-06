@@ -10,7 +10,7 @@
 // 0: data = 0. EAX: the capacity (capacity <= 0), 0 (operator new failed)
 // or filled.
 //   0x004a1350 WCValOrderedVector<unsigned short> (nethelp.cpp's copy;
-//              GamePlayerSetup::TakeVector38's)
+//              Dirk::CPlayer::TakeVector38's)
 //   0x00473120 WCValOrderedVector<DirectX::CConnectionShortcut> (0x40
 //              bytes; elements copied by CConnectionShortcut's copy
 //              constructor 0x5ba5f0; Net.cpp)

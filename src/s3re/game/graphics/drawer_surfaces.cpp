@@ -46,18 +46,18 @@
 //   thiscall (): SetDisplayMode(g_displayWidth, g_displayHeight,
 //   g_displayBitsPerPixel, 0, 0) (0x42ce90). EAX = SetDisplayMode's.
 //
-// Known difference: SetMouseCursor's catch (...) is an SEH filter that
-// unlocks and lets the exception pass (as CSoundData::GetEffect's in
-// sound_effects.cpp): the unlock runs before the frames of Negate and
-// DrawSprite are unwound instead of after (neither has anything to
-// unwind), and an exception thrown by that unlock (CheckResult's
-// ThrowIfDDFailed) starts inside the filter.
+// SetMouseCursor's catch (...) { unlock; throw; } goes through
+// msvc6::CatchAllCleanUpRethrow: the frames of Negate and DrawSprite unwind
+// first, then the unlock (an exception it throws, CheckResult's
+// ThrowIfDDFailed, replaces the first one, as from the original's catch
+// block), then the same exception goes on (b2-part4; was an SEH filter).
 
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -165,23 +165,18 @@ std::uint32_t UnlockChecked(void* mouseSurface, void* pixels) {
     return result;
 }
 
-// catch (...) { unlock; throw; }: unlocks and lets every exception pass.
-int UnlockOnException(void* mouseSurface, void* pixels) {
-    UnlockChecked(mouseSurface, pixels);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
 // 0x42cc23..0x42cc65, the try block: the image drawn at the negated offset.
 void DrawCursorImage(void* mouseSurface, const std::uint32_t* image, const SurfaceDesc* desc) {
     const ClipRect clip{0, 0, kCursorSize, kCursorSize};
     const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(*image)->offset;
     std::uint32_t negated = 0;
-    __try {
-        const std::uint32_t* position = reinterpret_cast<NegateFn>(kNegate)(&offset, nullptr, &negated);
-        reinterpret_cast<DrawSpriteFn>(kDrawSprite)(image, nullptr, desc, position, &clip, kFullBrightness,
-                                                    kWholeSprite);
-    } __except (UnlockOnException(mouseSurface, desc->surface)) {
-    }
+    msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; }
+        [&] {
+            const std::uint32_t* position = reinterpret_cast<NegateFn>(kNegate)(&offset, nullptr, &negated);
+            reinterpret_cast<DrawSpriteFn>(kDrawSprite)(image, nullptr, desc, position, &clip, kFullBrightness,
+                                                        kWholeSprite);
+        },
+        [&] { UnlockChecked(mouseSurface, desc->surface); });
 }
 
 // 0x42cbb3..0x42ccbb: the cursor image drawn into the mouse surface.

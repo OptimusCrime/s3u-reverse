@@ -425,7 +425,7 @@ std::uint32_t DDrawLogPointer(const void* p) {
     if (value >= 0x400000 && value < 0x800000) {
         return value;  // S3.EXE's image: strings, GUIDs, callbacks
     }
-    if (value < 0x10000) {
+    if (value < 0x10000) {  // noqa-style: an address range
         return value;  // not a pointer
     }
     return kOtherPointer;

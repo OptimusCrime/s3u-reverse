@@ -403,7 +403,7 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
         // The pointers set above point into each side's own buffer.
         As<DrawTarget>(b)->pixels = As<DrawTarget>(a)->pixels;
         As<DrawTarget>(b)->table204 = As<DrawTarget>(a)->table204;
-        for (std::uint32_t group = 0; group < 0xb0; ++group) {  // past the 70 groups, like the cases above
+        for (std::uint32_t group = 0; group < 176; ++group) {  // past the 70 groups, like the cases above
             if (As<CGraphicsData>(a)->textTables[group] ==
                 reinterpret_cast<const gfx::TextTable*>(a + 0x1000 + group * 0x40)) {
                 As<CGraphicsData>(b)->textTables[group] = As<CGraphicsData>(a)->textTables[group];

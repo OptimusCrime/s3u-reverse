@@ -93,25 +93,6 @@ constexpr std::uint32_t kLogonPending = 3;    // LogonRetval while the logon run
 constexpr std::uint32_t kResultUpdatesAll = 8;  // after it the index server's players are all updated
 constexpr std::int32_t kFoundLine = 1540;
 
-#pragma pack(push, 1)
-struct ResultFields {
-    std::uint8_t unk000[0x7e];
-    std::uint8_t answerReceived;  // +0x7e bProtocolAnswerReceived
-    std::uint8_t unk07f;
-    std::uint32_t lastResult;     // +0x80 the last CLMResult's code
-    std::uint8_t unk084[0x90];
-    std::uint8_t indexServer;     // +0x114 bIndexServer
-    std::uint8_t lobbyServer;     // +0x115 bLobbyServer
-    std::uint8_t unk116[2];
-    std::uint32_t logonRetval;    // +0x118 LogonRetval
-};
-#pragma pack(pop)
-static_assert(offsetof(ResultFields, answerReceived) == 0x7e);
-static_assert(offsetof(ResultFields, lastResult) == 0x80);
-static_assert(offsetof(ResultFields, indexServer) == 0x114);
-static_assert(offsetof(ResultFields, lobbyServer) == 0x115);
-static_assert(offsetof(ResultFields, logonRetval) == 0x118);
-
 // The logon answers: two ASSERTs, then the new LogonRetval.
 struct LogonResult {
     std::uint32_t result;
@@ -218,15 +199,14 @@ std::uint32_t UpdatePlayers(LobbySession* session, std::uint32_t sender, bool ke
 
 // After a logon or index server answer: the sender is the server now.
 std::uint32_t TakeServer(LobbySession* session, std::uint32_t sender, std::uint32_t eax) {
-    auto* const fields = reinterpret_cast<ResultFields*>(session);
     session->connectionArg = sender;
-    eax = WithLowByte(eax, fields->lobbyServer);
-    if (fields->lobbyServer != 0) {
-        eax = UpdatePlayers(session, sender, fields->logonRetval == 0);
+    eax = WithLowByte(eax, session->lobbyServer);
+    if (session->lobbyServer != 0) {
+        eax = UpdatePlayers(session, sender, session->logonRetval == 0);
     }
-    eax = WithLowByte(eax, fields->indexServer);
-    if (fields->indexServer != 0) {
-        eax = UpdatePlayers(session, sender, fields->lastResult != kResultUpdatesAll);
+    eax = WithLowByte(eax, session->indexServer);
+    if (session->indexServer != 0) {
+        eax = UpdatePlayers(session, sender, session->answerCode != kResultUpdatesAll);
     }
     return eax;
 }
@@ -258,12 +238,11 @@ std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, std::uint32_t sen
 
 std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sender, std::uint32_t message,
                            const Options& options) {
-    auto* const fields = reinterpret_cast<ResultFields*>(session);
     if (!FromChatPartner(session, sender) && session->connectionArg != 0 && session->connectionArg != sender) {
         Assert(kTidyTemps, texts::kFoundOrNoServerOrServer, kTidyTemps, kThrowDataError, kFoundLine);
     }
     const std::uint32_t result = Call(kGetResult, message);
-    fields->lastResult = result;
+    session->answerCode = result;
     GameDebugLog(texts::kLogResult, result);
     std::uint32_t eax = result - 1;
 
@@ -272,13 +251,13 @@ std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sen
             continue;
         }
         auto checkLobby = [&] {
-            eax = WithLowByte(eax, fields->lobbyServer);
-            if (fields->lobbyServer == 0) {
+            eax = WithLowByte(eax, session->lobbyServer);
+            if (session->lobbyServer == 0) {
                 Assert(r.lobbyFile, texts::kLobbyServer, r.lobbyCondition, kThrowDataError, r.lobbyLine);
             }
         };
         auto checkRetval = [&] {
-            if (fields->logonRetval != kLogonPending) {
+            if (session->logonRetval != kLogonPending) {
                 Assert(r.retvalFile, texts::kLogonRetvalPending, r.retvalCondition, kThrowDataError, r.retvalLine);
             }
         };
@@ -289,16 +268,16 @@ std::uint32_t HandleResult(Cleanups& c, LobbySession* session, std::uint32_t sen
             checkLobby();
             checkRetval();
         }
-        fields->logonRetval = r.newRetval + (options.wrongRetval && r.result == 2 ? 1 : 0);
+        session->logonRetval = r.newRetval + (options.wrongRetval && r.result == 2 ? 1 : 0);
         return TakeServer(session, sender, eax);
     }
     for (int k = 0; k < 2; ++k) {
         if (kIndexServerResults[k] == result) {
-            eax = WithLowByte(eax, fields->indexServer);
-            if (fields->indexServer == 0) {
+            eax = WithLowByte(eax, session->indexServer);
+            if (session->indexServer == 0) {
                 Assert(kFromChars, texts::kIndexServer, kFromChars, kThrowDataError, kIndexServerLines[k]);
             }
-            fields->answerReceived = 1;
+            session->answerReceived = 1;
             return TakeServer(session, sender, eax);
         }
     }
@@ -433,7 +412,6 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const fields = reinterpret_cast<ResultFields*>(initial.data());
         auto* const chats = reinterpret_cast<VectorBase*>(session->privateChats);
         chats->data = test::scene::SceneAt(kChatsAt);
         chats->length = rng.Chance(1, 5) ? 0 : 1 + rng.Below(4);
@@ -441,15 +419,15 @@ void Compare(test::Context& ctx, HandlerFn original, HandlerFn ours, int cases) 
             session->connectionArg = 0;
         }
         if (rng.Chance(1, 3)) {
-            fields->indexServer = 0;
+            session->indexServer = 0;
         }
         if (rng.Chance(1, 3)) {
-            fields->lobbyServer = 0;
+            session->lobbyServer = 0;
         }
         if (rng.Chance(2, 3)) {
-            fields->logonRetval = kLogonPending;
+            session->logonRetval = kLogonPending;
         } else if (rng.Chance(1, 2)) {
-            fields->logonRetval = 0;
+            session->logonRetval = 0;
         }
         for (std::uint32_t k = 0; k < 4; ++k) {
             std::uint8_t* const chat = initial.data() + kChatsAt + k * kPrivateChatBytes;

@@ -174,7 +174,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     self->menuState = menuState;
     const std::uintptr_t bag = object + kBag;
     Call0(kObjectConstruct, bag);
-    for (std::uint32_t offset = 8; offset <= 0x18; offset += 4) {
+    for (std::uint32_t offset = 8; offset <= 0x18; offset += 4) {  // noqa-style: offsets
         Dword(bag + offset) = 0;
     }
     Dword(bag + 4) = vtables::kWaitablePtrSListBase;

@@ -238,7 +238,7 @@ void SetUpTextView(test::Rng& rng, std::uint8_t* buffer) {
 void CanonicalText(std::uintptr_t base) {
     auto* text = reinterpret_cast<msvc6::String*>(base + kit::kThis + 0x410);
     auto* out = reinterpret_cast<std::uint8_t*>(base + kTextOut);
-    if (text->ptr != nullptr && text->len < 0x100) {
+    if (text->ptr != nullptr && text->len < 256) {
         out[0] = static_cast<std::uint8_t>(text->ptr[-1]);
         std::memcpy(out + 1, text->ptr, text->len + 1);
     }
@@ -346,7 +346,7 @@ void SetUpEdit(test::Rng& rng, std::uint8_t* buffer) {
 void CanonicalWideText(std::uintptr_t base) {
     auto* text = reinterpret_cast<msvc6::WString*>(base + kit::kThis - 0x24);
     auto* out = reinterpret_cast<std::uint8_t*>(base + kTextOut);
-    if (text->ptr != nullptr && text->len < 0x80) {
+    if (text->ptr != nullptr && text->len < 128) {
         out[0] = reinterpret_cast<const std::uint8_t*>(text->ptr)[-1];
         std::memcpy(out + 2, text->ptr, 2 * (text->len + 1));
     }
@@ -646,7 +646,7 @@ std::int32_t __fastcall WrongTextButtonDraw(std::uintptr_t self, void* edx, std:
     return result;
 }
 std::uint32_t __fastcall WrongOnKeyDown(std::uintptr_t self, void* edx, KeyMessage message) {
-    if (message.key == 0x25) {
+    if (message.key == 0x25) {  // noqa-style: a virtual key code
         message.key = 0x24;  // Left goes to the start
     }
     return CEditControl_OnKeyDown(self, edx, message);

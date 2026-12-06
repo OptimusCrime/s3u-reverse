@@ -3553,71 +3553,71 @@
 <rect x="677.1" y="577.6" width="3.9" height="4.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CTextView::vbase_destructor @ 0x004416e0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>GamePlayerSetup: 32 functions</title><rect x="614.9" y="582.6" width="66.6" height="62.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<g><title>DirkPlayer: 32 functions</title><rect x="614.9" y="582.6" width="66.6" height="62.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="616.9" y="591.1" font-size="8.5" fill="#ffffff">GamePlayerS…</text>
-<rect x="615.4" y="594.1" width="23.1" height="18.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::operator_assign @ 0x0049edf0
+<rect x="615.4" y="594.1" width="23.1" height="18.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::operator_assign @ 0x0049edf0
 784 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="615.4" y="612.7" width="23.1" height="16.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::TakePlayer @ 0x0049ff00
+<rect x="615.4" y="612.7" width="23.1" height="16.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::TakePlayer @ 0x0049ff00
 688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="615.4" y="629.1" width="23.1" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::TypeChatKey @ 0x0049f750
+<rect x="615.4" y="629.1" width="23.1" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::TypeChatKey @ 0x0049f750
 640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="638.5" y="594.1" width="16.9" height="18.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::ReadNetPlayerData @ 0x0049fbc0
+<rect x="638.5" y="594.1" width="16.9" height="18.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::ReadNetPlayerData @ 0x0049fbc0
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="655.4" y="594.1" width="13.5" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::AttachNetPlayer @ 0x0049f190
+<rect x="655.4" y="594.1" width="13.5" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::AttachNetPlayer @ 0x0049f190
 448 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="668.9" y="594.1" width="12.1" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::GamePlayerSetup_copy @ 0x0049eaf0
+<rect x="668.9" y="594.1" width="12.1" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::CPlayer_copy @ 0x0049eaf0
 400 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="638.5" y="612.3" width="11.3" height="17.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SetType @ 0x0049f360
+<rect x="638.5" y="612.3" width="11.3" height="17.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SetType @ 0x0049f360
 352 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="638.5" y="629.4" width="11.3" height="14.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::ChatLine @ 0x0049f620
+<rect x="638.5" y="629.4" width="11.3" height="14.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::ChatLine @ 0x0049f620
 304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="649.7" y="612.3" width="10.9" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::TakeTypedKeys @ 0x0049f9d0
+<rect x="649.7" y="612.3" width="10.9" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::TakeTypedKeys @ 0x0049f9d0
 272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="660.6" y="612.3" width="10.2" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::GamePlayerSetup @ 0x0049e8f0
+<rect x="660.6" y="612.3" width="10.2" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::CPlayer @ 0x0049e8f0
 256 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="670.8" y="612.3" width="10.2" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::GamePlayerSetup_id @ 0x0049e9f0
+<rect x="670.8" y="612.3" width="10.2" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::CPlayer_id @ 0x0049e9f0
 256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="649.7" y="626" width="9.6" height="10" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SendSetup @ 0x0049fdf0
+<rect x="649.7" y="626" width="9.6" height="10" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SendSetup @ 0x0049fdf0
 176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="649.7" y="636.1" width="9.6" height="8.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::PingBars @ 0x0049fb20
+<rect x="649.7" y="636.1" width="9.6" height="8.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::PingBars @ 0x0049fb20
 144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="659.4" y="626" width="6.3" height="9.8" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Set @ 0x0049f120
+<rect x="659.4" y="626" width="6.3" height="9.8" fill="#a8c8e6" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Set @ 0x0049f120
 112 bytes — Verified by tests, no whole-game check yet</title></rect>
-<rect x="659.4" y="635.9" width="6.3" height="8.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::RequestParty @ 0x0049f5a0
+<rect x="659.4" y="635.9" width="6.3" height="8.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::RequestParty @ 0x0049f5a0
 96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="665.6" y="626" width="5.6" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::LogSlot @ 0x004a01c0
+<rect x="665.6" y="626" width="5.6" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::LogSlot @ 0x004a01c0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="671.2" y="626" width="5.6" height="6.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::AddPing @ 0x0049fae0
+<rect x="671.2" y="626" width="5.6" height="6.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::AddPing @ 0x0049fae0
 64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="676.8" y="626" width="4.2" height="6.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SetRequestedRace @ 0x0049f550
+<rect x="676.8" y="626" width="4.2" height="6.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SetRequestedRace @ 0x0049f550
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="665.6" y="632.3" width="5.1" height="5.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SavedValues @ 0x0049fed0
+<rect x="665.6" y="632.3" width="5.1" height="5.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SavedValues @ 0x0049fed0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="665.6" y="637.4" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::scalar_deleting_destructor @ 0x00437fc0
+<rect x="665.6" y="637.4" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::scalar_deleting_destructor @ 0x00437fc0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="665.6" y="640.9" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::operator_eq @ 0x0049f100
+<rect x="665.6" y="640.9" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::operator_eq @ 0x0049f100
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="670.8" y="632.3" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SetValue58 @ 0x0049f4f0
+<rect x="670.8" y="632.3" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SetValue58 @ 0x0049f4f0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="675.9" y="632.3" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SetRace @ 0x0049f520
+<rect x="675.9" y="632.3" width="5.1" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SetRace @ 0x0049f520
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="670.8" y="635.7" width="3.1" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::RefreshSlots @ 0x0049fea0
+<rect x="670.8" y="635.7" width="3.1" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::RefreshSlots @ 0x0049fea0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="670.8" y="641.4" width="3.1" height="2.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Clan @ 0x004a01b0
+<rect x="670.8" y="641.4" width="3.1" height="2.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Clan @ 0x004a01b0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="673.8" y="635.7" width="3.6" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Byte60 @ 0x0049f4c0
+<rect x="673.8" y="635.7" width="3.6" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Byte60 @ 0x0049f4c0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="677.4" y="635.7" width="3.6" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Value58 @ 0x0049f4e0
+<rect x="677.4" y="635.7" width="3.6" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Value58 @ 0x0049f4e0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="673.8" y="638.2" width="2.9" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::RequestedRace @ 0x0049f540
+<rect x="673.8" y="638.2" width="2.9" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::RequestedRace @ 0x0049f540
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="673.8" y="641.2" width="2.9" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Flag54 @ 0x0049f600
+<rect x="673.8" y="641.2" width="2.9" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Flag54 @ 0x0049f600
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="676.7" y="638.2" width="2.2" height="4.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::SetFlag54 @ 0x0049f610
+<rect x="676.7" y="638.2" width="2.2" height="4.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::SetFlag54 @ 0x0049f610
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="678.9" y="638.2" width="2.2" height="4.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::NetPlayer @ 0x0049fbb0
+<rect x="678.9" y="638.2" width="2.2" height="4.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::NetPlayer @ 0x0049fbb0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="676.7" y="642.3" width="4.3" height="2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::Colour @ 0x0049fec0
+<rect x="676.7" y="642.3" width="4.3" height="2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::Colour @ 0x0049fec0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage18: 4 functions</title><rect x="614.9" y="644.8" width="66.6" height="62.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
@@ -34952,8 +34952,8 @@
 <rect x="1475.6" y="902.9" width="6.9" height="2.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_LobbyClient_priv_CLobbyServer::scalar_deleting_destructor @ 0x005ddde0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
-<g><title>GamePlayerSetup: 1 functions</title><rect x="1468.2" y="906" width="14.7" height="16" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1468.7" y="906.5" width="13.7" height="15" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GamePlayerSetup::~GamePlayerSetup @ 0x0049ec80
+<g><title>DirkPlayer: 1 functions</title><rect x="1468.2" y="906" width="14.7" height="16" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1468.7" y="906.5" width="13.7" height="15" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CPlayer::~CPlayer @ 0x0049ec80
 368 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_unsigned_int: 3 functions</title><rect x="1468.2" y="922" width="14.7" height="15.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>

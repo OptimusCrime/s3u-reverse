@@ -282,7 +282,7 @@ buffer plus the world records as WriteChunkWithTail's tail.
   the count of the vector at +0x58), then 20 records of 0x18 bytes: dword
   0, 7 bytes from the setup's getters (0x49f4d0, the index, 0x49f590,
   0x49f350, 0x49f510, 0x49f580, 0), one unwritten byte, three dwords
-  (GamePlayerSetup +0xa8, +0xac, +0xb0). 0x1a (0x24 bytes): GameSettings
+  (Dirk::CPlayer +0xa8, +0xac, +0xb0). 0x1a (0x24 bytes): GameSettings
   +0x78 (the local player id, also logged "CFG: Saving local player id
   %i"), +0xb0..+0xbc, the logic thread's tick (CLogicThread +0x70), the
   RNG's first word. 0x1b (0x10): +0xc8, +0x74 (start goods). 0x1e (0xa):
@@ -304,7 +304,7 @@ buffer plus the world records as WriteChunkWithTail's tail.
   `src/s3re/game/ui/game_settings_players.cpp`; chunk structs
   `SaveSetupPlayersChunk`, `SaveSetup1AChunk`, `SaveSetup1BChunk`,
   `SaveSetup1EChunk` in `savegame_chunks.h`). It copies each player setup
-  into a local GamePlayerSetup (the original operator= 0x49edf0) and
+  into a local Dirk::CPlayer (the original operator= 0x49edf0) and
   reads the saved values from the copy; record byte +5 is the index's low
   byte. Ours writes 0 where the original leaves stack bytes. With more
   than 20 setups the original would write past its 20-record stack buffer
@@ -348,7 +348,7 @@ world, DebugLog calls and S3.EXE globals compared; emulator specs):
   element access of the player-setup vector at GameSettings +0x58 (0xcc-byte
   records; grows an empty vector to one record, clamps a bad index; Watcom
   vector code with an SEH frame, UI/settings side, not reimplemented), and
-  0x49fec0 is `GamePlayerSetup::Colour` (+0xb4), verified. LoadMap copies
+  0x49fec0 is `Dirk::CPlayer::Colour` (+0xb4), verified. LoadMap copies
   `PlayerSetup(i)->Colour()` for i = 0..19 into g_playerColourIndex
   0x7ace64 (0x4fe550..0x4fe576), right after chunk 0x40.
 
@@ -445,7 +445,7 @@ CLogicThread::OnStart 0x53c9e0
        AddBuildingSite 0x4dd280, BuildingDone 0x4dbc50, CreateSettler 0x50c9e0, EnterBuildingSlot 0x50ccb0
        CreateSevenTileUnit 0x50dd20, SpawnSettlersOnWater 0x50dc10, CreatePile 0x504420
        [no chunk 8] AddPlayerTowns 0x5074b0 -> PlaceTown 0x506cf0, IsGoodStartPosition, IsFreeSmallTowerSite
-       GameSettings::PlayerSetup 0x4351e0 / GamePlayerSetup::Colour 0x49fec0 (player colours), UnblockCastleTiles
+       GameSettings::PlayerSetup 0x4351e0 / Dirk::CPlayer::Colour 0x49fec0 (player colours), UnblockCastleTiles
      CGameData::InitAfterMapLoad 0x4fd020 -> InitPlayerInfo 0x4fd0d0, BuildMinimap, ...
   ChooseNewGameObjectives 0x4ffbc0
 File opening happens in the menus: GameSettings::LoadSaveGame 0x432b00 -> CMapFile::Open 0x4a5c80 (mode 1)

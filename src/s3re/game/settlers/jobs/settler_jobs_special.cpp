@@ -1008,13 +1008,13 @@ JobResult AnimateStep(SettlerContext& ctx, Job next, std::uint32_t animation) {
 // (+0x18) come out, each 0..3 (20% 0, 50% 1, 20% 2, 10% 3), capped by the
 // room in the door piles (8 units).
 std::uint32_t RollYield(std::uint32_t roll) {
-    if (roll <= 0x3333) {
+    if (roll <= 0x3333) {  // noqa-style: 16-bit random thresholds
         return 0;
     }
-    if (roll <= 0xb333) {
+    if (roll <= 0xb333) {  // noqa-style: 16-bit random thresholds
         return 1;
     }
-    return roll > 0xe665 ? 3 : 2;
+    return roll > 0xe665 ? 3 : 2;  // noqa-style: 16-bit random thresholds
 }
 
 JobResult AlchemistRoll(SettlerContext& ctx) {

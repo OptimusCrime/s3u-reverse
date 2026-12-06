@@ -289,7 +289,7 @@ std::uint32_t __fastcall WrongWearPath(CGameData* world, void* edx, std::uint32_
     Tile& tile = TileAtOffset(world, TileOffset(x, y));
     const std::uint8_t saved = tile.draw_flags;
     const std::uint32_t result = CGameData_WearPath(world, edx, x, y);
-    if (tile.terrain == 0x1c) {
+    if (tile.terrain == 0x1c) {  // noqa-style: terrain value
         tile.draw_flags = saved;
     }
     return result;

@@ -140,8 +140,10 @@ void ThrowLastError(const GameText& expression, std::uint32_t line) {
     framework::MakeEmpty(&location, 0);
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kSynchronizeFile.c_str(), line,
-                                                          error, &location);
+    framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kSynchronizeFile.c_str(),
+                                                              line, error, &location);
+    });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
 
@@ -231,7 +233,17 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
         }
     }
     void* const block = reinterpret_cast<OperatorNewFn>(kOperatorNew)(kEventSize);
-    self->event = block != nullptr ? reinterpret_cast<MemberFn>(kEventConstruct)(block, nullptr) : 0;
+    std::uint32_t event = 0;
+    if (block != nullptr) {
+        __try {  // the block freed if CEvent's constructor throws (EH state 6)
+            event = reinterpret_cast<MemberFn>(kEventConstruct)(block, nullptr);
+        } __finally {
+            if (AbnormalTermination()) {
+                msvc6::GameOperatorDelete(block);
+            }
+        }
+    }
+    self->event = event;
     if (self->event == 0) {
         reinterpret_cast<ThrowPlaceFn>(kThrowOutOfMemory)(texts::kLpEvent.c_str(), texts::kSynchronizeFile.c_str(),
                                                           kLineEvent);

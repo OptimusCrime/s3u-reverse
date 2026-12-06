@@ -892,7 +892,7 @@ void CompareDraws(test::Context& ctx, const DrawFunctions& ours, std::size_t str
 // Wrong: DrawSprite without the 8 dissolving rows.
 void __fastcall WrongDrawSprite(const void* self, void* edx, const SurfaceDesc* desc, const std::uint32_t* pos,
                                 const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
-    GfxDword_DrawSprite(self, edx, desc, pos, clip, brightness, fraction == 0 || fraction == 0x10000 ? 0xffff : fraction);
+    GfxDword_DrawSprite(self, edx, desc, pos, clip, brightness, fraction == 0 || fraction == 0x10000 ? 0xffff : fraction);  // noqa-style: 16.16 fixed point
 }
 
 }  // namespace

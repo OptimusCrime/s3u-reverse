@@ -30,24 +30,20 @@
 //   CheckResult). Otherwise CScreenGroup::FillBackground 0x417460 on
 //   this-0xc (EAX: its).
 //
-// Both wrap the drawing in catch (...) { unlock; throw; }. Decision
-// (wip/dialog-r11): ours unlock in an SEH filter that returns
-// EXCEPTION_CONTINUE_SEARCH, as directx_surface_copy.cpp and
-// directx_draw_thread.cpp do: the exception goes on unchanged (no rethrow
-// of our own, so the thrown object and its throw info stay the original's
-// throw). The one difference: the original's catch block unlocks after
-// the frames inside the try are unwound, ours before; the callees inside
-// these try blocks (Point16, IntersectRect, GraphicsData, GuiImagePointer,
-// DrawGuiImage) have no unwind actions, so nothing can observe it
-// (docs/todo/known-differences.md).
+// Both wrap the drawing in catch (...) { unlock; throw; }: ours through
+// msvc6::CatchAllCleanUpRethrow (the frames inside unwind first, then the
+// unlock, then the same exception goes on, as in the original; b2-part4,
+// was an SEH filter that unlocked in the search phase).
 
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "test/unwind_marker.h"
 
 #include <windows.h>
 
@@ -148,11 +144,6 @@ std::int32_t Unlock(std::uint32_t surface, const SurfaceDesc& desc) {
     return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, texts::kDDUnlock);
 }
 
-// catch (...) { unlock; throw; } as a filter (see the header).
-int UnlockAndPass(std::uint32_t surface, const SurfaceDesc* desc) {
-    Unlock(surface, *desc);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
 void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32_t image) {
@@ -204,7 +195,7 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
     reinterpret_cast<GroupDrawFn>(kGroupDraw)(self + kScrollGroupPart, nullptr, surface, Address(clip), rect);
     SurfaceDesc desc;
     Lock(surface, &desc);
-    __try {
+    msvc6::CatchAllCleanUpRethrow([&] {
         (void)VirtualBase(self, kScrollVbPtr);  // the element passed as ECX of GraphicsData (unused)
         const RECT top{thumb.left, thumb.top, thumb.right,
                        Plus(thumb.top, kThumbCap) < thumb.bottom ? Plus(thumb.top, kThumbCap) : thumb.bottom};
@@ -215,8 +206,7 @@ std::int32_t __fastcall CVScrollBar_Draw(std::uintptr_t self, void*, std::uint32
         DrawPart(&desc, clip, RECT{thumb.left, middleTop, thumb.right, middleBottom}, kThumbMiddle);
         const LONG bottomTop = Minus(thumb.bottom, kThumbCap) > thumb.top ? Minus(thumb.bottom, kThumbCap) : thumb.top;
         DrawPart(&desc, clip, RECT{thumb.left, bottomTop, thumb.right, thumb.bottom}, kThumbBottom);
-    } __except (UnlockAndPass(surface, &desc)) {
-    }
+    }, [&] { Unlock(surface, desc); });
     return Unlock(surface, desc);
 }
 
@@ -239,11 +229,12 @@ std::uint32_t __fastcall CDialog_FillBackground(std::uintptr_t self, void*, std:
     }
     SurfaceDesc desc;
     Lock(surface, &desc);
-    __try {
-        reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
-                                                        *clip, kOpaque);
-    } __except (UnlockAndPass(surface, &desc)) {
-    }
+    msvc6::CatchAllCleanUpRethrow(
+        [&] {
+            reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+                                                            *clip, kOpaque);
+        },
+        [&] { Unlock(surface, desc); });
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
@@ -264,8 +255,9 @@ S3RE_HOOK(0x00427b80, CDialog_FillBackground, DialogFillBackgroundFn, Original_C
 // CScreenElement::Rect (ours, real: their results are dereferenced) and
 // IntersectRect. GuiImagePointer's out argument is a dead stack slot in the
 // original: its stub records only the id. One case in three makes the n-th
-// recorded call throw a game exception (inside the try: the unlock in the
-// catch / filter is compared).
+// recorded call throw a game exception from a frame whose unwinding is
+// recorded too (test::ThrowUnwinding): the unlock in the catch block must
+// come after that frame unwound.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -282,14 +274,22 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 struct ThrowPlan {
     int calls = 0;
     int throwAt = -1;
+    bool imageValid = false;
 };
 ThrowPlan g_plan;
 int g_thrown = 0;
 
+constexpr std::uint32_t kUnwindMarker = 0xf1f1f1f1u;  // recorded when the throwing frame unwinds
+
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
     if (g_plan.calls++ == g_plan.throwAt) {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kDDUnlock.c_str(), texts::kDialogFile.c_str(), 1);
+        test::ThrowUnwinding(
+            [] {
+                reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kDDUnlock.c_str(), texts::kDialogFile.c_str(),
+                                                             1);
+            },
+            [] { kit::Record(kUnwindMarker, 0, nullptr, 0); });
     }
     std::uint32_t hash = call.callee * 2654435761u;
     for (std::uint32_t i = 0; i < call.count; ++i) {
@@ -300,7 +300,7 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
         return (hash & 3) == 0 ? static_cast<std::uint32_t>(kSurfaceLostResult) : hash & 0xff;
     }
     if (call.callee == kImageIsValid) {
-        return (hash & 1) != 0 ? 0x100 : 0x101;  // AL 0 or 1
+        return g_plan.imageValid ? 0x101 : 0x100;  // AL 1 or 0 (picked per case)
     }
     return hash & 0xffff;
 }
@@ -314,6 +314,7 @@ template <typename Fn>
 std::uint32_t Catching(test::Rng& r, int calls, Fn fn) {
     g_plan = ThrowPlan{};
     g_plan.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(static_cast<std::uint32_t>(calls))) : -1;
+    g_plan.imageValid = r.Chance(1, 2);
     test::CaughtException caught;
     __try {
         return fn();
@@ -440,6 +441,36 @@ std::uint32_t __fastcall WrongFill(std::uintptr_t self, void*, std::uint32_t sur
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
+// Wrong (the old version): the catch (...)'s unlock in an SEH filter, i.e.
+// before the throwing frame unwinds.
+int UnlockInFilter(std::uint32_t surface, const SurfaceDesc* desc) {
+    Unlock(surface, *desc);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+std::uint32_t __fastcall WrongFillFilterOrder(std::uintptr_t self, void*, std::uint32_t surface, const RECT* clip) {
+    const auto* rectTop = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
+                                                                                          nullptr));
+    const LONG top = rectTop[1];
+    const auto* rectLeft = reinterpret_cast<const LONG*>(CallAt<Thiscall0>(kElementRect)(VirtualBase(self, kDialogVbPtr),
+                                                                                           nullptr));
+    const LONG left = rectLeft[0];
+    std::uint32_t point = 0;
+    reinterpret_cast<Point16Fn>(kPoint16)(&point, nullptr, static_cast<std::uint32_t>(left),
+                                          static_cast<std::uint32_t>(top));
+    const std::uintptr_t image = self + kDialogBackground;
+    if (static_cast<std::uint8_t>(CallAt<Thiscall0>(kImageIsValid)(image, nullptr)) == 0) {
+        return CallAt<Thiscall2>(kGroupFillBackground)(self + kDialogGroupPart, nullptr, surface, Address(clip));
+    }
+    SurfaceDesc desc;
+    Lock(surface, &desc);
+    __try {
+        reinterpret_cast<DrawGuiImageFn>(kDrawGuiImage)(static_cast<std::uint32_t>(image), nullptr, &desc, point,
+                                                        *clip, kOpaque);
+    } __except (UnlockInFilter(surface, &desc)) {
+    }
+    return static_cast<std::uint32_t>(Unlock(surface, desc));
+}
+
 Members OriginalMembers() {
     Members original;
     original.draw = Original_CVScrollBar_Draw;
@@ -456,12 +487,14 @@ S3RE_TEST(UiSurfaceDraws_MatchOriginal) {
 }
 
 S3RE_TEST(UiSurfaceDraws_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 2; ++k) {
+    for (int k = 0; k < 3; ++k) {
         Members wrong;
         if (k == 0) {
             wrong.draw = &WrongDraw;
-        } else {
+        } else if (k == 1) {
             wrong.fill = &WrongFill;
+        } else {
+            wrong.fill = &WrongFillFilterOrder;  // only the unlock's order differs
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, OriginalMembers(), 300);

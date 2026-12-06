@@ -13,7 +13,7 @@
 //     OnStart's frame, the wait-set insert records the link's contents;
 //   - ShowMessage records the text, Sleep and the graphics lock are fakes,
 //     DebugLog is captured.
-// The GamePlayerSetup members, the wide string constructor, the name and
+// The DirkPlayer members, the wide string constructor, the name and
 // member getters and SavedValues run. Compared: the thread object (without
 // its heap pointers), the world fields OnStart writes, the globals, the
 // call log, the texts, the DebugLogs and the links.
@@ -87,7 +87,7 @@ struct Case {
 const char* const kNames[] = {"", "Ann", "Bob", "Cyrill"};
 
 // The static setup records and lobby members (shared by both sides).
-GamePlayerSetup g_setups[kSetups];
+DirkPlayer g_setups[kSetups];
 std::uint8_t g_members[kMembers][0x54];
 char g_nameBuffers[4][16];
 bool g_setupsBuilt = false;
@@ -110,13 +110,13 @@ void SetName(String* s, std::uint32_t name) {
 void BuildRecords(const Case& c) {
     using CtorFn = void*(__fastcall*)(void*, void*);
     if (!g_setupsBuilt) {
-        for (GamePlayerSetup& setup : g_setups) {
+        for (DirkPlayer& setup : g_setups) {
             reinterpret_cast<CtorFn>(0x0049e8f0)(&setup, nullptr);
         }
         g_setupsBuilt = true;
     }
     for (std::uint32_t i = 0; i < kSetups; ++i) {
-        GamePlayerSetup& s = g_setups[i];
+        DirkPlayer& s = g_setups[i];
         s.type = c.setupType[i];
         s.race = c.setupRace[i];
         s.party = c.setupParty[i];
