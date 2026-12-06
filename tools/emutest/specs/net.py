@@ -2241,9 +2241,17 @@ SPECS += [  # CPlayerProtocol::Answer (state 0 mostly)
 # CPlayerProtocol::SendAcknowledgements: the id vector at +0x178 (fake vtable,
 # ids in scratch 0, lengths 0..6), the connection at +0x284 the fake vtable's
 # slot 0 (the block by contents' first dword: "local"); the message code probed.
+def ack_block_init(machine, ecx, args, h):
+    """The probed CLMMessageBlock constructor sets the block's first dword
+    (what the connection's slot 0 records), so the compared contents do
+    not depend on the stack's earlier bytes (0xcc in a Debug build)."""
+    machine.guest_write(ecx, struct.pack("<I", h & 0xFFFFFFFF))
+    return None
+
+
 ACK_CALLEES = dict(OPEN_CALLEES)
 ACK_CALLEES.update({
-    0x00601370: (2, "thiscall", "this"),                                     # CLMMessageBlock(a, b)
+    0x00601370: (2, "thiscall", "this", ack_block_init),                     # CLMMessageBlock(a, b)
     0x00603560: (0, "thiscall", "this"),                                     # CLMAcknowledgeMessages()
     0x00603880: (1, "thiscall", "this"),                                     # CLMMinMissingAcknowledge(v)
     0x00601d10: (1, "thiscall", "probe"),                                    # CLMMessageBlock::AppendMessageId
@@ -4069,6 +4077,2011 @@ SPECS += [
     Spec("Lobby_CUDPSession_RemoveSender", 0x005eea60, "thiscall", [anything], presets=udp_senders,
          callees={0x00411980: (0, "thiscall", "probe")}, eax_mask=0,  # EAX not used (0x5c464f)
          virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: udp_find_effect}),
+]
+
+
+# -- b2-part3: small CNetSession / CNetBounceThread members and the skip
+# list node destructor (net/net_session_small.cpp). The DirectPlay wrappers
+# are probed: the session description read (0x5c0900(desc*, size*)) fills
+# all 0x190 bytes from the probe value (dwMaxPlayers +0x28 0..4 mostly),
+# the connection settings read (0x5c0a90(0, settings*, size*)) the
+# DPLCONNECTION with its session description at world 0x3000 and its
+# DPNAME at 0x3200 (names at 0x3300 / 0x3340 or null); the writes back are
+# recorded with the structures by contents.
+def b2s_desc_effect(machine, ecx, args, h):
+    rng = random.Random(h)
+    desc = bytearray(rng.getrandbits(8) for _ in range(0x190))
+    desc[0x28:0x2c] = struct.pack("<I", rng.choice([0, 1, 2, 3, 4, rng.getrandbits(32)]))
+    machine.guest_write(args[0], bytes(desc))
+    return None
+
+
+def b2s_desc_record(machine, ecx, args):
+    return (bytes(machine.guest_read(args[0], 0x190)), *args[1:])
+
+
+def b2s_connection_effect(machine, ecx, args, h):
+    rng = random.Random(h)
+    settings = bytearray(rng.getrandbits(8) for _ in range(0x400))
+    names = [0 if rng.random() < 0.2 else WORLD_BASE + at for at in (0x3300, 0x3340)]
+    settings[8:16] = struct.pack("<II", WORLD_BASE + 0x3000, WORLD_BASE + 0x3200)
+    machine.guest_write(args[1], bytes(settings))
+    machine.guest_write(WORLD_BASE + 0x3200, struct.pack("<IIII", 16, 0, *names))
+    for at in (0x3300, 0x3340):
+        text = bytes(rng.randrange(0x20, 0x7f) for _ in range(rng.randrange(20))) + b"\0"
+        machine.guest_write(WORLD_BASE + at, text)
+    return None
+
+
+def b2s_text_record(machine, ecx, args):
+    if args[0] == 0:
+        return (0,)
+    return (bytes(machine.guest_read(args[0], 24)).split(b"\0")[0],)
+
+
+def b2s_sync_list(rng, pool, args):
+    # The skip list dictionary at +0x928: its header (+0x928 + 0x70) at
+    # world 0x1f00, whose level-0 link starts a chain of 0..5 nodes at
+    # 0x2010 + 0x20 * i (key -0xc, flags -8, value -4).
+    count = rng.choice([0, 1, 2, 3, 5])
+    out = [(0x928 + 0x70, WORLD_BASE + 0x1f00, 4), (0x1f00, WORLD_BASE + 0x2010 if count else 0, 4)]
+    for i in range(count):
+        node = 0x2010 + 0x20 * i
+        out += [(node, WORLD_BASE + node + 0x20 if i + 1 < count else 0, 4), (node - 0xc, rng.getrandbits(32), 4),
+                (node - 8, rng.choice([0, 1, 2, 4, rng.getrandbits(32)]), 4), (node - 4, rng.getrandbits(32), 4)]
+    return out
+
+
+def b2s_dealloc_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.uc.reg_read(UC_X86_REG_EDX),)
+
+
+B2S_DESC_CALLEES = {
+    0x005c0900: (2, "thiscall", "probe", b2s_desc_effect, lambda m, ecx, a: tuple(_stack_or(x) for x in a)),
+    0x005c0930: (2, "thiscall", "probe", None, b2s_desc_record),
+}
+# The deallocator of the destroy-node spec: a dummy S3.EXE address (an
+# int3 padding byte after a function) probed as a __fastcall(block, size).
+B2S_DEALLOCATOR = 0x004a8f4f
+
+SPECS += [
+    Spec("CNetSession_SetMaxPlayers", 0x00471850, "thiscall", [one_of(0, 1, 2, 3, 4, 0xFFFFFFFF)],
+         eax_mask=0,  # its caller clobbers EAX (ours is void)
+         presets=lambda rng, pool, args: [(0x24, rng.choice([0, 1, 2, 3, 4, rng.getrandbits(32)]), 4)],
+         callees=B2S_DESC_CALLEES),
+    Spec("CNetSession_ReadConnectionSettings", 0x004700e0, "thiscall", [], eax_mask=0,  # EAX ignored
+         callees={0x005c0a90: (3, "thiscall", "probe", b2s_connection_effect,
+                               lambda m, ecx, a: tuple(_stack_or(x) for x in a)),
+                  0x00413d70: (1, "thiscall", "probe", None, b2s_text_record),
+                  0x005c0ac0: (3, "thiscall", "probe", None,
+                               lambda m, ecx, a: (a[0], a[1], bytes(m.guest_read(a[2], 0x400)),
+                                                  bytes(m.guest_read(WORLD_BASE + 0x3000, 0x30))))}),
+    Spec("CNetSession_CloseJoining", 0x00471510, "thiscall", [], eax_mask=0,  # EAX ignored
+         callees={**B2S_DESC_CALLEES, 0x004718b0: net_probe(1)}),
+    Spec("CNetSession_CreateRemotePlayer", 0x00470d50, "thiscall", [anything, anything], new_fails=0.2,
+         callees={0x005bd960: (2, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
+                  0x005c0ee0: net_probe(1)}),
+    Spec("CNetSession_CombinedSyncFlags", 0x00471df0, "thiscall", [], presets=b2s_sync_list,
+         # dead: the iterator's error hook paths (the list is never null and
+         # the iterator never at its end before the walk; see the source)
+         exempt_blocks=(0x00471e74, 0x00471ea3)),
+    Spec("SkipListUInt_DestroyNode", 0x004a8f10, "thiscall", [one_of(0, WORLD_BASE + 0x2008), between(0, 12)],
+         presets=lambda rng, pool, args: [(0x60, rng.choice([0, B2S_DEALLOCATOR]), 4)], debug_log_bare=True,
+         callees={B2S_DEALLOCATOR: (0, "thiscall", "probe", None, b2s_dealloc_record)}),
+    Spec("CNetBounceThread_Destroy", 0x0046f640, "fastcall", [one_of(WORLD_BASE + 4), anything],
+         presets=lambda rng, pool, args: [(0x54, rng.choice([0, WORLD_BASE + 0x600]), 4), (0x600, FAKE_VTABLE, 4)],
+         virtuals={0x00: 1}, callees={0x0046a050: net_probe()}),
+]
+
+
+# -- b2-part3: CNetThread::OnNetNewHost (net/net_session_small.cpp) and
+# CNetThread::Step (net/net_thread_step.cpp). The thread is the world: the
+# local index +0x9c (0..19, its player step +0x1d4 + 4 * index), the host
+# flag +0xa4, the session +0x44 (Net_sub_471590 probed: a record at world
+# 0x800), the local player +0x98 at world 0x600 (fake vtable; slot 4 the
+# send, its 16-byte packet by contents); OnMaxExecuteTo and the CRC probed
+# with the message by contents. Step: the session state +0x48 at world
+# 0x700 (+0x24), the time fields +0x230..+0x23c small or random; every
+# member it calls probed (their own specs cover them).
+def b2n_thread_fields(rng, pool, args):
+    return [(0x9c, rng.choice([0, 1, 19, rng.randrange(20)]), 4), (0xa4, rng.choice([0, 1, 0, rng.randrange(256)]), 1),
+            (0x98, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4), (0x44, WORLD_BASE + 0x700, 4),
+            (0x48, WORLD_BASE + 0x700, 4), (0x724, rng.choice([0, 0, 1]), 4),
+            (0x230, rng.choice([0, 100, rng.getrandbits(32)]), 4), (0x238, rng.choice([0, 50, rng.getrandbits(32)]), 4),
+            (0x23c, rng.choice([0, 1]), 1), (0x88, rng.choice([0, 1]), 1),
+            (0xa0, rng.choice([0, 0, rng.getrandbits(32)]), 4)]
+
+
+def b2n_contents(size):
+    return lambda m, ecx, a: (bytes(m.guest_read(a[0], size)), *a[1:])
+
+
+SPECS += [
+    Spec("CNetThread_OnNetNewHost", 0x0046d6a0, "thiscall", [anything, anything], presets=b2n_thread_fields,
+         virtuals={0x10: (4, {2: 16})},
+         callees={0x0046d7c0: (2, "thiscall", "probe", None, b2n_contents(12)),
+                  0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x800),
+                  0x00434ec0: net_probe(1),
+                  0x0046dbd0: (2, "thiscall", "probe", None, b2n_contents(12))}),
+    Spec("CNetThread_Step", 0x0046ab50, "thiscall", [], presets=b2n_thread_fields, eax_mask=0,
+         callees={0x005c1440: (0, "thiscall", lambda h: (h & ~0xFF) | (1 if h % 3 else h & 0xFF)),
+                  0x0040d0e0: net_probe(), 0x00463100: net_probe(2),
+                  0x0046ada0: net_probe(), 0x0046ac80: net_probe(), 0x0046b080: net_probe(),
+                  0x0046de70: net_probe(), 0x0046e290: net_probe(), 0x0046b270: net_probe()},
+         exempt_blocks=(0x0046ac61, 0x0046ac68, 0x0046ac6e)),  # the catch block (C++ exceptions only)
+]
+
+
+# -- b2-part3: stub targets for calls through vtables or pointers whose
+# arguments have to be recorded with a size from another argument (a
+# packet sent through the local player's slot 4): int3 padding bytes of
+# S3.EXE between functions, probed as callees; an object at world `at`
+# gets its vtable at `at` + 0x40 with the slot pointing at the stub.
+B2_STUB_SEND = 0x0040a798
+B2_STUB_OTHER = 0x0040a799
+
+
+def b2_stub_object(at, slot, stub=B2_STUB_SEND):
+    return [(at, WORLD_BASE + at + 0x40, 4), (at + 0x40 + slot, stub, 4)]
+
+
+def b2_packet_record(skip=()):
+    """The send's (to, flags, packet, size) with the packet by contents,
+    without the byte offsets in skip(size) (bytes the original never
+    writes: its own stack leftovers)."""
+    def record(machine, ecx, args):
+        size = args[3]
+        data = bytes(machine.guest_read(args[2], min(size, 0x1000)))
+        dropped = set(skip(size))
+        return (args[0], args[1], bytes(b for i, b in enumerate(data) if i not in dropped), size)
+    return record
+
+
+# CNetSession::SendTypedKeys (net/net_session_send_keys.cpp): the keys'
+# vector at world 0x400 (data at 0x480, length 0..12, capacity at least
+# the length), the local player +0xf8 at world 0x600 (stub send). The
+# packet's bytes 1 and 3 are never written by the original (known
+# difference): left out. Its message object's constructor 0x437730 runs as
+# code, the error hook is probed.
+def b2k_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 5, 12, rng.randrange(13)])
+    return [(0x400, FAKE_VTABLE, 4), (0x408, WORLD_BASE + 0x480, 4), (0x40c, length + rng.randrange(3), 4),
+            (0x414, length, 4), (0xf8, WORLD_BASE + 0x600, 4)] + b2_stub_object(0x600, 0x10)
+
+
+SPECS += [
+    Spec("CNetSession_SendTypedKeys", 0x00471ed0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2k_world,
+         callees={B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: (1, 3)))},
+         # dead: the inlined operator[]'s out-of-range paths (the loop index
+         # runs below the re-read length; see the source)
+         exempt_blocks=(0x00471f4a, 0x00471f4e, 0x00471f63, 0x00471f70, 0x00471f74, 0x00471f88, 0x00471f8c,
+                        0x00471f90, 0x00471f92)),
+]
+
+
+# CNetSession::SendPlayerSetups (net/net_session_setups.cpp): the game
+# settings' player count (+0x6c, read by the folded getter 0x49f540 as
+# code) 0..5 per case; the setup object's members probed (SavedValues
+# writes its three outputs), the lock probed; the packet by contents
+# without the bytes the original never writes (header byte 3, each entry's
+# +0xb, the byte past the last entry: known difference).
+def b2ps_saved_values(machine, ecx, args, h):
+    for i, at in enumerate(args):
+        machine.guest_write(at, struct.pack("<I", (h >> (8 * i)) & 0xFFFFFFFF))
+    return None
+
+
+SPECS += [
+    Spec("CNetSession_SendPlayerSetups", 0x004718b0, "thiscall", [anything],
+         presets=lambda rng, pool, args: [(0xf8, WORLD_BASE + 0x600, 4)] + b2_stub_object(0x600, 0x10),
+         globals=lambda rng, pool, args: [(0x007a7a84, rng.choice([0, 1, 2, 5, rng.randrange(6)]), 4)],
+         callees={0x0049e8f0: (0, "thiscall", "this"), 0x0049ec80: net_probe(),
+                  0x005b6c20: (0, "thiscall", "this"), 0x0060da00: (1, "thiscall", "probe"),
+                  0x0060da20: net_probe(), 0x004351e0: net_probe(1), 0x0049edf0: net_probe(1),
+                  0x00618250: net_probe(), 0x0049f4d0: net_probe(), 0x0049f590: net_probe(),
+                  0x0049f350: net_probe(), 0x0049f510: net_probe(), 0x0049f580: net_probe(),
+                  0x0049fec0: net_probe(),
+                  0x0049fed0: (3, "thiscall", "probe", b2ps_saved_values, lambda m, ecx, a: tuple(_stack_or(x) for x in a)),
+                  0x004373b0: net_probe(),
+                  B2_STUB_SEND: (4, "thiscall", "probe", None,
+                                 b2_packet_record(lambda n: [3, n - 1] + [4 + 24 * k + 0xb for k in range(n // 24)]))},
+         exempt_blocks=()),
+]
+
+
+# -- b2-part3: CUDPSession's constructor and destructor
+# (net/lobby_udp_session.cpp). The WinSock wrappers probed as in
+# UDP_CALLEES (WSAStartup fastcall: ECX the version, EDX the local WSADATA;
+# WSACleanup stdcall); ThrowSocketError runs as code (it ends in
+# _CxxThrowException, compared). Construct: the loader's constructor and
+# CSocketAddress(0, 0) probed (their own specs), operator new failing in
+# some cases. Destroy: the socket +0x28 open or -1, the
+# senders (+0x34 data at world 0x400, length +0x40 0..4; entries null or at
+# 0x500 + 0x40 * i with host name strings at +0x14), the local address's
+# host name (+0x18) from member_strings; the string code runs; Close runs
+# as code (its wrappers probed).
+def b2u_destroy_world(rng, pool, args):
+    fields = member_strings((0x18,))(rng, pool, args)
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    fields += [(0x28, rng.choice([0xFFFFFFFF, 0x64, rng.getrandbits(32)]), 4), (0x2c, FAKE_VTABLE, 4),
+               (0x34, WORLD_BASE + 0x400, 4), (0x40, length, 4), (0x3c, length, 4)]
+    for i in range(4):
+        entry = 0x500 + 0x40 * i
+        fields.append((0x400 + 4 * i, 0 if rng.random() < 0.25 else WORLD_BASE + entry, 4))
+        f, _ = string_fields(rng, entry + 0x14, 0x1800 + 0x80 * i)
+        fields += f
+    return fields
+
+
+B2U_CALLEES = {
+    0x005ec550: (0, "thiscall", "this"),                       # CWinsockLoader::CWinsockLoader
+    0x005ec9f0: (2, "thiscall", "this"),                       # CSocketAddress(address, port)
+    0x005ec8e0: (0, "thiscall", lambda h: 0 if h % 3 else (h >> 8) & 0xFFFF,
+                 None, lambda m, ecx, a: ()),                  # WSAStartup (ECX = 0x101 recorded)
+    0x005ec900: (0, "stdcall", lambda h: 0 if h % 3 else (h >> 8) & 0xFFFF),  # WSACleanup
+    0x005ec8c0: (0, "stdcall", "probe"),                       # WSAGetLastError
+    # Close 0x5ee520 runs as code (ours calls its own copy): its shutdown /
+    # closesocket wrappers probed as in UDP_CALLEES
+    0x005ec940: (0, "thiscall", udp_result), 0x005ec920: (0, "thiscall", udp_result),
+}
+
+SPECS += [
+    Spec("Lobby_CUDPSession_Construct", 0x005edfd0, "thiscall", [], new_fails=0.2, callees=B2U_CALLEES),
+    Spec("Lobby_CUDPSession_Destroy", 0x005ee0e0, "thiscall", [], eax_mask=0,  # EAX not used
+         presets=b2u_destroy_world, globals=null_string_count, callees=B2U_CALLEES, cover_until=0x005ee280,
+         # dead: resize(0) 0x429a00 frees the senders' block (data null after
+         # it, 0x5ee1bc); the inlined erase(0, npos) leaves length 0, so
+         # _Grow(0, false) is false (0x5ee24e)
+         exempt_blocks=(0x005ee1bc, 0x005ee24e)),
+]
+
+
+# -- b2-part3: CGroup::GetAddressText(result) (net/lobby_group_address.cpp):
+# the group's CSocketAddress (+0x30) text (0x5ecee0(result*, 0)) probed,
+# filling a string (empty, or a short text in its own buffer); the string
+# code (assign, erase of the prefix, ~string) runs.
+SPECS += [
+    Spec("LobbyClient_CGroup_GetAddressText", 0x005db390, "thiscall", [one_of(STRING_RESULT_PTR)],
+         globals=null_string_count,
+         callees={0x005ecee0: (2, "thiscall", "probe", ncs_empty_result, lambda m, ecx, a: (_stack_or(a[0]), a[1]))},
+         # dead: the local's erase(0, npos) leaves length 0, so _Grow(0, false)
+         # is false (0x5db46f); the local was split from any shared buffer
+         # before (0x5db40d), so its free never only decrements a count
+         # (0x5db48c, 0x5db490)
+         exempt_blocks=(0x005db46f, 0x005db48c, 0x005db490)),
+]
+
+
+# -- b2-part3: CLobbySession::TakeChatMessages / GetPrivateChats
+# (net/lobby_session_vectors.cpp; result at STRING_RESULT). The local
+# vector's constructor runs as code (a block from operator new); its
+# filling (assign 0x44e480 / InsertAt 0x5df950) is probed with an effect
+# that puts 0..3 elements with the fake vtable into the local's block (the
+# inline destruction calls their slot 0), base_construct 0x44e750 /
+# 0x44e680 probed with an effect that gives the result a block or none;
+# bare_resize, the index check, the error hook and the critical section
+# probed (the catch(...) rethrow is C++ exceptions only: exempt).
+def b2v_local_fill(element):
+    def effect(machine, ecx, args, h):
+        block, capacity, filled = struct.unpack("<III", bytes(machine.guest_read(ecx + 8, 12)))
+        if block == 0:
+            return None
+        count = min(filled + (h % 3), capacity, 3)
+        for i in range(filled, count):
+            machine.guest_write(block + element * i, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", count, count))
+        return None
+    return effect
+
+
+def b2v_result_block(machine, ecx, args, h):
+    machine.guest_write(ecx + 8, struct.pack("<I", 0 if h % 4 == 0 else WORLD_BASE + 0x3c00))
+    return None
+
+
+def b2v_world(rng, pool, args):
+    return [(0x4c, WORLD_BASE + 0x700, 4), (0x14c, rng.choice([0, 1, 2, 3, 5]), 4)]
+
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_TakeChatMessages", 0x005c6160, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2v_world, virtuals={0x00: 1},
+         callees={0x0060d670: net_probe(), 0x0060d680: net_probe(), 0x0044e980: (1, "thiscall", lambda h: h & 1),
+                  0x0044e480: (1, "thiscall", "probe", b2v_local_fill(0x20), lambda m, ecx, a: (_stack_or(a[0]),)),
+                  0x0044e750: (1, "thiscall", "probe", b2v_result_block, lambda m, ecx, a: (_stack_or(a[0]),))},
+         # dead: the local vector is new (length 0) when the inlined
+         # operator= resizes it to 0, so "length above 0" never holds
+         exempt_blocks=(0x005c61d8,)),
+    Spec("LobbyClient_CLobbySession_GetPrivateChats", 0x005c9e20, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2v_world, virtuals={0x00: 1},
+         callees={0x0044db00: (1, "thiscall", lambda h: h % 4),
+                  0x005df950: (2, "thiscall", "probe", b2v_local_fill(0x17c), lambda m, ecx, a: a),
+                  0x0044e680: (1, "thiscall", "probe", b2v_result_block, lambda m, ecx, a: (_stack_or(a[0]),))}),
+]
+
+
+# -- b2-part3: Menus::CNetThread::OnStart / SendTypedKeys
+# (net/menu_net_thread.cpp, menu_net_thread_lists.cpp). The thread is the
+# world: the shared data +0x44 at world 0x1000 (state +8; its first dword
+# the event put into the list), the timer +0x6c, the session +0x48, the
+# event list at +0x54 (its allocator +0x64 null or a stub returning a
+# block or null; operator new failing in some cases). Every member called
+# is probed (their own specs); the local key vector's constructor runs as
+# code, its Assign probed with an effect that sets its length.
+def b2m_world(rng, pool, args):
+    return [(0x44, WORLD_BASE + 0x1000, 4), (0x1008, rng.choice([4, 5, 4, 5, 3, rng.getrandbits(32)]), 4),
+            (0x6c, WORLD_BASE + 0x1100, 4), (0x48, WORLD_BASE + 0x1200, 4),
+            (0x64, rng.choice([0, 0, B2_STUB_OTHER]), 4), (0xf0, rng.choice([0, 1, rng.randrange(256)]), 1)]
+
+
+def b2m_setup_copy(machine, ecx, args, h):
+    """A vector result (its block +8 null or a world block)."""
+    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3c00))
+    return args[0]
+
+
+def b2m_assign_length(machine, ecx, args, h):
+    machine.guest_write(ecx + 0x14, struct.pack("<I", (0, 0, 1, 3)[h % 4]))
+    return None
+
+
+SPECS += [
+    Spec("MenuCNetThread_OnStart", 0x0045f380, "thiscall", [], presets=b2m_world, new_fails=0.15, eax_mask=0,
+         callees={0x005b6160: net_probe(), 0x0060d040: net_probe(3), 0x0060d3a0: net_probe(1),
+                  0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                  0x0060b430: net_probe(1), 0x00460e80: net_probe(),
+                  B2_STUB_OTHER: (0, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x3d00 + 0x10 * (h % 8))}),
+    Spec("MenuCNetThread_SendTypedKeys", 0x00462650, "thiscall", [], presets=b2m_world, eax_mask=0,
+         callees={0x00467290: net_probe(), 0x004672b0: net_probe(),
+                  0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 4 == 0 else h % 8),
+                  # PlayerSetupById(id) ret 4; TakeTypedKeys(result*) on it (the
+                  # result's argument pushed before the first call)
+                  0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0x3e00),
+                  0x0049f9d0: (1, "thiscall", "probe", b2m_setup_copy, lambda m, ecx, a: (_stack_or(a[0]),)),
+                  0x00463d30: (1, "thiscall", lambda h: h & 1),
+                  0x00463a10: (1, "thiscall", "probe", b2m_assign_length, lambda m, ecx, a: (_stack_or(a[0]),)),
+                  0x00471ed0: (1, "thiscall", "probe", None, lambda m, ecx, a: (_stack_or(a[0]),))},
+         # dead: the local key vector is new (length 0) when the inlined
+         # operator= resizes it to 0, so "length above 0" never holds
+         exempt_blocks=(0x0046270e,)),
+]
+
+
+# -- b2-part3: Menus::CNetThread::ResetSessions (net/menu_net_thread_lists.cpp):
+# the shared data at world 0x1000 (lock probed): its session list +0x34
+# (resize probed), its pointer vector +0x50 (data +0x58 at world 0x1800,
+# length +0x64 0..5, filled +0x60; entries null or fake-vtable objects
+# deleted through slot 0), the default session description: Init_5bb040
+# probed as it behaves (the local CRunningSession's +0 and an empty name
+# string); the description copied to +0xcc and the name assigned to
+# +0x11c (string code runs).
+def b2r_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 5, rng.randrange(6)])
+    fields = [(0x44, WORLD_BASE + 0x1000, 4), (0x1058, WORLD_BASE + 0x1800, 4), (0x1064, length, 4),
+              (0x1060, rng.choice([length, length, rng.getrandbits(32)]), 4)]
+    for i in range(5):
+        fields += [(0x1800 + 4 * i, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1840 + 8 * i, 4),
+                   (0x1840 + 8 * i, FAKE_VTABLE, 4)]
+    f, _ = string_fields(rng, 0x111c, 0x2800)
+    return fields + f
+
+
+def b2r_init(machine, ecx, args, h):
+    # as Init_5bb040: +0 = 0 and an empty string (+0x54..+0x5c 0, its
+    # allocator byte +0x50); the rest of the local stays as it was
+    machine.guest_write(ecx, struct.pack("<I", 0))
+    machine.guest_write(ecx + 0x50, struct.pack("<BxxxIII", h & 0xFF, 0, 0, 0))
+    return ecx
+
+
+SPECS += [
+    Spec("MenuCNetThread_ResetSessions", 0x00461a20, "thiscall", [anything], presets=b2r_world,
+         globals=null_string_count, virtuals={0x00: 1}, eax_mask=0,
+         callees={0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                  0x00463510: net_probe(1), 0x005bb040: (0, "thiscall", "probe", b2r_init)},
+         # dead: the local's string is empty after Init_5bb040 (null
+         # buffer), so its inlined erase and free do nothing
+         exempt_blocks=(0x00461b30, 0x00461b37, 0x00461b3c, 0x00461b72, 0x00461b97, 0x00461ba2, 0x00461baa,
+                        0x00461bb4, 0x00461bb8, 0x00461bbe)),
+]
+
+
+# -- b2-part3: Menus::priv::CFTPThread::~CFTPThread (net/menu_net_thread.cpp):
+# ECX is the object's part at world 0x100 (fields below it); its three
+# strings (part -0x18, -0x6c, -0x7c) from member_strings (the string code
+# runs), the member destructors (0x458590, 0x414770, 0x618560 twice,
+# 0x60f340) probed.
+SPECS += [
+    Spec("CFTPThread_Destroy", 0x00466280, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
+         presets=member_strings((0xe8, 0x94, 0x84)), globals=null_string_count,
+         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe(),
+                  0x0060f340: net_probe()},
+         # dead: erase(0, npos) 0x407b10 splits a shared buffer first, so the
+         # inlined _Tidy(true) after it never only decrements a count
+         exempt_blocks=(0x00466324,)),
+]
+
+
+# -- b2-part3: Menus::CNetThread's constructor and destructor
+# (net/menu_net_thread.cpp). Construct: the base constructors, the list
+# constructor, Init_5bb040 and CTimer's constructor probed, timeGetTime an
+# API probe, operator new failing in some cases (ThrowOutOfMemory: a throw
+# probe). Destroy: ECX = the handle part (world + 4); the timer +0x6c null
+# or at world 0x700 (its +4 part with the fake vtable), the strings +0xc0,
+# +0xd0, +0xe0 (member_strings; the string code runs), the bag's list
+# (+0x54, last link +0x5c): Menu_RemoveWaitable 0x462ff0 probed, clearing
+# the last link in about half of the calls and returning null or a
+# waitable at world 0x600 + 0x10 * k (its +4 part deleted through slot 0).
+def b2d_world(rng, pool, args):
+    fields = member_strings((0xc0, 0xd0, 0xe0))(rng, pool, args)
+    fields += [(0x6c, rng.choice([0, WORLD_BASE + 0x700]), 4), (0x704, FAKE_VTABLE, 4),
+               (0x5c, rng.choice([0, 0, rng.getrandbits(32)]), 4)]
+    fields += [(0x604 + 0x10 * k, FAKE_VTABLE, 4) for k in range(4)]
+    return fields
+
+
+def b2d_remove(machine, ecx, args, h):
+    if h % 2:
+        machine.guest_write(ecx + 8, bytes(4))
+    return 0 if (h >> 4) % 4 == 0 else WORLD_BASE + 0x600 + 0x10 * ((h >> 8) % 4)
+
+
+SPECS += [
+    Spec("MenuCNetThread_Construct", 0x0045eee0, "thiscall", [anything, anything, one_of(0, 1, 0x100, 0xff)],
+         new_fails=0.2,
+         callees={0x005b5f60: (0, "thiscall", "this"), 0x00610320: (0, "thiscall", "this"),
+                  0x004639e0: (2, "thiscall", "this"), 0x005bb040: (0, "thiscall", "this"),
+                  0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
+    Spec("MenuCNetThread_Destroy", 0x0045f170, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=b2d_world,
+         globals=null_string_count, virtuals={0x00: 1},
+         callees={0x00462ff0: (1, "thiscall", "probe", b2d_remove), 0x0060b560: net_probe(),
+                  0x00462f80: net_probe(), 0x00610330: net_probe(), 0x005b60a0: net_probe()},
+         # dead: the inlined erase(0, npos) leaves length 0, so _Grow(0,
+         # false) 0x401f80 returns false and _Eos is never called
+         exempt_blocks=(0x0045f207, 0x0045f26c, 0x0045f2d1)),
+]
+
+
+# -- b2-part3: CNetSession::SendAliveToPlayers / BecomeHost
+# (net/net_session_send_alive.cpp, net_session_become_host.cpp). The local
+# id vector's constructor 0x4376b0 runs as code; the game settings' id list
+# (0x434cd0(result*)) is probed, its assignment 0x463ab0 probed with an
+# effect that gives the local 0..4 ids (0..2) in its block; the local
+# index 0x434cb0 is 0..2 or -1 (its AL 0xff); the session's record lookup
+# Net_sub_471590 and the settings' members probed; the alive packet (12
+# bytes) sent through the local player (+0xf8, stub slot 4) by contents
+# without bytes 1, 3, 5..7 (never written by the original: known
+# difference). Dead (exempt): the inlined operator[]'s out-of-range paths
+# (the index runs below the re-read length).
+def b2a_assign_ids(machine, ecx, args, h):
+    block = struct.unpack("<I", bytes(machine.guest_read(ecx + 8, 4)))[0]
+    count = h % 5 if block else 0
+    for i in range(count):
+        machine.guest_write(block + 4 * i, struct.pack("<I", (h >> (4 + 2 * i)) % 3))
+    machine.guest_write(ecx + 0x14, struct.pack("<I", count))
+    return None
+
+
+B2A_CALLEES = {
+    0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 3),
+    0x00434cd0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x00429a00: (1, "thiscall", lambda h: h & 1),
+    0x00463ab0: (1, "thiscall", "probe", b2a_assign_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x00414590: net_probe(), 0x00437fe0: net_probe(1),
+    0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x800 + 0x10 * (h % 4)),
+    0x005b7160: net_probe(1), 0x00434a00: net_probe(2),
+    B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: (1, 3, 5, 6, 7))),
+}
+
+SPECS += [
+    Spec("CNetSession_SendAliveToPlayers", 0x004715b0, "thiscall", [],
+         presets=lambda rng, pool, args: [(0xf8, WORLD_BASE + 0x600, 4)] + b2_stub_object(0x600, 0x10),
+         callees=B2A_CALLEES,
+         # 0x47163e dead: the local id vector is new (length 0) when the
+         # inlined operator= resizes it to 0
+         exempt_blocks=(0x0047163e, 0x00471682, 0x00471686, 0x004716a0, 0x004716af, 0x004716b3, 0x004716cc, 0x004716d0,
+                        0x004716d4, 0x004716d6, 0x00471711, 0x00471715, 0x0047172f, 0x0047173e, 0x00471742,
+                        0x0047175b, 0x0047175f, 0x00471763, 0x00471765)),
+    Spec("CNetSession_BecomeHost", 0x00470b40, "thiscall", [anything],
+         presets=lambda rng, pool, args: [(0x100, rng.choice([0, 1, 1, rng.randrange(256)]), 1),
+                                          (0x101, rng.choice([0, 0, 1]), 1)],
+         callees=B2A_CALLEES,
+         # 0x470bdf dead: the local id vector is new (length 0) when the
+         # inlined operator= resizes it to 0
+         exempt_blocks=(0x00470bdf, 0x00470c1d, 0x00470c21, 0x00470c39, 0x00470c47, 0x00470c4b, 0x00470c5f, 0x00470c63,
+                        0x00470c67, 0x00470c69, 0x00470c96, 0x00470c9a, 0x00470cb2, 0x00470cc0, 0x00470cc4,
+                        0x00470cd8, 0x00470cdc, 0x00470ce0, 0x00470ce2)),
+]
+
+
+# -- b2-part3: CLobbyProtocol::UpdatePlayers (net/protocol_lobby_tick.cpp).
+# The protocol is the world: its player index (+0x20; data +0x28 at world
+# 0x400, 12-byte entries {vtable, key, protocol at 0x800 + 0x300 * i},
+# length +0x34 0..4), the listener +0x3c at world 0x600 (fake vtable, slot
+# 5, whose effect shrinks the index in one call of four). IndexCheck 0x60a940 runs as code; the player protocol's Update,
+# IsClosedOrIdle (AL) and CloseKind are probed, so is RemoveAt 0x60b220
+# (its effect takes one off the length and the filled count, as the real
+# one does); timeGetTime is an API probe.
+def b2t_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    fields = [(0x28, WORLD_BASE + 0x400, 4), (0x2c, length + rng.randrange(3), 4), (0x30, length, 4),
+              (0x34, length, 4), (0x3c, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4)]
+    for i in range(4):
+        fields += [(0x400 + 12 * i + 4, rng.getrandbits(32), 4), (0x400 + 12 * i + 8, WORLD_BASE + 0x800 + 0x300 * i, 4)]
+    return fields
+
+
+def b2t_remove(machine, ecx, args, h):
+    filled, length = struct.unpack("<II", bytes(machine.guest_read(ecx + 0x10, 8)))
+    machine.guest_write(ecx + 0x10, struct.pack("<II", max(filled - 1, 0), max(length - 1, 0)))
+    return None
+
+
+def b2t_listener(machine, ecx, args, h):
+    """The listener's callback shrinks the player index now and then (to
+    0 or 1 entries), which reaches the removal's range checks."""
+    if h % 4 == 0:
+        n = (h >> 2) % 2
+        machine.guest_write(WORLD_BASE + 0x30, struct.pack("<II", n, n))
+    return None
+
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_UpdatePlayers", 0x00607390, "thiscall", [], presets=b2t_world, eax_mask=0,
+         virtuals={0x14: 3}, virtual_effects={0x14: b2t_listener},
+         callees={0x006049c0: net_probe(1), 0x00604980: (0, "thiscall", _rcv_al), 0x006049a0: net_probe(),
+                  0x0060b220: (1, "thiscall", "probe", b2t_remove)},
+         # dead: the inlined range checks before the listener's call (the index stays below the length then)
+         # and the negative-index branch of the removal's (0x60756f: the index counts up from 0)
+         exempt_blocks=(0x006073e5, 0x006073e9, 0x006073fe, 0x0060740b, 0x0060740f, 0x00607423, 0x00607427, 0x0060742b,
+                        0x0060742d, 0x0060745b, 0x0060745f, 0x00607474, 0x00607481, 0x00607485, 0x00607499, 0x0060749d,
+                        0x006074a1, 0x006074a3, 0x006074bc, 0x006074c0, 0x006074da, 0x006074e6, 0x006074eb, 0x006074ee,
+                        0x006074fe, 0x00607502, 0x00607506, 0x0060750a, 0x0060750c, 0x0060756f)),
+]
+
+
+# -- b2-part3: CNetThread::MinActivePlayerStep / SendToPlayerMask
+# (net/net_thread_min_step.cpp, net_thread_send_mask.cpp): the id vector
+# pattern of SendAliveToPlayers (B2A_CALLEES; ids 0..2), the thread's
+# player_active bytes +0x23d and player_steps +0x1d4 random; the index
+# check 0x428ee0 and the local's find (slot 3 of its real vtable) run as
+# code. SendToPlayerMask: the message at world 0x400 (size byte +2 a
+# multiple of 4 up to 0x40, the player mask +8), the CRC probed with the
+# copy by contents, the temporary from SortedPlayerIdsOfType1 with a block
+# or none (destroyed inline), PlayerSetupById / NetPlayer probed, the
+# checksummed packet sent through +0x98 (stub slot 4) by contents.
+def b2ms_world(rng, pool, args):
+    fields = [(0x23d + i, rng.choice([0, 1, 1]), 1) for i in range(20)]
+    fields += [(0x1d4 + 4 * i, rng.choice([0, 5, 0xFFFFFFFF, rng.getrandbits(32)]), 4) for i in range(20)]
+    fields += [(0x402, 4 * rng.randrange(17), 1), (0x408, rng.getrandbits(20), 4),
+               (0x98, WORLD_BASE + 0x600, 4)] + b2_stub_object(0x600, 0x10)
+    return fields
+
+
+def b2ms_temporary(machine, ecx, args, h):
+    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3a00))
+    return args[0]
+
+
+B2MS_CALLEES = {**B2A_CALLEES,
+                0x0046dbd0: (2, "thiscall", "probe", None,
+                             lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 64))), a[1])),
+                0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0x3e00), 0x0049fbb0: net_probe()}
+
+SPECS += [
+    Spec("CNetThread_MinActivePlayerStep", 0x0046dc60, "thiscall", [], presets=b2ms_world, callees=B2A_CALLEES,
+         # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0 (0x46dcd4);
+         # the inlined operator[] range checks (the loop index stays below the length)
+         exempt_blocks=(0x0046dcd4, 0x0046dd41, 0x0046dd45, 0x0046dd5f, 0x0046dd6e, 0x0046dd72, 0x0046dd8b, 0x0046dd8f, 0x0046dd93, 0x0046dd95, 0x0046ddc7, 0x0046ddcb, 0x0046dde5, 0x0046ddf4, 0x0046ddf8, 0x0046de11, 0x0046de15, 0x0046de19, 0x0046de1b, )),
+    Spec("CNetThread_SendToPlayerMask", 0x0046c6e0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2ms_world,
+         eax_mask=0,  # unused by the caller
+         callees={**B2MS_CALLEES,
+                  0x00434cd0: (1, "thiscall", "probe", b2ms_temporary, lambda m, ecx, a: (_stack_or(a[0]),)),
+                  B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: ()))},
+         # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0
+         exempt_blocks=(0x0046c795,)),
+]
+
+
+# -- b2-part3: CNetThread::ReceivePackets (net/net_thread_step.cpp). The
+# local player +0x98 at world 0x600 (fake vtable): slot 5 (has packets) AL
+# 1 for the first 0..4 calls (b2rp_has_packets); slot 7 (buffer, &size,
+# &sender) AL 1 mostly,
+# its effect writing a packet into the stack buffer: a dword (the CRC)
+# and 0..5 messages of the handled types (and now and then another type),
+# each 4..16 bytes (size byte +2), the size and the sender (a record at
+# world 0x800 + 0x10 * k). The buffer's address is recorded masked, the
+# size by contents. The sender's index (0x434ec0) -1 or 0..19, the
+# thread's per-player bytes random. The CRC probe answers the packet's
+# first dword in two calls of three (a good packet). Every message
+# handler is probed with the message by contents.
+B2RP_TYPES = (6, 0x10, 0x11, 0x12, 0x13, 0x16, 0x17, 0x18, 0x20, 0x21, 0x22)
+
+
+def b2rp_packet(machine, ecx, args, h):
+    rng = random.Random(h)
+    body = bytearray()
+    for _ in range(rng.choice([0, 1, 2, 3, 5])):
+        size = 4 * rng.randint(1, 4)
+        kind = rng.choice(B2RP_TYPES) if rng.random() < 0.9 else rng.getrandbits(8)
+        body += bytes([kind, rng.getrandbits(8), size, rng.getrandbits(8)]) + bytes(rng.getrandbits(8) for _ in range(size - 4))
+    packet = struct.pack("<I", rng.getrandbits(32)) + bytes(body)
+    machine.guest_write(args[0], packet)
+    machine.guest_write(WORLD_BASE + 0x1f08, struct.pack("<I", len(packet)))  # for the CRC probe's record
+    machine.guest_write(args[1], struct.pack("<I", len(packet) if rng.random() < 0.9 else rng.randrange(len(packet) + 1)))
+    machine.guest_write(args[2], struct.pack("<I", WORLD_BASE + 0x800 + 0x10 * rng.randrange(4)))
+    return None
+
+
+def b2rp_crc(machine, ecx, args, h):
+    first = struct.unpack("<I", bytes(machine.guest_read(args[0] - 4, 4)))[0]
+    return first if h % 3 else (first ^ 1)
+
+
+def b2rp_message(count):
+    return (count, "thiscall", "probe", None,
+            lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)), *a[1:]))
+
+
+def b2rp_has_packets(machine, ecx, args, h):
+    """Slot 5 (has packets, a BOOL: the caller tests all of EAX): non-zero
+    (1, 0x100 or a random value) for the first 0..4 calls of a case (a
+    count at world 0x1f00), then 0."""
+    count = struct.unpack("<I", bytes(machine.guest_read(WORLD_BASE + 0x1f00, 4)))[0]
+    machine.guest_write(WORLD_BASE + 0x1f00, struct.pack("<I", count + 1))
+    limit = machine.guest_read(WORLD_BASE + 0x1f04, 1)[0] % 5
+    return (1, 0x100, (h & 0xFFFFFFFF) | 0x80)[h % 3] if count < limit else 0
+
+
+def b2rp_world(rng, pool, args):
+    fields = [(0x98, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4), (0x88, rng.choice([0, 1]), 1),
+              (0x9c, rng.randrange(20), 4), (0x1f00, 0, 4), (0x1f04, rng.randrange(5), 1)]
+    fields += [(0x23d + i, rng.choice([0, 1, 1]), 1) for i in range(20)]
+    fields += [(0x251 + i, rng.choice([0, 0, 1]), 1) for i in range(20)]
+    return fields
+
+
+SPECS += [
+    Spec("CNetThread_ReceivePackets", 0x0046ada0, "thiscall", [], presets=b2rp_world, eax_mask=0,
+         virtuals={0x14: (0, {}, {"effect_eax": True}),
+                   0x1c: (3, {1: 4}, {"masks": {0: 0, 2: 0}, "returns": lambda h: (h & ~0xFF) | (1 if h % 6 else 0)})},
+         virtual_effects={0x14: b2rp_has_packets, 0x1c: b2rp_packet},
+         callees={0x00434ec0: (1, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 20),
+                  # the CRC: the packet's bytes it covers (only what the receive
+                  # wrote; a short size makes the count wrap: the stack beyond)
+                  0x0046dbd0: (2, "thiscall", "probe", b2rp_crc,
+                               lambda m, ecx, a: (bytes(m.guest_read(a[0], min(4 * a[1], struct.unpack(
+                                   "<I", bytes(m.guest_read(WORLD_BASE + 0x1f08, 4)))[0] - 4))), a[1])),
+                  0x0046cbd0: b2rp_message(1), 0x0046d370: b2rp_message(1), 0x0046d6a0: b2rp_message(2),
+                  0x0046d820: b2rp_message(1), 0x0046db40: b2rp_message(1), 0x0045c380: b2rp_message(2),
+                  0x0046c8b0: b2rp_message(2), 0x0046d610: b2rp_message(2), 0x0046c8d0: b2rp_message(2),
+                  0x0046d190: b2rp_message(2), 0x0046d7c0: b2rp_message(2), 0x0046b010: net_probe(1),
+                  0x0046e290: net_probe()}),
+]
+
+
+# -- b2-part3: CLobbySession::vf00_sub48 (net/lobby_session_logout.cpp):
+# the CRT's rand probed: below 32768 in three cases of four, as in the
+# game, else 40000 or more, which only a probe can return (the drop path
+# the game never reaches: its log and the address text's string, filled
+# by the 0x5ecee0 probe, destroyed inline; the string code runs). The
+# message's getters and CUDPSession::SendTo probed.
+SPECS += [
+    Spec("LobbyClient_CLobbySession_vf00_sub48", 0x005cbad0, "thiscall", [one_of(WORLD_BASE + 0x600)],
+         globals=null_string_count,
+         callees={0x0061f802: (0, "cdecl", lambda h: h % 32768 if h % 4 else 40000 + (h >> 8) % 30000),
+                  0x00601550: net_probe(), 0x00601500: net_probe(),
+                  0x0049f590: (0, "thiscall", lambda h: WORLD_BASE + 0x700),
+                  0x005ee580: net_probe(3),
+                  0x005ecee0: (2, "thiscall", "probe", ncs_empty_result, lambda m, ecx, a: (_stack_or(a[0]), a[1]))},
+         # dead: the address text's inlined erase(0, npos) leaves length 0, so _Grow(0, false) is false
+         # (0x5cbc17), and erase has split any shared buffer, so its free never only decrements a count
+         # (0x5cbc37, 0x5cbc3b)
+         exempt_blocks=(0x005cbc17, 0x005cbc37, 0x005cbc3b)),
+]
+
+
+# -- b2-part3: the CLobbySession members under the session's critical
+# section with catch(...) rethrow (net/lobby_session_logout.cpp): JoinGroup,
+# Logout, GetTextMessage. The session is the world: its section +0x4c,
+# the protocol +0x54 / server id +0x58, the own player +0x5c at world 0x700
+# (fake vtable at its +0 for Logout's delete; Folded_GetMember4 runs as
+# code on it and on the group), the name +0x1a8 (member_strings; the
+# string code runs), the String vector +0x1b8 (resize probed), the vectors
+# +0xdc / +0xf8 (their resizes probed), the groups +0x11c (block +0x124,
+# 0x11c-byte elements) and chat messages +0x154 (block +0x15c, 0x20-byte
+# elements) with 0..3 fake-vtable elements or no block. IsConnectionLost,
+# the section, the message constructors, the send and ~CLMGeneric probed
+# (SESSION_SEND_CALLEES). The catch blocks are separate function starts
+# (C++ exceptions only).
+def b2l_world(rng, pool, args):
+    fields = member_strings((0x1a8,))(rng, pool, args)
+    fields += string_fields(rng, STRING_RESULT, SCRATCH + 14 * SCRATCH_SLOT_BYTES)[0]
+    fields += [(0x4c, WORLD_BASE + 0x680, 4), (0x5c, rng.choice([0, WORLD_BASE + 0x700, WORLD_BASE + 0x700]), 4),
+               (0x700, FAKE_VTABLE, 4), (0x1a4, rng.choice([0xFFFFFFFF, 5, rng.getrandbits(32)]), 4)]
+    for vector, element, area in ((0x11c, 0x11c, 0x2000), (0x154, 0x20, 0x2800)):
+        filled = rng.choice([0, 1, 3, rng.randrange(4)])
+        block = 0 if rng.random() < 0.2 else WORLD_BASE + area
+        fields += [(vector + 8, block, 4), (vector + 0xc, filled + rng.randrange(3), 4), (vector + 0x10, filled, 4),
+                   (vector + 0x14, filled, 4)]
+        fields += [(area + element * i, FAKE_VTABLE, 4) for i in range(4)]
+    return fields
+
+
+def b2l_copy_block(machine, ecx, args, h):
+    machine.guest_write(ecx + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3c00))
+    return None
+
+
+B2L_CALLEES = {**SESSION_SEND_CALLEES,
+               0x0060d670: net_probe(), 0x0060d680: net_probe(),
+               0x005da3b0: (1, "thiscall", "probe", ncs_empty_result, lambda m, ecx, a: (_stack_or(a[0]),)),  # GetName
+               0x005da4e0: net_probe(),                                                     # GetAddress
+               0x005e4e10: (5, "thiscall", "this", None, lambda m, ecx, a: (*a[:4], _stack_or(a[4]))),
+               0x005e22d0: (0, "thiscall", "this"),                                         # CLMLogout
+               0x005ea2c0: (1, "thiscall", "this"),                                         # CLMGetTextMessage
+               0x00608ea0: net_probe(1),
+               0x0040a580: (1, "thiscall", lambda h: h & 1),                                # String vector resize
+               0x0040a380: (1, "thiscall", "probe", b2l_copy_block),                        # base_copy
+               0x005df470: net_probe(1), 0x005deca0: net_probe(1)}
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_JoinGroup", 0x005ca430, "thiscall", [one_of(WORLD_BASE + 0x100), anything],
+         presets=b2l_world, globals=null_string_count, callees=B2L_CALLEES,
+         # dead: the inlined erase(0, npos) leaves length 0, so _Grow(0, false) is false (0x5ca56d), and erase
+         # has split any shared buffer, so the free never only decrements a count (0x5ca586, 0x5ca58a)
+         exempt_blocks=(0x005ca56d, 0x005ca586, 0x005ca58a)),
+    Spec("LobbyClient_CLobbySession_Logout", 0x005c5e80, "thiscall", [], presets=b2l_world,
+         globals=null_string_count, callees=B2L_CALLEES, virtuals={0x00: 1},
+         # dead: the compiler's null test of the constant text 0x7a7868 (the assignment's null-pointer branch)
+         exempt_blocks=(0x005c5f7a, 0x005c5f9c)),
+    Spec("LobbyClient_CLobbySession_GetTextMessage", 0x005cb4d0, "thiscall",
+         [one_of(5, 0xFFFFFFFF, 7), one_of(STRING_RESULT_PTR), one_of(WORLD_BASE + 0x400)],
+         presets=b2l_world, globals=null_string_count, callees=B2L_CALLEES, eax_mask=0xFF,
+         # dead: the compiler's null tests of the constant text 0x7a7868 (the assignments' null-pointer
+         # branches)
+         exempt_blocks=(0x005cb59b, 0x005cb625, 0x005cb716, 0x005cb738)),
+]
+
+
+# -- b2-part3: CLobbySession::SendPrivateChatMessage / AnswerPrivateChat /
+# LeaveGroup (net/lobby_session_chats.cpp). The session at world 0 as for
+# ClosePrivateChat: the private chats' vector +0x138 (fake vtable: slot 3
+# find writes an index, slot 1 the empty vector's grow; block +0x140 at
+# world 0x2000 with 0x17c-byte fake-vtable chats, filled +0x148, length
+# +0x14c 0..3), the own player +0x5c and the group at world 0x700 / 0x100
+# (Folded_GetMember4 runs as code); the chat members, the message
+# constructors, the send, AddChatMessage, the checked index and the
+# section probed (CLOSE_CHAT_CALLEES and SESSION_SEND_CALLEES).
+def b2c_world(rng, pool, args):
+    length = rng.choice([0, 1, 3, rng.randrange(4)])
+    fields = [(0x138, FAKE_VTABLE, 4), (0x140, WORLD_BASE + 0x2000, 4), (0x144, length + rng.randrange(2), 4),
+              (0x148, length, 4), (0x14c, length, 4), (0x5c, WORLD_BASE + 0x700, 4), (0x4c, WORLD_BASE + 0x680, 4)]
+    fields += [(0x2000 + 0x17c * i, FAKE_VTABLE, 4) for i in range(4)]
+    return fields
+
+
+def b2c_find(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    machine.guest_write(args[2], struct.pack("<I", h % length if length and h % 5 else (h >> 8) & 0xFFFFFFFF))
+    return 0 if h % 4 == 0 else 1
+
+
+B2C_CALLEES = {**SESSION_SEND_CALLEES, **CLOSE_CHAT_CALLEES,
+               0x005e2ad0: (4, "thiscall", "this", None, _chat_local_args),   # CLMChatMessage2
+               0x005dc760: (0, "thiscall", lambda h: WORLD_BASE + 0x900 + 4 * (h % 64)),  # the partner's id
+               0x005dc210: (4, "thiscall", "this", None, _chat_local_args),   # CChatMessage
+               0x005cbd00: (1, "thiscall", "probe", None, _chat_local_args),  # AddChatMessage
+               0x005dc350: net_probe(),                                       # ~CChatMessage
+               0x005e1dd0: (2, "thiscall", "this"),                           # CLMResult
+               0x0044db00: (1, "thiscall", lambda h: h % 4),                  # base_index_check
+               0x0044d9e0: (1, "thiscall", lambda h: h & 1),                  # bare_resize
+               0x005dc800: net_probe(),                                       # SetFlag174
+               0x005e7af0: (2, "thiscall", "this"),                           # CLMRemovePlayerFromGroup
+               0x005bac80: net_probe(), 0x00606ac0: (1, "thiscall", _rcv_al)}  # the chat's field, EqualField4
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_SendPrivateChatMessage", 0x005c9f60, "thiscall", [anything, anything],
+         presets=b2c_world, callees=B2C_CALLEES, virtuals={0x0c: (3, {2: 4}, {"effect_eax": True})},
+         virtual_effects={0x0c: b2c_find}),
+    Spec("LobbyClient_CLobbySession_AnswerPrivateChat", 0x005ca210, "thiscall", [anything, one_of(0, 1, 0x100, 0xff)],
+         presets=b2c_world, callees=B2C_CALLEES,
+         virtuals={0x0c: (3, {2: 4}, {"effect_eax": True}), 0x04: 1}, virtual_effects={0x0c: b2c_find},
+         # dead: the clamp after the inlined resize of an empty vector (length 0, never above 1)
+         exempt_blocks=(0x005ca318, 0x005ca3a5)),
+    Spec("LobbyClient_CLobbySession_LeaveGroup", 0x005ca5e0, "thiscall", [one_of(WORLD_BASE + 0x100)],
+         presets=b2c_world, callees=B2C_CALLEES, virtuals={0x00: 1, 0x04: 1},
+         # dead: the inlined operator[] and RemoveAt range checks on the private chats (the index stays below
+         # the re-read length +0x14c)
+         exempt_blocks=(0x005ca67e, 0x005ca682, 0x005ca69c, 0x005ca6a8, 0x005ca6ad, 0x005ca6b0, 0x005ca6bc, 0x005ca6c0,
+                        0x005ca6c4, 0x005ca6c8, 0x005ca6ca, 0x005ca6fe, 0x005ca718, 0x005ca71c, 0x005ca720, 0x005ca722)),
+]
+
+
+# -- b2-part3: CLobbySession::CreateGroup (net/lobby_create_group.cpp):
+# the group and parent at world 0x100 / 0x140 (Folded_GetMember4 runs as
+# code), the lock / connection test / send / ~CLMGeneric probed
+# (SESSION_SEND_CALLEES); CGroupInfo's constructor probed with an effect
+# that gives its host string (+0x14) an empty or short text, the
+# CLMAddGroupToGroup constructor probed with its string and info
+# arguments recorded as "local"; the string code runs (with
+# null_string_count varied).
+def b2g_info(machine, ecx, args, h):
+    ncs_string_at(machine, ecx + 0x14, h)
+    return ecx
+
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_CreateGroup", 0x005cab50, "thiscall",
+         [one_of(WORLD_BASE + 0x100), one_of(WORLD_BASE + 0x140)], globals=null_string_count,
+         callees={**SESSION_SEND_CALLEES,
+                  0x005e2d20: (0, "thiscall", "probe", b2g_info),
+                  0x005e2d60: (8, "thiscall", "this", None, _chat_local_args)},
+         # dead: the local string is only ever assigned the empty text 0x7a7868, so its inlined erase finds no
+         # characters
+         exempt_blocks=(0x005caee2, 0x005caf0c)),
+]
+
+
+# -- b2-part3: CMenuSharedData::RequestCreateSessionTCP / ConnectToLobby
+# (net/menu_shared_create_tcp.cpp, menu_shared_lobby_connect.cpp): the
+# shared data as for the request specs above (msr_world, MSR_CALLEES; the
+# string code runs), RequestCreateSession probed. ConnectToLobby: operator
+# new failing in some cases; the configuration's server list (Object3C)
+# a world vector at 0x400; the local copy's base_copy probed with an
+# effect that fills 0..3 strings (empty or short texts) into the local's
+# block, so the inline destruction runs the string code on them; the lock,
+# NewSession, the lobby manager call, Dword28 and CGroup::Clear probed.
+def b2cl_copy(machine, ecx, args, h):
+    block = struct.unpack("<I", bytes(machine.guest_read(ecx + 8, 4)))[0]
+    count = h % 4 if block else 0
+    for i in range(count):
+        ncs_string_at(machine, block + 16 * i, h >> (3 + i))
+    machine.guest_write(ecx + 0x10, struct.pack("<I", count))
+    return None
+
+
+SPECS += [
+    Spec("CMenuSharedData_RequestCreateSessionTCP", 0x00467c80, "thiscall", [MSR_STRING_ARG, MSR_STRING_ARG],
+         presets=msr_world, globals=null_string_count, callees={**MSR_CALLEES, 0x00467900: net_probe(2)},
+         # dead: the local string is assigned the empty text 0x7a7868 (no buffer), so its inline destruction
+         # finds nothing to free
+         exempt_blocks=(0x00467d74, 0x00467d7e, 0x00467d82, 0x00467d88)),
+    Spec("CMenuSharedData_ConnectToLobby", 0x004676e0, "thiscall", [], new_fails=0.1, globals=null_string_count,
+         callees={0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                  0x00412110: (0, "thiscall", lambda h: WORLD_BASE + 0x400),
+                  0x0040a580: (1, "thiscall", lambda h: h & 1),
+                  0x0040a380: (1, "thiscall", "probe", b2cl_copy),
+                  0x005dcbd0: net_probe(), 0x004120a0: net_probe(), 0x00450e60: net_probe(3),
+                  0x005dadf0: net_probe()},
+         # dead: the local vector is new (length 0) when the inlined operator= resizes it to 0
+         exempt_blocks=(0x0046778e,)),
+]
+
+
+# -- b2-part3: CNetThread::CheckPlayersOverdue / BroadcastCorrectExecuteTo
+# (net/net_thread_overdue.cpp, net_thread_broadcast_execute.cpp): the id
+# vector pattern (B2A_CALLEES, ids 0..2; the index check 0x428ee0 runs),
+# the thread's time fields near "now" (+0x378) so that both sides of the
+# 5,000 / 30,000 ms limits occur; per-player bytes +0x23d / +0x364 and
+# dwords +0x268 / +0x314. BroadcastCorrectExecuteTo: CorrectExecuteTo and
+# the CRC probed with the message by contents, the packet (12 bytes)
+# through the local player (+0x98, stub slot 4) by contents.
+def b2o_world(rng, pool, args):
+    now = rng.choice([100000, 5000, rng.getrandbits(32)])
+    def near():
+        return (now - rng.choice([0, 4999, 5000, 5001, 29999, 30000, 30001, 40000, rng.getrandbits(32)])) & 0xFFFFFFFF
+    fields = [(0x378, now, 4), (0xa4, rng.choice([0, 1]), 1), (0x9c, rng.randrange(3), 4),
+              (0xa8, rng.randrange(20), 4), (0x30c, rng.choice([0, 1]), 1), (0x310, near(), 4), (0xe70, near(), 4),
+              (0x98, WORLD_BASE + 0x600, 4)] + b2_stub_object(0x600, 0x10)
+    fields += [(0x23d + i, rng.choice([0, 1, 1]), 1) for i in range(20)]
+    fields += [(0x364 + i, rng.choice([0, 1, 1, 1]), 1) for i in range(20)]
+    fields += [(0x268 + 4 * i, near(), 4) for i in range(20)]
+    fields += [(0x314 + 4 * i, rng.choice([0, 7, rng.getrandbits(32)]), 4) for i in range(20)]
+    return fields
+
+
+SPECS += [
+    Spec("CNetThread_CheckPlayersOverdue", 0x0046bd40, "thiscall", [], presets=b2o_world, eax_mask=0xFF,
+         callees=B2A_CALLEES,
+         # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0 (0x46bdbc);
+         # the inlined operator[] range checks (the loop index stays below the length)
+         exempt_blocks=(0x0046bdbc, 0x0046be1f, 0x0046be23, 0x0046be3b, 0x0046be4a, 0x0046be4e, 0x0046be66, 0x0046be6a,
+                        0x0046be6e, 0x0046be70, 0x0046be9f, 0x0046bea3, 0x0046bebb, 0x0046beca, 0x0046bece, 0x0046bee6,
+                        0x0046beea, 0x0046beee, 0x0046bef0)),
+    Spec("CNetThread_BroadcastCorrectExecuteTo", 0x0046f250, "thiscall", [], presets=b2o_world,
+         callees={**B2A_CALLEES,
+                  0x0046d820: (1, "thiscall", "probe", None, b2n_contents(8)),
+                  0x0046dbd0: (2, "thiscall", "probe", None, b2n_contents(8)),
+                  B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: ()))},
+         # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0 (0x46f2e0);
+         # the inlined operator[] range checks (the loop index stays below the length)
+         exempt_blocks=(0x0046f2e0, 0x0046f358, 0x0046f35c, 0x0046f374, 0x0046f383, 0x0046f387, 0x0046f39f, 0x0046f3a3,
+                        0x0046f3a7, 0x0046f3a9, 0x0046f3d7, 0x0046f3db, 0x0046f3f3, 0x0046f402, 0x0046f406, 0x0046f41e,
+                        0x0046f422, 0x0046f426, 0x0046f428)),
+]
+
+
+# -- b2-part3: CNetThread::OnNetAcknowledge (net/net_thread_acknowledge.cpp).
+# The message at world 0x400 (bytes +4, +5 from a small set), ttp_refused
+# +0x30c mostly clear; the pending packets (+0x198: fake vtable, slot 3 the
+# find writing an index; data +0x1a0 at world 0x1000, 0..4 packets at
+# 0x1100 + 0x40 * i whose data (+0) at 0x1400 + 0x20 * i carries bytes +4,
+# +5 from the same set, so that some match), the packet members
+# (IsAcknowledged / Acknowledge AL, the send time, the data's free) and the
+# ping handler probed.
+def b2ack_world(rng, pool, args):
+    pick = lambda: rng.choice([0, 1, 2])
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    fields = [(0x30c, rng.choice([0, 0, 0, 1]), 1), (0x404, pick(), 1), (0x405, pick(), 1),
+              (0x198, FAKE_VTABLE, 4), (0x1a0, WORLD_BASE + 0x1000, 4), (0x1a4, length + rng.randrange(2), 4),
+              (0x1a8, length, 4), (0x1ac, length, 4)]
+    for i in range(4):
+        fields += [(0x1000 + 4 * i, WORLD_BASE + 0x1100 + 0x40 * i, 4), (0x1100 + 0x40 * i, WORLD_BASE + 0x1400 + 0x20 * i, 4),
+                   (0x1404 + 0x20 * i, pick(), 1), (0x1405 + 0x20 * i, pick(), 1)]
+    return fields
+
+
+SPECS += [
+    Spec("CNetThread_OnNetAcknowledge", 0x0046d190, "thiscall", [one_of(WORLD_BASE + 0x400), between(0, 20)],
+         presets=b2ack_world, eax_mask=0,  # Step ignores it
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True}), 0x04: 1}, virtual_effects={0x0c: udp_find_effect},
+         callees={0x0049d8c0: (1, "thiscall", _rcv_al), 0x0049d8f0: net_probe(), 0x0046ec90: net_probe(2),
+                  0x0049d890: (1, "thiscall", _rcv_al), 0x0049d870: net_probe(), 0x00429a00: net_probe(1)},
+         # dead: the inlined operator[] range checks on the pending packets (the loop index stays below the
+         # length it checks against)
+         exempt_blocks=(0x0046d20a, 0x0046d20e, 0x0046d228, 0x0046d234, 0x0046d239, 0x0046d23c, 0x0046d248, 0x0046d24c,
+                        0x0046d250, 0x0046d254, 0x0046d256)),
+]
+
+
+# -- b2-part3: CNetThread::OnLogicCurrentStep (net/net_thread_tick_message.cpp).
+# The message at world 0x400 (tick +4 near last_step +0x224), the skip map
+# +0xc8 probed: base_find 0x60bab0 answers the node at world 0x201c (its
+# vector at 0x2000) when the case's flag byte 0x1f00 is set (null in one
+# call of four), else null; base_insert 0x60bbe0 that node (null, a failed
+# allocation, in one call of eight). The vector: data at 0x2100,
+# 0..3 pointers to element blocks at 0x2200 + 0x10 * i, each pointing at a
+# message (0x2300 + 0x20 * i) with its size byte; the index check 0x428ee0
+# runs as code; MessageQueue::Push, the element free 0x49d980, the resize
+# and base_remove probed.
+def b2lc_world(rng, pool, args):
+    last = rng.choice([5, 100, rng.getrandbits(32)])
+    tick = (last + rng.choice([-2, -1, 0, 1, 5])) & 0xFFFFFFFF
+    length = rng.choice([0, 1, 3, rng.randrange(4)])
+    fields = [(0x404, tick, 4), (0x224, last, 4), (0x9c, rng.randrange(20), 4), (0x88, rng.choice([0, 1]), 1),
+              (0x8a, rng.choice([0, 1]), 1), (0x8c, rng.choice([(tick + 1) & 0xFFFFFFFF, 7]), 4),
+              (0x1f00, rng.choice([0, 1, 1]), 1), (0x2008, WORLD_BASE + 0x2100, 4), (0x200c, 4, 4),
+              (0x2010, length, 4), (0x2014, length, 4)]
+    for i in range(4):
+        fields += [(0x2100 + 4 * i, WORLD_BASE + 0x2200 + 0x10 * i, 4), (0x2200 + 0x10 * i, WORLD_BASE + 0x2300 + 0x20 * i, 4),
+                   (0x2302 + 0x20 * i, rng.choice([4, 8, 12, 0x20]), 1)]
+    return fields
+
+
+def b2lc_find(machine, ecx, args, h):
+    if not machine.guest_read(WORLD_BASE + 0x1f00, 1)[0] or h % 4 == 0:
+        return 0
+    return WORLD_BASE + 0x201c
+
+
+SPECS += [
+    Spec("CNetThread_OnLogicCurrentStep", 0x0046c170, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2lc_world,
+         callees={0x0060bab0: (1, "thiscall", "probe", b2lc_find, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x0060bbe0: (1, "thiscall", lambda h: 0 if h % 8 == 0 else WORLD_BASE + 0x201c, None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x004309c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 8))), *a[1:])),
+                  0x0049d980: net_probe(), 0x00429a00: net_probe(1), 0x0060be20: (1, "thiscall", "probe", None,
+                                                                                   lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),))}),
+]
+
+
+# -- b2-part3: CNetThread::OnNetRequest (net/net_thread_request.cpp): the
+# message at world 0x400 (size byte +2 a multiple of 4, bytes +4 / +5 from
+# the small set) and the pending packets as for OnNetAcknowledge; operator
+# new failing in some cases (ThrowOutOfMemory a throw probe);
+# MinActivePlayerStep, the NetPendingPacket constructor, insertAt
+# 0x428d10 and OnNetAnnounce probed (the announce by contents).
+def b2req_world(rng, pool, args):
+    return b2ack_world(rng, pool, args) + [(0x402, 4 * rng.randint(3, 8), 1), (0x224, rng.getrandbits(32), 4),
+                                           (0x22c, rng.choice([0, 3, rng.getrandbits(32)]), 4)]
+
+
+SPECS += [
+    Spec("CNetThread_OnNetRequest", 0x0046c8d0, "thiscall", [one_of(WORLD_BASE + 0x400), between(0, 20)],
+         presets=b2req_world, eax_mask=0, new_fails=0.2, new_fails_size=(0x30, None),  # Step ignores EAX
+         # dead: the inlined operator[]'s out-of-range code (the loop index
+         # stays below the length it checks against)
+         exempt_blocks=(0x0046c952, 0x0046c956, 0x0046c96b, 0x0046c978, 0x0046c97c, 0x0046c990, 0x0046c994,
+                        0x0046c998, 0x0046c99a, 0x0046c9c7, 0x0046c9cb, 0x0046c9e0, 0x0046c9ed, 0x0046c9f1,
+                        0x0046ca05, 0x0046ca09, 0x0046ca0d, 0x0046ca0f),
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True}), 0x04: 1}, virtual_effects={0x0c: udp_find_effect},
+         callees={0x0046dc60: (0, "thiscall", lambda h: (5, 0xFFFFFFFF, h & 0xFFFFFFFF, 1000)[h % 4]),
+                  0x0049d820: (3, "thiscall", "this"),
+                  0x00428d10: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 4)))),
+                  0x0046cbd0: (1, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 0x24)),)),
+                  0x00610960: (1, "thiscall", "throw"), 0x00437fe0: net_probe(1)}),
+]
+
+
+# -- b2-part3: CNetThread::OnNetExecuteTo (net/net_thread_execute_to.cpp):
+# the message at world 0x400 (+4 near last_step +0x224), ttp_refused
+# mostly clear; the execute list +0x1b4 (data +0x1bc at world 0x1000,
+# length +0x1c8 0..4: entries at 0x1100 + 0x10 * i {data at 0x1400 +
+# 0x20 * i (byte +4 the local index or not), step near last_step}); the
+# request list +0x17c (fake vtable, slot 3 the find; data +0x184 at world
+# 0x1800, length +0x190; requests null or fake-vtable objects); operator
+# new failing in some cases; the CRequestType constructor probed (its
+# effect gives the key the fake vtable), the entry removal 0x4730c0
+# probed with an effect that shortens the list, the data free probed.
+def b2ex_world(rng, pool, args):
+    last = rng.choice([10, 1000, rng.getrandbits(32)])
+    near = lambda: (last + rng.choice([-1, 0, 1, 3])) & 0xFFFFFFFF
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    requests = rng.choice([0, 1, 3])
+    fields = [(0x30c, rng.choice([0, 0, 0, 1]), 1), (0x404, near(), 4), (0x224, last, 4), (0x9c, 1, 4),
+              (0x1bc, WORLD_BASE + 0x1000, 4), (0x1c0, length + 1, 4), (0x1c4, length, 4), (0x1c8, length, 4),
+              (0x17c, FAKE_VTABLE, 4), (0x184, WORLD_BASE + 0x1800, 4), (0x188, requests + 1, 4),
+              (0x18c, requests, 4), (0x190, requests, 4)]
+    for i in range(4):
+        fields += [(0x1000 + 4 * i, 0 if rng.random() < 0.1 else WORLD_BASE + 0x1100 + 0x10 * i, 4),
+                   (0x1100 + 0x10 * i, WORLD_BASE + 0x1400 + 0x20 * i, 4), (0x1104 + 0x10 * i, near(), 4),
+                   (0x1404 + 0x20 * i, rng.choice([1, 1, 0, 2]), 1),
+                   (0x1800 + 4 * i, 0 if rng.random() < 0.2 else WORLD_BASE + 0x1900 + 0x10 * i, 4),
+                   (0x1900 + 0x10 * i, FAKE_VTABLE, 4)]
+    return fields
+
+
+def b2ex_key(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", FAKE_VTABLE))
+    return ecx
+
+
+def b2ex_remove(machine, ecx, args, h):
+    filled, length = struct.unpack("<II", bytes(machine.guest_read(ecx + 0x10, 8)))
+    if length:
+        machine.guest_write(ecx + 0x10, struct.pack("<II", max(filled - 1, 0), length - 1))
+    return None
+
+
+SPECS += [
+    Spec("CNetThread_OnNetExecuteTo", 0x0046d370, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2ex_world,
+         eax_mask=0, new_fails=0.1,  # Step ignores EAX
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True}), 0x00: 1, 0x04: 1}, virtual_effects={0x0c: udp_find_effect},
+         callees={0x0049d7b0: (2, "thiscall", "probe", b2ex_key), 0x00610960: (1, "thiscall", "throw"),
+                  0x004730c0: (1, "thiscall", "probe", b2ex_remove), 0x0049d980: net_probe(),
+                  0x00437fe0: net_probe(1)},
+         # dead: the inlined operator[] / RemoveAt range checks of the execute list (the walk's index stays
+         # below its length +0x1c8, which only the removal at the end of a round changes)
+         exempt_blocks=(0x0046d3fe, 0x0046d402, 0x0046d417, 0x0046d424, 0x0046d428, 0x0046d43c, 0x0046d440, 0x0046d444,
+                        0x0046d446, 0x0046d577, 0x0046d58b, 0x0046d58f, 0x0046d593, 0x0046d595)),
+]
+
+
+# -- b2-part3: CNetThread::OnLogicRequest / SendStepMessages
+# (net/net_thread_command_message.cpp, net_thread_send_steps.cpp).
+# OnLogicRequest: the message at world 0x400 (size byte +2 4..0x20), the
+# flags +0x88 / +0xa4 / +0x30c, the pointer vectors +0x160 and +0x17c
+# (data at world 0x1000 / 0x1200, length 0..4, capacity length or more,
+# grow 0 or 5; resize 0x429a00 probed AL 0/1); operator new failing in
+# some cases (ThrowOutOfMemory a throw probe), the packet constructor
+# 0x49d760 and OnNetRequest probed (the copy by contents).
+# SendStepMessages: the host byte +0xa4, the id vector pattern
+# (B2A_CALLEES; the index check runs), the pending vector +0x198 (data at
+# world 0x1000 -> 0x1100 -> 0x1200, whose dword +6 is the first step), and
+# every member probed: CheckPlayersOverdue (AL), FillPingInfo, PostStatus,
+# OnNetExecuteTo and the bundlers with the step message by contents (its
+# flag dword by its low byte: the upper bytes are the original's frame
+# leftovers, known difference).
+def b2lr_world(rng, pool, args):
+    fields = [(0x402, 4 * rng.randint(1, 8), 1), (0x88, rng.choice([0, 1]), 1), (0xa4, rng.choice([0, 1]), 1),
+              (0x30c, rng.choice([0, 1]), 1), (0x9c, rng.randrange(20), 4), (0x1d0, rng.getrandbits(8), 1)]
+    for vector, data in ((0x160, 0x1000), (0x17c, 0x1200)):
+        length = rng.choice([0, 1, 4, rng.randrange(5), 0xFFFFFFFF])  # -1: the append's signed clamp
+        fields += [(vector, FAKE_VTABLE, 4), (vector + 8, rng.choice([WORLD_BASE + data, WORLD_BASE + data, 0]), 4),
+                   (vector + 0xc, (length + rng.choice([0, 0, 1, 3])) & 0xFFFFFFFF, 4), (vector + 0x10, length, 4),
+                   (vector + 0x14, length, 4), (vector + 0x18, rng.choice([0, 5, 5]), 4)]
+    return fields
+
+
+def b2ss_world(rng, pool, args):
+    length = rng.choice([0, 1, 2])
+    fields = b2o_world(rng, pool, args) + [
+        (0x224, rng.choice([10, 1000, rng.getrandbits(32)]), 4), (0x228, rng.choice([0, 3, rng.getrandbits(32)]), 4),
+        (0x198, FAKE_VTABLE, 4), (0x1a0, WORLD_BASE + 0x1000, 4), (0x1a4, 4, 4), (0x1a8, length, 4), (0x1ac, length, 4),
+        (0x1000, WORLD_BASE + 0x1100, 4), (0x1100, WORLD_BASE + 0x1200, 4),
+        (0x1206, rng.choice([0, 1, 11, 1001, rng.getrandbits(32)]), 4)]
+    fields += [(0x251 + i, rng.choice([0, 0, 1]), 1) for i in range(20)]
+    return fields
+
+
+SPECS += [
+    Spec("CNetThread_OnLogicRequest", 0x0046c3d0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2lr_world,
+         eax_mask=0, new_fails=0.2, new_fails_size=(0x14, None), virtuals={0x04: 1},
+         callees={0x00610960: (1, "thiscall", "throw"), 0x0049d760: (2, "thiscall", "this"),
+                  0x00429a00: (1, "thiscall", lambda h: h & 1),
+                  0x0046c8d0: (2, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 0x24)), a[1]))}),
+    Spec("CNetThread_SendStepMessages", 0x0046b270, "thiscall", [], presets=b2ss_world, eax_mask=0,
+         callees={**B2A_CALLEES,
+                  0x0046dc60: (0, "thiscall", lambda h: (5, 0xFFFFFFFF, h & 0xFFFFFFFF, 1000)[h % 4]),
+                  0x0046bd40: (0, "thiscall", _rcv_al), 0x0046bfe0: (1, "thiscall", "probe", None, _rcv_local),
+                  0x0046db40: (1, "thiscall", "probe", None, _rcv_local),
+                  0x0046d370: (1, "thiscall", "probe", None, b2n_contents(8)),
+                  0x0046b5d0: (4, "thiscall", "probe", None,
+                               lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 8)), a[2] & 0xFF, _stack_or(a[3]))),
+                  0x0046b940: (2, "thiscall", "probe", None, _rcv_local)},
+         # dead: the inlined operator[] range checks on the local id vector (the loop index stays below its
+         # length)
+         exempt_blocks=(0x0046b447, 0x0046b44b, 0x0046b465, 0x0046b474, 0x0046b478, 0x0046b491, 0x0046b495, 0x0046b499,
+                        0x0046b49b, 0x0046b4ca, 0x0046b4ce, 0x0046b4ed, 0x0046b4fb, 0x0046b501, 0x0046b505, 0x0046b516,
+                        0x0046b51a, 0x0046b51e, 0x0046b522, 0x0046b524)),
+]
+
+
+# -- b2-part3: CNetThread::BundleNetDataServer / BundleNetDataClient
+# (net/net_thread_bundle_server.cpp, net_thread_bundle_client.cpp). The
+# packet vectors hold objects whose record (size byte +2 a multiple of 4,
+# up to 0xfc, so that the 125-dword limit is reached) lies in its own
+# 0x100-byte slot; the server's pending vector +0x198 (data at world
+# 0x1000, objects at 0x1100 + 0x40 * i, records +0 at 0x2000 + 0x100 * i),
+# the client's outgoing vector +0x160 (data 0x1000, objects 0x1100 +
+# 0x40 * i, records +4 at 0x2000 + 0x100 * i) and execute list +0x1b4
+# (data 0x1800, objects 0x1900 + 0x40 * i, records +0 at 0x2800 + 0x100 *
+# i); the index check runs; the packet members, the CRC (its dwords by
+# contents) and the player lookup probed; the packet sent twice through
+# +0x98 (stub slot 4) by contents.
+def b2b_world(rng, pool, args):
+    fields = [(0x30c, rng.choice([0, 0, 1]), 1), (0x88, rng.choice([0, 1]), 1), (0x9c, rng.randrange(20), 4),
+              (0xa0, WORLD_BASE + 0x880, 4), (0x402, 4 * rng.randint(1, 6), 1), (0x98, WORLD_BASE + 0x600, 4)]
+    fields += b2_stub_object(0x600, 0x10)
+    for vector, data, objects, link, records in ((0x198, 0x1000, 0x1100, 0, 0x2000), (0x160, 0x1000, 0x1100, 4, 0x2000),
+                                                 (0x1b4, 0x1800, 0x1900, 0, 0x2800)):
+        length = rng.choice([0, 1, 3, 6, rng.randrange(7)])
+        fields += [(vector + 8, WORLD_BASE + data, 4), (vector + 0xc, 8, 4), (vector + 0x10, length, 4),
+                   (vector + 0x14, length, 4)]
+        for i in range(6):
+            fields += [(data + 4 * i, WORLD_BASE + objects + 0x40 * i, 4),
+                       (objects + 0x40 * i + link, WORLD_BASE + records + 0x100 * i, 4),
+                       (records + 0x100 * i + 2, rng.choice([4, 8, 0x40, 0xfc, 4 * rng.randint(1, 63)]), 1)]
+    return fields
+
+
+B2B_CALLEES = {
+    0x0049d8c0: (1, "thiscall", _rcv_al), 0x0049d8d0: net_probe(1), 0x0049d8e0: net_probe(1),
+    0x0046dbd0: (2, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 1000))), a[1])),
+    0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x880),
+    B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: ())),
+}
+
+SPECS += [
+    Spec("CNetThread_BundleNetDataServer", 0x0046b5d0, "thiscall",
+         [between(0, 20), one_of(WORLD_BASE + 0x400), one_of(0, 1, 0x100, 0xcccccc01), one_of(WORLD_BASE + 0x500)],
+         presets=b2b_world, eax_mask=0, callees=B2B_CALLEES,
+         # dead: the inlined operator[] range checks on the pending packets (the index stays below the length
+         # +0x1ac it checks against)
+         exempt_blocks=(0x0046b717, 0x0046b71b, 0x0046b730, 0x0046b73d, 0x0046b741, 0x0046b755, 0x0046b759, 0x0046b75d,
+                        0x0046b75f, 0x0046b776, 0x0046b77a, 0x0046b78f, 0x0046b79c, 0x0046b7a0, 0x0046b7b4, 0x0046b7b8,
+                        0x0046b7bc, 0x0046b7be, 0x0046b800, 0x0046b804, 0x0046b819, 0x0046b826, 0x0046b82a, 0x0046b83e,
+                        0x0046b842, 0x0046b846, 0x0046b848)),
+    Spec("CNetThread_BundleNetDataClient", 0x0046b940, "thiscall", [anything, anything], presets=b2b_world,
+         eax_mask=0, callees=B2B_CALLEES,
+         # dead: the inlined operator[] range checks on the outgoing packets and the execute list (each index
+         # stays below the length it checks against)
+         exempt_blocks=(0x0046bad5, 0x0046bad9, 0x0046baf3, 0x0046baff, 0x0046bb04, 0x0046bb07, 0x0046bb14, 0x0046bb18,
+                        0x0046bb1c, 0x0046bb20, 0x0046bb22, 0x0046bb4e, 0x0046bb52, 0x0046bb67, 0x0046bb73, 0x0046bb78,
+                        0x0046bb7b, 0x0046bb8c, 0x0046bb90, 0x0046bb94, 0x0046bb98, 0x0046bb9a, 0x0046bbb3, 0x0046bbb7,
+                        0x0046bbd1, 0x0046bbdd, 0x0046bbe2, 0x0046bbe5, 0x0046bbf2, 0x0046bbf6, 0x0046bbfa, 0x0046bbfe,
+                        0x0046bc00, 0x0046bc3f, 0x0046bc43, 0x0046bc5d, 0x0046bc69, 0x0046bc6e, 0x0046bc71, 0x0046bc7e,
+                        0x0046bc82, 0x0046bc86, 0x0046bc8a, 0x0046bc8c)),
+]
+
+
+# -- b2-part3: CPlayerProtocol::TakeInSequence (net/protocol_take_in_sequence.cpp):
+# the out-of-order vector +0x15c and the acknowledgement vector +0x178
+# (fake vtables: slot 3 find / insert position writes an index; data at
+# world 0x1000 / 0x1100 with ids near +0x194, lengths 0..4); the index
+# check runs, RemoveAt 0x60b1e0 probed (its effect shortens the vector),
+# insertAt 0x428d10 probed with the id by contents; msgid UINT_MAX now and
+# then (the failed check: ThrowDataError runs as code and ends the run).
+def b2tis_world(rng, pool, args):
+    last = rng.choice([0, 5, rng.getrandbits(32)])
+    fields = [(0x194, last, 4), (0x270, rng.choice([0, 2, 9]), 4)]
+    for vector, data in ((0x15c, 0x1000), (0x178, 0x1100)):
+        length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+        fields += [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + data, 4), (vector + 0xc, 8, 4),
+                   (vector + 0x10, length, 4), (vector + 0x14, length, 4)]
+        fields += [(data + 4 * i, (last + rng.choice([1, 1, 2, 3])) & 0xFFFFFFFF, 4) for i in range(4)]
+    return fields
+
+
+def b2tis_find(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    machine.guest_write(args[2], struct.pack("<I", h % (length + 1)))
+    return 0 if h % 3 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_TakeInSequence", 0x00605a40, "thiscall",
+         [lambda rng, pool: rng.choice([0xFFFFFFFF, 0, 1, 2, 3, 4, 5, 6, 7, rng.getrandbits(32)])],
+         presets=b2tis_world, eax_mask=0xFF,
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2tis_find},
+         callees={0x0060b1e0: (1, "thiscall", "probe", b2ex_remove),
+                  0x00428d10: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 4))))},
+         # dead: the empty-vector branch of the inlined RemoveAt (the loop runs only while the out-of-order
+         # vector's length is above 0)
+         exempt_blocks=(0x00605c73,)),
+]
+
+
+# -- b2-part3: CLobbyProtocol::SendMessage (net/protocol_send_message.cpp):
+# the protocol is the world: the player index +0x20 (fake vtable: slot 3
+# the find writing an index, slot 1 the empty vector's grow; data +0x28
+# at world 0x400 with 12-byte entries whose protocol (+8) is at 0x800 +
+# 0x300 * i, length +0x34 0..4), the listener +0x3c at 0x600 (fake
+# vtable, slot 0 with the local block, masked); the block's members,
+# GetId (0..7) / GetSize, the probe index's constructor / destructor,
+# bare_resize and CPlayerProtocol::Send probed.
+def b2sm_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    fields = [(0x20, FAKE_VTABLE, 4), (0x28, WORLD_BASE + 0x400, 4), (0x2c, length + rng.randrange(2), 4),
+              (0x30, length, 4), (0x34, length, 4), (0x3c, WORLD_BASE + 0x600, 4), (0x600, FAKE_VTABLE, 4)]
+    for i in range(4):
+        fields += [(0x404 + 12 * i, rng.getrandbits(32), 4), (0x408 + 12 * i, WORLD_BASE + 0x800 + 0x300 * i, 4)]
+    return fields
+
+
+def b2sm_find(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    machine.guest_write(args[2], struct.pack("<I", h % length if length and h % 4 else 0xFFFFFFFF))
+    return 0 if h % 4 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_SendMessage", 0x00606ff0, "thiscall",
+         [one_of(0, 0, 5, 0x1234), one_of(WORLD_BASE + 0x700), one_of(0, 1, 0x100, 0xff)],
+         presets=b2sm_world, eax_mask=0,  # callers ignore it
+         virtuals={0x0c: (3, {2: 4}, {"masks": {0: 0}, "effect_eax": True}), 0x00: (1, {}, {"masks": {0: 0}}), 0x04: 1},
+         virtual_effects={0x0c: b2sm_find},
+         callees={0x00601370: (2, "thiscall", "this"), 0x006021a0: (0, "thiscall", lambda h: h % 8),
+                  0x006021b0: (0, "thiscall", lambda h: h % 100), 0x006065f0: (1, "thiscall", "this"),
+                  0x00606950: net_probe(), 0x0060a820: (1, "thiscall", lambda h: h & 1), 0x006051a0: net_probe(1),
+                  0x006017f0: (1, "thiscall", "probe", None, lambda m, ecx, a: a), 0x00601550: (0, "thiscall", lambda h: h % 200),
+                  0x006014b0: net_probe(), 0x00606630: (1, "thiscall", "this")},
+         # dead: in the keyed path the inlined resize's clamp runs only on an empty vector (length 0,
+         # 0x607114), and the find never answers an index at or past the length (0x60712f); in the broadcast
+         # loop the inlined range check and its resize (the index stays below the length +0x34)
+         exempt_blocks=(0x00607114, 0x0060712f, 0x00607216, 0x0060721e, 0x00607237, 0x00607243, 0x0060724b, 0x00607263,
+                        0x00607271, 0x0060727f, 0x00607296, 0x006072a5, 0x006072b7, 0x006072c0, 0x006072c2, 0x006072da,
+                        0x006072de, 0x00607307, 0x0060731a, 0x0060731f, 0x0060732f, 0x00607333, 0x00607337, 0x00607339)),
+]
+
+
+# -- b2-part3: CLMGeneric::ReadDwordList (net/lobby_read_dword_list.cpp,
+# result at STRING_RESULT): GetSize probed with the case's size (world
+# dword 0x1f00: 4 + 4 * n for n = 0..6, now and then not a multiple of 4:
+# the failed check, ThrowDataError run as code), GetData probed, CheckedAt
+# answering the payload at world 0x400 + pos (random dwords); the vector
+# code (constructor, the sorted find through the local's real vtable,
+# insertAt, the assignment, the destructor) runs as code.
+def b2dl_world(rng, pool, args):
+    size = 4 + 4 * rng.randrange(7) if rng.random() < 0.9 else rng.randrange(1, 30)
+    return [(0x1f00, size, 4)] + [(0x404 + 4 * i, rng.choice([1, 2, 3, rng.getrandbits(32)]), 4) for i in range(8)]
+
+
+def b2dl_size(machine, ecx, args, h):
+    return struct.unpack("<I", bytes(machine.guest_read(WORLD_BASE + 0x1f00, 4)))[0]
+
+
+SPECS += [
+    Spec("Lobby_CLMGeneric_ReadDwordList", 0x00603580, "thiscall", [one_of(STRING_RESULT_PTR)], presets=b2dl_world,
+         callees={0x006021b0: (0, "thiscall", "probe", b2dl_size), 0x00602580: net_probe(),
+                  0x00600f10: (1, "thiscall", "probe", lambda m, ecx, a, h: WORLD_BASE + 0x400 + a[0])}),
+]
+
+
+# -- b2-part3: CLMIdList::GetIds (net/lobby_read_id_list.cpp; result at
+# STRING_RESULT): the count n (0..5, sometimes huge or negative) at
+# payload +8, the size from the case (12 + 4 * n mostly, else below 12 or
+# off: the failed checks, ThrowDataError run as code); GetSize / GetData /
+# CheckedAt probed as for ReadDwordList; the vector code runs.
+def b2ids_world(rng, pool, args):
+    n = rng.choice([0, 1, 2, 5, rng.randrange(6)])
+    size = 12 + 4 * n if rng.random() < 0.85 else rng.choice([0, 8, 11, 12 + 4 * n + 4, 13])
+    stored = n if rng.random() < 0.95 else rng.choice([0xFFFFFFFF, 0x80000000])
+    return ([(0x1f00, size, 4), (0x408, stored, 4)]
+            + [(0x40c + 4 * i, rng.choice([1, 2, 3, rng.getrandbits(32)]), 4) for i in range(6)])
+
+
+SPECS += [
+    Spec("Lobby_CLMIdList_GetIds", 0x005e9b70, "thiscall", [one_of(STRING_RESULT_PTR)], presets=b2ids_world,
+         callees={0x006021b0: (0, "thiscall", "probe", b2dl_size), 0x00602580: net_probe(),
+                  0x00600f10: (1, "thiscall", "probe", lambda m, ecx, a, h: WORLD_BASE + 0x400 + a[0])}),
+]
+
+
+# -- b2-part3: CLMGeneric::ReadTextList (net/lobby_read_text_list.cpp;
+# result at STRING_RESULT, the cursor at world 0x300): ReadDword probed
+# (the count 0..4, sometimes negative), ReadString probed with an effect
+# that fills the temporary (empty or a short text in its own buffer); the
+# String vector code (constructors, insertAt, base copy, the elements'
+# deleting destructor) and the string code run.
+SPECS += [
+    Spec("Lobby_CLMGeneric_ReadTextList", 0x00602e40, "thiscall", [one_of(STRING_RESULT_PTR), one_of(WORLD_BASE + 0x300)],
+         globals=null_string_count,
+         callees={0x00602e20: (1, "thiscall", lambda h: (0, 1, 2, 4, 0xFFFFFFFF, 3)[h % 6], None,
+                               lambda m, ecx, a: (a[0],)),
+                  0x00602af0: (2, "thiscall", "probe", ncs_empty_result, lambda m, ecx, a: (_stack_or(a[0]), a[1]))},
+         # dead: the temporary's inlined erase(0, npos) leaves length 0, so _Grow(0, false) 0x401f80 is false
+         # and _Eos never runs
+         exempt_blocks=(0x00602f10,)),
+]
+
+
+# -- b2-part3: Lobby_SetSessionFields (net/lobby_session_set_fields.cpp):
+# the record at world 0 (strings +8, +0x18), the source strings at
+# STRING_OTHER (+0, +0x10; sometimes sharing buffers) or the record's own
+# (self-assignment); the flags any of 0..0x7f; the address record's
+# operator=, the memory block's free and AppendBytes probed; the string
+# code runs.
+SPECS += [
+    Spec("Lobby_SetSessionFields", 0x005dbf80, "thiscall",
+         [lambda rng, pool: rng.randrange(0x80), one_of(STRING_OTHER_PTR, STRING_OTHER_PTR, WORLD_BASE + 8),
+          one_of(STRING_OTHER_PTR + 0x10, STRING_OTHER_PTR + 0x10, WORLD_BASE + 0x18), anything, anything, anything,
+          one_of(WORLD_BASE + 0x2000), one_of(WORLD_BASE + 0x2100), between(0, 64)],
+         presets=member_strings((0x08, 0x18), (0x00, 0x10)), globals=null_string_count, eax_mask=0,  # callers ignore it
+         callees={0x005ed590: net_probe(1), 0x00601250: net_probe(), 0x006011c0: net_probe(2)},
+         # dead: the inlined assign's min(length, npos) (npos 0xffffffff is never below a length)
+         exempt_blocks=(0x005dbfac, 0x005dc06c)),
+]
+
+
+# -- b2-part3: CLobbySession::GetPrivateChatPartner (net/lobby_chat_partner.cpp;
+# result at STRING_RESULT): the private chats as in b2c_world (0x17c-byte
+# chats at world 0x2000 whose id at +0x178 is 0..3), GetUnk178Address
+# probed answering the chat's +0x178; the local CPlayer's constructor,
+# operator=, the partner getter, the result's copy and ~CPlayer probed.
+# Dead (exempt): the inlined operator[]'s out-of-range paths (the index
+# runs below the re-read length).
+def b2cp_world(rng, pool, args):
+    return b2c_world(rng, pool, args) + [(0x2000 + 0x17c * i + 0x178, rng.randrange(4), 4) for i in range(4)]
+
+
+SPECS += [
+    Spec("LobbyClient_CLobbySession_GetPrivateChatPartner", 0x005cb7e0, "thiscall",
+         [one_of(STRING_RESULT_PTR), between(0, 4)], presets=b2cp_world,
+         callees={0x005d9e20: (0, "thiscall", "this"), 0x005dc770: (0, "thiscall", "probe", lambda m, ecx, a, h: ecx + 0x178),
+                  0x005dc760: (0, "thiscall", lambda h: WORLD_BASE + 0x900),
+                  0x005da500: (1, "thiscall", "this", None, lambda m, ecx, a: a),
+                  0x005da0a0: (1, "thiscall", "this", None, _chat_local_args), 0x005da200: net_probe()},
+         # dead: the inlined operator[] range checks and their resize (the index stays below the re-read
+         # length)
+         exempt_blocks=(0x005cb839, 0x005cb83d, 0x005cb857, 0x005cb863, 0x005cb868, 0x005cb86b, 0x005cb877, 0x005cb87b,
+                        0x005cb87f, 0x005cb883, 0x005cb885, 0x005cb8e3, 0x005cb8eb, 0x005cb904, 0x005cb90c, 0x005cb917,
+                        0x005cb929, 0x005cb940, 0x005cb94e, 0x005cb958, 0x005cb973, 0x005cb97e, 0x005cb98c, 0x005cb995,
+                        0x005cb997, 0x005cb9b2, 0x005cb9b9, 0x005cb9da, 0x005cb9dd, 0x005cb9f1, 0x005cb9f5, 0x005cb9f9,
+                        0x005cb9fb)),
+]
+
+
+# -- b2-part3: Lobby_HideGroup (net/lobby_hide_group.cpp): the visible
+# groups +0xb8 (fake vtable, slot 3 the find: AL 0 in one call of four,
+# the index written; length +0xcc 0..3); the failed check's strings built
+# by the string code and Lobby::ThrowSyncError run as code (it ends the
+# run as a throw, compared); RemoveAt probed.
+def b2hg_find(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", h % 4))
+    return 0 if h % 4 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_HideGroup", 0x005dbb60, "thiscall", [anything], eax_mask=0,  # callers ignore it
+         presets=lambda rng, pool, args: [(0xb8, FAKE_VTABLE, 4), (0xcc, rng.choice([0, 1, 3]), 4)],
+         globals=null_string_count,
+         virtuals={0x0c: (3, {2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2hg_find},
+         callees={0x005e0730: net_probe(1)},
+         # dead: the strings' inline destruction after Lobby::ThrowSyncError 0x600170, which does not return
+         exempt_blocks=(0x005dbd96, 0x005dbd98, 0x005dbd9c, 0x005dbdc6, 0x005dbdd0)),
+]
+
+
+# -- b2-part3: CPlayerIndex's copy constructor and operator=
+# (net/protocol_player_index_copy.cpp): the other index at world 0x400
+# (+8 null or the protocol at 0x800, its members random), the member
+# constructors and copies of the inlined CPlayerProtocol copy probed
+# (their own specs), operator new failing now and then (the "lpProtocol"
+# check: ThrowOutOfMemory runs as code and ends the run as a throw).
+# operator=: the old +8 null or at 0xa00 (fake vtable, slot 0 the
+# deleting destructor).
+B2PI_CALLEES = {
+    0x00609e50: (2, "thiscall", "this"), 0x0060a350: (1, "thiscall", "this"), 0x00609ed0: (3, "thiscall", "this"),
+    0x00609f00: (0, "thiscall", "this"), 0x0060ba60: (1, "thiscall", "this"), 0x00609f20: (3, "thiscall", "this"),
+    0x00609f50: (2, "thiscall", "this"), 0x00463ab0: (1, "thiscall", "this"), 0x005f3cc0: (1, "thiscall", "this"),
+    0x00609a20: (1, "thiscall", "this"),
+}
+
+
+def b2pi_world(rng, pool, args):
+    return [(0x404, rng.getrandbits(32), 4), (0x408, rng.choice([0, WORLD_BASE + 0x800, WORLD_BASE + 0x800]), 4),
+            (0x8, rng.choice([0, WORLD_BASE + 0xa00]), 4), (0xa00, FAKE_VTABLE, 4)]
+
+
+SPECS += [
+    Spec("Lobby_CPlayerIndex_Copy", 0x00606630, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2pi_world,
+         new_fails=0.15, callees=B2PI_CALLEES),
+    Spec("Lobby_CPlayerIndex_Assign", 0x00606ae0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2pi_world,
+         new_fails=0.15, virtuals={0x00: 1}, callees=B2PI_CALLEES),
+]
+
+
+# -- b2-part3: CNetThread::OnPingTimeReceived (net/net_thread_ping.cpp):
+# the player 0..19, the ping small or large; for players 0..2 (the ids)
+# and the argument's (the others random): the ring's next index +0x420
+# (0..29), count +0xdd0 (0..30), sum +0x3d0, average +0x380; the
+# argument's ring of 30 pings +0x470 + 120 * p (-1 empty or small); the
+# sorted local vector code (constructor, find through its real vtable,
+# insertAt, the index check) runs as code; the settings' ids by the
+# SendAliveToPlayers pattern (B2A_CALLEES, ids 0..2); SetTimesFromPing
+# probed.
+def b2pg_world(rng, pool, args):
+    fields = [(0x88, rng.choice([0, 1]), 1)]
+    for p in sorted({0, 1, 2, args[0]}):  # the ids' players and the argument's
+        count = rng.choice([0, 1, 2, 9, 10, 12, 30, rng.randrange(31)])
+        fields += [(0x420 + 4 * p, rng.randrange(30), 4), (0xdd0 + 4 * p, count, 4),
+                   (0x3d0 + 4 * p, rng.getrandbits(16), 4), (0x380 + 4 * p, rng.getrandbits(12), 4)]
+        if p == args[0]:
+            fields += [(0x470 + 120 * p + 4 * i, 0xFFFFFFFF if rng.random() < 0.3 else
+                        rng.choice([0, 50, rng.getrandbits(10)]), 4) for i in range(30)]
+    return fields
+
+
+SPECS += [
+    Spec("CNetThread_OnPingTimeReceived", 0x0046ec90, "thiscall",
+         [between(0, 20), lambda rng, pool: rng.choice([0, 1, 40, 300, rng.getrandbits(12), rng.getrandbits(32)])],
+         presets=b2pg_world, callees={**B2A_CALLEES, 0x0046f100: net_probe()},
+         # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0 (0x46eeb7);
+         # the inlined operator[] range checks on the ids (the loop index stays below the length)
+         exempt_blocks=(0x0046eeb7, 0x0046ef48, 0x0046ef4c, 0x0046ef66, 0x0046ef75, 0x0046ef79, 0x0046ef92, 0x0046ef96,
+                        0x0046ef9a, 0x0046ef9c, 0x0046efbd, 0x0046efc1, 0x0046efdb, 0x0046efea, 0x0046efee, 0x0046f007,
+                        0x0046f00b, 0x0046f00f, 0x0046f011)),
+]
+
+
+# -- b2-part3: WCValOrderedVector<CChatMessage>::insertAt
+# (net/lobby_chat_vector_insert.cpp): the vector is the world (data +8 at
+# world 0x400 with room for 8 elements of 0x20 bytes, each with a string
+# at +0xc from string_fields, buffers at 0x1000 + 0x80 * i; capacity
+# +0xc 1..6, length +0x14 up to it, step +0x18 0 or 3), the value at
+# world 0x800 (its string at +0xc, buffer 0x1800) or one of the first
+# three elements (aliasing the vector); bare_resize 0x44e980
+# probed (AL 1 in two calls of three, its effect raising the capacity as
+# the real one does, the block kept); the string code runs.
+def b2ci_world(rng, pool, args):
+    capacity = rng.randint(1, 6)
+    length = rng.choice([capacity, capacity, rng.randrange(capacity + 1)])
+    fields = [(0x8, WORLD_BASE + 0x400, 4), (0xc, capacity, 4), (0x10, length, 4), (0x14, length, 4),
+              (0x18, rng.choice([0, 3, 3]), 4)]
+    for i in range(8):
+        element = 0x400 + 0x20 * i
+        fields += [(element, 0x657184, 4), (element + 4, rng.getrandbits(32), 4), (element + 8, rng.getrandbits(32), 4),
+                   (element + 0x1c, rng.getrandbits(32), 4)]
+        f, _ = string_fields(rng, element + 0xc, 0x1000 + 0x80 * i)
+        fields += f
+    f, _ = string_fields(rng, 0x80c, 0x1800)
+    return fields + f + [(0x800, 0x657184, 4), (0x804, rng.getrandbits(32), 4), (0x808, rng.getrandbits(32), 4),
+                         (0x81c, rng.getrandbits(32), 4)]
+
+
+def b2ci_resize(machine, ecx, args, h):
+    if h % 3 == 0:
+        return 0
+    machine.guest_write(ecx + 0xc, struct.pack("<I", args[0]))
+    return 1
+
+
+SPECS += [
+    Spec("ChatMessageVector_InsertAt", 0x00458ad0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, 6, 0xFFFFFFFF, rng.randrange(8)]),
+          one_of(WORLD_BASE + 0x800, WORLD_BASE + 0x800, WORLD_BASE + 0x400, WORLD_BASE + 0x420, WORLD_BASE + 0x440)],
+         presets=b2ci_world, globals=null_string_count,
+         callees={0x0044e980: (1, "thiscall", "probe", b2ci_resize)},
+         # dead: a full vector's length (its capacity) above the grown
+         # capacity (0x458b45); the inlined assign's min(length, npos)
+         # (0x458ca3)
+         exempt_blocks=(0x00458b45, 0x00458ca3)),
+]
+
+
+# -- b2-part3: CPlayerProtocol::ReceivedAcknowledge (net/protocol_received_ack.cpp):
+# the out-of-order acknowledgement vector +0x140 (fake vtable: slot 3 the
+# find, AL 0 in one call of three, the index written; data at world
+# 0x1200 with ids near +0x198, length +0x154 0..4); the index check runs,
+# RemoveAt probed (its effect shortens the vector), insertAt probed with
+# the id by contents; the dictionaries probed: base_find answers the
+# block dictionary's (+0x20) node at world 0x1040 or the counters' (+0xc0)
+# node at 0x1140 (null now and then: the failed check, which runs as code
+# and ends as a throw, or the insert), base_insert the same nodes (null in
+# one call of eight); GetSize, the value lookup 0x60a7a0 (a dword in the
+# world) and the removals probed.
+def b2ra_world(rng, pool, args):
+    last = rng.choice([0, 5, rng.getrandbits(32)])
+    length = rng.choice([0, 1, 2, 4, rng.randrange(5)])
+    fields = [(0x198, last, 4), (0x278, rng.choice([0, 2, 2, 3]), 4), (0x140, FAKE_VTABLE, 4),
+              (0x148, WORLD_BASE + 0x1200, 4), (0x14c, 8, 4), (0x150, length, 4), (0x154, length, 4),
+              (0x103c, rng.choice([0, 1, 2, rng.getrandbits(32)]), 4), (0x113c, rng.choice([0, 1, 3]), 4),
+              (0x1300, rng.choice([0, 7, rng.getrandbits(32)]), 4)]
+    fields += [(0x1200 + 4 * i, (last + rng.choice([1, 1, 2, 3])) & 0xFFFFFFFF, 4) for i in range(4)]
+    return fields
+
+
+def b2ra_node(machine, ecx, args, h):
+    if h % 5 == 0:
+        return 0
+    return WORLD_BASE + (0x1040 if ecx == WORLD_BASE + 0x20 else 0x1140)
+
+
+SPECS += [
+    Spec("Lobby_CPlayerProtocol_ReceivedAcknowledge", 0x006051d0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, 4, 5, 6, 7, rng.getrandbits(32)])],
+         presets=b2ra_world, eax_mask=0, globals=null_string_count,  # callers ignore EAX
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2tis_find},
+         callees={0x0060b1e0: (1, "thiscall", "probe", b2ex_remove),
+                  0x00428d10: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 4)))),
+                  0x0060bab0: (1, "thiscall", "probe", b2ra_node, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x0060bbe0: (1, "thiscall", "probe",
+                               lambda m, ecx, a, h: 0 if h % 8 == 0 else b2ra_node(m, ecx, a, 1),
+                               lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x00601550: (0, "thiscall", lambda h: h % 300),
+                  0x0060a7a0: (1, "thiscall", lambda h: WORLD_BASE + 0x1300, None,
+                               lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x00609c10: (1, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),))},
+         # dead: the empty-vector branch of the inlined RemoveAt (the loop runs only while the vector is not
+         # empty)
+         exempt_blocks=(0x0060523e,)),
+]
+
+
+# -- b2-part3: CLobbyProtocol::OnOpenConnection (net/protocol_open_connection.cpp):
+# the player index as for SendMessage (b2sm_world: fake vtable, slot 3
+# the find, data at world 0x400, length 0..4) with the capacity +0x2c 0
+# now and then (the inlined resize of an empty vector: operator new
+# failing in some cases, the entries' copy constructor 0x606630 probed,
+# the old entries destroyed through slot 0); HasPlayer (AL), the probe's
+# constructor / destructor, insertAt, ReadMessageDword, Answer and
+# ReceivedOpenConnection probed.
+def b2oc_world(rng, pool, args):
+    fields = b2sm_world(rng, pool, args)
+    if rng.random() < 0.3:
+        fields += [(0x2c, 0, 4), (0x30, rng.randrange(4), 4)]  # no capacity; `filled` entries to copy
+        fields += [(0x400 + 12 * i, FAKE_VTABLE, 4) for i in range(4)]  # destroyed through slot 0
+    return fields + [(0x3c, rng.getrandbits(32), 4), (0x40, rng.getrandbits(32), 4), (0x44, rng.getrandbits(32), 4)]
+
+
+SPECS += [
+    Spec("Lobby_CLobbyProtocol_OnOpenConnection", 0x00609600, "thiscall",
+         [one_of(0, 5, 0x1234), one_of(WORLD_BASE + 0x700), one_of(0, 1, 0x100, 0xff)],
+         presets=b2oc_world, eax_mask=0, new_fails=0.15,
+         virtuals={0x0c: (3, {2: 4}, {"masks": {0: 0}, "effect_eax": True}), 0x00: 1, 0x04: 1},
+         virtual_effects={0x0c: b2sm_find},
+         callees={0x00608ee0: (1, "thiscall", _rcv_al), 0x006065f0: (1, "thiscall", "this"),
+                  0x0060a9d0: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0],)),
+                  0x00606950: net_probe(), 0x0060a820: (1, "thiscall", lambda h: h & 1),
+                  0x005e9b60: (0, "thiscall", lambda h: h & 0xFFFFFFFF), 0x00606a10: net_probe(5),
+                  0x00606630: (1, "thiscall", "this"), 0x00605e90: net_probe(2)},
+         # dead: the clamps after the inlined resizes of an empty vector
+         # (length 0, never above 1: 0x6096f5, 0x609897); an index at or
+         # past the length (the find answers a valid index or none:
+         # 0x609714, 0x6098b6); a null copy target (the new block is not
+         # null there: 0x60983e)
+         exempt_blocks=(0x006096f5, 0x00609897, 0x00609714, 0x006098b6, 0x0060983e)),
+]
+
+
+# -- b2-part3: CGroup::AddVisibleGroup (net/lobby_text_reply.cpp): the
+# visible groups +0xb8 as for Lobby_HideGroup (fake vtable, slot 3 the
+# find: AL 0 in one call of four, the index written); found: the failed
+# check's strings by the string code and Lobby::ThrowSyncError run as code
+# (the run ends as a throw); the sorted insertAt 0x4591f0 probed.
+SPECS += [
+    Spec("LobbyClient_CGroup_AddVisibleGroup", 0x005db880, "thiscall", [anything],
+         presets=lambda rng, pool, args: [(0xb8, FAKE_VTABLE, 4), (0xcc, rng.choice([0, 1, 3]), 4)],
+         globals=null_string_count,
+         virtuals={0x0c: (3, {2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2hg_find},
+         callees={0x004591f0: net_probe(2)},
+         # dead: the strings' inline destruction after Lobby::ThrowSyncError 0x600170, which does not return
+         exempt_blocks=(0x005dbaba, 0x005dbabc, 0x005dbac0, 0x005dbaea, 0x005dbaf4)),
+]
+
+
+# -- b2-part3: CLobbyClient::GetLobbyServerNames (net/lobby_server_names.cpp;
+# result at STRING_RESULT): the servers +0x24 (length +0x38 0..5); the
+# session's GetLobbyServer probed (its temporary result kept as it is),
+# the member's resize / assignment and the temporary's destructor probed;
+# the checked index 0x5e00e0 answers i (the block +0x2c at world 0x1000,
+# 32-byte entries); CLobbyServer::GetSecond probed, answering a name by
+# the entry's name index (world byte entry + 4: one of three strings at
+# 0x2000 + 0x20 * k, empty or short texts of "a" / "b", so names repeat);
+# the local sorted String vector's code (constructor, its find through the
+# real vtable, insertAt, base copy, destructor) and the string code run.
+def b2sn_world(rng, pool, args):
+    fields = [(0x4, WORLD_BASE + 0x600, 4), (0x2c, WORLD_BASE + 0x1000, 4),
+              (0x38, rng.choice([0, 1, 2, 5, rng.randrange(6)]), 4)]
+    fields += [(0x1004 + 0x20 * i, rng.randrange(3), 1) for i in range(5)]
+    for k in range(3):  # empty, or a short text in its own buffer (count byte 0..2)
+        n = rng.choice([0, 1, 3, 8])
+        at, buffer = 0x2000 + 0x20 * k, 0x2100 + 0x80 * k
+        fields += [(at, rng.getrandbits(8), 1), (at + 4, WORLD_BASE + buffer + 1 if n else 0, 4), (at + 8, n, 4),
+                   (at + 12, n, 4), (buffer, rng.randrange(3), 1), (buffer + 1 + n, 0, 1)]
+        fields += [(buffer + 1 + i, rng.choice(b"ab"), 1) for i in range(n)]
+    return fields
+
+
+def b2sn_name(machine, ecx, args, h):
+    return WORLD_BASE + 0x2000 + 0x20 * machine.guest_read(ecx + 4, 1)[0]
+
+
+SPECS += [
+    Spec("LobbyClient_GetLobbyServerNames", 0x005dccb0, "thiscall", [one_of(STRING_RESULT_PTR), anything],
+         presets=b2sn_world, globals=null_string_count,
+         callees={0x005c5730: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+                  0x005e1140: (1, "thiscall", lambda h: h & 1), 0x005e00a0: (1, "thiscall", "probe", None,
+                                                                            lambda m, ecx, a: (_stack_or(a[0]),)),
+                  0x005dff70: net_probe(),
+                  0x005e00e0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+                  0x005c4820: (0, "thiscall", "probe", b2sn_name)}),
+]
+
+
+# -- b2-part3: CLMLobbyServerList::GetServers (net/lobby_get_servers.cpp;
+# result at STRING_RESULT): the payload at world 0x400 + offset: 0..3
+# pairs of zero-terminated texts (0..5 letters each), the size (world
+# dword 0x1f00) its end, now and then cut inside a pair (the failed
+# check: ThrowDataError runs as code and ends as a throw) or 0..4 (no
+# pairs); GetSize / GetData / CheckedAt probed as for ReadDwordList; the
+# CServerData vector code and the string code run.
+def b2gs_world(rng, pool, args):
+    payload = bytearray()
+    for _ in range(rng.choice([0, 1, 2, 3])):
+        for _ in range(2):
+            payload += bytes(rng.choice(b"abcde") for _ in range(rng.randrange(6))) + b"\0"
+    size = 4 + len(payload)
+    roll = rng.random()
+    if roll < 0.1:
+        size = rng.randrange(5)
+    elif roll < 0.25 and payload:
+        size = 4 + rng.randrange(len(payload))
+    fields = [(0x1f00, size, 4)] + [(0x404 + i, b, 1) for i, b in enumerate(payload)]
+    return fields + [(0x404 + len(payload) + i, 0, 1) for i in range(4)]
+
+
+SPECS += [
+    Spec("Lobby_CLMLobbyServerList_GetServers", 0x005e1710, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2gs_world, globals=null_string_count,
+         callees={0x006021b0: (0, "thiscall", "probe", b2dl_size), 0x00602580: net_probe(),
+                  0x00600f10: (1, "thiscall", "probe", lambda m, ecx, a, h: WORLD_BASE + 0x400 + a[0])},
+         # dead: the texts' null branches (CheckedAt answers data + offset,
+         # null only for a block at address -offset; offset >= 4 here).
+         # When a probe answers null anyway, the second string's allocator
+         # byte in the result differs (0 in ours): unreachable in the game.
+         exempt_blocks=(0x005e17fc, 0x005e1a31)),
+]
+
+
+# -- b2-part3: the CLMMessage18 list readers (net/lobby_message18_lists.cpp;
+# result at STRING_RESULT): the message at world 0x400: a 12-byte header
+# (the first list's count n at +8, 0..3), n zero-terminated texts (0..4
+# letters, repeats likely), a dword m (0..3) and m entries (a text and a
+# dword); the size (world dword 0x1f00) its end, now and then cut short or
+# 0..16 (the failed checks: ThrowDataError runs as code and ends as a
+# throw); GetSize / GetData / CheckedAt probed as for ReadDwordList; the
+# vector code (constructors, the sorted find through the real vtable,
+# insertAt, copies, destructors) and the string code run.
+def b2m18_world(rng, pool, args):
+    n, m = rng.randrange(4), rng.randrange(4)
+    text = lambda: bytes(rng.choice(b"ab") for _ in range(rng.randrange(5))) + b"\0"
+    body = bytearray(bytes(rng.getrandbits(8) for _ in range(8)) + struct.pack("<I", n))
+    for _ in range(n):
+        body += text()
+    body += struct.pack("<I", m)
+    for _ in range(m):
+        body += text() + struct.pack("<I", rng.getrandbits(32))
+    size = len(body)
+    roll = rng.random()
+    if roll < 0.08:
+        size = rng.randrange(17)
+    elif roll < 0.2:
+        size = rng.randrange(12, len(body) + 1)
+    return [(0x1f00, size, 4)] + [(0x400 + i, b, 1) for i, b in enumerate(body)] + [(0x400 + len(body), 0, 4)]
+
+
+B2M18_CALLEES = {0x006021b0: (0, "thiscall", "probe", b2dl_size), 0x00602580: net_probe(),
+                 0x00600f10: (1, "thiscall", "probe", lambda m, ecx, a, h: WORLD_BASE + 0x400 + a[0])}
+
+SPECS += [
+    Spec("Lobby_CLMMessage18_GetSortedTexts", 0x005e8640, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2m18_world, globals=null_string_count, callees=B2M18_CALLEES),
+    Spec("Lobby_CLMMessage18_GetEntryTexts", 0x005e8a40, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2m18_world, globals=null_string_count, callees=B2M18_CALLEES),
+    Spec("Lobby_CLMMessage18_GetEntryIds", 0x005e9220, "thiscall", [one_of(STRING_RESULT_PTR)],
+         presets=b2m18_world, globals=null_string_count, callees=B2M18_CALLEES),
+]
+
+
+# -- b2-part3: the GetUserDescriptionData getters (net/lobby_user_description_data.cpp):
+# the three text getters probed (the temporary filled: empty or a short
+# text, ncs_empty_result), the description size getter 0..40 (0 now and
+# then: null), GetSize the size or something smaller (the failed check:
+# its strings by the string code, ThrowDataError runs as code and ends as
+# a throw), GetData / CheckedAt probed; the string code runs.
+def b2ud_callees(texts, count):
+    return {**{t: (1, "thiscall", "probe", ncs_empty_result, lambda m, ecx, a: (_stack_or(a[0]),)) for t in texts},
+            count: (0, "thiscall", lambda h: (0, 1, 7, 40)[h % 4]),
+            0x006021b0: (0, "thiscall", lambda h: (0, 0x40, 0x60, 0x100, 0x1000)[h % 5]),
+            0x00602580: net_probe(), 0x00600f10: (1, "thiscall", "probe", lambda m, ecx, a, h: WORLD_BASE + 0x400 + a[0])}
+
+
+SPECS += [
+    Spec("Lobby_CLMUpdateGroup_GetUserDescriptionData", 0x005eae00, "thiscall", [], globals=null_string_count,
+         callees=b2ud_callees((0x005ea450, 0x005ea580, 0x005ea720), 0x005eac10),
+         # dead: erase(0, npos) 0x407b10 has split any shared buffer, so the first text's inlined release never
+         # only decrements a count
+         exempt_blocks=(0x005eaef7, 0x005eaefb)),
+    Spec("Lobby_CLMMessage33_GetUserDescriptionData", 0x005ebbb0, "thiscall", [], globals=null_string_count,
+         callees=b2ud_callees((0x005eb1c0, 0x005eb2f0, 0x005eb490), 0x005eb9c0),
+         # dead: erase(0, npos) 0x407b10 has split any shared buffer, so the first text's inlined release never
+         # only decrements a count
+         exempt_blocks=(0x005ebca7, 0x005ebcab)),
+]
+
+
+# -- b2-part3: CLMMessageHandler::OnInvalidMessage (net/lobby_invalid_message.cpp):
+# GetId probed; the failed check's strings by the string code and
+# ThrowDataError run as code (the run ends as a throw, compared). The
+# code after the throw (the argument copies handed to 0x60abf0 /
+# 0x60ac70) is unreachable (exempt).
+SPECS += [
+    Spec("Lobby_CLMMessageHandler_OnInvalidMessage", 0x00603c20, "thiscall",
+         [anything, lambda rng, pool: WORLD_BASE + 0x400 + rng.randrange(256)], globals=null_string_count,
+         callees={0x006021a0: (0, "thiscall", lambda h: h & 0xFFFFFFFF)},
+         # dead: the code after Lobby::ThrowDataError 0x5ffcc0, which does not return
+         exempt_blocks=(0x00603e42, 0x00603e44, 0x00603e48, 0x00603e72, 0x00603e7c)),
+]
+
+
+# -- b2-part3: CNetSession::SyncPlayerList (net/net_session_sync_players.cpp):
+# the session at world 0: its player list +0x10 (FAKE_VTABLE, slot 3 the
+# find probed as for TakeInSequence; 8-byte entries at world 0x1a00,
+# length +0x24 0..4), the local player +0xf8; the settings' records at
+# world 0x1c00 (24 bytes, ids from a small pool so they meet the list's),
+# their count (the settings 0x7a7a18 + 0x6c) 0..4. The sync dictionary
+# +0x928: its iterator constructor, ++ (a count at world 0x1f00 up to the
+# limit byte 0x1f04 % 4; the current node +0xc set or null), the element
+# getter (entries at world 0x1e00), clear, find (by the key's bytes) and
+# insert (by the inserted triple) probed; GetPlayer and ApplySlotInfo
+# probed; the two sorted vectors' code runs. The catch handler (0x471c7f)
+# is unreachable: nothing probed throws.
+B2SP_IDS = (0, 1, 2, 3, 0x1234)
+
+
+def b2sp_world(rng, pool, args):
+    length = rng.randrange(5)
+    fields = [(0x10, FAKE_VTABLE, 4), (0x18, WORLD_BASE + 0x1a00, 4), (0x24, length, 4), (0x14, length, 4),
+              (0xf8, rng.choice([0, WORLD_BASE + 0x40, WORLD_BASE + 0x80]), 4),
+              (0x1f00, 0, 4), (0x1f04, rng.randrange(256), 1)]
+    fields += [(0x1a00 + 8 * i, rng.choice(B2SP_IDS), 4) for i in range(4)]
+    fields += [(0x1a04 + 8 * i, rng.getrandbits(32), 4) for i in range(4)]
+    for i in range(4):
+        fields += [(0x1c00 + 24 * i + 4 * k, rng.getrandbits(32), 4) for k in range(6)]
+        fields += [(0x1c04 + 24 * i, rng.choice(B2SP_IDS), 4)]
+    fields += [(0x1e00 + 4 * i, rng.getrandbits(32), 4) for i in range(16)]
+    return fields
+
+
+def b2sp_next(machine, ecx, args, h):
+    count = struct.unpack("<I", bytes(machine.guest_read(WORLD_BASE + 0x1f00, 4)))[0]
+    machine.guest_write(WORLD_BASE + 0x1f00, struct.pack("<I", count + 1))
+    if count >= machine.guest_read(WORLD_BASE + 0x1f04, 1)[0] % 4:
+        return 0
+    machine.guest_write(ecx + 0xc, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x1e40))
+    return 1
+
+
+SPECS += [
+    Spec("CNetSession_SyncPlayerList", 0x00471a60, "thiscall", [lambda rng, pool: WORLD_BASE + 0x1c00],
+         presets=b2sp_world, eax_mask=0,  # the caller ignores EAX
+         globals=lambda rng, pool, args: [(0x7a7a18 + 0x6c, rng.randrange(5), 4)],
+         virtuals={0x0c: (3, {0: 8, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2tis_find},
+         callees={0x00472780: (1, "thiscall", "probe",
+                               lambda m, ecx, a, h: m.guest_write(ecx + 0xc, struct.pack("<I", 0)),
+                               lambda m, ecx, a: ()),
+                  0x00499df0: (0, "thiscall", "probe", b2sp_next, lambda m, ecx, a: ()),
+                  0x00473110: (0, "thiscall", lambda h: WORLD_BASE + 0x1e00 + 0x10 * (h % 4), None,
+                               lambda m, ecx, a: ()),
+                  0x0060bd80: (0, "thiscall", "probe"),
+                  0x0060bab0: (1, "thiscall", lambda h: 0 if h % 3 else WORLD_BASE + 0x1e20, None,
+                               lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+                  0x0060bbe0: (1, "thiscall", "probe", None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 12)),)),
+                  0x005bd080: (1, "thiscall", lambda h: (0, WORLD_BASE + 0x40, WORLD_BASE + 0x80)[h % 3]),
+                  # isLocal is a bool: the original sets only DL (sete) and pushes EDX
+                  0x00437080: (8, "thiscall", "probe", None, lambda m, ecx, a: (ecx, *a[:7], a[7] & 0xFF))},
+         cover_until=0x00471dec,  # the second half sits past the false start 0x471b8e
+         exempt_blocks=(0x00471c7f,)),  # dead: the catch handler; nothing probed throws
+]
+
+
+# -- b2-part3: Menus::CNetThread::LeaveSession (net/menu_net_thread_leave.cpp):
+# the thread at world 0, its shared data +0x44 at world 0x200 (online byte
+# +0x15c, the lobby manager +0x164 at world 0x600 with its state +0xc,
+# 5 often), the session +0x48, the local link +0x4c (null or world 0x700).
+# The connection list +0x54 (FAKE_VTABLE): base_next walks a chain of
+# 0..3 nodes at world 0x1000 + 0x10 * i (count: byte 0x1f04 % 4), slot 2
+# (the compare) matches node (byte 0x1f05 % 5) (5: none), get(i) answers
+# node i or null, slot 1 (delete) probed. Begin/EndNetOperation, GetLock,
+# CLock, the pointer vector's resize, CGroup's constructor / destructor,
+# ChangeState and CloseSession probed; the string("") code runs.
+# setRequest is 0 or 1 (the callers push constants; the original passes
+# the whole dword on to BeginNetOperation).
+def b2ls_world(rng, pool, args):
+    return [(0x44, WORLD_BASE + 0x200, 4), (0x48, WORLD_BASE + 0x500, 4),
+            (0x4c, rng.choice([0, WORLD_BASE + 0x700]), 4), (0x54, FAKE_VTABLE, 4),
+            (0x200 + 0x15c, rng.choice([0, 1, rng.randrange(256)]), 1), (0x200 + 0x164, WORLD_BASE + 0x600, 4),
+            (0x60c, rng.choice([5, 5, 0, 4, rng.getrandbits(32)]), 4),
+            (0x1f04, rng.randrange(256), 1), (0x1f05, rng.randrange(256), 1)]
+
+
+def b2ls_count(machine):
+    return machine.guest_read(WORLD_BASE + 0x1f04, 1)[0] % 4
+
+
+def b2ls_next(machine, ecx, args, h):
+    count = b2ls_count(machine)
+    index = 0 if args[0] == 0 else (args[0] - WORLD_BASE - 0x1000) // 0x10 + 1
+    return WORLD_BASE + 0x1000 + 0x10 * index if index < count else 0
+
+
+def b2ls_compare(machine, ecx, args, h):
+    target = machine.guest_read(WORLD_BASE + 0x1f05, 1)[0] % 5
+    return 1 if args[0] == WORLD_BASE + 0x1004 + 0x10 * target else 0
+
+
+SPECS += [
+    Spec("MenuCNetThread_LeaveSession", 0x00461c00, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 2, 3, rng.getrandbits(32)]), lambda rng, pool: rng.choice([0, 1])],
+         presets=b2ls_world, globals=null_string_count,
+         virtuals={0x04: 1, 0x08: (2, {1: 4}, {"effect_eax": True})}, virtual_effects={0x08: b2ls_compare},
+         callees={0x00468270: (1, "thiscall", "probe"), 0x004682a0: (1, "thiscall", lambda h: h & 0xFFFFFFFF),
+                  0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x900),
+                  0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
+                  0x00429a00: (1, "thiscall", "probe"),
+                  0x0060b400: (2, "thiscall", "probe", b2ls_next),
+                  0x0060b500: (1, "thiscall", "probe",
+                               lambda m, ecx, a, h: WORLD_BASE + 0x1000 + 0x10 * a[0] if a[0] < b2ls_count(m) else 0),
+                  0x005da750: (0, "thiscall", "this"), 0x005dac50: (0, "thiscall", "probe"),
+                  # ChangeState(-1, &group, &text): the locals by kind, the text's length
+                  0x004520e0: (3, "thiscall", "probe", None,
+                               lambda m, ecx, a: (ecx, a[0], _stack_or(a[1]), _stack_or(a[2]),
+                                                  bytes(m.guest_read(a[2] + 8, 4)))),
+                  0x00470170: (0, "thiscall", "probe")},
+         # dead: the repeated search finds the node the first search found (the list is unchanged in between),
+         # so its not-found end never runs
+         # dead: the inlined destructor's erase(0, npos) of the empty text (length 0: nothing to move or
+         # shrink)
+         exempt_blocks=(0x00461ec7, 0x00461ef0, 0x00461ccc,)),
+]
+
+
+# -- b2-part3: Menus::CNetThread::RefreshConnectionShortcuts (net/menu_net_thread_lists.cpp):
+# the thread at world 0, the shared data +0x44 at world 0x200 (its list
+# +0x18), the session +0x48. GetLock / CLock probed; the session's list
+# getter 0x46fca0 probed: it fills the hidden local (+4, a block at world
+# 0x1000 of 0..3 elements with FAKE_VTABLE (slot 0 probed) or none,
+# capacity, filled, length, grow) and answers it, or now and then the
+# shared list itself (no copy); the bare resize answers 0 or 1, the copy
+# constructor 0x5ba5f0 probed, operator new fails now and then.
+def b2rc_world(rng, pool, args):
+    fields = [(0x44, WORLD_BASE + 0x200, 4), (0x48, WORLD_BASE + 0x500, 4),
+              (0x218 + 0x14, rng.choice([0, 1, 3]), 4), (0x1f04, rng.randrange(256), 1),
+              (0x1f05, rng.randrange(256), 1)]
+    fields += [(0x1000 + 0x40 * i, FAKE_VTABLE, 4) for i in range(4)]
+    return fields
+
+
+def b2rc_fetch(machine, ecx, args, h):
+    pick = machine.guest_read(WORLD_BASE + 0x1f04, 1)[0]
+    filled = pick % 4
+    block = 0 if pick & 0x80 and filled == 0 else WORLD_BASE + 0x1000
+    capacity = filled + (pick >> 2) % 3 if block else 0
+    if pick & 0x40 and not block:
+        capacity = 0
+    machine.guest_write(args[0] + 4, struct.pack("<6I", (h * 7) & 0xFF, block, capacity,
+                                                 filled if block else 0, filled if block else 0, 5))
+    return WORLD_BASE + 0x218 if machine.guest_read(WORLD_BASE + 0x1f05, 1)[0] % 6 == 0 else args[0]
+
+
+SPECS += [
+    Spec("MenuCNetThread_RefreshConnectionShortcuts", 0x00460120, "thiscall", [],
+         presets=b2rc_world, new_fails=0.1,
+         virtuals={0x00: 1},
+         callees={0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x900),
+                  0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", lambda h: h & 0xFFFFFFFF),
+                  0x0046fca0: (1, "thiscall", "probe", b2rc_fetch, lambda m, ecx, a: (ecx, _stack_or(a[0]))),
+                  0x00463c10: (1, "thiscall", lambda h: h & 1),
+                  0x005ba5f0: (1, "thiscall", "probe")}),
+]
+
+
+# -- b2-part3: Menus::CNetThread::EnterSession (net/menu_net_thread_enter.cpp):
+# the thread at world 0, the shared data +0x44 at world 0x200 (its pointer
+# vector +0x50: a block at world 0x1100 of 0..4 pointers, null or objects
+# at world 0x1200 + 0x10 * i with FAKE_VTABLE (slot 0 probed), filled
+# possibly negative), the session +0x48. BeginNetOperation,
+# RefreshConnectionShortcuts, 0x470160, CreateLocalPlayer (its strings by
+# kind and length; null now and then), base_new_link (null now and then),
+# insert, GetLock / CLock, IsHost (answers in AL), the session list's
+# resize and EndNetOperation probed; the string("") code runs.
+def b2es_world(rng, pool, args):
+    length = rng.randrange(5)
+    fields = [(0x44, WORLD_BASE + 0x200, 4), (0x48, WORLD_BASE + 0x500, 4),
+              (0x258, WORLD_BASE + 0x1100, 4), (0x260, rng.choice([0, length, 0xFFFFFFFF, rng.getrandbits(32)]), 4),
+              (0x264, length, 4)]
+    fields += [(0x1100 + 4 * i, rng.choice([0, WORLD_BASE + 0x1200 + 0x10 * i]), 4) for i in range(4)]
+    fields += [(0x1200 + 0x10 * i, FAKE_VTABLE, 4) for i in range(4)]
+    return fields
+
+
+SPECS += [
+    Spec("MenuCNetThread_EnterSession", 0x00460e80, "thiscall", [],
+         presets=b2es_world, globals=null_string_count,
+         virtuals={0x00: (1, {}, {"masks": {0: 0xFF}})},
+         callees={0x00468270: (1, "thiscall", "probe"), 0x004682a0: (1, "thiscall", lambda h: h & 0xFFFFFFFF),
+                  0x00460120: (0, "thiscall", "probe"), 0x00470160: (0, "thiscall", "probe"),
+                  0x00470250: (3, "thiscall", lambda h: 0 if h % 4 == 0 else WORLD_BASE + 0x700, None,
+                               lambda m, ecx, a: (ecx, _stack_or(a[0]), a[1], _stack_or(a[2]),
+                                                  bytes(m.guest_read(a[0] + 8, 4)), bytes(m.guest_read(a[2] + 8, 4)))),
+                  0x00463b50: (1, "thiscall", lambda h: 0 if h % 4 == 1 else WORLD_BASE + 0x800, None,
+                               lambda m, ecx, a: (ecx, bytes(m.guest_read(a[0], 4)))),
+                  0x0060b430: (1, "thiscall", "probe"),
+                  0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x900),
+                  0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
+                  0x004318a0: (0, "thiscall", lambda h: (0, 1, 0x100, 0x101)[h % 4]),
+                  0x00463510: (1, "thiscall", "probe")}),
+]
+
+
+# -- b2-part3: CUDPSession::Open (net/lobby_udp_session.cpp): the session at
+# world 0 (its address +4 a CSocketAddress whose host name is empty or a
+# short shared or unshared text); the WinSock loader already done (the
+# flag 0x7e8c28 set), so the CSocketAddress constructors, operator= and
+# the string code run; htons / htonl and socket / bind / getsockname
+# probed (getsockname fills the 16-byte sockaddr EDX points to);
+# WSAGetLastError probed, ThrowSocketError runs as code (a throw).
+def b2uo_world(rng, pool, args):
+    name = rng.choice([0, WORLD_BASE + 0x801])
+    fields = [(0x4, 2, 2), (0x6, rng.getrandbits(16), 2), (0x8, rng.getrandbits(32), 4),
+              (0x18, rng.randrange(256), 1),  # the host name (CSocketAddress +0x14): allocator, text, length, reserve
+              (0x1c, name, 4), (0x20, 0 if name == 0 else 3, 4), (0x24, 0 if name == 0 else 3, 4),
+              (0x800, rng.choice([0, 1, 2, 0xFF]), 1), (0x801, 0x00636261, 4)]
+    return fields
+
+
+def b2uo_getsockname(machine, ecx, args, h):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    machine.guest_write(machine.uc.reg_read(UC_X86_REG_EDX), struct.pack("<HHI8s", 2, h & 0xFFFF, h * 77 & 0xFFFFFFFF, b"\0" * 8))
+    return udp_result(h // 3)
+
+
+SPECS += [
+    Spec("Lobby_CUDPSession_Open", 0x005ee280, "thiscall", [lambda rng, pool: rng.getrandbits(16)],
+         presets=b2uo_world, globals=lambda rng, pool, args: [(0x7e8c28, 1, 1)] + null_string_count(rng, pool, args),
+         callees={**UDP_CALLEES,
+                  0x005ec830: (0, "thiscall", lambda h: h & 0xFFFF), 0x005ec810: (0, "thiscall", lambda h: h & 0xFFFFFFFF),
+                  0x005ec7b0: (1, "thiscall", udp_result), 0x005ec7d0: (1, "thiscall", udp_result),
+                  0x005ec7f0: (1, "thiscall", "probe", b2uo_getsockname, lambda m, ecx, a: (ecx, _stack_or(a[0])))},
+         # dead: the two temporary CSocketAddress (from (0, port) 0x5ec9f0 and from the sockaddr 0x5ecd00) are
+         # built with a null host name, which operator= 0x5ed590 only reads, so their inlined host-name
+         # destruction never finds a text
+         exempt_blocks=(0x005ee2dd, 0x005ee2e4, 0x005ee2e9, 0x005ee31f, 0x005ee345, 0x005ee34f, 0x005ee35f, 0x005ee367,
+                        0x005ee36c, 0x005ee372, 0x005ee459, 0x005ee460, 0x005ee465, 0x005ee49b, 0x005ee4c1, 0x005ee4cd,
+                        0x005ee4d9, 0x005ee4e3, 0x005ee4e7, 0x005ee4fc)),
 ]
 
 

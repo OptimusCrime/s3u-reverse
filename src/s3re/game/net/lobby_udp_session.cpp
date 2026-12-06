@@ -339,7 +339,11 @@ void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* /*
 // local address it got.
 std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void* /*edx*/, std::uint32_t port) {
     CUDPSession* const session = AsSession(self);
-    SocketAddress requested;
+    // CSocketAddress(0, port) leaves sin_zero unwritten, so the original's
+    // temporary carries stack leftovers into the local address (kept until
+    // getsockname's address replaces it, i.e. only after a failed socket /
+    // bind); ours zeroes it (deterministic; bind ignores sin_zero).
+    SocketAddress requested{};
     reinterpret_cast<ThisTwoFn>(kAddressConstruct)(&requested, nullptr, 0, port);
     AssignLocal(session, &requested);
     session->socket = static_cast<std::uint32_t>(reinterpret_cast<Wrapper3Fn>(kSocket)(kAfInet, kSockDgram, 0));

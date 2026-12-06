@@ -61,28 +61,50 @@ LOGBOOK session entry).
   inventory rows (Ghidra missed them); the EnumSessions spec ignores the
   copied names' allocator bytes (the known stack-byte difference) without
   a `--self-test` pairing yet.
-- **Lobby and net-thread code with in-process evidence only (b1-part1
-  count: ~105 hooked functions in net/ without an emulator spec).** All
-  verified in-process. b1-part1 added the CSocketError / CUDPSession
-  scalar deleting destructors and CUDPSession::RemoveSender. Why the rest
-  has none yet: the CLobbySession message handlers (vfNN_sub48, the
-  lobby_text_reply / lobby_group_players / lobby_add_group / chat
-  handlers) and the Lobby::CLMMessageHandler OnMessageNN family build
-  assertion strings and end in thrown CDataError / CSyncError (the
-  emulator stops at _CxxThrowException, so only the non-throwing paths
-  can be covered); the session members (Logon, Logout, JoinGroup,
-  CreateGroup, TakeChatMessages, GetPrivateChats, ...) take a Win32::CLock
-  and catch(...)-rethrow; CUDPSession Construct / Destroy / Open / Receive
-  go through the WinSock loader's wrappers plus Watcom vectors and unwind
-  actions; the protocol code (protocol_*.cpp) and the CNetThread /
-  CNetSession code (net_thread_*.cpp, net_session_*.cpp,
-  menu_net_thread*.cpp) need fakes of the lobby protocol objects and
-  DirectPlay sessions. None of it is blocked: the CreateSession /
-  OpenSession specs (probe every network callee, record stack arguments
-  as "stack") are the pattern; spec them in batches, catch blocks
-  exempt. Also: the CLobbySession fields in lobby_session_logout.cpp's
-  LogoutFields (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4, +0x1a8,
-  +0x1b8) still belong in lobby_client_layout.h.
+- **Lobby and net-thread code with in-process evidence only (b2-part3
+  count: 43 hooked functions in net/ without an emulator spec).** All
+  verified in-process. b2-part3 added 76 specs (specs/net.py, the
+  "b2-part3" sections; the pattern: probe every callee whose effect the
+  case needs, run the Watcom vectors and the string code as code, record
+  stack addresses as "stack"/"local", exempt the inlined range checks'
+  unreachable fallbacks with reasons). A thrown CDataError / CSyncError
+  ends a run as a compared outcome, so the assertion paths are covered
+  up to the throw. Left, and why:
+  - the large CLobbySession message handlers (vf18/21/22/27/29/31/34..39
+    _sub48, OnResult, OnChatMessage(2), OnAddGroupToGroup(2),
+    OnAddPlayerToGroup, OnMessage14/37/38, OnClanLogon,
+    OnRemovePlayerFromGroup, OnConnectionClosed, RunChatCommand,
+    AddChatMessage, ToggleChatLog, IgnorePlayer, OpenPrivateChat,
+    SendChatMessage, CreateGameGroup, Logon, GetPatchInfos,
+    GetLobbyServer, LogonToServer, the CLobbySession / CLobbyClient
+    constructors): each needs a fake session with its message objects,
+    groups and players; no blocker, just size (vf18_sub48 is still
+    unverified and hangs in-process);
+  - CFTPThread::Main, MenuCNetThread::Step, CUDPSession::Receive,
+    CPlayerProtocol::Update, CLMMessageBlock::GetMessages,
+    HoldBackMessagesFrom (needs GetMessages' message vector faked with
+    CLMGeneric elements): big state machines over WinINet / WinSock /
+    skip lists; doable with the same pattern;
+  - CPlayerProtocol::ReceivedOpenConnection: ours destroys the message
+    string before the throw, the original during unwinding, so the
+    operator delete calls differ up to the throw (the emulator stops
+    there); it needs the harness to run the unwinding, or a spec that
+    ignores that delete.
+  Found while writing the specs: CLobbyProtocol::SendMessage called
+  GetSize before GetId in its statistics (the compiler's order for
+  `bytes[GetId()] += GetSize()`; pure getters, fixed anyway);
+  CLMLobbyServerList::GetServers' unreachable null-text branch gives a
+  different allocator byte (noted in its spec), and its spec fails with
+  `--build Debug` only: the name's allocator byte comes from a
+  never-written frame byte (mirrored frame), 0 in the emulator's fresh
+  original frame, leftovers in ours (no behaviour; Release passes). A
+  harness option to pre-fill both frames alike would settle it.
+  CUDPSession::Open now zeroes its CSocketAddress(0, port) temporary
+  (the original copies stack leftovers into sin_zero; visible only
+  after a failed socket / bind). Also still open: the
+  CLobbySession fields in lobby_session_logout.cpp's LogoutFields
+  (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4, +0x1a8, +0x1b8) belong
+  in lobby_client_layout.h.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
@@ -232,8 +254,3 @@ cast within ~8 tiles of the map edge (kept).
 - Tests that run real operator new must keep vector `filled` within
   `capacity` (LobbyVectorMembers overflowed a real heap block, round 21);
   audit other vector tests for the same.
-- **Lobby_CPlayerProtocol_SendAcknowledgements mismatches under
-  `run.py --build Debug` (found b1-part3, 2026-12-06).** It passes with
-  the default Release build; in Debug the uninitialized stack local it
-  compares is filled with 0xcc by the runtime checks. Either make the
-  spec ignore that local or document Debug as unsupported for it.

@@ -112,9 +112,12 @@ std::uint32_t MessageSize(void* message) {
     return reinterpret_cast<Fn0>(protocol::kGetSize)(message, nullptr);
 }
 
-// The per-id statistics of one message sent.
+// The per-id statistics of one message sent. The original calls GetId
+// before GetSize (0x607031, 0x607041); the order is spelled out, as the
+// compiler may evaluate `bytes[GetId()] += GetSize()` either way.
 void CountMessage(LobbyProtocolSend* self, void* message) {
-    self->bytesById[MessageId(message)] += MessageSize(message);
+    const std::uint32_t id = MessageId(message);
+    self->bytesById[id] += MessageSize(message);
     self->countById[MessageId(message)] += 1;
 }
 
