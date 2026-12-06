@@ -1968,4 +1968,6 @@ inline constexpr GameText kLobbyStatus{0x730ea8};  // "LOBBY: Status %i %i" (b2-
 inline constexpr GameText kLobbyInvalidLadderId{0x730e80};  // "LOBBY: Invalid lobby id in liga game %i" (b2-part2: SendGameStatusToLobby 0x540500)
 inline constexpr GameText kLogicSendGameStatus{0x730d88};  // "LOGIC: SendGameStatus %i" (b2-part2: SendGameStatusToLobby 0x540500)
 inline constexpr GameText kWideInvalidLadderId{0x730da4};  // L"An invalid player id makes this game not valid for ladder. ..." (b2-part2: 0x540500)
+inline constexpr GameText kLobbyWantsToChat{0x69a2c4};  // " will mit Dir reden. Ok?" (CLobbyDialog::OnPrivateChatInvite)
+inline constexpr GameText kWhisperCommandSpace{0x69a244};  // "/WHISPER " (CLobbyDialog::OnChatPlayerCell)
 }  // namespace s3re::game::texts

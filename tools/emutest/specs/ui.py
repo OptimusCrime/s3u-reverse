@@ -7973,3 +7973,690 @@ SPECS += [
     Spec("CLobbyDialog_OnClosePrivateChat", 0x00445bf0, "fastcall", [one_of(WORLD_BASE), anything, cc_sender],
          presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c)),
 ]
+
+
+# -- b2-part1: CMapSelectDialog::OnTabButton (map_select_tab_button.cpp).
+# The dialog at world 0: the tabs' vbptrs (+0x160, +0x1f4, +0x288, +0xcc,
+# +0x320) lead to vbtables at 0x7000 + 8k whose displacements put the
+# elements at 0x8000 + 0x40 k; the sender one of them or random. The guard
+# byte +0x263c set an eighth of the time; the directory string +0x261c
+# empty or a world string ("ab", reference count random). The four
+# directory globals (g_mapDir*, unconstructed in the image) are set to
+# world strings ("Single" ... ) with reference counts 0, 1, 0xfd or 0xfe,
+# so that the inlined assign's sharing, frozen and copying branches run.
+# UpdateMapTypeTabs, FillMapList and OpenSelectedMap are probed. Exempt:
+# the controls' null checks (`this` + offset == 0: xor eax, eax) and the
+# inlined assigns' self-assignment branches (the dialog's string is never
+# a global), all dead; in each inlined assign also the npos-below-length
+# clamp and the three null-buffer substitutions (a global with characters
+# has a buffer; an empty one takes the _Grow(0) branch first).
+P1T_TABS = (0x15c, 0x1f0, 0x284, 0xc8, 0x318)
+P1T_DIRS = ((0x007a9688, b"Single"), (0x007a9678, b"Multi"), (0x007a9668, b"User"), (0x007a9658, b"Save/Multi"))
+
+
+def p1t_world(rng, pool, args):
+    out = [(0x263c, rng.getrandbits(8) | 1 if rng.random() < 0.125 else 0, 1)]
+    for k, tab in enumerate(P1T_TABS):
+        vb = tab + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    if rng.random() < 0.3:
+        out += [(0x261c + 4 * i, 0, 4) for i in range(4)]
+    else:
+        out += [(0x9000, 0x00626100 | rng.choice([0, 1, 0xfe, 0xff]), 4),
+                (0x261c, 0, 4), (0x2620, WORLD_BASE + 0x9001, 4), (0x2624, 2, 4), (0x2628, 2, 4)]
+    return out
+
+
+def p1t_globals(rng, pool, args):
+    out = []
+    for k, (address, text) in enumerate(P1T_DIRS):
+        buffer = 0x9100 + 0x20 * k
+        if rng.random() < 0.15:
+            out += [(address + 4 * i, 0, 4) for i in range(4)]
+            continue
+        out += [(address, 0, 4), (address + 4, WORLD_BASE + buffer + 1, 4), (address + 8, len(text), 4),
+                (address + 12, len(text), 4)]
+    return out
+
+
+def p1t_buffers(rng, pool, args):
+    out = []
+    for k, (address, text) in enumerate(P1T_DIRS):
+        data = bytes([rng.choice([0, 1, 0xfd, 0xfe])]) + text + b"\0"
+        out += [(0x9100 + 0x20 * k + i, data[i], 1) for i in range(len(data))]
+    return out
+
+
+def p1t_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(5)] + [rng.getrandbits(32)])
+
+
+P1T_CALLEES = {0x00482d00: net_probe(), 0x004821a0: net_probe(), 0x00483760: net_probe()}
+
+SPECS += [
+    Spec("CMapSelectDialog_OnTabButton", 0x00482fb0, "thiscall", [p1t_sender],
+         presets=lambda rng, pool, args: p1t_world(rng, pool, args) + p1t_buffers(rng, pool, args),
+         globals=p1t_globals, callees=P1T_CALLEES, eax_mask=0xFF,
+         exempt_blocks=(0x00483023, 0x00483137, 0x0048324b, 0x00483060, 0x00483174, 0x004832c5,
+                        0x00483056, 0x00483094, 0x004830b1, 0x004830fa, 0x0048316a, 0x004831a8, 0x004831c5,
+                        0x0048320e, 0x004832bb, 0x004832ef, 0x0048330c, 0x00483348)),
+]
+
+
+# -- b2-part1: CMapSelectDialog::OnMapSelected (map_select_map_selected.cpp).
+# The dialog at world 0: the map name vector (+0x257c) with its buffer
+# (+0x2584) at 0x2800, four 16-byte strings each empty or "ab" (a world
+# buffer with reference count 0, 1 or 0xfe); the map name +0x262c empty or
+# "cd". The index -1 a third of the time, else 0..3 or random; IndexCheck
+# probed (returns the index modulo 4). OpenSelectedMap returns 0..3;
+# TextAddress null, a game text or ""; ShowMessageBox records the text.
+# Exempt: the second branch of each `je` on the constant "" (0x7a7868,
+# never null): its direct assign_cstr_n blocks.
+def p1m_world(rng, pool, args):
+    out = [(0x2584, WORLD_BASE + 0x2800, 4)]
+    for k in range(4):
+        if rng.random() < 0.25:
+            out += [(0x2800 + 16 * k + 4 * i, 0, 4) for i in range(4)]
+        else:
+            buffer = 0x2900 + 0x10 * k
+            out += [(buffer, 0x00626100 | rng.choice([0, 1, 0xfe]), 4), (0x2800 + 16 * k, 0, 4),
+                    (0x2804 + 16 * k, WORLD_BASE + buffer + 1, 4), (0x2808 + 16 * k, 2, 4),
+                    (0x280c + 16 * k, 2, 4)]
+    if rng.random() < 0.3:
+        out += [(0x262c + 4 * i, 0, 4) for i in range(4)]
+    else:
+        out += [(0x2a00, 0x00646300 | rng.choice([0, 1, 0xfe]), 4), (0x262c, 0, 4),
+                (0x2630, WORLD_BASE + 0x2a01, 4), (0x2634, 2, 4), (0x2638, 2, 4)]
+    return out
+
+
+def p1m_index(rng, pool):
+    return rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(4), rng.getrandbits(32)])
+
+
+def p1_share(index):
+    # The probe keeps a reference now and then: the string's buffer gets the
+    # reference count 1 or 2 (or frozen), so that the inlined releases take
+    # their decrementing branches.
+    def effect(machine, ecx, args, h):
+        ptr = struct.unpack("<I", machine.guest_read(args[index] + 4, 4))[0]
+        if ptr and h % 3 == 0:
+            machine.guest_write(ptr - 1, bytes([(1, 2, 0xff)[(h >> 2) % 3]]))
+    return effect
+
+
+P1_TEXT_ADDRESS = (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3])
+P1_MESSAGE_BOX = (2, "thiscall", "probe", p1_share(0), lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1]))
+
+P1M_CALLEES = {
+    0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x00483760: (0, "thiscall", lambda h: h % 4),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CMapSelectDialog_OnMapSelected", 0x004833a0, "thiscall", [anything, p1m_index], presets=p1m_world,
+         globals=null_string_count, callees=P1M_CALLEES,
+         exempt_blocks=(0x0048343a, 0x004835e6, 0x00483728, 0x0048372f)),
+]
+
+
+# -- b2-part1: CConnectionDialog::OnSearchGames / OnNewGame
+# (connection_search_new_game.cpp). The dialog at world 0, its shared data
+# (+0xc0) at 0x800 (busy byte +0x14 set a fifth of the time, net state +0xc
+# 1 or 0..3, the game name string +0x13c empty); the dialog's vbptr +4
+# leads to a vbtable at 0x7000 putting its element at 0x8000. Probed:
+# GetSelection (-1 a quarter of the time), GetText (p1_get_text: an empty
+# text or "hi" / "x" in a world buffer, reference count 0, 1 or 0xff;
+# a different buffer per call), RequestOpenConnection, the player name
+# setter 0x412130 (texts by contents), TextAddress, ShowMessageBox, the
+# lock and PostCommand. compare_cstr and the string code run. Exempt: the
+# second branch of the `je` on the constant "" (never null).
+def p1_get_text(machine, ecx, args, h):
+    if h % 4 == 0:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3000 + 0x10 * ((h >> 4) & 7)
+    text = (b"hi", b"x")[(h >> 8) & 1]
+    machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 9) % 3]]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, len(text), len(text)))
+    return args[0]
+
+
+def p1c_world(rng, pool, args):
+    return [(0xc0, WORLD_BASE + 0x800, 4), (0x814, 1 if rng.random() < 0.2 else 0, 1),
+            (0x80c, rng.choice([1, 1, rng.randrange(4)]), 4)] + [(0x93c + 4 * i, 0, 4) for i in range(4)] + \
+           [(4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4)]
+
+
+P1_STRING_ARG = lambda index: (lambda m, ecx, a: (lobby_string_contents(m, a[index]),))  # noqa: E731
+
+P1C_CALLEES = {
+    0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h & 3 == 0 else h & 0xff),
+    0x00418a10: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00467390: (2, "thiscall", "probe", p1_share(1), lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00412130: (1, "thiscall", "probe", None, P1_STRING_ARG(0)),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00416140: net_probe(2),
+}
+
+SPECS += [
+    # Exempt also: the inlined releases' count decrements (erase(0, npos)
+    # split a shared buffer before: the count is 0 or frozen there).
+    Spec("CConnectionDialog_OnSearchGames", 0x0047df70, "thiscall", [anything], presets=p1c_world,
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047e0b1, 0x0047e235)),
+    Spec("CConnectionDialog_OnNewGame", 0x0047efd0, "thiscall", [anything], presets=p1c_world,
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047f1f4,)),
+]
+
+
+# -- b2-part1: CLogonDialog::OnPoll (lobby_logon_poll.cpp). The dialog at
+# world 0: the request flags +0xcc / +0xcd (0, 1 or random each), the
+# shared data (+0xc0) at 0x800 (its flag +0x15c 0 or 1, its name string
+# +0x13c empty), the vbptrs of the log-on button (+0x2e0) and of the
+# dialog (+4) leading to elements at 0x8000 / 0x8040. Probed:
+# TextAddress, ShowMessageBox (answers 0..2; keeps a reference now and
+# then), LogOn, the lock, GetText (p1_get_text) and PostCommand. EAX by its
+# low byte: without +0xcd the original leaves the rest of EAX from its
+# last call. Exempt: the null checks of the button's and the dialog's
+# addresses (dead), the inlined erases' npos-below-length clamps and their
+# _Eos after _Grow (erase(0, npos) leaves length 0: _Grow(0) is false).
+def p1p_world(rng, pool, args):
+    flag = lambda: rng.choice([0, 1, rng.getrandbits(8)])  # noqa: E731
+    return [(0xcc, flag(), 1), (0xcd, flag(), 1), (0xc0, WORLD_BASE + 0x800, 4),
+            (0x95c, rng.choice([0, 1]), 1)] + [(0x93c + 4 * i, 0, 4) for i in range(4)] + \
+           [(0x2e0, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 0x2e0, 4),
+            (4, WORLD_BASE + SF_VBTABLE + 8, 4), (SF_VBTABLE + 12, sf_element(1) - 4, 4)]
+
+
+P1P_CALLEES = {
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: (2, "thiscall", lambda h: h % 3, p1_share(0),
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x0043a130: net_probe(1),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00418a10: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00416140: net_probe(2),
+}
+
+SPECS += [
+    Spec("CLogonDialog_OnPoll", 0x00439c20, "thiscall", [anything], presets=p1p_world, globals=null_string_count,
+         callees=P1P_CALLEES, eax_mask=0xFF, exempt_blocks=(0x00439daa, 0x00439eed, 0x00439d4e, 0x00439e7d,
+                                                               0x00439d7e, 0x00439ea9)),
+]
+
+
+# -- b2-part1: CGameLaunchDialog::OnRaceButton (game_launch_race_button.cpp).
+# The dialog at world 0: +0xcc (no state check) zero two thirds of the
+# time, its shared data (+0xc4) at 0x800 with the state +8 4, 5 or random;
+# the race buttons' vbptrs (+0x690, +0x710, +0x790, +0x810, +0x890) lead
+# to elements at 0x8000 + 0x40 k; the sender one of them or random.
+# Probed: FirstSetupHasParty (false a sixth of the time), the lock,
+# LocalPlayerId, PlayerSetupById (world pointers), the setup's byte +0x68
+# getter (AL 0 or 1), SetRequestedRace, GetMemberDword64, TextAddress and
+# ShowMessageBox (keeps a reference now and then). EAX in full but where
+# FirstSetupHasParty's AL decides (its own EAX returned: probed in full).
+# Exempt: the buttons' null checks (dead); the text temporary's inlined
+# release by delete (the message shares its buffer: the count is 1 there,
+# or the text is empty and has none); the _Eos after _Grow and the count
+# decrement of the message's inlined release (erase(0, npos) leaves
+# length 0 and an unshared buffer).
+P1R_BUTTONS = (0x68c, 0x70c, 0x78c, 0x80c, 0x88c)
+
+
+def p1r_world(rng, pool, args):
+    out = [(0xcc, 0 if rng.random() < 0.67 else rng.getrandbits(8) | 1, 1), (0xc4, WORLD_BASE + 0x800, 4),
+           (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4)]
+    for k, control in enumerate(P1R_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    return out
+
+
+def p1r_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(5)] * 2 + [rng.getrandbits(32)])
+
+
+P1R_CALLEES = {
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if (h >> 8) % 6 == 0 else 1)),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00434cb0: net_probe(),
+    0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x0049f580: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 8) & 1)),
+    0x0049f550: net_probe(1), 0x0049f510: net_probe(),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnRaceButton", 0x0048ddf0, "thiscall", [p1r_sender], presets=p1r_world,
+         globals=null_string_count, callees=P1R_CALLEES,
+         exempt_blocks=(0x0048de78, 0x0048dea8, 0x0048def3, 0x0048e05e, 0x0048e10e, 0x0048e139)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnMoveSelectionButton
+# (lobby_dialog_move_selection.cpp). The dialog at world 0: the three move
+# buttons' vbptrs (+0x5c24, +0x5b90, +0x5cb8) lead to elements at 0x8000 +
+# 0x40 k; the sender one of them, or another address (the assert 0x6119b0
+# is probed as a throw); the allowed moves +0x5e34 random 0..7; the shared
+# data (+0xc8) at 0x800. Probed: the lock, MoveSelection, TextAddress,
+# ShowMessageBox. Exempt: the buttons' null checks, and as in OnRaceButton
+# the text temporary's release by delete, the _Eos after _Grow and the
+# message release's count decrement.
+P1S_BUTTONS = (0x5c20, 0x5b8c, 0x5cb4)
+
+
+def p1s_world(rng, pool, args):
+    out = [(0x5e34, rng.randrange(8), 4), (0xc8, WORLD_BASE + 0x800, 4)]
+    for k, control in enumerate(P1S_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    return out
+
+
+def p1s_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(3)] * 3 + [WORLD_BASE + 0x30])
+
+
+P1S_CALLEES = {
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00457330: net_probe(1),
+    0x006119b0: (1, "thiscall", "throw"),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnMoveSelectionButton", 0x00445f90, "thiscall", [p1s_sender], presets=p1s_world,
+         globals=null_string_count, callees=P1S_CALLEES,
+         exempt_blocks=(0x00446007, 0x00446160, 0x0044620d, 0x0044622e)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerSelected
+# (lobby_dialog_chat_selected.cpp). The dialog at world 0: the player
+# vector's buffer (+0x5e04) at 0x2800; the chat edit's vbptr (+0x2a60)
+# leads to an element at 0x8000 with the fake vtable (slot 0xc recorded).
+# The index -1 a quarter of the time. Probed: the index check (returns
+# the index modulo 4), GetName (p1_get_text), SetText (by contents),
+# SelectLine. The concatenations and the string code run.
+def p1cs_world(rng, pool, args):
+    return [(0x5e04, WORLD_BASE + 0x2800, 4), (0x2a60, WORLD_BASE + SF_VBTABLE, 4),
+            (SF_VBTABLE + 4, sf_element(0) - 0x2a60, 4), (sf_element(0), FAKE_VTABLE, 4)]
+
+
+def p1_index(rng, pool):
+    return rng.choice([0xFFFFFFFF, rng.randrange(4), rng.randrange(4), rng.getrandbits(32)])
+
+
+P1CS_CALLEES = {
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x005da3b0: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", p1_share(0), P1_STRING_ARG(0)),
+    0x00425090: net_probe(2),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerSelected", 0x004447a0, "thiscall", [anything, p1_index], presets=p1cs_world,
+         globals=null_string_count, callees=P1CS_CALLEES, virtuals={0xc: 1},
+         # the inlined erases' _Eos after _Grow (length 0 there: _Grow(0) is false)
+         exempt_blocks=(0x0044487d, 0x004448de, 0x00444942)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerSelection
+# (lobby_dialog_chat_selection.cpp). The dialog at world 0: the player
+# vector (+0x5dfc) with the fake vtable (slot 0xc, the find, recorded
+# without its stack pointers; its effect writes an index 0..3), its
+# buffer (+0x5e04) at 0x2800 (entries' ids lazily random), length (+0x5e10)
+# 0..4; the selected id +0x5e48 -1 or random. The index -1, 0..5 or random.
+# Probed: CPlayer(id) (returns `this`), ~CPlayer, the error hook. Exempt:
+# the inlined index check's empty-vector branch (dead: an empty vector
+# returns before it).
+def p1sel_world(rng, pool, args):
+    return [(0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x2800, 4), (0x5e10, rng.choice([0, 1, 2, 4]), 4),
+            (0x5e48, rng.choice([0xFFFFFFFF, rng.getrandbits(32)]), 4)]
+
+
+def p1sel_find(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerSelection", 0x004449a0, "thiscall",
+         [anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(6), rng.getrandbits(32)])],
+         presets=p1sel_world, virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})},
+         virtual_effects={0xc: p1sel_find},
+         callees={0x005d9ec0: (1, "thiscall", "this"), 0x005da200: net_probe(), 0x0059f200: net_probe()},
+         exempt_blocks=(0x004449ed, 0x00444a07, 0x00444a13, 0x00444a18, 0x00444a1b, 0x00444a27)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnPrivateChatInvite
+# (lobby_dialog_chat_invite.cpp). The dialog at world 0: the request
+# vector (+0x5e80; buffer +0x5e88 at 0x2c00, 12-byte records lazily
+# random; filled = length 0..4), the player vector (+0x5dfc: the fake
+# vtable, find slot 0xc as in OnChatPlayerSelection; buffer at 0x2800,
+# length 0..4), the shared data (+0xc8) at 0x800. Probed: both index
+# checks (the request's returns its argument, the player's the index
+# modulo 4), CPlayer(id) / ~CPlayer, GetName (p1_get_text), ShowMessageBox
+# (answers 0..2, keeps a reference now and then), the lock,
+# CPrivateChat(id) / ~CPrivateChat (a frame object: "stack"),
+# AnswerPrivateChat (the answer by its low byte: the original's `sete dl`
+# leaves the rest of EDX) and OpenPrivateChat; the error hook. The
+# concatenation and the string code run. EAX not compared: the final
+# _Tidy(true) leaves the message's frame address when it has no buffer.
+def p1inv_world(rng, pool, args):
+    requests = rng.choice([0, 1, 2, 4])
+    return [(0x5e88, WORLD_BASE + 0x2c00, 4), (0x5e8c, requests, 4), (0x5e90, requests, 4), (0x5e94, requests, 4),
+            (0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x2800, 4), (0x5e10, rng.choice([0, 1, 2, 4]), 4),
+            (0xc8, WORLD_BASE + 0x800, 4)]
+
+
+def _p1_stack(value):
+    return "stack" if 0x00200000 <= value < 0x00300000 else value  # emu.STACK_BASE, STACK_SIZE
+
+
+P1INV_CALLEES = {
+    0x0044df60: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x005d9ec0: (1, "thiscall", "this"), 0x005da200: net_probe(),
+    0x005da3b0: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00496d50: (2, "thiscall", lambda h: h % 3, p1_share(0),
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x005dc5f0: (1, "thiscall", "this"), 0x005dc6f0: net_probe(),
+    0x005dd670: (2, "thiscall", "probe", None, lambda m, ecx, a: (_p1_stack(a[0]), a[1] & 0xFF)),
+    0x0044aba0: net_probe(2),
+    0x0059f200: net_probe(),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatInvite", 0x004453d0, "thiscall", [anything], presets=p1inv_world,
+         globals=null_string_count, callees=P1INV_CALLEES, eax_mask=0,
+         # Exempt: the inline removal's empty-vector branch (an empty vector
+         # returned at the start), the temporary's release after erase
+         # (unshared there: count 0) and the _Eos after _Grow(0).
+         exempt_blocks=(0x00445456, 0x0044558a, 0x0044558e, 0x004456ce),
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: p1sel_find}),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnRoomListCell / OnGroupListCell
+# (lobby_dialog_list_cells.cpp). The dialog at world 0: the group vector
+# (+0x5d8c rooms / +0x5de0 groups) with the fake vtable (slot 4, the
+# "length changed" notification, recorded), its buffer at 0x2800, capacity
+# 0..4, filled and length 0..capacity, step 0..3; the shared data (+0xc8)
+# at 0x800. The index -1, 0..5 or random. Probed: the lock, bare_resize
+# (AL 0 or 1), JoinStateGroup (kind, group, the string by contents), the
+# error hook. EAX not compared: for the index -1 the original returns the
+# SEH chain head its prologue loaded (ours -1); otherwise ~CLock's. The
+# constant "" (0x7a7868) is made non-empty now and then (sf_empty_text) so
+# that the string has a buffer to release; JoinStateGroup keeps a
+# reference now and then. Exempt: the empty vector's length clamp (the
+# length is 0 there) and the _Eos after _Grow(0) (erase(0, npos) leaves
+# length 0).
+def p1lc_world(vector):
+    def presets(rng, pool, args):
+        capacity = rng.choice([0, 0, 1, 2, 4])
+        length = rng.randrange(capacity + 1)
+        return [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + 0x2800, 4), (vector + 0xc, capacity, 4),
+                (vector + 0x10, rng.randrange(capacity + 1), 4), (vector + 0x14, length, 4),
+                (vector + 0x18, rng.randrange(4), 4), (0xc8, WORLD_BASE + 0x800, 4)]
+    return presets
+
+
+P1LC_CALLEES = {
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x0044d4e0: (1, "thiscall", lambda h: (h >> 8) & 1),
+    0x00452160: (3, "thiscall", "probe", p1_share(2), lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x0059f200: net_probe(),
+}
+
+
+def p1lc_spec(name, address, vector, exempt):
+    return Spec(name, address, "thiscall",
+                [anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(6), rng.getrandbits(32)])],
+                presets=p1lc_world(vector),
+                globals=lambda rng, pool, args: null_string_count(rng, pool, args) + sf_empty_text(rng, pool, args),
+                callees=P1LC_CALLEES, eax_mask=0, virtuals={0x4: 1}, exempt_blocks=exempt)
+
+
+SPECS += [
+    p1lc_spec("CLobbyDialog_OnRoomListCell", 0x00442a30, 0x5d8c, (0x00442b77, 0x00442c46)),
+    p1lc_spec("CLobbyDialog_OnGroupListCell", 0x00445d30, 0x5de0, (0x00445e77, 0x00445f46)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerCell
+# (lobby_dialog_chat_player_cell.cpp). As OnChatPlayerSelected (the player
+# vector's buffer at 0x2800, the edit's vbptr to an element with the fake
+# vtable); GetText returns one of the chat commands the handler looks for
+# ("/whisper ", "/W ", "/msg ", in either case, also too short) or a plain
+# text, in a world buffer (reference count 0, 1 or 0xff). Probed: the
+# index check, GetName (p1_get_text), GetText, SetText (by contents; keeps
+# a reference now and then), SelectLine, Lobby_ToUpperCopy (modelled: the
+# CRT's toupper reaches HeapReAlloc). The concatenations, comparisons and
+# the string code run.
+P1CELL_TEXTS = (b"", b"hi", b"/whisper x", b"/WHISPER ab", b"/W ab", b"/w", b"/msg yo", b"/MSG ", b"/whispe")
+
+
+def p1cell_get_text(machine, ecx, args, h):
+    text = P1CELL_TEXTS[h % len(P1CELL_TEXTS)]
+    if not text:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3200 + 0x20 * ((h >> 8) & 7)
+    machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 12) % 3]]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, len(text), len(text)))
+    return args[0]
+
+
+def p1cell_upper(machine, ecx, args, h):
+    # Lobby_ToUpperCopy (ECX: the source; result): the CRT's upper-casing
+    # reaches HeapReAlloc, so it is modelled: an upper-cased copy in a world
+    # buffer (reference count 0).
+    length, data = lobby_string_contents(machine, ecx)
+    if not data:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3400 + 0x20 * ((h >> 8) & 7)
+    machine.guest_write(buffer, b"\0" + bytes(data).upper() + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, length, length))
+    return args[0]
+
+
+P1CELL_CALLEES = dict(P1CS_CALLEES)
+P1CELL_CALLEES[0x00418a10] = (1, "thiscall", "probe", p1cell_get_text, lambda m, ecx, a: ())
+P1CELL_CALLEES[0x00444580] = (1, "thiscall", "probe", p1cell_upper, lambda m, ecx, a: (lobby_string_contents(m, ecx),))
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerCell", 0x004440d0, "thiscall", [anything, p1_index], presets=p1cs_world,
+         globals=null_string_count, callees=P1CELL_CALLEES, virtuals={0xc: 1},
+         exempt_blocks=(0x0044426a,)),  # the null check of the literal "/WHISPER " (dead)
+]
+
+
+# -- b2-part1: CGameSetupDialog::OnTeamCountChanged (game_setup_team_count.cpp).
+# The dialog at world 0: the updating flag +0x3250 (set a sixth of the
+# time), the team count +0x31c8 0..5, the first new team +0x31cc -3..5,
+# the default values +0x31d0 / +0x31d4 random; the per-team vectors A
+# (+0x31e8) and B (+0x3204) with the fake vtable (slot 4, "length
+# changed", recorded), buffers at 0x9000 / 0x9100, capacity 0..5, filled
+# and length up to it (filled sometimes huge), step 0..3; B now and then
+# with a "negative" length equal to its capacity and no step. PtrVector's
+# resize and insertAt run (operator new fails a tenth of the time).
+# Probed: ReadControls, UpdateGameTypeOptions, UpdateControls, the error
+# hook. EAX by its low byte: with the flag set the original returns AL =
+# the flag and leaves the rest.
+def p1_ptr_vector(rng, at, block, odd=False):
+    capacity = rng.randrange(6)
+    filled = rng.getrandbits(32) if rng.random() < 0.125 else rng.randrange(capacity + 1)
+    length = capacity if rng.random() < 0.33 else rng.randrange(capacity + 1)
+    step = 0 if rng.random() < 0.25 else rng.randrange(4)
+    if odd and rng.random() < 0.08:
+        capacity = length = 0x80000000 + rng.randrange(2)
+        step = 0
+    elif odd and rng.random() < 0.08:
+        length = 0xFFFFFFFF  # the append's negative-length branch: it shifts data[-2] into data[-1]
+    return [(at, FAKE_VTABLE, 4), (at + 8, WORLD_BASE + block, 4), (at + 0xc, capacity, 4), (at + 0x10, filled, 4),
+            (at + 0x14, length, 4), (at + 0x18, step, 4)]
+
+
+def p1tc_world(rng, pool, args):
+    return [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1),
+            (0x31c8, 0 if rng.random() < 0.1 else rng.randrange(6), 4),
+            (0x31cc, (rng.randrange(9) - 3) & 0xFFFFFFFF, 4)] + \
+        p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100, odd=True)
+
+
+P1TC_CALLEES = {0x00488ac0: net_probe(), 0x004887d0: net_probe(), 0x00488dc0: net_probe(), 0x0059f200: net_probe()}
+
+SPECS += [
+    Spec("CGameSetupDialog_OnTeamCountChanged", 0x00487030, "thiscall", [anything], presets=p1tc_world,
+         callees=P1TC_CALLEES, virtuals={0x4: 1}, new_fails=0.1, eax_mask=0xFF,
+         # Exempt: the inline append's length clamp after its resize (the
+         # length equals the old capacity there, the resize grows) and its
+         # shifting loop (only for an insert position below length - 1:
+         # the position is the length or 0 for a negative length; lengths
+         # 0x80000000 / 0x80000001 would run it 2^31 times).
+         exempt_blocks=(0x0048715d, 0x00487191)),
+]
+
+
+# -- b2-part1: CGameSetupDialog::OnPlayersPerTeamChanged
+# (game_setup_players_per_team.cpp). As OnTeamCountChanged (vectors A / B
+# by p1_ptr_vector, the updating flag), plus: the up-downs' vbptrs
+# (+0x24fc, +0x2784) leading to elements at 0x8000 / 0x8040, the sender one
+# of them or random; the flag +0x31b7 0 or 1; the sizes +0x31d0 / +0x31d4
+# -2..5; B's length -1 now and then. GetLineCount probed (0..4, per
+# call). The index checks and both resizes run; operator new fails often
+# (0.35) so that a vector the out-of-line check could not grow reaches the
+# inline checks' empty-vector branches (4x the cases for them).
+def p1ppt_world(rng, pool, args):
+    out = [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1), (0x31b7, rng.randrange(2), 1),
+           (0x31d0, (rng.randrange(8) - 2) & 0xFFFFFFFF, 4), (0x31d4, (rng.randrange(8) - 2) & 0xFFFFFFFF, 4)]
+    for k, control in enumerate((0x24f8, 0x2780)):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    vectors = p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100)
+    if rng.random() < 0.1:  # B with the length -1: the inline check's negative-length branch
+        vectors.append((0x3204 + 0x14, 0xFFFFFFFF, 4))
+    return out + vectors
+
+
+P1PPT_CALLEES = dict(P1TC_CALLEES)
+P1PPT_CALLEES[0x00424580] = (0, "thiscall", lambda h: h % 5)
+
+SPECS += [
+    Spec("CGameSetupDialog_OnPlayersPerTeamChanged", 0x00487d50, "thiscall",
+         [lambda rng, pool: rng.choice([WORLD_BASE + sf_element(0), WORLD_BASE + sf_element(1), rng.getrandbits(32)])],
+         presets=p1ppt_world, callees=P1PPT_CALLEES, virtuals={0x4: 1}, new_fails=0.35, eax_mask=0xFF,
+         case_scale=4,
+         # Exempt: the inline checks' negative-index branches (the row
+         # counts up from 0), the second control's null check, and the
+         # length clamp after B's resize (B is empty there: length 0); and
+         # the inline checks' grow-succeeded branches: a vector is empty
+         # there only when an earlier allocation failed, and the emulator's
+         # new_fails fails every allocation of a case (the in-process test,
+         # failing a single allocation, can reach them).
+         exempt_blocks=(0x00487f8f, 0x0048801d, 0x00488086, 0x004880f0, 0x0048825b, 0x0048812e, 0x00488244,
+                        0x00487f77, 0x00487ff8, 0x0048806e, 0x004880d8, 0x0048823f, 0x00488247)),
+]
+
+
+# -- b2-part1: CGameSetupDialog::OnLadderButton (game_setup_ladder_button.cpp).
+# As OnTeamCountChanged (the updating flag, vectors A / B, team count
+# 0..5), plus the four buttons' vbptrs (+0x1160, +0x13b0, +0x11f4, +0x1288)
+# leading to elements at 0x8000 + 0x40 k, the sender one of them or
+# random, the minutes +0x31e4 random. sprintf and atoi are modelled
+# (cdecl probes: "%i" and the number parsed); ShowMessageBox3 records the
+# question and the value by contents and replaces the value with one of
+# "30", "200", "7", "x" or nothing (a world buffer, count 0). Probed also:
+# ReadControls, ApplyTeamSetup, UpdateControls, TextAddress,
+# ShowMessageBox, the error hook. EAX by its low byte (the updating flag).
+# The invalid cases (both fault) are failed allocations: the MSVC 6 string
+# code writes through the null block.
+P1L_BUTTONS = (0x115c, 0x13ac, 0x11f0, 0x1284)
+P1L_VALUES = (b"30", b"200", b"7", b"x", b"")
+
+
+def p1l_world(rng, pool, args):
+    out = [(0x3250, rng.getrandbits(8) | 1 if rng.random() < 0.17 else 0, 1),
+           (0x31c8, rng.choice([2, 2, rng.randrange(6)]), 4), (0x31e4, rng.choice([0, 15, 60, 121, 1234567]), 4)]
+    for k, control in enumerate(P1L_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    out += p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100)
+    out += [(0x9000, rng.choice([1, 2, 3]), 4), (0x9004, rng.choice([1, 2, 3]), 4)]  # A[0], A[1]: equal at times
+    for vector in (0x31e8, 0x3204):
+        if rng.random() < 0.1:  # the length -1: the inline checks' negative-length branches
+            out.append((vector + 0x14, 0xFFFFFFFF, 4))
+    return out
+
+
+def p1l_sprintf(machine, ecx, args, h):
+    value = struct.unpack("<i", struct.pack("<I", args[2]))[0]
+    text = str(value).encode()
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+def p1l_atoi(machine, ecx, args, h):
+    data = b""
+    while len(data) < 16:
+        c = machine.guest_read(args[0] + len(data), 1)
+        if c == b"\0":
+            break
+        data += c
+    digits = b""
+    for c in data:
+        if 48 <= c <= 57 or (c == 45 and not digits):
+            digits += bytes([c])
+        else:
+            break
+    try:
+        return int(digits) & 0xFFFFFFFF
+    except ValueError:
+        return 0
+
+
+def p1l_ask(machine, ecx, args, h):
+    text = P1L_VALUES[h % len(P1L_VALUES)]
+    if h & 0x100:
+        return
+    if not text:
+        machine.guest_write(args[1] + 4, bytes(12))
+        return
+    buffer = WORLD_BASE + 0x3600 + 0x10 * ((h >> 12) & 3)
+    machine.guest_write(buffer, b"\0" + text + b"\0")
+    machine.guest_write(args[1] + 4, struct.pack("<III", buffer + 1, len(text), len(text)))
+
+
+P1L_CALLEES = {
+    0x00488ac0: net_probe(), 0x0048a150: net_probe(), 0x00488dc0: net_probe(), 0x0059f200: net_probe(),
+    0x0061f27e: (3, "cdecl", "probe", p1l_sprintf, lambda m, ecx, a: (m.guest_read(a[1], 3), a[2])),
+    0x0061f39d: (1, "cdecl", "probe", p1l_atoi, lambda m, ecx, a: ()),
+    0x00496f20: (3, "thiscall", "probe", p1l_ask,
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), lobby_string_contents(m, a[1]), a[2])),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CGameSetupDialog_OnLadderButton", 0x004871f0, "thiscall",
+         [lambda rng, pool: rng.choice([WORLD_BASE + sf_element(k) for k in range(4)] * 2 + [rng.getrandbits(32)])],
+         presets=p1l_world, globals=null_string_count, callees=P1L_CALLEES, virtuals={0x4: 1}, new_fails=0.25,
+         eax_mask=0xFF, case_scale=3,
+         # Exempt: the buttons' null checks; the value's release count
+         # decrement (erase(0, npos) unshared it); the inline checks'
+         # grow-succeeded branches after the out-of-line check or the first
+         # inline check could not grow the vector (only when one allocation
+         # fails and a later one succeeds; the emulator fails all of a case).
+         exempt_blocks=(0x0048722e, 0x00487639, 0x0048767e, 0x00487609, 0x0048760d, 0x004876ff, 0x0048775c,
+                        0x00487820)),
+]

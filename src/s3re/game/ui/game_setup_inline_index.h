@@ -1,0 +1,63 @@
+#pragma once
+
+// The index check of the Watcom pointer vector as the game setup dialog's
+// handlers have it inlined (CGameSetupDialog::OnPlayersPerTeamChanged
+// 0x487d50, OnLadderButton 0x4871f0): it behaves like
+// PtrVector::IndexCheck 0x428ee0 (watcom/ptr_vector.h) but grows an empty
+// vector with one of two resize functions, and when that fails uses index 0
+// without the "length changed" call.
+
+#include "game/tables.h"
+#include "game/ui/dialog_construct_kit.h"
+#include "watcom/ptr_vector.h"
+
+#include <cstdint>
+
+namespace s3re::game::ui::setup {
+
+constexpr std::uintptr_t kResize = 0x00429a00;        // watcom::PtrVector::resize
+constexpr std::uintptr_t kResizeClamp = 0x00437fe0;   // watcom::PtrVector::resize_437fe0
+constexpr std::uintptr_t kVectorError = 0x0059f200;   // NoOp (the library's error hook)
+constexpr int kLengthChangedSlot = 1;                 // vtable slot 4: "length changed" (0)
+
+// resize_437fe0 (clamps the length itself) or resize followed by an
+// inline clamp of the length.
+enum class Grow { kResizeClamp, kResize };
+
+inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow grow) {
+    using dialog::CallThis;
+    const std::int32_t last = static_cast<std::int32_t>(v->length) - 1;
+    if (index >= 0 && index <= last) {
+        return static_cast<std::uint32_t>(index);
+    }
+    if (v->length != 0) {
+        CallThis(kVectorError, v);
+        return index < 0 ? 0 : static_cast<std::uint32_t>(last);
+    }
+    CallThis(kVectorError, v);
+    CallThis(kVectorError, v);
+    if (v->capacity == 0) {
+        if (grow == Grow::kResizeClamp) {
+            if (CallThis(kResizeClamp, v, 1u) == 0) {
+                return 0;
+            }
+        } else {
+            if (CallThis(kResize, v, 1u) == 0) {
+                return 0;
+            }
+            if (v->length > 1) {
+                v->length = 1;
+            }
+        }
+    }
+    dialog::CallVirtual(reinterpret_cast<std::uintptr_t>(v), kLengthChangedSlot, 0u);
+    v->length = 1;
+    return 0;
+}
+
+inline std::uint32_t& InlineAt(watcom::PtrVector* v, std::int32_t index, Grow grow) {
+    const std::uint32_t i = InlineIndex(v, index, grow);
+    return v->data[i];
+}
+
+}  // namespace s3re::game::ui::setup
