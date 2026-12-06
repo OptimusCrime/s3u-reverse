@@ -94,7 +94,14 @@ LOGBOOK session entry).
   GetSize before GetId in its statistics (the compiler's order for
   `bytes[GetId()] += GetSize()`; pure getters, fixed anyway);
   CLMLobbyServerList::GetServers' unreachable null-text branch gives a
-  different allocator byte (noted in its spec). Also still open: the
+  different allocator byte (noted in its spec), and its spec fails with
+  `--build Debug` only: the name's allocator byte comes from a
+  never-written frame byte (mirrored frame), 0 in the emulator's fresh
+  original frame, leftovers in ours (no behaviour; Release passes). A
+  harness option to pre-fill both frames alike would settle it.
+  CUDPSession::Open now zeroes its CSocketAddress(0, port) temporary
+  (the original copies stack leftovers into sin_zero; visible only
+  after a failed socket / bind). Also still open: the
   CLobbySession fields in lobby_session_logout.cpp's LogoutFields
   (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4, +0x1a8, +0x1b8) belong
   in lobby_client_layout.h.
