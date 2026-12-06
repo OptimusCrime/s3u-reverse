@@ -140,9 +140,10 @@ More checks:
 
 ## Open questions
 
-- `BuildingTypeAllowedForRace` (player_queries.cpp) does not fit this
-  numbering (it allows 0x15 only for race 0 and 0x19 only for races 2, 3);
-  its argument is probably another id (e.g. a build-menu index).
+- (Resolved 2026-12-06) `BuildingTypeAllowedForRace` did not fit this
+  numbering because it takes goods: renamed `GoodAllowedForRace`
+  (player_queries.cpp; wine Roman, rice / gunpowder / rice liquor Asian,
+  beer Egyptian, gems Egyptian and Amazon, mead / honey Amazon).
 - `SettlerType::Type20`, `Type37` (class 99), `Type42` (class 41, health 0),
   `Good::Good31`: no use seen yet.
 
@@ -313,7 +314,7 @@ Each race has eight spells (int32[4][8] at 0x658d64, the slots of
 | 6 | BurnTrees | high | SpellBurnTrees: trees catch fire |
 | 7 | AddFish | high | SpellAddFish: fish in water tiles |
 | 8 | HalveResources | high | SpellHalveResources |
-| 9 | GrowTrees | high | SpellGrowTrees: young trees +3 stages |
+| 9 | GrowCrops | high | SpellGrowCrops: the crops grain, vines, rice +3 stages (was GrowTrees) |
 | 10, 12, 16, 17, 24, 25 | Spell10 ... | placeholder | shared handler 0x549f40 |
 | 11, 13, 14, 15 | Spell11 ... | placeholder | handlers 0x54a370, 0x54a7c0, 0x54a540, 0x54a1e0 |
 | 18, 19, 20, 27 | ConvertGoods{Roman,Egyptian,Asian,Amazon} | high | "EventConvertGoods", handler 0x549bd0 |
@@ -364,7 +365,7 @@ stage, so constants rather than an enum.
 | 0x54 | kObjectSapling | high | ForesterPlant and TreeCurse place it; the landscape pass turns it into a young tree (0xe0..0xe4, 0xe6) |
 | 0x55, 0x5a..0x5c, 0x5d | kObjectGrainSown, ...RipeFirst/Last, kObjectGrainDone | high | FarmerSown / FarmerSearch / FarmerHarvest; the landscape pass grows 0x55..0x5c by one and clears 0x5d |
 | 0x5e, 0x63..0x65, 0x66 | kObjectVinePlanted, ...RipeFirst/Last, kObjectVineDone | high | the winegrower's jobs; the same growth |
-| 0x67, 0x6c..0x6e, 0x6f | kObjectRicePlanted, ...RipeFirst/Last, kObjectRiceDone | high | the rice farmer's jobs; the same growth. SpellGrowTrees advances these three crop ranges (not trees: the spell's name is older than this) |
+| 0x67, 0x6c..0x6e, 0x6f | kObjectRicePlanted, ...RipeFirst/Last, kObjectRiceDone | high | the rice farmer's jobs; the same growth. SpellGrowCrops advances these three crop ranges (not trees: it was called GrowTrees before) |
 | 112, 113, 114 | kObjectSiteCentre, kObjectStake, kObjectDockLine | high | AddBuildingSite / CheckBuildingSite / PlaceDockLine |
 | 0x73..0x7e, 0x7f | kObjectFirstStone..kObjectLastStone, kObjectStoneUsedUp | high | StonecutterCut counts up; 0x7f frees the stone's tiles; CreateStones places 0x73..0x7d |
 | 0x80, 0xb8..0xcf, 0xd0..0xd7 | kObjectFirstFelledTree, kObjectFirst/LastRottingTree, kObjectFirst/LastFelledTreeGone | high | WoodcutterCut: (tree - 0x44) / 2 + 0x80, + 8 per step; the landscape pass adds 8 to 0xb8..0xcf and clears 0xd0..0xd7 |
@@ -836,7 +837,7 @@ id: `re/execute_commands.md`.
 | msg 0x22 | LagReport | low | compares per-player words with 5000 and shows texts |
 | 0x01 | PlaceBuilding | high | CheckBuildingSite(x, y, type, player, 1) |
 | 0x02 | ScrollCamera | high | camera += deltas, ClampCamera |
-| 0x03 | SetSettlerGroup | medium | writes player_lists[player][group] and its length |
+| 0x03 | SetSettlerGroup | medium | writes active_settlers[player][group] and its length |
 | 0x04 | SetBuildingWorking | medium | request flag 0x01; off recalls the carriers |
 | 0x05 | SetWorkArea | medium | work tile of production buildings (woodcutter, forester, ...) within distance 60 |
 | 0x06 | DestroyBuilding | high | CrushBuilding |

@@ -82,18 +82,18 @@ constexpr std::int32_t kLoadShipRange = 15;
 constexpr std::uint32_t kSpellDistanceAllowance = 2;
 // PromoteSoldiers: kinds above this first set the mana to the cost.
 constexpr std::uint32_t kPromoteFree = 0x80;
-// Godly event records (AllocTable36700Record): the spell, then its follow-up.
+// Godly event records (AddTimer): the spell, then its follow-up.
 constexpr std::uint32_t kEffectSpellCast = 1;
 constexpr std::uint32_t kEffectSpellFollowUp = 2;
 
 // ------------------------------------------------------------ helpers
 
 std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    // player_lists[player][group]: the original indexes with player * 10 + group (any bytes).
-    return &world->player_lists[0][0][0] + (player * 10 + group) * 100;
+    // active_settlers[player][group]: the original indexes with player * 10 + group (any bytes).
+    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
 }
 std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return *(&world->player_list_lengths[0][0] + (player * 10 + group));
+    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
 }
 Building& BuildingAt(CGameData* world, std::uint32_t n) {
     return *(world->buildings + n);
@@ -395,8 +395,8 @@ void CastSpell(Run& run) {
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
-    Call<callee::kAllocTable36700Record>(run.world(), kEffectSpellCast, 1, player, x, y, priest, spell, 0, 0, 0);
-    Call<callee::kAllocTable36700Record>(run.world(), kEffectSpellFollowUp,
+    Call<callee::kAddTimer>(run.world(), kEffectSpellCast, 1, player, x, y, priest, spell, 0, 0, 0);
+    Call<callee::kAddTimer>(run.world(), kEffectSpellFollowUp,
                                          static_cast<std::uint32_t>(g_table658ee4[spell]) + 1, player, x, y, priest,
                                          spell, 0, 0, 0);
     const Settler& after = SettlerAt(run.world(), priest);
@@ -882,7 +882,7 @@ void InstallWorldStubs(test::CalleeStubs& stubs) {
         w->players[a[0] % 20].promotion_cost = static_cast<std::int32_t>(a[0] * 10 + 20);  // the next cost
         return 0u;
     });
-    stubs.Install<10, callee::kAllocTable36700Record>();
+    stubs.Install<10, callee::kAddTimer>();
     stubs.Install<2, callee::kIsOnMap>([](CGameData*, std::uint32_t, const std::uint32_t* a) {
         return static_cast<std::uint32_t>(a[0] < kTestMapSize && a[1] < kTestMapSize && (a[0] + a[1]) % 5 != 0);
     });
@@ -969,8 +969,8 @@ void SetUpWorld(test::Context& ctx, Bench& bench) {
                 m = static_cast<std::uint16_t>(rng.Below(kTestSettlers));
             }
             worlds.Both([&](CGameData* w) {
-                w->player_list_lengths[p][g] = length;
-                std::memcpy(w->player_lists[p][g], members, sizeof(members));
+                w->active_settler_counts[p][g] = length;
+                std::memcpy(w->active_settlers[p][g], members, sizeof(members));
             });
         }
     }

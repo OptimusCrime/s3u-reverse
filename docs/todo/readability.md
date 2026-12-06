@@ -11,25 +11,32 @@ LOGBOOK session entry).
   vtable slots 12 and 20; find a name that fits both).
 - **Unnamed objects and terrain (session 51):** the map generator's
   decoration objects 0x01..0x43 (world_create.cpp's tables stay data until
-  then) and terrain class 0x90 (`kTerrainClass90`) have no names yet;
-  `Spell::GrowTrees` grows crops, not trees (rename it). Job 369
-  `BeekeeperEndRound` has no setter in S3.EXE (medium confidence).
+  then) and terrain class 0x90 (`kTerrainClass90`) have no names yet, nor
+  the terrain values of the land spells' chains (0x14, 0x17, 0x23, 0x41,
+  0x51, 0x81, 0x91; spells_land.cpp). Job 369 `BeekeeperEndRound` has no
+  setter in S3.EXE (medium confidence).
 - **Typed fields:** `Settler::job` is a `SettlerJob` since session 51.
   Left: `Settler::art`, `Building::art`, `Pile::good` and the race fields:
   once every user is converted, give the field its enum type in
   `layout.h` and drop its accessor from `game/typed_fields.h`.
-- **BuildingTypeAllowedForRace** (player_queries.cpp) does not fit the
-  building numbering of game/enums/buildings.h; find what its argument really is (the
-  type numbers stay decimal numbers there until then).
-- **Map effect record fields** (layout.h `MapEffect`): +0x06, +0x2c
-  (probably a graphics id), +0x32, +0x34 (the value the "stationary"
-  make function 0x543f70 sets) are still `unkNN`; the spawn functions in
-  map_effects.cpp name the arguments by offset only.
-- **Enforce the hex-literal and magic-number lint rules** (session 51:
-  `tools/style_lint.py` reports them; after the readability round
-  "hex-compare" has 125 hits and "magic-category" 14, report-only; the
-  "narrowing" rule is enforced). Convert the rest, then run them with
-  `--strict` in `inventory.py check`.
+- **Map effect record fields** (layout.h `MapEffect`): +0x34 (`unk34`,
+  -1 by default) and +0x38 (`unk38`, 0xff by default) are still unnamed;
+  MakeDrawRecord 0x544100 passes them as the 9th and 7th values of the
+  draw record (LogicRecord24 0x5437e0, a plain `values[9]` in
+  map_effect_queries.cpp). Name them from the draw thread's reader of that
+  record.
+- **Enforce the hex-literal lint rule** (`tools/style_lint.py`):
+  `narrowing` and (since 2026-12-06, at 0 hits) `magic-category` are
+  enforced by `inventory.py check`; `hex-compare` has 310 report-only
+  hits. Many should stay hex (terrain values and classes, production
+  states 0x30..0x43, the 16-bit random thresholds like 0x3333, the
+  emulator-checked graphics ids of map_effect_spawns.cpp): mark those
+  `noqa-style` file by file and convert the rest (test-data building
+  types, loop bounds like `0x7d00` = 32000 piles), then add `hex-compare`
+  to `ENFORCED`. The biggest files: events_map.cpp (hit-area kinds
+  1..0x33 of the selection, a numbering of their own), watcom
+  element_vectors.cpp, drawer_buildings.cpp, ui/controls.cpp, the
+  directx_play tests, world_create.cpp, spells_land.cpp.
 ## Typed access leftovers
 - **Class layouts left after struct pass S2 (session 45).** The object
   `RawAt`s are gone (two test-only ones in string_members.cpp are marked

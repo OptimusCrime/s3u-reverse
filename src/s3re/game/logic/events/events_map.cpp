@@ -38,6 +38,7 @@
 #include "game/settlers/settler_groups.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/typed_fields.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 
@@ -67,7 +68,7 @@ constexpr std::uint32_t kPageHarbour = 5;
 constexpr std::uint32_t kPageMarketplace = 4;
 constexpr std::uint32_t kPageWorkshop = 14;
 constexpr std::uint32_t kPageShipyard = 15;
-constexpr std::uint32_t kPageWoodcutter = 18;
+constexpr std::uint32_t kPageGoodsChoice = 18;  // the storehouse's goods choice (was kPageWoodcutter)
 constexpr std::int32_t kPageGroupSpells = 1;  // ui_special_menu of menu 5
 
 // PushUiFeedback values.
@@ -209,9 +210,20 @@ void SetWorkArea(Run& run) {
         return;
     }
     // 0x5332b9: the buildings with a work area.
-    switch (building.art) {
-    case 2: case 0x1e: case 0x0e: case 0x19: case 0x24: case 0x18: case 5: case 3: case 0x33: case 0x34: break;
-    default: return;
+    switch (TypeOf(building)) {
+    case BuildingType::Woodcutter:
+    case BuildingType::Waterworks:
+    case BuildingType::Vineyard:
+    case BuildingType::Fishery:
+    case BuildingType::RiceFarm:
+    case BuildingType::Farm:
+    case BuildingType::Forester:
+    case BuildingType::Stonecutter:
+    case BuildingType::Apiary:
+    case BuildingType::Meadery:
+        break;
+    default:
+        return;
     }
     Feedback(run, kFeedbackWorkArea);
     run.world()->ui_special_menu = static_cast<std::int32_t>(kPageWorkAreaSet);
@@ -224,13 +236,13 @@ void SetWorkArea(Run& run) {
     RefreshUi(run);
 }
 
-// 0x5333e6: a route point of a harbour (0x22) or marketplace (0x21).
+// 0x5333e6: a route point of a marketplace (34) or harbour (33).
 void SetTradeRoutePoint(Run& run) {
     CLogicThread* thread = run.thread;
     Call<callee::kTileAtScreenPoint>(run.world(), thread->mouse_x, thread->mouse_y);
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    if (building.owner != static_cast<std::uint32_t>(world->local_player) || (building.art != 0x22 && building.art != 0x21)) {
+    if (building.owner != static_cast<std::uint32_t>(world->local_player) || (TypeOf(building) != BuildingType::Marketplace && TypeOf(building) != BuildingType::Harbour)) {
         return;
     }
     Feedback(run, kFeedbackOrder);
@@ -530,19 +542,22 @@ void SelectBuildingOrNothing(Run& run) {
     const Building& building = BuildingAt(world, g_selectedBuilding);
     const bool own = building.buildup == 0 &&
                      building.owner == static_cast<std::uint32_t>(world->local_player);
-    const std::uint8_t type = building.art;
-    if (type == 0x22 && own) {
+    using B = BuildingType;
+    const BuildingType type = TypeOf(building);
+    if (type == B::Marketplace && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageMarketplace);
         CallThread<callee::kDrawBuildingRouteOverlay>(thread, g_selectedBuilding.get());
-    } else if (type == 0x21 && own) {
+    } else if (type == B::Harbour && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageHarbour);
         CallThread<callee::kDrawBuildingRouteOverlay>(thread, g_selectedBuilding.get());
-    } else if ((type == 0x1f || type == 0x2f || type == 0x30 || type == 0x32) && own) {
+    } else if ((type == B::CatapultWorkshop || type == B::BallistaWorkshop || type == B::CannonWorkshop ||
+                type == B::LargeGong) &&
+               own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageWorkshop);
-    } else if (type == 0x20 && own) {
+    } else if (type == B::Shipyard && own) {
         world->ui_special_menu = static_cast<std::int32_t>(kPageShipyard);
-    } else if (type == 1 && own) {
-        world->ui_special_menu = static_cast<std::int32_t>(kPageWoodcutter);
+    } else if (type == B::Storehouse && own) {
+        world->ui_special_menu = static_cast<std::int32_t>(kPageGoodsChoice);
     } else {
         world->ui_special_menu = 0;
     }

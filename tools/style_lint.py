@@ -30,26 +30,27 @@ Rules:
       and up) and lines with static_assert/offsetof/OffsetOf/sizeof (struct
       offsets and sizes) are not reported. One hit per line.
 
-  magic-category  (report only)
+  magic-category  (enforced since 2026-12-06, at 0 hits)
       a number compared with a job, settler/building type, good or race:
       `JobOf(s) == 12`, `.job == 0x135`, `TypeOf(b) != 3`, `.art == 5`,
       `GoodOf(p) == 31`, `.good`, `.race`. Use the enums of game/enums/
       (`== SettlerJob::...`, `Value(...)`). `case` labels with a number
       inside a switch on such a value are reported too.
 
-The two report-only rules are not part of `inventory.py check` while the
-readability pass converts code (session 49): the other conversion batches
-change exactly the lines they flag, so a baseline of today's hits would be
-stale after every merge and fail merges for lines nobody touched. Run them
-by hand and watch the counts go down; once the pass is done they can become
-enforced (with `noqa-style` for the lines that should stay).
+hex-compare is not part of `inventory.py check` while the readability
+pass converts code (session 49): the other conversion batches change
+exactly the lines it flags, so a baseline of today's hits would be stale
+after every merge and fail merges for lines nobody touched. Run it by
+hand and watch the count go down; once the pass is done it can become
+enforced (with `noqa-style` for the lines that should stay), as
+magic-category did when it reached 0.
 
 Usage:
   python tools/style_lint.py                  counts per rule and file
   python tools/style_lint.py --list [RULE]    every hit (of one rule)
   python tools/style_lint.py --strict         exit code 1 on any hit
   python tools/style_lint.py --self-test      checks the narrowing rule
-(Without --strict the exit code is 1 only for hits of the enforced rule.)
+(Without --strict the exit code is 1 only for hits of the enforced rules.)
 A line can opt out with `narrow-ok` (narrowing) or `noqa-style` (the
 report-only rules) in a comment.
 """
@@ -66,7 +67,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
 
 RULES = ("narrowing", "hex-compare", "magic-category")
-ENFORCED = ("narrowing",)
+ENFORCED = ("narrowing", "magic-category")
 
 TYPE_BITS = {
     "bool": 8, "char": 8, "signed char": 8, "unsigned char": 8, "BYTE": 8,

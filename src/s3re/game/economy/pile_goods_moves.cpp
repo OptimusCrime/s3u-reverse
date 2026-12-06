@@ -452,7 +452,7 @@ std::uint32_t __fastcall WrongDropGoodNear(CGameData* world, void* edx, std::uin
     }
     const std::uint32_t result = CGameData_DropGoodNear(world, edx, good, amount, x, y);
     for (std::uint32_t p = 0; p <= kTestPiles; ++p) {
-        if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {
+        if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {  // noqa-style: a freed record
             world->piles[p].art = Value(PileKind::Dropped);
         }
     }
@@ -546,7 +546,7 @@ void CompareDropGoodNear(test::Context& ctx, DropGoodNearFn candidate, int cases
     worlds.Both([&](CGameData* w) {
         w->map_size = mapSize;
         w->pile_high_water = kTestPiles;
-        for (std::uint32_t p = kTestPiles + 1; p < 0x7d00; ++p) {
+        for (std::uint32_t p = kTestPiles + 1; p < 32000; ++p) {
             w->piles[p].good = 1;  // CreatePile only finds records below kTestPiles + 1
         }
         w->piles[0].x = 0;  // CreatePile's "none free" result is used as a pile too
@@ -596,7 +596,7 @@ void CompareTakeGood(test::Context& ctx, PileFn candidate, int cases) {
     test::WorldPair worlds(ctx, sizeof(CGameData));
     FillOffsetSpiral(worlds);
     worlds.Both([&](CGameData* w) {
-        for (std::uint32_t p = 0; p < 0x7d00; ++p) {
+        for (std::uint32_t p = 0; p < 32000; ++p) {
             w->piles[p].x = static_cast<std::uint16_t>(w->piles[p].x % 384);
             w->piles[p].y = static_cast<std::uint16_t>(w->piles[p].y % 384);
         }
@@ -666,14 +666,14 @@ void CompareSteal(test::Context& ctx, PileFn candidate, int cases) {
     worlds.Both([&](CGameData* w) {
         w->map_size = 384;
         w->building_high_water = 0x100;  // PileIncAmountLeaving's log loop
-        for (std::uint32_t p = 0; p < 0x7d00; ++p) {
+        for (std::uint32_t p = 0; p < 32000; ++p) {
             Pile& pile = w->piles[p];
             pile.x = static_cast<std::uint16_t>(pile.x % 384);
             pile.y = static_cast<std::uint16_t>(pile.y % 384);
             pile.prev = static_cast<std::uint16_t>(pile.prev % kTestPiles);
             pile.next = static_cast<std::uint16_t>(pile.next % kTestPiles);
         }
-        for (std::uint32_t s = 0; s < 0x7d00; ++s) {
+        for (std::uint32_t s = 0; s < 32000; ++s) {
             layout::Settler& r = w->settlers[s];
             r.x = static_cast<std::uint16_t>(r.x % 384);
             r.y = static_cast<std::uint16_t>(r.y % 384);

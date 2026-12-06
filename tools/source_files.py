@@ -27,6 +27,8 @@ Usage:
   python tools/source_files.py strings [FILTER]     strings stored after each
                                                     path (clues to the content)
   python tools/source_files.py which ADDR [ADDR...] which file an address is in
+  python tools/source_files.py overrides            apply OVERRIDES (range corrections
+                                                    from reading the code) to the csv
   python tools/source_files.py apply                fill the source_file column of
                                                     re/functions.csv (rerun after scan;
                                                     inventory.py check verifies it)
@@ -209,6 +211,64 @@ def monotone_assignment(votes, n_files):
     return assignment
 
 
+# Range corrections from reading the code (2026-12-06, re/source_files.md
+# "Corrections"): file -> (code_start or None, code_last_function or None,
+# reason). scan applies them after the vote; `overrides` applies them to an
+# existing re/source_files.csv without rescanning.
+OVERRIDES = {
+    "Dirk/dialog.cpp": (None, 0x42b770, "ends before its thunks and static initializers (..0x42c2c0)"),
+    "Dirk/Draw.cpp": (0x42c2d0, None, "CDrawThread and CDrawer (re/ui_classes.md)"),
+    "Dirk/Pathing.cpp": (None, 0x4a4b00,
+                         "ends at its static initializers 0x4a4b30..0x4a55d0; the CMapFile stream "
+                         "0x4a55e0.. is SaveGames.cpp (CMapFile) code"),
+    "Dirk/SaveGames.cpp": (0x4a55e0, None, "the CMapFile stream and CMapFile itself"),
+    "Rainer/CompMapWorkerAgent.cpp": (None, 0x59dcc0,
+                                      "the AI code ends there; 0x59e6f0.. is the credits' debug-print code"),
+    "Credits/cpp_exo_text__diverses.h": (None, 0x5a4220,
+                                         "the credits code ends at CreditsView::ClearSurface; 0x5b50ad is a "
+                                         "false start inside ProtectCD_RunEmbeddedCheck 0x5b2f70"),
+    "DirectX/Gamebase.cpp": (0x5b52a0, None, "CGameApp / CGameAppDraw start the file"),
+    "DirectX/netsession.cpp": (None, 0x5be000,
+                               "every DirectX file starts with its exception class: CDirectDrawException "
+                               "0x5be180 starts Ddraw.cpp"),
+    "DirectX/Ddraw.cpp": (0x5be180, 0x5bfd60, "CDirectDrawException .. CPalette::Release"),
+    "DirectX/Dplay.cpp": (0x5bfdb0, 0x5c1560, "CDirectPlayException .. CRemotePlayer"),
+    "DirectX/Dsound.cpp": (0x5c15d0, 0x5c3640,
+                           "CDirectSoundException .. the effect dictionary; 0x5c3740..0x5c4140 (CPU "
+                           "detection, surface copy benchmark) is an unnamed file"),
+    "Dirk/lobbyclient.cpp": (0x5c43c0, None, "the LobbyClient::priv helper thread, server and session classes"),
+    "Win32/Classes.cpp": (None, 0x615270,
+                          "ends at CTimeout and its static guard 0x615490; CCDAudio 0x6154c0.. is cdaudio.cpp"),
+    "Win32/cdaudio.cpp": (0x6154c0, None, "CCDAudio's constructor, destructor and Init"),
+    "Win32/Detach.cpp": (None, 0x61b6e0,
+                         "0x61b990..0x61c4a0 is Bruce Dawson's ExceptionHandler.cpp (thirdparty)"),
+}
+
+
+def apply_overrides(rows):
+    for row in rows:
+        fix = OVERRIDES.get(f"{row['folder']}/{row['file']}")
+        if fix is None:
+            continue
+        start, last, _ = fix
+        if start is not None:
+            row["code_start"] = f"0x{start:06x}"
+        if last is not None:
+            row["code_last_function"] = f"0x{last:06x}"
+
+
+def overrides(args):
+    with open(OUT, newline="") as f:
+        reader = csv.DictReader(f)
+        fields, rows = list(reader.fieldnames or []), list(reader)
+    apply_overrides(rows)
+    with open(OUT, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=fields, lineterminator="\n")
+        w.writeheader()
+        w.writerows(rows)
+    print(f"applied {len(OVERRIDES)} range overrides to {os.path.relpath(OUT, ROOT)}")
+
+
 def scan(args):
     data = open(args.exe, "rb").read()
     sections = read_sections(data)
@@ -246,6 +306,7 @@ def scan(args):
             "votes_agreeing": agree,
             "votes_total": total,
         })
+    apply_overrides(rows)
     with open(OUT, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
         w.writeheader()
@@ -387,6 +448,7 @@ def main():
     s.add_argument("--all-data", action="store_true",
                    help="count references to any data, not only strings")
     sub.add_parser("apply")
+    sub.add_parser("overrides")
     w = sub.add_parser("which")
     w.add_argument("addresses", nargs="+")
     t = sub.add_parser("strings")
@@ -394,7 +456,8 @@ def main():
     t.add_argument("--window", type=lambda x: int(x, 0), default=0x3000)
     t.add_argument("--limit", type=int, default=25)
     args = p.parse_args()
-    {"scan": scan, "which": which, "strings": show_strings, "apply": apply}[args.cmd](args)
+    {"scan": scan, "which": which, "strings": show_strings, "apply": apply,
+     "overrides": overrides}[args.cmd](args)
 
 
 if __name__ == "__main__":

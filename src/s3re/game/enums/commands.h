@@ -38,7 +38,7 @@ enum class NetMessage : std::uint8_t {
 enum class CommandId : std::uint8_t {
     PlaceBuilding = 1,          // CheckBuildingSite(x, y, type, player, mode 1)
     ScrollCamera = 2,           // camera += (dx, dy), ClampCamera (UI)
-    SetSettlerGroup = 3,        // player_lists[player][group] = the settlers
+    SetSettlerGroup = 3,        // active_settlers[player][group] = the settlers
     SetBuildingWorking = 4,     // request flag 0x01 on/off; off recalls the carriers
     SetWorkArea = 5,            // work tile of a production building / site
     DestroyBuilding = 6,        // CrushBuilding

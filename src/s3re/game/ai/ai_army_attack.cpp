@@ -256,11 +256,11 @@ const layout::Area& AreaOfSettler(const CGameData* world, std::uint32_t settler)
 }
 
 std::int32_t ListLength(const CGameData* world, std::uint32_t index) {
-    return (&world->player_list_lengths[0][0])[index];
+    return (&world->active_settler_counts[0][0])[index];
 }
 
 const layout::Settler& FirstMember(const CGameData* world, std::uint32_t index) {
-    return SettlerAt(world, (&world->player_lists[0][0][0])[index * kGroupSlots]);
+    return SettlerAt(world, (&world->active_settlers[0][0][0])[index * kGroupSlots]);
 }
 
 // 0x593214..0x593416: one catapult of an enemy: hunted by the nearest group
@@ -794,9 +794,9 @@ void __fastcall AI_Army_SendHunter(AiGroupOrders* /*self*/, void* /*edx*/, std::
     }
     CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + static_cast<std::uint32_t>(nearestGroup);
-    std::int32_t& length = (&world->player_list_lengths[0][0])[index];
+    std::int32_t& length = (&world->active_settler_counts[0][0])[index];
     const std::int32_t last = length - 1;
-    std::uint16_t* members = &world->player_lists[0][0][0] + index * kGroupSlots;
+    std::uint16_t* members = &world->active_settlers[0][0][0] + index * kGroupSlots;
     // Original bug: only the last member's type is tested (see the header).
     if (!IsHunterType(SettlerAt(world, members[last]).art)) {
         return;
@@ -915,9 +915,9 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
     return std::vector<std::uint8_t>(p, p + size);
 }
 
-constexpr std::size_t kListsOffset = offsetof(CGameData, player_lists);
+constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
 constexpr std::size_t kListsBytes =
-    offsetof(CGameData, player_list_lengths) + sizeof(CGameData::player_list_lengths) - kListsOffset;
+    offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) - kListsOffset;
 
 std::uint32_t g_testCatapults[kPlayers][kCatapultsPerPlayer];
 
@@ -1021,10 +1021,10 @@ void SetUpAttack(test::Rng& rng, CGameData* world) {
         census.geologists[p] = static_cast<std::int32_t>(rng.Below(10)) - 2;
         census.thieves[p] = static_cast<std::int32_t>(rng.Below(10)) - 2;
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
-            world->player_list_lengths[p][g] = rng.Chance(1, 4) ? static_cast<std::int32_t>(rng.Below(3)) - 1
+            world->active_settler_counts[p][g] = rng.Chance(1, 4) ? static_cast<std::int32_t>(rng.Below(3)) - 1
                                                                 : static_cast<std::int32_t>(rng.Below(40));
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->player_lists[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
+                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
             }
             census.group_defending[p][g] = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : 1);
             orders.group_targets[p][g].prey = static_cast<std::uint16_t>(
@@ -1317,7 +1317,7 @@ void __fastcall WrongSendHunter(AiGroupOrders* self, void* edx, std::uint32_t pl
         const std::uint32_t index = player * kUnitGroups + g;
         const std::int32_t length = ListLength(world, index);
         if (length >= 1 && length <= static_cast<std::int32_t>(kGroupSlots)) {
-            const std::uint16_t member = (&world->player_lists[0][0][0])[index * kGroupSlots + length - 1];
+            const std::uint16_t member = (&world->active_settlers[0][0][0])[index * kGroupSlots + length - 1];
             layout::Settler* last = &(&world->settlers[0])[member];
             changed.emplace_back(last, last->art);
             last->art = Value(SettlerType::Swordsman1);

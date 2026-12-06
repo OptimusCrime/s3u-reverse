@@ -24,6 +24,7 @@
 #include "game/enums/objects.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
+#include "game/typed_fields.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -503,7 +504,7 @@ JobResult ShipyardBuild(SettlerContext& ctx) {
             ++ship.saved_animation;
         }
     }
-    if (--s.good == 0) {
+    if (--s.good == 0) {  // noqa-style: +0x2 counts the steps here, not a good
         if (BuildingOf(ctx).kind_bytes[kStepsLeft] == 0) {
             Settler& ship = SettlerAt(world, ShipTileSettler(ctx, BuildingOf(ctx)));
             ship.saved_animation = 0;
@@ -551,7 +552,7 @@ JobResult HealerWait(SettlerContext& ctx) {
             }
         }
     }
-    if (s.good != 0) {
+    if (s.good != 0) {  // noqa-style: a step counter here
         --s.good;
         s.counter = 1;
         return JobResult::Next;
@@ -630,7 +631,7 @@ JobResult HealerHeal(SettlerContext& ctx) {
 JobResult ShootReload(SettlerContext& ctx) {
     CGameData* world = ctx.world;
     Settler& s = ctx.settler;
-    if (PlayerAt(world, s.owner).race == 3 && s.arrows >= 4) {
+    if (RaceOf(PlayerAt(world, s.owner)) == Race::Amazon && s.arrows >= 4) {
         --s.arrows;
         const std::int32_t race = PlayerAt(world, s.owner).race;
         s.counter = static_cast<std::uint16_t>((&g_raceShotTime[0])[race] - 1);
@@ -1069,7 +1070,7 @@ JobResult AlchemistStore(SettlerContext& ctx) {
     }
     Call<kAddPlayerCounter>(world, s.owner, Value(G::Gold), s.cargo_amounts23);
     Call<kAddStatistic>(world, s.owner, Value(G::Gold), s.cargo_amounts23);
-    (&g_playerTallies[0] + s.owner)->points += 2 * static_cast<std::int32_t>(s.cargo_amounts23);
+    g_playerInfo[s.owner].stats.points += 2 * static_cast<std::int32_t>(s.cargo_amounts23);
     if (s.cargo_amounts01 >= 1) {
         for (std::uint32_t unit = 1;; ++unit) {
             Call<kPileIncAmountComing>(world, DoorPileNumber(ctx, -1));

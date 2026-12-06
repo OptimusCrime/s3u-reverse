@@ -99,14 +99,15 @@
 
 #include "game/ai/ai_layout.h"
 #include "game/debug_log.h"
-#include "game/enums/races.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
 #include "game/enums/piles.h"
+#include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/typed_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -1215,7 +1216,7 @@ void __fastcall WrongStorehouse(Agent* agent, void* /*edx*/) {
     const CGameData* world = g_aiWorld;
     std::uint16_t piles = 0;
     for (std::uint16_t pile = world->areas[agent->area].pile_list; pile != 0; pile = world->piles[pile].next) {
-        piles += world->piles[pile].art == 0 ? 1 : 0;
+        piles += KindOf(world->piles[pile]) == PileKind::Storehouse ? 1 : 0;
     }
     if (piles <= 4) {
         Request(B::Storehouse, 40000);

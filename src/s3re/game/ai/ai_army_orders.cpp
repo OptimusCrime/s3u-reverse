@@ -112,6 +112,7 @@
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/texts.h"
+#include "game/typed_fields.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -640,10 +641,10 @@ void __fastcall AI_Army_CheckGroupTargets(std::uint32_t player, void* /*edx*/, f
         if ((&g_aiGroupOrders.get().group_flags[0][0])[index] != 0) {
             // 0x594ba8..0x594c57: a steal attack.
             CGameData* world = g_aiMapWorld;
-            const layout::Settler& first = SettlerAt(world, (&world->player_lists[0][0][0])[index * kGroupSlots]);
+            const layout::Settler& first = SettlerAt(world, (&world->active_settlers[0][0][0])[index * kGroupSlots]);
             const std::int32_t defenders = CountEnemySoldiersNear(first.x, first.y, kAttackDistance, player);
             const std::uint32_t tenth =
-                static_cast<std::uint32_t>((&g_aiMapWorld.get()->player_list_lengths[0][0])[index]) / 10;
+                static_cast<std::uint32_t>((&g_aiMapWorld.get()->active_settler_counts[0][0])[index]) / 10;
             if (tenth < static_cast<std::uint32_t>(enemies) || tenth < static_cast<std::uint32_t>(defenders)) {
                 LogDebugString(texts::kAiStealTargetDeleted, target);
                 for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
@@ -657,7 +658,7 @@ void __fastcall AI_Army_CheckGroupTargets(std::uint32_t player, void* /*edx*/, f
         std::int32_t attackers = 0;
         for (std::uint32_t other = kFirstGroup; other <= kLastGroup; ++other) {
             if (TargetBuilding(base + other) != 0) {
-                attackers += (&g_aiMapWorld.get()->player_list_lengths[0][0])[base + other];
+                attackers += (&g_aiMapWorld.get()->active_settler_counts[0][0])[base + other];
             }
         }
         // 0x594c9a: x87 (fild, fmul float, fcompp), in double; NaN resets.
@@ -804,9 +805,9 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
     return std::vector<std::uint8_t>(p, p + size);
 }
 
-constexpr std::size_t kListsOffset = offsetof(CGameData, player_lists);
+constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
 constexpr std::size_t kListsBytes =
-    offsetof(CGameData, player_list_lengths) + sizeof(CGameData::player_list_lengths) - kListsOffset;
+    offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) - kListsOffset;
 
 struct OrderState {
     std::vector<std::uint8_t> lists, orders, armyState, census, sender;
@@ -936,9 +937,9 @@ void SetUpOrders(test::Rng& rng, CGameData* world) {
         orders.group_size[p] = static_cast<std::int32_t>(rng.Below(30));
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
             const std::int32_t length = rng.Chance(1, 4) ? 0 : static_cast<std::int32_t>(rng.Below(40));
-            world->player_list_lengths[p][g] = length;
+            world->active_settler_counts[p][g] = length;
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->player_lists[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
+                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
             }
             census.group_target_buildings[p][g] =
                 static_cast<std::uint16_t>(rng.Chance(1, 3) ? 0 : 1 + rng.Below(kTestBuildings - 1));
@@ -1083,7 +1084,7 @@ std::uint32_t __fastcall WrongNearestFree(void* self, void* edx, std::uint32_t p
         const layout::Building& building = BuildingAt(g_aiMapWorld, id);
         const auto type = static_cast<BuildingType>(building.art);
         if (building.owner != player || building.buildup != 0 || type == BuildingType::Mill ||
-            building.art < 15 || building.art > 19 || UsedByGroup(player, id)) {
+            type < BuildingType::SmallTower || type > BuildingType::Barracks || UsedByGroup(player, id)) {
             continue;
         }
         const std::uint16_t area = TileAt(g_aiMapWorld, building.door_x, building.door_y).area;
@@ -1121,7 +1122,8 @@ std::uint32_t __fastcall WrongWeakestFrontier(void* self, void* edx, std::uint32
     for (std::uint32_t id = first + 1; id < g_aiMapWorld.get()->building_high_water + 1; ++id) {
         const layout::Building& b = BuildingAt(g_aiMapWorld, id);
         if (b.owner == player && b.buildup == 0 && b.art == b.art && count(id) == fewest &&
-            (b.art == 15 || b.art == 16 || b.art == 18)) {
+            (TypeOf(b) == BuildingType::SmallTower || TypeOf(b) == BuildingType::LargeTower ||
+             TypeOf(b) == BuildingType::Castle)) {
             chosen = id;  // (not checked for the frontier: also wrong)
         }
     }

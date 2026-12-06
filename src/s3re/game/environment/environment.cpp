@@ -13,7 +13,7 @@
 //   1. every 64th pile from g_gameTick & 63: a building pile (art 0xfe)
 //      whose area's settings5 for its good is 1 and whose amount exceeds
 //      its leaving count gets DispatchPileCarrier;
-//   2. the timed events (Effect table world+0x36700, 1..high-water): the
+//   2. the timed events (the "timer" table world+0x36700, 1..high-water): the
 //      countdown runs down; at 0 by type: 1 SpawnSpellEffects(p0..p4), 2
 //      the spell itself (0x5480b0, p0..p4) and QueuePendingEvent(8, p1,
 //      p2), 3 settler flags &= p1, 4 building request_flags = (p2 & flags)
@@ -27,7 +27,7 @@
 //      cleared;
 //   3. Player::soldier_strength from the gold (good 10) and, for the
 //      Egyptians, the gems (28) on the piles of the player's areas,
-//      g_strengthDivisor and damping;
+//      g_activePlayerCount and damping;
 //   4. the reveal points' countdowns;
 //   5. the fog of war cycle and the minimap cycle (fog_of_war.cpp; both
 //      skipped while g_fastForwarding, the fog counter then reset);
@@ -111,7 +111,7 @@ namespace {
 
 using layout::Area;
 using layout::Building;
-using layout::Effect;
+using layout::Timer;
 using layout::Pile;
 using layout::Player;
 using layout::Settler;
@@ -152,7 +152,7 @@ using S = SettlerType;
 
 constexpr std::uint8_t kNobody = 0xff;  // Settler::owner of a free record, Area::player of a free area
 
-// The timed events (Effect::type).
+// The timed events (Timer::type).
 constexpr std::uint8_t kEventSpellEffects = 1;
 constexpr std::uint8_t kEventSpell = 2;
 constexpr std::uint8_t kEventSettlerFlags = 3;
@@ -235,7 +235,7 @@ U ScreenY(CGameData* world, U x, U y) {
 }
 
 // Event type 5: a building hit (by a catapult stone, probably).
-void BuildingHit(CGameData* world, const Effect& e) {
+void BuildingHit(CGameData* world, const Timer& e) {
     const U number = e.params[0];
     Building& b = world->buildings[number];
     const U damage = e.params[1];
@@ -249,7 +249,7 @@ void BuildingHit(CGameData* world, const Effect& e) {
 }
 
 // Event type 6: a catapult (the seven-tile unit, settler type 41) hit.
-void CatapultHit(CGameData* world, const Effect& e) {
+void CatapultHit(CGameData* world, const Timer& e) {
     Settler& s = world->settlers[e.params[0]];
     if (TypeOf(s) == S::Catapult) {
         const U damage = e.params[1];
@@ -279,7 +279,7 @@ void CatapultHit(CGameData* world, const Effect& e) {
 }
 
 // Event type 7: a ship (a trade ship, or a ferry, which carries settlers) hit.
-void ShipHit(CGameData* world, const Effect& e) {
+void ShipHit(CGameData* world, const Timer& e) {
     const U number = e.params[0];
     Settler& s = world->settlers[number];
     if ((TypeOf(s) == S::TradeShip || TypeOf(s) == S::Ferry) && s.owner != kNobody) {
@@ -337,8 +337,8 @@ void ShipHit(CGameData* world, const Effect& e) {
 }
 
 void RunTimedEvents(CGameData* world) {
-    for (U i = 1; i <= world->effects_high_water; ++i) {
-        Effect& e = world->effects[i];
+    for (U i = 1; i <= world->timer_high_water; ++i) {
+        Timer& e = world->timers[i];
         if (e.type == 0) {
             continue;
         }
@@ -412,7 +412,7 @@ void UpdateSoldierStrength(CGameData* world) {
     }
     for (U p = 0; p < layout::kPlayers; ++p) {
         Player& player = world->players[p];
-        const U base = kStrengthBase / (g_strengthDivisor + kStrengthDivisorOffset);
+        const U base = kStrengthBase / (g_activePlayerCount + kStrengthDivisorOffset);
         U value = RaceOf(player) == Race::Egyptian ? base + (sums[p] + extra[p] * 4) * 2 : base + sums[p] * 4;
         for (const U limit : kStrengthDampingSteps) {
             if (value > limit) {
@@ -490,13 +490,13 @@ void UpdateLandscapeTile(CGameData* world) {
         // the first 19 is needed to go on.
         bool treeNear = false;
         U trees = 0;
-        for (U i = 0; i <= 0xc8; ++i) {
+        for (U i = 0; i <= 200; ++i) {
             const U tx = static_cast<U>(world->offsets[i].dx) + x();
             const U ty = static_cast<U>(world->offsets[i].dy) + y();
             if (Callee<Fn2>(kIsOnMap)(world, nullptr, tx, ty) != 0) {
                 const std::uint8_t o = TileAt(world, tx, ty).object;
                 if (o >= kObjectFirstTree && o <= kObjectLastCuttableTree) {
-                    if (!treeNear && i <= 0x12) {
+                    if (!treeNear && i <= 18) {
                         treeNear = true;
                     }
                     ++trees;
@@ -592,10 +592,11 @@ void __fastcall CGameData_UpdateEnvironment(CGameData* world, void*) {
     if (g_worldUpdateDisabled != 0) {
         return;
     }
-    // Every 64th pile: building piles whose area lets the good be moved.
+    // Every 64th pile: goods lying on the ground whose area wants that good
+    // carried away get a carrier.
     for (U n = Tick() & (kPileStride - 1); n <= world->pile_high_water; n += kPileStride) {
         const Pile& pile = world->piles[n];
-        if (pile.art != 0xfe) {  // a building's pile
+        if (KindOf(pile) != PileKind::Dropped) {
             continue;
         }
         const Area& area = world->areas[TileAt(world, pile.x, pile.y).area];
@@ -758,12 +759,12 @@ struct Globals {
     U tick, fast, base;
     std::uint8_t disabled;
     static Globals Save() {
-        return {g_gameTick, static_cast<U>(g_fastForwarding), g_strengthDivisor, g_worldUpdateDisabled};
+        return {g_gameTick, static_cast<U>(g_fastForwarding), g_activePlayerCount, g_worldUpdateDisabled};
     }
     void Restore() const {
         g_gameTick = tick;
         g_fastForwarding = static_cast<std::int32_t>(fast);
-        g_strengthDivisor = base;
+        g_activePlayerCount = base;
         g_worldUpdateDisabled = disabled;
     }
 };
@@ -786,7 +787,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
         }
     }
     // Landscape tiles: interesting objects, terrain and fish.
-    const U span = size + 2 < 0x300 ? size + 2 : 0x300;
+    const U span = size + 2 < layout::kMapRowTiles ? size + 2 : layout::kMapRowTiles;
     for (U x = 0; x < span; ++x) {
         for (U y = 0; y < span; ++y) {
             Tile& t = w->tiles[x][y];
@@ -844,10 +845,10 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
         s.next = static_cast<std::uint16_t>(rng.Below(32000));
     }
     // Timed events.
-    w->effects_high_water = rng.Below(300);
+    w->timer_high_water = rng.Below(300);
     U nextPassenger = 30000;  // passengers come from their own range, so that no chain loops
-    for (U e = 1; e <= w->effects_high_water; ++e) {
-        Effect& effect = w->effects[e];
+    for (U e = 1; e <= w->timer_high_water; ++e) {
+        Timer& effect = w->timers[e];
         effect.type = static_cast<std::uint16_t>(rng.Below(9));
         effect.countdown = static_cast<std::uint16_t>(rng.Below(3));
         effect.params[0] = static_cast<std::uint16_t>(effect.type == 4 || effect.type == 5 ? rng.Below(4000)
@@ -891,7 +892,7 @@ void SetUpEnvironment(test::Context& ctx, test::WorldPair& worlds) {
     std::memcpy(worlds.oursBytes(), worlds.originalBytes(), kFullWorld);
     g_gameTick = rng.Chance(1, 4) ? 220 * rng.Below(1000) : rng.Next32();
     g_fastForwarding = rng.Chance(1, 5) ? 1 : 0;
-    g_strengthDivisor = rng.Below(20);
+    g_activePlayerCount = rng.Below(20);
     g_worldUpdateDisabled = static_cast<std::uint8_t>(rng.Chance(1, 20) ? 1 : 0);
 }
 

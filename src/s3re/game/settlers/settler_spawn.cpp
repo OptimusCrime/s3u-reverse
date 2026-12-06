@@ -640,7 +640,7 @@ void CompareSoldierAnimation(test::Context& ctx, SettlerFn candidate, int cases)
 std::uint32_t __fastcall WrongSetSoldierAnimationInBuilding(CGameData* world, void* edx, std::uint32_t settler) {
     const std::uint32_t result = CGameData_SetSoldierAnimationInBuilding(world, edx, settler);
     Settler& s = world->settlers[settler];
-    if (world->buildings[s.building].race == 2) {
+    if (RaceOf(world->buildings[s.building]) == Race::Asian) {
         s.animation = g_settlerAnimations[s.race + (s.direction == 0 ? 0 : 0)];  // some other id
     }
     return result;

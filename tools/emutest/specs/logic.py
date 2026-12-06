@@ -3270,7 +3270,7 @@ SPECS += [
 # need their own presets): TakeDrawRequest, PublishDrawData,
 # MapEffects::CollectVisible, CheckBuildingSite, the three settler counts;
 # DebugLog. The rest runs: DrawData::DrawData, the string members,
-# MessageLine::Assign, BuildStatisticsChart, BuildingTypeAllowedForRace,
+# MessageLine::Assign, BuildStatisticsChart, GoodAllowedForRace,
 # SettlerStartHealth, the GameConfig getter.
 # Dead blocks: 0x51f238 (a caption longer than npos); the inlined
 # assign's self-assignment branch 0x51f249..0x51f331 (the draw buffer's

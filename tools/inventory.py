@@ -215,7 +215,7 @@ def check() -> int:
     import typed_access_lint  # no raw world offsets in src/ (CLAUDE.md)
     errors.extend(typed_access_lint.findings())
 
-    import style_lint  # enum narrowing casts (docs/coding_style.md "Checks"; the other rules are report-only)
+    import style_lint  # enum narrowing casts, numbers compared with categories (docs/coding_style.md "Checks")
     errors.extend(style_lint.enforced_findings())
 
     import original_capture_lint  # tables that copy Original_ before the hooks are installed

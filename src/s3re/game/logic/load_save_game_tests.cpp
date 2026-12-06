@@ -67,12 +67,12 @@ struct KnownGlobals {
     std::uint16_t colours[kPlayers];
     std::uint8_t protectActive;
     struct Info {
-        std::int32_t unk00, unk04;
+        std::int32_t unk00, rank;
         std::string name;
         std::uint32_t length;
         std::int32_t fields[11];
         bool operator==(const Info& o) const {
-            return unk00 == o.unk00 && unk04 == o.unk04 && name == o.name && length == o.length &&
+            return unk00 == o.unk00 && rank == o.rank && name == o.name && length == o.length &&
                    std::memcmp(fields, o.fields, sizeof(fields)) == 0;
         }
     } info[kPlayers];
@@ -81,7 +81,7 @@ struct KnownGlobals {
         KnownGlobals g{};
         g.lastDrawnTick = g_lastDrawnTick;
         g.gameTick = g_gameTick;
-        g.activePlayers = g_strengthDivisor;
+        g.activePlayers = g_activePlayerCount;
         g.gameOutcome = g_gameOutcome;
         g.campaignMission = g_campaignMission;
         std::memcpy(g.colours, &g_playerColourIndex[0], sizeof(g.colours));
@@ -89,17 +89,17 @@ struct KnownGlobals {
         for (std::uint32_t i = 0; i < kPlayers; ++i) {
             const PlayerInfo& p = g_playerInfo[i];
             g.info[i].unk00 = p.unk00;
-            g.info[i].unk04 = p.unk04;
+            g.info[i].rank = p.rank;
             g.info[i].name = p.name.ptr != nullptr ? std::string(p.name.ptr, p.name.len) : std::string();
             g.info[i].length = p.name.len;
-            std::memcpy(g.info[i].fields, p.fields, sizeof(p.fields));
+            std::memcpy(g.info[i].fields, p.stats.words(), sizeof(p.stats));
         }
         return g;
     }
     void Restore() const {
         g_lastDrawnTick = lastDrawnTick;
         g_gameTick = gameTick;
-        g_strengthDivisor = activePlayers;
+        g_activePlayerCount = activePlayers;
         g_gameOutcome = gameOutcome;
         g_campaignMission = campaignMission;
         std::memcpy(&g_playerColourIndex[0], colours, sizeof(colours));
@@ -107,9 +107,9 @@ struct KnownGlobals {
         for (std::uint32_t i = 0; i < kPlayers; ++i) {
             PlayerInfo& p = g_playerInfo[i];
             p.unk00 = info[i].unk00;
-            p.unk04 = info[i].unk04;
+            p.rank = info[i].rank;
             msvc6::String_AssignTextOrEmpty(&p.name, nullptr, info[i].name.c_str());
-            std::memcpy(p.fields, info[i].fields, sizeof(p.fields));
+            std::memcpy(p.stats.words(), info[i].fields, sizeof(p.stats));
         }
     }
     // The first `colourCount` colour indexes are compared (see CompareLoad).
@@ -179,7 +179,7 @@ std::vector<Range> KnownRanges() {
         {g_crtSmallBlockHeap.address(), sizeof(g_crtSmallBlockHeap.get())},
         {g_lastDrawnTick.address(), 4},
         {g_gameTick.address(), 4},
-        {g_strengthDivisor.address(), 4},
+        {g_activePlayerCount.address(), 4},
         {g_gameOutcome.address(), 4},
         {g_campaignMission.address(), 4},
         {g_playerColourIndex.address(), kPlayers * 2},
@@ -426,7 +426,7 @@ std::vector<Chunk> SyntheticSave(test::Rng& rng, std::uint32_t caseIndex) {
     chunks.push_back(MakeChunk(rng, SaveChunk::Minimap, 0, 8 + 0x15200));
     chunks.push_back(MakeChunk(rng, SaveChunk::ActiveSettlers, 0, sizeof(fileformats::SaveActiveSettlersChunk)));
     chunks.push_back(MakeTable(rng, SaveChunk::Trade, 1 + rng.Below(1000), sizeof(layout::Trade)));
-    chunks.push_back(MakeTable(rng, SaveChunk::Timer, 1 + rng.Below(10000), sizeof(layout::Effect)));
+    chunks.push_back(MakeTable(rng, SaveChunk::Timer, 1 + rng.Below(10000), sizeof(layout::Timer)));
     chunks.push_back(MakeChunk(rng, SaveChunk::Messages, 0, sizeof(fileformats::SaveMessagesChunk)));
     chunks.push_back(MakeChunk(rng, SaveChunk::WarMap, 0, sizeof(fileformats::SaveWarMapChunk)));
     // The versioned chunks are always there; old versions must not ask for them.

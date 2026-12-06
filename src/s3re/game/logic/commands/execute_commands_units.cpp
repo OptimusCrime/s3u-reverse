@@ -3,7 +3,7 @@
 // 0x0f (3), handler 0x536045..0x536fbf.
 //
 // Payload: player, group, x, y (words). The settler group
-// (player_lists[player][group]) is sent to the tile (x, y):
+// (active_settlers[player][group]) is sent to the tile (x, y):
 //   mode 0  a plain move; with a group it first looks for an attack:
 //           a group of catapults (type 41) looks within distance 5 for an
 //           enemy building (towers/castle; any building for the Amazons'
@@ -168,10 +168,10 @@ struct MoveOrder {
 };
 
 std::uint16_t* GroupSettlers(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return &world->player_lists[0][0][0] + (player * 10 + group) * 100;
+    return &world->active_settlers[0][0][0] + (player * 10 + group) * 100;
 }
 std::int32_t& GroupLength(CGameData* world, std::uint32_t player, std::uint32_t group) {
-    return *(&world->player_list_lengths[0][0] + (player * 10 + group));
+    return *(&world->active_settler_counts[0][0] + (player * 10 + group));
 }
 
 // 0x536127..0x5361b8: whether every unit of the group is a catapult; the
@@ -639,8 +639,8 @@ void RandomizeGroup(test::Context& ctx, Bench& bench, std::uint32_t player, std:
         m = static_cast<std::uint16_t>(rng.Chance(1, 20) ? kUnitsSettlers + 1 + rng.Below(5) : rng.Below(kUnitsSettlers + 1));
     }
     bench.worlds.Both([&](CGameData* w) {
-        w->player_list_lengths[player][group] = length;
-        std::memcpy(w->player_lists[player][group], members, sizeof(members));
+        w->active_settler_counts[player][group] = length;
+        std::memcpy(w->active_settlers[player][group], members, sizeof(members));
     });
     for (std::int32_t i = 0; i < length; ++i) {
         const std::uint32_t n = members[i];

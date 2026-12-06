@@ -3,7 +3,7 @@
 // Tests in player_info_tests.cpp.
 //
 // CGameData::InitPlayerInfo (0x004fd0d0): () thiscall on the world, no
-//   result; called by InitAfterMapLoad 0x4fd020 only. g_strengthDivisor
+//   result; called by InitAfterMapLoad 0x4fd020 only. g_activePlayerCount
 //   (0x7acfa4, the active player count) = 0; then for each player p:
 //   record +0x00, +0x04 = 0; the name +0x08 = "" (std::string::operator=
 //   of the static "" inlined: a local string from it, assign(local, 0,
@@ -23,7 +23,7 @@
 //   above. Then +0x18 = the world player's +0x0c (team), +0x1c = p,
 //   +0x20..+0x38 = 0; a playing player (its +0x00 non-zero) gets
 //   LogPlayerLandResources(p) 0x507f60, +0x88 = 1 and one more in
-//   g_strengthDivisor, any other +0x88 = 0. Last g_gameOutcome = -1.
+//   g_activePlayerCount, any other +0x88 = 0. Last g_gameOutcome = -1.
 //
 // Status: verified (in-process test; emulator spec with the setups, lobby
 // names and texts probed, wip/logic-r4).
@@ -57,7 +57,6 @@ constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name
 constexpr std::uint32_t kTextComputer = 0x90053;     // a computer player's name (a text id, raw-ok)
 constexpr std::uint32_t kCurrentLanguage = 0xffffffff;
 constexpr std::int32_t kOutcomeUndecided = -1;
-constexpr std::size_t kZeroedFields = 9;  // PlayerInfo::fields[2..10]
 
 constexpr std::uintptr_t kStringTidy = 0x00402170;
 constexpr std::uintptr_t kStringAssignChars = 0x004021c0;
@@ -162,23 +161,23 @@ S3RE_HOOK(0x004fd0d0, CGameData_InitPlayerInfo, WorldFn, Original_CGameData_Init
 // and the end-of-game screen show (human, lobby or computer names), and
 // counts the players taking part.
 void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
-    g_strengthDivisor = 0;
+    g_activePlayerCount = 0;
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         PlayerInfo& info = g_playerInfo[p];
         info.unk00 = 0;
-        info.unk04 = 0;
+        info.rank = 0;
         AssignText(&info.name, texts::kEmpty.c_str());
         SetName(&info.name, p);
         layout::Player& player = world->players[p];
-        info.fields[0] = player.team;
-        info.fields[1] = static_cast<std::int32_t>(p);
-        for (std::size_t k = 0; k < kZeroedFields; ++k) {
-            info.fields[2 + k] = 0;
+        info.stats.team = player.team;
+        info.stats.player = static_cast<std::int32_t>(p);
+        for (std::int32_t* counter = &info.stats.score; counter <= &info.stats.kills; ++counter) {
+            *counter = 0;
         }
         if (player.active != 0) {
             CallThis(kLogPlayerLand, world, p);
             player.chat_recipient = 1;
-            g_strengthDivisor = g_strengthDivisor + 1;
+            g_activePlayerCount = g_activePlayerCount + 1;
         } else {
             player.chat_recipient = 0;
         }

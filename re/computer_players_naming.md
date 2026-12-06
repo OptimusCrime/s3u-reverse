@@ -409,7 +409,7 @@ target building, census defending flag (plus g_aiGroupOrders +0x320/+0x3e8).
 ### Corrections to re/computer_players.md
 
 - "The AI never writes the world directly" is wrong. The military code writes
-  `player_lists` / `player_list_lengths` of the computer players directly
+  `active_settlers` / `active_settler_counts` of the computer players directly
   (AssignSoldier 0x592820, AssignMage 0x5926e0, SendHunter 0x5935b0,
   DisbandWeakGroups 0x592bf0, MoveLastGroupInto 0x592240), and
   ProcessWorldEvents 0x590da0 consumes the world's event ring (advances

@@ -580,12 +580,12 @@ void LogGameSetup(CLogicThread* self) {
     } else {
         GameDebugLog(texts::kObjectivesDisabled);
     }
-    self->world->presence_max_player = 0;
+    self->world->warmap_max_player = 0;
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         CGameData* w = self->world;
         const auto team = static_cast<std::uint32_t>(w->players[i].team);
-        if (team > w->presence_max_player) {
-            w->presence_max_player = team;
+        if (team > w->warmap_max_player) {
+            w->warmap_max_player = team;
         }
     }
     GameDebugLog(texts::kEverythingFine, self->world->local_player);

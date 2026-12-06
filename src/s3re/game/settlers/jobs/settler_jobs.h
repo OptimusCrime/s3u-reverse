@@ -110,7 +110,7 @@ constexpr std::uintptr_t kMinerJobDig = 0x004fa220;                  // (settler
 constexpr std::uintptr_t kTileSlope = 0x004faa70;                    // (x, y)
 constexpr std::uintptr_t kRandom = 0x004feb70;                       // () -> 0..0x7fff
 constexpr std::uintptr_t kNotifyLocalPlayer = 0x004fec10;            // 4 args
-constexpr std::uintptr_t kAllocTable36700Record = 0x004fefd0;        // 10 args
+constexpr std::uintptr_t kAddTimer = 0x004fefd0;        // 10 args
 constexpr std::uintptr_t kTileDistance = 0x004ff320;                 // stdcall (x1, y1, x2, y2), ECX = world
 constexpr std::uintptr_t kClearAreaGoodsSettings1D2 = 0x004ff3c0;    // 1 arg
 constexpr std::uintptr_t kAddStatistic = 0x004ff510;                 // 3 args

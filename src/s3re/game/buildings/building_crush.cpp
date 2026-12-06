@@ -376,7 +376,7 @@ void __fastcall CGameData_DropStoragePile(CGameData* world, void*, std::uint32_t
         CGameData_MakePileEmpty(world, nullptr, number);
     }
     // An empty pile record leaves its area's list of empty piles.
-    if (pile.art == 0 && pile.amount == 0 && pile.coming == 0) {
+    if (KindOf(pile) == PileKind::Storehouse && pile.amount == 0 && pile.coming == 0) {
         if (pile.prev != 0) {
             world->piles[pile.prev].next = pile.next;
         } else {
@@ -1780,7 +1780,7 @@ void CompareDestroyBuildingAt(test::Context& ctx, TileFn candidate, int cases) {
 void __fastcall WrongReleaseSiteWorkers(CGameData* world, void* edx, std::uint32_t number) {
     std::vector<std::uint32_t> changed;
     for (std::uint32_t n = 1; n <= world->settler_high_water && n < 200; ++n) {
-        if (world->settlers[n].job == Job::WalkToWork && world->settlers[n].art == 2) {
+        if (world->settlers[n].job == Job::WalkToWork && TypeOf(world->settlers[n]) == SettlerType::Builder) {
             world->settlers[n].job = Job::UnitIdle;
             changed.push_back(n);
         }

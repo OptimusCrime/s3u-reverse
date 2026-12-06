@@ -487,7 +487,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         add(&world->objectives_enabled, 1);
         add(&world->flag15394b0, 1);
         add(&world->search_generation, 1);
-        add(&world->presence_max_player, 4);
+        add(&world->warmap_max_player, 4);
         add(&world->end_warning_minutes, 4);
         add(&world->minimap_ready, 4);
         for (int x = 0; x < kTestMapSize; ++x) {

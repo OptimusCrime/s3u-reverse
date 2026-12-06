@@ -223,9 +223,9 @@ std::uint32_t LoggedRandom() {
 
 const layout::Building& BuildingAt(std::uint32_t id) { return (&g_aiMapWorld.get()->buildings[0])[id]; }
 const layout::Settler& SettlerAt(std::uint32_t id) { return (&g_aiMapWorld.get()->settlers[0])[id]; }
-std::int32_t ListLength(std::uint32_t index) { return (&g_aiMapWorld.get()->player_list_lengths[0][0])[index]; }
+std::int32_t ListLength(std::uint32_t index) { return (&g_aiMapWorld.get()->active_settler_counts[0][0])[index]; }
 std::uint16_t Member(std::uint32_t index, std::uint32_t k) {
-    return (&g_aiMapWorld.get()->player_lists[0][0][0])[index * kGroupSlots + k];
+    return (&g_aiMapWorld.get()->active_settlers[0][0][0])[index * kGroupSlots + k];
 }
 std::uint16_t& CensusTarget(std::uint32_t index) { return (&g_aiCensus.get().group_target_buildings[0][0])[index]; }
 std::uint32_t& AttackDelay(std::uint32_t index) { return (&g_aiArmyState.get().attack_delays[0][0])[index]; }
@@ -745,9 +745,9 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
 std::uint32_t g_hunters[kPlayers][kVectorRoom][2];
 std::uint32_t g_catapults[kPlayers][kVectorRoom];
 
-constexpr std::size_t kListsOffset = offsetof(CGameData, player_lists);
+constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
 constexpr std::size_t kListsBytes =
-    offsetof(CGameData, player_list_lengths) + sizeof(CGameData::player_list_lengths) - kListsOffset;
+    offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) - kListsOffset;
 
 struct MilitaryState {
     std::vector<std::uint8_t> lists, orders, armyState, census, sender, hunters, catapults, hunterData, catapultData,
@@ -954,9 +954,9 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
         c.end = c.begin + catapults * 4;
         c.unk8 = c.begin + kVectorRoom * 4;
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
-            world->player_list_lengths[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
+            world->active_settler_counts[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->player_lists[p][g][k] = static_cast<std::uint16_t>(SmallSettler(rng));
+                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(SmallSettler(rng));
             }
             census.group_target_buildings[p][g] = static_cast<std::uint16_t>(rng.Chance(2, 3) ? 0 : SmallBuilding(rng));
             census.group_defending[p][g] = static_cast<std::uint8_t>(rng.Below(2));

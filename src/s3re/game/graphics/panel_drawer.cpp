@@ -283,7 +283,7 @@ void PanelDrawer::DrawFrame() {
 // a non-zero entry (data +0xa4 + 12 i: shown, the sprite's image / 2, a flag
 // for the second sprite) the player's colour, a sprite, the name (a player
 // with entry 1 by name, others in parentheses) and a second sprite. The
-// rows are 5, 4 or 3 cells apart by g_strengthDivisor (at most 12, 15,
+// rows are 5, 4 or 3 cells apart by g_activePlayerCount (at most 12, 15,
 // more).
 // ---------------------------------------------------------------------------
 
@@ -330,7 +330,7 @@ void PanelDrawer::DrawPlayers() {
     PanelText(25, 1, Txt(255));
     const std::int32_t page = Value(0x194);
     PanelText(31, 1, page == 0 ? Txt(256) : page == 1 ? Txt(257) : Txt(258));
-    const std::uint32_t divisor = g_strengthDivisor;
+    const std::uint32_t divisor = g_activePlayerCount;
     const std::uint32_t step = divisor <= 12 ? 5 : divisor <= 15 ? 4 : 3;
 
     const auto* rows = reinterpret_cast<const PlayerRow*>(&data_->unk0a4);

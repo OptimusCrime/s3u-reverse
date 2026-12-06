@@ -214,13 +214,15 @@ workshops), see `re/enums.md`.
 - `python tools/style_lint.py` (2026-11-24): rule `narrowing` (a
   `static_cast` of a wider value into a narrower enum, or of a value whose
   width it can't resolve) is enforced by `inventory.py check`; mark a
-  deliberate one with `narrow-ok` and the reason. The rules `hex-compare`
-  (hex literals in comparisons and `case` labels, masks/markers/offsets
-  excluded) and `magic-category` (numbers compared with jobs, types,
-  goods, races) are report-only while the readability pass converts code:
-  the command prints the hits per file (`--list RULE` lists them,
-  `noqa-style` exempts a line). They become enforced once the counts are
-  down to the lines that should stay.
+  deliberate one with `narrow-ok` and the reason. Rule `magic-category`
+  (numbers compared with jobs, types, goods, races) is enforced too since
+  2026-12-06 (it reached 0 hits; `noqa-style` exempts a line where the
+  field holds something else, e.g. Settler +0x2 used as a counter). Rule
+  `hex-compare` (hex literals in comparisons and `case` labels,
+  masks/markers/offsets excluded) is report-only while the readability
+  pass converts code: the command prints the hits per file (`--list RULE`
+  lists them, `noqa-style` exempts a line). It becomes enforced once the
+  count is down to the lines that should stay.
 
 - `python tools/original_capture_lint.py` (2026-11-28, part of
   `inventory.py check`): no namespace-scope initializer may copy an

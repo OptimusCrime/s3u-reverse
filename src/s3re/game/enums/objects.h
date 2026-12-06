@@ -28,7 +28,7 @@ constexpr std::uint8_t kObjectLastCuttableTree = 0x52;
 constexpr std::uint8_t kObjectSapling = 0x54;  // planted by the forester and TreeCurse
 
 // Crops: planted, growing one stage per landscape pass, ripe, then done
-// (harvested or withered; the landscape pass clears it). SpellGrowTrees
+// (harvested or withered; the landscape pass clears it). SpellGrowCrops
 // grows these three ranges.
 constexpr std::uint8_t kObjectGrainSown = 0x55;
 constexpr std::uint8_t kObjectGrainRipeFirst = 0x5a;

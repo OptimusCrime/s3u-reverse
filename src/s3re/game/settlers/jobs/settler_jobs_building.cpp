@@ -29,8 +29,10 @@
 // preceded by a write on every path that reaches them).
 
 #include "game/enums/objects.h"
+#include "game/enums/terrain.h"
 #include "game/settlers/jobs/settler_jobs.h"
 #include "game/settlers/jobs/settler_jobs_test.h"
+#include "game/typed_fields.h"
 #include "test/callee_stub.h"
 
 #include <windows.h>
@@ -87,12 +89,6 @@ std::uint8_t* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t owne
                                            index * static_cast<std::uint32_t>(sizeof(PlayerSiteCache)));
 }
 
-// 0x7acfd0 + owner * 0x44: the dword four bytes before the owner's tally
-// (the original indexes g_playerTallies - 4; for owner 0 it lies before the
-// array).
-std::int32_t& TallyBefore(std::uint32_t owner) {
-    return *(reinterpret_cast<std::int32_t*>(&g_playerTallies[0]) + owner * 17 - 1);
-}
 
 // The current animation / step done; wait 10 ticks (0x4f8b7c).
 JobResult WaitTen(Settler& settler) {
@@ -308,7 +304,7 @@ JobResult RecruitAtBarracks(SettlerContext& ctx) {
         return JobResult::Next;
     }
     const std::uint32_t owner = settler.owner;
-    ++g_playerTallies[owner].unk10;
+    ++g_playerInfo[owner].stats.soldiers_trained;
     const Player& player = PlayerAt(world, owner);
     static constexpr T kSoldiers[3][3] = {{T::Swordsman1, T::Swordsman2, T::Swordsman3},
                                           {T::Bowman1, T::Bowman2, T::Bowman3},
@@ -518,7 +514,7 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
     const std::uint32_t pileNumber = OwnTile(ctx).object_number;
     ctx.frame.slot30 = pileNumber;
     Pile& pile = PileAt(world, pileNumber);
-    if (pile.art != 0xfc) {
+    if (KindOf(pile) != PileKind::TradeRing) {
         Call<kAddGoodsToPile>(world, pileNumber);  // 0x4ec571
         settler.slot = 0;
         Call<kClearSettlerJob>(world, ctx.number);
@@ -673,7 +669,7 @@ JobResult BuilderBuild(SettlerContext& ctx) {
             if (PileAt(world, building.piles[material]).amount == 0 || (building.request_flags & 1) == 0) {
                 continue;
             }
-            ++TallyBefore(owner);
+            ++g_playerInfo[owner].stats.materials_used;  // 0x7acfd0 + owner * 0x44
             if (material == 0) {
                 --building.site.boards_missing;
             } else {
@@ -1018,7 +1014,7 @@ JobResult ForesterSearch(SettlerContext& ctx) {
             for (const auto& d : kRing) {
                 ok = ok && (TileNear(world, here, d[0], d[1]).flags & 0x09) == 0;
             }
-            ok = ok && (spot.terrain & 0xf0) == 0x10 && spot.terrain != 0x1c;
+            ok = ok && (spot.terrain & kTerrainClassMask) == kTerrainClassGrass && spot.terrain != kTerrainWornPath;
             found = ok;
         }
         if (!found) {
@@ -1079,7 +1075,7 @@ JobResult ForesterAtSpot(SettlerContext& ctx) {
     }
     if (ok && Call<kIsFreeOfCatapultsNearby>(world, x, y + 1) != 0) {
         const std::uint8_t terrain = TileNear(world, TileOff(settler.x, settler.y), 0, 1).terrain;
-        if ((terrain & 0xf0) == 0x10 && terrain != 0x1c) {
+        if ((terrain & kTerrainClassMask) == kTerrainClassGrass && terrain != kTerrainWornPath) {
             Call<kBlockTile>(world, settler.x, settler.y + 1u);
             settler.job = J::ForesterPlant;
             Call<kSetSettlerAnimation>(world, ctx.number, 0x1e);

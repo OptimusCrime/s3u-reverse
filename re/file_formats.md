@@ -175,13 +175,13 @@ The original names come from SaveGame's out-of-memory labels (`Win32::ThrowOutOf
 | 7 | settler | count +0x12a5e5c, (count+1) * 0x40 |
 | 8 | buildings | count +0x1499e60, (count+1) * 0x3a |
 | 9 | piles | count +0x1238858, (count+1) * 0xe |
-| 10 | diggertab | footprint_scratch (2 * 0x3c1 at +0x1222ed4, +0x1223295) and site_cache (0x8ceb0 at +0x1196024) |
+| 10 | diggertab | digger_footprints (2 * 0x3c1 at +0x1222ed4, +0x1223295) and site_cache (0x8ceb0 at +0x1196024) |
 | 11 | - | minimap (0x15200 bytes at +0x1223656) |
-| 12 | activesettlers | player_lists (10000 dwords) + player_list_lengths (200 dwords) |
+| 12 | activesettlers | active_settlers (10000 dwords) + active_settler_counts (200 dwords) |
 | 13 | trade | trade_high_water +0x110a578, (n+1) * 0x5a trades |
-| 14 | timer | effects_high_water +0x67440, (n+1) * 0x14 records at +0x36700 |
+| 14 | timer | timer_high_water +0x67440, (n+1) * 0x14 records at +0x36700 |
 | 15 | messages | notifications (0x12c0 bytes at +0x2d320) + 0x13b0 bytes at +0x2e5e0 |
-| 16 | warmap | presence_a/presence_b (2 * 0xb400 at +0xde7448/+0xdf2848) |
+| 16 | warmap | warmap_a/warmap_b (2 * 0xb400 at +0xde7448/+0xdf2848) |
 | 0x15..0x17 | - | computer players: AI::SaveGlobals 0x551220 once per computer player at CLogicThread+0x350, each time the same three global tables (0x7e37d0 0x20f8 bytes, 0x7e5ef8 0x1ad8, 0x7e58c8 0x51c); AI load 0x596380 |
 | 0x18 | GCVictoryConditions | 0x77 bytes, world+0x15394b1 |
 | 0x19 | GCPlayerColors | g_playerColourIndex 0x7ace64: 20 indexes copied into the buffer, but the header's size is 40 *with* the header, so the file holds 16 |
@@ -218,7 +218,7 @@ version gate), with these details:
   first two dwords, the name (`std::string` at +8) assigned from the
   0x100 characters (assign_cstr_or_empty 0x413d70, up to the first zero),
   +0x18..+0x40 from the record's +0x108..+0x130.
-  +0x1848 -> g_strengthDivisor (active players), +0x184c -> g_gameOutcome,
+  +0x1848 -> g_activePlayerCount (active players), +0x184c -> g_gameOutcome,
   +0x1850 + 1 -> g_campaignMission.
 - Chunk 2/1 ("events"): 3000 dwords are copied into the event ring like
   into the pending-event ring, but the event records are 16 bytes: only
@@ -465,18 +465,19 @@ File opening happens in the menus: GameSettings::LoadSaveGame 0x432b00 -> CMapFi
   0x60bab0/0x60bbe0/0x60be20 are the Watcom skip list (WCSkipNonTempBase find/insert/remove)
   behind CMapFile's chunk cache. 0x4a57b0/0x4a5930/0x4a5a60 are the stream's Read/Seek/HasError.
   There is no compression, only the XOR obfuscation. The real Win32 file wrapper is Win32::CFile in Mapping.cpp (0x619610..0x61a080).
-- **g_strengthDivisor (0x7acfa4)** is the number of active players. InitPlayerInfo 0x4fd0d0 counts
+- **g_activePlayerCount (0x7acfa4)** is the number of active players. InitPlayerInfo 0x4fd0d0 counts
   them, and chunk 1 +0x1848 saves the value. So UpdateEnvironment's 0x600 / (value + 4) means
-  "soldier strength scaled by player count". Rename, e.g. `g_activePlayerCount`.
+  "soldier strength scaled by player count". Renamed `g_activePlayerCount` (was g_strengthDivisor).
 - **g_playerTallies (0x7acfd4, 0x44-byte records)** is +0x2c into a 20-entry, 0x44-byte
   player-info table at **0x7acfa8**: +0 dword, +4 dword, +8 std::string name,
   +0x18 player+0xc, +0x1c player index, +0x20..+0x40 counters (the tallies are
   rec+0x2c..+0x40). Savegames store it as 0x134-byte records in chunk 1 (name as 0x100
-  chars). Re-base the global to 0x7acfa8 with the real record layout.
-- **Original subsystem names from the save labels**: `effects` / `AllocTable36700Record`
+  chars). Re-based (2026-12-06): g_playerTallies is gone, the counters are
+  `g_playerInfo[p].stats` (PlayerStatistics, globals.h).
+- **Original subsystem names from the save labels**: `effects` / `AddTimer`
   (+0x36700, 0x14-byte records) is the **"timer"** table (fits CountDownTimers 0x4fee00).
-  presence_a/b is the **"warmap"**. player_lists is **"activesettlers"**. site_cache +
-  footprint_scratch is **"diggertab"**. footprint_scratch is saved, so it is not scratch
+  warmap_a/b is the **"warmap"**. active_settlers is **"activesettlers"**. site_cache +
+  digger_footprints is **"diggertab"**. digger_footprints is saved, so it is not scratch
   (digger = levelling builders). pending_events/events are **"events"**. The areas block is
   **"sectors"** (economy sectors, "eco"). Chunk 1 is "general". notifications + 0x2e5e0 are "messages".
 - 0x618250 `Folded_GetMember4` is a linker-folded `mov eax,[ecx+4]; ret`. CFileMapping::Create

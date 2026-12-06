@@ -11,7 +11,7 @@
 //   the request lists (+0x52) and building slot lists A/B (+0x9a, +0xe2) are
 //   cleared; the military presence map B (+0xdf2848) is copied to A
 //   (+0xde7448) and cleared, for the map_size/16 (signed division) square of
-//   16x16-tile blocks, players 0..presence_max_player (inclusive).
+//   16x16-tile blocks, players 0..warmap_max_player (inclusive).
 // - Phases 1..16: settlers number = phase, phase+16, ... up to the settler
 //   high water: owned units (MarksPresence, jump table 0x4e492c/0x4e4934 on
 //   type - 5) that are IsOnMap mark their team in block (x/16, y/16) of map
@@ -876,7 +876,7 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
         PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_manaPerOffering.get());
         PlayerAt(world, temple.owner).mana_total += static_cast<std::int32_t>(g_manaPerOffering.get());
     }
-    g_playerTallies[std::uint32_t{temple.owner}].unk0c += offerings;
+    g_playerInfo[std::uint32_t{temple.owner}].stats.offerings += offerings;
 }
 
 // Purpose: The laboratory: requests gems and sulfur and collects its output
@@ -1030,9 +1030,9 @@ void StartEconomyCycle(CGameData* world) {
     };
     for (std::uint32_t bx = 0; bx < blocks(); ++bx) {
         for (std::uint32_t by = 0; by < blocks(); ++by) {
-            std::uint8_t* const fresh = world->presence_b[bx][by].player;
-            std::uint8_t* const shown = world->presence_a[bx][by].player;
-            for (std::uint32_t p = 0; p <= world->presence_max_player; ++p) {
+            std::uint8_t* const fresh = world->warmap_b[bx][by].player;
+            std::uint8_t* const shown = world->warmap_a[bx][by].player;
+            for (std::uint32_t p = 0; p <= world->warmap_max_player; ++p) {
                 shown[p] = fresh[p];
                 fresh[p] = 0;
             }
@@ -1064,7 +1064,7 @@ void MarkMilitaryPresence(CGameData* world, std::uint32_t phase) {
             continue;
         }
         if (Call(kIsOnMap, world, settler.x, settler.y) != 0) {
-            std::uint8_t* const block = world->presence_b[std::uint32_t{settler.x} >> 4][std::uint32_t{settler.y} >> 4].player;
+            std::uint8_t* const block = world->warmap_b[std::uint32_t{settler.x} >> 4][std::uint32_t{settler.y} >> 4].player;
             block[PlayerAt(world, settler.owner).team] = 1;
         }
     }
@@ -1533,14 +1533,17 @@ public:
         const auto workX = static_cast<std::uint16_t>(rng().Below(0x50));
         const auto workY = static_cast<std::uint16_t>(rng().Next32());
         const auto dock = static_cast<std::uint16_t>(rng().Chance(3, 20) ? 0xffff : rng().Below(6));
-        // Water buildings and the shipyard: states that fix their wanted inputs.
+        // The war machine workshops, the gong and the shipyard: states that fix their wanted inputs.
         static constexpr std::uint8_t kStates[] = {0x10, 0x20, 0x11, 0x21, 0x12, 0x22, 0x13, 0x23,
                                                    0x30, 0x31, 0x33, 0x34, 0x40, 0x43, 0x44, 0x2f};
-        if ((art == 0x1f || art == 0x2f || art == 0x30 || art == 0x32 || art == 0x20) && rng().Chance(7, 10)) {
+        const auto is = [art](BuildingType type) { return art == Value(type); };
+        if ((is(BuildingType::CatapultWorkshop) || is(BuildingType::BallistaWorkshop) ||
+             is(BuildingType::CannonWorkshop) || is(BuildingType::LargeGong) || is(BuildingType::Shipyard)) &&
+            rng().Chance(7, 10)) {
             bytes[0x1f] = kStates[rng().Below(sizeof(kStates))];
             bytes[0x20] = static_cast<std::uint8_t>(rng().Chance(7, 10) ? 0xff : rng().Below(9));
         }
-        const std::uint32_t maxHp = art == 0x10 ? 500 : art == 0x12 ? 1000 : 250;
+        const std::uint32_t maxHp = is(BuildingType::LargeTower) ? 500 : is(BuildingType::Castle) ? 1000 : 250;
         const auto hp = static_cast<std::uint16_t>(rng().Chance(7, 10) ? maxHp - rng().Below(2) : rng().Next32());
         std::uint16_t piles[4];
         for (std::uint16_t& p : piles) {
@@ -1573,7 +1576,7 @@ public:
             b.piles[2] = piles[2];
             b.pile_ring = piles[3];
         });
-        if (art == 0x21 || art == 0x22) {
+        if (is(BuildingType::Harbour) || is(BuildingType::Marketplace)) {
             std::uint16_t ring[6] = {piles[3]};
             for (int k = 1; k < 6; ++k) {
                 ring[k] = static_cast<std::uint16_t>(301 + rng().Below(300));
@@ -1586,8 +1589,8 @@ public:
             static constexpr std::uint8_t kKinds[] = {0, 1, 2, 2, 1, 3};
             const std::uint8_t kind = kKinds[rng().Below(6)];
             const auto route = static_cast<std::uint16_t>(rng().Chance(1, 10) ? 0xffff : rng().Below(384));
-            std::uint8_t offered[0x24], coming[0x24];
-            for (std::uint32_t g = 1; g < 0x24; ++g) {
+            std::uint8_t offered[layout::kGoodsTypes], coming[layout::kGoodsTypes];
+            for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
                 offered[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? 0 : rng().Below(4));
                 coming[g] = static_cast<std::uint8_t>(rng().Chance(3, 10) ? offered[g] : rng().Below(4));
             }
@@ -1596,13 +1599,13 @@ public:
                 layout::Trade& t = *(w->trades + trade);
                 t.mode = kind;
                 t.route_x[3] = route;
-                for (std::uint32_t g = 1; g < 0x24; ++g) {
+                for (std::uint32_t g = 1; g < layout::kGoodsTypes; ++g) {
                     t.ordered[g] = offered[g];
                     t.coming[g] = coming[g];
                 }
             });
         }
-        if ((art == 0xf || art == 0x10 || art == 0x12) && !site) {
+        if ((is(BuildingType::SmallTower) || is(BuildingType::LargeTower) || is(BuildingType::Castle)) && !site) {
             static constexpr std::uint8_t kSoldiers[] = {5, 0x20, 0x23, 8, 0x1e, 0x21, 0xf, 0x1f, 0x22};
             const std::uint32_t length = rng().Below(6);
             std::vector<std::uint16_t> members;
@@ -1720,7 +1723,7 @@ public:
                 ar.piles_by_goods[g] = head;
             });
         }
-        for (std::uint32_t t = 0; t < 0x33; ++t) {
+        for (std::uint32_t t = 0; t < 51; ++t) {
             const auto weight = static_cast<std::uint8_t>(rng().Chance(1, 5) ? 0 : 1 + rng().Below(255));
             const auto counter = static_cast<std::uint16_t>(rng().Below(300));
             Both([&](CGameData* w) {
@@ -1758,7 +1761,7 @@ public:
         Both([&](CGameData* w) {
             w->counter_110a57c = phase;
             w->map_size = 384;
-            w->presence_max_player = maxPlayer;
+            w->warmap_max_player = maxPlayer;
             w->settler_high_water = 0;
             w->building_high_water = 0;
             w->area_high_water = 0;
@@ -1860,8 +1863,8 @@ private:
 constexpr std::size_t kTallyCount = 20 * 17;
 
 void CompareUpdateEconomy(test::Context& ctx, UpdateEconomyFn candidate, int cases) {
-    // The tallies from PlayerTally::unk0c on, as int32 (to 12 bytes past the end, as before).
-    std::int32_t* const kTallies = &g_playerTallies[0].unk0c;
+    // The statistics from PlayerStatistics::offerings on, as int32 (to 0x38 bytes past the table, as before).
+    std::int32_t* const kTallies = &g_playerInfo[0].stats.offerings;
     test::WorldPair worlds(ctx, kTestWorld);
     test::CalleeStubs stubs;
     InstallEconomyStubs(stubs);
