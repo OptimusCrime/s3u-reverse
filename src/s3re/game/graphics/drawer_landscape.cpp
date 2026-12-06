@@ -368,7 +368,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         QueueRaceMarker(d, kMarkerSlot, d.Phase(1) % 12, d.row, d.Row2() - 1);
         return;
     }
-    if (object == 0xfe) {
+    if (object == 0xfe) {  // noqa-style: object and range ids
         QueueRaceMarker(d, kMarker2Slot, 0, d.Row2(), d.Row2());
         return;
     }
@@ -378,7 +378,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
             return;
         }
     }
-    if (object == 0x72) {
+    if (object == 0x72) {  // noqa-style: object and range ids
         d.QueueSprite(2, Drawing::FrameOf(d.Animation(0x10070), 0), d.param);
         return;
     }
@@ -413,7 +413,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
         const std::int32_t frame = static_cast<std::int32_t>(d.Phase(3) & 31);
         d.QueueShadow(d.Row2(), Drawing::ImageOf(kListImageChecked, d.ShadowAnimation(0x6000b), 0));
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(g_objectF7Animations[object - 0xf7]), frame), d.param);
-        if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&
+        if (object >= 0xf8 && d.self->ambient_count[kAmbientKind] > 0 &&  // noqa-style: object and range ids
             reinterpret_cast<RandFn>(kRand)() > kAmbientChance) {
             const std::uint32_t volume =
                 reinterpret_cast<Arg4Fn>(kAmbientSoundVolume)(d.self, nullptr, kAmbientKind, 1, 100, 0xfffffce0u);
@@ -431,7 +431,7 @@ void QueueObject(Drawing& d, std::uint32_t object) {
                 continue;
             }
             std::int32_t frame = static_cast<std::int32_t>(object - range.first);
-            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {
+            if (range.first == 0x01 && In(object, 13, 16) && d.cell->terrain <= 7) {  // noqa-style: object and range ids
                 frame = 36 - static_cast<std::int32_t>(object);
             }
             d.ShadowAndSprite(range.shadow, frame, range.sprite, frame);
@@ -819,7 +819,7 @@ void CompareQueueLandscapeObject(test::Context& ctx, QueueLandscapeObjectFn cand
 // Wrong: the trees of object 0x50 one pixel to the right.
 void __fastcall WrongQueueLandscapeObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                           std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object) {
-    CDrawer_QueueLandscapeObject(self, edx, data, column, row, x + (object == 0x50 ? 1 : 0), y, object);
+    CDrawer_QueueLandscapeObject(self, edx, data, column, row, x + (object == 0x50 ? 1 : 0), y, object);  // noqa-style: object and range ids
 }
 
 }  // namespace

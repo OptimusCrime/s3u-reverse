@@ -50,9 +50,9 @@
 //   0x005bdbd0 kWCBareVectorBase_NetPlayerIndex             (its elements' destructor is the
 //              library's empty hook 0x59f200, called per element: left out like the hook)
 //
-// Destructors of vectors of Dirk::CPlayer (0xcc bytes; our GamePlayerSetup):
+// Destructors of vectors of Dirk::CPlayer (0xcc bytes; our DirkPlayer):
 // the same, but each of the `filled` elements is destroyed first by
-// ~GamePlayerSetup 0x49ec80 (filled and data re-read per element):
+// ~DirkPlayer 0x49ec80 (filled and data re-read per element):
 //   0x004141a0 WCValOrderedVector<Dirk::CPlayer>, 0x004a11a0 and 0x004146d0 the same body.
 // The destructor of the sorted vector of teams (Dirk::CTeam, 0x40 bytes),
 // the same with ~CTeam 0x4a04d0:
@@ -148,7 +148,7 @@ std::uint32_t DestroyTrivialVector(VectorBase* self, std::uint32_t vtable) {
     return DestroyVector(self, vtable, vt::kWCExcept, 0, [](std::uint32_t) {});
 }
 
-constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // GamePlayerSetup::~GamePlayerSetup (ours)
+constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 constexpr std::uint32_t kPlayerSize = 0xcc;
 
 std::uint32_t DestroyPlayerVector(VectorBase* self) {
@@ -682,7 +682,7 @@ S3RE_HOOK(0x005de570, BareVectorConstructor_5de570, BareConstructorFn, Original_
 // wraps); the objects' bytes (data only as null or not)
 // and EAX. Destructors: random objects with a block from the game's
 // operator new (or none) and filled -2..6; the objects' bytes and, without
-// a block, EAX (with one it is the heap's). ~GamePlayerSetup is replaced by
+// a block, EAX (with one it is the heap's). ~DirkPlayer is replaced by
 // a recording stub during the destructor runs (its calls compared as
 // offsets into the block).
 // ---------------------------------------------------------------------------
@@ -888,7 +888,7 @@ bool CompareBareConstructors(test::Context& ctx, const BareConstructorPair& pair
     return true;
 }
 
-// Runs a destructor with ~GamePlayerSetup and ~CTeam stubbed; its calls are recorded
+// Runs a destructor with ~DirkPlayer and ~CTeam stubbed; its calls are recorded
 // as offsets into the vector's block.
 std::vector<test::StubCall> RunDestructor(DestructorFn fn, VectorBase& vector, std::uint32_t& eax) {
     test::CalleeStubs stubs;

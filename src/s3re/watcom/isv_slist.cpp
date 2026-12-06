@@ -407,7 +407,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
         }
         // A link from operator new: compare its contents, then free it.
         bool same = true;
-        if (op == 7 && results[0] >= 0x30000 && results[1] >= 0x30000) {
+        if (op == 7 && results[0] >= 0x30000 && results[1] >= 0x30000) {  // noqa-style: address ranges
             auto* const blocks0 = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(results[0]));
             auto* const blocks1 = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(results[1]));
             same &= S3RE_EXPECT_MEM_EQ(blocks0, blocks1, kLinkBytes);

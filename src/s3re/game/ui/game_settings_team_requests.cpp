@@ -10,7 +10,7 @@
 //   locals: A = WCValOrderedVector<int>(10, 5) (0x437630, vtable 0x656b58),
 //   the players with a request; B = WCValSortedVector<int>(10, 5) (0x414410,
 //   vtable 0x655a0c), their stamps; C = WCValOrderedVector<int>(10, 5), the
-//   teams' counts; a GamePlayerSetup (default constructor 0x49e8f0) that is
+//   teams' counts; a DirkPlayer (default constructor 0x49e8f0) that is
 //   only destroyed at the end.
 //   1. For each team (index check 0x437e20): a loop over its player ids
 //      (CTeam::PlayerIds 0x4a07b0, the copy destroyed by 0x4145f0) with an
@@ -30,8 +30,8 @@
 //      player is moved: "NET: Player %i Switches from %i to %i", and if
 //      the requested team's MissingFreeSlots is negative, the player takes
 //      the first setup of that team whose type (0x49f350) is 0 (an open
-//      slot; GamePlayerSetup::TakePlayer 0x49ff00 on the open setup with
-//      the player's), else a local GamePlayerSetup takes the player and is
+//      slot; Dirk::CPlayer::TakePlayer 0x49ff00 on the open setup with
+//      the player's), else a local DirkPlayer takes the player and is
 //      added to the team's waiting players (CTeam::AddWaitingPlayer
 //      0x4a0ad0, the local destroyed by 0x49ec80); the player is removed
 //      from A (removal inlined), a change counted. When no player could be
@@ -74,8 +74,8 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLock
 constexpr std::uintptr_t kOrderedIntVector = 0x00437630;  // WCOrderedVectorBase<int>(capacity, grow)
 constexpr std::uintptr_t kSortedIntVector = 0x00414410;   // WCSortedVectorBase<int>(capacity, grow)
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // GamePlayerSetup::GamePlayerSetup
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // GamePlayerSetup::~GamePlayerSetup
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;    // WCValSortedVector<CTeam>::IndexCheck
 constexpr std::uintptr_t kSetupIndexCheck = 0x00437950;   // WCValOrderedVector<CPlayer>::IndexCheck
 constexpr std::uintptr_t kIntIndexCheck = 0x00428ee0;     // watcom::PtrVector::IndexCheck
@@ -90,7 +90,7 @@ constexpr std::uintptr_t kInsertAt = 0x00428d10;          // watcom::PtrVector::
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;          // the int vector's removeAt
 constexpr std::uintptr_t kResize = 0x00429a00;            // watcom::PtrVector::resize
 constexpr std::uintptr_t kMissingFreeSlots = 0x004a0890;  // Dirk::CTeam::MissingFreeSlots
-constexpr std::uintptr_t kTakePlayer = 0x0049ff00;        // GamePlayerSetup::TakePlayer
+constexpr std::uintptr_t kTakePlayer = 0x0049ff00;        // Dirk::CPlayer::TakePlayer
 constexpr std::uintptr_t kAddWaitingPlayer = 0x004a0ad0;  // Dirk::CTeam::AddWaitingPlayer
 constexpr std::uintptr_t kPlaceWaitingPlayers = 0x004a0af0;  // Dirk::CTeam::PlaceWaitingPlayers
 constexpr std::uintptr_t kTeamResize = 0x004382a0;        // WCValSortedVector<CTeam>::resize_clamp_length
@@ -156,7 +156,7 @@ private:
     // The setup / team at a checked index (the block read after the check).
     std::uintptr_t Setup(std::uint32_t index) {
         const std::uint32_t checked = Call1(kSetupIndexCheck, Word(Setups()), index);
-        return Setups()->data + checked * sizeof(GamePlayerSetup);
+        return Setups()->data + checked * sizeof(DirkPlayer);
     }
     std::uintptr_t Team(std::uint32_t index) {
         const std::uint32_t checked = Call1(kTeamIndexCheck, Word(Teams()), index);
@@ -266,7 +266,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         }
     } else {
         // No free slot: the player waits in the team.
-        alignas(4) std::uint8_t waiting[sizeof(GamePlayerSetup)];
+        alignas(4) std::uint8_t waiting[sizeof(DirkPlayer)];
         Call0(kSetupConstruct, Word(waiting));
         Call1(kTakePlayer, Word(waiting), Setup(player));
         Call1(kAddWaitingPlayer, Team(request), Word(waiting));
@@ -351,7 +351,7 @@ std::uint32_t Resolver::Run() {
     stamps_.v.vtable = vtables::kWCValSortedVector_int;
     Call2(kOrderedIntVector, Word(&counts_.v), kInitialCapacity, kGrowBy);
     counts_.v.vtable = vtables::kWCValOrderedVector_int;
-    alignas(4) std::uint8_t unused[sizeof(GamePlayerSetup)];  // made and destroyed, never used
+    alignas(4) std::uint8_t unused[sizeof(DirkPlayer)];  // made and destroyed, never used
     Call0(kSetupConstruct, Word(unused));
 
     WalkTeamIds();
@@ -392,7 +392,7 @@ std::uint32_t __fastcall GameSettings_ResolveTeamRequests(GameSettings* self, vo
 // scene) and 0..6 player setups with random parties, requests (-1 often),
 // stamps (a small set, so some repeat) and types. The Watcom vector code,
 // the getters and the index checks are the real (verified) ones on the
-// fake heap; CLock, GamePlayerSetup's constructor and destructor,
+// fake heap; CLock, DirkPlayer's constructor and destructor,
 // MissingFreeSlots (a chosen result per call), TakePlayer,
 // AddWaitingPlayer, PlaceWaitingPlayers and RequestSlotInfos are recording
 // stubs. Compared: EAX, the heap and its calls, the stubs' calls, the
@@ -449,14 +449,14 @@ void Prepare(test::Rng& r) {
     const std::uint32_t setups = r.Chance(1, 8) ? 0 : 1 + r.Below(6);
     PutVector(kSettings + offsetof(GameSettings, player_setups), r.Next32(), kSetups, 6, 6, setups);
     for (std::uint32_t i = 0; i < 6; ++i) {
-        const std::size_t setup = kSetups + sizeof(GamePlayerSetup) * i;
+        const std::size_t setup = kSetups + sizeof(DirkPlayer) * i;
         const std::uint32_t party = r.Chance(1, 10) ? r.Below(8) : r.Below(teams);
-        scene::Put32(setup + offsetof(GamePlayerSetup, party), party);
+        scene::Put32(setup + offsetof(DirkPlayer, party), party);
         const std::uint32_t request =
             r.Chance(1, 3) ? kNoRequest : (r.Chance(1, 10) ? r.Below(8) : r.Below(teams));
-        scene::Put32(setup + offsetof(GamePlayerSetup, party70), request);
-        scene::Put32(setup + offsetof(GamePlayerSetup, request74), r.Below(5));
-        scene::Put32(setup + offsetof(GamePlayerSetup, type), r.Below(3));
+        scene::Put32(setup + offsetof(DirkPlayer, party70), request);
+        scene::Put32(setup + offsetof(DirkPlayer, request74), r.Below(5));
+        scene::Put32(setup + offsetof(DirkPlayer, type), r.Below(3));
     }
 }
 
@@ -501,7 +501,7 @@ int Compare(test::Context& ctx, ResolveFn ours, int cases) {
         }
         bool seen[3] = {};
         for (const test::StubCall& call : a.stubs) {
-            seen[0] |= call.callee == kTakePlayer && call.self >> 24 != 0x57;  // an open slot taken
+            seen[0] |= call.callee == kTakePlayer && call.self >> 24 != 0x57;  // an open slot taken; noqa-style: an address byte
             seen[1] |= call.callee == kAddWaitingPlayer;
             seen[2] |= call.callee == kRequestSlotInfos;
         }
@@ -515,7 +515,7 @@ int Compare(test::Context& ctx, ResolveFn ours, int cases) {
 
 // Wrong: the newest request first (the stamps' order reversed).
 std::uint32_t __fastcall WrongResolve(GameSettings* self, void* edx) {
-    auto* setups = reinterpret_cast<GamePlayerSetup*>(static_cast<std::uintptr_t>(
+    auto* setups = reinterpret_cast<DirkPlayer*>(static_cast<std::uintptr_t>(
         reinterpret_cast<watcom::VectorBase*>(&self->player_setups)->data));
     std::uint32_t saved[6];
     for (std::uint32_t i = 0; i < 6; ++i) {

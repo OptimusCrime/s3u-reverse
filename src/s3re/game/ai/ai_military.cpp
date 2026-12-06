@@ -9,9 +9,10 @@
 //              the reset byte is cleared. The original wraps the call in
 //              catch (...) { DebugLog("Marcus: FOE ATTACK EXCEPTION!");
 //              throw; } (a C++ handler; VC6's catch (...) also catches
-//              structured exceptions): ours logs in an SEH filter and lets
-//              the exception go on (the original unwinds RunMilitary's
-//              frame before it logs; RunMilitary has no destructors). EAX =
+//              structured exceptions): ours through
+//              msvc6::CatchAllCleanUpRethrow (the inner frames unwind, then
+//              the log, then the same exception goes on; b2-part4, was an
+//              SEH filter). EAX =
 //              RunMilitary's (not used by CComputerPlayer).
 //   0x0058f990 AI::RunMilitary(world ECX, player EDX, queue, reset byte)
 //              fastcall, ret 8. With the reset byte: unless
@@ -88,6 +89,7 @@
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -671,19 +673,16 @@ std::uint32_t __fastcall AI_RunMilitary(CGameData* world, std::uint32_t player, 
 
 namespace {
 
-// T_ATTACK_AGENT::Run's catch (...): log, then let the exception go on.
-int LogFoeAttackException() {
-    using DebugLogFn = void(__cdecl*)(const char* text);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kAiFoeAttackException.c_str());
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
+// T_ATTACK_AGENT::Run's catch (...): log, then the exception goes on.
 std::uint32_t RunMilitaryGuarded(std::uint32_t queue, std::uint32_t reset) {
-    __try {
-        return reinterpret_cast<RunMilitaryFn>(kRunMilitary)(g_aiWorld, g_aiPlayerNumber, queue, reset);
-    } __except (LogFoeAttackException()) {
-        return 0;  // (not reached: the filter passes the exception on)
-    }
+    std::uint32_t result = 0;
+    msvc6::CatchAllCleanUpRethrow(
+        [&] { result = reinterpret_cast<RunMilitaryFn>(kRunMilitary)(g_aiWorld, g_aiPlayerNumber, queue, reset); },
+        [] {
+            using DebugLogFn = void(__cdecl*)(const char* text);
+            reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kAiFoeAttackException.c_str());
+        });
+    return result;
 }
 
 }  // namespace

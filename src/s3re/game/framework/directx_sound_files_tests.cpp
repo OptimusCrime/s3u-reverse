@@ -195,7 +195,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b, bool alloc
 
 // The count byte of a string buffer that survives (shared: 1..0xfd).
 std::uint32_t SurvivingCount(const char* buffer, std::uint8_t count) {
-    if (buffer == nullptr || count == 0 || count >= 0xfe) {
+    if (buffer == nullptr || count == 0 || count >= 0xfe) {  // noqa-style: string count byte markers
         return 0xffff;
     }
     return static_cast<std::uint8_t>(buffer[-1]);

@@ -14,7 +14,7 @@
 //     assigned by 0x5db590);
 //   only in net states 4 and 5, and in the lobby only when the group's
 //     HasField4 0x5da3a0;
-//   the row's player setup copied (GamePlayerSetup copy 0x49eaf0 of
+//   the row's player setup copied (DirkPlayer copy 0x49eaf0 of
 //     GameSettings::PlayerSetup 0x4351e0 (PlayerIdForRow 0x4916d0 (row));
 //     ~ 0x49ec80; state 3);
 //   the local player (GameSettings::LocalPlayerId 0x434cb0 == the setup's
@@ -74,12 +74,12 @@ constexpr std::uintptr_t kLockDestroy = 0x0060da20;       // Win32::CLock::~CLoc
 constexpr std::uintptr_t kGetStateGroup = 0x00452390;     // CLobbyManager::GetStateGroup
 constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;    // CGameLaunchDialog::PlayerIdForRow
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;       // GameSettings::PlayerSetup
-constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;         // GamePlayerSetup copy constructor
-constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // GamePlayerSetup::~GamePlayerSetup
+constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;         // DirkPlayer copy constructor
+constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;      // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;     // GameSettings::LocalPlayerId
 constexpr std::uintptr_t kSetupPlayerId = 0x0049f4d0;     // GetMemberDword10 (the setup's player id)
 constexpr std::uintptr_t kSetupType = 0x0049f350;         // GetMemberDword5C (the setup's player type)
-constexpr std::uintptr_t kSetupByte60 = 0x0049f4c0;       // GamePlayerSetup::Byte60
+constexpr std::uintptr_t kSetupByte60 = 0x0049f4c0;       // Dirk::CPlayer::Byte60
 constexpr std::uintptr_t kOption2A = 0x00435aa0;          // GameSettings::Option2A (a ladder game)
 constexpr std::uintptr_t kGoodsObjective = 0x00437460;    // GameSettings::GoodsObjective
 constexpr std::uintptr_t kSetPlayerType = 0x004347f0;     // GameSettings::SetPlayerType

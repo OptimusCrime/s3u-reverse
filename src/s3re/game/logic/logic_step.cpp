@@ -542,7 +542,7 @@ void __fastcall FakePush(MessageQueue* queue, void*, const std::uint8_t* bytes, 
 std::uint16_t g_wideText[0x100];
 WString* __fastcall FakeWiden(WString* out, const String* narrow) {
     std::uint32_t n = 0;
-    for (; narrow->ptr != nullptr && n < narrow->len && n + 1 < 0x100; ++n) {
+    for (; narrow->ptr != nullptr && n < narrow->len && n + 1 < 256; ++n) {
         g_wideText[n] = static_cast<std::uint8_t>(narrow->ptr[n]);
     }
     g_wideText[n] = 0;

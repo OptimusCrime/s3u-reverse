@@ -364,8 +364,8 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   large or collides with work in progress, add it to the backlog instead of
   skipping it. Prefer the original's real names where the binary gives
   them (RTTI class names such as `CGameData`, German log strings).
-- Constructors aren't named yet. `classes.json` lists the functions that
-  store each vtable (constructors, destructors, or code that inlined them).
+- Constructors are named `Class::Class` (`_copy`, `_id`, ... for
+  overloads); `classes.json` lists the functions that store each vtable.
 
 ## Workflow: reimplementing a function
 

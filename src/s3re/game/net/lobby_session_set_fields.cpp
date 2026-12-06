@@ -82,7 +82,7 @@ void AssignString(String* self, const String* x) {
     }
     if (n != 0 && n == x->len) {
         char* const text = msvc6::detail::CStr(x);
-        if (static_cast<std::uint8_t>(text[-1]) < 0xfe) {
+        if (static_cast<std::uint8_t>(text[-1]) < 0xfe) {  // noqa-style: string count byte markers
             msvc6::String_Tidy(self, nullptr, 1);
             char* const shared = msvc6::detail::CStr(x);
             self->ptr = shared;

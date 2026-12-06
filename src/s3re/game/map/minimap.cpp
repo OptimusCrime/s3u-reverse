@@ -219,7 +219,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
     U g = 0xc8;
     U b = 0x32;
     const std::uint8_t terrain = t.terrain;
-    if (terrain < 0x10) {
+    if (terrain < 0x10) {  // noqa-style: terrain values
         if ((t.flags & 0x80) != 0) {
             r = g = b = 0x82;
         } else {
@@ -228,19 +228,19 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
             b = 0xff;
         }
     } else if (mode != 1) {
-        if (terrain >= 0x30 && terrain <= 0x4f) {
+        if (terrain >= 0x30 && terrain <= 0x4f) {  // noqa-style: terrain values
             r = 0xff;
             g = 0xff;
             b = 0;
-        } else if (terrain >= 0x90 && terrain <= 0x9f) {
+        } else if (terrain >= 0x90 && terrain <= 0x9f) {  // noqa-style: terrain values
             r = 0xa0;
             g = 0x50;
             b = 0;
-        } else if (terrain >= 0x20 && terrain <= 0x2f) {
+        } else if (terrain >= 0x20 && terrain <= 0x2f) {  // noqa-style: terrain values
             r = g = b = 0x8c;
-        } else if (terrain >= 0x80 && terrain <= 0x8f) {
+        } else if (terrain >= 0x80 && terrain <= 0x8f) {  // noqa-style: terrain values
             r = g = b = 0xc8;
-        } else if (terrain >= 0x50 && terrain <= 0x5f) {
+        } else if (terrain >= 0x50 && terrain <= 0x5f) {  // noqa-style: terrain values
             r = 0x28;
             g = 0x78;
             b = 0xfa;

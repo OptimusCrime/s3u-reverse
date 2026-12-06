@@ -359,9 +359,9 @@ void CheatCampaignFromMapName(Run& run) {
             twoDigits(0x3c);
         }
         const auto mission = static_cast<std::uint32_t>(g_campaignMission.get());
-        if (mission >= 0x31 && mission <= 0x3c) {
+        if (mission >= 49 && mission <= 60) {
             AnnounceCampaign(run, texts::kCampaignAmazonsVsOthers, texts::kCampaignAmazonsVsOthersLog, 0x30);
-        } else if (mission >= 0x3d && mission <= 0x48) {
+        } else if (mission >= 61 && mission <= 72) {
             AnnounceCampaign(run, texts::kCampaignOthersVsAmazons, texts::kCampaignOthersVsAmazonsLog, 0x3c);
         }
     }

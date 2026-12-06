@@ -728,7 +728,7 @@ bool CompareOneSprite(test::Context& ctx, std::uint32_t rle, std::uint16_t width
     } else if (px + width >= clip.right) {
         blitter = Blitter::ClipRight;
     } else {
-        blitter = (brightness & ~7u) == 0xf8 ? Blitter::FullBright : Blitter::Shaded;
+        blitter = (brightness & ~7u) == 0xf8 ? Blitter::FullBright : Blitter::Shaded;  // noqa-style: brightness bits
     }
     const std::int32_t pitch = (kSurfaceWidth + 2 * static_cast<std::int32_t>(rng.Below(4))) * 2;
     SurfaceDesc desc{};

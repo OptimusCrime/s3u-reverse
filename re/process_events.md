@@ -117,7 +117,7 @@ F7 ends it, Shift+F8 wins the running campaign mission (g_gameOutcome =
 
 ## Clicks (events_panel.cpp, events_map.cpp)
 
-By position: above the minimap's bottom edge (g_layout730f34) and left
+By position: above the minimap's bottom edge (g_minimapBottom) and left
 of its diagonal: the minimap buttons (players menu, minimap colours,
 settlers, buildings) or a jump to the clicked minimap point. Elsewhere in
 the sidebar the panel in cells of g_uiCellSize (40 x 106): the menu tabs

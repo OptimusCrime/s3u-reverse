@@ -623,8 +623,25 @@ Through `g_aiWorld` / `g_aiMapWorld` (both the CGameData; R): map size
 records (active, team, start position), building records (owner, type,
 buildup, position, settings), pile and area records (`AI::AreaGoodsAmount`
 0x59dc10, `AI::CountBuildings` 0x59dac0, `AI::BuildingArea` 0x599610),
-settlers (to collect soldiers for attacks, 0x594080 family). A full list
-needs `tools/world_fields.py` over the AI range (TODO).
+settlers (to collect soldiers for attacks, 0x594080 family).
+
+The full list (b2-part5: `python tools/world_fields.py regions|fields NAME
+--range 0x54cbd0-0x59fcd0`; lower bounds, see the tool's limits) and
+the layout.h field each offset falls in. Every one is a named field
+(none of them reads an `unk` one):
+
+| Region | Fields read (offset: layout.h name) |
+|---|---|
+| scalars | +0x298 from 0x2d038 (the map size, +0x2d2d0) |
+| events / pendingEvents | the AI event ring's reader (1 function) |
+| tiles | +0 settler, +2 object_number, +6 terrain, +7 object, +8 owner, +0xa flags, +0x10 walk_region, +0x11 resources, +0x14 area |
+| areaHwm, areas | +0 player, +8 pile_list, +0xa piles_by_goods, +0x71 (a byte of requests_by_goods), +0x10c (in buildings_b), +0x12a settlers_by_type, +0x18a settings1, +0x23e..+0x240 settings_extra (lea) |
+| offsetTable | the ring offsets (14 functions) |
+| activeSettlers, activeSettlerCounts | +0 / +4 per player |
+| players | +0 active, +4 race, +0xc team, +0x10/+0x14 start, +0x24..+0x68 settler_lists, +0x80 soldier_strength, +0x8c mana, +0x94 spell_mana, +0xc4 population, +0xc8 population_limit, +0xd4 surplus_carriers |
+| piles | 2 functions |
+| settlerHwm, settlers | +0 owner, +1 art, +2 race, +3 health, +4/+6 x/y, +0xe job, +0x10 next |
+| buildingHwm, buildings | +0 owner, +2/+4 x/y, +6 art, +8 worker/garrison, +0xa/+0xc door, +0x18 request_flags, +0x19..+0x1b and +0x1f the kind bytes, +0x21 buildup, +0x30/+0x32 work_x/work_y |
 
 ## Plan for the next rounds (bottom-up)
 

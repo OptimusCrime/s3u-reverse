@@ -3,7 +3,7 @@
 // n, +0x10 (filled) = 0, +8 (data) = operator new(n * 2) when n is not 0
 // (the byte count wraps at 32 bits), else 0; when operator new fails the
 // capacity becomes 0. The derived vectors set their own vtable and fields
-// afterwards (e.g. GamePlayerSetup's vector at +0x38: length +0x14 = 0,
+// afterwards (e.g. DirkPlayer's vector at +0x38: length +0x14 = 0,
 // +0x18 = 5, vtable 0x657410). Layout as in ptr_vector.h.
 
 #include "game/vtables.h"

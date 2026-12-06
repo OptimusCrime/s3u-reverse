@@ -70,10 +70,7 @@ needs a decision.
   per EH state, in the original's order; `framework::ThrowWithMessage` /
   `ConstructThrownObject` in game/framework/exception_strings.h,
   `protocol::CheckFailed`, the scene kit's heap log to compare frees):
-  - constructors: the UI controls (CControl, CButton, CImageButton,
-    CTextButton, CAnimatedButton, CScreenGroup, CGroupControl, CScreen;
-    session 57), CLogicThread 0x53c5e0,
-    CTimer::CTimer (its CEvent block), CLobbyManager 0x4506c0 (EH map
+  - constructors: CLobbyManager 0x4506c0 (EH map
     0x637814), CCreatePlayerDialog 0x43bf90, CLogonStatusDialog 0x43a5a0
     (the shared data's lock would stay held), CLogonDialog 0x438d70,
     CCreateGroupDialog 0x43d9a0, CLobbyDialog 0x43e800, CDownloadDialog
@@ -83,11 +80,13 @@ needs a decision.
     CReparseError's block in CPlayerProtocol::ReceivedOpenConnection
     0x605e90 (ours also destroys the message string just before the throw,
     the original while unwinding);
-  - locals: CLogicThread::OnStart (player setup, lobby group, name
-    strings), CConsoleThread::OnStart 0x40b3f0 and EnterMenus 0x405450,
-    the VERIFY location strings of the ThrowLastError users (CTimer,
-    CCDAudio::CreateCallbackWindow, DetachModule, CMessageQueue::
-    ProcessMessage, the main window's button handlers), GetSelectedStrings
+  - locals: CLogicThread::OnStart 0x53c9e0 (11 EH states: the player
+    setup, three new'd blocks, the lobby group, name strings),
+    CConsoleThread::OnStart 0x40b3f0 (25 states, all strings) and
+    EnterMenus 0x405450 (3 states: the new'd 0x2dc / 0x170 / 0xfc blocks
+    freed if their constructor throws), CTextButton's text-id constructor's
+    last state (a temporary inside the text assignment, only on a failed
+    allocation), GetSelectedStrings
     0x457790 and MergeGroupLists 0x4570f0, GetLobbyServerNames 0x5dccb0,
     CSocketAddress 0x5eca70 / GetText 0x5ecee0, AcknowledgeMessageIds
     0x609420, GetUsableConnections 0x46fca0, ReportSilentPlayers 0x46de70,
@@ -117,6 +116,17 @@ needs a decision.
     The rest of `grep -rn "return EXCEPTION_CONTINUE_SEARCH" src/s3re`
     are catch clauses (next item) or log-and-pass filters; check new code
     for the pattern.
+  Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
+  CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
+  CGroupControl, CScreen, CStaticText's text-id constructor;
+  `framework::UndoOnUnwind` per EH state, the UiControls tests throw from
+  a stub in one case in four), CLogicThread 0x53c5e0 (all 7 states, test
+  CLogicThread_Construct*), CTimer::CTimer's CEvent block and location,
+  the VERIFY location strings of the ThrowLastError users
+  (`framework::DestroyedOnUnwind`: CTimer, CMessageQueue::ProcessMessage,
+  CCDAudio::CreateCallbackWindow, DetachModule, CRegistryKey, the main
+  window's handlers and cursor, CoInitialize's check, CInternetHandle's
+  server answer; the throwers that pass a zero string need nothing).
   Done (b1-part5, 2026-12-06): ThrowIfDDFailed / ThrowIfDPFailed, the
   framework throwers (ThrowOutOfMemory, ThrowWin32Error, ThrowHResult,
   ThrowTimeout, ThrowMMError, ThrowMCIError, ThrowAssertmentFailed), the
@@ -134,25 +144,27 @@ needs a decision.
   search phase, before the frames inside the try block are unwound (in
   the original after them, then the rethrow); the exception itself goes
   on unchanged. Not observable where the frames inside have nothing to
-  unwind (since b1-part5 mirrors the throwers' unwinding, any frame that
-  calls a thrower has something to unwind; check each with its test):
-  CVScrollBar::Draw 0x41e580 and CDialog::FillBackground 0x427b80
-  (unlock), CDrawThread::OnStart (the "DRAW: Error during Init %s" log,
-  the DirectDraw code test; MSVC 6's catch (...) also takes structured
-  exceptions, ours logs those the same way), CCDAudio::Init 0x615520
-  (Close), CNetSession::OnDeletePlayer 0x470980 (its log),
-  CLMMessageBlock::GetMessages 0x601810 (its dump), the DirectX surface
-  copies and the draw thread (directx_surface_copy.cpp,
-  directx_draw_thread.cpp), CLogonStatusDialog::OnPoll's `throw;` for
-  unhandled codes. lobby_frames.h `Cleanups` models a
+  unwind. Left: lobby_frames.h `Cleanups` models a
   `catch (...) { Leave(); throw; }` as an unwind entry: if that entry
   itself threw, the older entries would not run (only if
-  LeaveCriticalSection threw, which it cannot). The fix:
-  `msvc6::CatchAllCleanUpRethrow` (msvc6/catch_match.h: the filter saves
-  the record and moves the thrown object, the handler cleans up after the
-  inner frames unwound and raises it again); used so far by CDrawer::
-  InitSurfaces 0x42e430 (b1-part5: its test caught the order once the
-  throwers unwound).
+  LeaveCriticalSection threw, which it cannot); the CWin32 bag's waits
+  (`__finally`, listed above). The fix: `msvc6::CatchAllCleanUpRethrow`
+  (msvc6/catch_match.h: the filter saves the record and moves the thrown
+  object, the handler cleans up after the inner frames unwound and raises
+  it again), or for typed clauses a matching filter with
+  `msvc6::SaveForRethrow` and `msvc6::Rethrow` in the handler.
+  Done (b2-part4, 2026-12-06): CVScrollBar::Draw 0x41e580 and
+  CDialog::FillBackground 0x427b80 (unlock; the test now reaches the draw
+  path and catches a filter-order wrong), CDrawThread::OnStart (its logs,
+  deletes and rethrow in the handler; wrongs that log first are caught),
+  CGameDrawThread::OnStart, the DirectX surface copies' unlocks,
+  CCDAudio::Init 0x615520 (Close), CDrawer::DoFlip, SetMouseCursor's cursor
+  draw, CSoundData::GetEffect, T_ATTACK_AGENT::Run, CNetSession::
+  OnDeletePlayer 0x470980, CLMMessageBlock::GetMessages 0x601810 (its
+  dump), ~TextStueck (credits), CLogonStatusDialog::OnPoll's `throw;` for
+  unhandled codes; the tests throw through a `__finally` marker
+  (test/unwind_marker.h) so the order against inner frames is compared.
+  Earlier: CDrawer::InitSurfaces 0x42e430 (b1-part5).
 
 ## Accepted differences by rule
 
@@ -345,5 +357,5 @@ needs a decision.
   (0x4700e0 GetConnectionSettings + flags, 0x471510 session flags),
   Menus::CNetThread's session and FTP handling, the running-session vector
   (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
-  MSVC 6 strings), GamePlayerSetup's wstring members (0x49f620,
+  MSVC 6 strings), Dirk::CPlayer's wstring members (0x49f620,
   0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.

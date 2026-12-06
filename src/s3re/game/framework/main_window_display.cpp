@@ -83,8 +83,12 @@ using DebugLogFn = void(__cdecl*)(const char* format, ...);
 void ThrowCursorVerify(std::uint32_t line, const String* location,
                        const char* expression = texts::kVerifyCursorNotNull.c_str()) {
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kMainWindowFile.c_str(), line, error,
-                                                          location);
+    // The location is destroyed while the exception unwinds (its EH state in
+    // the original, b2-part4).
+    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kMainWindowFile.c_str(), line, error,
+                                                              location);
+    });
 }
 
 // Line 144's location: _Tidy + assign(text, n), the copy constructor

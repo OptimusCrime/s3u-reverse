@@ -1,6 +1,6 @@
 // LobbyClient::priv::CLobbySession::Logout (0x005c5e80) (Dirk\
-// lobbyclient.cpp; layout lobby::LobbySession in lobby_client_layout.h plus
-// the fields below; lobbyclient-r17). thiscall, no arguments.
+// lobbyclient.cpp; layout lobby::LobbySession in lobby_client_layout.h;
+// lobbyclient-r17). thiscall, no arguments.
 //
 // IsConnectionLost (0x5cb7d0, AL): EAX its own, nothing else. Otherwise the
 // session's critical section entered (0x60d670 on +0x4c); in a try block
@@ -133,6 +133,7 @@
 namespace s3re::game {
 
 using lobby::LobbySession;
+using lobby::VectorOf;
 
 using LogoutFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using TextMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, std::uint32_t text,
@@ -188,38 +189,6 @@ struct GroupEntryValue {
     std::uint32_t a44;           // +0x44
 };
 static_assert(sizeof(GroupEntryValue) == 0x48);
-
-// The session's fields Logout resets that lobby::LobbySession does not name
-// yet (the same object; +0x1a4 lies inside LobbySession::statusList's span).
-#pragma pack(push, 1)
-struct LogoutFields {
-    std::uint8_t unk000[0x7d];
-    std::uint8_t logonRunning;         // +0x7d set while Logon (0x5c5c10) opens the servers
-    std::uint8_t unk07e[0x5e];
-    watcom::VectorBase vectorDc;       // +0xdc (resize 0x5df470)
-    watcom::VectorBase addressesF8;    // +0xf8 Lobby::CSocketAddress (bare resize 0x5deca0)
-    std::uint8_t unk114;               // +0x114
-    std::uint8_t flag115;              // +0x115
-    std::uint8_t unk116[2];            // +0x116
-    std::uint32_t state118;            // +0x118 2 after a logout
-    watcom::VectorBase groups;         // +0x11c WCValSortedVector<CGroup> (0x11c-byte elements)
-    watcom::VectorBase privateChats;   // +0x138
-    watcom::VectorBase chatMessages;   // +0x154 WCValOrderedVector<CChatMessage> (0x20-byte elements)
-    std::uint8_t unk170[0x34];         // +0x170
-    std::uint32_t unk1a4;              // +0x1a4 -1 after a logout
-    msvc6::String name1a8;             // +0x1a8
-    watcom::VectorBase strings1b8;     // +0x1b8 WCValVector<String>
-};
-#pragma pack(pop)
-static_assert(offsetof(LogoutFields, logonRunning) == 0x7d);
-static_assert(offsetof(LogoutFields, vectorDc) == 0xdc);
-static_assert(offsetof(LogoutFields, flag115) == 0x115);
-static_assert(offsetof(LogoutFields, state118) == 0x118);
-static_assert(offsetof(LogoutFields, groups) == 0x11c);
-static_assert(offsetof(LogoutFields, chatMessages) == 0x154);
-static_assert(offsetof(LogoutFields, unk1a4) == 0x1a4);
-static_assert(offsetof(LogoutFields, name1a8) == 0x1a8);
-static_assert(offsetof(LogoutFields, strings1b8) == 0x1b8);
 
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost (AL)
 constexpr std::uintptr_t kSectionEnter = 0x0060d670;      // Win32::CCriticalSection::Enter
@@ -373,28 +342,27 @@ void ClearInline(watcom::VectorBase* vector, std::uint32_t elementBytes) {
 }
 
 void LogoutUnderSection(LobbySession* session) {
-    auto* const fields = reinterpret_cast<LogoutFields*>(session);
     if (session->connectionArg != 0) {
         SendLogout(session);
     }
-    fields->state118 = kStateLoggedOut;
-    fields->flag115 = 0;
+    session->logonRetval = kStateLoggedOut;
+    session->lobbyServer = 0;
     session->connectionArg = 0;
-    fields->unk1a4 = kNoValue;
-    ClearName(&fields->name1a8, 0);
-    Call(kStringVectorResize, Address(&fields->strings1b8), 0);
-    fields->strings1b8.length = 0;
+    session->textId = kNoValue;
+    ClearName(&session->text, 0);
+    Call(kStringVectorResize, Address(VectorOf(session->textArguments)), 0);
+    VectorOf(session->textArguments)->length = 0;
     session->connectionLost = 0;
     if (session->ownPlayer != 0) {
         CallSlot0(session->ownPlayer, kDeleteFlag);
     }
     session->ownPlayer = 0;
-    Call(kVectorDcResize, Address(&fields->vectorDc), 0);
-    fields->vectorDc.length = 0;
-    Call(kAddressesResize, Address(&fields->addressesF8), 0);
-    fields->addressesF8.length = 0;
-    ClearInline(&fields->groups, kGroupBytes);
-    ClearInline(&fields->chatMessages, kChatMessageBytes);
+    Call(kVectorDcResize, Address(VectorOf(session->serverData)), 0);
+    VectorOf(session->serverData)->length = 0;
+    Call(kAddressesResize, Address(VectorOf(session->serverAddresses)), 0);
+    VectorOf(session->serverAddresses)->length = 0;
+    ClearInline(VectorOf(session->groups11c), kGroupBytes);
+    ClearInline(VectorOf(session->chatMessages), kChatMessageBytes);
 }
 
 }  // namespace
@@ -459,24 +427,23 @@ void AssignStrings(watcom::VectorBase* target, const watcom::VectorBase* source)
 
 std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, std::uint32_t text,
                                  std::uint32_t arguments) {
-    auto* const fields = reinterpret_cast<LogoutFields*>(session);
     const std::uint8_t allocator = static_cast<std::uint8_t>(id >> 24);
-    if (fields->unk1a4 != id) {
-        ClearName(&fields->name1a8, allocator);
-        ResetStrings(&fields->strings1b8);
-        fields->unk1a4 = id;
+    if (session->textId != id) {
+        ClearName(&session->text, allocator);
+        ResetStrings(VectorOf(session->textArguments));
+        session->textId = id;
         RequestText(session, id);
     }
     const char* const empty = EmptyText();
-    if (Call(kStringCompareChars, Address(&fields->name1a8), 0, fields->name1a8.len, Address(empty),
+    if (Call(kStringCompareChars, Address(&session->text), 0, session->text.len, Address(empty),
              static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
         return 0;
     }
-    Call(kStringAssignSubstr, text, Address(&fields->name1a8), 0, msvc6::detail::Npos());
-    AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), &fields->strings1b8);
-    ClearName(&fields->name1a8, allocator);
-    ResetStrings(&fields->strings1b8);
-    fields->unk1a4 = kNoValue;
+    Call(kStringAssignSubstr, text, Address(&session->text), 0, msvc6::detail::Npos());
+    AssignStrings(static_cast<watcom::VectorBase*>(AsPointer(arguments)), VectorOf(session->textArguments));
+    ClearName(&session->text, allocator);
+    ResetStrings(VectorOf(session->textArguments));
+    session->textId = kNoValue;
     return 1;
 }
 
@@ -841,17 +808,16 @@ void SendLogon(LobbySession* session, std::uint32_t sender, const std::uint32_t*
 }
 
 void LogonUnderSection(LobbySession* session, std::uint32_t addresses, const std::uint32_t* a) {
-    auto* const fields = reinterpret_cast<LogoutFields*>(session);
-    fields->flag115 = 1;
-    if (fields->state118 != kStateLoggedOut) {
+    session->lobbyServer = 1;
+    if (session->logonRetval != kStateLoggedOut) {
         return;
     }
-    fields->state118 = kStateLogonStarted;
-    if (fields->logonRunning != 0) {
+    session->logonRetval = kStateLogonStarted;
+    if (session->protocolPending != 0) {
         return;
     }
-    fields->logonRunning = 1;
-    watcom::VectorBase* const list = &fields->addressesF8;
+    session->protocolPending = 1;
+    watcom::VectorBase* const list = VectorOf(session->serverAddresses);
     if (Address(list) != addresses) {  // operator= inlined
         if (Call(kAddressesResize, Address(list), 0) != 0 && list->length > 0) {
             list->length = 0;
@@ -879,7 +845,6 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(void* self, void* /*edx
                                                         std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                         std::uint32_t a5) {
     auto* const session = static_cast<LobbySession*>(self);
-    auto* const fields = reinterpret_cast<LogoutFields*>(session);
     if ((Call(kIsConnectionLost, Address(session)) & 0xFF) != 0) {
         return kConnectionLostResult;
     }
@@ -892,11 +857,11 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_Logon(void* self, void* /*edx
             Call(kSectionLeave, session->lock);
         }
     }
-    if (fields->state118 != kStateLogonStarted) {
-        fields->logonRunning = 0;
+    if (session->logonRetval != kStateLogonStarted) {
+        session->protocolPending = 0;
     }
     Call(kSectionLeave, session->lock);
-    return fields->state118;
+    return session->logonRetval;
 }
 
 // ---------------------------------------------------------------------------
@@ -1127,17 +1092,16 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         }
         std::memcpy(initial.data() + kPlayerAt, &vtable, 4);
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
-        auto* const fields = reinterpret_cast<LogoutFields*>(initial.data());
         session->ownPlayer = rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kPlayerAt);
         session->connectionArg = rng.Chance(1, 4) ? 0 : rng.Next32();
-        PutVector(rng, &fields->groups, kGroupsAt);
-        PutVector(rng, &fields->chatMessages, kMessagesAt);
+        PutVector(rng, VectorOf(session->groups11c), kGroupsAt);
+        PutVector(rng, VectorOf(session->chatMessages), kMessagesAt);
         const std::uint32_t lost = rng.Chance(1, 5) ? (rng.Next32() | 1) : (rng.Next32() & 0xFFFFFF00u);
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(24) : 0;
-        const std::uint32_t id = rng.Chance(1, 3) ? fields->unk1a4 : rng.Next32();
-        const std::size_t sameAs = op == Op::Logon ? offsetof(LogoutFields, addressesF8) : offsetof(LogoutFields, strings1b8);
+        const std::uint32_t id = rng.Chance(1, 3) ? session->textId : rng.Next32();
+        const std::size_t sameAs = op == Op::Logon ? offsetof(LobbySession, serverAddresses) : offsetof(LobbySession, textArguments);
         const std::uint32_t arguments = rng.Chance(1, 6) ? test::scene::SceneAt(sameAs)
                                                          : test::scene::SceneAt(kArgumentsAt);
         for (std::uint32_t& arg : g_args) {
@@ -1146,12 +1110,12 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         g_args[3] = rng.Chance(1, 2) ? (g_args[3] | kFlagSizedBlock) : (g_args[3] & ~kFlagSizedBlock);
         g_args[6] = test::scene::SceneAt(kGuidAt);
         if (op == Op::Logon) {
-            fields->state118 = rng.Chance(2, 3) ? kStateLoggedOut : rng.Below(5);
-            fields->logonRunning = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
-            fields->addressesF8.vtable = vtable;
-            fields->addressesF8.data = test::scene::SceneAt(kAddressesAt);
-            fields->addressesF8.length = rng.Below(5);
-            fields->addressesF8.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
+            session->logonRetval = rng.Chance(2, 3) ? kStateLoggedOut : rng.Below(5);
+            session->protocolPending = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
+            VectorOf(session->serverAddresses)->vtable = vtable;
+            VectorOf(session->serverAddresses)->data = test::scene::SceneAt(kAddressesAt);
+            VectorOf(session->serverAddresses)->length = rng.Below(5);
+            VectorOf(session->serverAddresses)->capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         }
         auto run = [&](void* fn) {
             g_calls = 0;
@@ -1181,10 +1145,10 @@ std::uint32_t __fastcall WrongLogout(void* self, void* edx) {
 // Wrong: the arguments' length always copied.
 std::uint32_t __fastcall WrongGetText(void* self, void* edx, std::uint32_t id, std::uint32_t text,
                                       std::uint32_t arguments) {
-    auto* const fields = static_cast<LogoutFields*>(self);
-    const std::uint32_t length = fields->strings1b8.length;
+    auto* const session = static_cast<LobbySession*>(self);
+    const std::uint32_t length = VectorOf(session->textArguments)->length;
     const std::uint32_t eax = LobbyClient_CLobbySession_GetTextMessage(self, edx, id, text, arguments);
-    if ((eax & 0xFF) != 0 && arguments != Address(&fields->strings1b8)) {
+    if ((eax & 0xFF) != 0 && arguments != Address(VectorOf(session->textArguments))) {
         static_cast<watcom::VectorBase*>(AsPointer(arguments))->length = length;
     }
     return eax;
@@ -1220,11 +1184,11 @@ std::uint32_t __fastcall WrongSendDatagram(void* self, void* edx, std::uint32_t 
 // Wrong: the logon flag kept when the state is not 3.
 std::uint32_t __fastcall WrongLogon(void* self, void* edx, std::uint32_t addresses, std::uint32_t a2, std::uint32_t a3,
                                     std::uint32_t a4, std::uint32_t a5) {
-    auto* const fields = static_cast<LogoutFields*>(self);
-    const std::uint8_t running = fields->logonRunning;
+    auto* const session = static_cast<LobbySession*>(self);
+    const std::uint8_t running = session->protocolPending;
     const std::uint32_t eax = LobbyClient_CLobbySession_Logon(self, edx, addresses, a2, a3, a4, a5);
     if (eax != kStateLogonStarted && eax != kConnectionLostResult) {
-        fields->logonRunning = running;
+        session->protocolPending = running;
     }
     return eax;
 }

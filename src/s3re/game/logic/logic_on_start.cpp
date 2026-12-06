@@ -47,7 +47,7 @@
 // The lobby block (0x53d0af..0x53d3fd), for each human player while a
 // lobby is set and online: the lobby client's group (0x452390, a local
 // LobbyClient::CGroup), the player's lobby flag (+0x235) set, the group's
-// members searched for the player's name (GamePlayerSetup's name at +0x18
+// members searched for the player's name (DirkPlayer's name at +0x18
 // against each member's name, through the inlined Watcom operator[] that
 // clamps the index and grows an empty vector to one entry), the found
 // member's lobby id into the world (+0x1195d7c), GameSettings::Option2A
@@ -85,9 +85,9 @@ using msvc6::WString;
 
 // --- callees -------------------------------------------------------------
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;     // DirectX::CGameThread::OnStart
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;        // GamePlayerSetup::GamePlayerSetup
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;         // GamePlayerSetup::~GamePlayerSetup
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;           // GamePlayerSetup::operator=
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;        // Dirk::CPlayer::CPlayer
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;         // Dirk::CPlayer::~CPlayer
+constexpr std::uintptr_t kSetupAssign = 0x0049edf0;           // Dirk::CPlayer::operator=
 constexpr std::uintptr_t kSetupType = 0x0049f350;             // +0x5c
 constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;            // +0x10
 constexpr std::uintptr_t kSetupRace = 0x0049f510;             // +0x64
@@ -177,7 +177,7 @@ constexpr std::uint32_t kMemberBytes = 0x54;
 constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kWholeString = 0xffffffffu;
 
-// The setup's player types (GamePlayerSetup +0x5c) and the world's
+// The setup's player types (DirkPlayer +0x5c) and the world's
 // Player::active they give.
 constexpr std::uint32_t kSetupHuman = 1;
 constexpr std::uint32_t kSetupComputer = 2;
@@ -262,7 +262,7 @@ void ShowWideText(CLogicThread* self, const GameText& text) {
 
 // "LOGIC: Reading Player %i, %i, %i, %i" (index, type, party, race): the
 // getters are called race first, as the original pushes them.
-void LogReadingPlayer(const GamePlayerSetup* setup, std::uint32_t i) {
+void LogReadingPlayer(const DirkPlayer* setup, std::uint32_t i) {
     const std::uint32_t race = Call(kSetupRace, setup);
     const std::uint32_t party = Call(kSetupParty, setup);
     const std::uint32_t type = Call(kSetupType, setup);
@@ -270,7 +270,7 @@ void LogReadingPlayer(const GamePlayerSetup* setup, std::uint32_t i) {
 }
 
 // Player::active from the setup's type (1 and 3: human, 2: computer).
-void SetPlayerKind(CGameData* world, const GamePlayerSetup* setup, std::uint32_t i) {
+void SetPlayerKind(CGameData* world, const DirkPlayer* setup, std::uint32_t i) {
     const std::uint32_t type = Call(kSetupType, setup);
     if (type == kSetupHuman || Call(kSetupType, setup) == kSetupHuman3) {
         PlayerOf(world, i).active = kActiveHuman;
@@ -354,7 +354,7 @@ void CreateWorld(CLogicThread* self) {
 }
 
 // 3a. 0x53cba1..0x53cdf4: a savegame.
-void StartFromSavegame(CLogicThread* self, GamePlayerSetup* setup) {
+void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
     Call(kLoadSaveGame, self, Call(kSettingsMapFile, Settings()));
     self->tick = g_gameTick.get();
     const std::uint32_t tickAgain = g_gameTick.get();  // (read again, as the original does)
@@ -389,7 +389,7 @@ void StartFromSavegame(CLogicThread* self, GamePlayerSetup* setup) {
 }
 
 // 3b, 0x53cf6e..0x53cfee: a player's race; 0xff draws one.
-std::int32_t ChooseRace(CLogicThread* self, const GamePlayerSetup* setup) {
+std::int32_t ChooseRace(CLogicThread* self, const DirkPlayer* setup) {
     if (Call(kSetupRace, setup) != kRandomRace) {
         return static_cast<std::int32_t>(Call(kSetupRace, setup));
     }
@@ -402,7 +402,7 @@ std::int32_t ChooseRace(CLogicThread* self, const GamePlayerSetup* setup) {
 }
 
 // 3b, 0x53ce77..0x53d07a: the players of a map.
-void ReadMapPlayers(CLogicThread* self, GamePlayerSetup* setup, std::uint32_t* slotToPlayer) {
+void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotToPlayer) {
     for (std::uint32_t i = 0; i < Call(kSettingsPlayerCount, Settings()); ++i) {
         Call(kSetupAssign, setup, Call(kSettingsPlayerSetup, Settings(), i));
         LogReadingPlayer(setup, i);
@@ -489,7 +489,7 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     if (members()->count > 0) {
         for (;;) {
             String name;
-            const GamePlayerSetup* setup = P<GamePlayerSetup>(Call(kSettingsPlayerSetup, Settings(), i));
+            const DirkPlayer* setup = P<DirkPlayer>(Call(kSettingsPlayerSetup, Settings(), i));
             const String* playerName = P<String>(Call(kSetupName, setup, U(&name)));
             std::uint8_t* member = MemberAt(members(), found);
             String memberName;
@@ -519,7 +519,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
     for (std::uint32_t i = 0; i < layout::kPlayers; ++i) {
         ReadLobbyId(self, i);
         String name;
-        const GamePlayerSetup* setup = P<GamePlayerSetup>(Call(kSettingsPlayerSetup, Settings(), i));
+        const DirkPlayer* setup = P<DirkPlayer>(Call(kSettingsPlayerSetup, Settings(), i));
         Call(kSetupName, setup, U(&name));
         GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
         framework::EraseAndFree(&name);
@@ -533,7 +533,7 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
 }
 
 // 3b. 0x53cdf9..0x53d5da: a map.
-void StartFromMap(CLogicThread* self, GamePlayerSetup* setup, void* mapFile, std::uint32_t* slotToPlayer) {
+void StartFromMap(CLogicThread* self, DirkPlayer* setup, void* mapFile, std::uint32_t* slotToPlayer) {
     const auto* chunk = P<const std::uint8_t>(Call(kGetChunk, mapFile, kRandomMapChunk, 0));
     if (chunk != nullptr) {
         struct RandomMapChunk {
@@ -697,7 +697,7 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 // savegame, random map or map chosen in the menus, sets up the players and
 // computer players, starts the 64 ms tick timer and the music.
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
-    GamePlayerSetup setup;
+    DirkPlayer setup;
     Call(kSetupConstruct, &setup);
     ResetGameState(self);
     std::uint32_t slotToPlayer[kStartSlots];

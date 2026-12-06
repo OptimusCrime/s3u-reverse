@@ -199,8 +199,10 @@ void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, st
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
         const std::uint32_t error = g_importGetLastError.get()();
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyClientToScreen.c_str(),
-                                                              texts::kMainWindowFile.c_str(), line, error, &location);
+        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
+            reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyClientToScreen.c_str(),
+                                                                  texts::kMainWindowFile.c_str(), line, error, &location);
+        });
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     message.x = static_cast<std::int16_t>(point.x);
@@ -233,8 +235,12 @@ void MoveSoftwareCursor(CSiedlerMainWindowFields* self, std::uint32_t hwnd, std:
 // A failed VERIFY: ThrowWin32Error with GetLastError() and the location.
 void ThrowVerify(const GameText& expression, std::uint32_t line, const String* location) {
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kMainWindowFile.c_str(), line,
-                                                          error, location);
+    // The location is destroyed while the exception unwinds (its EH state in
+    // the original, b2-part4).
+    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kMainWindowFile.c_str(),
+                                                              line, error, location);
+    });
 }
 
 // The ClipCursor VERIFY's location: string(text) through _Tidy + assign(text,

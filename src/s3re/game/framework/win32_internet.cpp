@@ -198,8 +198,12 @@ std::uint32_t NotLoaded() {
     return 0;
 }
 
+// The location is destroyed while the exception unwinds (its EH state in
+// the original, b2-part4).
 void Throw(const char* expression, std::uint32_t line, std::uint32_t error, const String* location) {
-    Code<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kInternetFile.c_str(), line, error, location);
+    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
+        Code<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kInternetFile.c_str(), line, error, location);
+    });
 }
 
 // A failed check: ThrowWin32Error(expression, line, GetLastError(), "").

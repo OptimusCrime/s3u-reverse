@@ -2,7 +2,7 @@
 // unit; layout in game_teams.cpp / game_settings_layout.h: the ids of the
 // team's player setups at +0x08, a WCValSortedVector<int>, and the players
 // waiting for a slot at +0x24, a WCValOrderedVector<Dirk::CPlayer> of
-// 0xcc-byte GamePlayerSetup elements). wip/dialog-r12. All thiscall. A
+// 0xcc-byte DirkPlayer elements). wip/dialog-r12. All thiscall. A
 // setup's type (+0x5c, the folded getter 0x49f350): 0 human (a free slot
 // for a waiting player), 1 the local player, 2 computer. The setups are
 // looked up with GameSettings::PlayerSetup 0x4351e0 on the game settings
@@ -52,13 +52,13 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, CallAt, InlineIndex, InlineIndexNewBlock, the vector offsets
 
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;        // GameSettings::PlayerSetup (ours)
-constexpr std::uintptr_t kSetupType = 0x0049f350;          // GamePlayerSetup's type getter (folded, ours)
+constexpr std::uintptr_t kSetupType = 0x0049f350;          // DirkPlayer's type getter (folded, ours)
 constexpr std::uintptr_t kIdVectorResize = 0x00429a00;     // watcom::PtrVector::resize (ours)
 constexpr std::uintptr_t kIdVectorResize2 = 0x00437fe0;    // watcom::PtrVector::resize_437fe0 (ours)
 constexpr std::uintptr_t kPlayerVectorResizeClamp = 0x00438070;  // WCValOrderedVector<CPlayer>::resize_clamp_length (ours)
 constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;  // WCValOrderedVector<CPlayer>::resize (ours)
 constexpr std::uintptr_t kPlayerVectorInsertAt = 0x004379e0;  // WCValOrderedVector<CPlayer>::insertAt (ours)
-constexpr std::uintptr_t kSetupTakePlayer = 0x0049ff00;    // GamePlayerSetup::TakePlayer (r18-part5)
+constexpr std::uintptr_t kSetupTakePlayer = 0x0049ff00;    // Dirk::CPlayer::TakePlayer (r18-part5)
 
 constexpr std::uint32_t kPlayerBytes = 0xcc;
 constexpr std::int32_t kNoMaximum = -1;

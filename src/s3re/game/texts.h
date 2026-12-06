@@ -122,7 +122,7 @@ inline constexpr GameText kMultiplayerSaveName{0x6a66c4};     // "Multi	emp.mps"
 inline constexpr GameText kSavingLocalPlayerId{0x6995bc};     // "CFG: Saving local player id %i"
 // CGameData::ChooseNewGameObjectives (0x4ffbc0)
 inline constexpr GameText kNgoTimeoutNew{0x6a5f38};  // "*** NGO TimeOut: %u min (new) ***"
-// GamePlayerSetup::LogSlot (0x4a01c0)
+// Dirk::CPlayer::LogSlot (0x4a01c0)
 inline constexpr GameText kSlotLog{0x69f974};  // "SLOT: Ids: %i %x Version: %i Team: %i Type: %i Nation: %i Clan: %i %s"
 inline constexpr GameText kProtocolFile{0x7a34fc};      // "E:\Siedler3\Dirk\protocol.cpp"
 inline constexpr GameText kNewDataName{0x7a3570};       // "lpNewData"

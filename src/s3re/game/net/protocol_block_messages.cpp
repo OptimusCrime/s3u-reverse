@@ -24,9 +24,9 @@
 // der Nachricht", for each collected message "LOB: Message %i Size %i" (id,
 // size; the element is looked up twice through the index check 0x60a390),
 // "LOB: Nun folgt ein Dump der Nachricht", for each byte of the block "DUMP:
-// %i %x" (index, CheckedAt), then rethrow. Ours: an SEH filter that logs the
-// same and lets the exception pass (it runs before the unwinding of the
-// loop's temporary; the logs do not depend on it). The original's unwinding
+// %i %x" (index, CheckedAt), then rethrow. Ours: msvc6::CatchAllCleanUpRethrow
+// (the loop's temporary is destroyed first, then the logs, then the same
+// exception goes on; b2-part4, was an SEH filter). The original's unwinding
 // (FuncInfo 0x68c5e0) destroys the temporary message (0x602190), a result
 // whose construction had begun (0x60a630), the local message (0x602190) and
 // the local vector (0x609940); ours does the same with __finally blocks.
@@ -43,6 +43,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -106,7 +107,7 @@ std::uint32_t BlockCheckedAt(void* block, std::uint32_t index) {
 
 // The catch(...) block's log: the messages collected so far, then a dump of
 // the block's bytes.
-int DumpAndPass(void* block, VectorBase* list) {
+void DumpMessages(void* block, VectorBase* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = reinterpret_cast<Fn1>(kVectorIndexCheck)(list, nullptr, i);
@@ -122,8 +123,8 @@ int DumpAndPass(void* block, VectorBase* list) {
         const std::uint32_t byte = *static_cast<const std::uint8_t*>(Ptr(BlockCheckedAt(block, i)));
         GameDebugLog(texts::kLobDumpByte, i, byte);
     }
-    return EXCEPTION_CONTINUE_SEARCH;
 }
+
 
 // One step of the loop: the message at pos into `message`; collected unless
 // it is a CLMMessageId. Returns the new position.
@@ -151,6 +152,18 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     return pos;
 }
 
+// The loop inside try { } catch (...) { dump; throw; }.
+void TakeMessages(void* block, CLMGeneric* message, VectorBase* list) {
+    msvc6::CatchAllCleanUpRethrow(
+        [&] {
+            std::uint32_t pos = 0;
+            while (pos < BlockSize(block)) {
+                pos = TakeMessage(block, message, list, pos);
+            }
+        },
+        [&] { DumpMessages(block, list); });
+}
+
 }  // namespace
 
 using GetMessagesFn = VectorBase*(__fastcall*)(void* self, void* edx, VectorBase* result);
@@ -168,13 +181,7 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(void* self, void* /*edx
     reinterpret_cast<Fn0>(kGenericEmpty)(&message, nullptr);
     list.unk04 = kOrderedTag;
     __try {
-        __try {
-            std::uint32_t pos = 0;
-            while (pos < BlockSize(block)) {
-                pos = TakeMessage(block, &message, &list, pos);
-            }
-        } __except (DumpAndPass(block, &list)) {
-        }
+        TakeMessages(block, &message, &list);
         resultBegun = true;
         reinterpret_cast<Fn2>(kVectorConstruct)(result, nullptr, 0, 0);
         result->vtable = vtables::kWCValOrderedVector_CLMGeneric;

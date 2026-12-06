@@ -20,7 +20,7 @@ Rules:
       another batch is converting, list it in KNOWN_NARROWING below. Enums
       of 32 bits are skipped (nothing of ours is wider).
 
-  hex-compare  (report only)
+  hex-compare  (enforced since 2026-12-06, at 0 hits; wip/b2-part5)
       a hex literal compared with `==`, `!=`, `<`, `<=`, `>`, `>=` or used
       as a `case` label. Decimal is the default for values; hex stays for
       masks, marker words and nibble-coded bytes (coding_style.md section 4),
@@ -37,13 +37,11 @@ Rules:
       (`== SettlerJob::...`, `Value(...)`). `case` labels with a number
       inside a switch on such a value are reported too.
 
-hex-compare is not part of `inventory.py check` while the readability
-pass converts code (session 49): the other conversion batches change
-exactly the lines it flags, so a baseline of today's hits would be stale
-after every merge and fail merges for lines nobody touched. Run it by
-hand and watch the count go down; once the pass is done it can become
-enforced (with `noqa-style` for the lines that should stay), as
-magic-category did when it reached 0.
+hex-compare became enforced when it reached 0: the lines that stay hex
+(terrain values and classes, production states, offsets, object ids,
+string count byte markers, 16-bit random thresholds, graphics ids) carry
+`noqa-style: <why>`; template arguments (`FakeSlot0<0x54>`) are not
+comparisons and are skipped.
 
 Usage:
   python tools/style_lint.py                  counts per rule and file
@@ -51,8 +49,8 @@ Usage:
   python tools/style_lint.py --strict         exit code 1 on any hit
   python tools/style_lint.py --self-test      checks the narrowing rule
 (Without --strict the exit code is 1 only for hits of the enforced rules.)
-A line can opt out with `narrow-ok` (narrowing) or `noqa-style` (the
-report-only rules) in a comment.
+A line can opt out with `narrow-ok` (narrowing) or `noqa-style`
+(hex-compare, magic-category) in a comment.
 """
 
 from __future__ import annotations
@@ -67,7 +65,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 SOURCES = ROOT / "src" / "s3re"
 
 RULES = ("narrowing", "hex-compare", "magic-category")
-ENFORCED = ("narrowing", "magic-category")
+ENFORCED = ("narrowing", "hex-compare", "magic-category")
 
 TYPE_BITS = {
     "bool": 8, "char": 8, "signed char": 8, "unsigned char": 8, "BYTE": 8,
@@ -286,6 +284,9 @@ class FileContext:
 HEX_COMPARE = re.compile(r"(==|!=|<=|>=|(?<![<>-])<(?![<=])|(?<![<>-])>(?![>=]))\s*(0x[0-9a-fA-F]+)\b"
                          r"|\b(0x[0-9a-fA-F]+)[uUlL]*\s*(==|!=|<=|>=|<(?![<=])|>(?![>=]))"
                          r"|\bcase\s+(0x[0-9a-fA-F]+)\b")
+# Template arguments (`FakeSlot0<0x54>`, `DwordAt<0x10>`: our templates are
+# capitalized) are not comparisons; they are blanked before the check.
+TEMPLATE_ARGUMENTS = re.compile(r"\b([A-Z]\w*)\s*<[^<>;()&|=!]*>")
 # Struct offsets and sizes stay hex (coding_style.md section 4).
 OFFSET_LINE = re.compile(r"\b(static_assert|offsetof|OffsetOf|sizeof)\b")
 MARKERS = {0xFF, 0xFFFF, 0xFFFFFFFF, 0x80000000, 0x7FFFFFFF}
@@ -351,11 +352,12 @@ def scan(files: dict[str, list[str]] | None = None) -> list[tuple[str, str, int,
                                      f"into a {enum_bits}-bit enum"))
             if "noqa-style" not in line:
                 # -- hex-compare (once per line)
-                for match in ([] if OFFSET_LINE.search(code) else HEX_COMPARE.finditer(code)):
+                compared = TEMPLATE_ARGUMENTS.sub(r"\1<>", code)
+                for match in ([] if OFFSET_LINE.search(code) else HEX_COMPARE.finditer(compared)):
                     literal = match.group(2) or match.group(3) or match.group(5)
                     if int(literal, 16) in MARKERS or int(literal, 16) >= 0x400000:
                         continue  # a marker word, or an address of S3.EXE
-                    before = code[:match.start()]
+                    before = compared[:match.start()]
                     if re.search(r"&\s*(0x[0-9a-fA-F]+|\w+)\s*\)\s*$", before) or \
                             re.search(r"&\s*0x[0-9a-fA-F]+\s*$", before):
                         continue  # a masked value

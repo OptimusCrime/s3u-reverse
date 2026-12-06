@@ -77,15 +77,15 @@ constexpr std::uintptr_t kLocalNetId = 0x004373f0;            // GameSettings::L
 constexpr std::uintptr_t kNetIdOfPlayer = 0x00434ec0;         // GameSettings::NetIdOfPlayer(id) (-1: none)
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;         // GameSettings::LocalPlayerId (-1: none)
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;       // GameSettings::PlayerSetupById(index)
-constexpr std::uintptr_t kAddPing = 0x0049fae0;               // GamePlayerSetup::AddPing(value)
+constexpr std::uintptr_t kAddPing = 0x0049fae0;               // Dirk::CPlayer::AddPing(value)
 constexpr std::uintptr_t kSetupNoEcho = 0x005ff4d0;           // (named CSoundData::IsEnabled; AL)
-constexpr std::uintptr_t kTypeChatKey = 0x0049f750;           // GamePlayerSetup::TypeChatKey(key)
+constexpr std::uintptr_t kTypeChatKey = 0x0049f750;           // Dirk::CPlayer::TypeChatKey(key)
 constexpr std::uintptr_t kAddNetPlayer = 0x004342a0;          // GameSettings::AddNetPlayer(player, slot) (AL)
 constexpr std::uintptr_t kSendKillPlayer = 0x00471800;        // CNetSession::SendKillPlayer(player, to, reason)
 constexpr std::uintptr_t kIsHost = 0x004318a0;                // GameSettings::IsHost (AL)
 constexpr std::uintptr_t kFtpFlag = 0x004653c0;               // Menu_FtpByte8C (on the settings; AL)
 constexpr std::uintptr_t kSendPlayerSetups = 0x004718b0;      // CNetSession::SendPlayerSetups(0)
-constexpr std::uintptr_t kSetValue58 = 0x0049f4f0;            // GamePlayerSetup::SetValue58(flags)
+constexpr std::uintptr_t kSetValue58 = 0x0049f4f0;            // Dirk::CPlayer::SetValue58(flags)
 
 constexpr std::uint32_t kSlotSend = 4;     // Send(to, flags, data, size)
 constexpr std::uint32_t kSlotReceive = 7;  // Receive(buffer, &size, &from) (AL)
@@ -485,14 +485,14 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
     test::scene::ThisSlot(0x10, 4);
     test::scene::ThisSlot(0x1c, 3);
     state.thisResult = [](int slot, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
-        if (slot == 0x1c) {
+        if (slot == 0x1c) {  // noqa-style: vtable offsets
             std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), ScenePtr(kMessage),
                         kBufferBytes);
             *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[1])) = g_setup.size;
             *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[2])) = SceneAt(kFrom);
             return g_setup.received;
         }
-        if (slot == 0x10) {
+        if (slot == 0x10) {  // noqa-style: vtable offsets
             std::uint8_t data[kBufferBytes] = {};
             const std::uint32_t n = args[3] < kBufferBytes ? args[3] : kBufferBytes;
             std::memcpy(data, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[2])), n);

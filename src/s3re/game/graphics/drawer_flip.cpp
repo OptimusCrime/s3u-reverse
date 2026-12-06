@@ -17,9 +17,9 @@
 //     CSurface base (through its vbtable; 0 without a back surface), (1,
 //     &rect, &rect): one rect, source = destination). EAX = the callback's.
 //
-// Known difference: the catch (...) is an SEH filter (as in
-// directx_draw_thread.cpp): its DebugLog runs before the frames inside are
-// unwound, not after (they have no unwind actions); the typed catch is a
+// The catch (...) goes through msvc6::CatchAllCleanUpRethrow: the frames
+// inside unwind first, then the DebugLog, then the same exception goes on,
+// as in the original (b2-part4; was an SEH filter); the typed catch is a
 // filter that matches like MSVC's handler (msvc6/catch_match.h) and an
 // __except block.
 
@@ -100,9 +100,8 @@ std::uint32_t Flip(CDrawer* self) {
                                                                  1, &rect, &rect);
 }
 
-int LogFlipCrash() {
+void LogFlipCrash() {
     GameDebugLog(texts::kDoFlipCrash, static_cast<std::uint32_t>(g_config->bytes58[kUseFlipCallback]));
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 }  // namespace
@@ -116,11 +115,9 @@ S3RE_HOOK(0x0042cd70, CDrawer_DoFlip, DoFlipFn, Original_CDrawer_DoFlip, CDrawer
 // or copies the drawn picture with the blit function chosen for the pixel
 // format (optionally after waiting for the vertical blank).
 std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void* /*edx*/) {
-    __try {
-        return Flip(self);
-    } __except (LogFlipCrash()) {
-        return 0;  // never reached: the filter lets the exception go on
-    }
+    std::uint32_t result = 0;
+    msvc6::CatchAllCleanUpRethrow([&] { result = Flip(self); }, [] { LogFlipCrash(); });
+    return result;
 }
 
 // ---------------------------------------------------------------------------

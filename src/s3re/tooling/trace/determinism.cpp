@@ -281,9 +281,9 @@ constexpr ByteRange kHeaderSkips[] = {
     {offsetof(CGameData, search_generation), offsetof(CGameData, pad2d302)},
 };
 static_assert(kHeaderSkips[0].begin == 0x2d038 && kHeaderSkips[1].begin == 0x2d254 &&
-              kHeaderSkips[3].end == 0x2d294 && kHeaderSkips[4].begin == 0x2d2a0 &&
-              kHeaderSkips[5].begin == 0x2d2c8 &&
-              kHeaderSkips[8].end == 0x2d302, "same ranges as trace v4 except the first");
+              kHeaderSkips[3].end == 0x2d294 && kHeaderSkips[4].begin == 0x2d2a0 &&  // noqa-style: offsets
+              kHeaderSkips[5].begin == 0x2d2c8 &&  // noqa-style: offsets
+              kHeaderSkips[8].end == 0x2d302, "same ranges as trace v4 except the first");  // noqa-style: offsets
 // After the map tile array: the 10-entry UI -> draw feedback list and its
 // count (filled via 0x53f560 by the UI handler, drained by PrepareDrawData).
 constexpr ByteRange kRestSkips[] = {

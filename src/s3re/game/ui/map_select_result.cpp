@@ -195,7 +195,7 @@ std::uint32_t __fastcall AddChunkStub(std::uintptr_t map, void*, std::uint32_t i
                                       const std::uint8_t* data) {
     scene::Log({static_cast<std::uint32_t>(kAddChunk), static_cast<std::uint32_t>(map), id, index,
                 scene::Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(data)))});
-    for (int i = 0; i < 0x18; i += 4) {
+    for (int i = 0; i < 0x18; i += 4) {  // noqa-style: offsets
         std::uint32_t word;
         std::memcpy(&word, data + i, 4);
         scene::Log({word});

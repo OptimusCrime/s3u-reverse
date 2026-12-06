@@ -29,7 +29,9 @@ Usage:
   python tools/world_fields.py at OFFSET             instructions using one world offset
   python tools/world_fields.py check                 the regions tile the object without
                                                      gaps (no disassembly needed)
-Options: --asm PATH (default build/s3.asm)
+Options: --asm PATH (default build/s3.asm); --range LO-HI only the functions
+starting in that range (hex), e.g. --range 0x54cbd0-0x59fcd0 for the
+computer players.
 """
 
 from __future__ import annotations
@@ -233,6 +235,7 @@ def main():
     ap.add_argument("arg", nargs="?")
     ap.add_argument("--asm", default=os.path.join(asm_tools.ROOT, "build", "s3.asm"))
     ap.add_argument("--funcs", action="store_true")
+    ap.add_argument("--range", help="only functions in LO-HI (hex), e.g. 0x54cbd0-0x59fcd0 (the AI)")
     a = ap.parse_args()
     if a.cmd == "check":
         pos = 0
@@ -245,6 +248,9 @@ def main():
         print(f"{len(REGIONS)} regions tile 0..{WORLD_SIZE:#x}")
         return
     hits, inv = collect(a.asm)
+    if a.range:
+        lo, hi = (int(x, 16) for x in a.range.split("-"))
+        hits = [h for h in hits if lo <= h[1] < hi]
     out = sys.stdout
     if a.cmd == "regions":
         per = defaultdict(lambda: [0, set()])

@@ -198,7 +198,7 @@ int CompareAll(test::Context& ctx, GameThreadCtorFn construct, MessagedStartFn s
                 if (which == 1) {
                     // The event the stubs "construct": the pool block gets
                     // the fake vtables once operator new hands it out.
-                    for (std::size_t b = 0; b + 8 <= 0x40; b += 16) {
+                    for (std::size_t b = 0; b + 8 <= 0x40; b += 16) {  // noqa-style: offsets
                         const std::uint32_t e = Word(g_eventVtable);
                         const std::uint32_t h = Word(g_handleVtable);
                         std::memcpy(g_pool + b, &e, 4);

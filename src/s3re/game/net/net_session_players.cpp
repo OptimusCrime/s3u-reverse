@@ -18,13 +18,15 @@
 //   last DebugLog, a bare `ret` in this build).
 //
 // The original's catch (...) logs after the inner frames are unwound and
-// rethrows; ours logs in a __finally while the exception unwinds.
+// rethrows; ours the same through msvc6::CatchAllCleanUpRethrow (b2-part4;
+// was a __finally, which logged only after the outer filters had run).
 // GetPlayer throws only on a DirectPlay error.
 
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -85,21 +87,11 @@ std::uint32_t Log(const GameText& format, std::uint32_t value) {
     return reinterpret_cast<DebugLog1Fn>(kDebugLog)(format.c_str(), value);
 }
 
-// The catch (...) around GetPlayer: log, then let the exception go on.
-int LogGetPlayerException() {
-    reinterpret_cast<DebugLog0Fn>(kDebugLog)(texts::kLobGetPlayerFromId5.c_str());
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
+// The catch (...) around GetPlayer: log, then the exception goes on.
 std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
     std::uint32_t player = 0;
-    __try {
-        player = Call1(kGetPlayer, self, id);
-    } __finally {
-        if (AbnormalTermination()) {  // the catch (...)'s log, then the exception goes on
-            LogGetPlayerException();
-        }
-    }
+    msvc6::CatchAllCleanUpRethrow([&] { player = Call1(kGetPlayer, self, id); },
+                                  [] { reinterpret_cast<DebugLog0Fn>(kDebugLog)(texts::kLobGetPlayerFromId5.c_str()); });
     return player;
 }
 

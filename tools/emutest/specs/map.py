@@ -1235,7 +1235,7 @@ LOAD_MAP_PROBES = {
     0x004a60f0: (2, "thiscall", "probe", _lm_get_chunk),                  # CMapFile::GetChunk
     0x004a6310: (2, "thiscall", "probe"),                                # CMapFile::ReleaseChunk
     0x004351e0: (1, "thiscall", lambda h: 0x10000000 + (h & 0xFFFFF0)),  # GameSettings::PlayerSetup
-    0x0049fec0: (0, "thiscall", lambda h: h % 20),                       # GamePlayerSetup::Colour
+    0x0049fec0: (0, "thiscall", lambda h: h % 20),                       # Dirk::CPlayer::Colour
     0x004dbc50: (1, "thiscall", "probe"),                                # BuildingDone
     0x004dd280: (4, "thiscall", lambda h: 1 + h % 3998),                 # AddBuildingSite
     0x004dfa60: (0, "thiscall", "probe"),                                # UnblockCastleTiles

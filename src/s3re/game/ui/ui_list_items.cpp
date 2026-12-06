@@ -416,7 +416,7 @@ std::uint32_t __fastcall SetTextStub(std::uint32_t self, void*, String text) {
 // The edit field's SetText: the string's allocator byte and fields (the
 // padding after the byte is stack garbage in the original's local).
 std::uint32_t __fastcall EditSetTextStub(std::uint32_t self, void*, const String* text) {
-    if (Address(text) < 0x10000) {  // an item of a vector without data
+    if (Address(text) < 0x10000) {  // an item of a vector without data; noqa-style: an address range
         const std::uint32_t pointer[1] = {Address(text)};
         return kit::Record(kEditSetText, self, pointer, 1, false);
     }

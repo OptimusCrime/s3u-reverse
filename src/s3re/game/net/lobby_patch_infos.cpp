@@ -266,8 +266,8 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
         Call(kEnter, session->lock);
         cleanups.Push(kLeave, session->lock);  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
-        if (session->requestPending == 0) {
-            session->flag114 = 1;
+        if (session->protocolPending == 0) {
+            session->indexServer = 1;
             VectorBase* const fileList = reinterpret_cast<VectorBase*>(session->patchFiles);
             Call(kStringsResize, fileList, 0);
             fileList->length = 0;
@@ -278,7 +278,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             Call(kDwordsResize, idList, 0);
             idList->length = 0;
             session->patchDword = 0;
-            session->requestPending = 1;
+            session->protocolPending = 1;
             session->answerReceived = 0;
             void* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
@@ -300,7 +300,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
         if (session->answerReceived != 0) {
             answered = 1;
             session->answerReceived = 0;
-            session->requestPending = 0;
+            session->protocolPending = 0;
             const std::uint32_t code = session->answerCode;
             if (code != kAnswerOk && code != kAnswerOkToo) {
                 ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
@@ -415,7 +415,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
 
 void BuildScene(std::uint8_t* image, test::Rng& rng) {
     auto* const session = reinterpret_cast<LobbySession*>(image);
-    session->requestPending = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
+    session->protocolPending = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
     session->answerReceived = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
     static const std::uint32_t kCodes[] = {102, 9, 0, 101};
     session->answerCode = rng.Chance(3, 4) ? kCodes[rng.Below(2)] : kCodes[2 + rng.Below(2)];

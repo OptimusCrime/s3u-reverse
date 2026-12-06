@@ -28,7 +28,3 @@ LOGBOOK session entry).
   ascending SiteTree). Reproduced as is; looks like deliberate thinning,
   but nothing in the code says so. Leave open unless a game shows
   woodcutters starving.
-- **A world-field list of the AI range** with `tools/world_fields.py`
-  (needs build/s3.asm; the tool groups by region, so filter its
-  `--funcs` output to 0x54cbd0..0x59fcd0) would show which world fields
-  the computer players read, as a check of ai_layout.h's world views.

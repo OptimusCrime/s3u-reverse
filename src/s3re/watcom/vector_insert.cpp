@@ -25,7 +25,7 @@
 //     0x005419f0 Lobby::CGamePlayerStatus (0x18 bytes; WCValSortedVector,
 //                small-r9: the same code with the resize inlined)
 //     0x004a1000 unsigned short (WCValOrderedVector<unsigned short>, the
-//                resize inlined; GamePlayerSetup's vector at +0x38; wip/net-r14)
+//                resize inlined; DirkPlayer's vector at +0x38; wip/net-r14)
 // lobby-r16, the vector of Lobby::CGamePlayerStatus (0x18 bytes) that
 // CLMGameStatus 0x5ec280 reads (between Dirk\Lobby.cpp and graphicsdata.cpp):
 //     0x005f4830 resize (bare: no length clamp)

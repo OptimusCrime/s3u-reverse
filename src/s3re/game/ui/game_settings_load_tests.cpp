@@ -63,10 +63,10 @@ using SettingsResultFn = std::uint32_t(__fastcall*)(GameSettings* self, void* ed
 using SettingsArgFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t argument);
 using TeamResultFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx);
 using TeamArgFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::uint32_t argument);
-using SetTypeFn = void(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t type);
-using AttachFn = std::uint32_t(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t id, std::uint32_t b,
+using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
+using AttachFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
                                             std::uint32_t netPlayer, std::uint32_t flag);
-using SetupResultFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+using SetupResultFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 using IndexFn = std::int32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 
@@ -79,10 +79,10 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings*, void*, std::uint32_t);
 std::uint32_t __fastcall CTeam_FirstClan(CTeam*, void*);
 std::uint32_t __fastcall CTeam_CheckClans(CTeam*, void*, std::uint32_t);
-void __fastcall GamePlayerSetup_SetType(GamePlayerSetup*, void*, std::uint32_t);
-std::uint32_t __fastcall GamePlayerSetup_AttachNetPlayer(GamePlayerSetup*, void*, std::uint32_t, std::uint32_t,
+void __fastcall DirkPlayer_SetType(DirkPlayer*, void*, std::uint32_t);
+std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer*, void*, std::uint32_t, std::uint32_t,
                                                          std::uint32_t, std::uint32_t);
-std::uint32_t __fastcall GamePlayerSetup_Clan(const GamePlayerSetup*, void*);
+std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer*, void*);
 std::int32_t __fastcall PlayerVector_Index(VectorBase*, void*, std::int32_t);
 std::int32_t __fastcall TeamVector_Index(VectorBase*, void*, std::int32_t);
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase*, void*, std::uint32_t);
@@ -96,9 +96,9 @@ extern SettingsResultFn Original_GameSettings_LowestFreeNetId;
 extern SettingsArgFn Original_GameSettings_FindTeamForClan;
 extern TeamResultFn Original_CTeam_FirstClan;
 extern TeamArgFn Original_CTeam_CheckClans;
-extern SetTypeFn Original_GamePlayerSetup_SetType;
-extern AttachFn Original_GamePlayerSetup_AttachNetPlayer;
-extern SetupResultFn Original_GamePlayerSetup_Clan;
+extern SetTypeFn Original_DirkPlayer_SetType;
+extern AttachFn Original_DirkPlayer_AttachNetPlayer;
+extern SetupResultFn Original_DirkPlayer_Clan;
 extern IndexFn Original_PlayerVector_Index;
 extern IndexFn Original_TeamVector_Index;
 extern ResizeFn Original_PlayerVector_ResizeClampLength;
@@ -218,7 +218,7 @@ std::uint32_t WithGlobalPlayers(GameSettings* settings, F call) {
 // Describing settings
 // ---------------------------------------------------------------------------
 
-// The compared parts of a GamePlayerSetup (see the file comment).
+// The compared parts of a DirkPlayer (see the file comment).
 constexpr std::size_t kSetupRanges[][2] = {{0x00, 0x0c}, {0x10, 0x18}, {0x54, 0x55}, {0x58, 0x61},
                                            {0x64, 0x69}, {0x6c, 0x7c}, {0xa4, 0xbc}};
 
@@ -262,7 +262,7 @@ void AppendInts(std::vector<std::uint32_t>& out, const VectorBase& v) {
     }
 }
 
-void AppendSetup(std::vector<std::uint32_t>& out, const GamePlayerSetup& setup) {
+void AppendSetup(std::vector<std::uint32_t>& out, const DirkPlayer& setup) {
     for (const auto& range : kSetupRanges) {
         AppendBytes(out, reinterpret_cast<const std::uint8_t*>(&setup) + range[0], range[1] - range[0]);
     }
@@ -274,7 +274,7 @@ void AppendSetup(std::vector<std::uint32_t>& out, const GamePlayerSetup& setup) 
 void AppendSetups(std::vector<std::uint32_t>& out, const VectorBase& v) {
     AppendHeader(out, v);
     for (std::int32_t i = 0; v.data != 0 && i < v.filled; ++i) {
-        AppendSetup(out, reinterpret_cast<const GamePlayerSetup*>(static_cast<std::uintptr_t>(v.data))[i]);
+        AppendSetup(out, reinterpret_cast<const DirkPlayer*>(static_cast<std::uintptr_t>(v.data))[i]);
     }
 }
 
@@ -518,7 +518,7 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
         players = 1;
     }
     for (std::uint32_t i = 0; i < players; ++i) {
-        GamePlayerSetup setup;
+        DirkPlayer setup;
         Call(kSetupConstruct, &setup);
         auto* bytes = reinterpret_cast<std::uint8_t*>(&setup);
         rng.Fill(bytes, 0x18);
@@ -703,7 +703,7 @@ struct SetupFns {
     ConfigFlagFn amazons;
 };
 
-void BuildSetup(std::uint64_t seed, GamePlayerSetup* setup, FakeNetPlayer* net) {
+void BuildSetup(std::uint64_t seed, DirkPlayer* setup, FakeNetPlayer* net) {
     test::Rng rng(seed);
     Call(kSetupConstruct, setup);
     auto* bytes = reinterpret_cast<std::uint8_t*>(setup);
@@ -725,7 +725,7 @@ void BuildSetup(std::uint64_t seed, GamePlayerSetup* setup, FakeNetPlayer* net) 
     msvc6::String_AssignChars(&net->name, nullptr, name.c_str(), n);
 }
 
-std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, GamePlayerSetup* setup, FakeNetPlayer* net) {
+std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, DirkPlayer* setup, FakeNetPlayer* net) {
     BuildSetup(seed, setup, net);
     test::Rng rng(seed ^ 0xa77ac4);
     switch (op) {
@@ -744,7 +744,7 @@ std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, GamePl
     }
 }
 
-std::vector<std::uint32_t> DescribeSetup(const GamePlayerSetup& setup) {
+std::vector<std::uint32_t> DescribeSetup(const DirkPlayer& setup) {
     std::vector<std::uint32_t> out;
     AppendBytes(out, &setup, 0x0d);  // here +0x0c is compared too (BuildSetup set it)
     AppendBytes(out, reinterpret_cast<const std::uint8_t*>(&setup) + 0x10, 0x08);
@@ -757,8 +757,8 @@ std::vector<std::uint32_t> DescribeSetup(const GamePlayerSetup& setup) {
 
 void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
     GlobalSettingsGuard guard;
-    const SetupFns original{Original_GamePlayerSetup_SetType, Original_GamePlayerSetup_AttachNetPlayer,
-                            Original_GamePlayerSetup_Clan, Original_GameConfig_HasAmazons};
+    const SetupFns original{Original_DirkPlayer_SetType, Original_DirkPlayer_AttachNetPlayer,
+                            Original_DirkPlayer_Clan, Original_GameConfig_HasAmazons};
     test::Rng& rng = ctx.rng();
     for (int c = 0; c < cases; ++c) {
         const int op = c % 4;
@@ -767,8 +767,8 @@ void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
         stubs.Install<0, kReadNetPlayerData>([seed](CGameData*, std::uint32_t, const std::uint32_t*) {
             return static_cast<std::uint32_t>(seed >> 8);
         });
-        GamePlayerSetup a;
-        GamePlayerSetup b;
+        DirkPlayer a;
+        DirkPlayer b;
         FakeNetPlayer netA;
         FakeNetPlayer netB;
         DebugLogRecorder log;
@@ -806,22 +806,22 @@ void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
     }
 }
 
-void __fastcall WrongSetType(GamePlayerSetup* self, void* edx, std::uint32_t type) {
-    GamePlayerSetup_SetType(self, edx, type);
+void __fastcall WrongSetType(DirkPlayer* self, void* edx, std::uint32_t type) {
+    DirkPlayer_SetType(self, edx, type);
     self->flag54 ^= 2;
 }
-std::uint32_t __fastcall WrongAttach(GamePlayerSetup* self, void* edx, std::uint32_t id, std::uint32_t b,
+std::uint32_t __fastcall WrongAttach(DirkPlayer* self, void* edx, std::uint32_t id, std::uint32_t b,
                                      std::uint32_t net, std::uint32_t flag) {
-    return GamePlayerSetup_AttachNetPlayer(self, edx, id + 1, b, net, flag);
+    return DirkPlayer_AttachNetPlayer(self, edx, id + 1, b, net, flag);
 }
-std::uint32_t __fastcall WrongClan(const GamePlayerSetup* self, void*) {
+std::uint32_t __fastcall WrongClan(const DirkPlayer* self, void*) {
     return self->colour;
 }
 std::uint32_t __fastcall WrongAmazons(const GameConfig* self, void* edx) {
     return GameConfig_HasAmazons(self, edx) ^ 1;
 }
 
-const SetupFns kOurSetupFns{&GamePlayerSetup_SetType, &GamePlayerSetup_AttachNetPlayer, &GamePlayerSetup_Clan,
+const SetupFns kOurSetupFns{&DirkPlayer_SetType, &DirkPlayer_AttachNetPlayer, &DirkPlayer_Clan,
                             &GameConfig_HasAmazons};
 
 // The two lock getters on random flag bytes: AL compared.
@@ -1081,11 +1081,11 @@ S3RE_TEST(GameSettingsLocalPlayer_ComparisonDetectsWrongImplementation) {
     }
 }
 
-S3RE_TEST(GamePlayerSetupState_MatchesOriginal) {
+S3RE_TEST(DirkPlayerState_MatchesOriginal) {
     CompareSetupOps(ctx, kOurSetupFns, 4 * 150);
 }
 
-S3RE_TEST(GamePlayerSetupState_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayerState_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 4; ++k) {
         SetupFns wrong = kOurSetupFns;
         switch (k) {

@@ -72,7 +72,7 @@ constexpr std::uint32_t kInsertAt = 0x0044e080;           // WCValOrderedVector_
 constexpr std::uint32_t kPostCommand = 0x00416140;        // CScreenElement::PostCommand
 }  // namespace fn3
 
-// Status message kinds (GamePlayerSetup::NetPlayer of the message).
+// Status message kinds (Dirk::CPlayer::NetPlayer of the message).
 constexpr Dword kKindGroupRequest = 2;
 constexpr Dword kKindMessage = 3;
 constexpr Dword kKindPrivateChat = 4;

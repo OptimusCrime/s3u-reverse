@@ -411,7 +411,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 // Wrong: a timeout without throwOnTimeout returns 0 in all of EAX.
 std::uint32_t __fastcall WrongWait(void* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     const std::uint32_t eax = Win32_CWin32Waitable_Wait(self, edx, timeout, throwOnTimeout);
-    return eax == 0x100 ? 0 : eax;
+    return eax == 0x100 ? 0 : eax;  // noqa-style: AH set
 }
 
 // Wrong: PostThreadMessage throws without asking GetLastError.
