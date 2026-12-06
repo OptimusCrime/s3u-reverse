@@ -264,7 +264,7 @@ std::uint32_t __fastcall CNetBounceThread_Step(std::uint32_t self, void* edx);
 
 S3RE_HOOK(0x0046f4e0, CNetBounceThread_Construct, ConstructFn, Original_CNetBounceThread_Construct,
           CNetBounceThread_Construct);
-S3RE_HOOK_UNVERIFIED(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_Step,
+S3RE_HOOK(0x0046f6f0, CNetBounceThread_Step, StepFn, Original_CNetBounceThread_Step,
                      CNetBounceThread_Step);
 
 // Purpose: Builds the single-player network thread and opens the event file

@@ -1,6 +1,7 @@
 #include "test/difftest.h"
 
 #include "game/debug_log.h"
+#include "game/globals.h"
 #include "log.h"
 #include "test/callee_stub.h"
 
@@ -268,14 +269,14 @@ bool MatchesFilter(const char* name, const char* filter) {
 // (CStaticText_MatchOriginal, libs-r13), depending on the heap layout.
 namespace heapcheck {
 
-// The CRT's globals in S3.EXE (__sbh_alloc_block 0x628866, _heap_alloc
-// 0x6217c2).
-constexpr std::uintptr_t kCrtHeap = 0x007e9740;          // _crtheap
-constexpr std::uintptr_t kHeaderCount = 0x007e9738;      // __sbh_cntHeaderList
-constexpr std::uintptr_t kHeaderList = 0x007e973c;       // __sbh_pHeaderList
+// The CRT's globals in S3.EXE, inside g_crtSmallBlockHeap 0x7e9728
+// (__sbh_alloc_block 0x628866, _heap_alloc 0x6217c2).
+const std::uintptr_t kHeaderCount = game::g_crtSmallBlockHeap.address() + 0x10;  // __sbh_cntHeaderList
+const std::uintptr_t kHeaderList = game::g_crtSmallBlockHeap.address() + 0x14;   // __sbh_pHeaderList
+const std::uintptr_t kCrtHeap = game::g_crtSmallBlockHeap.address() + 0x18;      // _crtheap
 constexpr int kGroups = 32;
 constexpr int kLists = 64;
-constexpr std::uint32_t kRegionBytes = 0x100000;  // the address space of one region's data
+constexpr std::uint32_t kRegionBytes = 0x100000;  // the address space of one region's data (raw-ok: not a world offset)
 constexpr std::uint32_t kGroupBytes = 0x8000;      // 8 pages per group
 constexpr std::uint32_t kPageBytes = 0x1000;
 constexpr int kPagesPerGroup = 8;

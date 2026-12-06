@@ -221,3 +221,21 @@ recording is `replay-check/recording.s3rec` next to the DLL).
   if it loses focus (a click elsewhere, a locked screen), the game throws
   `CAppNotActiveException` ("Application is not active") and the check
   reports "run failed (exit code 4294967295)". Rerun that check.
+- **Heap check for in-process tests (b1-part2, 2026-12-06):** with the
+  environment variable `S3RE_TEST_HEAPCHECK=1`, `s3re_launcher --test`
+  checks the game's C runtime heap after every test (HeapValidate on
+  `_crtheap`, then the MSVC 6 small-block heap: each block's size tags,
+  the free lists against the pages, the list bits and counts) and stops
+  with `[test] HEAP  game heap inconsistent after <test>` at the first
+  test that leaves it broken. Use it when a test crashes inside the game's
+  malloc/free (0x6289f2 and around): the crash usually comes from an
+  earlier test's overflow or double free and moves with the heap layout.
+  Tests can call `test::CheckGameHeap()` themselves to narrow it down.
+  Note: an `__except` in our DLL that catches a game C++ exception runs the
+  thrown object's destructor (`__except_handler4` ->
+  `__DestructExceptionObject`); don't free its members again.
+- **Long `--test` filters:** inside S3.EXE `GetEnvironmentVariableA`
+  returns nothing for values over ~256 characters (probably the
+  compatibility layer); the DLL reads `S3RE_TEST_FILTER` and
+  `S3RE_SKIP_HOOKS` with the wide API (fixed 2026-12-06; before that a
+  long filter ran every test).

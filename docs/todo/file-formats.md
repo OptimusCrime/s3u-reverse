@@ -56,9 +56,6 @@ LOGBOOK session entry).
   The false starts 0x5f65f2/0x5f674b
   (DrawGuiImage_tail*), 0x5fd902 (SequenceFrame_tail) and 0x5f6c3d
   (FindDirectoryContainingFile_tail) sit inside verified functions.
-- **Test isolation (session 55):** MapFileStream_MatchOriginal failed once
-  while two worktrees ran it at the same time (shared %TEMP% file names);
-  give temp files per-process names.
 - **Function-start fixes found in the naming pass (session 50):**
   missing starts (add as `manual` rows in re/extra_functions.tsv with
   evidence): 0x5a0920, 0x5a0950, 0x5a1a60, 0x5a42c0, 0x5a4610, 0x5a4970

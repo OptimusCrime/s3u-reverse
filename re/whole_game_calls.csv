@@ -22530,6 +22530,7 @@ address,name,source,ticks,calls,commit,date,note
 0x0046f6b0,CNetBounceThread::OnExit,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
 0x0046f6b0,CNetBounceThread::OnExit,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
 0x0046f6b0,CNetBounceThread::OnExit,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
+0x0046f6f0,CNetBounceThread::Step,save:slot 1.sav,2000,2365,8933fb7,2026-12-06,
 0x0046f9c0,CNetSession::CNetSession,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
 0x0046f9c0,CNetSession::CNetSession,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
 0x0046f9c0,CNetSession::CNetSession,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321

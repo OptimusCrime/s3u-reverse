@@ -154,13 +154,6 @@
   CNetBounceThread's constructor and Step (net/net_bounce_thread.cpp),
   CNetThread::SetTimesFromPing 0x46f100, CNetSession::OpenGame 0x46ff80,
   Menus::CNetThread::OpenConnection 0x4602d0 / SelectSession 0x460420).
-- **Needs a whole-game replay (cleanup phase):** CNetBounceThread::Step
-  0x46f6f0 is registered S3RE_HOOK_UNVERIFIED (in-process test
-  NetBounceThread_MatchOriginal and emulator spec CNetBounceThread_Step
-  pass; it is the single-player command echo, so a replay against the
-  original, also with -record / -play, must confirm it before it is
-  switched to S3RE_HOOK). Its OnStart 0x46f6a0 is a tail jump to
-  CNetThreadBase::OnStart (trivial).
 - Still open on the simulation's path: the combined step 0x46dc60,
   PlayEventsFromFile 0x46b080 (identified), 0x46de70, 0x46e290, 0x46b270
   (the transfer), CThread::Execute 0x60e2d0.
@@ -287,8 +280,6 @@
   CLobbyManager::Update 0x4532f0 (then verified); the thunk 0x40a790
   (CConsoleThread::vf04_subd8_thunk) is still `identified`; g_config
   fields `byte150`, `random_race_amazons`, `dwords120` need names.
-- `s3re_launcher --test` silently ignores a long filter (~300 characters,
-  17 parts) and runs every test (round 20).
 - Round 21 part 1: menu_shared_layout.h +0x13c `lobby_player_name` is
   used as the player name and +0x14c `player_name` as the password
   (rename); functor targets 0x475e70 (LAN button) and 0x4760b0 have no

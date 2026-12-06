@@ -16,34 +16,11 @@ LOGBOOK session entry).
   state. Until then the network/lobby code has function-level evidence
   only (in-process tests and emulator specs with WinSock / DirectPlay /
   WinINet stubbed).
-- **`run.py --self-test` stops early (found in round 16).** It raises a
-  KeyError "WrongDescribe: 0 matching symbols in s3re.map" before it
-  reaches the later pairings, so a wrong-implementation pairing whose
-  function is gone or renamed breaks the whole run. Fix the pairing (or
-  make missing symbols a reported failure) before the cleanup phase.
-  Also `inventory.py check` doesn't flag rows of `re/functions.csv` with
-  the wrong field count (three such rows broke `source_files.py apply`).
-- **Full evidence set after round 13 (user, 2026-12-02).** Run the
-  complete set without shortcuts once round 13 is merged: `--test` (all,
-  twice, once with nothing else using the CPU), the full emulator suite,
-  `--self-test` and every whole-game check (session 62 did this for
-  round 12). Flaky in-process tests to watch: `DirectXDrawer_MatchOriginal`
-  (failed once in the full round-12 run, op DirectX_CGameDrawer_Initialize,
-  arg kind 4: only EAX differed, original 0xdddd0001 vs ours a pointer
-  into the arena; probably state left by an earlier test, bisect the test
-  order if it recurs) and `ConsoleThreadState_MatchOriginal` (round 10,
-  cases 1918 and 81). Both passed in two full runs in session 62.
 - **Emulator specs for the netsession code (session-r15, cleanup phase).**
   The 56 functions of framework/directx_netsession*.cpp were verified with
   in-process differential tests only (DirectXConnectionShortcut_*,
   DirectXGameNetSession_*), no emulator specs. Medium functions get full
   emulator evidence by policy: write their specs in the cleanup phase.
-- **EDX results in the emulator (console-r11).** run.py compares EAX only;
-  Win32::priv::ChecksumBlock 0x61b6a0 and Win32::ChecksumModuleCode
-  0x61b6e0 return EDX:EAX (the sum half in EDX is compared in-process only,
-  Win32Checksum_MatchOriginal). A `Spec.edx_mask` (Outcome.edx in emu.py,
-  compared in run.first_difference) would close it, together with the CRT's
-  64-bit helpers.
 - **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
@@ -262,13 +239,6 @@ ExecuteSpell, HasManaForSpell, PayForSpell, SpawnSpellEffects,
 SpellRevealSpot and SpellTransformLand; the other spell handlers still
 have tests only. Note: SpellConvertGoods (0x549BD0) hangs the original game when
 cast within ~8 tiles of the map edge (kept).
-- **Spec parts: duplicate top-level names (found session 56).** `null_string_count`
-  is defined in common.py and again (differently) in ui.py; ui.py's wins for
-  every part at call time (msvc6.py's string specs included). Also
-  duplicated: PLAYER_LIST_LENGTHS, PLAYER_LISTS, ring_offsets,
-  PLAYER_RECORDS, CAMPAIGN_MISSION, GAME_TICK, SETTLER_HIGH_WATER (ai.py vs
-  common/logic/settlers). Check whether the values differ and rename; this
-  is the LOGBOOK's "tooling guard" item.
 - **Missing function start 0x41f6b0 (found by wip/menus-r5):** a CListBox
   member right after CListBox::UpdateLayout (ret 8: stores +0x410, the
   listener +0xb8's slot 0, Invalidate) is not in re/*_functions.tsv;
@@ -339,23 +309,6 @@ cast within ~8 tiles of the map edge (kept).
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
-- **CStaticText_MatchOriginal crashes after a heap change (libs-r13,
-  2026-12-03):** with `--test "Static|Watcom|Png|Paintlib|UiControlMembers"`
-  it faults in the game's free (0x6289f2, __sbh_free_block reading a null
-  region) when PaintlibRaiseError_MatchOriginal frees the thrown
-  CTextException's text copies (operator delete, correct by itself); it
-  passes alone, with other filters, and when the copies are leaked (what
-  the test does now). Probably the CStaticText test's string set-up
-  (count bytes 0xfd..0xff, allocator byte from the rectangle's address)
-  frees or shares a block wrongly and only some heap layouts show it.
-  Start: free the copies again in paintlib_errors.cpp and step through
-  CompareStaticText's case at the crash.
-- **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
-  (found round 8, 2026-11-28):** it failed in two agents' full runs
-  (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
-  run alone. Probably heap-address or order dependent like
-  GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
-  with the same seed and look at what case 159 compares.
 
 - **Lobby.cpp, rest of the lobby group (lobby-r14, lobby-r15, lobby-r16).**
   r14 did 83 functions, r15 78, r16 11 (the CGamePlayerStatus vector's
