@@ -127,19 +127,22 @@ std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t vbptr) {
     return self + vbptr + Field<std::int32_t>(vbtable, 4);
 }
 
-int FreeAndPass(std::uint32_t block) {
-    reinterpret_cast<void(__cdecl*)(std::uint32_t)>(callee::kOperatorDelete)(block);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
+// new's block freed when the constructor throws, while unwinding (after
+// the constructor's own unwinding, as the original's EH state).
 std::uintptr_t ConstructDownloadDialog(std::uint32_t block, std::uintptr_t self) {
+    std::uintptr_t dialog = 0;
+    bool constructed = false;
     __try {
-        return CallThis(callee::kDownloadConstruct, block, Field<std::uint32_t>(self, logon_status::kGraphics),
-                        Field<std::uint32_t>(self, logon_status::kDrawThread),
-                        Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
-    } __except (FreeAndPass(block)) {
-        return 0;
+        dialog = CallThis(callee::kDownloadConstruct, block, Field<std::uint32_t>(self, logon_status::kGraphics),
+                          Field<std::uint32_t>(self, logon_status::kDrawThread),
+                          Field<std::uint32_t>(self, logon_status::kSharedData), 1u);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            reinterpret_cast<void(__cdecl*)(std::uint32_t)>(callee::kOperatorDelete)(block);
+        }
     }
+    return dialog;
 }
 
 // result = the edit control's text (a local copy, assigned, destroyed).

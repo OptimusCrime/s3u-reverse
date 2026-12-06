@@ -125,8 +125,9 @@ needs a decision.
   style unwind actions of directx_netsession_game.cpp (CGameNetSession,
   its player and session lists, CTCPConnectionShortcut),
   directx_netsession.cpp (CConnectionShortcut's names), the lobby message
-  constructors (lobby_messages.cpp, CLMGameDescription) and the UDP
-  senders' NewCopy; earlier the
+  constructors (lobby_messages.cpp, CLMGameDescription), the UDP
+  senders' NewCopy and the CDownloadDialog block of CLogonStatusDialog
+  (lobby_dialog_members.cpp); earlier the
   protocol checks (r21-part4).
 
 - **catch (...) { X; throw; } written as SEH filters:** X runs in the
