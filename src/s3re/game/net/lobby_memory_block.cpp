@@ -40,10 +40,10 @@
 // Equal (0x006027d0): (const CLMGeneric& other) ret 4: the blocks' Equal.
 // ~CLMGeneric (0x00602190): vtable 0x65d52c, then ~CMemoryBlock of +4.
 //
-// The catch(...) blocks of Reserve and AppendBytes are an SEH filter here
-// that makes the same DebugLog call and lets the exception pass on (the
-// original logs in the handler after unwinding and rethrows; DebugLog is
-// silent in the release build).
+// The catch(...) blocks of Reserve and AppendBytes are a __finally here
+// that makes the same DebugLog call while the exception unwinds (the
+// original logs in the handler after the inner frames are unwound and
+// rethrows; DebugLog is silent in the release build).
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -171,7 +171,10 @@ S3RE_HOOK(0x00601280, Lobby_MemoryBlock_Reserve, OneArgFn, Original_Lobby_Memory
 std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(void* self, void* /*edx*/, std::uint32_t n) {
     __try {
         Reserve(self, n);
-    } __except (LogAndPass(texts::kDuringResize)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(texts::kDuringResize);
+        }
     }
     return 0;
 }
@@ -197,7 +200,10 @@ S3RE_HOOK(0x006011c0, Lobby_MemoryBlock_AppendBytes, AppendBytesFn, Original_Lob
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(void* self, void* /*edx*/, const void* p, std::uint32_t n) {
     __try {
         AppendBytes(self, p, n);
-    } __except (LogAndPass(texts::kDuringAppend)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            LogAndPass(texts::kDuringAppend);
+        }
     }
     return 0;
 }

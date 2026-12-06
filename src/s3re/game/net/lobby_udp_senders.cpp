@@ -78,7 +78,10 @@ std::uint32_t NewCopy(std::uint32_t address) {
     __try {
         using CopyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from);
         copy = reinterpret_cast<CopyFn>(kAddressCopy)(block, nullptr, address);
-    } __except (FreeAndPass(block)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            FreeAndPass(block);
+        }
     }
     return copy;
 }

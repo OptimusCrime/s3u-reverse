@@ -63,7 +63,10 @@ void AppendFields(void* self, const String* name, std::uint32_t a, std::uint32_t
         AppendDword(self, b);
         AppendDword(self, c & 0xff);
         AppendString(self, name);
-    } __except (DestroyAndPass(self)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            DestroyAndPass(self);
+        }
     }
 }
 

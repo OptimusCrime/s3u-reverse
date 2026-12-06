@@ -17,9 +17,8 @@
 //   base_find's 0, or the id (loaded into EAX for the
 //   last DebugLog, a bare `ret` in this build).
 //
-// Known difference: the original's catch (...) logs while the exception
-// unwinds; ours logs from an SEH filter during the search (before the
-// inner frames are unwound), as T_ATTACK_AGENT::Run (ai_military.cpp).
+// The original's catch (...) logs after the inner frames are unwound and
+// rethrows; ours logs in a __finally while the exception unwinds.
 // GetPlayer throws only on a DirectPlay error.
 
 #include "game/globals.h"
@@ -93,11 +92,15 @@ int LogGetPlayerException() {
 }
 
 std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
+    std::uint32_t player = 0;
     __try {
-        return Call1(kGetPlayer, self, id);
-    } __except (LogGetPlayerException()) {
-        return 0;  // (not reached: the filter passes the exception on)
+        player = Call1(kGetPlayer, self, id);
+    } __finally {
+        if (AbnormalTermination()) {  // the catch (...)'s log, then the exception goes on
+            LogGetPlayerException();
+        }
     }
+    return player;
 }
 
 }  // namespace

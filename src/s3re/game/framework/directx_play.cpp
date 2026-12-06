@@ -265,8 +265,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_Destroy(void* self, void* /*edx*/) 
 namespace {
 
 // catch (...) { Release; throw; }: releases the IDirectPlay4A and lets every
-// exception pass (ours in an SEH filter, before the inner frames unwind;
-// they have nothing to unwind).
+// exception pass (ours in a __finally while the exception unwinds, after
+// the inner frames).
 int ReleaseOnException(void* self) {
     ReleasePlay(self);
     return EXCEPTION_CONTINUE_SEARCH;
@@ -285,8 +285,10 @@ std::uint32_t __fastcall DirectX_CDirectPlay_Connect(void* self, void* /*edx*/) 
     std::uint32_t result;
     __try {
         result = DirectX_CDirectPlay_DPLConnect(self, nullptr);
-    } __except (ReleaseOnException(self)) {
-        result = 0;  // not reached: the filter never handles
+    } __finally {
+        if (AbnormalTermination()) {
+            ReleaseOnException(self);
+        }
     }
     return result;
 }
