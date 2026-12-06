@@ -33,8 +33,8 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 
 wip/b1-part3 added inventory rows (and re/extra_functions.tsv starts) for
 the 32 functor targets Ghidra had missed (list and names in
-re/ui_classes.md, "Function starts Ghidra missed") and verified 14: the
-11 small ones (ui/dialog_small_functors.cpp), the main menu's LAN and
+re/ui_classes.md, "Function starts Ghidra missed") and verified 15: the
+12 small ones (ui/dialog_small_functors.cpp), the main menu's LAN and
 Internet buttons (ui/main_menu_network_buttons.cpp) and
 CGameLaunchDialog::OnTeamCell (ui/game_launch_team_cell.cpp); emulator
 specs in specs/ui.py. Still `identified`, each building string temporaries
@@ -43,8 +43,7 @@ or calling into the lobby client:
 - CLogonDialog::OnPoll 0x439c20;
 - CLobbyDialog: OnRoomListCell 0x442a30, OnChatPlayerSelected 0x4447a0,
   OnChatPlayerCell 0x4440d0, OnChatPlayerSelection 0x4449a0,
-  OnPrivateChatInvite 0x4453d0, OnClosePrivateChat 0x445bf0,
-  OnGroupListCell 0x445d30, OnMoveSelectionButton 0x445f90, OnIdle
+  OnPrivateChatInvite 0x4453d0, OnGroupListCell 0x445d30, OnMoveSelectionButton 0x445f90, OnIdle
   0x4465e0;
 - CConnectionDialog::OnSearchGames 0x47df70 / OnNewGame 0x47efd0;
 - CMapSelectDialog::OnTabButton 0x482fb0 / OnMapSelected 0x4833a0;

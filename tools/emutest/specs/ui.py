@@ -7935,3 +7935,41 @@ SPECS += [
     Spec("CGameLaunchDialog_OnTeamCell", 0x0048d9e0, "thiscall", [anything] * 3, presets=tc_world,
          globals=null_string_count, callees=TC_CALLEES),
 ]
+
+
+# -- wip/b1-part3: CLobbyDialog::OnClosePrivateChat (dialog_small_functors.cpp).
+# As the small functors above, plus the vbptrs of the three chat buttons
+# (+0x43b8 / +0x4438 / +0x44b8) leading to elements at 0x8000 + 0x40 k
+# (k = 7..9), the partner ids +0x5e70.. (-1 a quarter of the time) and the
+# shared data (+0xc8) at 0x800 (its client +0x160 random). The sender is
+# one of the three buttons; another sender reaches the assert, which
+# throws: its block is exempt, as is the third member's null check
+# (`this` + 0x44b4 == 0: xor eax, eax). CPrivateChat(id), ~CPrivateChat and
+# ClosePrivateChat are probed (the local chat recorded as "stack").
+CC_VBPTRS = (0x43b8, 0x4438, 0x44b8)
+
+
+def cc_world(rng, pool, args):
+    out = sf_world(rng, pool, args) + [(0xc8, WORLD_BASE + 0x800, 4), (0x960, rng.getrandbits(32), 4)]
+    for k, vb in enumerate(CC_VBPTRS, start=7):
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4),
+                (sf_element(k), FAKE_VTABLE, 4)]
+    out += [(0x5e70 + 4 * i, 0xFFFFFFFF if rng.random() < 0.25 else rng.randrange(100), 4) for i in range(3)]
+    return out
+
+
+def cc_sender(rng, pool):
+    return WORLD_BASE + sf_element(rng.choice((7, 8, 9)))
+
+
+CC_CALLEES = dict(SF_CALLEES)
+CC_CALLEES.update({
+    0x005dc5f0: (1, "thiscall", "probe", None, lambda m, ecx, a: ("stack", a[0])),
+    0x005dc6f0: (0, "thiscall", "probe", None, lambda m, ecx, a: ("stack",)),
+    0x005dd6d0: (1, "thiscall", "probe", None, lambda m, ecx, a: ("stack",)),
+})
+
+SPECS += [
+    Spec("CLobbyDialog_OnClosePrivateChat", 0x00445bf0, "fastcall", [one_of(WORLD_BASE), anything, cc_sender],
+         presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c)),
+]
