@@ -52,7 +52,7 @@
 //      inlined erase(0, npos): _Split 0x4020a0, memmove 0x61e860, _Grow
 //      0x401f80, _Eos 0x401f60, then _Tidy(1)); a checksum other than
 //      argument 4 -> failed. Failed means: CMapFile::Close 0x4a5f40.
-//   4. playerCount times (signed) a default GamePlayerSetup (0x49e8f0)
+//   4. playerCount times (signed) a default DirkPlayer (0x49e8f0)
 //      appended to the player setups (insertAt 0x4379e0 at the length)
 //      and destroyed (0x49ec80).
 //   5. AL = not failed and CMapFile::GetError (0x4a60d0) is 0.
@@ -120,8 +120,8 @@ constexpr std::uintptr_t kAddChunk = 0x004a63f0;            // Dirk::CMapFile::A
 constexpr std::uintptr_t kGetChecksum = 0x004a6a30;         // Dirk::CMapFile::GetChecksum
 constexpr std::uintptr_t kGetError = 0x004a60d0;            // Dirk::CMapFile::GetError
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // GamePlayerSetup::GamePlayerSetup
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // GamePlayerSetup::~GamePlayerSetup
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CPlayer
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
 
 constexpr std::uint32_t kMapFileSize = 0x134;
@@ -410,7 +410,7 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
 
     // Step 4 (0x432a20..0x432a63).
     for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-        alignas(4) std::uint8_t setup[sizeof(GamePlayerSetup)];
+        alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
         const std::uint32_t constructed = CallThis(kSetupConstruct, setup);  // (EAX = the setup)
         CallThis(kPlayerInsertAt, &self->player_setups, self->player_setups.length, constructed);
         CallThis(kSetupDestruct, setup);

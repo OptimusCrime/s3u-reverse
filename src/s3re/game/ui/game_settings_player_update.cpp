@@ -1,7 +1,7 @@
 // GameSettings::UpdatePlayerFromNet (0x00435820; was GameSetup_sub_435820)
 // (Dirk\GameParams.cpp, wip/neta-r17): (id) ret 4, under the settings' lock
 // (Win32::CLock 0x60da00 / 0x60da20 on the settings): a local
-// GamePlayerSetup(id) (0x49e9f0) is looked up in the player vector (+0x58)
+// DirkPlayer(id) (0x49e9f0) is looked up in the player vector (+0x58)
 // through its slot 3 (find(&local, 1, &index); index -1 when the vector is
 // empty or nothing is found), the local destroyed (0x49ec80); the setup at
 // that index (the inlined operator[] growing through resize 0x437820,
@@ -87,26 +87,26 @@ namespace {
 
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;   // Win32::CLock::CLock
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;     // Win32::CLock::~CLock
-constexpr std::uintptr_t kSetupConstruct = 0x0049e9f0;  // GamePlayerSetup(id)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;   // ~GamePlayerSetup
+constexpr std::uintptr_t kSetupConstruct = 0x0049e9f0;  // DirkPlayer(id)
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;   // ~DirkPlayer
 constexpr std::uintptr_t kPlayerResize = 0x00437820;    // WCValOrderedVector<CPlayer>::resize
 constexpr std::uintptr_t kReadNetData = 0x0049fbc0;     // Net_sub_49fbc0
 constexpr std::uintptr_t kIsHost = 0x004318a0;          // GameSettings::IsHost (AL)
-constexpr std::uintptr_t kRequestedRace = 0x0049f540;   // GamePlayerSetup::RequestedRace
-constexpr std::uintptr_t kSetRace = 0x0049f520;         // GamePlayerSetup::SetRace
+constexpr std::uintptr_t kRequestedRace = 0x0049f540;   // Dirk::CPlayer::RequestedRace
+constexpr std::uintptr_t kSetRace = 0x0049f520;         // Dirk::CPlayer::SetRace
 constexpr std::uintptr_t kResolveRequests = 0x004360e0;  // GameSettings::ResolveTeamRequests
 constexpr std::uintptr_t kIndexCheck = 0x00437950;     // WCValOrderedVector<CPlayer>::IndexCheck
 constexpr std::uintptr_t kGetMember4 = 0x00618250;     // Folded_GetMember4 (the setup's id04)
 constexpr std::uintptr_t kGetNetId = 0x0049f4d0;       // GetMemberDword10 (the setup's network id)
-constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // GamePlayerSetup::AttachNetPlayer
-constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;       // GamePlayerSetup(const&)
-constexpr std::uintptr_t kSetType = 0x0049f360;         // GamePlayerSetup::SetType
+constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;  // Dirk::CPlayer::AttachNetPlayer
+constexpr std::uintptr_t kSetupCopy = 0x0049eaf0;       // DirkPlayer(const&)
+constexpr std::uintptr_t kSetType = 0x0049f360;         // Dirk::CPlayer::SetType
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLeft = 3;                  // (the type 3 of re/structs.md: probably a left player)
 constexpr std::uintptr_t kSetupType = 0x0049f350;       // GetMemberDword5C (the setup's type)
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // GamePlayerSetup::NetPlayer
+constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;       // Dirk::CPlayer::NetPlayer
 constexpr std::uintptr_t kResizeNoClamp = 0x00438070;   // WCValOrderedVector<CPlayer>::resize_clamp_length
-constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // GamePlayerSetup scalar deleting destructor
+constexpr std::uintptr_t kSetupDelete = 0x00437fc0;     // DirkPlayer scalar deleting destructor
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kNoNetId = 0xffffffff;
@@ -120,7 +120,7 @@ constexpr std::uintptr_t kTeamIndexCheck = 0x00437e20;  // WCValSortedVector<CTe
 constexpr std::uintptr_t kCheckClans = 0x004a0e10;      // Dirk::CTeam::CheckClans
 constexpr std::uintptr_t kNetIdIndexCheck = 0x00428ee0;  // watcom::PtrVector::IndexCheck
 constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;  // GameSettings::RequestSlotInfos
-constexpr std::uintptr_t kLogSlot = 0x004a01c0;         // GamePlayerSetup::LogSlot
+constexpr std::uintptr_t kLogSlot = 0x004a01c0;         // Dirk::CPlayer::LogSlot
 constexpr std::size_t kPlayerDataSlot = 2;              // (buffer, size*, 0)
 constexpr std::uint32_t kPlayerDataBytes = 0x400;
 constexpr std::uint32_t kTeamBytes = 0x40;              // sizeof(Dirk::CTeam)
@@ -146,18 +146,18 @@ watcom::VectorBase* Setups(GameSettings* self) {
 std::int32_t SetupIndex(GameSettings* self, std::int32_t index) {
     watcom::VectorBase* const setups = Setups(self);
     const std::uintptr_t at =
-        InlinedVectorAtResize<sizeof(GamePlayerSetup), kPlayerResize, true>(setups, index);
-    return static_cast<std::int32_t>((at - setups->data) / sizeof(GamePlayerSetup));
+        InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(setups, index);
+    return static_cast<std::int32_t>((at - setups->data) / sizeof(DirkPlayer));
 }
 
 std::uintptr_t SetupAddress(GameSettings* self, std::int32_t index) {
-    return Setups(self)->data + static_cast<std::uint32_t>(index) * sizeof(GamePlayerSetup);
+    return Setups(self)->data + static_cast<std::uint32_t>(index) * sizeof(DirkPlayer);
 }
 
 // The index of the setup made for `id`, found through the vector's slot 3
 // (-1: none or an empty vector); the local setup destroyed.
 std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
-    alignas(4) std::uint8_t local[sizeof(GamePlayerSetup)];
+    alignas(4) std::uint8_t local[sizeof(DirkPlayer)];
     reinterpret_cast<Member1>(kSetupConstruct)(Word(local), nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
@@ -177,7 +177,7 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
 std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
     using NotifyFn = void(__fastcall*)(void* self, void* edx, std::uint32_t argument);
     auto at = [vector](std::int32_t i) {
-        return static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * sizeof(GamePlayerSetup));
+        return static_cast<std::uintptr_t>(vector->data + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer));
     };
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
@@ -189,12 +189,12 @@ std::uintptr_t SetupAtDeleting(watcom::VectorBase* vector, std::int32_t index) {
     }
     if (vector->capacity == 0) {
         const std::int32_t keep = vector->filled < 1 ? vector->filled : 1;
-        const std::uintptr_t block = Word(msvc6::GameOperatorNew(sizeof(GamePlayerSetup)));
+        const std::uintptr_t block = Word(msvc6::GameOperatorNew(sizeof(DirkPlayer)));
         if (block == 0) {
             return at(0);
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            const std::uintptr_t to = block + static_cast<std::uint32_t>(i) * sizeof(GamePlayerSetup);
+            const std::uintptr_t to = block + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer);
             if (to != 0) {
                 reinterpret_cast<Member1>(kSetupCopy)(to, nullptr, static_cast<std::uint32_t>(at(i)));
             }
@@ -288,17 +288,17 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
         const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
         const auto index = static_cast<std::int32_t>(i);
         reinterpret_cast<Member1>(kSetType)(
-            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), index), nullptr,
+            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
             kTypeLocal);
         reinterpret_cast<AttachNetFn>(kAttachNetPlayer)(
-            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), index), nullptr,
+            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
             freeId, playerId, player, 0);
         reinterpret_cast<Member0>(kRequestSlotInfos)(Word(self), nullptr);
         added = 1;
     }
     for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
         reinterpret_cast<Member0>(kLogSlot)(
-            InlinedVectorAtResize<sizeof(GamePlayerSetup), kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)),
+            InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)),
             nullptr);
     }
     reinterpret_cast<Member0>(kMessageDestroy)(Word(message), nullptr);
@@ -324,7 +324,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
     };
     auto netPlayerAt = [self](std::int32_t i) {
         return reinterpret_cast<Member0>(kNetPlayer)(
-            InlinedVectorAtResize<sizeof(GamePlayerSetup), kResizeNoClamp, false>(Setups(self), i), nullptr);
+            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), i), nullptr);
     };
     for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
         const auto index = static_cast<std::int32_t>(i);
@@ -360,7 +360,7 @@ std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, s
         reinterpret_cast<Member1>(kSetType)(SetupAddress(self, SetupIndex(self, index)), nullptr, kTypeLeft);
     } else {
         const std::uintptr_t setup =
-            InlinedVectorAt<sizeof(GamePlayerSetup), kSetupCopy, kSetupDestruct>(Setups(self), index);
+            InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index);
         reinterpret_cast<Member1>(kSetType)(setup, nullptr, kTypeHuman);
     }
     return reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
@@ -502,7 +502,7 @@ void SetupAttach(test::Rng& r, std::uint8_t* b) {
     const std::uint32_t length = r.Chance(1, 8) ? 0 : 1 + r.Below(6);
     kit::Put(b, vector + 0x14, length);
     for (std::uint32_t i = 0; i < 6; ++i) {
-        kit::Put(b, kSetupBlock + sizeof(GamePlayerSetup) * i + 4, r.Below(8));
+        kit::Put(b, kSetupBlock + sizeof(DirkPlayer) * i + 4, r.Below(8));
     }
     kit::Put(b, kPlayer + 8, r.Below(8));
 }
@@ -513,8 +513,8 @@ constexpr std::size_t kNetPlayers = 0x2c00;  // 6 net player objects (0x10 bytes
 void SetupNetIds(test::Rng& r, std::uint8_t* b) {
     SetupAttach(r, b);
     for (std::uint32_t i = 0; i < 6; ++i) {
-        const std::size_t setup = kSetupBlock + sizeof(GamePlayerSetup) * i;
-        kit::Put(b, setup + offsetof(GamePlayerSetup, type), r.Below(4));
+        const std::size_t setup = kSetupBlock + sizeof(DirkPlayer) * i;
+        kit::Put(b, setup + offsetof(DirkPlayer, type), r.Below(4));
         if (r.Chance(1, 4)) {
             kit::Put(b, setup, 0);
         } else {
@@ -538,9 +538,9 @@ void SetupAdd(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kPlayerTable + 4 * kPlayerDataSlot,
              static_cast<std::uint32_t>(Word(kit::ThisOutStubFor<kPlayerDataId>(std::make_index_sequence<3>{}))));
     for (std::uint32_t i = 0; i < 6; ++i) {
-        const std::size_t setup = kSetupBlock + sizeof(GamePlayerSetup) * i;
-        kit::Put(b, setup + offsetof(GamePlayerSetup, type), r.Chance(1, 2) ? 0 : r.Below(3));
-        kit::Put(b, setup + offsetof(GamePlayerSetup, party), r.Below(4));
+        const std::size_t setup = kSetupBlock + sizeof(DirkPlayer) * i;
+        kit::Put(b, setup + offsetof(DirkPlayer, type), r.Chance(1, 2) ? 0 : r.Below(3));
+        kit::Put(b, setup + offsetof(DirkPlayer, party), r.Below(4));
     }
     b[kThis + offsetof(GameSettings, is_savegame)] = r.Chance(1, 3) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     b[kThis + offsetof(GameSettings, by_clan)] = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
@@ -643,10 +643,10 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
     const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
     const std::uint32_t length = self->player_setups.length;
     for (std::uint32_t i = length; i-- > 0;) {
-        auto* setup = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        auto* setup = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)));
         if (setup->id04 == playerId) {
             for (std::uint32_t k = 0; k < i; ++k) {  // hide the earlier matches
-                auto* other = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(k)));
+                auto* other = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(k)));
                 if (other->id04 == playerId) {
                     other->id04 ^= 0x100;
                     const std::uint32_t result = GameSettings_AttachNetPlayerToSlot(self, edx, player);
@@ -664,7 +664,7 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, std::uintptr
 std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t id) {
     std::vector<std::uint32_t> types;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
-        auto* setup = reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)));
+        auto* setup = reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)));
         types.push_back(setup->type);
         if (setup->type == kTypeComputer) {
             setup->type = 0;
@@ -672,7 +672,7 @@ std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t
     }
     const std::uint32_t result = GameSettings_NetIdOfPlayer(self, edx, id);
     for (std::uint32_t i = 0; i < types.size(); ++i) {
-        reinterpret_cast<GamePlayerSetup*>(SetupAddress(self, static_cast<std::int32_t>(i)))->type = types[i];
+        reinterpret_cast<DirkPlayer*>(SetupAddress(self, static_cast<std::int32_t>(i)))->type = types[i];
     }
     return result;
 }

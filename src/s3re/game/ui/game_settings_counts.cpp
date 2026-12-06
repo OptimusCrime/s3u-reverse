@@ -34,7 +34,7 @@
 //   operator[] with growth through resize 0x437820, before each use):
 //   leaving type 1 (the local player) first calls Net_sub_4717e0 on the
 //   object +0x80 with the setup's network id (getter 0x49f4d0; network
-//   code, called as original code); then GamePlayerSetup::SetType 0x49f360.
+//   code, called as original code); then Dirk::CPlayer::SetType 0x49f360.
 //   In both cases, unless TeamLayoutKind is 1, the bytes +0x2a and +0x2b are
 //   cleared. Callers: the game launch dialog's remove-player and
 //   close-slot cells. Was GameSetup_sub_4347f0.
@@ -58,23 +58,23 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // GamePlayerSetup(const&) (verified)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // ~GamePlayerSetup (verified)
+constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // DirkPlayer(const&) (verified)
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // ~DirkPlayer (verified)
 constexpr std::uintptr_t kTeamCopyConstruct = 0x004a03a0;   // Dirk::CTeam(const&) (verified)
 constexpr std::uintptr_t kTeamDestruct = 0x004a04d0;        // ~Dirk::CTeam (verified)
-constexpr std::uintptr_t kSetupType = 0x0049f350;           // GamePlayerSetup's type getter (verified)
+constexpr std::uintptr_t kSetupType = 0x0049f350;           // DirkPlayer's type getter (verified)
 constexpr std::uint32_t kTypeHuman = 0;
 constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 
-const GamePlayerSetup* SetupAt(GameSettings* self, std::uint32_t index) {
-    return reinterpret_cast<const GamePlayerSetup*>(
-        InlinedVectorAt<sizeof(GamePlayerSetup), kSetupCopyConstruct, kSetupDestruct>(
+const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
+    return reinterpret_cast<const DirkPlayer*>(
+        InlinedVectorAt<sizeof(DirkPlayer), kSetupCopyConstruct, kSetupDestruct>(
             reinterpret_cast<watcom::VectorBase*>(&self->player_setups), static_cast<std::int32_t>(index)));
 }
 
-std::uint32_t SetupType(const GamePlayerSetup* setup) {
-    using GetterFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+std::uint32_t SetupType(const DirkPlayer* setup) {
+    using GetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
     return reinterpret_cast<GetterFn>(kSetupType)(setup, nullptr);
 }
 
@@ -85,8 +85,8 @@ constexpr std::uintptr_t kPlayerResize = 0x00437820;     // WCValOrderedVector<C
 constexpr std::uintptr_t kTeamTest = 0x004a0950;         // Dirk::CTeam::FitsPlayerCounts (ours)
 constexpr std::uintptr_t kOption2A = 0x00435aa0;         // GameSettings::Option2A (ours)
 constexpr std::uintptr_t kNetForget = 0x004717e0;        // Net_sub_4717e0 (network code; original)
-constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // GamePlayerSetup's +0x10 getter (verified)
-constexpr std::uintptr_t kSetupSetType = 0x0049f360;     // GamePlayerSetup::SetType (verified)
+constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;       // DirkPlayer's +0x10 getter (verified)
+constexpr std::uintptr_t kSetupSetType = 0x0049f360;     // Dirk::CPlayer::SetType (verified)
 constexpr std::uintptr_t kTeamLayoutKind = 0x00436b90;   // GameSettings::TeamLayoutKind (ours, through its hook)
 
 bool TeamTest(std::uintptr_t team, std::int32_t a, std::int32_t b, std::int32_t c, std::int32_t d) {
@@ -106,8 +106,8 @@ std::uintptr_t TeamAtGrowing(watcom::VectorBase* teams, std::int32_t index) {
     return InlinedVectorAtResize<sizeof(CTeam), Resize, ClampLength>(teams, index);
 }
 
-GamePlayerSetup* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return reinterpret_cast<GamePlayerSetup*>(InlinedVectorAtResize<sizeof(GamePlayerSetup), kPlayerResize, true>(
+DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
+    return reinterpret_cast<DirkPlayer*>(InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(
         reinterpret_cast<watcom::VectorBase*>(&self->player_setups), index));
 }
 
@@ -184,9 +184,9 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
 // from the game launch dialog, telling the network code when the local
 // player leaves its slot.
 void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type) {
-    using SetupGetterFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+    using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
     using NetForgetFn = void(__fastcall*)(std::uintptr_t object, void* edx, std::uint32_t netId, std::uint32_t zero);
-    using SetTypeFn = void(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t type);
+    using SetTypeFn = void(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type);
     constexpr std::uint32_t kLocal = 1;
     GameLock lock(self->lock);
     const std::uint32_t current = SetupType(GrowingSetupAt(self, index));
@@ -260,12 +260,12 @@ namespace {
 // operator[] are tested with PlayerSetup's (GameSettings_PlayerSetup_*).
 struct CountSettings {
     alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<GamePlayerSetup> setups;
+    std::vector<DirkPlayer> setups;
     std::vector<CTeam> teams;
     CountSettings(test::Rng& rng, std::uint32_t players, std::uint32_t teamCount) : setups(players), teams(teamCount) {
         rng.Fill(bytes, sizeof(bytes));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        for (GamePlayerSetup& setup : setups) {
+        for (DirkPlayer& setup : setups) {
             rng.Fill(&setup, sizeof(setup));
             setup.type = rng.Below(5);
         }
@@ -351,7 +351,7 @@ constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;      // Dirk::CTeam::AddPlay
 class LayoutSettings {
 public:
     LayoutSettings(test::Rng& rng, std::uint32_t teamCount, const std::vector<std::vector<std::uint32_t>>& members,
-                   std::vector<GamePlayerSetup>& setups)
+                   std::vector<DirkPlayer>& setups)
         : teams_(teamCount) {
         rng.Fill(bytes_, sizeof(bytes_));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
@@ -410,12 +410,12 @@ void CompareLayout(test::Context& ctx, const LayoutFunctions& candidate, int cas
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t players = rng.Below(7);
-        std::vector<GamePlayerSetup> setupsA(players);
-        for (GamePlayerSetup& setup : setupsA) {
+        std::vector<DirkPlayer> setupsA(players);
+        for (DirkPlayer& setup : setupsA) {
             std::memset(&setup, 0, sizeof(setup));
             setup.type = rng.Below(4);
         }
-        std::vector<GamePlayerSetup> setupsB = setupsA;
+        std::vector<DirkPlayer> setupsB = setupsA;
         const std::uint32_t teamCount = rng.Chance(2, 3) ? 2 : rng.Below(4);
         std::vector<std::vector<std::uint32_t>> members(teamCount);
         for (auto& team : members) {
@@ -452,7 +452,7 @@ void CompareLayout(test::Context& ctx, const LayoutFunctions& candidate, int cas
             return 0u;
         });
         if (!S3RE_EXPECT(a.get()->option2a == b.get()->option2a && a.get()->by_clan == b.get()->by_clan) ||
-            !S3RE_EXPECT_MEM_EQ(setupsA.data(), setupsB.data(), players * sizeof(GamePlayerSetup))) {
+            !S3RE_EXPECT_MEM_EQ(setupsA.data(), setupsB.data(), players * sizeof(DirkPlayer))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: SetPlayerType(%d, %u)", i, index, type);
             return;
         }

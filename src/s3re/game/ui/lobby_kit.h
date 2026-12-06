@@ -50,7 +50,7 @@ constexpr std::uint32_t kGroupIsValid = 0x005da3a0;     // Lobby_HasField4 (id !
 constexpr std::uint32_t kGroupEquals = 0x00606ac0;      // Lobby::EqualField4 (same id)
 constexpr std::uint32_t kGetMember4 = 0x00618250;       // Folded_GetMember4
 constexpr std::uint32_t kGetMember8 = 0x00451100;       // Folded_GetMember8
-constexpr std::uint32_t kNetPlayer = 0x0049fbb0;        // GamePlayerSetup::NetPlayer (+0)
+constexpr std::uint32_t kNetPlayer = 0x0049fbb0;        // Dirk::CPlayer::NetPlayer (+0)
 constexpr std::uint32_t kChangeState = 0x004520e0;      // CLobbyManager::ChangeState
 constexpr std::uint32_t kLeaveGroup = 0x005dd520;       // CLobbyClient::LeaveGroup
 }  // namespace fn

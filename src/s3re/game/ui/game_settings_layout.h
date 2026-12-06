@@ -23,13 +23,13 @@ namespace s3re::game {
 #pragma pack(push, 1)
 
 // One player's setup (0xcc bytes; the vector at GameSettings +0x58;
-// filled by GamePlayerSetup::Set 0x49f120). Members: constructor 0x49e8f0,
+// filled by Dirk::CPlayer::Set 0x49f120). Members: constructor 0x49e8f0,
 // copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80 (it
 // owns std::strings at +0x18 and +0xbc, a 16-bit string at +0x28 and a
 // Watcom vector at +0x38, which the copy functions don't copy).
-struct GamePlayerSetup {
+struct DirkPlayer {
     std::uint32_t net_player;  // +0x00 the network player object (AttachNetPlayer 0x49f190; 0: none)
-    std::uint32_t id04;     // +0x04 the second of the "SLOT: Ids: %i %x" (GamePlayerSetup::LogSlot 0x4a01c0);
+    std::uint32_t id04;     // +0x04 the second of the "SLOT: Ids: %i %x" (Dirk::CPlayer::LogSlot 0x4a01c0);
                             //       AttachNetPlayer's second argument
     std::uint32_t version;  // +0x08 "Version" in that log line (AttachNetPlayer: a size of the net player's
                             //       data, or 0)
@@ -53,7 +53,7 @@ struct GamePlayerSetup {
     std::uint8_t unk069[3];
     std::uint32_t race6c;   // +0x6c a copy of the race (Set when -1; SetType / AttachNetPlayer)
     std::uint32_t party70;  // +0x70 a copy of the party (the same); the requested party (-1: none;
-                            //       GamePlayerSetup::RequestParty 0x49f5a0)
+                            //       Dirk::CPlayer::RequestParty 0x49f5a0)
     std::uint32_t request74;  // +0x74 the request's stamp (GameSetup_sub_435e90), 0: none
     std::uint32_t ping_count;  // +0x78 pings measured, at most 10 (AddPing 0x49fae0); cleared by SetType /
                                //       AttachNetPlayer
@@ -64,25 +64,25 @@ struct GamePlayerSetup {
     std::uint32_t clan;    // +0xb8 "Clan" in the SLOT log line (0x4a01c0; getter Clan 0x4a01b0)
     msvc6::String textBC;  // +0xbc the text that log line ends with (probably the player's name)
 };
-static_assert(sizeof(GamePlayerSetup) == 0xcc);
-static_assert(offsetof(GamePlayerSetup, id04) == 0x04);
-static_assert(offsetof(GamePlayerSetup, version) == 0x08);
-static_assert(offsetof(GamePlayerSetup, value10) == 0x10);
-static_assert(offsetof(GamePlayerSetup, attach_flag) == 0x0c);
-static_assert(offsetof(GamePlayerSetup, text18) == 0x18);
-static_assert(offsetof(GamePlayerSetup, wtext28) == 0x28);
-static_assert(offsetof(GamePlayerSetup, flag54) == 0x54);
-static_assert(offsetof(GamePlayerSetup, race6c) == 0x6c);
-static_assert(offsetof(GamePlayerSetup, ping_count) == 0x78);
-static_assert(offsetof(GamePlayerSetup, ping_times) == 0x7c);
-static_assert(offsetof(GamePlayerSetup, ping_next) == 0xa4);
-static_assert(offsetof(GamePlayerSetup, clan) == 0xb8);
-static_assert(offsetof(GamePlayerSetup, type) == 0x5c);
-static_assert(offsetof(GamePlayerSetup, race) == 0x64);
-static_assert(offsetof(GamePlayerSetup, race_byte) == 0x68);
-static_assert(offsetof(GamePlayerSetup, saved_values) == 0xa8);
-static_assert(offsetof(GamePlayerSetup, colour) == 0xb4);
-static_assert(offsetof(GamePlayerSetup, textBC) == 0xbc);
+static_assert(sizeof(DirkPlayer) == 0xcc);
+static_assert(offsetof(DirkPlayer, id04) == 0x04);
+static_assert(offsetof(DirkPlayer, version) == 0x08);
+static_assert(offsetof(DirkPlayer, value10) == 0x10);
+static_assert(offsetof(DirkPlayer, attach_flag) == 0x0c);
+static_assert(offsetof(DirkPlayer, text18) == 0x18);
+static_assert(offsetof(DirkPlayer, wtext28) == 0x28);
+static_assert(offsetof(DirkPlayer, flag54) == 0x54);
+static_assert(offsetof(DirkPlayer, race6c) == 0x6c);
+static_assert(offsetof(DirkPlayer, ping_count) == 0x78);
+static_assert(offsetof(DirkPlayer, ping_times) == 0x7c);
+static_assert(offsetof(DirkPlayer, ping_next) == 0xa4);
+static_assert(offsetof(DirkPlayer, clan) == 0xb8);
+static_assert(offsetof(DirkPlayer, type) == 0x5c);
+static_assert(offsetof(DirkPlayer, race) == 0x64);
+static_assert(offsetof(DirkPlayer, race_byte) == 0x68);
+static_assert(offsetof(DirkPlayer, saved_values) == 0xa8);
+static_assert(offsetof(DirkPlayer, colour) == 0xb4);
+static_assert(offsetof(DirkPlayer, textBC) == 0xbc);
 
 // Dirk::CTeam (RTTI name; 0x40 bytes): one team of the game setup, in a
 // WCValSortedVector<Dirk::CTeam> of the game settings (members in
@@ -92,21 +92,21 @@ struct CTeam {
     std::uint32_t unk04;           // +0x04 (not copied by the copy constructor or operator=)
     watcom::VectorBase player_ids; // +0x08 WCValSortedVector<int> (vtable 0x655a0c), probably the ids of
                                    //       the team's players
-    watcom::VectorBase players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; GamePlayerSetup
+    watcom::VectorBase players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; DirkPlayer
                                    //       elements)
 };
 static_assert(sizeof(CTeam) == 0x40);
 static_assert(offsetof(CTeam, player_ids) == 0x08);
 static_assert(offsetof(CTeam, players) == 0x24);
 
-// The player-setup vector (a Watcom value vector of GamePlayerSetup, the
+// The player-setup vector (a Watcom value vector of DirkPlayer, the
 // layout of watcom/ptr_vector.h with 0xcc-byte elements). Its element
 // access is inlined into GameSettings::PlayerSetup 0x4351e0 and SaveSetup
 // 0x433490 (game_settings_players.cpp).
 struct PlayerSetupVector {
     std::uint32_t vtable;    // +0x00 slot 1 is called with 0 when an empty vector gets its first element
     std::uint32_t unk04;
-    GamePlayerSetup* data;   // +0x08 the elements (the game's operator new)
+    DirkPlayer* data;   // +0x08 the elements (the game's operator new)
     std::uint32_t capacity;  // +0x0c elements allocated
     std::int32_t filled;     // +0x10 elements constructed (signed)
     std::uint32_t length;    // +0x14 elements in use

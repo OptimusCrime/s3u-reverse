@@ -41,7 +41,7 @@ using IntVectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint
 using BareConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity);
 using IndexCheckFn = std::int32_t(__fastcall*)(PlayerSetupVector* self, void* edx, std::int32_t index);
 using ResizeClampFn = std::uint32_t(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t length);
-using SetupGetterFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::int32_t occurrence, std::int32_t* index);
 using InsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index,
@@ -52,24 +52,24 @@ constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(
 constexpr std::uintptr_t kBareIntConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity) (verified)
 constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
 constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
-constexpr std::uintptr_t kSetupType = 0x0049f350;           // GamePlayerSetup's type getter (verified)
-constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;          // GamePlayerSetup's +0x10 getter (verified)
+constexpr std::uintptr_t kSetupType = 0x0049f350;           // DirkPlayer's type getter (verified)
+constexpr std::uintptr_t kSetupNetId = 0x0049f4d0;          // DirkPlayer's +0x10 getter (verified)
 constexpr std::uintptr_t kInsertAt = 0x00428d10;            // watcom::PtrVector::insertAt (verified)
 constexpr std::uintptr_t kBaseCopy = 0x004732f0;            // WCBareVectorBase<void>::base_copy (verified)
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
-constexpr std::uint32_t kTypeLocal = 1;  // GamePlayerSetup::type of the local player(s)
+constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
 constexpr std::uint32_t kFindSlot = 3;
 constexpr std::int32_t kInsertPosition = 3;
 
-GamePlayerSetup* SetupAt(PlayerSetupVector* vector, std::int32_t index) {
-    return reinterpret_cast<GamePlayerSetup*>(reinterpret_cast<std::uintptr_t>(vector->data) +
-                                              static_cast<std::uint32_t>(index) * sizeof(GamePlayerSetup));
+DirkPlayer* SetupAt(PlayerSetupVector* vector, std::int32_t index) {
+    return reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(vector->data) +
+                                              static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
 }
 
 // The inlined operator[] of this function (0x434d5a..0x434db1): growth of
 // an empty vector through resize_clamp_length(1).
-GamePlayerSetup* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
+DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -139,8 +139,8 @@ namespace {
 // ids (the plain fields only: the getters read nothing else).
 struct IdsSettings {
     alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<GamePlayerSetup> setups;
-    explicit IdsSettings(const std::vector<GamePlayerSetup>& from) : setups(from) {
+    std::vector<DirkPlayer> setups;
+    explicit IdsSettings(const std::vector<DirkPlayer>& from) : setups(from) {
         std::memset(bytes, 0, sizeof(bytes));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
         PlayerSetupVector& v = get()->player_setups;
@@ -166,7 +166,7 @@ struct IdsOutcome {
     }
 };
 
-IdsOutcome RunIds(SortedIdsFn fn, const std::vector<GamePlayerSetup>& setups) {
+IdsOutcome RunIds(SortedIdsFn fn, const std::vector<DirkPlayer>& setups) {
     IdsSettings settings(setups);
     watcom::VectorBase result;
     std::memset(&result, 0xcd, sizeof(result));
@@ -182,8 +182,8 @@ IdsOutcome RunIds(SortedIdsFn fn, const std::vector<GamePlayerSetup>& setups) {
 
 void CompareIds(test::Context& ctx, SortedIdsFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        std::vector<GamePlayerSetup> setups(ctx.rng().Below(7));
-        for (GamePlayerSetup& setup : setups) {
+        std::vector<DirkPlayer> setups(ctx.rng().Below(7));
+        for (DirkPlayer& setup : setups) {
             std::memset(&setup, 0, sizeof(setup));
             setup.type = ctx.rng().Chance(1, 2) ? kTypeLocal : ctx.rng().Below(4);
             setup.value10 = ctx.rng().Chance(1, 8) ? ctx.rng().Next32() : ctx.rng().Below(8);

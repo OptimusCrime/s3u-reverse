@@ -51,7 +51,7 @@
 // - with --race, passes the human player's race: NewGame gives every player
 //   race 0xFF (random, drawn by OnStart with CGameData::Random) when the
 //   map has no chunk 2; the hook of the player record's setter
-//   (GamePlayerSetup::Set 0x49f120, game_settings_players.cpp, installed in
+//   (Dirk::CPlayer::Set 0x49f120, game_settings_players.cpp, installed in
 //   original mode too) calls ApplyHumanRaceOverride, which only during this
 //   NewGame call replaces race and race-given flag of the human player's
 //   record, as a chunk 2 race would.
@@ -138,7 +138,7 @@ const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(0x004a63f0);
 // -map start).
 constexpr std::uintptr_t kStartupMapCallReturn = 0x00493a56;
 constexpr std::uint32_t kMapFileSize = 0x134;
-constexpr std::uint32_t kHumanType = 0;  // GamePlayerSetup type of a human player
+constexpr std::uint32_t kHumanType = 0;  // DirkPlayer type of a human player
 constexpr std::uint32_t kMaxStartPositions = 20;
 
 #pragma pack(push, 1)

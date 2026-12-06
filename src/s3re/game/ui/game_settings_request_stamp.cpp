@@ -6,7 +6,7 @@
 // through the inlined operator[] (game_settings_vector_access.h; the
 // growth paths are unreachable here: the index is always in range), the
 // setup looked up again before the stamp is taken over. EAX = that + 1.
-// Caller: GamePlayerSetup::RequestParty 0x49f5a0 (stamps a party request,
+// Caller: Dirk::CPlayer::RequestParty 0x49f5a0 (stamps a party request,
 // so the host can handle the requests in order).
 
 #include "game/framework/critical_section.h"
@@ -25,12 +25,12 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // GamePlayerSetup(const&) (verified)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // ~GamePlayerSetup (verified)
+constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // DirkPlayer(const&) (verified)
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // ~DirkPlayer (verified)
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
-    const auto* setup = reinterpret_cast<const GamePlayerSetup*>(
-        InlinedVectorAt<sizeof(GamePlayerSetup), kSetupCopyConstruct, kSetupDestruct>(
+    const auto* setup = reinterpret_cast<const DirkPlayer*>(
+        InlinedVectorAt<sizeof(DirkPlayer), kSetupCopyConstruct, kSetupDestruct>(
             reinterpret_cast<watcom::VectorBase*>(&self->player_setups), static_cast<std::int32_t>(index)));
     return static_cast<std::int32_t>(setup->request74);
 }
@@ -65,11 +65,11 @@ namespace {
 
 struct StampSettings {
     alignas(8) std::uint8_t bytes[sizeof(GameSettings)];
-    std::vector<GamePlayerSetup> setups;
+    std::vector<DirkPlayer> setups;
     StampSettings(test::Rng& rng, std::uint32_t players) : setups(players) {
         rng.Fill(bytes, sizeof(bytes));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        for (GamePlayerSetup& setup : setups) {
+        for (DirkPlayer& setup : setups) {
             rng.Fill(&setup, sizeof(setup));
             switch (rng.Below(4)) {
                 case 0: setup.request74 = 0; break;
@@ -94,12 +94,12 @@ int CompareStamps(test::Context& ctx, StampFn ours, int cases) {
     int failures = 0;
     for (int i = 0; i < cases && failures < 3; ++i) {
         StampSettings settings(ctx.rng(), ctx.rng().Below(7));
-        const std::vector<GamePlayerSetup> before = settings.setups;
+        const std::vector<DirkPlayer> before = settings.setups;
         const std::uint32_t a = Original_GameSettings_NextRequestStamp(settings.get(), nullptr);
         const std::uint32_t b = ours(settings.get(), nullptr);
         bool same = S3RE_EXPECT_EQ(a, b);
         if (!before.empty()) {
-            same &= S3RE_EXPECT_MEM_EQ(before.data(), settings.setups.data(), before.size() * sizeof(GamePlayerSetup));
+            same &= S3RE_EXPECT_MEM_EQ(before.data(), settings.setups.data(), before.size() * sizeof(DirkPlayer));
         }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);

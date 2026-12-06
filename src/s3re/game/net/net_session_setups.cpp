@@ -4,7 +4,7 @@
 //
 // Builds one message with every player's setup and sends it to all players
 // through the local player's record (+0xf8, slot 4: (to 0 = everybody,
-// flags 1, packet, size)). A local GamePlayerSetup (0x49e8f0) receives
+// flags 1, packet, size)). A local DirkPlayer (0x49e8f0) receives
 // each setup; under the game settings' lock (CLock(ReturnThis(
 // &g_gameSettings))):
 //   header (4 bytes): type 0x14 when `closed` (its low byte) is set, else
@@ -19,7 +19,7 @@
 //   GameSettings::ClearSlotInfosRequested 0x4373b0; the lock left (before
 //   the send; the count is read again after it).
 // The size sent is 5 + 24 * count: one byte past the last entry.
-// EAX: ~GamePlayerSetup's 0x49ec80.
+// EAX: ~DirkPlayer's 0x49ec80.
 //
 // Known difference (docs/reimplementation_notes.md "Uninitialized stack
 // data in general"; docs/todo/known-differences.md): the header's byte 3,
@@ -41,9 +41,9 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // GamePlayerSetup::GamePlayerSetup (ours)
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // GamePlayerSetup::~GamePlayerSetup (ours)
-constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // GamePlayerSetup::operator= (ours)
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer (ours)
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;     // Dirk::CPlayer::~CPlayer (ours)
+constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator= (ours)
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;        // ReturnThis (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;     // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestruct = 0x0060da20;      // Win32::CLock::~CLock (ours)
@@ -55,8 +55,8 @@ constexpr std::uintptr_t kGetMember14 = 0x0049f590;       // GetMemberDword14 (o
 constexpr std::uintptr_t kGetMember5C = 0x0049f350;       // GetMemberDword5C (ours; AL used)
 constexpr std::uintptr_t kGetMember64 = 0x0049f510;       // GetMemberDword64 (ours; AL used)
 constexpr std::uintptr_t kGetMember68 = 0x0049f580;       // GetMemberByte68 (ours)
-constexpr std::uintptr_t kColour = 0x0049fec0;            // GamePlayerSetup::Colour (ours; AL used)
-constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // GamePlayerSetup::SavedValues(a*, b*, c*) (ours)
+constexpr std::uintptr_t kColour = 0x0049fec0;            // Dirk::CPlayer::Colour (ours; AL used)
+constexpr std::uintptr_t kSavedValues = 0x0049fed0;       // Dirk::CPlayer::SavedValues(a*, b*, c*) (ours)
 constexpr std::uintptr_t kClearSlotInfos = 0x004373b0;    // GameSettings::ClearSlotInfosRequested (ours)
 
 constexpr std::uint8_t kMessageClosed = 0x14;   // sent by CloseJoining
@@ -65,7 +65,7 @@ constexpr std::uint8_t kHeaderByte2 = 0xff;
 constexpr std::uint32_t kSendSlot = 4;          // DirectX::CLocalPlayer: send(to, flags, packet, size)
 constexpr std::uint32_t kSendToAll = 0;
 constexpr std::uint32_t kSendGuaranteed = 1;
-constexpr std::uint32_t kSetupBytes = 0xcc;     // sizeof(GamePlayerSetup)
+constexpr std::uint32_t kSetupBytes = 0xcc;     // sizeof(DirkPlayer)
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kEntryBytes = 24;
 constexpr std::uint32_t kSizeExtra = 5;         // the size sent: 5 + 24 * count

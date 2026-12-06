@@ -62,10 +62,10 @@ using RaceTypeFn = std::uint32_t(__stdcall*)(std::uint32_t race, std::uint32_t t
 // player's slot and their in-game number.
 std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
                                                        std::uint32_t value) {
-    // Field +0xc is Player::team, +0x18 Player::unk018.
+    // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = world->players[player];
-        if (record.active != 0 && record.unk018 == 0 &&
+        if (record.active != 0 && record.town_placed == 0 &&
             static_cast<std::uint32_t>(record.team) == value) {
             return player;
         }
@@ -185,7 +185,7 @@ void CompareFind(test::Context& ctx, FindPlayerFn original, FindPlayerFn candida
             const auto field0c = static_cast<std::int32_t>(ctx.rng().Below(6));
             worlds.Both([&](CGameData* w) {
                 w->players[player].active = active;
-                w->players[player].unk018 = field18;
+                w->players[player].town_placed = field18;
                 w->players[player].team = field0c;
             });
         }

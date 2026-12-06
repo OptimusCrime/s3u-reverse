@@ -1,6 +1,6 @@
 // The Watcom vectors of the game setup's players and teams (Dirk\GameParams.cpp
 // and Dirk\nethelp.cpp's units): WCValOrderedVector<Dirk::CPlayer> (our
-// GamePlayerSetup, 0xcc bytes) and WCValSortedVector<Dirk::CTeam> (CTeam,
+// DirkPlayer, 0xcc bytes) and WCValSortedVector<Dirk::CTeam> (CTeam,
 // 0x40 bytes) resize and insertAt, the team's copy constructor, operator=
 // and player-id insert, and the player's "SLOT" log line. Layout of the
 // vectors in watcom/vector_base.h, of the records in game_settings_layout.h;
@@ -13,7 +13,7 @@
 // null-checked); then every filled element destroyed (filled and data
 // re-read), operator delete(data) (also of null), filled = keep, data =
 // the block (null for n == 0), capacity = n. length is left alone.
-//   0x00437820 CPlayer: copy 0x49eaf0, destroy ~GamePlayerSetup 0x49ec80
+//   0x00437820 CPlayer: copy 0x49eaf0, destroy ~DirkPlayer 0x49ec80
 //   0x00437d00 CTeam:   copy 0x4a03a0, destroy ~CTeam 0x4a04d0
 // InsertAt (index, const T& value) ret 8, EAX 1 (0: the vector is full and
 // its growth step +0x18 is 0, or operator new failed): an index above the
@@ -55,7 +55,7 @@
 //   move one up and the id is stored (each first slot null-checked as
 //   placement new does). length and filled grow by one; EAX = the new
 //   filled.
-// GamePlayerSetup::LogSlot (0x004a01c0; Dirk::CPlayer, no arguments):
+// Dirk::CPlayer::LogSlot (0x004a01c0; Dirk::CPlayer, no arguments):
 //   DebugLog("SLOT: Ids: %i %x Version: %i Team: %i Type: %i Nation: %i
 //   Clan: %i %s", +0x10, +0x04, +0x08, +0x14, +0x5c, +0x64, +0xb8, the
 //   text at +0xbc (the static empty string 0x6553a0 without buffer)). EAX:
@@ -92,7 +92,7 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uint32_t kPlayerSize = sizeof(GamePlayerSetup);
+constexpr std::uint32_t kPlayerSize = sizeof(DirkPlayer);
 constexpr std::uint32_t kTeamSize = sizeof(CTeam);
 constexpr std::uint32_t kFindInsertPosition = 3;  // the mode argument of the sorted vector's find (slot 3)
 
@@ -260,7 +260,7 @@ using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::
 using CopyContentsFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 using TeamCopyFn = CTeam*(__fastcall*)(CTeam* self, void* edx, const CTeam* from);
 using AddPlayerIdFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::int32_t id);
-using LogSlotFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+using LogSlotFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 std::uint32_t __fastcall PlayerVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall TeamVector_Resize(VectorBase* self, void* edx, std::uint32_t n);
@@ -270,7 +270,7 @@ void __fastcall PlayerBareVector_CopyContents(VectorBase* self, void* edx, const
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
 CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
-std::uint32_t __fastcall GamePlayerSetup_LogSlot(const GamePlayerSetup* self, void* edx);
+std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
 
 S3RE_HOOK(0x00437820, PlayerVector_Resize, ResizeFn, Original_PlayerVector_Resize, PlayerVector_Resize);
 S3RE_HOOK(0x00437d00, TeamVector_Resize, ResizeFn, Original_TeamVector_Resize, TeamVector_Resize);
@@ -281,7 +281,7 @@ S3RE_HOOK(0x004a13d0, PlayerBareVector_CopyContents, CopyContentsFn, Original_Pl
 S3RE_HOOK(0x004a03a0, CTeam_CopyConstruct, TeamCopyFn, Original_CTeam_CopyConstruct, CTeam_CopyConstruct);
 S3RE_HOOK(0x004a05c0, CTeam_Assign, TeamCopyFn, Original_CTeam_Assign, CTeam_Assign);
 S3RE_HOOK(0x004a06d0, CTeam_AddPlayerId, AddPlayerIdFn, Original_CTeam_AddPlayerId, CTeam_AddPlayerId);
-S3RE_HOOK(0x004a01c0, GamePlayerSetup_LogSlot, LogSlotFn, Original_GamePlayerSetup_LogSlot, GamePlayerSetup_LogSlot);
+S3RE_HOOK(0x004a01c0, DirkPlayer_LogSlot, LogSlotFn, Original_DirkPlayer_LogSlot, DirkPlayer_LogSlot);
 
 // Purpose: Changes how many player setups a vector of them has room for
 // (the game settings' setup and load code), keeping the ones that fit.
@@ -415,7 +415,7 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
 
 // Purpose: Writes one player's setup to the debug log ("SLOT: Ids: ...")
 // when the game settings are built or loaded.
-std::uint32_t __fastcall GamePlayerSetup_LogSlot(const GamePlayerSetup* self, void*) {
+std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*) {
     std::uint32_t clan;
     clan = self->clan;
     const char* name = self->textBC.ptr != nullptr ? self->textBC.ptr : g_stringNullBuffer.get();

@@ -8,14 +8,14 @@
 //   +0x04 (not touched here)
 //   +0x08 WCValSortedVector<int> (vtable 0x655a0c; capacity 10, grow 5)
 //   +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; capacity 10,
-//         grow 5; elements are our GamePlayerSetup, 0xcc bytes)
+//         grow 5; elements are our DirkPlayer, 0xcc bytes)
 //
 // Dirk::CTeam::CTeam (0x004a0200): () -> this: id = -1, then the two
 //   vectors as above (operator new(40), then operator new(2040)).
 // Dirk::CTeam::CTeam_id (0x004a02d0): (id) ret 4 -> this: the same with
 //   the given id.
 // Dirk::CTeam::~CTeam (0x004a04d0): the player vector's destructor inlined
-//   (vtable 0x655a50; if it has a block: ~GamePlayerSetup 0x49ec80 on each
+//   (vtable 0x655a50; if it has a block: ~DirkPlayer 0x49ec80 on each
 //   filled element, operator delete; vtable WCExcept), then the int
 //   vector's (vtable 0x655a5c; operator delete of its block; WCExcept).
 //   EAX = the int vector's operator delete's, or 0 without a block.
@@ -26,7 +26,7 @@
 //   the int vector at +8 (watcom::CopyVector, vtable WCValSortedVector<int>,
 //   the ints copied); EAX = result. Called by the game settings
 //   (0x4360e0) and the game launch dialog (PlayerIdForRow).
-// GamePlayerSetup::operator== (0x0049f100; Dirk::CPlayer): (other*) ret 4
+// Dirk::CPlayer::operator== (0x0049f100; Dirk::CPlayer): (other*) ret 4
 //   -> AL = (+0x10 == other's +0x10); the rest of EAX is this +0x10. The
 //   one caller (0x437539) masks AL.
 
@@ -52,12 +52,12 @@ using Team = CTeam;
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;
 constexpr std::int32_t kNoId = -1;
-constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // GamePlayerSetup::~GamePlayerSetup (ours)
+constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 
 void ConstructMembers(Team* team) {
     watcom::ConstructVector(&team->player_ids, kInitialCapacity, kGrowStep, sizeof(std::int32_t),
                             vtables::kWCBareVectorBase_int, vtables::kWCValSortedVector_int);
-    watcom::ConstructVector(&team->players, kInitialCapacity, kGrowStep, sizeof(GamePlayerSetup),
+    watcom::ConstructVector(&team->players, kInitialCapacity, kGrowStep, sizeof(DirkPlayer),
                             vtables::kWCBareVectorBase_CPlayer, vtables::kWCValOrderedVector_CPlayer);
 }
 
@@ -72,7 +72,7 @@ using TeamFn = Team*(__fastcall*)(Team* self, void* edx);
 using TeamIdFn = Team*(__fastcall*)(Team* self, void* edx, std::int32_t id);
 using TeamDestructorFn = std::uint32_t(__fastcall*)(Team* self, void* edx);
 using TeamLessFn = std::uint32_t(__fastcall*)(const Team* self, void* edx, const Team* other);
-using PlayerEqualFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx, const GamePlayerSetup* other);
+using PlayerEqualFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx, const DirkPlayer* other);
 
 // Purpose: Default constructor of a team of the game setup (no id yet,
 // empty player lists).
@@ -94,7 +94,7 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 // lists.
 std::uint32_t __fastcall CTeam_Destroy(Team* self, void*) {
     watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept,
-                          sizeof(GamePlayerSetup), [](std::uint32_t player) {
+                          sizeof(DirkPlayer), [](std::uint32_t player) {
                               reinterpret_cast<void(__fastcall*)(std::uint32_t, void*)>(kDestroyPlayer)(player,
                                                                                                     nullptr);
                           });
@@ -109,7 +109,7 @@ std::uint32_t __fastcall CTeam_Less(const Team* self, void*, const Team* other) 
 
 // Purpose: Equality of two player setups (by their +0x10 value), for the
 // vector of player setups' searches.
-std::uint32_t __fastcall GamePlayerSetup_Equal(const GamePlayerSetup* self, void*, const GamePlayerSetup* other) {
+std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const DirkPlayer* other) {
     return WithLowByte(self->value10, self->value10 == other->value10);
 }
 
@@ -129,7 +129,7 @@ S3RE_HOOK(0x004a0200, CTeam_Construct, TeamFn, Original_CTeam_Construct, CTeam_C
 S3RE_HOOK(0x004a02d0, CTeam_ConstructId, TeamIdFn, Original_CTeam_ConstructId, CTeam_ConstructId);
 S3RE_HOOK(0x004a04d0, CTeam_Destroy, TeamDestructorFn, Original_CTeam_Destroy, CTeam_Destroy);
 S3RE_HOOK(0x004a05a0, CTeam_Less, TeamLessFn, Original_CTeam_Less, CTeam_Less);
-S3RE_HOOK(0x0049f100, GamePlayerSetup_Equal, PlayerEqualFn, Original_GamePlayerSetup_Equal, GamePlayerSetup_Equal);
+S3RE_HOOK(0x0049f100, DirkPlayer_Equal, PlayerEqualFn, Original_DirkPlayer_Equal, DirkPlayer_Equal);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -137,7 +137,7 @@ S3RE_HOOK(0x0049f100, GamePlayerSetup_Equal, PlayerEqualFn, Original_GamePlayerS
 //
 // Constructors: random objects, compared bytewise with the data pointers
 // only as null or not (blocks freed). Destructor: random teams with blocks
-// from the game's heap (or none) and filled -2..6, ~GamePlayerSetup replaced
+// from the game's heap (or none) and filled -2..6, ~DirkPlayer replaced
 // by a recording stub (calls compared as offsets into each player block);
 // the bytes and EAX (without an int block). Comparisons: random ids/values
 // (often equal), full EAX.
@@ -197,7 +197,7 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
         for (Team* team : {&a, &b}) {
             team->player_ids.data = intBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(40)) : 0;
             team->players.data =
-                playerBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * sizeof(GamePlayerSetup))) : 0;
+                playerBlock ? reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(6 * sizeof(DirkPlayer))) : 0;
         }
         const DestroyRun ra = RunDestroy(Original_CTeam_Destroy, a);
         const DestroyRun rb = RunDestroy(candidate, b);
@@ -216,7 +216,7 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
 void CompareComparisons(test::Context& ctx, TeamLessFn less, PlayerEqualFn equal, int cases) {
     for (int i = 0; i < cases; ++i) {
         Team ta{}, tb{};
-        GamePlayerSetup pa{}, pb{};
+        DirkPlayer pa{}, pb{};
         const std::uint32_t x = ctx.rng().Next32();
         const std::uint32_t y = ctx.rng().Chance(1, 3) ? x : ctx.rng().Chance(1, 2) ? x + 1 : ctx.rng().Next32();
         ta.id = static_cast<std::int32_t>(x);
@@ -224,7 +224,7 @@ void CompareComparisons(test::Context& ctx, TeamLessFn less, PlayerEqualFn equal
         pa.value10 = x;
         pb.value10 = y;
         if (!S3RE_EXPECT_EQ(Original_CTeam_Less(&ta, nullptr, &tb), less(&ta, nullptr, &tb)) ||
-            !S3RE_EXPECT_EQ(Original_GamePlayerSetup_Equal(&pa, nullptr, &pb), equal(&pa, nullptr, &pb))) {
+            !S3RE_EXPECT_EQ(Original_DirkPlayer_Equal(&pa, nullptr, &pb), equal(&pa, nullptr, &pb))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: 0x%x, 0x%x", i, x, y);
             return;
         }
@@ -297,7 +297,7 @@ S3RE_TEST(CTeam_Destroy_MatchesOriginal) {
     CompareDestructor(ctx, &CTeam_Destroy, 1000);
 }
 S3RE_TEST(TeamComparisons_MatchOriginal) {
-    CompareComparisons(ctx, &CTeam_Less, &GamePlayerSetup_Equal, 3000);
+    CompareComparisons(ctx, &CTeam_Less, &DirkPlayer_Equal, 3000);
 }
 S3RE_TEST(CTeam_PlayerIds_MatchesOriginal) {
     ComparePlayerIds(ctx, &CTeam_PlayerIds, 2000);
@@ -320,7 +320,7 @@ S3RE_TEST(CTeam_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareComparisons(probe, &WrongLess, &GamePlayerSetup_Equal, 200);
+        CompareComparisons(probe, &WrongLess, &DirkPlayer_Equal, 200);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

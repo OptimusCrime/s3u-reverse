@@ -345,5 +345,5 @@ needs a decision.
   (0x4700e0 GetConnectionSettings + flags, 0x471510 session flags),
   Menus::CNetThread's session and FTP handling, the running-session vector
   (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
-  MSVC 6 strings), GamePlayerSetup's wstring members (0x49f620,
+  MSVC 6 strings), Dirk::CPlayer's wstring members (0x49f620,
   0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.

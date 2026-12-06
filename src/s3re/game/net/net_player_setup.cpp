@@ -1,6 +1,6 @@
 // Dirk\nethelp.cpp (wip/net-r14): the event file of the game's `-record` /
 // `-play` options (CEventFile, re/commands_lockstep.md) and the network
-// members of GamePlayerSetup (layout in game/ui/game_settings_layout.h).
+// members of DirkPlayer (layout in game/ui/game_settings_layout.h).
 // thiscall unless noted.
 //
 // CEventFile (vtable 0x658578; the fields in EventFile below):
@@ -21,38 +21,38 @@
 //   the position goes to the end, the block is freed and 0 returned;
 //   otherwise the rest is copied and the position advanced.
 //
-// GamePlayerSetup:
-// GamePlayerSetup::NetPlayer (0x0049fbb0; was Net_sub_49fbb0): -> +0.
-// GamePlayerSetup::Byte60 (0x0049f4c0; was Net_sub_49f4c0): -> the byte
+// DirkPlayer:
+// Dirk::CPlayer::NetPlayer (0x0049fbb0; was Net_sub_49fbb0): -> +0.
+// Dirk::CPlayer::Byte60 (0x0049f4c0; was Net_sub_49f4c0): -> the byte
 //   +0x60 in AL (both callers test AL; ours zero-extends).
-// GamePlayerSetup::Value58 (0x0049f4e0; was Net_sub_49f4e0): -> +0x58.
-// GamePlayerSetup::RequestedRace (0x0049f540; was Net_sub_49f540): -> +0x6c.
-// GamePlayerSetup::Flag54 (0x0049f600; was Net_sub_49f600): the byte +0x54
+// Dirk::CPlayer::Value58 (0x0049f4e0; was Net_sub_49f4e0): -> +0x58.
+// Dirk::CPlayer::RequestedRace (0x0049f540; was Net_sub_49f540): -> +0x6c.
+// Dirk::CPlayer::Flag54 (0x0049f600; was Net_sub_49f600): the byte +0x54
 //   for the local player (type +0x5c == 1), else 1.
-// GamePlayerSetup::SetFlag54 (0x0049f610; was Net_sub_49f610): (flag) ret 4:
+// Dirk::CPlayer::SetFlag54 (0x0049f610; was Net_sub_49f610): (flag) ret 4:
 //   +0x54 = flag, then SendSetup (0x49fdf0). EAX: its.
-// GamePlayerSetup::SetValue58 (0x0049f4f0; was Net_sub_49f4f0): (value) ret
+// Dirk::CPlayer::SetValue58 (0x0049f4f0; was Net_sub_49f4f0): (value) ret
 //   4: when it differs from +0x58: +0x58 = value, SendSetup. EAX: SendSetup's,
 //   or value.
-// GamePlayerSetup::SetRace (0x0049f520; was Net_sub_49f520): (race) ret 4:
+// Dirk::CPlayer::SetRace (0x0049f520; was Net_sub_49f520): (race) ret 4:
 //   when it differs from +0x64 and +0x6c isn't -1: +0x64 = race, then
 //   RefreshSlots (0x49fea0). EAX: its, or race.
-// GamePlayerSetup::RefreshSlots (0x0049fea0; was Net_sub_49fea0; ECX
+// Dirk::CPlayer::RefreshSlots (0x0049fea0; was Net_sub_49fea0; ECX
 //   unused): in a multiplayer game (GameSettings::IsMultiplayer) tail jump to
 //   GameSettings::RequestSlotInfos. EAX: its, or IsMultiplayer's.
-// GamePlayerSetup::SetRequestedRace (0x0049f550; was Net_sub_49f550): (race)
+// Dirk::CPlayer::SetRequestedRace (0x0049f550; was Net_sub_49f550): (race)
 //   ret 4: +0x6c = race; on the host (GameSettings::IsHost) SetRace(+0x6c);
 //   SendSetup. EAX: its.
-// GamePlayerSetup::RequestParty (0x0049f5a0; was Net_sub_49f5a0): (party)
+// Dirk::CPlayer::RequestParty (0x0049f5a0; was Net_sub_49f5a0): (party)
 //   ret 4: the current party (+0x14): no request (+0x70 = -1, +0x74 = 0;
 //   EAX: the caller's, which is `this` at the one call 0x48ddd2); otherwise
 //   +0x74 = GameSetup_sub_435e90 (a stamp), +0x70 = party, on the host
 //   GameSettings::ResolveTeamRequests, then SendSetup. EAX: its.
-// GamePlayerSetup::AddPing (0x0049fae0; was Net_sub_49fae0): (sent) ret 4:
+// Dirk::CPlayer::AddPing (0x0049fae0; was Net_sub_49fae0): (sent) ret 4:
 //   the ping time timeGetTime() - sent goes into the ring +0x7c at +0xa4,
 //   +0xa4 = (+0xa4 + 1) % 10 (signed), the count +0x78 grows up to 10.
 //   EAX = the new count.
-// GamePlayerSetup::PingBars (0x0049fb20; was Net_sub_49fb20): the average
+// Dirk::CPlayer::PingBars (0x0049fb20; was Net_sub_49fb20): the average
 //   of the measured pings (signed) against the limits 1600, 1200, 950,
 //   750, 600, 450, 300 ms: 7 minus the number of limits above it (0..7); 0
 //   without pings.
@@ -77,9 +77,9 @@ constexpr std::uintptr_t kStreamSeekp = 0x0061d548;          // ostream::seekp (
 constexpr std::uintptr_t kStreamWrite = 0x0061d34a;          // ostream::write (MSVCIRT, platform)
 constexpr std::uintptr_t kFileClose = 0x0061d2f2;            // filebuf/fstream close (MSVCIRT, platform)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kSendSetup = 0x0049fdf0;            // GamePlayerSetup::SendSetup (Net_sub_49fdf0)
-constexpr std::uintptr_t kRefreshSlots = 0x0049fea0;         // GamePlayerSetup::RefreshSlots (ours, below)
-constexpr std::uintptr_t kSetRace = 0x0049f520;              // GamePlayerSetup::SetRace (ours, below)
+constexpr std::uintptr_t kSendSetup = 0x0049fdf0;            // Dirk::CPlayer::SendSetup (Net_sub_49fdf0)
+constexpr std::uintptr_t kRefreshSlots = 0x0049fea0;         // Dirk::CPlayer::RefreshSlots (ours, below)
+constexpr std::uintptr_t kSetRace = 0x0049f520;              // Dirk::CPlayer::SetRace (ours, below)
 constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;        // GameSettings::IsMultiplayer (ours)
 constexpr std::uintptr_t kIsHost = 0x004318a0;               // GameSettings::IsHost (ours)
 constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;     // GameSettings::RequestSlotInfos (ours)
@@ -89,7 +89,7 @@ constexpr std::uintptr_t kResolveTeamRequests = 0x004360e0;  // GameSettings::Re
 constexpr std::uint32_t kWriteMode = 1;          // CEventFile +0x68
 constexpr std::uint32_t kHeaderBytes = 8;
 constexpr std::uint32_t kReadOutOfMemoryLine = 336;
-constexpr std::uint32_t kLocalPlayerType = 1;    // GamePlayerSetup::type
+constexpr std::uint32_t kLocalPlayerType = 1;    // Dirk::CPlayer::type
 constexpr std::uint32_t kNoRequest = 0xffffffffu;
 constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
@@ -138,8 +138,8 @@ std::uintptr_t Settings() {
     return g_gameSettings.address();
 }
 
-GamePlayerSetup* Setup(std::uintptr_t self) {
-    return As<GamePlayerSetup>(self);
+DirkPlayer* Setup(std::uintptr_t self) {
+    return As<DirkPlayer>(self);
 }
 
 }  // namespace
@@ -209,44 +209,44 @@ std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*) {
 }
 
 // ---------------------------------------------------------------------------
-// GamePlayerSetup
+// DirkPlayer
 // ---------------------------------------------------------------------------
 
 // Purpose: The setup's network player object.
-std::uint32_t __fastcall GamePlayerSetup_NetPlayer(std::uintptr_t self, void*) {
+std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*) {
     return Setup(self)->net_player;
 }
 
 // Purpose: A byte of the setup the launch dialog and the draw thread test.
-std::uint32_t __fastcall GamePlayerSetup_Byte60(std::uintptr_t self, void*) {
+std::uint32_t __fastcall DirkPlayer_Byte60(std::uintptr_t self, void*) {
     return Setup(self)->byte60;
 }
 
 // Purpose: A value of the setup the launch dialog reads (+0x58).
-std::uint32_t __fastcall GamePlayerSetup_Value58(std::uintptr_t self, void*) {
+std::uint32_t __fastcall DirkPlayer_Value58(std::uintptr_t self, void*) {
     return Setup(self)->value58;
 }
 
 // Purpose: The race the player asked for (-1: none).
-std::uint32_t __fastcall GamePlayerSetup_RequestedRace(std::uintptr_t self, void*) {
+std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*) {
     return Setup(self)->race6c;
 }
 
 // Purpose: The flag +0x54 of the local player; other players count as set.
-std::uint32_t __fastcall GamePlayerSetup_Flag54(std::uintptr_t self, void*) {
-    const GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_Flag54(std::uintptr_t self, void*) {
+    const DirkPlayer* const setup = Setup(self);
     return setup->type == kLocalPlayerType ? setup->flag54 : 1;
 }
 
 // Purpose: Sets the flag +0x54 and sends the setup to the others.
-std::uint32_t __fastcall GamePlayerSetup_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag) {
+std::uint32_t __fastcall DirkPlayer_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag) {
     Setup(self)->flag54 = static_cast<std::uint8_t>(flag);
     return Call0(kSendSetup, self);
 }
 
 // Purpose: Changes the value +0x58 and sends the setup to the others.
-std::uint32_t __fastcall GamePlayerSetup_SetValue58(std::uintptr_t self, void*, std::uint32_t value) {
-    GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_SetValue58(std::uintptr_t self, void*, std::uint32_t value) {
+    DirkPlayer* const setup = Setup(self);
     if (setup->value58 == value) {
         return value;
     }
@@ -256,8 +256,8 @@ std::uint32_t __fastcall GamePlayerSetup_SetValue58(std::uintptr_t self, void*, 
 
 // Purpose: Changes the player's race (unless a race request blocks it) and
 // asks for fresh slot infos in a network game.
-std::uint32_t __fastcall GamePlayerSetup_SetRace(std::uintptr_t self, void*, std::uint32_t race) {
-    GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_SetRace(std::uintptr_t self, void*, std::uint32_t race) {
+    DirkPlayer* const setup = Setup(self);
     if (setup->race == race || setup->race6c == kNoRequest) {
         return race;
     }
@@ -266,7 +266,7 @@ std::uint32_t __fastcall GamePlayerSetup_SetRace(std::uintptr_t self, void*, std
 }
 
 // Purpose: In a network game, asks for fresh slot infos.
-std::uint32_t __fastcall GamePlayerSetup_RefreshSlots(std::uintptr_t, void*) {
+std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*) {
     const std::uint32_t multiplayer = Call0(kIsMultiplayer, Settings());
     if ((multiplayer & 0xff) == 0) {
         return multiplayer;
@@ -276,8 +276,8 @@ std::uint32_t __fastcall GamePlayerSetup_RefreshSlots(std::uintptr_t, void*) {
 
 // Purpose: Records the race the player asks for; the host applies it at
 // once. Sends the setup to the others.
-std::uint32_t __fastcall GamePlayerSetup_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race) {
-    GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race) {
+    DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
     if ((Call0(kIsHost, Settings()) & 0xff) != 0) {
         Call1(kSetRace, self, setup->race6c);
@@ -287,8 +287,8 @@ std::uint32_t __fastcall GamePlayerSetup_SetRequestedRace(std::uintptr_t self, v
 
 // Purpose: Records the party (team) the player asks for, or drops the
 // request when it is the current one; the host resolves the requests.
-std::uint32_t __fastcall GamePlayerSetup_RequestParty(std::uintptr_t self, void*, std::uint32_t party) {
-    GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_RequestParty(std::uintptr_t self, void*, std::uint32_t party) {
+    DirkPlayer* const setup = Setup(self);
     if (party == setup->party) {
         setup->party70 = kNoRequest;
         setup->request74 = 0;
@@ -303,8 +303,8 @@ std::uint32_t __fastcall GamePlayerSetup_RequestParty(std::uintptr_t self, void*
 }
 
 // Purpose: Records the round-trip time of a ping (sent at `sent`).
-std::uint32_t __fastcall GamePlayerSetup_AddPing(std::uintptr_t self, void*, std::uint32_t sent) {
-    GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_AddPing(std::uintptr_t self, void*, std::uint32_t sent) {
+    DirkPlayer* const setup = Setup(self);
     const std::uint32_t now = g_importTimeGetTime.get()();
     setup->ping_times[setup->ping_next] = static_cast<std::int32_t>(now - sent);
     setup->ping_next = (setup->ping_next + 1) % kPingSlots;
@@ -315,8 +315,8 @@ std::uint32_t __fastcall GamePlayerSetup_AddPing(std::uintptr_t self, void*, std
 
 // Purpose: The connection quality shown for a player: 0..7 bars from the
 // average ping.
-std::uint32_t __fastcall GamePlayerSetup_PingBars(std::uintptr_t self, void*) {
-    const GamePlayerSetup* const setup = Setup(self);
+std::uint32_t __fastcall DirkPlayer_PingBars(std::uintptr_t self, void*) {
+    const DirkPlayer* const setup = Setup(self);
     const std::int32_t count = static_cast<std::int32_t>(setup->ping_count);
     if (count <= 0) {
         return 0;
@@ -340,25 +340,25 @@ S3RE_HOOK(0x0049ded0, CEventFile_SetHeaderValue, This1Fn, Original_CEventFile_Se
 S3RE_HOOK(0x0049dda0, CEventFile_Close, ThisFn, Original_CEventFile_Close, CEventFile_Close);
 S3RE_HOOK(0x0049ddf0, CEventFile_WriteEvent, This1Fn, Original_CEventFile_WriteEvent, CEventFile_WriteEvent);
 S3RE_HOOK(0x0049de10, CEventFile_ReadEvent, ThisFn, Original_CEventFile_ReadEvent, CEventFile_ReadEvent);
-S3RE_HOOK(0x0049fbb0, GamePlayerSetup_NetPlayer, ThisFn, Original_GamePlayerSetup_NetPlayer, GamePlayerSetup_NetPlayer);
-S3RE_HOOK(0x0049f4c0, GamePlayerSetup_Byte60, ThisFn, Original_GamePlayerSetup_Byte60, GamePlayerSetup_Byte60);
-S3RE_HOOK(0x0049f4e0, GamePlayerSetup_Value58, ThisFn, Original_GamePlayerSetup_Value58, GamePlayerSetup_Value58);
-S3RE_HOOK(0x0049f540, GamePlayerSetup_RequestedRace, ThisFn, Original_GamePlayerSetup_RequestedRace,
-          GamePlayerSetup_RequestedRace);
-S3RE_HOOK(0x0049f600, GamePlayerSetup_Flag54, ThisFn, Original_GamePlayerSetup_Flag54, GamePlayerSetup_Flag54);
-S3RE_HOOK(0x0049f610, GamePlayerSetup_SetFlag54, This1Fn, Original_GamePlayerSetup_SetFlag54,
-          GamePlayerSetup_SetFlag54);
-S3RE_HOOK(0x0049f4f0, GamePlayerSetup_SetValue58, This1Fn, Original_GamePlayerSetup_SetValue58,
-          GamePlayerSetup_SetValue58);
-S3RE_HOOK(0x0049f520, GamePlayerSetup_SetRace, This1Fn, Original_GamePlayerSetup_SetRace, GamePlayerSetup_SetRace);
-S3RE_HOOK(0x0049fea0, GamePlayerSetup_RefreshSlots, ThisFn, Original_GamePlayerSetup_RefreshSlots,
-          GamePlayerSetup_RefreshSlots);
-S3RE_HOOK(0x0049f550, GamePlayerSetup_SetRequestedRace, This1Fn, Original_GamePlayerSetup_SetRequestedRace,
-          GamePlayerSetup_SetRequestedRace);
-S3RE_HOOK(0x0049f5a0, GamePlayerSetup_RequestParty, This1Fn, Original_GamePlayerSetup_RequestParty,
-          GamePlayerSetup_RequestParty);
-S3RE_HOOK(0x0049fae0, GamePlayerSetup_AddPing, This1Fn, Original_GamePlayerSetup_AddPing, GamePlayerSetup_AddPing);
-S3RE_HOOK(0x0049fb20, GamePlayerSetup_PingBars, ThisFn, Original_GamePlayerSetup_PingBars, GamePlayerSetup_PingBars);
+S3RE_HOOK(0x0049fbb0, DirkPlayer_NetPlayer, ThisFn, Original_DirkPlayer_NetPlayer, DirkPlayer_NetPlayer);
+S3RE_HOOK(0x0049f4c0, DirkPlayer_Byte60, ThisFn, Original_DirkPlayer_Byte60, DirkPlayer_Byte60);
+S3RE_HOOK(0x0049f4e0, DirkPlayer_Value58, ThisFn, Original_DirkPlayer_Value58, DirkPlayer_Value58);
+S3RE_HOOK(0x0049f540, DirkPlayer_RequestedRace, ThisFn, Original_DirkPlayer_RequestedRace,
+          DirkPlayer_RequestedRace);
+S3RE_HOOK(0x0049f600, DirkPlayer_Flag54, ThisFn, Original_DirkPlayer_Flag54, DirkPlayer_Flag54);
+S3RE_HOOK(0x0049f610, DirkPlayer_SetFlag54, This1Fn, Original_DirkPlayer_SetFlag54,
+          DirkPlayer_SetFlag54);
+S3RE_HOOK(0x0049f4f0, DirkPlayer_SetValue58, This1Fn, Original_DirkPlayer_SetValue58,
+          DirkPlayer_SetValue58);
+S3RE_HOOK(0x0049f520, DirkPlayer_SetRace, This1Fn, Original_DirkPlayer_SetRace, DirkPlayer_SetRace);
+S3RE_HOOK(0x0049fea0, DirkPlayer_RefreshSlots, ThisFn, Original_DirkPlayer_RefreshSlots,
+          DirkPlayer_RefreshSlots);
+S3RE_HOOK(0x0049f550, DirkPlayer_SetRequestedRace, This1Fn, Original_DirkPlayer_SetRequestedRace,
+          DirkPlayer_SetRequestedRace);
+S3RE_HOOK(0x0049f5a0, DirkPlayer_RequestParty, This1Fn, Original_DirkPlayer_RequestParty,
+          DirkPlayer_RequestParty);
+S3RE_HOOK(0x0049fae0, DirkPlayer_AddPing, This1Fn, Original_DirkPlayer_AddPing, DirkPlayer_AddPing);
+S3RE_HOOK(0x0049fb20, DirkPlayer_PingBars, ThisFn, Original_DirkPlayer_PingBars, DirkPlayer_PingBars);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h): the object at kThis in a random buffer;
@@ -391,10 +391,10 @@ std::uint32_t RandomPredicates(const kit::Call& call, const std::uint32_t*) {
 struct Functions {
     ThisFn readEvent = &CEventFile_ReadEvent;
     ThisFn close = &CEventFile_Close;
-    This1Fn addPing = &GamePlayerSetup_AddPing;
-    ThisFn pingBars = &GamePlayerSetup_PingBars;
-    This1Fn setRace = &GamePlayerSetup_SetRace;
-    This1Fn requestParty = &GamePlayerSetup_RequestParty;
+    This1Fn addPing = &DirkPlayer_AddPing;
+    ThisFn pingBars = &DirkPlayer_PingBars;
+    This1Fn setRace = &DirkPlayer_SetRace;
+    This1Fn requestParty = &DirkPlayer_RequestParty;
 };
 
 template <typename Fn, typename Call>
@@ -487,13 +487,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kResolveTeamRequests, 0>()
             .This<kRefreshSlots, 0>()
             .This<kSetRace, 1>();
-        Pair(ctx, "NetPlayer", cases, NoSetup, Original_GamePlayerSetup_NetPlayer, ThisFn{&GamePlayerSetup_NetPlayer},
+        Pair(ctx, "NetPlayer", cases, NoSetup, Original_DirkPlayer_NetPlayer, ThisFn{&DirkPlayer_NetPlayer},
              m0);
-        Pair(ctx, "Byte60", cases, NoSetup, Original_GamePlayerSetup_Byte60, ThisFn{&GamePlayerSetup_Byte60}, m0,
+        Pair(ctx, "Byte60", cases, NoSetup, Original_DirkPlayer_Byte60, ThisFn{&DirkPlayer_Byte60}, m0,
              0xff);
-        Pair(ctx, "Value58", cases, NoSetup, Original_GamePlayerSetup_Value58, ThisFn{&GamePlayerSetup_Value58}, m0);
-        Pair(ctx, "RequestedRace", cases, NoSetup, Original_GamePlayerSetup_RequestedRace,
-             ThisFn{&GamePlayerSetup_RequestedRace}, m0);
+        Pair(ctx, "Value58", cases, NoSetup, Original_DirkPlayer_Value58, ThisFn{&DirkPlayer_Value58}, m0);
+        Pair(ctx, "RequestedRace", cases, NoSetup, Original_DirkPlayer_RequestedRace,
+             ThisFn{&DirkPlayer_RequestedRace}, m0);
         const auto typeSetup = [](test::Rng& r, std::uint8_t* b) {
             kit::Put(b, kThis + 0x5c, r.Chance(1, 2) ? 1 : r.Below(4));
             kit::Put(b, kThis + 0x58, r.Below(4));
@@ -501,16 +501,16 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             kit::Put(b, kThis + 0x6c, r.Chance(1, 3) ? 0xffffffffu : r.Below(4));
             kit::Put(b, kThis + 0x14, r.Below(4));
         };
-        Pair(ctx, "Flag54", cases, typeSetup, Original_GamePlayerSetup_Flag54, ThisFn{&GamePlayerSetup_Flag54}, m0);
-        Pair(ctx, "SetFlag54", cases, typeSetup, Original_GamePlayerSetup_SetFlag54,
-             This1Fn{&GamePlayerSetup_SetFlag54}, m1);
-        Pair(ctx, "SetValue58", cases, typeSetup, Original_GamePlayerSetup_SetValue58,
-             This1Fn{&GamePlayerSetup_SetValue58}, m1);
-        Pair(ctx, "SetRace", cases, typeSetup, Original_GamePlayerSetup_SetRace, f.setRace, m1);
-        Pair(ctx, "SetRequestedRace", cases, typeSetup, Original_GamePlayerSetup_SetRequestedRace,
-             This1Fn{&GamePlayerSetup_SetRequestedRace}, m1, 0xffffffffu, &RandomPredicates);
-        Pair(ctx, "RefreshSlots", cases, NoSetup, Original_GamePlayerSetup_RefreshSlots,
-             ThisFn{&GamePlayerSetup_RefreshSlots}, m0, 0xffffffffu, &RandomPredicates);
+        Pair(ctx, "Flag54", cases, typeSetup, Original_DirkPlayer_Flag54, ThisFn{&DirkPlayer_Flag54}, m0);
+        Pair(ctx, "SetFlag54", cases, typeSetup, Original_DirkPlayer_SetFlag54,
+             This1Fn{&DirkPlayer_SetFlag54}, m1);
+        Pair(ctx, "SetValue58", cases, typeSetup, Original_DirkPlayer_SetValue58,
+             This1Fn{&DirkPlayer_SetValue58}, m1);
+        Pair(ctx, "SetRace", cases, typeSetup, Original_DirkPlayer_SetRace, f.setRace, m1);
+        Pair(ctx, "SetRequestedRace", cases, typeSetup, Original_DirkPlayer_SetRequestedRace,
+             This1Fn{&DirkPlayer_SetRequestedRace}, m1, 0xffffffffu, &RandomPredicates);
+        Pair(ctx, "RefreshSlots", cases, NoSetup, Original_DirkPlayer_RefreshSlots,
+             ThisFn{&DirkPlayer_RefreshSlots}, m0, 0xffffffffu, &RandomPredicates);
         // The party request: EAX compared only when the party differs (else the caller's).
         const auto newParty = [](This1Fn fn, std::uintptr_t base, test::Rng& r) {
             const std::uint32_t party = *reinterpret_cast<const std::uint32_t*>(base + kThis + 0x14) + 1 + r.Below(3);
@@ -519,9 +519,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const auto sameParty = [](This1Fn fn, std::uintptr_t base, test::Rng&) {
             return fn(base + kThis, nullptr, *reinterpret_cast<const std::uint32_t*>(base + kThis + 0x14));
         };
-        Pair(ctx, "RequestParty", cases, typeSetup, Original_GamePlayerSetup_RequestParty, f.requestParty, newParty,
+        Pair(ctx, "RequestParty", cases, typeSetup, Original_DirkPlayer_RequestParty, f.requestParty, newParty,
              0xffffffffu, &RandomPredicates);
-        Pair(ctx, "RequestParty (same)", cases, typeSetup, Original_GamePlayerSetup_RequestParty, f.requestParty,
+        Pair(ctx, "RequestParty (same)", cases, typeSetup, Original_DirkPlayer_RequestParty, f.requestParty,
              sameParty, 0);
     }
     {
@@ -531,10 +531,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             g_fakeNow = r.Next32();
             return fn(base + kThis, nullptr, g_fakeNow - r.Below(3000));
         };
-        Pair(ctx, "AddPing", cases, PingSetup, Original_GamePlayerSetup_AddPing, f.addPing, ping);
+        Pair(ctx, "AddPing", cases, PingSetup, Original_DirkPlayer_AddPing, f.addPing, ping);
         test::UnpatchBytes(g_importTimeGetTime.address());
     }
-    Pair(ctx, "PingBars", cases, PingSetup, Original_GamePlayerSetup_PingBars, f.pingBars, m0);
+    Pair(ctx, "PingBars", cases, PingSetup, Original_DirkPlayer_PingBars, f.pingBars, m0);
 }
 
 // Wrong: a packet that doesn't fit keeps the position.
@@ -548,7 +548,7 @@ std::uint32_t __fastcall WrongReadEvent(std::uintptr_t self, void* edx) {
 }
 // Wrong: the ring index wraps at 9.
 std::uint32_t __fastcall WrongAddPing(std::uintptr_t self, void* edx, std::uint32_t sent) {
-    const std::uint32_t result = GamePlayerSetup_AddPing(self, edx, sent);
+    const std::uint32_t result = DirkPlayer_AddPing(self, edx, sent);
     if (Setup(self)->ping_next == 9) {
         Setup(self)->ping_next = 0;
     }
@@ -556,7 +556,7 @@ std::uint32_t __fastcall WrongAddPing(std::uintptr_t self, void* edx, std::uint3
 }
 // Wrong: one bar more for averages below 300 ms.
 std::uint32_t __fastcall WrongPingBars(std::uintptr_t self, void* edx) {
-    const std::uint32_t bars = GamePlayerSetup_PingBars(self, edx);
+    const std::uint32_t bars = DirkPlayer_PingBars(self, edx);
     return bars == 0 && Setup(self)->ping_count != 0 ? 1 : bars;
 }
 // Wrong: the race request's -1 not checked.
@@ -570,7 +570,7 @@ std::uint32_t __fastcall WrongSetRace(std::uintptr_t self, void*, std::uint32_t 
 // Wrong: the stamp not cleared without a request.
 std::uint32_t __fastcall WrongRequestParty(std::uintptr_t self, void* edx, std::uint32_t party) {
     const std::uint32_t stamp = Setup(self)->request74;
-    const std::uint32_t result = GamePlayerSetup_RequestParty(self, edx, party);
+    const std::uint32_t result = DirkPlayer_RequestParty(self, edx, party);
     if (Setup(self)->party70 == kNoRequest) {
         Setup(self)->request74 = stamp;
     }

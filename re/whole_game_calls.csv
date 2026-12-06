@@ -13139,13 +13139,13 @@ address,name,source,ticks,calls,commit,date,note
 0x00437eb0,WCValSortedVector_Dirk_CTeam::base_find_with_index,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
 0x00437eb0,WCValSortedVector_Dirk_CTeam::base_find_with_index,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
 0x00437eb0,WCValSortedVector_Dirk_CTeam::base_find_with_index,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x00437fc0,GamePlayerSetup::scalar_deleting_destructor,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x00437fc0,Dirk::CPlayer::scalar_deleting_destructor,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
 0x00437fe0,watcom::PtrVector::resize_437fe0,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
 0x00437fe0,watcom::PtrVector::resize_437fe0,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
 0x00437fe0,watcom::PtrVector::resize_437fe0,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,0,5536f09,2026-11-10,
@@ -27133,60 +27133,60 @@ address,name,source,ticks,calls,commit,date,note
 0x0049e8e0,StaticDtor_7a9ad8,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
 0x0049e8e0,StaticDtor_7a9ad8,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
 0x0049e8e0,StaticDtor_7a9ad8,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,"random:384,0 seed 1234",2000,3,4eddc72,2026-12-06,
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,"random:448,3 seed 1234",2000,3,4eddc72,2026-12-06,
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,replay:scripted-seed127,3000,4,f8eede9,2026-11-29,seed 127
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,save:slot 1.sav,2000,3,4eddc72,2026-12-06,
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,save:slot 2.sav,2000,3,4eddc72,2026-12-06,
-0x0049e8f0,GamePlayerSetup::GamePlayerSetup,save:slot 3.sav,2000,3,4eddc72,2026-12-06,
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049e9f0,GamePlayerSetup::GamePlayerSetup_id,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,save:slot 1.sav,2000,2,4eddc72,2026-12-06,
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,save:slot 2.sav,2000,2,4eddc72,2026-12-06,
-0x0049eaf0,GamePlayerSetup::GamePlayerSetup_copy,save:slot 3.sav,2000,2,4eddc72,2026-12-06,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,"random:384,0 seed 1234",2000,5,4eddc72,2026-12-06,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,"random:448,3 seed 1234",2000,5,4eddc72,2026-12-06,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,5,5536f09,2026-11-10,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,"random:512,1 seed 1234",1500,5,21f1f01,2026-11-10,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,"random:640,2 seed 1234",1500,5,21f1f01,2026-11-10,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,replay:fullgame-20261124-0055-seed10779,138402,5,4080b11,2026-11-24,seed 10779
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,replay:fun8-seed2024-input31,5000,22,d85015d,2026-11-23,seed 2024
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,replay:random768-seed4321-input7,1500,7,4eddc72,2026-12-06,seed 4321
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,replay:scripted-seed127,3000,7,f8eede9,2026-11-29,seed 127
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,save:slot 1.sav,2000,5,4eddc72,2026-12-06,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,save:slot 2.sav,2000,5,4eddc72,2026-12-06,
-0x0049ec80,GamePlayerSetup::~GamePlayerSetup,save:slot 3.sav,2000,5,4eddc72,2026-12-06,
-0x0049edf0,GamePlayerSetup::operator_assign,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049edf0,GamePlayerSetup::operator_assign,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049edf0,GamePlayerSetup::operator_assign,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
-0x0049edf0,GamePlayerSetup::operator_assign,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
-0x0049edf0,GamePlayerSetup::operator_assign,save:slot 1.sav,2000,22,4eddc72,2026-12-06,
-0x0049edf0,GamePlayerSetup::operator_assign,save:slot 2.sav,2000,22,4eddc72,2026-12-06,
-0x0049edf0,GamePlayerSetup::operator_assign,save:slot 3.sav,2000,22,4eddc72,2026-12-06,
-0x0049f100,GamePlayerSetup::operator_eq,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f100,GamePlayerSetup::operator_eq,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f100,GamePlayerSetup::operator_eq,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f100,GamePlayerSetup::operator_eq,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f100,GamePlayerSetup::operator_eq,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f100,GamePlayerSetup::operator_eq,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f100,GamePlayerSetup::operator_eq,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f190,GamePlayerSetup::AttachNetPlayer,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049f190,GamePlayerSetup::AttachNetPlayer,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049f190,GamePlayerSetup::AttachNetPlayer,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
-0x0049f190,GamePlayerSetup::AttachNetPlayer,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
-0x0049f190,GamePlayerSetup::AttachNetPlayer,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
-0x0049f190,GamePlayerSetup::AttachNetPlayer,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
-0x0049f190,GamePlayerSetup::AttachNetPlayer,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
+0x0049e8f0,Dirk::CPlayer::CPlayer,"random:384,0 seed 1234",2000,3,4eddc72,2026-12-06,
+0x0049e8f0,Dirk::CPlayer::CPlayer,"random:448,3 seed 1234",2000,3,4eddc72,2026-12-06,
+0x0049e8f0,Dirk::CPlayer::CPlayer,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
+0x0049e8f0,Dirk::CPlayer::CPlayer,replay:scripted-seed127,3000,4,f8eede9,2026-11-29,seed 127
+0x0049e8f0,Dirk::CPlayer::CPlayer,save:slot 1.sav,2000,3,4eddc72,2026-12-06,
+0x0049e8f0,Dirk::CPlayer::CPlayer,save:slot 2.sav,2000,3,4eddc72,2026-12-06,
+0x0049e8f0,Dirk::CPlayer::CPlayer,save:slot 3.sav,2000,3,4eddc72,2026-12-06,
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049e9f0,Dirk::CPlayer::CPlayer_id,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,save:slot 1.sav,2000,2,4eddc72,2026-12-06,
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,save:slot 2.sav,2000,2,4eddc72,2026-12-06,
+0x0049eaf0,Dirk::CPlayer::CPlayer_copy,save:slot 3.sav,2000,2,4eddc72,2026-12-06,
+0x0049ec80,Dirk::CPlayer::~CPlayer,"random:384,0 seed 1234",2000,5,4eddc72,2026-12-06,
+0x0049ec80,Dirk::CPlayer::~CPlayer,"random:448,3 seed 1234",2000,5,4eddc72,2026-12-06,
+0x0049ec80,Dirk::CPlayer::~CPlayer,"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,5,5536f09,2026-11-10,
+0x0049ec80,Dirk::CPlayer::~CPlayer,"random:512,1 seed 1234",1500,5,21f1f01,2026-11-10,
+0x0049ec80,Dirk::CPlayer::~CPlayer,"random:640,2 seed 1234",1500,5,21f1f01,2026-11-10,
+0x0049ec80,Dirk::CPlayer::~CPlayer,replay:fullgame-20261124-0055-seed10779,138402,5,4080b11,2026-11-24,seed 10779
+0x0049ec80,Dirk::CPlayer::~CPlayer,replay:fun8-seed2024-input31,5000,22,d85015d,2026-11-23,seed 2024
+0x0049ec80,Dirk::CPlayer::~CPlayer,replay:random768-seed4321-input7,1500,7,4eddc72,2026-12-06,seed 4321
+0x0049ec80,Dirk::CPlayer::~CPlayer,replay:scripted-seed127,3000,7,f8eede9,2026-11-29,seed 127
+0x0049ec80,Dirk::CPlayer::~CPlayer,save:slot 1.sav,2000,5,4eddc72,2026-12-06,
+0x0049ec80,Dirk::CPlayer::~CPlayer,save:slot 2.sav,2000,5,4eddc72,2026-12-06,
+0x0049ec80,Dirk::CPlayer::~CPlayer,save:slot 3.sav,2000,5,4eddc72,2026-12-06,
+0x0049edf0,Dirk::CPlayer::operator_assign,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049edf0,Dirk::CPlayer::operator_assign,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049edf0,Dirk::CPlayer::operator_assign,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
+0x0049edf0,Dirk::CPlayer::operator_assign,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
+0x0049edf0,Dirk::CPlayer::operator_assign,save:slot 1.sav,2000,22,4eddc72,2026-12-06,
+0x0049edf0,Dirk::CPlayer::operator_assign,save:slot 2.sav,2000,22,4eddc72,2026-12-06,
+0x0049edf0,Dirk::CPlayer::operator_assign,save:slot 3.sav,2000,22,4eddc72,2026-12-06,
+0x0049f100,Dirk::CPlayer::operator_eq,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f100,Dirk::CPlayer::operator_eq,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f100,Dirk::CPlayer::operator_eq,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f100,Dirk::CPlayer::operator_eq,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f100,Dirk::CPlayer::operator_eq,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f100,Dirk::CPlayer::operator_eq,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f100,Dirk::CPlayer::operator_eq,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
+0x0049f190,Dirk::CPlayer::AttachNetPlayer,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
 0x0049f350,GetMemberDword5C,"random:384,0 seed 1234",1000,27,c3e8e3e,2026-11-26,
 0x0049f350,GetMemberDword5C,"random:448,3 seed 1234",1000,27,c3e8e3e,2026-11-26,
 0x0049f350,GetMemberDword5C,replay:random768-seed4321-input7,1500,10,4eddc72,2026-12-06,seed 4321
@@ -27194,20 +27194,20 @@ address,name,source,ticks,calls,commit,date,note
 0x0049f350,GetMemberDword5C,save:slot 1.sav,2000,6,4eddc72,2026-12-06,
 0x0049f350,GetMemberDword5C,save:slot 2.sav,2000,6,4eddc72,2026-12-06,
 0x0049f350,GetMemberDword5C,save:slot 3.sav,2000,6,4eddc72,2026-12-06,
-0x0049f360,GamePlayerSetup::SetType,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049f360,GamePlayerSetup::SetType,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049f360,GamePlayerSetup::SetType,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
-0x0049f360,GamePlayerSetup::SetType,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
-0x0049f360,GamePlayerSetup::SetType,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
-0x0049f360,GamePlayerSetup::SetType,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
-0x0049f360,GamePlayerSetup::SetType,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
-0x0049f4c0,GamePlayerSetup::Byte60,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4c0,GamePlayerSetup::Byte60,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4c0,GamePlayerSetup::Byte60,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f4c0,GamePlayerSetup::Byte60,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f4c0,GamePlayerSetup::Byte60,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4c0,GamePlayerSetup::Byte60,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4c0,GamePlayerSetup::Byte60,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f360,Dirk::CPlayer::SetType,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049f360,Dirk::CPlayer::SetType,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049f360,Dirk::CPlayer::SetType,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
+0x0049f360,Dirk::CPlayer::SetType,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
+0x0049f360,Dirk::CPlayer::SetType,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
+0x0049f360,Dirk::CPlayer::SetType,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
+0x0049f360,Dirk::CPlayer::SetType,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
+0x0049f4c0,Dirk::CPlayer::Byte60,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4c0,Dirk::CPlayer::Byte60,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4c0,Dirk::CPlayer::Byte60,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f4c0,Dirk::CPlayer::Byte60,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f4c0,Dirk::CPlayer::Byte60,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4c0,Dirk::CPlayer::Byte60,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4c0,Dirk::CPlayer::Byte60,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
 0x0049f4d0,GetMemberDword10,"random:384,0 seed 1234",1000,6,c3e8e3e,2026-11-26,
 0x0049f4d0,GetMemberDword10,"random:448,3 seed 1234",1000,6,c3e8e3e,2026-11-26,
 0x0049f4d0,GetMemberDword10,replay:random768-seed4321-input7,1500,6,4eddc72,2026-12-06,seed 4321
@@ -27215,20 +27215,20 @@ address,name,source,ticks,calls,commit,date,note
 0x0049f4d0,GetMemberDword10,save:slot 1.sav,2000,4,c3e8e3e,2026-11-26,
 0x0049f4d0,GetMemberDword10,save:slot 2.sav,2000,4,c3e8e3e,2026-11-26,
 0x0049f4d0,GetMemberDword10,save:slot 3.sav,2000,4,c3e8e3e,2026-11-26,
-0x0049f4e0,GamePlayerSetup::Value58,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4e0,GamePlayerSetup::Value58,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4e0,GamePlayerSetup::Value58,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f4e0,GamePlayerSetup::Value58,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f4e0,GamePlayerSetup::Value58,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4e0,GamePlayerSetup::Value58,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4e0,GamePlayerSetup::Value58,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4f0,GamePlayerSetup::SetValue58,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4f0,GamePlayerSetup::SetValue58,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f4f0,GamePlayerSetup::SetValue58,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f4f0,GamePlayerSetup::SetValue58,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f4f0,GamePlayerSetup::SetValue58,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4f0,GamePlayerSetup::SetValue58,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f4f0,GamePlayerSetup::SetValue58,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4e0,Dirk::CPlayer::Value58,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4e0,Dirk::CPlayer::Value58,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4e0,Dirk::CPlayer::Value58,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f4e0,Dirk::CPlayer::Value58,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f4e0,Dirk::CPlayer::Value58,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4e0,Dirk::CPlayer::Value58,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4e0,Dirk::CPlayer::Value58,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4f0,Dirk::CPlayer::SetValue58,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4f0,Dirk::CPlayer::SetValue58,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f4f0,Dirk::CPlayer::SetValue58,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f4f0,Dirk::CPlayer::SetValue58,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f4f0,Dirk::CPlayer::SetValue58,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4f0,Dirk::CPlayer::SetValue58,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f4f0,Dirk::CPlayer::SetValue58,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
 0x0049f510,GetMemberDword64,"random:384,0 seed 1234",2000,4,4eddc72,2026-12-06,
 0x0049f510,GetMemberDword64,"random:448,3 seed 1234",2000,4,4eddc72,2026-12-06,
 0x0049f510,GetMemberDword64,replay:fullgame-20261124-0055-seed10779,138402,5,4080b11,2026-11-24,seed 10779
@@ -27238,27 +27238,27 @@ address,name,source,ticks,calls,commit,date,note
 0x0049f510,GetMemberDword64,save:slot 1.sav,2000,2,4eddc72,2026-12-06,
 0x0049f510,GetMemberDword64,save:slot 2.sav,2000,2,4eddc72,2026-12-06,
 0x0049f510,GetMemberDword64,save:slot 3.sav,2000,2,4eddc72,2026-12-06,
-0x0049f520,GamePlayerSetup::SetRace,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f520,GamePlayerSetup::SetRace,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f520,GamePlayerSetup::SetRace,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f520,GamePlayerSetup::SetRace,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f520,GamePlayerSetup::SetRace,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f520,GamePlayerSetup::SetRace,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f520,GamePlayerSetup::SetRace,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f540,GamePlayerSetup::RequestedRace,"random:384,0 seed 1234",2000,3,4eddc72,2026-12-06,
-0x0049f540,GamePlayerSetup::RequestedRace,"random:448,3 seed 1234",2000,3,4eddc72,2026-12-06,
-0x0049f540,GamePlayerSetup::RequestedRace,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
-0x0049f540,GamePlayerSetup::RequestedRace,replay:scripted-seed127,3000,3,4eddc72,2026-12-06,seed 1234
-0x0049f540,GamePlayerSetup::RequestedRace,save:slot 1.sav,2000,3,4eddc72,2026-12-06,
-0x0049f540,GamePlayerSetup::RequestedRace,save:slot 2.sav,2000,3,4eddc72,2026-12-06,
-0x0049f540,GamePlayerSetup::RequestedRace,save:slot 3.sav,2000,3,4eddc72,2026-12-06,
-0x0049f550,GamePlayerSetup::SetRequestedRace,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f550,GamePlayerSetup::SetRequestedRace,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f550,GamePlayerSetup::SetRequestedRace,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f550,GamePlayerSetup::SetRequestedRace,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f550,GamePlayerSetup::SetRequestedRace,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f550,GamePlayerSetup::SetRequestedRace,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f550,GamePlayerSetup::SetRequestedRace,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f520,Dirk::CPlayer::SetRace,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f520,Dirk::CPlayer::SetRace,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f520,Dirk::CPlayer::SetRace,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f520,Dirk::CPlayer::SetRace,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f520,Dirk::CPlayer::SetRace,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f520,Dirk::CPlayer::SetRace,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f520,Dirk::CPlayer::SetRace,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f540,Dirk::CPlayer::RequestedRace,"random:384,0 seed 1234",2000,3,4eddc72,2026-12-06,
+0x0049f540,Dirk::CPlayer::RequestedRace,"random:448,3 seed 1234",2000,3,4eddc72,2026-12-06,
+0x0049f540,Dirk::CPlayer::RequestedRace,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
+0x0049f540,Dirk::CPlayer::RequestedRace,replay:scripted-seed127,3000,3,4eddc72,2026-12-06,seed 1234
+0x0049f540,Dirk::CPlayer::RequestedRace,save:slot 1.sav,2000,3,4eddc72,2026-12-06,
+0x0049f540,Dirk::CPlayer::RequestedRace,save:slot 2.sav,2000,3,4eddc72,2026-12-06,
+0x0049f540,Dirk::CPlayer::RequestedRace,save:slot 3.sav,2000,3,4eddc72,2026-12-06,
+0x0049f550,Dirk::CPlayer::SetRequestedRace,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f550,Dirk::CPlayer::SetRequestedRace,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f550,Dirk::CPlayer::SetRequestedRace,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f550,Dirk::CPlayer::SetRequestedRace,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f550,Dirk::CPlayer::SetRequestedRace,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f550,Dirk::CPlayer::SetRequestedRace,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f550,Dirk::CPlayer::SetRequestedRace,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
 0x0049f580,GetMemberByte68,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
 0x0049f580,GetMemberByte68,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
 0x0049f580,GetMemberByte68,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
@@ -27273,125 +27273,125 @@ address,name,source,ticks,calls,commit,date,note
 0x0049f590,GetMemberDword14,save:slot 1.sav,2000,4,4eddc72,2026-12-06,
 0x0049f590,GetMemberDword14,save:slot 2.sav,2000,4,4eddc72,2026-12-06,
 0x0049f590,GetMemberDword14,save:slot 3.sav,2000,4,4eddc72,2026-12-06,
-0x0049f5a0,GamePlayerSetup::RequestParty,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f5a0,GamePlayerSetup::RequestParty,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f5a0,GamePlayerSetup::RequestParty,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f5a0,GamePlayerSetup::RequestParty,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f5a0,GamePlayerSetup::RequestParty,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f5a0,GamePlayerSetup::RequestParty,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f5a0,GamePlayerSetup::RequestParty,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f600,GamePlayerSetup::Flag54,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f600,GamePlayerSetup::Flag54,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f600,GamePlayerSetup::Flag54,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f600,GamePlayerSetup::Flag54,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f600,GamePlayerSetup::Flag54,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f600,GamePlayerSetup::Flag54,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f600,GamePlayerSetup::Flag54,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f610,GamePlayerSetup::SetFlag54,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f610,GamePlayerSetup::SetFlag54,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f610,GamePlayerSetup::SetFlag54,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f610,GamePlayerSetup::SetFlag54,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f610,GamePlayerSetup::SetFlag54,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f610,GamePlayerSetup::SetFlag54,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f610,GamePlayerSetup::SetFlag54,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f620,GamePlayerSetup::ChatLine,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f620,GamePlayerSetup::ChatLine,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f620,GamePlayerSetup::ChatLine,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f620,GamePlayerSetup::ChatLine,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f620,GamePlayerSetup::ChatLine,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f620,GamePlayerSetup::ChatLine,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f620,GamePlayerSetup::ChatLine,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f750,GamePlayerSetup::TypeChatKey,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f750,GamePlayerSetup::TypeChatKey,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f750,GamePlayerSetup::TypeChatKey,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f750,GamePlayerSetup::TypeChatKey,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f750,GamePlayerSetup::TypeChatKey,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f750,GamePlayerSetup::TypeChatKey,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f750,GamePlayerSetup::TypeChatKey,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049f9d0,GamePlayerSetup::TakeTypedKeys,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fae0,GamePlayerSetup::AddPing,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fae0,GamePlayerSetup::AddPing,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fae0,GamePlayerSetup::AddPing,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049fae0,GamePlayerSetup::AddPing,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049fae0,GamePlayerSetup::AddPing,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fae0,GamePlayerSetup::AddPing,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fae0,GamePlayerSetup::AddPing,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fb20,GamePlayerSetup::PingBars,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fb20,GamePlayerSetup::PingBars,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fb20,GamePlayerSetup::PingBars,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049fb20,GamePlayerSetup::PingBars,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049fb20,GamePlayerSetup::PingBars,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fb20,GamePlayerSetup::PingBars,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fb20,GamePlayerSetup::PingBars,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbb0,GamePlayerSetup::NetPlayer,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fbb0,GamePlayerSetup::NetPlayer,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fbb0,GamePlayerSetup::NetPlayer,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049fbb0,GamePlayerSetup::NetPlayer,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049fbb0,GamePlayerSetup::NetPlayer,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbb0,GamePlayerSetup::NetPlayer,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbb0,GamePlayerSetup::NetPlayer,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fbc0,GamePlayerSetup::ReadNetPlayerData,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fdf0,GamePlayerSetup::SendSetup,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fdf0,GamePlayerSetup::SendSetup,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049fdf0,GamePlayerSetup::SendSetup,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049fdf0,GamePlayerSetup::SendSetup,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049fdf0,GamePlayerSetup::SendSetup,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fdf0,GamePlayerSetup::SendSetup,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fdf0,GamePlayerSetup::SendSetup,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fea0,GamePlayerSetup::RefreshSlots,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049fea0,GamePlayerSetup::RefreshSlots,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
-0x0049fea0,GamePlayerSetup::RefreshSlots,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
-0x0049fea0,GamePlayerSetup::RefreshSlots,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
-0x0049fea0,GamePlayerSetup::RefreshSlots,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
-0x0049fea0,GamePlayerSetup::RefreshSlots,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
-0x0049fea0,GamePlayerSetup::RefreshSlots,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
-0x0049fec0,GamePlayerSetup::Colour,"random:384,0 seed 1234",2000,20,4eddc72,2026-12-06,
-0x0049fec0,GamePlayerSetup::Colour,"random:448,3 seed 1234",2000,20,4eddc72,2026-12-06,
-0x0049fec0,GamePlayerSetup::Colour,replay:random768-seed4321-input7,1500,20,4eddc72,2026-12-06,seed 4321
-0x0049fec0,GamePlayerSetup::Colour,replay:scripted-seed127,3000,20,4eddc72,2026-12-06,seed 1234
-0x0049fec0,GamePlayerSetup::Colour,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fec0,GamePlayerSetup::Colour,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fec0,GamePlayerSetup::Colour,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049fed0,GamePlayerSetup::SavedValues,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049fed0,GamePlayerSetup::SavedValues,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
-0x0049fed0,GamePlayerSetup::SavedValues,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
-0x0049fed0,GamePlayerSetup::SavedValues,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
-0x0049fed0,GamePlayerSetup::SavedValues,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049fed0,GamePlayerSetup::SavedValues,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049fed0,GamePlayerSetup::SavedValues,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x0049ff00,GamePlayerSetup::TakePlayer,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049ff00,GamePlayerSetup::TakePlayer,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x0049ff00,GamePlayerSetup::TakePlayer,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x0049ff00,GamePlayerSetup::TakePlayer,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x0049ff00,GamePlayerSetup::TakePlayer,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x0049ff00,GamePlayerSetup::TakePlayer,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x0049ff00,GamePlayerSetup::TakePlayer,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x004a01b0,GamePlayerSetup::Clan,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
-0x004a01b0,GamePlayerSetup::Clan,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
-0x004a01b0,GamePlayerSetup::Clan,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
-0x004a01b0,GamePlayerSetup::Clan,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
-0x004a01b0,GamePlayerSetup::Clan,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
-0x004a01b0,GamePlayerSetup::Clan,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
-0x004a01b0,GamePlayerSetup::Clan,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x004a01c0,GamePlayerSetup::LogSlot,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
-0x004a01c0,GamePlayerSetup::LogSlot,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
-0x004a01c0,GamePlayerSetup::LogSlot,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
-0x004a01c0,GamePlayerSetup::LogSlot,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
-0x004a01c0,GamePlayerSetup::LogSlot,save:slot 1.sav,2000,4,4eddc72,2026-12-06,
-0x004a01c0,GamePlayerSetup::LogSlot,save:slot 2.sav,2000,4,4eddc72,2026-12-06,
-0x004a01c0,GamePlayerSetup::LogSlot,save:slot 3.sav,2000,4,4eddc72,2026-12-06,
+0x0049f5a0,Dirk::CPlayer::RequestParty,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f5a0,Dirk::CPlayer::RequestParty,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f5a0,Dirk::CPlayer::RequestParty,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f5a0,Dirk::CPlayer::RequestParty,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f5a0,Dirk::CPlayer::RequestParty,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f5a0,Dirk::CPlayer::RequestParty,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f5a0,Dirk::CPlayer::RequestParty,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f600,Dirk::CPlayer::Flag54,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f600,Dirk::CPlayer::Flag54,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f600,Dirk::CPlayer::Flag54,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f600,Dirk::CPlayer::Flag54,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f600,Dirk::CPlayer::Flag54,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f600,Dirk::CPlayer::Flag54,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f600,Dirk::CPlayer::Flag54,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f610,Dirk::CPlayer::SetFlag54,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f610,Dirk::CPlayer::SetFlag54,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f610,Dirk::CPlayer::SetFlag54,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f610,Dirk::CPlayer::SetFlag54,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f610,Dirk::CPlayer::SetFlag54,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f610,Dirk::CPlayer::SetFlag54,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f610,Dirk::CPlayer::SetFlag54,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f620,Dirk::CPlayer::ChatLine,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f620,Dirk::CPlayer::ChatLine,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f620,Dirk::CPlayer::ChatLine,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f620,Dirk::CPlayer::ChatLine,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f620,Dirk::CPlayer::ChatLine,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f620,Dirk::CPlayer::ChatLine,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f620,Dirk::CPlayer::ChatLine,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f750,Dirk::CPlayer::TypeChatKey,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f750,Dirk::CPlayer::TypeChatKey,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f750,Dirk::CPlayer::TypeChatKey,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f750,Dirk::CPlayer::TypeChatKey,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f750,Dirk::CPlayer::TypeChatKey,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f750,Dirk::CPlayer::TypeChatKey,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f750,Dirk::CPlayer::TypeChatKey,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049f9d0,Dirk::CPlayer::TakeTypedKeys,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fae0,Dirk::CPlayer::AddPing,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fae0,Dirk::CPlayer::AddPing,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fae0,Dirk::CPlayer::AddPing,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049fae0,Dirk::CPlayer::AddPing,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049fae0,Dirk::CPlayer::AddPing,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fae0,Dirk::CPlayer::AddPing,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fae0,Dirk::CPlayer::AddPing,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fb20,Dirk::CPlayer::PingBars,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fb20,Dirk::CPlayer::PingBars,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fb20,Dirk::CPlayer::PingBars,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049fb20,Dirk::CPlayer::PingBars,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049fb20,Dirk::CPlayer::PingBars,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fb20,Dirk::CPlayer::PingBars,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fb20,Dirk::CPlayer::PingBars,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbb0,Dirk::CPlayer::NetPlayer,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fbb0,Dirk::CPlayer::NetPlayer,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fbb0,Dirk::CPlayer::NetPlayer,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049fbb0,Dirk::CPlayer::NetPlayer,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049fbb0,Dirk::CPlayer::NetPlayer,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbb0,Dirk::CPlayer::NetPlayer,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbb0,Dirk::CPlayer::NetPlayer,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fbc0,Dirk::CPlayer::ReadNetPlayerData,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fdf0,Dirk::CPlayer::SendSetup,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fdf0,Dirk::CPlayer::SendSetup,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049fdf0,Dirk::CPlayer::SendSetup,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049fdf0,Dirk::CPlayer::SendSetup,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049fdf0,Dirk::CPlayer::SendSetup,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fdf0,Dirk::CPlayer::SendSetup,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fdf0,Dirk::CPlayer::SendSetup,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fea0,Dirk::CPlayer::RefreshSlots,"random:384,0 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049fea0,Dirk::CPlayer::RefreshSlots,"random:448,3 seed 1234",2000,1,4eddc72,2026-12-06,
+0x0049fea0,Dirk::CPlayer::RefreshSlots,replay:random768-seed4321-input7,1500,1,4eddc72,2026-12-06,seed 4321
+0x0049fea0,Dirk::CPlayer::RefreshSlots,replay:scripted-seed127,3000,1,4eddc72,2026-12-06,seed 1234
+0x0049fea0,Dirk::CPlayer::RefreshSlots,save:slot 1.sav,2000,1,4eddc72,2026-12-06,
+0x0049fea0,Dirk::CPlayer::RefreshSlots,save:slot 2.sav,2000,1,4eddc72,2026-12-06,
+0x0049fea0,Dirk::CPlayer::RefreshSlots,save:slot 3.sav,2000,1,4eddc72,2026-12-06,
+0x0049fec0,Dirk::CPlayer::Colour,"random:384,0 seed 1234",2000,20,4eddc72,2026-12-06,
+0x0049fec0,Dirk::CPlayer::Colour,"random:448,3 seed 1234",2000,20,4eddc72,2026-12-06,
+0x0049fec0,Dirk::CPlayer::Colour,replay:random768-seed4321-input7,1500,20,4eddc72,2026-12-06,seed 4321
+0x0049fec0,Dirk::CPlayer::Colour,replay:scripted-seed127,3000,20,4eddc72,2026-12-06,seed 1234
+0x0049fec0,Dirk::CPlayer::Colour,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fec0,Dirk::CPlayer::Colour,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fec0,Dirk::CPlayer::Colour,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049fed0,Dirk::CPlayer::SavedValues,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049fed0,Dirk::CPlayer::SavedValues,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
+0x0049fed0,Dirk::CPlayer::SavedValues,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
+0x0049fed0,Dirk::CPlayer::SavedValues,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
+0x0049fed0,Dirk::CPlayer::SavedValues,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049fed0,Dirk::CPlayer::SavedValues,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049fed0,Dirk::CPlayer::SavedValues,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x0049ff00,Dirk::CPlayer::TakePlayer,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049ff00,Dirk::CPlayer::TakePlayer,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x0049ff00,Dirk::CPlayer::TakePlayer,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x0049ff00,Dirk::CPlayer::TakePlayer,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x0049ff00,Dirk::CPlayer::TakePlayer,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x0049ff00,Dirk::CPlayer::TakePlayer,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x0049ff00,Dirk::CPlayer::TakePlayer,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x004a01b0,Dirk::CPlayer::Clan,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
+0x004a01b0,Dirk::CPlayer::Clan,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
+0x004a01b0,Dirk::CPlayer::Clan,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321
+0x004a01b0,Dirk::CPlayer::Clan,replay:scripted-seed127,3000,0,4eddc72,2026-12-06,seed 1234
+0x004a01b0,Dirk::CPlayer::Clan,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
+0x004a01b0,Dirk::CPlayer::Clan,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
+0x004a01b0,Dirk::CPlayer::Clan,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
+0x004a01c0,Dirk::CPlayer::LogSlot,"random:384,0 seed 1234",2000,2,4eddc72,2026-12-06,
+0x004a01c0,Dirk::CPlayer::LogSlot,"random:448,3 seed 1234",2000,2,4eddc72,2026-12-06,
+0x004a01c0,Dirk::CPlayer::LogSlot,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321
+0x004a01c0,Dirk::CPlayer::LogSlot,replay:scripted-seed127,3000,3,f8eede9,2026-11-29,seed 127
+0x004a01c0,Dirk::CPlayer::LogSlot,save:slot 1.sav,2000,4,4eddc72,2026-12-06,
+0x004a01c0,Dirk::CPlayer::LogSlot,save:slot 2.sav,2000,4,4eddc72,2026-12-06,
+0x004a01c0,Dirk::CPlayer::LogSlot,save:slot 3.sav,2000,4,4eddc72,2026-12-06,
 0x004a0200,Dirk::CTeam::CTeam,"random:384,0 seed 1234",2000,0,4eddc72,2026-12-06,
 0x004a0200,Dirk::CTeam::CTeam,"random:448,3 seed 1234",2000,0,4eddc72,2026-12-06,
 0x004a0200,Dirk::CTeam::CTeam,replay:random768-seed4321-input7,1500,0,4eddc72,2026-12-06,seed 4321

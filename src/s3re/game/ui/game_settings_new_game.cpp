@@ -26,7 +26,7 @@
 //   4. For each party p (0..playersPerParty.length-1, re-read per round): a
 //      local Dirk::CTeam(p) (0x4a02d0); the slot search starts at 0. While
 //      the player index i is below playersPerParty[p] (0x428ee0, re-read
-//      per round), a local GamePlayerSetup (0x49e8f0):
+//      per round), a local DirkPlayer (0x49e8f0):
 //      - the type: -1 if multiplayer and chunk 3 is there; otherwise 2
 //        (computer) when i >= players[p] - computers[p] (both through the
 //        inlined operator[] of the int vectors, the growth through
@@ -43,10 +43,10 @@
 //        find, slot 3, mode 0), inserted sorted (find mode 3, insertAt
 //        0x428d10); race and the values from its chunk 2 entry, colour = the
 //        position;
-//      - GamePlayerSetup::Set(type, 0, p, race, race != 0xff, the slot or
+//      - Dirk::CPlayer::Set(type, 0, p, race, race != 0xff, the slot or
 //        position or -1, value +0xc, value +0x10, colour), appended to the
 //        player setups (insertAt 0x4379e0 at +0x6c), the team gets the new
-//        setup's index (AddPlayerId 0x4a06d0), ~GamePlayerSetup.
+//        setup's index (AddPlayerId 0x4a06d0), ~DirkPlayer.
 //      Then the team is inserted into the sorted team vector +0x3c (the
 //      inlined insert: the position from its virtual find, slot 3 mode 3,
 //      for a non-empty vector, clamped to 0..length; a full vector grows
@@ -137,9 +137,9 @@ constexpr std::uintptr_t kTeamAssign = 0x004a05c0;          // Dirk::CTeam::oper
 constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;         // ~Dirk::CTeam (verified)
 constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector<CTeam>::resize (verified)
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;         // Dirk::CTeam::AddPlayerId (verified)
-constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // GamePlayerSetup() (verified)
-constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;        // ~GamePlayerSetup (verified)
-constexpr std::uintptr_t kSetupSet = 0x0049f120;            // GamePlayerSetup::Set (ours, through its hook)
+constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // DirkPlayer() (verified)
+constexpr std::uintptr_t kSetupDestroy = 0x0049ec80;        // ~DirkPlayer (verified)
+constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
 constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;    // GameSettings::SetupLocalPlayer (verified)
 
@@ -256,7 +256,7 @@ std::int32_t FindSetupSlot(const NewGameState& s, std::int32_t search, std::int3
 // One player of a party (0x431df4..0x4320a1).
 void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t player, std::int32_t& search) {
     GameSettings* self = s.self;
-    GamePlayerSetup setup;
+    DirkPlayer setup;
     CallThis(kSetupConstruct, &setup);
     std::uint32_t type = kUnset;
     if ((s.multiplayer & 0xff) == 0 || s.setups == nullptr) {

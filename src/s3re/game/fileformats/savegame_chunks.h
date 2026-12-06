@@ -217,9 +217,9 @@ struct SaveTimeoutChunk {             // chunk 0x1f
 // the original (marked "unwritten"; ours writes 0 there).
 inline constexpr std::uint32_t kSavedPlayerSetups = 20;
 
-struct SavedPlayerSetup {             // 0x18 bytes, one per GamePlayerSetup
+struct SavedPlayerSetup {             // 0x18 bytes, one per DirkPlayer
     std::uint32_t zero;               // +0x00 always 0
-    std::uint8_t value10;             // +0x04 GamePlayerSetup +0x10
+    std::uint8_t value10;             // +0x04 DirkPlayer +0x10
     std::uint8_t index;               // +0x05 the record's index in the vector
     std::uint8_t party;               // +0x06 +0x14
     std::uint8_t type;                // +0x07 +0x5c
@@ -227,7 +227,7 @@ struct SavedPlayerSetup {             // 0x18 bytes, one per GamePlayerSetup
     std::uint8_t race_byte;           // +0x09 +0x68
     std::uint8_t zero_a;              // +0x0a always 0
     std::uint8_t unwritten_b;         // +0x0b
-    std::uint32_t saved_values[3];    // +0x0c GamePlayerSetup +0xa8, +0xac, +0xb0
+    std::uint32_t saved_values[3];    // +0x0c DirkPlayer +0xa8, +0xac, +0xb0
 };
 static_assert(sizeof(SavedPlayerSetup) == 0x18);
 

@@ -154,7 +154,7 @@ constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;             // __RTDynamicCa
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;         // GameSettings::PlayerSetupById (ours)
 constexpr std::uintptr_t kHasPlayerId = 0x00435590;             // GameSettings::HasPlayerId (ours)
 constexpr std::uintptr_t kSetupType = 0x0049f350;               // GetMemberDword5C (ours)
-constexpr std::uintptr_t kSetupNetPlayer = 0x0049fbb0;          // GamePlayerSetup::NetPlayer (ours)
+constexpr std::uintptr_t kSetupNetPlayer = 0x0049fbb0;          // Dirk::CPlayer::NetPlayer (ours)
 constexpr std::uintptr_t kNetPlayerOfId = 0x00471590;           // NetPlayerOfId (ours, below)
 constexpr std::uintptr_t kSendKillPlayer = 0x00471800;          // CNetSession_SendKillPlayer (ours, below)
 constexpr std::uintptr_t kSession5bb910 = 0x005bb910;           // Net_sub_5bb910 (network code)
@@ -188,7 +188,7 @@ constexpr std::uint32_t kFtpThreadPart = 0xac;     // CFTPThread's Win32::CThrea
 constexpr std::uint32_t kFtpThreadPartD0 = 0xd0;   // the part JmpThunk_5befd0 gets
 constexpr std::uint32_t kBounceHeaderExtra = 5;    // CNetBounceThread writes step + 5
 constexpr std::uint32_t kCrcPolynomial = 0xedb88320u;
-constexpr std::uint32_t kLocalPlayerType = 1;      // GamePlayerSetup +0x5c
+constexpr std::uint32_t kLocalPlayerType = 1;      // DirkPlayer +0x5c
 constexpr std::uint32_t kSharedStateLeaving = 6;   // CMenuSharedData +8 (net state)
 
 constexpr std::uint8_t kMessageKillPlayer = 5;     // the KillPlayer message's first byte
