@@ -617,10 +617,10 @@ std::uint32_t Guarded(Body body, CaughtException* caught) {
 }
 
 // The destructors' frames: a throw from the body unwinds the base part
-// (`unwind`) first, then lets the exception pass.
-int UnwindThen(std::uintptr_t unwind, void* self) {
+// (`unwind`; called from a __finally while unwinding, as the original's EH
+// state).
+void UnwindThen(std::uintptr_t unwind, void* self) {
     Call(unwind, self);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 }  // namespace
@@ -648,18 +648,22 @@ void* __fastcall DirectX_CGameNetSession_Construct(void* self, void*, std::uint3
 
 namespace {
 
-int UnwindSession(CGameNetSession* session) {
+void UnwindSession(CGameNetSession* session) {
     Call(kShortcutDestroy, &session->shortcut);
     Call(kShortcutVectorDestroy, &session->shortcuts);
     Call(kIndexVectorDestroy, &session->playerIndex);
     Call(kDirectPlayDestroy, session);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void CloseUnwinding(CGameNetSession* session) {
+    bool done = false;
     __try {
         Call(kSessionClose, session);
-    } __except (UnwindSession(session)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindSession(session);
+        }
     }
 }
 
@@ -767,17 +771,20 @@ std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(void* self, void*, 
 
 namespace {
 
-int FreeBlock(void* block) {
-    msvc6::GameOperatorDelete(block);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
+// new's block freed when the constructor throws: while unwinding, after the
+// constructor's own unwinding (a __finally, as the original's EH state).
 std::uint32_t ConstructRemote(void* block, std::uint32_t id, std::uint32_t name) {
+    std::uint32_t player = 0;
+    bool constructed = false;
     __try {
-        return Call(kRemotePlayerConstruct, block, id, name);
-    } __except (FreeBlock(block)) {
+        player = Call(kRemotePlayerConstruct, block, id, name);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            msvc6::GameOperatorDelete(block);
+        }
     }
-    return 0;
+    return player;
 }
 
 }  // namespace
@@ -935,9 +942,14 @@ void* __fastcall DirectX_CGameLocalPlayer_ScalarDeletingDestructor(void* self, v
 namespace {
 
 void ClearUnwinding(void* self, std::uintptr_t clear, std::uintptr_t unwind) {
+    bool done = false;
     __try {
         Call(clear, self);
-    } __except (UnwindThen(unwind, self)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindThen(unwind, self);
+        }
     }
 }
 
@@ -1253,14 +1265,21 @@ int CloseFailed(CGameNetSession* session) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// The block freed while unwinding when the constructor throws.
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
+    void* exception = nullptr;
+    bool constructed = false;
     __try {
-        return reinterpret_cast<void*>(
+        exception = reinterpret_cast<void*>(
             static_cast<std::uintptr_t>(Call(kDirectPlayExceptionConstruct, block, static_cast<std::uint32_t>(hr),
                                              Ptr(where), 1)));
-    } __except (FreeBlock(block)) {
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            msvc6::GameOperatorDelete(block);
+        }
     }
-    return nullptr;
+    return exception;
 }
 
 // DPClose's inlined throw (as ThrowIfDPFailed 0x5bb890: new(0x20),
@@ -1429,12 +1448,11 @@ namespace {
 
 // The temporary's unwinding (EH states 1 and 3 of 0x5bbd60): the result
 // first when it was being filled, then the temporary; the exception goes on.
-int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
+void UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
     if (result != nullptr) {
         Call(kRunningSessionsBareDestroy, result);
     }
     Call(kRunningSessionsDestroy, temp);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // IDirectPlay4::EnumSessions into `temp`; a failure thrown as
@@ -1444,21 +1462,31 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue
     // the temporary is alive: a fault there (no interface) unwinds nothing.
     const volatile std::uint32_t vtable = *static_cast<const volatile std::uint32_t*>(session->play.play);
     static_cast<void>(vtable);
+    bool done = false;
     __try {
         const std::int32_t hr =
             PlayCall(session, kPlayEnumSessions, Ptr(desc), 0u, kCollectSessionCallback, Ptr(temp), flags);
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumSessions);
         }
-    } __except (UnwindRunningSessions(temp, nullptr)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindRunningSessions(temp, nullptr);
+        }
     }
 }
 
 // The result: an empty vector given the temporary's elements.
 void CopyInto(VectorBase* result, VectorBase* temp) {
+    bool done = false;
     __try {
         Call(kRunningSessionsCopyPart, result, Ptr(temp));
-    } __except (UnwindRunningSessions(temp, result)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindRunningSessions(temp, result);
+        }
     }
 }
 
@@ -1505,12 +1533,11 @@ namespace {
 
 // GetPlayers' unwinding (EH states 1 and 5 of 0x5bbfe0): the result first
 // when it was being filled, then the temporary; the exception goes on.
-int UnwindPlayers(VectorBase* temp, VectorBase* result) {
+void UnwindPlayers(VectorBase* temp, VectorBase* result) {
     if (result != nullptr) {
         Call(kPlayerVectorBareDestroy, result);
     }
     Call(kPlayerVectorDestroy, temp);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // The catch (...) around the enumeration: the list pointer cleared, the
@@ -1537,14 +1564,20 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runn
 // DirectPlay's players of the running session, collected into `temp`
 // through the EnumPlayers callback (CollectPlayer 0x5bc770).
 void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
+    bool done = false;
     __try {
         EnumPlayersTry(session, temp, runningSession);
-    } __except (UnwindPlayers(temp, nullptr)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindPlayers(temp, nullptr);
+        }
     }
 }
 
 // The players of the session's index, inserted sorted into `temp`.
 void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
+    bool done = false;
     __try {
         VectorBase* const index = &session->playerIndex;
         for (std::uint32_t i = 0; i < index->length; ++i) {
@@ -1556,14 +1589,23 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
             }
             Call(kPlayerVectorInsertAt, temp, static_cast<std::uint32_t>(position), Ptr(&player));
         }
-    } __except (UnwindPlayers(temp, nullptr)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindPlayers(temp, nullptr);
+        }
     }
 }
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
+    bool done = false;
     __try {
         Call(kPlayerVectorCopyPart, result, Ptr(temp));
-    } __except (UnwindPlayers(temp, result)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindPlayers(temp, result);
+        }
     }
 }
 
@@ -1646,17 +1688,21 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, voi
 namespace {
 
 // The temporary CPlayer destroyed when the index part throws or faults.
-int DestroyTemporaryPlayer(void* player) {
+void DestroyTemporaryPlayer(void* player) {
     Call(kPlayerDestroy, player);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 }  // namespace
 
 void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, void* player) {
+    bool done = false;
     __try {
         RemoveFromIndex(session, id);
-    } __except (DestroyTemporaryPlayer(player)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            DestroyTemporaryPlayer(player);
+        }
     }
 }
 
@@ -1721,15 +1767,19 @@ void InsertSession(VectorBase* list, std::uint8_t* local) {
     ++list->filled;
 }
 
-int DestroyLocalSession(std::uint8_t* local) {
+void DestroyLocalSession(std::uint8_t* local) {
     Call(kSessionDestroy, local);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void InsertSessionGuarded(VectorBase* list, std::uint8_t* local) {
+    bool done = false;
     __try {
         InsertSession(list, local);
-    } __except (DestroyLocalSession(local)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            DestroyLocalSession(local);
+        }
     }
 }
 
@@ -1762,21 +1812,25 @@ static_assert(sizeof(AddressElement) == 0x18);
 
 namespace {
 
-int UnwindCall(std::uintptr_t fn, void* object) {
-    Call(fn, object);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
+// Each EH state's unwind action runs in a __finally while an exception
+// unwinds (after the frames inside it, as in the original), not in an
+// exception filter (search phase; a fault there re-entered the filter).
 
 // The short name: "Configured Internet Connection" through a local (EH
 // state 3: the local freed on a throw).
 void AssignShortName(msvc6::String* name) {
     msvc6::String local{};
     Call(kStringTidy, &local, 0);
+    bool done = false;
     __try {
         Call(kStringAssignChars, &local, static_cast<std::uint32_t>(texts::kConfiguredInternetConnection.address()),
              msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
         Call(kStringAssignSubstr, name, Ptr(&local), 0, msvc6::detail::Npos());
-    } __except (UnwindCall(kStringTidyFree, &local)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            Call(kStringTidyFree, &local);
+        }
     }
     Call(kStringTidy, &local, 1);
 }
@@ -1788,15 +1842,21 @@ void AssignLongName(msvc6::String* name, const msvc6::String* host) {
     using ConcatFn = msvc6::String*(__fastcall*)(msvc6::String* result, const char* left, const msvc6::String* right);
     const msvc6::String* const result =
         reinterpret_cast<ConcatFn>(kStringConcatTextLeft)(&sum, texts::kInternetConnectionTo.c_str(), host);
+    bool done = false;
     __try {
         msvc6::String_AssignSubstr(name, nullptr, result, 0, msvc6::detail::Npos());
-    } __except (UnwindCall(kStringDestroy, &sum)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            Call(kStringDestroy, &sum);
+        }
     }
     msvc6::String_Destroy(&sum, nullptr);
 }
 
 // The body with the local CDirectPlay alive (EH state 2).
 void BuildTcpConnection(CConnectionShortcut* shortcut, void* play, const msvc6::String* host) {
+    bool done = false;
     __try {
         AddressElement elements[2];
         std::memcpy(elements[0].guidDataType, g_dpaidServiceProvider.get(), kGuidBytes);
@@ -1821,26 +1881,40 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, void* play, const msvc6::
         AssignShortName(&shortcut->shortName);
         AssignLongName(&shortcut->longName, host);
         shortcut->flags = 0;
-    } __except (UnwindCall(kDirectPlayDestroy, play)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            Call(kDirectPlayDestroy, play);
+        }
     }
 }
 
 void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
     Call(kShortcutBaseConstruct, shortcut);
+    bool done = false;
     __try {
         shortcut->vtable = vtables::kCTCPConnectionShortcut;
         alignas(4) std::uint8_t play[kLocalDirectPlayBytes];
         Call(kDirectPlayConstruct, play);
         BuildTcpConnection(shortcut, play, host);
         Call(kDirectPlayDestroy, play);
-    } __except (UnwindCall(kShortcutDestroy, shortcut)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            Call(kShortcutDestroy, shortcut);
+        }
     }
 }
 
 void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
+    bool done = false;
     __try {
         ConstructTcp(shortcut, host);
-    } __except (UnwindCall(kStringDestroy, host)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            Call(kStringDestroy, host);
+        }
     }
 }
 
@@ -1987,9 +2061,14 @@ void AppendShortcut(VectorBase* list, const void* shortcut) {
 
 // `made`: the constructor's EAX (the original copies from it).
 void AppendShortcutUnwinding(VectorBase* list, std::uint32_t made, void* shortcut) {
+    bool done = false;
     __try {
         AppendShortcut(list, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
-    } __except (UnwindThen(kShortcutDestroy, shortcut)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindThen(kShortcutDestroy, shortcut);
+        }
     }
 }
 
@@ -2659,15 +2738,6 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         options.seed = rng.Next64();
         if (rng.Chance(1, 4)) {
             options.failAllocation = static_cast<int>(rng.Below(3));
-            if (op.args == Args::TcpShortcut) {
-                // Only the connection buffer (allocation 0, the "lpConnection"
-                // out-of-memory throw). The later ones are the names' string
-                // buffers: _Copy (0x402270) then writes through the null block
-                // and leaves the bogus pointer 1 in the string, whose unwind
-                // frees it again: a fault inside our __except filter, which
-                // re-enters itself until the stack overflows (the process dies).
-                options.failAllocation = 0;
-            }
         }
         const auto run = [&](std::uintptr_t fn) {
             test::CalleeStubs stubs;

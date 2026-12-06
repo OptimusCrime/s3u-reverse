@@ -87,11 +87,12 @@
 //   strings "false" and protocol.cpp (built as the other protocol checks
 //   build theirs), line 1536 (never returns). EAX: IsIdle's.
 //
-// Known differences (as the other constructors and checks here,
-// known-differences.md): when the CPlayerProtocol constructor throws, the
-// original's EH frame frees the 0x2ac-byte block, ours leaves it; a failed
-// GetSize check leaks its two message strings (the original's unwinding
-// frees them).
+// A failed check (GetSize, AdjustPlayerTimeout, CheckIdle) frees its two
+// message strings while the exception unwinds, message first, as the
+// original's unwind maps do (protocol::CheckFailed / CheckFailedThrowing).
+// When the CPlayerProtocol constructor throws in Open / Answer, the 0x2ac-
+// byte block is freed while the exception unwinds, as the originals' EH
+// frames do (ConstructProtocol).
 
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -264,6 +265,24 @@ std::uint32_t StampTwice() {
     return Now();
 }
 
+// The CPlayerProtocol constructor on the new block; if it throws, the block
+// is freed while the exception unwinds (the originals' EH state 0, unwind
+// funclets 0x651800 / 0x651820: operator delete), after the constructor's
+// own frames.
+std::uint32_t ConstructProtocol(void* block, std::uint32_t a, std::uint32_t b, std::uint32_t key, std::uint32_t c) {
+    std::uint32_t protocol = 0;
+    bool constructed = false;
+    __try {
+        protocol = Call(kPlayerProtocolConstruct, Address(block), a, b, key, c);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            msvc6::GameOperatorDelete(block);
+        }
+    }
+    return protocol;
+}
+
 // The block of a player's CPlayerProtocol, made on first use (CPlayerIndex
 // open / answer).
 void EnsureProtocol(PlayerIndexObject* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
@@ -274,7 +293,7 @@ void EnsureProtocol(PlayerIndexObject* self, std::uint32_t a, std::uint32_t b, s
     void* const block = msvc6::GameOperatorNew(kPlayerProtocolSize);
     std::uint32_t protocol = 0;
     if (block != nullptr) {
-        protocol = Call(kPlayerProtocolConstruct, Address(block), a, b, self->key, c);
+        protocol = ConstructProtocol(block, a, b, self->key, c);
     }
     self->protocol = protocol;
     if (protocol == 0) {
@@ -552,14 +571,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(void* self, void* edx) 
     static_cast<void>(edx);
     const std::uint32_t idle = Call(kIsIdle, Address(self));
     if ((idle & 0xFF) == 0) {
-        msvc6::String file{};
-        msvc6::String_AssignChars(&file, nullptr, texts::kProtocolFile.c_str(),
-                                  static_cast<std::uint32_t>(std::strlen(texts::kProtocolFile.c_str())));
-        msvc6::String message{};
-        msvc6::String_AssignChars(&message, nullptr, texts::kFalse.c_str(),
-                                  static_cast<std::uint32_t>(std::strlen(texts::kFalse.c_str())));
-        using ThrowFn = void(__fastcall*)(const msvc6::String* text, const msvc6::String* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(kThrowSyncError)(&message, &file, kIdleCheckLine);
+        protocol::CheckFailedThrowing(kThrowSyncError, texts::kFalse, kIdleCheckLine);
     }
     return idle;
 }
@@ -711,11 +723,15 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     const auto random = [](CGameData*, std::uint32_t, const std::uint32_t*) {
         return test::scene::Current().rng.Next32();
     };
-    // The CPlayerProtocol constructor: mostly `this`, sometimes null.
+    // The CPlayerProtocol constructor: mostly `this`, sometimes null,
+    // sometimes it throws (Open / Answer then free the block while the
+    // exception unwinds).
     const auto constructed = [](CGameData* world, std::uint32_t ecx, const std::uint32_t*) {
-        return test::scene::Current().rng.Chance(1, 4)
-                   ? 0u
-                   : ecx + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
+        test::Rng& r = test::scene::Current().rng;
+        if (r.Chance(1, 6)) {
+            RaiseException(0xE0005152, 0, 0, nullptr);
+        }
+        return r.Chance(1, 4) ? 0u : ecx + static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
     };
     int failures = 0;
     for (int i = 0; i < cases && failures < 3; ++i) {
@@ -794,14 +810,6 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
         };
         test::scene::Result a = run(op.original);
         test::scene::Result b = run(op.ours);
-        if ((op.kind == Kind::BlockSize || op.kind == Kind::AdjustTimeout || op.kind == Kind::CheckIdle) && a.caught.threw && b.caught.threw) {
-            // The failed check: the original's unwinding frees the two
-            // message strings, ours leaves them (known-differences.md,
-            // "Lobby protocol checks"): the heap and its log not compared.
-            a.log.clear();
-            b.log.clear();
-            b.heap = a.heap;
-        }
         if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, op.name, i)) {
             ++failures;
         }

@@ -19,6 +19,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
@@ -88,6 +89,11 @@ extern ThrowCodeFn Original_Win32_ThrowMMError;
 extern CodeCtorFn Original_Win32_CMCIException_Construct;
 extern ExceptionDescribeFn Original_Win32_CMCIException_Describe;
 extern ThrowCodeFn Original_Win32_ThrowMCIError;
+extern ThrowPlaceFn Original_Win32_ThrowOutOfMemory;        // win32_errors.cpp
+extern ThrowPlaceFn Original_Win32_ThrowAssertmentFailed;
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+void Win32_BuildPlaceMessage(String* message, const char* text, const char* file, std::int32_t line);
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
 extern ExceptionDestroyFn Original_Win32_CException_Destroy;
 extern ExceptionDestroyFn Original_Win32_CRunTimeError_Destroy;
 extern ExceptionDestroyFn Original_Win32_COutOfMemory_Destroy;
@@ -552,16 +558,15 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
                 auto* oa = static_cast<std::uint8_t*>(ta.object);
                 auto* ob = static_cast<std::uint8_t*>(tb.object);
                 same &= S3RE_EXPECT_MEM_EQ(oa, ob, 9);  // vtable, virtual-base pointer, allocator
-                // Not the message's count byte: the original's unwinding frees
-                // its reference of the shared buffer, ours never (the known
-                // difference in the header).
+                // The message's count byte too: both unwindings release the
+                // local message's reference of the shared buffer.
                 const String& ma = MessageOf(oa);
                 const String& mb = MessageOf(ob);
                 same &= S3RE_EXPECT_EQ(ma.len, mb.len);
                 same &= S3RE_EXPECT_EQ(ma.res, mb.res);
                 same &= S3RE_EXPECT_EQ(ma.ptr == nullptr, mb.ptr == nullptr);
                 if (same && ma.ptr != nullptr) {
-                    same &= S3RE_EXPECT_MEM_EQ(ma.ptr, mb.ptr, ma.len + 1);
+                    same &= S3RE_EXPECT_MEM_EQ(ma.ptr - 1, mb.ptr - 1, ma.len + 2);
                 }
                 if (call.kind != 2) {
                     same &= S3RE_EXPECT_MEM_EQ(oa + 0x18, ob + 0x18, 4);  // the code
@@ -641,6 +646,141 @@ S3RE_TEST(Win32Throwers_ComparisonDetectsWrongImplementation) {
         Compare(probe, wrong, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }
+}
+
+// ---------------------------------------------------------------- unwinding
+//
+// The throwers' unwinding on the scene heap (test/scene.h), which logs every
+// operator new / delete: the local message is destroyed while the exception
+// unwinds, and the object's block is freed first when its constructor
+// throws. The constructors are stubbed: they return the block, or raise an
+// exception (after logging a marker from a __finally, so that "the
+// constructor's frames unwound before the block is freed" is compared too).
+
+namespace {
+
+constexpr std::uint32_t kCtorRaise = 0xE0005153;
+constexpr std::uint32_t kCtorUnwound = 0xc7050000u;
+bool g_throwerCtorRaises = false;
+
+std::uint32_t StubCtorBody(std::uint32_t self) {
+    __try {
+        if (g_throwerCtorRaises) {
+            RaiseException(kCtorRaise, 0, 0, nullptr);
+        }
+    } __finally {
+        if (g_throwerCtorRaises) {
+            test::scene::Log({kCtorUnwound});
+        }
+    }
+    return self;
+}
+
+struct UnwindFunctions {
+    ThrowLocationFn win32Error, hresult;
+    ThrowPlaceFn timeout;
+    ThrowCodeFn mmError, mciError;
+    ThrowPlaceFn outOfMemory, assertion;
+};
+
+std::uint32_t RunThrower(const UnwindFunctions& f, int kind, const char* text, const char* file, std::int32_t line,
+                         std::uint32_t code, const String* location) {
+    switch (kind) {
+        case 0: f.win32Error(text, file, line, code, location); break;
+        case 1: f.hresult(text, file, line, code, location); break;
+        case 2: f.timeout(text, file, line); break;
+        case 3: f.mmError(text, file, line, code); break;
+        case 4: f.mciError(text, file, line, code); break;
+        case 5: f.outOfMemory(text, file, line); break;
+        default: f.assertion(text, file, line); break;
+    }
+    return 0;
+}
+
+int CompareUnwinding(test::Context& ctx, const UnwindFunctions& ours, int cases) {
+    namespace scene = test::scene;
+    const UnwindFunctions originals{Original_Win32_ThrowWin32Error, Original_Win32_ThrowHResult,
+                                    Original_Win32_ThrowTimeout,    Original_Win32_ThrowMMError,
+                                    Original_Win32_ThrowMCIError,   Original_Win32_ThrowOutOfMemory,
+                                    Original_Win32_ThrowAssertmentFailed};
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures == 0; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(initial, 0, sizeof(initial));
+        const int kind = static_cast<int>(rng.Below(7));
+        g_throwerCtorRaises = rng.Chance(1, 3);
+        char text[48] = {}, file[48] = {};
+        for (std::uint32_t k = 0, n = rng.Below(40); k < n; ++k) {
+            text[k] = static_cast<char>('a' + rng.Below(26));
+        }
+        for (std::uint32_t k = 0, n = 1 + rng.Below(30); k < n; ++k) {
+            file[k] = static_cast<char>('A' + rng.Below(26));
+        }
+        const std::int32_t line = static_cast<std::int32_t>(rng.Below(5000));
+        const std::uint32_t code = rng.Chance(1, 2) ? rng.Below(100) : rng.Next32();
+        scene::RunOptions options;
+        options.seed = rng.Next64();
+        // Sometimes the object's block fails (none of the strings has one
+        // of these sizes): a null pointer is thrown.
+        const std::uint32_t objectSizes[] = {0x2c, 0x18, 0x1c, 0x24};
+        options.failSize = rng.Chance(1, 8) ? objectSizes[rng.Below(4)] : 0;
+        const auto run = [&](const UnwindFunctions& f) {
+            test::CalleeStubs stubs;
+            const auto ctor = [](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+                return StubCtorBody(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + self);
+            };
+            stubs.Install<4, 0x00613220>(ctor);  // CHResult::CHResult
+            stubs.Install<2, 0x00615120>(ctor);  // CTimeout::CTimeout
+            stubs.Install<3, 0x00613a40>(ctor);  // CMMException::CMMException
+            stubs.Install<3, 0x00613fc0>(ctor);  // CMCIException::CMCIException
+            stubs.Install<2, 0x006124a0>(ctor);  // COutOfMemory::COutOfMemory
+            stubs.Install<4, 0x00612a20>(ctor);  // CAssertmentFailed::CAssertmentFailed
+            return scene::Run(
+                initial, options,
+                [&] {
+                    return RunThrower(f, kind, text, file, line, code,
+                                      reinterpret_cast<const String*>(scene::ScenePtr(0x100)));
+                },
+                &stubs);
+        };
+        const scene::Result a = run(originals);
+        const scene::Result b = run(ours);
+        if (!scene::Same(ctx, a, b, 0, "thrower", i)) {
+            ctx.Fail(__FILE__, __LINE__, "  kind %d, constructor raises %d", kind, g_throwerCtorRaises ? 1 : 0);
+            ++failures;
+        }
+    }
+    g_throwerCtorRaises = false;
+    return failures;
+}
+
+// Wrong: the message is left alive (the code before 2026-12-06).
+void __fastcall LeakingThrowTimeout(const char* text, const char* file, std::int32_t line) {
+    String message;
+    Win32_BuildPlaceMessage(&message, text, file, line);
+    void* const block = msvc6::GameOperatorNew(0x18);
+    void* thrown = block != nullptr ? Win32_CTimeout_Construct(block, nullptr, &message, 1) : nullptr;
+    using ThrowFn = void(__stdcall*)(void* object, const void* info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
+}
+
+UnwindFunctions OurThrowers() {
+    return {&Win32_ThrowWin32Error, &Win32_ThrowHResult, &Win32_ThrowTimeout, &Win32_ThrowMMError,
+            &Win32_ThrowMCIError,   &Win32_ThrowOutOfMemory, &Win32_ThrowAssertmentFailed};
+}
+
+}  // namespace
+
+S3RE_TEST(Win32ThrowersUnwinding_MatchOriginal) {
+    CompareUnwinding(ctx, OurThrowers(), 600);
+}
+
+S3RE_TEST(Win32ThrowersUnwinding_ComparisonDetectsWrongImplementation) {
+    UnwindFunctions wrong = OurThrowers();
+    wrong.timeout = &LeakingThrowTimeout;
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareUnwinding(probe, wrong, 600) > 0);
 }
 
 }  // namespace s3re::game

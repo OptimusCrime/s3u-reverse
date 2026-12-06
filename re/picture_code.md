@@ -9,6 +9,27 @@ PaintLib, libpng 1.0.2 and zlib 1.1.3, used only for the online lobby's
 S3.EXE. None of it loads the game's own graphics (that is CGraphicsData,
 `re/graphics_formats.md`).
 
+**Identification checked against the published sources (b1-part5,
+2026-12-06):** zlib-1.1.3.tar.gz (zlib.net/fossils) and libpng-1.0.2.tar.gz
+(SourceForge, libpng10/older-releases), tables rebuilt from the C sources
+and searched byte for byte in S3.EXE (file offsets; VA = offset + 0x400000):
+- zlib 1.1.3: inffixed.h's `fixed_tl` (4,096 bytes, 0x3348e8) and
+  `fixed_td` (256 bytes, 0x3358e8) - generated tables in the inflate_huft
+  layout zlib dropped in 1.2 -, inftrees.c's `cplens` / `cplext` /
+  `cpdist` / `cpdext` (0x25c690..0x25c800), infblock.c's `border`
+  (0x25c614), infutil.c's `inflate_mask` (0x335ad8), crc32.c's
+  `crc_table` (0x25c1c4) and `inflate_copyright` (0x25c660) all match
+  exactly; `deflate_copyright` is absent (no deflate code linked).
+- libpng 1.0.2: png.c's data in source order (8-byte aligned):
+  `png_libpng_ver` "1.0.2", `png_sig`, the 17 chunk names IHDR..zTXt
+  (1.0.2's set), then the six interlace pass tables (0x333670); 139 of the
+  236 png_error / png_warning texts of the png*.c sources are in S3.EXE,
+  and the 97 missing ones all belong to code that is not linked (write
+  side, progressive reader, pngmem's 16-bit paths, the transformation
+  setters' "not defined" texts).
+- PaintLib: not checked (no source of that exact version at hand); its
+  identification rests on its RTTI class names and method strings.
+
 ## 0x5a0000..0x5a8f20: credits text scroller, PaintLib, libpng 1.0.2
 
 The survey's "Picture" subsystem here is three unrelated things that sit in one

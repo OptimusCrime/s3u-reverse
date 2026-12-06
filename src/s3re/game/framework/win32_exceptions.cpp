@@ -42,11 +42,9 @@
 //   ThrowDataError's code inlined (the formatted text is only logged).
 //   Three callers in the lobby message parser.
 //
-// Known difference: the original's exception frame destroys the four
-// temporaries of the second message when the exception unwinds its frame;
-// ours has no frame, so they leak (four small strings, and the message
-// buffer they share keeps one extra reference). It only happens on the way
-// to a fatal error report. Same convention as DirectX_ThrowIfDDFailed.
+// The four temporaries of the second message are destroyed while the
+// exception unwinds, and the block is freed if the constructor throws, in
+// the orders of the original's EH states (ThrowWithLocation).
 
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
@@ -56,6 +54,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
@@ -196,9 +195,40 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     msvc6::String_ConcatChars(&t[3], &t[2], number);
 }
 
+// The constructors are called through their S3.EXE addresses (ours through
+// the hooks), as the originals call them.
+constexpr std::uintptr_t kCDataErrorCtor = 0x006003b0;
+constexpr std::uintptr_t kCSyncErrorCtor = 0x00600720;
+ExceptionCtorFn GameCtor(std::uintptr_t address) {
+    return reinterpret_cast<ExceptionCtorFn>(address);
+}
+
+// The constructor on the block; if it throws, the four message strings are
+// destroyed (~string 0x401b60, the whole message first: EH states 11..8)
+// and the block freed (state 7) while that exception unwinds.
+void* ConstructDataError(ExceptionCtorFn construct, void* block, String message[4], bool* messageAlive) {
+    void* thrown = nullptr;
+    bool constructed = false;
+    __try {
+        thrown = construct(block, nullptr, &message[3], 1);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            for (const int k : {3, 2, 1, 0}) {
+                msvc6::String_Destroy(&message[k], nullptr);
+            }
+            *messageAlive = false;
+            msvc6::GameOperatorDelete(block);
+        }
+    }
+    return thrown;
+}
+
 // The shape of both throwers: the message built and destroyed once (a
 // removed log call), then built again for a new `construct` object that is
-// thrown with `throwInfo`.
+// thrown with `throwInfo`. While the exception unwinds, the four strings of
+// the second message are destroyed in the order they were built (EH states
+// 15..12 of 0x5ffcc0 / 0x600170 / 0x5fff00, each guarded by a flag).
 [[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
                                     ExceptionCtorFn construct, std::uintptr_t throwInfo) {
     String first[4];
@@ -209,13 +239,23 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     }
     void* error = msvc6::GameOperatorNew(kDataErrorBytes);
     void* thrown = nullptr;
-    String message[4];  // left alive: the original's unwinding frees them, ours has no frame
-    if (error != nullptr) {
-        BuildMessage(message, text, file, line);
-        thrown = construct(error, nullptr, &message[3], 1);
+    String message[4];
+    bool messageAlive = false;
+    __try {
+        if (error != nullptr) {
+            BuildMessage(message, text, file, line);
+            messageAlive = true;
+            thrown = ConstructDataError(construct, error, message, &messageAlive);
+        }
+        using ThrowFn = void(__stdcall*)(void* object, const void* info);
+        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throwInfo));
+    } __finally {
+        if (messageAlive) {
+            for (const int k : {0, 1, 2, 3}) {
+                msvc6::String_Destroy(&message[k], nullptr);
+            }
+        }
     }
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throwInfo));
     __assume(0);  // _CxxThrowException never returns
 }
 
@@ -226,7 +266,7 @@ S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, ThrowDataErrorFn, Original_Lobby_Thr
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct, throw_info::kCDataError);
+    ThrowWithLocation(text, file, line, GameCtor(kCDataErrorCtor), throw_info::kCDataError);
 }
 
 S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
@@ -234,7 +274,7 @@ S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_Thr
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, &Lobby_CSyncError_Construct, throw_info::kCSyncError);
+    ThrowWithLocation(text, file, line, GameCtor(kCSyncErrorCtor), throw_info::kCSyncError);
 }
 
 S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
@@ -250,7 +290,7 @@ void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* fil
     reinterpret_cast<int(__cdecl*)(char*, const char*, va_list)>(kVsprintf)(buffer, format, arguments);
     va_end(arguments);
     reinterpret_cast<void(__cdecl*)(const char*, ...)>(kDebugLog)(buffer);
-    ThrowWithLocation(text, file, line, &Lobby_CDataError_Construct, throw_info::kCDataError);
+    ThrowWithLocation(text, file, line, GameCtor(kCDataErrorCtor), throw_info::kCDataError);
 }
 
 // ---------------------------------------------------------------------------
@@ -394,8 +434,8 @@ void CompareThrow(test::Context& ctx, ThrowDataErrorFn originalFn, ThrowDataErro
             same &= S3RE_EXPECT_EQ(ma.len, mb.len);
             same &= S3RE_EXPECT_EQ(ma.res, mb.res);
             same &= S3RE_EXPECT(ma.ptr != nullptr && mb.ptr != nullptr);
-            if (same) {
-                same &= S3RE_EXPECT_MEM_EQ(ma.ptr, mb.ptr, ma.len + 1);
+            if (same) {  // with the count byte: the unwinding released the temporaries' references
+                same &= S3RE_EXPECT_MEM_EQ(ma.ptr - 1, mb.ptr - 1, ma.len + 2);
             }
         }
         if (!same) {
@@ -425,7 +465,107 @@ void __fastcall OurFormatted(const String* text, const String* file, std::int32_
     Lobby_ThrowDataErrorFormatted(text, file, line, "id %d, %s %x", line, "field", line >> 3);
 }
 
+// The unwinding on the scene heap (test/scene.h, every operator new /
+// delete logged): the four message temporaries destroyed in their build
+// order, or, when the constructor (stubbed) throws, in reverse and then the
+// block freed; a marker logged from the constructor's own __finally checks
+// that its frames unwind first.
+constexpr std::uint32_t kCtorRaise = 0xE0005154;
+constexpr std::uint32_t kCtorUnwound = 0xc7060000u;
+bool g_dataErrorCtorRaises = false;
+
+std::uint32_t StubCtorBody(std::uint32_t self) {
+    __try {
+        if (g_dataErrorCtorRaises) {
+            RaiseException(kCtorRaise, 0, 0, nullptr);
+        }
+    } __finally {
+        if (g_dataErrorCtorRaises) {
+            test::scene::Log({kCtorUnwound});
+        }
+    }
+    return self;
+}
+
+int CompareThrowUnwinding(test::Context& ctx, ThrowDataErrorFn ourData, ThrowDataErrorFn ourSync, int cases) {
+    namespace scene = test::scene;
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures == 0; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(scene::Current().scene, 0, scene::kSceneBytes);
+        scene::PutString(rng, 0x00, 0x100, rng.Below(40), static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1));
+        scene::PutString(rng, 0x20, 0x200, 1 + rng.Below(40), 0);
+        std::memcpy(initial, scene::Current().scene, sizeof(initial));
+        const bool sync = rng.Chance(1, 2);
+        g_dataErrorCtorRaises = rng.Chance(1, 3);
+        const std::int32_t line = static_cast<std::int32_t>(rng.Below(5000));
+        scene::RunOptions options;
+        options.failSize = rng.Chance(1, 8) ? kDataErrorBytes : 0;
+        const auto run = [&](ThrowDataErrorFn fn) {
+            test::CalleeStubs stubs;
+            const auto ctor = [](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+                return StubCtorBody(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + self);
+            };
+            stubs.Install<2, 0x006003b0>(ctor);  // CDataError::CDataError
+            stubs.Install<2, 0x00600720>(ctor);  // CSyncError::CSyncError
+            return scene::Run(
+                initial, options,
+                [&] {
+                    fn(reinterpret_cast<const String*>(scene::ScenePtr(0x00)),
+                       reinterpret_cast<const String*>(scene::ScenePtr(0x20)), line);
+                    return 0u;
+                },
+                &stubs);
+        };
+        const scene::Result a = run(sync ? Original_Lobby_ThrowSyncError : Original_Lobby_ThrowDataError);
+        const scene::Result b = run(sync ? ourSync : ourData);
+        if (!scene::Same(ctx, a, b, 0, sync ? "ThrowSyncError" : "ThrowDataError", i)) {
+            ++failures;
+        }
+    }
+    g_dataErrorCtorRaises = false;
+    return failures;
+}
+
+// Wrong: the message temporaries destroyed in reverse order on the throw.
+void __fastcall ReversedThrowDataError(const String* text, const String* file, std::int32_t line) {
+    String first[4];
+    BuildMessage(first, text, file, line);
+    for (const int k : {3, 2, 1, 0}) {
+        msvc6::String_Erase(&first[k], nullptr, 0, Npos());
+        msvc6::String_Tidy(&first[k], nullptr, 1);
+    }
+    void* error = msvc6::GameOperatorNew(kDataErrorBytes);
+    String message[4];
+    void* thrown = nullptr;
+    if (error != nullptr) {
+        BuildMessage(message, text, file, line);
+        thrown = Lobby_CDataError_Construct(error, nullptr, &message[3], 1);
+    }
+    __try {
+        using ThrowFn = void(__stdcall*)(void* object, const void* info);
+        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown,
+                                                      reinterpret_cast<const void*>(throw_info::kCDataError));
+    } __finally {
+        if (error != nullptr) {
+            for (const int k : {3, 2, 1, 0}) {
+                msvc6::String_Destroy(&message[k], nullptr);
+            }
+        }
+    }
+}
+
 }  // namespace
+
+S3RE_TEST(Win32ExceptionsUnwinding_MatchOriginal) {
+    CompareThrowUnwinding(ctx, &Lobby_ThrowDataError, &Lobby_ThrowSyncError, 400);
+}
+
+S3RE_TEST(Win32ExceptionsUnwinding_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareThrowUnwinding(probe, &ReversedThrowDataError, &ReversedThrowDataError, 400) > 0);
+}
 
 S3RE_TEST(Win32Exceptions_MatchOriginal) {
     CompareCtors(ctx,

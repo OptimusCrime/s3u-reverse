@@ -32,9 +32,11 @@
 // CSurface fields used: +0x08 the IDirectDrawSurface, +0x0c the owner
 // (framework::CSimpleSurface in game/framework/framework_layout.h).
 //
-// The original ThrowIfDDFailed has an exception frame that frees the block
-// if the constructor throws; ours has none (such a throw would mean the
-// error report itself failed, and the block leaks).
+// Both originals have an exception frame (unwind funclets 0x62f480 /
+// 0x6464d0) that frees the 0x20-byte block with operator delete 0x61e4ef if
+// the constructor throws (e.g. out of memory in its string members), after
+// the constructor's own frames are unwound; ours does the same with a
+// __finally around the constructor call.
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -45,6 +47,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 #include <ddraw.h>
@@ -99,13 +102,30 @@ std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void* edx, const REC
 
 namespace {
 
+// constructor(hr, where, 1) on the block; if it throws, the block is freed
+// while the exception unwinds (the originals' EH state 0), after the frames
+// inside the constructor.
+void* ConstructGameException(std::uintptr_t ctor, void* block, std::int32_t hr, const char* where) {
+    using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where, std::uint32_t c);
+    void* exception = nullptr;
+    bool constructed = false;
+    __try {
+        exception = reinterpret_cast<CtorFn>(ctor)(block, nullptr, hr, where, 1);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            msvc6::GameOperatorDelete(block);
+        }
+    }
+    return exception;
+}
+
 // new + constructor(hr, where, 1) + _CxxThrowException, as both throw
 // helpers do.
 void ThrowGameException(std::uintptr_t ctor, std::uintptr_t throwInfo, std::int32_t hr, const char* where) {
     void* exception = msvc6::GameOperatorNew(kGameExceptionBytes);
     if (exception != nullptr) {
-        using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where, std::uint32_t c);
-        exception = reinterpret_cast<CtorFn>(ctor)(exception, nullptr, hr, where, 1);
+        exception = ConstructGameException(ctor, exception, hr, where);
     }
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
     reinterpret_cast<ThrowFn>(kCxxThrowException)(&exception, reinterpret_cast<const void*>(throwInfo));
@@ -450,6 +470,91 @@ S3RE_TEST(DirectXSurface_ComparisonDetectsWrongImplementation) {
     CompareSurface(probe, {&DirectX_ThrowIfDDFailed, &WrongCheckResult, &DirectX_CSurface_DDBlt,
                            &DirectX_CSurface_DDBltFast, &DirectX_ThrowIfDPFailed},
                    2000);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+// The exception's constructor throwing (an allocation failure inside it):
+// the scene heap records operator new / delete, the stubbed constructor
+// logs a marker from a __finally while its own frame unwinds, so the order
+// "constructor unwound, then the block freed" is compared too. Also the
+// failed operator new (a null pointer is thrown).
+
+namespace {
+
+constexpr std::uint32_t kCtorRaise = 0xE0005151;
+constexpr std::uint32_t kCtorUnwound = 0xc7040000u;
+bool g_ctorThrows = false;
+
+std::uint32_t CtorBody(std::uint32_t self) {
+    __try {
+        if (g_ctorThrows) {
+            RaiseException(kCtorRaise, 0, 0, nullptr);
+        }
+    } __finally {
+        if (g_ctorThrows) {
+            test::scene::Log({kCtorUnwound});
+        }
+    }
+    return self;
+}
+
+void CompareThrowCleanup(test::Context& ctx, ThrowIfFailedFn ddOurs, ThrowIfFailedFn dpOurs, int cases) {
+    static std::uint8_t initial[test::scene::kSceneBytes] = {};
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        const bool directPlay = rng.Chance(1, 2);
+        g_ctorThrows = rng.Chance(1, 2);
+        test::scene::RunOptions options;
+        options.failAllocation = rng.Chance(1, 5) ? 0 : -1;
+        const std::int32_t hr = rng.Chance(1, 6) ? 0 : static_cast<std::int32_t>(0x88770000u | rng.Below(0x100));
+        const char* where = texts::kDDBltName.c_str();
+        const auto run = [&](ThrowIfFailedFn fn) {
+            test::CalleeStubs stubs;
+            const auto effect = [](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+                return CtorBody(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) + self);
+            };
+            if (directPlay) {
+                stubs.Install<3, kDirectPlayExceptionCtor>(effect);
+            } else {
+                stubs.Install<3, kDirectDrawExceptionCtor>(effect);
+            }
+            return test::scene::Run(initial, options, [&] { return fn(hr, where); }, &stubs);
+        };
+        const test::scene::Result a =
+            run(directPlay ? Original_DirectX_ThrowIfDPFailed : Original_DirectX_ThrowIfDDFailed);
+        const test::scene::Result b = run(directPlay ? dpOurs : ddOurs);
+        if (!test::scene::Same(ctx, a, b, 0xFFFFFFFFu, directPlay ? "ThrowIfDPFailed" : "ThrowIfDDFailed", i)) {
+            return;
+        }
+    }
+    g_ctorThrows = false;
+}
+
+// Wrong: the block is not freed when the constructor throws (the old code).
+std::uint32_t __stdcall LeakingThrowIfDDFailed(std::int32_t hr, const char* where) {
+    if (hr < 0) {
+        void* exception = msvc6::GameOperatorNew(kGameExceptionBytes);
+        if (exception != nullptr) {
+            using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
+                                              std::uint32_t c);
+            exception = reinterpret_cast<CtorFn>(kDirectDrawExceptionCtor)(exception, nullptr, hr, where, 1);
+        }
+        using ThrowFn = void(__stdcall*)(void* object, const void* info);
+        reinterpret_cast<ThrowFn>(kCxxThrowException)(
+            &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
+    }
+    return 0;
+}
+
+}  // namespace
+
+S3RE_TEST(DirectXThrowCleanup_MatchOriginal) {
+    CompareThrowCleanup(ctx, &DirectX_ThrowIfDDFailed, &DirectX_ThrowIfDPFailed, 400);
+}
+
+S3RE_TEST(DirectXThrowCleanup_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareThrowCleanup(probe, &LeakingThrowIfDDFailed, &DirectX_ThrowIfDPFailed, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

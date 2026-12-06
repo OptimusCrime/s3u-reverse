@@ -48,12 +48,12 @@
 // differs; the allocator of MSVC 6.0's string is an empty class that is
 // never read, so it has no effect (see CLAUDE.md, "Allocator bytes").
 //
-// Known difference: like Lobby_ThrowDataError, the throwers have no
-// exception frame, so the message of ThrowOutOfMemory leaks when the
-// exception unwinds (the original's frame frees it), and neither frees its
-// object if the constructor itself throws. Both only happen on the way to a
-// fatal error report.
+// The throwers free their object's block if its constructor throws, and
+// ThrowOutOfMemory destroys its message while the exception unwinds, as the
+// originals' EH frames do (framework::ThrowWithMessage /
+// ConstructThrownObject, exception_strings.h).
 
+#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -85,6 +85,10 @@ constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 // Sizes of the exception objects these throw helpers allocate.
 constexpr std::uint32_t kAssertmentFailedBytes = 0x24;
 constexpr std::uint32_t kOutOfMemoryBytes = 0x18;
+// The constructors, called through their S3.EXE addresses (ours through the
+// hooks) as the throwers call them.
+constexpr std::uintptr_t kAssertmentFailedCtor = 0x00612a20;
+constexpr std::uintptr_t kOutOfMemoryCtor = 0x006124a0;
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 using framework::CAssertmentFailed;
@@ -246,12 +250,12 @@ S3RE_HOOK(0x006119b0, Win32_ThrowAssertmentFailed, ThrowFn, Original_Win32_Throw
 // Purpose: The framework's assert: throws CAssertmentFailed with the failed
 // expression, source file and line (ends in the game's error report).
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line) {
-    void* error = msvc6::GameOperatorNew(kAssertmentFailedBytes);
-    void* thrown = nullptr;
-    if (error != nullptr) {
-        thrown = Win32_CAssertmentFailed_Construct(error, nullptr, expression, file, static_cast<std::uint32_t>(line),
-                                                   1);
-    }
+    // The block is freed if the constructor throws (the original's EH state
+    // 0, funclet 0x652f90).
+    void* const thrown = framework::ConstructThrownObject(kAssertmentFailedBytes, [&](void* block) {
+        return reinterpret_cast<AssertCtorFn>(kAssertmentFailedCtor)(block, nullptr, expression, file,
+                                                          static_cast<std::uint32_t>(line), 1);
+    });
     Throw(thrown, throw_info::kCAssertmentFailed);
 }
 
@@ -318,14 +322,12 @@ S3RE_HOOK(0x00610960, Win32_ThrowOutOfMemory, ThrowFn, Original_Win32_ThrowOutOf
 // Purpose: Throws the out-of-memory exception after operator new returned
 // null, with the place (text, source file, line) in its message.
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line) {
-    String message;  // left alive: the original's unwinding frees it, ours has no frame
+    String message;  // destroyed while the exception unwinds (ThrowWithMessage)
     Win32_BuildPlaceMessage(&message, text, file, line);
-    void* error = msvc6::GameOperatorNew(kOutOfMemoryBytes);
-    void* thrown = nullptr;
-    if (error != nullptr) {
-        thrown = Win32_COutOfMemory_Construct(error, nullptr, &message, 1);
-    }
-    Throw(thrown, throw_info::kCOutOfMemory);
+    framework::ThrowWithMessage(
+        &message, kOutOfMemoryBytes,
+        [&](void* block) { return reinterpret_cast<CtorFn>(kOutOfMemoryCtor)(block, nullptr, &message, 1); },
+        throw_info::kCOutOfMemory);
 }
 
 // ---------------------------------------------------------------------------

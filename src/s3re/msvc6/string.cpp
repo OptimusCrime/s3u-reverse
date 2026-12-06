@@ -17,6 +17,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstring>
 #include <string>
@@ -207,10 +208,63 @@ std::uint32_t __fastcall String_MaxSize(const String* /*self*/, void* /*edx*/) {
 // _Copy (0x00402270; continues at 0x004022f0, which is not a function of its
 // own but the code after the try block)
 //
-// Allocation is `try { new(ns + 2) } catch (...) { ns = n; new(n + 2) }`.
-// The game's operator new returns null instead of throwing, so the catch
-// branch never runs; ours has no catch.
+// Allocation is `try { new(ns + 2) ... } catch (...) { ns = n; new(n + 2) }`,
+// and the try block stays open to the end of the function (its EH state is
+// never reset). The game's operator new returns null instead of throwing,
+// but MSVC 6's catch (...) also catches structured exceptions: when the
+// block is null, the copy (or the write of the reference count) faults, the
+// catch allocates again and the code after the try block runs again, as
+// often as it faults. The compiler keeps the block in n's argument slot, so
+// the catch's n is the failed block (0): the retry asks for 2 bytes and the
+// string ends up empty with capacity 0. Ours does the same with an SEH
+// handler around that code (String_CopyInto). Only on out of memory.
 // ---------------------------------------------------------------------------
+
+namespace {
+
+std::int32_t CopyBytes(std::uint32_t capacity) {
+    const std::int32_t bytes = static_cast<std::int32_t>(capacity + 2);
+    return bytes < 0 ? 0 : bytes;  // the allocator's "negative count" check
+}
+
+// 0x4022f0..: the text moved into `block`, the old buffer released.
+void MoveInto(String* self, char* block, std::uint32_t capacity) {
+    if (self->len > 0) {
+        CopyChars(block + 1, self->ptr, self->len > capacity ? capacity : self->len);
+    }
+    const std::uint32_t oldLength = self->len;
+    String_TidyFree(self, nullptr);  // _Tidy(true), inlined in the original
+    self->ptr = block + 1;
+    RefCount(self->ptr) = 0;
+    self->res = capacity;
+    String_Eos(self, nullptr, oldLength > capacity ? capacity : oldLength);
+}
+
+constexpr int kCatchAll = 1;        // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
+constexpr int kContinueSearch = 0;  // EXCEPTION_CONTINUE_SEARCH
+bool g_copyCatchOnlyNullBlock = false;  // tests only (detail::SetCopyCatchOnlyNullBlock)
+
+int CopyCatchFilter(const char* block) {
+    return g_copyCatchOnlyNullBlock && block != nullptr ? kContinueSearch : kCatchAll;
+}
+
+// The try block's part after the allocation; false: the catch (...) ran.
+bool String_CopyInto(String* self, char* block, std::uint32_t capacity) {
+    __try {
+        MoveInto(self, block, capacity);
+    } __except (CopyCatchFilter(block)) {
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+namespace detail {
+void SetCopyCatchOnlyNullBlock(bool on) {
+    g_copyCatchOnlyNullBlock = on;
+}
+}  // namespace detail
 
 S3RE_HOOK(0x00402270, String_Copy, StringCopyFn, Original_String_Copy, String_Copy);
 
@@ -221,20 +275,15 @@ void __fastcall String_Copy(String* self, void* /*edx*/, std::uint32_t n) {
     if (capacity > kMaxSize) {
         capacity = n;
     }
-    std::int32_t bytes = static_cast<std::int32_t>(capacity + 2);
-    if (bytes < 0) {
-        bytes = 0;  // the allocator's "negative count" check
+    char* block = static_cast<char*>(GameNew(CopyBytes(capacity)));
+    while (!String_CopyInto(self, block, capacity)) {
+        // The catch (...): "ns = n; new(n + 2)", but the original keeps the
+        // block in n's argument slot (0x4022c4), so n is the failed block's
+        // address: 0 after a failed allocation, and the string is cut to
+        // an empty one of capacity 0.
+        capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+        block = static_cast<char*>(GameNew(CopyBytes(capacity)));
     }
-    char* block = static_cast<char*>(GameNew(bytes));
-    if (self->len > 0) {
-        CopyChars(block + 1, self->ptr, self->len > capacity ? capacity : self->len);
-    }
-    const std::uint32_t oldLength = self->len;
-    String_TidyFree(self, nullptr);  // _Tidy(true), inlined in the original
-    self->ptr = block + 1;
-    RefCount(self->ptr) = 0;
-    self->res = capacity;
-    String_Eos(self, nullptr, oldLength > capacity ? capacity : oldLength);
 }
 
 // ---------------------------------------------------------------------------
@@ -1357,6 +1406,62 @@ S3RE_TEST(String_Eos_ComparisonDetectsWrongImplementation) {
 S3RE_TEST(String_Operations_MatchOriginal) {
     CompareStringOperations(ctx, OurOps(), 3000);
     S3RE_EXPECT_EQ(Original_String_MaxSize(nullptr, nullptr), String_MaxSize(nullptr, nullptr));
+}
+
+// _Copy when operator new returns null (the scene heap fails the first
+// allocation): the copy into the null block faults, the catch (...)
+// allocates again with the exact size and the copy runs again. Only strings
+// with text: an empty one would make both loop for ever (the write of the
+// reference count through block 1 faults on every retry, also in the
+// original).
+namespace {
+
+void CompareCopyOutOfMemory(test::Context& ctx, StringCopyFn candidate, int cases) {
+    namespace scene = test::scene;
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(scene::Current().scene, 0, scene::kSceneBytes);
+        const std::uint32_t length = 1 + rng.Below(60);
+        const auto count = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : 1 + rng.Below(4));
+        scene::PutString(rng, 0, 0x100, length, count);
+        std::memcpy(initial, scene::Current().scene, scene::kSceneBytes);
+        const std::uint32_t n = rng.Chance(1, 4) ? rng.Below(length + 1) : rng.Below(200);
+        scene::RunOptions options;
+        options.failAllocation = rng.Chance(3, 4) ? 0 : -1;
+        const auto run = [&](StringCopyFn fn) {
+            return scene::Run(initial, options, [&] {
+                fn(reinterpret_cast<String*>(scene::ScenePtr(0)), nullptr, n);
+                return 0u;
+            });
+        };
+        const scene::Result a = run(Original_String_Copy);
+        const scene::Result b = run(candidate);
+        if (!scene::Same(ctx, a, b, 0, "_Copy", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: no catch (the code before 2026-12-06): the fault goes on.
+void __fastcall CopyWithoutCatch(String* self, void* /*edx*/, std::uint32_t n) {
+    std::uint32_t capacity = n | kMinSize;
+    if (capacity > kMaxSize) {
+        capacity = n;
+    }
+    MoveInto(self, static_cast<char*>(GameNew(CopyBytes(capacity))), capacity);
+}
+
+}  // namespace
+
+S3RE_TEST(String_CopyOutOfMemory_MatchOriginal) {
+    CompareCopyOutOfMemory(ctx, &String_Copy, 300);
+}
+
+S3RE_TEST(String_CopyOutOfMemory_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareCopyOutOfMemory(probe, &CopyWithoutCatch, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 S3RE_TEST(String_Operations_ComparisonDetectsWrongImplementation) {

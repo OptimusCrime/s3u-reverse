@@ -76,9 +76,11 @@
 // 0. The results of the Describe functions keep theirs (a known,
 // behaviour-irrelevant difference: MSVC 6.0's allocator is an empty class).
 //
-// Known differences: (1) like ThrowOutOfMemory, the throwers have no
-// exception frame, so their message leaks when the exception unwinds (the
-// original's frame frees it). (2) CHResult::Describe of a non-Win32 code
+// The throwers destroy their message string while the exception unwinds,
+// and free the object's block if its constructor throws, as the originals'
+// EH frames do (framework::ThrowWithMessage, exception_strings.h).
+//
+// Known difference: CHResult::Describe of a non-Win32 code
 // reads the pointer FormatMessageA left behind even when it failed; the
 // original's is an uninitialized local (it would take strlen of garbage),
 // ours starts as null and then skips the text. Both only happen on the
@@ -113,10 +115,15 @@ constexpr std::uintptr_t kObjectDestroy = 0x00610330;  // Win32::CObject::~CObje
 constexpr std::uintptr_t kCHResultDescribe = 0x006134d0;
 constexpr std::uintptr_t kCMMExceptionDescribe = 0x00613cd0;
 constexpr std::uintptr_t kCMCIExceptionDescribe = 0x00614250;
+// The constructors, called through their S3.EXE addresses (ours through the
+// hooks) as the throwers call them.
+constexpr std::uintptr_t kCHResultCtor = 0x00613220;
+constexpr std::uintptr_t kCTimeoutCtor = 0x00615120;
+constexpr std::uintptr_t kCMMExceptionCtor = 0x00613a40;
+constexpr std::uintptr_t kCMCIExceptionCtor = 0x00613fc0;
 constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uintptr_t kUltoa = 0x006213aa;
 constexpr std::uintptr_t kSprintf = 0x0061f27e;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
@@ -144,12 +151,6 @@ using NumberFn = char*(__cdecl*)(std::uint32_t value, char* buffer, std::int32_t
 
 CException* AsException(void* self) {
     return static_cast<CException*>(self);
-}
-
-[[noreturn]] void Throw(void* object, std::uintptr_t info) {
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(&object, reinterpret_cast<const void*>(info));
-    __assume(0);
 }
 
 // The constructors' leftover of a removed log call: the description is
@@ -335,14 +336,12 @@ namespace {
 
 void ThrowHResultObject(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                         const String* location) {
-    String message;  // left alive: the original's unwinding frees it, ours has no frame
+    String message;  // destroyed while the exception unwinds (ThrowWithMessage)
     Win32_BuildPlaceMessage(&message, text, file, line);
-    void* const block = msvc6::GameOperatorNew(kHResultBytes);
-    void* thrown = nullptr;
-    if (block != nullptr) {
-        thrown = Win32_CHResult_Construct(block, nullptr, &message, hr, location, 1);
-    }
-    Throw(thrown, throw_info::kCHResultPointer);
+    framework::ThrowWithMessage(
+        &message, kHResultBytes,
+        [&](void* block) { return reinterpret_cast<HResultCtorFn>(0x00613220)(block, nullptr, &message, hr, location, 1); },
+        throw_info::kCHResultPointer);
 }
 
 }  // namespace
@@ -388,14 +387,11 @@ S3RE_HOOK(0x00610ba0, Win32_ThrowTimeout, ThrowPlaceFn, Original_Win32_ThrowTime
 
 // Purpose: throws CTimeout with the place of the wait that timed out.
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line) {
-    String message;  // left alive (see the header)
+    String message;  // destroyed while the exception unwinds
     Win32_BuildPlaceMessage(&message, text, file, line);
-    void* const block = msvc6::GameOperatorNew(kTimeoutBytes);
-    void* thrown = nullptr;
-    if (block != nullptr) {
-        thrown = Win32_CTimeout_Construct(block, nullptr, &message, 1);
-    }
-    Throw(thrown, throw_info::kCTimeoutPointer);
+    framework::ThrowWithMessage(
+        &message, kTimeoutBytes, [&](void* block) { return reinterpret_cast<MessageCtorFn>(0x00615120)(block, nullptr, &message, 1); },
+        throw_info::kCTimeoutPointer);
 }
 
 // ---------------------------------------------------------------------------
@@ -461,14 +457,12 @@ S3RE_HOOK(0x006112a0, Win32_ThrowMMError, ThrowCodeFn, Original_Win32_ThrowMMErr
 
 // Purpose: throws CMMException for a failed multimedia timer call.
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
-    String message;  // left alive (see the header)
+    String message;  // destroyed while the exception unwinds
     Win32_BuildPlaceMessage(&message, text, file, line);
-    void* const block = msvc6::GameOperatorNew(kCodeExceptionBytes);
-    void* thrown = nullptr;
-    if (block != nullptr) {
-        thrown = Win32_CMMException_Construct(block, nullptr, &message, code, 1);
-    }
-    Throw(thrown, throw_info::kCMMExceptionPointer);
+    framework::ThrowWithMessage(
+        &message, kCodeExceptionBytes,
+        [&](void* block) { return reinterpret_cast<CodeCtorFn>(0x00613a40)(block, nullptr, &message, code, 1); },
+        throw_info::kCMMExceptionPointer);
 }
 
 S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, CodeCtorFn, Original_Win32_CMCIException_Construct,
@@ -524,7 +518,7 @@ S3RE_HOOK(0x006114f0, Win32_ThrowMCIError, ThrowCodeFn, Original_Win32_ThrowMCIE
 // Purpose: throws CMCIException for a failed MCI command of the CD music.
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized
-    String message;                    // left alive (see the header)
+    String message;                    // destroyed while the exception unwinds
     framework::MakeEmpty(&message, allocator);
     if (text != nullptr) {
         framework::AssignThroughConstructors(&message, text, &allocator);
@@ -554,12 +548,10 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
     for (String* s : destroyed) {
         msvc6::String_Destroy(s, nullptr);
     }
-    void* const block = msvc6::GameOperatorNew(kCodeExceptionBytes);
-    void* thrown = nullptr;
-    if (block != nullptr) {
-        thrown = Win32_CMCIException_Construct(block, nullptr, &message, code, 1);
-    }
-    Throw(thrown, throw_info::kCMCIExceptionPointer);
+    framework::ThrowWithMessage(
+        &message, kCodeExceptionBytes,
+        [&](void* block) { return reinterpret_cast<CodeCtorFn>(0x00613fc0)(block, nullptr, &message, code, 1); },
+        throw_info::kCMCIExceptionPointer);
 }
 
 // ---------------------------------------------------------------------------

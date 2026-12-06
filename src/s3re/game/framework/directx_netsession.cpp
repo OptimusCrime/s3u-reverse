@@ -144,18 +144,22 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
 }
 
 // The constructors' exception frames: a throw after both strings exist
-// destroys the long name, then the short name (0x401b60), before outer
-// frames unwind (an SEH filter that lets the exception pass).
-int UnwindNames(CConnectionShortcut* shortcut) {
+// destroys the long name, then the short name (0x401b60), while unwinding
+// (a __finally, after the inner frames, as the original's EH states).
+void UnwindNames(CConnectionShortcut* shortcut) {
     reinterpret_cast<ThisFn>(kStringDestroy)(&shortcut->longName, nullptr);
     reinterpret_cast<ThisFn>(kStringDestroy)(&shortcut->shortName, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void CopyConnectionUnwindingNames(CConnectionShortcut* shortcut, const void* data, std::uint32_t line) {
+    bool done = false;
     __try {
         CopyConnection(shortcut, data, line);
-    } __except (UnwindNames(shortcut)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            UnwindNames(shortcut);
+        }
     }
 }
 

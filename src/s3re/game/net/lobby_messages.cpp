@@ -170,20 +170,25 @@ void AppendGroup(void* self, const GroupRecord* group, bool entry) {
     }
 }
 
-int DestroyAndPass(void* self) {
+void DestroyMessageUnwinding(void* self) {
     Lobby_CLMGeneric_Destroy(self, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // The shared shape: CLMGeneric(id), the vtable, then `fields` under the
-// exception frame that destroys the CLMGeneric.
+// exception frame that destroys the CLMGeneric (a __finally: while
+// unwinding, after the inner frames, as the original).
 template <typename Fields>
 void* Build(void* self, std::uint32_t id, std::uint32_t vtable, Fields fields) {
     Lobby_CLMGeneric_Construct(self, nullptr, id);
     *static_cast<std::uint32_t*>(self) = vtable;
+    bool done = false;
     __try {
         fields();
-    } __except (DestroyAndPass(self)) {
+        done = true;
+    } __finally {
+        if (!done) {
+            DestroyMessageUnwinding(self);
+        }
     }
     return self;
 }

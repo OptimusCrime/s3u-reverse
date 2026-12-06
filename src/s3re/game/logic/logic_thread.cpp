@@ -90,11 +90,34 @@ void RequestShutdown() {
     }
 }
 
+// The x87 control word of the logic thread (fnstcw only reads it). The
+// floating-point rule (docs/reimplementation_notes.md) assumes 0x27f (53-bit
+// precision, round to nearest, all exceptions masked): logged at the first
+// step and whenever it changes, in original mode too.
+std::uint16_t X87ControlWord() {
+    std::uint16_t control = 0;
+    __asm fnstcw control
+    return control;
+}
+
+std::uint16_t g_loggedControlWord = 0;  // only touched by the logic thread
+
+void LogX87ControlWord(bool first) {
+    const std::uint16_t word = X87ControlWord();
+    if (first || word != g_loggedControlWord) {
+        S3RE_LOG("x87 control word of the logic thread at tick %lu: 0x%04x", static_cast<unsigned long>(g_gameTick),
+                 static_cast<unsigned>(word));
+        g_loggedControlWord = word;
+    }
+}
+
 void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     replay::SetLogicThread(self);
-    if (!g_loggedFirstStep.exchange(true)) {
+    const bool first = !g_loggedFirstStep.exchange(true);
+    if (first) {
         S3RE_LOG("CLogicThread::Step first call (this=%p)", static_cast<void*>(self));
     }
+    LogX87ControlWord(first);
     const std::uint32_t base =
         ExitTickBase(g_gameTick);
     if (hooks::OriginalMode()) {

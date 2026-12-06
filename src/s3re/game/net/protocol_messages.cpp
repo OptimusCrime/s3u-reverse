@@ -267,18 +267,22 @@ void FreeCheckStrings(String* message, String* file) {
 
 namespace protocol {
 
-void CheckFailed(const GameText& text, std::int32_t line) {
+void CheckFailedThrowing(std::uintptr_t thrower, const GameText& text, std::int32_t line) {
     String file;
     String message;
     MakeString(&file, texts::kProtocolFile);
     MakeString(&message, text);
     using ThrowFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
     __try {
-        GameFunction<ThrowFn>(kThrowDataError)(&message, &file, line);
+        GameFunction<ThrowFn>(thrower)(&message, &file, line);
     } __finally {
         FreeCheckStrings(&message, &file);
     }
-    __assume(0);  // ThrowDataError never returns
+    __assume(0);  // the thrower never returns
+}
+
+void CheckFailed(const GameText& text, std::int32_t line) {
+    CheckFailedThrowing(kThrowDataError, text, line);
 }
 
 void CheckFailedFormatted(const GameText& text, std::int32_t line, const GameText& format, std::uint32_t a) {

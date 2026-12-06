@@ -7,6 +7,7 @@
 // the same. The older files (win32_errors.cpp, directx_sound_files.cpp)
 // still have their own copies of some of these.
 
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
 #include <cstdint>
@@ -67,6 +68,52 @@ inline void EraseAndFree(String* s) {
 inline void CallEraseAndFree(String* s) {
     msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
+}
+
+// The thrown object of the framework's throwers: `construct(block)` on a
+// block of `bytes` from operator new (null when that fails). If the
+// constructor throws, the block is freed with operator delete while that
+// exception unwinds, after the constructor's own frames, as the throwers'
+// EH frames do (their state around the constructor call).
+template <typename Construct>
+void* ConstructThrownObject(std::uint32_t bytes, Construct construct) {
+    void* const block = msvc6::GameOperatorNew(bytes);
+    if (block == nullptr) {
+        return nullptr;
+    }
+    void* object = nullptr;
+    bool constructed = false;
+    __try {
+        object = construct(block);
+        constructed = true;
+    } __finally {
+        if (!constructed) {
+            msvc6::GameOperatorDelete(block);
+        }
+    }
+    return object;
+}
+
+// The game's throw (_CxxThrowException 0x61f027) of a pointer.
+[[noreturn]] inline void ThrowPointer(void* object, std::uintptr_t info) {
+    using ThrowFn = void(__stdcall*)(void* object, const void* info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&object, reinterpret_cast<const void*>(info));
+    __assume(0);
+}
+
+// The end of ThrowOutOfMemory, ThrowWin32Error, ThrowHResult, ThrowTimeout,
+// ThrowMMError and ThrowMCIError (0x610960..0x6119a1): the exception object
+// built (ConstructThrownObject) and thrown; while the exception unwinds,
+// their local message string is destroyed (~string 0x401b60, EH state 3 of
+// each), after a failed constructor's block is freed.
+template <typename Construct>
+[[noreturn]] void ThrowWithMessage(String* message, std::uint32_t bytes, Construct construct, std::uintptr_t info) {
+    __try {
+        ThrowPointer(ConstructThrownObject(bytes, construct), info);
+    } __finally {
+        msvc6::String_Destroy(message, nullptr);
+    }
+    __assume(0);
 }
 
 }  // namespace s3re::game::framework
