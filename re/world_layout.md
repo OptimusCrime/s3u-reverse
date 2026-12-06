@@ -73,11 +73,11 @@ Initialization order (all verified by reading the code):
 | 0x32870 | 0x32878 | 8 | uint32 x2 | | its read / write index | verified |
 | 0x32878 | 0x366F8 | 0x3E80 | 16 B | 1000 | ring: events {type, a, b, c} | verified (layout) |
 | 0x366F8 | 0x36700 | 8 | uint32 x2 | | its read / write index | verified |
-| 0x36700 | 0x67440 | 0x30D40 | 20 B | 10000 | delayed effects (projectiles, spells), `Effect` | strong |
+| 0x36700 | 0x67440 | 0x30D40 | 20 B | 10000 | delayed effects (projectiles, spells): the savegame's "timer" table, `Timer` / `timers` (was `Effect` / `effects`) | strong |
 | 0x67440 | 0x67444 | 4 | uint32 | | high-water mark of 0x36700 | verified |
 | **0x67444** | 0xDE7444 | 0xD80000 | 24 B | 0x300 x 0x300 | **map tiles**, `Tile` | verified |
-| 0xDE7444 | 0xDE7448 | 4 | uint32 | | highest player index of the presence maps | verified |
-| 0xDE7448 | 0xDF2848 | 0xB400 | uint8[20] | 48 x 48 | presence map A (16x16-tile blocks) | verified |
+| 0xDE7444 | 0xDE7448 | 4 | uint32 | | highest player index of the presence maps (`warmap_max_player`) | verified |
+| 0xDE7448 | 0xDF2848 | 0xB400 | uint8[20] | 48 x 48 | presence map A (16x16-tile blocks); with map B the savegame's "warmap" (`warmap_a`, was presence_a) | verified |
 | 0xDF2848 | 0xDFDC48 | 0xB400 | uint8[20] | 48 x 48 | presence map B | verified (size) |
 | 0xDFDC48 | 0xE07888 | 0x9C40 | uint16 x,y | 10000 | tile ring (flood-fill queue) | verified |
 | 0xE07888 | 0xE07890 | 8 | uint32 x2 | | its read / write index | verified |
@@ -96,7 +96,7 @@ Initialization order (all verified by reading the code):
 | 0x110A57C | 0x110A588 | 0xC | uint32 x3 | | saved counters: +0 (UpdateEconomy), +4 fog-of-war cycle counter 0..55 (UpdateEnvironment; fog_of_war.cpp), +8 minimap cycle counter 0..63 (UpdateEnvironment, 0x4FB520; reset to 0x3F) | strong |
 | 0x110A588 | 0x1158788 | 0x4E200 | 16 B | 20000 | **offset table** (tiles sorted by distance), `MapOffset` | verified |
 | 0x1158788 | 0x118A47C | 0x31CF4 | uint8[20] | 101 x 101 | territory claims of the players for the 101 x 101 tiles around (x, y) (cell [i][j] = tile (x - 50 + i, y - 50 + j)), filled by RecalculateTerritory 0x519A90 | verified |
-| 0x118A47C | 0x11940BC | 0x9C40 | uint16[10][100] | 20 players | player settler lists (set by command 3) | verified |
+| 0x118A47C | 0x11940BC | 0x9C40 | uint16[10][100] | 20 players | player settler lists (set by command 3): the savegame's "activesettlers" (`active_settlers`, was player_lists) | verified |
 | 0x11940BC | 0x11943DC | 0x320 | int32[10] | 20 players | their lengths | verified |
 | 0x11943DC | 0x1195D7C | 0x19A0 | 0x148 B | 20 | **player records** ("Play"), `Player` | verified |
 | 0x1195D7C | 0x1195DCC | 0x50 | int32 | 20 | per player, zeroed by the ctor; no other use found | guess |
@@ -104,7 +104,7 @@ Initialization order (all verified by reading the code):
 | 0x1195DD4 | 0x1195FD4 | 0x200 | uint16 pile, settler | 128 | `pile_claims` (was "recent positions"; cursor `g_pileClaimsCursor` 0x7ACE60; filled only by AddPileClaim(settler, pile) 0x510770 from UpdateSettlers job 0x152, counted by CountOtherPileClaims 0x510800) | verified (layout), strong (meaning) |
 | 0x1195FD4 | 0x1196024 | 0x50 | int32 | 20 | per player; = race in the dump (2, 3); saved with players | strong |
 | 0x1196024 | 0x1222ED4 | 0x8CEB0 | 0x3C2 B | 20 x 30 | levelling jobs per player and slot: in-use byte + 31x31 planned heights (CheckBuildingSite 0x4D99E0) | verified |
-| 0x1222ED4 | 0x1223656 | 0x782 | 31x31 B | 2 | levelling scratch: planned heights, then cell states (PlanSiteLevelling 0x4da440), saved but rewritten per call | verified |
+| 0x1222ED4 | 0x1223656 | 0x782 | 31x31 B | 2 | levelling grids: planned heights, then cell states (PlanSiteLevelling 0x4da440), saved with the levelling jobs as "diggertab" but rewritten per call (`digger_footprints`, was footprint_scratch) | verified |
 | 0x1223656 | 0x1238856 | 0x15200 | uint16 | 43264 | minimap image (BuildMinimap, 0x4FB520) | strong |
 | 0x1238856 | 0x1238858 | 2 | | | padding | |
 | 0x1238858 | 0x123885C | 4 | uint32 | | pile high-water mark (`maxusedpile`) | verified |
@@ -259,7 +259,7 @@ Counts are the displacement uses `tools/world_fields.py regions` finds
   0x590DA0 (Rainer\CompMapWorkerAgent.cpp, from 0x58F990), the 12-byte ring
   by 0x554980 (Rainer\Cevaland.cpp, from 0x550F80, the per-player step that
   `CLogicThread::Step` calls on 20 objects at +0x350).
-- **Effects table 0x36700**: AllocTable36700Record (10 call sites, e.g.
+- **Effects table 0x36700**: AddTimer (10 call sites, e.g.
   0x4F2481 in UpdateSettlers) writes; UpdateEnvironment (0x4E78B8) walks
   records 1..hwm through a pointer, counts word +0x2 down and fires the
   record when it reaches 0 by type (+0x0): 1 -> 0x5474E0, 2 -> 0x5480B0

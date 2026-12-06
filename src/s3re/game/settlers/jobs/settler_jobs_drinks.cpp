@@ -418,7 +418,9 @@ bool CanPlantRice(SettlerContext& ctx, std::uint32_t, std::uint32_t, std::uint32
            TileAtOffset(ctx.world, offset).terrain == kTerrainSwampyGrass;
 }
 
-bool IsVineTerrain(std::uint8_t terrain) { return terrain == 0x10 || terrain == 0x18 || terrain == 0x16; }
+bool IsVineTerrain(std::uint8_t terrain) {
+    return terrain == kTerrainGrass || terrain == kTerrainGrass24 || terrain == kTerrainField;
+}
 
 // 0x4f466b..0x4f487b / 0x4f4aee..0x4f4d0e: one of three rows of vine
 // plots around the tile is free of objects and buildings / piles.

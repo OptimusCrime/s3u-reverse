@@ -99,7 +99,7 @@ std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void*
 // Purpose: Empties the ten per-player lists of settlers (probably lists of settlers assigned to tasks) for
 // all players, at the start of a game.
 std::uint32_t __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void* /*edx*/) {
-    std::memset(world->player_list_lengths, 0, sizeof(world->player_list_lengths));
+    std::memset(world->active_settler_counts, 0, sizeof(world->active_settler_counts));
     return 0;
 }
 
@@ -200,8 +200,8 @@ std::uint32_t __fastcall WrongSubtractPlayerCounter(CGameData* world, void* /*ed
 }
 
 void CompareClearLists(test::Context& ctx, ClearFn candidate, int cases) {
-    constexpr std::size_t kLengths = offsetof(CGameData, player_list_lengths);
-    const std::size_t size = kLengths + sizeof(CGameData::player_list_lengths) + 0x100;
+    constexpr std::size_t kLengths = offsetof(CGameData, active_settler_counts);
+    const std::size_t size = kLengths + sizeof(CGameData::active_settler_counts) + 0x100;
     test::WorldPair worlds(ctx, size);
     for (int i = 0; i < cases; ++i) {
         // Random bytes around the lengths (0x40 before to 0x100 after).
@@ -220,8 +220,8 @@ void CompareClearLists(test::Context& ctx, ClearFn candidate, int cases) {
 
 // Wrong: clears one entry too few.
 std::uint32_t __fastcall WrongClearPlayerListLengths(CGameData* world, void* /*edx*/) {
-    std::memset(world->player_list_lengths, 0,
-                sizeof(world->player_list_lengths) - sizeof(std::int32_t));
+    std::memset(world->active_settler_counts, 0,
+                sizeof(world->active_settler_counts) - sizeof(std::int32_t));
     return 0;
 }
 

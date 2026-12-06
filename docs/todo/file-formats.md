@@ -5,92 +5,30 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## File formats (re/file_formats.md)
-- **Corrections from the naming pass (session 50):** `g_strengthDivisor`
-  0x7acfa4 is the number of active players (`g_activePlayerCount`;
-  UpdateEnvironment's 0x600 / (n + 4)); `g_playerTallies` 0x7acfd4 is +0x2c
-  into a 20 x 0x44-byte player-info table at 0x7acfa8 (re-base the global
-  with the real record); the world regions' original names from the save
-  labels ("timer" = effects +0x36700, "warmap" = presence_a/b,
-  "activesettlers" = player_lists, "diggertab" = site_cache +
-  footprint_scratch, which is saved, so not scratch; "sectors", "events",
-  "messages"): rename in layout.h / re/world_layout.md. Dirk/Pathing.cpp's
-  range in re/source_files.csv probably wrongly includes the CMapFile
-  stream 0x4a55e0..0x4a5c80.
-- **Reimplementation order (the CMapFile container, LoadSaveGame, LoadMap
-  and its callees are verified, sessions 51-54; the savegame writer
-  `CLogicThread::SaveGame` 0x509980 with `GameSettings::MapName`,
-  `~CMapFile` 0x4a5b50, `SaveSetup` 0x433490, `PlayerSetup` 0x4351e0 and
-  the caller `CLogicThread::SaveGameToSlot` 0x50ac40 since session 55;
-  re/file_formats.md):** left on the savegame path: the CRT's `_mkdir`
-  0x621556 and `time` 0x61f6a7 (SaveGame calls the originals),
-  AI::SaveGlobals 0x551220 (AI range). The settings side is done (session 58: GameSettings::LoadSaveGame,
-  SetupLocalPlayer and its helpers, IsHost/IsMultiplayer,
-  GameConfig::RandomRaceAmazons).
-- **Logic range leftovers (session 57; InitPlayerInfo and LoadSaveGame
-  verified in wip/logic-r4):**
-  CGameData::DumpTableToFile 0x4ff6d0 (debug dumps to d:\*.dmp through
-  the CRT's fopen/fprintf; a test would need a redirected path);
-  (Logic_sub_4d6740 / 0x4d8400: done in wip/text-r6 as CDrawer::
-  BlitTextRect / BlitMessageTexts; ~CLogicThread done in wip/logic-r4.) The row
-  CLogicThread::ExecuteCommands_tail 0x53b839 is not a function (frontier
-  lists it as READY; it belongs to the false starts below). Optional: the Watcom skip list (0x60bab0/0x60bbe0/0x60be20).
-- **Graphics/sound loader leftovers:** the graphics loader (session 55
-  round 2) and the sound loader (session 56: CSoundData ctor/dtors, Open,
-  Close, Detach, GetEffect, PurgeEffects, volume; the DirectSound wrapper
-  classes; re/sound_formats.md) are verified. The effect classes (CSoundEffect, CMemorySoundFile/CSoundFile, the
-  dictionaries' Watcom code, CDirectSoundException, CDirectSound slot 1, the
-  getters 0x5ff4d0/0x5ff4e0) followed in session 57 (wip/sound-fx). The
-  lobby-side throwers in the SoundData.cpp range (0x5fff00 / 0x600170)
-  were done in ddraw-r13 (win32_exceptions.cpp).
-  The exception destructors and CCDAudio Open / Close / DoPlay /
-  ~CCDAudio were done in session 58 (wip/framework-errors,
-  win32_throwers.cpp / win32_cdaudio.cpp). Left of CD music: Init 0x615520
-  (two catch handlers that log "CD: Error during open:" and close again:
-  needs a way to reproduce the original's catch of the game's
-  exceptions), CreateCallbackWindow 0x6157c0 (RegisterClass/CreateWindow,
-  the HWND -> CCDAudio skip-list dictionary 0x7e9180, its Watcom insert
-  0x6160b0) and the window procedure 0x615bd0 (missing function start,
-  uses the same dictionary). The lobby exception destructors of the same
-  shape 0x600770 / 0x600ae0 are done (ddraw-r13); 0x5d9bc0 and 0x5ed990
-  are left (one hook each, DestroyMessage in win32_throwers.cpp).
-  The false starts 0x5f65f2/0x5f674b
-  (DrawGuiImage_tail*), 0x5fd902 (SequenceFrame_tail) and 0x5f6c3d
-  (FindDirectoryContainingFile_tail) sit inside verified functions.
 - **Test isolation (session 55):** MapFileStream_MatchOriginal failed once
   while two worktrees ran it at the same time (shared %TEMP% file names);
   give temp files per-process names.
-- **Function-start fixes found in the naming pass (session 50):**
-  missing starts (add as `manual` rows in re/extra_functions.tsv with
-  evidence): 0x5a0920, 0x5a0950, 0x5a1a60, 0x5a42c0, 0x5a4610, 0x5a4970
-  (re/picture_code.md); the 13 draw spans and the halve span were added
-  in session 55 (the static initializers 0x5f5a20, 0x5fda80, 0x5fdb30
-  in session 55 round 2). False starts (keep out of the counts, e.g. a
-  `notfunction` kind): the 26 `ProtectCD_RunEmbeddedCheck_junk_*` rows
-  inside the obfuscated 0x5b2f70, the catch-continuation points 0x5fe948,
-  0x5fe9d8, 0x5feb05 inside CSoundData::Open, the `_tail` rows 0x5f6c3d,
-  0x5f65f2, 0x5f674b, 0x5fd902, and 0x551637 inside DeactivateNote.
-  The source-file range `Credits\cpp_exo_text__diverses.h`
-  0x5a0d20..0x5b50ad really ends at the credits code (~0x5a4220).
-  More from the DirectX/Win32 rounds: missing starts 0x5b7810 (the
-  EnumDisplayModes callback), the six surface-copy candidates around
-  0x5c3a40..0x5c40f0 (re/directx_framework.md), 0x615bd0, 0x615bb0,
-  0x618a30 (0x60ec20, 0x610380, 0x610040 and 0x6101a0 are in
-  re/extra_functions.tsv since framework-r11; 0x610800, a 3-instruction
-  function after CException's copy constructor, has no caller found yet)
-  (re/win32_framework.md); false starts 0x5c45e3 (after a catch of
-  0x5c4520), 0x615601 (`CCDAudio::Init_tail`). Source-file ranges
-  around DirectX\ are shifted by about one file (netsession.cpp's last
-  rows are Ddraw.cpp, the DirectSound wrapper sits in "Dplay.cpp",
-  0x5c3740..0x5c4140 in "Dsound.cpp" is CPU detection and the copy
-  benchmark); ExceptionHandler.cpp 0x61b990..0x61c4b8 is not Detach.cpp;
-  0x615520/0x615601 belong to cdaudio.cpp. Fix re/source_files.csv's
-  boundaries (`source_files.py scan`) or add overrides.
-- **Left from the verified-name corrections (session 51 did the
-  renames):** the CSimpleSurface/CSurface field corrections in
-  re/directx_framework.md.
-- **Function starts from the UI rounds:** Missing function starts of the UI rounds (dialog handlers merged into
-  their neighbours, e.g. 0x47df70, 0x47efd0, 0x4882e0, 0x48d930,
-  0x48d9e0; 0x41e410, 0x421260, 0x4271e0) and false starts (0x419b5f,
-  0x427cab, 0x49859c) are listed in re/ui_classes.md; the rows 0x47ecc0,
-  0x482d00, 0x486ea0, 0x48d620 span more than one function. 0x42c2d0..
-  0x42ca70 belong to Draw.cpp, not dialog.cpp.
+- **Missing function starts (not in re/ghidra_functions.tsv /
+  re/extra_functions.tsv, so not in the inventory either).** Each is a
+  clean start (after `ret`/`nop` padding, checked with capstone
+  2026-12-06) and runs as original code today, inside the extent of the
+  row before it:
+  - 0x5a42c0 CTextException copy constructor, 0x5a4610 PaintLib's PNG
+    read callback, 0x5a4970 its error callback (re/picture_code.md);
+  - 0x618a30 the WinINet status callback thunk (re/win32_framework.md);
+  - 0x596540 the destructor of the AI's 16-byte vector objects, passed
+    to the CRT's array destructor 0x61f18a by the atexit stubs 0x58f8f0 /
+    0x58f970 (re/computer_players_naming.md);
+  - the dialog functors stored by constructors (re/ui_classes.md,
+    "Function starts Ghidra missed"): 0x47df70, 0x47efd0
+    (CConnectionDialog), 0x482c10, 0x482c30, 0x482fb0, 0x4833a0
+    (CMapSelectDialog), 0x487030, 0x4871f0, 0x487d50, 0x4882e0
+    (CGameSetupDialog), 0x48c530, 0x48c540 (one-byte setters), 0x48d930,
+    0x48d9e0, 0x48ddf0 (CGameLaunchDialog); the rows 0x47ecc0, 0x482d00,
+    0x486ea0, 0x48d620 span more than one function until then.
+  Next step: add them as `manual` rows to re/extra_functions.tsv (evidence:
+  who stores the address) and as `identified` rows to re/functions.csv,
+  then `source_files.py apply`. This changes the emulator's harness
+  fingerprint (every recorded pass reruns), so do it in a round that ends
+  with a full emulator run anyway; the 20 functions then need
+  reimplementing (mostly UI functors, two one-byte setters).

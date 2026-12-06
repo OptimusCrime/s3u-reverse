@@ -36,6 +36,7 @@
 
 #include "game/globals.h"
 #include "game/tables.h"
+#include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -178,7 +179,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
                     return;
                 }
                 const Settler& s = world->settlers[tile.settler];
-                const bool hidden = s.art == 0x17 && (s.flags & 0x10) == 0;
+                const bool hidden = TypeOf(s) == SettlerType::Thief && (s.flags & 0x10) == 0;
                 if (settlers != 2) {
                     if (g_settlerTypeClass[s.art] == 0) {
                         return;

@@ -28,7 +28,7 @@ enum class Spell : std::uint32_t {
     BurnTrees = 6,         // Egyptian: trees nearby catch fire
     AddFish = 7,           // Asian: fish in the waters nearby
     HalveResources = 8,    // Roman: halves the resources nearby
-    GrowTrees = 9,         // Roman: young trees grow three stages
+    GrowCrops = 9,         // Roman: crops (grain, vines, rice) grow three stages; was GrowTrees
     Spell10 = 10,          // Roman: enemy soldiers get flag 1 (half damage); 10, 12, 16, 17, 24, 25: SpellMarkSoldiers 0x549f40
     Spell11 = 11,          // Roman: enemy units change sides (SpellConvertSettlers 0x54a370)
     Spell12 = 12,          // Egyptian: own soldiers get flag 2 (double damage)

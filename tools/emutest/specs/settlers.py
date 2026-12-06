@@ -905,7 +905,7 @@ SPECS += [
 # are probes (all verified): ResetSettlerToIdle, RemoveSettlerFromLists
 # and the map effects walk lists, SetSettlerAnimation needs the graphics
 # object, MoveSettlerToBuildingTileA uses the building's coordinates,
-# AllocTable36700Record scans 10000 records.
+# AddTimer scans 10000 records.
 WALK_JOBS = (0x002, 0x003, 0x006, 0x00a, 0x00c, 0x00f, 0x011, 0x01c, 0x01d, 0x02a, 0x02b, 0x02d, 0x030,
              0x035, 0x04c, 0x04e, 0x068, 0x090, 0x093, 0x098, 0x09c, 0x0ab, 0x0b0, 0x0b2, 0x0b5, 0x0bb,
              0x0bc, 0x0e5, 0x0e8, 0x0ed, 0x0f1, 0x0f6, 0x0f9, 0x0fe, 0x102, 0x133, 0x135, 0x140, 0x141,
@@ -1158,7 +1158,7 @@ US_PROBES = {
     0x004fa220: (1, "thiscall", lambda h: h & 1),  # MinerJobDig
     0x004faa70: (2, "thiscall", lambda h: h % 12),  # TileSlope
     0x004fec10: (4, "thiscall", "probe"),   # NotifyLocalPlayer
-    0x004fefd0: (10, "thiscall", "probe"),  # AllocTable36700Record
+    0x004fefd0: (10, "thiscall", "probe"),  # AddTimer
     0x004ff3c0: (1, "thiscall", "probe"),   # ClearAreaGoodsSettings1D2
     0x004ff510: (3, "thiscall", "probe"),   # AddStatistic
     0x004ffb00: (3, "thiscall", "probe"),   # AddPlayerCounter

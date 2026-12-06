@@ -841,7 +841,7 @@ S3RE_TEST(CGameData_PlaceDockLine_ComparisonDetectsWrongImplementation) {
 }
 
 S3RE_TEST(CGameData_OpenDockLineTile_MatchesOriginal) {
-    StubbedPair pair(ctx, offsetof(CGameData, presence_max_player));
+    StubbedPair pair(ctx, offsetof(CGameData, warmap_max_player));
     pair.stubs.Install<2, kClearTileOwner>();
     pair.stubs.Install<3, kSetOwnerOfFreeTile>([](CGameData* w, std::uint32_t, const std::uint32_t* args) {
         w->tiles[args[0]][args[1]].owner = static_cast<std::uint8_t>(args[2]);

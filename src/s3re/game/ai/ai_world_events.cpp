@@ -195,10 +195,10 @@ std::uint16_t DoorArea(std::uint32_t building) {
 
 bool IsComputer(std::uint32_t player) { return g_aiMapWorld.get()->players[player].active == kComputerControlled; }
 
-std::int32_t ListLength(std::uint32_t index) { return (&g_aiMapWorld.get()->player_list_lengths[0][0])[index]; }
+std::int32_t ListLength(std::uint32_t index) { return (&g_aiMapWorld.get()->active_settler_counts[0][0])[index]; }
 
 const layout::Settler& FirstMember(std::uint32_t index) {
-    return SettlerAt((&g_aiMapWorld.get()->player_lists[0][0][0])[index * kGroupSlots]);
+    return SettlerAt((&g_aiMapWorld.get()->active_settlers[0][0][0])[index * kGroupSlots]);
 }
 
 // The census soldiers of a player, 0 if not playing (wrapping sums).
@@ -676,9 +676,9 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
 std::uint32_t g_hunters[kPlayers][kVectorEntries][2];
 std::uint32_t g_catapults[kPlayers][kVectorEntries];
 
-constexpr std::size_t kListsOffset = offsetof(CGameData, player_lists);
+constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
 constexpr std::size_t kListsBytes =
-    offsetof(CGameData, player_list_lengths) + sizeof(CGameData::player_list_lengths) - kListsOffset;
+    offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) - kListsOffset;
 
 struct EventState {
     std::vector<std::uint8_t> lists, orders, armyState, census, sender, hunters, catapults, hunterData, catapultData,
@@ -784,9 +784,9 @@ void SetUpEvents(test::Rng& rng, CGameData* world) {
         c.begin = rng.Chance(1, 8) ? 0 : reinterpret_cast<std::uint32_t>(&g_catapults[p][0]);
         c.end = c.begin == 0 ? 0 : c.begin + catapults * 4;
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
-            world->player_list_lengths[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
+            world->active_settler_counts[p][g] = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(30));
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->player_lists[p][g][k] = static_cast<std::uint16_t>(SmallSettler(rng));
+                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(SmallSettler(rng));
             }
             const auto building = [&]() {
                 return static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(kTestBuildings));

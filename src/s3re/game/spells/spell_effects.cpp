@@ -117,7 +117,7 @@ constexpr Steps kNone = {nullptr, 0};
 constexpr Steps kSpells[kSpellCount] = {
     Of(kSpell0),  Of(kSpell0),  Of(kSpell0),  Of(kSpell3),                  // 0..3
     kNone,        Of(kRevealSpot), kNone,     Of(kAddFish),                 // 4..7
-    Of(kHalveResources), Of(kSpell3), Of(kSpell10), Of(kKind4b),            // 8 .. 11: 9 GrowTrees
+    Of(kHalveResources), Of(kSpell3), Of(kSpell10), Of(kKind4b),            // 8 .. 11: 9 GrowCrops
     Of(kSpell12), Of(kKind4b),  Of(kKind4bLate), Of(kKind4b),               // 12..15
     Of(kSpell10), Of(kSpell12), kNone,        kNone,                        // 16..19
     kNone,        kNone,        kNone,        kNone,                        // 20..23

@@ -460,7 +460,7 @@ void GoodsChoicePage(Run& run) {
     if (good == 0) {
         return;
     }
-    if ((CallStd<callee::kBuildingTypeAllowedForRace>(LocalRaceByte(world), good) & 0xff) == 0) {
+    if ((CallStd<callee::kGoodAllowedForRace>(LocalRaceByte(world), good) & 0xff) == 0) {
         return;
     }
     Feedback(run, kFeedbackStorehouseGood);

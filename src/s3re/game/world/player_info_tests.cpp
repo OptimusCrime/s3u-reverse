@@ -6,7 +6,7 @@
 // argument), CGraphicsData::TextAddress (a text or null) and
 // LogPlayerLandResources (verified on its own; it would scan the map).
 // g_playerInfo is saved, its names emptied before each run, compared by
-// text afterwards (and freed), and restored at the end; g_strengthDivisor
+// text afterwards (and freed), and restored at the end; g_activePlayerCount
 // and g_gameOutcome likewise. The string members run (ours).
 
 #include "game/globals.h"
@@ -104,7 +104,7 @@ Outcome Run(WorldFn fn, CGameData* world, const Case& c) {
     for (PlayerInfo& info : g_playerInfo.get()) {
         info.name = String{};
     }
-    g_strengthDivisor = 0x5a5a;
+    g_activePlayerCount = 0x5a5a;
     g_gameOutcome = 0x77;
     Outcome out;
     out.calls = RunWithStubs(fn, world, c);
@@ -113,13 +113,11 @@ Outcome Run(WorldFn fn, CGameData* world, const Case& c) {
                                                            std::to_string(static_cast<std::uint8_t>(info.name.ptr[-1]))
                                                      : std::string("<null>"));
         out.fields.push_back(info.unk00);
-        out.fields.push_back(info.unk04);
-        for (std::int32_t f : info.fields) {
-            out.fields.push_back(f);
-        }
+        out.fields.push_back(info.rank);
+        out.fields.insert(out.fields.end(), info.stats.words(), info.stats.words() + sizeof(info.stats) / 4);
         msvc6::String_Destroy(&info.name, nullptr);
     }
-    out.divisor = g_strengthDivisor;
+    out.divisor = g_activePlayerCount;
     out.outcome = g_gameOutcome;
     return out;
 }
@@ -127,7 +125,7 @@ Outcome Run(WorldFn fn, CGameData* world, const Case& c) {
 void CompareInit(test::Context& ctx, WorldFn candidate, int cases) {
     PlayerInfo saved[layout::kPlayers];
     std::memcpy(saved, &g_playerInfo.get(), sizeof(saved));
-    const std::uint32_t savedDivisor = g_strengthDivisor;
+    const std::uint32_t savedDivisor = g_activePlayerCount;
     const std::int32_t savedOutcome = g_gameOutcome;
     for (GamePlayerSetup& setup : g_setups) {
         std::memset(&setup, 0, sizeof(setup));
@@ -154,7 +152,7 @@ void CompareInit(test::Context& ctx, WorldFn candidate, int cases) {
         }
     }
     std::memcpy(&g_playerInfo.get(), saved, sizeof(saved));
-    g_strengthDivisor = savedDivisor;
+    g_activePlayerCount = savedDivisor;
     g_gameOutcome = savedOutcome;
 }
 
@@ -163,7 +161,7 @@ void __fastcall WrongInitPlayerInfo(CGameData* world, void* edx) {
     CGameData_InitPlayerInfo(world, edx);
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
         if (g_setups[p].type == 2) {
-            g_playerInfo[p].fields[1] ^= 1;
+            g_playerInfo[p].stats.player ^= 1;
         }
     }
 }

@@ -2,7 +2,7 @@
 // g_aiGroupOrders (Rainer\CompMapWorkerAgent.cpp; AiGroupOrders in
 // ai_layout.h, re/computer_players.md "Army"). A computer player's soldiers
 // are kept in the unit groups 1..9 of the world's settler lists
-// (CGameData::player_lists / player_list_lengths, index player * 10 +
+// (CGameData::active_settlers / active_settler_counts, index player * 10 +
 // group); the army object holds per group its home area, target, gather
 // position and mage count, and the settler bitset of everyone with orders.
 // None of these range-check the player or group (flat indexes, as the
@@ -168,11 +168,11 @@ constexpr std::uintptr_t kAssignMage = 0x005926e0;           // AI::Army::Assign
 // A unit group's list length and members in the world (flat index player *
 // 10 + group, not range-checked).
 std::int32_t& ListLength(CGameData* world, std::uint32_t index) {
-    return (&world->player_list_lengths[0][0])[index];
+    return (&world->active_settler_counts[0][0])[index];
 }
 
 std::uint16_t* ListMembers(CGameData* world, std::uint32_t index) {
-    return &world->player_lists[0][0][0] + index * kGroupSlots;
+    return &world->active_settlers[0][0][0] + index * kGroupSlots;
 }
 
 // The bitset's dword holding `settler`'s bit, checked like std::bitset's
@@ -735,8 +735,8 @@ std::vector<std::uint8_t> Bytes(const void* start, std::size_t size) {
     return std::vector<std::uint8_t>(p, p + size);
 }
 
-constexpr std::size_t kListsOffset = offsetof(CGameData, player_lists);
-constexpr std::size_t kListsBytes = offsetof(CGameData, player_list_lengths) + sizeof(CGameData::player_list_lengths) -
+constexpr std::size_t kListsOffset = offsetof(CGameData, active_settlers);
+constexpr std::size_t kListsBytes = offsetof(CGameData, active_settler_counts) + sizeof(CGameData::active_settler_counts) -
                                     kListsOffset;
 
 // The state the functions change.
@@ -837,9 +837,9 @@ void SetUpArmy(test::Rng& rng, CGameData* world) {
         orders.highest_group[p] = static_cast<std::int32_t>(rng.Below(10));
         for (std::uint32_t g = 0; g < kUnitGroups; ++g) {
             const std::int32_t length = RandomLength(rng, size);
-            world->player_list_lengths[p][g] = length;
+            world->active_settler_counts[p][g] = length;
             for (std::uint32_t k = 0; k < kGroupSlots; ++k) {
-                world->player_lists[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
+                world->active_settlers[p][g][k] = static_cast<std::uint16_t>(1 + rng.Below(kTestSettlers - 1));
             }
             orders.home_areas[p][g] = static_cast<std::uint16_t>(rng.Below(3));
             orders.group_mages[p][g] = static_cast<std::int32_t>(rng.Below(rng.Chance(1, 8) ? 200 : 4)) -

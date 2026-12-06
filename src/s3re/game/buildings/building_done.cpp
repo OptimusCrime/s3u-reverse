@@ -215,7 +215,7 @@ void FinishLargeTemple(CGameData* world, Building& building) {
     }
     player.mana += kTempleMana;
     world->players[building.owner].mana_total += kTempleMana;
-    g_playerTallies[building.owner].unk0c += kTempleMana;
+    g_playerInfo[building.owner].stats.offerings += kTempleMana;
 }
 
 // The war machine workshops and the large gong (BuildingWorkshopBytes, bytes +0x1a..+0x20).
@@ -398,13 +398,13 @@ S3RE_HOOK(0x004dbc50, CGameData_BuildingDone, BuildingDoneFn, Original_CGameData
 namespace {
 
 constexpr std::size_t kTestWorld = offsetof(CGameData, buildings) + 64 * sizeof(Building);
-constexpr std::size_t kCountersBytes = sizeof(g_playerTallies.get());
+constexpr std::size_t kCountersBytes = sizeof(g_playerInfo.get());
 
 // A building 1..50 of a random type (mostly 0..0x38) of player 0..3, with
 // sane material piles (RemovePileFromTile clears their tiles), positions
 // in the map, a small pending-event ring index; the players' races mostly
 // 0..3 and the temple flag bit random. UnblockTile is a recording stub; the
-// tallies' counters (PlayerTally::unk0c on) are compared and restored per run.
+// statistics (PlayerStatistics::offerings on) are compared and restored per run.
 void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases) {
     test::WorldPair worlds(ctx, kTestWorld);
     test::CalleeStubs stubs;
@@ -414,7 +414,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
     });
     DebugLogRecorder logs;
     std::vector<std::uint8_t> saved(kCountersBytes), afterOriginal(kCountersBytes);
-    void* counters = &g_playerTallies[0].unk0c;  // (to 12 bytes past the tallies, as before)
+    void* counters = &g_playerInfo[0].stats.offerings;  // (to 0x38 bytes past the table, as before)
     std::memcpy(saved.data(), counters, kCountersBytes);
     worlds.Both([&](CGameData* w) {
         w->map_size = 384;

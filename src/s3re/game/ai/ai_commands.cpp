@@ -92,7 +92,7 @@
 //              0x14, ConvertCarriers (16), 12 bytes: kind, player, x, y,
 //              count.
 //   0x00590c80 AI::SendMoveGroup(player, group, x, y), ret 0x10: sends
-//              nothing for an empty unit group (player_list_lengths; EAX =
+//              nothing for an empty unit group (active_settler_counts; EAX =
 //              the index player * 10 + group). Attack-move (MoveUnitsMode3,
 //              15) instead of MoveUnits (9) when the group has no target
 //              settler (AiGroupTarget::prey == 0) and either has the steal
@@ -501,7 +501,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
                                           std::uint32_t group, std::uint32_t x, std::uint32_t y) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)
-    if ((&world->player_list_lengths[0][0])[index] == 0) {
+    if ((&world->active_settler_counts[0][0])[index] == 0) {
         return index;
     }
     const AiGroupOrders& orders = g_aiGroupOrders.get();
@@ -513,7 +513,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
                  defending != 0;
     }
     if ((&census.group_defending[0][0])[index] != 0) {
-        const layout::Settler& first = world->settlers[(&world->player_lists[0][0][0])[index * 100]];
+        const layout::Settler& first = world->settlers[(&world->active_settlers[0][0][0])[index * 100]];
         using CountFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t x, std::uint32_t y,
                                                   std::uint32_t distance, std::uint32_t player);
         const auto search = reinterpret_cast<std::uintptr_t>(&g_aiEnemySearch.get());
@@ -689,9 +689,9 @@ void SetUpWorld(test::Rng& rng, CGameData* world, const Inputs& in) {
     world->settlers[in.values[1] % 32000].race = static_cast<std::uint8_t>(rng.Below(4));
     for (std::uint32_t group = 0; group < kUnitGroups; ++group) {
         const std::uint32_t player = in.values[0] % 20;
-        world->player_list_lengths[player][group] = rng.Chance(1, 4) ? 0 : static_cast<std::int32_t>(rng.Below(5));
+        world->active_settler_counts[player][group] = rng.Chance(1, 4) ? 0 : static_cast<std::int32_t>(rng.Below(5));
         const auto first = static_cast<std::uint16_t>(1 + rng.Below(31999));
-        world->player_lists[player][group][0] = first;
+        world->active_settlers[player][group][0] = first;
     }
 }
 

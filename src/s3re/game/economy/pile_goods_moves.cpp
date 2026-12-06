@@ -452,7 +452,7 @@ std::uint32_t __fastcall WrongDropGoodNear(CGameData* world, void* edx, std::uin
     }
     const std::uint32_t result = CGameData_DropGoodNear(world, edx, good, amount, x, y);
     for (std::uint32_t p = 0; p <= kTestPiles; ++p) {
-        if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {
+        if (world->piles[p].art == 0 && saved[p] == Value(PileKind::Dropped)) {  // noqa-style: a freed record
             world->piles[p].art = Value(PileKind::Dropped);
         }
     }

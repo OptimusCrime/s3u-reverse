@@ -188,7 +188,7 @@ constexpr std::uintptr_t kFindPath = 0x004a1ee0;
 constexpr std::uintptr_t kIsSettlerJob01Or37 = 0x004fa6b0;
 constexpr std::uintptr_t kJobAfter01Or37 = 0x004faa40;
 constexpr std::uintptr_t kRandom = 0x004feb70;
-constexpr std::uintptr_t kAllocTable36700Record = 0x004fefd0;
+constexpr std::uintptr_t kAddTimer = 0x004fefd0;
 constexpr std::uintptr_t kTileDistance = 0x004ff320;
 constexpr std::uintptr_t kSetSettlerTarget = 0x00503610;
 constexpr std::uintptr_t kNeighbourX = 0x00503700;
@@ -259,7 +259,7 @@ constexpr std::uint8_t kTileNotForGeologists =
 constexpr std::uint8_t kNoOwner = 0xff;
 constexpr std::uint32_t kNoSavedAnimation = 0xffff;  // Settler::saved_animation of a unit sent without work
 
-// Effect records (AllocTable36700Record) of a shot, by what it hits.
+// Effect records (AddTimer) of a shot, by what it hits.
 constexpr std::uint32_t kShotAtBuilding = 5;
 constexpr std::uint32_t kShotAtCatapult = 6;
 constexpr std::uint32_t kShotAtShip = 7;
@@ -824,7 +824,7 @@ bool SoldierShoot(Walk& w) {
         Call<kSpawnProjectile>(&world->map_effects, static_cast<std::uint32_t>(g_gameTick),
                                static_cast<std::uint32_t>(me.race), screenX, screenY, x, y, targetScreenX,
                                targetScreenY, tx, ty);
-    Call<kAllocTable36700Record>(world, kind, projectile, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
+    Call<kAddTimer>(world, kind, projectile, target, delay, 0u, 0u, 0u, 0u, 0u, 0u);
     return true;
 }
 
@@ -1559,7 +1559,7 @@ WalkCase SetUpWalkCase(test::Context& ctx, test::WorldPair& worlds) {
 }
 
 constexpr std::uintptr_t kStubbed[] = {kFindPath, kResetSettlerToIdle, kSpawnProjectile, kSpawnDeathEffect,
-                                       kAllocTable36700Record, kRemoveSettlerFromLists,
+                                       kAddTimer, kRemoveSettlerFromLists,
                                        kMoveSettlerToBuildingTileA, kSetSettlerAnimation};
 
 void CompareWalkSettler(test::Context& ctx, WalkFn candidate, int cases) {
@@ -1578,7 +1578,7 @@ void CompareWalkSettler(test::Context& ctx, WalkFn candidate, int cases) {
         return args[0] ^ 0x5a5a;  // a "projectile" number
     });
     stubs.Install<7, kSpawnDeathEffect>();
-    stubs.Install<10, kAllocTable36700Record>();
+    stubs.Install<10, kAddTimer>();
     stubs.Install<1, kRemoveSettlerFromLists>();
     stubs.Install<1, kMoveSettlerToBuildingTileA>();
     stubs.Install<2, kSetSettlerAnimation>();

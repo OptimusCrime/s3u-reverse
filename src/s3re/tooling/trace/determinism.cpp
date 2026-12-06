@@ -290,7 +290,7 @@ constexpr ByteRange kRestSkips[] = {
     // Scratch grids (2 x 31x31 bytes) of the building footprint check
     // 0x4da440 (via 0x4d99e0), which the UI's placement preview, the command
     // executor and the computer player all call; fully rewritten per call.
-    {offsetof(CGameData, footprint_scratch), offsetof(CGameData, minimap)},
+    {offsetof(CGameData, digger_footprints), offsetof(CGameData, minimap)},
     {offsetof(CGameData, ui_feedback), offsetof(CGameData, flag15394b0)},
 };
 // The 5000 MapEffect records (0x4C bytes) of the member at +0x14D2BC8

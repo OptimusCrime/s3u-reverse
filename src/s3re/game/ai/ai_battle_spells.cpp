@@ -37,7 +37,7 @@
 //              slot 1.
 //   0x00595fd0 AI::CastAsianSpell14: enemies > minimum and the summed health
 //              (Settler::health) of the members of the player's unit groups
-//              1..9 (player_lists; lengths <= 0 count nothing) is at most a
+//              1..9 (active_settlers; lengths <= 0 count nothing) is at most a
 //              third (signed, rounded toward zero) of their summed start
 //              health (g_settlerTypeStartHealth by type, not range-checked):
 //              slot 2 at the player's start position (Player::start_x/_y).
@@ -331,8 +331,8 @@ void __stdcall AI_CastAsianSpell14(std::uint32_t player, std::uint32_t mage, std
     std::uint32_t health = 0;
     for (std::size_t group = kFirstGroup; group < kUnitGroups; ++group) {
         // (player not range-checked: the rows run on through the world)
-        const std::int32_t length = (&world->player_list_lengths[0][0])[player * kUnitGroups + group];
-        const std::uint16_t* members = &world->player_lists[0][0][0] + (player * kUnitGroups + group) * 100;
+        const std::int32_t length = (&world->active_settler_counts[0][0])[player * kUnitGroups + group];
+        const std::uint16_t* members = &world->active_settlers[0][0][0] + (player * kUnitGroups + group) * 100;
         for (std::int32_t i = 0; i < length; ++i) {
             const layout::Settler& settler = world->settlers[members[i]];
             startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[settler.art]);
@@ -563,10 +563,10 @@ void SetUpWorld(test::Rng& rng, CGameData* world) {
         // health of most members (start health 100..150): often near a third
         const std::uint32_t healthy = rng.Chance(1, 2) ? 25 + rng.Below(30) : rng.Below(256);
         for (std::size_t group = 0; group < kUnitGroups; ++group) {
-            world->player_list_lengths[player][group] =
+            world->active_settler_counts[player][group] =
                 rng.Chance(1, 8) ? -static_cast<std::int32_t>(rng.Below(3))
                                  : static_cast<std::int32_t>(rng.Below(6));
-            for (std::uint16_t& member : world->player_lists[player][group]) {  // mostly the player's soldiers
+            for (std::uint16_t& member : world->active_settlers[player][group]) {  // mostly the player's soldiers
                 member = static_cast<std::uint16_t>(rng.Chance(9, 10) ? player * 100 + rng.Below(100)
                                                                        : rng.Below(kTestSettlers));
             }
@@ -685,8 +685,8 @@ void __stdcall WrongAsianSpell14(std::uint32_t player, std::uint32_t mage, std::
     const CGameData* world = g_aiMapWorld;
     std::uint32_t startHealth = 0, health = 0;
     for (std::size_t group = 0; group < kUnitGroups; ++group) {
-        for (std::int32_t i = 0; i < world->player_list_lengths[player][group]; ++i) {
-            const layout::Settler& settler = world->settlers[world->player_lists[player][group][i]];
+        for (std::int32_t i = 0; i < world->active_settler_counts[player][group]; ++i) {
+            const layout::Settler& settler = world->settlers[world->active_settlers[player][group][i]];
             startHealth += static_cast<std::uint32_t>((&g_settlerTypeStartHealth[0])[settler.art]);
             health += settler.health;
         }

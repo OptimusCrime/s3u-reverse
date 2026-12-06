@@ -105,7 +105,7 @@ SPECS += [
     # dead, the value is never negative.
     spell_spec("CGameData_SpellAddFish", 0x00549700, exempt_blocks=(0x54978e,)),
     spell_spec("CGameData_SpellHalveResources", 0x005497f0),
-    spell_spec("CGameData_SpellGrowTrees", 0x005498a0),
+    spell_spec("CGameData_SpellGrowCrops", 0x005498a0),
     Spec("CGameData_SpellRevealMap", 0x005495d0, "thiscall", [below(4)], eax_mask=0,
          presets=lambda rng, pool, args: spell_area(rng, pool, args + [0, 0]),
          globals=lambda rng, pool, args: [(0x007dfd84, rng.choice([0, 1, 1, 2]), 4)],

@@ -27,7 +27,7 @@ Ghidra pseudocode.
 4. **Soldier strength**: per area the amounts on the pile lists of goods
    10 and 28 (+0x1E, +0x42) are summed per player; each player's
    `soldier_strength` (+0x80, read by UpdateSoldier's damage) =
-   0x600 / (g_strengthDivisor + 4) + 4 * goods10 (race 1: 2 * (goods10 +
+   0x600 / (g_activePlayerCount + 4) + 4 * goods10 (race 1: 2 * (goods10 +
    4 * goods28)), damped above 0x100/0x140/0x180/0x1C0, halved; with
    objectives_enabled set, * 50 / 100.
 5. **Reveal points**: countdowns of world+0x14D28A8 (fog_of_war.cpp).
@@ -85,7 +85,7 @@ effects' start delay only.
 
 Batch 4 (spells.cpp): spells 5 SpellRevealSpot 0x549530, 6 SpellBurnTrees
 0x549650, 7 SpellAddFish 0x549700, 8 SpellHalveResources 0x5497F0, 9
-SpellGrowTrees 0x5498A0, 31 SpellRevealMap 0x5495D0. The other handlers
+SpellGrowCrops 0x5498A0, 31 SpellRevealMap 0x5495D0. The other handlers
 are listed in TODO.md ("Spells left of UpdateEnvironment's call tree").
 
 Package S2 (session 46, spell_units.cpp / spell_goods.cpp): 0x54AF60

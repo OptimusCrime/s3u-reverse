@@ -44,32 +44,48 @@ struct CGraphicsData;
 
 #pragma pack(push, 1)
 
-// Per-player tallies (g_playerTallies), probably end-of-game statistics.
-struct PlayerTally {
-    std::int32_t meals;      // +0x00 +1 per food a miner eats (MinerJobFood)
-    std::int32_t ore_found;  // +0x04 +1 per successful dig (MinerJobDig)
-    std::int32_t points;     // +0x08 +4 for resource 0x40 by race 1 (MinerJobDig); +2 in UpdateSettlers
-    std::int32_t unk0c;      // +0x0c += 8 by BuildingDone for a finished temple-like building; UpdateEconomy
-    std::int32_t unk10;
-    std::int32_t unk14;      // +0x14 UpdateSoldier: +1 per settler a soldier kills, +5 for a seven-tile target
-    std::uint8_t unk18[0x2c];
+// The statistics part of a player info record (+0x18..+0x44): eleven dwords
+// that savegames copy as a block and the end-of-game screen shows. The
+// simulation counts into +0x24..+0x40 during the game, CLogicThread::
+// FinishGame 0x53e720 computes the score from them. Offsets below are the
+// record's (PlayerInfo); was g_playerTallies 0x7acfd4 (= +0x2c), a view
+// that started in the middle of the record.
+struct PlayerStatistics {
+    std::int32_t team;              // +0x18 the player's team (Player +0x0c; InitPlayerInfo 0x4fd0d0)
+    std::int32_t player;            // +0x1c the player's index (InitPlayerInfo)
+    std::int32_t score;             // +0x20 final score, computed by FinishGame
+    std::int32_t houses_left;       // +0x24 +1 per settler leaving its house (job 0x64, 0x4eef09); counts twice
+    std::int32_t materials_used;    // +0x28 +1 per board or stone a builder builds in (BuilderBuild, job 0x12)
+    std::int32_t meals;             // +0x2c +1 per food a miner eats (MinerJobFood 0x4f9b80)
+    std::int32_t ore_found;         // +0x30 +1 per successful dig (MinerJobDig 0x4fa220)
+    std::int32_t points;            // +0x34 gold bars (+1 race 1, else +2), resource 0x40 by race 1 (+4),
+                                    //       UpdateSettlers (+2); halved by FinishGame after the score
+    std::int32_t offerings;         // +0x38 temples: +8 by BuildingDone 0x4dbc50 for a finished temple, the
+                                    //       offerings counted by UpdateEconomy; mission goals test it
+    std::int32_t soldiers_trained;  // +0x3c +1 per soldier recruited at a barracks (job 0x8a); counts twice
+    std::int32_t kills;             // +0x40 UpdateSoldier: +1 per settler a soldier kills, +5 for a seven-tile
+                                    //       target; counts five times
+
+    // The eleven dwords in record order (the savegame copy, the tests).
+    std::int32_t* words() { return &team; }
+    const std::int32_t* words() const { return &team; }
 };
-static_assert(sizeof(PlayerTally) == 0x44);
-static_assert(offsetof(PlayerTally, unk0c) == 0x0c);
-static_assert(offsetof(PlayerTally, unk14) == 0x14);
+static_assert(sizeof(PlayerStatistics) == 11 * 4);
 
 // One entry of the player info table (g_playerInfo): 20 entries of 0x44
 // bytes. Savegames store it in chunk 1 (SavedPlayerInfo, the name as 0x100
-// characters). g_playerTallies is the same memory from +0x2c on.
+// characters).
 struct PlayerInfo {
     std::int32_t unk00;          // +0x00
-    std::int32_t unk04;          // +0x04
+    std::int32_t rank;           // +0x04 the final rank 1..20, 0 = not ranked yet (FinishGame)
     msvc6::String name;          // +0x08 the player's name
-    std::int32_t fields[11];     // +0x18 (+0x18 probably the player's +0xc, +0x1c the player index; from
-                                 //  +0x2c on the PlayerTally counters)
+    PlayerStatistics stats;      // +0x18..+0x44
 };
 static_assert(offsetof(PlayerInfo, name) == 0x08);
-static_assert(offsetof(PlayerInfo, fields) == 0x18);
+static_assert(offsetof(PlayerInfo, stats) == 0x18);
+static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, meals) == 0x2c);
+static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, offerings) == 0x38);
+static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, kills) == 0x40);
 static_assert(sizeof(PlayerInfo) == 0x44);
 
 // The configuration read from the registry at startup (g_config;
@@ -277,8 +293,10 @@ inline constexpr GameGlobal<std::uint8_t*> g_gameMainWindow{0x7e8be8};
 // Outcome of the current game: -1 while undecided, then set by the game-end
 // check 0x511c50 (1 or 0 by the mission's goals).
 inline constexpr GameGlobal<std::int32_t> g_gameOutcome{0x730f64};
-// Divisor of the soldier strength 0x600 / (value + 4) (map/savegame loaders).
-inline constexpr GameGlobal<std::uint32_t> g_strengthDivisor{0x7acfa4};
+// The number of active players (counted by InitPlayerInfo 0x4fd0d0, saved in
+// chunk 1); UpdateEnvironment divides the soldier strength 0x600 by value + 4.
+// Was g_strengthDivisor.
+inline constexpr GameGlobal<std::uint32_t> g_activePlayerCount{0x7acfa4};
 // First landscape object that ages (0xd8 in the image), see UpdateEnvironment.
 inline constexpr GameGlobal<std::uint32_t> g_objectAgeStart{0x730efc};
 // Divisor of soldier damage (256 in the image), UpdateSoldier.
@@ -291,10 +309,9 @@ inline constexpr GameGlobal<std::int32_t> g_selectedBuilding{0x7dfd6c};
 // A byte in .data read by UpdateSettlers (carrier job 0x4f) and 0x42f7a1;
 // meaning still to be named.
 inline constexpr GameGlobal<const std::uint8_t> g_byte730ef8{0x730ef8};
-// Per-player tallies, probably end-of-game statistics.
-inline constexpr GameGlobal<PlayerTally[20]> g_playerTallies{0x7acfd4};
-// The player info table (names and per-player values; the savegame's
-// chunk 1). g_playerTallies lies inside it (+0x2c).
+// The player info table (names, ranks and the statistics shown after a game;
+// the savegame's chunk 1). Was also declared as g_playerTallies 0x7acfd4 (+0x2c
+// into it, now PlayerStatistics::meals on).
 inline constexpr GameGlobal<PlayerInfo[20]> g_playerInfo{0x7acfa8};
 // The game tick at the last update of the draw data (0x5230e0 stores
 // g_gameTick before calling 0x51f0e0); saved in chunk 1.

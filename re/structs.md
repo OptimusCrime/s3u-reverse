@@ -41,7 +41,7 @@ Six independent proofs:
    to +0x4, +0x6, +0x7, +0x8, +0xA, +0x11 and clears +0x0, +0x2, +0x9,
    +0x10, +0x12, +0x14 of a record at 0x67444 (pointer 0x6744F, 0x4FD5C4).
 5. The dword at **0x67440 is the high-water mark of table 0x36700**
-   (AllocTable36700Record 0x4FEFD0, LoadGame chunk 0xE, UpdateEnvironment
+   (AddTimer 0x4FEFD0, LoadGame chunk 0xE, UpdateEnvironment
    0x4E78B8), and the region after the array starts at exactly
    0xDE7444 = 0x67444 + 0xD80000 (presence max index).
 6. **Runtime dump**: with base 0x67444, word +0x0 of the tile under every
@@ -325,7 +325,7 @@ settler_queries.cpp.
 ## Effect (20 bytes, 10000 at world+0x36700; "table 36700")
 
 Records 1..9998; high-water mark at world+0x67440. Free: word +0x0 = 0.
-AllocTable36700Record (0x4FEFD0) stores ten words; UpdateEnvironment
+AddTimer (0x4FEFD0) stores ten words; UpdateEnvironment
 (0x4E78CF) walks 1..hwm.
 
 | Off | Size | Meaning | Conf. |

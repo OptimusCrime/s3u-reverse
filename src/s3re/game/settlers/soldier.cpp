@@ -428,13 +428,13 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
         for (const auto& p : kParts) {
             TileAt(world, victim.x + p[0], victim.y + p[1]).settler = 0;
         }
-        g_playerTallies[s.owner].unk14 += kSevenTileKillScore;
+        g_playerInfo[s.owner].stats.kills += kSevenTileKillScore;
         const std::uint32_t screenY = CGameData_TileScreenY(world, nullptr, victim.x, victim.y);
         const std::uint32_t screenX = CGameData_TileScreenX(world, nullptr, victim.x, victim.y);
         MapEffects_Spawn_544f80(effects, nullptr, g_gameTick, screenX, screenY, victim.x, victim.y);
         return;
     }
-    ++g_playerTallies[s.owner].unk14;
+    ++g_playerInfo[s.owner].stats.kills;
     CGameData_QueueEvent(world, nullptr, kEventSettlerDied, victimNumber, victim.art, victim.owner);
     CGameData_RemoveSettlerFromLists(world, nullptr, victimNumber);
     victim.job = Job::SettlerDies;
@@ -792,7 +792,7 @@ struct Globals {
         g_campaignMission = mission;
         g_config->unk189 = config;
     }
-    static void* Tallies() { return &g_playerTallies; }
+    static void* Tallies() { return &g_playerInfo[0].stats.meals; }  // 0x7acfd4
 };
 
 constexpr std::uint8_t kSoldierTypes[] = {Value(S::Swordsman1), Value(S::Swordsman2), Value(S::Swordsman3),
@@ -830,7 +830,7 @@ void SetUpWorld(CGameData* w) {
     w->map_size = 384;
     w->settler_high_water = kTestSettlers;
     w->building_high_water = kTestBuildings;
-    w->presence_max_player = 3;  // IsOtherPlayerNear's loop bound
+    w->warmap_max_player = 3;  // IsOtherPlayerNear's loop bound
     // The offset table: rings by TileDistance up to radius 25, a random
     // direction sector per entry (from the world's random bytes).
     std::uint32_t k = 0;
@@ -875,7 +875,7 @@ void SetUpWorld(CGameData* w) {
         r.owner = static_cast<std::uint8_t>(r.owner % 4);
         r.garrison = static_cast<std::uint16_t>(r.garrison % kTestSettlers);
     }
-    for (auto& lengths : w->player_list_lengths) {  // RemoveSettlerFromLists walks these
+    for (auto& lengths : w->active_settler_counts) {  // RemoveSettlerFromLists walks these
         for (std::int32_t& length : lengths) {
             length = static_cast<std::int32_t>(static_cast<std::uint32_t>(length) % 100);
         }

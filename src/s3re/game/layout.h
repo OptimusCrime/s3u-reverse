@@ -445,12 +445,15 @@ static_assert(offsetof(Trade, ordered) == 0x12);
 static_assert(offsetof(Trade, coming) == 0x36);
 
 // ---------------------------------------------------------------- small records
-struct Effect {  // table at world+0x36700
+// A timed event ("timer", the savegame label of chunk 14; was `Effect`):
+// shots, spells and other delayed effects that UpdateEnvironment fires
+// when the countdown runs out. Added by CGameData::AddTimer 0x4fefd0.
+struct Timer {  // table at world+0x36700
     std::uint16_t type;              // 0 = free
     std::uint16_t countdown;
     std::uint16_t params[8];
 };
-static_assert(sizeof(Effect) == 0x14);
+static_assert(sizeof(Timer) == 0x14);
 
 struct Event {  // ring at world+0x32878
     std::int32_t type, a, b, c;
@@ -682,12 +685,12 @@ struct CGameDataFields {
     Ring1000Indices pending_event_index;                    // 0x0032870
     Event events[1000];                                     // 0x0032878
     Ring1000Indices event_index;                            // 0x00366f8
-    Effect effects[10000];                                  // 0x0036700
-    std::uint32_t effects_high_water;                       // 0x0067440
+    Timer timers[10000];                                    // 0x0036700 "timer" (was effects)
+    std::uint32_t timer_high_water;                         // 0x0067440
     Tile tiles[kMapRowTiles][kMapRowTiles];                 // 0x0067444 [x][y]
-    std::uint32_t presence_max_player;                      // 0x0de7444
-    PresenceBlock presence_a[48][48];                       // 0x0de7448
-    PresenceBlock presence_b[48][48];                       // 0x0df2848
+    std::uint32_t warmap_max_player;                        // 0x0de7444 (was presence_max_player)
+    PresenceBlock warmap_a[48][48];                         // 0x0de7448 "warmap" (chunk 16; was presence_a)
+    PresenceBlock warmap_b[48][48];                         // 0x0df2848 (was presence_b)
     TilePosition tile_ring[10000];                          // 0x0dfdc48
     Ring1000Indices tile_ring_index;                        // 0x0e07888
     TilePosition tile_ring2[10000];                         // 0x0e07890
@@ -707,16 +710,16 @@ struct CGameDataFields {
     std::uint32_t minimap_cycle;                            // 0x110a584 0..63
     MapOffset offsets[20000];                               // 0x110a588
     PresenceBlock territory_scratch[101][101];              // 0x1158788
-    std::uint16_t player_lists[kPlayers][10][100];          // 0x118a47c
-    std::int32_t player_list_lengths[kPlayers][10];         // 0x11940bc
+    std::uint16_t active_settlers[kPlayers][10][100];       // 0x118a47c "activesettlers" (chunk 12; was player_lists)
+    std::int32_t active_settler_counts[kPlayers][10];       // 0x11940bc (was player_list_lengths)
     Player players[kPlayers];                               // 0x11943dc
     std::int32_t per_player_1195d7c[kPlayers];              // 0x1195d7c
     std::uint8_t objectives_enabled;                        // 0x1195dcc new game objectives ("NGO") on
     std::uint8_t objectives[7];                             // 0x1195dcd the chosen objective ids (0x4ffbc0)
     PileClaim pile_claims[128];                             // 0x1195dd4 ring, cursor g_pileClaimsCursor
     std::int32_t player_races[kPlayers];                    // 0x1195fd4
-    PlayerSiteCache site_cache[kPlayers][30];               // 0x1196024
-    std::uint8_t footprint_scratch[2][31 * 31];             // 0x1222ed4
+    PlayerSiteCache site_cache[kPlayers][30];               // 0x1196024 "diggertab" (chunk 10, with the next)
+    std::uint8_t digger_footprints[2][31 * 31];             // 0x1222ed4 saved too (was footprint_scratch)
     std::uint16_t minimap[0xa900];                          // 0x1223656
     std::uint8_t pad1238856[2];
     std::uint32_t pile_high_water;                          // 0x1238858
@@ -774,12 +777,12 @@ static_assert(offsetof(CGameData, pending_events) == 0x2f990);
 static_assert(offsetof(CGameData, pending_event_index) == 0x32870);
 static_assert(offsetof(CGameData, events) == 0x32878);
 static_assert(offsetof(CGameData, event_index) == 0x366f8);
-static_assert(offsetof(CGameData, effects) == 0x36700);
-static_assert(offsetof(CGameData, effects_high_water) == 0x67440);
+static_assert(offsetof(CGameData, timers) == 0x36700);
+static_assert(offsetof(CGameData, timer_high_water) == 0x67440);
 static_assert(offsetof(CGameData, tiles) == 0x67444);
-static_assert(offsetof(CGameData, presence_max_player) == 0xde7444);
-static_assert(offsetof(CGameData, presence_a) == 0xde7448);
-static_assert(offsetof(CGameData, presence_b) == 0xdf2848);
+static_assert(offsetof(CGameData, warmap_max_player) == 0xde7444);
+static_assert(offsetof(CGameData, warmap_a) == 0xde7448);
+static_assert(offsetof(CGameData, warmap_b) == 0xdf2848);
 static_assert(offsetof(CGameData, tile_ring) == 0xdfdc48);
 static_assert(offsetof(CGameData, tile_ring_index) == 0xe07888);
 static_assert(offsetof(CGameData, tile_ring2) == 0xe07890);
@@ -795,8 +798,8 @@ static_assert(offsetof(CGameData, fog_cycle) == 0x110a580);
 static_assert(offsetof(CGameData, landscape_step) == 0x2d2fc);
 static_assert(offsetof(CGameData, offsets) == 0x110a588);
 static_assert(offsetof(CGameData, territory_scratch) == 0x1158788);
-static_assert(offsetof(CGameData, player_lists) == 0x118a47c);
-static_assert(offsetof(CGameData, player_list_lengths) == 0x11940bc);
+static_assert(offsetof(CGameData, active_settlers) == 0x118a47c);
+static_assert(offsetof(CGameData, active_settler_counts) == 0x11940bc);
 static_assert(offsetof(CGameData, players) == 0x11943dc);
 static_assert(offsetof(CGameData, end_warning_minutes) == 0x2d24c);
 static_assert(offsetof(CGameData, random_map_symmetry) == 0x2d274);
@@ -806,7 +809,7 @@ static_assert(offsetof(CGameData, objectives) == 0x1195dcd);
 static_assert(offsetof(CGameData, pile_claims) == 0x1195dd4);
 static_assert(offsetof(CGameData, player_races) == 0x1195fd4);
 static_assert(offsetof(CGameData, site_cache) == 0x1196024);
-static_assert(offsetof(CGameData, footprint_scratch) == 0x1222ed4);
+static_assert(offsetof(CGameData, digger_footprints) == 0x1222ed4);
 static_assert(offsetof(CGameData, minimap) == 0x1223656);
 static_assert(offsetof(CGameData, pile_high_water) == 0x1238858);
 static_assert(offsetof(CGameData, piles) == 0x123885c);
@@ -849,7 +852,7 @@ namespace layout {
 constexpr std::uint32_t kMaxArea = 0xffe;        // AllocArea
 constexpr std::uint32_t kMaxSettler = 0x7cfe;    // CreateSettler
 constexpr std::uint32_t kMaxTrade = 998;         // AllocBuildingExtra
-constexpr std::uint32_t kMaxEffect = 9998;       // AllocTable36700Record
+constexpr std::uint32_t kMaxTimer = 9998;        // AddTimer
 
 }  // namespace layout
 

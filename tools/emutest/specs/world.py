@@ -165,7 +165,7 @@ SPECS += [
     # tables, rings, timers (world_tables.cpp)
     Spec("CGameData_AllocBuildingExtra", 0x004df0a0, "thiscall", [anything],
          presets=alloc_table(0x10f45e8, 0x5a, 998, 0x110a578, 1, 0xff), max_cases=600),
-    Spec("CGameData_AllocTable36700Record", 0x004fefd0, "thiscall", [anything] * 10,
+    Spec("CGameData_AddTimer", 0x004fefd0, "thiscall", [anything] * 10,
          presets=alloc_table(0x36700, 20, 9998, 0x67440, 2, 0), max_cases=150),
     Spec("CGameData_QueueEvent", 0x004e8ad0, "thiscall",
          [event_type, below(4, 0.1), anything, anything], presets=event_rings),
@@ -188,7 +188,7 @@ SPECS += [
     # player queries (player_queries.cpp)
     Spec("CGameData_FindPlayerByField0C", 0x00507f10, "thiscall", [below(6, 0.1)],
          presets=players_field0c),
-    Spec("BuildingTypeAllowedForRace", 0x004ffd60, "stdcall", [anything, building_type],
+    Spec("GoodAllowedForRace", 0x004ffd60, "stdcall", [anything, building_type],
          eax_mask=0xff),
     Spec("CGameData_RandomBelow6", 0x00503880, "thiscall", []),
     Spec("CGameData_IsOtherPlayerNear", 0x00510650, "thiscall",

@@ -230,11 +230,11 @@ job,handler,instructions,shared_with_jobs,next_jobs,start_of_chain,chain_started
 0x9a,0x4f223a,41,,0x9b,,,,CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
 0x71,0x4f22d2,2,,0x7a,0x71,0xc,,,,0
 0x7a,0x4f22e0,47,,0x9e,0x71,0xc,,CGameData::BuildingPileHasGoods CGameData::PileIncAmountLeaving CGameData::SetSettlerAnimation,,0
-0x9e,0x4f23a9,87,,0x9f,0x71,0xc,0x505820,CGameData::AllocTable36700Record CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY MapEffects::Spawn_544dc0,,0
+0x9e,0x4f23a9,87,,0x9f,0x71,0xc,0x505820,CGameData::AddTimer CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY MapEffects::Spawn_544dc0,,0
 0x9f,0x4f24bf,6,,0xa0,0x71,0xc,,CGameData::SetSettlerAnimation,,0
 0xa0,0x4f24da,73,,0xa1 0xa2,0x71,0xc,,CGameData::BuildingPileHasGoods CGameData::AddStatistic CGameData::AddPlayerCounter CGameData::AddGoodsToPile CGameData::PileIncAmountLeaving CGameData::PileIncAmountComing CGameData::SetSettlerAnimation,,0
 0xa1,0x4f25ec,11,,0x7a,0x71,0xc,,,,0
-0xa2,0x4f261f,87,,0x9f,0x71,0xc,0x505820,CGameData::AllocTable36700Record CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY MapEffects::Spawn_544dc0,,0
+0xa2,0x4f261f,87,,0x9f,0x71,0xc,0x505820,CGameData::AddTimer CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation CGameData::TileScreenX CGameData::TileScreenY MapEffects::Spawn_544dc0,,0
 0x72,0x4f2734,2,,0x7b,0x72,0xd,,,,0
 0x7b,0x4f2742,65,,0xa3,0x72,0xd,,CGameData::BuildingPileHasGoods CGameData::PileIncAmountLeaving CGameData::SetSettlerAnimation,,0
 0xa3,0x4f284d,23,0xa8,0xa4,0x72,0xd,0x505820,CGameData::SubtractPlayerCounter CGameData::SetSettlerAnimation,,0

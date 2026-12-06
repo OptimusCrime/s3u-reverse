@@ -32,7 +32,7 @@
 //   16 bit 8 own, 24 bit 0x80 enemies, 25 bit 0x10 own (soldier.cpp: 1
 //   halves the damage, 2 doubles it, 4 the strong hit, 8 three quarters).
 //   Soldiers (class 1..9) on the area tiles (signed bounds checks) of the
-//   chosen side get the bit, and a timed event (AllocTable36700Record type
+//   chosen side get the bit, and a timed event (AddTimer type
 //   3: settler, mask ~bit) takes it back after g_soldierSpellTicks[index]
 //   ticks. Other spells: never passed (only caller ExecuteSpell). ret 0x10.
 // CGameData::SpellConvertSettlers (0x0054a370): (player, x, y) spell 11:
@@ -87,7 +87,7 @@ using U = std::uint32_t;
 
 constexpr std::uintptr_t kHasManaForSpell = 0x0054b240;
 constexpr std::uintptr_t kPayForSpell = 0x0054b2b0;
-constexpr std::uintptr_t kAllocTimedEvent = 0x004fefd0;  // CGameData::AllocTable36700Record
+constexpr std::uintptr_t kAllocTimedEvent = 0x004fefd0;  // CGameData::AddTimer
 constexpr std::uintptr_t kClearSettlerJob = 0x00510440;
 constexpr std::uintptr_t kPlaceSettlerNear = 0x0050ce80;
 constexpr std::uintptr_t kTileScreenX = 0x00519610;
@@ -581,7 +581,7 @@ void SetUpUnitWorld(test::Context& ctx, test::WorldPair& worlds) {
         }
         player.promotion_cost = static_cast<std::int32_t>(rng.Below(60));  // read for spells not in the race's list
     }
-    std::memset(w->effects, 0, sizeof(w->effects));
+    std::memset(w->timers, 0, sizeof(w->timers));
     std::memset(&w->map_effects, 0, sizeof(w->map_effects));
     w->map_effects.blocks_x = 30;
     w->map_effects.blocks_y = 30;
