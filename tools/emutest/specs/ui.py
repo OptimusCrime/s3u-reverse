@@ -7973,3 +7973,217 @@ SPECS += [
     Spec("CLobbyDialog_OnClosePrivateChat", 0x00445bf0, "fastcall", [one_of(WORLD_BASE), anything, cc_sender],
          presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c)),
 ]
+
+
+# -- b2-part1: CMapSelectDialog::OnTabButton (map_select_tab_button.cpp).
+# The dialog at world 0: the tabs' vbptrs (+0x160, +0x1f4, +0x288, +0xcc,
+# +0x320) lead to vbtables at 0x7000 + 8k whose displacements put the
+# elements at 0x8000 + 0x40 k; the sender one of them or random. The guard
+# byte +0x263c set an eighth of the time; the directory string +0x261c
+# empty or a world string ("ab", reference count random). The four
+# directory globals (g_mapDir*, unconstructed in the image) are set to
+# world strings ("Single" ... ) with reference counts 0, 1, 0xfd or 0xfe,
+# so that the inlined assign's sharing, frozen and copying branches run.
+# UpdateMapTypeTabs, FillMapList and OpenSelectedMap are probed. Exempt:
+# the controls' null checks (`this` + offset == 0: xor eax, eax) and the
+# inlined assigns' self-assignment branches (the dialog's string is never
+# a global), all dead; in each inlined assign also the npos-below-length
+# clamp and the three null-buffer substitutions (a global with characters
+# has a buffer; an empty one takes the _Grow(0) branch first).
+P1T_TABS = (0x15c, 0x1f0, 0x284, 0xc8, 0x318)
+P1T_DIRS = ((0x007a9688, b"Single"), (0x007a9678, b"Multi"), (0x007a9668, b"User"), (0x007a9658, b"Save/Multi"))
+
+
+def p1t_world(rng, pool, args):
+    out = [(0x263c, rng.getrandbits(8) | 1 if rng.random() < 0.125 else 0, 1)]
+    for k, tab in enumerate(P1T_TABS):
+        vb = tab + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    if rng.random() < 0.3:
+        out += [(0x261c + 4 * i, 0, 4) for i in range(4)]
+    else:
+        out += [(0x9000, 0x00626100 | rng.choice([0, 1, 0xfe, 0xff]), 4),
+                (0x261c, 0, 4), (0x2620, WORLD_BASE + 0x9001, 4), (0x2624, 2, 4), (0x2628, 2, 4)]
+    return out
+
+
+def p1t_globals(rng, pool, args):
+    out = []
+    for k, (address, text) in enumerate(P1T_DIRS):
+        buffer = 0x9100 + 0x20 * k
+        if rng.random() < 0.15:
+            out += [(address + 4 * i, 0, 4) for i in range(4)]
+            continue
+        out += [(address, 0, 4), (address + 4, WORLD_BASE + buffer + 1, 4), (address + 8, len(text), 4),
+                (address + 12, len(text), 4)]
+    return out
+
+
+def p1t_buffers(rng, pool, args):
+    out = []
+    for k, (address, text) in enumerate(P1T_DIRS):
+        data = bytes([rng.choice([0, 1, 0xfd, 0xfe])]) + text + b"\0"
+        out += [(0x9100 + 0x20 * k + i, data[i], 1) for i in range(len(data))]
+    return out
+
+
+def p1t_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(5)] + [rng.getrandbits(32)])
+
+
+P1T_CALLEES = {0x00482d00: net_probe(), 0x004821a0: net_probe(), 0x00483760: net_probe()}
+
+SPECS += [
+    Spec("CMapSelectDialog_OnTabButton", 0x00482fb0, "thiscall", [p1t_sender],
+         presets=lambda rng, pool, args: p1t_world(rng, pool, args) + p1t_buffers(rng, pool, args),
+         globals=p1t_globals, callees=P1T_CALLEES, eax_mask=0xFF,
+         exempt_blocks=(0x00483023, 0x00483137, 0x0048324b, 0x00483060, 0x00483174, 0x004832c5,
+                        0x00483056, 0x00483094, 0x004830b1, 0x004830fa, 0x0048316a, 0x004831a8, 0x004831c5,
+                        0x0048320e, 0x004832bb, 0x004832ef, 0x0048330c, 0x00483348)),
+]
+
+
+# -- b2-part1: CMapSelectDialog::OnMapSelected (map_select_map_selected.cpp).
+# The dialog at world 0: the map name vector (+0x257c) with its buffer
+# (+0x2584) at 0x2800, four 16-byte strings each empty or "ab" (a world
+# buffer with reference count 0, 1 or 0xfe); the map name +0x262c empty or
+# "cd". The index -1 a third of the time, else 0..3 or random; IndexCheck
+# probed (returns the index modulo 4). OpenSelectedMap returns 0..3;
+# TextAddress null, a game text or ""; ShowMessageBox records the text.
+# Exempt: the second branch of each `je` on the constant "" (0x7a7868,
+# never null): its direct assign_cstr_n blocks.
+def p1m_world(rng, pool, args):
+    out = [(0x2584, WORLD_BASE + 0x2800, 4)]
+    for k in range(4):
+        if rng.random() < 0.25:
+            out += [(0x2800 + 16 * k + 4 * i, 0, 4) for i in range(4)]
+        else:
+            buffer = 0x2900 + 0x10 * k
+            out += [(buffer, 0x00626100 | rng.choice([0, 1, 0xfe]), 4), (0x2800 + 16 * k, 0, 4),
+                    (0x2804 + 16 * k, WORLD_BASE + buffer + 1, 4), (0x2808 + 16 * k, 2, 4),
+                    (0x280c + 16 * k, 2, 4)]
+    if rng.random() < 0.3:
+        out += [(0x262c + 4 * i, 0, 4) for i in range(4)]
+    else:
+        out += [(0x2a00, 0x00646300 | rng.choice([0, 1, 0xfe]), 4), (0x262c, 0, 4),
+                (0x2630, WORLD_BASE + 0x2a01, 4), (0x2634, 2, 4), (0x2638, 2, 4)]
+    return out
+
+
+def p1m_index(rng, pool):
+    return rng.choice([0xFFFFFFFF, 0xFFFFFFFF, rng.randrange(4), rng.getrandbits(32)])
+
+
+def p1_share(index):
+    # The probe keeps a reference now and then: the string's buffer gets the
+    # reference count 1 or 2 (or frozen), so that the inlined releases take
+    # their decrementing branches.
+    def effect(machine, ecx, args, h):
+        ptr = struct.unpack("<I", machine.guest_read(args[index] + 4, 4))[0]
+        if ptr and h % 3 == 0:
+            machine.guest_write(ptr - 1, bytes([(1, 2, 0xff)[(h >> 2) % 3]]))
+    return effect
+
+
+P1_TEXT_ADDRESS = (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3])
+P1_MESSAGE_BOX = (2, "thiscall", "probe", p1_share(0), lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1]))
+
+P1M_CALLEES = {
+    0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x00483760: (0, "thiscall", lambda h: h % 4),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CMapSelectDialog_OnMapSelected", 0x004833a0, "thiscall", [anything, p1m_index], presets=p1m_world,
+         globals=null_string_count, callees=P1M_CALLEES,
+         exempt_blocks=(0x0048343a, 0x004835e6, 0x00483728, 0x0048372f)),
+]
+
+
+# -- b2-part1: CConnectionDialog::OnSearchGames / OnNewGame
+# (connection_search_new_game.cpp). The dialog at world 0, its shared data
+# (+0xc0) at 0x800 (busy byte +0x14 set a fifth of the time, net state +0xc
+# 1 or 0..3, the game name string +0x13c empty); the dialog's vbptr +4
+# leads to a vbtable at 0x7000 putting its element at 0x8000. Probed:
+# GetSelection (-1 a quarter of the time), GetText (p1_get_text: an empty
+# text or "hi" / "x" in a world buffer, reference count 0, 1 or 0xff;
+# a different buffer per call), RequestOpenConnection, the player name
+# setter 0x412130 (texts by contents), TextAddress, ShowMessageBox, the
+# lock and PostCommand. compare_cstr and the string code run. Exempt: the
+# second branch of the `je` on the constant "" (never null).
+def p1_get_text(machine, ecx, args, h):
+    if h % 4 == 0:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3000 + 0x10 * ((h >> 4) & 7)
+    text = (b"hi", b"x")[(h >> 8) & 1]
+    machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 9) % 3]]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, len(text), len(text)))
+    return args[0]
+
+
+def p1c_world(rng, pool, args):
+    return [(0xc0, WORLD_BASE + 0x800, 4), (0x814, 1 if rng.random() < 0.2 else 0, 1),
+            (0x80c, rng.choice([1, 1, rng.randrange(4)]), 4)] + [(0x93c + 4 * i, 0, 4) for i in range(4)] + \
+           [(4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4)]
+
+
+P1_STRING_ARG = lambda index: (lambda m, ecx, a: (lobby_string_contents(m, a[index]),))  # noqa: E731
+
+P1C_CALLEES = {
+    0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h & 3 == 0 else h & 0xff),
+    0x00418a10: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00467390: (2, "thiscall", "probe", p1_share(1), lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00412130: (1, "thiscall", "probe", None, P1_STRING_ARG(0)),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00416140: net_probe(2),
+}
+
+SPECS += [
+    # Exempt also: the inlined releases' count decrements (erase(0, npos)
+    # split a shared buffer before: the count is 0 or frozen there).
+    Spec("CConnectionDialog_OnSearchGames", 0x0047df70, "thiscall", [anything], presets=p1c_world,
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047e0b1, 0x0047e235)),
+    Spec("CConnectionDialog_OnNewGame", 0x0047efd0, "thiscall", [anything], presets=p1c_world,
+         globals=null_string_count, callees=P1C_CALLEES, exempt_blocks=(0x0047f1f4,)),
+]
+
+
+# -- b2-part1: CLogonDialog::OnPoll (lobby_logon_poll.cpp). The dialog at
+# world 0: the request flags +0xcc / +0xcd (0, 1 or random each), the
+# shared data (+0xc0) at 0x800 (its flag +0x15c 0 or 1, its name string
+# +0x13c empty), the vbptrs of the log-on button (+0x2e0) and of the
+# dialog (+4) leading to elements at 0x8000 / 0x8040. Probed:
+# TextAddress, ShowMessageBox (answers 0..2; keeps a reference now and
+# then), LogOn, the lock, GetText (p1_get_text) and PostCommand. EAX by its
+# low byte: without +0xcd the original leaves the rest of EAX from its
+# last call. Exempt: the null checks of the button's and the dialog's
+# addresses (dead), the inlined erases' npos-below-length clamps and their
+# _Eos after _Grow (erase(0, npos) leaves length 0: _Grow(0) is false).
+def p1p_world(rng, pool, args):
+    flag = lambda: rng.choice([0, 1, rng.getrandbits(8)])  # noqa: E731
+    return [(0xcc, flag(), 1), (0xcd, flag(), 1), (0xc0, WORLD_BASE + 0x800, 4),
+            (0x95c, rng.choice([0, 1]), 1)] + [(0x93c + 4 * i, 0, 4) for i in range(4)] + \
+           [(0x2e0, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 0x2e0, 4),
+            (4, WORLD_BASE + SF_VBTABLE + 8, 4), (SF_VBTABLE + 12, sf_element(1) - 4, 4)]
+
+
+P1P_CALLEES = {
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: (2, "thiscall", lambda h: h % 3, p1_share(0),
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x0043a130: net_probe(1),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00418a10: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00416140: net_probe(2),
+}
+
+SPECS += [
+    Spec("CLogonDialog_OnPoll", 0x00439c20, "thiscall", [anything], presets=p1p_world, globals=null_string_count,
+         callees=P1P_CALLEES, eax_mask=0xFF, exempt_blocks=(0x00439daa, 0x00439eed, 0x00439d4e, 0x00439e7d,
+                                                               0x00439d7e, 0x00439ea9)),
+]
