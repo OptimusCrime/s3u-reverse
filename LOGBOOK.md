@@ -36,9 +36,11 @@ CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
 unverified on purpose: CNetBounceThread::Step 0x46f6f0 (needs a
 whole-game replay). The network/lobby rounds are done. Next: the cleanup
 phase (user, 2026-12-03): the full evidence set on the round-20/21 code
-is done and clean (session 66, part 4). Next: the backlog (`TODO.md`);
-ask the user what comes after (e.g. the remaining `identified` compiler / trivial rows, specs for
-the lobby code that has in-process tests only, Phase 2 planning).
+is done and clean (session 66, part 4). **Decided (user, 2026-12-06):
+first the backlog in parallel rounds (backlog round b1: five agents,
+one per area, worktrees `../wt-b1-partN`), then the 2,045 `identified`
+compiler rows and 150 trivial game rows as verified reimplementations,
+so nothing original remains.** Phase 2 planning comes after that.
 Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
 skip.
