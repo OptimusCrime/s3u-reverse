@@ -413,3 +413,9 @@ cast within ~8 tiles of the map edge (kept).
 - Lobby code with in-process evidence only (rounds 20/21, C++ EH frames):
   emulator specs if the harness learns C++ throw/catch and mirrored
   frames; no whole-game check reaches the lobby.
+
+- **Lobby_CPlayerProtocol_SendAcknowledgements mismatches under
+  `run.py --build Debug` (found b1-part3, 2026-12-06).** It passes with
+  the default Release build; in Debug the uninitialized stack local it
+  compares is filled with 0xcc by the runtime checks. Either make the
+  spec ignore that local or document Debug as unsupported for it.
