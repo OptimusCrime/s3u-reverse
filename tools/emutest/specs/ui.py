@@ -8430,3 +8430,52 @@ SPECS += [
     p1lc_spec("CLobbyDialog_OnRoomListCell", 0x00442a30, 0x5d8c, (0x00442b77, 0x00442c46)),
     p1lc_spec("CLobbyDialog_OnGroupListCell", 0x00445d30, 0x5de0, (0x00445e77, 0x00445f46)),
 ]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerCell
+# (lobby_dialog_chat_player_cell.cpp). As OnChatPlayerSelected (the player
+# vector's buffer at 0x2800, the edit's vbptr to an element with the fake
+# vtable); GetText returns one of the chat commands the handler looks for
+# ("/whisper ", "/W ", "/msg ", in either case, also too short) or a plain
+# text, in a world buffer (reference count 0, 1 or 0xff). Probed: the
+# index check, GetName (p1_get_text), GetText, SetText (by contents; keeps
+# a reference now and then), SelectLine, Lobby_ToUpperCopy (modelled: the
+# CRT's toupper reaches HeapReAlloc). The concatenations, comparisons and
+# the string code run.
+P1CELL_TEXTS = (b"", b"hi", b"/whisper x", b"/WHISPER ab", b"/W ab", b"/w", b"/msg yo", b"/MSG ", b"/whispe")
+
+
+def p1cell_get_text(machine, ecx, args, h):
+    text = P1CELL_TEXTS[h % len(P1CELL_TEXTS)]
+    if not text:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3200 + 0x20 * ((h >> 8) & 7)
+    machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 12) % 3]]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, len(text), len(text)))
+    return args[0]
+
+
+def p1cell_upper(machine, ecx, args, h):
+    # Lobby_ToUpperCopy (ECX: the source; result): the CRT's upper-casing
+    # reaches HeapReAlloc, so it is modelled: an upper-cased copy in a world
+    # buffer (reference count 0).
+    length, data = lobby_string_contents(machine, ecx)
+    if not data:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    buffer = WORLD_BASE + 0x3400 + 0x20 * ((h >> 8) & 7)
+    machine.guest_write(buffer, b"\0" + bytes(data).upper() + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, length, length))
+    return args[0]
+
+
+P1CELL_CALLEES = dict(P1CS_CALLEES)
+P1CELL_CALLEES[0x00418a10] = (1, "thiscall", "probe", p1cell_get_text, lambda m, ecx, a: ())
+P1CELL_CALLEES[0x00444580] = (1, "thiscall", "probe", p1cell_upper, lambda m, ecx, a: (lobby_string_contents(m, ecx),))
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerCell", 0x004440d0, "thiscall", [anything, p1_index], presets=p1cs_world,
+         globals=null_string_count, callees=P1CELL_CALLEES, virtuals={0xc: 1},
+         exempt_blocks=(0x0044426a,)),  # the null check of the literal "/WHISPER " (dead)
+]
