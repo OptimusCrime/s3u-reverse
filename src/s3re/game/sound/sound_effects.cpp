@@ -39,10 +39,9 @@
 //   operator delete of effects[key] (if not null), remove the key from both
 //   dictionaries (0x60be20).
 //
-// Known difference: GetEffect's catch (...) is an SEH filter that logs and
-// lets the exception pass (the original logs in the catch block, after the
-// inner frames were unwound, then rethrows): the log entry comes before the
-// inner frames' destructors run instead of after (none of them logs).
+// GetEffect's catch (...) goes through msvc6::CatchAllCleanUpRethrow: the
+// inner frames unwind first, then the log, then the same exception goes on,
+// as in the original (b2-part4; was an SEH filter that logged first).
 
 #include "game/sound/sound_layout.h"
 
@@ -51,6 +50,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 
 #include <windows.h>
@@ -308,11 +308,6 @@ void* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t variant, 
     return effect;
 }
 
-// catch (...) { DebugLog(...); throw; }: logs and lets every exception pass.
-int LogGetEffectException(std::uint32_t logged) {
-    GameDebugLog(texts::kGetEffectException, logged);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
 
 }  // namespace
 
@@ -322,11 +317,11 @@ S3RE_HOOK(0x005ff4f0, CSoundData_GetEffect, SndGetEffectFn, Original_CSoundData_
 // created from the SND file on first use and cached.
 void* __fastcall CSoundData_GetEffect(void* self, void* /*edx*/, std::uint32_t id, std::uint32_t variant) {
     std::uint32_t logged = id;
-    __try {
-        return GetEffectBody(AsSound(self), id, variant, &logged);
-    } __except (LogGetEffectException(logged)) {
-    }
-    return nullptr;  // never reached (the filter doesn't take exceptions)
+    void* effect = nullptr;
+    msvc6::CatchAllCleanUpRethrow(  // catch (...) { DebugLog(...); throw; }
+        [&] { effect = GetEffectBody(AsSound(self), id, variant, &logged); },
+        [&] { GameDebugLog(texts::kGetEffectException, logged); });
+    return effect;
 }
 
 }  // namespace s3re::game

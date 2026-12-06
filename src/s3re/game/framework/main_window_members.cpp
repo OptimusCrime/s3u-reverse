@@ -162,9 +162,11 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
                                         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
         const std::uint32_t error = g_importGetLastError.get()();
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyCursorNotNull.c_str(),
-                                                               texts::kMainWindowFile.c_str(),
-                                                               kLineWindowClassCursor, error, &location);
+        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
+            reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyCursorNotNull.c_str(),
+                                                                   texts::kMainWindowFile.c_str(),
+                                                                   kLineWindowClassCursor, error, &location);
+        });
     }
     WNDCLASSA windowClass;
     const auto* base = reinterpret_cast<const WNDCLASSA*>(

@@ -28,10 +28,11 @@
 //
 // Ours: SEH filters take the clauses (msvc6/catch_match.h) and the catch
 // blocks run in the __except blocks, after the unwinding, as in the
-// original. catch (...) + rethrow: Close runs in the filter, which then
-// continues the search (the frames below Init have nothing to unwind; outer
-// filters still run after Close, as after the original's rethrow). Like the
-// original's MSVC 6 catch (...), it also takes non-C++ (SEH) exceptions.
+// original. catch (...) + rethrow: the filter saves the exception
+// (msvc6::SaveForRethrow), the __except block closes after the inner frames
+// unwound and raises it again (msvc6::Rethrow; b2-part4, Close ran in the
+// filter before). Like the original's MSVC 6 catch (...), it also takes
+// non-C++ (SEH) exceptions.
 
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -41,6 +42,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "test/unwind_marker.h"
 
 #include <windows.h>
 
@@ -121,12 +123,18 @@ void CreateAndOpen(CCDAudioInit* self) {
 }
 
 // The clauses of the second try: CMCIException* (handled after the
-// unwinding), then catch (...): Close, rethrown.
-int SetTimeFormatFilter(const EXCEPTION_RECORD* record, CCDAudioInit* self, void** caught) {
+// unwinding), then catch (...): saved, closed and rethrown after the
+// unwinding (`*caught` stays null). An exception that can't be saved (none
+// of the game's) is closed in the search phase and passed on.
+int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void** caught,
+                        msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
+        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (match.matched) {
         *caught = match.object;
+        return EXCEPTION_EXECUTE_HANDLER;
+    }
+    if (msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
     CallMember(kClose, self);
@@ -150,10 +158,16 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
         return 0;
     }
     void* caught = nullptr;
+    msvc6::SavedException saved;
+    saved.saved = false;
     std::uint32_t eax = 0;
     __try {
         eax = CallMember(kSetTimeFormatTMSF, self);
-    } __except (SetTimeFormatFilter(GetExceptionInformation()->ExceptionRecord, self, &caught)) {
+    } __except (SetTimeFormatFilter(GetExceptionInformation(), self, &caught, &saved)) {
+        if (saved.saved) {  // catch (...)
+            CallMember(kClose, self);
+            msvc6::Rethrow(&saved);
+        }
         String described{};
         String message{};
         BuildMessage(caught, &described, &message);
@@ -188,13 +202,26 @@ struct Plan {
 };
 
 Plan g_plan{};
+test::CalleeStubs* g_stubs = nullptr;
+
+// Throws from a frame whose unwinding is recorded among the stub calls (a
+// marker call): the catch blocks' Close must come after it.
+void ThrowUnwinding(std::uint32_t outcome) {
+    test::ThrowUnwinding(
+        [outcome] {
+            if (outcome == 1) {
+                reinterpret_cast<ThrowMCIErrorFn>(kThrowMCIError)(texts::kErrorCheck.c_str(),
+                                                                  texts::kCDAudioFile.c_str(), 83, g_plan.error);
+            } else {
+                RaiseException(kForeignCode, 0, 0, nullptr);
+            }
+        },
+        [] { g_stubs->calls().push_back(test::StubCall{0xf1f1u, 0, {}}); });
+}
 
 std::uint32_t Act(std::uint32_t outcome) {
-    if (outcome == 1) {
-        reinterpret_cast<ThrowMCIErrorFn>(kThrowMCIError)(texts::kErrorCheck.c_str(), texts::kCDAudioFile.c_str(),
-                                                          83, g_plan.error);
-    } else if (outcome == 2) {
-        RaiseException(kForeignCode, 0, 0, nullptr);
+    if (outcome != 0) {
+        ThrowUnwinding(outcome);
     }
     return 0;
 }
@@ -219,6 +246,7 @@ void Compare(test::Context& ctx, InitFn ours, int cases) {
         const std::uint32_t notify = rng.Next32();
         auto run = [&](InitFn f) {
             test::CalleeStubs stubs;
+            g_stubs = &stubs;
             stubs.Install<0, kCreateCallbackWindow>();
             stubs.Install<0, kOpen>([](CGameData*, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
                 if (g_plan.openOutcome == 0) {
@@ -266,7 +294,7 @@ std::uint32_t __fastcall WrongInit(void* selfPtr, void*, void* instance, void* n
     std::uint32_t eax = 0;
     __try {
         eax = CallMember(kSetTimeFormatTMSF, self);
-    } __except (SetTimeFormatFilter(GetExceptionInformation()->ExceptionRecord, self, &caught)) {
+    } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         CallMember(kClose, self);
         msvc6::DeleteCaughtException(caught);
         return kAfterSecondCatch;

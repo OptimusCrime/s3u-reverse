@@ -260,21 +260,26 @@ std::uint32_t ErrorCode(void* error) {
     return CallThis(callee::kErrorCode, reinterpret_cast<std::uintptr_t>(error));
 }
 
-// catch (CLobbyClientError*) whose handler rethrows codes other than
-// `handled`: those are left to the outer handlers here.
-int CatchLobbyError(const EXCEPTION_RECORD* record, Caught* caught, bool onlyLogonCodes) {
-    const msvc6::CatchMatch match =
-        msvc6::MatchPointerCatch(record, type_descriptor::kCLobbyClientErrorPointer, kCLobbyClientErrorPointerName);
+// catch (CLobbyClientError*). The error's code is read in the catch block
+// (after the unwinding); for state 1 (`onlyLogonCodes`) codes other than
+// 10, 6 and 7 are rethrown there (`throw;`): the filter saves the
+// exception for that (msvc6::SaveForRethrow; b2-part4, the code was read
+// and the rethrow decided in the filter before).
+int CatchLobbyError(const EXCEPTION_POINTERS* info, Caught* caught, msvc6::SavedException* saved) {
+    const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCLobbyClientErrorPointer,
+                                                             kCLobbyClientErrorPointerName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     caught->error = match.object;
-    caught->code = ErrorCode(match.object);
-    if (onlyLogonCodes && caught->code != poll::kErrorCode10 && caught->code != poll::kErrorCode6 &&
-        caught->code != poll::kErrorCode7) {
-        return EXCEPTION_CONTINUE_SEARCH;  // the original's `throw;`
+    if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
+        return EXCEPTION_CONTINUE_SEARCH;  // never: a pointer is thrown
     }
     return EXCEPTION_EXECUTE_HANDLER;
+}
+
+bool IsLogonCode(std::uint32_t code) {
+    return code == poll::kErrorCode10 || code == poll::kErrorCode6 || code == poll::kErrorCode7;
 }
 
 // --- the states ---
@@ -353,9 +358,15 @@ void LogOnFailed(std::uintptr_t self, const Caught& caught) {
 
 void TryLogOn(std::uintptr_t self, Locals* locals) {
     Caught caught;
+    msvc6::SavedException saved;
+    saved.saved = false;
     __try {
         LogOn(self, locals);
-    } __except (CatchLobbyError(GetExceptionInformation()->ExceptionRecord, &caught, true)) {
+    } __except (CatchLobbyError(GetExceptionInformation(), &caught, &saved)) {
+        caught.code = ErrorCode(caught.error);
+        if (!IsLogonCode(caught.code)) {
+            msvc6::Rethrow(&saved);  // the original's `throw;`
+        }
         LogOnFailed(self, caught);
     }
 }
@@ -405,9 +416,10 @@ void TryListServers(std::uintptr_t self) {
     Caught caught;
     __try {
         ListServers(self);
-    } __except (CatchLobbyError(GetExceptionInformation()->ExceptionRecord, &caught, false)) {
+    } __except (CatchLobbyError(GetExceptionInformation(), &caught, nullptr)) {
         // 0x43b600..0x43b6e8: only code 0x1e is handled (the others are
         // swallowed and not deleted).
+        caught.code = ErrorCode(caught.error);
         if (caught.code == poll::kErrorCodeServerList) {
             msvc6::DeleteCaughtException(caught.error);
             ShowMessage(self, poll::kTextTimeout, poll::kBoxOk);

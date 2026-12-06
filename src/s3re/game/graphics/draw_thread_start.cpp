@@ -22,13 +22,12 @@
 //   3. Win32::CException* e: the same DebugLog, rethrown.
 //   4. catch (...): DebugLog "DRAW: Error during Init", rethrown.
 //
-// Ours: one SEH filter takes the clauses in that order (matching the thrown
-// type as MSVC's handler does, msvc6/catch_match.h). The DebugLog with the
-// description and, for the DirectDraw exception, its code are done in the
-// filter, i.e. before the frames between the throw and OnStart are unwound
-// (the original unwinds first); the deletes of the two handled cases run in
-// the __except block, after the unwinding, as in the original. A rethrow is
-// EXCEPTION_CONTINUE_SEARCH. (docs/todo/known-differences.md)
+// Ours: one SEH filter picks the clause in that order (matching the thrown
+// type as MSVC's handler does, msvc6/catch_match.h) and saves the exception
+// (msvc6::SaveForRethrow); the clause's body runs in the __except block,
+// after the frames between the throw and OnStart are unwound, as in the
+// original, and a rethrow raises the saved exception again
+// (msvc6::Rethrow; b2-part4, was done in the filter before).
 
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -39,6 +38,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/unwind_marker.h"
 
 #include <windows.h>
 
@@ -116,39 +116,79 @@ void DeleteCaught(void* caught) {
     }
 }
 
-enum class Handled { kNone, kAppNotActive, kNoExclusiveMode };
+enum class Handled { kNone, kAppNotActive, kDirectDraw, kWin32, kAll };
 
 struct Catch {
     Handled handled = Handled::kNone;
     void* object = nullptr;
 };
 
-// The four catch clauses, in order.
-int StartFilter(const EXCEPTION_RECORD* record, Catch* out) {
+// The four catch clauses, in order: which one takes the exception (all of
+// them do; catch (...) takes the rest). The exception is saved for the
+// rethrows; if it can't be (never for the game's pointer throws), the
+// clause's body runs here and the exception goes on unchanged.
+int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedException* saved) {
+    const EXCEPTION_RECORD* const record = info->ExceptionRecord;
     msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCAppNotActiveExceptionPointer, kAppNotActiveName);
     if (match.matched) {
         out->handled = Handled::kAppNotActive;
-        out->object = match.object;
+    } else if ((match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer,
+                                                 kDirectDrawExceptionName))
+                   .matched) {
+        out->handled = Handled::kDirectDraw;
+    } else if ((match = msvc6::MatchPointerCatch(record, type_descriptor::kCWin32ExceptionPointer,
+                                                 kWin32ExceptionName))
+                   .matched) {
+        out->handled = Handled::kWin32;
+    } else {
+        out->handled = Handled::kAll;
+    }
+    out->object = match.object;
+    if (msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
-    if (match.matched) {
-        LogDescription(match.object);
-        if (reinterpret_cast<MemberFn>(kExceptionCode)(match.object, nullptr) == kDDErrNoExclusiveMode) {
-            out->handled = Handled::kNoExclusiveMode;
-            out->object = match.object;
-            return EXCEPTION_EXECUTE_HANDLER;
+    switch (out->handled) {  // fallback: the body in the search phase
+    case Handled::kAppNotActive:
+        return EXCEPTION_EXECUTE_HANDLER;
+    case Handled::kDirectDraw:
+        LogDescription(out->object);
+        return reinterpret_cast<MemberFn>(kExceptionCode)(out->object, nullptr) == kDDErrNoExclusiveMode
+                   ? EXCEPTION_EXECUTE_HANDLER
+                   : EXCEPTION_CONTINUE_SEARCH;
+    case Handled::kWin32:
+        LogDescription(out->object);
+        return EXCEPTION_CONTINUE_SEARCH;
+    default:
+        GameDebugLog(texts::kDrawInitError);
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+}
+
+// The catch blocks (0x42c40e..): after the inner frames are unwound.
+void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
+    switch (caught.handled) {
+    case Handled::kAppNotActive:
+        LogDescription(caught.object);
+        DeleteCaught(caught.object);
+        return;
+    case Handled::kDirectDraw:
+        if (saved->saved) {
+            LogDescription(caught.object);
+            if (reinterpret_cast<MemberFn>(kExceptionCode)(caught.object, nullptr) != kDDErrNoExclusiveMode) {
+                msvc6::Rethrow(saved);
+            }
         }
-        return EXCEPTION_CONTINUE_SEARCH;  // rethrown
+        GameDebugLog(texts::kDrawNoExclusiveMode);
+        DeleteCaught(caught.object);
+        return;
+    case Handled::kWin32:
+        LogDescription(caught.object);
+        msvc6::Rethrow(saved);
+    default:
+        GameDebugLog(texts::kDrawInitError);
+        msvc6::Rethrow(saved);
     }
-    match = msvc6::MatchPointerCatch(record, type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
-    if (match.matched) {
-        LogDescription(match.object);
-        return EXCEPTION_CONTINUE_SEARCH;  // rethrown
-    }
-    GameDebugLog(texts::kDrawInitError);  // catch (...)
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 }  // namespace
@@ -161,15 +201,12 @@ using OnStartFn = void(__fastcall*)(void* self, void* edx);
 // and tolerated.
 void __fastcall CDrawThread_OnStart(void* self, void* /*edx*/) {
     Catch caught;
+    msvc6::SavedException saved;
+    saved.saved = false;
     __try {
         Start(static_cast<DrawThreadStart*>(self));
-    } __except (StartFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        if (caught.handled == Handled::kAppNotActive) {
-            LogDescription(caught.object);
-        } else {
-            GameDebugLog(texts::kDrawNoExclusiveMode);
-        }
-        DeleteCaught(caught.object);
+    } __except (StartFilter(GetExceptionInformation(), &caught, &saved)) {
+        HandleStartException(caught, &saved);
     }
 }
 
@@ -240,6 +277,12 @@ void MaybeThrow(std::uint32_t at) {
     reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, kInfos[g_script->kind]);
 }
 
+// The throw inside a frame that unwinds (a marker in the log): the catch
+// blocks' DebugLog / Describe / delete must come after it.
+void MaybeThrowUnwinding(std::uint32_t at) {
+    test::ThrowUnwinding([at] { MaybeThrow(at); }, [] { g_script->log.push_back(0x0f1u); });
+}
+
 std::uint32_t Effect(CGameData*, std::uint32_t self, const std::uint32_t*) {
     return self ^ 0x5eed;
 }
@@ -258,7 +301,7 @@ constexpr std::uint32_t kAtSignal = 3;
 
 template <std::uint32_t At>
 std::uint32_t ThrowingStub(CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-    MaybeThrow(At);
+    MaybeThrowUnwinding(At);
     return Effect(world, self, args);
 }
 
@@ -332,6 +375,32 @@ void __fastcall WrongOnStart(void* self, void*) {
     }
 }
 
+// Wrong (the old order): a Win32::CException's description logged in the
+// filter, before the throwing frame unwinds; the other clauses as ours.
+int LogWin32First(const EXCEPTION_POINTERS* info, Catch* caught, msvc6::SavedException* saved) {
+    const msvc6::CatchMatch match =
+        msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCWin32ExceptionPointer, kWin32ExceptionName);
+    if (match.matched &&
+        !msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCDirectDrawExceptionPointer,
+                                  kDirectDrawExceptionName)
+             .matched) {
+        LogDescription(match.object);
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    return StartFilter(info, caught, saved);
+}
+
+void __fastcall WrongOnStartLogFirst(void* self, void*) {
+    Catch caught;
+    msvc6::SavedException saved;
+    saved.saved = false;
+    __try {
+        Start(static_cast<DrawThreadStart*>(self));
+    } __except (LogWin32First(GetExceptionInformation(), &caught, &saved)) {
+        HandleStartException(caught, &saved);
+    }
+}
+
 }  // namespace
 
 S3RE_TEST(CDrawThread_OnStart_MatchesOriginal) { Compare(ctx, &CDrawThread_OnStart, 2000); }
@@ -340,6 +409,9 @@ S3RE_TEST(CDrawThread_OnStart_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, &WrongOnStart, 400);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context order(ctx.name(), 1, /*quiet=*/true);
+    Compare(order, &WrongOnStartLogFirst, 400);
+    S3RE_EXPECT(order.failures() > 0);  // only the order of the log and the unwinding differs
 }
 
 }  // namespace s3re::game

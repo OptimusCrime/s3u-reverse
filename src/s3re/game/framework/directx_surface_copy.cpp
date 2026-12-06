@@ -48,10 +48,10 @@
 //   IDirectDrawSurface::Unlock(bits) of src and of dst, each checked by
 //   CSurface::CheckResult(hr, "CSurface::DDUnlock") and repeated once when
 //   that returns DDERR_SURFACELOST. try/catch(...) { unlock; throw; } around
-//   the src part and the copy: ours unlocks in SEH filters (as
-//   CDrawer::SetMouseCursor, drawer_surfaces.cpp: the unlocks run before the
-//   inner frames unwind instead of after; nothing in them unwinds). EAX =
-//   the last CheckResult's.
+//   the src part and the copy: ours through msvc6::CatchAllCleanUpRethrow
+//   (the inner frames unwind first, then the unlock, then the same
+//   exception goes on, as in the original; b2-part4, were SEH filters).
+//   EAX = the last CheckResult's.
 // SurfaceCopy_Movs / Fpu / Mmx (0x005c3a40 / 0x5c3d40 / 0x5c3ee0):
 //   fastcall (src, dst, count, srcRects, dstRects) ret 0xc: LockedCopy with
 //   the routine above. EAX = LockedCopy's.
@@ -83,6 +83,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 
 #include <intrin.h>
 #include <mmintrin.h>
@@ -216,11 +217,6 @@ std::uint32_t UnlockChecked(void* surface, void* bits) {
     return result;
 }
 
-// catch (...) { unlock; throw; }: unlocks and lets every exception pass.
-int UnlockOnException(void* surface, void* bits) {
-    UnlockChecked(surface, bits);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
 
 void LockWhole(void* surface, SurfaceCopyDesc* desc, std::uint32_t flags) {
     std::memset(desc, 0, sizeof(*desc));
@@ -365,21 +361,20 @@ void CopyWithSourceLocked(void* src, const SurfaceCopyDesc& dstDesc, std::uint32
     SurfaceCopyDesc srcDesc;
     LockWhole(src, &srcDesc, 0);
     std::uint8_t* const srcBits = srcDesc.bits;
-    __try {
-        reinterpret_cast<CopyRectsFn>(rowCopy)(srcBits, srcDesc.pitch, dstDesc.bits, dstDesc.pitch,
-                                               static_cast<std::int32_t>(dstDesc.bitCount >> 3), count, srcRects,
-                                               dstRects);
-    } __except (UnlockOnException(src, srcBits)) {
-    }
+    msvc6::CatchAllCleanUpRethrow(
+        [&] {
+            reinterpret_cast<CopyRectsFn>(rowCopy)(srcBits, srcDesc.pitch, dstDesc.bits, dstDesc.pitch,
+                                                   static_cast<std::int32_t>(dstDesc.bitCount >> 3), count, srcRects,
+                                                   dstRects);
+        },
+        [&] { UnlockChecked(src, srcBits); });
     UnlockChecked(src, srcBits);
 }
 
 void ProtectedCopy(void* src, void* dst, const SurfaceCopyDesc& dstDesc, std::uint32_t count,
                    const SurfaceCopyRect* srcRects, const SurfaceCopyRect* dstRects, std::uintptr_t rowCopy) {
-    __try {
-        CopyWithSourceLocked(src, dstDesc, count, srcRects, dstRects, rowCopy);
-    } __except (UnlockOnException(dst, dstDesc.bits)) {
-    }
+    msvc6::CatchAllCleanUpRethrow([&] { CopyWithSourceLocked(src, dstDesc, count, srcRects, dstRects, rowCopy); },
+                                  [&] { UnlockChecked(dst, dstDesc.bits); });
 }
 
 // Waits until the surface can blit again (0x5c4226..).

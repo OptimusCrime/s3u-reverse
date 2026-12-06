@@ -10,6 +10,8 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
+#include <windows.h>
+
 #include <cstdint>
 
 namespace s3re::game::framework {
@@ -92,6 +94,22 @@ void* ConstructThrownObject(std::uint32_t bytes, Construct construct) {
         }
     }
     return object;
+}
+
+// `call` (a thrower such as ThrowWin32Error, given `s` by reference) with
+// `s` destroyed (~string 0x401b60) while the exception it throws unwinds,
+// as the original's EH state around the VERIFY macro's location string:
+// after the thrower's own frames, before the caller's older states. When
+// `call` returns (a test stub), `s` is left to the caller.
+template <typename Call>
+void DestroyedOnUnwind(String* s, Call call) {
+    __try {
+        call();
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::String_Destroy(s, nullptr);
+        }
+    }
 }
 
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
