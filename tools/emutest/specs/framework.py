@@ -5633,14 +5633,15 @@ def nsg_vector(rng, at, data, vtable, element_bytes, max_length=8):
     has_block = rng.random() < 0.9 or length == 0
     return [(at, vtable, 4), (at + 4, 0, 4), (at + 8, WORLD_BASE + data if has_block else 0, 4),
             (at + 0xc, capacity, 4), (at + 0x10, filled, 4), (at + 0x14, length if has_block else 0, 4),
-            (at + 0x18, rng.choice([0, 5, 5, 1]), 4)]
+            (at + 0x18, rng.choice([0, 5, 5, 1, 0xFFFFFFFF]), 4)]  # -1: capacity + grow wraps
 
 
-def nsg_world(rng, pool, args):
-    fields = [(0, FAKE_VTABLE + NSG_SESSION_SLOTS, 4), (4, WORLD_BASE + NSG_PLAY, 4), (NSG_PLAY, FAKE_VTABLE, 4),
-              (0x4c, rng.choice([0, 1, 0x80]), 1), (0x4d, rng.choice([0, 1]), 1)]
-    fields += nsg_vector(rng, 0x10, NSG_INDEX, FAKE_VTABLE + NSG_INDEX_SLOTS, 8)
-    fields += nsg_vector(rng, 0x2c, NSG_LIST, FAKE_VTABLE, 0x40)
+def nsg_session_at(rng, base):
+    fields = [(base, FAKE_VTABLE + NSG_SESSION_SLOTS, 4), (base + 4, WORLD_BASE + NSG_PLAY, 4),
+              (NSG_PLAY, FAKE_VTABLE, 4),
+              (base + 0x4c, rng.choice([0, 1, 0x80]), 1), (base + 0x4d, rng.choice([0, 1]), 1)]
+    fields += nsg_vector(rng, base + 0x10, NSG_INDEX, FAKE_VTABLE + NSG_INDEX_SLOTS, 8)
+    fields += nsg_vector(rng, base + 0x2c, NSG_LIST, FAKE_VTABLE, 0x40)
     for i in range(16):
         player = NSG_PLAYERS + 0x40 * i
         fields += [(NSG_INDEX + 8 * i, rng.choice([i + 1, rng.getrandbits(32)]), 4),
@@ -5649,6 +5650,10 @@ def nsg_world(rng, pool, args):
                    (player + 8, rng.choice([0, i + 1, rng.getrandbits(32)]), 4),
                    (NSG_LIST + 0x40 * i, FAKE_VTABLE + NSG_SHORTCUT_SLOTS, 4)]
     return fields
+
+
+def nsg_world(rng, pool, args):
+    return nsg_session_at(rng, 0)
 
 
 def nsg_player_world(rng, pool, args):
@@ -5663,11 +5668,13 @@ def nsg_hr(h):
     return 0 if h % 3 else (0x88770000 | (h >> 8) & 0xFFFF)
 
 
-NSG_COM = {0x10: (0, {}, {"com": True, "returns": nsg_hr}),
-           0x30: (4, {}, {"com": True, "returns": nsg_hr}),
-           0x34: (5, {}, {"com": True, "returns": nsg_hr}),
-           0x60: (2, {}, {"com": True, "returns": nsg_hr})}
-NSG_THROW_IF = {0x005bb890: (2, "stdcall", "probe")}   # ThrowIfDPFailed(hr, where)
+# IDirectPlay4A methods (stdcall; the counts include the interface):
+# Close, EnumPlayers, EnumSessions, Open.
+NSG_COM = {0x10: (1, {}, {"com": True, "returns": nsg_hr}),
+           0x30: (5, {}, {"com": True, "returns": nsg_hr}),
+           0x34: (6, {}, {"com": True, "returns": nsg_hr}),
+           0x60: (3, {}, {"com": True, "returns": nsg_hr})}
+NSG_THROW_IF = {0x005bb890: (2, "stdcall", "probe")}   # ThrowIfDPFailed(hr, where): ECX unused
 NSG_THROWERS = {0x006119b0: (1, "thiscall", "throw"),  # ThrowAssertmentFailed(text, file, line)
                 0x00610960: (1, "thiscall", "throw")}  # ThrowOutOfMemory(text, file, line)
 
@@ -5766,4 +5773,168 @@ SPECS += [
     # branch of an empty index (its length is 0 there).
     nsg_spec("DirectX_CGameNetSession_GetPlayer", 0x005bd080, [anything], new_fails=0.15,
              virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS, exempt_blocks=(0x005bd1b5,)),
+]
+
+
+# -- b1-part1: the session members around the index (OnSystemMessage,
+# OnCreatePlayer, GetSessionDesc) and the local player's Create / Receive
+# (its session at world 0x1000, nsg_player_session).
+NSG_MESSAGE = 0x400
+NSG_DPSYS = (3, 5, 0x31, 0x101, 0x102, 0x104, 0, 1, 4, 0x30, 0x100, 0x103, 0x105, 0x80000000)
+
+
+def nsg_message_world(rng, pool, args):
+    fields = nsg_world(rng, pool, args)
+    fields += [(NSG_MESSAGE, rng.choice(NSG_DPSYS), 4), (NSG_MESSAGE + 4, rng.choice([1, 1, 2, 0]), 4),
+               (NSG_MESSAGE + 8, rng.choice([1, 2, 3, rng.getrandbits(32)]), 4)]
+    return fields
+
+
+def nsg_player_session(rng, pool, args):
+    fields = nsg_session_at(rng, 0x1000)
+    fields += [(0, FAKE_VTABLE + NSG_PLAYER_SLOTS, 4), (4, WORLD_BASE + 0x1000, 4),
+               (8, rng.choice([0, 1, 2, rng.getrandbits(32)]), 4), (0x44, rng.choice([0, 1]), 1)]
+    return fields
+
+
+NSG_HANDLERS = {NSG_SESSION_SLOTS + slot: 1 for slot in (0x0c, 0x10, 0x14, 0x18, 0x1c, 0x20, 0x24, 0x28, 0x2c)}
+
+
+def nsg_new_player(h):
+    """CreateRemotePlayer's result: null or one of the players."""
+    return 0 if h % 5 == 0 else WORLD_BASE + NSG_PLAYERS + 0x40 * ((h >> 8) % 16)
+
+
+# DPGetSessionDesc(buffer, &size): fills the 0x400-byte stack buffer with a
+# description (its name pointer at +0x30 the text or null); recorded with
+# the size passed in. The constructor from it (0x5bb0b0, its own spec) is
+# probed with the description's bytes.
+def nsg_desc_effect(machine, ecx, args, h):
+    rng = random.Random(h)
+    desc = bytearray(rng.getrandbits(8) for _ in range(0x50))
+    desc[0x30:0x34] = struct.pack("<I", rng.choice([0, STRING_TEXT_PTR]))
+    machine.guest_write(args[0], bytes(desc))
+
+
+def nsg_size_record(machine, ecx, args):
+    return (struct.unpack("<I", bytes(machine.guest_read(args[1], 4)))[0],)
+
+
+def nsg_desc_record(machine, ecx, args):
+    return (bytes(machine.guest_read(args[0], 0x50)),)
+
+
+# CLocalPlayer::Receive(data, size*, DPID* from): writes the sender into
+# its third argument (the caller's stack slot) and returns AL; recorded
+# without that stack address.
+def nsg_receive_effect(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (0, 0, 1, 2, 3, h >> 32)[(h >> 4) % 6] & 0xFFFFFFFF))
+    return (1, 1, 0, 0x101)[(h >> 12) % 4]
+
+
+SPECS += [
+    # Exempt: none of the DPSYS handlers' catch code; 0x6119b0 throws.
+    nsg_spec("DirectX_CGameNetSession_OnSystemMessage", 0x005bcdc0, [one_of(WORLD_BASE + NSG_MESSAGE), anything],
+             presets=nsg_message_world, eax_mask=0, callees=NSG_THROWERS,
+             virtuals={**NSG_HANDLERS, **NSG_FIND}, virtual_effects=NSG_FIND_EFFECTS),
+    nsg_spec("DirectX_CGameNetSession_OnCreatePlayer", 0x005bc950, [one_of(WORLD_BASE + NSG_MESSAGE)],
+             presets=nsg_message_world, new_fails=0.1,
+             callees={**NSG_THROWERS, 0x005c0ee0: (1, "thiscall", "probe")},
+             virtuals={**NSG_FIND, NSG_SESSION_SLOTS + 0x08: (2, {}, {"returns": nsg_new_player})},
+             virtual_effects=NSG_FIND_EFFECTS),
+    nsg_spec("DirectX_CGameNetSession_GetSessionDesc", 0x005bbd10, [one_of(STRING_RESULT_PTR)],
+             presets=lambda rng, pool, args: nsg_world(rng, pool, args) + member_strings(())(rng, pool, args),
+             callees={0x005c0900: (2, "thiscall", "probe", nsg_desc_effect, nsg_size_record),
+                      0x005bb0b0: (1, "thiscall", "this", None, nsg_desc_record)}),
+    Spec("DirectX_CGameLocalPlayer_Create", 0x005bd680, "thiscall", [anything, anything, anything, anything],
+         presets=nsg_player_session, new_fails=0.1, callees={0x005c12d0: (4, "thiscall", "probe")},
+         virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS),
+    Spec("DirectX_CGameLocalPlayer_Receive", 0x005bd490, "thiscall",
+         [one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x500), one_of(0, WORLD_BASE + 0x600)],
+         eax_mask=0xFF, presets=nsg_player_session,
+         callees={0x005c1380: (3, "thiscall", "probe", nsg_receive_effect, lambda m, ecx, a: (a[0], a[1])),
+                  0x005bcdc0: (2, "thiscall", "probe"), 0x005bd080: (1, "thiscall", "probe")},
+         virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS),
+]
+
+
+# -- b1-part1: CGameLocalPlayer::Clear, DPClose, CollectPlayer.
+# The player list GetPlayers fills (session +0x90) at world 0x700 (sorted,
+# 4-byte entries in scratch slot 19; its find is slot 3 of FAKE_VTABLE +
+# NSG_INDEX_SLOTS, the key a player pointer recorded by contents); its bare
+# resize 0x429a00 probed (fails about one call in four).
+NSG_PLAYER_LIST = 0x700
+NSG_PLAYER_LIST_DATA = SCRATCH + 19 * SCRATCH_SLOT_BYTES
+NSG_LIST_FIND = {NSG_INDEX_SLOTS + 0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}
+
+
+def nsg_collect_world(rng, pool, args):
+    fields = nsg_world(rng, pool, args)
+    fields += [(0x90, WORLD_BASE + NSG_PLAYER_LIST, 4)]
+    fields += nsg_vector(rng, NSG_PLAYER_LIST, NSG_PLAYER_LIST_DATA, FAKE_VTABLE + NSG_INDEX_SLOTS, 4)
+    return fields
+
+
+SPECS += [
+    # Exempt: the catch handler 0x5bd448.. (C++ exceptions only).
+    Spec("DirectX_CGameLocalPlayer_Clear", 0x005bd330, "thiscall", [], presets=nsg_player_session,
+         callees={0x005c1350: (0, "thiscall", "probe")}, virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS,
+         exempt_blocks=(0x005bd448, 0x005bd47e, 0x005bd486)),
+    # Exempt: the catch (...) handler (open = 0, DebugLog, rethrow). Dead:
+    # the checked operator[]'s out-of-range paths (0x5bb9a9..0x5bb9f5): the
+    # loop runs i < length (re-read each time) and the check reads the same
+    # length, so i is always in range (i >= 2^31 would need a length above
+    # it).
+    nsg_spec("DirectX_CGameNetSession_DPClose", 0x005bb950, [], eax_mask=0, new_fails=0.1,
+             exempt_blocks=(0x005bb9a9, 0x005bb9ad, 0x005bb9c7, 0x005bb9d3, 0x005bb9d8, 0x005bb9db, 0x005bb9e7,
+                            0x005bb9eb, 0x005bb9ef, 0x005bb9f3, 0x005bb9f5),
+             callees={0x005bd240: (0, "thiscall", "probe"), 0x005bb810: (1, "thiscall", "probe"),
+                      0x005bfdb0: (3, "thiscall", "this")},  # CDirectPlayException(hr, where, 1)
+             virtuals={**NSG_COM, NSG_INDEX_SLOTS + 0x04: 1}),
+    Spec("DirectX_CGameNetSession_CollectPlayer", 0x005bc770, "stdcall",
+         [anything, anything, one_of(WORLD_BASE + 0x400), anything, one_of(WORLD_BASE)],
+         presets=nsg_collect_world, new_fails=0.1,
+         callees={**NSG_THROWERS, 0x005c14d0: (2, "thiscall", "this"), 0x005c0ee0: (1, "thiscall", "probe"),
+                  0x00429a00: (1, "thiscall", lambda h: 0 if h % 4 == 0 else 1)},
+         virtuals=NSG_LIST_FIND, virtual_effects={NSG_INDEX_SLOTS + 0x0c: nsg_find_effect}),
+]
+
+
+# -- b1-part1: FindSession. timeGetTime goes through the import 0x655358,
+# pointed at NSG_CLOCK (an int3 never executed) probed as a clock: a start
+# and a step per call fixed by the case, the time from the number of probe
+# calls so far (the same for both functions as long as they make the same
+# calls), so the 20-second loop runs a few rounds. The EnumSessions call
+# (slot 0x34) sets found (+0xf4) about one call in four.
+NSG_CLOCK = 0x006308ec  # an int3 after an EH handler stub, never executed
+
+
+def nsg_clock(machine, ecx, args, h):
+    from emu import _mix
+    start = _mix(machine.seed ^ 0xC10C) & 0xFFFFFFFF
+    step = (machine.seed >> 3) % 9000 + 1
+    return (start + step * len(machine.probe_calls)) & 0xFFFFFFFF
+
+
+def nsg_found_effect(machine, ecx, args, h):
+    if h % 4 == 0:
+        machine.guest_write(WORLD_BASE + 0xf4, bytes([(h >> 8) & 0xFF | 1]))
+
+
+SPECS += [
+    nsg_spec("DirectX_CGameNetSession_FindSession", 0x005bbed0, [one_of(WORLD_BASE + 0x400), anything],
+             eax_mask=0xFF, globals=lambda rng, pool, args: [(0x00655358, NSG_CLOCK, 4)],
+             callees={**NSG_THROW_IF, NSG_CLOCK: (0, "stdcall", lambda h: 0, nsg_clock)},
+             virtuals=NSG_COM, virtual_effects={0x34: nsg_found_effect}),
+]
+
+SPECS += [
+    # DPLGetConnectionSettings(0, a stack buffer, &size) probed, recorded
+    # with the flags and the size passed in. Its DPERR_NOTLOBBIED catch
+    # handler is reachable only by a C++ exception (exempt).
+    nsg_spec("DirectX_CGameNetSession_Startup", 0x005bb630, [], eax_mask=0xFF,
+             callees={0x005c0830: (0, "thiscall", "probe"), 0x005c07f0: (0, "thiscall", "probe"),
+                      0x005c0a90: (3, "thiscall", "probe", None,
+                                   lambda m, ecx, a: (a[0], struct.unpack("<I", bytes(m.guest_read(a[2], 4)))[0]))},
+             virtuals={NSG_SHORTCUT_SLOTS: 1}, exempt_blocks=(0x005bb726, 0x005bb737, 0x005bb73b, 0x005bb743)),
 ]
