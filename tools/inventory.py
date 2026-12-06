@@ -147,6 +147,13 @@ def check() -> int:
     inventory_hooks: dict[int, str] = {}
     for line, row in enumerate(rows, start=2):
         where = f"functions.csv:{line}"
+        # A row with too many fields (DictReader puts the rest under None)
+        # or too few (None values) breaks the tools that rewrite the file
+        # (source_files.py apply, round 16).
+        if None in row or any(value is None for value in row.values()):
+            fields = len(row.get(None) or []) + sum(1 for k, v in row.items() if k is not None and v is not None)
+            errors.append(f"{where}: {fields} fields, the header has {len(COLUMNS)}")
+            continue
         address_text = row["address"]
         if not ADDRESS_RE.fullmatch(address_text):
             errors.append(f"{where}: address '{address_text}' must look like 0x0045a120")

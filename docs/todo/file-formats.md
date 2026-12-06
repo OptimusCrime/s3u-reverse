@@ -5,9 +5,6 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## File formats (re/file_formats.md)
-- **Test isolation (session 55):** MapFileStream_MatchOriginal failed once
-  while two worktrees ran it at the same time (shared %TEMP% file names);
-  give temp files per-process names.
 - **Missing function starts (not in re/ghidra_functions.tsv /
   re/extra_functions.tsv, so not in the inventory either).** Each is a
   clean start (after `ret`/`nop` padding, checked with capstone

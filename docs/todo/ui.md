@@ -64,21 +64,9 @@ re/extra_functions.tsv and an inventory row, then reimplement.
 
 ## Network thread leftovers
 
-- **Needs a whole-game replay (cleanup phase):** CNetBounceThread::Step
-  0x46f6f0 is registered S3RE_HOOK_UNVERIFIED (in-process test
-  NetBounceThread_MatchOriginal and emulator spec CNetBounceThread_Step
-  pass; it is the single-player command echo, so a replay against the
-  original, also with -record / -play, must confirm it before it is
-  switched to S3RE_HOOK). Its OnStart 0x46f6a0 is a tail jump to
-  CNetThreadBase::OnStart (trivial).
 - Still open on the simulation's path: Win32::CThread::Execute 0x60e2d0
   (the thread body template; the rest of that older list is verified).
 - Menus::CNetThread::Step 0x45f4c0 doesn't mirror the original's
   unwinding (round 21 part 1); the known-differences leftovers list
   still names 0x45f4c0 / 0x465520 as not started (stale: both done in
   r21-part1).
-
-## Harness
-
-- `s3re_launcher --test` silently ignores a long filter (~300 characters,
-  17 parts) and runs every test (round 20).

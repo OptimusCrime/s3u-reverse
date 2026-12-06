@@ -22,6 +22,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <string>
 #include <type_traits>
 
 namespace s3re::test {
@@ -108,6 +109,11 @@ bool IsTestMode();
 // Runs all registered tests (or those whose name contains S3RE_TEST_FILTER).
 // Returns the number of failed tests.
 int RunAll();
+
+// Checks the game's C runtime heap (the MSVC 6 small-block heap and the Win32
+// heap under it); empty when consistent, otherwise what is wrong. RunAll
+// calls it after every test when S3RE_TEST_HEAPCHECK is set.
+std::string CheckGameHeap();
 
 }  // namespace s3re::test
 

@@ -1,12 +1,14 @@
 #include "test/difftest.h"
 
 #include "game/debug_log.h"
+#include "game/globals.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -261,9 +263,204 @@ bool MatchesFilter(const char* name, const char* filter) {
     }
 }
 
+// S3RE_TEST_HEAPCHECK=1: after each test, check the game's C runtime heap
+// (MSVC 6 small-block heap, sbheap.c, plus the Win32 heap under it) and log
+// the first test after which it is inconsistent. A test that writes past a
+// game heap block or frees one twice usually crashes a later, innocent test
+// (CStaticText_MatchOriginal, libs-r13), depending on the heap layout.
+namespace heapcheck {
+
+// The CRT's globals in S3.EXE, inside g_crtSmallBlockHeap 0x7e9728
+// (__sbh_alloc_block 0x628866, _heap_alloc 0x6217c2).
+const std::uintptr_t kHeaderCount = game::g_crtSmallBlockHeap.address() + 0x10;  // __sbh_cntHeaderList
+const std::uintptr_t kHeaderList = game::g_crtSmallBlockHeap.address() + 0x14;   // __sbh_pHeaderList
+const std::uintptr_t kCrtHeap = game::g_crtSmallBlockHeap.address() + 0x18;      // _crtheap
+constexpr int kGroups = 32;
+constexpr int kLists = 64;
+constexpr std::uint32_t kRegionBytes = 0x100000;  // the address space of one region's data (raw-ok: not a world offset)
+constexpr std::uint32_t kGroupBytes = 0x8000;      // 8 pages per group
+constexpr std::uint32_t kPageBytes = 0x1000;
+constexpr int kPagesPerGroup = 8;
+
+#pragma pack(push, 1)
+struct Header {  // tagHeader
+    std::uint32_t entryHi, entryLo, commit;
+    std::uint32_t data;    // pHeapData
+    std::uint32_t region;  // pRegion
+};
+struct ListHead {
+    std::uint32_t next, prev;
+};
+struct Group {
+    std::int32_t entries;
+    ListHead lists[kLists];
+};
+struct Region {  // tagRegion
+    std::int32_t groupInUse;
+    std::int8_t regionSize[64];
+    std::uint32_t groupHi[kGroups];
+    std::uint32_t groupLo[kGroups];
+    Group groups[kGroups];
+};
+#pragma pack(pop)
+
+std::uint32_t Dword(std::uint32_t address) {
+    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(address));
+}
+
+// Empty string when the heap is consistent, otherwise what is wrong.
+std::string Check() {
+    char text[200];
+    const HANDLE crtHeap = *reinterpret_cast<const HANDLE*>(kCrtHeap);
+    if (crtHeap != nullptr && !HeapValidate(crtHeap, 0, nullptr)) {
+        return "HeapValidate(_crtheap) failed";
+    }
+    const std::uint32_t count = Dword(kHeaderCount);
+    const auto* headers = reinterpret_cast<const Header*>(static_cast<std::uintptr_t>(Dword(kHeaderList)));
+    for (std::uint32_t h = 0; h < count; ++h) {
+        const Header& header = headers[h];
+        const auto* region = reinterpret_cast<const Region*>(static_cast<std::uintptr_t>(header.region));
+        if (region == nullptr) {
+            std::snprintf(text, sizeof text, "header %u: no region", h);
+            return text;
+        }
+        std::uint32_t entryHi = 0, entryLo = 0;
+        int groupsWithList[kLists] = {};
+        for (int g = 0; g < kGroups; ++g) {
+            const bool committed = (header.commit & (0x80000000u >> g)) == 0;  // (a 1 bit: not committed)
+            std::uint32_t hi = 0, lo = 0;
+            if (committed) {
+                // Every block of the group's 8 pages: its size word at the
+                // front and the same word in its last 4 bytes (low bit: in
+                // use). A program writing past its block breaks the latter,
+                // and a later free of the next block then merges wrongly.
+                std::vector<std::uint32_t> freeBlocks;  // walked free blocks (sorted)
+                for (int page = 0; page < kPagesPerGroup; ++page) {
+                    const std::uint32_t start = header.data + static_cast<std::uint32_t>(g) * kGroupBytes +
+                                                static_cast<std::uint32_t>(page) * kPageBytes;
+                    // (+8: the -1 that ends the page's list of blocks at the
+                    // front; the blocks from +12 up to the -1 at +0xffc.)
+                    std::uint32_t at = start + 12;
+                    while (at < start + kPageBytes - 4) {
+                        const std::uint32_t size = Dword(at) & ~1u;
+                        if (size == 0 || (size & 15) != 0 || at + size > start + kPageBytes - 4 ||
+                            Dword(at + size - 4) != Dword(at)) {
+                            std::snprintf(text, sizeof text,
+                                          "header %u group %d page %d: block 0x%08x size word %08x, end word %08x",
+                                          h, g, page, at + 4, Dword(at),
+                                          size != 0 && at + size <= start + kPageBytes ? Dword(at + size - 4) : 0);
+                            return text;
+                        }
+                        if ((Dword(at) & 1) == 0) {
+                            freeBlocks.push_back(at);
+                        }
+                        at += size;
+                    }
+                }
+                std::size_t listed = 0;
+                const Group& group = region->groups[g];
+                for (int l = 0; l < kLists; ++l) {
+                    // The list's sentinel entry sits 4 bytes before its head.
+                    const std::uint32_t sentinel = static_cast<std::uint32_t>(
+                        reinterpret_cast<std::uintptr_t>(&group.lists[l])) - 4;
+                    std::uint32_t previous = sentinel;
+                    std::uint32_t entry = group.lists[l].next;
+                    int steps = 0;
+                    while (entry != sentinel) {
+                        if (entry < header.data || entry >= header.data + kRegionBytes || ++steps > 100000 ||
+                            Dword(entry + 8) != previous) {
+                            std::snprintf(text, sizeof text,
+                                          "header %u group %d list %d: bad entry 0x%08x after 0x%08x", h, g, l,
+                                          entry, previous);
+                            return text;
+                        }
+                        if (!std::binary_search(freeBlocks.begin(), freeBlocks.end(), entry)) {
+                            std::snprintf(text, sizeof text,
+                                          "header %u group %d list %d: entry 0x%08x is not a free block of the pages",
+                                          h, g, l, entry);
+                            return text;
+                        }
+                        ++listed;
+                        const std::uint32_t size = Dword(entry);
+                        const int list = (size & 1) != 0 ? -1 : (size / 16 - 1 > 63 ? 63 : static_cast<int>(size / 16) - 1);
+                        if (list != l) {
+                            std::snprintf(text, sizeof text,
+                                          "header %u group %d list %d: entry 0x%08x size word %08x (list %d)", h, g, l,
+                                          entry, size, list);
+                            return text;
+                        }
+                        previous = entry;
+                        entry = Dword(entry + 4);
+                    }
+                    if (steps > 0) {
+                        (l < 32 ? hi : lo) |= 0x80000000u >> (l & 31);
+                        ++groupsWithList[l];
+                    }
+                }
+                if (listed != freeBlocks.size()) {
+                    std::snprintf(text, sizeof text, "header %u group %d: %zu free blocks, %zu in the lists", h, g,
+                                  freeBlocks.size(), listed);
+                    return text;
+                }
+            }
+            if (committed && (region->groupHi[g] != hi || region->groupLo[g] != lo)) {
+                std::snprintf(text, sizeof text,
+                              "header %u group %d: list bits %08x %08x, lists %08x %08x", h, g,
+                              region->groupHi[g], region->groupLo[g], hi, lo);
+                return text;
+            }
+            if (!committed && (region->groupHi[g] != 0 || region->groupLo[g] != 0)) {
+                std::snprintf(text, sizeof text, "header %u group %d: not committed, list bits %08x %08x", h, g,
+                              region->groupHi[g], region->groupLo[g]);
+                return text;
+            }
+            entryHi |= hi;  // the header's bits: the lists non-empty in any group
+            entryLo |= lo;
+        }
+        for (int l = 0; l < kLists; ++l) {
+            if (region->regionSize[l] != groupsWithList[l]) {
+                std::snprintf(text, sizeof text, "header %u list %d: count %d, groups with entries %d", h, l,
+                              region->regionSize[l], groupsWithList[l]);
+                return text;
+            }
+        }
+        if (header.entryHi != entryHi || header.entryLo != entryLo) {
+            std::snprintf(text, sizeof text, "header %u: list bits %08x %08x, lists of the groups %08x %08x", h,
+                          header.entryHi, header.entryLo, entryHi, entryLo);
+            return text;
+        }
+    }
+    return {};
+}
+
+bool Enabled() {
+    static const bool value = GetEnvironmentVariableW(L"S3RE_TEST_HEAPCHECK", nullptr, 0) > 0;
+    return value;
+}
+
+}  // namespace heapcheck
+
+std::string CheckGameHeap() {
+    return heapcheck::Check();
+}
+
 int RunAll() {
-    char filter[256] = {};
-    GetEnvironmentVariableA("S3RE_TEST_FILTER", filter, sizeof(filter));
+    // The filter can be long (many '|' parts). In S3.EXE's process
+    // GetEnvironmentVariableA returns nothing for values of more than about
+    // 256 characters even with a large enough buffer (probably the
+    // compatibility layer the game runs under), which ran every test
+    // (round 20); the wide version reads them whole.
+    std::string filterText;
+    const DWORD needed = GetEnvironmentVariableW(L"S3RE_TEST_FILTER", nullptr, 0);
+    if (needed > 0) {
+        std::wstring wide(needed, 0);
+        const DWORD length = GetEnvironmentVariableW(L"S3RE_TEST_FILTER", wide.data(), needed);
+        wide.resize(length < needed ? length : 0);
+        for (const wchar_t c : wide) {  // test names are ASCII
+            filterText += static_cast<char>(c);
+        }
+    }
+    const char* filter = filterText.c_str();
     const std::uint64_t baseSeed = BaseSeed();
 
     S3RE_LOG("[test] running tests (filter \"%s\", seed %llu)", filter, baseSeed);
@@ -308,6 +505,14 @@ int RunAll() {
             ++failed;
         } else {
             S3RE_LOG("[test] ok    %s (%lu ms)", test.name, elapsed);
+        }
+        if (heapcheck::Enabled()) {
+            const std::string problem = CheckGameHeap();
+            if (!problem.empty()) {
+                S3RE_LOG("[test] HEAP  game heap inconsistent after %s: %s", test.name, problem.c_str());
+                ++failed;
+                break;  // every later test would only inherit it
+            }
         }
         if (exception == 0 && !LivePatches().empty()) {
             S3RE_LOG("[test] FAIL  %s left %zu code patch(es) behind (restored)", test.name,

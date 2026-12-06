@@ -37,10 +37,18 @@ bool g_installed = false;
 // calls are counted). Only applies to Replaced and Unverified hooks.
 bool SkippedByName(const char* name) {
     static const std::string list = [] {
-        char text[4096] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_SKIP_HOOKS", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? "," + std::string(text, length) + ","
-                                                     : std::string();
+        // (The wide version: inside S3.EXE GetEnvironmentVariableA returns
+        // nothing for values of more than about 256 characters.)
+        wchar_t text[4096] = {};
+        const DWORD length = GetEnvironmentVariableW(L"S3RE_SKIP_HOOKS", text, 4096);
+        if (length == 0 || length >= 4096) {
+            return std::string();
+        }
+        std::string names;
+        for (DWORD k = 0; k < length; ++k) {
+            names += static_cast<char>(text[k]);  // hook names are ASCII
+        }
+        return "," + names + ",";
     }();
     if (list.empty()) {
         return false;

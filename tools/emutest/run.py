@@ -323,6 +323,13 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
     return result
 
 
+def setup_error_result(error: str) -> dict:
+    """The result of a spec that couldn't run at all (self-test only)."""
+    return {"cases": 0, "invalid": 0, "mismatch": None, "mismatch_case": None, "stopped": None,
+            "blocks": 0, "covered": 0, "uncovered": [], "covered_set": [], "ran_all": False,
+            "planned": 0, "error": error}
+
+
 def merge_chunks(parts: list[dict]) -> dict:
     """The result of a whole spec from its parts (in case order), as a run
     of all cases would report it: counts and coverage up to the first
@@ -343,6 +350,9 @@ def merge_chunks(parts: list[dict]) -> dict:
     merged["covered_set"] = sorted(covered)
     merged["ran_all"] = merged["mismatch"] is None and all(p["ran_all"] for p in parts)
     merged["planned"] = sum(p["planned"] for p in parts)
+    errors = [p["error"] for p in parts if p.get("error")]
+    if errors:
+        merged["error"] = errors[0]
     return merged
 
 
@@ -545,7 +555,13 @@ def _worker_run(task: tuple) -> tuple[int, int, dict, float, int]:
     try:
         result = run_spec(_machine, spec, cases, seed, first, last, quick, budget)
     except Exception as e:  # name the spec (a worker's traceback alone doesn't)
-        raise RuntimeError(f"spec {spec.ours} (cases {first}..{last}): {e!r}") from e
+        if self_test:
+            # A self-test pairing that can't run (e.g. its Wrong* function
+            # is gone from s3re.map) is a reported failure, not the end of
+            # the whole self-test (round 16: a KeyError stopped it early).
+            result = setup_error_result(f"{e!r}")
+        else:
+            raise RuntimeError(f"spec {spec.ours} (cases {first}..{last}): {e!r}") from e
     return index, part, result, time.time() - started, peak_memory()
 
 
@@ -701,6 +717,10 @@ def main() -> int:
 
         def report(spec, r, seconds):
             nonlocal caught
+            if r.get("error"):
+                print(f"{'ERROR':8} {spec.ours} against {spec.original:#x}: could not run: "
+                      f"{r['error']}", flush=True)
+                return
             print(f"{'caught' if r['mismatch'] else 'MISSED':8} {spec.ours} against "
                   f"{spec.original:#x}: {r['mismatch'] or 'no difference found'}", flush=True)
             caught += bool(r["mismatch"])
