@@ -38,7 +38,8 @@ whole-game replay). The network/lobby rounds are done. Next: the cleanup
 phase (user, 2026-12-03): the full evidence set on the round-20/21 code
 is done and clean (session 66, part 4). **Decided (user, 2026-12-06):
 first the backlog in parallel rounds (backlog round b1: five agents,
-one per area, worktrees `../wt-b1-partN`), then the 2,045 `identified`
+one per area, worktrees `../wt-b1-partN`; merged, session 66 part 5;
+next b2), then the 2,045 `identified`
 compiler rows and 150 trivial game rows as verified reimplementations,
 so nothing original remains.** Phase 2 planning comes after that.
 Agents tend to stop early on large functions: tell them
@@ -122,6 +123,55 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-06 (66, part 5): backlog round b1 (five agents), merged
+
+User decision (2026-12-06): backlog in parallel rounds first, then the
+compiler/trivial rows as verified reimplementations. Round b1, one agent
+per backlog area; the backlog went from 1,910 to about 850 lines.
+- part1 (network/lobby evidence): 70 emulator specs (every hook in
+  framework/directx_netsession*.cpp, Menus::CNetThread CreateSession /
+  OpenSession, three lobby functions); `__except`-filter destructors ->
+  `__try/__finally` + AbnormalTermination in about a dozen files;
+  CGameNetSession::ReportError returns its code in EAX, OnDestroyPlayer
+  takes strlen of the writable "" 0x7a7868. CollectSession's copy
+  constructor 0x45ffd0 reads its allocator byte from a stack slot it
+  doesn't own (differs Debug/Release): excluded in the spec.
+- part2 (evidence tooling): **CNetBounceThread::Step 0x46f6f0 verified**
+  (replay scripted-seed127 3,000 ticks, slot 1 2,000, random 384,0
+  1,000: identical) -- no unverified game function left. EDX compared
+  for the two checksum specs; `--self-test` reports a broken pairing and
+  goes on (54/54); `inventory.py check` flags rows with the wrong field
+  count; heap checker `S3RE_TEST_HEAPCHECK=1` (found the CStaticText
+  double free: the DLL's runtime already destroys the caught game
+  exception); the `--test` filter and S3RE_SKIP_HOOKS are read with the
+  wide API (GetEnvironmentVariableA in S3.EXE returns nothing over ~256
+  chars); per-process temp file names; check_random_map caches the
+  original's trace, `trace_cache.py prune`.
+- part3 (UI and naming): 32 missed function starts added (functor
+  targets), 15 verified (ui/dialog_small_functors.cpp,
+  main_menu_network_buttons.cpp, game_launch_team_cell.cpp); renames
+  OnMinMissingAcknowledge / OnCloseConnection, g_config has_mission_cd /
+  has_amazons / cd_found, MenuSharedData player_name / password,
+  CPlayerProtocol states, NetThread::average_ping.
+- part4 (file formats, AI, readability): g_activePlayerCount,
+  `PlayerStatistics` in g_playerInfo (g_playerTallies gone), world
+  regions named after the savegame labels (timers, warmap_a/b,
+  active_settlers, digger_footprints; AddTimer), GrowCrops,
+  GoodAllowedForRace; `source_files.py` OVERRIDES (about 240 cells
+  fixed); the magic-category lint is enforced by `inventory.py check`.
+- part5 (known differences): the throwers (DirectX, Win32, lobby,
+  protocol) unwind like the original's EH maps; std::string::_Copy has
+  the original's catch(...) retry; `msvc6::CatchAllCleanUpRethrow` for
+  catch(...){cleanup; throw;}; x87 control word confirmed 0x027f at
+  runtime; zlib 1.1.3 / libpng 1.0.2 proven against their sources;
+  known-differences.md 922 -> ~330 lines, grouped by rule.
+- Merge: parts 1 and 5 both rewrote the same six destructors (part5
+  merged main and kept part1's versions); backlog conflicts by hand.
+- Evidence on 266f862e: full `--test` 2092/2092; specs of the touched
+  areas by name 0 mismatches (DirectX_C 312, Lobby_ 307, the throwers,
+  String_Copy, CNetBounceThread). No full emulator run yet (round b2 adds
+  function starts, which changes the harness fingerprint anyway).
 
 ### 2026-12-06 (66, part 4): full evidence run on round 20/21, all clean
 
