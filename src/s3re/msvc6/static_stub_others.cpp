@@ -107,6 +107,14 @@ S3RE_HOOK(0x0058f880, StaticInit_7e58c8, StubFn, Original_StaticInit_7e58c8, Sta
 std::uint32_t __cdecl StaticInit_7e37d0() { return JumpWithThis(0x00591c10, 0x7e37d0); }  // raw-ok
 S3RE_HOOK(0x0058f8a0, StaticInit_7e37d0, StubFn, Original_StaticInit_7e37d0, StaticInit_7e37d0);
 
+// b2-part2: the atexit destructor stub 0x60e480 (a start Ghidra missed),
+// registered by Win32::CThread::Execute's guarded static initialization at
+// 0x60e353 when it first catches a structured exception.
+// Purpose: Destroys the static CStructuredException 0x7e8e30 (the copy
+// CThread::Execute keeps of a caught structured exception) at program exit.
+std::uint32_t __cdecl StaticDtor_7e8e30() { return JumpWithThis(0x0060e490, 0x7e8e30); }  // raw-ok
+S3RE_HOOK(0x0060e480, StaticDtor_7e8e30, StubFn, Original_StaticDtor_7e8e30, StaticDtor_7e8e30);
+
 // --- ctor call with two constant arguments ---------------------------------
 
 // Purpose: Constructs the global WCValOrderedVector<HFONT> 0x7a8048 at
@@ -421,6 +429,7 @@ std::vector<OtherStubCase> OtherStubCases() {
         ctorJump("StaticInit_7e37d0", S3RE_STUB(StaticInit_7e37d0), {0x00591c10, Target(&ThisRecorder0<0x00591c10>)}),
         ctorJump("StaticInit_7a8048", S3RE_STUB(StaticInit_7a8048), {0x00427d60, Target(&ThisRecorder2<0x00427d60>)}),
         ctorJump("StaticInit_7e9180", S3RE_STUB(StaticInit_7e9180), {0x00616020, Target(&ThisRecorder2<0x00616020>)}),
+        ctorJump("StaticDtor_7e8e30", S3RE_STUB(StaticDtor_7e8e30), {0x0060e490, Target(&ThisRecorder0<0x0060e490>)}),
         {"StaticDtor_at_4155f0", S3RE_STUB(StaticDtor_at_4155f0), false,
          {{0x00427de0, Target(&ThisRecorder0<0x00427de0>)}}, {0x7a8040}, {}},  // raw-ok
         {"StaticDtor_at_615bb0", S3RE_STUB(StaticDtor_at_615bb0), false,

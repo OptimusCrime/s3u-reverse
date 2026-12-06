@@ -275,6 +275,20 @@ std::uint32_t __fastcall Allocator_Deallocate(void* /*self*/, void* /*edx*/, voi
 }
 
 S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WString_Tidy);
+
+// WString_Destroy (0x00409a50; b2-part2, a start Ghidra missed): the
+// out-of-line ~wstring (the eh vector destructor iterators of DrawData's
+// and CLogicThread's message lines, unwind funclets): _Tidy(true) inlined.
+// EAX not read.
+using WStringDestroyFn = void(__fastcall*)(WString* self, void* edx);
+
+// Purpose: Destructor of a wide string (the console's and the logic
+// thread's message lines).
+void __fastcall WString_Destroy(WString* self, void* edx) {
+    WString_Tidy(self, edx, 1);
+}
+
+S3RE_HOOK(0x00409a50, WString_Destroy, WStringDestroyFn, Original_WString_Destroy, WString_Destroy);
 S3RE_HOOK(0x00429980, WString_CompareChars, WStringCompareCharsFn, Original_WString_CompareChars,
           WString_CompareChars);
 S3RE_HOOK(0x00486920, Allocator_Deallocate, DeallocateFn, Original_Allocator_Deallocate, Allocator_Deallocate);
@@ -781,7 +795,10 @@ struct DeleteStub {
     }
 };
 
-void CompareTidy(test::Context& ctx, WStringTidyFn candidate, int cases) {
+void CompareTidy(test::Context& ctx, WStringTidyFn candidate, int cases, WStringTidyFn original = nullptr) {
+    if (original == nullptr) {
+        original = Original_WString_Tidy;
+    }
     static constexpr std::uint8_t kCounts[] = {0, 1, 2, 0xfe, 0xff};
     for (int i = 0; i < cases; ++i) {
         std::uint8_t initial[64];
@@ -798,7 +815,7 @@ void CompareTidy(test::Context& ctx, WStringTidyFn candidate, int cases) {
             DeleteStub stub(deletes, buffer);
             fn(str, nullptr, built);
         };
-        run(Original_WString_Tidy, a, deletesA);
+        run(original, a, deletesA);
         run(candidate, b, deletesB);
         if (!S3RE_EXPECT(deletesA == deletesB) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: built 0x%x, buffer %d", i, built, withBuffer);
@@ -1141,8 +1158,20 @@ void CompareWStringOperations(test::Context& ctx, const WStringOps& candidate, i
 
 }  // namespace
 
+// The destructor through CompareTidy (its `built` argument unused).
+void __fastcall OriginalDestroyAdapter(WString* self, void*, std::uint32_t) { Original_WString_Destroy(self, nullptr); }
+void __fastcall OurDestroyAdapter(WString* self, void*, std::uint32_t) { WString_Destroy(self, nullptr); }
+// Wrong: frees a shared buffer too.
+void __fastcall WrongDestroyAdapter(WString* self, void*, std::uint32_t) {
+    if (self->ptr != nullptr) {
+        RefCount(self->ptr) = 0;
+    }
+    WString_Destroy(self, nullptr);
+}
+
 S3RE_TEST(WString_Members_MatchOriginal) {
     CompareTidy(ctx, &WString_Tidy, 2000);
+    CompareTidy(ctx, &OurDestroyAdapter, 1000, &OriginalDestroyAdapter);
     CompareCompare(ctx, &WString_CompareChars, 5000);
     CompareDeallocate(ctx, &Allocator_Deallocate, 100);
 }
@@ -1250,6 +1279,11 @@ S3RE_TEST(WString_Members_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareTidy(probe, &WrongTidy, 200);
+        S3RE_EXPECT(probe.failures() > 0);
+    }
+    {
+        test::Context probe(ctx.name(), 1, /*quiet=*/true);
+        CompareTidy(probe, &WrongDestroyAdapter, 200, &OriginalDestroyAdapter);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {

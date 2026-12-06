@@ -2221,3 +2221,45 @@ SPECS += [
                   0x006214d6: (2, "cdecl", "probe", None, plr_record_text),
                   0x00621459: (1, "cdecl", "probe")}),
 ]
+
+
+# -- b2-part2: PaintLib functions Ghidra missed (paintlib2.cpp,
+# paintlib_errors.cpp). The copy constructor: the source at world 0x200
+# with the fake vtable (slot 1 GetCode, slot 2 GetText returning the text in
+# scratch slot 0). The PNG read callback: png_ptr at world 0 (io_ptr +0x5c
+# -> a CDataSource at world 0x200: +4 up to 0x120 bytes past +8, size up
+# to 0x120 or negative), data in scratch slot 1, length up to 0x40; the
+# end-of-file throw compared with the object's 12 bytes. The PNG error
+# callback: raiseError probed as a throw.
+PLC_SOURCE = 0x200
+
+
+def plc_copy_source(rng, pool, args):
+    fields = pl2_text(rng, pool, args)
+    fields += [(PLC_SOURCE, FAKE_VTABLE, 4)]
+    return fields
+
+
+def plc_text_result(h):
+    return WORLD_BASE + PL2_TEXT
+
+
+def plc_read_world(rng, pool, args):
+    cursor = WORLD_BASE + SCRATCH + 0x2000
+    return [(0x5c, WORLD_BASE + PLC_SOURCE, 4),
+            (PLC_SOURCE + 8, cursor, 4),
+            (PLC_SOURCE + 4, cursor + rng.randrange(0x121), 4),
+            (PLC_SOURCE + 0x10, rng.choice((rng.randrange(0x121), rng.randrange(0x121), 0x80000000 | rng.getrandbits(31))), 4)]
+
+
+SPECS += [
+    Spec("CTextException_CopyConstruct", 0x005a42c0, "thiscall", [one_of(WORLD_BASE + PLC_SOURCE)],
+         presets=plc_copy_source,
+         virtuals={0x04: (0, {}, {"returns": lambda h: h & 0xFFFFFFFF}),
+                   0x08: (0, {}, {"returns": plc_text_result})}),
+    Spec("CPNGDecoder_ReadData", 0x005a4610, "cdecl",
+         [one_of(WORLD_BASE), one_of(WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES), lambda rng, pool: rng.randrange(0x41)],
+         presets=plc_read_world, thrown_object=((0, 12),)),
+    Spec("CPNGDecoder_PngError", 0x005a4970, "cdecl", [anything, PL2_TEXT_ARG], presets=pl2_text, eax_mask=0,
+         callees={0x005a4c40: (2, "cdecl", "throw")}),
+]

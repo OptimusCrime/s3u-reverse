@@ -2094,6 +2094,74 @@ S3RE_HOOK(0x005bc1a0, DirectX_CGameNetSession_CollectConnection, CollectConnecti
 S3RE_HOOK(0x005bc770, DirectX_CGameNetSession_CollectPlayer, CollectPlayerFn,
           Original_DirectX_CGameNetSession_CollectPlayer, DirectX_CGameNetSession_CollectPlayer);
 
+// The callbacks of Open and FindSession (b2-part2; function starts Ghidra
+// missed, re/extra_functions.tsv):
+//   IndexSessionPlayer 0x5bc5f0 (id, type, name, flags, CGameNetSession*)
+//     stdcall ret 0x14, the EnumPlayers callback of Open / OpenFromLobby:
+//     slot 2 CreateRemotePlayer(id, name) (null: ThrowOutOfMemory("lpPlayer",
+//     line 596)), its session set (0x5c0ee0), a local CPlayerIndex built
+//     from it (0x5bd220) and inserted into the index (InsertIndex), the local
+//     destroyed (0x59f200, an empty function). EAX = 1 (go on).
+//   MatchSession 0x5bc580 (DPSESSIONDESC2*, timeout*, flags,
+//     CGameNetSession*) stdcall ret 0x10, the EnumSessions callback of
+//     FindSession: DPESC_TIMEDOUT (flags 1): found = 0, EAX 0 (stop).
+//     Otherwise a description whose guidInstance (+8) is the one looked for
+//     (+0x94) is copied to +0xa4 (0x50 bytes), found = 1, DebugLog("NET:
+//     Found session"), EAX 0; any other: EAX 1 (go on).
+namespace {
+
+constexpr std::uint32_t kLineIndexSessionPlayer = 596;
+constexpr std::uint32_t kDescInstanceOffset = 8;    // DPSESSIONDESC2::guidInstance
+constexpr std::uintptr_t kIndexEntryConstruct = 0x005bd220;  // CPlayerIndex::CPlayerIndex(CPlayer*)
+constexpr std::uintptr_t kIndexEntryDestroy = 0x0059f200;    // its destructor: the shared empty function
+
+}  // namespace
+
+// Purpose: IDirectPlay4::EnumPlayers callback of Open: adds a record of
+// each player already in the joined session to the player index.
+std::uint32_t __stdcall DirectX_CGameNetSession_IndexSessionPlayer(std::uint32_t id, std::uint32_t, std::uint32_t name,
+                                                                   std::uint32_t, CGameNetSession* session) {
+    void* const player =
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Virtual(session, kSlotCreateRemote, id, name)));
+    if (player == nullptr) {
+        reinterpret_cast<FailFn>(kThrowOutOfMemory)(texts::kLpPlayer.c_str(), texts::kNetsessionFile.c_str(),
+                                                    kLineIndexSessionPlayer);
+    }
+    Call(kPlayerSetDirectPlay, player, Ptr(session));
+    PlayerIndex entry;
+    Call(kIndexEntryConstruct, &entry, Ptr(player));
+    InsertIndex(&session->playerIndex, entry);
+    Call(kIndexEntryDestroy, &entry);
+    return 1;
+}
+
+// Purpose: IDirectPlay4::EnumSessions callback of FindSession: stops the
+// search when the session looked for shows up and keeps its description.
+std::uint32_t __stdcall DirectX_CGameNetSession_MatchSession(const std::uint8_t* desc, std::uint32_t,
+                                                             std::uint32_t flags, CGameNetSession* session) {
+    if (flags == kEnumSessionsTimedOut) {
+        session->found = 0;
+        return 0;
+    }
+    if (std::memcmp(desc + kDescInstanceOffset, &session->findInstance, sizeof(session->findInstance)) != 0) {
+        return 1;
+    }
+    std::memcpy(session->foundDesc, desc, sizeof(session->foundDesc));
+    session->found = 1;
+    DebugLog(texts::kNetFoundSession);
+    return 0;
+}
+
+using IndexSessionPlayerFn = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t type, std::uint32_t name,
+                                                       std::uint32_t flags, CGameNetSession* session);
+using MatchSessionFn = std::uint32_t(__stdcall*)(const std::uint8_t* desc, std::uint32_t timeout,
+                                                 std::uint32_t flags, CGameNetSession* session);
+
+S3RE_HOOK(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer, IndexSessionPlayerFn,
+          Original_DirectX_CGameNetSession_IndexSessionPlayer, DirectX_CGameNetSession_IndexSessionPlayer);
+S3RE_HOOK(0x005bc580, DirectX_CGameNetSession_MatchSession, MatchSessionFn,
+          Original_DirectX_CGameNetSession_MatchSession, DirectX_CGameNetSession_MatchSession);
+
 
 // ---------------------------------------------------------------------------
 // CGameNetSession::GetConnections
@@ -2458,7 +2526,7 @@ std::uint32_t SelfAddress(Self self) {
 
 enum class Args {
     None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, Data, Send, Receive, Out, Find, System,
-    EnumConnection, EnumPlayer, EnumSessions, GetPlayers, CollectSession, TcpShortcut
+    EnumConnection, EnumPlayer, EnumSessions, GetPlayers, CollectSession, TcpShortcut, MatchSession
 };
 
 std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
@@ -2514,6 +2582,15 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
         std::memcpy(&host, ScenePtr(kHost), sizeof(host));
         using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, msvc6::String);
         return reinterpret_cast<Fn>(fn)(SceneAt(kShortcut), 0, host);
+    }
+    case Args::MatchSession: {
+        // The description is the one looked for in about half the cases.
+        if ((g_args[2] & 1) != 0) {
+            std::memcpy(ScenePtr(kDesc) + 8, ScenePtr(kSession) + offsetof(CGameNetSession, findInstance), 16);
+        }
+        using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+        return reinterpret_cast<Fn>(fn)(SceneAt(kDesc), SceneAt(kSize), (g_args[0] & 3) == 0 ? 1 : g_args[1] % 3,
+                                        SceneAt(kSession));
     }
     case Args::CollectSession: {
         using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
@@ -2868,6 +2945,10 @@ const Op* Ops(std::size_t* count, bool wrong) {
                     CollectSession),
             S3RE_OP("SessionOnDestroyPlayer", 0x005bcad0, DirectX_CGameNetSession_OnDestroyPlayer, ~0u, Session,
                     Message),
+            S3RE_OP("SessionIndexSessionPlayer", 0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer, ~0u,
+                    Session, EnumPlayer),
+            S3RE_OP("SessionMatchSession", 0x005bc580, DirectX_CGameNetSession_MatchSession, ~0u, Session,
+                    MatchSession),
         };
         const auto named = [](const char* name) {
             for (const Op& op : ops) {

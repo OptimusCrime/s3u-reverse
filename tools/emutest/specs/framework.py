@@ -6186,3 +6186,52 @@ SPECS += [
          # the host (0x5baf5c, 0x5baff4: the new length is always 0).
          exempt_blocks=(0x005bae95, 0x005baeb4, 0x005baed8, 0x005baf5c, 0x005baff4)),
 ]
+
+
+# -- b2-part2: the EnumPlayers callback of Open (0x5bc5f0) and the
+# EnumSessions callback of FindSession (0x5bc580), function starts Ghidra
+# missed (directx_netsession_game.cpp). The first is OnCreatePlayer's
+# insert with the id and name as arguments; the second compares the
+# description's guidInstance (world 0x408) with the one looked for (+0x94),
+# equal in about half the cases.
+def nsg_match_world(rng, pool, args):
+    fields = nsg_world(rng, pool, args)
+    guid = [rng.getrandbits(32) for _ in range(4)]
+    other = list(guid)
+    if rng.random() < 0.5:
+        other[rng.randrange(4)] ^= 1 << rng.randrange(32)
+    fields += [(0x94 + 4 * i, guid[i], 4) for i in range(4)]
+    fields += [(0x408 + 4 * i, other[i], 4) for i in range(4)]
+    return fields
+
+
+SPECS += [
+    Spec("DirectX_CGameNetSession_IndexSessionPlayer", 0x005bc5f0, "stdcall",
+         [anything, anything, one_of(WORLD_BASE + 0x400), anything, one_of(WORLD_BASE)],
+         presets=nsg_world, new_fails=0.1,
+         callees={**NSG_THROWERS, 0x005c0ee0: (1, "thiscall", "probe")},
+         virtuals={**NSG_FIND, NSG_SESSION_SLOTS + 0x08: (2, {}, {"returns": nsg_new_player})},
+         virtual_effects=NSG_FIND_EFFECTS),
+    Spec("DirectX_CGameNetSession_MatchSession", 0x005bc580, "stdcall",
+         [one_of(WORLD_BASE + 0x400), anything, one_of(0, 1, 1, 2, 3, 0x80000001), one_of(WORLD_BASE)],
+         presets=nsg_match_world),
+]
+
+
+# -- b2-part2: WinINet's status callback thunk 0x618a30 (win32_internet.cpp):
+# the context at world 0 with the fake vtable (slot 1 recorded) or the real
+# CInternetHandle vtable 0x65d994 (OnStatusCallback stores the status).
+SPECS += [
+    Spec("Win32_CInternetHandle_StatusCallbackThunk", 0x00618a30, "stdcall",
+         [anything, one_of(WORLD_BASE), anything, anything, anything],
+         presets=lambda rng, pool, args: [(0, rng.choice((FAKE_VTABLE, 0x0065d994)), 4)],
+         virtuals={0x04: 3}),
+]
+
+
+# -- b2-part2: the flush manipulator 0x406410 (console_thread_small.cpp): a
+# tail jump to MSVCIRT's ostream::flush 0x61c6db (platform, probed with ECX).
+SPECS += [
+    Spec("ostream_Flush", 0x00406410, "cdecl", [anything], max_cases=50,
+         callees={0x0061c6db: (0, "thiscall", "probe")}),
+]

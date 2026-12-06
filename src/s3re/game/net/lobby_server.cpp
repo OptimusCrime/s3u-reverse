@@ -18,12 +18,21 @@
 //   memcmp of the shorter length, then the lengths; a missing text of `o`
 //   reads as ""). AL is the result; the upper bytes of EAX are leftovers
 //   of the comparisons (callers test AL).
+// ~CLobbyServer (0x005c5a70; b2-part2, a start Ghidra missed; only the
+//   unwind funclet 0x647692 of GetLobbyServer's local reaches it): second,
+//   then first: each erase(0, npos) (split a shared buffer, memmove,
+//   _Grow(0, 0) and _Eos) and _Tidy(true) inlined. EAX = 0. EH map
+//   0x6837b8: while second is erased (state 1) an exception frees second's
+//   buffer (_Tidy_free 0x401d20) and destroys first (~string 0x401b60);
+//   while first is erased (state 2) it frees first's buffer.
 
 #include "game/framework/framework_layout.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+
+#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -44,6 +53,7 @@ void* __fastcall LobbyClient_CLobbyServer_ConstructFrom(void* self, void* edx, c
                                                         const String* second);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(void* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(void* self, void* edx, const void* other);
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(void* self, void* edx);
 
 namespace {
 
@@ -124,6 +134,41 @@ std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(void* self, void* /*edx*/
         return 0;
     }
     return CompareStrings(mine->first, theirs->first) < 0 ? 1 : 0;
+}
+
+namespace {
+
+// The inlined `erase(0, npos)` and `_Tidy(true)` of a member going away.
+void EraseAndFree(String* s) {
+    msvc6::detail::Erase(s, 0, msvc6::detail::Npos());
+    msvc6::String_Tidy(s, nullptr, 1);
+}
+
+}  // namespace
+
+S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, LobbyServerGetFn, Original_LobbyClient_CLobbyServer_Destroy,
+          LobbyClient_CLobbyServer_Destroy);
+
+// Purpose: destructor of a lobby server record (GetLobbyServer's local, when
+// an exception unwinds it).
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Destroy(void* self, void* /*edx*/) {
+    CLobbyServer* const server = AsServer(self);
+    __try {
+        EraseAndFree(&server->second);
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::String_TidyFree(&server->second, nullptr);
+            msvc6::String_Destroy(&server->first, nullptr);
+        }
+    }
+    __try {
+        EraseAndFree(&server->first);
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::String_TidyFree(&server->first, nullptr);
+        }
+    }
+    return 0;
 }
 
 // ---------------------------------------------------------------------------
@@ -302,6 +347,67 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
     }
 }
 
+// The destructor (b2-part2): a record of two random strings on each side
+// (own blocks; shared and frozen counts). Compared: EAX, the record bytes,
+// and for each source block that stays alive (a shared one) its count byte
+// and text; then the leftovers are freed.
+bool CompareDestroy(test::Context& ctx, LobbyServerGetFn ours, int cases) {
+    for (int n = 0; n < cases; ++n) {
+        test::Rng& rng = ctx.rng();
+        const Spec specs[2] = {RandomSpec(rng), RandomSpec(rng)};
+        std::uint8_t a[kBytes], b[kBytes];
+        rng.Fill(a, sizeof(a));
+        std::memcpy(b, a, sizeof(a));
+        auto* const sa = reinterpret_cast<CLobbyServer*>(a + kGuard);
+        auto* const sb = reinterpret_cast<CLobbyServer*>(b + kGuard);
+        sa->first = Build(specs[0]);
+        sa->second = Build(specs[1]);
+        sb->first = Build(specs[0]);
+        sb->second = Build(specs[1]);
+        // The blocks that survive (shared ones keep a count).
+        const auto survivors = [&](CLobbyServer* s) {
+            std::vector<String> kept;
+            for (const Spec* spec : {&specs[0], &specs[1]}) {
+                String* const member = spec == &specs[0] ? &s->first : &s->second;
+                if (member->ptr != nullptr && spec->count != 0 && spec->count != 0xff) {
+                    kept.push_back(*member);
+                }
+            }
+            return kept;
+        };
+        std::vector<String> keptA = survivors(sa);
+        std::vector<String> keptB = survivors(sb);
+        const std::uint32_t eaxA = Original_LobbyClient_CLobbyServer_Destroy(sa, nullptr);
+        const std::uint32_t eaxB = ours(sb, nullptr);
+        bool same = S3RE_EXPECT_EQ(eaxA, eaxB) && S3RE_EXPECT_MEM_EQ(a, b, sizeof(a)) &&
+                    S3RE_EXPECT_EQ(keptA.size(), keptB.size());
+        for (std::size_t k = 0; same && k < keptA.size(); ++k) {
+            same &= S3RE_EXPECT(Contents(keptA[k]) == Contents(keptB[k]));
+        }
+        for (auto* kept : {&keptA, &keptB}) {
+            for (String& s : *kept) {
+                Free(&s);
+            }
+        }
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  destroy case %d", n);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong: destroys the first string first and changes second's allocator
+// byte.
+std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
+    CLobbyServer* const server = AsServer(self);
+    EraseAndFree(&server->first);
+    const std::uint8_t allocator = server->second.allocator;
+    EraseAndFree(&server->second);
+    server->second.allocator = static_cast<std::uint8_t>(allocator + 1);
+    return 0;
+}
+
 // Wrong: compares the first strings first.
 std::uint32_t __fastcall WrongLess(void* self, void* /*edx*/, const void* other) {
     const CLobbyServer* const mine = AsServer(self);
@@ -320,6 +426,7 @@ S3RE_TEST(LobbyServer_MatchOriginal) {
             {&LobbyClient_CLobbyServer_Construct, &LobbyClient_CLobbyServer_ConstructFrom,
              &LobbyClient_CLobbyServer_GetSecond, &LobbyClient_CLobbyServer_Less},
             20000);
+    CompareDestroy(ctx, &LobbyClient_CLobbyServer_Destroy, 3000);
 }
 
 S3RE_TEST(LobbyServer_ComparisonDetectsWrongImplementation) {
@@ -329,6 +436,9 @@ S3RE_TEST(LobbyServer_ComparisonDetectsWrongImplementation) {
              &LobbyClient_CLobbyServer_GetSecond, &WrongLess},
             2000);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    CompareDestroy(probe2, &WrongDestroy, 300);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::game

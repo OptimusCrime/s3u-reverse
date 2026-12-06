@@ -1961,4 +1961,6 @@ inline constexpr GameText kWhispered{0x69a558};  // " [whispered]: " (CLobbyDial
 inline constexpr GameText kChatHelp{0x69a2e8};  // "/help" (CLobbyDialog::OnChatCommandButton)
 inline constexpr GameText kChatWhisper{0x69a250};  // "/whisper " (CLobbyDialog::OnChatCommandButton)
 inline constexpr GameText kChatIgnore{0x69a2e0};  // "/ignore" (CLobbyDialog::OnChatCommandButton)
+inline constexpr GameText kNetFoundSession{0x79f1b8};  // "NET: Found session" (b2-part2: the EnumSessions callback 0x5bc580)
+inline constexpr GameText kPaintlibEndOfFile{0x73355c};  // "End of file reached while decoding.\n" (b2-part2: the PNG read callback 0x5a4610)
 }  // namespace s3re::game::texts

@@ -4070,3 +4070,16 @@ SPECS += [
          callees={0x00411980: (0, "thiscall", "probe")}, eax_mask=0,  # EAX not used (0x5c464f)
          virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: udp_find_effect}),
 ]
+
+
+# -- b2-part2: ~CLobbyServer 0x5c5a70 (a start Ghidra missed; lobby_server.cpp)
+# on the record's two strings (shared, frozen, own or no buffers). Dead:
+# the _Eos after each erase (0x5c5b15, 0x5c5bc0: erase(0, npos) leaves
+# length 0, so _Grow(0, 0) returns false) and the count decrement of each
+# final _Tidy (0x5c5b35, 0x5c5bdd: erase split a shared buffer first, so
+# the count is 0 or frozen there).
+SPECS += [
+    Spec("LobbyClient_CLobbyServer_Destroy", 0x005c5a70, "thiscall", [], presets=LOBBY_SERVER_STRINGS,
+         globals=null_string_count, new_fails=0.1,
+         exempt_blocks=(0x005c5b15, 0x005c5b35, 0x005c5bc0, 0x005c5bdd)),
+]

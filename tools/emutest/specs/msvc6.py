@@ -12490,3 +12490,26 @@ SPECS += [
     Spec("String_EqualsText", 0x00444710, "fastcall", [one_of(WORLD_BASE + STRING_SELF), text_or_null],
          presets=string_world, exempt_blocks=STRING_EQUALS_TEXT_OTHER),
 ]
+
+
+# -- b2-part2: the AI vectors' element destructor 0x596540 (a start Ghidra
+# missed; msvc6/eh_vector_elements.cpp): begin null or a world block.
+SPECS += [
+    Spec("AiPairVector_Destroy", 0x00596540, "thiscall", [], max_cases=50,
+         presets=lambda rng, pool, args: [(4, rng.choice((0, WORLD_BASE + SCRATCH, rng.getrandbits(32))), 4)]),
+]
+
+
+# -- b2-part2: the out-of-line ~wstring 0x409a50 (a start Ghidra missed;
+# msvc6/wstring.cpp), on WString_Tidy's world.
+SPECS += [
+    Spec("WString_Destroy", 0x00409a50, "thiscall", [], presets=wstring_world, eax_mask=0),
+]
+
+
+# -- b2-part2: the atexit destructor stub 0x60e480 of the static
+# CStructuredException 0x7e8e30 (msvc6/static_stub_others.cpp): `mov ecx,
+# 0x7e8e30; jmp ~CStructuredException 0x60e490` (probed with ECX).
+SPECS += [
+    Spec("StaticDtor_7e8e30", 0x0060e480, "stdcall", [], max_cases=3, callees={0x0060e490: (0, "thiscall", "probe")}),
+]

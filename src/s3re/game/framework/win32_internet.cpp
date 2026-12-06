@@ -41,6 +41,11 @@
 //     callback call's result.
 //   OnStatusCallback 0x618a20 (status, info, length) ret 0xc: lastStatus =
 //     status. EAX = status.
+//   StatusCallbackThunk 0x618a30 (b2-part2, a start Ghidra missed): the
+//     INTERNET_STATUS_CALLBACK registered by Attach, stdcall (h, context,
+//     status, info, length) ret 0x14: context is the CInternetHandle (the
+//     context InternetConnectA / FtpGetFileA got); calls its slot 1
+//     (status, info, length). EAX: the slot's.
 //
 // Win32::CInternetConnection (vtable 0x65d9a0):
 //   CInternetConnection() 0x618a50: CInternetHandle(0, true), vtable.
@@ -427,6 +432,22 @@ S3RE_HOOK(0x006187e0, Win32_CInternetHandle_Attach, AttachFn, Original_Win32_CIn
           Win32_CInternetHandle_Attach);
 S3RE_HOOK(0x00618a20, Win32_CInternetHandle_OnStatusCallback, StatusCallbackFn,
           Original_Win32_CInternetHandle_OnStatusCallback, Win32_CInternetHandle_OnStatusCallback);
+
+// Purpose: WinINet's status callback for the framework's internet handles:
+// passes each status report on to the handle it belongs to (slot 1,
+// OnStatusCallback).
+std::uint32_t __stdcall Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
+                                                                  std::uint32_t info, std::uint32_t length) {
+    constexpr int kSlotOnStatusCallback = 1;
+    const auto* vtable = *static_cast<const std::uintptr_t* const*>(context);
+    return reinterpret_cast<StatusCallbackFn>(vtable[kSlotOnStatusCallback])(context, nullptr, status, info, length);
+}
+
+using StatusThunkFn = std::uint32_t(__stdcall*)(void* handle, void* context, std::uint32_t status, std::uint32_t info,
+                                                std::uint32_t length);
+
+S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
+          Original_Win32_CInternetHandle_StatusCallbackThunk, Win32_CInternetHandle_StatusCallbackThunk);
 
 // ---------------------------------------------------------------------------
 // Win32::CInternetConnection and Win32::CFTPSession
@@ -975,6 +996,81 @@ std::uint32_t __fastcall WrongOnStatus(void* self, void*, std::uint32_t, std::ui
 }
 
 }  // namespace
+
+// The status-callback thunk (b2-part2): the context is a 0x10-byte object
+// with either the real CInternetHandle vtable (slot 1 OnStatusCallback
+// stores the status at +0xc) or a fake one whose slot 1 records ECX and
+// its arguments and returns a random value. Compared: EAX, the object and
+// the recorded calls.
+namespace {
+
+struct ThunkCall {
+    std::uint32_t self, status, info, length;
+    bool operator==(const ThunkCall&) const = default;
+};
+std::vector<ThunkCall>* g_thunkCalls = nullptr;
+std::uint32_t g_thunkResult = 0;
+
+std::uint32_t __fastcall RecordingOnStatus(void* self, void*, std::uint32_t status, std::uint32_t info,
+                                           std::uint32_t length) {
+    g_thunkCalls->push_back({reinterpret_cast<std::uint32_t>(self), status, info, length});
+    return g_thunkResult;
+}
+
+const std::uintptr_t kRecordingVtable[2] = {0, reinterpret_cast<std::uintptr_t>(&RecordingOnStatus)};
+
+bool CompareThunk(test::Context& ctx, StatusThunkFn ours, int cases) {
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        alignas(4) std::uint8_t initial[0x10];
+        rng.Fill(initial, sizeof(initial));
+        const std::uintptr_t vtable = rng.Chance(1, 2) ? game::vtables::kCInternetHandle
+                                                        : reinterpret_cast<std::uintptr_t>(kRecordingVtable);
+        std::memcpy(initial, &vtable, 4);
+        const std::uint32_t args[4] = {rng.Next32(), rng.Next32(), rng.Next32(), rng.Next32()};
+        g_thunkResult = rng.Next32();
+        alignas(4) std::uint8_t a[0x10];
+        alignas(4) std::uint8_t b[0x10];
+        std::vector<ThunkCall> callsA;
+        std::vector<ThunkCall> callsB;
+        // Both on the same object (the recorded ECX is its address).
+        alignas(4) static std::uint8_t object[0x10];
+        std::memcpy(object, initial, sizeof(object));
+        g_thunkCalls = &callsA;
+        const std::uint32_t eaxA = Original_Win32_CInternetHandle_StatusCallbackThunk(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], args[2], args[3]);
+        std::memcpy(a, object, sizeof(a));
+        std::memcpy(object, initial, sizeof(object));
+        g_thunkCalls = &callsB;
+        const std::uint32_t eaxB =
+            ours(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], args[2], args[3]);
+        std::memcpy(b, object, sizeof(b));
+        g_thunkCalls = nullptr;
+        if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a)) || !S3RE_EXPECT(callsA == callsB)) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong: passes info and length swapped.
+std::uint32_t __stdcall WrongThunk(void* handle, void* context, std::uint32_t status, std::uint32_t info,
+                                   std::uint32_t length) {
+    return Win32_CInternetHandle_StatusCallbackThunk(handle, context, status, length, info);
+}
+
+}  // namespace
+
+S3RE_TEST(Win32InternetStatusThunk_MatchOriginal) {
+    CompareThunk(ctx, &Win32_CInternetHandle_StatusCallbackThunk, 2000);
+}
+
+S3RE_TEST(Win32InternetStatusThunk_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareThunk(probe, &WrongThunk, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 S3RE_TEST(Win32Internet_MatchOriginal) {
     g_throws[0] = g_throws[1] = 0;

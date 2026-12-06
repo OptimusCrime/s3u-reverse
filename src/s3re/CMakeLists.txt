@@ -219,6 +219,7 @@ add_library(s3re SHARED
 
     # game/logic/: CLogicThread: Step, game end, victory conditions, UI state in the world
     game/logic/finish_game.cpp
+    game/logic/logic_lobby.cpp
     game/logic/game_end.cpp
     game/logic/game_end_check.cpp
     game/logic/load_save_game.cpp

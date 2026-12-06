@@ -19,6 +19,10 @@
 // ostream_ApplyManipulator (0x004063f0): (manipulator) ret 4 -> this: calls
 //   manipulator(this) (cdecl), the inlined ostream::operator<<(ostream&
 //   (*)(ostream&)) of MSVCIRT. Callers: App_sub_405e50. Was App_sub_4063f0.
+// ostream_Flush (0x00406410; b2-part2, a start Ghidra missed): the flush
+//   manipulator the config reader passes to ApplyManipulator: cdecl
+//   (ostream&), a tail jump to MSVCIRT's ostream::flush (0x61c6db,
+//   thiscall). EAX: flush's (the stream).
 //
 // The state handling (the console thread's subobject at +0x104 receives
 // the thread messages):
@@ -651,6 +655,20 @@ S3RE_HOOK(0x004063f0, ostream_ApplyManipulator, ApplyFn, Original_ostream_ApplyM
           ostream_ApplyManipulator);
 
 namespace {
+constexpr std::uintptr_t kOstreamFlush = 0x0061c6db;  // MSVCIRT ostream::flush (platform)
+using FlushFn = void*(__fastcall*)(void* self, void* edx);
+}  // namespace
+
+// Purpose: The flush manipulator (`stream << flush`): writes out what the
+// stream has buffered.
+void* __cdecl ostream_Flush(void* stream) {
+    return reinterpret_cast<FlushFn>(kOstreamFlush)(stream, nullptr);
+}
+
+using StreamFn = void*(__cdecl*)(void* stream);
+S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_Flush);
+
+namespace {
 
 void* g_manipulated = nullptr;
 std::uint32_t g_manipulations = 0;
@@ -659,6 +677,34 @@ void __cdecl RecordManipulator(void* stream) {
     g_manipulated = stream;
     ++g_manipulations;
 }
+
+// ostream::flush replaced by a recorder for the flush manipulator's test.
+std::vector<void*> g_flushed;
+void* __fastcall RecordFlush(void* self, void*) {
+    g_flushed.push_back(self);
+    return static_cast<std::uint8_t*>(self) + 4;
+}
+
+// Runs the flush manipulator on random stream addresses; true when the
+// original and `candidate` return the same and flush the same streams.
+bool SameFlush(test::Context& ctx, StreamFn candidate, int cases) {
+    test::ScopedJump jump(kOstreamFlush, reinterpret_cast<const void*>(&RecordFlush));
+    for (int i = 0; i < cases; ++i) {
+        void* const stream = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
+        g_flushed.clear();
+        void* const a = Original_ostream_Flush(stream);
+        const std::vector<void*> flushedA = g_flushed;
+        g_flushed.clear();
+        void* const b = candidate(stream);
+        if (a != b || flushedA != g_flushed) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong: returns the stream without flushing it.
+void* __cdecl WrongFlush(void* stream) { return stream; }
 
 std::string RandomText(test::Rng& rng) {
     std::string text(rng.Below(6), 'a');
@@ -719,6 +765,7 @@ S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
     S3RE_EXPECT(Original_ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
     S3RE_EXPECT(ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
     S3RE_EXPECT(g_manipulations == 2 && g_manipulated == stream);
+    S3RE_EXPECT(SameFlush(ctx, &ostream_Flush, 200));
 }
 
 namespace {
@@ -1067,6 +1114,7 @@ S3RE_TEST(ConsoleThreadState_ComparisonDetectsWrongImplementation) {
 
 S3RE_TEST(ConsoleThreadSmall_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CountEqualsDifferences(ctx, &WrongEquals, 3000) > 0);
+    S3RE_EXPECT(!SameFlush(ctx, &WrongFlush, 20));
 }
 
 }  // namespace s3re::game

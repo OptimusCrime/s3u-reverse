@@ -6,6 +6,11 @@
 // message as the format, as in the original), fclose 0x621459), then
 // throws CTextException(code, message) (constructor 0x5a4230, throw info
 // 0x680e88). Its caller is the PNG error callback 0x5a4970 (code 2).
+//
+// The PNG error callback (0x005a4970; b2-part2, a start Ghidra missed):
+// cdecl (png_ptr, message), libpng's error function of CPNGDecoder::DoDecode
+// (png_create_read_struct's error_fn): raiseError(2, message). Never
+// returns.
 
 #include "game/globals.h"
 #include "game/texts.h"
@@ -79,6 +84,21 @@ void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
 
 S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);
 
+namespace {
+constexpr std::int32_t kPngErrorCode = 2;
+constexpr std::uintptr_t kRaiseError = 0x005a4c40;  // CPicDecoder::raiseError (ours)
+}  // namespace
+
+using PngErrorFn = void(__cdecl*)(void* png, const char* message);
+
+// Purpose: libpng's error function for the PNG decoder: reports a broken
+// PNG (e.g. the lobby's banner) as a PaintLib exception.
+void __cdecl CPNGDecoder_PngError(void*, const char* message) {
+    reinterpret_cast<RaiseErrorFn>(kRaiseError)(kPngErrorCode, message);
+}
+
+S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_PngError, CPNGDecoder_PngError);
+
 // Tests: random codes and texts (up to 200 characters, with '%' signs that
 // the trace's fprintf reads as conversions: only "%%"), trace level below or
 // at / above 0, trace file null or a temporary file (removed afterwards).
@@ -145,7 +165,7 @@ std::vector<char> ReadAll(const char* path) {
     return data;
 }
 
-bool CompareRaise(test::Context& ctx, RaiseErrorFn ours, int cases) {
+bool CompareRaise(test::Context& ctx, RaiseErrorFn original, RaiseErrorFn ours, int cases) {
     char directory[MAX_PATH];
     GetTempPathA(MAX_PATH, directory);
     char path[MAX_PATH];
@@ -176,7 +196,7 @@ bool CompareRaise(test::Context& ctx, RaiseErrorFn ours, int cases) {
         RaiseResult a;
         RaiseResult b;
         DeleteFileA(path);
-        same &= S3RE_EXPECT(Raise(Original_CPicDecoder_raiseError, code, text, &a));
+        same &= S3RE_EXPECT(Raise(original, code, text, &a));
         a.trace = ReadAll(path);
         DeleteFileA(path);
         same &= S3RE_EXPECT(Raise(ours, code, text, &b));
@@ -207,16 +227,29 @@ void __cdecl WrongRaiseError(std::int32_t code, const char* text) {
     CxxThrowException(&exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
 }
 
+// The PNG error callback through CompareRaise (its code argument unused:
+// the callback always raises code 2).
+void __cdecl OriginalPngErrorAdapter(std::int32_t, const char* text) { Original_CPNGDecoder_PngError(nullptr, text); }
+void __cdecl OurPngErrorAdapter(std::int32_t, const char* text) { CPNGDecoder_PngError(nullptr, text); }
+// Wrong: raises code 1.
+void __cdecl WrongPngErrorAdapter(std::int32_t, const char* text) {
+    reinterpret_cast<RaiseErrorFn>(kRaiseError)(1, text);
+}
+
 }  // namespace
 
 S3RE_TEST(PaintlibRaiseError_MatchOriginal) {
-    CompareRaise(ctx, &CPicDecoder_raiseError, 300);
+    CompareRaise(ctx, Original_CPicDecoder_raiseError, &CPicDecoder_raiseError, 300);
+    CompareRaise(ctx, &OriginalPngErrorAdapter, &OurPngErrorAdapter, 100);
 }
 
 S3RE_TEST(PaintlibRaiseError_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRaise(probe, &WrongRaiseError, 100);
+    CompareRaise(probe, Original_CPicDecoder_raiseError, &WrongRaiseError, 100);
     S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    CompareRaise(probe2, &OriginalPngErrorAdapter, &WrongPngErrorAdapter, 50);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::thirdparty

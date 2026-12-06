@@ -3543,3 +3543,35 @@ SPECS += [
                                           (0x24, 0 if rng.random() < 0.7 else rng.getrandbits(32), 4)],
          virtuals={0x00: 2}, virtual_effects={0x00: ceq_wait_effect}),
 ]
+
+
+# CLogicThread_CheckLobbyConnections (logic_lobby.cpp, b2-part2): the
+# thread's 20 lobby flags (+0x235) mostly 0, sometimes 1 or random; the
+# ladder byte (g_gameSettings +0x2a) set or not; the text a format with a
+# "%%" (sprintf runs); NarrowToWideString modelled and ShowMessage
+# recorded as in the Step spec.
+LOBBY_FORMAT = LOGIC_THREAD + 0xa40
+
+
+def lobby_check_thread(rng, pool, args):
+    fields = [(LOGIC_THREAD + 0x235 + p, 0 if rng.random() < 0.95 else rng.choice([1, 1, rng.randrange(256)]), 1)
+              for p in range(20)]
+    fields.append((0x2d2d4, rng.randrange(20), 4))
+    text = rng.choice([b"Ladder lost 100%% here\0", b"\0", b"x\0", b"All players lost the lobby.\0"])
+    fields += [(LOBBY_FORMAT + i, c, 1) for i, c in enumerate(text)]
+    return fields
+
+
+# Dead: the string's buffer is shared only while the temporaries live, so
+# the first temporary's free finds it still used by the string (0x5412e8),
+# the erase finds it unshared (_Split 0x541358/0x54135d), erases everything
+# (_Grow(0, false) false: 0x5413b8) and the final free never decrements a
+# count (0x5413d6/0x5413da).
+SPECS += [
+    Spec("CLogicThread_CheckLobbyConnections", 0x005411b0, "logicthread", [], eax_mask=0,
+         presets=lobby_check_thread, exempt_blocks=(0x005412e8, 0x00541358, 0x0054135d, 0x005413b8, 0x005413d6,
+                                                    0x005413da), globals=lambda rng, pool, args: [(0x7a7a42, rng.choice([0, 1, 1, 1]), 1)],
+         callees={0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + LOBBY_FORMAT),  # CGraphicsData::TextAddress
+                  0x0060b840: (0, "cdecl", "probe", step_widen),                    # NarrowToWideString
+                  0x0051e440: (5, "thiscall", "probe", None, step_show_record)}),   # ShowMessage
+]
