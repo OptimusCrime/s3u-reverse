@@ -400,7 +400,7 @@ std::string RandomCreditsText(test::Rng& rng) {
 void CompareLoading(test::Context& ctx, FileDataConstructFn fileData, LoadFn load, int cases) {
     char folder[MAX_PATH];
     GetTempPathA(sizeof(folder), folder);
-    const std::string path = std::string(folder) + "s3re_credits_test.txt";
+    const std::string path = std::string(folder) + "s3re_credits_test_" + std::to_string(GetCurrentProcessId()) + ".txt";
     HDC dc = CreateCompatibleDC(nullptr);
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();

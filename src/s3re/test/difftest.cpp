@@ -261,8 +261,22 @@ bool MatchesFilter(const char* name, const char* filter) {
 }
 
 int RunAll() {
-    char filter[256] = {};
-    GetEnvironmentVariableA("S3RE_TEST_FILTER", filter, sizeof(filter));
+    // The filter can be long (many '|' parts). In S3.EXE's process
+    // GetEnvironmentVariableA returns nothing for values of more than about
+    // 256 characters even with a large enough buffer (probably the
+    // compatibility layer the game runs under), which ran every test
+    // (round 20); the wide version reads them whole.
+    std::string filterText;
+    const DWORD needed = GetEnvironmentVariableW(L"S3RE_TEST_FILTER", nullptr, 0);
+    if (needed > 0) {
+        std::wstring wide(needed, 0);
+        const DWORD length = GetEnvironmentVariableW(L"S3RE_TEST_FILTER", wide.data(), needed);
+        wide.resize(length < needed ? length : 0);
+        for (const wchar_t c : wide) {  // test names are ASCII
+            filterText += static_cast<char>(c);
+        }
+    }
+    const char* filter = filterText.c_str();
     const std::uint64_t baseSeed = BaseSeed();
 
     S3RE_LOG("[test] running tests (filter \"%s\", seed %llu)", filter, baseSeed);

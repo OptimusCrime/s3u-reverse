@@ -99,7 +99,7 @@ public:
     TempGameFolder() {
         char buffer[MAX_PATH] = {};
         GetTempPathA(MAX_PATH, buffer);
-        folder_ = std::string(buffer) + "s3re-savegame-test\\";
+        folder_ = std::string(buffer) + "s3re-savegame-test-" + std::to_string(GetCurrentProcessId()) + "\\";
         CreateDirectoryA(folder_.c_str(), nullptr);
         std::memcpy(&saved_, &g_gameFolder.get(), sizeof(saved_));
         msvc6::String_FromChars(&g_gameFolder.get(), nullptr, folder_.c_str(),

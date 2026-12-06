@@ -275,7 +275,7 @@ public:
     SlotFolder() {
         char buffer[MAX_PATH] = {};
         GetTempPathA(MAX_PATH, buffer);
-        folder_ = std::string(buffer) + "s3re-slotinfo-test\\";
+        folder_ = std::string(buffer) + "s3re-slotinfo-test-" + std::to_string(GetCurrentProcessId()) + "\\";
         CreateDirectoryA(folder_.c_str(), nullptr);
         CreateDirectoryA((folder_ + "Save").c_str(), nullptr);
         std::memcpy(&saved_, &g_gameFolder.get(), sizeof(saved_));
