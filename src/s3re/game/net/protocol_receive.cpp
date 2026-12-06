@@ -470,7 +470,7 @@ constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~str
 constexpr std::uint32_t kBlockBytes = 0x24;          // sizeof (Lobby::CLMMessageBlock)
 constexpr std::uint32_t kMessagesCapacity = 10;      // vMsgs' inlined constructor
 constexpr std::uint32_t kMessagesGrow = 5;
-constexpr std::int32_t kStateOpen = 1;               // CPlayerProtocol::GetState(): not closed on errors
+constexpr std::int32_t kStateOpening = 1;            // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::uint32_t kWithPort = 1;
 constexpr std::uint32_t kDeleteFlag = 1;             // scalar deleting destructor: free the block
 
@@ -523,10 +523,10 @@ std::uint32_t PlayerState(void* self, std::uint32_t key) {
     return reinterpret_cast<Fn0>(kGetState)(GetPlayer(self, key), nullptr);
 }
 
-// 0x607862..0x60788c / 0x6078e9..0x607907: unless the player's state is 1,
+// 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
 // its protocol is closed.
-void CloseUnlessOpen(void* self, std::uint32_t key) {
-    if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpen) {
+void CloseUnlessOpening(void* self, std::uint32_t key) {
+    if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
         reinterpret_cast<Fn0>(kSetClosed)(GetPlayer(self, key), nullptr);
     }
 }
@@ -577,7 +577,7 @@ void OnDataError(ReceiveFrame* f) {
         GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
     if (HasPlayer(f->self, f->key)) {
-        CloseUnlessOpen(f->self, f->key);
+        CloseUnlessOpening(f->self, f->key);
     }
 }
 
@@ -590,7 +590,7 @@ void OnSyncError(ReceiveFrame* f) {
         reinterpret_cast<Fn2>(kHoldBackFrom)(GetPlayer(f->self, f->key), nullptr, Word(f->block), f->index);
         return;
     }
-    CloseUnlessOpen(f->self, f->key);
+    CloseUnlessOpening(f->self, f->key);
 }
 
 // One pass of the loop: the try block and its catches; true when a

@@ -398,7 +398,7 @@ int CompareRegistry(test::Context& ctx, ConfigFn original, ConfigFn candidate, i
         start.bytes.resize(sizeof(GameConfig));
         ctx.rng().Fill(start.bytes.data(), start.bytes.size());
         start.bytes[offsetof(GameConfig, serial_unencoded)] = static_cast<std::uint8_t>(ctx.rng().Below(3));
-        start.bytes[offsetof(GameConfig, byte150)] = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : 1);
+        start.bytes[offsetof(GameConfig, has_mission_cd)] = static_cast<std::uint8_t>(ctx.rng().Chance(1, 2) ? 0 : 1);
         if (ctx.rng().Chance(1, 4)) {
             start.bytes[offsetof(GameConfig, campaign_ids_changed)] = 0;
         }

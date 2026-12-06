@@ -31,7 +31,7 @@
 //     +0x189 ? 0x90170 : 0x90171, -1) into a local string (two different
 //     inlinings of string(string(chars))), SetText 0x41b810, destroyed;
 //   the background (+0xb4): GuiImagePointer 0x20006 when GameConfig::
-//     Dword28 0x4120a0 is 0; with RandomRaceAmazons 0x413bd0 0x300002 /
+//     Dword28 0x4120a0 is 0; with HasAmazons 0x413bd0 0x300002 /
 //     0x300003 (by Dword28) and SetGfxFile 0x41acb0(0x300000) on the 13
 //     buttons; with GfxGroup61 0x413be0 0x3d0001 / 0x3d0002 and
 //     SetGfxFile(0x3d0000); SetStyle 0x41b960(10) on the 13 buttons;
@@ -40,11 +40,11 @@
 //     -> +0x938, +0x568 and +0x5fc -> +0x8d8, +0x15c, +0x1f0 and +0x284 ->
 //     +0x8a8, +0x724 -> +0x950; +0x7fc = 22 (the +0x7b8 button's result);
 //     +0x768 = 1 (the +0x724 button's result);
-//   with RandomRaceAmazons and not Byte150 0x413bc0: SetImages 0x41acc0
+//   with HasAmazons and not HasMissionCD 0x413bc0: SetImages 0x41acc0
 //     (0x300000, 1, 1, -1) on +0x1f0;
 //   AddChild 0x416f10 on the group part (+0x38): the elements of +0xc8,
-//     +0x15c; ShowChild 0x417090(Byte150 || RandomRaceAmazons, element of
-//     +0x1f0); with RandomRaceAmazons +0x284; with Byte15A 0x414020 +0x5fc;
+//     +0x15c; ShowChild 0x417090(HasMissionCD || HasAmazons, element of
+//     +0x1f0); with HasAmazons +0x284; with Byte15A 0x414020 +0x5fc;
 //     then +0x3ac, +0x440, +0x4d4, +0x7b8, +0x568, +0x690, +0x724, +0x318
 //     and the static text itself; SetCancelButton 0x427930(+0x724);
 //   the version: sprintf 0x61f27e("Version %i.%2i", g_versionNumber / 100,
@@ -108,8 +108,8 @@ constexpr std::uintptr_t kShowChild = 0x00417090;            // CScreenGroup::Sh
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;      // CDialog::SetCancelButton
 constexpr std::uintptr_t kConfigByte189 = 0x00414030;        // GetMemberByte189 (on g_config)
 constexpr std::uintptr_t kConfigDword28 = 0x004120a0;        // GameConfig::Dword28
-constexpr std::uintptr_t kConfigByte150 = 0x00413bc0;        // GameConfig::Byte150
-constexpr std::uintptr_t kRandomRaceAmazons = 0x00413bd0;    // GameConfig::RandomRaceAmazons
+constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;        // GameConfig::HasMissionCD
+constexpr std::uintptr_t kHasAmazons = 0x00413bd0;    // GameConfig::HasAmazons
 constexpr std::uintptr_t kGfxGroup61 = 0x00413be0;           // GameConfig::GfxGroup61
 constexpr std::uintptr_t kConfigByte15A = 0x00414020;        // GameConfig::Byte15A
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string
@@ -428,7 +428,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         if (Config(kConfigDword28) == 0) {
             Field(self, kBackground) = Image(self, kPlainBackground);
         }
-        if (ConfigFlag(kRandomRaceAmazons)) {
+        if (ConfigFlag(kHasAmazons)) {
             Field(self, kBackground) =
                 Image(self, Config(kConfigDword28) == 0 ? kAmazonBackground : kAmazonBackground2);
             for (const std::size_t b : kButtons) {
@@ -465,7 +465,7 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         functor(kQuitButton, 0x950);
         Field(self, kQuitButton + 0x44) = 1;  // the quit button's result
 
-        if (ConfigFlag(kRandomRaceAmazons) && !ConfigFlag(kConfigByte150)) {
+        if (ConfigFlag(kHasAmazons) && !ConfigFlag(kHasMissionCD)) {
             CallThis(kSetImages, self + kButton1f0, kAmazonGfx, 1, 1, kAnyVariant);
         }
 
@@ -474,9 +474,9 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         CallThis(kAddChild, group, ElementOf(self, kTutorialButton));
         CallThis(kAddChild, group, ElementOf(self, kButton15c));
         const std::uintptr_t element1f0 = ElementOf(self, kButton1f0);
-        const bool show1f0 = ConfigFlag(kConfigByte150) || ConfigFlag(kRandomRaceAmazons);
+        const bool show1f0 = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
         CallThis(kShowChild, group, show1f0 ? 1u : 0u, element1f0);
-        if (ConfigFlag(kRandomRaceAmazons)) {
+        if (ConfigFlag(kHasAmazons)) {
             CallThis(kAddChild, group, ElementOf(self, kButton284));
         }
         if (ConfigFlag(kConfigByte15A)) {
@@ -591,8 +591,8 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
         .This<kSetCancelButton, 1>()
         .This<kConfigByte189, 0>()
         .This<kConfigDword28, 0>()
-        .This<kConfigByte150, 0>()
-        .This<kRandomRaceAmazons, 0>()
+        .This<kHasMissionCD, 0>()
+        .This<kHasAmazons, 0>()
         .This<kGfxGroup61, 0>()
         .This<kConfigByte15A, 0>()
         .Custom(kDialogConstruct, reinterpret_cast<const void*>(&DialogStub))
@@ -605,8 +605,8 @@ void Compare(test::Context& ctx, MainMenuConstructFn ours, int cases) {
         case kTextAddress: *eax = (*eax % 4) == 0 ? 0 : scene::SceneAt(kOptionText); break;
         case kConfigDword28: *eax = (*eax % 3) == 0 ? *eax : 0; break;
         case kConfigByte189:
-        case kConfigByte150:
-        case kRandomRaceAmazons:
+        case kHasMissionCD:
+        case kHasAmazons:
         case kGfxGroup61:
         case kConfigByte15A: *eax = (*eax % 2) == 0 ? *eax & ~0xffu : *eax | 1; break;
         default: break;

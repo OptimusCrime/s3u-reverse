@@ -168,7 +168,7 @@ void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t 
     // (0x40eeef).
     S3RE_LOG("game settings: random race includes Amazons=%u (config byte %u)",
              static_cast<unsigned>(g_gameSettings->randomRaceAmazons),
-             static_cast<unsigned>(g_config->random_race_amazons));
+             static_cast<unsigned>(g_config->has_amazons));
     g_lastSeed = static_cast<long>(seed & 0xFFFF);
     if (hooks::OriginalMode()) {
         Original_CGameData_SeedRandom(world, edx, seed);

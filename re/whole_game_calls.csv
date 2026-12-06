@@ -5940,20 +5940,20 @@ address,name,source,ticks,calls,commit,date,note
 0x00413ba0,GameConfig::SetLobbyPair148,save:slot 1.sav,2000,0,4eddc72,2026-12-06,
 0x00413ba0,GameConfig::SetLobbyPair148,save:slot 2.sav,2000,0,4eddc72,2026-12-06,
 0x00413ba0,GameConfig::SetLobbyPair148,save:slot 3.sav,2000,0,4eddc72,2026-12-06,
-0x00413bc0,GameConfig::Byte150,"random:384,0 seed 1234",2000,4,4eddc72,2026-12-06,
-0x00413bc0,GameConfig::Byte150,"random:448,3 seed 1234",2000,4,4eddc72,2026-12-06,
-0x00413bc0,GameConfig::Byte150,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
-0x00413bc0,GameConfig::Byte150,replay:scripted-seed127,3000,4,4eddc72,2026-12-06,seed 1234
-0x00413bc0,GameConfig::Byte150,save:slot 1.sav,2000,4,4eddc72,2026-12-06,
-0x00413bc0,GameConfig::Byte150,save:slot 2.sav,2000,4,4eddc72,2026-12-06,
-0x00413bc0,GameConfig::Byte150,save:slot 3.sav,2000,4,4eddc72,2026-12-06,
-0x00413bd0,GameConfig::RandomRaceAmazons,"random:384,0 seed 1234",2000,5,4eddc72,2026-12-06,
-0x00413bd0,GameConfig::RandomRaceAmazons,"random:448,3 seed 1234",2000,5,4eddc72,2026-12-06,
-0x00413bd0,GameConfig::RandomRaceAmazons,replay:random768-seed4321-input7,1500,5,4eddc72,2026-12-06,seed 4321
-0x00413bd0,GameConfig::RandomRaceAmazons,replay:scripted-seed127,3000,5,4eddc72,2026-12-06,seed 1234
-0x00413bd0,GameConfig::RandomRaceAmazons,save:slot 1.sav,2000,5,4eddc72,2026-12-06,
-0x00413bd0,GameConfig::RandomRaceAmazons,save:slot 2.sav,2000,5,4eddc72,2026-12-06,
-0x00413bd0,GameConfig::RandomRaceAmazons,save:slot 3.sav,2000,5,4eddc72,2026-12-06,
+0x00413bc0,GameConfig::HasMissionCD,"random:384,0 seed 1234",2000,4,4eddc72,2026-12-06,
+0x00413bc0,GameConfig::HasMissionCD,"random:448,3 seed 1234",2000,4,4eddc72,2026-12-06,
+0x00413bc0,GameConfig::HasMissionCD,replay:random768-seed4321-input7,1500,4,4eddc72,2026-12-06,seed 4321
+0x00413bc0,GameConfig::HasMissionCD,replay:scripted-seed127,3000,4,4eddc72,2026-12-06,seed 1234
+0x00413bc0,GameConfig::HasMissionCD,save:slot 1.sav,2000,4,4eddc72,2026-12-06,
+0x00413bc0,GameConfig::HasMissionCD,save:slot 2.sav,2000,4,4eddc72,2026-12-06,
+0x00413bc0,GameConfig::HasMissionCD,save:slot 3.sav,2000,4,4eddc72,2026-12-06,
+0x00413bd0,GameConfig::HasAmazons,"random:384,0 seed 1234",2000,5,4eddc72,2026-12-06,
+0x00413bd0,GameConfig::HasAmazons,"random:448,3 seed 1234",2000,5,4eddc72,2026-12-06,
+0x00413bd0,GameConfig::HasAmazons,replay:random768-seed4321-input7,1500,5,4eddc72,2026-12-06,seed 4321
+0x00413bd0,GameConfig::HasAmazons,replay:scripted-seed127,3000,5,4eddc72,2026-12-06,seed 1234
+0x00413bd0,GameConfig::HasAmazons,save:slot 1.sav,2000,5,4eddc72,2026-12-06,
+0x00413bd0,GameConfig::HasAmazons,save:slot 2.sav,2000,5,4eddc72,2026-12-06,
+0x00413bd0,GameConfig::HasAmazons,save:slot 3.sav,2000,5,4eddc72,2026-12-06,
 0x00413be0,GameConfig::GfxGroup61,"random:384,0 seed 1234",2000,3,4eddc72,2026-12-06,
 0x00413be0,GameConfig::GfxGroup61,"random:448,3 seed 1234",2000,3,4eddc72,2026-12-06,
 0x00413be0,GameConfig::GfxGroup61,replay:random768-seed4321-input7,1500,3,4eddc72,2026-12-06,seed 4321

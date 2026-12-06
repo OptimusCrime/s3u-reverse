@@ -346,8 +346,8 @@ SPECS += [
     Spec("GameConfig_GetLobbyPair148", 0x00413b80, "thiscall",
          [one_of(WORLD_BASE + CONFIG_OUT), one_of(WORLD_BASE + CONFIG_OUT, WORLD_BASE + CONFIG_OUT + 4)]),
     Spec("GameConfig_SetLobbyPair148", 0x00413ba0, "thiscall", [anything, anything]),
-    Spec("GameConfig_Byte150", 0x00413bc0, "thiscall", [], eax_mask=0xFF),
-    Spec("GameConfig_RandomRaceAmazons", 0x00413bd0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasMissionCD", 0x00413bc0, "thiscall", [], eax_mask=0xFF),
+    Spec("GameConfig_HasAmazons", 0x00413bd0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_GfxGroup61", 0x00413be0, "thiscall", [], eax_mask=0xFF),
     Spec("GameConfig_CampaignMissionCD", 0x00413bf0, "thiscall", [config_mission]),
     # The copy goes to a separate string or (rarely) to the config's own.
@@ -4290,7 +4290,7 @@ SPECS += [
 # GameConfig::WriteCampaigns 0x410910 (probed). The id vector +0x16c has FAKE_VTABLE: its sorted
 # find (slot 3) is recorded with the value and index by contents and writes
 # an index, mostly within 0..length. resize 0x429a00, insertAt 0x428d10,
-# Byte150 and SetCampaignId run. The original's value types (ebp-0x48 /
+# HasMissionCD and SetCampaignId run. The original's value types (ebp-0x48 /
 # ebp-0x4c) are uninitialized locals: a missing value leaves stack garbage
 # there, which ours replaces by 0 (known-differences.md), so the spec zeroes
 # those two stack slots before each case (the original's frame: entry ESP

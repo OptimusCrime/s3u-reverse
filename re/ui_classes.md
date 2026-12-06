@@ -445,7 +445,7 @@ section; 0x5b6c20 `mov eax,ecx; ret` returns it, 0x4672d0 returns its address).
 | +0x7c | current CConnectionShortcut (CTCPConnectionShortcut with the host address for TCP/IP) |
 | +0xbc | string |
 | +0xcc | session description (0x50 bytes + string, NetSession::Init 0x5bb040; GUID at +0) |
-| +0x12c / +0x13c / +0x14c | strings: game name / player name (lobby) / player name |
+| +0x12c / +0x13c / +0x14c | strings: game name / player name (logon and session) / session password (was "player name", wip/b1-part3) |
 | +0x15c | online (lobby) flag; +0x15d game already unlinked from the lobby |
 | +0x160 / +0x164 | lobby client / lobby manager (constructor arguments) |
 | +0x168 | LobbyClient::CGroup (the lobby game) |

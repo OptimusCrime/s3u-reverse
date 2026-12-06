@@ -703,7 +703,7 @@ std::uint32_t __fastcall CNetThread_PostStatus(std::uintptr_t self, void*, std::
         words[3] = 0;
     } else {
         const std::uint32_t player = thread->status_player;
-        words[2] = static_cast<std::uint16_t>(thread->status_steps[player]);
+        words[2] = static_cast<std::uint16_t>(thread->average_ping[player]);
         words[3] = static_cast<std::uint16_t>(thread->now - thread->player_times[player]);
     }
     Call3(kMessageQueuePush, thread->from_net_queue, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(copy)),

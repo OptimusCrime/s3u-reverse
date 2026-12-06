@@ -114,16 +114,23 @@ struct GameConfig {
     std::uint8_t byteBC;               // +0xbc the same
     std::uint8_t unk0bd[3];
     msvc6::String paths[6];            // +0xc0..+0x110 the data paths GameConfig::PathString 0x412b00 copies out
-    std::uint32_t dwords120[5];        // +0x120..+0x130 0, 5, -2, 0x1c, 16 from GameConfig::GameConfig 0x40d170
+    std::uint32_t cd_found[5];         // +0x120..+0x130 the CD each kind of check last found (FindCD's `which`):
+                                       //       0, 5, -2, 0x1c, 16 from GameConfig::GameConfig 0x40d170;
+                                       //       CDrawThread::PromptForCD 0x497040 stores the CD found in all
+                                       //       five, the menu thread sets them to -1 (0x493ae6) and combines
+                                       //       them for IsCDPresent 0x497020 (was dwords120)
     msvc6::String font_name;           // +0x134 "MS Sans Serif" (GameConfig::FontName 0x413070 copies it out)
     std::uint32_t font_size;           // +0x144 15 from the constructor; the dialog fonts' base height (Dialog::Init
                                        //       scales them by it; getter GameConfig::FontSize 0x4131a0)
     std::uint32_t banner_ids[2];       // +0x148 registry "BannerId" / "BannerSubId"; the lobby dialog reads and
                                        //       stores them (0x413b80 / 0x413ba0)
-    std::uint8_t byte150;              // +0x150 read by the main menu and the load dialog (0x413bc0)
+    std::uint8_t has_mission_cd;       // +0x150 registry "Mission": the mission CD is installed (getter
+                                       //       GameConfig::HasMissionCD 0x413bc0; was byte150)
     std::uint8_t unk151[3];
     std::uint32_t dword154;            // +0x154 -1 from the constructor
-    std::uint8_t random_race_amazons;  // +0x158 copied to GameSettings +0xcc by 0x431ab0
+    std::uint8_t has_amazons;          // +0x158 registry "Plus": the Amazons add-on is installed (getter
+                                       //       GameConfig::HasAmazons 0x413bd0; copied to GameSettings +0xcc
+                                       //       by 0x431ab0; was random_race_amazons)
     std::uint8_t gfx_group61;          // +0x159 CGraphicsData::Open loads GFX group 61 only when set (getter 0x413be0)
     std::uint8_t byte15a;              // +0x15a (0x414020)
     std::uint8_t unk15b;
@@ -145,8 +152,8 @@ static_assert(offsetof(GameConfig, first_logon) == 0x6c);
 static_assert(offsetof(GameConfig, dwords74) == 0x74);
 static_assert(offsetof(GameConfig, paths) == 0xc0);
 static_assert(offsetof(GameConfig, banner_ids) == 0x148);
-static_assert(offsetof(GameConfig, byte150) == 0x150);
-static_assert(offsetof(GameConfig, random_race_amazons) == 0x158);
+static_assert(offsetof(GameConfig, has_mission_cd) == 0x150);
+static_assert(offsetof(GameConfig, has_amazons) == 0x158);
 static_assert(offsetof(GameConfig, byte15a) == 0x15a);
 static_assert(offsetof(GameConfig, start_map) == 0x15c);
 static_assert(offsetof(GameConfig, unk189) == 0x189);

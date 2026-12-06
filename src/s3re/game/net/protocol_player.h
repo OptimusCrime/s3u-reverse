@@ -39,7 +39,7 @@ struct PlayerState {
     std::uint32_t timer;                 // +0x254
     std::uint32_t cleared258[7];         // +0x258
     std::uint32_t unk274;                // +0x274
-    std::int32_t state;                  // +0x278
+    std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     std::uint8_t unknown27c[4];          // +0x27c
     std::uint32_t blockArg280;           // +0x280 the first argument of the blocks it builds
     std::uint32_t connection;            // +0x284 the object blocks are sent through (slot 0)

@@ -72,7 +72,7 @@
 //   gives (no find on an empty vector): "Campaigns" through insertAt
 //   0x428d10 with the mission, "CampaignsPlus" with mission + 48 through the
 //   same insertAt inlined (resize 0x429a00 for a full vector); +0x188 = 0
-//   after each. The end: when Byte150 (0x413bc0), SetCampaignId(id, 1)
+//   after each. The end: when HasMissionCD (0x413bc0), SetCampaignId(id, 1)
 //   (0x413f20) for ids 0..23. The key destroyed.
 //   The original's `type` variables are uninitialized: a value that is
 //   missing (or whose QueryValue throws) leaves stack garbage there, which
@@ -147,10 +147,10 @@ constexpr std::uint32_t kKeystreamMultiplier = 0xFED42531;
 constexpr std::uint32_t kSerialCopies = 4;               // the stored text holds the serial four times
 constexpr std::uint32_t kRegBinary = 3;                  // REG_BINARY
 constexpr std::int32_t kPlusMissionBase = 48;            // "CampaignsPlus" holds the missions from 48 on
-constexpr std::int32_t kUnlockedMissions = 24;           // with Byte150 set, missions 0..23 count as done
+constexpr std::int32_t kUnlockedMissions = 24;           // with HasMissionCD set, missions 0..23 count as done
 
 constexpr std::uintptr_t kWriteSerial = 0x0040ff70;      // GameConfig::WriteSerial (ours)
-constexpr std::uintptr_t kByte150 = 0x00413bc0;          // GameConfig::Byte150 (verified)
+constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;          // GameConfig::HasMissionCD (verified)
 constexpr std::uintptr_t kSetCampaignId = 0x00413f20;    // GameConfig::SetCampaignId (verified)
 constexpr std::uintptr_t kVectorResize = 0x00429a00;     // watcom::PtrVector::resize (verified)
 constexpr std::uintptr_t kVectorInsertAt = 0x00428d10;   // watcom::PtrVector::insertAt (verified)
@@ -600,8 +600,8 @@ std::uint32_t __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
         }
 
         // 0x4108bc
-        using Byte150Fn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
-        if ((reinterpret_cast<Byte150Fn>(kByte150)(self, nullptr) & 0xFF) != 0) {
+        using HasMissionCDFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
+        if ((reinterpret_cast<HasMissionCDFn>(kHasMissionCD)(self, nullptr) & 0xFF) != 0) {
             using SetIdFn = void(__fastcall*)(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add);
             for (std::int32_t id = 0; id < kUnlockedMissions; ++id) {
                 reinterpret_cast<SetIdFn>(kSetCampaignId)(self, nullptr, id, 1);

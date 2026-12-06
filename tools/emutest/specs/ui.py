@@ -1381,7 +1381,7 @@ LOAD_SAVE_CALLEES = {
     0x004a5f40: (0, "thiscall", "probe"),                         # Close
     0x00610960: (1, "thiscall", "throw"),                         # Win32::ThrowOutOfMemory
     0x00611050: (3, "thiscall", "throw", None, gsl_throw_hresult_record),  # Win32::ThrowHResult
-    0x00413bd0: (0, "thiscall", "probe"),                         # GameConfig::RandomRaceAmazons
+    0x00413bd0: (0, "thiscall", "probe"),                         # GameConfig::HasAmazons
     0x0049f120: (9, "thiscall", "probe"),                         # GamePlayerSetup::Set
     0x004a06d0: (1, "thiscall", "probe"),                         # CTeam::AddPlayerId
     0x004a01c0: (0, "thiscall", "probe"),                         # GamePlayerSetup::LogSlot
@@ -7859,4 +7859,79 @@ SPECS += [
     sf_spec("CGameLaunchDialog_OnHoverOn", 0x0048c530, [anything], eax_mask=0),
     sf_spec("CGameLaunchDialog_OnHoverOff", 0x0048c540, [anything], eax_mask=0),
     sf_spec("CGameLaunchDialog_OnReadyCell", 0x0048d930, [anything] * 3),
+]
+
+
+# -- wip/b1-part3: the main menu's LAN and Internet buttons
+# (main_menu_network_buttons.cpp). The menu at world 0 (vbptr +4 ->
+# vbtable at +0x6000, [1] = 0x40). Probed: HasDirectPlay, Byte39 and
+# CheckSerialNumber (AL from the hash), TextAddress (null, a game text or
+# ""), PostCommand and ShowMessageBox (the string by contents; it sometimes
+# marks the buffer shared (count 1..3) or frozen, so that the inlined
+# erase splits it). The string code, operator new / delete and memmove run
+# as they are. Dead blocks, exempt: s1's inline release can't delete (the
+# message and the copy share its buffer, count >= 1), the erase's _Grow
+# (length - n, false) gets length 0 and never returns true, and the final
+# release never sees a shared buffer (the erase split it or it is frozen).
+def mn_world(rng, pool, args):
+    return [(4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4)]
+
+
+def _mn_show(machine, ecx, args, h):
+    ptr = int.from_bytes(machine.guest_read(args[0] + 4, 4), "little")
+    if ptr and h % 3 == 0:
+        machine.guest_write(ptr - 1, bytes([0xff if (h >> 4) % 4 == 0 else 1 + (h >> 8) % 3]))
+
+
+MN_CALLEES = {
+    0x004120e0: (0, "thiscall", lambda h: h & 0x101),
+    0x00412100: (0, "thiscall", lambda h: (h >> 1) & 0x101),
+    0x00476920: (0, "thiscall", lambda h: (h >> 2) & 0x101 | 0x700),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3]),
+    0x00496d50: (2, "thiscall", "probe", _mn_show, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("MainMenu_OnLanButton", 0x00475e70, "thiscall", [anything], presets=mn_world,
+         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00475fa0, 0x0047604d, 0x00476071)),
+    Spec("MainMenu_OnInternetButton", 0x004760b0, "thiscall", [anything], presets=mn_world,
+         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00476252, 0x00476389)),
+]
+
+
+# -- wip/b1-part3: CGameLaunchDialog::OnTeamCell (game_launch_team_cell.cpp).
+# The dialog at world 0, its shared data (+0xc4) at +0x800 with the state
+# +8 4, 5 or random. Probed: the settings flags (FirstSetupHasParty mostly
+# set, IsHost / IsSavegame / Option2A set a quarter of the time), the lock,
+# TextAddress (null, a game text or ""), ShowMessageBox (the string by
+# contents), PlayerIdForRow (-1 an eighth of the time), the setups (world
+# pointers), the teams (0 or 1), SetFlag54 and RequestParty. The string
+# code, operator new / delete run as they are.
+def tc_world(rng, pool, args):
+    return [(0xc4, WORLD_BASE + 0x800, 4), (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4)]
+
+
+def _tc_rare(h):
+    return (h & 0xFFFFFF00) | (1 if (h >> 8) & 3 == 0 else 0)
+
+
+TC_CALLEES = {
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if (h >> 8) % 6 == 0 else 1)),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x004318a0: (0, "thiscall", _tc_rare), 0x004373c0: (0, "thiscall", _tc_rare),
+    0x00435aa0: (0, "thiscall", _tc_rare),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3]),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004916d0: (1, "thiscall", lambda h: 0xFFFFFFFF if h & 7 == 0 else h & 0xf),
+    0x00434cb0: net_probe(),
+    0x004351e0: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x0049f590: (0, "thiscall", lambda h: h & 1),
+    0x0049f610: net_probe(1), 0x0049f5a0: net_probe(1),
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnTeamCell", 0x0048d9e0, "thiscall", [anything] * 3, presets=tc_world,
+         globals=null_string_count, callees=TC_CALLEES),
 ]

@@ -1,11 +1,11 @@
 // CConsoleThread::InstallMissionCDGraphics (0x00409270, Dirk\Console.cpp;
 // was App_sub_409270): thiscall, `this` unused, no arguments, void (the
 // caller CConsoleThread::OnStart 0x40b3f0 ignores EAX). With the Mission CD
-// installed (GameConfig::Byte150 0x413bc0), makes sure its graphics file
+// installed (GameConfig::HasMissionCD 0x413bc0), makes sure its graphics file
 // Gfx\Siedler3_60.f8007e01f.dat exists; if not, it copies the file from the
 // CD and starts Update.exe to convert the graphics, then ends the game:
 //
-//   if !g_config.Byte150(): return;
+//   if !g_config.HasMissionCD(): return;
 //   temp = g_gameFolder + file (0x401c70); h = FindFirstFileA(temp, &data);
 //   temp erased and freed (0x407b10, 0x402170);
 //   h != INVALID_HANDLE_VALUE: VERIFY(bResult = FindClose(h)) (line 0x482);
@@ -79,7 +79,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kMissionCDInstalled = 0x00413bc0;  // GameConfig::Byte150
+constexpr std::uintptr_t kMissionCDInstalled = 0x00413bc0;  // GameConfig::HasMissionCD
 constexpr std::uintptr_t kFindCDByValue = 0x004131b0;       // GameConfig::FindCDByValue
 constexpr std::uintptr_t kPathString = 0x00412b00;          // GameConfig::PathString (2: the CD drive)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32Error (fastcall)

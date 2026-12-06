@@ -19,7 +19,7 @@
 //     (the second first). ReadPartySetup(0, &listA, &listB, &flag) (flag a
 //     byte the original never reads back), then GameSettings::NewGame with
 //     13 arguments (0, 0, 0, &listA, &listB, map, &tutorialName, 0, 0, 0,
-//     GameConfig::RandomRaceAmazons(), 0, 60), NoOp 0x59f200 on the
+//     GameConfig::HasAmazons(), 0, 60), NoOp 0x59f200 on the
 //     settings and PostCommand(0x17, 0) on the menu's CScreenElement
 //     virtual base (vbptr +4).
 //   Then listB and listA destroyed (vtable 0x6559f8, ~WCBareVectorBase
@@ -67,7 +67,7 @@ constexpr std::uintptr_t kConcatChars = 0x00401c70;         // string = string +
 constexpr std::uintptr_t kConcatString = 0x004077f0;        // string = string + string
 constexpr std::uintptr_t kMapOpen = 0x004a5c80;             // Dirk::CMapFile::Open
 constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::ReadPartySetup
-constexpr std::uintptr_t kRandomRaceAmazons = 0x00413bd0;   // GameConfig::RandomRaceAmazons
+constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
@@ -225,7 +225,7 @@ void StartTutorial(std::uintptr_t self, std::uint8_t* listA, std::uint8_t* listB
     OpenTutorialMap(map);
     std::uint8_t flag = 0;  // never read back (an uninitialized stack byte in the original)
     reinterpret_cast<ReadPartyFn>(kReadPartySetup)(map, nullptr, 0, listA, listB, &flag);
-    const std::uint32_t race = reinterpret_cast<RaceFn>(kRandomRaceAmazons)(&g_config.get(), nullptr);
+    const std::uint32_t race = reinterpret_cast<RaceFn>(kHasAmazons)(&g_config.get(), nullptr);
     reinterpret_cast<NewGameFn>(kNewGame)(settings, nullptr, 0, 0, 0, listA, listB, map, TutorialMapName(), 0, 0, 0,
                                           race, 0, kNewGameLast);
     reinterpret_cast<ThisFn>(kSettingsNoOp)(settings, nullptr);
@@ -345,7 +345,7 @@ void Compare(test::Context& ctx, OnTutorialButtonFn ours, int cases) {
             stubs.Install<1, kConcatString>(itself);
             stubs.Install<2, kMapOpen>(value);
             stubs.Install<4, kReadPartySetup>(value);
-            stubs.Install<0, kRandomRaceAmazons>(value);
+            stubs.Install<0, kHasAmazons>(value);
             stubs.Install<2, kPostCommand>(value);
             return scene::Run(
                 initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
