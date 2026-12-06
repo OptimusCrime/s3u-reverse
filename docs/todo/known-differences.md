@@ -920,3 +920,7 @@ LOGBOOK session entry).
 
 - The allocator bytes of the local strings (folder, file), the VERIFY location strings and the temporaries built from texts are uninitialized frame bytes in the original ([ebp-0x11] / [ebp-0x12]); ours are 0. The by-value string passed to CRegistryKey::SetString is built over stack garbage in the original; ours has allocator byte 0. None of them is read.
 - The original guards the strings built from constant texts with a null check that is never taken; ours leaves it out.
+
+## b1-part1: DirectX::CDirectPlay::CollectSession 0x5bc310
+
+- The CRunningSession copy constructor 0x45ffd0 takes its name's allocator byte from [esp+8] at entry, one slot past its only argument. In the original that slot is CollectSession's saved EDI (the low byte of its caller's register); in ours it is a slot of our frame (different in the Debug and Release builds). The allocator byte is never read. The emulator spec ignores those bytes (no self-test pairing yet).
