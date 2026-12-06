@@ -10,12 +10,8 @@ LOGBOOK session entry).
   clean start (after `ret`/`nop` padding, checked with capstone
   2026-12-06) and runs as original code today, inside the extent of the
   row before it:
-  - 0x5a42c0 CTextException copy constructor, 0x5a4610 PaintLib's PNG
-    read callback, 0x5a4970 its error callback (re/picture_code.md);
-  - 0x618a30 the WinINet status callback thunk (re/win32_framework.md);
-  - 0x596540 the destructor of the AI's 16-byte vector objects, passed
-    to the CRT's array destructor 0x61f18a by the atexit stubs 0x58f8f0 /
-    0x58f970 (re/computer_players_naming.md);
+  - (the non-UI ones, 0x5a42c0, 0x5a4610, 0x5a4970, 0x618a30, 0x596540,
+    were added and verified in b2-part2;)
   - the dialog functors stored by constructors (re/ui_classes.md,
     "Function starts Ghidra missed"): 0x47df70, 0x47efd0
     (CConnectionDialog), 0x482c10, 0x482c30, 0x482fb0, 0x4833a0

@@ -687,6 +687,7 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
 | 0x64C / 0x650 | previous_step_time / step_time: Step's timeGetTime values (edge scrolling) | V |
 | 0x664 | volume: -10000..0, keys numpad +/- (ProcessEvents), copied to the draw data by PrepareDrawData | V (writes), S |
 | 0x66C / 0x670 | lobby / lobby_client (Setup arguments 9, 10) | V (writes) |
+| 0x674 | game_status_sent: SendGameStatusToLobby 0x540500 reported a winner (unforced sends only once; was unk674) | V |
 | 0x675 | desync_detected: set by 0xfb (SyncRandomCheck) | V |
 | 0x3AC | start_state: Step calls FinishInitialising at 1 (then 0), the no-op 0x59f200 at 2 (then 3); no step work while non-zero | V |
 | 0x3BC | timer: the Win32::CTimer of the 64 ms ticks (OnStart starts it; Step waits on it in its fast-forward branch) | V |

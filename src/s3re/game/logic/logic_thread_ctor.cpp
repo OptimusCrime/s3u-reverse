@@ -148,7 +148,7 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
     self->volume = 0;
     self->lobby = nullptr;
     self->lobby_client = nullptr;
-    self->unk674 = 0;
+    self->game_status_sent = 0;
     self->desync_detected = 0;
     auto* vtable = reinterpret_cast<std::uint32_t*>(self);
     vtable[0] = vtables::kCLogicThread;

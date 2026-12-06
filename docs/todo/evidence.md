@@ -163,13 +163,6 @@ ExecuteSpell, HasManaForSpell, PayForSpell, SpawnSpellEffects,
 SpellRevealSpot and SpellTransformLand; the other spell handlers still
 have tests only. Note: SpellConvertGoods (0x549BD0) hangs the original game when
 cast within ~8 tiles of the map edge (kept).
-- **Missing function start 0x41f6b0 (found by wip/menus-r5):** a CListBox
-  member right after CListBox::UpdateLayout (ret 8: stores +0x410, the
-  listener +0xb8's slot 0, Invalidate) is not in re/*_functions.tsv;
-  CListBox_UpdateLayout's spec uses cover_until=0x41f6a1. Add it as a
-  `manual` row of re/extra_functions.tsv (changes every spec's harness
-  fingerprint, so together with other list changes).
-
 - **ProcessEvents open questions (wip/events-r8):** menu 2 pushes command
   id 9 with an area payload {1 or 2, player, area} (2 dwords) that
   ExecuteCommands runs as MoveUnits; menu 5 page 3 pushes 0x1a, which has

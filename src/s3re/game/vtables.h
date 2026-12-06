@@ -318,6 +318,7 @@ inline constexpr std::uint32_t kWCValSortedVector_int = 0x655a0c;             //
 inline constexpr std::uint32_t kWCValOrderedVector_CPlayer = 0x656b6c;        // WCValOrderedVector<Dirk::CPlayer> (+0x24)
 // wip/watcom-r6: more Watcom instantiations (watcom/*.cpp, msvc6/deleting_destructors.cpp)
 inline constexpr std::uint32_t kWCBareVectorBase_CGamePlayerStatus = 0x65a194;  // <Lobby::CGamePlayerStatus>
+inline constexpr std::uint32_t kWCValSortedVector_CGamePlayerStatus = 0x65a17c;  // <Lobby::CGamePlayerStatus> (b2-part2)
 inline constexpr std::uint32_t kWCBareVectorBase_CDisplayMode = 0x65cb30;       // <DirectX::CDisplayMode>
 inline constexpr std::uint32_t kWCBareVectorBase_LobbyPlayer = 0x657070;        // <LobbyClient::CPlayer>
 inline constexpr std::uint32_t kWCBareVectorBase_CLMGeneric = 0x65d5e0;         // <Lobby::CLMGeneric>

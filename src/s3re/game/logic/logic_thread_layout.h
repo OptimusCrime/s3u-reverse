@@ -132,7 +132,7 @@ struct CLogicThread {
     std::uint32_t unk668;         // +0x668 OnStart sets 0
     void* lobby;               // +0x66c the lobby object (Setup argument 9)
     void* lobby_client;        // +0x670 the lobby client (Setup argument 10)
-    std::uint8_t unk674;
+    std::uint8_t game_status_sent;  // +0x674 SendGameStatusToLobby: a winner was reported (sent once unless forced); was unk674
     std::uint8_t desync_detected;  // +0x675 set by ExecuteCommands 0xfb when another player's RNG history word (0x7dfb58) differs ("Desync!")
     std::uint8_t unk676[2];
 };

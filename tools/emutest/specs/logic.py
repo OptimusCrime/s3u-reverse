@@ -3575,3 +3575,196 @@ SPECS += [
                   0x0060b840: (0, "cdecl", "probe", step_widen),                    # NarrowToWideString
                   0x0051e440: (5, "thiscall", "probe", None, step_show_record)}),   # ShowMessage
 ]
+
+
+# CLogicThread_PollLobbyChat (logic_lobby.cpp, b2-part2): the local
+# vector's constructor (probed) makes the block CHAT_ELEMENTS (or none) with
+# a length of 0..5 (0 without a block) and a `filled` of -1..5; the
+# elements' vtable is the fake one (slot 0, the destructor, probed), their
+# sender (+8, read by the real Folded_GetMember8) the server half the time;
+# TakeChatMessages returns its result; base_index_check and index clamp to
+# the five elements; GetName gives a shared string (count byte 1);
+# NarrowToWideString modelled (a wide buffer whose count byte is 0, 1, 2
+# or 0xff); dead: the _Eos after the narrow text's erase (0x5410d4: erase(0,
+# npos) leaves length 0);
+# concat_wcs_left and the string code run; ShowMessage recorded. Stack
+# addresses are left out of the records.
+CHAT_ELEMENTS = LOGIC_THREAD + 0xc00
+CHAT_TEXTS = LOGIC_THREAD + 0xd00
+CHAT_WIDE = LOGIC_THREAD + 0xe00
+
+
+def chat_thread(rng, pool, args):
+    fields = [(CHAT_ELEMENTS + 0x20 * e, FAKE_VTABLE, 4) for e in range(5)]
+    fields += [(CHAT_ELEMENTS + 0x20 * e + 8, 0 if rng.random() < 0.5 else rng.getrandbits(32), 4) for e in range(5)]
+    fields.append((0x2d2d4, rng.randrange(20), 4))
+    return fields
+
+
+def chat_vector(machine, ecx, args, h):
+    data = 0 if h % 6 == 0 else WORLD_BASE + CHAT_ELEMENTS
+    length = 0 if data == 0 else (h >> 8) % 6
+    filled = ((h >> 16) % 7) - 1
+    machine.guest_write(ecx, struct.pack("<IIIIiII", h >> 32 & 0xffffffff, 0, data, 10, filled, length, 5))
+    return ecx
+
+
+def chat_text(machine, ecx, args, h):
+    element = (ecx - WORLD_BASE - CHAT_ELEMENTS) // 0x20
+    text = b"text%d" % element if h % 4 else b""
+    buffer = WORLD_BASE + CHAT_TEXTS + 0x20 * element
+    machine.guest_write(buffer - 1, b"\x01" + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer if text else 0, len(text), len(text)))
+    return args[0]
+
+
+def chat_widen(machine, ecx, args, h):
+    """NarrowToWideString modelled: the text's bytes as characters in a
+    shared buffer (count byte 1) at CHAT_WIDE."""
+    from unicorn.x86_const import UC_X86_REG_ECX, UC_X86_REG_EDX
+    ecx = machine.uc.reg_read(UC_X86_REG_ECX)
+    narrow = machine.uc.reg_read(UC_X86_REG_EDX)
+    ptr, length = struct.unpack("<II", machine.guest_read(narrow + 4, 8))
+    text = machine.guest_read(ptr, length) if ptr else b""
+    wide = b"".join(struct.pack("<H", c) for c in text) + b"\0\0"
+    count = (0x01, 0x00, 0xff, 0x02)[h % 4]  # shared, own or frozen
+    machine.guest_write(WORLD_BASE + CHAT_WIDE - 2, bytes((0, count)) + wide)
+    machine.guest_write(ecx, struct.pack("<IIII", 0, WORLD_BASE + CHAT_WIDE if text else 0, length, length))
+    return ecx
+
+
+def chat_element(index):
+    return WORLD_BASE + CHAT_ELEMENTS + 0x20 * min(index, 4)
+
+
+SPECS += [
+    Spec("CLogicThread_PollLobbyChat", 0x00540f40, "logicthread", [], eax_mask=0, presets=chat_thread,
+         virtuals={0: 1}, exempt_blocks=(0x005410d4,),
+         callees={0x0044ce90: (2, "thiscall", "this", chat_vector),                       # WCVectorBase(10, 5)
+                  0x00454170: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: ()),
+                  0x0044e4c0: (1, "thiscall", "probe"),                                    # resize
+                  0x0044e480: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),         # assign
+                  0x0044dd10: (0, "thiscall", "probe"),                                    # ~WCBareVectorBase
+                  0x0044ddb0: (1, "thiscall", "probe", lambda m, ecx, a, h: min(a[0], 4)),  # base_index_check
+                  0x005415b0: (1, "thiscall", "probe", lambda m, ecx, a, h: chat_element(a[0])),  # index
+                  0x005da3b0: (1, "thiscall", "probe", chat_text, lambda m, ecx, a: ()),   # GetName
+                  0x0060b840: (0, "cdecl", "probe", chat_widen),                           # NarrowToWideString
+                  0x0051e440: (5, "thiscall", "probe", None, step_show_record),            # ShowMessage
+                  0x0059f200: (0, "thiscall", "probe")}),                                  # the error hook
+]
+
+
+# CLogicThread_PollLobbyStatus (logic_lobby.cpp, b2-part2): the lobby object
+# (+0x66c) set 7 times in 8, logged in (probed) 7 times in 8;
+# TakeStatusMessage (probed) gives a record 3 times in 4 (kind 6, 7 or
+# another, value 0 or not); the ladder byte set or not; the texts formats
+# with a "%%"; NarrowToWideString modelled and ShowMessage recorded as in
+# the Step spec; MessageQueue::Push recorded with the message's bytes 0..2
+# and 4 (3 and 5..11 are frame leftovers in the original).
+STATUS_FORMATS = LOGIC_THREAD + 0xa80
+
+
+def status_thread(rng, pool, args):
+    fields = [(LOGIC_THREAD + 0x66c, 0 if rng.random() < 0.125 else WORLD_BASE + 0x40, 4),
+              (0x2d2d4, rng.randrange(20), 4)]
+    for k, text in enumerate((b"lost 100%%\0", b"stored\0", b"\0", b"invalid %% game\0")):
+        fields += [(STATUS_FORMATS + 0x20 * k + i, c, 1) for i, c in enumerate(text)]
+    return fields
+
+
+def status_take(machine, ecx, args, h):
+    if h % 4 == 0:
+        return (h >> 8) & 0xffffff00
+    kind = [6, 7, 7, 6, (h >> 12) % 10][(h >> 4) % 5]
+    value = 0 if (h >> 20) % 2 else (h >> 32) & 0xffffffff
+    machine.guest_write(args[0], struct.pack("<II", kind, value))
+    return ((h >> 8) & 0xffffff00) | 1
+
+
+def status_push_record(machine, ecx, args):
+    message = machine.guest_read(args[0], 5)
+    return (message[0], message[1], message[2], message[4], args[1], args[2])
+
+
+# Dead: the text is back to an unshared buffer when it is freed after its
+# erase (0x90149's inlined free: the count decrement 0x540cdc/0x540ce0) and
+# erase(0, npos) leaves length 0 (0x90146's inlined erase: _Eos 0x540eba).
+SPECS += [
+    Spec("CLogicThread_PollLobbyStatus", 0x00540980, "logicthread", [], eax_mask=0, presets=status_thread,
+         exempt_blocks=(0x00540cdc, 0x00540ce0, 0x00540eba),
+         globals=lambda rng, pool, args: [(0x7a7a42, rng.choice([0, 1, 1]), 1)],
+         callees={0x005dd3a0: (0, "thiscall", lambda h: (h & 0xffffff00) | (0 if h % 8 == 0 else 1)),  # IsLoggedIn
+                  0x00452510: (1, "thiscall", "probe", status_take, lambda m, ecx, a: ()),  # TakeStatusMessage
+                  0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + STATUS_FORMATS + 0x20 * (h % 4)),  # TextAddress
+                  0x0060b840: (0, "cdecl", "probe", step_widen),                    # NarrowToWideString
+                  0x0051e440: (5, "thiscall", "probe", None, step_show_record),     # ShowMessage
+                  0x004309c0: (3, "thiscall", "probe", None, status_push_record)}),  # MessageQueue::Push
+]
+
+
+# CLogicThread_SendGameStatusToLobby (logic_lobby.cpp, b2-part2): the world's
+# players (active, race, team 0..19), lobby ids (0 now and then) and up to
+# 12 buildings (biased to finished military ones); the player setups at
+# SEND_SETUPS (+0x5c 2 / 3 / other, +0x64 0xff or not) through a probed
+# PlayerSetup; IsLoggedIn probed; MapName a shared string; CLobbyManager::
+# SendGameStatus recorded with the name, the vector's records, flags,
+# winner and tick (the vector itself is on the stack); insertAt, the
+# vector's find, wstring_from_wcs and the string code run; ShowMessage
+# recorded; operator new fails now and then.
+SEND_SETUPS = LOGIC_THREAD + 0xb80
+SEND_NAME = LOGIC_THREAD + 0xf80
+
+
+def send_world(rng, pool, args):
+    fields = [(LOGIC_THREAD + 0x66c, 0 if rng.random() < 0.125 else WORLD_BASE + 0x40, 4),
+              (LOGIC_THREAD + 0x674, rng.choice([0, 1]), 1),
+              (LOGIC_THREAD + 0x675, rng.choice([0, 0, 0, 1]), 1),
+              (0x2d2d4, rng.randrange(20), 4)]
+    for p in range(20):
+        player = 0x11943dc + 0x148 * p
+        fields += [(player, 0 if rng.random() < 0.5 else rng.randint(1, 3), 4),
+                   (player + 4, rng.randrange(5), 4),
+                   (player + 0xc, rng.randrange(3) if rng.random() < 0.5 else rng.randrange(20), 4),
+                   (0x1195d7c + 4 * p, 0 if rng.random() < 0.17 else rng.getrandbits(32), 4),
+                   (SEND_SETUPS + 0x80 * p + 0x5c, rng.choice([2, 2, 3, 3, rng.randrange(6)]), 4),
+                   (SEND_SETUPS + 0x80 * p + 0x64, rng.choice([0xff, rng.randrange(8), rng.randrange(8)]), 4)]
+    fields.append((0x1499e60, rng.randrange(13), 4))
+    for i in range(14):
+        building = 0x1499e64 + 0x3a * i
+        fields += [(building, 0xff if rng.random() < 0.125 else rng.randrange(20), 1),
+                   (building + 6, rng.choice([15, 16, 18, 15, 1, 17, rng.randrange(256)]), 1),
+                   (building + 0x21, 0 if rng.random() < 0.75 else rng.randint(1, 200), 1)]
+    return fields
+
+
+def send_map_name(machine, ecx, args, h):
+    text = b"map%d" % (h % 100)
+    machine.guest_write(WORLD_BASE + SEND_NAME - 1, b"\x01" + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + SEND_NAME, len(text), len(text)))
+    return args[0]
+
+
+def send_status_record(machine, ecx, args):
+    ptr, length = struct.unpack("<II", machine.guest_read(args[0] + 4, 8))
+    name = machine.guest_read(ptr, length) if ptr else b""
+    vtable, _, data, capacity, filled, count, grow = struct.unpack("<IIIIiII", machine.guest_read(args[1], 0x1c))
+    records = machine.guest_read(data, 0x18 * min(count, 20)) if data else b""
+    return (name, vtable, capacity, filled, count, grow, records, args[2], args[3], args[4])
+
+
+SPECS += [
+    # Dead: the map name's erase finds it unshared (it was split) and erases
+    # everything: the _Eos 0x5408f0 and the final free's count decrement
+    # 0x54090e/0x540912 can't run.
+    Spec("CLogicThread_SendGameStatusToLobby", 0x00540500, "logicthread", [one_of(0, 1, 0x100, 0xffffffff)],
+         eax_mask=0, presets=send_world, new_fails=0.1, exempt_blocks=(0x005408f0, 0x0054090e, 0x00540912),
+         globals=lambda rng, pool, args: [(0x7a7a42, rng.choice([0, 1]), 1), (0x7dfd48, rng.getrandbits(32), 4)],
+         callees={0x005dd3a0: (0, "thiscall", lambda h: (h & 0xffffff00) | (0 if h % 8 == 0 else 1)),  # IsLoggedIn
+                  0x004351e0: (1, "thiscall", "probe",                                   # PlayerSetup
+                               lambda m, ecx, a, h: WORLD_BASE + SEND_SETUPS + 0x80 * (a[0] % 20)),
+                  0x00436a60: (1, "thiscall", "probe", send_map_name, lambda m, ecx, a: ()),  # MapName
+                  0x00454d80: (5, "thiscall", "probe", None, send_status_record),        # SendGameStatus
+                  # ShowMessage: the line's allocator byte is a frame leftover (wstring_from_wcs
+                  # copies the empty allocator without a store): left out.
+                  0x0051e440: (5, "thiscall", "probe", None, lambda m, ecx, a: step_show_record(m, ecx, a)[1:])}),
+]

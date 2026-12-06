@@ -52,16 +52,6 @@ or calling into the lobby client:
 - CGameLaunchDialog::OnRaceButton 0x48ddf0 (a compare chain over the
   race buttons, then the OnLanButton-style inline message and erase).
 
-## Missing function starts outside the UI (wip/b1-part3 survey)
-
-Found while looking for the functor targets, not added yet (each changes
-every spec fingerprint, so add them together): 0x406410 (a jmp
-forwarder: the flush manipulator), 0x409a50 (a std::wstring destructor),
-0x596540, 0x5a4610, 0x5bc580 / 0x5bc5f0 (DirectPlay EnumSessions
-callbacks), 0x618a30 (the WinINet status callback), maybe 0x5c5a70 and
-0x60e480. Check each with tools/asm_tools.py, add a `manual` row to
-re/extra_functions.tsv and an inventory row, then reimplement.
-
 ## Network thread leftovers
 
 - Still open on the simulation's path: Win32::CThread::Execute 0x60e2d0

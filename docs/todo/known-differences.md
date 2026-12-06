@@ -44,11 +44,11 @@ needs a decision.
   unless such a call reused the slot. Single player only (F12 is refused in
   multiplayer).
 
-- **Game functions still original:** the lobby members of CLogicThread
-  (SendGameStatusToLobby 0x540500, PollLobbyStatus 0x540980,
-  PollLobbyChat 0x540f40, CheckLobbyConnections 0x5411b0; `identified`, our
-  code calls them through their addresses), CNetThread::OnStart 0x46a710
-  and PlayEventsFromFile 0x46b080 (the -record / -play event files). Left
+- **Game functions still original:** CNetThread::OnStart 0x46a710
+  and PlayEventsFromFile 0x46b080 (the -record / -play event files; not
+  reached by the whole-game checks, which use our own recorder). (The
+  lobby members of CLogicThread are verified since b2-part2,
+  logic_lobby.cpp.) Left
   original on purpose: Win32::CThread::Execute 0x60e2d0, the body of every
   thread (OnStart, Main, OnExit) under a try block with four catch clauses
   (CException*, a CStructuredException copied by value into the static
@@ -194,7 +194,10 @@ needs a decision.
     / Update, the CLobbySession handlers), Menus::CNetThread::Step
     0x45f4c0,
     CFTPThread::Main 0x465520 (the folder and file strings, the VERIFY
-    location strings, the by-value string for CRegistryKey::SetString).
+    location strings, the by-value string for CRegistryKey::SetString),
+    CLogicThread's lobby members (b2-part2: CheckLobbyConnections
+    0x5411b0, PollLobbyStatus 0x540980, PollLobbyChat 0x540f40; and the
+    wide line SendGameStatusToLobby 0x540500 shows: masked).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low
@@ -221,7 +224,8 @@ needs a decision.
     name's tail, RandomMapParams without a random-map chunk),
     ReceiveSetupMessage 0x470e10 (the LoadGameInfo request's bytes 1 and
     3), SendStepMessages 0x46b270 (the 0x58-byte status buffer without
-    FillPingInfo).
+    FillPingInfo), CLogicThread::PollLobbyStatus 0x540980 (b2-part2: the
+    ClearPlayerFlag command's bytes 3 and 5..11; 0xf2 reads byte 4 only).
   - Records copied from the frame: the session description reset from a
     default CRunningSession (ResetSessions 0x461a20, RequestOpenConnection
     0x467390, RefreshSessionLists 0x461f60, CreateSession 0x4611e0: 76

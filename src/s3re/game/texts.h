@@ -1963,4 +1963,9 @@ inline constexpr GameText kChatWhisper{0x69a250};  // "/whisper " (CLobbyDialog:
 inline constexpr GameText kChatIgnore{0x69a2e0};  // "/ignore" (CLobbyDialog::OnChatCommandButton)
 inline constexpr GameText kNetFoundSession{0x79f1b8};  // "NET: Found session" (b2-part2: the EnumSessions callback 0x5bc580)
 inline constexpr GameText kPaintlibEndOfFile{0x73355c};  // "End of file reached while decoding.\n" (b2-part2: the PNG read callback 0x5a4610)
+inline constexpr GameText kWideServerPrefix{0x730ebc};  // L"[Server]: " (b2-part2: PollLobbyChat 0x540f40)
+inline constexpr GameText kLobbyStatus{0x730ea8};  // "LOBBY: Status %i %i" (b2-part2: PollLobbyStatus 0x540980)
+inline constexpr GameText kLobbyInvalidLadderId{0x730e80};  // "LOBBY: Invalid lobby id in liga game %i" (b2-part2: SendGameStatusToLobby 0x540500)
+inline constexpr GameText kLogicSendGameStatus{0x730d88};  // "LOGIC: SendGameStatus %i" (b2-part2: SendGameStatusToLobby 0x540500)
+inline constexpr GameText kWideInvalidLadderId{0x730da4};  // L"An invalid player id makes this game not valid for ladder. ..." (b2-part2: 0x540500)
 }  // namespace s3re::game::texts
