@@ -157,7 +157,8 @@ stores a `float`, and float-to-int conversion as truncation toward zero
 like the CRT's `_ftol` 0x61fe98. Its emulator spec (the emulator runs the
 real x87 code) includes values near rounding edges. This is exact as long
 as the game's threads run at Windows' default x87 precision (53 bits,
-round to nearest); confirm that once at runtime. If a difference ever
+round to nearest; confirmed at runtime for the logic thread, 0x027f,
+2026-12-06). If a difference ever
 shows up, that function gets inline x87 assembly instead. Details:
 `docs/reimplementation_notes.md`.
 

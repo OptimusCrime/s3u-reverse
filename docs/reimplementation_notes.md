@@ -87,11 +87,13 @@ Rules for a replacement:
   product or quotient lands on .5 or on an integer boundary).
 - Say in the function's comment that it is x87 code done in `double`.
 
-Still to do once: confirm the control word at runtime (log
-`_controlfp(0, 0)` from a pass-through on `CLogicThread::Step` in the game
-thread and in the logic thread); backlog item in
-docs/todo/known-differences.md. If it is not 0x27F-equivalent, or a
-whole-game check diverges in x87 code, that function gets inline x87
-assembly.
+Confirmed at runtime (b1-part5, 2026-12-06): `CLogicThread::Step` logs
+the logic thread's control word (`fnstcw`) at its first step and whenever
+it changes ("x87 control word of the logic thread" in s3re.log, also in
+`--original` mode). A 300-tick random-map game (`--fast --seed 1234
+--random-map 384`) showed 0x027f (53 bits, round to nearest, all
+exceptions masked) from tick 0 on, unchanged, both with our hooks and
+with `--original`. If a whole-game check ever diverges in x87 code, look
+at that log line first; such a function gets inline x87 assembly.
 
 Done this way so far: AI WantedForPopulation, Army::GroupFightingShareAbove.

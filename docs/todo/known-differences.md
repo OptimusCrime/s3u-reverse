@@ -311,11 +311,6 @@ needs a decision.
   (the simulation uses CGameData::Random instead?), string/memory
   functions (no difference). The result becomes a short list in `re/` of
   CRT behaviour our code must reproduce.
-- **Confirm the x87 control word at runtime** (the floating-point rule,
-  CLAUDE.md, assumes 53-bit precision, round to nearest): log
-  `_controlfp(0, 0)` once per game thread (e.g. a pass-through on
-  `CLogicThread::Step`, original-mode tooling: bump the version), in a
-  normal game run. Details: docs/reimplementation_notes.md.
 - **PaintLib's identification** (category `thirdparty`): zlib 1.1.3 and
   libpng 1.0.2 are proven against their published sources (b1-part5,
   re/picture_code.md); PaintLib rests on its RTTI names and strings. Low
