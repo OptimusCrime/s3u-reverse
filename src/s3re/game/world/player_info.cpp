@@ -50,7 +50,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uint32_t kTypeLocalPlayer = 1;  // GamePlayerSetup::type
+constexpr std::uint32_t kTypeLocalPlayer = 1;  // Dirk::CPlayer::type
 constexpr std::uint32_t kTypeComputer = 2;
 constexpr std::uint32_t kType3 = 3;            // shown as "(name)"
 constexpr std::uint32_t kTextLocalPlayer = 0x900c1;  // the single player's name (a text id, raw-ok)
@@ -110,8 +110,8 @@ void DestroyString(String* s) {
     CallThis<void>(kStringTidy, s, 1);
 }
 
-const GamePlayerSetup* SetupOf(std::uint32_t player) {
-    return CallThis<const GamePlayerSetup*>(kPlayerSetup, &g_gameSettings.get(), player);
+const DirkPlayer* SetupOf(std::uint32_t player) {
+    return CallThis<const DirkPlayer*>(kPlayerSetup, &g_gameSettings.get(), player);
 }
 
 const char* Text(std::uint32_t id) {

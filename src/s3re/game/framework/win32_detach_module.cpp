@@ -146,8 +146,10 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         String location;
         MakeLocation(&location);
         const std::uint32_t error = g_importGetLastError.get()();
-        reinterpret_cast<ThrowLocationFn>(kThrowWin32Error)(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(),
-                                                            kLineFileName, error, &location);
+        framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
+            reinterpret_cast<ThrowLocationFn>(kThrowWin32Error)(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(),
+                                                                kLineFileName, error, &location);
+        });
         framework::CallEraseAndFree(&location);  // not reached
     }
     const std::uint32_t driveBit = DriveBit(root, flags);

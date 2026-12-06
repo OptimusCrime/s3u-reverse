@@ -1,5 +1,5 @@
 // CLobbyManager::TakeStatusMessage (0x00452510, Dirk\LobbyManager.cpp;
-// r20-part2; was Lobby_sub_452510). thiscall (GamePlayerSetup* message)
+// r20-part2; was Lobby_sub_452510). thiscall (DirkPlayer* message)
 // ret 4 -> AL: whether the lobby client had a status message
 // (CLobbyClient::TakeStatusMessage 0x5dd530 on +4 fills `message`). Callers:
 // CLobbyDialog 0x4482d0, CGameLaunchDialog::CheckLobbyConnection 0x490f30,
@@ -54,7 +54,7 @@ constexpr std::uint32_t kStateGame = 5;
 constexpr std::uint32_t kStateZone = 2;
 constexpr std::uint32_t kStateOffline = 0;
 
-constexpr Dword kKindGroupFailed = 1;  // GamePlayerSetup::NetPlayer of a status message
+constexpr Dword kKindGroupFailed = 1;  // Dirk::CPlayer::NetPlayer of a status message
 constexpr Dword kKindGroupGone = 2;
 constexpr Dword kKindDisconnected = 6;
 

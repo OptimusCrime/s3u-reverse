@@ -2402,7 +2402,7 @@ std::uint32_t ReceiveEffect(game::CGameData*, std::uint32_t, const std::uint32_t
 // The virtual members of the fake objects.
 std::uint32_t VirtualResult(int slot, std::uint32_t self, std::uint32_t* args) {
     switch (slot) {
-    case 0x08:  // the session's CreateRemotePlayer
+    case 0x08:  // the session's CreateRemotePlayer; noqa-style: offsets
         return Chance(1, 4) ? 0 : SceneAt(kPlayer2);
     case kIndexFind:
     case kListFind: {  // a sorted vector's find (key*, mode, int* at)
@@ -2762,7 +2762,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::ThisSlot(0x00, 1);
     test::scene::ThisSlot(0x04, 1);
     test::scene::ThisSlot(0x08, 2);
-    for (std::uint32_t slot = 0x0c; slot <= 0x2c; slot += 4) {
+    for (std::uint32_t slot = 0x0c; slot <= 0x2c; slot += 4) {  // noqa-style: offsets
         test::scene::ThisSlot(slot, 1);  // the session's message handlers
     }
     test::scene::ThisSlot(kIndexFind, 3);

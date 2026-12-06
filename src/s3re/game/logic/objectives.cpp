@@ -317,7 +317,7 @@ void SetUpNgo(test::Context& ctx, test::WorldPair& worlds) {
             w->players[player].team = team;
         });
         // The goods counters and the bytes after them (objective bytes up to 255 read on).
-        for (std::uint32_t word = 0; word < 0x148 / 2 - 0xdc / 2; ++word) {
+        for (std::uint32_t word = 0; word < 0x148 / 2 - 0xdc / 2; ++word) {  // noqa-style: offsets
             const auto amount = static_cast<std::uint16_t>(ctx.rng().Chance(1, 8) ? ctx.rng().Next32()
                                                                                   : ctx.rng().Below(4));
             worlds.Both([&](CGameData* w) { w->players[player].goods[word] = amount; });

@@ -33,6 +33,7 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
+#include "game/enums/buildings.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -247,14 +248,14 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         }
         return;
     }
-    if (type == 0x22) {
+    if (type == Value(BuildingType::Marketplace)) {
         const std::uint32_t fraction = progress * kSmallPartScale;
         const std::uint32_t animation = d.Animation(d.RaceAnimation(kType22Slot));
         d.QueueSpritePart(d.Row2() - 20, Drawing::FrameOf(animation, 0), fraction);
         d.QueueSpritePart(d.Row2(), Drawing::FrameOf(animation, 1), fraction);
         return;
     }
-    if (type < 2 || type > 0x38) {
+    if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
         reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kBuildingPhaseUndefinedLog, type);
         reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(texts::kBuildingPhaseUndefined,
                                                            texts::kDrawBuildingFile, kAssertLine);
@@ -418,12 +419,12 @@ void QueueExtraSprite(const Drawing& d, std::int32_t dx, std::int32_t dy) {
 
 void QueueFinished(const Drawing& d) {
     const std::uint32_t type = d.cell->type;
-    if (type < 1 || type > 0x38) {
+    if (type < Value(BuildingType::Storehouse) || type > Value(BuildingType::AmazonSulfurMine)) {
         return;
     }
     const std::uint32_t slot = kBuildingSlots[type];
     switch (type) {
-    case 1: {  // six parts
+    case Value(BuildingType::Storehouse): {  // six parts
         d.QueueShadow(d.Row2(), d.Shadow(0, 0));
         const std::uint32_t animation = d.Animation(d.RaceAnimation(1));
         constexpr std::int32_t kRows[6] = {-8, -4, -4, 4, 4, 8};
@@ -433,10 +434,10 @@ void QueueFinished(const Drawing& d) {
         }
         return;
     }
-    case 0x0f: QueueWorkshop(d, slot, 0, 1, 4, g_smokePositionsSmall[d.Race()]); return;
-    case 0x10: QueueWorkshop(d, slot, 12, 3, 7, g_smokePositionsMedium[d.Race()]); return;
-    case 0x12: QueueWorkshop(d, slot, 24, 6, 11, g_smokePositionsLarge[d.Race()]); return;
-    case 0x22: {
+    case Value(BuildingType::SmallTower): QueueWorkshop(d, slot, 0, 1, 4, g_smokePositionsSmall[d.Race()]); return;
+    case Value(BuildingType::LargeTower): QueueWorkshop(d, slot, 12, 3, 7, g_smokePositionsMedium[d.Race()]); return;
+    case Value(BuildingType::Castle): QueueWorkshop(d, slot, 24, 6, 11, g_smokePositionsLarge[d.Race()]); return;
+    case Value(BuildingType::Marketplace): {
         const std::uint32_t animation = d.Animation(d.RaceAnimation(kType22Slot));
         d.QueueSprite(d.Row2() - 20, Drawing::FrameOf(animation, 0));
         d.QueueSprite(d.Row2(), Drawing::FrameOf(animation, 1));
@@ -446,19 +447,29 @@ void QueueFinished(const Drawing& d) {
     }
     // The shadow and the sprite.
     d.QueueShadow(d.Row2(), d.Shadow(slot, 0));
-    if (type != 0x11 || (d.cell->flags & 2) == 0) {
+    if (type != Value(BuildingType::Mill) || (d.cell->flags & 2) == 0) {
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 0));
     }
     switch (type) {
     // Without extras.
-    case 6: case 0x13: case 0x1a: case 0x1b: case 0x1c: case 0x29: case 0x2b: case 0x2d: case 0x37: return;
-    case 0x17: QueueSequences(d, 0xf0223, 3, g_buildingSequencePositions17[d.Race()], false); break;
-    case 0x31: QueueSequences(d, 0xf0226, 2, g_buildingSequencePositions31[d.Race()], true); break;
-    case 0x1f: QueueStock(d, kStock1f); break;
-    case 0x2f: QueueStock(d, kStock2f); break;
-    case 0x30: QueueStock(d, kStock30); break;
-    case 0x2a: case 0x2c: case 0x2e: QueueExtraSprite(d, 0, 0); return;
-    case 0x36: QueueExtraSprite(d, 8, 0x2f); return;
+    case Value(BuildingType::LookoutTower):
+    case Value(BuildingType::Barracks):
+    case Value(BuildingType::SmallResidence):
+    case Value(BuildingType::MediumResidence):
+    case Value(BuildingType::LargeResidence):
+    case Value(BuildingType::Pyramid):
+    case Value(BuildingType::LargeTemple):
+    case Value(BuildingType::LargePagoda):
+    case Value(BuildingType::AmazonLargeTemple): return;
+    case Value(BuildingType::PigFarm): QueueSequences(d, 0xf0223, 3, g_buildingSequencePositions17[d.Race()], false); break;
+    case Value(BuildingType::DonkeyFarm): QueueSequences(d, 0xf0226, 2, g_buildingSequencePositions31[d.Race()], true); break;
+    case Value(BuildingType::CatapultWorkshop): QueueStock(d, kStock1f); break;
+    case Value(BuildingType::BallistaWorkshop): QueueStock(d, kStock2f); break;
+    case Value(BuildingType::CannonWorkshop): QueueStock(d, kStock30); break;
+    case Value(BuildingType::Sphinx):
+    case Value(BuildingType::SmallTemple):
+    case Value(BuildingType::SmallPagoda): QueueExtraSprite(d, 0, 0); return;
+    case Value(BuildingType::AmazonSmallTemple): QueueExtraSprite(d, 8, 0x2f); return;
     default: break;
     }
     QueueWorker(d);

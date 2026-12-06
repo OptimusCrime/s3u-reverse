@@ -298,7 +298,7 @@ std::uint32_t __fastcall CGameData_PlaceTown(CGameData* world, void*, std::uint3
     if (static_cast<std::uint32_t>(record.active) == kComputerPlayer) {
         Spawn(world, player, x, y, kComputerSoldiers);
     }
-    record.unk018 = 1;
+    record.town_placed = 1;
     record.start_x = static_cast<std::int32_t>(x);
     record.start_y = static_cast<std::int32_t>(y);
     return 0;  // the caller doesn't use EAX
@@ -528,7 +528,7 @@ using AddPlayerTownsFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx)
 std::uint32_t __fastcall CGameData_AddPlayerTowns(CGameData* world, void*) {
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         Player& record = world->players[player];
-        if (record.active == 0 || record.unk018 != 0) {  // +0x18: the town is placed
+        if (record.active == 0 || record.town_placed != 0) {  // +0x18: the town is placed
             continue;
         }
         GameDebugLog(texts::kPlacingPlayer, player);

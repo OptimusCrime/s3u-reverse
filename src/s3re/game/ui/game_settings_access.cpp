@@ -188,8 +188,8 @@ std::uint32_t __fastcall GameSettings_ValueC8(GameSettings* self, void*) {
 // Purpose: Whether the first player of the setup has been given a party
 // (probably: whether the setup has been filled in).
 std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*) {
-    using PartyFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
-    constexpr std::uintptr_t kParty = 0x0049f590;  // GamePlayerSetup's party getter (verified)
+    using PartyFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
+    constexpr std::uintptr_t kParty = 0x0049f590;  // DirkPlayer's party getter (verified)
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(self->lock);
     const std::uint32_t length = self->player_setups.length;
@@ -198,9 +198,9 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     }
     const auto last = static_cast<std::int32_t>(length - 1);
     const std::int32_t index = last >= 0 ? 0 : last;
-    const GamePlayerSetup* setup = reinterpret_cast<const GamePlayerSetup*>(
+    const DirkPlayer* setup = reinterpret_cast<const DirkPlayer*>(
         reinterpret_cast<std::uintptr_t>(self->player_setups.data) +
-        static_cast<std::uint32_t>(index) * sizeof(GamePlayerSetup));
+        static_cast<std::uint32_t>(index) * sizeof(DirkPlayer));
     return reinterpret_cast<PartyFn>(kParty)(setup, nullptr) != kNoParty ? 1 : 0;
 }
 
@@ -287,7 +287,7 @@ S3RE_TEST(GameSettingsAccess_GettersMatchOriginal) {
     // first party is -1 or not.
     for (int i = 0; i < 200; ++i) {
         RandomSettings settings(ctx);
-        GamePlayerSetup setups[3];
+        DirkPlayer setups[3];
         ctx.rng().Fill(setups, sizeof(setups));
         if (ctx.rng().Chance(1, 2)) {
             setups[0].party = 0xffffffffu;

@@ -342,7 +342,7 @@ constexpr std::size_t kDialogB = 0x2a00;
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     for (const std::size_t part : {std::size_t{0xf4}, std::size_t{0x1a8}, std::size_t{0x73c}}) {
-        kit::VbPtr(b, kThis - part + 4, static_cast<std::int32_t>(part) + 0x40, part == 0xf4 ? 0 : part == 0x1a8 ? 1 : 2);
+        kit::VbPtr(b, kThis - part + 4, static_cast<std::int32_t>(part) + 0x40, part == 0xf4 ? 0 : part == 0x1a8 ? 1 : 2);  // noqa-style: offsets
     }
     kit::FakeObject(b, kOwned);
     kit::VbPtr(b, kDialogA + 4, 0x40, 3);

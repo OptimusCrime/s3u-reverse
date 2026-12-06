@@ -1193,14 +1193,14 @@ void MaybeChangeChildCount(int slot) {
         return;
     }
     switch (slot * 4) {
-        case 0x18: case 0x20: case 0x24: case 0x28: case 0x5c: case 0x60: case 0x6c: case 0x70: case 0x74: break;
+        case 0x18: case 0x20: case 0x24: case 0x28: case 0x5c: case 0x60: case 0x6c: case 0x70: case 0x74: break;  // noqa-style: vtable offsets
         default: return;
     }
     test::Rng rng(log.seed * 0xc2b2ae3d27d4eb4full + log.calls);
     const std::uint32_t choice = rng.Below(8);
     if (*log.groupLength >= 0x80000000u || choice == 0) {
         *log.groupLength = 0;
-    } else if (choice == 1 && slot * 4 != 0x5c && slot * 4 != 0x60) {
+    } else if (choice == 1 && slot * 4 != 0x5c && slot * 4 != 0x60) {  // noqa-style: vtable offsets
         // (not from TrackMouse's calls: later children may not call at all)
         *log.groupLength = 0x80000001u;
     } else if (choice == 2) {

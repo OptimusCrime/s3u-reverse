@@ -544,7 +544,7 @@ U __fastcall WrongSpellGrowCrops(CGameData* world, void*, U player, std::int32_t
     for (U tx = 0; tx < world->map_size; ++tx) {
         for (U ty = 0; ty < world->map_size; ++ty, ++n) {
             std::uint8_t& o = world->tiles[tx][ty].object;
-            if (o == 0x66 && before[n] != 0x66) {
+            if (o == 0x66 && before[n] != 0x66) {  // noqa-style: object ids
                 o = 0x65;  // capped one stage early
             }
         }

@@ -279,7 +279,7 @@ SPECS += [
 SPECS += [
     Spec("GameSettings_StartGoods", 0x00412300, "fastcall", [scratch(0)], max_cases=200),
     Spec("GameSettings_NgoTimeout", 0x00437470, "fastcall", [scratch(0)], max_cases=200),
-    Spec("GamePlayerSetup_Colour", 0x0049fec0, "fastcall", [scratch(0)], max_cases=200),
+    Spec("DirkPlayer_Colour", 0x0049fec0, "fastcall", [scratch(0)], max_cases=200),
 ]
 
 
@@ -316,7 +316,7 @@ SPECS += [
 # block at GS_SETUPS. The scoped lock (Win32::CLock ctor 0x60da00 / dtor
 # 0x60da20) is probed: the lock object lives in the caller's frame, so ECX
 # is not recorded ("stdcall"), only the critical section passed. The
-# GamePlayerSetup members the vector code calls stay the original and are
+# DirkPlayer members the vector code calls stay the original and are
 # probed: the copy constructor 0x49eaf0 (records destination and source),
 # the destructor 0x49ec80 (ours too, verified on its own) and, in SaveSetup,
 # operator= 0x49edf0, whose effect copies the plain fields the saved values
@@ -351,13 +351,13 @@ GS_LOCK_CALLEES = {
     0x0060da20: (0, "stdcall", "probe"),   # Win32::CLock::~CLock
 }
 GS_ELEMENT_CALLEES = {
-    0x0049eaf0: (1, "thiscall", "this"),   # GamePlayerSetup copy constructor
-    0x0049ec80: (0, "thiscall", "probe"),  # GamePlayerSetup destructor
+    0x0049eaf0: (1, "thiscall", "this"),   # DirkPlayer copy constructor
+    0x0049ec80: (0, "thiscall", "probe"),  # DirkPlayer destructor
 }
 
 
 def _gs_assign(m, ecx, args, h):
-    """GamePlayerSetup::operator=(from) on the local copy: the plain fields."""
+    """Dirk::CPlayer::operator=(from) on the local copy: the plain fields."""
     from unicorn.x86_const import UC_X86_REG_ECX
     to = m.uc.reg_read(UC_X86_REG_ECX)
     for start, end in ((0x00, 0x18), (0x54, 0xbc)):
@@ -424,7 +424,7 @@ SPECS += [
 ]
 
 
-# -- GameSettings::RandomMapSize / RandomMapSymmetry, GamePlayerSetup's
+# -- GameSettings::RandomMapSize / RandomMapSymmetry, DirkPlayer's
 # deleting destructor (game_settings.cpp, session 55) -------------------------
 # The settings object is the world; its map file (+0x84) a scratch pointer.
 # CMapFile::GetChunk (verified) is probed: it returns chunk 5 (a lazily
@@ -447,25 +447,25 @@ SPECS += [
          callees=GS_CHUNK_CALLEES),
     Spec("GameSettings_RandomMapSymmetry", 0x00437020, "thiscall", [], presets=random_map_settings,
          callees=GS_CHUNK_CALLEES),
-    Spec("GamePlayerSetup_ScalarDeletingDestructor", 0x00437fc0, "thiscall", [below(4)],
+    Spec("DirkPlayer_ScalarDeletingDestructor", 0x00437fc0, "thiscall", [below(4)],
          callees={0x0049ec80: (0, "thiscall", "probe")}),
 ]
 
 
-# -- GamePlayerSetup::GamePlayerSetup (game_settings_players.cpp, session 55) --
+# -- Dirk::CPlayer::CPlayer (game_settings_players.cpp, session 55) --
 # The record is the world; the base vector constructor 0x462df0 (ours,
 # verified) runs. ignore_bytes: the three allocator bytes are one
 # uninitialized local byte of the original's frame (ours writes 0); the
-# self-test pairs WrongGamePlayerSetupConstruct, which also writes the padding
+# self-test pairs WrongDirkPlayerConstruct, which also writes the padding
 # byte +0x19 next to the first.
 SETUP_ALLOCATOR_BYTES = (0x18, 0x28, 0xbc)
 
 SPECS += [
-    Spec("GamePlayerSetup_Construct", 0x0049e8f0, "thiscall", [], ignore_bytes=SETUP_ALLOCATOR_BYTES,
+    Spec("DirkPlayer_Construct", 0x0049e8f0, "thiscall", [], ignore_bytes=SETUP_ALLOCATOR_BYTES,
          new_fails=0.1),
 ]
 SELF_TEST += [
-    Spec("WrongGamePlayerSetupConstruct", 0x0049e8f0, "thiscall", [], ignore_bytes=SETUP_ALLOCATOR_BYTES,
+    Spec("WrongDirkPlayerConstruct", 0x0049e8f0, "thiscall", [], ignore_bytes=SETUP_ALLOCATOR_BYTES,
          max_cases=50),
 ]
 
@@ -536,7 +536,7 @@ SPECS += [
 
 # -- Dirk::CTeam and the team/player comparisons (game_teams.cpp, session 56) --
 # The team at world offset 0: its vectors' blocks in scratch slots 0 and 1
-# (or none), filled -2..6; ~GamePlayerSetup probed.
+# (or none), filled -2..6; ~DirkPlayer probed.
 
 
 def team_to_destroy(rng, pool, args):
@@ -560,7 +560,7 @@ SPECS += [
     Spec("CTeam_Destroy", 0x004a04d0, "thiscall", [], presets=team_to_destroy,
          callees={0x0049ec80: (0, "thiscall", "probe")}),
     Spec("CTeam_Less", 0x004a05a0, "thiscall", [scratch(0)], presets=equal_or_close_keys(0)),
-    Spec("GamePlayerSetup_Equal", 0x0049f100, "thiscall", [scratch(0)], presets=equal_or_close_keys(0x10)),
+    Spec("DirkPlayer_Equal", 0x0049f100, "thiscall", [scratch(0)], presets=equal_or_close_keys(0x10)),
 ]
 
 
@@ -669,9 +669,9 @@ SPECS += [
 ]
 
 
-# GamePlayerSetup(id) (session 56): the allocator bytes are the id's low byte.
+# DirkPlayer(id) (session 56): the allocator bytes are the id's low byte.
 SPECS += [
-    Spec("GamePlayerSetup_ConstructId", 0x0049e9f0, "thiscall", [anything], new_fails=0.1),
+    Spec("DirkPlayer_ConstructId", 0x0049e9f0, "thiscall", [anything], new_fails=0.1),
 ]
 
 
@@ -702,7 +702,7 @@ SPECS += [Spec("CStaticText_Destroy", 0x0041c580, "thiscall", [], presets=static
                callees={0x004156b0: (0, "thiscall", "probe")}, exempt_blocks=(0x0041c61d, 0x0041c63f))]
 
 
-# -- GamePlayerSetup::Set, copy constructor, operator= (session 57) ----------
+# -- Dirk::CPlayer::Set, copy constructor, operator= (session 57) ----------
 # Set: the record at world offset 0, its "initial" party and race (+0x70,
 # +0x6c) often -1.
 def setup_set_state(rng, pool, args):
@@ -737,13 +737,13 @@ def setup_copy_source(self_chance: float):
 
 
 SPECS += [
-    Spec("GamePlayerSetup_Set", 0x0049f120, "thiscall", [anything] * 9, presets=setup_set_state),
-    Spec("GamePlayerSetup_CopyConstruct", 0x0049eaf0, "thiscall", [setup_copy_source(0.0)],
+    Spec("DirkPlayer_Set", 0x0049f120, "thiscall", [anything] * 9, presets=setup_set_state),
+    Spec("DirkPlayer_CopyConstruct", 0x0049eaf0, "thiscall", [setup_copy_source(0.0)],
          presets=setup_copy_strings, globals=null_string_count, new_fails=0.05),
     # Dead in the three inlined assigns: 0x49ee32, 0x49ef20, 0x49f038 (a
     # length above npos 0xffffffff) and 0x49ee3c, 0x49ef2a, 0x49f042 (the
     # member is its own source: `this` != from there).
-    Spec("GamePlayerSetup_Assign", 0x0049edf0, "thiscall", [setup_copy_source(0.1)],
+    Spec("DirkPlayer_Assign", 0x0049edf0, "thiscall", [setup_copy_source(0.1)],
          presets=setup_copy_strings, globals=null_string_count,
          exempt_blocks=(0x0049ee32, 0x0049ee3c, 0x0049ef20, 0x0049ef2a, 0x0049f038, 0x0049f042)),
 ]
@@ -756,10 +756,10 @@ SPECS += [
 GV_BLOCK = 0x10000
 GV_VALUE = SCRATCH
 GV_PLAYER_CALLEES = {
-    0x0049eaf0: (1, "thiscall", "this"),   # GamePlayerSetup copy constructor
-    0x0049edf0: (1, "thiscall", "this"),   # GamePlayerSetup::operator=
-    0x0049ec80: (0, "thiscall", "probe"),  # ~GamePlayerSetup
-    0x00437fc0: (1, "thiscall", "probe"),  # GamePlayerSetup scalar deleting destructor
+    0x0049eaf0: (1, "thiscall", "this"),   # DirkPlayer copy constructor
+    0x0049edf0: (1, "thiscall", "this"),   # Dirk::CPlayer::operator=
+    0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
+    0x00437fc0: (1, "thiscall", "probe"),  # DirkPlayer scalar deleting destructor
 }
 GV_TEAM_CALLEES = {
     0x004a03a0: (1, "thiscall", "this"),   # CTeam copy constructor
@@ -836,7 +836,7 @@ SPECS += [
          presets=gv_both_teams, callees=GV_PLAYER_CALLEES, new_fails=0.1),
     Spec("CTeam_AddPlayerId", 0x004a06d0, "thiscall", [anything], presets=gv_team(0, 0x10000, True),
          virtuals={0x0c: (3, {0: 4, 2: 4})}, virtual_effects={0x0c: gv_find_effect}, new_fails=0.1),
-    Spec("GamePlayerSetup_LogSlot", 0x004a01c0, "thiscall", [],
+    Spec("DirkPlayer_LogSlot", 0x004a01c0, "thiscall", [],
          presets=lambda rng, pool, args: string_fields(rng, 0xbc, SCRATCH)[0]),
 ]
 
@@ -1133,10 +1133,10 @@ def gsl_stack_source(machine, ecx, args):
 
 
 GSL_ELEMENT_CALLEES = {
-    0x0049eaf0: (1, "thiscall", "this", None, gsl_stack_source),  # GamePlayerSetup copy constructor
-    0x0049edf0: (1, "thiscall", "this", None, gsl_stack_source),  # GamePlayerSetup::operator=
-    0x0049ec80: (0, "thiscall", "probe"),                         # ~GamePlayerSetup
-    0x00437fc0: (1, "thiscall", "probe"),                         # GamePlayerSetup scalar deleting destructor
+    0x0049eaf0: (1, "thiscall", "this", None, gsl_stack_source),  # DirkPlayer copy constructor
+    0x0049edf0: (1, "thiscall", "this", None, gsl_stack_source),  # Dirk::CPlayer::operator=
+    0x0049ec80: (0, "thiscall", "probe"),                         # ~DirkPlayer
+    0x00437fc0: (1, "thiscall", "probe"),                         # DirkPlayer scalar deleting destructor
     0x004a03a0: (1, "thiscall", "this", None, gsl_stack_source),  # CTeam copy constructor
     0x004a05c0: (1, "thiscall", "this", None, gsl_stack_source),  # CTeam::operator=
     0x00414b90: (1, "thiscall", "probe"),                         # CTeam scalar deleting destructor
@@ -1226,13 +1226,13 @@ SETUP_LOCAL_CALLEES = {
     0x00433a90: (1, "thiscall", "probe"),  # FindTeamForClan
     0x00433c80: (0, "thiscall", "probe"),  # LowestFreeNetId
     0x004a0e10: (1, "thiscall", "probe"),  # CTeam::CheckClans
-    0x0049f360: (1, "thiscall", "probe"),  # GamePlayerSetup::SetType
-    0x0049f190: (4, "thiscall", "probe"),  # GamePlayerSetup::AttachNetPlayer
-    0x004a01c0: (0, "thiscall", "probe"),  # GamePlayerSetup::LogSlot
+    0x0049f360: (1, "thiscall", "probe"),  # Dirk::CPlayer::SetType
+    0x0049f190: (4, "thiscall", "probe"),  # Dirk::CPlayer::AttachNetPlayer
+    0x004a01c0: (0, "thiscall", "probe"),  # Dirk::CPlayer::LogSlot
 }
 
 SPECS += [
-    Spec("GamePlayerSetup_Clan", 0x004a01b0, "thiscall", []),
+    Spec("DirkPlayer_Clan", 0x004a01b0, "thiscall", []),
     # Dead blocks: the length clamp after the growth (0x437995, 0x437e65): the
     # length is 0 on that path.
     Spec("PlayerVector_Index", 0x00437950, "thiscall", [gv_index], presets=gsl_vector(0, GV_BLOCK, 0.4),
@@ -1324,12 +1324,12 @@ SETUP_STATE_CALLEES = {
 
 SPECS += [
     # Dead block: std::_Xlen 0x49f3ac (a text of more than 0x7ffffffd characters).
-    Spec("GamePlayerSetup_SetType", 0x0049f360, "thiscall", [gsl_type], presets=gsl_setup_state,
+    Spec("DirkPlayer_SetType", 0x0049f360, "thiscall", [gsl_type], presets=gsl_setup_state,
          globals=gsl_wide_text, callees=SETUP_STATE_CALLEES, eax_mask=0, exempt_blocks=(0x49f3ac,)),
     # Dead blocks: the name's length clamped to npos (0x49f258: npos is
     # 0xffffffff) and the self-assignment (0x49f262: the net player's name
     # is not the setup's own string).
-    Spec("GamePlayerSetup_AttachNetPlayer", 0x0049f190, "thiscall",
+    Spec("DirkPlayer_AttachNetPlayer", 0x0049f190, "thiscall",
          [anything, anything, gsl_attach_net_player, lambda rng, pool: rng.choice([0, 1, 0x100, 0x101])],
          presets=gsl_setup_state, globals=gsl_wide_text, callees=SETUP_STATE_CALLEES,
          exempt_blocks=(0x49f258, 0x49f262)),
@@ -1342,7 +1342,7 @@ SPECS += [
 # per type, or none), ReleaseChunk, Close; ThrowOutOfMemory and ThrowHResult
 # end the run (the latter's string argument, a local, by its fields after
 # the allocator byte). The vector members run (element copies probed); the
-# CTeam and GamePlayerSetup constructors and destructors run;
+# CTeam and DirkPlayer constructors and destructors run;
 # GameConfig's flag, Set, AddPlayerId, LogSlot and SetupLocalPlayer (each
 # verified on its own) are probed.
 GSL_CHUNK_AT = {0x00: 0x30000, 0x14: 0x31000, 0x1a: 0x32000, 0x1b: 0x33000, 0x1e: 0x34000}
@@ -1371,7 +1371,7 @@ LOAD_SAVE_CALLEES = {
     **GSL_ELEMENT_CALLEES,
     # The destructors also run on LoadSaveGame's locals (ECX on the stack):
     # recorded without ECX.
-    0x0049ec80: (0, "stdcall", "probe"),                          # ~GamePlayerSetup
+    0x0049ec80: (0, "stdcall", "probe"),                          # ~DirkPlayer
     0x004a04d0: (0, "stdcall", "probe"),                          # ~CTeam
     0x004a5a70: (1, "thiscall", "this", gsl_map_file_construct),  # Dirk::CMapFile::CMapFile
     0x004a5c80: (2, "thiscall", "probe"),                         # Open
@@ -1382,9 +1382,9 @@ LOAD_SAVE_CALLEES = {
     0x00610960: (1, "thiscall", "throw"),                         # Win32::ThrowOutOfMemory
     0x00611050: (3, "thiscall", "throw", None, gsl_throw_hresult_record),  # Win32::ThrowHResult
     0x00413bd0: (0, "thiscall", "probe"),                         # GameConfig::HasAmazons
-    0x0049f120: (9, "thiscall", "probe"),                         # GamePlayerSetup::Set
+    0x0049f120: (9, "thiscall", "probe"),                         # Dirk::CPlayer::Set
     0x004a06d0: (1, "thiscall", "probe"),                         # CTeam::AddPlayerId
-    0x004a01c0: (0, "thiscall", "probe"),                         # GamePlayerSetup::LogSlot
+    0x004a01c0: (0, "thiscall", "probe"),                         # Dirk::CPlayer::LogSlot
     0x00433e50: (2, "thiscall", "probe"),                         # SetupLocalPlayer
 }
 
@@ -2632,7 +2632,7 @@ SPECS += [
 # -- GameSettings::PlayerSetupById (game_settings_players.cpp, wip/console-r8)
 # As GameSettings_PlayerSetup (the same inlined operator[], vector presets,
 # element copies probed). The key setup is built on the stack by the real
-# GamePlayerSetup(id) (ours, verified); its destructor and the elements'
+# DirkPlayer(id) (ours, verified); its destructor and the elements'
 # are probed as "stdcall" (ECX, the key's stack address in one frame or the
 # other, not recorded; the calls' order is). The vector's find (slot 3,
 # offset 0xc) records the key's id (+0x10), the occurrence and the index
@@ -2788,7 +2788,7 @@ SPECS += [
                   0x0049f350: (0, "thiscall", lambda h: h % 4),  # the type getter
                   0x0049f4d0: (0, "thiscall", "probe"),           # the network id getter
                   0x004717e0: (2, "thiscall", "probe"),           # Net_sub_4717e0
-                  0x0049f360: (1, "thiscall", "probe"),           # GamePlayerSetup::SetType
+                  0x0049f360: (1, "thiscall", "probe"),           # Dirk::CPlayer::SetType
                   0x00437820: (1, "thiscall", lambda h: h % 2),   # WCValOrderedVector<CPlayer>::resize
                   0x00436b90: (0, "thiscall", lambda h: 1 if h % 2 else 4)},  # TeamLayoutKind
          virtuals={4: 1}, exempt_blocks=(0x00434869, 0x004348f4, 0x0043497e)),
@@ -3114,13 +3114,13 @@ def ng_set_record(machine, ecx, args):
 
 NEW_GAME_CALLEES = {
     **GSL_ELEMENT_CALLEES, **GS_LOCK_CALLEES,
-    0x0049ec80: (0, "stdcall", "probe"),                    # ~GamePlayerSetup (the local)
+    0x0049ec80: (0, "stdcall", "probe"),                    # ~DirkPlayer (the local)
     0x004a04d0: (0, "stdcall", "probe"),                    # ~CTeam (the local)
     0x0061f802: (0, "cdecl", lambda h: (h >> 8) & 0x7FFF),  # rand
     0x004a60f0: (2, "thiscall", "probe", ng_get_chunk),     # Dirk::CMapFile::GetChunk
     0x004a6310: (2, "thiscall", "probe"),                   # ReleaseChunk
     0x00611050: (3, "thiscall", "throw", None, gsl_throw_hresult_record),  # Win32::ThrowHResult
-    0x0049f120: (9, "stdcall", "probe", None, ng_set_record),  # GamePlayerSetup::Set
+    0x0049f120: (9, "stdcall", "probe", None, ng_set_record),  # Dirk::CPlayer::Set
     0x004a06d0: (1, "stdcall", "probe"),                    # CTeam::AddPlayerId
     0x00433e50: (2, "thiscall", "probe"),                   # SetupLocalPlayer
 }

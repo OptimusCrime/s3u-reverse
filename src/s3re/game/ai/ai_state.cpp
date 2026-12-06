@@ -402,7 +402,7 @@ std::uint32_t __fastcall WrongLoadState(void* file, void* edx) {
     std::uint32_t cursors[20];
     std::memcpy(cursors, g_aiGroupOrders.get().thief_cursors, sizeof(cursors));
     const std::uint32_t result = AI_LoadState(file, edx);
-    if (result == 0x101) {
+    if (result == 0x101) {  // noqa-style: AL and AH of the result
         std::memcpy(g_aiGroupOrders.get().thief_cursors, cursors, sizeof(cursors));
     }
     return result;

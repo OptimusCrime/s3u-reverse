@@ -189,7 +189,7 @@ PtrSListIter ThreadIterator(GameAppView* app) {
     PtrSListIter iterator{};
     iterator.vtable = vtables::kGameThreadListIter;
     // (the compiler's null check of the bag: null only for a null object)
-    iterator.list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;
+    iterator.list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;  // noqa-style: offsets
     iterator.current = nullptr;
     iterator.state = kIteratorStart;
     return iterator;
@@ -362,7 +362,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
     GameAppView* const app = AsApp(self);
     PtrSListIter iterator;
     // (the compiler's null check of the bag: null only for a null object)
-    PtrSList* const list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;
+    PtrSList* const list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;  // noqa-style: offsets
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
     CallAt<IterCtorFn>(kThreadIterConstruct)(&iterator, nullptr, list);
     iterator.vtable = vtables::kGameThreadValListIter;

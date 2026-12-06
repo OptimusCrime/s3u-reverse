@@ -265,11 +265,11 @@ building_flags.cpp, settler_queries.cpp, dump (players 0 and 1).
 |---|---|---|---|
 | 0x000 | i32 | taking part: 0 = no; dump: 1 (local human), 2 (other player, probably computer) | V (non-zero test), G (1/2) |
 | 0x004 | i32 | race 0..3 (dump 2, 3; also 0x1195FD4) | V |
-| 0x008 | i32 | added in savegame version 0x89 (cleared for older saves); bit 0: set by command 0x06 when a finished big temple (0x29/0x2B/0x2D/0x37) of the player is destroyed; BuildingDone then gives no temple mana (probably) | S |
+| 0x008 | i32 | `flags`: added in savegame version 0x89 (cleared for older saves); bit 0: set by command 0x06 when a finished big temple (0x29/0x2B/0x2D/0x37) of the player is destroyed; BuildingDone then gives no temple mana (probably) | S |
 | 0x00C | i32 | team: the team / alliance index (`team`, was presence_index): the fog of war shows what the local player's team sees, enemies are settlers/buildings of another team (UpdateSoldier, WalkSettler, UpdateEconomy's military check, CrushBuilding), the minimap colours by it, the presence maps are indexed by it (UpdateEconomy phases 1..16); FindPlayerByField0C | V (uses), S (name) |
 | 0x010 | i32 | start position x (= castle position in the dump) | V |
 | 0x014 | i32 | start position y | V |
-| 0x018 | i32 | 0 in ctor; player placement 0x5074B0; dump 1 | G |
+| 0x018 | i32 | `town_placed`: 0 in ctor; PlaceTown sets 1, AddPlayerTowns 0x5074B0 skips such players, FindPlayerByField0C wants 0 | V |
 | 0x01C | i32 | -1 in ctor; dump: 0 for player 0, -1 for player 1; the player's network id (`net_slot`): ExecuteCommands finds the player of network messages 3/5/6/8/0x22 by it and puts it in the kill message of 0xfe; the chat sends to bit net_slot | S |
 | 0x020 | u16[48] | heads of idle-settler lists per settler type (lists 5, 8, 0xF, 0x1E..0x23, 0x27 (+0x6E), 0x2B (+0x76) seen); see the overlap below | V |
 | 0x020..0x028 | u16 x5 | building request counters (+0x24 total, capped at 10; +0x20/+0x22/+0x26/+0x28 per bit, bit 7 = "set once") | V |
@@ -597,7 +597,7 @@ Win32::CCriticalSection (CRITICAL_SECTION; GameSettings::PlayerSetup holds
 it through Win32::CLock); +0x2C std::string map name; +0x58 the
 player-setup vector (Watcom value vector: +0x58 vtable, +0x60 data,
 +0x64 capacity, +0x68 filled, +0x6C length = player count; elements are
-0xCC-byte GamePlayerSetup records); +0x74 start goods; +0x78 local player
+0xCC-byte Dirk::CPlayer records); +0x74 start goods; +0x78 local player
 id; +0x88 word: the game seed; +0xB0 the game's GUID (NewGame;
 GameSettings::GameGuid 0x437400 copies it, SaveGameToSlot formats it with
 UuidToStringA); +0xC8 a dword read by the network code (chunk 0x1b); +0xCC
@@ -605,11 +605,11 @@ byte: random races include the Amazons; +0xCD byte: the goods objective
 (NGO) is on; +0xD0 dword: the NGO time in minutes (GameSettings::NgoTimeout
 0x437470). **V** (layout of these fields, session 55; +0xD0 session 57).
 
-## GamePlayerSetup (0xCC bytes; Dirk\nethelp.cpp; no RTTI)
+## Dirk::CPlayer (0xCC bytes; Dirk\nethelp.cpp; no RTTI)
 
 One player of the game setup (GameSettings +0x58). Constructor 0x49e8f0,
 copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80
-(GamePlayerSetup_Destruct), filled by GamePlayerSetup::Set 0x49f120.
+(DirkPlayer_Destruct), filled by Dirk::CPlayer::Set 0x49f120.
 
 | Off | Meaning | Conf. |
 |---|---|---|
@@ -630,7 +630,7 @@ copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80
 | +0x6C, +0x70 | set from Set's arguments 4 and 3 only while -1; +0x6C the requested race (SetRequestedRace 0x49f550, getter 0x49f540; -1 blocks SetRace 0x49f520), +0x70 the requested party (RequestParty 0x49f5a0; -1: none) | M |
 | +0x74 | the party request's stamp (GameSetup_sub_435e90), 0 without a request | S (net-r14) |
 | +0x78 / +0x7C / +0xA4 | ping history: count (at most 10), ring of 10 ping times in ms, next slot (AddPing 0x49fae0; PingBars 0x49fb20 maps the average to 0..7) | V (net-r14) |
-| +0xA8..+0xB0 | three values saved in chunk 0x14 (getter GamePlayerSetup::SavedValues 0x49fed0) | V |
+| +0xA8..+0xB0 | three values saved in chunk 0x14 (getter Dirk::CPlayer::SavedValues 0x49fed0) | V |
 | +0xB4 | colour index (getter 0x49fec0) | V |
 | +0xB8 | "Clan" in the LogSlot line | S |
 | +0xBC | std::string, the text LogSlot ends with (probably the player's name) | V |
@@ -648,7 +648,7 @@ are the low byte of the source's address (session 57, verified).
 constructor 0x4a03a0 or operator= 0x4a05c0, +0x08 WCValSortedVector<int>
 (the player ids; AddPlayerId 0x4a06d0 inserts at the position of its
 virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
-(GamePlayerSetup elements). **V** (session 57).
+(Dirk::CPlayer elements). **V** (session 57).
 
 ## CLogicThread (fields our code uses; `logic_thread_layout.h`)
 
@@ -993,7 +993,7 @@ C++ structs in `src/s3re/game/net/lobby_client_layout.h`.
 
 | Record | Size | Fields |
 |---|---|---|
-| LobbyClient::priv::CLobbySession | | +0 vtable 0x65d0c4, +4 the Lobby::CUDPSession part, +0x48 the CLMMessageHandler base's vtable 0x65d01c, +0x4c its Win32::CCriticalSection (owned; Enter/Leave or a CLock), +0x50 the CHelperThread (owned), +0x54 the server connection (owned), +0x58 passed with it, +0x5c own CPlayer, +0x60 WCValOrderedVector<CSocketAddress>, +0x7c connection lost, +0x7d a request (patch infos / server list) pending, +0x7e its answer received, +0x80 the answer's code (GetPatchInfos: 102 or 9 = success), +0x84 / +0xa0 string vectors, +0xbc uint vector (GetPatchInfos' three results, 0x5c50a0), +0xd8 its fourth (a dword), +0xdc CServerData vector, +0xf8 CSocketAddress vector, +0x114 flag (set by GetPatchInfos, cleared by GetLobbyServer), +0x11c WCValSortedVector<CGroup>, +0x138 WCValOrderedVector<CPrivateChat> (slot 3 finds by key), +0x154 CChatMessage vector, +0x170 WCValSortedVector<unsigned>: the ids of ignored players (IgnorePlayer 0x5c8630), +0x18c WCQueue<CStatusMessage>, +0x1a8 string, +0x1b8 string vector, +0x1d4 chat log on (bool), +0x1d8 the chat log, an ofstream on "Chatlog.txt" (stream part +0x1e0; AddChatMessage 0x5cbd00), +0x230 CChatMessage vector: the last 100 chat lines while the log is off (from the destructor 0x5c4d30; AddChatMessage) |
+| LobbyClient::priv::CLobbySession | | +0 vtable 0x65d0c4, +4 the Lobby::CUDPSession part, +0x48 the CLMMessageHandler base's vtable 0x65d01c, +0x4c its Win32::CCriticalSection (owned; Enter/Leave or a CLock), +0x50 the CHelperThread (owned), +0x54 the server connection (owned), +0x58 passed with it, +0x5c own CPlayer, +0x60 WCValOrderedVector<CSocketAddress>, +0x7c connection lost, +0x7d bProtocolPending: a request (patch infos / server list) pending, also while Logon opens the servers, +0x7e bProtocolAnswerReceived: its answer received, +0x80 the answer's code (GetPatchInfos: 102 or 9 = success), +0x84 / +0xa0 string vectors, +0xbc uint vector (GetPatchInfos' three results, 0x5c50a0), +0xd8 its fourth (a dword), +0xdc CServerData vector, +0xf8 CSocketAddress vector (the servers Logon opens), +0x114 bIndexServer (set by GetPatchInfos, cleared by GetLobbyServer), +0x115 bLobbyServer (set by Logon, cleared by Logout), +0x118 LogonRetval (2 logged out, 3 LogonPending, else OnResult's code), +0x11c WCValSortedVector<CGroup>, +0x138 WCValOrderedVector<CPrivateChat> (slot 3 finds by key), +0x154 CChatMessage vector, +0x170 WCValSortedVector<unsigned>: the ids of ignored players (IgnorePlayer 0x5c8630), +0x18c WCQueue<CStatusMessage> (0x18 bytes: vtable 0x65d0d0, the list base +4..+0xc, +0x10/+0x14), +0x1a4 the id of the text GetTextMessage asked for (-1: none), +0x1a8 its text, +0x1b8 WCValVector<String>: its arguments, +0x1d4 chat log on (bool), +0x1d8 the chat log, an ofstream on "Chatlog.txt" (stream part +0x1e0; AddChatMessage 0x5cbd00), +0x230 CChatMessage vector: the last 100 chat lines while the log is off (from the destructor 0x5c4d30; AddChatMessage) |
 | LobbyClient::priv::CHelperThread | | +0 vbtable 0x65d00c (CThread at +0x18, CMessageQueue at +0x44), +8 the protocol handler, +0xc the session, +0x10 the session's lock |
 | LobbyClient::CPlayer | 0x54 | +0 vtable 0x65d230, +4 id, +8, +0xc name (string), +0x1c a text (string), +0x2c a Lobby::CSocketAddress (its host name at +0x40), +0x50 |
 | Lobby::CSocketAddress | 0x24 | +0 vtable, +4 sockaddr_in, +0x14 host name (string) |

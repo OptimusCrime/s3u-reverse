@@ -2287,7 +2287,7 @@ const RouteFns kOurRouteFns = {&Pathing_TraceLine, &Pathing_FollowRightWall, &Pa
 // Wrong: the left-wall walker keeps the best angle of a wrong comparison.
 std::uint32_t __fastcall WrongFollowRightWall(CGameData* world, void*, Settler* settler, PathState* state) {
     const std::uint32_t result = Pathing_FollowRightWall(world, nullptr, settler, state);
-    if (result == 0x40) {
+    if (result == 0x40) {  // noqa-style: a result flag
         state->target_x += 1;
     }
     return result;

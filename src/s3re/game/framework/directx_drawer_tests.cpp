@@ -172,10 +172,10 @@ void BuildList(std::uint8_t* arena, std::size_t at, const std::vector<std::uint3
 // An element value: a fake game object, the primary's CSurface part or a
 // palette, by code (so both sides get their own arena's addresses).
 std::uint32_t Element(std::uint32_t code, std::uint8_t* arena) {
-    if (code < 0x100) {
+    if (code < 0x100) {  // noqa-style: element codes
         return Address(FakeDDraw::Game(1 + code));
     }
-    if (code == 0x100) {
+    if (code == 0x100) {  // noqa-style: element codes
         return Address(arena + kPrimary + 4);
     }
     return Address(arena + kPalettes + 8 * (code - 0x200));

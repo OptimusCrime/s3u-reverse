@@ -68,7 +68,7 @@ std::uint32_t __fastcall CGameData_UpdateShadeAround(CGameData* world, void*, st
 namespace {
 
 bool IsGrassVariant(std::uint8_t terrain) {
-    return terrain == 0x12 || terrain == 0x13 || terrain == 0x18 || terrain == 0x1c;
+    return terrain == 0x12 || terrain == 0x13 || terrain == 0x18 || terrain == 0x1c;  // noqa-style: terrain values
 }
 
 }  // namespace

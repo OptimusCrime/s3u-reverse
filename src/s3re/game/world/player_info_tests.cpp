@@ -47,7 +47,7 @@ struct Case {
     bool textsMissing;
 };
 
-GamePlayerSetup g_setups[layout::kPlayers];
+DirkPlayer g_setups[layout::kPlayers];
 int g_lobbyCalls = 0;
 const char kLocalName[] = "Local player";
 const char kComputerName[] = "Computer";
@@ -81,7 +81,7 @@ std::vector<test::StubCall> RunWithStubs(WorldFn fn, CGameData* world, const Cas
         if (c.textsMissing) {
             return 0u;
         }
-        const char* text = args[0] == 0x900c1 ? kLocalName : kComputerName;
+        const char* text = args[0] == 0x900c1 ? kLocalName : kComputerName;  // noqa-style: a text id
         return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));
     });
     stubs.Install<1, kLogPlayerLand>();
@@ -127,7 +127,7 @@ void CompareInit(test::Context& ctx, WorldFn candidate, int cases) {
     std::memcpy(saved, &g_playerInfo.get(), sizeof(saved));
     const std::uint32_t savedDivisor = g_activePlayerCount;
     const std::int32_t savedOutcome = g_gameOutcome;
-    for (GamePlayerSetup& setup : g_setups) {
+    for (DirkPlayer& setup : g_setups) {
         std::memset(&setup, 0, sizeof(setup));
     }
     for (int i = 0; i < cases; ++i) {

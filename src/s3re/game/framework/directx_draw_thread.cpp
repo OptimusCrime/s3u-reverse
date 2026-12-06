@@ -43,11 +43,12 @@
 // CGameDrawThread::OnActivate (0x005b6710): vtable slot 10, (active) ret 4:
 //   +0x50 = 1 (redraw completely), then CGameThread::OnActivate. EAX: its.
 //
-// Known difference: OnStart's catch (...) is an SEH filter (as in
-// sound_effects.cpp): the cleanup runs before the inner frames are unwound
-// (CDrawThread::CreateDrawer's unwind frees a drawer whose constructor
-// threw), not after; Step's typed catch is a filter that matches like
-// MSVC's handler (msvc6/catch_match.h) and an __except block.
+// OnStart's catch (...) goes through msvc6::CatchAllCleanUpRethrow: the
+// inner frames unwind first (CDrawThread::CreateDrawer's unwind frees a
+// drawer whose constructor threw; ThrowOutOfMemory's frees its message),
+// then the cleanup, then the same exception goes on, as in the original
+// (b2-part4; was an SEH filter). Step's typed catch is a filter that
+// matches like MSVC's handler (msvc6/catch_match.h) and an __except block.
 
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -58,6 +59,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "test/unwind_marker.h"
 
 #include <windows.h>
 
@@ -129,26 +131,26 @@ std::uint32_t CallSlot(void* object, std::uint32_t slot, std::uint32_t argument)
 GameDrawThread* AsThread(void* self) { return static_cast<GameDrawThread*>(self); }
 
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
-int CleanUpFailedStart(GameDrawThread* thread) {
+void CleanUpFailedStart(GameDrawThread* thread) {
     if (thread->drawer != nullptr) {
         CallSlot(thread->drawer, kSlotDelete, 1);
     }
     reinterpret_cast<MemberFn>(kGameThreadOnExit)(thread, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block.
 std::uint32_t CreateAndInitializeDrawer(GameDrawThread* thread) {
     std::uint32_t result = 0;
-    __try {
-        CallSlot(thread, kSlotCreateDrawer);
-        if (thread->drawer == nullptr) {
-            reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kDrawerNotNull, texts::kGamebaseFile,
-                                                                    kDrawerCheckLine);
-        }
-        result = CallSlot(thread->drawer, kDrawerSlotInitialize, reinterpret_cast<std::uint32_t>(thread->window));
-    } __except (CleanUpFailedStart(thread)) {
-    }
+    msvc6::CatchAllCleanUpRethrow(
+        [&] {
+            CallSlot(thread, kSlotCreateDrawer);
+            if (thread->drawer == nullptr) {
+                reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kDrawerNotNull, texts::kGamebaseFile,
+                                                                        kDrawerCheckLine);
+            }
+            result = CallSlot(thread->drawer, kDrawerSlotInitialize, reinterpret_cast<std::uint32_t>(thread->window));
+        },
+        [&] { CleanUpFailedStart(thread); });
     return result;
 }
 
@@ -338,9 +340,15 @@ void MaybeThrow(std::uint32_t slot) {
     if (g_script->throwSlot != slot) {
         return;
     }
-    void* object = g_script->thrownObject;
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, g_script->throwInfo);
+    // Thrown from a frame that records its unwinding: OnStart's catch
+    // block (the drawer's delete) must come after it.
+    test::ThrowUnwinding(
+        [] {
+            void* object = g_script->thrownObject;
+            using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+            reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, g_script->throwInfo);
+        },
+        [] { g_script->log.push_back(0x0f1u); });
 }
 
 template <std::uint32_t Slot>
@@ -349,7 +357,7 @@ std::uint32_t __fastcall FakeSlot0(void* self, void*) {
     if (Slot == kSlotCreateDrawer && g_script->createSetsDrawer) {
         g_script->thread->drawer = g_script->drawer;
     }
-    if (Slot == 0x100 + kDrawerSlotShutdown && g_script->shutdownClearsDrawer) {
+    if (Slot == 0x100 + kDrawerSlotShutdown && g_script->shutdownClearsDrawer) {  // noqa-style: fake slot ids
         g_script->thread->drawer = nullptr;
     }
     MaybeThrow(Slot);

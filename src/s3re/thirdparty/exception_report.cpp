@@ -578,7 +578,7 @@ void PrepareModules(test::Rng& rng) {
             module[1] = 0x5a;
             const std::uint32_t lfanew = rng.Chance(1, 6) ? 0x7ff00000u : 0x80 + 8 * rng.Below(32);
             std::memcpy(module + 0x3c, &lfanew, 4);
-            if (lfanew < 0x400 && rng.Chance(3, 4)) {
+            if (lfanew < 0x400 && rng.Chance(3, 4)) {  // noqa-style: PE header offsets
                 const std::uint32_t pe = 0x4550;
                 std::memcpy(module + lfanew, &pe, 4);
             }

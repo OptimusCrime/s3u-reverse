@@ -517,8 +517,8 @@ namespace {
 
 void ComparePriority(test::Context& ctx, PriorityFn candidate) {
     for (int i = 0; i < 20000; ++i) {
-        const std::uint32_t amount = i < 0x100 ? static_cast<std::uint32_t>(i) >> 4 : (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : ctx.rng().Next32());
-        const std::uint32_t coming = i < 0x100 ? static_cast<std::uint32_t>(i) & 15 : (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : ctx.rng().Next32());
+        const std::uint32_t amount = i < 256 ? static_cast<std::uint32_t>(i) >> 4 : (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : ctx.rng().Next32());
+        const std::uint32_t coming = i < 256 ? static_cast<std::uint32_t>(i) & 15 : (ctx.rng().Chance(1, 2) ? ctx.rng().Below(256) : ctx.rng().Next32());
         if (!S3RE_EXPECT_EQ(Original_CGameData_GoodsRequestPriority(nullptr, nullptr, amount, coming),
                             candidate(nullptr, nullptr, amount, coming))) {
             ctx.Fail(__FILE__, __LINE__, "  amount 0x%x, coming 0x%x", amount, coming);

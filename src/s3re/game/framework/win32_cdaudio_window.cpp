@@ -59,8 +59,12 @@ using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* 
 
 void Throw(const GameText& expression, std::uint32_t line, const String* location) {
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kCDAudioFile.c_str(), line,
-                                                          error, location);
+    // The location is destroyed while the exception unwinds (its EH state in
+    // the original, b2-part4).
+    framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
+        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kCDAudioFile.c_str(), line,
+                                                              error, location);
+    });
 }
 
 // The second VERIFY's location: string(text) through _Tidy + assign(text,

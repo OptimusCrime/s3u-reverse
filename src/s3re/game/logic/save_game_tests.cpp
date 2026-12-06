@@ -427,7 +427,7 @@ bool CompareFilesOf(test::Context& ctx, const Saved& a, const Saved& b, const Ma
         for (std::size_t i = 0; i < da.size(); ++i) {
             if (mask[i]) {
                 const std::uint32_t key = ca[k].key;
-                const int slot = key == 0 ? 0 : key == 1 ? 1 : key == 0x14 ? 2 : 3;
+                const int slot = key == 0 ? 0 : key == 1 ? 1 : key == 0x14 ? 2 : 3;  // noqa-style: chunk keys
                 ++g_maskStats.masked;
                 g_maskStats.maskedDiffering += da[i] != db[i] ? 1 : 0;
                 g_maskStats.differingByChunk[slot] += da[i] != db[i] ? 1 : 0;

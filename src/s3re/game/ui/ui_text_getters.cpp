@@ -191,7 +191,7 @@ void CompareGetText(test::Context& ctx, GetTextFn candidate, int cases) {
         }
         for (int side = 0; side < 2; ++side) {
             msvc6::String* member = TextViewText(reinterpret_cast<std::uintptr_t>(objects[side]));
-            if (member->ptr != nullptr && NarrowKit::Count(member) == 0xfe) {
+            if (member->ptr != nullptr && NarrowKit::Count(member) == 0xfe) {  // noqa-style: string count byte markers
                 NarrowKit::Count(member) = 0;  // (made up above; the result has its own buffer)
             }
             NarrowKit::Destroy(got[side]);

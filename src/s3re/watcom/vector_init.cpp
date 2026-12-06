@@ -11,7 +11,7 @@
 //              n (it shares n's stack slot), ptr = len = res = 0
 //   0x00429040 CListView::CColumn (0x20 bytes), default constructor 0x4274a0
 //   0x004293d0 CListView::CLine (0x14 bytes), default constructor 0x4276b0
-//   0x00414650 Dirk::CPlayer (0xcc bytes), GamePlayerSetup 0x49e8f0
+//   0x00414650 Dirk::CPlayer (0xcc bytes), DirkPlayer 0x49e8f0
 //   0x00414b10 Dirk::CTeam (0x40 bytes), Dirk::CTeam::CTeam 0x4a0200
 //   0x00463350 DirectX::CRunningSession (0x60 bytes), constructor 0x5bb040
 // and (wip/watcom-r6) the lobby's, the network's and the display code's,
@@ -103,7 +103,7 @@ void InitEmptyString(std::uint32_t address, std::int32_t n) {
 
 constexpr std::uintptr_t kColumnConstructor = 0x004274a0;          // CListView::CColumn::CColumn_default
 constexpr std::uintptr_t kLineConstructor = 0x004276b0;            // CListView::CLine::CLine_default
-constexpr std::uintptr_t kPlayerConstructor = 0x0049e8f0;          // GamePlayerSetup::GamePlayerSetup
+constexpr std::uintptr_t kPlayerConstructor = 0x0049e8f0;          // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kTeamConstructor = 0x004a0200;            // Dirk::CTeam::CTeam (ours)
 constexpr std::uintptr_t kRunningSessionConstructor = 0x005bb040;  // DirectX::CRunningSession
 

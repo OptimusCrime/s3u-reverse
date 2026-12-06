@@ -460,7 +460,7 @@ void CompareMinerJob(test::Context& ctx, SettlerFn original, SettlerFn candidate
             w->offsets[k].dx = k % 9 - 4;
             w->offsets[k].dy = k / 9 - 3;
         }
-        for (std::uint32_t p = 0; p < 0x7d00; ++p) {
+        for (std::uint32_t p = 0; p < 32000; ++p) {
             layout::Pile& pile = w->piles[p];
             pile.x = static_cast<std::uint16_t>(pile.x % 384);
             pile.y = static_cast<std::uint16_t>(pile.y % 384);

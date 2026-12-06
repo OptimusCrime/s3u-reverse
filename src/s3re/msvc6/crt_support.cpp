@@ -370,7 +370,7 @@ bool CompareStackHelper(test::Context& ctx, const char* name, NakedFn original, 
         // Addresses into the areas compare by their offsets.
         const auto offset = [](std::uint32_t value, const std::uint8_t* area) {
             const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(area));
-            return value - base <= 0x3000 ? value - base : value;  // the end too (_chkstk with EAX 0)
+            return value - base <= 0x3000 ? value - base : value;  // the end too (_chkstk with EAX 0); noqa-style: an address range
         };
         same &= S3RE_EXPECT_EQ(offset(a.eax, areaA), offset(b.eax, areaB)) && S3RE_EXPECT_EQ(a.ecx, b.ecx) &&
                 S3RE_EXPECT_EQ(a.edx, b.edx) && S3RE_EXPECT_EQ(offset(a.ebp, areaA), offset(b.ebp, areaB)) &&

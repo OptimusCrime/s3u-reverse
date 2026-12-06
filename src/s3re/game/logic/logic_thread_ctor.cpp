@@ -25,9 +25,16 @@
 //   - the vtables CLogicThread (0x65a14c) and its handle part (0x65a140);
 //   - the timer: operator new(0x30) and Win32::CTimer::CTimer(0) (0x60cc70);
 //     null: Win32::ThrowOutOfMemory("lpTimer", LogicInit.cpp, 31).
-// The original's exception frame destroys the members built so far when a
-// constructor throws; ours has none (as the other constructors here:
-// docs/todo/known-differences.md).
+// When something throws, the original's EH frame (FuncInfo 0x67e020, 7
+// states) destroys what was built, newest first: the timer block (operator
+// delete, state 6, while CTimer::CTimer runs), the 20 message lines (`eh
+// vector destructor iterator` 0x61f18a with 0x409a50, state 5: the timer's
+// new and the out-of-memory throw), the chat wstring (0x409a50, state 4),
+// the waitable bag (~CWin32WaitableBag 0x463020 once its list is built,
+// state 3; ~CObject 0x610330 while the list constructor runs, state 2), the
+// 16 caption strings (the iterator with ~string 0x401b60, state 1) and the
+// base (~CGameThread 0x5b60a0 on the CWin32Handle part this + 4, state 0).
+// Ours: one __finally per state, in that order (b2-part4).
 
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
@@ -37,6 +44,8 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+
+#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -95,19 +104,6 @@ void ConstructArray(void* first, std::uint32_t size, std::uint32_t count, std::u
     reinterpret_cast<VectorConstructFn>(kEhVectorConstructor)(first, size, count, constructor, destructor);
 }
 
-// 0x53c634..0x53c6bf: the waitable bag and its list.
-void ConstructWaitableBag(CLogicThread* self) {
-    auto* bag = reinterpret_cast<WaitableBag*>(self->wait_set);
-    reinterpret_cast<MemberFn>(kObjectConstruct)(bag, nullptr);
-    reinterpret_cast<MemberFn>(kWaitableListConstruct)(&bag->list_vtable, nullptr);
-    bag->list_10 = 0;
-    bag->list_14 = 0;
-    bag->list_vtable = vtables::kWaitablePtrSListBase;
-    bag->vtable = vtables::kCWin32WaitableBag;
-    bag->list_vtable = vtables::kWaitablePtrSList;
-    bag->list_04 = kListGrowth;
-}
-
 }  // namespace
 
 using LogicThreadConstructFn = CLogicThread*(__fastcall*)(CLogicThread* self, void* edx);
@@ -116,25 +112,24 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* edx);
 S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_CLogicThread_Construct,
           CLogicThread_Construct);
 
-// Purpose: Builds the logic thread object (the simulation's thread) with its
-// message lines, wait set and 64 ms timer, before the game starts it.
-CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameThreadConstruct)(self, nullptr);
-    self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
-    self->last_game_end_check = 0;
-    ConstructArray(self->save_slot_captions, kStringBytes, kStatusStrings, kStringConstruct, kStringDestroy);
-    self->world = nullptr;
-    self->start_state = 1;
-    self->step = 0;
-    self->timer = nullptr;
-    self->ui_events = nullptr;
-    self->toNet = nullptr;
-    self->fromNet = nullptr;
-    self->draw_slot = nullptr;
-    self->draw_data = nullptr;
-    self->draw_event = nullptr;
-    self->draw_request_event = nullptr;
-    ConstructWaitableBag(self);
+namespace {
+
+constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;  // CRT `eh vector destructor iterator' (stdcall)
+constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;   // DirectX::CGameThread::~CGameThread (CWin32Handle part)
+constexpr std::uintptr_t kObjectDestroy = 0x00610330;       // Win32::CObject::~CObject
+constexpr std::uintptr_t kWaitableBagDestroy = 0x00463020;  // ~CWin32WaitableBag<CWin32Waitable>
+constexpr std::uintptr_t kWStringDestroy = 0x00409a50;      // the chat wstring's / a message line's destructor
+constexpr std::size_t kHandlePart = 4;                      // the CWin32Handle part (~CGameThread's `this`)
+
+using VectorDestructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
+                                          std::uintptr_t destructor);
+
+void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
+    reinterpret_cast<VectorDestructFn>(kEhVectorDestructor)(first, size, count, destructor);
+}
+
+// 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
+void ConstructChat(CLogicThread* self) {
     auto* chat = reinterpret_cast<WStringFields*>(self->chat_text);
     chat->ptr = 0;
     chat->allocator = 0;  // (an uninitialized stack byte in the original)
@@ -142,7 +137,11 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
     chat->capacity = 0;
     self->chat_open = 0;
     self->chat_prompt_length = 0;
-    ConstructArray(self->messages, sizeof(MessageLine), kMessageLines, kStringConstruct, kMessageLineDestroy);
+}
+
+// 0x53c706..0x53c789 (state 5): the remaining fields, the vtables and the
+// timer; the timer's block is freed if its constructor throws (state 6).
+void ConstructRest(CLogicThread* self) {
     self->music_stopped = 0;
     self->music_track = -1;
     self->volume = 0;
@@ -153,15 +152,95 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
     auto* vtable = reinterpret_cast<std::uint32_t*>(self);
     vtable[0] = vtables::kCLogicThread;
     vtable[1] = vtables::kCLogicThread_sub4;
-    void* timer = msvc6::GameOperatorNew(kTimerBytes);
-    if (timer != nullptr) {
-        timer = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<MemberArgFn>(kTimerConstruct)(timer, nullptr, 0)));
+    void* const block = msvc6::GameOperatorNew(kTimerBytes);
+    void* timer = nullptr;
+    if (block != nullptr) {
+        __try {
+            timer = reinterpret_cast<void*>(
+                static_cast<std::uintptr_t>(reinterpret_cast<MemberArgFn>(kTimerConstruct)(block, nullptr, 0)));
+        } __finally {
+            if (AbnormalTermination()) {
+                msvc6::GameOperatorDelete(block);
+            }
+        }
     }
     self->timer = timer;
     if (timer == nullptr) {
         reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
                                                                kTimerCheckLine);
+    }
+}
+
+// States 2..5: the waitable bag, the chat wstring, the message lines, the
+// rest; each part destroyed again when a later one throws.
+void ConstructMembers(CLogicThread* self) {
+    auto* bag = reinterpret_cast<WaitableBag*>(self->wait_set);
+    bool bagBuilt = false;
+    reinterpret_cast<MemberFn>(kObjectConstruct)(bag, nullptr);
+    __try {
+        reinterpret_cast<MemberFn>(kWaitableListConstruct)(&bag->list_vtable, nullptr);
+        bag->list_10 = 0;
+        bag->list_14 = 0;
+        bag->list_vtable = vtables::kWaitablePtrSListBase;
+        bag->vtable = vtables::kCWin32WaitableBag;
+        bag->list_vtable = vtables::kWaitablePtrSList;
+        bag->list_04 = kListGrowth;
+        bagBuilt = true;
+        ConstructChat(self);
+        __try {
+            ConstructArray(self->messages, sizeof(MessageLine), kMessageLines, kStringConstruct, kMessageLineDestroy);
+            __try {
+                ConstructRest(self);
+            } __finally {
+                if (AbnormalTermination()) {  // state 5
+                    DestroyArray(self->messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
+                }
+            }
+        } __finally {
+            if (AbnormalTermination()) {  // state 4
+                reinterpret_cast<MemberFn>(kWStringDestroy)(self->chat_text, nullptr);
+            }
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // state 3 (the bag) or 2 (its CObject part)
+            reinterpret_cast<MemberFn>(bagBuilt ? kWaitableBagDestroy : kObjectDestroy)(bag, nullptr);
+        }
+    }
+}
+
+}  // namespace
+
+// Purpose: Builds the logic thread object (the simulation's thread) with its
+// message lines, wait set and 64 ms timer, before the game starts it.
+CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
+    reinterpret_cast<MemberFn>(kGameThreadConstruct)(self, nullptr);
+    __try {
+        self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
+        self->last_game_end_check = 0;
+        ConstructArray(self->save_slot_captions, kStringBytes, kStatusStrings, kStringConstruct, kStringDestroy);
+        __try {
+            self->world = nullptr;
+            self->start_state = 1;
+            self->step = 0;
+            self->timer = nullptr;
+            self->ui_events = nullptr;
+            self->toNet = nullptr;
+            self->fromNet = nullptr;
+            self->draw_slot = nullptr;
+            self->draw_data = nullptr;
+            self->draw_event = nullptr;
+            self->draw_request_event = nullptr;
+            ConstructMembers(self);
+        } __finally {
+            if (AbnormalTermination()) {  // state 1
+                DestroyArray(self->save_slot_captions, kStringBytes, kStatusStrings, kStringDestroy);
+            }
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // state 0
+            reinterpret_cast<MemberFn>(kGameThreadDestroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
+                                                          nullptr);
+        }
     }
     return self;
 }
@@ -196,11 +275,60 @@ struct Recorder {
 };
 Recorder* g_recorder = nullptr;
 bool g_timerFails = false;
+int g_throwAt = -1;  // the stubbed constructor call (0..5) that throws (-1: none)
+int g_constructorCalls = 0;
+std::uint32_t g_thrownValue = 0;
+
+// A stubbed constructor throws a game C++ exception (an int) when its turn
+// has come (g_throwAt).
+void MaybeThrow() {
+    if (g_constructorCalls++ != g_throwAt) {
+        return;
+    }
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+    g_thrownValue = 0x7e57u + static_cast<std::uint32_t>(g_throwAt);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&g_thrownValue, throw_info::kInt);
+}
+
+std::uint32_t Rel(const void* p) {
+    return g_recorder->Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)));
+}
+
+// The unwind actions, recorded (they destroy nothing here: the members are
+// stub-built).
+std::uint32_t __fastcall StubGameThreadDestroy(void* self, void*) {
+    g_recorder->calls.push_back({kGameThreadDestroy, {Rel(self)}});
+    return 0;
+}
+void __stdcall StubVectorDestroy(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t dtor) {
+    g_recorder->calls.push_back({kEhVectorDestructor, {Rel(first), size, count, static_cast<std::uint32_t>(dtor)}});
+}
+std::uint32_t __fastcall StubObjectDestroy(void* self, void*) {
+    g_recorder->calls.push_back({kObjectDestroy, {Rel(self)}});
+    return 0;
+}
+std::uint32_t __fastcall StubBagDestroy(void* self, void*) {
+    g_recorder->calls.push_back({kWaitableBagDestroy, {Rel(self)}});
+    return 0;
+}
+std::uint32_t __fastcall StubWStringDestroy(void* self, void*) {
+    g_recorder->calls.push_back({kWStringDestroy, {Rel(self)}});
+    return 0;
+}
+// operator delete: recorded (blocks outside the object as one value) and
+// left allocated.
+std::uint32_t __cdecl StubDelete(void* block) {
+    const std::uint32_t relative = Rel(block);
+    g_recorder->calls.push_back(
+        {0x0061e4ef, {relative >= 0x70000000u && relative < 0x70000000u + kObjectBytes ? relative : 0xb10c0000u}});
+    return 0;
+}
 
 std::uint32_t __fastcall StubGameThread(void* self, void*) {
     g_recorder->calls.push_back({kGameThreadConstruct, {g_recorder->Relative(static_cast<std::uint32_t>(
                                                                  reinterpret_cast<std::uintptr_t>(self)))}});
     std::memset(static_cast<std::uint8_t*>(self) + 8, 0x11, 0x40);
+    MaybeThrow();
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 void __stdcall StubVector(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t ctor,
@@ -209,22 +337,26 @@ void __stdcall StubVector(void* first, std::uint32_t size, std::uint32_t count, 
                                  {g_recorder->Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(first))),
                                   size, count, static_cast<std::uint32_t>(ctor), static_cast<std::uint32_t>(dtor)}});
     std::memset(first, 0x22, size * count);
+    MaybeThrow();
 }
 std::uint32_t __fastcall StubObject(void* self, void*) {
     g_recorder->calls.push_back({kObjectConstruct, {g_recorder->Relative(static_cast<std::uint32_t>(
                                                              reinterpret_cast<std::uintptr_t>(self)))}});
     *static_cast<std::uint32_t*>(self) = 0x33333333u;
+    MaybeThrow();
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 std::uint32_t __fastcall StubList(void* self, void*) {
     g_recorder->calls.push_back({kWaitableListConstruct, {g_recorder->Relative(static_cast<std::uint32_t>(
                                                                    reinterpret_cast<std::uintptr_t>(self)))}});
     std::memset(self, 0x44, 0x18);
+    MaybeThrow();
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 std::uint32_t __fastcall StubTimer(void* self, void*, std::uint32_t arg) {
     g_recorder->calls.push_back({kTimerConstruct, {0x7f000000u, arg}});
     std::memset(self, 0x55, kTimerBytes);
+    MaybeThrow();
     return g_timerFails ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -233,7 +365,22 @@ struct Run {
     std::vector<Call> calls;
     std::uint32_t eax = 0;
     bool timerOk = false;
+    std::uint32_t thrown = 0;  // 1: a game C++ exception came out
 };
+
+int CatchCxx(const EXCEPTION_POINTERS* info) {
+    return info->ExceptionRecord->ExceptionCode == 0xE06D7363u ? EXCEPTION_EXECUTE_HANDLER
+                                                               : EXCEPTION_CONTINUE_SEARCH;
+}
+
+bool CallGuarded(LogicThreadConstructFn fn, CLogicThread* self, CLogicThread** result) {
+    __try {
+        *result = fn(self, nullptr);
+        return false;
+    } __except (CatchCxx(GetExceptionInformation())) {
+        return true;
+    }
+}
 
 Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& start) {
     Run run;
@@ -247,12 +394,25 @@ Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& s
     test::ScopedJump list{kWaitableListConstruct, reinterpret_cast<const void*>(&StubList)};
     test::ScopedJump timerConstruct{kTimerConstruct, reinterpret_cast<const void*>(&StubTimer)};
     auto* self = reinterpret_cast<CLogicThread*>(buffer.data());
-    run.eax = recorder.Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(self, nullptr))));
+    g_constructorCalls = 0;
+    CLogicThread* result = nullptr;
+    {
+        test::ScopedJump gameThreadDestroy{kGameThreadDestroy, reinterpret_cast<const void*>(&StubGameThreadDestroy)};
+        test::ScopedJump vectorDestroy{kEhVectorDestructor, reinterpret_cast<const void*>(&StubVectorDestroy)};
+        test::ScopedJump objectDestroy{kObjectDestroy, reinterpret_cast<const void*>(&StubObjectDestroy)};
+        test::ScopedJump bagDestroy{kWaitableBagDestroy, reinterpret_cast<const void*>(&StubBagDestroy)};
+        test::ScopedJump wstringDestroy{kWStringDestroy, reinterpret_cast<const void*>(&StubWStringDestroy)};
+        test::ScopedJump deleteBlock{0x0061e4ef, reinterpret_cast<const void*>(&StubDelete)};
+        run.thrown = CallGuarded(fn, self, &result) ? 1 : 0;
+    }
+    run.eax = run.thrown != 0 ? 0 : Rel(result);
     void* timer = self->timer;
     run.timerOk = timer != nullptr;
-    if (timer != nullptr) {
+    if (timer != nullptr && run.thrown == 0) {
         msvc6::GameOperatorDelete(timer);
         self->timer = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x7f000000u));
+    } else if (timer != nullptr) {
+        self->timer = reinterpret_cast<void*>(static_cast<std::uintptr_t>(0x7f000000u));  // (left allocated)
     }
     g_recorder = nullptr;
     buffer[kChatAllocatorOffset] = 0;  // (uninitialized in the original)
@@ -262,7 +422,8 @@ Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& s
 }
 
 bool SameRun(const Run& a, const Run& b) {
-    if (a.bytes != b.bytes || a.eax != b.eax || a.timerOk != b.timerOk || a.calls.size() != b.calls.size()) {
+    if (a.bytes != b.bytes || a.eax != b.eax || a.timerOk != b.timerOk || a.thrown != b.thrown ||
+        a.calls.size() != b.calls.size()) {
         return false;
     }
     for (std::size_t i = 0; i < a.calls.size(); ++i) {
@@ -280,6 +441,16 @@ void CompareConstructor(test::Context& ctx, LogicThreadConstructFn candidate, in
         for (auto& byte : start) {
             byte = static_cast<std::uint8_t>(ctx.rng().Next32());
         }
+        // Every second case throws: from one of the six stubbed
+        // constructors, or (timer constructor returning null) the
+        // out-of-memory check.
+        g_throwAt = -1;
+        g_timerFails = false;
+        if (c % 2 == 1) {
+            const std::uint32_t pick = ctx.rng().Below(7);
+            g_throwAt = pick < 6 ? static_cast<int>(pick) : -1;
+            g_timerFails = pick == 6;
+        }
         const Run expected = RunConstructor(Original_CLogicThread_Construct, start);
         const Run actual = RunConstructor(candidate, start);
         if (!S3RE_EXPECT(SameRun(expected, actual))) {
@@ -290,11 +461,26 @@ void CompareConstructor(test::Context& ctx, LogicThreadConstructFn candidate, in
                     return;
                 }
             }
-            ctx.Fail(__FILE__, __LINE__, "  case %d: calls or result differ (%zu / %zu calls)", c,
-                     expected.calls.size(), actual.calls.size());
+            ctx.Fail(__FILE__, __LINE__, "  case %d (throw at %d, timer fails %d): calls or result differ (%zu / %zu calls, thrown %u / %u)", c,
+                     g_throwAt, g_timerFails ? 1 : 0, expected.calls.size(), actual.calls.size(), expected.thrown,
+                     actual.thrown);
             return;
         }
     }
+}
+
+// Wrong: the base destroyed once more while unwinding.
+CLogicThread* __fastcall WrongExtraUnwind(CLogicThread* self, void* edx) {
+    CLogicThread* result = self;
+    __try {
+        result = CLogicThread_Construct(self, edx);
+    } __finally {
+        if (AbnormalTermination()) {
+            reinterpret_cast<MemberFn>(kGameThreadDestroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
+                                                          nullptr);
+        }
+    }
+    return result;
 }
 
 // Wrong: music_track left alone.
@@ -315,16 +501,20 @@ CLogicThread* __fastcall WrongListVtable(CLogicThread* self, void* edx) {
 }  // namespace
 
 S3RE_TEST(CLogicThread_Construct_MatchesOriginal) {
-    CompareConstructor(ctx, &CLogicThread_Construct, 50);
+    CompareConstructor(ctx, &CLogicThread_Construct, 200);
+    g_throwAt = -1;
+    g_timerFails = false;
 }
 
 S3RE_TEST(CLogicThread_Construct_ComparisonDetectsWrongImplementation) {
-    const LogicThreadConstructFn wrongs[] = {&WrongMusicTrack, &WrongListVtable};
+    const LogicThreadConstructFn wrongs[] = {&WrongMusicTrack, &WrongListVtable, &WrongExtraUnwind};
     for (LogicThreadConstructFn wrong : wrongs) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareConstructor(probe, wrong, 3);
+        CompareConstructor(probe, wrong, 20);
         S3RE_EXPECT(probe.failures() > 0);
     }
+    g_throwAt = -1;
+    g_timerFails = false;
 }
 
 }  // namespace s3re::game

@@ -245,7 +245,7 @@ std::uint32_t FocusEffect(const kit::Call& call, const std::uint32_t* raw) {
     const std::uint32_t hash = FocusHash(call);
     if (call.callee == kDynamicCastId) {
         const std::uint32_t object = raw[0] - base - kObjects;
-        const std::uint32_t result = object < 0x200 && (object / 0x10) % 2 == 0 ? raw[0] : 0;
+        const std::uint32_t result = object < 0x200 && (object / 0x10) % 2 == 0 ? raw[0] : 0;  // noqa-style: object id bits
         if (result != 0 && (hash >> 8) % 3 == 0) {
             EmptyVector(base + kThis + kGroupChildren, hash);  // the second index check resizes
         }

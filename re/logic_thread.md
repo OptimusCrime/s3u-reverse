@@ -234,7 +234,7 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
   the same check). Map path: the random-map chunk 5 is +0x08 size, +0x10
   symmetry, +0x14 seed (the whole dword reaches GenerateRandomMap and its
   SeedRandom). The local player is the one whose setup network id
-  (GamePlayerSetup +0x10) equals Setup's byte +0x3b8. Races 0xff are drawn
+  (Dirk::CPlayer +0x10) equals Setup's byte +0x3b8. Races 0xff are drawn
   with CGameData::Random: % 4 when GameSettings::RandomRaceAmazons, else % 3.
 - OnStart's CD check: up to ten tries (500 ms apart) for the CD number
   0x7a7c10, then the installed CD 0x7a7c18; without it g_gameOutcome = 0 and

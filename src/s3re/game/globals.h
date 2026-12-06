@@ -443,9 +443,9 @@ inline constexpr GameGlobal<std::int32_t> g_displayHeight{0x730f10};     // 480,
 inline constexpr GameGlobal<std::int32_t> g_displayBitsPerPixel{0x730f14};  // 16 (SetConfiguredDisplayMode)
 inline constexpr GameGlobal<std::int32_t> g_layout730f20{0x730f20};      // 437, 540, 697
 inline constexpr GameGlobal<std::int32_t> g_sidebarWidth{0x730f24};      // 136, 176, 216 (display - view width)
-inline constexpr GameGlobal<std::int32_t> g_layout730f2c{0x730f2c};      // 5, 8, 6
-inline constexpr GameGlobal<std::int32_t> g_layout730f30{0x730f30};      // 10, 5, 8
-inline constexpr GameGlobal<std::int32_t> g_layout730f34{0x730f34};      // 142, 170, 224
+inline constexpr GameGlobal<std::int32_t> g_minimapLeft{0x730f2c};       // 5, 8, 6: x of the minimap's origin
+inline constexpr GameGlobal<std::int32_t> g_minimapTop{0x730f30};        // 10, 5, 8: y of the minimap's origin
+inline constexpr GameGlobal<std::int32_t> g_minimapBottom{0x730f34};     // 142, 170, 224: the minimap's bottom edge
 inline constexpr GameGlobal<std::int32_t> g_uiCellSize{0x730f38};        // 3, 4, 5 (CDrawer::DrawStatisticsBar)
 inline constexpr GameGlobal<std::int32_t> g_layout7dfd58{0x7dfd58};      // 0 in every mode
 // Per player the index of its colour in g_playerColours.

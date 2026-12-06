@@ -269,7 +269,7 @@ void LoadVersionedChunks(CGameData* world, CMapFile* file, std::int32_t version)
 
     if (version < fileformats::kVersionPlayerUnk008) {
         for (layout::Player& player : world->players) {
-            player.unk008 = 0;
+            player.flags = 0;
         }
     }
 }

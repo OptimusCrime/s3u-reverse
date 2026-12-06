@@ -169,7 +169,7 @@ SPECS += [
     # DEAD 0x49ecf7 / 0x49edbf: the inlined erase() of ~string removes every
     # character, so its _Grow(0, false) is false and the _Eos after it never
     # runs (as in String_Destroy).
-    Spec("GamePlayerSetup_Destruct", 0x0049ec80, "thiscall", [], eax_mask=0, presets=net_destroy_world,
+    Spec("DirkPlayer_Destruct", 0x0049ec80, "thiscall", [], eax_mask=0, presets=net_destroy_world,
          exempt_blocks=(0x0049ecf7, 0x0049edbf)),
 ]
 
@@ -310,7 +310,7 @@ SPECS += [
     Spec("GetMemberDword70", 0x0049dec0, "thiscall", []),
     Spec("GetMemberByte68", 0x0049f580, "thiscall", [], eax_mask=0xFF),
     # The three outputs: scratch slots, sometimes the same slot twice.
-    Spec("GamePlayerSetup_SavedValues", 0x0049fed0, "thiscall",
+    Spec("DirkPlayer_SavedValues", 0x0049fed0, "thiscall",
          [scratch(0), lambda rng, pool: WORLD_BASE + SCRATCH + rng.choice([0, 0x1000]),
           lambda rng, pool: WORLD_BASE + SCRATCH + rng.choice([0x1000, 0x2000])]),
 ]

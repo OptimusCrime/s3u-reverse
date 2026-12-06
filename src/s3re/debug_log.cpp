@@ -110,7 +110,7 @@ void LogCallers(const std::uint32_t* stack) {
     for (const std::uint32_t* slot = stack; slot < end && slot < stack + 64 && found < 4; ++slot) {
         const std::uint32_t value = *slot;
         if (value >= kGameCodeBegin + 5 && value < kGameCodeEnd &&
-            *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {
+            *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {  // noqa-style: x86 opcode bytes
             length += std::snprintf(text + length, sizeof(text) - length, " %08x", value);
             ++found;
         }

@@ -3,7 +3,7 @@
 // in the vtables). Each calls the element type's operator through its
 // address and returns its AL zero-extended. stdcall (a*, b*) ret 8:
 //   0x00437530 WCValOrderedVector<Dirk::CPlayer> slot 2: a->operator==(b)
-//              (GamePlayerSetup::operator== 0x49f100)
+//              (Dirk::CPlayer::operator== 0x49f100)
 //   0x00437550 WCValSortedVector<Dirk::CTeam> slot 4: a->operator<(b)
 //              (Dirk::CTeam::operator< 0x4a05a0)
 //   0x0044c4a0 a lobby vector's slot 2: Lobby::EqualField4 0x606ac0
@@ -95,7 +95,7 @@ std::uint32_t ComparePointees(std::uintptr_t member, std::uint32_t a, std::uint3
     return reinterpret_cast<MemberCompareFn>(member)(Pointee(a), nullptr, Pointee(b));
 }
 
-constexpr std::uintptr_t kPlayerEqual = 0x0049f100;  // GamePlayerSetup::operator== (ours)
+constexpr std::uintptr_t kPlayerEqual = 0x0049f100;  // Dirk::CPlayer::operator== (ours)
 constexpr std::uintptr_t kTeamLess = 0x004a05a0;     // Dirk::CTeam::operator< (ours)
 constexpr std::uintptr_t kLobbyEqual = 0x00606ac0;   // Lobby::EqualField4 (ours)
 

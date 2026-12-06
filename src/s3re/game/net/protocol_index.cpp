@@ -594,7 +594,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::ThisSlot(0x0c, 3);
     state.thisResult = [](int offset, std::uint32_t, std::uint32_t* args) -> std::uint32_t {
         test::Rng& r = test::scene::Current().rng;
-        if (offset == 0x0c) {
+        if (offset == 0x0c) {  // noqa-style: offsets
             const std::uint32_t found = r.Chance(1, 3) ? 0 : 1 + r.Below(3);
             *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(args[2])) =
                 r.Chance(1, 8) ? static_cast<std::int32_t>(r.Next32()) : r.Range(-2, 7);

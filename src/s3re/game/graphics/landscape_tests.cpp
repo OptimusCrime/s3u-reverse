@@ -76,7 +76,7 @@ std::uint32_t Hresult() {
 std::int32_t __stdcall FakeGetSurfaceDesc(void* /*surface*/, std::uint8_t* desc) {
     const std::uint8_t* const bytes = desc;
     std::uint32_t sum = 0;
-    for (int i = 0; i < 0x6c; ++i) {
+    for (int i = 0; i < 108; ++i) {
         sum = sum * 31 + bytes[i];
     }
     g_surfaceScript->log.insert(g_surfaceScript->log.end(), {0x58u, sum});

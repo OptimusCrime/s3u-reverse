@@ -257,7 +257,7 @@ void* __fastcall DirectX_CGameApp_Construct(void* self, void* /*edx*/, std::uint
     CallAt<Arg4Fn>(kDirectXApplicationConstruct)(object, nullptr, instance, b, c, 0);
     std::uint8_t* const bag = object + 0x20;
     CallAt<ThisFn>(kObjectConstruct)(bag, nullptr);
-    for (std::uint32_t at = 8; at <= 0x18; at += 4) {
+    for (std::uint32_t at = 8; at <= 0x18; at += 4) {  // noqa-style: offsets
         Store(bag + at, 0);
     }
     Store(bag + 4, vtables::kGameThreadBagList);

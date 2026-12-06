@@ -87,7 +87,7 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--seed` the launcher picks a random one. `--goods low|medium|high` (start
   goods, NewGame arg 9), `--computers N` (N computer opponents, one party
   each; rewrites NewGame's party vectors) and `--race R` (your race, via a
-  pass-through on `GamePlayerSetup::Set` 0x49f120) go with it; there is no
+  pass-through on `Dirk::CPlayer::Set` 0x49f120) go with it; there is no
   computer-player difficulty in the game (`re/game_setup.md`, which also
   documents NewGame's arguments). Combinable with the command recorder
   (recording version 3 stores the setup; `--replay-commands` restarts the
