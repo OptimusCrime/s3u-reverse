@@ -680,7 +680,12 @@ std::vector<std::uint8_t> CopySnapshot(const GamePlayerSetup* setup, const GameP
         std::uintptr_t ptr = 0, fromPtr = 0;
         std::memcpy(&ptr, bytes + at, sizeof(ptr));
         std::memcpy(&fromPtr, reinterpret_cast<const std::uint8_t*>(from) + at, sizeof(fromPtr));
-        const std::uint32_t kind = ptr == 0 ? 2 : ptr == fromPtr ? 1 : ptr == oldPointers[k] ? 3 : 4;
+        // (A buffer of its own, kept or new, is one kind: when the old one is
+        // freed and the new one lands on the same address, which depends on
+        // the heap layout, "kept" and "new" can't be told apart; that made
+        // GamePlayerSetup_Assign_MatchesOriginal fail in some full runs.)
+        static_cast<void>(oldPointers);
+        const std::uint32_t kind = ptr == 0 ? 2 : ptr == fromPtr ? 1 : 3;
         std::memcpy(out.data() + at, &kind, 4);
         std::uint32_t len = 0;
         std::memcpy(&len, bytes + at + 4, 4);
