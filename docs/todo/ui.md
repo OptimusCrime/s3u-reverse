@@ -33,24 +33,14 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 
 wip/b1-part3 added inventory rows (and re/extra_functions.tsv starts) for
 the 32 functor targets Ghidra had missed (list and names in
-re/ui_classes.md, "Function starts Ghidra missed") and verified 15: the
-12 small ones (ui/dialog_small_functors.cpp), the main menu's LAN and
-Internet buttons (ui/main_menu_network_buttons.cpp) and
-CGameLaunchDialog::OnTeamCell (ui/game_launch_team_cell.cpp); emulator
-specs in specs/ui.py. Still `identified`, each building string temporaries
-(uninitialized allocator bytes: follow ui/main_menu_campaign_buttons.cpp)
-or calling into the lobby client:
-- CLogonDialog::OnPoll 0x439c20;
-- CLobbyDialog: OnRoomListCell 0x442a30, OnChatPlayerSelected 0x4447a0,
-  OnChatPlayerCell 0x4440d0, OnChatPlayerSelection 0x4449a0,
-  OnPrivateChatInvite 0x4453d0, OnGroupListCell 0x445d30, OnMoveSelectionButton 0x445f90, OnIdle
-  0x4465e0;
-- CConnectionDialog::OnSearchGames 0x47df70 / OnNewGame 0x47efd0;
-- CMapSelectDialog::OnTabButton 0x482fb0 / OnMapSelected 0x4833a0;
-- CGameSetupDialog::OnTeamCountChanged 0x487030 / OnLadderButton
-  0x4871f0 / OnPlayersPerTeamChanged 0x487d50;
-- CGameLaunchDialog::OnRaceButton 0x48ddf0 (a compare chain over the
-  race buttons, then the OnLanButton-style inline message and erase).
+re/ui_classes.md, "Function starts Ghidra missed"); 15 were verified
+there, 16 more in b2-part1 (in-process scene tests and emulator specs in
+specs/ui.py; the inline message strings in ui/inline_message_kit.h, the
+game setup's inline Watcom index checks in ui/game_setup_inline_index.h).
+Still `identified`:
+- CLobbyDialog::OnIdle 0x4465e0 (about 1400 instructions: the lobby's
+  poll, many message kinds of the lobby client, list refreshes and string
+  temporaries; split it by message kind first).
 
 ## Missing function starts outside the UI (wip/b1-part3 survey)
 
