@@ -33,11 +33,6 @@ LOGBOOK session entry).
   into the arena; probably state left by an earlier test, bisect the test
   order if it recurs) and `ConsoleThreadState_MatchOriginal` (round 10,
   cases 1918 and 81). Both passed in two full runs in session 62.
-- **Emulator specs for the netsession code (session-r15, cleanup phase).**
-  The 56 functions of framework/directx_netsession*.cpp were verified with
-  in-process differential tests only (DirectXConnectionShortcut_*,
-  DirectXGameNetSession_*), no emulator specs. Medium functions get full
-  emulator evidence by policy: write their specs in the cleanup phase.
 - **EDX results in the emulator (console-r11).** run.py compares EAX only;
   Win32::priv::ChecksumBlock 0x61b6a0 and Win32::ChecksumModuleCode
   0x61b6e0 return EDX:EAX (the sum half in EDX is compared in-process only,
@@ -79,109 +74,38 @@ LOGBOOK session entry).
   recording with its menus open would cover more) and
   WideToNarrowString's rejected-character path (wcstombs -1: an
   unterminated buffer, errno through TlsGetValue).
-- **DirectX/netsession.cpp session code (session-r15).** session-r15
-  verified 56 functions (framework/directx_netsession.cpp,
-  directx_netsession_game.cpp; tests on the deterministic scene kit
-  test/scene.h). Left in netsession.cpp: CTCPConnectionShortcut's
-  constructor 0x5bacb0 (a local CDirectPlay, DPLCreateCompoundAddress,
-  "Internet connection to " + host strings), EnumSessions 0x5bbd60 (a
-  WCValSortedVector<CRunningSession> returned by value, ret 0x58) and its
-  callback 0x5bc310 (370 instructions), GetPlayers 0x5bbfe0 (the second
-  argument is a CRunningSession*, not a bool: GetInstance 0x5bb200 is
-  called on it; EH map 0x6465aa: a catch(...) clearing +0x90, the result
-  and temporary vectors unwound by 0x462b00 / 0x5bdf70 / 0x423a10) and
-  OnDestroyPlayer 0x5bcad0 (slot 4: builds a temporary CPlayer from two
-  by-value std::strings for nothing, removes the index entry). The
+- **Netsession emulator evidence: what is left (b1-part1).** Every hooked
+  function of framework/directx_netsession*.cpp has an emulator spec now
+  (specs/framework.py), and Menus::CNetThread::CreateSession /
+  OpenSession have theirs through their catch continuations
+  (specs/net.py); catch handlers are exempt (C++ exceptions end an
+  emulator run) and stay with the in-process tests. Left: the
   EnumSessions / EnumPlayers callbacks 0x5bc580 / 0x5bc5f0 have no
-  inventory rows yet (Ghidra missed them). Also left: the five
-  Dsound.cpp CHelperThread/CLobbySession items above.
-- **Lobby session constructor (ddraw-r13).** Left of the
-  DirectX\Dsound.cpp-range lobby code: CLobbySession's constructor
-  0x5c4930 (283 instructions: the Watcom members, a port retry loop on
-  0x2740 with catches, three `new`s). CHelperThread's constructor,
-  destructor and OnIdle 0x5c4520, StopHelperThread 0x5c4f30 and
-  ~CLobbySession are verified (lobbyclient-r15: net/
-  lobby_helper_thread_lifetime.cpp, lobby_session_lifetime.cpp).
-- **DirectX/netsession.cpp session code (session-r14).** Left of the
-  "session" group after session-r14 (which did the WinINet wrappers,
-  Win32 internet handles and DirectX::CLocalPlayer/CRemotePlayer,
-  game/framework/win32_internet.cpp, directx_play_players.cpp): 60
-  functions in 0x5ba380..0x5bdcb0 (CConnectionShortcut,
-  CTCPConnectionShortcut, CRunningSession operators, CGameNetSession,
-  CGameLocalPlayer/CGameRemotePlayer, CDirectPlay::DPClose /
-  EnumSessions / GetPlayers and the Net_sub_* helpers around them) and
-  the Dsound.cpp CLobbySession constructor above. Small
-  ones first (0x5bac70, 0x5bac80, 0x5bb200, 0x5bb800, 0x5bd220,
-  0x5bd240, 0x5bd260, 0x5ba970, 0x5bb340, 0x5bb3a0, 0x5bb060); the
-  fake IDirectPlay4 of directx_play_players.cpp's test can be reused.
-- **Lobby client, rest of Dirk\lobbyclient.cpp (lobbyclient-r14, -r15,
-  -r16).** Verified so far: net/lobby_client*.cpp, lobby_private_chat.cpp,
-  lobby_session*.cpp, lobby_player_records.cpp, lobby_helper_thread*.cpp,
-  lobby_group.cpp, lobby_chat_message.cpp, watcom/lobby_containers.cpp,
-  watcom/lobby_vector_members.cpp, watcom/lobby_image_vectors.cpp. Left (65
-  functions): the CLobbySession virtuals vfNN_sub48 (the lobby protocol's
-  message handlers, 140..2700 instructions; 0x5cbad0..0x5d96b0), its
-  members Login 0x5c50a0, GetLobbyServer 0x5c5730, Logout 0x5c5e80,
-  TakeChatMessages 0x5c6160 (EBP frame with catch(...) that unlocks and
-  rethrows), SendChatMessage 0x5c62b0, GetPrivateChats 0x5c9e20 (a local
-  CPrivateChat vector filled by insert-at 0x5df950 and returned),
-  SendPrivateChatMessage 0x5c9f60, AnswerPrivateChat 0x5ca210, JoinGroup /
-  LeaveGroup / CreateGameGroup / CreateGroup / OpenPrivateChat
-  (0x5ca430..0x5cb0b0), GetTextMessage 0x5cb4d0 and the Lobby_sub_*
-  helpers 0x5c5c10, 0x5c67a0, 0x5c8630, 0x5c8e50, 0x5cb7e0, 0x5cbd00,
-  0x5d0690; CGroup members 0x5db390 (a string from the entry 0x5ecee0
-  through a local), 0x5db880, 0x5dbb60, 0x5dbf80; CLobbyClient 0x5dc870 /
-  0x5dca40, GetLobbyServerNames 0x5dccb0 (a local WCValSortedVector<String>
-  with real virtual finds), 0x5dce50, 0x5dd090; the Watcom members with
-  inlined element copies: bare resizes 0x5deca0 (CSocketAddress),
-  0x5df470, 0x5e1460, base copies 0x5e0cc0, 0x5e1280, and 0x5e0ab0,
-  0x5e0ea0 (the CImageDescription pair 0x5de720 / 0x5e07b0 in
-  watcom/lobby_image_vectors.cpp is the pattern); (lobby-r17 did the
-  upper half's 0x5deca0, 0x5df470, 0x5e1460, 0x5e0cc0, 0x5e1280,
-  0x5e0ab0, 0x5e0ea0 (watcom/lobby_pair_vectors.cpp,
-  server_data_vector.cpp), CGroup::GetAddressText 0x5db390
-  (net/lobby_group_address.cpp) and CLobbyClient's constructor 0x5dc870
-  (net/lobby_client_construct.cpp) and destructor 0x5dca40
-  (net/lobby_client_destroy.cpp); still left there: the handlers
-  vf07..vf31 0x5d2790..0x5d96b0, CGroup 0x5db880 / 0x5dbb60 / 0x5dbf80,
-  GetLobbyServerNames 0x5dccb0 (0x5dce50 done: SetTexts),
-  0x5dd090); also the group's
-  Sound_sub_5c45e3, CLobbySession::CLobbySession 0x5c4930 (in Dsound.cpp's
-  range), Win32_sub_5c4f9e, CHelperThread::vf00_sub1c 0x5e1680. The
-  CPrivateChat find pattern (inlined in ClosePrivateChat and others) is in
-  lobby_session_chats.cpp / lobby_vector_members.cpp. Known differences
-  so far: CGroup() leaves its strings' allocator bytes from an
-  uninitialized frame byte; CGroup::Clear's entry sin_zero comes from an
-  uninitialized local (both ignore_bytes + self-test pairings).
-- **Lobby client below 0x5d2790 after lobbyclient-r17.** Done in r17
-  (net/lobby_session_vectors.cpp, lobby_session_chats.cpp,
-  lobby_session_logout.cpp, msvc6/string_search.cpp): TakeChatMessages,
-  GetPrivateChats, SendPrivateChatMessage, AnswerPrivateChat, LeaveGroup,
-  Logout, GetTextMessage, JoinGroup, CreateGameGroup, Logon (was
-  Lobby_sub_5c5c10), vf00_sub48 (send datagram), std::string::find_cstr
-  0x5d0690. Their CLobbySession fields not yet in lobby::LobbySession
-  (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4 (inside statusList's
-  declared span: statusList is probably shorter), +0x1a8, +0x1b8) are in
-  lobby_session_logout.cpp's LogoutFields; move them into
-  lobby_client_layout.h. Left below 0x5d2790: CreateGroup 0x5cab50 (many
-  string temporaries whose allocator references are uninitialized frame
-  bytes), OpenPrivateChat 0x5cb0b0, SendChatMessage 0x5c62b0, Login
-  0x5c50a0, GetLobbyServer 0x5c5730, Lobby_sub_5cbd00,
-  0x5c67a0, 0x5c8630, 0x5c8e50, the vfNN_sub48 handlers 0x5cd820..0x5d5990
-  (0x5cb7e0, 0x5cc840 and 0x5d2420 done in r19-part6),
-  CLobbySession::CLobbySession 0x5c4930; the pattern for all of them (stub
-  every callee, the scene kit for operator delete, a stage variable for
-  the EH map's unwinding, the inlined string destruction
-  DestroyStringInline) is in lobby_session_logout.cpp.
-- **Lobby handlers after r18-part6.** Done (net/lobby_text_reply.cpp):
-  vf34_sub48 0x5d8270 (the GetTextMessage reply), vf31_sub48 0x5d96b0,
-  CGroup::AddVisibleGroup 0x5db880 (was Lobby_sub_5db880). The file has
-  a reusable inlined-ASSERT helper (AssertFailed: file and condition
-  strings through two temporaries each, the 8-stage EH unwinding shared by
-  these handlers, ThrowDataError or ThrowSyncError); the other handlers
-  (vf05..vf39) have several assertions, some built with 0x401a10 /
-  0x407880 instead (a second helper variant is needed), plus CGroup
-  record work (0x5e3aa0, 0x5da8a0, 0x5dac50, 0x44d600).
+  inventory rows (Ghidra missed them); the EnumSessions spec ignores the
+  copied names' allocator bytes (the known stack-byte difference) without
+  a `--self-test` pairing yet.
+- **Lobby and net-thread code with in-process evidence only (b1-part1
+  count: ~105 hooked functions in net/ without an emulator spec).** All
+  verified in-process. b1-part1 added the CSocketError / CUDPSession
+  scalar deleting destructors and CUDPSession::RemoveSender. Why the rest
+  has none yet: the CLobbySession message handlers (vfNN_sub48, the
+  lobby_text_reply / lobby_group_players / lobby_add_group / chat
+  handlers) and the Lobby::CLMMessageHandler OnMessageNN family build
+  assertion strings and end in thrown CDataError / CSyncError (the
+  emulator stops at _CxxThrowException, so only the non-throwing paths
+  can be covered); the session members (Logon, Logout, JoinGroup,
+  CreateGroup, TakeChatMessages, GetPrivateChats, ...) take a Win32::CLock
+  and catch(...)-rethrow; CUDPSession Construct / Destroy / Open / Receive
+  go through the WinSock loader's wrappers plus Watcom vectors and unwind
+  actions; the protocol code (protocol_*.cpp) and the CNetThread /
+  CNetSession code (net_thread_*.cpp, net_session_*.cpp,
+  menu_net_thread*.cpp) need fakes of the lobby protocol objects and
+  DirectPlay sessions. None of it is blocked: the CreateSession /
+  OpenSession specs (probe every network callee, record stack arguments
+  as "stack") are the pattern; spec them in batches, catch blocks
+  exempt. Also: the CLobbySession fields in lobby_session_logout.cpp's
+  LogoutFields (+0x7d, +0xdc, +0xf8, +0x115, +0x118, +0x1a4, +0x1a8,
+  +0x1b8) still belong in lobby_client_layout.h.
 - **ExecuteCommands whole-game evidence (session 47).** Reimplemented and
   verified (in-process + emulator); the recordings contain ids 0x01, 0x03,
   0x04, 0x05, 0x09, 0x0b, 0x0c, 0x0f, 0x10, 0x11, 0xfb. Run the round-end
@@ -357,63 +281,11 @@ cast within ~8 tiles of the map edge (kept).
   GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
   with the same seed and look at what case 159 compares.
 
-- **Lobby.cpp, rest of the lobby group (lobby-r14, lobby-r15, lobby-r16).**
-  r14 did 83 functions, r15 78, r16 11 (the CGamePlayerStatus vector's
-  resizes / index check 0x5f4740 / 0x5f4830 / 0x5f4610, the sorted dword
-  insert 0x5f3fc0, the CServerData vector's assign / insertAt 0x5f40b0 /
-  0x5f40f0, the CImageDescription insertAt 0x5f4390, CLMGameStatus 0x5ec280,
-  CUDPSession::AddSender 0x5ee8a0 (net/lobby_udp_senders.cpp), the list
-  readers 0x5ec000 / 0x5ea0f0 (net/lobby_message_readers.cpp)). 10 of
-  `tools/round_groups.py lobby` left, all larger and full of string
-  temporaries whose allocator bytes come from uninitialized stack bytes
-  (exclude them in the tests, as server_data_vector.cpp does):
-  CLMLobbyServerList::GetServers 0x5e1710 (string pairs into a
-  WCValOrderedVector<CServerData>; uses the now-replaced 0x5f40f0 / 0x5f40b0
-  and the unreplaced base copy 0x5e1280 / resize 0x5df470); message readers
-  0x5e8640, 0x5e8a40, 0x5e9220, 0x5e9b70 (size asserts that build their
-  texts with String temporaries; 0x5e9b70 uses 0x5f3fc0); 0x5eae00 /
-  0x5ebbb0 (size assert "GetSize () >= pos + GetUserDescriptionDatasize ()"
-  0x7a28ac, line 0x643; they use CLMUpdateGroup::GetCount 0x5eac10);
-  0x5eca70 (CAddress from a "host:port" string: find ':' 0x5f3bf0, substr,
-  atoi-like 0x409b40), 0x5ecee0 (CSocketAddress to text, optionally with
-  ":port" via _ltoa); CUDPSession::Receive 0x5ee5d0 (recvfrom 0x5ec990,
-  CSocketAddress temporaries, the sender looked up / inserted (0x428d10),
-  *lplpFrom out-of-memory check line 0x9bc). Note for the readers: the
-  base copies 0x5e07b0 / 0x40a380 give copied strings the low byte of the
-  source vector's address (a local of the reader) as allocator byte;
-  lobby_message_readers.cpp reproduces it from the return slot
-  (_AddressOfReturnAddress() - 0x28). The CUDPSession
-  constructor/destructor/Open/RemoveSender have in-process evidence only
-  (no emulator spec: WinSock fakes, Watcom vector and the exception-frame
-  unwind actions); an emulator spec with WinSock wrapper probes and a
-  vector preset would add to it.
-  lobby-r17 did 0x5eca70 (CSocketAddress from "host:port",
-  net/lobby_address_parse.cpp) and 0x5ecee0 (CSocketAddress::GetText,
-  net/lobby_address_text.cpp); left in the lobby group: GetServers
-  0x5e1710, the readers 0x5e8640 / 0x5e8a40 / 0x5e9220 / 0x5e9b70, the
-  size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters) and
-  CUDPSession::Receive 0x5ee5d0 (the scene kit's fake heap now makes
-  their string temporaries comparable).
-  size asserts 0x5eae00 / 0x5ebbb0 (the same code with other getters)
-  (the scene kit's fake heap now makes their string temporaries
-  comparable; their pair/list strings take allocator bytes from
-  uninitialized frame bytes, so a test must mask those heap bytes).
-  r19-part7 did CUDPSession::Receive 0x5ee5d0 (net/lobby_udp_receive.cpp).
 - CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
 
-- Destructors run inside `__except` filters (search phase) give the wrong
-  free order whenever an inner frame has a `__finally` (found with
-  ReadNetPlayerData, round 21): net/lobby_game_description.cpp
-  (AppendFields), framework/directx_netsession*.cpp,
-  directx_play_players.cpp, msvc6/crt_eh_vector.cpp. Check each against
-  the original's unwind map; use `__try/__finally` + AbnormalTermination.
 - Tests that run real operator new must keep vector `filled` within
   `capacity` (LobbyVectorMembers overflowed a real heap block, round 21);
   audit other vector tests for the same.
-- Lobby code with in-process evidence only (rounds 20/21, C++ EH frames):
-  emulator specs if the harness learns C++ throw/catch and mirrored
-  frames; no whole-game check reaches the lobby.
-
 - **Lobby_CPlayerProtocol_SendAcknowledgements mismatches under
   `run.py --build Debug` (found b1-part3, 2026-12-06).** It passes with
   the default Release build; in Debug the uninitialized stack local it

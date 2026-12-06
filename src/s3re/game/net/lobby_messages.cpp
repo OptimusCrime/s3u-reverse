@@ -50,9 +50,8 @@
 //     each). For i < length the index is always i; the rest is the
 //     template's code.
 // An exception while appending (out of memory) destroys the CLMGeneric
-// (~CLMGeneric 0x602190) on the way out; ours does it in an SEH filter that
-// lets the exception pass on (the original's unwinding does it a little
-// later, before the catching handler runs either way).
+// (~CLMGeneric 0x602190) on the way out (ours in a __finally, after the
+// inner frames, as the original's unwind action).
 
 #include "game/vtables.h"
 #include "hooks.h"
@@ -183,7 +182,10 @@ void* Build(void* self, std::uint32_t id, std::uint32_t vtable, Fields fields) {
     *static_cast<std::uint32_t*>(self) = vtable;
     __try {
         fields();
-    } __except (DestroyAndPass(self)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            DestroyAndPass(self);
+        }
     }
     return self;
 }

@@ -35,7 +35,7 @@
 //   OpenFromLobby 0x5bb910 (value) ret 4: DPLConnectApplication(value)
 //     (0x5c0af0); open = 1; EnumPlayers as Open. EAX: the check's.
 //   ReportError (slot 1) 0x5bd060 (code) ret 4: DebugLog("DPLAY: DPlay error
-//     %x reportet", code). EAX: DebugLog's.
+//     %x reportet", code). EAX: the code (DebugLog is a bare `ret`).
 //   CreateRemotePlayer (slot 2) 0x5bc8e0 (id, name) ret 8: a new
 //     CRemotePlayer(id, name) (0x2c bytes, 0x5c14d0; the block freed when
 //     the constructor throws), or 0.
@@ -659,7 +659,10 @@ int UnwindSession(CGameNetSession* session) {
 void CloseUnwinding(CGameNetSession* session) {
     __try {
         Call(kSessionClose, session);
-    } __except (UnwindSession(session)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindSession(session);
+        }
     }
 }
 
@@ -762,7 +765,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(void* self, void*
 
 // Purpose: logs a DirectPlay error code a player reported.
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(void* self, void*, std::uint32_t code) {
-    return DebugLog(texts::kDPlayErrorReported, code);
+    DebugLog(texts::kDPlayErrorReported, code);
+    return code;  // the original's EAX: the code it loaded (DebugLog is a bare `ret`)
 }
 
 namespace {
@@ -773,11 +777,15 @@ int FreeBlock(void* block) {
 }
 
 std::uint32_t ConstructRemote(void* block, std::uint32_t id, std::uint32_t name) {
+    std::uint32_t made = 0;
     __try {
-        return Call(kRemotePlayerConstruct, block, id, name);
-    } __except (FreeBlock(block)) {
+        made = Call(kRemotePlayerConstruct, block, id, name);
+    } __finally {
+        if (AbnormalTermination()) {
+            FreeBlock(block);
+        }
     }
-    return 0;
+    return made;
 }
 
 }  // namespace
@@ -937,7 +945,10 @@ namespace {
 void ClearUnwinding(void* self, std::uintptr_t clear, std::uintptr_t unwind) {
     __try {
         Call(clear, self);
-    } __except (UnwindThen(unwind, self)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindThen(unwind, self);
+        }
     }
 }
 
@@ -1254,13 +1265,17 @@ int CloseFailed(CGameNetSession* session) {
 }
 
 void* ConstructDirectPlayException(void* block, std::int32_t hr, const char* where) {
+    void* made = nullptr;
     __try {
-        return reinterpret_cast<void*>(
+        made = reinterpret_cast<void*>(
             static_cast<std::uintptr_t>(Call(kDirectPlayExceptionConstruct, block, static_cast<std::uint32_t>(hr),
                                              Ptr(where), 1)));
-    } __except (FreeBlock(block)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            FreeBlock(block);
+        }
     }
-    return nullptr;
+    return made;
 }
 
 // DPClose's inlined throw (as ThrowIfDPFailed 0x5bb890: new(0x20),
@@ -1282,7 +1297,10 @@ void CloseAndReconnect(CGameNetSession* session) {
             ThrowDirectPlayError(hr, texts::kDPClose);
         }
         Call(kSessionConnect, session, Ptr(&session->shortcut));
-    } __except (CloseFailed(session)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            CloseFailed(session);
+        }
     }
 }
 
@@ -1450,7 +1468,10 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumSessions);
         }
-    } __except (UnwindRunningSessions(temp, nullptr)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindRunningSessions(temp, nullptr);
+        }
     }
 }
 
@@ -1458,7 +1479,10 @@ void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue
 void CopyInto(VectorBase* result, VectorBase* temp) {
     __try {
         Call(kRunningSessionsCopyPart, result, Ptr(temp));
-    } __except (UnwindRunningSessions(temp, result)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindRunningSessions(temp, result);
+        }
     }
 }
 
@@ -1529,7 +1553,10 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runn
         if (hr != 0) {
             ThrowDirectPlayError(hr, texts::kDPEnumPlayers);
         }
-    } __except (ClearPlayerList(session)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            ClearPlayerList(session);
+        }
     }
     session->playerList = nullptr;
 }
@@ -1539,7 +1566,10 @@ void EnumPlayersTry(CGameNetSession* session, VectorBase* temp, const void* runn
 void EnumPlayersInto(CGameNetSession* session, VectorBase* temp, const void* runningSession) {
     __try {
         EnumPlayersTry(session, temp, runningSession);
-    } __except (UnwindPlayers(temp, nullptr)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayers(temp, nullptr);
+        }
     }
 }
 
@@ -1556,14 +1586,20 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
             }
             Call(kPlayerVectorInsertAt, temp, static_cast<std::uint32_t>(position), Ptr(&player));
         }
-    } __except (UnwindPlayers(temp, nullptr)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayers(temp, nullptr);
+        }
     }
 }
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
     __try {
         Call(kPlayerVectorCopyPart, result, Ptr(temp));
-    } __except (UnwindPlayers(temp, result)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayers(temp, result);
+        }
     }
 }
 
@@ -1623,7 +1659,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, voi
         String text{};
         text.allocator = allocator;
         Call(kStringTidy, &text, 0);
-        Call(kStringAssignChars, &text, static_cast<std::uint32_t>(texts::kEmpty.address()), 0);  // strlen("")
+        Call(kStringAssignChars, &text, static_cast<std::uint32_t>(texts::kEmpty.address()),
+             msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
         String copy{};
         copy.allocator = allocator;
         Call(kStringTidy, &copy, 0);
@@ -1656,7 +1693,10 @@ int DestroyTemporaryPlayer(void* player) {
 void RemoveDestroyedPlayer(CGameNetSession* session, std::uint32_t id, void* player) {
     __try {
         RemoveFromIndex(session, id);
-    } __except (DestroyTemporaryPlayer(player)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            DestroyTemporaryPlayer(player);
+        }
     }
 }
 
@@ -1729,7 +1769,10 @@ int DestroyLocalSession(std::uint8_t* local) {
 void InsertSessionGuarded(VectorBase* list, std::uint8_t* local) {
     __try {
         InsertSession(list, local);
-    } __except (DestroyLocalSession(local)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            DestroyLocalSession(local);
+        }
     }
 }
 
@@ -1776,7 +1819,10 @@ void AssignShortName(msvc6::String* name) {
         Call(kStringAssignChars, &local, static_cast<std::uint32_t>(texts::kConfiguredInternetConnection.address()),
              msvc6::detail::Length(texts::kConfiguredInternetConnection.c_str()));
         Call(kStringAssignSubstr, name, Ptr(&local), 0, msvc6::detail::Npos());
-    } __except (UnwindCall(kStringTidyFree, &local)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindCall(kStringTidyFree, &local);
+        }
     }
     Call(kStringTidy, &local, 1);
 }
@@ -1790,7 +1836,10 @@ void AssignLongName(msvc6::String* name, const msvc6::String* host) {
         reinterpret_cast<ConcatFn>(kStringConcatTextLeft)(&sum, texts::kInternetConnectionTo.c_str(), host);
     __try {
         msvc6::String_AssignSubstr(name, nullptr, result, 0, msvc6::detail::Npos());
-    } __except (UnwindCall(kStringDestroy, &sum)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindCall(kStringDestroy, &sum);
+        }
     }
     msvc6::String_Destroy(&sum, nullptr);
 }
@@ -1821,7 +1870,10 @@ void BuildTcpConnection(CConnectionShortcut* shortcut, void* play, const msvc6::
         AssignShortName(&shortcut->shortName);
         AssignLongName(&shortcut->longName, host);
         shortcut->flags = 0;
-    } __except (UnwindCall(kDirectPlayDestroy, play)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindCall(kDirectPlayDestroy, play);
+        }
     }
 }
 
@@ -1833,14 +1885,20 @@ void ConstructTcp(CConnectionShortcut* shortcut, const msvc6::String* host) {
         Call(kDirectPlayConstruct, play);
         BuildTcpConnection(shortcut, play, host);
         Call(kDirectPlayDestroy, play);
-    } __except (UnwindCall(kShortcutDestroy, shortcut)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindCall(kShortcutDestroy, shortcut);
+        }
     }
 }
 
 void ConstructTcpGuarded(CConnectionShortcut* shortcut, msvc6::String* host) {
     __try {
         ConstructTcp(shortcut, host);
-    } __except (UnwindCall(kStringDestroy, host)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindCall(kStringDestroy, host);
+        }
     }
 }
 
@@ -1989,7 +2047,10 @@ void AppendShortcut(VectorBase* list, const void* shortcut) {
 void AppendShortcutUnwinding(VectorBase* list, std::uint32_t made, void* shortcut) {
     __try {
         AppendShortcut(list, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(made)));
-    } __except (UnwindThen(kShortcutDestroy, shortcut)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindThen(kShortcutDestroy, shortcut);
+        }
     }
 }
 
@@ -2664,8 +2725,7 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
                 // out-of-memory throw). The later ones are the names' string
                 // buffers: _Copy (0x402270) then writes through the null block
                 // and leaves the bogus pointer 1 in the string, whose unwind
-                // frees it again: a fault inside our __except filter, which
-                // re-enters itself until the stack overflows (the process dies).
+                // frees it again: a fault during the unwinding (the process dies).
                 options.failAllocation = 0;
             }
         }

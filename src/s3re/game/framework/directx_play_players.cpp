@@ -217,9 +217,9 @@ void SetLocalVtables(CLocalPlayer* local) {
 
 // The unwinding of the original's exception frame (constructor 0x646e9e,
 // destructor 0x646ee2): an exception after the CWaitable part exists
-// destroys it (~CWin32Waitable on +0x30), then the CPlayer part. Done in an
-// SEH filter that lets the exception pass, before outer frames unwind (as
-// CDirectPlay::Connect in directx_play.cpp).
+// destroys it (~CWin32Waitable on +0x30), then the CPlayer part. Done in a
+// __finally while the exception unwinds (after the inner frames, as the
+// original's unwind actions).
 int UnwindPlayer(void* self, bool waitable) {
     if (waitable) {
         Code<ThisFn>(kWaitableDestroy)(&AsLocal(self)->waitable.handle, nullptr);
@@ -271,11 +271,17 @@ void* __fastcall DirectX_CLocalPlayer_Construct(void* self, void*) {
     Code<ThisFn>(kPlayerConstruct)(self, nullptr);
     __try {
         Code<Arg2Fn>(kWaitableConstruct)(&local->waitable, nullptr, 0, 0);
-    } __except (UnwindPlayer(self, false)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayer(self, false);
+        }
     }
     __try {
         CreateMessageEvent(local);
-    } __except (UnwindPlayer(self, true)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayer(self, true);
+        }
     }
     return self;
 }
@@ -295,11 +301,17 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Destroy(void* self, void*) {
     SetLocalVtables(local);
     __try {
         ClearAndDeleteEvent(local);
-    } __except (UnwindPlayer(self, true)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayer(self, true);
+        }
     }
     __try {
         Code<ThisFn>(kWaitableDestroy)(&local->waitable.handle, nullptr);
-    } __except (UnwindPlayer(self, false)) {
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindPlayer(self, false);
+        }
     }
     return Code<ThisFn>(kPlayerDestroy)(self, nullptr);
 }
@@ -438,7 +450,10 @@ void* __fastcall DirectX_CRemotePlayer_Construct(void* self, void*, std::uint32_
     using SetFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t id, const DirectPlayName* name);
     __try {
         Code<SetFn>(kRemoteSet)(self, nullptr, id, name);
-    } __except (UnwindPlayer(self, false)) {  // the original's frame (0x646ef8): ~CPlayer
+    } __finally {  // the original's frame (0x646ef8): ~CPlayer
+        if (AbnormalTermination()) {
+            UnwindPlayer(self, false);
+        }
     }
     return self;
 }
