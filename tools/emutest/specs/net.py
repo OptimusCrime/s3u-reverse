@@ -4036,3 +4036,37 @@ SPECS += [
          exempt_blocks=(0x00460987, 0x00460998, 0x004609a0, 0x004609a6, 0x00460b08, 0x00460b19, 0x00460b21,
                         0x00460b27, 0x004606e7, 0x004608b4, 0x00460d6b, 0x00460dc8, 0x00460e47)),
 ]
+
+
+# -- b1-part1: CSocketError's and CUDPSession's scalar deleting destructors
+# (the destructor runs as code for CSocketError, is probed for CUDPSession:
+# its own exception frame unwinds Watcom members), and
+# CUDPSession::RemoveSender(address by value): the senders' sorted vector
+# at +0x2c (FAKE_VTABLE; its find, slot 0xc (&key, 1, &index), probed: it
+# writes an index below the length), the data at world 0x400 (+0x34),
+# length +0x40 and +0x3c; the removed entry's ~CSocketAddress 0x411980
+# probed, the entry freed.
+def udp_senders(rng, pool, args):
+    length = rng.choice([0, 1, 2, 5])
+    fields = [(0x2c, FAKE_VTABLE, 4), (0x34, WORLD_BASE + 0x400, 4), (0x40, length, 4),
+              (0x3c, length + rng.choice([0, 0, 3]), 4)]
+    fields += [(0x400 + 4 * i, rng.choice([0, WORLD_BASE + 0x500 + 0x20 * i]), 4) for i in range(8)]
+    return fields
+
+
+def udp_find_effect(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    if length:
+        machine.guest_write(args[2], struct.pack("<I", h % length))
+    return 0 if h % 4 == 0 else 1
+
+
+SPECS += [
+    Spec("Lobby_CSocketError_ScalarDeletingDestructor", 0x005ed970, "thiscall", [one_of(0, 1, 2, 3)],
+         presets=SOCKET_ERROR_STRINGS),
+    Spec("Lobby_CUDPSession_ScalarDeletingDestructor", 0x005ee0c0, "thiscall", [one_of(0, 1, 2, 3)],
+         callees={0x005ee0e0: (0, "thiscall", "probe")}),
+    Spec("Lobby_CUDPSession_RemoveSender", 0x005eea60, "thiscall", [anything], presets=udp_senders,
+         callees={0x00411980: (0, "thiscall", "probe")}, eax_mask=0,  # EAX not used (0x5c464f)
+         virtuals={0x0c: (3, {0: 4, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: udp_find_effect}),
+]

@@ -83,6 +83,7 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kWinsockLoaderConstruct = 0x005ec550;  // Lobby::CWinsockLoader::CWinsockLoader
+constexpr std::uintptr_t kSessionDestroy = 0x005ee0e0;          // Lobby::CUDPSession::~CUDPSession (hooked: ours)
 constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;        // CSocketAddress(address, port)
 constexpr std::uintptr_t kAddressFromSockAddr = 0x005ecd00;     // CSocketAddress(const sockaddr*)
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;           // CSocketAddress::operator=
@@ -325,7 +326,9 @@ std::uint32_t __fastcall Lobby_CUDPSession_Destroy(void* self, void* /*edx*/) {
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
 void* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    Lobby_CUDPSession_Destroy(self, nullptr);
+    // Through the original's address, as the original calls it (the hook
+    // runs ours; the emulator spec probes it there).
+    reinterpret_cast<DestroyFn>(kSessionDestroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
