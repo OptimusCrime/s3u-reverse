@@ -36,10 +36,6 @@ LOGBOOK session entry).
   scalar deleting destructor calls them, or `WCBareVectorBase_T::...` with
   the address; the "ctor_or_dtor" survey names of the remaining
   instantiations (lobby and network vectors) can be named the same way.
-- **BuildingTypeAllowedForRace 0x4ffd60 takes goods (wip/events-r8):**
-  ProcessEvents passes it the goods of g_chartGoods (menu 3 page 4) and
-  g_goodsChoiceGrid (menu 4 page 18), not building types; check the other
-  callers (PrepareDrawData) and rename (GoodAllowedForRace?) if they agree.
 - **Minimap layout globals (wip/events-r8):** g_layout730f2c / 730f30 /
   730f34 behave like the minimap's left margin, top margin and bottom edge
   (ProcessEvents' minimap hit test and tile mapping); rename with
