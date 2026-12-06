@@ -35,10 +35,9 @@ CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
 **Round 21 merged (session 66): every game function has a hook.** Left
 unverified on purpose: CNetBounceThread::Step 0x46f6f0 (needs a
 whole-game replay). The network/lobby rounds are done. Next: the cleanup
-phase (user, 2026-12-03): the full evidence set (full `--test` twice,
-`run.py --full`, `--self-test`, whole-game checks, call counts) on the
-round-20/21 code, then the backlog (`TODO.md`); ask the user what comes
-after (e.g. the remaining `identified` compiler / trivial rows, specs for
+phase (user, 2026-12-03): the full evidence set on the round-20/21 code
+is done and clean (session 66, part 4). Next: the backlog (`TODO.md`);
+ask the user what comes after (e.g. the remaining `identified` compiler / trivial rows, specs for
 the lobby code that has in-process tests only, Phase 2 planning).
 Agents tend to stop early on large functions: tell them
 to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
@@ -121,6 +120,24 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-06 (66, part 4): full evidence run on round 20/21, all clean
+
+The complete evidence set on 4eddc72 (Debug and Release rebuilt):
+- `--test` run 1, nothing else on the CPU: 2078/2078 passed, exit 0.
+- `--test` run 2, next to the full emulator suite: 2078/2078 passed.
+- Full emulator suite (`--full --require-coverage`): 14,305 functions,
+  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
+  ProcessEvents specs, as before).
+- `--self-test`: 54/54 caught, RAM "separate".
+- Whole-game checks against the original: check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (2,000 ticks),
+  scripted-seed127 (3,000 ticks) and random768-seed4321-input7 (1,500
+  ticks) replays: all identical. Call counts recorded
+  (`whole_game.py summary`): of 14,599 verified, 12,089 seen in a whole
+  game, 2,483 tests only (115 of them reachable through our own code),
+  27 never measured (uncounted hooks: CRT helpers, HOOK_ALWAYS, and lobby
+  code that only runs online).
 
 ### 2026-12-05/06 (66, part 3): round 21 (four agents), merged; two test fixes
 
