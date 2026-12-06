@@ -101,7 +101,7 @@ void CompareStrftime(test::Context& ctx, StrftimeFn ours, int cases) {
         const std::uint32_t resultA = Original_Crt_strftime(a, max, format, &time);
         const std::uint32_t resultB = ours(b, max, format, &time);
         for (std::size_t k = 0; k < sizeof(bytesA); ++k) {
-            if ((k < 16 || k > 16 + max) && bytesA[k] != 0x5a) {
+            if ((k < 16 || k > 16 + max) && bytesA[k] != 0x5a) {  // noqa-style: a fill byte
                 ctx.Fail(__FILE__, __LINE__, "format \"%s\" max %u: the original wrote at %d", format, max,
                          static_cast<int>(k) - 16);
                 return;

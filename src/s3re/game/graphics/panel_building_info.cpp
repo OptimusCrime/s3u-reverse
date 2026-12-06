@@ -404,9 +404,9 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
             {237, 234, 243, 240}, {231, 228, 237, 234}, {246, 243, 252, 249}, {240, 237, 0, 0}};
         if (race < 4) {
             const std::uint16_t* p = kPictures[race];
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x10 ? p[0] : p[1]), X(1), Y(42));
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x10 ? p[0] : p[1]), X(1), Y(42));  // noqa-style: production states
             if (race != 3) {
-                Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x20 ? p[2] : p[3]), X(1), Y(56));
+                Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x20 ? p[2] : p[3]), X(1), Y(56));  // noqa-style: production states
             }
         }
     } else {
@@ -415,8 +415,8 @@ void PanelDrawer::DrawShipPage(std::int32_t type, bool page14) {
             {279, 276, 273, 270}, {267, 264, 273, 270}, {288, 285, 282, 279}, {282, 279, 276, 273}};
         if (race < 4) {
             const std::uint16_t* p = kPictures[race];
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x30 ? p[0] : p[1]), X(1), Y(35));
-            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x40 ? p[2] : p[3]), X(1), Y(45));
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x30 ? p[0] : p[1]), X(1), Y(35));  // noqa-style: production states
+            Gui(Img(RaceGui(static_cast<std::int32_t>(race)), state == 0x40 ? p[2] : p[3]), X(1), Y(45));  // noqa-style: production states
         }
     }
     Gui(Img(kPanelGui, 366), X(1), Y(23));

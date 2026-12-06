@@ -650,7 +650,7 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             const std::uint32_t used = copy->block.used;
             std::uint8_t* data = copy->block.data;
             if (data != nullptr) {
-                std::memcpy(buffer + 0x40, data, used < 0x40 ? used : 0x40);
+                std::memcpy(buffer + 0x40, data, used < 0x40 ? used : 0x40);  // noqa-style: buffer offsets and sizes
                 msvc6::GameOperatorDelete(data);
                 copy->block.data = nullptr;
             }
@@ -681,7 +681,7 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             // The node's message block: free its bytes (pointers differ).
             framework::CLMMessageBlock* block = reinterpret_cast<framework::CLMMessageBlock*>(buffer + 4);
             if (block->block.data != nullptr) {
-                std::memcpy(buffer + 0x40, block->block.data, block->block.used < 0x40 ? block->block.used : 0x40);
+                std::memcpy(buffer + 0x40, block->block.data, block->block.used < 0x40 ? block->block.used : 0x40);  // noqa-style: buffer offsets and sizes
                 msvc6::GameOperatorDelete(block->block.data);
                 block->block.data = nullptr;
             }
@@ -732,7 +732,7 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
     };
     stubs.Install<2, kSendQueueSend>([&](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
         const CLMGeneric* sent = static_cast<const CLMGeneric*>(Pointer(args[1]));
-        if (sent->block.data != nullptr && sent->block.used < 0x100) {
+        if (sent->block.data != nullptr && sent->block.used < 0x100) {  // noqa-style: buffer offsets and sizes
             g_sentBytes->insert(g_sentBytes->end(), sent->block.data, sent->block.data + sent->block.used);
         } else {
             g_sentBytes->push_back(0xEE);

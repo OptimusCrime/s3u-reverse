@@ -272,7 +272,7 @@ void Point(std::uint8_t* buffer, int op, std::uint32_t count) {
         vector->count = static_cast<std::int32_t>(count);
         if (op == 4) {
             const std::uint32_t vtable = Address(buffer + kVtable);
-            for (std::uint32_t i = 0; i < count && i < 0x1c0 / kPlayerIndexBytes; ++i) {
+            for (std::uint32_t i = 0; i < count && i < 0x1c0 / kPlayerIndexBytes; ++i) {  // noqa-style: offsets
                 std::memcpy(buffer + kData + i * kPlayerIndexBytes, &vtable, 4);
             }
             const std::uint32_t destroy = Address(reinterpret_cast<const void*>(&RecordDestroy));

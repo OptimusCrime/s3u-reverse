@@ -41,7 +41,7 @@ constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;     // watcom::PtrVector
 constexpr std::uintptr_t kDwordVectorAssign = 0x00463ab0;   // DwordVector_Assign
 constexpr std::uintptr_t kEmptyHook = 0x0059f200;           // NoOp (the vector's empty hook)
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;     // GameSettings::PlayerSetupById(id)
-constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;           // GamePlayerSetup::NetPlayer
+constexpr std::uintptr_t kNetPlayer = 0x0049fbb0;           // Dirk::CPlayer::NetPlayer
 
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;

@@ -1046,7 +1046,7 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
                 args[1] = y;
                 for (std::uint32_t k = 0; k < 20; ++k) {
                     const std::uint32_t tx = (x + k) & 0xffff;
-                    if (tx < 0x300 && (y & 0xffff) < 0x300) {
+                    if (tx < 768 && (y & 0xffff) < 768) {
                         const auto area = static_cast<std::uint16_t>(ctx.rng().Chance(3, 4) ? 0 : ctx.rng().Next32());
                         worlds.Both([&](CGameData* w) { w->tiles[tx][y & 0xffff].area = area; });
                     }

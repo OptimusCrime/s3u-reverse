@@ -2991,12 +2991,12 @@ SPECS += [
 # lobby client's group (written into OnStart's frame: a member vector of
 # 0..5 members in the world whose names match some players') and its
 # destructor, the vector's resize, and DebugLog (format and arguments, %s
-# by its text). The GamePlayerSetup members, the wide string constructor,
+# by its text). The DirkPlayer members, the wide string constructor,
 # the member and name getters and the Watcom operator[] run. LoadSaveGame
 # and LoadMap set g_worldUpdateDisabled at random (the revealed-map path)
 # on a map of 0..4 rows. The wait set's link allocator is null or a probe.
 OS_BASE = SCRATCH + 0x9000
-OS_SETUPS = OS_BASE                  # 20 x 0xcc GamePlayerSetup records
+OS_SETUPS = OS_BASE                  # 20 x 0xcc DirkPlayer records
 OS_NAMES = OS_BASE + 0x1000          # name texts (count byte, characters)
 OS_MEMBERS = OS_BASE + 0x1400        # up to 5 x 0x54 lobby members
 OS_CHUNK = OS_BASE + 0x1600          # the random-map chunk

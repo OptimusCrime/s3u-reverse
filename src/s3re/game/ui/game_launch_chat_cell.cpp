@@ -14,7 +14,7 @@
 //       (row, cell)); typed = its text (CEditControl::GetTextW 0x418bc0, a
 //       temporary, state 2; assign 0x428400; _Tidy(true));
 //     line = the local player's chat line (GameSettings::PlayerSetupById
-//       0x435390 (LocalPlayerId 0x434cb0), GamePlayerSetup::ChatLine
+//       0x435390 (LocalPlayerId 0x434cb0), Dirk::CPlayer::ChatLine
 //       0x49f620; state 3);
 //     when they differ (compare 0x429980 (0, line.len, typed, typed.len)):
 //       typed equal to g_setupWideText (wcslen 0x61fe1b; compare): TypeChatKey
@@ -63,8 +63,8 @@ constexpr std::uintptr_t kGetTextW = 0x00418bc0;         // CEditControl::GetTex
 constexpr std::uintptr_t kSetTextW = 0x00418d40;         // CEditControl::SetTextW
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
 constexpr std::uintptr_t kPlayerSetupById = 0x00435390;  // GameSettings::PlayerSetupById
-constexpr std::uintptr_t kChatLine = 0x0049f620;         // GamePlayerSetup::ChatLine
-constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // GamePlayerSetup::TypeChatKey
+constexpr std::uintptr_t kChatLine = 0x0049f620;         // Dirk::CPlayer::ChatLine
+constexpr std::uintptr_t kTypeChatKey = 0x0049f750;      // Dirk::CPlayer::TypeChatKey
 
 constexpr std::size_t kSharedData = 0xc4;
 constexpr std::size_t kPlayerList = 0xd0;

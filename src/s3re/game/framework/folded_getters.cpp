@@ -12,7 +12,7 @@
 //   (next to the campaign mission number), menu code 0x474010, 0x475640.
 // GetMemberDword10 (0x0049f4d0), GetMemberDword14 (0x0049f590),
 // GetMemberDword5C (0x0049f350): thiscall () -> the dword at +0x10, +0x14,
-//   +0x5c (session 55). On a GamePlayerSetup: +0x10, the party +0x14 and the
+//   +0x5c (session 55). On a DirkPlayer: +0x10, the party +0x14 and the
 //   type +0x5c (GameSettings::SaveSetup's getters); +0x10 is also the error
 //   code of a CMapFile stream (CMapFile::GetError tail-jumps to 0x49f4d0),
 //   and network and menu objects use them.
@@ -22,9 +22,9 @@
 //   menu code use it on their objects.
 // GetMemberByte68 (0x0049f580): thiscall () -> the byte at +0x68 in AL (the
 //   rest of EAX is the caller's; all three callers, 0x4336ac, 0x47199c,
-//   0x48df64, use only AL; ours zero-extends). On a GamePlayerSetup: the
+//   0x48df64, use only AL; ours zero-extends). On a DirkPlayer: the
 //   race byte.
-// GamePlayerSetup::SavedValues (0x0049fed0): thiscall (a*, b*, c*) ret 0xc:
+// Dirk::CPlayer::SavedValues (0x0049fed0): thiscall (a*, b*, c*) ret 0xc:
 //   *a = +0xa8, *b = +0xac, *c = +0xb0. EAX ends as the dword at +0xb0;
 //   its three callers (0x4336c8, 0x471a0b, 0x48dfc3) don't read it, ours
 //   returns the same value anyway.
@@ -131,7 +131,7 @@ using SavedValuesFn = std::uint32_t(__fastcall*)(const void* self, void* edx, st
 
 // Purpose: Gives three values of a player setup that the savegame and the setup dialogs store
 // (probably start-position data from the map).
-std::uint32_t __fastcall GamePlayerSetup_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b,
+std::uint32_t __fastcall DirkPlayer_SavedValues(const void* self, void*, std::uint32_t* a, std::uint32_t* b,
                                                      std::uint32_t* c) {
     const auto* owner = static_cast<const SavedValuesOwner*>(self);
     *a = owner->values[0];
@@ -146,8 +146,8 @@ S3RE_HOOK(0x0049f590, GetMemberDword14, GetterFn, Original_GetMemberDword14, Get
 S3RE_HOOK(0x0049f350, GetMemberDword5C, GetterFn, Original_GetMemberDword5C, GetMemberDword5C);
 S3RE_HOOK(0x0049dec0, GetMemberDword70, GetterFn, Original_GetMemberDword70, GetMemberDword70);
 S3RE_HOOK(0x0049f580, GetMemberByte68, GetterFn, Original_GetMemberByte68, GetMemberByte68);
-S3RE_HOOK(0x0049fed0, GamePlayerSetup_SavedValues, SavedValuesFn, Original_GamePlayerSetup_SavedValues,
-          GamePlayerSetup_SavedValues);
+S3RE_HOOK(0x0049fed0, DirkPlayer_SavedValues, SavedValuesFn, Original_DirkPlayer_SavedValues,
+          DirkPlayer_SavedValues);
 S3RE_HOOK(0x0049f510, GetMemberDword64, GetterFn, Original_GetMemberDword64, GetMemberDword64);
 S3RE_HOOK(0x00414030, GetMemberByte189, GetterFn, Original_GetMemberByte189, GetMemberByte189);
 
@@ -195,7 +195,7 @@ void CompareSavedValues(test::Context& ctx, SavedValuesFn ours) {
         // The outputs may overlap (the same address twice).
         const std::uint32_t pick = ctx.rng().Below(3);
         const std::uint32_t ea =
-            Original_GamePlayerSetup_SavedValues(object.data(), nullptr, &a[0], &a[1 + pick % 2], &a[pick]);
+            Original_DirkPlayer_SavedValues(object.data(), nullptr, &a[0], &a[1 + pick % 2], &a[pick]);
         const std::uint32_t eb = ours(object.data(), nullptr, &b[0], &b[1 + pick % 2], &b[pick]);
         if (!S3RE_EXPECT(ea == eb && std::memcmp(a, b, sizeof(a)) == 0)) {
             return;
@@ -238,10 +238,10 @@ S3RE_TEST(FoldedGetters_ComparisonDetectsWrongImplementation) {
     CompareFolded(probe, Original_GetMemberDword10, &GetMemberDword14, 0xffffffff);
     S3RE_EXPECT(probe.failures() > 0);
 }
-S3RE_TEST(GamePlayerSetup_SavedValues_MatchesOriginal) {
-    CompareSavedValues(ctx, &GamePlayerSetup_SavedValues);
+S3RE_TEST(DirkPlayer_SavedValues_MatchesOriginal) {
+    CompareSavedValues(ctx, &DirkPlayer_SavedValues);
 }
-S3RE_TEST(GamePlayerSetup_SavedValues_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_SavedValues_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSavedValues(probe, &WrongSavedValues);
     S3RE_EXPECT(probe.failures() > 0);

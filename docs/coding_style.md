@@ -219,10 +219,11 @@ workshops), see `re/enums.md`.
   2026-12-06 (it reached 0 hits; `noqa-style` exempts a line where the
   field holds something else, e.g. Settler +0x2 used as a counter). Rule
   `hex-compare` (hex literals in comparisons and `case` labels,
-  masks/markers/offsets excluded) is report-only while the readability
-  pass converts code: the command prints the hits per file (`--list RULE`
-  lists them, `noqa-style` exempts a line). It becomes enforced once the
-  count is down to the lines that should stay.
+  masks/markers/template arguments excluded) is enforced too since
+  2026-12-06 (wip/b2-part5): a value that should stay hex (terrain values,
+  production states, offsets, object ids, count byte markers) gets
+  `// noqa-style: <why>` on its line; everything else is decimal or a
+  named enum value (`--list RULE` lists the hits).
 
 - `python tools/original_capture_lint.py` (2026-11-28, part of
   `inventory.py check`): no namespace-scope initializer may copy an

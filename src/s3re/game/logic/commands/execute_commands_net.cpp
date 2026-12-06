@@ -85,7 +85,7 @@ constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
 constexpr std::uint32_t kQuitMessage = 0x12;         // posted to the application window (FilmEnd)
 constexpr std::uint32_t kSyncKinds = 7;
-constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::unk008 bit 0 (building_done.cpp)
+constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0 (building_done.cpp)
 // 0xfe / 0xff assertion lines (Volker\LogicHandleNet.cpp).
 constexpr std::uint32_t kDropAssertLine = 2448;
 constexpr std::uint32_t kLeftAssertLine = 2485;
@@ -246,7 +246,7 @@ void DestroyBuilding(Run& run) {
         return;
     }
     if (IsBigTemple(TypeOf(building)) && building.buildup == 0) {
-        PlayerAt(world, player).unk008 |= kPlayerFlagNoTempleMana;
+        PlayerAt(world, player).flags |= kPlayerFlagNoTempleMana;
     }
     if (Call<kCrushBuilding>(run.world(), number) == 0) {
         world = run.world();

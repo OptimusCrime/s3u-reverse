@@ -50,7 +50,7 @@ constexpr std::uint32_t kGroupIsValid = 0x005da3a0;     // Lobby_HasField4 (id !
 constexpr std::uint32_t kGroupEquals = 0x00606ac0;      // Lobby::EqualField4 (same id)
 constexpr std::uint32_t kGetMember4 = 0x00618250;       // Folded_GetMember4
 constexpr std::uint32_t kGetMember8 = 0x00451100;       // Folded_GetMember8
-constexpr std::uint32_t kNetPlayer = 0x0049fbb0;        // GamePlayerSetup::NetPlayer (+0)
+constexpr std::uint32_t kNetPlayer = 0x0049fbb0;        // Dirk::CPlayer::NetPlayer (+0)
 constexpr std::uint32_t kChangeState = 0x004520e0;      // CLobbyManager::ChangeState
 constexpr std::uint32_t kLeaveGroup = 0x005dd520;       // CLobbyClient::LeaveGroup
 }  // namespace fn
@@ -174,10 +174,10 @@ inline void RecordGroup(Dword address) {
     const auto* words = reinterpret_cast<const Dword*>(static_cast<std::uintptr_t>(address));
     for (std::uint32_t i = 0; i < kGroupBytes / 4; ++i) {
         const std::uint32_t offset = i * 4;
-        if (offset == 0x08 || offset == 0x18 || offset == 0x3c || offset == 0x40 || offset == 0x44 || offset == 0x68 ||
-            offset == 0x6c || offset == 0x78 || offset == 0x7c || offset == 0x80) {
+        if (offset == 0x08 || offset == 0x18 || offset == 0x3c || offset == 0x40 || offset == 0x44 || offset == 0x68 ||  // noqa-style: offsets
+            offset == 0x6c || offset == 0x78 || offset == 0x7c || offset == 0x80) {  // noqa-style: offsets
             Recorded().push_back(0);
-        } else if (offset == 0x28) {
+        } else if (offset == 0x28) {  // noqa-style: offsets
             Recorded().push_back(words[i] & 0xff);
         } else {
             Recorded().push_back(N(words[i]));

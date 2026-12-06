@@ -29,8 +29,8 @@
 //   6. The mouse cursor (+0x26c; SetMouseCursor 0x42cb60 on a change from
 //      +0xf0).
 //   7. The minimap (g_minimapWidth square, data +0x4c, drawn as a rhombus:
-//      row r shifted right by (width - 1 - r) / 2, at (g_layout730f2c,
-//      g_layout730f30)): all of it when data +0x3c is 1 (and +0xf4 = 1) or
+//      row r shifted right by (width - 1 - r) / 2, at (g_minimapLeft,
+//      g_minimapTop)): all of it when data +0x3c is 1 (and +0xf4 = 1) or
 //      once more after that frame (+0xf4 = 0); otherwise the 64 slices
 //      whose g_minimapSliceDirty counter is set (slice i: every 8th pixel
 //      from a bit-shuffled start), each counter going 1, 2, 0.
@@ -360,7 +360,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
 
 std::uint32_t MinimapIndex(const CDrawer* self, std::int32_t row, std::int32_t column) {
     // Row r of the rhombus starts (width - 1 - r) / 2 pixels to the right.
-    return static_cast<std::uint32_t>(HalfPitch(self) * (row + g_layout730f30) + g_layout730f2c +
+    return static_cast<std::uint32_t>(HalfPitch(self) * (row + g_minimapTop) + g_minimapLeft +
                                       (g_minimapWidth - 1 - row) / 2 + column);
 }
 
@@ -386,8 +386,8 @@ void CopyDirtyMinimapSlices(CDrawer* self, const DrawDataView* data) {
         for (std::uint32_t row = (start >> 3) & 7; row < width; row += 8) {
             for (std::uint32_t column = start & 7; column < width; column += 8) {
                 const std::uint32_t at = static_cast<std::uint32_t>(HalfPitch(self)) *
-                                             static_cast<std::uint32_t>(g_layout730f30 + static_cast<std::int32_t>(row)) +
-                                         static_cast<std::uint32_t>(g_layout730f2c) +
+                                             static_cast<std::uint32_t>(g_minimapTop + static_cast<std::int32_t>(row)) +
+                                         static_cast<std::uint32_t>(g_minimapLeft) +
                                          ((width - row - 1) >> 1) + column;
                 Pixels(self)[at] = minimap[width * row + column];
             }
@@ -443,7 +443,7 @@ void CountAmbientSources(CDrawer* self, const DrawCell& cell, std::int32_t slice
         self->ambient_right[cell.terrain >> 4] += right;
     }
     const std::uint8_t object = cell.object;
-    if (object >= 0xf8 && object <= 0xfd) {
+    if (object >= 0xf8 && object <= 0xfd) {  // noqa-style: object ids
         const std::int32_t left = slice > 7 ? 15 - slice : 8;
         const std::int32_t right = slice < 8 ? slice : 8;
         self->ambient_left[kSoundKindObjects] += ((object - 0xf7) * left) / 6;
@@ -457,9 +457,9 @@ void CountAmbientSources(CDrawer* self, const DrawCell& cell, std::int32_t slice
 void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, std::uint32_t row, std::int32_t x,
                std::int32_t y, std::uint32_t light) {
     const DrawDataView* const d = p.data;
-    if (column > p.lastColumn - 3 || row > p.rows - 3 || cell.terrain >= 0x10 ||
-        d->cells[column + 3][row + 3].terrain >= 0x10 || d->cells[column + 3][row].terrain >= 0x10 ||
-        d->cells[column][row + 3].terrain >= 0x10 || cell.object != 0 ||
+    if (column > p.lastColumn - 3 || row > p.rows - 3 || cell.terrain >= 0x10 ||  // noqa-style: terrain classes
+        d->cells[column + 3][row + 3].terrain >= 0x10 || d->cells[column + 3][row].terrain >= 0x10 ||  // noqa-style: terrain classes
+        d->cells[column][row + 3].terrain >= 0x10 || cell.object != 0 ||  // noqa-style: terrain classes
         ((static_cast<std::uint32_t>(d->origin_column) + column) & 3) != 0 ||
         ((row + static_cast<std::uint32_t>(d->origin_row)) & 3) != 0) {
         return;
@@ -486,10 +486,10 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row,
                                                      static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                                      object);
-        if (cell.animation != 0 && cell.animation >= 0x8000) {
+        if (cell.animation != 0 && cell.animation >= 0x8000) {  // noqa-style: a flag bit
             args(kQueueCellObject);
         }
-        if (cell.animation != 0 && cell.animation < 0x8000) {
+        if (cell.animation != 0 && cell.animation < 0x8000) {  // noqa-style: a flag bit
             args(kQueueBuilding);
         }
         if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 &&
@@ -501,7 +501,7 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     // Under the fog: what was seen there.
     const std::uint16_t seen = cell.seen_object;
     const std::uint16_t kind = seen & 0xf800;
-    if (kind == 0x1800) {
+    if (kind == 0x1800) {  // noqa-style: masked kind bits
         reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row,
                                                      static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                                      seen & 0xff);
@@ -509,10 +509,10 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     }
     reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row, static_cast<std::uint32_t>(x),
                                                  static_cast<std::uint32_t>(y), 0);
-    if (kind == 0x1000) {
+    if (kind == 0x1000) {  // noqa-style: masked kind bits
         cell.animation = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
         args(kQueueCellObject);
-    } else if (kind == 0x800) {
+    } else if (kind == 0x800) {  // noqa-style: masked kind bits
         cell.animation = 0xffff;
         cell.building_type = static_cast<std::uint8_t>(seen & 0x3f);
         cell.unk12 = 0;
@@ -642,11 +642,11 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
 
 // The minimap's rows from the side panel's edge on (drawn over the frame).
 void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
-    for (std::int32_t row = 0; row < 3 * g_minimapWidth + 2 * (g_layout730f2c - g_sidebarWidth); ++row) {
+    for (std::int32_t row = 0; row < 3 * g_minimapWidth + 2 * (g_minimapLeft - g_sidebarWidth); ++row) {
         const std::int32_t shift = (g_minimapWidth - row - 1) / 2;
-        std::int32_t column = g_sidebarWidth - g_layout730f2c - shift;
+        std::int32_t column = g_sidebarWidth - g_minimapLeft - shift;
         std::uint16_t* out =
-            Pixels(self) + ((row + g_layout730f30) * HalfPitch(self) + column + g_layout730f2c + shift);
+            Pixels(self) + ((row + g_minimapTop) * HalfPitch(self) + column + g_minimapLeft + shift);
         const std::uint16_t* in = data->minimap + (row * g_minimapWidth + column);
         for (; column < g_minimapWidth; ++column) {
             *out++ = *in++;
@@ -673,8 +673,8 @@ void RestoreMinimapViewRect(CDrawer* self, const DrawDataView* data) {
         return;
     }
     const std::uint16_t* const minimap = data->minimap;
-    const std::int32_t baseX = (g_minimapWidth - 1 - old[1]) / 2 + g_layout730f2c + old[0];
-    const std::int32_t baseY = old[1] + g_layout730f30;
+    const std::int32_t baseX = (g_minimapWidth - 1 - old[1]) / 2 + g_minimapLeft + old[0];
+    const std::int32_t baseY = old[1] + g_minimapTop;
     for (std::int32_t i = 0; i < old[2]; ++i) {
         std::int32_t column = i + old[0];
         std::int32_t row = old[1];
@@ -711,8 +711,8 @@ void DrawMinimapViewRect(CDrawer* self, const DrawDataView* data) {
     const std::int32_t width = static_cast<std::int32_t>(static_cast<std::uint32_t>(data->visible_columns) * scale) / 256;
     const std::int32_t height =
         static_cast<std::int32_t>(static_cast<std::uint32_t>(data->visible_rows - 40) * scale) / 256;
-    const std::int32_t baseX = (g_minimapWidth - 1 - y) / 2 + x + g_layout730f2c;
-    const std::int32_t baseY = y + g_layout730f30;
+    const std::int32_t baseX = (g_minimapWidth - 1 - y) / 2 + x + g_minimapLeft;
+    const std::int32_t baseY = y + g_minimapTop;
     for (std::int32_t i = 0; i < width; ++i) {
         if (InMinimap(i + x, y)) {
             Pixels(self)[HalfPitch(self) * baseY + baseX + i] = kWhite;
@@ -925,7 +925,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     DrawMinimapBesidePanel(self, data);
     const Clip display{0, 0, g_displayWidth, g_displayHeight};
     DrawFrameSprite(self, kFrameTop, 0, display);
-    DrawFrameSprite(self, kFrameBottom, g_layout730f34, display);
+    DrawFrameSprite(self, kFrameBottom, g_minimapBottom, display);
     RestoreMinimapViewRect(self, data);
     DrawMinimapViewRect(self, data);
     DrawSelectionRect(self);

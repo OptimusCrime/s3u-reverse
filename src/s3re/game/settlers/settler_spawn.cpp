@@ -333,7 +333,7 @@ void Compare(test::Context& ctx, int cases, int checkpointEvery, Case run) {
     worlds.Both([&](CGameData* w) {
         // CreateSettler hands out the first free record: keep the free ones
         // (owner 0xff) at the start of the table.
-        for (std::uint32_t s = 1; s < 0x7d00; ++s) {
+        for (std::uint32_t s = 1; s < 32000; ++s) {
             w->settlers[s].owner = s < kTestSettlers && (s % 7) != 0 ? 0xff : 1;
         }
         w->settler_high_water = kTestSettlers;
@@ -402,7 +402,7 @@ void CompareSpawn(test::Context& ctx, SpawnFn candidate, int cases) {
                                                                                         : ctx.rng().Below(0x20));
                 tile.flags = static_cast<std::uint8_t>(good ? ctx.rng().Next32() & 0xf0 : ctx.rng().Next32());
                 tile.settler = static_cast<std::uint16_t>(good || ctx.rng().Chance(1, 2) ? 0 : 1 + ctx.rng().Below(100));
-                if (TileDistance(0, 0, dx, dy) <= 6 && tile.owner == player && tile.terrain >= 0x10 &&
+                if (TileDistance(0, 0, dx, dy) <= 6 && tile.owner == player && tile.terrain >= 0x10 &&  // noqa-style: terrain classes
                     (tile.flags & 0xf) == 0 && tile.settler == 0) {
                     ++usable;
                 }

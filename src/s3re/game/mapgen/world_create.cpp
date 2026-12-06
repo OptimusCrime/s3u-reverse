@@ -255,7 +255,7 @@ void RefineHeights(CGameData* world) {
 void LowerHeights(CGameData* world) {
     ForEachTile(0, [&] { return MapSize(world); }, [&](std::int32_t x, std::int32_t y) {
         std::uint8_t& height = Height(world, x, y);
-        height = height < 0x1f ? 0 : static_cast<std::uint8_t>(height - 0x1e);
+        height = height < 31 ? 0 : static_cast<std::uint8_t>(height - 30);
     });
 }
 
@@ -425,7 +425,7 @@ void WalkRidge(CGameData* world, std::int32_t x0, std::int32_t y0) {
             while ((walk == 0 ? walker.StepFirst() : walker.StepSecond()) == RidgeWalker::Next::kChain) {
             }
             const std::uint8_t height = Height(world, walker.x, walker.y);
-            if (height < 0x1e || height > 0x64) {
+            if (height < 30 || height > 100) {
                 break;
             }
         } while (!walker.stopped);
@@ -446,7 +446,7 @@ void RaiseRidges(CGameData* world) {
         const std::int32_t y =
             static_cast<std::int32_t>(Random16(world) * static_cast<std::uint32_t>(MapSize(world) - 3)) / 65536 + 1;
         const std::uint8_t height = Height(world, x, y);
-        if (height - 10 <= Height(world, x, y + 1) || height <= 0x1e || height >= 0x64 ||
+        if (height - 10 <= Height(world, x, y + 1) || height <= 30 || height >= 100 ||
             CGameData_IsClearOfType70Nearby(world, nullptr, static_cast<std::uint32_t>(x),
                                             static_cast<std::uint32_t>(y)) == 0) {
             continue;
@@ -549,10 +549,10 @@ void ClassifyTerrain(CGameData* world) {
         const std::uint8_t height = Height(world, x, y);
         if (height == 0) {
             terrain = 0;
-        } else if (height < 0x8c) {
+        } else if (height < 140) {
             terrain = 0x10;
         } else {
-            terrain = height < 0xbe ? 0x20 : 0x80;
+            terrain = height < 0xbe ? 0x20 : 0x80;  // noqa-style: terrain values
         }
     });
 }
@@ -565,7 +565,7 @@ void ClearObjectsAndScratch(CGameData* world) {
 // --- 10: streams -------------------------------------------------------------
 
 bool StreamCanEnter(CGameData* world, std::int32_t x, std::int32_t y) {
-    return Terrain(world, x, y) == 0x10 &&
+    return Terrain(world, x, y) == 0x10 &&  // noqa-style: terrain values
            CGameData_IsNeighbourhoodByte9Clear(world, nullptr, static_cast<std::uint32_t>(x),
                                                static_cast<std::uint32_t>(y)) != 0;
 }
@@ -616,7 +616,7 @@ void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
         minimumLength = 7;
     } else {
         minimumLength = 16;
-        tooDry = CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < 0x10; }) <=
+        tooDry = CountAround(x, y, [&](std::int32_t ax, std::int32_t ay) { return Terrain(world, ax, ay) < 0x10; }) <=  // noqa-style: terrain values
                  25;
     }
 
@@ -745,20 +745,20 @@ void CarveStream(CGameData* world, std::int32_t x, std::int32_t y) {
     std::int32_t qy = y;
     for (;;) {
         std::uint8_t& here = Terrain(world, qx, qy);
-        if (here == 0x62) {
+        if (here == 0x62) {  // noqa-style: terrain values
             here = 0x63;
         }
-        if (here == 0x61) {
+        if (here == 0x61) {  // noqa-style: terrain values
             here = 0x62;
         }
-        if (here == 0x60) {
+        if (here == 0x60) {  // noqa-style: terrain values
             here = 0x61;
         }
         const std::int32_t scratch = Scratch(world, qx, qy);
-        if (scratch < 2 || scratch > 0x0e) {
+        if (scratch < 2 || scratch > 14) {
             Object(world, qx, qy) = 1;
         }
-        if (scratch < 2 || scratch >= 0x0e) {
+        if (scratch < 2 || scratch >= 14) {
             break;
         }
         const std::int32_t back = scratch - 1 > 6 ? scratch - 7 : scratch - 1;
@@ -805,7 +805,7 @@ void RemoveStrayStreamTiles(CGameData* world) {
                 continue;
             }
             const std::uint8_t other = Terrain(world, nx, ny);
-            if (other != 0x60 && other != 0x61 && other != 0x62 && other != 0x63 && other != 0x10 && other != 0x30 &&
+            if (other != 0x60 && other != 0x61 && other != 0x62 && other != 0x63 && other != 0x10 && other != 0x30 &&  // noqa-style: terrain values
                 other != 0) {
                 foreign = true;
             }
@@ -1042,7 +1042,7 @@ void FinishTiles(CGameData* world) {
         Tile& tile = TileAt(world, x, y);
         tile.seen_object = tile.object;
         const std::uint8_t kind = tile.terrain & 0xf0;
-        if (kind == 0x00 || kind == 0x50 || kind == 0x70 || kind == 0x80) {
+        if (kind == 0x00 || kind == 0x50 || kind == 0x70 || kind == 0x80) {  // noqa-style: terrain values
             tile.flags |= layout::kTileBlocked;
         }
     });

@@ -257,9 +257,9 @@ void PrepareGlobals(test::Rng& r) {
     SetGlobal<std::int32_t>(g_displayHeight.address(), l[1]);
     SetGlobal<std::int32_t>(g_sidebarWidth.address(), l[2]);
     SetGlobal<std::int32_t>(g_minimapWidth.address(), l[3]);
-    SetGlobal<std::int32_t>(g_layout730f2c.address(), l[4]);
-    SetGlobal<std::int32_t>(g_layout730f30.address(), l[5]);
-    SetGlobal<std::int32_t>(g_layout730f34.address(), l[6]);
+    SetGlobal<std::int32_t>(g_minimapLeft.address(), l[4]);
+    SetGlobal<std::int32_t>(g_minimapTop.address(), l[5]);
+    SetGlobal<std::int32_t>(g_minimapBottom.address(), l[6]);
     SetGlobal<std::int32_t>(g_uiCellSize.address(), l[7]);
     SetGlobal<std::uint32_t>(g_drawOriginX.address(), r.Below(4));
     SetGlobal<std::uint32_t>(g_drawOriginY.address(), static_cast<std::uint32_t>(l[6]) + r.Below(8));

@@ -367,17 +367,17 @@ struct Box {
 // The kind priorities of a dragged box (0x533ce9): lower wins.
 std::uint32_t KindPriority(std::uint16_t kind, std::uint32_t best) {
     std::uint32_t priority;
-    if ((kind >= 1 && kind <= 9) || kind == 0x28) {
+    if ((kind >= 1 && kind <= 9) || kind == 40) {
         priority = 1;  // soldiers
-    } else if (kind >= 0x32 && kind <= 0x33) {
+    } else if (kind >= 50 && kind <= 51) {
         priority = 2;
-    } else if (kind == 0x0b) {
+    } else if (kind == 11) {
         priority = 4;
-    } else if (kind == 0x15) {
+    } else if (kind == 21) {
         priority = 5;
-    } else if (kind == 0x14) {
+    } else if (kind == 20) {
         priority = 6;
-    } else if (kind == 0x0a) {
+    } else if (kind == 10) {
         priority = 7;
     } else {
         return best;
@@ -389,15 +389,15 @@ bool KindMatches(std::uint16_t kind, std::uint32_t priority) {
     if (priority == 1 && kind >= 1 && kind <= 9) {
         return true;
     }
-    if (kind == 0x28) {
+    if (kind == 40) {
         return true;
     }
     switch (priority) {
-    case 2: return kind >= 0x32 && kind <= 0x33;
-    case 4: return kind == 0x0b;
-    case 5: return kind == 0x15;
-    case 6: return kind == 0x14;
-    case 7: return kind == 0x0a;
+    case 2: return kind >= 50 && kind <= 51;
+    case 4: return kind == 11;
+    case 5: return kind == 21;
+    case 6: return kind == 20;
+    case 7: return kind == 10;
     default: return false;
     }
 }
@@ -448,7 +448,7 @@ void SelectClicked(Run& run, Selection& selection, const Box& box) {
         }
         const std::uint16_t kind = area.kind;
         if (selection.count != kMaxGroupSettlers &&
-            ((!added && kind >= 1 && kind <= 0x1d) || kind == 0x28 || kind == 0x32 || kind == 0x33)) {
+            ((!added && kind >= 1 && kind <= 29) || kind == 40 || kind == 50 || kind == 51)) {
             if (selection.count == 0 || !selection.Has(area.value1)) {
                 selection.Add(run, area.value1);
                 added = true;
@@ -636,9 +636,9 @@ void MinimapTarget(Run& run) {
     CLogicThread* thread = run.thread;
     CGameData* world = run.world();
     const std::int32_t size = static_cast<std::int32_t>(world->map_size);
-    const std::int32_t y = thread->mouse_y - g_layout730f30;
+    const std::int32_t y = thread->mouse_y - g_minimapTop;
     const std::int32_t width = g_minimapWidth;
-    std::int32_t tileX = ((y / 2 - width / 2 - g_layout730f2c + thread->mouse_x) * size) / width;
+    std::int32_t tileX = ((y / 2 - width / 2 - g_minimapLeft + thread->mouse_x) * size) / width;
     std::int32_t tileY = (y * size) / width;
     const std::int32_t last = size - 1;
     tileX = tileX < 0 ? 0 : tileX;
@@ -756,8 +756,8 @@ void RightUp(Run& run) {
     }
     Feedback(run, count <= 5 ? kFeedbackFewUnits : count <= 20 ? kFeedbackSomeUnits : kFeedbackManyUnits);
     // 0x53442a: the target: the minimap point or the tile under the mouse.
-    if (thread->mouse_y < g_layout730f34 &&
-        thread->mouse_x < (g_layout730f34 - thread->mouse_y) / 2 + g_sidebarWidth) {
+    if (thread->mouse_y < g_minimapBottom &&
+        thread->mouse_x < (g_minimapBottom - thread->mouse_y) / 2 + g_sidebarWidth) {
         MinimapTarget(run);
     } else {
         thread->mouse_x = run.event().x;

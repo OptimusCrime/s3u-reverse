@@ -174,15 +174,15 @@ void RestrictedEvent(Run& run) {
     }
     // 0x52530d: the same button after the won missions 68 / 69.
     constexpr std::int32_t kGameWon = 1;
-    if ((g_campaignMission == 0x44 || g_campaignMission == 0x45) && g_gameOutcome == kGameWon && onFinishButton()) {
+    if ((g_campaignMission == 68 || g_campaignMission == 69) && g_gameOutcome == kGameWon && onFinishButton()) {
         CallThread<callee::kFinishGame>(thread);
     }
     // 0x52536e: a click on the minimap.
-    if (g_optionPlay != 0 || thread->mouse_y >= g_layout730f34) {
+    if (g_optionPlay != 0 || thread->mouse_y >= g_minimapBottom) {
         return;
     }
-    const std::int32_t half = (g_layout730f34 - thread->mouse_y) / 2;
-    if (thread->mouse_x >= half + g_sidebarWidth || thread->mouse_x <= half + g_layout730f2c ||
+    const std::int32_t half = (g_minimapBottom - thread->mouse_y) / 2;
+    if (thread->mouse_x >= half + g_sidebarWidth || thread->mouse_x <= half + g_minimapLeft ||
         thread->hover_state != kHoverNone) {
         return;
     }

@@ -50,14 +50,14 @@ constexpr std::uintptr_t kTeamResize = 0x004382a0;        // the team vector's r
 constexpr std::uintptr_t kAddPlayerId = 0x004a06d0;       // Dirk::CTeam::AddPlayerId
 constexpr std::uintptr_t kSetupResize = 0x00438070;       // the player vector's resize(1), no clamp
 constexpr std::uintptr_t kSetupResizeClamp = 0x00437820;  // the player vector's resize(1), length clamped
-constexpr std::uintptr_t kSetupSet = 0x0049f120;          // GamePlayerSetup::Set (9 arguments)
-constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;   // GamePlayerSetup::AttachNetPlayer
-constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // GamePlayerSetup::LogSlot
+constexpr std::uintptr_t kSetupSet = 0x0049f120;          // Dirk::CPlayer::Set (9 arguments)
+constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;   // Dirk::CPlayer::AttachNetPlayer
+constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // Dirk::CPlayer::LogSlot
 constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
 constexpr std::uint32_t kFindOccurrence = 3;              // (as the original passes it)
 constexpr std::int32_t kNoParty = -1;
 constexpr std::uint32_t kTeamBytes = 0x40;   // sizeof(Dirk::CTeam)
-constexpr std::uint32_t kSetupBytes = 0xcc;  // sizeof(GamePlayerSetup)
+constexpr std::uint32_t kSetupBytes = 0xcc;  // sizeof(DirkPlayer)
 
 // The slot message's data as the caller copies it onto the stack.
 #pragma pack(push, 1)

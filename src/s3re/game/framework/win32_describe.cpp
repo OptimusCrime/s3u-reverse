@@ -348,7 +348,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b, bool alloc
 // The count byte of a buffer that survives the call (a shared one), else a
 // marker.
 std::uint32_t SurvivingCount(const String& before, const StringSpec& spec) {
-    if (spec.none || spec.count == 0 || spec.count >= 0xfe) {
+    if (spec.none || spec.count == 0 || spec.count >= 0xfe) {  // noqa-style: string count byte markers
         return 0xffff;
     }
     return static_cast<std::uint8_t>(before.ptr[-1]);

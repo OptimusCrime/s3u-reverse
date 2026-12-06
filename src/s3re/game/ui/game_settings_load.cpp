@@ -27,7 +27,7 @@
 //      (CoCreateGuid; a failure throws through ThrowHResult "error check",
 //      line 495, with a copy of "" as the third argument). 0x1b: +0xc8 = +8,
 //      +0x74 = +0xc, else 0. 0x1e: bytes +0xcc/+0xcd = +8/+9, else 0.
-//   6. For each of chunk 0x14's `count` records: a default GamePlayerSetup
+//   6. For each of chunk 0x14's `count` records: a default DirkPlayer
 //      (0x49e8f0) appended (InsertAt 0x4379e0 at the length) and destroyed.
 //      Then per record (copied to a local first; bytes +4 net id, +5 slot,
 //      +6 party, +7 type, +8 race, +0xa colour, dwords +0xc..+0x14):
@@ -35,7 +35,7 @@
 //      CTeam_id(count) 0x4a02d0 inserted at the position of the vector's
 //      virtual find, slot 3 mode 3, or 0 for an empty vector; InsertAt
 //      0x438090; ~CTeam), the net id appended to +0x90 (InsertAt 0x428d10),
-//      AddPlayerId(slot) 0x4a06d0 on the party's team, GamePlayerSetup::Set
+//      AddPlayerId(slot) 0x4a06d0 on the party's team, Dirk::CPlayer::Set
 //      0x49f120 on the slot's setup with (type 1 -> 0, 3 -> 2, else as saved;
 //      type == 2; party; race; 1; the three dwords; colour), LogSlot 0x4a01c0.
 //   7. The chunks released; in single player SetupLocalPlayer(0, 0) 0x433e50.
@@ -240,10 +240,10 @@ void TakeGameValues(GameSettings* self, const std::uint8_t* game, const std::uin
     }
 }
 
-GamePlayerSetup* SetupAt(VectorBase* players, std::uint32_t slot) {
+DirkPlayer* SetupAt(VectorBase* players, std::uint32_t slot) {
     const std::int32_t i = PlayerVectorIndex(players, static_cast<std::int32_t>(slot));
-    return reinterpret_cast<GamePlayerSetup*>(
-        static_cast<std::uintptr_t>(players->data + static_cast<std::uint32_t>(i) * sizeof(GamePlayerSetup)));
+    return reinterpret_cast<DirkPlayer*>(
+        static_cast<std::uintptr_t>(players->data + static_cast<std::uint32_t>(i) * sizeof(DirkPlayer)));
 }
 
 // Step 6, one record of chunk 0x14.
@@ -280,7 +280,7 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
         type = kComputer;
     }
     VectorBase* players = reinterpret_cast<VectorBase*>(&self->player_setups);
-    GamePlayerSetup* setup = SetupAt(players, slot);
+    DirkPlayer* setup = SetupAt(players, slot);
     CallThis(kSetupSet, setup, type, type == kComputer ? 1 : 0, party, record[8], 1, Read<std::uint32_t>(record, 0xc),
              Read<std::uint32_t>(record, 0x10), Read<std::uint32_t>(record, 0x14), record[10]);
     CallThis(kLogSlot, SetupAt(players, slot));
@@ -290,7 +290,7 @@ void TakePlayerRecord(GameSettings* self, const std::uint8_t* stored) {
 void TakePlayers(GameSettings* self, const std::uint8_t* players) {
     const auto* chunk = reinterpret_cast<const fileformats::SaveSetupPlayersChunk*>(players);
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
-        GamePlayerSetup setup;
+        DirkPlayer setup;
         CallThis(kSetupConstruct, &setup);
         CallThis(kPlayerInsertAt, &self->player_setups, self->player_setups.length, AddressOf(&setup));
         CallThis(kSetupDestroy, &setup);

@@ -76,7 +76,7 @@ SPECS += [
 #
 # The vector at world offset 0. Destructors: data 0 or a block in scratch
 # slot 0, filled -2..6 (the player-vector destructors call
-# ~GamePlayerSetup 0x49ec80 per element: probed). Constructors: capacity
+# ~DirkPlayer 0x49ec80 per element: probed). Constructors: capacity
 # small, 0 or any (the product wraps), operator new fails in some cases.
 
 WATCOM_TRIVIAL_VECTOR_DESTRUCTORS = (

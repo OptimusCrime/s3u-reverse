@@ -7,7 +7,7 @@
 //   (+0x74; 0 the map's own, 1 low, 2 medium, 3 high). `mov eax,[ecx+74h];
 //   ret`, hooked through its padding. Called by CGameData::PlaceTown and the
 //   menus.
-// GamePlayerSetup::Colour (0x0049fec0): () -> the player's colour index
+// Dirk::CPlayer::Colour (0x0049fec0): () -> the player's colour index
 //   (+0xb4 of the 0xcc-byte player setup). `mov eax,[ecx+0B4h]; ret`.
 //   Called by CGameData::LoadMap (g_playerColourIndex) and network code.
 // GameSettings::MapName (0x00436a60): (std::string* result) ret 4 ->
@@ -23,7 +23,7 @@
 //   random-map chunk 5 of the settings' map file (+0x84; GetChunk(5, 0),
 //   then ReleaseChunk(5, 0)), 0 when the file has no such chunk (a map or a
 //   savegame). Called by the game launch dialog (CGameLaunchDialog::OnIdle).
-// GamePlayerSetup's scalar deleting destructor (0x00437fc0): (flags) ret 4:
+// DirkPlayer's scalar deleting destructor (0x00437fc0): (flags) ret 4:
 //   the destructor 0x49ec80, then operator delete when bit 0 of flags is set;
 //   EAX = this. Called by the player-setup vector code (0x433e50, 0x434ec0,
 //   0x4379e0).
@@ -56,10 +56,10 @@ std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*
     return self->ngo_timeout;
 }
 
-using PlayerSetupGetterFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+using PlayerSetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 
 // Purpose: Tells the map loading which colour a player has.
-std::uint32_t __fastcall GamePlayerSetup_Colour(const GamePlayerSetup* self, void*) {
+std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*) {
     return self->colour;
 }
 
@@ -122,14 +122,14 @@ std::uint32_t __fastcall GameSettings_RandomMapSymmetry(const GameSettings* self
     return RandomMapValue<&RandomMapChunk::symmetry>(self);
 }
 
-using SetupDeletingDestructorFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;  // GamePlayerSetup::~GamePlayerSetup (ours)
+using SetupDeletingDestructorFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t flags);
+constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 
 // Purpose: Destroys a player setup and frees it when asked (the deleting
 // destructor the vector code calls).
-GamePlayerSetup* __fastcall GamePlayerSetup_ScalarDeletingDestructor(GamePlayerSetup* self, void*,
+DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
                                                                      std::uint32_t flags) {
-    reinterpret_cast<void(__fastcall*)(GamePlayerSetup*, void*)>(kSetupDestruct)(self, nullptr);
+    reinterpret_cast<void(__fastcall*)(DirkPlayer*, void*)>(kSetupDestruct)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -140,14 +140,14 @@ S3RE_HOOK(0x00436ff0, GameSettings_RandomMapSize, SettingsGetterFn, Original_Gam
           GameSettings_RandomMapSize);
 S3RE_HOOK(0x00437020, GameSettings_RandomMapSymmetry, SettingsGetterFn, Original_GameSettings_RandomMapSymmetry,
           GameSettings_RandomMapSymmetry);
-S3RE_HOOK(0x00437fc0, GamePlayerSetup_ScalarDeletingDestructor, SetupDeletingDestructorFn,
-          Original_GamePlayerSetup_ScalarDeletingDestructor, GamePlayerSetup_ScalarDeletingDestructor);
+S3RE_HOOK(0x00437fc0, DirkPlayer_ScalarDeletingDestructor, SetupDeletingDestructorFn,
+          Original_DirkPlayer_ScalarDeletingDestructor, DirkPlayer_ScalarDeletingDestructor);
 S3RE_HOOK(0x00412300, GameSettings_StartGoods, SettingsGetterFn, Original_GameSettings_StartGoods,
           GameSettings_StartGoods);
 S3RE_HOOK(0x00437470, GameSettings_NgoTimeout, SettingsGetterFn, Original_GameSettings_NgoTimeout,
           GameSettings_NgoTimeout);
-S3RE_HOOK(0x0049fec0, GamePlayerSetup_Colour, PlayerSetupGetterFn, Original_GamePlayerSetup_Colour,
-          GamePlayerSetup_Colour);
+S3RE_HOOK(0x0049fec0, DirkPlayer_Colour, PlayerSetupGetterFn, Original_DirkPlayer_Colour,
+          DirkPlayer_Colour);
 S3RE_HOOK(0x00436a60, GameSettings_MapName, MapNameFn, Original_GameSettings_MapName, GameSettings_MapName);
 
 namespace {
@@ -178,7 +178,7 @@ std::uint32_t __fastcall WrongStartGoods(const GameSettings* self, void*) {
 }
 
 // Wrong: reads the dword after the field.
-std::uint32_t __fastcall WrongColour(const GamePlayerSetup* self, void*) {
+std::uint32_t __fastcall WrongColour(const DirkPlayer* self, void*) {
     std::uint32_t value;
     value = self->clan;
     return value;
@@ -320,7 +320,7 @@ std::uint32_t __fastcall WrongRandomMapSymmetry(const GameSettings* self, void*)
 // constructor, random plain fields and texts), with flags 0..3: EAX (as
 // "this") and, when not freed, the setups' plain bytes and string fields.
 void CompareSetupDelete(test::Context& ctx, SetupDeletingDestructorFn candidate, int cases) {
-    using SetupConstructFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx);
+    using SetupConstructFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx);
     const auto construct = reinterpret_cast<SetupConstructFn>(0x0049e8f0);
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
@@ -328,7 +328,7 @@ void CompareSetupDelete(test::Context& ctx, SetupDeletingDestructorFn candidate,
         const std::uint64_t seed = rng.Next64();
         auto make = [&]() {
             test::Rng fill(seed);
-            auto* setup = static_cast<GamePlayerSetup*>(msvc6::GameOperatorNew(sizeof(GamePlayerSetup)));
+            auto* setup = static_cast<DirkPlayer*>(msvc6::GameOperatorNew(sizeof(DirkPlayer)));
             construct(setup, nullptr);
             std::string text(fill.Below(30), 'q');
             msvc6::String_AssignChars(&setup->text18, nullptr, text.c_str(), static_cast<std::uint32_t>(text.size()));
@@ -337,10 +337,10 @@ void CompareSetupDelete(test::Context& ctx, SetupDeletingDestructorFn candidate,
             fill.Fill(bytes + 0x54, 0xbc - 0x54);
             return setup;
         };
-        GamePlayerSetup* a = make();
-        GamePlayerSetup* b = make();
-        GamePlayerSetup* ra = Original_GamePlayerSetup_ScalarDeletingDestructor(a, nullptr, flags);
-        GamePlayerSetup* rb = candidate(b, nullptr, flags);
+        DirkPlayer* a = make();
+        DirkPlayer* b = make();
+        DirkPlayer* ra = Original_DirkPlayer_ScalarDeletingDestructor(a, nullptr, flags);
+        DirkPlayer* rb = candidate(b, nullptr, flags);
         bool same = S3RE_EXPECT(ra == a && rb == b);
         if ((flags & 1) == 0) {
             // The plain fields, and the strings' fields (the members' heap
@@ -361,8 +361,8 @@ void CompareSetupDelete(test::Context& ctx, SetupDeletingDestructorFn candidate,
 }
 
 // Wrong: flags 2 skips the destructor.
-GamePlayerSetup* __fastcall WrongSetupDelete(GamePlayerSetup* self, void* edx, std::uint32_t flags) {
-    return flags == 2 ? self : GamePlayerSetup_ScalarDeletingDestructor(self, edx, flags);
+DirkPlayer* __fastcall WrongSetupDelete(DirkPlayer* self, void* edx, std::uint32_t flags) {
+    return flags == 2 ? self : DirkPlayer_ScalarDeletingDestructor(self, edx, flags);
 }
 
 }  // namespace
@@ -378,10 +378,10 @@ S3RE_TEST(GameSettings_RandomMap_ComparisonDetectsWrongImplementation) {
     CompareRandomMap(probe, Original_GameSettings_RandomMapSymmetry, &WrongRandomMapSymmetry, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
-S3RE_TEST(GamePlayerSetup_ScalarDeletingDestructor_MatchesOriginal) {
-    CompareSetupDelete(ctx, &GamePlayerSetup_ScalarDeletingDestructor, 500);
+S3RE_TEST(DirkPlayer_ScalarDeletingDestructor_MatchesOriginal) {
+    CompareSetupDelete(ctx, &DirkPlayer_ScalarDeletingDestructor, 500);
 }
-S3RE_TEST(GamePlayerSetup_ScalarDeletingDestructor_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_ScalarDeletingDestructor_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSetupDelete(probe, &WrongSetupDelete, 100);
     S3RE_EXPECT(probe.failures() > 0);
@@ -413,12 +413,12 @@ S3RE_TEST(GameSettings_StartGoods_ComparisonDetectsWrongImplementation) {
     CompareGetter<GameSettings>(probe, Original_GameSettings_StartGoods, &WrongStartGoods, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
-S3RE_TEST(GamePlayerSetup_Colour_MatchesOriginal) {
-    CompareGetter<GamePlayerSetup>(ctx, Original_GamePlayerSetup_Colour, &GamePlayerSetup_Colour, 1000);
+S3RE_TEST(DirkPlayer_Colour_MatchesOriginal) {
+    CompareGetter<DirkPlayer>(ctx, Original_DirkPlayer_Colour, &DirkPlayer_Colour, 1000);
 }
-S3RE_TEST(GamePlayerSetup_Colour_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_Colour_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareGetter<GamePlayerSetup>(probe, Original_GamePlayerSetup_Colour, &WrongColour, 100);
+    CompareGetter<DirkPlayer>(probe, Original_DirkPlayer_Colour, &WrongColour, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

@@ -126,7 +126,7 @@ inline const GfxSprites& LoadGfxSprites() {
         file.mapping = CreateFileMappingA(file.file, nullptr, PAGE_READONLY, 0, 0, nullptr);
         file.view = file.mapping ? static_cast<const std::uint8_t*>(MapViewOfFile(file.mapping, FILE_MAP_READ, 0, 0, 0))
                                  : nullptr;
-        if (file.view == nullptr || file.size < 0x54 ||
+        if (file.view == nullptr || file.size < 0x54 ||  // noqa-style: header size
             *reinterpret_cast<const std::uint32_t*>(file.view) != kGfxMagic) {
             continue;  // e.g. siedler3_18, which is an executable
         }

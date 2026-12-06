@@ -113,8 +113,8 @@ constexpr U kImpactGraphics = Graphics(13, 49);      // 0xd0031, where a project
 constexpr U kSparkGraphics = Graphics(13, 42);       // 0xd002a, sparks / chips of a worker's tool
 constexpr U kToolGraphics = Graphics(13, 43);        // 0xd002b, tool effect of 0x5449f0, variants 0 and 1
 static_assert(kArrowGraphics == 0x10064 && kProjectile1Graphics == 0x160008 && kProjectile0Graphics == 0xc0008 &&
-              kProjectile2Graphics == 0x200008 && kImpactGraphics == 0xd0031 && kSparkGraphics == 0xd002a &&
-              kToolGraphics == 0xd002b);
+              kProjectile2Graphics == 0x200008 && kImpactGraphics == 0xd0031 && kSparkGraphics == 0xd002a &&  // noqa-style: graphics ids
+              kToolGraphics == 0xd002b);  // noqa-style: graphics ids
 
 // Arc height = (dx*dx + 4*dy*dy) / divisor: a flat arc for arrows and most
 // projectiles, a high one for 0x5458d0.
@@ -377,7 +377,7 @@ namespace {
 constexpr U kWorkGraphics[8] = {Graphics(13, 37), Graphics(13, 36), Graphics(23, 37), Graphics(23, 36),
                                 Graphics(33, 39), Graphics(33, 38), Graphics(43, 40), Graphics(43, 39)};
 static_assert(kWorkGraphics[0] == 0xd0025 && kWorkGraphics[3] == 0x170024 && kWorkGraphics[5] == 0x210026 &&
-              kWorkGraphics[7] == 0x2b0027);
+              kWorkGraphics[7] == 0x2b0027);  // noqa-style: graphics ids
 constexpr U kWorkFrames[8] = {25, 25, 25, 25, 25, 25, 25, 25};
 constexpr U kWorkStart[8] = {50, 50, 70, 50, 50, 50, 50, 50};
 constexpr U kWorkKinds[8] = {94, 88, 90, 110, 120, 102, 94, 88};

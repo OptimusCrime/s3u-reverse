@@ -357,7 +357,7 @@ std::uint32_t __fastcall FakeSlot0(void* self, void*) {
     if (Slot == kSlotCreateDrawer && g_script->createSetsDrawer) {
         g_script->thread->drawer = g_script->drawer;
     }
-    if (Slot == 0x100 + kDrawerSlotShutdown && g_script->shutdownClearsDrawer) {
+    if (Slot == 0x100 + kDrawerSlotShutdown && g_script->shutdownClearsDrawer) {  // noqa-style: fake slot ids
         g_script->thread->drawer = nullptr;
     }
     MaybeThrow(Slot);

@@ -333,7 +333,7 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
     const std::int32_t savedCell = g_uiCellSize;
     const std::uint32_t savedX = g_drawOriginX, savedY = g_drawOriginY;
     const std::int32_t savedMode = g_displayMode, savedWidth = g_displayWidth, savedHeight = g_displayHeight;
-    const std::int32_t saved2c = g_layout730f2c, saved30 = g_layout730f30, saved34 = g_layout730f34;
+    const std::int32_t savedLeft = g_minimapLeft, savedTop = g_minimapTop, savedBottom = g_minimapBottom;
     const std::int32_t savedMinimap[3] = {g_minimapMode, g_minimapShowBuildings, g_minimapShowSettlers};
     const std::int32_t savedMission = g_campaignMission;
     const std::uint8_t savedCosts = g_showBuildCosts;
@@ -352,9 +352,9 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
         g_displayMode = rng.Range(1, 3);
         g_displayWidth = rng.Range(640, 1024);
         g_displayHeight = rng.Range(480, 768);
-        g_layout730f2c = rng.Range(0, 20);
-        g_layout730f30 = rng.Range(0, 20);
-        g_layout730f34 = rng.Range(100, 230);
+        g_minimapLeft = rng.Range(0, 20);
+        g_minimapTop = rng.Range(0, 20);
+        g_minimapBottom = rng.Range(100, 230);
         g_minimapMode = rng.Range(0, 2);
         g_minimapShowBuildings = rng.Range(0, 1);
         g_minimapShowSettlers = rng.Range(0, 2);
@@ -416,9 +416,9 @@ int CompareDrawPanel(test::Context& ctx, DrawPanelFn candidate, int cases, bool 
     g_displayMode = savedMode;
     g_displayWidth = savedWidth;
     g_displayHeight = savedHeight;
-    g_layout730f2c = saved2c;
-    g_layout730f30 = saved30;
-    g_layout730f34 = saved34;
+    g_minimapLeft = savedLeft;
+    g_minimapTop = savedTop;
+    g_minimapBottom = savedBottom;
     g_minimapMode = savedMinimap[0];
     g_minimapShowBuildings = savedMinimap[1];
     g_minimapShowSettlers = savedMinimap[2];

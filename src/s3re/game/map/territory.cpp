@@ -607,7 +607,7 @@ void ClearWindow(test::Context& ctx, test::WorldPair& worlds, std::int32_t x, st
                  Owner owner) {
     for (std::int32_t tx = x - radius; tx <= x + radius; ++tx) {
         for (std::int32_t ty = y - radius; ty <= y + radius; ++ty) {
-            if (tx < 0 || ty < 0 || tx >= 0x300 || ty >= 0x300) {
+            if (tx < 0 || ty < 0 || tx >= 768 || ty >= 768) {
                 continue;
             }
             const auto flags = static_cast<std::uint8_t>(ctx.rng().Below(256) & 0x56);
@@ -674,7 +674,7 @@ void CompareRecalculate(test::Context& ctx, TileFn candidate, int cases) {
             const std::uint8_t type = kTypes[ctx.rng().Below(5)];
             const auto bx = static_cast<std::int32_t>(cx + ctx.rng().Range(-95, 95));
             const auto by = static_cast<std::int32_t>(cy + ctx.rng().Range(-95, 95));
-            if (bx < 10 || by < 10 || bx > 0x2f0 || by > 0x2f0) {
+            if (bx < 10 || by < 10 || bx > 752 || by > 752) {
                 continue;
             }
             PlaceBuilding(worlds, 1 + k, type, static_cast<std::uint8_t>(ctx.rng().Below(4)),

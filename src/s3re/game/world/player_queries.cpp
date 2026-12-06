@@ -62,10 +62,10 @@ using RaceTypeFn = std::uint32_t(__stdcall*)(std::uint32_t race, std::uint32_t t
 // player's slot and their in-game number.
 std::uint32_t __fastcall CGameData_FindPlayerByField0C(CGameData* world, void*,
                                                        std::uint32_t value) {
-    // Field +0xc is Player::team, +0x18 Player::unk018.
+    // Field +0xc is Player::team, +0x18 Player::town_placed.
     for (std::uint32_t player = 0; player < kPlayers; ++player) {
         const Player& record = world->players[player];
-        if (record.active != 0 && record.unk018 == 0 &&
+        if (record.active != 0 && record.town_placed == 0 &&
             static_cast<std::uint32_t>(record.team) == value) {
             return player;
         }
@@ -185,7 +185,7 @@ void CompareFind(test::Context& ctx, FindPlayerFn original, FindPlayerFn candida
             const auto field0c = static_cast<std::int32_t>(ctx.rng().Below(6));
             worlds.Both([&](CGameData* w) {
                 w->players[player].active = active;
-                w->players[player].unk018 = field18;
+                w->players[player].town_placed = field18;
                 w->players[player].team = field0c;
             });
         }
@@ -224,8 +224,8 @@ S3RE_TEST(CGameData_FindPlayerByField0C_ComparisonDetectsWrongImplementation) {
 
 // Exhaustive over all race bytes and the interesting goods, random elsewhere.
 S3RE_TEST(GoodAllowedForRace_MatchesOriginal) {
-    for (std::uint32_t race = 0; race < 0x100; ++race) {
-        for (std::uint32_t type = 0; type < 0x40; ++type) {
+    for (std::uint32_t race = 0; race < 256; ++race) {
+        for (std::uint32_t type = 0; type < 64; ++type) {
             const std::uint32_t r = race | (ctx.rng().Next32() & 0xffffff00u);
             const std::uint32_t expected = Original_GoodAllowedForRace(r, type) & 0xff;
             const std::uint32_t actual = GoodAllowedForRace(r, type) & 0xff;

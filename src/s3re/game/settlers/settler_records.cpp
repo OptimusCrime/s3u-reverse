@@ -334,8 +334,8 @@ namespace {
 
 // Jobs 0..0x3ff and random 32-bit values; EAX must match exactly.
 void CompareJobFn(test::Context& ctx, JobFn original, JobFn candidate) {
-    for (std::uint32_t i = 0; i < 0x2000; ++i) {
-        const std::uint32_t job = i < 0x400 ? i : (ctx.rng().Chance(1, 2) ? ctx.rng().Next32()
+    for (std::uint32_t i = 0; i < 8192; ++i) {
+        const std::uint32_t job = i < 1024 ? i : (ctx.rng().Chance(1, 2) ? ctx.rng().Next32()
                                                                             : (ctx.rng().Next32() & ~0xffu) | Value(SettlerJob::UnitIdle));
         if (!S3RE_EXPECT_EQ(original(nullptr, nullptr, job), candidate(nullptr, nullptr, job))) {
             ctx.Fail(__FILE__, __LINE__, "  job 0x%x", job);

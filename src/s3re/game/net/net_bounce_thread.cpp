@@ -412,7 +412,7 @@ void StepSetup(test::Rng& r, std::uint8_t* b) {
     std::uint32_t dwords = 0;
     std::uint32_t at = 0;
     const std::uint32_t messages = r.Below(10);
-    for (std::uint32_t m = 0; m < messages && at < 0x60; ++m) {
+    for (std::uint32_t m = 0; m < messages && at < 0x60; ++m) {  // noqa-style: offsets
         std::uint8_t* const header = b + kStream + 4 * at;
         const std::uint32_t kind = r.Below(8);
         header[0] = kind < 3 ? kMessageCommand : (kind < 5 ? kMessageStep : (kind < 7 ? 6 : r.Below(256)));

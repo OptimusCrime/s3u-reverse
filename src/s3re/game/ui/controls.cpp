@@ -1165,7 +1165,7 @@ void CaptureString(std::uint8_t* buffer, std::size_t offset) {
     if (ptr == 0 || Normalize(ptr) != ptr) {
         return;  // none, or in the arena (compared there)
     }
-    const std::size_t bytes = text->len + 2 < 0x7f ? text->len + 2 : 0x7f;
+    const std::size_t bytes = text->len + 2 < 127 ? text->len + 2 : 127;
     std::memcpy(buffer + kCaptured, text->ptr - 1, bytes);
     msvc6::GameOperatorDelete(text->ptr - 1);
     text->ptr = reinterpret_cast<char*>(0xc0de0000u);
@@ -1223,7 +1223,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
             Original_CControl_Destroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
-            if (after != 0x100) {
+            if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
             }
             return after;
@@ -1234,7 +1234,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
             g_members->controlDestroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x3c), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
-            if (after != 0x100) {
+            if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
             }
             return after;
@@ -1421,7 +1421,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
             Original_CTextButton_Destroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x74), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
-            if (after != 0x100) {
+            if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
             }
             return after;
@@ -1432,7 +1432,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const std::uint8_t count = block != nullptr ? static_cast<std::uint8_t>(block[0]) : 0;
             g_members->textButtonDestroy(reinterpret_cast<std::uintptr_t>(b + kObject + 0x74), nullptr);
             const std::uint32_t after = block != nullptr && count != 0 && count != 0xff ? static_cast<std::uint8_t>(block[0]) : 0x100;
-            if (after != 0x100) {
+            if (after != 0x100) {  // noqa-style: past any count byte
                 msvc6::GameOperatorDelete(block);
             }
             return after;

@@ -1,9 +1,9 @@
 // Tests of GameSettings::PlayerSetup, GameSettings::SaveSetup and
-// GamePlayerSetup::GamePlayerSetup (game_settings_players.cpp).
+// Dirk::CPlayer::CPlayer (game_settings_players.cpp).
 //
 // Both run on fake settings objects (a critical section at +0, the
 // player-setup vector at +0x58 with a recording vtable), never on
-// g_gameSettings. The vector's elements are real GamePlayerSetup objects
+// g_gameSettings. The vector's elements are real DirkPlayer objects
 // (the original constructor 0x49e8f0) with random plain fields and random
 // texts in their two std::strings; every case builds the same vector twice
 // from one seed, one for the original and one for ours.
@@ -46,42 +46,42 @@ namespace s3re::game {
 
 using fileformats::CMapFile;
 
-GamePlayerSetup* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t index);
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t index);
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
                                        std::uint32_t seed);
-using PlayerSetupFn = GamePlayerSetup*(__fastcall*)(GameSettings* self, void* edx, std::int32_t index);
+using PlayerSetupFn = DirkPlayer*(__fastcall*)(GameSettings* self, void* edx, std::int32_t index);
 using SaveSetupFn = void(__fastcall*)(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
                                       std::uint32_t seed);
 extern PlayerSetupFn Original_GameSettings_PlayerSetup;
-GamePlayerSetup* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* edx, std::uint32_t id);
-using PlayerSetupByIdFn = GamePlayerSetup*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
+DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* edx, std::uint32_t id);
+using PlayerSetupByIdFn = DirkPlayer*(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
 extern PlayerSetupByIdFn Original_GameSettings_PlayerSetupById;
 std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* edx, std::uint32_t id);
 using HasPlayerIdFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx, std::uint32_t id);
 extern HasPlayerIdFn Original_GameSettings_HasPlayerId;
-GamePlayerSetup* __fastcall GamePlayerSetup_Construct(GamePlayerSetup* self, void* edx);
-using SetupConstructHookFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx);
-extern SetupConstructHookFn Original_GamePlayerSetup_Construct;
-GamePlayerSetup* __fastcall WrongGamePlayerSetupConstruct(GamePlayerSetup* self, void* edx);
-GamePlayerSetup* __fastcall GamePlayerSetup_ConstructId(GamePlayerSetup* self, void* edx, std::uint32_t id);
-using SetupConstructIdFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t id);
-extern SetupConstructIdFn Original_GamePlayerSetup_ConstructId;
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void* edx);
+using SetupConstructHookFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx);
+extern SetupConstructHookFn Original_DirkPlayer_Construct;
+DirkPlayer* __fastcall WrongDirkPlayerConstruct(DirkPlayer* self, void* edx);
+DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
+using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t id);
+extern SetupConstructIdFn Original_DirkPlayer_ConstructId;
 extern SaveSetupFn Original_GameSettings_SaveSetup;
-void __fastcall GamePlayerSetup_Destruct(void* self, void* edx);
-using SetupSetFn = std::uint32_t(__fastcall*)(GamePlayerSetup* self, void* edx, std::uint32_t type,
+void __fastcall DirkPlayer_Destruct(void* self, void* edx);
+using SetupSetFn = std::uint32_t(__fastcall*)(DirkPlayer* self, void* edx, std::uint32_t type,
                                              std::uint32_t byte60, std::uint32_t party, std::uint32_t race,
                                              std::uint32_t raceByte, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                              std::uint32_t colour);
-std::uint32_t __fastcall GamePlayerSetup_Set(GamePlayerSetup* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+std::uint32_t __fastcall DirkPlayer_Set(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                              std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                              std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
-extern SetupSetFn Original_GamePlayerSetup_Set;
-using SetupCopyHookFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx, const GamePlayerSetup* from);
-GamePlayerSetup* __fastcall GamePlayerSetup_CopyConstruct(GamePlayerSetup* self, void* edx,
-                                                          const GamePlayerSetup* from);
-GamePlayerSetup* __fastcall GamePlayerSetup_Assign(GamePlayerSetup* self, void* edx, const GamePlayerSetup* from);
-extern SetupCopyHookFn Original_GamePlayerSetup_CopyConstruct;
-extern SetupCopyHookFn Original_GamePlayerSetup_Assign;
+extern SetupSetFn Original_DirkPlayer_Set;
+using SetupCopyHookFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, const DirkPlayer* from);
+DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* edx,
+                                                          const DirkPlayer* from);
+DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void* edx, const DirkPlayer* from);
+extern SetupCopyHookFn Original_DirkPlayer_CopyConstruct;
+extern SetupCopyHookFn Original_DirkPlayer_Assign;
 
 // game_settings_vectors.cpp
 using VecResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t n);
@@ -90,7 +90,7 @@ using VecInsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void*
 using VecCopyContentsFn = void(__fastcall*)(watcom::VectorBase* self, void* edx, const watcom::VectorBase* from);
 using TeamCopyHookFn = CTeam*(__fastcall*)(CTeam* self, void* edx, const CTeam* from);
 using AddPlayerIdHookFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::int32_t id);
-using LogSlotHookFn = std::uint32_t(__fastcall*)(const GamePlayerSetup* self, void* edx);
+using LogSlotHookFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void* edx, std::uint32_t n);
 std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
@@ -100,7 +100,7 @@ void __fastcall PlayerBareVector_CopyContents(watcom::VectorBase* self, void* ed
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
 CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
-std::uint32_t __fastcall GamePlayerSetup_LogSlot(const GamePlayerSetup* self, void* edx);
+std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
 extern VecResizeFn Original_PlayerVector_Resize;
 extern VecResizeFn Original_TeamVector_Resize;
 extern VecInsertAtFn Original_PlayerVector_InsertAt;
@@ -109,11 +109,11 @@ extern VecCopyContentsFn Original_PlayerBareVector_CopyContents;
 extern TeamCopyHookFn Original_CTeam_CopyConstruct;
 extern TeamCopyHookFn Original_CTeam_Assign;
 extern AddPlayerIdHookFn Original_CTeam_AddPlayerId;
-extern LogSlotHookFn Original_GamePlayerSetup_LogSlot;
+extern LogSlotHookFn Original_DirkPlayer_LogSlot;
 
 namespace {
 
-using SetupConstructFn = GamePlayerSetup*(__fastcall*)(GamePlayerSetup* self, void* edx);
+using SetupConstructFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx);
 const auto kSetupConstruct = reinterpret_cast<SetupConstructFn>(0x0049e8f0);
 
 // ---------------------------------------------------------------------------
@@ -157,7 +157,7 @@ public:
     ~FakeSettings() {
         PlayerSetupVector& v = get()->player_setups;
         for (std::int32_t i = 0; i < v.filled; ++i) {
-            GamePlayerSetup_Destruct(&v.data[i], nullptr);
+            DirkPlayer_Destruct(&v.data[i], nullptr);
         }
         msvc6::GameOperatorDelete(v.data);
         DeleteCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
@@ -172,7 +172,7 @@ private:
     alignas(8) std::uint8_t bytes_[0x100];
 };
 
-// The plain parts of a GamePlayerSetup (its strings, 16-bit string and
+// The plain parts of a DirkPlayer (its strings, 16-bit string and
 // vector excluded).
 constexpr std::size_t kPlainRanges[][2] = {{0x00, 0x18}, {0x54, 0xbc}};
 
@@ -188,7 +188,7 @@ std::string RandomText(test::Rng& rng) {
     return text;
 }
 
-void FillSetup(test::Rng& rng, GamePlayerSetup* setup) {
+void FillSetup(test::Rng& rng, DirkPlayer* setup) {
     kSetupConstruct(setup, nullptr);
     auto* bytes = reinterpret_cast<std::uint8_t*>(setup);
     for (const auto& range : kPlainRanges) {
@@ -215,7 +215,7 @@ void BuildVector(test::Rng& rng, GameSettings* settings, std::uint32_t length, s
     if (slots == 0 && block) {
         slots = 1;
     }
-    v.data = slots != 0 ? static_cast<GamePlayerSetup*>(msvc6::GameOperatorNew(slots * sizeof(GamePlayerSetup)))
+    v.data = slots != 0 ? static_cast<DirkPlayer*>(msvc6::GameOperatorNew(slots * sizeof(DirkPlayer)))
                         : nullptr;
     for (std::uint32_t i = 0; i < built; ++i) {
         FillSetup(rng, &v.data[i]);
@@ -298,12 +298,12 @@ AccessOutcome RunAccess(PlayerSetupFn fn, const AccessCase& c) {
     recorder.base = settings.base();
     g_recorder = &recorder;
     PlayerSetupVector& v = settings.get()->player_setups;
-    const GamePlayerSetup* before = v.data;
-    const GamePlayerSetup* result = fn(settings.get(), nullptr, c.index);
+    const DirkPlayer* before = v.data;
+    const DirkPlayer* result = fn(settings.get(), nullptr, c.index);
     g_recorder = nullptr;
     AccessOutcome out;
     out.element = (reinterpret_cast<std::intptr_t>(result) - reinterpret_cast<std::intptr_t>(v.data)) /
-                  static_cast<std::intptr_t>(sizeof(GamePlayerSetup));
+                  static_cast<std::intptr_t>(sizeof(DirkPlayer));
     out.vtable = v.vtable;
     out.unk04 = v.unk04;
     out.capacity = v.capacity;
@@ -331,7 +331,7 @@ void CompareAccess(test::Context& ctx, PlayerSetupFn candidate, int cases) {
 }
 
 // Wrong: an index past the end gives the first element.
-GamePlayerSetup* __fastcall WrongPlayerSetup(GameSettings* self, void* edx, std::int32_t index) {
+DirkPlayer* __fastcall WrongPlayerSetup(GameSettings* self, void* edx, std::int32_t index) {
     if (index >= static_cast<std::int32_t>(self->player_setups.length) && self->player_setups.length != 0) {
         index = 0;
     }
@@ -341,7 +341,7 @@ GamePlayerSetup* __fastcall WrongPlayerSetup(GameSettings* self, void* edx, std:
 // PlayerSetupById: the vector's find (slot 3) is a fake that records the
 // key's id (+0x10) and the occurrence and finds the id at index id % 9 - 2
 // unless id % 4 == 0; the access then runs as in PlayerSetup's cases.
-std::uint32_t __fastcall FakeFind(PlayerSetupVector*, void*, const GamePlayerSetup* key, std::int32_t occurrence,
+std::uint32_t __fastcall FakeFind(PlayerSetupVector*, void*, const DirkPlayer* key, std::int32_t occurrence,
                                   std::int32_t* index) {
     g_recorder->calls.push_back(0xf1d);
     g_recorder->calls.push_back(key->value10);
@@ -365,7 +365,7 @@ std::uint32_t g_byIdId = 0;
 HasPlayerIdFn g_hasIdCandidate = nullptr;
 std::uint32_t g_hasIdResult = 0;
 
-GamePlayerSetup* __fastcall RunById(GameSettings* self, void* edx, std::int32_t) {
+DirkPlayer* __fastcall RunById(GameSettings* self, void* edx, std::int32_t) {
     self->player_setups.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeFindVtable));
     g_hasIdResult = g_hasIdCandidate(self, edx, g_byIdId) & 0xff;
     return g_byIdCandidate(self, edx, g_byIdId);
@@ -392,7 +392,7 @@ void CompareAccessById(test::Context& ctx, PlayerSetupByIdFn candidate, HasPlaye
 }
 
 // Wrong: looks up the next id for ids that are 1 modulo 4.
-GamePlayerSetup* __fastcall WrongPlayerSetupById(GameSettings* self, void* edx, std::uint32_t id) {
+DirkPlayer* __fastcall WrongPlayerSetupById(GameSettings* self, void* edx, std::uint32_t id) {
     if (id % 4 == 1) {
         id += 1;
     }
@@ -521,7 +521,7 @@ void __fastcall WrongSaveSetup(GameSettings* self, void* edx, CMapFile* file, st
 }
 
 // ---------------------------------------------------------------------------
-// GamePlayerSetup::GamePlayerSetup
+// Dirk::CPlayer::CPlayer
 // ---------------------------------------------------------------------------
 // Two random records constructed by the original and ours: every byte must
 // match except the three allocator bytes (the original's uninitialized
@@ -532,15 +532,15 @@ constexpr std::size_t kSetupVectorData = 0x38 + 8;
 
 void CompareSetupConstruct(test::Context& ctx, SetupConstructHookFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        alignas(4) std::uint8_t a[sizeof(GamePlayerSetup)], b[sizeof(GamePlayerSetup)];
+        alignas(4) std::uint8_t a[sizeof(DirkPlayer)], b[sizeof(DirkPlayer)];
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(a));
-        auto* sa = reinterpret_cast<GamePlayerSetup*>(a);
-        auto* sb = reinterpret_cast<GamePlayerSetup*>(b);
-        GamePlayerSetup* ra = Original_GamePlayerSetup_Construct(sa, nullptr);
-        GamePlayerSetup* rb = candidate(sb, nullptr);
+        auto* sa = reinterpret_cast<DirkPlayer*>(a);
+        auto* sb = reinterpret_cast<DirkPlayer*>(b);
+        DirkPlayer* ra = Original_DirkPlayer_Construct(sa, nullptr);
+        DirkPlayer* rb = candidate(sb, nullptr);
         // Compare copies with the known differences cleared.
-        std::uint8_t ca[sizeof(GamePlayerSetup)], cb[sizeof(GamePlayerSetup)];
+        std::uint8_t ca[sizeof(DirkPlayer)], cb[sizeof(DirkPlayer)];
         std::memcpy(ca, a, sizeof(ca));
         std::memcpy(cb, b, sizeof(cb));
         void* dataA = nullptr;
@@ -554,8 +554,8 @@ void CompareSetupConstruct(test::Context& ctx, SetupConstructHookFn candidate, i
         std::memset(cb + kSetupVectorData, 0, sizeof(void*));
         const bool same = S3RE_EXPECT(ra == sa && rb == sb && dataA != nullptr && dataB != nullptr) &&
                           S3RE_EXPECT_MEM_EQ(ca, cb, sizeof(ca));
-        GamePlayerSetup_Destruct(sa, nullptr);
-        GamePlayerSetup_Destruct(sb, nullptr);
+        DirkPlayer_Destruct(sa, nullptr);
+        DirkPlayer_Destruct(sb, nullptr);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;
@@ -567,22 +567,22 @@ void CompareSetupConstruct(test::Context& ctx, SetupConstructHookFn candidate, i
 // allocator bytes are the id's low byte in both).
 void CompareSetupConstructId(test::Context& ctx, SetupConstructIdFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        alignas(4) std::uint8_t a[sizeof(GamePlayerSetup)], b[sizeof(GamePlayerSetup)];
+        alignas(4) std::uint8_t a[sizeof(DirkPlayer)], b[sizeof(DirkPlayer)];
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(a));
         const std::uint32_t id = ctx.rng().Chance(1, 3) ? ctx.rng().Below(20) : ctx.rng().Next32();
-        auto* sa = reinterpret_cast<GamePlayerSetup*>(a);
-        auto* sb = reinterpret_cast<GamePlayerSetup*>(b);
-        GamePlayerSetup* ra = Original_GamePlayerSetup_ConstructId(sa, nullptr, id);
-        GamePlayerSetup* rb = candidate(sb, nullptr, id);
-        std::uint8_t ca[sizeof(GamePlayerSetup)], cb[sizeof(GamePlayerSetup)];
+        auto* sa = reinterpret_cast<DirkPlayer*>(a);
+        auto* sb = reinterpret_cast<DirkPlayer*>(b);
+        DirkPlayer* ra = Original_DirkPlayer_ConstructId(sa, nullptr, id);
+        DirkPlayer* rb = candidate(sb, nullptr, id);
+        std::uint8_t ca[sizeof(DirkPlayer)], cb[sizeof(DirkPlayer)];
         std::memcpy(ca, a, sizeof(ca));
         std::memcpy(cb, b, sizeof(cb));
         std::memset(ca + kSetupVectorData, 0, sizeof(void*));
         std::memset(cb + kSetupVectorData, 0, sizeof(void*));
         const bool same = S3RE_EXPECT(ra == sa && rb == sb) && S3RE_EXPECT_MEM_EQ(ca, cb, sizeof(ca));
-        GamePlayerSetup_Destruct(sa, nullptr);
-        GamePlayerSetup_Destruct(sb, nullptr);
+        DirkPlayer_Destruct(sa, nullptr);
+        DirkPlayer_Destruct(sb, nullptr);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: id 0x%x", i, id);
             return;
@@ -591,8 +591,8 @@ void CompareSetupConstructId(test::Context& ctx, SetupConstructIdFn candidate, i
 }
 
 // Wrong: the allocator bytes 0, as in the default constructor.
-GamePlayerSetup* __fastcall WrongConstructId(GamePlayerSetup* self, void* edx, std::uint32_t id) {
-    GamePlayerSetup_ConstructId(self, edx, id);
+DirkPlayer* __fastcall WrongConstructId(DirkPlayer* self, void* edx, std::uint32_t id) {
+    DirkPlayer_ConstructId(self, edx, id);
     self->text18.allocator = 0;
     return self;
 }
@@ -605,7 +605,7 @@ GamePlayerSetup* __fastcall WrongConstructId(GamePlayerSetup* self, void* edx, s
 // every byte and EAX.
 void CompareSetupSet(test::Context& ctx, SetupSetFn candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
-        alignas(4) std::uint8_t a[sizeof(GamePlayerSetup)], b[sizeof(GamePlayerSetup)];
+        alignas(4) std::uint8_t a[sizeof(DirkPlayer)], b[sizeof(DirkPlayer)];
         ctx.rng().Fill(a, sizeof(a));
         for (const std::size_t at : {std::size_t{0x6c}, std::size_t{0x70}}) {
             if (ctx.rng().Chance(1, 2)) {
@@ -615,10 +615,10 @@ void CompareSetupSet(test::Context& ctx, SetupSetFn candidate, int cases) {
         std::memcpy(b, a, sizeof(a));
         std::uint32_t args[9];
         ctx.rng().Fill(args, sizeof(args));
-        const std::uint32_t ra = Original_GamePlayerSetup_Set(reinterpret_cast<GamePlayerSetup*>(a), nullptr, args[0],
+        const std::uint32_t ra = Original_DirkPlayer_Set(reinterpret_cast<DirkPlayer*>(a), nullptr, args[0],
                                                               args[1], args[2], args[3], args[4], args[5], args[6],
                                                               args[7], args[8]);
-        const std::uint32_t rb = candidate(reinterpret_cast<GamePlayerSetup*>(b), nullptr, args[0], args[1], args[2],
+        const std::uint32_t rb = candidate(reinterpret_cast<DirkPlayer*>(b), nullptr, args[0], args[1], args[2],
                                            args[3], args[4], args[5], args[6], args[7], args[8]);
         if (!S3RE_EXPECT_EQ(ra, rb) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
@@ -628,10 +628,10 @@ void CompareSetupSet(test::Context& ctx, SetupSetFn candidate, int cases) {
 }
 
 // Wrong: the initial party always set.
-std::uint32_t __fastcall WrongSet(GamePlayerSetup* self, void* edx, std::uint32_t type, std::uint32_t byte60,
+std::uint32_t __fastcall WrongSet(DirkPlayer* self, void* edx, std::uint32_t type, std::uint32_t byte60,
                                   std::uint32_t party, std::uint32_t race, std::uint32_t raceByte, std::uint32_t a,
                                   std::uint32_t b, std::uint32_t c, std::uint32_t colour) {
-    const std::uint32_t result = GamePlayerSetup_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
+    const std::uint32_t result = DirkPlayer_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
     std::memcpy(reinterpret_cast<std::uint8_t*>(self) + 0x70, &party, 4);
     return result;
 }
@@ -640,13 +640,13 @@ constexpr std::size_t kWideName = 0x28;
 // The pointer fields: the strings' text pointers and the vector's data.
 constexpr std::size_t kTextPointers[] = {0x18 + 4, kWideName + 4, 0xbc + 4};
 
-msvc6::WString* WideOf(GamePlayerSetup* setup) {
+msvc6::WString* WideOf(DirkPlayer* setup) {
     return reinterpret_cast<msvc6::WString*>(reinterpret_cast<std::uint8_t*>(setup) + kWideName);
 }
 
 // A setup as FillSetup makes it, with a 16-bit text and odd share counts
 // (0xfe: copied instead of shared; 0xff frozen; 1: shared with nobody).
-void FillSetupForCopy(test::Rng& rng, GamePlayerSetup* setup) {
+void FillSetupForCopy(test::Rng& rng, DirkPlayer* setup) {
     FillSetup(rng, setup);
     std::vector<std::uint16_t> words(2 + rng.Below(30), 0);
     words[0] = 0xff00;  // a frozen source: copied, never shared
@@ -671,10 +671,10 @@ void FillSetupForCopy(test::Rng& rng, GamePlayerSetup* setup) {
 // A setup's bytes with its pointers replaced by what they point to
 // relative to `from` (1 = from's buffer, 2 = null, 3 = its own old buffer,
 // 4 = another block), then its texts and share counts.
-std::vector<std::uint8_t> CopySnapshot(const GamePlayerSetup* setup, const GamePlayerSetup* from,
+std::vector<std::uint8_t> CopySnapshot(const DirkPlayer* setup, const DirkPlayer* from,
                                        const std::uintptr_t (&oldPointers)[3]) {
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(setup);
-    std::vector<std::uint8_t> out(bytes, bytes + sizeof(GamePlayerSetup));
+    std::vector<std::uint8_t> out(bytes, bytes + sizeof(DirkPlayer));
     for (int k = 0; k < 3; ++k) {
         const std::size_t at = kTextPointers[k];
         std::uintptr_t ptr = 0, fromPtr = 0;
@@ -683,7 +683,7 @@ std::vector<std::uint8_t> CopySnapshot(const GamePlayerSetup* setup, const GameP
         // (A buffer of its own, kept or new, is one kind: when the old one is
         // freed and the new one lands on the same address, which depends on
         // the heap layout, "kept" and "new" can't be told apart; that made
-        // GamePlayerSetup_Assign_MatchesOriginal fail in some full runs.)
+        // DirkPlayer_Assign_MatchesOriginal fail in some full runs.)
         static_cast<void>(oldPointers);
         const std::uint32_t kind = ptr == 0 ? 2 : ptr == fromPtr ? 1 : 3;
         std::memcpy(out.data() + at, &kind, 4);
@@ -700,7 +700,7 @@ std::vector<std::uint8_t> CopySnapshot(const GamePlayerSetup* setup, const GameP
     return out;
 }
 
-void PointersOf(const GamePlayerSetup* setup, std::uintptr_t (&pointers)[3]) {
+void PointersOf(const DirkPlayer* setup, std::uintptr_t (&pointers)[3]) {
     for (int k = 0; k < 3; ++k) {
         std::memcpy(&pointers[k], reinterpret_cast<const std::uint8_t*>(setup) + kTextPointers[k], sizeof(pointers[k]));
     }
@@ -717,33 +717,33 @@ void CompareSetupCopy(test::Context& ctx, SetupCopyHookFn candidate, bool assign
         std::uint32_t results[2] = {};
         for (int side = 0; side < 2; ++side) {
             test::Rng rng(seed);
-            alignas(4) std::uint8_t fromBytes[sizeof(GamePlayerSetup)], toBytes[sizeof(GamePlayerSetup)];
-            auto* from = reinterpret_cast<GamePlayerSetup*>(fromBytes);
-            auto* to = reinterpret_cast<GamePlayerSetup*>(toBytes);
+            alignas(4) std::uint8_t fromBytes[sizeof(DirkPlayer)], toBytes[sizeof(DirkPlayer)];
+            auto* from = reinterpret_cast<DirkPlayer*>(fromBytes);
+            auto* to = reinterpret_cast<DirkPlayer*>(toBytes);
             FillSetupForCopy(rng, from);
             if (assign) {
                 FillSetupForCopy(rng, to);
             } else {
                 rng.Fill(toBytes, sizeof(toBytes));
             }
-            const GamePlayerSetup* source = self ? to : from;
+            const DirkPlayer* source = self ? to : from;
             std::uintptr_t oldPointers[3];
             PointersOf(to, oldPointers);
-            const SetupCopyHookFn fn = side == 0 ? (assign ? Original_GamePlayerSetup_Assign
-                                                           : Original_GamePlayerSetup_CopyConstruct)
+            const SetupCopyHookFn fn = side == 0 ? (assign ? Original_DirkPlayer_Assign
+                                                           : Original_DirkPlayer_CopyConstruct)
                                                  : candidate;
-            GamePlayerSetup* result = fn(to, nullptr, source);
+            DirkPlayer* result = fn(to, nullptr, source);
             results[side] = result == to;
             snapshots[side][0] = CopySnapshot(to, source, oldPointers);
             std::uintptr_t fromPointers[3];
             PointersOf(from, fromPointers);
             snapshots[side][1] = CopySnapshot(from, from, fromPointers);
             if (!self) {
-                GamePlayerSetup_Destruct(to, nullptr);
+                DirkPlayer_Destruct(to, nullptr);
             }
-            GamePlayerSetup_Destruct(self ? to : from, nullptr);
+            DirkPlayer_Destruct(self ? to : from, nullptr);
             if (self) {
-                GamePlayerSetup_Destruct(from, nullptr);
+                DirkPlayer_Destruct(from, nullptr);
             }
         }
         // The copy constructor's allocator bytes are the low byte of `from`'s
@@ -757,8 +757,8 @@ void CompareSetupCopy(test::Context& ctx, SetupCopyHookFn candidate, bool assign
 }
 
 // Wrong: operator= that never shares (always copies the narrow strings).
-GamePlayerSetup* __fastcall WrongAssign(GamePlayerSetup* self, void* edx, const GamePlayerSetup* from) {
-    GamePlayerSetup_Assign(self, edx, from);
+DirkPlayer* __fastcall WrongAssign(DirkPlayer* self, void* edx, const DirkPlayer* from) {
+    DirkPlayer_Assign(self, edx, from);
     if (self != from && self->text18.ptr != nullptr && self->text18.ptr == from->text18.ptr) {
         msvc6::String_Copy(&self->text18, nullptr, self->text18.len);
     }
@@ -767,8 +767,8 @@ GamePlayerSetup* __fastcall WrongAssign(GamePlayerSetup* self, void* edx, const 
 
 // Wrong: the copy constructor's allocator byte of +0xbc from the source
 // string instead of the argument's low byte (differ in their lowest bit).
-GamePlayerSetup* __fastcall WrongCopyConstruct(GamePlayerSetup* self, void* edx, const GamePlayerSetup* from) {
-    GamePlayerSetup_CopyConstruct(self, edx, from);
+DirkPlayer* __fastcall WrongCopyConstruct(DirkPlayer* self, void* edx, const DirkPlayer* from) {
+    DirkPlayer_CopyConstruct(self, edx, from);
     self->textBC.allocator ^= 1;
     return self;
 }
@@ -797,7 +797,7 @@ std::uintptr_t Address(std::uint32_t value) {
 constexpr std::size_t kUnwrittenPadding[][2] = {{0x0d, 0x10}, {0x19, 0x1c}, {0x29, 0x2c}, {0x55, 0x58},
                                                 {0x61, 0x64}, {0x69, 0x6c}, {0xbd, 0xc0}};
 
-void AppendPlayer(std::vector<std::uint8_t>& out, const GamePlayerSetup* player) {
+void AppendPlayer(std::vector<std::uint8_t>& out, const DirkPlayer* player) {
     const std::uintptr_t none[3] = {};
     std::vector<std::uint8_t> snapshot = CopySnapshot(player, player, none);
     snapshot[0x18] = snapshot[0xbc] = 0;
@@ -826,7 +826,7 @@ void AppendTeam(std::vector<std::uint8_t>& out, const CTeam* team, bool inBlock 
     }
     AppendVectorFields(out, team->players);
     for (std::int32_t i = 0; i < team->players.filled && team->players.data != 0; ++i) {
-        AppendPlayer(out, reinterpret_cast<const GamePlayerSetup*>(Address(team->players.data) + 0xccu * i));
+        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(Address(team->players.data) + 0xccu * i));
     }
 }
 
@@ -842,7 +842,7 @@ std::vector<std::uint8_t> VectorSnapshot(const VectorBase& v, std::uint32_t size
 
 std::vector<std::uint8_t> PlayersSnapshot(const VectorBase& v) {
     return VectorSnapshot(v, 0xcc, [](std::vector<std::uint8_t>& out, std::uintptr_t at) {
-        AppendPlayer(out, reinterpret_cast<const GamePlayerSetup*>(at));
+        AppendPlayer(out, reinterpret_cast<const DirkPlayer*>(at));
     });
 }
 
@@ -871,7 +871,7 @@ void FillTeam(test::Rng& rng, CTeam* team) {
     team->player_ids.length = ids;
     const std::uint32_t players = rng.Below(4);
     for (std::uint32_t i = 0; i < players; ++i) {
-        FillSetupForCopy(rng, reinterpret_cast<GamePlayerSetup*>(Address(team->players.data) + 0xccu * i));
+        FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(Address(team->players.data) + 0xccu * i));
     }
     team->players.filled = static_cast<std::int32_t>(players);
     team->players.length = rng.Below(players + 1);
@@ -879,7 +879,7 @@ void FillTeam(test::Rng& rng, CTeam* team) {
 
 void DestroyPlayers(VectorBase& v) {
     for (std::int32_t i = 0; i < v.filled; ++i) {
-        GamePlayerSetup_Destruct(reinterpret_cast<void*>(Address(v.data) + 0xccu * i), nullptr);
+        DirkPlayer_Destruct(reinterpret_cast<void*>(Address(v.data) + 0xccu * i), nullptr);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(Address(v.data)));
     v.data = 0;
@@ -917,7 +917,7 @@ void BuildRecords(test::Rng& rng, VectorBase& v, bool teams, bool sameLength = f
         if (teams) {
             FillTeam(rng, reinterpret_cast<CTeam*>(at));
         } else {
-            FillSetupForCopy(rng, reinterpret_cast<GamePlayerSetup*>(at));
+            FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(at));
         }
     }
 }
@@ -934,13 +934,13 @@ struct VectorFns {
 VectorFns OriginalVectorFns() {
     return {Original_PlayerVector_Resize,     Original_TeamVector_Resize,   Original_PlayerVector_InsertAt,
             Original_TeamVector_InsertAt,     Original_PlayerBareVector_CopyContents, Original_CTeam_CopyConstruct,
-            Original_CTeam_Assign,            Original_CTeam_AddPlayerId,   Original_GamePlayerSetup_LogSlot};
+            Original_CTeam_Assign,            Original_CTeam_AddPlayerId,   Original_DirkPlayer_LogSlot};
 }
 
 VectorFns OurVectorFns() {
     return {&PlayerVector_Resize,  &TeamVector_Resize, &PlayerVector_InsertAt, &TeamVector_InsertAt,
             &PlayerBareVector_CopyContents, &CTeam_CopyConstruct, &CTeam_Assign, &CTeam_AddPlayerId,
-            &GamePlayerSetup_LogSlot};
+            &DirkPlayer_LogSlot};
 }
 
 struct VectorOutcome {
@@ -970,11 +970,11 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
         case 3: {  // InsertAt
             VectorBase v{};
             BuildRecords(rng, v, teams, true);
-            alignas(4) std::uint8_t value[sizeof(GamePlayerSetup)];
+            alignas(4) std::uint8_t value[sizeof(DirkPlayer)];
             if (teams) {
                 FillTeam(rng, reinterpret_cast<CTeam*>(value));
             } else {
-                FillSetupForCopy(rng, reinterpret_cast<GamePlayerSetup*>(value));
+                FillSetupForCopy(rng, reinterpret_cast<DirkPlayer*>(value));
             }
             const std::int32_t index = static_cast<std::int32_t>(rng.Below(v.length + 5)) - 2;
             out.eax = (teams ? fns.teamInsert : fns.playerInsert)(&v, nullptr, index, value);
@@ -984,8 +984,8 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
                 kTeamDestroy(reinterpret_cast<CTeam*>(value), nullptr);
                 DestroyTeams(v);
             } else {
-                AppendPlayer(out.state, reinterpret_cast<GamePlayerSetup*>(value));
-                GamePlayerSetup_Destruct(value, nullptr);
+                AppendPlayer(out.state, reinterpret_cast<DirkPlayer*>(value));
+                DirkPlayer_Destruct(value, nullptr);
                 DestroyPlayers(v);
             }
             break;
@@ -1035,8 +1035,8 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
             break;
         }
         case 8: {  // LogSlot
-            alignas(4) std::uint8_t bytes[sizeof(GamePlayerSetup)];
-            auto* player = reinterpret_cast<GamePlayerSetup*>(bytes);
+            alignas(4) std::uint8_t bytes[sizeof(DirkPlayer)];
+            auto* player = reinterpret_cast<DirkPlayer*>(bytes);
             FillSetupForCopy(rng, player);
             {
                 DebugLogRecorder recorder;
@@ -1051,7 +1051,7 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
                     out.state.assign(text, text + std::strlen(text));
                 }
             }
-            GamePlayerSetup_Destruct(player, nullptr);
+            DirkPlayer_Destruct(player, nullptr);
             break;
         }
     }
@@ -1113,8 +1113,8 @@ CTeam* __fastcall WrongTeamAssign(CTeam* self, void* edx, const CTeam* from) {
 std::uint32_t __fastcall WrongAddPlayerId(CTeam* self, void* edx, std::int32_t id) {
     return CTeam_AddPlayerId(self, edx, id + 1);
 }
-std::uint32_t __fastcall WrongLogSlot(const GamePlayerSetup* self, void* edx) {
-    return GamePlayerSetup_LogSlot(self, edx) + 1;
+std::uint32_t __fastcall WrongLogSlot(const DirkPlayer* self, void* edx) {
+    return DirkPlayer_LogSlot(self, edx) + 1;
 }
 
 }  // namespace
@@ -1145,48 +1145,48 @@ S3RE_TEST(GameSettingsVectors_ComparisonDetectsWrongImplementation) {
     }
 }
 
-S3RE_TEST(GamePlayerSetup_Set_MatchesOriginal) {
-    CompareSetupSet(ctx, &GamePlayerSetup_Set, 3000);
+S3RE_TEST(DirkPlayer_Set_MatchesOriginal) {
+    CompareSetupSet(ctx, &DirkPlayer_Set, 3000);
 }
-S3RE_TEST(GamePlayerSetup_Set_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_Set_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSetupSet(probe, &WrongSet, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(GamePlayerSetup_CopyConstruct_MatchesOriginal) {
-    CompareSetupCopy(ctx, &GamePlayerSetup_CopyConstruct, false, 1500);
+S3RE_TEST(DirkPlayer_CopyConstruct_MatchesOriginal) {
+    CompareSetupCopy(ctx, &DirkPlayer_CopyConstruct, false, 1500);
 }
-S3RE_TEST(GamePlayerSetup_CopyConstruct_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_CopyConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSetupCopy(probe, &WrongCopyConstruct, false, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(GamePlayerSetup_Assign_MatchesOriginal) {
-    CompareSetupCopy(ctx, &GamePlayerSetup_Assign, true, 1500);
+S3RE_TEST(DirkPlayer_Assign_MatchesOriginal) {
+    CompareSetupCopy(ctx, &DirkPlayer_Assign, true, 1500);
 }
-S3RE_TEST(GamePlayerSetup_Assign_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_Assign_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSetupCopy(probe, &WrongAssign, true, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(GamePlayerSetup_ConstructId_MatchesOriginal) {
-    CompareSetupConstructId(ctx, &GamePlayerSetup_ConstructId, 2000);
+S3RE_TEST(DirkPlayer_ConstructId_MatchesOriginal) {
+    CompareSetupConstructId(ctx, &DirkPlayer_ConstructId, 2000);
 }
-S3RE_TEST(GamePlayerSetup_ConstructId_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_ConstructId_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareSetupConstructId(probe, &WrongConstructId, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(GamePlayerSetup_Construct_MatchesOriginal) {
-    CompareSetupConstruct(ctx, &GamePlayerSetup_Construct, 2000);
+S3RE_TEST(DirkPlayer_Construct_MatchesOriginal) {
+    CompareSetupConstruct(ctx, &DirkPlayer_Construct, 2000);
 }
-S3RE_TEST(GamePlayerSetup_Construct_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayer_Construct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareSetupConstruct(probe, &WrongGamePlayerSetupConstruct, 100);
+    CompareSetupConstruct(probe, &WrongDirkPlayerConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

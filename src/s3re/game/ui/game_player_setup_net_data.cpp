@@ -1,4 +1,4 @@
-// GamePlayerSetup::ReadNetPlayerData (0x0049fbc0; was Net_sub_49fbc0)
+// Dirk::CPlayer::ReadNetPlayerData (0x0049fbc0; was Net_sub_49fbc0)
 // (Dirk\nethelp.cpp range, r18-part5): thiscall, no arguments. Reads the
 // setup's network player's data and copies it into the setup:
 //   without a network player (+0x00): nothing; EAX is the caller's
@@ -17,10 +17,10 @@
 //   EH: a throw after the message is built destroys it (0x434680, a jump
 //   to 0x602190); one from the assign also destroys the local string
 //   (0x401b60) first.
-// Callers: GamePlayerSetup::AttachNetPlayer 0x49f190,
+// Callers: Dirk::CPlayer::AttachNetPlayer 0x49f190,
 // GameSettings::UpdatePlayerFromNet 0x435820 and TakePlayer below.
 //
-// GamePlayerSetup::TakePlayer (0x0049ff00; was Net_sub_49ff00) (other*)
+// Dirk::CPlayer::TakePlayer (0x0049ff00; was Net_sub_49ff00) (other*)
 // ret 4 (r18-part5): the setup takes over the player of `other` (a waiting
 // player moved into a slot, game_team_slots.cpp): +0x00, +0x04, byte
 // +0x0c, +0x10, +0x5c, byte +0x60 copied; +0x64 only when byte +0x68 is 0;
@@ -95,7 +95,7 @@ void AssignText(String* to, String* local) {
 }
 
 // The fields read from the message (EH state 0: a throw destroys it).
-void CopyFields(GamePlayerSetup* setup, void* message) {
+void CopyFields(DirkPlayer* setup, void* message) {
     __try {
         setup->flag54 = static_cast<std::uint8_t>(Call0(kPlayerdataIsFlagSet, message));
         setup->value58 = Call0(kReadMessageDword4, message);
@@ -119,7 +119,7 @@ void CopyFields(GamePlayerSetup* setup, void* message) {
     }
 }
 
-std::uint32_t ReadInto(GamePlayerSetup* setup) {
+std::uint32_t ReadInto(DirkPlayer* setup) {
     std::uint32_t size = kDataBytes;
     std::uint8_t data[kDataBytes];
     void* const player = reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player));
@@ -139,11 +139,11 @@ std::uint32_t ReadInto(GamePlayerSetup* setup) {
 
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
-std::uint32_t __fastcall GamePlayerSetup_ReadNetPlayerData(void* self, void*) {
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*) {
     // (no __try in this frame: the head read is the caller's, as the
     // original's EAX)
     const std::uint32_t head = __readfsdword(0);
-    auto* const setup = static_cast<GamePlayerSetup*>(self);
+    auto* const setup = static_cast<DirkPlayer*>(self);
     if (setup->net_player == 0) {
         return head;
     }
@@ -151,8 +151,8 @@ std::uint32_t __fastcall GamePlayerSetup_ReadNetPlayerData(void* self, void*) {
 }
 
 using ReadNetPlayerDataFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-S3RE_HOOK(0x0049fbc0, GamePlayerSetup_ReadNetPlayerData, ReadNetPlayerDataFn,
-          Original_GamePlayerSetup_ReadNetPlayerData, GamePlayerSetup_ReadNetPlayerData);
+S3RE_HOOK(0x0049fbc0, DirkPlayer_ReadNetPlayerData, ReadNetPlayerDataFn,
+          Original_DirkPlayer_ReadNetPlayerData, DirkPlayer_ReadNetPlayerData);
 
 namespace {
 
@@ -166,8 +166,8 @@ constexpr std::uint32_t kTypeHuman = 0;
 
 // Purpose: moves a player (probably a waiting one) from another setup into
 // this slot: ids, type, race, party, name and the network player's data.
-std::uint32_t __fastcall GamePlayerSetup_TakePlayer(void* self, void*, GamePlayerSetup* other) {
-    auto* const setup = static_cast<GamePlayerSetup*>(self);
+std::uint32_t __fastcall DirkPlayer_TakePlayer(void* self, void*, DirkPlayer* other) {
+    auto* const setup = static_cast<DirkPlayer*>(self);
     setup->net_player = other->net_player;
     setup->id04 = other->id04;
     setup->attach_flag = other->attach_flag;
@@ -197,12 +197,12 @@ std::uint32_t __fastcall GamePlayerSetup_TakePlayer(void* self, void*, GamePlaye
     return Call0(kSetupReadNetPlayerData, setup);
 }
 
-using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, GamePlayerSetup* other);
-S3RE_HOOK(0x0049ff00, GamePlayerSetup_TakePlayer, TakePlayerFn, Original_GamePlayerSetup_TakePlayer,
-          GamePlayerSetup_TakePlayer);
+using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, DirkPlayer* other);
+S3RE_HOOK(0x0049ff00, DirkPlayer_TakePlayer, TakePlayerFn, Original_DirkPlayer_TakePlayer,
+          DirkPlayer_TakePlayer);
 
 // ---------------------------------------------------------------------------
-// Test (scene kit): a GamePlayerSetup at scene 0 (random bytes, its string
+// Test (scene kit): a DirkPlayer at scene 0 (random bytes, its string
 // +0xbc empty or a scene buffer), the network player at 0x200 (the fake
 // thiscall vtable: slot 2 fills the buffer with random bytes, sometimes a
 // plausible text at 0x1c, and sets a random size, sometimes 0), or none.
@@ -225,7 +225,7 @@ std::uint32_t PlayerDataEffect(int slot, std::uint32_t, std::uint32_t* args) {
     for (std::uint32_t i = 0; i < n; ++i) {
         buffer[i] = static_cast<std::uint8_t>(s.rng.Next32());
     }
-    if (n >= 0x24 && s.rng.Chance(2, 3)) {
+    if (n >= 0x24 && s.rng.Chance(2, 3)) {  // noqa-style: offsets
         // A string at 0x1c: a length dword and that many characters.
         const std::uint32_t length = s.rng.Below(n - 0x20 + 1);
         std::memcpy(buffer + 0x1c, &length, 4);
@@ -248,7 +248,7 @@ int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
         rng.Fill(state.scene, test::scene::kSceneBytes);
         test::scene::Put32(kSetup, rng.Chance(1, 8) ? 0 : test::scene::SceneAt(kPlayer));
         test::scene::Put32(kPlayer, test::scene::ThisVtableAddress());
-        test::scene::PutRandomString(rng, kSetup + offsetof(GamePlayerSetup, textBC), 0x400);
+        test::scene::PutRandomString(rng, kSetup + offsetof(DirkPlayer, textBC), 0x400);
         std::memcpy(initial.data(), state.scene, initial.size());
         test::scene::RunOptions options;
         options.seed = rng.Next64();
@@ -260,7 +260,7 @@ int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
         const auto run = [&](ReadNetPlayerDataFn f) {
             return test::scene::Run(initial.data(), options, [&] { return f(test::scene::ScenePtr(kSetup), nullptr); });
         };
-        const test::scene::Result a = run(Original_GamePlayerSetup_ReadNetPlayerData);
+        const test::scene::Result a = run(Original_DirkPlayer_ReadNetPlayerData);
         const test::scene::Result b = run(fn);
         if (!test::scene::Same(ctx, a, b, 0xffffffffu, "ReadNetPlayerData", n)) {
             ++failures;
@@ -272,9 +272,9 @@ int Compare(test::Context& ctx, ReadNetPlayerDataFn fn, int cases) {
 
 // Wrong: the clan not copied.
 std::uint32_t __fastcall WrongRead(void* self, void* edx) {
-    auto* const setup = static_cast<GamePlayerSetup*>(self);
+    auto* const setup = static_cast<DirkPlayer*>(self);
     const std::uint32_t clan = setup->clan;
-    const std::uint32_t eax = GamePlayerSetup_ReadNetPlayerData(self, edx);
+    const std::uint32_t eax = DirkPlayer_ReadNetPlayerData(self, edx);
     setup->clan = clan;
     return eax;
 }
@@ -332,8 +332,8 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
         test::Rng& rng = ctx.rng();
         rng.Fill(state.scene, test::scene::kSceneBytes);
         for (const std::size_t at : {kSetup, kOther}) {
-            test::scene::PutRandomString(rng, at + offsetof(GamePlayerSetup, text18), 0x400 + at);
-            PutRandomWide(rng, at + offsetof(GamePlayerSetup, wtext28), 0x480 + at);
+            test::scene::PutRandomString(rng, at + offsetof(DirkPlayer, text18), 0x400 + at);
+            PutRandomWide(rng, at + offsetof(DirkPlayer, wtext28), 0x480 + at);
         }
         test::scene::PutRandomString(rng, kName, 0x600);
         if (rng.Chance(1, 8)) {
@@ -341,7 +341,7 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
             std::memcpy(test::scene::ScenePtr(kName), test::scene::ScenePtr(kSetup + 0x18), sizeof(String));
         }
         test::scene::Put32(kOther, rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kNetPlayer));
-        test::scene::ScenePtr(kSetup)[offsetof(GamePlayerSetup, race_byte)] =
+        test::scene::ScenePtr(kSetup)[offsetof(DirkPlayer, race_byte)] =
             static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
         std::memcpy(initial.data(), state.scene, initial.size());
         test::scene::RunOptions options;
@@ -359,11 +359,11 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
                 initial.data(), options,
                 [&] {
                     return f(test::scene::ScenePtr(kSetup), nullptr,
-                             reinterpret_cast<GamePlayerSetup*>(test::scene::ScenePtr(kOther)));
+                             reinterpret_cast<DirkPlayer*>(test::scene::ScenePtr(kOther)));
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(Original_GamePlayerSetup_TakePlayer);
+        const test::scene::Result a = run(Original_DirkPlayer_TakePlayer);
         const test::scene::Result b = run(fn);
         if (!test::scene::Same(ctx, a, b, 0xffffffffu, "TakePlayer", n)) {
             ++failures;
@@ -373,29 +373,29 @@ int CompareTake(test::Context& ctx, TakePlayerFn fn, int cases) {
 }
 
 // Wrong: the race always copied.
-std::uint32_t __fastcall WrongTake(void* self, void* edx, GamePlayerSetup* other) {
-    const std::uint32_t eax = GamePlayerSetup_TakePlayer(self, edx, other);
-    static_cast<GamePlayerSetup*>(self)->race = other->race;
+std::uint32_t __fastcall WrongTake(void* self, void* edx, DirkPlayer* other) {
+    const std::uint32_t eax = DirkPlayer_TakePlayer(self, edx, other);
+    static_cast<DirkPlayer*>(self)->race = other->race;
     return eax;
 }
 
 }  // namespace
 
-S3RE_TEST(GamePlayerSetupTakePlayer_MatchOriginal) {
-    CompareTake(ctx, &GamePlayerSetup_TakePlayer, 3000);
+S3RE_TEST(DirkPlayerTakePlayer_MatchOriginal) {
+    CompareTake(ctx, &DirkPlayer_TakePlayer, 3000);
 }
 
-S3RE_TEST(GamePlayerSetupTakePlayer_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayerTakePlayer_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareTake(probe, &WrongTake, 300);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
-S3RE_TEST(GamePlayerSetupReadNetData_MatchOriginal) {
-    Compare(ctx, &GamePlayerSetup_ReadNetPlayerData, 3000);
+S3RE_TEST(DirkPlayerReadNetData_MatchOriginal) {
+    Compare(ctx, &DirkPlayer_ReadNetPlayerData, 3000);
 }
 
-S3RE_TEST(GamePlayerSetupReadNetData_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(DirkPlayerReadNetData_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, &WrongRead, 300);
     S3RE_EXPECT(probe.failures() > 0);

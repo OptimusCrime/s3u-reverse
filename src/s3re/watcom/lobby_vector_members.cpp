@@ -762,7 +762,7 @@ std::uint32_t Place(std::uint32_t address, std::uint32_t newBlock) {
     if (address - g_oldBlock < g_oldBytes) {
         return 0x10000 + (address - g_oldBlock);
     }
-    if (newBlock != g_oldBlock && newBlock != 0 && address - newBlock < 0x10000) {
+    if (newBlock != g_oldBlock && newBlock != 0 && address - newBlock < 0x10000) {  // noqa-style: an address range
         return 0x20000 + (address - newBlock);
     }
     return address;

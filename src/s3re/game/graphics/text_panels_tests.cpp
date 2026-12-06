@@ -643,7 +643,7 @@ void __fastcall WrongBlitMessageTexts(CDrawer* self, void* edx, const DrawDataVi
     std::uint32_t saved[kDrawMessageLines];
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
         saved[k] = data->messages[k].unk14;
-        if (saved[k] == 0xfc) {
+        if (saved[k] == 0xfc) {  // noqa-style: a count byte marker
             mutableData->messages[k].unk14 = 0xfd;
         }
     }

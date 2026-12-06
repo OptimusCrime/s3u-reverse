@@ -97,7 +97,7 @@ constexpr SettlerType kGuardType = SettlerType::Type37;
 
 constexpr std::uint16_t kStartHitPoints = 100;
 constexpr std::int32_t kTempleMana = 8;
-constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::unk008 bit 0
+constexpr std::int32_t kPlayerFlagNoTempleMana = 1;  // Player::flags bit 0
 
 // The pending event BuildingDone queues first (QueuePendingEvent(1, building, 0)).
 constexpr std::uint32_t kEventBuildingDone = 1;
@@ -210,7 +210,7 @@ void FinishLargeTemple(CGameData* world, Building& building) {
     building.temple.countdown = 1;
     building.temple.points = 1;
     Player& player = world->players[building.owner];
-    if ((player.unk008 & kPlayerFlagNoTempleMana) != 0) {
+    if ((player.flags & kPlayerFlagNoTempleMana) != 0) {
         return;
     }
     player.mana += kTempleMana;
@@ -424,7 +424,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
     });
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t number = 1 + ctx.rng().Below(50);
-        const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Below(0x39) : ctx.rng().Below(0x40));
+        const auto type = static_cast<std::uint8_t>(ctx.rng().Chance(9, 10) ? ctx.rng().Below(kBuildingTypeCount) : ctx.rng().Below(64));
         const auto owner = static_cast<std::uint8_t>(ctx.rng().Below(4));
         const auto x = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
         const auto y = static_cast<std::uint16_t>(30 + ctx.rng().Below(320));
@@ -438,9 +438,10 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
         std::int32_t flags[4];
         for (int p = 0; p < 4; ++p) {
             // Races above 3 only reach the soldier tile of military
-            // buildings (types 0xf/0x10/0x12 have no table-driven piles);
-            // elsewhere they would index past the race tables.
-            const bool military = type == 0xf || type == 0x10 || type == 0x12;
+            // buildings (the towers and the castle have no table-driven
+            // piles); elsewhere they would index past the race tables.
+            const bool military = type == Value(BuildingType::SmallTower) || type == Value(BuildingType::LargeTower) ||
+                                  type == Value(BuildingType::Castle);
             races[p] = military && ctx.rng().Chance(1, 5) ? static_cast<std::int32_t>(ctx.rng().Below(8))
                                                          : static_cast<std::int32_t>(ctx.rng().Below(4));
             flags[p] = static_cast<std::int32_t>(ctx.rng().Next32());
@@ -463,7 +464,7 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
             b.piles[2] = site2;
             for (int p = 0; p < 4; ++p) {
                 w->players[p].race = races[p];
-                w->players[p].unk008 = flags[p];
+                w->players[p].flags = flags[p];
             }
             w->piles[pile0].x = px0;
             w->piles[pile0].y = py0;
@@ -503,10 +504,10 @@ void CompareBuildingDone(test::Context& ctx, BuildingDoneFn candidate, int cases
 // Wrong: a large temple always adds its mana.
 void __fastcall WrongBuildingDone(CGameData* world, void* edx, std::uint32_t number) {
     Player& player = world->players[world->buildings[number].owner];
-    const std::int32_t saved = player.unk008;
-    player.unk008 &= ~1;
+    const std::int32_t saved = player.flags;
+    player.flags &= ~1;
     CGameData_BuildingDone(world, edx, number);
-    player.unk008 = saved;
+    player.flags = saved;
 }
 
 }  // namespace
