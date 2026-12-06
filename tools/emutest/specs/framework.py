@@ -6057,7 +6057,14 @@ SPECS += [
          # 0x5bc5f0 follow without function starts. Dead: the inlined
          # ~string's _Eos (0x5bc52b) and shared-count decrement (0x5bc549,
          # 0x5bc54d: _Split has made the buffer the local's own).
-         cover_until=0x005bc573, exempt_blocks=(0x005bc52b, 0x005bc549, 0x005bc54d)),
+         cover_until=0x005bc573, exempt_blocks=(0x005bc52b, 0x005bc549, 0x005bc54d),
+         # ignore_bytes: the copied elements' name allocator bytes (+0x50).
+         # The copy constructor 0x45ffd0 reads its allocator byte from
+         # [esp+8] at entry, one slot past its only argument: in the
+         # original that is CollectSession's saved EDI (its caller's
+         # register), in ours a slot of our frame (differs between the Debug
+         # and Release builds). Known difference, no behaviour.
+         ignore_bytes=tuple(NSG_SESSION_DATA + 0x60 * i + 0x50 for i in range(17))),
 ]
 
 
