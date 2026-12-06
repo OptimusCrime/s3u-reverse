@@ -591,6 +591,7 @@ add_library(s3re SHARED
     game/net/net_thread.cpp
     game/net/net_thread_base.cpp
     game/net/net_small.cpp
+    game/net/net_thread_play_events.cpp
     game/net/net_thread_step.cpp
     game/net/net_player_setup.cpp
     game/net/net_player_setup_chat.cpp

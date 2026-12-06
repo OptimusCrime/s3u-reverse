@@ -54,8 +54,11 @@ or calling into the lobby client:
 
 ## Network thread leftovers
 
-- Still open on the simulation's path: Win32::CThread::Execute 0x60e2d0
-  (the thread body template; the rest of that older list is verified).
+- Still open: CNetThread::OnStart 0x46a710 (see known-differences.md,
+  "Game functions still original"); Win32::CThread::Execute 0x60e2d0 stays
+  original on purpose (the thread body template; the rest of that older
+  list, the CLogicThread lobby members and PlayEventsFromFile included,
+  is verified).
 - Menus::CNetThread::Step 0x45f4c0 doesn't mirror the original's
   unwinding (round 21 part 1); the known-differences leftovers list
   still names 0x45f4c0 / 0x465520 as not started (stale: both done in

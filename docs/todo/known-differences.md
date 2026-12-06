@@ -45,10 +45,11 @@ needs a decision.
   multiplayer).
 
 - **Game functions still original:** CNetThread::OnStart 0x46a710
-  and PlayEventsFromFile 0x46b080 (the -record / -play event files; not
-  reached by the whole-game checks, which use our own recorder). (The
-  lobby members of CLogicThread are verified since b2-part2,
-  logic_lobby.cpp.) Left
+  (thread slot 4: players, time server, the -record / -play event file;
+  an inlined local pointer vector with EH map 0x63ae6a and two guarded
+  `new` + constructor 0x473270 pairs; not started in b2-part2 for lack
+  of time). (The lobby members of CLogicThread and PlayEventsFromFile
+  0x46b080 are verified since b2-part2.) Left
   original on purpose: Win32::CThread::Execute 0x60e2d0, the body of every
   thread (OnStart, Main, OnExit) under a try block with four catch clauses
   (CException*, a CStructuredException copied by value into the static

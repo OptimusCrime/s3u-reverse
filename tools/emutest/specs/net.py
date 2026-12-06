@@ -4083,3 +4083,55 @@ SPECS += [
          globals=null_string_count, new_fails=0.1,
          exempt_blocks=(0x005c5b15, 0x005c5b35, 0x005c5bc0, 0x005c5bdd)),
 ]
+
+
+# CNetThread_PlayEventsFromFile (net_thread_play_events.cpp, b2-part2): the
+# thread at the world's start (playing set 7 times in 8, debug log, +0x90 0
+# or a step 0..900); its pending vector (+0x198, the fake vtable: slot 3,
+# find, writes an index -1..length+1) with its block at PLAY_BLOCK (room for
+# 16; capacity 2..8, length up to it, grow 0 or not); MinActivePlayerStep
+# returns 0..599, ReadEvent one of eight packets (steps 0..900 at +6) or
+# null 1 time in 4; NetPendingPacket returns its block; OnNetAnnounce
+# probed; resize sets the capacity (keeps the block) or fails.
+PLAY_BLOCK = 0x2000
+PLAY_PACKETS = 0x2100
+
+
+def play_thread(rng, pool, args):
+    capacity = rng.randint(2, 8)
+    length = rng.randint(0, capacity)
+    fields = [(0x88, rng.choice([0, 1]), 1),
+              (0x8a, 0 if rng.random() < 0.125 else rng.randint(1, 255), 1),
+              (0x90, 0 if rng.random() < 0.3 else rng.randrange(900), 4),
+              (0x198, FAKE_VTABLE, 4), (0x198 + 8, WORLD_BASE + PLAY_BLOCK, 4), (0x198 + 0xc, capacity, 4),
+              (0x198 + 0x10, length, 4), (0x198 + 0x14, length, 4),
+              (0x198 + 0x18, 0 if rng.random() < 0.25 else rng.randint(1, 4), 4)]
+    fields += [(PLAY_PACKETS + 0x20 * p + 6, rng.randrange(900), 4) for p in range(8)]
+    return fields
+
+
+def play_find(machine, ecx, args, h):
+    length = struct.unpack("<I", machine.guest_read(ecx + 0x14, 4))[0]
+    machine.guest_write(args[2], struct.pack("<i", (h % (length + 3)) - 1))
+
+
+def play_resize(machine, ecx, args, h):
+    if h % 4 == 0 or args[0] > 16:
+        return 0
+    machine.guest_write(ecx + 0xc, struct.pack("<I", args[0]))
+    return 1
+
+
+SPECS += [
+    # 0x46b1c2 (the length clamped after a resize) needs capacity + grow
+    # to wrap below the length: not reachable with the vector's real sizes.
+    Spec("CNetThread_PlayEventsFromFile", 0x0046b080, "thiscall", [], eax_mask=0, presets=play_thread,
+         exempt_blocks=[0x0046b1c2],
+         new_fails=0.1, virtuals={0x0c: (3, {0: 4}, {"masks": {2: 0}})}, virtual_effects={0x0c: play_find},
+         callees={0x0046dc60: (0, "thiscall", lambda h: h % 600),                       # MinActivePlayerStep
+                  0x0049de10: (0, "thiscall",                                            # ReadEvent
+                               lambda h: 0 if h % 4 == 0 else WORLD_BASE + PLAY_PACKETS + 0x20 * ((h >> 4) % 8)),
+                  0x0049d820: (3, "thiscall", "this"),                                   # NetPendingPacket
+                  0x0046cbd0: (1, "thiscall", "probe"),                                  # OnNetAnnounce
+                  0x00429a00: (1, "thiscall", "probe", play_resize)}),                   # resize
+]
