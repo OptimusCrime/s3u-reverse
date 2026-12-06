@@ -8306,3 +8306,81 @@ SPECS += [
          # the inlined erases' _Eos after _Grow (length 0 there: _Grow(0) is false)
          exempt_blocks=(0x0044487d, 0x004448de, 0x00444942)),
 ]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerSelection
+# (lobby_dialog_chat_selection.cpp). The dialog at world 0: the player
+# vector (+0x5dfc) with the fake vtable (slot 0xc, the find, recorded
+# without its stack pointers; its effect writes an index 0..3), its
+# buffer (+0x5e04) at 0x2800 (entries' ids lazily random), length (+0x5e10)
+# 0..4; the selected id +0x5e48 -1 or random. The index -1, 0..5 or random.
+# Probed: CPlayer(id) (returns `this`), ~CPlayer, the error hook. Exempt:
+# the inlined index check's empty-vector branch (dead: an empty vector
+# returns before it).
+def p1sel_world(rng, pool, args):
+    return [(0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x2800, 4), (0x5e10, rng.choice([0, 1, 2, 4]), 4),
+            (0x5e48, rng.choice([0xFFFFFFFF, rng.getrandbits(32)]), 4)]
+
+
+def p1sel_find(machine, ecx, args, h):
+    machine.guest_write(args[2], struct.pack("<I", (h >> 4) & 3))
+
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerSelection", 0x004449a0, "thiscall",
+         [anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(6), rng.getrandbits(32)])],
+         presets=p1sel_world, virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})},
+         virtual_effects={0xc: p1sel_find},
+         callees={0x005d9ec0: (1, "thiscall", "this"), 0x005da200: net_probe(), 0x0059f200: net_probe()},
+         exempt_blocks=(0x004449ed, 0x00444a07, 0x00444a13, 0x00444a18, 0x00444a1b, 0x00444a27)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnPrivateChatInvite
+# (lobby_dialog_chat_invite.cpp). The dialog at world 0: the request
+# vector (+0x5e80; buffer +0x5e88 at 0x2c00, 12-byte records lazily
+# random; filled = length 0..4), the player vector (+0x5dfc: the fake
+# vtable, find slot 0xc as in OnChatPlayerSelection; buffer at 0x2800,
+# length 0..4), the shared data (+0xc8) at 0x800. Probed: both index
+# checks (the request's returns its argument, the player's the index
+# modulo 4), CPlayer(id) / ~CPlayer, GetName (p1_get_text), ShowMessageBox
+# (answers 0..2, keeps a reference now and then), the lock,
+# CPrivateChat(id) / ~CPrivateChat (a frame object: "stack"),
+# AnswerPrivateChat (the answer by its low byte: the original's `sete dl`
+# leaves the rest of EDX) and OpenPrivateChat; the error hook. The
+# concatenation and the string code run. EAX not compared: the final
+# _Tidy(true) leaves the message's frame address when it has no buffer.
+def p1inv_world(rng, pool, args):
+    requests = rng.choice([0, 1, 2, 4])
+    return [(0x5e88, WORLD_BASE + 0x2c00, 4), (0x5e8c, requests, 4), (0x5e90, requests, 4), (0x5e94, requests, 4),
+            (0x5dfc, FAKE_VTABLE, 4), (0x5e04, WORLD_BASE + 0x2800, 4), (0x5e10, rng.choice([0, 1, 2, 4]), 4),
+            (0xc8, WORLD_BASE + 0x800, 4)]
+
+
+def _p1_stack(value):
+    return "stack" if 0x00200000 <= value < 0x00300000 else value  # emu.STACK_BASE, STACK_SIZE
+
+
+P1INV_CALLEES = {
+    0x0044df60: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x005d9ec0: (1, "thiscall", "this"), 0x005da200: net_probe(),
+    0x005da3b0: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00496d50: (2, "thiscall", lambda h: h % 3, p1_share(0),
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x005dc5f0: (1, "thiscall", "this"), 0x005dc6f0: net_probe(),
+    0x005dd670: (2, "thiscall", "probe", None, lambda m, ecx, a: (_p1_stack(a[0]), a[1] & 0xFF)),
+    0x0044aba0: net_probe(2),
+    0x0059f200: net_probe(),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnPrivateChatInvite", 0x004453d0, "thiscall", [anything], presets=p1inv_world,
+         globals=null_string_count, callees=P1INV_CALLEES, eax_mask=0,
+         # Exempt: the inline removal's empty-vector branch (an empty vector
+         # returned at the start), the temporary's release after erase
+         # (unshared there: count 0) and the _Eos after _Grow(0).
+         exempt_blocks=(0x00445456, 0x0044558a, 0x0044558e, 0x004456ce),
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: p1sel_find}),
+]
