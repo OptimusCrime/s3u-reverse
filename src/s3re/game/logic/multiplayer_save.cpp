@@ -195,7 +195,7 @@ public:
     MultiplayerSaveFolder() {
         char buffer[MAX_PATH] = {};
         GetTempPathA(MAX_PATH, buffer);
-        folder_ = std::string(buffer) + "s3re-mpsave-test\\";
+        folder_ = std::string(buffer) + "s3re-mpsave-test-" + std::to_string(GetCurrentProcessId()) + "\\";
         CreateDirectoryA(folder_.c_str(), nullptr);
         CreateDirectoryA((folder_ + "Save").c_str(), nullptr);
         CreateDirectoryA((folder_ + "Save\\Multi").c_str(), nullptr);

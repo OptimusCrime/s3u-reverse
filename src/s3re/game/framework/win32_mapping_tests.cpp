@@ -519,7 +519,8 @@ void CompareScripted(test::Context& ctx, const Functions& ours, int cases) {
 std::string TempPath(const char* name) {
     char folder[MAX_PATH];
     GetTempPathA(MAX_PATH, folder);
-    return std::string(folder) + name;
+    // Per process: worktrees run the tests at the same time.
+    return std::string(folder) + std::to_string(GetCurrentProcessId()) + "_" + name;
 }
 
 void WriteWholeFile(const std::string& path, const std::vector<std::uint8_t>& bytes) {

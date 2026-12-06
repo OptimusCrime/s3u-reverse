@@ -117,7 +117,7 @@ Outcome Run(const StreamFunctions& f, CMapFileStream* stream, const Call& call) 
 std::string TempFolder() {
     char buffer[MAX_PATH] = {};
     GetTempPathA(MAX_PATH, buffer);
-    std::string folder = std::string(buffer) + "s3re-mapfile-stream-test";
+    std::string folder = std::string(buffer) + "s3re-mapfile-stream-test-" + std::to_string(GetCurrentProcessId());
     CreateDirectoryA(folder.c_str(), nullptr);
     return folder;
 }

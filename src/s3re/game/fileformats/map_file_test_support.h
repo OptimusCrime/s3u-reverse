@@ -219,7 +219,7 @@ inline void CompareFiles(test::Context& ctx, const CMapFile* a, const CMapFile* 
 inline std::string TempFolder() {
     char buffer[MAX_PATH] = {};
     GetTempPathA(MAX_PATH, buffer);
-    std::string folder = std::string(buffer) + "s3re-mapfile-test";
+    std::string folder = std::string(buffer) + "s3re-mapfile-test-" + std::to_string(GetCurrentProcessId());
     CreateDirectoryA(folder.c_str(), nullptr);
     return folder;
 }

@@ -3591,10 +3591,11 @@ SPECS += [
     Spec("Win32_ChecksumBlock", 0x0061b6a0, "fastcall",
          [lambda rng, pool: WORLD_BASE + 0x100 + rng.randrange(64),
           lambda rng, pool: rng.choice([rng.randrange(4), rng.randrange(400), rng.randrange(4, 9)]),
-          anything, anything]),
+          anything, anything],
+         out_registers=("edx",)),  # EDX:EAX (the sum in EDX)
     Spec("Win32_ChecksumModuleCode", 0x0061b6e0, "fastcall",
          [lambda rng, pool: rng.choice([WORLD_BASE] * 6 + [0, 0x80000000 | rng.getrandbits(31)])],
-         presets=cs_world, globals=empty_text, callees=CS_CALLEES,
+         presets=cs_world, globals=empty_text, callees=CS_CALLEES, out_registers=("edx",),
          # Dead (exempt): the code after ThrowHResult (which always
          # throws), destroying the location; and 0x61b847, the delete of
          # the first temporary: the location shares its buffer (assign

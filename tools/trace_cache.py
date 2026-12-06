@@ -21,7 +21,8 @@ Cache key (all of it; a change of any part is a miss):
     s3re.dll) and the original-mode tooling version (S3RE_ORIGINAL_TOOLING
     _VERSION in src/s3re/tooling/version.h, read from s3re.dll; bump it when
     that code changes)
-  - the kind of check (replay or save)
+  - the kind of check (replay, save or random-map; a random map has no
+    input file: its map, seed and generator options are launcher arguments)
   Fast and normal speed are part of the arguments, so they have separate
   entries.
 The number of ticks is not part of the key: an entry from a longer run
@@ -33,7 +34,10 @@ Only the trace is cached. The call counts and first-call ticks come from
 the run with our code, so nothing else of the original run is needed.
 
 Storage: build/trace_cache/<key hash>.tsv (the trace) and .json (the key,
-ticks, the tick the run counted from, date). Delete the folder to clear it.
+ticks, the tick the run counted from, date). Delete the folder to clear it,
+or `python tools/trace_cache.py prune [--build Debug]` to remove the entries
+that the current s3re.dll can no longer use (other trace format or tooling
+version, or another S3.EXE), plus `--older-than DAYS`.
 
 Options added to the checks (add_arguments): --no-cache (always run the
 original, don't store), --refresh-cache (run the original and replace the
@@ -133,7 +137,7 @@ def make_key(kind, bin_dir, game_dir, input_file, launcher_args):
     return {
         "kind": kind,
         "exe_sha256": sha256(os.path.join(game_dir, "S3.EXE")),
-        "input_sha256": content_sha256(input_file),
+        "input_sha256": content_sha256(input_file) if input_file else None,
         "args": args,
         "trace_version": trace_version,
         "tooling_version": tooling_version,
@@ -243,3 +247,58 @@ def reference(args, key, ticks, run_original, work):
     if use_cache:
         store(key, ticks, trace, log)
     return trace, None, True
+
+
+def prune(bin_dir, game_dir, older_than_days=None):
+    """Removes the cache entries the DLL in bin_dir can't use any more (other
+    trace format or original-mode tooling version, other S3.EXE) and, with
+    older_than_days, those stored before then. Returns (kept, removed)."""
+    trace_version, tooling_version = dll_versions(bin_dir)
+    exe = sha256(os.path.join(game_dir, "S3.EXE"))
+    limit = (datetime.datetime.now() - datetime.timedelta(days=older_than_days)
+             if older_than_days is not None else None)
+    kept = removed = 0
+    if not os.path.isdir(CACHE_DIR):
+        return kept, removed
+    for name in sorted(os.listdir(CACHE_DIR)):
+        if not name.endswith(".json"):
+            continue
+        stem = os.path.join(CACHE_DIR, name[:-5])
+        try:
+            entry = json.load(open(stem + ".json", encoding="utf-8"))
+            key = entry["key"]
+            stale = (key.get("trace_version") != trace_version
+                     or key.get("tooling_version") != tooling_version
+                     or key.get("exe_sha256") != exe
+                     or (limit is not None
+                         and datetime.datetime.fromisoformat(entry["stored"]) < limit))
+        except (OSError, ValueError, KeyError):
+            stale = True
+        if stale:
+            for suffix in (".json", ".tsv"):
+                if os.path.exists(stem + suffix):
+                    os.remove(stem + suffix)
+            removed += 1
+        else:
+            kept += 1
+    return kept, removed
+
+
+def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Maintain the original's trace cache.")
+    parser.add_argument("command", choices=["prune"])
+    parser.add_argument("--build", default="Debug", help="the build whose s3re.dll decides the versions")
+    parser.add_argument("--older-than", type=float, metavar="DAYS",
+                        help="also remove entries stored more than DAYS days ago")
+    args = parser.parse_args()
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import game_lock
+    kept, removed = prune(os.path.join(ROOT, "build", "x86", "bin", args.build), game_lock.game_dir(),
+                          args.older_than)
+    print(f"trace cache: {kept} entries kept, {removed} removed")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

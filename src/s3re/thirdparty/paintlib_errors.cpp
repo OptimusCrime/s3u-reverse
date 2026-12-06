@@ -121,10 +121,14 @@ bool Raise(RaiseErrorFn fn, std::int32_t code, const char* text, RaiseResult* re
     } __except (CaptureRaise(GetExceptionInformation(), result)) {
         result->raised = true;
     }
-    // The thrown object's text copy (result->textBlock) is left allocated:
-    // freeing it here is correct but makes the later CStaticText_MatchOriginal
-    // crash inside the game's free in the filter "Static|Watcom|Png|Paintlib|
-    // UiControlMembers" (heap-layout dependent; docs/todo/evidence.md).
+    // The thrown object's text copy (result->textBlock) is already freed: when
+    // an __except of our DLL catches a C++ exception, the DLL's runtime
+    // (__except_handler4 -> __DestructExceptionObject) runs the thrown
+    // object's destructor, CTextException::~CTextException 0x5a4330, which
+    // deletes the text. Freeing it here too was a double free in the game's
+    // small-block heap that crashed a later test (CStaticText_MatchOriginal
+    // in the filter "Static|Watcom|Png|Paintlib|UiControlMembers"; found
+    // with S3RE_TEST_HEAPCHECK).
     return result->raised;
 }
 

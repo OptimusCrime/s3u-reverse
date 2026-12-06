@@ -16,29 +16,6 @@ LOGBOOK session entry).
   state. Until then the network/lobby code has function-level evidence
   only (in-process tests and emulator specs with WinSock / DirectPlay /
   WinINet stubbed).
-- **`run.py --self-test` stops early (found in round 16).** It raises a
-  KeyError "WrongDescribe: 0 matching symbols in s3re.map" before it
-  reaches the later pairings, so a wrong-implementation pairing whose
-  function is gone or renamed breaks the whole run. Fix the pairing (or
-  make missing symbols a reported failure) before the cleanup phase.
-  Also `inventory.py check` doesn't flag rows of `re/functions.csv` with
-  the wrong field count (three such rows broke `source_files.py apply`).
-- **Full evidence set after round 13 (user, 2026-12-02).** Run the
-  complete set without shortcuts once round 13 is merged: `--test` (all,
-  twice, once with nothing else using the CPU), the full emulator suite,
-  `--self-test` and every whole-game check (session 62 did this for
-  round 12). Flaky in-process tests to watch: `DirectXDrawer_MatchOriginal`
-  (failed once in the full round-12 run, op DirectX_CGameDrawer_Initialize,
-  arg kind 4: only EAX differed, original 0xdddd0001 vs ours a pointer
-  into the arena; probably state left by an earlier test, bisect the test
-  order if it recurs) and `ConsoleThreadState_MatchOriginal` (round 10,
-  cases 1918 and 81). Both passed in two full runs in session 62.
-- **EDX results in the emulator (console-r11).** run.py compares EAX only;
-  Win32::priv::ChecksumBlock 0x61b6a0 and Win32::ChecksumModuleCode
-  0x61b6e0 return EDX:EAX (the sum half in EDX is compared in-process only,
-  Win32Checksum_MatchOriginal). A `Spec.edx_mask` (Outcome.edx in emu.py,
-  compared in run.first_difference) would close it, together with the CRT's
-  64-bit helpers.
 - **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
@@ -132,12 +109,14 @@ LOGBOOK session entry).
   0x147..0x14a, 0x165, 0x168; the 20 no-op jobs.
 - **Full serial emulator run as a cross-check of `--jobs`:** the parallel
   runs (3 schedules: specs.py order, longest first, slow specs split into
-  parts) gave identical output; the `--jobs 1` run was stopped after its
-  first 70 specs (all identical). Run `python tools/emutest/run.py
-  --require-coverage --jobs 1` once overnight and compare it (without the
-  `[...s]` times) with a parallel run's output. (Session 45 found and
-  fixed one schedule dependence: stale translated code after a spec's
-  stub over FindPath; `--self-test` now checks split runs.)
+  parts) gave identical output; `--jobs 1` runs were stopped after 70 specs
+  (session 45) and after 969 specs (b1-part2, 2026-12-06, ~4.5 h: all 969
+  identical to the parallel full run on 7fd4190, without the `[...s]`
+  times). A whole serial run takes ~30 hours at that rate; run it only if a
+  schedule dependence is suspected (e.g. start it on an idle machine and
+  compare the prefix it reaches). (Session 45 found and fixed one schedule
+  dependence: stale translated code after a spec's stub over FindPath;
+  `--self-test` now checks split runs.)
 - **186 verified functions have only test evidence** (never called
   in a whole-game check; see the progress page's tests-only list). Done
   so far: random maps (session 40) and an 8-player recording
@@ -156,8 +135,6 @@ LOGBOOK session entry).
 - **Run normal vs `--fast` on the other savegames** ("slot 2/3.sav") once;
   only "slot 1.sav" and the recording are shown identical so far. Watch
   `+0x2d2d8` (per-step counter, see LOGBOOK open questions).
-- **Trace cache refinements:** cache the original's runs for
-  check_determinism.py and check_random_map.py too; prune old entries.
 - **Normal vs `--fast` on a random map:** check_random_map.py uses
   `--fast` by default, but normal vs fast has only been compared on file
   maps and a savegame.
@@ -186,13 +163,6 @@ ExecuteSpell, HasManaForSpell, PayForSpell, SpawnSpellEffects,
 SpellRevealSpot and SpellTransformLand; the other spell handlers still
 have tests only. Note: SpellConvertGoods (0x549BD0) hangs the original game when
 cast within ~8 tiles of the map edge (kept).
-- **Spec parts: duplicate top-level names (found session 56).** `null_string_count`
-  is defined in common.py and again (differently) in ui.py; ui.py's wins for
-  every part at call time (msvc6.py's string specs included). Also
-  duplicated: PLAYER_LIST_LENGTHS, PLAYER_LISTS, ring_offsets,
-  PLAYER_RECORDS, CAMPAIGN_MISSION, GAME_TICK, SETTLER_HIGH_WATER (ai.py vs
-  common/logic/settlers). Check whether the values differ and rename; this
-  is the LOGBOOK's "tooling guard" item.
 - **Missing function start 0x41f6b0 (found by wip/menus-r5):** a CListBox
   member right after CListBox::UpdateLayout (ret 8: stores +0x410, the
   listener +0xb8's slot 0, Invalidate) is not in re/*_functions.tsv;
@@ -263,23 +233,6 @@ cast within ~8 tiles of the map edge (kept).
   terrains of each uncovered table entry would close it. DrawFrame's and
   RenderTerrain's catch (...) unlocks (as __finally) have no exception test
   yet.
-- **CStaticText_MatchOriginal crashes after a heap change (libs-r13,
-  2026-12-03):** with `--test "Static|Watcom|Png|Paintlib|UiControlMembers"`
-  it faults in the game's free (0x6289f2, __sbh_free_block reading a null
-  region) when PaintlibRaiseError_MatchOriginal frees the thrown
-  CTextException's text copies (operator delete, correct by itself); it
-  passes alone, with other filters, and when the copies are leaked (what
-  the test does now). Probably the CStaticText test's string set-up
-  (count bytes 0xfd..0xff, allocator byte from the rectangle's address)
-  frees or shares a block wrongly and only some heap layouts show it.
-  Start: free the copies again in paintlib_errors.cpp and step through
-  CompareStaticText's case at the crash.
-- **WatcomSortedFind_MatchOriginal is flaky in the full `--test` run
-  (found round 8, 2026-11-28):** it failed in two agents' full runs
-  (0x499b30, cases 159 and 372; also on main at 46e3d71) and passes when
-  run alone. Probably heap-address or order dependent like
-  GamePlayerSetup_Assign_MatchesOriginal. Start: run the full `--test`
-  with the same seed and look at what case 159 compares.
 
 - CLobbySession::vf18_sub48 (0x5d2420, r18-part6, unverified): its CompareGroupIds run in lobby_text_reply.cpp matched the first 116 cases and then hung (probably a real ~string / operator delete on the stubbed text vectors or the inline destruction loop with a large `filled`); find the hang, re-add it to LobbyGroupIds_MatchOriginal and switch to S3RE_HOOK.
 
