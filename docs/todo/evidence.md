@@ -185,12 +185,14 @@ LOGBOOK session entry).
   0x147..0x14a, 0x165, 0x168; the 20 no-op jobs.
 - **Full serial emulator run as a cross-check of `--jobs`:** the parallel
   runs (3 schedules: specs.py order, longest first, slow specs split into
-  parts) gave identical output; the `--jobs 1` run was stopped after its
-  first 70 specs (all identical). Run `python tools/emutest/run.py
-  --require-coverage --jobs 1` once overnight and compare it (without the
-  `[...s]` times) with a parallel run's output. (Session 45 found and
-  fixed one schedule dependence: stale translated code after a spec's
-  stub over FindPath; `--self-test` now checks split runs.)
+  parts) gave identical output; `--jobs 1` runs were stopped after 70 specs
+  (session 45) and after 969 specs (b1-part2, 2026-12-06, ~4.5 h: all 969
+  identical to the parallel full run on 7fd4190, without the `[...s]`
+  times). A whole serial run takes ~30 hours at that rate; run it only if a
+  schedule dependence is suspected (e.g. start it on an idle machine and
+  compare the prefix it reaches). (Session 45 found and fixed one schedule
+  dependence: stale translated code after a spec's stub over FindPath;
+  `--self-test` now checks split runs.)
 - **186 verified functions have only test evidence** (never called
   in a whole-game check; see the progress page's tests-only list). Done
   so far: random maps (session 40) and an 8-player recording
