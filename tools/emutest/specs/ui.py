@@ -8384,3 +8384,49 @@ SPECS += [
          exempt_blocks=(0x00445456, 0x0044558a, 0x0044558e, 0x004456ce),
          virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: p1sel_find}),
 ]
+
+
+# -- b2-part1: CLobbyDialog::OnRoomListCell / OnGroupListCell
+# (lobby_dialog_list_cells.cpp). The dialog at world 0: the group vector
+# (+0x5d8c rooms / +0x5de0 groups) with the fake vtable (slot 4, the
+# "length changed" notification, recorded), its buffer at 0x2800, capacity
+# 0..4, filled and length 0..capacity, step 0..3; the shared data (+0xc8)
+# at 0x800. The index -1, 0..5 or random. Probed: the lock, bare_resize
+# (AL 0 or 1), JoinStateGroup (kind, group, the string by contents), the
+# error hook. EAX not compared: for the index -1 the original returns the
+# SEH chain head its prologue loaded (ours -1); otherwise ~CLock's. The
+# constant "" (0x7a7868) is made non-empty now and then (sf_empty_text) so
+# that the string has a buffer to release; JoinStateGroup keeps a
+# reference now and then. Exempt: the empty vector's length clamp (the
+# length is 0 there) and the _Eos after _Grow(0) (erase(0, npos) leaves
+# length 0).
+def p1lc_world(vector):
+    def presets(rng, pool, args):
+        capacity = rng.choice([0, 0, 1, 2, 4])
+        length = rng.randrange(capacity + 1)
+        return [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + 0x2800, 4), (vector + 0xc, capacity, 4),
+                (vector + 0x10, rng.randrange(capacity + 1), 4), (vector + 0x14, length, 4),
+                (vector + 0x18, rng.randrange(4), 4), (0xc8, WORLD_BASE + 0x800, 4)]
+    return presets
+
+
+P1LC_CALLEES = {
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x0044d4e0: (1, "thiscall", lambda h: (h >> 8) & 1),
+    0x00452160: (3, "thiscall", "probe", p1_share(2), lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x0059f200: net_probe(),
+}
+
+
+def p1lc_spec(name, address, vector, exempt):
+    return Spec(name, address, "thiscall",
+                [anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(6), rng.getrandbits(32)])],
+                presets=p1lc_world(vector),
+                globals=lambda rng, pool, args: null_string_count(rng, pool, args) + sf_empty_text(rng, pool, args),
+                callees=P1LC_CALLEES, eax_mask=0, virtuals={0x4: 1}, exempt_blocks=exempt)
+
+
+SPECS += [
+    p1lc_spec("CLobbyDialog_OnRoomListCell", 0x00442a30, 0x5d8c, (0x00442b77, 0x00442c46)),
+    p1lc_spec("CLobbyDialog_OnGroupListCell", 0x00445d30, 0x5de0, (0x00445e77, 0x00445f46)),
+]
