@@ -230,11 +230,11 @@ std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, st
 
 }  // namespace
 
-S3RE_TEST(LobbyMoveSelection_MatchOriginal) {
+S3RE_TEST(LobbyMoveSelectionButton_MatchOriginal) {
     S3RE_EXPECT_EQ(Compare(ctx, &CLobbyDialog_OnMoveSelectionButton, 3000), 0);
 }
 
-S3RE_TEST(LobbyMoveSelection_ComparisonDetectsWrongImplementation) {
+S3RE_TEST(LobbyMoveSelectionButton_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, &WrongOnMoveSelection, 400) > 0);
 }
