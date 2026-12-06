@@ -11,7 +11,7 @@
 //   *b = +0x14c. EAX = the +0x14c value. Caller: CLobbyDialog's constructor.
 // GameConfig::SetLobbyPair148 (0x00413ba0): (a, b) ret 8: +0x148 = a,
 //   +0x14c = b. EAX = a. Caller: Lobby_sub_448960.
-// GameConfig::Byte150 (0x00413bc0), RandomRaceAmazons (0x00413bd0),
+// GameConfig::HasMissionCD (0x00413bc0), HasAmazons (0x00413bd0),
 //   GfxGroup61 (0x00413be0): () -> the byte at +0x150 / +0x158 / +0x159 in
 //   AL (the rest of EAX is the caller's; ours zero-extends: every caller
 //   tests AL or passes it on as a byte, checked for 0x413be0's callers in
@@ -117,14 +117,14 @@ std::uint32_t __fastcall GameConfig_SetLobbyPair148(GameConfig* self, void*, std
 
 // Purpose: Reads a configuration flag the main menu and the load dialog
 // check. The original only loads AL (see the header).
-std::uint32_t __fastcall GameConfig_Byte150(const GameConfig* self, void*) {
-    return self->byte150;
+std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*) {
+    return self->has_mission_cd;
 }
 
 // Purpose: Reads a configuration flag (the game settings copy it as their
 // "random race may be Amazons" flag; the menus check it too).
-std::uint32_t __fastcall GameConfig_RandomRaceAmazons(const GameConfig* self, void*) {
-    return self->random_race_amazons;
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*) {
+    return self->has_amazons;
 }
 
 // Purpose: Reads the configuration flag that makes the graphics loader load
@@ -266,9 +266,9 @@ S3RE_HOOK(0x00413b80, GameConfig_GetLobbyPair148, ConfigGetPairFn, Original_Game
           GameConfig_GetLobbyPair148);
 S3RE_HOOK(0x00413ba0, GameConfig_SetLobbyPair148, ConfigSetPairFn, Original_GameConfig_SetLobbyPair148,
           GameConfig_SetLobbyPair148);
-S3RE_HOOK(0x00413bc0, GameConfig_Byte150, ConfigGetterFn, Original_GameConfig_Byte150, GameConfig_Byte150);
-S3RE_HOOK(0x00413bd0, GameConfig_RandomRaceAmazons, ConfigGetterFn, Original_GameConfig_RandomRaceAmazons,
-          GameConfig_RandomRaceAmazons);
+S3RE_HOOK(0x00413bc0, GameConfig_HasMissionCD, ConfigGetterFn, Original_GameConfig_HasMissionCD, GameConfig_HasMissionCD);
+S3RE_HOOK(0x00413bd0, GameConfig_HasAmazons, ConfigGetterFn, Original_GameConfig_HasAmazons,
+          GameConfig_HasAmazons);
 S3RE_HOOK(0x00413be0, GameConfig_GfxGroup61, ConfigGetterFn, Original_GameConfig_GfxGroup61, GameConfig_GfxGroup61);
 S3RE_HOOK(0x00413bf0, GameConfig_CampaignMissionCD, ConfigMissionCDFn, Original_GameConfig_CampaignMissionCD,
           GameConfig_CampaignMissionCD);
@@ -294,7 +294,7 @@ struct ConfigFunctions {
     ConfigSetFn setLobbyValue68;
     ConfigGetPairFn getPair;
     ConfigSetPairFn setPair;
-    ConfigGetterFn byte150;
+    ConfigGetterFn has_mission_cd;
     ConfigGetterFn randomRaceAmazons;
     ConfigGetterFn gfxGroup61;
     ConfigMissionCDFn missionCD;
@@ -309,7 +309,7 @@ struct ConfigFunctions {
 ConfigFunctions OriginalConfigFunctions() {
     return {Original_GameConfig_LobbyValue68,   Original_GameConfig_SetLobbyValue68,
             Original_GameConfig_GetLobbyPair148, Original_GameConfig_SetLobbyPair148,
-            Original_GameConfig_Byte150,         Original_GameConfig_RandomRaceAmazons,
+            Original_GameConfig_HasMissionCD,         Original_GameConfig_HasAmazons,
             Original_GameConfig_GfxGroup61,      Original_GameConfig_CampaignMissionCD,
             Original_GameConfig_StartMap,        Original_GameConfig_ClearStartMap,
             Original_GameConfig_PathIndexForFileKind,
@@ -319,7 +319,7 @@ ConfigFunctions OriginalConfigFunctions() {
 
 ConfigFunctions OurConfigFunctions() {
     return {&GameConfig_LobbyValue68,   &GameConfig_SetLobbyValue68, &GameConfig_GetLobbyPair148,
-            &GameConfig_SetLobbyPair148, &GameConfig_Byte150,        &GameConfig_RandomRaceAmazons,
+            &GameConfig_SetLobbyPair148, &GameConfig_HasMissionCD,        &GameConfig_HasAmazons,
             &GameConfig_GfxGroup61,      &GameConfig_CampaignMissionCD, &GameConfig_StartMap,
             &GameConfig_ClearStartMap,   &GameConfig_PathIndexForFileKind,
             &GameConfig_SerialNumber,    &GameConfig_PathString,      &GameConfig_SerialCheckDigit};
@@ -340,7 +340,7 @@ bool CompareAccessors(test::Context& ctx, const ConfigFunctions& ours, int cases
         std::uint32_t outA[3] = {1, 2, 3}, outB[3] = {1, 2, 3};
         const bool same = ctx.rng().Chance(1, 4);  // both outputs the same address
         bool ok = S3RE_EXPECT_EQ(original.lobbyValue68(ca, nullptr), ours.lobbyValue68(cb, nullptr)) &&
-                  S3RE_EXPECT_EQ(original.byte150(ca, nullptr) & 0xff, ours.byte150(cb, nullptr) & 0xff) &&
+                  S3RE_EXPECT_EQ(original.has_mission_cd(ca, nullptr) & 0xff, ours.has_mission_cd(cb, nullptr) & 0xff) &&
                   S3RE_EXPECT_EQ(original.randomRaceAmazons(ca, nullptr) & 0xff,
                                  ours.randomRaceAmazons(cb, nullptr) & 0xff) &&
                   S3RE_EXPECT_EQ(original.gfxGroup61(ca, nullptr) & 0xff, ours.gfxGroup61(cb, nullptr) & 0xff) &&

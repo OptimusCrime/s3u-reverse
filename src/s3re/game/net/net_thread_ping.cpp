@@ -77,7 +77,7 @@ constexpr std::uint32_t kMinMeasured = 2;
 // The ping members of CNetThread (besides net_thread_layout.h's).
 struct PingView {
     std::uint8_t unk000[0x380];
-    std::uint32_t average[net::kNetPlayers];      // +0x380 per player (net_thread_layout.h: status_steps)
+    std::uint32_t average[net::kNetPlayers];      // +0x380 per player (net_thread_layout.h: average_ping)
     std::uint32_t sum[net::kNetPlayers];          // +0x3d0 the ring's sum
     std::uint32_t next[net::kNetPlayers];         // +0x420 the ring's next index
     std::uint32_t ring[net::kNetPlayers][30];     // +0x470 the last 30 pings (-1: empty)

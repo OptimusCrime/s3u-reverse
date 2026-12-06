@@ -10,7 +10,7 @@
 //     text 0;
 //   until found or cancelled:
 //     three strings C1, C2, C3 (string_empty 0x523540; states 3..5);
-//     which -1: FindCDByValue 0x4131b0 (0), (1), with g_config.byte150 (2),
+//     which -1: FindCDByValue 0x4131b0 (0), (1), with g_config.has_mission_cd (2),
 //       then with g_config +0x158 (3); -2: (0), then (3) as before; -3: (4),
 //       (5) (which becomes the CD found); others: the CD's marker file
 //       (assign_cstr_or_empty 0x413d70: S3CD1.DAT, S3CD2.DAT, S3MCD1.DAT,
@@ -30,7 +30,7 @@
 //       text, 0x95) != 0, DebugLog "CHECK.3" (3, +0x148, found); found: +0x148
 //       = 1; not: the message 0x9015f the same way (states 13..17), cancelled
 //       unless it returns 1; DebugLog "CHECK.4" (3, +0x148, found);
-//   g_config.dwords120[0..4] = which; found: result = string_substr(
+//   g_config.cd_found[0..4] = which; found: result = string_substr(
 //     GameConfig::PathString 0x412b00 (which)) (state 18), the path and B
 //     erased and freed (19, 20); not found: result = string_from_cstr
 //     0x401a10 ("", -1) and ~B (state 1); then ~A.
@@ -251,7 +251,7 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
             which = 0;
         } else if ((found = FindCD(1))) {
             which = 1;
-        } else if (g_config->byte150 != 0 && (found = FindCD(2))) {
+        } else if (g_config->has_mission_cd != 0 && (found = FindCD(2))) {
             which = 2;
         } else {
             tryAmazons = true;
@@ -302,7 +302,7 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
         found = EqualsEmpty(kNotEqualText, &frame.drive);
     }
     // 0x497226: the Amazons CD.
-    if (tryAmazons && g_config->random_race_amazons != 0 && (found = FindCD(kAmazonsCD))) {
+    if (tryAmazons && g_config->has_amazons != 0 && (found = FindCD(kAmazonsCD))) {
         which = kAmazonsCD;
     }
     // 0x4973b6
@@ -381,7 +381,7 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
         }
 
         // 0x49769b
-        for (std::uint32_t& index : g_config->dwords120) {
+        for (std::uint32_t& index : g_config->cd_found) {
             index = static_cast<std::uint32_t>(which);
         }
         if (found) {
@@ -471,21 +471,21 @@ std::uint32_t __cdecl DebugLogStub(const char* format, std::uint32_t a, std::uin
 }
 
 struct ConfigFlags {
-    std::uint8_t byte150;
+    std::uint8_t has_mission_cd;
     std::uint8_t amazons;
     std::uint32_t indices[5];
 };
 
 ConfigFlags SaveConfig() {
-    ConfigFlags saved{g_config->byte150, g_config->random_race_amazons, {}};
-    std::memcpy(saved.indices, g_config->dwords120, sizeof(saved.indices));
+    ConfigFlags saved{g_config->has_mission_cd, g_config->has_amazons, {}};
+    std::memcpy(saved.indices, g_config->cd_found, sizeof(saved.indices));
     return saved;
 }
 
 void RestoreConfig(const ConfigFlags& saved) {
-    g_config->byte150 = saved.byte150;
-    g_config->random_race_amazons = saved.amazons;
-    std::memcpy(g_config->dwords120, saved.indices, sizeof(saved.indices));
+    g_config->has_mission_cd = saved.has_mission_cd;
+    g_config->has_amazons = saved.amazons;
+    std::memcpy(g_config->cd_found, saved.indices, sizeof(saved.indices));
 }
 
 void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
@@ -545,12 +545,12 @@ void Compare(test::Context& ctx, PromptForCDFn ours, int cases) {
             options.seed = fill.Next64();
             const auto run = [&](PromptForCDFn fn) {
                 return dt::RunCase(initial, options, throwAt, [&] {
-                    g_config->byte150 = flag150;
-                    g_config->random_race_amazons = flag158;
-                    std::memset(g_config->dwords120, 0xcc, sizeof(g_config->dwords120));
+                    g_config->has_mission_cd = flag150;
+                    g_config->has_amazons = flag158;
+                    std::memset(g_config->cd_found, 0xcc, sizeof(g_config->cd_found));
                     const auto eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                         fn(self, nullptr, result, kind, check)));
-                    std::memcpy(scene::ScenePtr(kConfigCopy), g_config->dwords120, sizeof(g_config->dwords120));
+                    std::memcpy(scene::ScenePtr(kConfigCopy), g_config->cd_found, sizeof(g_config->cd_found));
                     result->allocator = 0;  // an unwritten frame byte of the original's (see above)
                     return eax;
                 });

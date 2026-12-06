@@ -124,19 +124,19 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     for (msvc6::String& path : self->paths) {
         framework::MakeEmpty(&path, kFrameAllocator);
     }
-    self->dwords120[4] = 16;
-    self->dwords120[0] = 0;
-    self->dwords120[1] = 5;
-    self->dwords120[2] = 0xfffffffeu;
-    self->dwords120[3] = 0x1c;
+    self->cd_found[4] = 16;
+    self->cd_found[0] = 0;
+    self->cd_found[1] = 5;
+    self->cd_found[2] = 0xfffffffeu;
+    self->cd_found[3] = 0x1c;
     framework::MakeEmpty(&self->font_name, kFrameAllocator);
     framework::AssignThroughConstructors(&self->font_name, texts::kMsSansSerif.c_str(), &kFrameAllocator);
     self->font_size = 15;
     self->banner_ids[0] = 0;
     self->banner_ids[1] = 0;
-    self->byte150 = 0;
+    self->has_mission_cd = 0;
     self->dword154 = 0xffffffffu;
-    self->random_race_amazons = 0;
+    self->has_amazons = 0;
     self->gfx_group61 = 0;
     self->byte15a = 0;
     framework::MakeEmpty(&self->start_map, kFrameAllocator);

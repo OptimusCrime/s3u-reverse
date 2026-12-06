@@ -108,8 +108,8 @@ constexpr std::uint32_t kCountKeyOffset = 0x78;    // the counting skip list's k
 constexpr std::uint32_t kCountEntryOffset = 4;     // the count, before the found entry
 constexpr std::uint32_t kFirstBlockKey = 1;
 constexpr std::int32_t kStateOpening = 1;
-constexpr std::int32_t kStateAccepted = 2;
-constexpr std::int32_t kStateClosing = 6;
+constexpr std::int32_t kStateAnswered = 2;   // an incoming open answered (protocol_player_state.cpp lists the states)
+constexpr std::int32_t kStateClosed = 6;     // closed on both sides
 constexpr std::int32_t kStateTimedOut = 7;
 constexpr std::int32_t kStateNone = 0;
 constexpr std::int32_t kResendSteps = 3;          // resends only on the first three idle steps
@@ -198,7 +198,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
             if (static_cast<std::int32_t>(p->unk24c) < kResendSteps) {
                 const TimeGetTimeImport clock = g_importTimeGetTime.get();
                 while (Call(kIteratorNext, &it) != 0) {
-                    if (p->state == kStateOpening || p->state == kStateAccepted) {
+                    if (p->state == kStateOpening || p->state == kStateAnswered) {
                         if (it.node == 0) {
                             Call(kIteratorNoNode, &it);
                             continue;
@@ -254,7 +254,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
             if (!resent) {
                 bool sendAcknowledgements = false;
                 bool done = false;
-                if (p->state == kStateClosing && idle && p->closeRequested != 0) {
+                if (p->state == kStateClosed && idle && p->closeRequested != 0) {
                     p->state = kStateNone;
                     p->closeRequested = 0;
                     done = true;

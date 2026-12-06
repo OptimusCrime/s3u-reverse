@@ -71,7 +71,7 @@ using IndexFn = std::int32_t(__fastcall*)(VectorBase* self, void* edx, std::int3
 using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 
 std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings*, void*, const msvc6::String*, std::uint32_t);
-std::uint32_t __fastcall GameConfig_RandomRaceAmazons(const GameConfig*, void*);
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig*, void*);
 std::uint32_t __fastcall GameSettings_IsHost(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings*, void*);
 std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings*, void*, std::uint32_t, std::uint32_t);
@@ -88,7 +88,7 @@ std::int32_t __fastcall TeamVector_Index(VectorBase*, void*, std::int32_t);
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase*, void*, std::uint32_t);
 
 extern LoadSaveGameFn Original_GameSettings_LoadSaveGame;
-extern ConfigFlagFn Original_GameConfig_RandomRaceAmazons;
+extern ConfigFlagFn Original_GameConfig_HasAmazons;
 extern SettingsResultFn Original_GameSettings_IsHost;
 extern SettingsResultFn Original_GameSettings_IsMultiplayer;
 extern LocalPlayerFn Original_GameSettings_SetupLocalPlayer;
@@ -186,12 +186,12 @@ bool ModelUsable() {
 // afterwards.
 class GlobalSettingsGuard {
 public:
-    GlobalSettingsGuard() : savedHost_(g_gameSettings->is_host), savedAmazons_(g_config->random_race_amazons) {
+    GlobalSettingsGuard() : savedHost_(g_gameSettings->is_host), savedAmazons_(g_config->has_amazons) {
         g_gameSettings->is_host = 0;
     }
     ~GlobalSettingsGuard() {
         g_gameSettings->is_host = savedHost_;
-        g_config->random_race_amazons = savedAmazons_;
+        g_config->has_amazons = savedAmazons_;
     }
     GlobalSettingsGuard(const GlobalSettingsGuard&) = delete;
     GlobalSettingsGuard& operator=(const GlobalSettingsGuard&) = delete;
@@ -422,7 +422,7 @@ void WriteSyntheticSave(test::Rng& rng, const std::string& path) {
 
 void CompareLoad(test::Context& ctx, LoadSaveGameFn candidate, const std::string& path, std::uint32_t multiplayer,
                  std::uint8_t amazons) {
-    g_config->random_race_amazons = amazons;
+    g_config->has_amazons = amazons;
     msvc6::String name;
     msvc6::String_FromChars(&name, nullptr, path.c_str(), static_cast<std::uint32_t>(path.size()));
     TestSettings a;
@@ -738,7 +738,7 @@ std::uint32_t RunSetupOp(const SetupFns& fns, int op, std::uint64_t seed, GamePl
         }
         case 2: return fns.clan(setup, nullptr);
         default: {
-            g_config->random_race_amazons = static_cast<std::uint8_t>(rng.Below(3));
+            g_config->has_amazons = static_cast<std::uint8_t>(rng.Below(3));
             return fns.amazons(&g_config.get(), nullptr) & 0xff;
         }
     }
@@ -758,7 +758,7 @@ std::vector<std::uint32_t> DescribeSetup(const GamePlayerSetup& setup) {
 void CompareSetupOps(test::Context& ctx, const SetupFns& candidate, int cases) {
     GlobalSettingsGuard guard;
     const SetupFns original{Original_GamePlayerSetup_SetType, Original_GamePlayerSetup_AttachNetPlayer,
-                            Original_GamePlayerSetup_Clan, Original_GameConfig_RandomRaceAmazons};
+                            Original_GamePlayerSetup_Clan, Original_GameConfig_HasAmazons};
     test::Rng& rng = ctx.rng();
     for (int c = 0; c < cases; ++c) {
         const int op = c % 4;
@@ -818,11 +818,11 @@ std::uint32_t __fastcall WrongClan(const GamePlayerSetup* self, void*) {
     return self->colour;
 }
 std::uint32_t __fastcall WrongAmazons(const GameConfig* self, void* edx) {
-    return GameConfig_RandomRaceAmazons(self, edx) ^ 1;
+    return GameConfig_HasAmazons(self, edx) ^ 1;
 }
 
 const SetupFns kOurSetupFns{&GamePlayerSetup_SetType, &GamePlayerSetup_AttachNetPlayer, &GamePlayerSetup_Clan,
-                            &GameConfig_RandomRaceAmazons};
+                            &GameConfig_HasAmazons};
 
 // The two lock getters on random flag bytes: AL compared.
 void CompareFlags(test::Context& ctx, SettingsResultFn host, SettingsResultFn multiplayer, int cases) {

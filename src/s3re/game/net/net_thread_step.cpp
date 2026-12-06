@@ -392,7 +392,7 @@ std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*, std
             if (static_cast<std::uint32_t>(i) == thread->local_index) {
                 putWords(message + 8 + 4 * i, 0, 0);
             } else {
-                putWords(message + 8 + 4 * i, thread->status_steps[i], thread->now - thread->player_times[i]);
+                putWords(message + 8 + 4 * i, thread->average_ping[i], thread->now - thread->player_times[i]);
             }
         }
     } else {
@@ -401,7 +401,7 @@ std::uint32_t __fastcall CNetThread_FillPingInfo(std::uintptr_t self, void*, std
             GameDebugLog(texts::kNetFillPingInfo, thread->now, thread->player_times[player],
                          thread->now - thread->player_times[player]);
         }
-        putWords(message + 4, thread->status_steps[player], thread->now - thread->player_times[player]);
+        putWords(message + 4, thread->average_ping[player], thread->now - thread->player_times[player]);
     }
     if (unused.data == nullptr) {
         return 0;

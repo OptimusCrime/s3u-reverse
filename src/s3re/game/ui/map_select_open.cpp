@@ -25,7 +25,7 @@
 //     and 1 (player names, 0x134 apart from +0x40) (GetChunk 0x4a60f0;
 //     0x1a is only required, the save time is chunk 0's +0x1c);
 //     without 0x14, 0x1a, 0 or 1: result 1; Amazons needed but not
-//     installed (GameConfig::RandomRaceAmazons 0x413bd0): 2; else the name
+//     installed (GameConfig::HasAmazons 0x413bd0): 2; else the name
 //     text = the map name, the date text = strftime("%c", localtime(save
 //     time)) (each SetText 0x41c810 of a string by value), the list box
 //     cleared and each player whose kind (byte +0x13, 0x18 apart) is not
@@ -85,7 +85,7 @@ constexpr std::uintptr_t kMapChecksum = 0x004a6a30;     // Dirk::CMapFile::GetCh
 constexpr std::uintptr_t kRand = 0x0061f802;            // rand
 constexpr std::uintptr_t kLocaltime = 0x0061f547;       // localtime
 constexpr std::uintptr_t kStrftime = 0x0062082c;        // strftime
-constexpr std::uintptr_t kAmazons = 0x00413bd0;         // GameConfig::RandomRaceAmazons
+constexpr std::uintptr_t kAmazons = 0x00413bd0;         // GameConfig::HasAmazons
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 constexpr std::uintptr_t kClearList = 0x0041f1e0;       // CListBox::Clear
 constexpr std::uintptr_t kAddItem = 0x0041f250;         // CListBox::AddItem
@@ -495,7 +495,7 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, v
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog's strings
 // and the map file's chunks in the scene; the CMapFile members, rand,
-// RandomRaceAmazons, the list box, DebugLog and CheckMapChecksum recording
+// HasAmazons, the list box, DebugLog and CheckMapChecksum recording
 // stubs (strings by contents); SetText records its argument by contents;
 // the string helpers, the vectors, localtime and strftime run for real.
 // One case in four makes the n-th stub throw; sometimes the vectors'

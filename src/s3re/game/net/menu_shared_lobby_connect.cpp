@@ -10,7 +10,7 @@
 //   length copied when there is a block, else 0). The copy is never used.
 //   Under the shared data's lock (GetLock 0x4672d0, CLock 0x60da00 /
 //   0x60da20): CLobbyClient::NewSession 0x5dcbd0 on +0x160; the lobby
-//   manager (+0x164) Lobby_sub_450e60(&lobby_player_name +0x13c,
+//   manager (+0x164) Lobby_sub_450e60(&player_name +0x13c,
 //   GameConfig::Dword28 0x4120a0, 1) ret 0xc (the 1 is pushed before the
 //   Dword28 call, which takes no argument); online +0x15c = 1;
 //   CGroup::Clear 0x5dadf0 of +0x168.
@@ -138,7 +138,7 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     Call0(kNewSession, shared->lobby_client);
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->lobby_player_name), value,
+    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
                                              1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
@@ -229,7 +229,7 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, self));
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->lobby_player_name), value,
+    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
                                              1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));
@@ -247,7 +247,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     AssignLocal(servers, Call0(kConfigServers, g_config.address()));
     Call0(kNewSession, shared->lobby_client);
     const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->lobby_player_name), value,
+    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
                                              1);
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group));

@@ -1381,7 +1381,7 @@ LOAD_SAVE_CALLEES = {
     0x004a5f40: (0, "thiscall", "probe"),                         # Close
     0x00610960: (1, "thiscall", "throw"),                         # Win32::ThrowOutOfMemory
     0x00611050: (3, "thiscall", "throw", None, gsl_throw_hresult_record),  # Win32::ThrowHResult
-    0x00413bd0: (0, "thiscall", "probe"),                         # GameConfig::RandomRaceAmazons
+    0x00413bd0: (0, "thiscall", "probe"),                         # GameConfig::HasAmazons
     0x0049f120: (9, "thiscall", "probe"),                         # GamePlayerSetup::Set
     0x004a06d0: (1, "thiscall", "probe"),                         # CTeam::AddPlayerId
     0x004a01c0: (0, "thiscall", "probe"),                         # GamePlayerSetup::LogSlot
@@ -7769,4 +7769,207 @@ SPECS += [
          # the null checks of a theme name (only a negative language reaches
          # one: the original then reads its own frame) and of a literal
          exempt_blocks=(0x0045384e, 0x004539f0)),
+]
+
+
+# -- wip/b1-part3: small dialog functors whose starts Ghidra missed
+# (dialog_small_functors.cpp). `this` at the world base; the vbptrs at +4
+# and of the members (create-group +0x1ec / +0x470, the lobby's edits
+# +0x2a60 / +0x4208 / +0x4298 / +0x4328) lead to vbtables at 0x7000 whose
+# displacements put the elements at 0x8000 + 0x40 k (each with the fake
+# vtable); the edit functor's sender is one of them or random. The map
+# choice's tab, map name (a world text) and length are set; the launch
+# dialog's shared data (+0xc4) at 0x800 with its state +8. Every callee is
+# probed: GetSelection returns -1 in a quarter of the cases, PlayerIdForRow
+# -1 in an eighth, the player-id getters 0 or 1 (equal half the time),
+# GuiImagePointer a world pointer (its output argument, a stack local, and
+# the CLocks' `this` are recorded as "stack"); SetFlag54's argument is
+# compared by its low byte (the original's `sete dl` leaves the rest of
+# EDX). The map OK's second copy of the string compare (behind the `je`
+# on the constant "" pointer 0x7a7868, never null) is dead: exempt; the
+# constant is sometimes made non-empty (sf_empty_text) to reach the
+# compare's other branches.
+SF_VBTABLE = 0x7000
+SF_VBPTRS = (0x4, 0x1ec, 0x470, 0x2a60, 0x4208, 0x4298, 0x4328)
+
+
+def sf_element(k):
+    return 0x8000 + 0x40 * k
+
+
+def sf_world(rng, pool, args):
+    length = rng.choice([0, 0, rng.randrange(4)])
+    name = 0 if length == 0 and rng.random() < 0.3 else WORLD_BASE + 0x9000  # null only when empty
+    out = [(0xc4, WORLD_BASE + 0x800, 4), (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4),
+           (0x2618, rng.choice([0, 0, rng.randrange(5)]), 4), (0x2630, name, 4), (0x2634, length, 4),
+           (0x9000, sf_text(rng), 4)]
+    for k, vb in enumerate(SF_VBPTRS):
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4),
+                (sf_element(k), FAKE_VTABLE, 4)]
+    return out
+
+
+def sf_text(rng):
+    # Up to three characters of "AB" (little-endian dword).
+    return sum(rng.choice((0x41, 0x42)) << (8 * i) for i in range(rng.randrange(4)))
+
+
+def sf_empty_text(rng, pool, args):
+    # The constant "" (0x7a7868) sometimes made non-empty, so that the map
+    # OK's inlined compare reaches its byte and length branches (both
+    # sides read it). Always written: globals keep what a case wrote.
+    return [(0x7a7868, sf_text(rng) if rng.random() < 0.5 else 0, 4)]
+
+
+def sf_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(3, 7)] + [rng.getrandbits(32)])
+
+
+
+
+SF_CALLEES = {
+    0x004399d0: net_probe(1), 0x0043aa30: net_probe(1), 0x00417090: net_probe(2),
+    0x005fac70: (2, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc), None, lambda m, ecx, a: ("stack", a[1])),
+    0x00416140: net_probe(2), 0x00427920: net_probe(1),
+    0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h & 3 == 0 else h & 0xff),
+    0x00431900: net_probe(0, "thiscall", md_flag), 0x004672d0: net_probe(), 0x0060da00: net_probe(1),
+    0x0060da20: net_probe(), 0x004916d0: (1, "thiscall", lambda h: 0xFFFFFFFF if h & 7 == 0 else h & 0xf),
+    0x004351e0: net_probe(1), 0x0049f4d0: (0, "thiscall", lambda h: h & 1),
+    0x00434cb0: (0, "thiscall", lambda h: h >> 8 & 1), 0x0049f600: net_probe(0, "thiscall", md_flag),
+    0x0049f610: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0] & 0xFF,)),
+}
+
+
+def sf_spec(name, address, args, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE), anything, *args], presets=sf_world,
+                callees=SF_CALLEES, **kwargs)
+
+
+SPECS += [
+    sf_spec("CLogonDialog_OnCancel", 0x00439f30, [anything]),
+    sf_spec("CLogonStatusDialog_OnCancel", 0x0043ada0, [anything]),
+    # The null check of the member +0x46c (`this` + 0x46c == 0) is never taken: its xor eax, eax is exempt.
+    sf_spec("CCreateGroupDialog_OnThirdButton", 0x0043e770, [anything], exempt_blocks=(0x0043e7b6,)),
+    sf_spec("CLobbyDialog_OnExitButton", 0x004427c0, [anything]),
+    sf_spec("CLobbyDialog_OnEditActivated", 0x00443d10, [sf_sender]),
+    sf_spec("CMapSelectDialog_OnCancel", 0x00482c10, [anything]),
+    sf_spec("CMapSelectDialog_OnOk", 0x00482c30, [anything], globals=sf_empty_text,
+            exempt_blocks=(0x00482c82, 0x00482c9a, 0x00482c9c)),
+    sf_spec("CGameSetupDialog_OnCancel", 0x004882e0, [anything]),
+    sf_spec("CGameLaunchDialog_OnHoverOn", 0x0048c530, [anything], eax_mask=0),
+    sf_spec("CGameLaunchDialog_OnHoverOff", 0x0048c540, [anything], eax_mask=0),
+    sf_spec("CGameLaunchDialog_OnReadyCell", 0x0048d930, [anything] * 3),
+]
+
+
+# -- wip/b1-part3: the main menu's LAN and Internet buttons
+# (main_menu_network_buttons.cpp). The menu at world 0 (vbptr +4 ->
+# vbtable at +0x6000, [1] = 0x40). Probed: HasDirectPlay, Byte39 and
+# CheckSerialNumber (AL from the hash), TextAddress (null, a game text or
+# ""), PostCommand and ShowMessageBox (the string by contents; it sometimes
+# marks the buffer shared (count 1..3) or frozen, so that the inlined
+# erase splits it). The string code, operator new / delete and memmove run
+# as they are. Dead blocks, exempt: s1's inline release can't delete (the
+# message and the copy share its buffer, count >= 1), the erase's _Grow
+# (length - n, false) gets length 0 and never returns true, and the final
+# release never sees a shared buffer (the erase split it or it is frozen).
+def mn_world(rng, pool, args):
+    return [(4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4)]
+
+
+def _mn_show(machine, ecx, args, h):
+    ptr = int.from_bytes(machine.guest_read(args[0] + 4, 4), "little")
+    if ptr and h % 3 == 0:
+        machine.guest_write(ptr - 1, bytes([0xff if (h >> 4) % 4 == 0 else 1 + (h >> 8) % 3]))
+
+
+MN_CALLEES = {
+    0x004120e0: (0, "thiscall", lambda h: h & 0x101),
+    0x00412100: (0, "thiscall", lambda h: (h >> 1) & 0x101),
+    0x00476920: (0, "thiscall", lambda h: (h >> 2) & 0x101 | 0x700),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3]),
+    0x00496d50: (2, "thiscall", "probe", _mn_show, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00416140: (2, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("MainMenu_OnLanButton", 0x00475e70, "thiscall", [anything], presets=mn_world,
+         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00475fa0, 0x0047604d, 0x00476071)),
+    Spec("MainMenu_OnInternetButton", 0x004760b0, "thiscall", [anything], presets=mn_world,
+         globals=null_string_count, callees=MN_CALLEES, exempt_blocks=(0x00476252, 0x00476389)),
+]
+
+
+# -- wip/b1-part3: CGameLaunchDialog::OnTeamCell (game_launch_team_cell.cpp).
+# The dialog at world 0, its shared data (+0xc4) at +0x800 with the state
+# +8 4, 5 or random. Probed: the settings flags (FirstSetupHasParty mostly
+# set, IsHost / IsSavegame / Option2A set a quarter of the time), the lock,
+# TextAddress (null, a game text or ""), ShowMessageBox (the string by
+# contents), PlayerIdForRow (-1 an eighth of the time), the setups (world
+# pointers), the teams (0 or 1), SetFlag54 and RequestParty. The string
+# code, operator new / delete run as they are.
+def tc_world(rng, pool, args):
+    return [(0xc4, WORLD_BASE + 0x800, 4), (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4)]
+
+
+def _tc_rare(h):
+    return (h & 0xFFFFFF00) | (1 if (h >> 8) & 3 == 0 else 0)
+
+
+TC_CALLEES = {
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if (h >> 8) % 6 == 0 else 1)),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x004318a0: (0, "thiscall", _tc_rare), 0x004373c0: (0, "thiscall", _tc_rare),
+    0x00435aa0: (0, "thiscall", _tc_rare),
+    0x005faaa0: (2, "thiscall", lambda h: (0, 0x0069a490, 0x007a7868)[h % 3]),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004916d0: (1, "thiscall", lambda h: 0xFFFFFFFF if h & 7 == 0 else h & 0xf),
+    0x00434cb0: net_probe(),
+    0x004351e0: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x0049f590: (0, "thiscall", lambda h: h & 1),
+    0x0049f610: net_probe(1), 0x0049f5a0: net_probe(1),
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnTeamCell", 0x0048d9e0, "thiscall", [anything] * 3, presets=tc_world,
+         globals=null_string_count, callees=TC_CALLEES),
+]
+
+
+# -- wip/b1-part3: CLobbyDialog::OnClosePrivateChat (dialog_small_functors.cpp).
+# As the small functors above, plus the vbptrs of the three chat buttons
+# (+0x43b8 / +0x4438 / +0x44b8) leading to elements at 0x8000 + 0x40 k
+# (k = 7..9), the partner ids +0x5e70.. (-1 a quarter of the time) and the
+# shared data (+0xc8) at 0x800 (its client +0x160 random). The sender is
+# one of the three buttons; another sender reaches the assert, which
+# throws: its block is exempt, as is the third member's null check
+# (`this` + 0x44b4 == 0: xor eax, eax). CPrivateChat(id), ~CPrivateChat and
+# ClosePrivateChat are probed (the local chat recorded as "stack").
+CC_VBPTRS = (0x43b8, 0x4438, 0x44b8)
+
+
+def cc_world(rng, pool, args):
+    out = sf_world(rng, pool, args) + [(0xc8, WORLD_BASE + 0x800, 4), (0x960, rng.getrandbits(32), 4)]
+    for k, vb in enumerate(CC_VBPTRS, start=7):
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4),
+                (sf_element(k), FAKE_VTABLE, 4)]
+    out += [(0x5e70 + 4 * i, 0xFFFFFFFF if rng.random() < 0.25 else rng.randrange(100), 4) for i in range(3)]
+    return out
+
+
+def cc_sender(rng, pool):
+    return WORLD_BASE + sf_element(rng.choice((7, 8, 9)))
+
+
+CC_CALLEES = dict(SF_CALLEES)
+CC_CALLEES.update({
+    0x005dc5f0: (1, "thiscall", "probe", None, lambda m, ecx, a: ("stack", a[0])),
+    0x005dc6f0: (0, "thiscall", "probe", None, lambda m, ecx, a: ("stack",)),
+    0x005dd6d0: (1, "thiscall", "probe", None, lambda m, ecx, a: ("stack",)),
+})
+
+SPECS += [
+    Spec("CLobbyDialog_OnClosePrivateChat", 0x00445bf0, "fastcall", [one_of(WORLD_BASE), anything, cc_sender],
+         presets=cc_world, callees=CC_CALLEES, exempt_blocks=(0x00445c8c, 0x00445c6c)),
 ]

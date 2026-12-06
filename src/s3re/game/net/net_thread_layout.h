@@ -57,7 +57,7 @@ struct NetThread {
     std::uint8_t max_execute_received[kNetPlayers];  // +0x364 per player: a MaxExecuteTo came
     std::uint32_t now;              // +0x378 the current time (ms; timeGetTime at each Step)
     std::uint32_t ping;             // +0x37c the measured ping time (ms; CNetThread::OnPingTimeReceived 0x46ec90)
-    std::uint32_t status_steps[kNetPlayers];  // +0x380 per player: the step PostStatus reports
+    std::uint32_t average_ping[kNetPlayers];  // +0x380 per player: the average ping (OnPingTimeReceived 0x46ec90 writes it, PostStatus reports it; was status_steps)
     std::uint8_t unk3d0[0xe20 - 0x3d0];
     std::uint32_t bad_packet_times[kNetPlayers];  // +0xe20 per player: when a bad packet was last reported
     std::uint8_t unke70[0xe74 - 0xe70];
@@ -91,7 +91,7 @@ static_assert(offsetof(NetThread, ping_steps228) == 0x228);
 static_assert(offsetof(NetThread, ping) == 0x37c);
 static_assert(offsetof(NetThread, max_execute_to) == 0x314);
 static_assert(offsetof(NetThread, max_execute_received) == 0x364);
-static_assert(offsetof(NetThread, status_steps) == 0x380);
+static_assert(offsetof(NetThread, average_ping) == 0x380);
 static_assert(offsetof(NetThread, bad_packet_times) == 0xe20);
 static_assert(offsetof(NetThread, last_status) == 0xe74);
 static_assert(offsetof(NetThread, crc_table) == 0xe78);

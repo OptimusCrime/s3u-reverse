@@ -13,7 +13,7 @@
 //     and _Tidy(true)); the CD is there when cd != "" (compare 0x40a0e0);
 //     then CheckSerialNumber 0x476920; both true: PostCommand(3, 0) 0x416140
 //     on the menu's CScreenElement virtual base (vbptr +4).
-//   - second: GameConfig::Byte150 0x413bc0 set: as the first with (4, 1),
+//   - second: GameConfig::HasMissionCD 0x413bc0 set: as the first with (4, 1),
 //     compared by compare(0, len, "", 0) 0x40a140, command 4. Not set: the
 //     text 0x9016e (CGraphicsData::TextAddress 0x5faaa0 on [this+0xc4],
 //     (id, -1)) into a string (allocator the sender's low byte, _Tidy(false);
@@ -59,7 +59,7 @@ constexpr std::uintptr_t kPromptForCd = 0x00497040;         // Menus::CDrawThrea
 constexpr std::uintptr_t kCompareChars = 0x0040a0e0;        // string::compare(const char*)
 constexpr std::uintptr_t kCompareRange = 0x0040a140;        // string::compare(pos, n, text, textLength)
 constexpr std::uintptr_t kCheckSerialNumber = 0x00476920;   // CMainMenu::CheckSerialNumber
-constexpr std::uintptr_t kByte150 = 0x00413bc0;             // GameConfig::Byte150
+constexpr std::uintptr_t kHasMissionCD = 0x00413bc0;             // GameConfig::HasMissionCD
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
@@ -234,7 +234,7 @@ void HandleButton(std::uintptr_t self, std::uintptr_t sender, String* cd, const 
             Post(menu, kCommandCampaign);
         }
     } else if (sender == ElementOf(menu->missionCdButton, &menu->missionCdVbptr)) {
-        if (reinterpret_cast<ByteFn>(kByte150)(reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) != 0) {
+        if (reinterpret_cast<ByteFn>(kHasMissionCD)(reinterpret_cast<std::uintptr_t>(&g_config.get()), nullptr) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
             ShowNeedsMissionCd(menu, static_cast<std::uint8_t>(sender), senderSlot);
@@ -287,7 +287,7 @@ S3RE_HOOK(0x00475a20, MainMenu_OnCampaignButton, OnCampaignButtonFn, Original_Ma
 // tables in the scene); the sender one of the three buttons' elements or
 // random. Recording stubs: PromptForCD (builds its result with our string
 // code from a random text, empty in a third of the runs), CheckSerialNumber
-// and Byte150 (random), TextAddress (a scene text or null), ShowMessageBox
+// and HasMissionCD (random), TextAddress (a scene text or null), ShowMessageBox
 // (logs the string), PostCommand. The string functions are the real ones
 // over the scene's heap. Compared: EAX, the scene, the heap and all calls.
 // ---------------------------------------------------------------------------
@@ -368,7 +368,7 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
             };
             stubs.Install<3, kPromptForCd>(prompt);
             stubs.Install<0, kCheckSerialNumber>(coin);
-            stubs.Install<0, kByte150>(coin);
+            stubs.Install<0, kHasMissionCD>(coin);
             stubs.Install<2, kTextAddress>(text);
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<2, kPostCommand>();

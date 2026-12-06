@@ -255,8 +255,8 @@ Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
     s.error_flag = shared.error_flag;
     s.online = shared.online;
     msvc6::String_AssignSubstr(&l.game_name, nullptr, &shared.game_name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&l.player_name, nullptr, &shared.lobby_player_name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&l.password, nullptr, &shared.player_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&l.player_name, nullptr, &shared.player_name, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&l.password, nullptr, &shared.password, 0, msvc6::detail::Npos());
     if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
         shared.status_text = kStatusConnected;
     }
@@ -672,8 +672,8 @@ void SetupScene(test::Rng& rng) {
     shared.lobby_manager = scene::SceneAt(kLobbyManager);
     scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, session_name), kStrings);
     scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, game_name), kStrings + 0x40);
-    scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, lobby_player_name), kStrings + 0x80);
-    scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, player_name), kStrings + 0xc0);
+    scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, player_name), kStrings + 0x80);
+    scene::PutRandomString(rng, kShared + offsetof(MenuSharedData, password), kStrings + 0xc0);
     if (rng.Chance(1, 4)) {  // a frozen or nearly saturated count byte
         const std::size_t which = kStrings + 0x40 * rng.Below(4);
         *scene::ScenePtr(which) = rng.Chance(1, 2) ? 0xff : 0xfe;

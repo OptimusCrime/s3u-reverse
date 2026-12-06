@@ -45,10 +45,10 @@
 // - iMsgId = msg->FirstMessageId() 0x601d70 (0: the block is unguaranteed).
 // - For *i = 0 while *i < vMsgs length (unsigned, re-read), by the id
 //   (GetId 0x6021a0) of vMsgs[*i] (index check 0x60a390 per access):
-//   1 (CLMMinMissingAcknowledge): Receive_6095b0(key, msg) and the
+//   1 (CLMMinMissingAcknowledge): OnMinMissingAcknowledge(key, msg) and the
 //     message's dword (GetDwordPayload 0x6038f0) is kept for the end;
 //   0 (CLMAcknowledgeMessages): AcknowledgeMessageIds(key, msg) 0x609420;
-//   3 (CLMCloseConnection), only when delivering: Update_6095e0(key, msg);
+//   3 (CLMCloseConnection), only when delivering: OnCloseConnection(key, msg);
 //   254 (CLMAdjustConnectionTimeout), only when delivering: the listener's
 //     slot 6 (key, ReadMessageDword(msg) 0x5e9b60);
 //   255 (CLMOpenConnection): CheckFailed("iMsgId != iMsgIdUnguaranteed",
@@ -169,10 +169,10 @@ constexpr std::uintptr_t kMessagesCopy = 0x0060a350;       // copy the contents 
 constexpr std::uintptr_t kMessagesBareResize = 0x0060a1d0; // bare_resize(n)
 constexpr std::uintptr_t kOrderedBareDestroy = 0x0060a590; // ~WCBareVectorBase<CLMGeneric> (ordered base)
 constexpr std::uintptr_t kFirstMessageId = 0x00601d70;     // CLMMessageBlock::FirstMessageId()
-constexpr std::uintptr_t kReceiveMinMissing = 0x006095b0;  // CLobbyProtocol::Receive_6095b0(key, msg)
+constexpr std::uintptr_t kReceiveMinMissing = 0x006095b0;  // CLobbyProtocol::OnMinMissingAcknowledge(key, msg)
 constexpr std::uintptr_t kGetDwordPayload = 0x006038f0;    // CLMGeneric::GetDwordPayload()
 constexpr std::uintptr_t kAcknowledgeIds = 0x00609420;     // CLobbyProtocol::AcknowledgeMessageIds(key, msg)
-constexpr std::uintptr_t kReceiveClose = 0x006095e0;       // CLobbyProtocol::Update_6095e0(key, msg)
+constexpr std::uintptr_t kReceiveClose = 0x006095e0;       // CLobbyProtocol::OnCloseConnection(key, msg)
 constexpr std::uintptr_t kReadMessageDword = 0x005e9b60;   // Lobby::ReadMessageDword (ECX = the message)
 constexpr std::uintptr_t kOnOpenConnection = 0x00609600;   // CLobbyProtocol::OnOpenConnection(key, msg, accept)
 constexpr std::uintptr_t kTakeInSequence = 0x00605a40;     // CPlayerProtocol::TakeInSequence(id)
@@ -470,7 +470,7 @@ constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~str
 constexpr std::uint32_t kBlockBytes = 0x24;          // sizeof (Lobby::CLMMessageBlock)
 constexpr std::uint32_t kMessagesCapacity = 10;      // vMsgs' inlined constructor
 constexpr std::uint32_t kMessagesGrow = 5;
-constexpr std::int32_t kStateOpen = 1;               // CPlayerProtocol::GetState(): not closed on errors
+constexpr std::int32_t kStateOpening = 1;            // CPlayerProtocol::GetState(): still opening, not closed on errors
 constexpr std::uint32_t kWithPort = 1;
 constexpr std::uint32_t kDeleteFlag = 1;             // scalar deleting destructor: free the block
 
@@ -523,10 +523,10 @@ std::uint32_t PlayerState(void* self, std::uint32_t key) {
     return reinterpret_cast<Fn0>(kGetState)(GetPlayer(self, key), nullptr);
 }
 
-// 0x607862..0x60788c / 0x6078e9..0x607907: unless the player's state is 1,
+// 0x607862..0x60788c / 0x6078e9..0x607907: unless the player is still opening (state 1),
 // its protocol is closed.
-void CloseUnlessOpen(void* self, std::uint32_t key) {
-    if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpen) {
+void CloseUnlessOpening(void* self, std::uint32_t key) {
+    if (static_cast<std::int32_t>(PlayerState(self, key)) != kStateOpening) {
         reinterpret_cast<Fn0>(kSetClosed)(GetPlayer(self, key), nullptr);
     }
 }
@@ -577,7 +577,7 @@ void OnDataError(ReceiveFrame* f) {
         GameDebugLog(texts::kIntFormat, PlayerState(f->self, f->key));
     }
     if (HasPlayer(f->self, f->key)) {
-        CloseUnlessOpen(f->self, f->key);
+        CloseUnlessOpening(f->self, f->key);
     }
 }
 
@@ -590,7 +590,7 @@ void OnSyncError(ReceiveFrame* f) {
         reinterpret_cast<Fn2>(kHoldBackFrom)(GetPlayer(f->self, f->key), nullptr, Word(f->block), f->index);
         return;
     }
-    CloseUnlessOpen(f->self, f->key);
+    CloseUnlessOpening(f->self, f->key);
 }
 
 // One pass of the loop: the try block and its catches; true when a
@@ -854,7 +854,7 @@ S3RE_TEST(LobbyFilterReceivedBlock_ComparisonDetectsWrongImplementation) {
 // setup (haveMessages) or left empty / filled from a second block at 0x240
 // (bytes at 0xc00), so the copy's resize(0) has something to drop; the
 // index at 0x3f0. Stubs: HasPlayer (bit pattern), GetPlayer,
-// Receive_6095b0, AcknowledgeMessageIds, Update_6095e0, OnOpenConnection,
+// OnMinMissingAcknowledge, AcknowledgeMessageIds, OnCloseConnection, OnOpenConnection,
 // TakeInSequence, AcknowledgeUpTo. The flags with junk in the upper bytes.
 // Compared: a thrown exception, the scene, the heap and all logs (EAX not:
 // the caller ignores it).

@@ -329,16 +329,16 @@ void ReadValues(GameConfig* self, RegistryKey* key) {
     ReadNumber(key, g_bannerIdValueName.get(), N::Construct, &self->banner_ids[0]);
     ReadNumber(key, g_bannerSubIdValueName.get(), N::Construct, &self->banner_ids[1]);
 
-    ReadFlag(key, g_missionValueName.get(), N::Construct, &self->byte150);
-    if (self->byte150 != 0 && g_gfxGroupSet == 0) {
+    ReadFlag(key, g_missionValueName.get(), N::Construct, &self->has_mission_cd);
+    if (self->has_mission_cd != 0 && g_gfxGroupSet == 0) {
         g_gfxGroupSet = kGroupSetMission;
     }
-    ReadFlag(key, g_plusValueName.get(), N::Construct, &self->random_race_amazons);  // +0x158
-    if (self->random_race_amazons != 0) {
+    ReadFlag(key, g_plusValueName.get(), N::Construct, &self->has_amazons);  // +0x158
+    if (self->has_amazons != 0) {
         if (g_gfxGroupSet == 0) {
             g_gfxGroupSet = kGroupSetPlus;
         }
-        if (self->random_race_amazons != 0 && g_gfxGroupSet == kGroupSetMission) {
+        if (self->has_amazons != 0 && g_gfxGroupSet == kGroupSetMission) {
             g_gfxGroupSet = kGroupSetMissionAndPlus;
         }
     }
