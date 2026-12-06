@@ -1659,7 +1659,8 @@ std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(void* self, voi
         String text{};
         text.allocator = allocator;
         Call(kStringTidy, &text, 0);
-        Call(kStringAssignChars, &text, static_cast<std::uint32_t>(texts::kEmpty.address()), 0);  // strlen("")
+        Call(kStringAssignChars, &text, static_cast<std::uint32_t>(texts::kEmpty.address()),
+             msvc6::detail::Length(texts::kEmpty.c_str()));  // strlen of the (writable) "" global
         String copy{};
         copy.allocator = allocator;
         Call(kStringTidy, &copy, 0);
