@@ -8187,3 +8187,122 @@ SPECS += [
          callees=P1P_CALLEES, eax_mask=0xFF, exempt_blocks=(0x00439daa, 0x00439eed, 0x00439d4e, 0x00439e7d,
                                                                0x00439d7e, 0x00439ea9)),
 ]
+
+
+# -- b2-part1: CGameLaunchDialog::OnRaceButton (game_launch_race_button.cpp).
+# The dialog at world 0: +0xcc (no state check) zero two thirds of the
+# time, its shared data (+0xc4) at 0x800 with the state +8 4, 5 or random;
+# the race buttons' vbptrs (+0x690, +0x710, +0x790, +0x810, +0x890) lead
+# to elements at 0x8000 + 0x40 k; the sender one of them or random.
+# Probed: FirstSetupHasParty (false a sixth of the time), the lock,
+# LocalPlayerId, PlayerSetupById (world pointers), the setup's byte +0x68
+# getter (AL 0 or 1), SetRequestedRace, GetMemberDword64, TextAddress and
+# ShowMessageBox (keeps a reference now and then). EAX in full but where
+# FirstSetupHasParty's AL decides (its own EAX returned: probed in full).
+# Exempt: the buttons' null checks (dead); the text temporary's inlined
+# release by delete (the message shares its buffer: the count is 1 there,
+# or the text is empty and has none); the _Eos after _Grow and the count
+# decrement of the message's inlined release (erase(0, npos) leaves
+# length 0 and an unshared buffer).
+P1R_BUTTONS = (0x68c, 0x70c, 0x78c, 0x80c, 0x88c)
+
+
+def p1r_world(rng, pool, args):
+    out = [(0xcc, 0 if rng.random() < 0.67 else rng.getrandbits(8) | 1, 1), (0xc4, WORLD_BASE + 0x800, 4),
+           (0x808, rng.choice([4, 5, 4, 5, rng.randrange(8)]), 4)]
+    for k, control in enumerate(P1R_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    return out
+
+
+def p1r_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(5)] * 2 + [rng.getrandbits(32)])
+
+
+P1R_CALLEES = {
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if (h >> 8) % 6 == 0 else 1)),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00434cb0: net_probe(),
+    0x00435390: (1, "thiscall", lambda h: WORLD_BASE + 0xa000 + (h & 0xfc)),
+    0x0049f580: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 8) & 1)),
+    0x0049f550: net_probe(1), 0x0049f510: net_probe(),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnRaceButton", 0x0048ddf0, "thiscall", [p1r_sender], presets=p1r_world,
+         globals=null_string_count, callees=P1R_CALLEES,
+         exempt_blocks=(0x0048de78, 0x0048dea8, 0x0048def3, 0x0048e05e, 0x0048e10e, 0x0048e139)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnMoveSelectionButton
+# (lobby_dialog_move_selection.cpp). The dialog at world 0: the three move
+# buttons' vbptrs (+0x5c24, +0x5b90, +0x5cb8) lead to elements at 0x8000 +
+# 0x40 k; the sender one of them, or another address (the assert 0x6119b0
+# is probed as a throw); the allowed moves +0x5e34 random 0..7; the shared
+# data (+0xc8) at 0x800. Probed: the lock, MoveSelection, TextAddress,
+# ShowMessageBox. Exempt: the buttons' null checks, and as in OnRaceButton
+# the text temporary's release by delete, the _Eos after _Grow and the
+# message release's count decrement.
+P1S_BUTTONS = (0x5c20, 0x5b8c, 0x5cb4)
+
+
+def p1s_world(rng, pool, args):
+    out = [(0x5e34, rng.randrange(8), 4), (0xc8, WORLD_BASE + 0x800, 4)]
+    for k, control in enumerate(P1S_BUTTONS):
+        vb = control + 4
+        out += [(vb, WORLD_BASE + SF_VBTABLE + 8 * k, 4), (SF_VBTABLE + 8 * k + 4, sf_element(k) - vb, 4)]
+    return out
+
+
+def p1s_sender(rng, pool):
+    return rng.choice([WORLD_BASE + sf_element(k) for k in range(3)] * 3 + [WORLD_BASE + 0x30])
+
+
+P1S_CALLEES = {
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00457330: net_probe(1),
+    0x006119b0: (1, "thiscall", "throw"),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnMoveSelectionButton", 0x00445f90, "thiscall", [p1s_sender], presets=p1s_world,
+         globals=null_string_count, callees=P1S_CALLEES,
+         exempt_blocks=(0x00446007, 0x00446160, 0x0044620d, 0x0044622e)),
+]
+
+
+# -- b2-part1: CLobbyDialog::OnChatPlayerSelected
+# (lobby_dialog_chat_selected.cpp). The dialog at world 0: the player
+# vector's buffer (+0x5e04) at 0x2800; the chat edit's vbptr (+0x2a60)
+# leads to an element at 0x8000 with the fake vtable (slot 0xc recorded).
+# The index -1 a quarter of the time. Probed: the index check (returns
+# the index modulo 4), GetName (p1_get_text), SetText (by contents),
+# SelectLine. The concatenations and the string code run.
+def p1cs_world(rng, pool, args):
+    return [(0x5e04, WORLD_BASE + 0x2800, 4), (0x2a60, WORLD_BASE + SF_VBTABLE, 4),
+            (SF_VBTABLE + 4, sf_element(0) - 0x2a60, 4), (sf_element(0), FAKE_VTABLE, 4)]
+
+
+def p1_index(rng, pool):
+    return rng.choice([0xFFFFFFFF, rng.randrange(4), rng.randrange(4), rng.getrandbits(32)])
+
+
+P1CS_CALLEES = {
+    0x0044d200: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0] % 4),
+    0x005da3b0: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00418b40: (1, "thiscall", "probe", p1_share(0), P1_STRING_ARG(0)),
+    0x00425090: net_probe(2),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnChatPlayerSelected", 0x004447a0, "thiscall", [anything, p1_index], presets=p1cs_world,
+         globals=null_string_count, callees=P1CS_CALLEES, virtuals={0xc: 1},
+         # the inlined erases' _Eos after _Grow (length 0 there: _Grow(0) is false)
+         exempt_blocks=(0x0044487d, 0x004448de, 0x00444942)),
+]
