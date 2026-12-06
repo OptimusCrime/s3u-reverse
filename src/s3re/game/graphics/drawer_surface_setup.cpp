@@ -80,9 +80,10 @@
 //   0x803, 0, 0), deletes (slot 0 with 1) and forgets the mouse, text and
 //   landscape surfaces, CGraphicsData::Close, deletes the flip surface (or
 //   the primary, through its virtual base, and the back surface), forgets
-//   the three surface pointers, rethrows. Ours runs both catches as SEH
-//   filters / handlers (see SurfaceCopy_LockedCopy): the outer cleanup runs
-//   before the inner frames unwind; the inner typed catch is an __except
+//   the three surface pointers, rethrows. Ours runs both catches with SEH:
+//   the outer one through msvc6::CatchAllCleanUpRethrow (the inner frames
+//   unwind first, then the cleanup, then the same exception is raised
+//   again, as the original's order); the inner typed catch is an __except
 //   whose filter matches the thrown type as the C++ runtime does
 //   (msvc6::MatchPointerCatch, as CDrawer::DoFlip's).
 
@@ -695,7 +696,7 @@ void DeleteIfAny(void* object) {
 }
 
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
-int CleanUpOnException(CDrawer* self) {
+void CleanUpOnException(CDrawer* self) {
     GameDebugLog(texts::kDrawCreationError);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
     DeleteIfAny(self->mouse_surface);
@@ -718,14 +719,10 @@ int CleanUpOnException(CDrawer* self) {
     self->back_surface = nullptr;
     self->primary_surface = nullptr;
     self->draw_surface = nullptr;
-    return EXCEPTION_CONTINUE_SEARCH;
 }
 
 void BuildSurfacesProtected(Setup& s) {
-    __try {
-        BuildSurfaces(s);
-    } __except (CleanUpOnException(s.self)) {
-    }
+    msvc6::CatchAllCleanUpRethrow([&] { BuildSurfaces(s); }, [&] { CleanUpOnException(s.self); });
 }
 
 }  // namespace

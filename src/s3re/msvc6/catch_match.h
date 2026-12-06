@@ -11,6 +11,7 @@
 
 #include <windows.h>
 
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -27,5 +28,37 @@ CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, std::uintptr_t desc
 // Deletes a caught framework exception the way the original catch blocks
 // do: its vtable slot 0 (scalar deleting destructor) with 1.
 void DeleteCaughtException(void* object);
+
+// `catch (...) { cleanup; throw; }` with SEH, in the original's order: the
+// frames inside the try block unwind first (their __finally blocks / EH
+// states), then the cleanup runs, then the same exception goes on. The
+// filter saves the exception record and moves the thrown C++ object out of
+// the dead throw frame (MSVC keeps it in _CxxThrowException's frame); the
+// handler raises it again from there (RaiseException with the saved
+// parameters, the object pointer pointing at the copy). A thrown object
+// bigger than kRethrowObjectBytes (none of the game's: they throw
+// pointers) falls back to running the cleanup in the filter.
+constexpr std::size_t kRethrowObjectBytes = 256;
+struct SavedException {
+    EXCEPTION_RECORD record;
+    alignas(8) std::uint8_t object[kRethrowObjectBytes];
+    bool saved;
+};
+// The filter: true when the exception was saved (handle it, then Rethrow).
+bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out);
+[[noreturn]] void Rethrow(SavedException* saved);
+
+template <typename Body, typename Cleanup>
+void CatchAllCleanUpRethrow(Body body, Cleanup cleanup) {
+    SavedException saved;
+    saved.saved = false;
+    __try {
+        body();
+    } __except (SaveForRethrow(GetExceptionInformation(), &saved) ? EXCEPTION_EXECUTE_HANDLER
+                                                                  : (cleanup(), EXCEPTION_CONTINUE_SEARCH)) {
+        cleanup();
+        Rethrow(&saved);
+    }
+}
 
 }  // namespace s3re::msvc6

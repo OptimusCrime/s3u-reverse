@@ -133,7 +133,9 @@ needs a decision.
   search phase, before the frames inside the try block are unwound (in
   the original after them, then the rethrow); the exception itself goes
   on unchanged. Not observable where the frames inside have nothing to
-  unwind: CVScrollBar::Draw 0x41e580 and CDialog::FillBackground 0x427b80
+  unwind (since b1-part5 mirrors the throwers' unwinding, any frame that
+  calls a thrower has something to unwind; check each with its test):
+  CVScrollBar::Draw 0x41e580 and CDialog::FillBackground 0x427b80
   (unlock), CDrawThread::OnStart (the "DRAW: Error during Init %s" log,
   the DirectDraw code test; MSVC 6's catch (...) also takes structured
   exceptions, ours logs those the same way), CCDAudio::Init 0x615520
@@ -144,7 +146,12 @@ needs a decision.
   unhandled codes. lobby_frames.h `Cleanups` models a
   `catch (...) { Leave(); throw; }` as an unwind entry: if that entry
   itself threw, the older entries would not run (only if
-  LeaveCriticalSection threw, which it cannot).
+  LeaveCriticalSection threw, which it cannot). The fix:
+  `msvc6::CatchAllCleanUpRethrow` (msvc6/catch_match.h: the filter saves
+  the record and moves the thrown object, the handler cleans up after the
+  inner frames unwound and raises it again); used so far by CDrawer::
+  InitSurfaces 0x42e430 (b1-part5: its test caught the order once the
+  throwers unwound).
 
 ## Accepted differences by rule
 

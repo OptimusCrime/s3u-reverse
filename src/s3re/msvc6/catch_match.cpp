@@ -75,4 +75,39 @@ void DeleteCaughtException(void* object) {
     reinterpret_cast<DeleteFn>(vtable[0])(object, nullptr, 1);
 }
 
+bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {
+    const EXCEPTION_RECORD* const record = info->ExceptionRecord;
+    out->record = *record;
+    out->saved = false;
+    if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= 3 &&
+        record->ExceptionInformation[0] == kCxxMagic && record->ExceptionInformation[2] != 0) {
+        const auto* info2 = reinterpret_cast<const ThrowInfo*>(record->ExceptionInformation[2]);
+        const CatchableTypeArray* types = info2->catchable;
+        if (types == nullptr || types->count < 1) {
+            return false;
+        }
+        const std::int32_t size = types->types[0]->size;
+        if (size < 0 || static_cast<std::size_t>(size) > kRethrowObjectBytes) {
+            return false;
+        }
+        std::memcpy(out->object, reinterpret_cast<const void*>(record->ExceptionInformation[1]),
+                    static_cast<std::size_t>(size));
+        out->record.ExceptionInformation[1] = reinterpret_cast<ULONG_PTR>(out->object);
+    }
+    out->saved = true;
+    return true;
+}
+
+void Rethrow(SavedException* saved) {
+    const EXCEPTION_RECORD& r = saved->record;
+    RaiseException(r.ExceptionCode, r.ExceptionFlags & EXCEPTION_NONCONTINUABLE, r.NumberParameters,
+                   r.NumberParameters != 0 ? r.ExceptionInformation : nullptr);
+    // A continuable exception whose handler continued: nothing to go back
+    // to (the original's rethrow never returns either).
+    for (;;) {
+        RaiseException(r.ExceptionCode, EXCEPTION_NONCONTINUABLE, r.NumberParameters,
+                       r.NumberParameters != 0 ? r.ExceptionInformation : nullptr);
+    }
+}
+
 }  // namespace s3re::msvc6
