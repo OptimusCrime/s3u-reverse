@@ -104,6 +104,7 @@ add_library(s3re SHARED
     thirdparty/paintlib_make_bmp.cpp
     thirdparty/png_rtran.cpp
     thirdparty/png_gamma.cpp
+    thirdparty/png_background.cpp
     thirdparty/png_rutil_rows.cpp
     thirdparty/png_set.cpp
     thirdparty/zlib_checksums.cpp

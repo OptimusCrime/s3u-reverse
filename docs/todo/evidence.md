@@ -216,9 +216,11 @@ cast within ~8 tiles of the map edge (kept).
   through inline asm in the original's x87 order, so an emulator spec
   should cover the GAMMA / BACKGROUND / BACKGROUND_EXPAND / SHIFT / 16-to-8
   combinations, gamma 0 / NaN (the fcomp-unordered branch) and every
-  background_gamma_type. Still identified: png_do_background 0x5a7900
-  (1,305 instructions, no time left; plain integer code with the gamma
-  tables, no pow, so it is straightforward), and the three setjmp / catch
+  background_gamma_type. png_do_background 0x5a7900 followed
+  (thirdparty/png_background.cpp, unverified, no tests yet; its spec needs
+  every colour type / depth with and without the gamma tables, null
+  trans_values for alpha types, and 16-bit background words above 255 in
+  the 8-bit composites). Still identified: the three setjmp / catch
   functions, left on purpose: png_create_read_struct 0x5a5030 and
   CPNGDecoder::DoDecode 0x5a4680 call _setjmp3 0x621d18 on png->jmpbuf in
   their own frame and are returned to a second time by png_error's
