@@ -34,6 +34,10 @@
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
@@ -200,5 +204,125 @@ std::uint32_t __fastcall MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std:
 using MenuDrawerSetCursorFn = decltype(&MenuDrawer_SetCursor);
 S3RE_HOOK_UNVERIFIED(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
                      MenuDrawer_SetCursor);
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer, its mouse
+// surface (its IDirectDrawSurface a scene FakeCom: Unlock recorded, its
+// result from the run's Rng) and the cursor animation list in the scene;
+// the mouse-surface members, AnimationPointer (gives the list), Lock (sets
+// lpSurface), Negate, DrawSprite and CheckResult (DDERR_SURFACELOST one
+// time in three) recording stubs; PostMessageA a recording stub in the
+// import table. Cursors -1..12 and a few large ones; no mouse surface one
+// case in three. Compared: the scene, the calls, EAX.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestMouse = 0x400;
+constexpr std::size_t kTestSurface = 0x480;  // the FakeCom IDirectDrawSurface
+constexpr std::size_t kTestList = 0x2000;
+constexpr std::uint32_t kTestPostMessage = 0x0c0de802u;  // the import stub's id
+
+void PatchImportSlot(std::uintptr_t slot, const void* stub) {
+    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
+    test::PatchBytes(slot, &value, 4);
+}
+
+void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kAnimationPointer, 2>()
+        .This<kHideMouse, 0>()
+        .This<kShowMouse, 0>()
+        .This<kSetHotspot, 2>()
+        .This<kClearMouseSurface, 0>()
+        .This<kSurfaceLock, 3>()
+        .This<kNegate, 1>()
+        .This<kDrawSprite, 5>()
+        .This<kCheckResult, 2>();
+    PatchImportSlot(g_importPostMessageA.address(),
+                    reinterpret_cast<const void*>(&dt::StdStub<kTestPostMessage, 0, 1, 2, 3>));
+    scene::ComSlot(0x80, 1);
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kAnimationPointer), 1u},
+                            {static_cast<std::uint32_t>(kSurfaceLock), 2u},
+                            {static_cast<std::uint32_t>(kNegate), 1u},
+                            {static_cast<std::uint32_t>(kDrawSprite), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        if (id == kAnimationPointer) {
+            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = scene::SceneAt(kTestList);
+            *eax = args[0];
+        } else if (id == kSurfaceLock) {
+            reinterpret_cast<SurfaceDesc*>(static_cast<std::uintptr_t>(args[1]))->surface =
+                AsPointer(scene::SceneAt(0x3000));
+            *eax = 0;
+        } else if (id == kNegate) {
+            *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = 0x00fe00fdu;
+            *eax = args[0];
+        } else if (id == kCheckResult) {
+            *eax = rng.Chance(1, 3) ? kSurfaceLost : rng.Next32();
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        auto* drawer = reinterpret_cast<CDrawer*>(scene::ScenePtr(kTestThis));
+        drawer->mouse_surface = fill.Chance(1, 3) ? 0 : scene::SceneAt(kTestMouse);
+        drawer->cursor = fill.Chance(1, 3) ? kNoCursor : static_cast<std::int32_t>(fill.Below(10));
+        scene::Put32(kTestMouse + 8, scene::SceneAt(kTestSurface));
+        scene::Put32(kTestSurface, scene::Address(scene::ComVtable()));
+        const std::uint8_t count = static_cast<std::uint8_t>(1 + fill.Below(12));
+        s[kTestList + 7] = count;
+        for (std::uint32_t f = 0; f < count; ++f) {
+            scene::Put32(kTestList + 8 + 4 * f, 0x100 + 0x10 * f);
+        }
+        std::memcpy(initial, s, sizeof(initial));
+        std::int32_t cursor = static_cast<std::int32_t>(fill.Below(14)) - 1;
+        if (fill.Chance(1, 10)) {
+            cursor = static_cast<std::int32_t>(fill.Next32());
+        }
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const scene::Result a = dt::RunCase(initial, options, -1, [&] {
+            return Original_MenuDrawer_SetCursor(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
+        });
+        const scene::Result b = dt::RunCase(initial, options, -1, [&] {
+            return ours(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
+        });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_SetCursor", i)) {
+            dt::ReportLogDifference(ctx, a, b);
+            break;
+        }
+    }
+    test::UnpatchBytes(g_importPostMessageA.address());
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the cursor is remembered one too high.
+std::uint32_t __fastcall WrongSetCursor(CDrawer* self, void* edx, std::int32_t cursor) {
+    const std::uint32_t result = MenuDrawer_SetCursor(self, edx, cursor);
+    self->cursor = cursor + 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(MenuDrawerSetCursor_MatchOriginal) {
+    Compare(ctx, &MenuDrawer_SetCursor, 2000);
+}
+
+S3RE_TEST(MenuDrawerSetCursor_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongSetCursor, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
