@@ -14,11 +14,15 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Dialog constructors: CMapSelectDialog 0x47fea0, CGameSetupDialog
   0x484410.
 - Dialog members: CCampaignDialog::OnStartMission 0x479a30,
-  CLoadGameDialog::FillSaveGameList 0x47b1d0,
-  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480,
-  CGameSetupDialog::Validate 0x48abd0, CGameLaunchDialog::CanStartGame
-  0x4912d0 (EH, three inlined message strings, a local CPlayer 0x49e8f0
-  and a 0x4376b0 object).
+  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480.
+- Reimplemented in b3-part7, no tests yet (b3; S3RE_HOOK_UNVERIFIED):
+  CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
+  scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
+  CMapFile calls stubbed), CGameSetupDialog::Validate 0x48abd0
+  (ui/game_setup_validate.cpp; EAX above AL not reproduced, the caller
+  tests AL), CGameLaunchDialog::CanStartGame 0x4912d0
+  (ui/game_launch_can_start.cpp). Write their tests and specs, run them,
+  then switch to S3RE_HOOK / verified.
 - Reimplemented in b3-part2, tests and emulator specs written but not run
   yet (S3RE_HOOK_UNVERIFIED): CMapSelectDialog::Draw 0x484260 and
   CBriefingDialog::Draw 0x47a0c0 (ui/map_preview_draw.cpp, MapPreviewDraw_*),

@@ -95,6 +95,7 @@ inline constexpr GameText kDroppedEco{0x6a641c};              // "LOAD: Dropped 
 inline constexpr GameText kSaveFolder{0x6a66bc};              // "Save"
 inline constexpr GameText kSaveMultiFolder{0x69e6dc};         // "Save\Multi"
 inline constexpr GameText kSaveFolderPrefix{0x69ec30};        // "Save\"
+inline constexpr GameText kSaveGamePattern{0x69ec44};         // "Save\*.sav" (CLoadGameDialog::FillSaveGameList)
 inline constexpr GameText kGameDataSaveFile{0x6a6698};        // "E:\Siedler3\Volker\GameDataSave.cpp"
 inline constexpr GameText kSaveLabelDesc{0x6a6690};           // "desc" (chunk 0)
 inline constexpr GameText kSaveLabelGeneral{0x6a6688};        // "general" (1)
@@ -1510,6 +1511,9 @@ inline constexpr GameText kLogonResult{0x6999a0};                // "LogonResult
 inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\netdialogs.cpp"
 // r20-part4: Menus::CDrawThread::PromptForCD 0x497040's assert and debug log.
 inline constexpr GameText kNetdialogsInvalidSwitch{0x69f6fc};  // "Invalid switch"
+// b3-part7: CGameSetupDialog::Validate 0x48abd0 (the computer-count assert, the random map).
+inline constexpr GameText kWrongComputerCount{0x69f2f4};  // "Falsche Computerzahl"
+inline constexpr GameText kRandomMapPath{0x69f2ec};       // "\Random"
 inline constexpr GameText kCdCheck1{0x69f6ec};                // "CHECK.1: %i %i"
 inline constexpr GameText kCdCheck2{0x69f6dc};                // "CHECK.2: %i %i"
 inline constexpr GameText kCdCheck3{0x69f6c8};                // "CHECK.3: %i %i %i"

@@ -363,7 +363,10 @@ add_library(s3re SHARED
     game/ui/menu_dialog_destructors_large.cpp
     game/ui/load_game_dialog_members.cpp
     game/ui/load_game_campaign_list.cpp
+    game/ui/load_game_save_list.cpp
     game/ui/game_launch_start_game.cpp
+    game/ui/game_launch_can_start.cpp
+    game/ui/game_setup_validate.cpp
     game/ui/map_preview_draw.cpp
     game/ui/list_view_functor.cpp
     game/ui/menu_draw_thread_lifetime.cpp
