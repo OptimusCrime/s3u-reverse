@@ -2006,4 +2006,8 @@ inline constexpr GameText kDlgErrorLog{0x69f4d4};          // "DLG: Error %i %i"
 inline constexpr GameText kRandomMapLabelFormat{0x69f4c8};  // "%s %s_%i_%s"
 inline constexpr GameText kInvalidResourceType{0x69f4b0};   // "Invalid resourcetype"
 inline constexpr GameText kMinutesClose{0x69f4a8};          // " min)"
+// c3: CGameSetupDialog::CGameSetupDialog 0x484410 (the map caption, the game name's suffix).
+inline constexpr GameText kKarte{0x69f264};             // "Karte" (the map caption of the game setup dialog)
+inline constexpr GameText kGameNameSuffixS{0x69f25c};   // "' game" (after a name ending in 's')
+inline constexpr GameText kGameNameSuffix{0x69f254};    // "'s game"
 }  // namespace s3re::game::texts

@@ -674,6 +674,10 @@ inline constexpr std::uint32_t kCConsoleThread = 0x6553fc;         // CConsoleTh
 inline constexpr std::uint32_t kCConsoleThread_thread = 0x6553d4;  // its Win32::CThread base (virtual)
 inline constexpr std::uint32_t kCConsoleThread_handle = 0x6553c8;  // the CThread base's second vtable
 inline constexpr std::uint32_t kCConsoleThread_queue = 0x6553b8;   // its Win32::CMessageQueue base (virtual)
+// c3: CGameSetupDialog::CGameSetupDialog 0x484410
+inline constexpr std::uint32_t kGameSetupSelectFunctor = 0x658100;    // CFunctor2<..., CGameSetupDialog> (slot 0 0x4281a0)
+inline constexpr std::uint32_t kGameSetupDefaultFunctor = 0x6580f8;   // CFunctor1<..., CGameSetupDialog> (slot 0 0x44cd00)
+inline constexpr std::uint32_t kGameSetupListViewFunctor = 0x6580f0;  // CListViewFunctor<CGameSetupDialog> (slot 0 0x499120)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -793,6 +797,8 @@ inline constexpr std::uint32_t kCLobbyDialog = 0x6570a4;        // Menus::priv::
 inline constexpr std::uint32_t kCLobbyDialog_group = 0x65709c;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCConsoleThread = 0x655428;           // CConsoleThread (+4)
 inline constexpr std::uint32_t kCConsoleThread_messaged = 0x65541c;  // its CMessagedThread part (+0xc)
+inline constexpr std::uint32_t kCGameSetupDialog = 0x65810c;        // Menus::priv::CGameSetupDialog (+4; c3)
+inline constexpr std::uint32_t kCGameSetupDialog_group = 0x658104;  // its group part (+0x3c)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
