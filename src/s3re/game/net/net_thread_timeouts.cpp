@@ -32,10 +32,13 @@
 //   copies) can't run: the index is below the local's length, which
 //   nothing in the loop changes. Ours reads the element directly.
 //
-// Known difference (as in menu_net_thread_lists.cpp): when a callee throws,
-// the original's EH frame destroys the local vectors; ours leaks them (only
-// out of memory in the vector code).
+// Unwinding (EH map 0x676040, handler 0x63b068; only out of memory in the
+// vector code): the local (state 0, ~WCValSortedVector<int> 0x4143b0), the
+// second local while it is assigned (1, the same), the local's base part
+// while it is destroyed inline (2, 0x423a10); ours: framework::UndoOnUnwind
+// per state (c5).
 
+#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -61,6 +64,8 @@ constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::Sor
 constexpr std::uintptr_t kIntVectorResize = 0x00437fe0;     // watcom::PtrVector::resize_437fe0
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign
 constexpr std::uintptr_t kIntVectorDestroy = 0x004145f0;    // ~WCBareVectorBase<int>
+constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
+constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
 constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // watcom::PtrVector::IndexCheck (the index)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;      // NetPendingPacket::IsAcknowledged(player) (AL)
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;            // GetMemberDword2C: the packet's send time
@@ -159,57 +164,70 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
     Call2(kIntVectorConstruct, Word(&players), kLocalCapacity, kLocalGrow);
     players.vtable = kSortedIntVectorVtable;
-    if (thread->status_zero != 0 && thread->ttp_refused == 0) {
-        const std::uint32_t now = thread->now;
-        VectorBase ids;
-        const std::uint32_t from = Call1(kSortedPlayerIds, g_gameSettings.address(), Word(&ids));
-        if (Word(&players) != from) {
-            Call1(kIntVectorResize, Word(&players), 0);
-            Call1(kIntVectorAssign, Word(&players), from);
-        }
-        ids.vtable = kSortedIntBaseVtable;
-        Call0(kIntVectorDestroy, Word(&ids));
-        for (std::uint32_t i = 0; i < players.length; ++i) {
-            if (thread->player_active[*At(&players, i)] == 0 || *At(&players, i) == thread->local_index) {
-                continue;
-            }
-            const bool late = now - thread->player_times[*At(&players, i)] > thread->timeout;
-            std::uint32_t oldest = now;
-            // 0x46dfc4: the oldest packet this player hasn't acknowledged.
-            for (std::uint32_t k = 0; k < thread->pending.length; ++k) {
-                const std::uint32_t* const player = At(&players, i);
-                const std::uint32_t packet = *At(&thread->pending, k);
-                if ((Call1(kIsAcknowledged, packet, *player) & 0xff) != 0) {
-                    continue;
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            if (thread->status_zero != 0 && thread->ttp_refused == 0) {
+                const std::uint32_t now = thread->now;
+                VectorBase ids;
+                const std::uint32_t from = Call1(kSortedPlayerIds, g_gameSettings.address(), Word(&ids));
+                framework::UndoOnUnwind(  // state 1
+                    [&] {
+                        if (Word(&players) != from) {
+                            Call1(kIntVectorResize, Word(&players), 0);
+                            Call1(kIntVectorAssign, Word(&players), from);
+                        }
+                    },
+                    [&] { Call0(kIntSortedDestroy, Word(&ids)); });
+                ids.vtable = kSortedIntBaseVtable;
+                Call0(kIntVectorDestroy, Word(&ids));
+                for (std::uint32_t i = 0; i < players.length; ++i) {
+                    if (thread->player_active[*At(&players, i)] == 0 || *At(&players, i) == thread->local_index) {
+                        continue;
+                    }
+                    const bool late = now - thread->player_times[*At(&players, i)] > thread->timeout;
+                    std::uint32_t oldest = now;
+                    // 0x46dfc4: the oldest packet this player hasn't acknowledged.
+                    for (std::uint32_t k = 0; k < thread->pending.length; ++k) {
+                        const std::uint32_t* const player = At(&players, i);
+                        const std::uint32_t packet = *At(&thread->pending, k);
+                        if ((Call1(kIsAcknowledged, packet, *player) & 0xff) != 0) {
+                            continue;
+                        }
+                        if (static_cast<std::int32_t>(Call0(kSendTime, *At(&thread->pending, k))) <
+                            static_cast<std::int32_t>(oldest)) {
+                            oldest = Call0(kSendTime, *At(&thread->pending, k));
+                        }
+                    }
+                    if (now - oldest <= thread->timeout + kPendingGraceMs && !late) {
+                        continue;
+                    }
+                    // 0x46e064: report it, at most once per timeout.
+                    if (thread->reported[*At(&players, i)] != 0 &&
+                        now - thread->reported[*At(&players, i)] <= thread->timeout) {
+                        continue;
+                    }
+                    const std::uint32_t* const list = Words(players.data);  // i < length: the inlined checks pass
+                    message[1] = static_cast<std::uint8_t>(list[i]);
+                    const std::uint32_t elapsed = now - thread->player_times[list[i]];
+                    std::memcpy(message + 4, &elapsed, 4);
+                    Call3(kQueuePush, thread->from_net_queue, Word(message), kMessageDwords, 0);
+                    thread->reported[list[i]] = now;
                 }
-                if (static_cast<std::int32_t>(Call0(kSendTime, *At(&thread->pending, k))) <
-                    static_cast<std::int32_t>(oldest)) {
-                    oldest = Call0(kSendTime, *At(&thread->pending, k));
-                }
             }
-            if (now - oldest <= thread->timeout + kPendingGraceMs && !late) {
-                continue;
-            }
-            // 0x46e064: report it, at most once per timeout.
-            if (thread->reported[*At(&players, i)] != 0 &&
-                now - thread->reported[*At(&players, i)] <= thread->timeout) {
-                continue;
-            }
-            const std::uint32_t* const list = Words(players.data);  // i < length: the inlined checks pass
-            message[1] = static_cast<std::uint8_t>(list[i]);
-            const std::uint32_t elapsed = now - thread->player_times[list[i]];
-            std::memcpy(message + 4, &elapsed, 4);
-            Call3(kQueuePush, thread->from_net_queue, Word(message), kMessageDwords, 0);
-            thread->reported[list[i]] = now;
-        }
-    }
+        },
+        [&] { Call0(kIntSortedDestroy, Word(&players)); });
     // 0x46e24a: the local destroyed.
-    players.vtable = kIntBareVtable;
-    if (players.data != 0) {
-        Call0(kEmptyErrorHook, Word(&players));
-        return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
-    }
-    return 0;
+    std::uint32_t eax = 0;
+    framework::UndoOnUnwind(  // state 2
+        [&] {
+            players.vtable = kIntBareVtable;
+            if (players.data != 0) {
+                Call0(kEmptyErrorHook, Word(&players));
+                eax = msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
+            }
+        },
+        [&] { Call0(kVectorBaseDestroy, Word(&players)); });
+    return eax;
 }
 
 // ---------------------------------------------------------------------------

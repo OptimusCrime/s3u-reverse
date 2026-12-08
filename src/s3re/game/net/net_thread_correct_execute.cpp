@@ -30,11 +30,14 @@
 //   own argument slot). +0x17c resized to 0 and its length 0. The steps
 //   destroyed (vtable 0x65765c, 0x473000). EAX: that destructor's.
 //
-// Known difference (as in menu_net_thread_lists.cpp): when a callee throws,
-// the original's EH frame destroys the local iterator copy and vectors;
-// ours leaks them (only out of memory).
+// Unwinding (EH map 0x675fd8, handler 0x63b018; only out of memory): the
+// iterator (state 0, ~WCIterExcept 0x499620), the steps (1,
+// ~WCValSortedVector<unsigned long> 0x472440) and an entry's copied
+// execute-type vector (2, ~WCPtrSortedVector<CExecuteType> 0x4721c0); ours:
+// framework::UndoOnUnwind per state (c5).
 
 #include "game/debug_log.h"
+#include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -68,6 +71,9 @@ constexpr std::uintptr_t kIndexCheck = 0x00428ee0;       // watcom::PtrVector::I
 constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
 constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
 constexpr std::uintptr_t kStepsDestroy = 0x00473000;     // ~WCBareVectorBase<unsigned long>
+constexpr std::uintptr_t kStepsSortedDestroy = 0x00472440;  // ~WCValSortedVector<unsigned long> (unwinding)
+constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (unwinding)
+constexpr std::uintptr_t kIterDestroy = 0x00499620;         // ~WCIterExcept (unwinding)
 constexpr std::uintptr_t kEmptyErrorHook = 0x0059f200;   // the library's (empty) error hook
 
 constexpr std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;
@@ -172,14 +178,18 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 void DeleteExecuteTypes(DictIterator* iterator) {
     VectorBase types;
     auto* const copy = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(Call1(kIterValue, Word(iterator), Word(&types))));
-    for (std::uint32_t i = 0; i < copy->length; ++i) {
-        const std::uint32_t type = Words(copy->data)[i];
-        if (type != 0) {
-            Call1(kExecuteTypeDelete, type, 1);
-        }
-    }
-    Call1(kPtrVectorResize, Word(copy), 0);
-    copy->length = 0;
+    framework::UndoOnUnwind(  // state 2
+        [&] {
+            for (std::uint32_t i = 0; i < copy->length; ++i) {
+                const std::uint32_t type = Words(copy->data)[i];
+                if (type != 0) {
+                    Call1(kExecuteTypeDelete, type, 1);
+                }
+            }
+            Call1(kPtrVectorResize, Word(copy), 0);
+            copy->length = 0;
+        },
+        [&] { Call0(kTypesSortedDestroy, Word(&types)); });
     types.vtable = kTypesDestroyVtable;
     Call0(kTypesDestroy, Word(&types));
 }
@@ -202,57 +212,67 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(std::uint32_t self, void*, 
     DictIterator iterator;
     Call1(kIterConstruct, Word(&iterator), Word(thread->execute_types));
     iterator.vtable = kIterVtable;
-    VectorBase steps;
-    Call2(kStepsConstruct, Word(&steps), kStepsCapacity, kStepsGrow);
-    steps.vtable = kStepsVtable;
-    if (thread->debug_log != 0) {
-        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
-    }
-    thread->last_step = message->step;
-    thread->ttp_refused = 0;
-    GameDebugLog(texts::kNetTtpDeactivated);
-    executeTo.step = message->step;
-    Call1(kOnNetExecuteTo, self, Word(&executeTo));
-    Call1(kPtrVectorResize, Word(&thread->announced), 0);
-    thread->announced.length = 0;
-    Call1(kPtrVectorResize, Word(&thread->acknowledges), 0);
-    thread->acknowledges.length = 0;
-    // 0x46d903: the entries after the step.
-    while (Call0(kIterIncrement, Word(&iterator)) != 0) {
-        if (CurrentKey(&iterator) <= message->step) {
-            continue;
-        }
-        DeleteExecuteTypes(&iterator);
-        std::uint32_t key = CurrentKey(&iterator);
-        std::uint32_t index = 0;
-        if (steps.length != 0) {
-            const std::uint32_t find = Words(steps.vtable)[kFindSlot];
-            Call3(find, Word(&steps), Word(&key), kFindInsert, Word(&index));
-        }
-        Call2(kInsertAt, Word(&steps), index, Word(&key));
-    }
-    // 0x46d9f8: their dictionary entries removed.
-    for (std::uint32_t i = 0; i < steps.length; ++i) {
-        thread->execute_key = At(&steps, i);
-        Call1(kDictRemove, Word(thread->execute_types), Word(&thread->execute_key));
-    }
-    GameDebugLog(texts::kNetRequestsRetransmitted, thread->queued.length);
-    // 0x46da44: the queued requests handled here or sent again.
-    if (thread->status_zero != 0) {
-        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
-            const std::uint32_t request = At(&thread->queued, i);
-            Call2(kOnNetRequest, self, Words(request)[1], thread->local_index);
-        }
-    } else {
-        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
-            std::uint32_t request = At(&thread->queued, i);
-            Call2(kInsertAt, Word(&thread->outgoing), thread->outgoing.length, Word(&request));
-        }
-    }
-    Call1(kPtrVectorResize, Word(&thread->queued), 0);
-    thread->queued.length = 0;
-    steps.vtable = kStepsDestroyVtable;
-    return Call0(kStepsDestroy, Word(&steps));
+    std::uint32_t eax = 0;
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            VectorBase steps;
+            Call2(kStepsConstruct, Word(&steps), kStepsCapacity, kStepsGrow);
+            steps.vtable = kStepsVtable;
+            framework::UndoOnUnwind(  // state 1
+                [&] {
+                    if (thread->debug_log != 0) {
+                        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
+                    }
+                    thread->last_step = message->step;
+                    thread->ttp_refused = 0;
+                    GameDebugLog(texts::kNetTtpDeactivated);
+                    executeTo.step = message->step;
+                    Call1(kOnNetExecuteTo, self, Word(&executeTo));
+                    Call1(kPtrVectorResize, Word(&thread->announced), 0);
+                    thread->announced.length = 0;
+                    Call1(kPtrVectorResize, Word(&thread->acknowledges), 0);
+                    thread->acknowledges.length = 0;
+                    // 0x46d903: the entries after the step.
+                    while (Call0(kIterIncrement, Word(&iterator)) != 0) {
+                        if (CurrentKey(&iterator) <= message->step) {
+                            continue;
+                        }
+                        DeleteExecuteTypes(&iterator);
+                        std::uint32_t key = CurrentKey(&iterator);
+                        std::uint32_t index = 0;
+                        if (steps.length != 0) {
+                            const std::uint32_t find = Words(steps.vtable)[kFindSlot];
+                            Call3(find, Word(&steps), Word(&key), kFindInsert, Word(&index));
+                        }
+                        Call2(kInsertAt, Word(&steps), index, Word(&key));
+                    }
+                    // 0x46d9f8: their dictionary entries removed.
+                    for (std::uint32_t i = 0; i < steps.length; ++i) {
+                        thread->execute_key = At(&steps, i);
+                        Call1(kDictRemove, Word(thread->execute_types), Word(&thread->execute_key));
+                    }
+                    GameDebugLog(texts::kNetRequestsRetransmitted, thread->queued.length);
+                    // 0x46da44: the queued requests handled here or sent again.
+                    if (thread->status_zero != 0) {
+                        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
+                            const std::uint32_t request = At(&thread->queued, i);
+                            Call2(kOnNetRequest, self, Words(request)[1], thread->local_index);
+                        }
+                    } else {
+                        for (std::uint32_t i = 0; i < thread->queued.length; ++i) {
+                            std::uint32_t request = At(&thread->queued, i);
+                            Call2(kInsertAt, Word(&thread->outgoing), thread->outgoing.length, Word(&request));
+                        }
+                    }
+                    Call1(kPtrVectorResize, Word(&thread->queued), 0);
+                    thread->queued.length = 0;
+                },
+                [&] { Call0(kStepsSortedDestroy, Word(&steps)); });
+            steps.vtable = kStepsDestroyVtable;
+            eax = Call0(kStepsDestroy, Word(&steps));
+        },
+        [&] { Call0(kIterDestroy, Word(&iterator)); });
+    return eax;
 }
 
 // ---------------------------------------------------------------------------
