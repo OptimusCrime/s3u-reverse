@@ -565,6 +565,10 @@ inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a
 inline constexpr GameGlobal<const std::uint32_t[72]> g_missionBriefingTexts{0x6577f4};
 inline constexpr GameGlobal<const std::uint32_t[71]> g_missionSecondTexts{0x657914};
 inline constexpr GameGlobal<const char* const[72]> g_missionBriefingAudio{0x69d8c8};
+// b3-part8: CCampaignDialog::OnStartMission (0x479a30): per campaign mission
+// (0..71) its map file ("S3\Mis_M\R\r1.map" ... "S3Qota\Mis_M\G\g12.map"),
+// appended to GameConfig::PathString of the mission's CD.
+inline constexpr GameGlobal<const char* const[72]> g_missionMapNames{0x69d7a8};
 // r20-part4: the campaign videos of CDrawThread::OnGameEnded 0x496190: after
 // every second mission of the first group (mission m + 1 even: entry m / 2
 // - 1; "02_03_01.dat" ...), and of the Amazons campaign (entries 1..6 after

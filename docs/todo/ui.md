@@ -13,8 +13,6 @@ dialogs done in rounds 18..21. Dialog fields past the kit buffer: a static
 block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Dialog constructors: CMapSelectDialog 0x47fea0, CGameSetupDialog
   0x484410.
-- Dialog members: CCampaignDialog::OnStartMission 0x479a30,
-  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480.
 - Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
   run yet for CanStartGame (GameLaunchCanStart_* and the spec
   CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
@@ -47,6 +45,16 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
   scene tests and drawer_surfaces.cpp's SetMouseCursor tests are the
   models) and emulator specs, run them, then switch to S3RE_HOOK / verified.
+- Reimplemented in b3-part8, in-process tests written but not run yet
+  (S3RE_HOOK_UNVERIFIED; no emulator specs):
+  CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;
+  the tutorial button's twin, main_menu_tutorial.cpp's scene test is the
+  model), CConnectionDialog::OnProviderSelected 0x47db90
+  (ui/connection_provider_selected.cpp) and OnJoinGame 0x47f480
+  (ui/connection_join_game.cpp). Run `--test
+  "CampaignStartMission|ConnectionProviderSelected|ConnectionJoinGame"`,
+  fix, then S3RE_HOOK / verified. The constructors above were not
+  started (CMapSelectDialog: 86 unwind states).
 - Run the b3-part1 evidence (written, not run): `s3re_launcher --test
   MenuThreadScreens` and `run.py MenuDrawThread_OnResultMessage
   MenuDrawThread_SetActualScreen MenuDrawThread_OnGameLaunchResult
