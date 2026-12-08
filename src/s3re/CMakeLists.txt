@@ -366,6 +366,7 @@ add_library(s3re SHARED
     game/ui/menu_draw_thread_lifetime.cpp
     game/ui/menu_dialog_members.cpp
     game/ui/menu_thread_members.cpp
+    game/ui/menu_thread_screens.cpp
     game/ui/game_settings_new_game.cpp
     game/ui/game_settings_local_player.cpp
     game/ui/game_settings_vectors.cpp

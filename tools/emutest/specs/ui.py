@@ -5463,6 +5463,78 @@ SPECS += [
 ]
 
 
+# -- b3-part1: the menu thread's screen switching (menu_thread_screens.cpp;
+# written in round b3, not run yet). The thread world of mt_world; the
+# result handlers (thread slots 14..29) take the message by value (5
+# dwords); PromptForCD's answer is a string at world 0x3a80 (length 0 or
+# not), the briefing chunks 11 / 12 at 0x3b00 / 0x3b80 (text at +8).
+MTS_VIRTUALS = {**MT_VIRTUALS, **{off: 5 for off in range(0x38, 0x78, 4)}}
+
+
+def mts_world(rng, pool, args):
+    out = mt_world(rng, pool, args)
+    out += [(0x104, rng.choice([0, 1, 2, 3, 4, 7, 9, 10, 14, 15, 16, 17, 18, 19, 21, 22, 23,
+                                rng.getrandbits(32)]), 4),
+            (0x134, rng.choice([0, 0, 0, rng.randrange(1, 256)]), 1),
+            (0x13c, rng.choice([0, 0, 0, rng.getrandbits(32)]), 4),
+            (0x3a84, 0, 4), (0x3a88, rng.choice([0, rng.randrange(1, 20)]), 4)]
+    out += [(0x3b08 + i, b, 1) for i, b in enumerate(b"Briefing\0")]
+    out += [(0x3b88 + i, b, 1) for i, b in enumerate(b"Extra\0")]
+    return out
+
+
+def mts_chunk(h):
+    """GetChunk: none, or one of the two texts (by the probe's hash)."""
+    return (0, WORLD_BASE + 0x3b00, WORLD_BASE + 0x3b80)[h % 3]
+
+
+def mts_string_args(machine, ecx, args):
+    """CBriefingDialog's two strings (locals) by pointer/length/capacity and
+    text: the allocator byte is a stack leftover in the original."""
+    def shown(a):
+        if not MT_STACK[0] <= a < MT_STACK[1]:
+            return a
+        data = machine.guest_read(a, 16)
+        ptr = int.from_bytes(data[4:8], "little")
+        length = int.from_bytes(data[8:12], "little")
+        text = machine.guest_read(ptr, length) if ptr and length < 64 else b""
+        return ("stack", data[8:], text)
+    return tuple(shown(a) for a in args)
+
+
+MTS_CALLEES = {
+    **MT_CALLEES,
+    0x00478b90: net_probe(4, "thiscall", mt_dialog_object), 0x0047a320: net_probe(3, "thiscall", mt_dialog_object),
+    0x004923d0: net_probe(2, "thiscall", mt_dialog_object), 0x00476d60: net_probe(4, "thiscall", mt_dialog_object),
+    0x00479de0: (*net_probe(5, "thiscall", mt_dialog_object), None, mts_string_args),
+    0x00413bf0: net_probe(2), 0x00497040: net_probe(2, "thiscall", lambda h: WORLD_BASE + 0x3a80),
+    0x00412340: net_probe(0, "thiscall", lambda h: WORLD_BASE + 0x3c80),
+    0x004a60f0: net_probe(2, "thiscall", mts_chunk), 0x004a6310: net_probe(2),
+}
+
+
+def mts_spec(name, address, args, **kwargs):
+    kwargs.setdefault("callees", {a: c for a, c in MTS_CALLEES.items() if a != address})
+    kwargs.setdefault("presets", mts_world)
+    kwargs.setdefault("virtuals", MTS_VIRTUALS)
+    return mt_spec(name, address, args, **kwargs)
+
+
+def mts_launch_code(rng, pool):
+    return rng.choice([1, 1, 10, 10, 10, 13, 0, 2, rng.getrandbits(32)])
+
+
+SPECS += [
+    mts_spec("MenuDrawThread_OnResultMessage", 0x00494260, [anything] * 5, this=MT_ELEMENT),
+    mts_spec("MenuDrawThread_OnGameLaunchResult", 0x004955b0,
+             [anything, anything, anything, mts_launch_code, anything], eax_mask=0xFF, new_fails=0.2),
+    # Only states with a default screen (another state asserts), and
+    # operator new succeeds (no screen: ThrowOutOfMemory).
+    mts_spec("MenuDrawThread_SetActualScreen", 0x00494550,
+             [one_of(0, 16, 16, 18, 19, 22), one_of(0, 0, WORLD_BASE + MT_DIALOG)]),
+]
+
+
 # -- wip/netdialogs-r15: small members of the menu dialogs
 # (menu_dialog_members.cpp). The credits dialog's slot-10 `this` at world
 # 0x400 (its vbptr at 0x25c -> the element at 0x65c), the launch dialog at
