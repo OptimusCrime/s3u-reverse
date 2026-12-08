@@ -612,6 +612,8 @@ inline constexpr GameText kSaveMultiPath{0x699508};    // "Save\Multi\\" (CMapSe
 inline constexpr GameText kMapFolder{0x6994d0};        // "Map\\"
 inline constexpr GameText kBackslash{0x6994d8};        // "\\"
 inline constexpr GameText kMapLogFormat{0x69ef88};     // "MAP: %s %u"
+inline constexpr GameText kMapFilePattern{0x69ef80};   // "\*.map" (CMapSelectDialog::FillMapList 0x4821a0)
+inline constexpr GameText kSaveFilePattern{0x69ef78};  // "\*.mps" (CMapSelectDialog::FillMapList 0x4821a0)
 inline constexpr GameText kCloseParenthesisAt{0x7a4848};  // ") at "
 inline constexpr GameText kMultimediaError{0x7a4804};   // "Multimedia Error #"
 inline constexpr GameText kSpaceAt{0x79ec70};           // " at "
