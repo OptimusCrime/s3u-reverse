@@ -1576,7 +1576,8 @@ inline constexpr GameText kNetStatMultipleAcknowledges{0x69c834};  // "NET: iMul
 inline constexpr GameText kNetStatLogicPaused{0x69c80c};  // "NET: iLogicPaused: %u"
 inline constexpr GameText kNetStatLogicCurrentSteps{0x69c7e4};  // "NET: iLogicCurrentStepsReceived: %u"
 inline constexpr GameText kColon{0x69748c};               // ":" (the lobby's address text, lobby_address_text.cpp)
-inline constexpr GameText kDownloadProgressFormat{0x699b58};  // "%s %i %s %i %s" (CDownloadDialog's poll)
+inline constexpr GameText kDownloadProgressFormat{0x699b58};  // "%s %i %s %i %s" (CDownloadDialog's poll, CLobbyDialog::OnIdle)
+inline constexpr GameText kLobbyErrorFormat{0x69a3f0};  // "Lobbyfehler #%i" (CLobbyDialog::OnIdle)
 inline constexpr GameText kOptionDebug{0x696464};  // "-debug" (ParseCommandLine)
 inline constexpr GameText kOptionNetMon{0x69645c};  // "-netmon" (ParseCommandLine)
 inline constexpr GameText kOptionRecord{0x696454};  // "-record" (ParseCommandLine)

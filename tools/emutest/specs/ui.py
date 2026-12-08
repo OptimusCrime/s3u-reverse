@@ -8909,3 +8909,162 @@ SPECS += [
     Spec("CLoadGameDialog_FillCampaignList", 0x0047ad90, "thiscall", [], presets=p3c_world,
          globals=null_string_count, callees=P3C_CALLEES, exempt_blocks=(0x0047affd, 0x0047b0bb)),
 ]
+
+# -- b3-part5: CLobbyDialog::OnIdle (lobby_dialog_on_idle.cpp). Written, not
+# run yet (b3). The dialog at world 0: vbptr +4 -> vbtable +0x6000 ([1] =
+# 0x40), the element +0x44 with FAKE_VTABLE (slot 7 recorded); shared data
+# +0xc8 -> +0x2000 (client +0x160, manager +0x164 -> +0x2400); the zone and
+# channel vectors (+0x5d8c / +0x5da8, FAKE_VTABLE, 0..3 groups; their find,
+# slot 3, answers yes/no); the group name +0x5e38 empty. The manager's state
+# 0..7 and error code (0 or 7) are probes; the strings vector (0x414510),
+# its elements' destructor and operator delete run, the other vectors'
+# members, the CGroup members and every page helper are probed (the
+# vectors handed back by value are valid empty ones). GetSelectedText,
+# GetName / GetText and `last` hand back strings sharing a counted world
+# buffer.
+def _loi_world(rng, pool, args):
+    out = [(4, WORLD_BASE + 0x6000, 4), (0x6004, 0x40, 4), (0x44, FAKE_VTABLE, 4),
+           (0xc0, rng.getrandbits(32), 4), (0xc4, rng.getrandbits(32), 4), (0xc8, WORLD_BASE + 0x2000, 4),
+           (0x2160, rng.getrandbits(32), 4), (0x2164, WORLD_BASE + 0x2400, 4),
+           (0x5e38, 0, 4), (0x5e3c, 0, 4), (0x5e40, 0, 4), (0x5e44, 0, 4),
+           (0x3000, int.from_bytes(b"Raum", "little"), 4), (0x3004, 0, 4)]
+    for vector in (0x5d8c, 0x5da8):
+        out += [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + 0x8000, 4), (vector + 0x14, rng.randrange(4), 4)]
+    return out
+
+
+def _loi_string(machine, ecx, args, h):
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01BB\0\x01x\0")
+    value = (struct.pack("<IIII", 0, 0, 0, 0), struct.pack("<IIII", 0, WORLD_BASE + 0x3011, 2, 2),
+             struct.pack("<IIII", 0, WORLD_BASE + 0x3015, 1, 1))[h % 3]
+    machine.guest_write(args[0], value)
+    return args[0]
+
+
+def _loi_record(machine, ecx, args, h):
+    machine.guest_write(WORLD_BASE + 0x3010, b"\x01BB\0\x01x\0")
+    name = (struct.pack("<IIII", 0, 0, 0, 0), struct.pack("<IIII", 0, WORLD_BASE + 0x3011, 2, 2))[h % 2]
+    machine.guest_write(args[0], struct.pack("<II", (h >> 8) & 0xFFFF, (h >> 24) & 0xFF) + name)
+    return args[0]
+
+
+def _loi_empty_vector(vtable):
+    def effect(machine, ecx, args, h):
+        machine.guest_write(args[0], struct.pack("<7I", vtable, 0, 0, 0, 0, 0, 0))
+        return args[0]
+    return effect
+
+
+def _loi_block(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<6I", *[(h >> (4 * k)) & 0xFF for k in range(6)]))
+    return args[0]
+
+
+def _loi_selection(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", h % 7))
+    machine.guest_write(args[1], struct.pack("<I", (h >> 8) % 9))
+
+
+def _loi_sprintf(machine, ecx, args, h):
+    if args[1] == 0x00696c40:
+        text = str(args[2]).encode()
+    elif args[1] == 0x0069a3f0:
+        text = b"Lobbyfehler #" + str(args[2]).encode()
+    else:
+        text = b"%d of %d" % (args[3], args[5])
+    machine.guest_write(args[0], text + b"\0")
+    return len(text)
+
+
+def _loi_find(machine, ecx, args, h):
+    if h % 2:
+        machine.guest_write(args[2], struct.pack("<I", (h >> 4) % 3))
+        return 1
+    return 0
+
+
+_LOI_GROUP_VECTORS = (WORLD_BASE + 0x5d8c, WORLD_BASE + 0x5da8, WORLD_BASE + 0x5dc4, WORLD_BASE + 0x5de0,
+                      0x00123450)
+_LOI_NONE = lambda m, ecx, a: ()  # noqa: E731 (stack addresses only)
+_LOI_VTABLE = lambda m, ecx, a: (m.guest_read(ecx, 4),)  # noqa: E731
+
+LOI_CALLEES = {
+    0x0044ce90: (2, "thiscall", "probe"),
+    0x0044dd10: (0, "thiscall", "probe", None, _LOI_VTABLE),
+    0x005da750: (0, "thiscall", "this", None, _LOI_NONE),
+    0x005dac50: (0, "thiscall", "probe", None, _LOI_NONE),
+    0x004672d0: (0, "thiscall", "probe"),
+    0x0060da00: (1, "thiscall", "probe", None, lambda m, ecx, a: (a[0],)),
+    0x0060da20: (0, "thiscall", "probe"),
+    0x004532f0: (1, "thiscall", "probe"),
+    0x00451100: (0, "thiscall", lambda h: (0, 0, 0, 7)[h % 4]),
+    0x00601270: (0, "thiscall", lambda h: h % 8),
+    0x00457930: (0, "thiscall", lambda h: h % 2),
+    0x00457940: (0, "thiscall", lambda h: (h >> 3) % 2),
+    0x004575f0: (1, "thiscall", "probe", _loi_string, _LOI_NONE),
+    0x00457790: (1, "thiscall", "probe", _loi_empty_vector(0x00657144), _LOI_NONE),
+    0x00457570: (0, "thiscall", "probe"),
+    0x004579f0: (2, "thiscall", "probe", _loi_selection, _LOI_NONE),
+    0x00452390: (2, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (a[1],)),
+    0x00454170: (1, "thiscall", "probe", _loi_empty_vector(0x00657144), _LOI_NONE),
+    0x004570f0: (1, "thiscall", "probe", _loi_empty_vector(0x006570b0), _LOI_NONE),
+    0x00451110: (0, "thiscall", "probe"),
+    0x005dd690: (1, "thiscall", "probe", _loi_empty_vector(0x006570e0), _LOI_NONE),
+    0x005db500: (1, "thiscall", "probe", _loi_block, _LOI_NONE),
+    0x005db560: (0, "thiscall", "probe"),
+    0x0044c620: (1, "thiscall", "probe", _loi_record, _LOI_NONE),
+    0x005db590: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x005db540: (0, "thiscall", lambda h: _LOI_GROUP_VECTORS[h % 5]),
+    0x005db530: (0, "thiscall", lambda h: (WORLD_BASE + 0x5dfc, 0x00123460)[h % 2]),
+    0x005da3a0: (0, "thiscall", lambda h: h % 2),
+    0x005db130: (1, "thiscall", "probe", _loi_string, _LOI_NONE),
+    0x005db260: (1, "thiscall", "probe", _loi_string, _LOI_NONE),
+    0x005db4f0: (0, "thiscall", lambda h: h % 50),
+    0x005db520: (0, "thiscall", lambda h: h % 2),
+    0x0044d600: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0044e340: (1, "thiscall", "probe"),
+    0x0044cf10: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x0044e400: (1, "thiscall", "probe"),
+    0x0044e3c0: (1, "thiscall", "probe"),
+    0x0044d690: (0, "thiscall", "probe", None, _LOI_VTABLE),
+    0x0044e3a0: (1, "thiscall", "probe"),
+    0x0044e360: (1, "thiscall", "probe"),
+    0x0044e460: (1, "thiscall", "probe"),
+    0x0044e420: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x0044db90: (0, "thiscall", "probe", None, _LOI_VTABLE),
+    0x0044e4c0: (1, "thiscall", "probe"),
+    0x0044e480: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x0044de40: (0, "thiscall", "probe", None, _LOI_VTABLE),
+    0x00409c40: (1, "thiscall", "this", None, _LOI_NONE),
+    0x004148a0: (2, "thiscall", "probe", _ssi_insert, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
+    0x0061f27e: (7, "cdecl", "probe", _loi_sprintf, lambda m, ecx, a: (a[1], a[2] if a[1] != 0x00699b58 else a[3],
+                                                                       a[5] if a[1] == 0x00699b58 else 0)),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00447f00: (1, "thiscall", "probe"),
+    0x004482d0: (0, "thiscall", lambda h: (0, 1, 1, 1)[h % 4]),
+    0x00448960: (0, "thiscall", "probe"),
+    # ShowServerInfo: (received, showMotd, &title, lines (7), stats (6), banner {id, second, string}).
+    0x00448d20: (22, "thiscall", "probe", None,
+                 lambda m, ecx, a: (a[0] & 0xFF, a[1] & 0xFF, *a[10:18], a[20], m.guest_read(a[19], a[20]) if a[19] else None)),
+    0x00449b40: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x0044aeb0: (1, "thiscall", "probe"),
+    0x00447c80: (2, "thiscall", "probe"),
+    0x00423a70: (0, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00424780: (3, "thiscall", "probe"),
+    0x00425090: (2, "thiscall", "probe"),
+    0x00420730: (0, "thiscall", "probe"),
+    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00420d60: (1, "thiscall", "probe"),
+    0x005faaa0: (2, "thiscall", lambda h: (0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000)[h % 3]),
+    0x0041c810: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[2], m.guest_read(a[1], a[2]) if a[1] else None)),
+}
+
+SPECS += [
+    Spec("CLobbyDialog_OnIdle", 0x004465e0, "thiscall", [lambda rng, pool: rng.getrandbits(32)], eax_mask=0,
+         presets=_loi_world, globals=null_string_count, callees=LOI_CALLEES,
+         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True}), 0x1c: (0, {}, {})},
+         virtual_effects={0xc: _loi_find}),
+]
