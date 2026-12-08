@@ -5530,6 +5530,19 @@ SPECS += [
              [anything, anything, anything, mts_launch_code, anything], eax_mask=0xFF, new_fails=0.2),
     # Only states with a default screen (another state asserts), and
     # operator new succeeds (no screen: ThrowOutOfMemory).
+    # The intro video: GetCDVideoDirectory / ConcatChars2 / PlayVideo
+    # probed, the error text at 0x3b08 (TextAddress), sprintf real.
+    mts_spec("MenuDrawThread_OnMainMenuResult", 0x00494990,
+             [anything, anything, anything, lambda rng, pool: rng.choice(
+                 [1, 3, 4, 5, 5, 6, 7, 8, 8, 10, 22, 23, 24, 2, 9, 25, rng.getrandbits(32)]), anything],
+             eax_mask=0xFF, new_fails=0.2,
+             callees={**{a: c for a, c in MTS_CALLEES.items() if a != 0x00494990},
+                      0x00476f10: net_probe(4, "thiscall", mt_dialog_object),
+                      0x00484410: net_probe(5, "thiscall", mt_dialog_object),
+                      0x00438d70: (*net_probe(9, "thiscall", mt_dialog_object), None, mts_string_args),
+                      0x00416760: net_probe(), 0x00412c30: net_probe(2), 0x00437480: net_probe(1),  # fastcall, 1 stack argument
+                      0x004988d0: net_probe(1), 0x005faaa0: net_probe(2, "thiscall", lambda h: WORLD_BASE + 0x3b08),
+                      0x00496d50: (*net_probe(2), None, mts_string_args), 0x00412800: net_probe()}),
     mts_spec("MenuDrawThread_SetActualScreen", 0x00494550,
              [one_of(0, 16, 16, 18, 19, 22), one_of(0, 0, WORLD_BASE + MT_DIALOG)]),
 ]

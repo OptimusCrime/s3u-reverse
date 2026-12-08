@@ -983,6 +983,7 @@ inline constexpr GameGlobal<std::uint8_t> g_flag7deb48{0x7deb48};     // 1 at ga
 inline constexpr GameGlobal<void*> g_soundData{0x7a8014};             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
 inline constexpr GameGlobal<std::int32_t> g_cdTriedFirst{0x7a7c10};   // OnStart waits up to 5 s for this CD
+inline constexpr GameGlobal<std::int32_t> g_cdUnk14{0x7a7c14};        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
 inline constexpr GameGlobal<std::int32_t> g_cdUnk1c{0x7a7c1c};        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
 inline constexpr GameGlobal<std::int32_t> g_cdUnk20{0x7a7c20};        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)

@@ -28,17 +28,19 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   then switch to S3RE_HOOK / verified.
 - Menus::CDrawThread: OnStart 0x4932e0, Update 0x493880 (a
   S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there with
-  care), OnMainMenuResult 0x494990 (a big switch on the main menu's result
-  codes).
+  care).
 - Run the b3-part1 evidence (written, not run): `s3re_launcher --test
   MenuThreadScreens` and `run.py MenuDrawThread_OnResultMessage
   MenuDrawThread_SetActualScreen MenuDrawThread_OnGameLaunchResult
-  --require-coverage` for OnResultMessage 0x494260, SetActualScreen
-  0x494550 and OnGameLaunchResult 0x4955b0 (ui/menu_thread_screens.cpp,
+  MenuDrawThread_OnMainMenuResult --require-coverage` for OnResultMessage
+  0x494260, SetActualScreen 0x494550, OnGameLaunchResult 0x4955b0 and
+  OnMainMenuResult 0x494990 (ui/menu_thread_screens.cpp,
   S3RE_HOOK_UNVERIFIED); then switch them to S3RE_HOOK / verified. Watch:
   the specs' thread-slot virtuals (5 arguments), the briefing strings
   compared without their allocator byte, the string members running for
-  real inside the emulator.
+  real inside the emulator; OnMainMenuResult's message-box string and
+  Byte6C argument carry frame leftovers in the original (allocator byte,
+  upper bytes) that the comparisons may need to mask.
 - CDrawer: InitSurfaces 0x497ef0 (its tail 0x49859c is a false start),
   SetCursor 0x4986b0 (a catch(...) that unlocks the surface and
   rethrows), PlayVideo 0x4988d0.
