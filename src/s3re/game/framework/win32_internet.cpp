@@ -76,6 +76,11 @@
 //     320)), then ThrowWin32Error("CFTPSession::GetFile", line 321, 12003,
 //     the answer's text); another error: ThrowWin32Error("result != FALSE",
 //     line 324, GetLastError(), ""). EAX: FtpGetFileA's.
+//   OnStatusCallback 0x619560 (slot 1; status, info, length) ret 0xc
+//     (b3-part4): CInternetHandle::OnStatusCallback 0x618a20 (a direct
+//     call), then on INTERNET_STATUS_RESPONSE_RECEIVED (0x29) adds *info
+//     (the bytes received) to +0x10. EAX: the new sum on 0x29, else the
+//     base's (the status).
 //
 // The "" location strings: string(""), through the temporaries the
 // original builds (exception_strings.h); their allocator bytes are
@@ -124,9 +129,9 @@ static_assert(sizeof(CInternetHandle) == 0x10);
 // Win32::CFTPSession (0x14 bytes).
 struct CFTPSession {
     CInternetHandle base;  // +0x00
-    std::uint32_t unk10;   // +0x10 cleared by the constructor and GetFile, otherwise unused here
+    std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
 };
-static_assert(offsetof(CFTPSession, unk10) == 0x10);
+static_assert(offsetof(CFTPSession, bytesReceived) == 0x10);
 #pragma pack(pop)
 
 }  // namespace framework
@@ -152,6 +157,8 @@ constexpr std::uintptr_t kClose = 0x00618580;              // CInternetHandle::C
 constexpr std::uintptr_t kAttach = 0x006187e0;             // CInternetHandle::Attach
 constexpr std::uintptr_t kFtpSessionConstruct = 0x00619110;  // CFTPSession::CFTPSession
 constexpr std::uintptr_t kStatusCallbackThunk = 0x00618a30;  // the INTERNET_STATUS_CALLBACK (stdcall, 5 arguments)
+constexpr std::uintptr_t kHandleOnStatusCallback = 0x00618a20;  // CInternetHandle::OnStatusCallback (slot 1)
+constexpr std::uint32_t kStatusResponseReceived = 0x29;  // INTERNET_STATUS_RESPONSE_RECEIVED (41)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kErrorModNotFound = 126;              // ERROR_MOD_NOT_FOUND
@@ -508,7 +515,7 @@ void* __fastcall Win32_CInternetConnection_FTPConnect(void* self, void*, void* r
 void* __fastcall Win32_CFTPSession_Construct(void* self, void*, void* handle) {
     Code<HandleCtorFn>(kHandleConstruct)(self, nullptr, handle, 0);
     CFTPSession* const session = static_cast<CFTPSession*>(self);
-    session->unk10 = 0;
+    session->bytesReceived = 0;
     session->base.vtable = vtables::kCFTPSession;
     return self;
 }
@@ -519,7 +526,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(void* self, void*, const char
                                                    std::uint32_t failIfExists, std::uint32_t attributes,
                                                    std::uint32_t flags) {
     CFTPSession* const session = static_cast<CFTPSession*>(self);
-    session->unk10 = 0;
+    session->bytesReceived = 0;
     const std::uint32_t result = Code<FtpGetFileFn>(kFtpGetFile)(session->base.handle, remote, local, failIfExists,
                                                                attributes, flags, self);
     if (result == 0) {
@@ -554,6 +561,27 @@ S3RE_HOOK(0x00619110, Win32_CFTPSession_Construct, FtpSessionCtorFn, Original_Wi
           Win32_CFTPSession_Construct);
 S3RE_HOOK(0x00619140, Win32_CFTPSession_GetFile, GetFileFn, Original_Win32_CFTPSession_GetFile,
           Win32_CFTPSession_GetFile);
+
+using FtpStatusCallbackFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t status, std::uint32_t info,
+                                                       std::uint32_t length);
+
+// Purpose: the FTP session's status callback: besides remembering the
+// status, counts the bytes received so far (the download progress the
+// lobby's FTP thread shows, probably).
+std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(void* self, void*, std::uint32_t status,
+                                                            std::uint32_t info, std::uint32_t length) {
+    std::uint32_t result = Code<FtpStatusCallbackFn>(kHandleOnStatusCallback)(self, nullptr, status, info, length);
+    if (status == kStatusResponseReceived) {
+        CFTPSession* const session = static_cast<CFTPSession*>(self);
+        const std::uint32_t received = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));
+        session->bytesReceived += received;
+        result = session->bytesReceived;
+    }
+    return result;
+}
+
+S3RE_HOOK_UNVERIFIED(0x00619560, Win32_CFTPSession_OnStatusCallback, FtpStatusCallbackFn,
+                     Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
 
 
 // ---------------------------------------------------------------------------
@@ -1091,6 +1119,68 @@ S3RE_TEST(Win32Internet_ComparisonDetectsWrongImplementation) {
     wrong[12] = Address(&WrongOnStatus);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, wrong, 3000) > 0);
+}
+
+
+// CFTPSession::OnStatusCallback 0x619560: the same 0x14-byte session and
+// received-count word for both, random statuses (half of them 0x29).
+namespace {
+
+int CompareFtpStatus(test::Context& ctx, FtpStatusCallbackFn ours, int cases) {
+    std::uint32_t seed = 0x5f7a19u;
+    auto next = [&seed] {
+        seed = seed * 1103515245u + 12345u;
+        return seed;
+    };
+    int failures = 0;
+    for (int i = 0; i < cases; ++i) {
+        std::uint8_t initial[0x18];
+        for (auto& byte : initial) byte = static_cast<std::uint8_t>(next() >> 16);
+        std::uint32_t receivedInit = next();
+        const std::uint32_t status = (next() & 1) ? kStatusResponseReceived : (next() >> 24);
+        const std::uint32_t length = next();
+        alignas(4) static std::uint8_t object[0x18];
+        static std::uint32_t received;
+        std::uint8_t a[0x18], b[0x18];
+        std::memcpy(object, initial, sizeof(object));
+        received = receivedInit;
+        const std::uint32_t info = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&received));
+        const std::uint32_t eaxA = Original_Win32_CFTPSession_OnStatusCallback(object, nullptr, status, info, length);
+        std::memcpy(a, object, sizeof(a));
+        const std::uint32_t receivedA = received;
+        std::memcpy(object, initial, sizeof(object));
+        received = receivedInit;
+        const std::uint32_t eaxB = ours(object, nullptr, status, info, length);
+        std::memcpy(b, object, sizeof(b));
+        if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a)) ||
+            !S3RE_EXPECT_EQ(receivedA, received)) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            ++failures;
+            if (failures > 5) break;
+        }
+    }
+    return failures;
+}
+
+// Wrong: counts every status, not only RESPONSE_RECEIVED.
+std::uint32_t __fastcall WrongFtpStatus(void* self, void*, std::uint32_t status, std::uint32_t info,
+                                        std::uint32_t length) {
+    Win32_CInternetHandle_OnStatusCallback(self, nullptr, status, info, length);
+    CFTPSession* const session = static_cast<CFTPSession*>(self);
+    session->bytesReceived += *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));
+    return session->bytesReceived;
+}
+
+}  // namespace
+
+S3RE_TEST(Win32FtpSessionOnStatusCallback_MatchOriginal) {
+    CompareFtpStatus(ctx, &Win32_CFTPSession_OnStatusCallback, 2000);
+}
+
+S3RE_TEST(Win32FtpSessionOnStatusCallback_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareFtpStatus(probe, &WrongFtpStatus, 200);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

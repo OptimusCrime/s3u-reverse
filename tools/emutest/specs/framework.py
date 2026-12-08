@@ -6235,3 +6235,17 @@ SPECS += [
     Spec("ostream_Flush", 0x00406410, "cdecl", [anything], max_cases=50,
          callees={0x0061c6db: (0, "thiscall", "probe")}),
 ]
+
+
+# -- b3-part4: CFTPSession::OnStatusCallback 0x619560 (win32_internet.cpp):
+# the session at world 0 (the base's call 0x618a20 runs as code); info
+# points at INET_OTHER (a random received count from inet_object) and the
+# status is RESPONSE_RECEIVED (0x29) about half the time.
+def ftp_status(rng, pool):
+    return 0x29 if rng.random() < 0.5 else rng.getrandbits(32)
+
+
+SPECS += [
+    Spec("Win32_CFTPSession_OnStatusCallback", 0x00619560, "thiscall",
+         [ftp_status, one_of(INET_OTHER_PTR + 4), anything], presets=inet_object),
+]
