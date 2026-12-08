@@ -1,0 +1,305 @@
+// The menu thread's start-up (Menus::CDrawThread, Dirk\netdialogs.cpp;
+// backlog round b3). The siblings are in menu_thread_screens.cpp and
+// menu_thread_members.cpp.
+//
+// Menus::CDrawThread::OnStart (0x004932e0): thread vtable slot 4, ()
+//   thiscall. srand(time(0)). this+0xf4 = new CGraphicsData (0xc44 bytes,
+//   0x5f67c0), this+0xf8 = new CSoundData (0x14c bytes, 0x5fdb60), each
+//   VERIFY'd non-null (Win32::ThrowOutOfMemory 0x610960 "lpGraphicsData"
+//   line 5072, "lpSoundData" line 5075; a throwing constructor frees its
+//   block). DirectX::CGameDrawThread::OnStart 0x5b65d0. CScreen::InitDialogs
+//   0x417f30 of the CScreen part (+0x54) with the drawer's back surface (the
+//   folded getter 0x412360 of drawer +0x44) and the graphics data. The
+//   first screen (+0x100) by the menu state (+0x104):
+//   - 14, 15 (a game ended): new CGameStatsDialog (0x75c bytes, 0x491820)
+//     (graphics, 1);
+//   - 18: new CLoadGameDialog (0x934 bytes, 0x47a320) (graphics, this, 1);
+//   - otherwise new CMainMenu (0x98c bytes, 0x474010) (graphics, this, 1);
+//     before it, in state 13, a configured startup map (GameConfig::StartMap
+//     0x413c20 into a temporary, compared with "" through compare(0, size,
+//     "", 0) 0x40a140, the temporary destroyed: erase inlined, _Tidy(true))
+//     sets state 0x14 (the `-map` start, done by Update 0x493880); after
+//     it, in state 13 still, GameConfig byte +0x60 (the folded getter
+//     0x49f4c0) zero sets state 0.
+//   A missing screen: ThrowOutOfMemory("lpActualScreen", line 5130). The
+//   CScreen's slot 0 with the screen's CScreenElement (its vbptr at +4).
+//   The timer (+0xfc): Win32::CTimer::Create 0x60d040 (0, 0, 0),
+//   StartPeriodic 0x60d3a0 (500 ms). Three links appended to the thread's
+//   waitable list (WCIsvSList at +0x118; each link 8 bytes from the list's
+//   allocator +0x10 (fastcall, the size in ECX) or operator new; then
+//   WCIsvList::insert 0x60b430 and list+8 = the link (an append); a null
+//   link calls the containers' empty error hook 0x59f200): the timer
+//   (link built by 0x473270), the event queue (+0xe8) and the dword at
+//   +4 of the object +0xf0 (both links built inline: next 0, value).
+//   Menus::priv::CDrawer::SetCursor 0x4986b0 (0) on
+//   dynamic_cast<Menus::priv::CDrawer*>(the DirectX::CGameDrawer at +0x44)
+//   (not null-checked). DebugLog("Menus::CDrawThread: Initialisierung
+//   abgeschlossen"). EAX: DebugLog's (a bare `ret` in the release build:
+//   SetCursor's EAX; ours returns that).
+//
+// Known differences: the original's EH state around the timer link's
+// constructor (0x473270, which cannot throw) is not reproduced.
+
+#include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
+#include "game/globals.h"
+#include "game/texts.h"
+#include "game/ui/menus_layout.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/game_heap.h"
+#include "msvc6/string.h"
+
+#include <windows.h>
+
+#include <cstddef>
+#include <cstdint>
+
+namespace s3re::game {
+
+namespace {
+
+using menus::CDrawThread;
+using msvc6::String;
+
+constexpr std::uintptr_t kTime = 0x0061f6a7;                // time (CRT, cdecl)
+constexpr std::uintptr_t kSrand = 0x0061f7f5;               // srand (CRT, cdecl)
+constexpr std::uintptr_t kGraphicsDataConstruct = 0x005f67c0;  // CGraphicsData::CGraphicsData
+constexpr std::uintptr_t kSoundDataConstruct = 0x005fdb60;  // CSoundData::CSoundData
+constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (fastcall)
+constexpr std::uintptr_t kGameDrawThreadOnStart = 0x005b65d0;  // DirectX::CGameDrawThread::OnStart
+constexpr std::uintptr_t kGetMemberDword90 = 0x00412360;    // the folded getter of +0x90 (the back surface)
+constexpr std::uintptr_t kInitDialogs = 0x00417f30;         // CScreen::InitDialogs(surface, graphics)
+constexpr std::uintptr_t kGameStatsConstruct = 0x00491820;  // Menus::priv::CGameStatsDialog::CGameStatsDialog
+constexpr std::uintptr_t kLoadGameConstruct = 0x0047a320;   // Menus::priv::CLoadGameDialog::CLoadGameDialog
+constexpr std::uintptr_t kMainMenuConstruct = 0x00474010;   // Menus::priv::CMainMenu::CMainMenu
+constexpr std::uintptr_t kStartMap = 0x00413c20;            // GameConfig::StartMap(out)
+constexpr std::uintptr_t kCompareChars = 0x0040a140;        // std::string::compare(pos, n, s, count)
+constexpr std::uintptr_t kConfigByte60 = 0x0049f4c0;        // the folded byte getter of +0x60
+constexpr std::uintptr_t kTimerCreate = 0x0060d040;         // Win32::CTimer::Create(a, b, c)
+constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;  // Win32::CTimer::StartPeriodic(ms)
+constexpr std::uintptr_t kLinkInit = 0x00473270;            // a list link of a value (Net_LinkInit)
+constexpr std::uintptr_t kListInsert = 0x0060b430;          // WCIsvList::insert
+constexpr std::uintptr_t kListErrorHook = 0x0059f200;       // the Watcom containers' (empty) error hook
+constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
+constexpr std::uintptr_t kSetCursor = 0x004986b0;           // Menus::priv::CDrawer::SetCursor
+
+constexpr std::uint32_t kGraphicsDataBytes = 0xc44;
+constexpr std::uint32_t kSoundDataBytes = 0x14c;
+constexpr std::uint32_t kGameStatsBytes = 0x75c;
+constexpr std::uint32_t kLoadGameBytes = 0x934;
+constexpr std::uint32_t kMainMenuBytes = 0x98c;
+constexpr std::uint32_t kLinkBytes = 8;
+constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
+constexpr std::uint32_t kLineSoundData = 5075;
+constexpr std::uint32_t kLineActualScreen = 5130;
+constexpr std::uint32_t kTimerPeriod = 500;         // ms
+constexpr std::uint32_t kWaitListOffset = 0x118;    // the thread's WCIsvSList of waitables
+constexpr std::int32_t kDefaultCursor = 0;
+
+// Menu states (+0x104), as in menu_thread_screens.cpp.
+enum MenuState : std::uint32_t {
+    kStateMainMenu = 0,
+    kStateStartupCheck = 13,  // the constructor's default: the startup map is checked here
+    kStateGameEnded = 14,
+    kStateGameEndedAlt = 15,
+    kStateLoadGame = 18,
+    kStateStartupMap = 0x14,  // Update 0x493880 starts the `-map` map
+};
+
+using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                           std::uint32_t c);
+using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
+using AllocatorFn = void*(__fastcall*)(std::uint32_t size);
+using Cdecl0 = std::uint32_t(__cdecl*)(std::uint32_t a);
+using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t delta, std::uintptr_t source,
+                                              std::uintptr_t target, std::uint32_t isReference);
+
+#pragma pack(push, 1)
+struct ValueLink {  // a WCIsvSList link of the waitable list
+    std::uint32_t next;
+    std::uint32_t value;
+};
+#pragma pack(pop)
+static_assert(sizeof(ValueLink) == kLinkBytes);
+
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
+std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+    return reinterpret_cast<Member0>(function)(self, nullptr);
+}
+
+// operator new + a constructor; the block is freed when the constructor
+// throws (the original's unwind action), 0 when operator new fails.
+template <typename Construct>
+std::uint32_t NewObject(std::uint32_t size, Construct construct) {
+    void* const block = msvc6::GameOperatorNew(size);
+    if (block == nullptr) {
+        return 0;
+    }
+    std::uint32_t object = 0;
+    __try {
+        object = construct(Address(block));
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::GameOperatorDelete(block);
+        }
+    }
+    return object;
+}
+
+void VerifyNotNull(std::uint32_t object, const GameText& name, std::uint32_t line) {
+    if (object == 0) {
+        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
+    }
+}
+
+// The CScreenElement virtual base of a screen (its vbptr at +4).
+std::uint32_t ElementOf(std::uint32_t screen) {
+    if (screen == 0) {
+        return 0;
+    }
+    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(static_cast<std::uintptr_t>(screen) + 4);
+    return screen + 4 + static_cast<std::uint32_t>(vbtable[1]);
+}
+
+// 0x493420..0x493517: state 13 with a configured startup map: state 0x14.
+bool HasStartupMap() {
+    String map;
+    const auto* const result = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+        reinterpret_cast<Member1>(kStartMap)(g_config.address(), nullptr, Address(&map))));
+    using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n,
+                                                const char* s, std::uint32_t count);
+    const char* const empty = texts::kEmpty.c_str();
+    const bool differs = reinterpret_cast<CompareFn>(kCompareChars)(result, nullptr, 0, result->len, empty,
+                                                                     msvc6::detail::Length(empty)) != 0;
+    msvc6::detail::Erase(&map, 0, msvc6::detail::Npos());  // the inlined erase
+    msvc6::String_Tidy(&map, nullptr, 1);
+    return differs;
+}
+
+// 0x4933c3..0x4935bf: the first screen by the menu state.
+std::uint32_t FirstScreen(CDrawThread* thread) {
+    const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(thread);
+    const std::uint32_t graphics = thread->resources;
+    switch (thread->menuState) {
+    case kStateGameEnded:
+    case kStateGameEndedAlt:
+        return NewObject(kGameStatsBytes, [&](std::uint32_t block) {
+            return reinterpret_cast<Member2>(kGameStatsConstruct)(block, nullptr, graphics, 1);
+        });
+    case kStateLoadGame:
+        return NewObject(kLoadGameBytes, [&](std::uint32_t block) {
+            return reinterpret_cast<Member3>(kLoadGameConstruct)(block, nullptr, graphics,
+                                                                 static_cast<std::uint32_t>(self), 1);
+        });
+    default:
+        break;
+    }
+    if (thread->menuState == kStateStartupCheck && HasStartupMap()) {
+        thread->menuState = kStateStartupMap;
+    }
+    const std::uint32_t screen = NewObject(kMainMenuBytes, [&](std::uint32_t block) {
+        return reinterpret_cast<Member3>(kMainMenuConstruct)(block, nullptr, graphics,
+                                                             static_cast<std::uint32_t>(self), 1);
+    });
+    thread->current_screen = screen;  // (stored before the check below, as the original)
+    if (thread->menuState == kStateStartupCheck &&
+        static_cast<std::uint8_t>(Call0(kConfigByte60, g_config.address())) == 0) {
+        thread->menuState = kStateMainMenu;
+    }
+    return screen;
+}
+
+// The inlined link allocation of the waitable list.
+ValueLink* NewLink(framework::PtrSList* list) {
+    if (list->allocator != nullptr) {
+        return static_cast<ValueLink*>(reinterpret_cast<AllocatorFn>(list->allocator)(kLinkBytes));
+    }
+    return static_cast<ValueLink*>(msvc6::GameOperatorNew(kLinkBytes));
+}
+
+void Append(framework::PtrSList* list, ValueLink* link) {
+    if (link != nullptr) {
+        reinterpret_cast<Member1>(kListInsert)(reinterpret_cast<std::uintptr_t>(list), nullptr, Address(link));
+        list->last = link;  // (insert puts it first; the new last link makes it an append)
+    } else {
+        Call0(kListErrorHook, reinterpret_cast<std::uintptr_t>(list));
+    }
+}
+
+// 0x493622..0x49370d: the timer, the event queue and +0xf0's +4 go into the
+// list of objects the thread waits on.
+void AddWaitables(CDrawThread* thread) {
+    auto* const list =
+        reinterpret_cast<framework::PtrSList*>(reinterpret_cast<std::uint8_t*>(thread) + kWaitListOffset);
+    const std::uint32_t timer = thread->timer;
+    ValueLink* link = NewLink(list);
+    if (link != nullptr) {
+        reinterpret_cast<Member1>(kLinkInit)(reinterpret_cast<std::uintptr_t>(link), nullptr, Address(&timer));
+    }
+    Append(list, link);
+    const std::uint32_t queue = thread->event_queue;
+    link = NewLink(list);
+    if (link != nullptr) {
+        link->next = 0;
+        link->value = queue;
+    }
+    Append(list, link);
+    const std::uint32_t third =
+        *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(thread->unk0f0) + 4);  // raw-ok: unknown object
+    link = NewLink(list);
+    if (link != nullptr) {
+        link->next = 0;
+        link->value = third;
+    }
+    Append(list, link);
+}
+
+}  // namespace
+
+// Purpose: start-up of the menu thread: loads the graphics and sound data,
+// creates the first menu screen (main menu, load game, or the statistics
+// after a game), starts the update timer and shows the mouse cursor.
+std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
+    const std::uintptr_t thread = reinterpret_cast<std::uintptr_t>(self);
+    reinterpret_cast<Cdecl0>(kSrand)(reinterpret_cast<Cdecl0>(kTime)(0));
+    self->resources = NewObject(kGraphicsDataBytes, [](std::uint32_t block) {
+        return reinterpret_cast<Member0>(kGraphicsDataConstruct)(block, nullptr);
+    });
+    VerifyNotNull(self->resources, texts::kGraphicsDataNotNull, kLineGraphicsData);
+    self->unk0f8 = NewObject(kSoundDataBytes, [](std::uint32_t block) {
+        return reinterpret_cast<Member0>(kSoundDataConstruct)(block, nullptr);
+    });
+    VerifyNotNull(self->unk0f8, texts::kSoundDataNotNull, kLineSoundData);
+    Call0(kGameDrawThreadOnStart, thread);
+    const std::uint32_t graphics = self->resources;
+    const std::uint32_t surface = Call0(kGetMemberDword90, self->drawer);
+    reinterpret_cast<Member2>(kInitDialogs)(Address(self->screen), nullptr, surface, graphics);
+
+    self->current_screen = FirstScreen(self);
+    VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
+    const std::uintptr_t screenPart = Address(self->screen);
+    const auto* screenVtable = *reinterpret_cast<const std::uintptr_t* const*>(screenPart);
+    reinterpret_cast<Member1>(screenVtable[0])(screenPart, nullptr, ElementOf(self->current_screen));
+
+    reinterpret_cast<Member3>(kTimerCreate)(self->timer, nullptr, 0, 0, 0);
+    reinterpret_cast<Member1>(kTimerStartPeriodic)(self->timer, nullptr, kTimerPeriod);
+    AddWaitables(self);
+
+    const std::uint32_t drawer = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
+        self->drawer, 0, type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
+    const std::uint32_t result =
+        reinterpret_cast<Member1>(kSetCursor)(drawer, nullptr, static_cast<std::uint32_t>(kDefaultCursor));
+    GameDebugLog(texts::kMenuDrawInitDone);
+    return result;
+}
+
+using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
+S3RE_HOOK_UNVERIFIED(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
+                     MenuDrawThread_OnStart);
+
+}  // namespace s3re::game

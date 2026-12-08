@@ -33,9 +33,17 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to confirm).
   Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
   then switch to S3RE_HOOK / verified.
-- Menus::CDrawThread: OnStart 0x4932e0, Update 0x493880 (a
-  S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there with
-  care).
+- Menus::CDrawThread::Update 0x493880 (a S3RE_PASSTHROUGH in
+  tooling/savegame_start.cpp: replace it there with care, keeping the
+  --load-save tooling as an S3RE_HOOK_ALWAYS-style hook; 673 lines of
+  disassembly, not started by b3-part6).
+- Reimplemented in b3-part6, no tests yet (S3RE_HOOK_UNVERIFIED):
+  Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
+  CDrawer::SetCursor 0x4986b0 (ui/menu_drawer_cursor.cpp; catch(...)
+  through msvc6::CatchAllCleanUpRethrow), CDrawer::PlayVideo 0x4988d0
+  (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
+  scene tests and drawer_surfaces.cpp's SetMouseCursor tests are the
+  models) and emulator specs, run them, then switch to S3RE_HOOK / verified.
 - Run the b3-part1 evidence (written, not run): `s3re_launcher --test
   MenuThreadScreens` and `run.py MenuDrawThread_OnResultMessage
   MenuDrawThread_SetActualScreen MenuDrawThread_OnGameLaunchResult
@@ -48,9 +56,12 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   real inside the emulator; OnMainMenuResult's message-box string and
   Byte6C argument carry frame leftovers in the original (allocator byte,
   upper bytes) that the comparisons may need to mask.
-- CDrawer: InitSurfaces 0x497ef0 (its tail 0x49859c is a false start),
-  SetCursor 0x4986b0 (a catch(...) that unlocks the surface and
-  rethrows), PlayVideo 0x4988d0.
+- CDrawer: InitSurfaces 0x497ef0 (its tail 0x49859c is a false start;
+  527 lines: primary/back surfaces, graphics and sound data opened, the
+  mouse surface in a try with a catch(...) unlock + rethrow inside a
+  typed catch that deletes the exception and drops the mouse surface;
+  a VERIFY (line 6471) on the import at 0x6552c4; not started by
+  b3-part6).
 - CEventFile::Open 0x49db10 (MSVCIRT fstream calls, throws by value);
   CNetThread::PlayEventsFromFile 0x46b080 (-play).
 

@@ -75,6 +75,9 @@ struct CursorResource {
 static_assert(sizeof(CursorResource) == 8);
 constexpr std::size_t kCursorResourceCount = 9;
 inline constexpr GameGlobal<const CursorResource[kCursorResourceCount]> g_cursorResources{0x656a58};
+// Menus::priv::CDrawer::SetCursor (0x4986b0): the menus' copy of the same
+// table (same contents; the dword after it is 0x70001).
+inline constexpr GameGlobal<const CursorResource[kCursorResourceCount]> g_menuCursorResources{0x6577ac};
 
 #pragma pack(pop)
 

@@ -807,7 +807,7 @@ std::uint32_t __fastcall MenuDrawer_Construct(std::uintptr_t self, void*, std::u
     drawer->graphics = graphics;
     drawer->primary = 0;
     drawer->back = 0;
-    drawer->unk94 = 0;
+    drawer->mouse_surface = 0;
     drawer->unk9c = c;
     drawer->cursor = 0;
     drawer->vtable = vtables::kMenusCDrawer;
@@ -845,7 +845,7 @@ std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(std::uintptr_t self, void*, 
     const std::uint32_t result = Call1(kGameDrawerRelease, self, flag);
     drawer->primary = 0;
     drawer->back = 0;
-    drawer->unk94 = 0;
+    drawer->mouse_surface = 0;
     return result;
 }
 
