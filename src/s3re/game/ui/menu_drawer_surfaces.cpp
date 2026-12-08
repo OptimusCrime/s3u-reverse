@@ -58,11 +58,16 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -435,5 +440,244 @@ std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, s
 using MenuDrawerInitSurfacesFn = decltype(&MenuDrawer_InitSurfaces);
 S3RE_HOOK_UNVERIFIED(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Original_MenuDrawer_InitSurfaces,
                      MenuDrawer_InitSurfaces);
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer in the
+// scene; every S3.EXE callee a recording stub (the constructors give their
+// block a vbptr / vtable and an IDirectDrawSurface, a scene FakeCom whose
+// Unlock is recorded; Lock fills the description; CheckResult reports a lost
+// surface one time in three; IsOverlaySupported and Byte59 at random;
+// ThrowWin32Error logs and throws a game exception); PostMessageA,
+// GetCursorPos (fails one time in eight) and GetLastError recording stubs in
+// the import table; g_mouseTypeChanged a scene object. Some cases make an
+// allocation fail (the ThrowOutOfMemory paths, real) or the n-th stub throw.
+// Not covered: a CDirectDrawException* caught around the mouse surface.
+// Compared: the scene, the heap, the calls, the throw, EAX.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestVbTable = 0x300;     // the surfaces' vbtable: virtual base at +0x10
+constexpr std::size_t kTestSurfaceCom = 0x340;  // the FakeCom IDirectDrawSurface
+constexpr std::size_t kTestMouseVtable = 0x380; // slot 0: the deleting destructor (1 argument)
+constexpr std::size_t kTestEvent = 0x3c0;       // g_mouseTypeChanged (the scene's thiscall vtable)
+constexpr std::size_t kTestList = 0x2000;       // the cursor images
+constexpr std::int32_t kTestVirtualBase = 0x10;
+constexpr std::uint32_t kTestMouseDelete = 0x0de1e7e0u;
+constexpr std::uint32_t kTestPostMessage = 0x0c0de803u;
+
+std::uint32_t Hash(const void* p) { return scene::Norm(scene::Address(p)); }
+
+std::uint32_t __stdcall GetCursorPosStub(POINT* point) {
+    scene::Log({0x6552c4u, Hash(point)});
+    test::Rng& rng = scene::Current().rng;
+    if (rng.Chance(1, 8)) {
+        return 0;
+    }
+    point->x = static_cast<LONG>(rng.Below(1600));
+    point->y = static_cast<LONG>(rng.Below(1200));
+    return 1;
+}
+
+std::uint32_t __stdcall GetLastErrorStub() {
+    scene::Log({0x6550e8u});
+    return 5;
+}
+
+void __fastcall ThrowWin32ErrorStub(const char* expression, const char* file, std::uint32_t line,
+                                    std::uint32_t error, const String* location) {
+    scene::Log({static_cast<std::uint32_t>(kThrowWin32Error), Hash(expression), Hash(file), line, error,
+                dt::StringContents(scene::Address(location))});
+    reinterpret_cast<ThrowOutOfMemoryFn>(dt::kThrowOutOfMemory)("x", "y", 1);
+}
+
+void PatchImportSlot(std::uintptr_t slot, const void* stub) {
+    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stub));
+    test::PatchBytes(slot, &value, 4);
+}
+
+void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kConfigByte59, 0>()
+        .This<kConfigDword84, 0>()
+        .This<kConfigDword2C, 0>()
+        .This<kConfigSetDword28, 1>()
+        .This<kSetByte7C, 1>()
+        .This<kPrimaryConstruct, 1>()
+        .This<kPrimaryCreate, 0>()
+        .This<kSetPrimarySurface, 1>()
+        .This<kOffscreenConstruct, 0>()
+        .This<kOffscreenCreate, 2>()
+        .This<kAddSurface, 1>()
+        .This<kSetDirectDraw, 1>()
+        .This<kSurfaceBlt, 5>()
+        .This<kSurfaceLock, 3>()
+        .This<kCheckResult, 2>()
+        .This<kSetPixelFormat, 1>()
+        .This<kGfxOpen, 4>()
+        .This<kGfxLanguageCount, 0>()
+        .This<kGfxSetLanguage, 1>()
+        .This<kAnimationPointer, 2>()
+        .This<kDrawSprite, 5>()
+        .This<kPoint16, 2>()
+        .This<kSoundOpen, 4>()
+        .This<kSoundSetNumber, 0>()
+        .This<kSoundClose, 0>()
+        .This<kMouseConstruct, 0>()
+        .This<kMouseCreate, 5>()
+        .This<kMouseHide, 0>()
+        .This<kMouseClear, 0>()
+        .This<kMouseOverlay, 0>()
+        .This<kMouseSetPosition, 2>()
+        .This<kSetCursor, 1>()
+        .Custom(static_cast<std::uint32_t>(kThrowWin32Error), reinterpret_cast<const void*>(&ThrowWin32ErrorStub));
+    PatchImportSlot(g_importPostMessageA.address(),
+                    reinterpret_cast<const void*>(&dt::StdStub<kTestPostMessage, 0, 1, 2, 3>));
+    PatchImportSlot(g_importGetCursorPos.address(), reinterpret_cast<const void*>(&GetCursorPosStub));
+    PatchImportSlot(g_importGetLastError.address(), reinterpret_cast<const void*>(&GetLastErrorStub));
+    void* const savedEvent = g_mouseTypeChanged.get();
+    scene::ComSlot(0x80, 1);
+    scene::ThisSlot(0, 2);
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kSurfaceLock), 2u},
+                            {static_cast<std::uint32_t>(kAnimationPointer), 1u},
+                            {static_cast<std::uint32_t>(kDrawSprite), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
+                          std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        auto* const object = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self));
+        auto put = [](std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, 4); };
+        switch (id) {
+        case kPrimaryConstruct:
+        case kOffscreenConstruct:
+            put(object, scene::SceneAt(kTestVbTable));
+            put(object + 8, scene::SceneAt(kTestSurfaceCom));
+            put(object + kTestVirtualBase + 8, scene::SceneAt(kTestSurfaceCom));
+            *eax = self;
+            break;
+        case kMouseConstruct:
+            put(object, scene::SceneAt(kTestMouseVtable));
+            put(object + 8, scene::SceneAt(kTestSurfaceCom));
+            *eax = self;
+            break;
+        case kSurfaceLock: {
+            auto* const desc = reinterpret_cast<MenuSurfaceDesc*>(static_cast<std::uintptr_t>(args[1]));
+            desc->width = 640 + rng.Below(4) * 160;
+            desc->height = 480 + rng.Below(4) * 120;
+            desc->bits = Pointer(scene::SceneAt(0x3000));
+            for (std::uint32_t& word : desc->pixelFormat) {
+                word = rng.Next32();
+            }
+            *eax = 0;
+            break;
+        }
+        case kCheckResult:
+            *eax = rng.Chance(1, 3) ? kSurfaceLost : rng.Next32();
+            break;
+        case kConfigByte59:
+        case kMouseOverlay:
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 3) ? 0u : 1u);
+            break;
+        case kSoundSetNumber:
+            *eax = rng.Chance(1, 4) ? kNoLanguage : rng.Below(12);
+            break;
+        case kGfxLanguageCount:
+            *eax = rng.Below(10);
+            break;
+        case kAnimationPointer:
+            put(reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(args[0])), scene::SceneAt(kTestList));
+            *eax = args[0];
+            break;
+        case kPoint16:
+            put(object, args[0] | (args[1] << 16));
+            *eax = self;
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(scene::Current().scene, scene::kSceneBytes);
+        scene::Put32(kTestVbTable, 0);
+        scene::Put32(kTestVbTable + 4, static_cast<std::uint32_t>(kTestVirtualBase));
+        scene::Put32(kTestSurfaceCom, scene::Address(scene::ComVtable()));
+        scene::Put32(kTestMouseVtable, scene::Address(reinterpret_cast<const void*>(&dt::ThisStub<kTestMouseDelete, 0>)));
+        scene::Put32(kTestEvent, scene::ThisVtableAddress());
+        scene::Put32(kTestList + 8, 0x40);
+        std::memcpy(initial, scene::Current().scene, sizeof(initial));
+        g_mouseTypeChanged.get() = scene::ScenePtr(kTestEvent);
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        const std::uint32_t flag = fill.Below(3);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        if (fill.Chance(1, 8)) {
+            options.failAllocation = static_cast<int>(fill.Below(3));
+        }
+        const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(40)) : -1;
+        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
+            return Original_MenuDrawer_InitSurfaces(reinterpret_cast<CDrawer*>(self), nullptr, flag);
+        });
+        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
+            return ours(reinterpret_cast<CDrawer*>(self), nullptr, flag);
+        });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_InitSurfaces", i)) {
+            dt::ReportLogDifference(ctx, a, b);
+            break;
+        }
+    }
+    g_mouseTypeChanged.get() = savedEvent;
+    test::UnpatchBytes(g_importGetLastError.address());
+    test::UnpatchBytes(g_importGetCursorPos.address());
+    test::UnpatchBytes(g_importPostMessageA.address());
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the language is not checked against the graphics' language count.
+std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32_t flag) {
+    const bool noSoftwareCursor = (Call(kConfigByte59, Config()) & 0xff) != 0;
+    Call(kSetByte7C, self, flag);
+    MenuSurfaceDesc desc;
+    CreateMainSurfaces(self, &desc);
+    Call(kGfxOpen, Pointer(self->graphics), Word(desc.pixelFormat), Word(&g_gameFolder.get()),
+         Call(kConfigDword2C, Config()), g_gfxGroupSet.get());
+    const std::uint32_t format = Call(kConfigDword84, Config());
+    Call(kSoundOpen, Pointer(self->unk9c), self->window, Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
+         format);
+    std::uint32_t language = Call(kSoundSetNumber, Pointer(self->unk9c));
+    if (language == kNoLanguage) {
+        language = 0;
+    }
+    Call(kConfigSetDword28, Config(), language);
+    Call(kGfxSetLanguage, Pointer(self->graphics), language);
+    Call(kSoundClose, Pointer(self->unk9c));
+    if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
+        Call(kAddSurface, self, self->mouse_surface);
+        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, self->mouse_surface);
+    } else {
+        g_importPostMessageA.get()(Pointer(self->window), kMessageSurfacesChanged, 0, 0);
+    }
+    WaitForMouseType();
+    (void)edx;
+    return Call(kSetCursor, self, static_cast<std::uint32_t>(kCursorWait));
+}
+
+}  // namespace
+
+S3RE_TEST(MenuDrawerInitSurfaces_MatchOriginal) {
+    Compare(ctx, &MenuDrawer_InitSurfaces, 1500);
+}
+
+S3RE_TEST(MenuDrawerInitSurfaces_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongInitSurfaces, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
