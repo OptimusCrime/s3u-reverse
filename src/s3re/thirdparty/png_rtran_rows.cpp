@@ -61,11 +61,6 @@ constexpr std::uint8_t kPalette = 3;
 constexpr std::uint8_t kGrayAlpha = 4;
 constexpr std::uint8_t kRgbAlpha = 6;
 
-struct PngColor {
-    std::uint8_t red, green, blue;
-};
-static_assert(sizeof(PngColor) == 3);
-
 // Unpacks 1/2/4-bit samples to bytes, last pixel first (png_do_unpack and
 // png_do_expand_palette share the loops; `firstShift` is the bit position of
 // the last pixel).

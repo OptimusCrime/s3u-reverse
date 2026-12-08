@@ -210,6 +210,23 @@ cast within ~8 tiles of the map edge (kept).
   their own frame: our C++ can't call _setjmp3 and be returned to twice;
   needs assembly like crt_setjmp.cpp), and the three large
   transformation functions (x87 pow / gamma; libs-r13 ran out of time).
+  **c7 (final round, 2026-12-08):** png_init_read_transformations and
+  png_build_gamma_table are reimplemented (thirdparty/png_gamma.cpp,
+  unverified, no tests yet): pow 0x621da0 (platform) and _ftol are called
+  through inline asm in the original's x87 order, so an emulator spec
+  should cover the GAMMA / BACKGROUND / BACKGROUND_EXPAND / SHIFT / 16-to-8
+  combinations, gamma 0 / NaN (the fcomp-unordered branch) and every
+  background_gamma_type. Still identified: png_do_background 0x5a7900
+  (1,305 instructions, no time left; plain integer code with the gamma
+  tables, no pow, so it is straightforward), and the three setjmp / catch
+  functions, left on purpose: png_create_read_struct 0x5a5030 and
+  CPNGDecoder::DoDecode 0x5a4680 call _setjmp3 0x621d18 on png->jmpbuf in
+  their own frame and are returned to a second time by png_error's
+  longjmp (a C++ function calling _setjmp3 through a pointer is not
+  "returns twice"-safe; it needs a naked asm frame that mirrors the
+  original's register and stack layout after the setjmp), and
+  CPicDecoder::MakeBmpFromFile 0x5a4a00 has an SEH frame (handler
+  0x6458cb) whose catch (...) deletes the CFileSource and rethrows.
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,

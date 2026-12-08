@@ -399,6 +399,7 @@ inline constexpr GameGlobal<const std::uint32_t[256]> g_zlibCrcTable{0x65c1c4}; 
 inline constexpr GameGlobal<const char[16]> g_pngHexDigits{0x65c1b4};           // "0123456789ABCDEF" (png_format_buffer)
 inline constexpr GameGlobal<const std::uint8_t[8]> g_pngSignature{0x7335e0};     // 89 50 4e 47 0d 0a 1a 0a (png_sig_cmp)
 inline constexpr GameGlobal<const std::uint8_t[256]> g_pngOneBppSwap{0x733884};  // png_do_packswap: bit order reversed
+inline constexpr GameGlobal<const std::uint32_t[9]> g_pngGammaShift{0x733b84};  // png_gamma_shift 0x10..0xff0 (png_build_gamma_table)
 inline constexpr GameGlobal<const std::uint8_t[256]> g_pngTwoBppSwap{0x733984};  // 2-bit pixels reversed
 inline constexpr GameGlobal<const std::uint8_t[256]> g_pngFourBppSwap{0x733a84}; // nibbles swapped
 inline constexpr GameGlobal<const std::uint32_t> g_zlibFixedBl{0x7348e0};         // 9 (inffixed.h fixed_bl)
