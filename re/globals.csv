@@ -1386,6 +1386,9 @@ address,name,type,status,notes
 0x0065b4d8,g_clsidDirectPlay,uint8_t[16],identified,"CLSID_DirectPlay (ddraw-r13). Declared in src/s3re/game/tables.h; used by CDirectPlay::DPConnect/DPLConnect."
 0x0065b568,g_iidDirectPlayLobby3A,uint8_t[16],identified,"IID_IDirectPlayLobby3A (ddraw-r13). Declared in src/s3re/game/tables.h; used by CDirectPlay::DPConnect/DPLConnect."
 0x0065b598,g_clsidDirectPlayLobby,uint8_t[16],identified,"CLSID_DirectPlayLobby (ddraw-r13). Declared in src/s3re/game/tables.h; used by CDirectPlay::DPConnect/DPLConnect."
+0x0069c2b4,texts::kLpNetFromEvent,char[],identified,"String ""lpNetFromEvent"" (CMenuSharedData::CMenuSharedData, ThrowOutOfMemory). Declared in src/s3re/game/texts.h; used by menu_shared_construct.cpp."
+0x0069c2c4,texts::kLpNetToEvent,char[],identified,"String ""lpNetToEvent"" (CMenuSharedData::CMenuSharedData, ThrowOutOfMemory). Declared in src/s3re/game/texts.h; used by menu_shared_construct.cpp."
+0x0069c2d4,texts::kMenuSharedSourceFile,char[],identified,"String ""E:\Siedler3\Dirk\MenuShared.cpp"" (assert file of CMenuSharedData::CMenuSharedData). Declared in src/s3re/game/texts.h; used by menu_shared_construct.cpp."
 0x0069c2f4,texts::kNetBufferedNew,char[],identified,"String ""NET: Buffered %i New %i"" (CMenuSharedData::RequestLeaveSession). Declared in src/s3re/game/texts.h; used by menu_shared_data.cpp."
 0x0069c30c,texts::kNetErrorBufferedSelected,char[],identified,"String ""NET: Error buffered %i selected %i"" (CMenuSharedData::SetNetError). Declared in src/s3re/game/texts.h; used by menu_shared_data.cpp."
 0x0069c3f0,texts::kNetThreadInitDone,char[],identified,The DebugLog text of CNetThreadBase::OnStart. Declared in src/s3re/game/texts.h; used by net_thread_base.cpp.

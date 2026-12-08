@@ -64,8 +64,10 @@ code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
   CMapSelectDialog::FillMapList 0x4821a0 (764, findfirst/next and map
   chunk reads); CGameLaunchDialog::OnIdle 0x48e180 (1682) and
   UpdatePlayerList 0x48fb30 (1293).
-- CMenuSharedData constructor 0x466dd0 / destructor 0x467070 (inlined
-  Watcom vector constructors, two CEvents, a LobbyClient::CGroup).
+- (Done in b3-part4, second pass, unverified with tests not run:
+  CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
+  net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in
+  specs/net.py.)
 - CConsoleThread::CConsoleThread 0x4043d0 (virtual bases).
 - Passthroughs kept for tooling: WinMain 0x45a120, DebugLog 0x428720,
   CWin32WaitableBag::WaitFor 0x463100 (--fast), CNetThread::OnNetAnnounce

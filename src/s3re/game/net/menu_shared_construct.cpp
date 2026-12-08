@@ -1,0 +1,265 @@
+// CMenuSharedData::CMenuSharedData (0x00466dd0; Dirk\MenuShared.cpp;
+// b3-part4). thiscall (lobbyClient, lobbyManager) ret 8, EAX = this
+// (layout: game/net/menu_shared_layout.h). CConsoleThread::EnterMenus
+// 0x405450 calls it on its new(0x2dc).
+//
+// - +0x0..+0xc = 0, the request being processed +0x10 = -1, busy +0x14 = 0;
+// - the vectors: +0x18 (WCBareVectorBase 0x4683b0(10), length 0, step 5,
+//   vtable 0x6574d0), +0x34 (0x462cf0(10, 5), vtable 0x657384), +0x50
+//   (0x468330(10, 5), vtable 0x6573bc);
+// - +0x6c = 0, +0x70 = 0 (byte), +0x74 = 0, status text +0x78 = 0x90010;
+// - the connection shortcut +0x7c (CConnectionShortcut 0x5ba300);
+// - the strings +0xbc, then the session description +0xcc (0x5bb040), then
+//   the strings +0x12c, +0x13c, +0x14c: each gets as allocator byte the low
+//   byte of the lobbyClient argument (the stack slot the compiler reuses for
+//   the empty allocator) and _Tidy(false) 0x402170;
+// - online / unlinked (+0x15c / +0x15d) = 0, +0x164 = lobbyManager, +0x160
+//   = lobbyClient; the lobby group +0x168 (LobbyClient::CGroup 0x5da750);
+// - the vectors +0x284 and +0x2a0 (0x428c10(10), length 0, step 5, vtables
+//   0x656d04 / 0x655440) and +0x2bc (0x44ce10(10, 5), vtable 0x656d44);
+// - the two events: new(0x14) and Win32::CEvent 0x60c510 (null when new
+//   fails) into +0x0 / +0x4; null: Win32::ThrowOutOfMemory 0x610960
+//   ("lpNetToEvent" line 27 / "lpNetFromEvent" line 31, MenuShared.cpp);
+//   then CEvent::Create 0x60c530(0, 0, 0, 0);
+// - with a lobby client whose IsConnected 0x5dd3a0 (AL) is set: the lobby
+//   manager +0x164 gets 0x450e60(&player name +0x13c, GameConfig 0x4120a0
+//   (g_config, 0)), online = 1, and the lobby group is reset 0x5dadf0.
+// The EH states only unwind on an exception (out of memory); ours has no
+// unwinding (known difference, as the other constructors).
+
+#include "game/globals.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/texts.h"
+#include "game/vtables.h"
+#include "game/ui/dialog_construct_kit.h"
+#include "game/ui/member_test_kit.h"
+#include "hooks.h"
+#include "test/difftest.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+
+namespace s3re::game {
+
+namespace {
+
+using ui::dialog::CallCdecl;
+using ui::dialog::CallThis;
+
+constexpr std::uintptr_t kShortcutVectorConstruct = 0x004683b0;  // WCBareVectorBase<CConnectionShortcut>(n)
+constexpr std::uintptr_t kSessionVectorConstruct = 0x00462cf0;   // WCBareVectorBase<CRunningSession>(n, step)
+constexpr std::uintptr_t kVoidVectorConstruct = 0x00468330;      // WCBareVectorBase<void*>(n, step)
+constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;        // DirectX::CConnectionShortcut::CConnectionShortcut
+constexpr std::uintptr_t kStringTidy = 0x00402170;               // std::string::_Tidy(built)
+constexpr std::uintptr_t kSessionDescConstruct = 0x005bb040;     // the session description's constructor
+constexpr std::uintptr_t kGroupConstruct = 0x005da750;           // LobbyClient::CGroup::CGroup
+constexpr std::uintptr_t kStringVectorConstruct = 0x00428c10;    // WCBareVectorBase<String>(n)
+constexpr std::uintptr_t kUintVectorConstruct = 0x0044ce10;      // WCBareVectorBase<unsigned int>(n, step)
+constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
+constexpr std::uintptr_t kEventConstruct = 0x0060c510;           // Win32::CEvent::CEvent
+constexpr std::uintptr_t kEventCreate = 0x0060c530;              // Win32::CEvent::Create(security, manual, state, name)
+constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (fastcall text, file; line)
+constexpr std::uintptr_t kLobbyIsConnected = 0x005dd3a0;         // the lobby client's connected test (AL)
+constexpr std::uintptr_t kConfigPlayerId = 0x004120a0;           // GameConfig member (0) on g_config
+constexpr std::uintptr_t kLobbyManagerLogon = 0x00450e60;        // the lobby manager's (name, value)
+constexpr std::uintptr_t kGroupReset = 0x005dadf0;               // LobbyClient::CGroup reset
+
+constexpr std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
+constexpr std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
+constexpr std::uint32_t kVoidVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
+constexpr std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
+constexpr std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
+constexpr std::uint32_t kUintVectorVtable = vtables::kUIntVector;
+
+constexpr std::uint32_t kInitialCapacity = 10;
+constexpr std::uint32_t kGrowStep = 5;
+constexpr std::uint32_t kStatusTextNone = 0x90010;  // raw-ok: a text id, not an offset
+constexpr std::uint32_t kEventBytes = 0x14;
+constexpr std::int32_t kLineNetToEvent = 27;
+constexpr std::int32_t kLineNetFromEvent = 31;
+constexpr std::int32_t kNoRequestProcessed = -1;
+
+void SetVtable(watcom::VectorBase* v, std::uint32_t vtable) { *reinterpret_cast<std::uint32_t*>(v) = vtable; }
+
+// The one-argument base constructors, then length 0 and the step inline.
+void ConstructStepVector(watcom::VectorBase* v, std::uintptr_t construct, std::uint32_t vtable) {
+    CallThis(construct, v, kInitialCapacity);
+    auto* words = reinterpret_cast<std::uint32_t*>(v);
+    words[0x14 / 4] = 0;
+    words[0x18 / 4] = kGrowStep;
+    SetVtable(v, vtable);
+}
+
+void ConstructString(msvc6::String* s, std::uint8_t allocator) {
+    s->allocator = allocator;
+    CallThis(kStringTidy, s, 0u);
+}
+
+// new(0x14) and the constructor; null when new fails.
+std::uint32_t NewEvent() {
+    const std::uint32_t block = CallCdecl(kOperatorNew, kEventBytes);
+    return block != 0 ? CallThis(kEventConstruct, block) : 0;
+}
+
+void CheckAndCreate(std::uint32_t event, const char* name, std::int32_t line) {
+    if (event == 0) {
+        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
+        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(name, texts::kMenuSharedSourceFile.c_str(), line);
+    }
+    CallThis(kEventCreate, event, 0u, 0u, 0u, 0u);
+}
+
+}  // namespace
+
+MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void* edx, std::uint32_t lobbyClient,
+                                                     std::uint32_t lobbyManager);
+using MenuSharedConstructFn = decltype(&CMenuSharedData_Construct);
+
+S3RE_HOOK_UNVERIFIED(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
+                     CMenuSharedData_Construct);
+
+// Purpose: builds the data the menus share with the menu net thread: empty
+// lists and strings, the two thread events, and (when the game was started
+// from the lobby) the logon to the lobby game.
+MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*, std::uint32_t lobbyClient,
+                                                     std::uint32_t lobbyManager) {
+    self->net_to_event = 0;
+    self->net_from_event = 0;
+    self->net_state = 0;
+    self->requested_state = 0;
+    self->processing_request = kNoRequestProcessed;
+    self->busy = 0;
+    ConstructStepVector(&self->shortcuts, kShortcutVectorConstruct, kShortcutVectorVtable);
+    CallThis(kSessionVectorConstruct, &self->sessions, kInitialCapacity, kGrowStep);
+    SetVtable(&self->sessions, kSessionVectorVtable);
+    CallThis(kVoidVectorConstruct, &self->vector50, kInitialCapacity, kGrowStep);
+    SetVtable(&self->vector50, kVoidVectorVtable);
+    self->last_error = 0;
+    self->error_flag = 0;
+    self->unk074 = 0;
+    self->status_text = kStatusTextNone;
+    CallThis(kShortcutConstruct, self->shortcut);
+
+    const auto allocator = static_cast<std::uint8_t>(lobbyClient);  // the reused argument slot's low byte
+    ConstructString(&self->text_bc, allocator);
+    CallThis(kSessionDescConstruct, self->session);
+    ConstructString(&self->game_name, allocator);
+    ConstructString(&self->player_name, allocator);
+    ConstructString(&self->password, allocator);
+    self->online = 0;
+    self->unlinked = 0;
+    self->lobby_manager = lobbyManager;
+    self->lobby_client = lobbyClient;
+    CallThis(kGroupConstruct, self->lobby_group);
+    ConstructStepVector(&self->strings284, kStringVectorConstruct, kStringVector284Vtable);
+    ConstructStepVector(&self->strings2a0, kStringVectorConstruct, kStringVector2a0Vtable);
+    CallThis(kUintVectorConstruct, &self->uints2bc, kInitialCapacity, kGrowStep);
+    SetVtable(&self->uints2bc, kUintVectorVtable);
+
+    self->net_to_event = NewEvent();
+    CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
+    self->net_from_event = NewEvent();
+    CheckAndCreate(self->net_from_event, texts::kLpNetFromEvent.c_str(), kLineNetFromEvent);
+
+    if (self->lobby_client != 0 &&
+        static_cast<std::uint8_t>(CallThis(kLobbyIsConnected, self->lobby_client)) != 0) {
+        const std::uint32_t value = CallThis(kConfigPlayerId, g_config.address(), 0u);
+        CallThis(kLobbyManagerLogon, self->lobby_manager, &self->player_name, value);
+        self->online = 1;
+        CallThis(kGroupReset, self->lobby_group);
+    }
+    return self;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/member_test_kit.h; b3-part4, written, not run yet): the
+// object at kThis in a random buffer; every callee a recording stub
+// (operator new returns a buffer block or, now and then, 0; CEvent's
+// constructor returns its `this`; ThrowOutOfMemory only records (a real
+// throw would unwind the original's frame through stubbed members), so
+// both go on to Create on null; IsConnected's AL random). Compared: EAX, the calls in order,
+// the whole buffer.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace kit = ui::kit;
+using kit::kThis;
+
+constexpr std::size_t kBlocks = 0x3000;
+
+std::uint32_t g_newCalls = 0;
+std::uint32_t g_failNew = 0;  // bit i: the i-th new fails
+
+std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
+    std::uint32_t hash = call.callee * 2654435761u;
+    for (std::uint32_t i = 0; i < call.count; ++i) {
+        hash = (hash ^ call.args[i]) * 16777619u;
+    }
+    hash ^= call.self;
+    if (call.callee == kOperatorNew) {
+        const std::uint32_t n = g_newCalls++;
+        return (g_failNew >> n) & 1 ? 0u : static_cast<std::uint32_t>(kit::Current().base + kBlocks + 0x20 * n);
+    }
+    if (call.callee == kEventConstruct) {
+        return call.self;
+    }
+    return hash ^ (hash >> 11);
+}
+
+void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<kShortcutVectorConstruct, 1>()
+        .This<kSessionVectorConstruct, 2>()
+        .This<kVoidVectorConstruct, 2>()
+        .This<kShortcutConstruct, 0>()
+        .This<kStringTidy, 1>()
+        .This<kSessionDescConstruct, 0>()
+        .This<kGroupConstruct, 0>()
+        .This<kStringVectorConstruct, 1>()
+        .This<kUintVectorConstruct, 2>()
+        .Cdecl<kOperatorNew, 1>()
+        .This<kEventConstruct, 0>()
+        .This<kEventCreate, 4>()
+        .Fast<kThrowOutOfMemory, 1>()
+        .This<kLobbyIsConnected, 0>()
+        .This<kConfigPlayerId, 1>()
+        .This<kLobbyManagerLogon, 2>()
+        .This<kGroupReset, 0>();
+    auto run = [](MenuSharedConstructFn fn, std::uintptr_t base, test::Rng& r) -> std::uint32_t {
+        const std::uint32_t client = r.Chance(1, 3) ? 0 : r.Next32();
+        const std::uint32_t manager = r.Next32();
+        g_newCalls = 0;
+        g_failNew = r.Chance(1, 6) ? (1u << r.Below(2)) : 0;
+        return static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, manager)));
+    };
+    kit::Compare(
+        ctx, "MenuSharedConstruct", cases, [](test::Rng&, std::uint8_t*) {},
+        [&](std::uintptr_t base, test::Rng& r) { return run(Original_CMenuSharedData_Construct, base, r); },
+        [&](std::uintptr_t base, test::Rng& r) { return run(ours, base, r); }, 0xffffffffu, &Effect);
+}
+
+// Wrong: the status text left alone.
+MenuSharedData* __fastcall WrongConstruct(MenuSharedData* self, void* edx, std::uint32_t client,
+                                          std::uint32_t manager) {
+    const std::uint32_t saved = self->status_text;
+    CMenuSharedData_Construct(self, edx, client, manager);
+    self->status_text = saved;
+    return self;
+}
+
+}  // namespace
+
+S3RE_TEST(MenuSharedConstruct_MatchOriginal) {
+    Compare(ctx, &CMenuSharedData_Construct, 2000);
+}
+
+S3RE_TEST(MenuSharedConstruct_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongConstruct, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+}  // namespace s3re::game

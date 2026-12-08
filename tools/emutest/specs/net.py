@@ -6218,3 +6218,53 @@ SPECS += [
     Spec("CNetThread_OnStart", 0x0046a710, "thiscall", [], eax_mask=0, presets=b3_onstart_world,
          new_fails=0.1, callees=B3_ONSTART_CALLEES),
 ]
+
+
+# -- b3-part4: CMenuSharedData::~CMenuSharedData 0x467070
+# (menu_shared_destroy.cpp): the shared data at world 0, online / unlinked
+# random, the two events null or objects at world +0x1000 / +0x1100 whose
+# base at +4 has FAKE_VTABLE (slot 0 probed). Every callee is probed (the
+# members' destructors have their own specs; CLock as a probe keeps the
+# settings lock out of it).
+def msd_destroy_world(rng, pool, args):
+    out = [(0x15c, rng.choice([0, 1, rng.randrange(256)]), 1), (0x15d, rng.choice([0, 1, rng.randrange(256)]), 1),
+           (0x1004, FAKE_VTABLE, 4), (0x1104, FAKE_VTABLE, 4)]
+    out.append((0, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1000, 4))
+    out.append((4, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1100, 4))
+    return out
+
+
+MSD_DESTROY_CALLEES = {
+    0x005b6c20: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
+    0x00467890: (0, "thiscall", "probe"), 0x00458590: (0, "thiscall", "probe"), 0x0044cf50: (0, "thiscall", "probe"),
+    0x005dac50: (0, "thiscall", "probe"), 0x00407b10: (2, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"),
+    0x005ba7b0: (0, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"), 0x004633d0: (0, "thiscall", "probe"),
+    0x00468420: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CMenuSharedData_Destroy", 0x00467070, "thiscall", [], presets=msd_destroy_world, virtuals={0x00: 1},
+         callees=MSD_DESTROY_CALLEES),
+]
+
+
+# -- b3-part4: CMenuSharedData::CMenuSharedData 0x466dd0
+# (menu_shared_construct.cpp): the object at world 0, (lobbyClient,
+# lobbyManager) random (the client null a third of the time). The member
+# constructors, CEvent (returns this), Create, IsConnected and the lobby
+# calls are probes; operator new runs (fails now and then: then
+# ThrowOutOfMemory ends the run as a throw).
+MSD_CONSTRUCT_CALLEES = {
+    0x004683b0: (1, "thiscall", "probe"), 0x00462cf0: (2, "thiscall", "probe"), 0x00468330: (2, "thiscall", "probe"),
+    0x005ba300: (0, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"), 0x005bb040: (0, "thiscall", "probe"),
+    0x005da750: (0, "thiscall", "probe"), 0x00428c10: (1, "thiscall", "probe"), 0x0044ce10: (2, "thiscall", "probe"),
+    0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "throw"),
+    0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (1, "thiscall", "probe"), 0x00450e60: (2, "thiscall", "probe"),
+    0x005dadf0: (0, "thiscall", "probe"),
+}
+
+SPECS += [
+    Spec("CMenuSharedData_Construct", 0x00466dd0, "thiscall",
+         [lambda rng, pool: 0 if rng.random() < 0.33 else rng.getrandbits(32), anything],
+         callees=MSD_CONSTRUCT_CALLEES, new_fails=0.15),
+]
