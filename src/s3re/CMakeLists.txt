@@ -520,6 +520,7 @@ add_library(s3re SHARED
     game/ui/game_setup_ladder_button.cpp
     game/ui/map_select_fill_list.cpp
     game/ui/map_select_open.cpp
+    game/ui/map_select_dialog_construct.cpp
     game/ui/game_setup_update_controls.cpp
     game/ui/connection_dialog_construct.cpp
     game/ui/nation_select_dialog_construct.cpp

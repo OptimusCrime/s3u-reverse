@@ -11,8 +11,17 @@ All large, with EH frames and many callees; the member test kit
 (ui/member_test_kit.h) with callee stubs, or a scene test, as for the
 dialogs done in rounds 18..21. Dialog fields past the kit buffer: a static
 block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
-- Dialog constructors: CMapSelectDialog 0x47fea0, CGameSetupDialog
-  0x484410.
+- Dialog constructor CGameSetupDialog 0x484410 (not started).
+- Reimplemented in round c2, no tests yet (S3RE_HOOK_UNVERIFIED):
+  CMapSelectDialog::CMapSelectDialog 0x47fea0
+  (ui/map_select_dialog_construct.cpp). Its EH unwinding (86 states) is not
+  mirrored and all its strings get allocator byte 0 (known-differences.md).
+  Write a scene test like LobbyCreateGroupDialog_* (dialog_scene_stubs.h;
+  also stub the list box 0x41ea20, group 0x416c70, dropdown 0x421c90,
+  SetItems 0x4221d0, CMapFile 0x4a5a70, rand 0x61f802, FillMapList
+  0x4821a0, UpdateMapTypeTabs 0x482d00; the page groups' slot-0 AddChild
+  and element slot 6 through the scene's vtables), run it, then switch to
+  S3RE_HOOK / verified.
 - Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
   run yet for CanStartGame (GameLaunchCanStart_* and the spec
   CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
@@ -55,8 +64,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   (ui/connection_provider_selected.cpp) and OnJoinGame 0x47f480
   (ui/connection_join_game.cpp). Run `--test
   "CampaignStartMission|ConnectionProviderSelected|ConnectionJoinGame"`,
-  fix, then S3RE_HOOK / verified. The constructors above were not
-  started (CMapSelectDialog: 86 unwind states).
+  fix, then S3RE_HOOK / verified.
 - Run the b3-part1 evidence (written, not run): `s3re_launcher --test
   MenuThreadScreens` and `run.py MenuDrawThread_OnResultMessage
   MenuDrawThread_SetActualScreen MenuDrawThread_OnGameLaunchResult

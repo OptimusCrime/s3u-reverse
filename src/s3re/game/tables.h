@@ -557,6 +557,9 @@ inline constexpr GameGlobal<const std::uint32_t[4]> g_dpspGuidTcpip{0x65b4f8};  
 // r18-part4: CCampaignEndDialog's constructor (0x476d60): the full-screen
 // picture per campaign (indexed by its argument / 8; -1: none).
 inline constexpr GameGlobal<const std::uint32_t[8]> g_campaignEndPictures{0x657a30};
+// The text ids of the random-map dialog's third combo (CMapSelectDialog +0x17c0:
+// 0x90090..0x90093; read by the constructor 0x47fea0).
+inline constexpr GameGlobal<const std::uint32_t[4]> g_randomMapCombo3Texts{0x657a58};
 // r20-part4: CCampaignDialog's constructor (0x478b90): per campaign mission
 // (0..71) the text id of its briefing (the upper text view; 0x70000 + n)
 // and of its second text (the lower text view; 0x70048 + n; 71 entries, the
