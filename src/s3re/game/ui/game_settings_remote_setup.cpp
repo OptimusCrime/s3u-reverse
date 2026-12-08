@@ -62,11 +62,15 @@
 //    byte from an uninitialized byte of the original's frame; ours 0. The
 //    strings are freed before the function returns
 //    (docs/reimplementation_notes.md, case b).
-//  - No exception frames: a throw from a callee (out of memory) doesn't
-//    run the locals' destructors and the lock's (on the way to a fatal
-//    error only).
+// Unwinding (EH map 0x66efb0, handler 0x633805, 22 states; only out of
+// memory or a file error on the way to a fatal error): the lock (0), the
+// unused vector (1; its base part while freed: 21), the map file block (2),
+// the strings of step 3 (~string 0x401b60 while complete, _Tidy_free
+// 0x401d20 while built or erased: 3..19) and step 4's setup (20); ours:
+// framework::UndoOnUnwind per state, nested as the map chains them (c5).
 
 #include "game/debug_log.h"
+#include "game/framework/exception_strings.h"
 #include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -123,6 +127,10 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOf
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string (unwinding)
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // _Tidy_free (unwinding)
+constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
+constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
 
 constexpr std::uint32_t kMapFileSize = 0x134;
 constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
@@ -192,15 +200,30 @@ std::uint32_t Npos() {
     return static_cast<std::uint32_t>(g_stringNpos);
 }
 
-// The out-of-line destruction of a local string: erase(0, npos), _Tidy(1).
+// The unwind actions of the EH map 0x66efb0.
+void TidyFreeOnUnwind(String* s) {
+    CallThis<void>(kStringTidyFree, s);
+}
+void DestroyOnUnwind(String* s) {
+    CallThis<void>(kStringDestroy, s);
+}
+
+// `body`, with the complete string `s` destroyed while an exception from it
+// unwinds.
+template <typename Body>
+void WithStringLive(String* s, Body body) {
+    framework::UndoOnUnwind(body, [&] { DestroyOnUnwind(s); });
+}
+
+// The out-of-line destruction of a local string: erase(0, npos), _Tidy(1);
+// _Tidy_free if the erase throws (states 10, 11, 12, 13, 15).
 void FreeByErase(String* s) {
-    CallThis(kStringErase, s, 0, Npos());
+    framework::UndoOnUnwind([&] { CallThis(kStringErase, s, 0, Npos()); }, [&] { TidyFreeOnUnwind(s); });
     CallThis<void>(kStringTidy, s, 1);
 }
 
-// The inlined erase(0, npos) of the map path, then _Tidy(1)
-// (0x432925..0x43298b).
-void FreeByInlineErase(String* s) {
+// The inlined erase(0, npos) of the map path (0x432925..0x43298b).
+void InlineErase(String* s) {
     std::uint32_t n = Npos();
     CallThis<void>(kStringSplit, s);
     const std::uint32_t length = s->len;
@@ -215,6 +238,12 @@ void FreeByInlineErase(String* s) {
             CallThis<void>(kStringEos, s, remaining);
         }
     }
+}
+
+// The inlined erase, then _Tidy(1); _Tidy_free if the erase throws (states
+// 18, 19).
+void FreeByInlineErase(String* s) {
+    framework::UndoOnUnwind([&] { InlineErase(s); }, [&] { TidyFreeOnUnwind(s); });
     CallThis<void>(kStringTidy, s, 1);
 }
 
@@ -225,29 +254,46 @@ bool OpenSavegame(GameSettings* self) {
     g_importUuidToStringA.get()(&self->game_guid, &guidText);
     String folder{};  // "Save\Multi\" (S1; its allocator byte is the cleared failure flag)
     CallThis<void>(kStringTidy, &folder, 0);
-    {
-        String constant{};
-        CallThis<void>(kStringTidy, &constant, 0);
-        CallThis(kStringAssignChars, &constant, AddressOf(texts::kSaveMultiPath.c_str()),
-                 static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
-        const std::uint8_t allocator = 0;  // (an uninitialized byte in the original's frame)
-        String copy{};
-        CallThis(kStringFromSubstr, &copy, AddressOf(&constant), 0, kWholeString, AddressOf(&allocator));
-        CallThis(kStringAssignSubstr, &folder, AddressOf(&copy), 0, Npos());
-        CallThis<void>(kStringTidy, &copy, 1);
-        CallThis<void>(kStringTidy, &constant, 1);
-    }
-    String base{};
-    Concat(kConcatString, &base, &g_gameFolder.get(), &folder);
-    String withGuid{};
-    Concat(kConcatChars2, &withGuid, &base, guidText);
-    String path{};
-    Concat(kConcatChars, &path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
-    CallThis<void>(kMapFileOpen, self->map_file, AddressOf(&path), fileformats::kOpenRead);
-    FreeByErase(&path);
-    FreeByErase(&withGuid);
-    FreeByErase(&base);
-    FreeByErase(&folder);
+    framework::UndoOnUnwind(  // state 3
+        [&] {
+            String constant{};
+            CallThis<void>(kStringTidy, &constant, 0);
+            CallThis(kStringAssignChars, &constant, AddressOf(texts::kSaveMultiPath.c_str()),
+                     static_cast<std::uint32_t>(std::strlen(texts::kSaveMultiPath)));
+            framework::UndoOnUnwind(  // state 4
+                [&] {
+                    const std::uint8_t allocator = 0;  // (an uninitialized byte in the original's frame)
+                    String copy{};
+                    CallThis(kStringFromSubstr, &copy, AddressOf(&constant), 0, kWholeString,
+                             AddressOf(&allocator));
+                    framework::UndoOnUnwind(  // state 5
+                        [&] { CallThis(kStringAssignSubstr, &folder, AddressOf(&copy), 0, Npos()); },
+                        [&] { TidyFreeOnUnwind(&copy); });
+                    CallThis<void>(kStringTidy, &copy, 1);
+                },
+                [&] { TidyFreeOnUnwind(&constant); });
+            CallThis<void>(kStringTidy, &constant, 1);
+        },
+        [&] { TidyFreeOnUnwind(&folder); });
+    WithStringLive(&folder, [&] {  // state 6
+        String base{};
+        Concat(kConcatString, &base, &g_gameFolder.get(), &folder);
+        WithStringLive(&base, [&] {  // state 7
+            String withGuid{};
+            Concat(kConcatChars2, &withGuid, &base, guidText);
+            WithStringLive(&withGuid, [&] {  // state 8
+                String path{};
+                Concat(kConcatChars, &path, &withGuid, texts::kMultiplayerSaveExtension.c_str());
+                WithStringLive(&path, [&] {  // state 9
+                    CallThis<void>(kMapFileOpen, self->map_file, AddressOf(&path), fileformats::kOpenRead);
+                });
+                FreeByErase(&path);  // state 10
+            });
+            FreeByErase(&withGuid);  // state 11
+        });
+        FreeByErase(&base);  // state 12
+    });
+    FreeByErase(&folder);  // state 13
     g_importRpcStringFreeA.get()(&guidText);
 
     const auto* chunk = CallThis<const GameChunk*>(kGetChunk, self->map_file, kChunkGame, 0);
@@ -301,11 +347,15 @@ void MakeRandomMap(GameSettings* self, std::uint32_t mapSize, std::uint32_t fiel
 bool OpenMap(GameSettings* self, std::uint32_t checksum) {
     String folder{};
     Concat(kConcatChars, &folder, &g_gameFolder.get(), texts::kMapFolder.c_str());
-    String path{};
-    Concat(kConcatString, &path, &folder, &self->map_name);
-    CallThis<void>(kMapFileOpen, self->map_file, AddressOf(&path), fileformats::kOpenRead);
-    FreeByInlineErase(&path);
-    FreeByInlineErase(&folder);
+    WithStringLive(&folder, [&] {  // state 16
+        String path{};
+        Concat(kConcatString, &path, &folder, &self->map_name);
+        WithStringLive(&path, [&] {  // state 17
+            CallThis<void>(kMapFileOpen, self->map_file, AddressOf(&path), fileformats::kOpenRead);
+        });
+        FreeByInlineErase(&path);  // state 18
+    });
+    FreeByInlineErase(&folder);  // state 19
     if (CallThis(kGetChecksum, self->map_file) != checksum) {
         CallThis<void>(kMapFileClose, self->map_file);
         return true;
@@ -318,9 +368,13 @@ bool IsRandomMapName(GameSettings* self) {
     String random{};
     Concat(kConcatCharsLeft, &random, texts::kBackslash.c_str(), &g_randomMapName.get());
     const char* text = random.ptr != nullptr ? random.ptr : static_cast<const char*>(g_stringNullBuffer.get());
-    const bool equal = CallThis<std::int32_t>(kStringCompare, &self->map_name, 0, self->map_name.len,
-                                              AddressOf(text), random.len) == 0;
-    CallThis(kStringErase, &random, 0, Npos());
+    bool equal = false;
+    WithStringLive(&random, [&] {  // state 14
+        equal = CallThis<std::int32_t>(kStringCompare, &self->map_name, 0, self->map_name.len, AddressOf(text),
+                                       random.len) == 0;
+    });
+    framework::UndoOnUnwind([&] { CallThis(kStringErase, &random, 0, Npos()); },  // state 15
+                            [&] { TidyFreeOnUnwind(&random); });
     // The inlined _Tidy(1): the buffer's reference count byte (before the
     // text) counted down, the buffer freed at 0 or 255.
     if (random.ptr != nullptr) {
@@ -363,64 +417,89 @@ std::uint32_t __fastcall GameSettings_RemoteSetup(
     std::uint32_t valueC8, std::uint32_t amazons, std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     CallThis(kLockConstruct, &lock, AddressOf(self));
-    watcom::VectorBase unused{};  // made and freed, never used
-    CallThis(kIntVector, &unused, kVectorCapacity, kVectorGrow);
-    unused.vtable = vtables::kWCValSortedVector_int;
+    bool ok = false;
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            watcom::VectorBase unused{};  // made and freed, never used
+            CallThis(kIntVector, &unused, kVectorCapacity, kVectorGrow);
+            unused.vtable = vtables::kWCValSortedVector_int;
+            framework::UndoOnUnwind(  // state 1
+                [&] {
+                    // Step 1 (0x43232a..0x43243a).
+                    GameDebugLog(texts::kNetRemoteSetupMap, mapName->ptr != nullptr
+                                                                ? mapName->ptr
+                                                                : static_cast<const char*>(g_stringNullBuffer.get()));
+                    const std::uint32_t amazonsByte = amazons & 0xff;
+                    GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
+                    self->multiplayer = 1;
+                    self->is_host = 0;
+                    CallThis(kStringAssignSubstr, &self->map_name, AddressOf(mapName), 0, Npos());
+                    self->option2a = static_cast<std::uint8_t>(option2a);
+                    self->by_clan = static_cast<std::uint8_t>(byClan);
+                    self->start_goods = startGoods;
+                    self->valueC8 = valueC8;
+                    // A dword store over the seed word and the two bytes after it.
+                    std::memcpy(&self->seed, &seed, sizeof(seed));
+                    std::memcpy(self->game_guid, guid, sizeof(self->game_guid));
+                    self->saved_seed = static_cast<std::uint16_t>(savedSeed);
+                    self->saved_tick = counter;
+                    self->randomRaceAmazons = static_cast<std::uint8_t>(amazons);
+                    self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
+                    self->ngo_timeout = ngoTimeout;
+                    GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
-    // Step 1 (0x43232a..0x43243a).
-    GameDebugLog(texts::kNetRemoteSetupMap,
-                 mapName->ptr != nullptr ? mapName->ptr : static_cast<const char*>(g_stringNullBuffer.get()));
-    const std::uint32_t amazonsByte = amazons & 0xff;
-    GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
-    self->multiplayer = 1;
-    self->is_host = 0;
-    CallThis(kStringAssignSubstr, &self->map_name, AddressOf(mapName), 0, Npos());
-    self->option2a = static_cast<std::uint8_t>(option2a);
-    self->by_clan = static_cast<std::uint8_t>(byClan);
-    self->start_goods = startGoods;
-    self->valueC8 = valueC8;
-    std::memcpy(&self->seed, &seed, sizeof(seed));  // a dword store over the seed word and the two bytes after it
-    std::memcpy(self->game_guid, guid, sizeof(self->game_guid));
-    self->saved_seed = static_cast<std::uint16_t>(savedSeed);
-    self->saved_tick = counter;
-    self->randomRaceAmazons = static_cast<std::uint8_t>(amazons);
-    self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
-    self->ngo_timeout = ngoTimeout;
-    GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
+                    // Step 2.
+                    void* block = msvc6::GameOperatorNew(kMapFileSize);
+                    CMapFile* file = nullptr;
+                    if (block != nullptr) {
+                        framework::UndoOnUnwind(  // state 2
+                            [&] { file = CallThis<CMapFile*>(kMapFileConstruct, block, 0); },
+                            [&] { msvc6::GameOperatorDelete(block); });
+                    }
+                    self->map_file = file;
+                    if (file == nullptr) {
+                        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
+                        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMapFile.c_str(),
+                                                                     texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
+                    }
 
-    // Step 2.
-    void* block = msvc6::GameOperatorNew(kMapFileSize);
-    CMapFile* file = block != nullptr ? CallThis<CMapFile*>(kMapFileConstruct, block, 0) : nullptr;
-    self->map_file = file;
-    if (file == nullptr) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(),
-                                                     kOutOfMemoryLine);
-    }
+                    // Step 3.
+                    bool failed = false;
+                    if ((savegame & 0xff) != 0) {
+                        failed = OpenSavegame(self);
+                    } else if (IsRandomMapName(self)) {
+                        MakeRandomMap(self, mapSize, field0c, symmetry, mapSeed);
+                    } else {
+                        failed = OpenMap(self, checksum);
+                    }
 
-    // Step 3.
-    bool failed = false;
-    if ((savegame & 0xff) != 0) {
-        failed = OpenSavegame(self);
-    } else if (IsRandomMapName(self)) {
-        MakeRandomMap(self, mapSize, field0c, symmetry, mapSeed);
-    } else {
-        failed = OpenMap(self, checksum);
-    }
+                    // Step 4 (0x432a20..0x432a63).
+                    for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
+                        alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
+                        const std::uint32_t constructed = CallThis(kSetupConstruct, setup);  // (EAX = the setup)
+                        framework::UndoOnUnwind(  // state 20
+                            [&] {
+                                CallThis(kPlayerInsertAt, &self->player_setups, self->player_setups.length,
+                                         constructed);
+                            },
+                            [&] { CallThis(kSetupDestruct, setup); });
+                        CallThis(kSetupDestruct, setup);
+                    }
 
-    // Step 4 (0x432a20..0x432a63).
-    for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-        alignas(4) std::uint8_t setup[sizeof(DirkPlayer)];
-        const std::uint32_t constructed = CallThis(kSetupConstruct, setup);  // (EAX = the setup)
-        CallThis(kPlayerInsertAt, &self->player_setups, self->player_setups.length, constructed);
-        CallThis(kSetupDestruct, setup);
-    }
-
-    // Step 5.
-    const bool ok = !failed && CallThis(kGetError, self->map_file) == 0;
-    if (unused.data != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(unused.data)));
-    }
+                    // Step 5.
+                    ok = !failed && CallThis(kGetError, self->map_file) == 0;
+                },
+                [&] { CallThis(kIntSortedDestroy, &unused); });
+            framework::UndoOnUnwind(  // state 21
+                [&] {
+                    if (unused.data != 0) {
+                        msvc6::GameOperatorDelete(
+                            reinterpret_cast<void*>(static_cast<std::uintptr_t>(unused.data)));
+                    }
+                },
+                [&] { CallThis(kVectorBaseDestroy, &unused); });
+        },
+        [&] { CallThis(kLockDestroy, &lock); });
     const std::uint32_t eax = CallThis(kLockDestroy, &lock);
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
@@ -455,6 +534,7 @@ struct Choices {
     bool chunk;
     std::uint32_t checksum;
     std::uint32_t error;
+    bool openThrows;  // CMapFile::Open throws (c5)
 };
 Choices g_choices;
 
@@ -519,13 +599,23 @@ void Prepare(test::Rng& r) {
     g_choices.chunk = !r.Chance(1, 5);
     g_choices.checksum = r.Below(3);
     g_choices.error = r.Chance(1, 4) ? r.Next32() : 0;
+    g_choices.openThrows = r.Chance(1, 6);
 }
 
 std::uint32_t LogPath(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    const auto* path = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
-    const std::string text = path->ptr != nullptr ? std::string(path->ptr, path->len) : std::string("(null)");
-    scene::Log({0x0be40000u, static_cast<std::uint32_t>(text.size()),
-                TextHash(text.c_str(), static_cast<std::uint32_t>(text.size()))});
+    {
+        const auto* path = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(args[0]));
+        const std::string text = path->ptr != nullptr ? std::string(path->ptr, path->len) : std::string("(null)");
+        scene::Log({0x0be40000u, static_cast<std::uint32_t>(text.size()),
+                    TextHash(text.c_str(), static_cast<std::uint32_t>(text.size()))});
+    }
+    if (g_choices.openThrows) {
+        // A game exception while the path strings are live (states 9 / 17;
+        // scene::Run catches it, the heap shows their unwinding; c5).
+        static std::uint32_t value = 0x7e57;
+        using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+        reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    }
     return 0;
 }
 
