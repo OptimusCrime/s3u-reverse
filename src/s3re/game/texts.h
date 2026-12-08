@@ -1970,4 +1970,10 @@ inline constexpr GameText kLogicSendGameStatus{0x730d88};  // "LOGIC: SendGameSt
 inline constexpr GameText kWideInvalidLadderId{0x730da4};  // L"An invalid player id makes this game not valid for ladder. ..." (b2-part2: 0x540500)
 inline constexpr GameText kLobbyWantsToChat{0x69a2c4};  // " will mit Dir reden. Ok?" (CLobbyDialog::OnPrivateChatInvite)
 inline constexpr GameText kWhisperCommandSpace{0x69a244};  // "/WHISPER " (CLobbyDialog::OnChatPlayerCell)
+// b3-part3: CEventFile::Open (net/event_file_open.cpp).
+inline constexpr GameText kWrongEventFileMode{0x69f92c};  // "Falscher EventFileMode" (CEventFile::Open's assertion)
+inline constexpr GameText kFilebufText{0x69f94c};          // "filebuf" (CEventFile::Open's out-of-memory throw)
+inline constexpr GameText kEventFileSizesLog{0x69f944};    // "%u, %u" (CEventFile::Open's debug log)
+inline constexpr GameText kNetTimeServer{0x69ca14};       // "NET: Ich bin der TimeServer" (CNetThread::OnStart)
+inline constexpr GameText kNetPlayerCount{0x69c9fc};      // "NET: Spielerzahl: %i" (CNetThread::OnStart)
 }  // namespace s3re::game::texts

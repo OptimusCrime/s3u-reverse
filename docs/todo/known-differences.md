@@ -44,11 +44,10 @@ needs a decision.
   unless such a call reused the slot. Single player only (F12 is refused in
   multiplayer).
 
-- **Game functions still original:** CNetThread::OnStart 0x46a710
-  (thread slot 4: players, time server, the -record / -play event file;
-  an inlined local pointer vector with EH map 0x63ae6a and two guarded
-  `new` + constructor 0x473270 pairs; not started in b2-part2 for lack
-  of time). (The lobby members of CLogicThread and PlayEventsFromFile
+- **Game functions still original:** none of the net thread's (CNetThread::
+  OnStart 0x46a710 is reimplemented since b3-part3, unverified; its EH
+  states 2/3 around Net_LinkInit call a folded empty function, DebugLog
+  0x428720, for the link while unwinding: ours skips that call). (The lobby members of CLogicThread and PlayEventsFromFile
   0x46b080 are verified since b2-part2.) Left
   original on purpose: Win32::CThread::Execute 0x60e2d0, the body of every
   thread (OnStart, Main, OnExit) under a try block with four catch clauses
