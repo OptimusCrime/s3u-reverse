@@ -97,10 +97,14 @@ Still `identified`:
 
 - CNetThread::OnStart 0x46a710 and CEventFile::Open 0x49db10:
   reimplemented in b3-part3 (net/net_thread_on_start.cpp,
-  net/event_file_open.cpp; S3RE_HOOK_UNVERIFIED, no tests yet: both need
-  in-process tests (stubs for the MSVCIRT fstream calls, the Watcom
-  vector callees and the throws) and emulator specs, then a -record /
-  -play run). Win32::CThread::Execute 0x60e2d0 stays
+  net/event_file_open.cpp; S3RE_HOOK_UNVERIFIED). Their in-process tests
+  (EventFileOpen_*, NetThreadOnStart_*) and emulator specs (CEventFile_Open,
+  CNetThread_OnStart in specs/net.py) are written but have not been run
+  yet. Next: run them, fix any mismatches, list OnStart's dead
+  out-of-range operator[] blocks as exempt, then switch both to
+  verified. Open's in-process test leaves out the double-failure
+  CFileNotFound throw (only the spec reaches it); OnStart's leaves out
+  the bag-allocator path (+0xc0 != 0). Win32::CThread::Execute 0x60e2d0 stays
   original on purpose (the thread body template; the rest of that older
   list, the CLogicThread lobby members and PlayEventsFromFile included,
   is verified).

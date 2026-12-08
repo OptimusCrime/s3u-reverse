@@ -47,10 +47,14 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "game/ui/member_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -268,5 +272,146 @@ void __fastcall CNetThread_OnStart(std::uintptr_t self, void*) {
 using NetThreadOnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
 S3RE_HOOK_UNVERIFIED(0x0046a710, CNetThread_OnStart, NetThreadOnStartFn, Original_CNetThread_OnStart,
                      CNetThread_OnStart);
+
+// ---------------------------------------------------------------------------
+// Tests (b3-part3; written, not run yet): the thread at kThis in a random
+// buffer (game/ui/member_test_kit.h). Every callee is a recording stub
+// except the vector's constructor 0x4376b0 and the index check 0x428ee0
+// (they run; operator new a stub giving a block in the buffer) and the
+// empty hook 0x59f200 (a bare ret, too short to patch). The type-1 ids
+// (0..19, 0..10 of them) come from SortedPlayerIdsOfType1's effect; assign
+// copies them; the session's players lie in the buffer; ValueC8 0..3; the
+// time server bit random; timeGetTime faked through the import. The bag's
+// allocator (+0xc0) is left 0 (operator new path). Compared: the calls,
+// the whole buffer.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace kit = ui::kit;
+using kit::kThis;
+
+constexpr std::size_t kNewBlock = 0x3000;
+constexpr std::size_t kLocalPlayerAt = 0x3100;
+constexpr std::size_t kRemotePlayerAt = 0x3140;
+constexpr std::size_t kIdBlock = 0x3200;
+constexpr std::uintptr_t kDebugLog = 0x00428720;
+
+struct Choices {
+    VectorBase list;
+    std::uint32_t valueC8;
+    std::uint32_t clock;
+};
+Choices g_on;
+
+std::uint32_t __stdcall FakeTime() {
+    return g_on.clock += 17;
+}
+
+std::uint32_t __fastcall AssignIdsStub(std::uint32_t self, void*, std::uint32_t source) {
+    auto* const to = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
+    const auto* const from = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(source));
+    to->data = from->data;
+    to->length = from->length;
+    const std::uint32_t args[2] = {from->data, from->length};
+    return kit::Record(kIntVectorAssign, self, args, 2, false);
+}
+
+std::uint32_t OnStartEffect(const kit::Call& call, const std::uint32_t* raw) {
+    const std::uintptr_t base = kit::Current().base;
+    switch (call.callee) {
+    case msvc6::kOperatorNew:
+        return static_cast<std::uint32_t>(base + kNewBlock);
+    case kSessionLocalPlayer:
+        return static_cast<std::uint32_t>(base + kLocalPlayerAt);
+    case kRemotePlayer:
+        return static_cast<std::uint32_t>(base + kRemotePlayerAt);
+    case kSortedPlayerIds:
+        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), &g_on.list, sizeof(VectorBase));
+        return raw[0];
+    case kSettingsValueC8:
+        return g_on.valueC8;
+    default:
+        return call.callee ^ (call.self * 7) ^ call.args[0];
+    }
+}
+
+void OnStartSetup(test::Rng& r, std::uint8_t* b) {
+    g_on.clock = r.Next32();
+    g_on.valueC8 = r.Below(4);
+    const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(11);
+    for (std::uint32_t i = 0; i < count; ++i) {
+        kit::Put(b, kIdBlock + 4 * i, r.Below(20));
+    }
+    r.Fill(&g_on.list, sizeof(VectorBase));
+    g_on.list.data = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
+    g_on.list.length = count;
+    kit::Put(b, kThis + offsetof(OnStartView, link_allocator), 0);
+    b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));
+    b[kThis + offsetof(NetThread, recording)] = static_cast<std::uint8_t>(r.Chance(1, 3) ? 1 : 0);
+    b[kThis + offsetof(NetThread, playing)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 1 : 0);
+}
+
+using OnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
+
+void CompareOnStart(test::Context& ctx, OnStartFn ours, int cases) {
+    const auto fakeTime = &FakeTime;
+    test::PatchBytes(g_importTimeGetTime.address(), &fakeTime, 4);
+    {
+        kit::Stubs stubs;
+        stubs.This<kInitCrcTable, 0>()
+            .This<kSessionLocalPlayer, 0>()
+            .This<kNetIdOfPlayer, 1>()
+            .This<kSettingsIsHost, 0>()
+            .This<kRemotePlayer, 0>()
+            .ThisOut<kSortedPlayerIds, 1>()
+            .This<kIntVectorResize, 1>()
+            .This<kIntVectorDestroy, 0>()
+            .This<kSortedVectorDestroy, 0>()
+            .This<kLinkInit, 1>()
+            .This<kListInsert, 1>()
+            .This<kSettingsString18, 0>()
+            .This<kEventFileOpen, 2>()
+            .This<kEventFileHeaderValue, 0>()
+            .This<kSettingsValueC8, 0>()
+            .This<kNetThreadBaseOnStart, 0>()
+            .Cdecl<kDebugLog, 2>()
+            .Cdecl<msvc6::kOperatorNew, 1>()
+            .Cdecl<msvc6::kOperatorDelete, 1>();
+        test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignIdsStub));
+        kit::Compare(
+            ctx, "CNetThread::OnStart", cases, OnStartSetup,
+            [](std::uintptr_t base, test::Rng&) {
+                Original_CNetThread_OnStart(base + kThis, nullptr);
+                return 0u;
+            },
+            [&](std::uintptr_t base, test::Rng&) {
+                ours(base + kThis, nullptr);
+                return 0u;
+            },
+            0xffffffffu, &OnStartEffect);
+    }
+    test::UnpatchBytes(g_importTimeGetTime.address());
+}
+
+// Wrong: the 240000 ms timeout for ValueC8 1 as well.
+void __fastcall WrongOnStart(std::uintptr_t self, void* edx) {
+    CNetThread_OnStart(self, edx);
+    if (g_on.valueC8 == 1) {
+        reinterpret_cast<OnStartView*>(self)->silence_timeout = kTimeout2;
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(NetThreadOnStart_MatchOriginal) {
+    CompareOnStart(ctx, &CNetThread_OnStart, 400);
+}
+
+S3RE_TEST(NetThreadOnStart_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareOnStart(probe, &WrongOnStart, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
