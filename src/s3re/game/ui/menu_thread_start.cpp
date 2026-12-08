@@ -49,11 +49,16 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -301,5 +306,159 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
 using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
 S3RE_HOOK_UNVERIFIED(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
                      MenuDrawThread_OnStart);
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the thread in the
+// scene (its CScreen part with the scene's thiscall vtable, slot 0
+// recorded; +0xf0's object; the waitable list with or without a link
+// allocator, a recording fastcall stub that sometimes fails); every S3.EXE
+// callee a recording stub (the screens' constructors give their block a
+// vbptr; StartMap writes an empty or a non-empty string; compare and the
+// config's byte at random); menu states 0, 13, 14, 15, 18 and others. Some
+// cases make an allocation fail (the ThrowOutOfMemory paths, real) or the
+// n-th stub throw. Compared: the scene, the heap, the calls, DebugLog, the
+// throw, EAX.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestVbTable = 0x400;   // the screens' vbtable: element at vbptr + 0x20
+constexpr std::size_t kTestThird = 0x420;     // +0xf0's object
+constexpr std::size_t kTestMapText = 0x440;   // StartMap's string buffer
+constexpr std::size_t kTestLinks = 0x800;     // the allocator stub's links
+constexpr std::uint32_t kTestAllocator = 0x0a110c00u;
+
+void* __fastcall AllocatorStub(std::uint32_t size) {
+    scene::Log({kTestAllocator, size});
+    test::Rng& rng = scene::Current().rng;
+    return rng.Chance(1, 6) ? nullptr : scene::ScenePtr(kTestLinks + 8 * rng.Below(64));
+}
+
+void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.Cdecl<kTime, 1>()
+        .Cdecl<kSrand, 1>()
+        .This<kGraphicsDataConstruct, 0>()
+        .This<kSoundDataConstruct, 0>()
+        .This<kGameDrawThreadOnStart, 0>()
+        .This<kGetMemberDword90, 0>()
+        .This<kInitDialogs, 2>()
+        .This<kGameStatsConstruct, 2>()
+        .This<kLoadGameConstruct, 3>()
+        .This<kMainMenuConstruct, 3>()
+        .This<kStartMap, 1>()
+        .This<kCompareChars, 4>()
+        .This<kConfigByte60, 0>()
+        .This<kTimerCreate, 3>()
+        .This<kTimerStartPeriodic, 1>()
+        .This<kLinkInit, 1>()
+        .This<kListInsert, 1>()
+        .This<kListErrorHook, 0>()
+        .Cdecl<kDynamicCast, 5>()
+        .This<kSetCursor, 1>();
+    scene::ThisSlot(0, 1);
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kStartMap), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
+                          std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        auto* const object = reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self));
+        switch (id) {
+        case kGraphicsDataConstruct:
+        case kSoundDataConstruct:
+            *eax = self;
+            break;
+        case kGameStatsConstruct:
+        case kLoadGameConstruct:
+        case kMainMenuConstruct: {
+            const std::uint32_t vbptr = scene::SceneAt(kTestVbTable);
+            std::memcpy(object + 4, &vbptr, 4);
+            *eax = self;
+            break;
+        }
+        case kStartMap: {
+            auto* const out = reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0]));
+            std::memset(static_cast<void*>(out), 0, sizeof(String));
+            if (rng.Chance(1, 2)) {
+                std::uint8_t* const text = scene::ScenePtr(kTestMapText);
+                text[0] = 0;  // the reference count
+                std::memcpy(text + 1, "map.map", 8);
+                out->ptr = reinterpret_cast<char*>(text + 1);
+                out->len = 7;
+                out->res = 7;
+            }
+            *eax = args[0];
+            break;
+        }
+        case kCompareChars:
+            *eax = rng.Chance(1, 2) ? 0 : rng.Next32();
+            break;
+        case kConfigByte60:
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 0u : 1u);
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(scene::Current().scene, scene::kSceneBytes);
+        auto* const thread = reinterpret_cast<CDrawThread*>(scene::ScenePtr(kTestThis));
+        scene::Put32(kTestThis + offsetof(CDrawThread, screen), scene::ThisVtableAddress());
+        thread->unk0f0 = scene::SceneAt(kTestThird);
+        const std::uint32_t states[] = {kStateMainMenu,      kStateStartupCheck, kStateStartupCheck,
+                                        kStateStartupCheck,  kStateGameEnded,    kStateGameEndedAlt,
+                                        kStateLoadGame,      fill.Below(30)};
+        thread->menuState = states[fill.Below(8)];
+        scene::Put32(kTestVbTable, 0xfffffffcu);
+        scene::Put32(kTestVbTable + 4, 0x20);
+        scene::Put32(kTestThis + kWaitListOffset + offsetof(framework::PtrSList, allocator),
+                     fill.Chance(1, 2) ? 0 : scene::Address(reinterpret_cast<const void*>(&AllocatorStub)));
+        std::memcpy(initial, scene::Current().scene, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        if (fill.Chance(1, 8)) {
+            options.failAllocation = static_cast<int>(fill.Below(6));
+        }
+        const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(25)) : -1;
+        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
+            return Original_MenuDrawThread_OnStart(reinterpret_cast<CDrawThread*>(self), nullptr);
+        });
+        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
+            return ours(reinterpret_cast<CDrawThread*>(self), nullptr);
+        });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawThread_OnStart", i)) {
+            dt::ReportLogDifference(ctx, a, b);
+            break;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the state after the start-up check is off by one.
+std::uint32_t __fastcall WrongOnStart(CDrawThread* self, void* edx) {
+    const std::uint32_t result = MenuDrawThread_OnStart(self, edx);
+    self->menuState += 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(MenuDrawThreadOnStart_MatchOriginal) {
+    Compare(ctx, &MenuDrawThread_OnStart, 2000);
+}
+
+S3RE_TEST(MenuDrawThreadOnStart_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnStart, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
