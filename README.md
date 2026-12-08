@@ -114,7 +114,7 @@ Where the project stands and what comes next (updated 2026-12-08).
 |---|---|---|---|
 | 1 | Map the executable | done | Every function in S3.EXE found, named and classified (17,267 functions, 586 classes). |
 | 2 | Simulation reimplemented and verified | done | Landscape, economy, settlers, buildings, computer players, spells and player commands run as our code; recorded games, savegames and random maps replay identically to the original, tick by tick. |
-| 3 | All game code reimplemented | **in progress** | Menus, lobby and network code: the last few large dialog functions. Newest code is hooked but not verified yet. |
+| 3 | All game code reimplemented | done | Every game function now runs as our code except a few left original on purpose; the newest (menus, lobby, network, about 40 functions) is hooked but not verified yet. |
 | 4 | Everything verified | **next** | Run the tests and emulator specs written for the newest code and fix what they find, then the full evidence set: every differential test, the full emulator suite and the whole-game checks. |
 | 5 | Lobby and multiplayer checks | planned | System-level checks of network games (LAN and lobby) with our code against the original, beyond the per-function tests. |
 | 6 | Library and compiler leftovers | planned | Compiler-generated stubs (static initializers, thunks) and the remaining known differences (exception unwinding, uninitialized data) as verified code of ours. |

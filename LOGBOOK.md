@@ -13,21 +13,30 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 67 (2026-12-08): round b3, test runs postponed (user).** The
-user's order: implement the remaining code first, with agents that only
-build (new hooks `S3RE_HOOK_UNVERIFIED`, tests and specs written but not
-run); then one bigger testing round over everything marked "not run yet
-(b3)" (`grep -n '(b3)' re/functions.csv`); then plan lobby interaction
-and multiplayer. Left after b3 (docs/todo/ui.md): CGameLaunchDialog::
-OnIdle 0x48e180, the constructors CMapSelectDialog 0x47fea0 / CGameSetupDialog
-0x484410, Menus::CDrawThread::Update 0x493880 (the --load-save
-passthrough), the unwinding item (known-differences.md), and tests/specs
-for the rows marked "no tests yet (b3)". b3-part4's classification of the 146 game rows
-still `identified`: 24 large UI/net functions, 37 trivial, 70 not real
-functions (catch tails, epilogues, ProtectCD junk targets), 16 real
-(6 left original on purpose: tooling passthroughs, ProtectCD, CThread::
-Execute). New backlog item (user): extract S3.EXE's data into a separate
-file by a script on the user's install, no S3.EXE at runtime
+**Session 67 (2026-12-08): rounds b3 and c, test runs postponed (user).**
+The user's order: finish the remaining code (done in round c, see the
+session entry), then one big testing round, then plan lobby /
+multiplayer checks and the standalone build (milestones in
+`docs/roadmap.json`, shown in README.md and on the progress page).
+**Next: the testing round.** Everything to run is marked in
+re/functions.csv: rows `reimplemented` / `unverified` (34 game, 3
+thirdparty; `grep -n '(b3)' re/functions.csv`; 6 of them still without
+tests) and 16 verified rows whose unwinding changed in round c5 (notes
+"unwinding changed in c5, tests to re-run"). Order: `--test` on the new
+names, then their specs by name, fix, switch hooks to `S3RE_HOOK` /
+verified (c4's Update: `S3RE_HOOK_UNVERIFIED_ALWAYS` -> `S3RE_HOOK_ALWAYS`,
+plus a --load-save and a -map check), then the full evidence set (full
+`--test` twice, full emulator suite, `--self-test`, whole-game checks).
+Left original: png_create_read_struct 0x5a5030 / CPNGDecoder::DoDecode
+0x5a4680 (setjmp frames returned to by png_error's longjmp) and
+CPicDecoder::MakeBmpFromFile 0x5a4a00 (notes in their rows and
+evidence.md); the unwinding not mirrored in the functions listed in
+known-differences.md; the 2,045 compiler stubs and 37 trivial game rows
+(for the standalone build); 6 on purpose (tooling passthroughs,
+ProtectCD, CThread::Execute). b3-part4's classification of the game rows
+still `identified`: mostly not real functions (catch tails, epilogues,
+ProtectCD junk targets). Backlog item (user): extract S3.EXE's data into
+a separate file by a script on the user's install
 (known-differences.md, "Libraries and the standalone build").
 
 **Next (updated in session 65).** The user's priority: function batches;
@@ -159,6 +168,35 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+
+### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
+
+User: one more code round (70 minutes), still no test runs. Merged, all
+`S3RE_HOOK_UNVERIFIED` unless noted:
+- c1: CGameLaunchDialog::OnIdle 0x48e180 (ui/game_launch_on_idle.cpp).
+- c2: CMapSelectDialog::CMapSelectDialog 0x47fea0 (86 unwind states not
+  mirrored, known-differences.md).
+- c3: CGameSetupDialog::CGameSetupDialog 0x484410 (all 114 unwind states
+  mirrored in a `__finally`; +0x3058 is OK, +0x2fc4 Cancel).
+- c4: Menus::CDrawThread::Update 0x493880 (ui/menu_thread_update.cpp);
+  new macro `S3RE_HOOK_UNVERIFIED_ALWAYS` + `hooks::RunUnverified()`:
+  the --load-save tooling calls ours only with --unverified
+  (inventory.py / whole_game.py know the macro).
+- c5: unwinding mirrored in 16 verified functions (CLogicThread /
+  CConsoleThread OnStart, EnterMenus, GameSettings RemoteSetup /
+  ResolveTeamRequests, net/lobby helpers); rows say "tests to re-run".
+- c6: in-process tests for the 8 untested b3 functions, specs for
+  SetCursor and FillSaveGameList (PlayVideo: mciSendStringA etc. are no
+  emulator API probes yet).
+- c7: png_build_gamma_table, png_init_read_transformations,
+  png_do_background (thirdparty/png_gamma.cpp, png_background.cpp).
+- Merges: keep-both in globals.csv / texts.h / specs; c1 and c2 both
+  declared 0x657a58: kept `g_randomMapSymmetryTexts`.
+- Roadmap (user request): `docs/roadmap.json` -> README "Roadmap" section
+  and the progress page (tools/progress.py); CLAUDE.md says to keep it
+  current.
+- Final Debug build of main clean; inventory check 0 errors; 14,515
+  specs load. Nothing run.
 
 ### 2026-12-08 (67): backlog round b3 (no test runs, two hours, nine agents), merged
 

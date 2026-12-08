@@ -17,8 +17,8 @@
         },
         {
           "title": "All game code reimplemented",
-          "status": "current",
-          "summary": "Menus, lobby and network code: the last few large dialog functions. Newest code is hooked but not verified yet."
+          "status": "done",
+          "summary": "Every game function now runs as our code except a few left original on purpose; the newest (menus, lobby, network, about 40 functions) is hooked but not verified yet."
         },
         {
           "title": "Everything verified",
