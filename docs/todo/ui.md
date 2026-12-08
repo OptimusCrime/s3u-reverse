@@ -59,11 +59,30 @@ emulator specs (specs/ui.py, specs/framework.py) are written but were not
 run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
-- CGameSetupDialog::OnChooseMap 0x4878b0 (805 instructions, a new'd
-  CMapSelectDialog run modally), OnOk 0x488300 (340);
-  CMapSelectDialog::FillMapList 0x4821a0 (764, findfirst/next and map
-  chunk reads); CGameLaunchDialog::OnIdle 0x48e180 (1682) and
-  UpdatePlayerList 0x48fb30 (1293).
+- CGameSetupDialog::OnOk 0x488300 (340; another b3 agent);
+  CGameLaunchDialog::OnIdle 0x48e180 (1682) and UpdatePlayerList
+  0x48fb30 (1293; not started in b3-part9). Outline of UpdatePlayerList
+  from b3-part9: locals a WCValVector<int> (0x437730(10), step 5, vtable
+  0x655a0c), a player record (0x49e8f0, destroyed 0x49ec80) and a string
+  (+0xc4's 0x4672d0 through 0x60da00); only with the game settings
+  (0x7a7a18) 0x431900: the list view +0xd0 is rebuilt (Clear 0x423a70,
+  rows 0x4240f0 with team gaps) when its row count (0x424580) differs
+  from 0x435660 + slot count 0x49f540 - 1; then per slot (0x4351e0 into
+  the record by 0x49edf0): kind 0x49f350 (1 player name or, with
+  +0xcc clear, 0x5db260's name / "DPlay sync" 0x69f4fc when it equals "",
+  2 0x90053, 3 0x90054, 4 0x90055, else 5th text) and race 0x49f510
+  (0x9002d..0x9002f, 0x90155, else 0x90030) as cells (SetCellText
+  0x4245c0, each through the inlined string(const char*) idiom), then the
+  team/colour cells (0x424f70, 0x424fd0, 0x4248e0, 0x49f4e0, 0x49fb20,
+  0x49f620, 0x60b6a0); the end calls 0x4318a0 / 0x4373c0 per kind.
+- (Done in b3-part9, unverified, no tests yet: CMapSelectDialog::
+  FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
+  CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp).
+  Both build their string temporaries without unwinding them (as
+  msvc6/string.h describes); allocator bytes ours 0 where the original's
+  are frame garbage (OnChooseMap's chunk-3 strings copy the chunk
+  pointer's low byte like the original). Next: S3RE_TESTs on the scene
+  kit (map_select_open.cpp's tests are the model) and emulator specs.)
 - CMenuSharedData constructor 0x466dd0 / destructor 0x467070 (inlined
   Watcom vector constructors, two CEvents, a LobbyClient::CGroup).
 - CConsoleThread::CConsoleThread 0x4043d0 (virtual bases).

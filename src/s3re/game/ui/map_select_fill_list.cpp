@@ -1,0 +1,407 @@
+// Menus::priv::CMapSelectDialog::FillMapList (0x004821a0;
+// Dirk\netdialogs.cpp, b3-part9). thiscall, no arguments; EAX = the last
+// destructor's (~string 0x401b60 of the pattern; callers ignore it).
+//
+// The dialog: the drawing thread +0xc0 (SetCursor 0x497d20), the map list
+// box +0x4d8, the file names +0x257c and the shown names +0x2598 (two
+// WCValOrderedVector<String>, count at +0x14), the map type +0x2618 (0
+// random, 4 saved multiplayer game, else a map folder), the folder
+// +0x261c, the selected name +0x262c.
+//
+//   locals: the pattern string P (default 0x407880; EH state 0), a
+//     WCValSortedVector<String> V (0x4993f0 (10, 5), vtable 0x656d04;
+//     state 1), a CMapFile M (0x4a5a70 (0); state 2), a
+//     WCValOrderedVector<long> W (0x499580 (10, 5), vtable 0x65800c;
+//     state 3); SetCursor(6) (busy);
+//   P = game folder + "Map\" + folder + "\*.map", or for type 4 game
+//     folder + folder + "\*.mps" (operator+ temporaries, assign_substr,
+//     the temporaries erased and _Tidy(true)'d newest first);
+//   both member vectors resize(0) (0x40a580) and count 0;
+//   type 0 (random): straight to the list box;
+//   the name +0x262c = "" (through a string(const char*) temporary; the
+//     original's branch for a null "" is dead);
+//   _findfirst(P or the shared empty buffer) / _findnext / _findclose:
+//     each found name, through string(const char*) and substr(0, npos)
+//     temporaries into a string E, is inserted into V at its sorted place
+//     (V's slot 3 (&E, 3, &index), index 0 for an empty V; insertAt
+//     0x4148a0), E erased and freed;
+//   a map folder: every entry of V (IndexCheck 0x428c80 before each read)
+//     appended to +0x257c, and its name without the last 4 characters
+//     (substr 0x4078a0) appended to +0x2598;
+//   saved games (4): each entry opened (Open 0x4a5c80 (game folder +
+//     "Save\Multi\" + entry, 5)); chunks 0 and 0x1a (GetChunk 0x4a60f0);
+//     with both: the GUID at chunk 0x1a +0xc as text (UuidToStringA) into
+//     a string G, G + ".mps" compared with the entry (compare 0x441690);
+//     the text freed (RpcStringFreeA); when they match and the version at
+//     chunk 0 +8 is in 150 .. g_versionNumber (signed): W gets the save
+//     time (chunk 0 +0x1c, insertAt 0x428d10), +0x257c the entry and
+//     +0x2598 strftime("%c", localtime(time)) (a 2 KB buffer, through a
+//     string D); the chunks that were found released (ReleaseChunk
+//     0x4a6310), Close 0x4a5f40;
+//   the list box: Clear 0x41f1e0, AddItem 0x41f250 (name, 0) for each
+//     shown name, ScrollTo 0x420d60 (0); SetCursor(0);
+//   the locals destroyed: ~W 0x4992f0, ~M 0x4a5b50, ~V 0x44c980, ~P.
+// The temporaries' allocator bytes are unwritten frame bytes of the
+// original; ours 0. Unwinding: the four locals are destroyed as the EH
+// map does; the string temporaries are not (as in msvc6/string.h: they
+// only leak when a callee throws).
+
+#include "game/globals.h"
+#include "game/tables.h"
+#include "game/texts.h"
+#include "game/ui/dialog_construct_kit.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "msvc6/string.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <cstring>
+#include <excpt.h>
+
+namespace s3re::game {
+
+namespace {
+
+using msvc6::String;
+using namespace ui::dialog;
+
+constexpr std::uintptr_t kStringDefault = 0x00407880;   // std::string::string(const allocator&)
+constexpr std::uintptr_t kStringFromText = 0x00407a50;  // string(const char*, const allocator&)
+constexpr std::uintptr_t kStringSubstr = 0x004078a0;    // string(const string&, pos, n, const allocator&)
+constexpr std::uintptr_t kAssignSubstr = 0x00401d60;    // std::string::assign(const string&, pos, n)
+constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(pos, n)
+constexpr std::uintptr_t kStringTidy = 0x00402170;      // std::string::_Tidy(built)
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;   // std::string::~string
+constexpr std::uintptr_t kConcatCstr = 0x00401c70;      // operator+(const string&, const char*) (fastcall)
+constexpr std::uintptr_t kConcatString = 0x004077f0;    // operator+(const string&, const string&) (fastcall)
+constexpr std::uintptr_t kCompareString = 0x00441690;   // std::string::compare(const string&)
+constexpr std::uintptr_t kSortedConstruct = 0x004993f0;  // WCValSortedVector<String> base (capacity, grow)
+constexpr std::uintptr_t kSortedDestroy = 0x0044c980;    // ~WCValSortedVector<String>
+constexpr std::uintptr_t kLongConstruct = 0x00499580;    // WCOrderedVectorBase<long> (capacity, grow)
+constexpr std::uintptr_t kLongDestroy = 0x004992f0;      // ~WCValOrderedVector<long>
+constexpr std::uintptr_t kLongInsertAt = 0x00428d10;     // insertAt(index, const long*)
+constexpr std::uintptr_t kStringsResize = 0x0040a580;    // WCValVector<String>::resize
+constexpr std::uintptr_t kStringsInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt(index, const String*)
+constexpr std::uintptr_t kIndexCheck = 0x00428c80;       // WCValOrderedVector<String>::IndexCheck
+constexpr std::uintptr_t kMapConstruct = 0x004a5a70;     // Dirk::CMapFile::CMapFile
+constexpr std::uintptr_t kMapDestroy = 0x004a5b50;       // Dirk::CMapFile::~CMapFile
+constexpr std::uintptr_t kMapOpen = 0x004a5c80;          // Dirk::CMapFile::Open
+constexpr std::uintptr_t kMapGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk
+constexpr std::uintptr_t kMapReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk
+constexpr std::uintptr_t kMapClose = 0x004a5f40;         // Dirk::CMapFile::Close
+constexpr std::uintptr_t kSetCursor = 0x00497d20;        // Menus::CDrawThread::SetCursor
+constexpr std::uintptr_t kListClear = 0x0041f1e0;        // CListBox::Clear
+constexpr std::uintptr_t kListAddItem = 0x0041f250;      // CListBox::AddItem(const String*, 0)
+constexpr std::uintptr_t kListScrollTo = 0x00420d60;     // CTextView::ScrollTo
+constexpr std::uintptr_t kFindFirst = 0x006210de;        // _findfirst
+constexpr std::uintptr_t kFindNext = 0x006211ab;         // _findnext
+constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
+constexpr std::uintptr_t kLocaltime = 0x0061f547;        // localtime
+constexpr std::uintptr_t kStrftime = 0x0062082c;         // strftime
+
+constexpr std::size_t kDrawThread = 0xc0;
+constexpr std::size_t kMapList = 0x4d8;
+constexpr std::size_t kFileNames = 0x257c;
+constexpr std::size_t kShownNames = 0x2598;
+constexpr std::size_t kVectorData = 0x8;
+constexpr std::size_t kVectorCount = 0x14;
+constexpr std::size_t kMapType = 0x2618;
+constexpr std::size_t kFolder = 0x261c;
+constexpr std::size_t kSelectedName = 0x262c;
+
+constexpr std::uint32_t kTypeRandom = 0;
+constexpr std::uint32_t kTypeSavedMulti = 4;
+constexpr std::uint32_t kBusyCursor = 6;
+constexpr std::uint32_t kNormalCursor = 0;
+constexpr std::uint32_t kVectorCapacity = 10;
+constexpr std::uint32_t kVectorGrow = 5;
+constexpr std::uint32_t kFindSlot = 3;
+constexpr std::uint32_t kFindPosition = 3;
+constexpr std::uint32_t kOpenMode = 5;
+constexpr std::uint32_t kChunkSaveMapName = 0;  // version +8, save time +0x1c
+constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
+constexpr std::int32_t kMinSaveVersion = 150;
+constexpr std::size_t kSaveVersion = 0x8;
+constexpr std::size_t kSaveTime = 0x1c;
+constexpr std::size_t kGuid = 0xc;
+constexpr std::uint32_t kExtensionLength = 4;  // ".map"
+constexpr std::uint32_t kDateBytes = 0x800;
+constexpr std::uint32_t kAll = 0xffffffffu;
+constexpr std::intptr_t kFindFailed = -1;
+
+struct Vector7 {
+    std::uint32_t words[7];  // a Watcom vector with its growth step (0x1c bytes)
+};
+
+struct FindData {  // _finddata_t
+    std::uint32_t attrib;
+    std::uint32_t timeCreate;
+    std::uint32_t timeAccess;
+    std::uint32_t timeWrite;
+    std::uint32_t size;
+    char name[260];
+};
+static_assert(sizeof(FindData) == 0x118);
+
+struct Locals {
+    String pattern;
+    Vector7 found;  // V
+    std::uint8_t mapFile[0x134];  // M (Dirk::CMapFile)
+    Vector7 times;  // W
+    FindData find;
+    char date[kDateBytes];
+};
+
+String* Str(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<String*>(self + offset); }
+
+using ConcatCstrFn = String*(__fastcall*)(String* result, const String* left, const char* right);
+using ConcatStringFn = String*(__fastcall*)(String* result, const String* left, const String* right);
+String* Concat(String* result, const String* left, const char* right) {
+    return reinterpret_cast<ConcatCstrFn>(kConcatCstr)(result, left, right);
+}
+String* Concat(String* result, const String* left, const String* right) {
+    return reinterpret_cast<ConcatStringFn>(kConcatString)(result, left, right);
+}
+
+void EraseAndFree(String* s) {
+    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
+    CallThis(kStringTidy, s, 1u);
+}
+
+// target = text, through string(text) and substr(0, npos) temporaries (the
+// original's inlined string(const char*) conversion).
+void AssignText(String* target, const char* text) {
+    const std::uint8_t allocator = 0;
+    String whole;
+    String part;
+    CallThis(kStringFromText, &whole, text, &allocator);
+    CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
+    CallThis(kAssignSubstr, target, &part, 0u, msvc6::detail::Npos());
+    CallThis(kStringTidy, &part, 1u);
+    CallThis(kStringTidy, &whole, 1u);
+}
+
+// The element of a String vector at `i` (IndexCheck, then its data).
+const String* StringAt(std::uintptr_t vector, std::uint32_t i) {
+    const std::uint32_t index = CallThis(kIndexCheck, vector, i);
+    return reinterpret_cast<const String*>(Field(vector, kVectorData) + index * sizeof(String));
+}
+
+void Append(std::uintptr_t self, std::size_t vector, const String* s) {
+    CallThis(kStringsInsertAt, self + vector, Field(self, vector + kVectorCount), s);
+}
+
+void BuildPattern(std::uintptr_t self, String* pattern) {
+    String a;
+    String b;
+    String c;
+    if (Field(self, kMapType) != kTypeSavedMulti) {
+        Concat(&a, &g_gameFolder.get(), texts::kMapFolder.c_str());
+        Concat(&b, &a, Str(self, kFolder));
+        Concat(&c, &b, texts::kMapFilePattern.c_str());
+        CallThis(kAssignSubstr, pattern, &c, 0u, msvc6::detail::Npos());
+        EraseAndFree(&c);
+        EraseAndFree(&b);
+        EraseAndFree(&a);
+    } else {
+        Concat(&a, &g_gameFolder.get(), Str(self, kFolder));
+        Concat(&b, &a, texts::kSaveFilePattern.c_str());
+        CallThis(kAssignSubstr, pattern, &b, 0u, msvc6::detail::Npos());
+        EraseAndFree(&b);
+        EraseAndFree(&a);
+    }
+}
+
+void AddFound(Locals& l, const char* name) {
+    const std::uint8_t allocator = 0;
+    String entry;
+    CallThis(kStringDefault, &entry, &allocator);
+    AssignText(&entry, name);
+    std::uint32_t index = 0;
+    if (l.found.words[5] != 0) {
+        const std::uint32_t* vtable = reinterpret_cast<const std::uint32_t*>(l.found.words[0]);
+        CallThis(vtable[kFindSlot], &l.found, &entry, kFindPosition, &index);
+    }
+    CallThis(kStringsInsertAt, &l.found, index, &entry);
+    EraseAndFree(&entry);
+}
+
+void FindFiles(Locals& l) {
+    const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+    const std::intptr_t handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, pattern, &l.find));
+    if (handle == kFindFailed) {
+        return;
+    }
+    do {
+        AddFound(l, l.find.name);
+    } while (CallCdecl(kFindNext, handle, &l.find) == 0);
+    CallCdecl(kFindClose, handle);
+}
+
+void AddMaps(std::uintptr_t self, Locals& l) {
+    const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
+    for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
+        Append(self, kFileNames, StringAt(found, i));
+        const std::uint32_t length = StringAt(found, i)->len;
+        const std::uint8_t allocator = 0;
+        String shown;
+        CallThis(kStringSubstr, &shown, StringAt(found, i), 0u, length - kExtensionLength, &allocator);
+        Append(self, kShownNames, &shown);
+        EraseAndFree(&shown);
+    }
+}
+
+// The saved game's GUID text + ".mps" equals the file name.
+bool NamedAfterItsGame(std::uintptr_t found, std::uint32_t i, std::uint32_t guidChunk) {
+    char* text = nullptr;
+    g_importUuidToStringA.get()(reinterpret_cast<const void*>(guidChunk + kGuid), &text);
+    const std::uint8_t allocator = 0;
+    String guid;
+    CallThis(kStringDefault, &guid, &allocator);
+    if (text != nullptr) {
+        AssignText(&guid, text);
+    }
+    String file;
+    Concat(&file, &guid, texts::kMultiplayerSaveExtension.c_str());
+    const bool same = CallThis(kCompareString, StringAt(found, i), &file) == 0;
+    EraseAndFree(&file);
+    EraseAndFree(&guid);
+    g_importRpcStringFreeA.get()(&text);
+    return same;
+}
+
+void AddSave(std::uintptr_t self, Locals& l, std::uint32_t i, std::uint32_t mapName) {
+    const std::uint32_t time = mapName + kSaveTime;
+    const std::uint32_t tm = CallCdecl(kLocaltime, time);
+    CallCdecl(kStrftime, l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
+    CallThis(kLongInsertAt, &l.times, l.times.words[5], time);
+    Append(self, kFileNames, StringAt(reinterpret_cast<std::uintptr_t>(&l.found), i));
+    const std::uint8_t allocator = 0;
+    String shown;
+    CallThis(kStringDefault, &shown, &allocator);
+    AssignText(&shown, l.date);
+    Append(self, kShownNames, &shown);
+    CallThis(kStringDestroy, &shown);
+}
+
+void AddSaves(std::uintptr_t self, Locals& l) {
+    const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
+    for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
+        const String* entry = StringAt(found, i);
+        String a;
+        String b;
+        Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
+        Concat(&b, &a, entry);
+        CallThis(kMapOpen, l.mapFile, &b, kOpenMode);
+        EraseAndFree(&b);
+        EraseAndFree(&a);
+        const std::uint32_t mapName = CallThis(kMapGetChunk, l.mapFile, kChunkSaveMapName, 0u);
+        const std::uint32_t guid = CallThis(kMapGetChunk, l.mapFile, kChunkSaveGuid, 0u);
+        if (mapName != 0) {
+            if (guid != 0) {
+                if (NamedAfterItsGame(found, i, guid)) {
+                    const std::int32_t version = *reinterpret_cast<const std::int32_t*>(mapName + kSaveVersion);
+                    if (version >= kMinSaveVersion && version <= g_versionNumber.get()) {
+                        AddSave(self, l, i, mapName);
+                    }
+                }
+            }
+            CallThis(kMapReleaseChunk, l.mapFile, kChunkSaveMapName, 0u);
+        }
+        if (guid != 0) {
+            CallThis(kMapReleaseChunk, l.mapFile, kChunkSaveGuid, 0u);
+        }
+        CallThis(kMapClose, l.mapFile);
+    }
+}
+
+void FillListBox(std::uintptr_t self) {
+    const std::uintptr_t list = self + kMapList;
+    CallThis(kListClear, list);
+    for (std::uint32_t i = 0; i < Field(self, kShownNames + kVectorCount); ++i) {
+        CallThis(kListAddItem, list, StringAt(self + kShownNames, i), 0u);
+    }
+    CallThis(kListScrollTo, list, 0u);
+}
+
+void Body(std::uintptr_t self, Locals& l) {
+    CallThis(kSetCursor, Field(self, kDrawThread), kBusyCursor);
+    BuildPattern(self, &l.pattern);
+    CallThis(kStringsResize, self + kFileNames, 0u);
+    Field(self, kFileNames + kVectorCount) = 0;
+    CallThis(kStringsResize, self + kShownNames, 0u);
+    Field(self, kShownNames + kVectorCount) = 0;
+    if (Field(self, kMapType) != kTypeRandom) {
+        const std::uint8_t allocator = 0;
+        String empty;
+        CallThis(kStringFromText, &empty, texts::kEmpty.c_str(), &allocator);
+        CallThis(kAssignSubstr, Str(self, kSelectedName), &empty, 0u, msvc6::detail::Npos());
+        CallThis(kStringTidy, &empty, 1u);
+        FindFiles(l);
+        if (Field(self, kMapType) != kTypeSavedMulti) {
+            AddMaps(self, l);
+        } else {
+            AddSaves(self, l);
+        }
+    }
+    FillListBox(self);
+    CallThis(kSetCursor, Field(self, kDrawThread), kNormalCursor);
+}
+
+}  // namespace
+
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void* edx);
+using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
+
+S3RE_HOOK_UNVERIFIED(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMapSelectDialog_FillMapList,
+                     CMapSelectDialog_FillMapList);
+
+// Purpose: Fills the map selection dialog's list with the maps of the
+// chosen folder (or the saved multiplayer games, shown by their save date).
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*) {
+    static_assert(offsetof(Locals, found) == sizeof(String));
+    Locals l;
+    std::uint32_t result = 0;
+    int constructed = 0;  // the EH state + 1
+    __try {
+        const std::uint8_t allocator = 0;
+        CallThis(kStringDefault, &l.pattern, &allocator);
+        constructed = 1;
+        CallThis(kSortedConstruct, &l.found, kVectorCapacity, kVectorGrow);
+        l.found.words[0] = vtables::kWCValSortedVector_String;
+        constructed = 2;
+        CallThis(kMapConstruct, l.mapFile, 0u);
+        constructed = 3;
+        CallThis(kLongConstruct, &l.times, kVectorCapacity, kVectorGrow);
+        l.times.words[0] = vtables::kWCValOrderedVector_long;
+        constructed = 4;
+        Body(self, l);
+        constructed = 3;
+        CallThis(kLongDestroy, &l.times);
+        constructed = 2;
+        CallThis(kMapDestroy, l.mapFile);
+        constructed = 1;
+        CallThis(kSortedDestroy, &l.found);
+        constructed = 0;
+        result = CallThis(kStringDestroy, &l.pattern);
+    } __finally {
+        if (_abnormal_termination()) {
+            if (constructed >= 4) {
+                CallThis(kLongDestroy, &l.times);
+            }
+            if (constructed >= 3) {
+                CallThis(kMapDestroy, l.mapFile);
+            }
+            if (constructed >= 2) {
+                CallThis(kSortedDestroy, &l.found);
+            }
+            if (constructed >= 1) {
+                CallThis(kStringDestroy, &l.pattern);
+            }
+        }
+    }
+    return result;
+}
+
+}  // namespace s3re::game
