@@ -82,8 +82,7 @@ needs a decision.
     the original while unwinding);
   - locals: CTextButton's text-id constructor's last state (a temporary
     inside the text assignment, only on a failed allocation),
-    GetUsableConnections 0x46fca0, ReceiveSetupMessage 0x470e10 (map
-    names), RefreshSessionLists 0x461f60 / CreateSession 0x4611e0 / OpenSession
+    ReceiveSetupMessage 0x470e10 (map names), RefreshSessionLists 0x461f60 / CreateSession 0x4611e0 / OpenSession
     0x4605f0 (exceptions other than CDirectPlayException*), Menus::
     CNetThread::Step 0x45f4c0, CLogonStatusDialog::OnPoll 0x43adb0 (a
     message string alive in its try blocks), ResolveTeamRequests 0x4360e0,
@@ -124,7 +123,8 @@ needs a decision.
   unwind test), AcknowledgeMessageIds 0x609420 (map 0x68d8f0, 3 states, no
   in-process unwind test), CNetThread::ReportSilentPlayers 0x46de70 (map
   0x676040) and CorrectExecuteTo 0x46d820 (map 0x675fd8; 3 states each, no
-  in-process unwind test).
+  in-process unwind test), CNetSession::GetUsableConnections 0x46fca0 (map
+  0x6761d0, 3 states; its test now throws from DPGetCaps).
   Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
   CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
   CGroupControl, CScreen, CStaticText's text-id constructor;
