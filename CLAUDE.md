@@ -49,7 +49,9 @@ it.
 - **Before stopping, or after finishing a piece of work:** update
   `LOGBOOK.md` (current focus, next steps, open questions, and a dated
   session-log entry; move entries older than the last three sessions to
-  `docs/history/logbook-YYYY-MM.md`), then commit.
+  `docs/history/logbook-YYYY-MM.md`), then commit. When a milestone
+  starts or ends, update `docs/roadmap.json` (the roadmap on the progress
+  page and in README.md) and run `python tools/progress.py`.
 - **After every finished batch of work** (e.g. a group of replaced
   functions that passes its tests): commit **and push** (`git push origin
   main`) right away, one commit per batch, so the history on GitHub shows
