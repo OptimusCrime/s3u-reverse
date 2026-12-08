@@ -50,6 +50,10 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -440,6 +444,238 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
         }
     }
     return result;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (its element through a vbptr); the player setups are scene records
+// (team, kind, race, colour, id, value 0x58, ping bars, flag 0x54) that
+// PlayerSetup returns and CPlayer::operator= makes current for the getter
+// stubs; GetText writes an empty or a named string, ChatLine an empty or a
+// shared wide string, WideToNarrow (a fastcall stub) an empty string; the
+// cells are scene objects (the edit with a vbptr, the scene's thiscall
+// vtable); the string code runs; everything else a recording stub (cell
+// strings by contents). Some cases make the n-th stub throw. Compared:
+// EAX, the scene, the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestVbTable = 0x3000;
+constexpr std::size_t kTestElement = 0x3040;
+constexpr std::size_t kTestSetups = 0x3100;      // 9 records of 0x20
+constexpr std::size_t kTestButton = 0x3400;
+constexpr std::size_t kTestEdit = 0x3500;        // +4 vbptr -> kTestEditElement
+constexpr std::size_t kTestEditVbTable = 0x3580;
+constexpr std::size_t kTestEditElement = 0x3600;
+constexpr std::size_t kTestText = 0x3700;
+constexpr std::size_t kTestNameText = 0x3780;
+constexpr std::size_t kTestWideText = 0x3800;
+constexpr std::uint32_t kTestNarrow = 0x0c0de0a1u;  // the WideToNarrow stub's log id
+
+enum TestSetupField : std::size_t {
+    kFieldTeam = 0, kFieldKind, kFieldRace, kFieldColour, kFieldId, kFieldValue58, kFieldPing, kFieldFlag54
+};
+std::uint32_t g_testCurrentSetup = 0;  // the scene record the CPlayer copied last
+
+std::uint32_t SetupField(TestSetupField field) {
+    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(g_testCurrentSetup) + 4 * field);
+}
+
+String* __fastcall NarrowStub(String* out, std::uint32_t wide) {
+    scene::Log({kTestNarrow, scene::Norm(scene::Address(out)), scene::Norm(wide)});
+    std::memset(static_cast<void*>(out), 0, sizeof(String));
+    return out;
+}
+
+void WriteString(std::uint32_t at, char* text, std::uint32_t length) {
+    auto* const out = reinterpret_cast<String*>(static_cast<std::uintptr_t>(at));
+    std::memset(static_cast<void*>(out), 0, sizeof(String));
+    out->ptr = text;
+    out->len = length;
+    out->res = length;
+}
+
+void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kIntVectorConstruct, 1>()
+        .This<kIntVectorDestroy, 0>()
+        .This<kPlayerConstruct, 0>()
+        .This<kPlayerDestroy, 0>()
+        .This<kPlayerAssign, 1>()
+        .This<kGetLock, 0>()
+        .This<kLockConstruct, 1>()
+        .This<kLockDestroy, 0>()
+        .This<kHasParty, 0>()
+        .This<kTeamCount, 0>()
+        .This<kSetupCount, 0>()
+        .This<kPlayerSetup, 1>()
+        .This<kLocalPlayerId, 0>()
+        .This<kIsHost, 0>()
+        .This<kIsSavegame, 0>()
+        .This<kTeam, 0>()
+        .This<kKind, 0>()
+        .This<kRace, 0>()
+        .This<kColour, 0>()
+        .This<kPlayerId, 0>()
+        .This<kValue58, 0>()
+        .This<kPingBars, 0>()
+        .This<kChatLine, 1>()
+        .This<kFlag54, 0>()
+        .This<kGroupGetText, 1>()
+        .This<kTextAddress, 2>()
+        .This<kLineCount, 0>()
+        .This<kRemoveAllLines, 0>()
+        .This<kAddLine, 2>()
+        .This<kLineHeight, 1>()
+        .This<kSetCellText, 3>()
+        .This<kSetCellImage, 3>()
+        .This<kCellImageButton, 2>()
+        .This<kCellStaticFrame, 2>()
+        .This<kCellEdit, 2>()
+        .This<kCell, 2>()
+        .This<kSetImages, 4>()
+        .This<kSetFrame, 2>()
+        .Custom(static_cast<std::uint32_t>(kWideToNarrow), reinterpret_cast<const void*>(&NarrowStub));
+    scene::ThisSlot(0, 1);
+    scene::ThisSlot(4 * 3, 1);
+    scene::ThisSlot(4 * 6, 1);
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kSetCellText), 4u}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kGroupGetText), 1u},
+                            {static_cast<std::uint32_t>(kChatLine), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kPlayerSetup:
+            *eax = scene::SceneAt(kTestSetups + 0x20 * (args[0] % 9));
+            break;
+        case kPlayerAssign:
+            g_testCurrentSetup = args[0];
+            break;
+        case kTeam: *eax = SetupField(kFieldTeam); break;
+        case kKind: *eax = SetupField(kFieldKind); break;
+        case kRace: *eax = SetupField(kFieldRace); break;
+        case kColour: *eax = SetupField(kFieldColour); break;
+        case kPlayerId: *eax = SetupField(kFieldId); break;
+        case kValue58: *eax = SetupField(kFieldValue58); break;
+        case kPingBars: *eax = SetupField(kFieldPing); break;
+        case kFlag54: *eax = SetupField(kFieldFlag54); break;
+        case kHasParty:
+        case kIsHost:
+        case kIsSavegame:
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 4) ? 0u : 1u);
+            break;
+        case kTeamCount:
+            *eax = 1 + rng.Below(4);
+            break;
+        case kSetupCount:
+            *eax = 1 + rng.Below(8);
+            break;
+        case kLineCount:
+            *eax = rng.Below(12);
+            break;
+        case kLocalPlayerId:
+            *eax = rng.Below(4);
+            break;
+        case kLineHeight:
+            *eax = 10 + rng.Below(12);
+            break;
+        case kGroupGetText:
+            if (rng.Chance(1, 3)) {
+                WriteString(args[0], nullptr, 0);
+            } else {
+                WriteString(args[0], reinterpret_cast<char*>(scene::ScenePtr(kTestNameText + 1)), 5);
+            }
+            *eax = args[0];
+            break;
+        case kChatLine:
+            if (rng.Chance(1, 2)) {
+                WriteString(args[0], nullptr, 0);
+            } else {
+                WriteString(args[0], reinterpret_cast<char*>(scene::ScenePtr(kTestWideText + 2)), 3);
+            }
+            *eax = args[0];
+            break;
+        case kTextAddress:
+            *eax = scene::SceneAt(kTestText);
+            break;
+        case kCellImageButton:
+        case kCellStaticFrame:
+            *eax = scene::SceneAt(kTestButton);
+            break;
+        case kCellEdit:
+        case kCell:
+            *eax = scene::SceneAt(kTestEdit);
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        dt::SceneVbPtr(kTestThis + 4, kTestVbTable, static_cast<std::int32_t>(kTestElement - (kTestThis + 4)));
+        scene::Put32(kTestEdit, scene::ThisVtableAddress());
+        dt::SceneVbPtr(kTestEdit + 4, kTestEditVbTable, static_cast<std::int32_t>(kTestEditElement - (kTestEdit + 4)));
+        for (std::size_t r = 0; r < 9; ++r) {
+            const std::size_t record = kTestSetups + 0x20 * r;
+            const std::uint32_t teams[] = {kNone, 0, 1, 2, 3};
+            scene::Put32(record + 4 * kFieldTeam, teams[fill.Below(5)]);
+            scene::Put32(record + 4 * kFieldKind, fill.Below(6));
+            scene::Put32(record + 4 * kFieldRace, fill.Below(6));
+            scene::Put32(record + 4 * kFieldColour, fill.Chance(1, 4) ? kNone : fill.Below(20));
+            scene::Put32(record + 4 * kFieldId, fill.Below(4));
+            scene::Put32(record + 4 * kFieldValue58, fill.Chance(1, 2) ? 0 : fill.Next32());
+            scene::Put32(record + 4 * kFieldPing, fill.Below(6));
+            scene::Put32(record + 4 * kFieldFlag54, fill.Next32());
+        }
+        scene::PutText(fill, kTestText);
+        s[kTestNameText] = 0;
+        std::memcpy(scene::ScenePtr(kTestNameText + 1), "Name", 5);
+        s[kTestWideText + 1] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1 + fill.Below(3));
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(80)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt,
+                                             [&] { return Original_CGameLaunchDialog_UpdatePlayerList(self, nullptr); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "UpdatePlayerList", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the colour toggle is not flipped back.
+std::uint32_t __fastcall WrongUpdatePlayerList(std::uintptr_t self, void* edx) {
+    const std::uint32_t result = CGameLaunchDialog_UpdatePlayerList(self, edx);
+    Byte(self, kShowColour) = 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(GameLaunchPlayerList_MatchOriginal) {
+    Compare(ctx, &CGameLaunchDialog_UpdatePlayerList, 1000);
+}
+
+S3RE_TEST(GameLaunchPlayerList_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongUpdatePlayerList, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game
