@@ -16,7 +16,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
   run yet for CanStartGame (GameLaunchCanStart_* and the spec
   CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
-  spec yet); FillSaveGameList has no tests yet:
+  spec yet) and FillSaveGameList (LoadGameSaveList_*, c6, no spec):
   CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
   scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
   CMapFile calls stubbed), CGameSetupDialog::Validate 0x48abd0
@@ -38,7 +38,11 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   tooling/savegame_start.cpp: replace it there with care, keeping the
   --load-save tooling as an S3RE_HOOK_ALWAYS-style hook; 673 lines of
   disassembly, not started by b3-part6).
-- Reimplemented in b3-part6, no tests yet (S3RE_HOOK_UNVERIFIED):
+- Reimplemented in b3-part6 (S3RE_HOOK_UNVERIFIED); in-process scene
+  tests written by c6, not run yet (MenuDrawThreadOnStart_*,
+  MenuDrawerInitSurfaces_*, MenuDrawerSetCursor_*, MenuDrawerPlayVideo_*;
+  InitSurfaces' test does not reach the CDirectDrawException* catch);
+  no emulator specs:
   Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
   CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
   (ui/menu_drawer_surfaces.cpp; model: graphics/drawer_surface_setup.cpp),
@@ -46,7 +50,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   through msvc6::CatchAllCleanUpRethrow), CDrawer::PlayVideo 0x4988d0
   (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
   scene tests and drawer_surfaces.cpp's SetMouseCursor tests are the
-  models) and emulator specs, run them, then switch to S3RE_HOOK / verified.
+  models; done) and emulator specs, run them, then switch to S3RE_HOOK / verified.
 - Reimplemented in b3-part8, in-process tests written but not run yet
   (S3RE_HOOK_UNVERIFIED; no emulator specs):
   CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;
@@ -82,7 +86,9 @@ run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
 - CGameLaunchDialog::OnIdle 0x48e180 (1682; not started).
-- (Done in b3-part9, unverified, no tests yet: CMapSelectDialog::
+- (Done in b3-part9, unverified; c6 wrote scene tests, not run:
+  MapSelectFillList_* and GameSetupOnChooseMap_*; UpdatePlayerList still
+  has none: CMapSelectDialog::
   FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
   CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp),
   then CGameLaunchDialog::UpdatePlayerList 0x48fb30
@@ -92,8 +98,9 @@ code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
   All three build their string temporaries without unwinding them (as
   msvc6/string.h describes); allocator bytes ours 0 where the original's
   are frame garbage (OnChooseMap's chunk-3 strings copy the chunk
-  pointer's low byte like the original). Next: S3RE_TESTs on the scene
-  kit (map_select_open.cpp's tests are the model) and emulator specs.)
+  pointer's low byte like the original). Next: run the tests; an
+  S3RE_TEST for UpdatePlayerList (map_select_open.cpp's tests are the
+  model); emulator specs for all three.)
 - (Done in b3-part4, second pass, unverified with tests not run:
   CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
   net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in
