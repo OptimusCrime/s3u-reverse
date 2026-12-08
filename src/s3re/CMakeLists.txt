@@ -405,6 +405,7 @@ add_library(s3re SHARED
     game/ui/lobby_manager_update.cpp
     game/ui/lobby_dialog_banner.cpp
     game/ui/lobby_dialog_private_chats.cpp
+    game/ui/lobby_dialog_on_idle.cpp
     game/ui/lobby_dialog_status.cpp
     game/ui/lobby_dialog_join_game.cpp
     game/ui/lobby_dialog_send_chat.cpp

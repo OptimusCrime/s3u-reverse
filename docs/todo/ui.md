@@ -106,29 +106,19 @@ re/ui_classes.md, "Function starts Ghidra missed"); 15 were verified
 there, 16 more in b2-part1 (in-process scene tests and emulator specs in
 specs/ui.py; the inline message strings in ui/inline_message_kit.h, the
 game setup's inline Watcom index checks in ui/game_setup_inline_index.h).
-Still `identified`:
-- CLobbyDialog::OnIdle 0x4465e0 (about 1400 instructions: the lobby's
-  poll, many message kinds of the lobby client, list refreshes and string
-  temporaries; split it by message kind first). Not started in b3-part3
-  (time went to the two net functions); outline from b3-part3: frame
-  0x12e0 bytes (_chkstk 0x61ff50), EH map at 0x6363b3 (about 25 states).
-  Locals first: a WCValOrderedVector<CChatMessage> (0x44ce90(10, 5),
-  vtable 0x657144), two CGroup (0x5da750), a string, a String vector
-  (0x414510, vtable 0x655440), 0x5ec1e0 / 0x5ebfb0 objects. Under the
-  shared data's lock (CMenuSharedData::GetLock 0x4672d0, CLock
-  0x60da00/0x60da20): CLobbyManager::Update(1) on +0xc8->+0x164. Then a
-  switch on the manager's state (0x601270, a folded size getter, values
-  1..6, jump table 0x447c4c): 1 (0x446744) the selection (TakeSelection
-  Changed, FindSelectedEntry, GetSelectedText, GetSelectedStrings, the
-  state group's block 0x84 and record vector 0x100); 2 (0x446935) the
-  state groups 2 and 1 into +0x5d8c / +0x5da8 (GetVectorB8, the group
-  vector assign 0x44e3c0); 3 (0x446a31) TakeChatMessages; 4 (0x446c39);
-  5 nothing; 6 (0x446c9a). The common part 0x446e51..0x447c47 (about 950
-  instructions; a second jump table at 0x447c64 on 0x448960's result)
-  refreshes the list views (SetCellText 0x4245c0, SetCellTextColor
-  0x424780, SelectLine 0x425090), the static texts (0x41c810 with
-  CGraphicsData::TextAddress 0x5faaa0) and calls the page helpers
-  0x447c80, 0x447f00, 0x4482d0, 0x448d20, 0x449b40, 0x44aeb0.
+Still open:
+- CLobbyDialog::OnIdle 0x4465e0: reimplemented in b3-part5
+  (ui/lobby_dialog_on_idle.cpp, S3RE_HOOK_UNVERIFIED; helpers per
+  state: TakeServerState / TakeZonesState / TakeChatState /
+  TakeGameListState / TakeGroupInfoState under the lock, ShowLobbyError,
+  then the pages ShowServerPage / FillZoneList + FillChannelList /
+  Refresh / FillGameList / ShowGroupInfoPage). Emulator spec
+  CLobbyDialog_OnIdle (specs/ui.py, prefix LOI_/_loi_) written, not run
+  yet; no in-process test yet (b3). Next: run the spec (expect fixes to
+  the probes: the sprintf record, the by-value ShowServerInfo record),
+  add an in-process test, then verified. Unwinding not mirrored (funcinfo
+  0x6363b3). Note: the channel list's local CGroup (+0x2bc) is never
+  assigned, so its selection always searches for a default group.
 
 ## Network thread leftovers
 
