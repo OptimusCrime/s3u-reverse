@@ -81,7 +81,15 @@ emulator specs (specs/ui.py, specs/framework.py) are written but were not
 run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
-- CGameLaunchDialog::OnIdle 0x48e180 (1682; not started).
+- CGameLaunchDialog::OnIdle 0x48e180: reimplemented in c1
+  (ui/game_launch_on_idle.cpp, S3RE_HOOK_UNVERIFIED; helpers
+  ShowNetStatus / ReportError / AcknowledgeError / ShowMapLabel /
+  ShowGoodsLabel / ShowObjectiveLabel). No tests yet (b3). Next: an
+  in-process test on the scene kit (connection_idle.cpp's stubs are the
+  closest model: same lock, PulseEvent, ShowMessageBox and SetText by
+  value) and an emulator spec. Unwinding (funcinfo 0x63f5dc) not
+  mirrored; allocator bytes ours 0 (frame garbage in the original,
+  except the status text's, which is the error flag).
 - (Done in b3-part9, unverified, no tests yet: CMapSelectDialog::
   FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
   CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp),
