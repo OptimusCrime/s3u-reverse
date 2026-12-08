@@ -94,7 +94,7 @@ constexpr std::uint32_t kGroups = 0x5de0;      // WCValOrderedVector<CGroup>
 constexpr std::uint32_t kPlayers = 0x5dfc;     // WCValOrderedVector<CPlayer>
 constexpr std::uint32_t kPrivateChats = 0x5e18;  // WCValOrderedVector<CPrivateChat>
 constexpr std::uint32_t kSelectionPosition = 0x5e34;
-constexpr std::uint32_t kGroupName = 0x5e38;   // string
+constexpr std::uint32_t kDialogGroupName = 0x5e38;  // string
 
 // Watcom vectors.
 constexpr std::uint32_t kVectorBytes = 0x1c;
@@ -349,7 +349,7 @@ void TakeChatState(std::uintptr_t self, Locals& l) {  // 0x446a31
     WithStateGroup(self, oi::kGroupMain, [&](Dword group) {
         String name;
         const Dword got = CallThis(oi::kGroupName, group, Addr(&name));
-        msvc6::String_AssignSubstr(&Field<String>(self, oi::kGroupName), nullptr,
+        msvc6::String_AssignSubstr(&Field<String>(self, oi::kDialogGroupName), nullptr,
                                    reinterpret_cast<const String*>(static_cast<std::uintptr_t>(got)), 0,
                                    msvc6::detail::Npos());
         EraseAndTidy(&name);
