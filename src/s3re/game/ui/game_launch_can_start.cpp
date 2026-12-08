@@ -28,13 +28,16 @@
 
 #include "game/globals.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -140,6 +143,93 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
     unused.vtable = vtables::kWCVectorBase_int;
     const std::uint32_t eax = CallThis(kIntVectorDestroy, &unused);
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene. Recording stubs for every callee (the locals' constructors and
+// destructors, the settings' and the setups' getters, TextAddress (a scene
+// text or null), ShowMessageBox (its string by contents)); any stub may
+// throw a game exception. The string code runs. Compared: EAX, the scene,
+// the heap and the calls. Written, not run yet (b3).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kThis = 0x100;
+constexpr std::size_t kText = 0x3c00;
+
+void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kIntVectorConstruct, 2>().This<kSortedVectorDestroy, 0>().This<kIntVectorDestroy, 0>();
+    stubs.This<kPlayerConstruct, 0>().This<kPlayerDestruct, 0>().This<kPlayerAssign, 1>();
+    stubs.This<kFirstSetupHasParty, 0>().This<kPlayerCount, 0>().This<kPlayerSetup, 1>();
+    stubs.This<kPlayerValue58, 0>().This<kPlayerFlag54, 0>().This<kPlayerDword5C, 0>();
+    stubs.This<msg::kTextAddress, 2>().This<msg::kShowMessageBox, 2>();
+    dt::Ctl().stringArgs[msg::kShowMessageBox] = 1;
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t*, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        if (id == kFirstSetupHasParty || id == kPlayerFlag54) {
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(4, 5) ? 1u : 0u);
+        } else if (id == kPlayerCount) {
+            *eax = rng.Chance(1, 10) ? rng.Next32() | 0x80000000u : rng.Below(6);
+        } else if (id == kPlayerSetup) {
+            *eax = scene::SceneAt(0x2000 + 0xcc * rng.Below(4));
+        } else if (id == kPlayerValue58) {
+            *eax = rng.Chance(1, 6) ? rng.Next32() | 1u : 0u;
+        } else if (id == kPlayerDword5C) {
+            *eax = rng.Chance(1, 6) ? 0u : rng.Next32() | 1u;
+        } else if (id == msg::kTextAddress) {
+            *eax = rng.Chance(1, 5) ? 0u : scene::SceneAt(kText);
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        s[kThis + kLobbyGame] = fill.Chance(1, 5) ? static_cast<std::uint8_t>(fill.Next32() | 1u) : 0;
+        const std::uint32_t length = fill.Below(30);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
+        }
+        s[kText + length] = 0;
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(40)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { return original(self, nullptr); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CanStartGame", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+}
+
+// Wrong: AL inverted.
+std::uint32_t __fastcall WrongCanStartGame(std::uintptr_t self, void* edx) {
+    return CGameLaunchDialog_CanStartGame(self, edx) ^ 1u;
+}
+
+}  // namespace
+
+S3RE_TEST(GameLaunchCanStart_MatchOriginal) {
+    Compare(ctx, &CGameLaunchDialog_CanStartGame, Original_CGameLaunchDialog_CanStartGame, 800);
+}
+
+S3RE_TEST(GameLaunchCanStart_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongCanStartGame, Original_CGameLaunchDialog_CanStartGame, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

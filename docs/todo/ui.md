@@ -15,7 +15,10 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   0x484410.
 - Dialog members: CCampaignDialog::OnStartMission 0x479a30,
   CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480.
-- Reimplemented in b3-part7, no tests yet (b3; S3RE_HOOK_UNVERIFIED):
+- Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
+  run yet for CanStartGame (GameLaunchCanStart_* and the spec
+  CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
+  spec yet); FillSaveGameList has no tests yet:
   CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
   scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
   CMapFile calls stubbed), CGameSetupDialog::Validate 0x48abd0

@@ -1514,7 +1514,7 @@ inline constexpr GameText kNetdialogsFile{0x69e7e4};     // "E:\Siedler3\Dirk\ne
 inline constexpr GameText kNetdialogsInvalidSwitch{0x69f6fc};  // "Invalid switch"
 // b3-part7: CGameSetupDialog::Validate 0x48abd0 (the computer-count assert, the random map).
 inline constexpr GameText kWrongComputerCount{0x69f2f4};  // "Falsche Computerzahl"
-inline constexpr GameText kRandomMapPath{0x69f2ec};       // "\Random"
+inline constexpr GameText kRandomMapPath{0x69f2ec};       // "\Random" (one backslash, then Random)
 inline constexpr GameText kCdCheck1{0x69f6ec};                // "CHECK.1: %i %i"
 inline constexpr GameText kCdCheck2{0x69f6dc};                // "CHECK.2: %i %i"
 inline constexpr GameText kCdCheck3{0x69f6c8};                // "CHECK.3: %i %i %i"

@@ -9128,3 +9128,36 @@ OK_CALLEES = {
 SPECS += [
     Spec("CGameSetupDialog_OnOk", 0x00488300, "thiscall", [anything], presets=ok_world, callees=OK_CALLEES),
 ]
+
+# -- b3-part7: CGameLaunchDialog::CanStartGame (game_launch_can_start.cpp;
+# written, not run yet). The dialog at world 0 (the lobby byte +0xcc set
+# or clear). Probed: the locals' constructors and destructors, the
+# settings' getters (the player count 0..4, a setup in the world), the
+# setups' checks (each failing now and then), TextAddress (a text in
+# S3.EXE, the constant "" or null), ShowMessageBox (its string by
+# contents). The string code runs. Exempt blocks: none known yet.
+# CGameSetupDialog::Validate and CLoadGameDialog::FillSaveGameList have
+# in-process tests only (their specs: backlog, docs/todo/ui.md).
+B3P7_CAN_START_CALLEES = {
+    0x004376b0: (2, "thiscall", "probe"), 0x004143b0: (0, "thiscall", "probe"),
+    0x00414590: (0, "thiscall", "probe"), 0x0049e8f0: (0, "thiscall", "probe"),
+    0x0049ec80: (0, "thiscall", "probe"), 0x0049edf0: (1, "thiscall", "probe"),
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 5 else 0)),
+    0x0049f540: (0, "thiscall", lambda h: h % 5),
+    0x004351e0: (1, "thiscall", lambda h: WORLD_BASE + 0x2000),
+    0x0049f4e0: (0, "thiscall", lambda h: h if h % 6 == 0 else 0),
+    0x0049f600: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 5 else 0)),
+    0x0049f350: (0, "thiscall", lambda h: 0 if h % 6 == 0 else h | 1),
+    0x005faaa0: (2, "thiscall", lambda h: (0x0069a490, 0x007a7868, 0)[h % 3]),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+}
+
+
+def b3p7_can_start_world(rng, pool, args):
+    return [(0xcc, rng.choice([0, 0, 0, 1]), 1)]
+
+
+SPECS += [
+    Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world,
+         globals=null_string_count, callees=B3P7_CAN_START_CALLEES),
+]
