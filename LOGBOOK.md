@@ -18,9 +18,11 @@ user's order: implement the remaining code first, with agents that only
 build (new hooks `S3RE_HOOK_UNVERIFIED`, tests and specs written but not
 run); then one bigger testing round over everything marked "not run yet
 (b3)" (`grep -n '(b3)' re/functions.csv`); then plan lobby interaction
-and multiplayer. Left after b3 parts 1-4 (parts 4-9 running when this
-was written): see docs/todo/ui.md ("Menu and dialog functions",
-"Left by b3-part4"). b3-part4's classification of the 146 game rows
+and multiplayer. Left after b3 (docs/todo/ui.md): CGameLaunchDialog::
+OnIdle 0x48e180, the constructors CMapSelectDialog 0x47fea0 / CGameSetupDialog
+0x484410, Menus::CDrawThread::Update 0x493880 (the --load-save
+passthrough), the unwinding item (known-differences.md), and tests/specs
+for the rows marked "no tests yet (b3)". b3-part4's classification of the 146 game rows
 still `identified`: 24 large UI/net functions, 37 trivial, 70 not real
 functions (catch tails, epilogues, ProtectCD junk targets), 16 real
 (6 left original on purpose: tooling passthroughs, ProtectCD, CThread::
@@ -158,7 +160,7 @@ testing".
 ## Session log (recent sessions; older ones in docs/history/)
 
 
-### 2026-12-08 (67): backlog round b3 (no test runs), parts 1-4 merged
+### 2026-12-08 (67): backlog round b3 (no test runs, two hours, nine agents), merged
 
 User: no test runs this session; agents build only. Merged so far, all
 `S3RE_HOOK_UNVERIFIED`, rows `reimplemented` / `unverified`:
@@ -178,11 +180,23 @@ User: no test runs this session; agents build only. Merged so far, all
   of specs/ui.py / net.py (a keep-both there needs the closing `]` of the
   first block); spec name clash RC_CALLEES (ui.py vs framework.py) fixed
   as GSRC_CALLEES. Debug build of the merged main clean.
-- Second hour: parts 5-9 started (OnIdle, CDrawThread/CDrawer rest,
-  Validate / FillSaveGameList / CanStartGame, OnStartMission /
-  connection dialog / two constructors, FillMapList / OnChooseMap /
-  UpdatePlayerList / GameLaunch OnIdle), part4 continues (CConsoleThread
-  ctor, OnOk).
+- Second hour (parts 5-9, part4 third pass), merged: CLobbyDialog::
+  OnIdle 0x4465e0 (ui/lobby_dialog_on_idle.cpp, spec written); CDrawer
+  SetCursor 0x4986b0 / PlayVideo 0x4988d0 / InitSurfaces 0x497ef0 (+ tail
+  0x49859c), Menus::CDrawThread::OnStart 0x4932e0; CGameSetupDialog
+  Validate 0x48abd0 / OnChooseMap 0x4878b0 / OnOk 0x488300,
+  CLoadGameDialog::FillSaveGameList 0x47b1d0, CGameLaunchDialog::
+  CanStartGame 0x4912d0 / UpdatePlayerList 0x48fb30, CMapSelectDialog::
+  FillMapList 0x4821a0; CCampaignDialog::OnStartMission 0x479a30,
+  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480;
+  CConsoleThread::CConsoleThread 0x4043d0 (copies an uninitialized
+  200-byte stack buffer into g_gameFolder: a naked entry thunk saves
+  it), MenuSharedData `vector50` -> `players`.
+- Round total: 30 rows marked "(b3)" (all `S3RE_HOOK_UNVERIFIED`); about
+  20 with tests/specs written, the rest "no tests yet (b3)". Debug build
+  of the final main clean; inventory check 0 errors; 14,512 specs load.
+  Possible wrong name: 0x49f540 Dirk::CPlayer::RequestedRace is called on
+  GameSettings as a setup count (b3-part9, in its row).
 
 ### 2026-12-06/07 (66, part 6): backlog round b2 (five agents), merged; stopped
 
