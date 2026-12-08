@@ -459,6 +459,9 @@ add_library(s3re SHARED
     game/ui/main_menu_credits.cpp
     game/ui/lobby_message_functor.cpp
     game/ui/drawer_stop_video.cpp
+    game/ui/menu_drawer_cursor.cpp
+    game/ui/menu_drawer_video.cpp
+    game/ui/menu_thread_start.cpp
     game/ui/map_select_result.cpp
     game/ui/main_menu_campaign_buttons.cpp
     game/ui/main_menu_network_buttons.cpp

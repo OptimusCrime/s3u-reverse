@@ -1075,6 +1075,12 @@ inline constexpr GameGlobal<GetMessagePosImport> g_importGetMessagePos{0x6552b0}
 inline constexpr GameGlobal<ShowCursorImport> g_importShowCursor{0x6552f8};          // USER32.dll
 inline constexpr GameGlobal<SetCursorImport> g_importSetCursor{0x6552ac};            // USER32.dll
 inline constexpr GameGlobal<ClientToScreenImport> g_importClientToScreen{0x6552bc};  // USER32.dll
+// Menus::priv::CDrawer::PlayVideo (menu_drawer_video.cpp, b3-part6).
+using GetClientRectImport = std::int32_t(__stdcall*)(void* window, void* rect);  // RECT*
+using MoveWindowImport = std::int32_t(__stdcall*)(void* window, std::int32_t x, std::int32_t y, std::int32_t width,
+                                                  std::int32_t height, std::int32_t repaint);
+inline constexpr GameGlobal<GetClientRectImport> g_importGetClientRect{0x6552cc};    // USER32.dll
+inline constexpr GameGlobal<MoveWindowImport> g_importMoveWindow{0x6552c8};          // USER32.dll
 // CSiedlerMainWindow::OnDisplayChange (main_window_display.cpp, console-r11).
 using LoadCursorAImport = void*(__stdcall*)(void* instance, const char* name);
 inline constexpr GameGlobal<LoadCursorAImport> g_importLoadCursorA{0x6552b8};        // USER32.dll
