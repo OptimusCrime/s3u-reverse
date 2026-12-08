@@ -8878,3 +8878,34 @@ SPECS += [
          globals=null_string_count, callees=P3S_CALLEES,
          exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c6c3, 0x0048c78a)),
 ]
+
+
+# -- b3-part2: CLoadGameDialog::FillCampaignList (load_game_campaign_list.cpp;
+# written, not run yet). The dialog at world 0 (the mission vector's data
+# +0x108 null or a world block; operator delete probed). Probed: the list
+# view calls (SetCellText's string by contents), HasMissionCD /
+# HasAmazons / HasCampaignId (AL 0 or 1), the vector insert (its value
+# read), TextAddress (the constant "" or a text in S3.EXE). sprintf and the
+# string code run. Exempt (to confirm): the unreachable branch past the
+# last campaign, the inlined release's count decrement.
+P3C_CALLEES = {
+    0x00423a20: (0, "thiscall", "probe"), 0x00423d30: (5, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x00413bc0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 3) & 1),
+    0x00413bd0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 4) & 1),
+    0x00413ee0: (1, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 5) & 1),
+    0x00428d10: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 4)))),
+    0x005faaa0: (2, "thiscall", lambda h: (0x0069a490, 0x007a7868)[h % 2]),
+    0x0061e4ef: (1, "cdecl", "probe"),
+}
+
+
+def p3c_world(rng, pool, args):
+    return [(0x108, rng.choice([0, WORLD_BASE + 0x3000]), 4)]
+
+
+SPECS += [
+    Spec("CLoadGameDialog_FillCampaignList", 0x0047ad90, "thiscall", [], presets=p3c_world,
+         globals=null_string_count, callees=P3C_CALLEES, exempt_blocks=(0x0047affd, 0x0047b0bb)),
+]
