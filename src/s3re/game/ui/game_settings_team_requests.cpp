@@ -46,11 +46,15 @@
 //
 // Left out: the library's empty error hook 0x59f200 (called on impossible
 // paths: removing from an empty A) and the inlined vtable stores into the
-// locals (they are freed right after). Known difference (as elsewhere): an
-// exception in a callee does not unwind the locals (the original's EH
-// frame frees them).
+// locals (they are freed right after).
+// Unwinding (EH map 0x66f448, handler 0x633c79, 11 states): the lock (0),
+// A (1), B (2), C (3), the unused setup (4), a team's id copy in step 4
+// (5), the waiting player's local setup (6), the base parts of step 5's id
+// copy (7) and of C, B, A while they are freed (8, 9, 10); ours:
+// framework::UndoOnUnwind per state, nested as the map chains them (c5).
 
 #include "game/debug_log.h"
+#include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
@@ -95,6 +99,9 @@ constexpr std::uintptr_t kAddWaitingPlayer = 0x004a0ad0;  // Dirk::CTeam::AddWai
 constexpr std::uintptr_t kPlaceWaitingPlayers = 0x004a0af0;  // Dirk::CTeam::PlaceWaitingPlayers
 constexpr std::uintptr_t kTeamResize = 0x004382a0;        // WCValSortedVector<CTeam>::resize_clamp_length
 constexpr std::uintptr_t kRequestSlotInfos = 0x00437060;  // GameSettings::RequestSlotInfos
+constexpr std::uintptr_t kOrderedIntDestroy = 0x00437570;  // ~WCValOrderedVector<int> (unwinding)
+constexpr std::uintptr_t kSortedIntDestroy = 0x004143b0;   // ~WCValSortedVector<int> (unwinding)
+constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;  // the vectors' empty base destructor (unwinding)
 
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
@@ -180,6 +187,7 @@ private:
     void MovePlayers();             // step 4
     bool MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32_t request);
     void PlaceWaitingPlayers();     // step 5
+    void RunWithSetup();            // steps 1 to 6
 
     GameSettings* self_;
     IntVector players_{};   // A
@@ -254,8 +262,13 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
             watcom::VectorBase ids;
             auto* copy = reinterpret_cast<watcom::VectorBase*>(
                 static_cast<std::uintptr_t>(Call1(kTeamPlayerIds, Team(request), Word(&ids))));
-            const std::uint32_t checked = Call1(kIntIndexCheck, Word(copy), m);
-            const std::uint32_t id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(copy->data))[checked];
+            std::uint32_t id = 0;
+            framework::UndoOnUnwind(  // state 5
+                [&] {
+                    const std::uint32_t checked = Call1(kIntIndexCheck, Word(copy), m);
+                    id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(copy->data))[checked];
+                },
+                [&] { Call0(kSortedIntDestroy, Word(&ids)); });
             Call0(kDestroyIds, Word(&ids));
             if (Call0(kSetupType, Setup(id)) != kOpenSlot) {
                 continue;
@@ -268,8 +281,12 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         // No free slot: the player waits in the team.
         alignas(4) std::uint8_t waiting[sizeof(DirkPlayer)];
         Call0(kSetupConstruct, Word(waiting));
-        Call1(kTakePlayer, Word(waiting), Setup(player));
-        Call1(kAddWaitingPlayer, Team(request), Word(waiting));
+        framework::UndoOnUnwind(  // state 6
+            [&] {
+                Call1(kTakePlayer, Word(waiting), Setup(player));
+                Call1(kAddWaitingPlayer, Team(request), Word(waiting));
+            },
+            [&] { Call0(kSetupDestruct, Word(waiting)); });
         Call0(kSetupDestruct, Word(waiting));
     }
     ++changes_;
@@ -334,7 +351,8 @@ void Resolver::PlaceWaitingPlayers() {
             const auto* copy = reinterpret_cast<const watcom::VectorBase*>(
                 static_cast<std::uintptr_t>(Call1(kTeamPlayerIds, team(), Word(&ids.v))));
             const bool below = m < copy->length;
-            ids.Free();
+            framework::UndoOnUnwind([&] { ids.Free(); },  // state 7
+                                    [&] { Call0(kVectorBaseDestroy, Word(&ids.v)); });
             if (!below) {
                 break;
             }
@@ -345,29 +363,53 @@ void Resolver::PlaceWaitingPlayers() {
 std::uint32_t Resolver::Run() {
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     Call1(kLockConstruct, Word(&lock), Word(self_));
-    Call2(kOrderedIntVector, Word(&players_.v), kInitialCapacity, kGrowBy);
-    players_.v.vtable = vtables::kWCValOrderedVector_int;
-    Call2(kSortedIntVector, Word(&stamps_.v), kInitialCapacity, kGrowBy);
-    stamps_.v.vtable = vtables::kWCValSortedVector_int;
-    Call2(kOrderedIntVector, Word(&counts_.v), kInitialCapacity, kGrowBy);
-    counts_.v.vtable = vtables::kWCValOrderedVector_int;
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            Call2(kOrderedIntVector, Word(&players_.v), kInitialCapacity, kGrowBy);
+            players_.v.vtable = vtables::kWCValOrderedVector_int;
+            framework::UndoOnUnwind(  // state 1
+                [&] {
+                    Call2(kSortedIntVector, Word(&stamps_.v), kInitialCapacity, kGrowBy);
+                    stamps_.v.vtable = vtables::kWCValSortedVector_int;
+                    framework::UndoOnUnwind(  // state 2
+                        [&] {
+                            Call2(kOrderedIntVector, Word(&counts_.v), kInitialCapacity, kGrowBy);
+                            counts_.v.vtable = vtables::kWCValOrderedVector_int;
+                            framework::UndoOnUnwind(  // state 3
+                                [&] { RunWithSetup(); },
+                                [&] { Call0(kOrderedIntDestroy, Word(&counts_.v)); });
+                            framework::UndoOnUnwind([&] { counts_.Free(); },  // state 8
+                                                    [&] { Call0(kVectorBaseDestroy, Word(&counts_.v)); });
+                        },
+                        [&] { Call0(kSortedIntDestroy, Word(&stamps_.v)); });
+                    framework::UndoOnUnwind([&] { stamps_.Free(); },  // state 9
+                                            [&] { Call0(kVectorBaseDestroy, Word(&stamps_.v)); });
+                },
+                [&] { Call0(kOrderedIntDestroy, Word(&players_.v)); });
+            framework::UndoOnUnwind([&] { players_.Free(); },  // state 10
+                                    [&] { Call0(kVectorBaseDestroy, Word(&players_.v)); });
+        },
+        [&] { Call0(kLockDestroy, Word(&lock)); });
+    return Call0(kLockDestroy, Word(&lock));
+}
+
+// Steps 1 to 6 with the unused setup (states 3 and 4).
+void Resolver::RunWithSetup() {
     alignas(4) std::uint8_t unused[sizeof(DirkPlayer)];  // made and destroyed, never used
     Call0(kSetupConstruct, Word(unused));
-
-    WalkTeamIds();
-    CollectRequests();
-    SortByStamp();
-    MovePlayers();
-    PlaceWaitingPlayers();
-    if (changes_ != 0) {
-        Call0(kRequestSlotInfos, Word(self_));
-    }
-
+    framework::UndoOnUnwind(  // state 4
+        [&] {
+            WalkTeamIds();
+            CollectRequests();
+            SortByStamp();
+            MovePlayers();
+            PlaceWaitingPlayers();
+            if (changes_ != 0) {
+                Call0(kRequestSlotInfos, Word(self_));
+            }
+        },
+        [&] { Call0(kSetupDestruct, Word(unused)); });
     Call0(kSetupDestruct, Word(unused));
-    counts_.Free();
-    stamps_.Free();
-    players_.Free();
-    return Call0(kLockDestroy, Word(&lock));
 }
 
 }  // namespace

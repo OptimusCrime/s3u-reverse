@@ -85,8 +85,7 @@ needs a decision.
     RefreshSessionLists 0x461f60 / CreateSession 0x4611e0 / OpenSession
     0x4605f0 (exceptions other than CDirectPlayException*), Menus::
     CNetThread::Step 0x45f4c0, CLogonStatusDialog::OnPoll 0x43adb0 (a
-    message string alive in its try blocks), ResolveTeamRequests 0x4360e0,
-    RemoteSetup 0x4322e0, ~CLobbyDialog 0x441850 (a throwing member
+    message string alive in its try blocks), RemoteSetup 0x4322e0, ~CLobbyDialog 0x441850 (a throwing member
     destructor doesn't run the rest), TakeStatusMessage 0x452510 (73 EH
     states), UpdatePrivateChatSlots 0x44a590, ProcessStatusMessages
     0x4482d0, OnJoinGame 0x4435f0, OnSendChat 0x443de0, OnPrivateChatButton
@@ -126,7 +125,8 @@ needs a decision.
   in-process unwind test), CNetSession::GetUsableConnections 0x46fca0 (map
   0x6761d0, 3 states; its test now throws from DPGetCaps),
   CNetSession::ReceiveSetupMessage 0x470e10 (map 0x676478, 5 states; its
-  test now throws from RemoteSetup).
+  test now throws from RemoteSetup), GameSettings::ResolveTeamRequests
+  0x4360e0 (map 0x66f448, 11 states; no in-process unwind test).
   Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
   CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
   CGroupControl, CScreen, CStaticText's text-id constructor;
