@@ -298,7 +298,7 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
     Shared(thread)->net_state = static_cast<std::int32_t>(state);
     Call1(kSessionsResize, Word(&Shared(thread)->sessions), 0);
     Shared(thread)->sessions.length = 0;
-    ClearPointers(&Shared(thread)->vector50);
+    ClearPointers(&Shared(thread)->players);
     Shared(thread)->unk074 = 0;
     Shared(thread)->last_error = 0;
     Shared(thread)->status_text = kStatusSessionsReset;

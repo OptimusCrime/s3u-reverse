@@ -937,6 +937,7 @@ inline constexpr GameText kFtpConnectWhere{0x7a4ee0};    // "CInternetConnection
 inline constexpr GameText kGetFileWhere{0x7a4f20};       // "CFTPSession::GetFile"
 inline constexpr GameText kResultExpression{0x7a4f38};   // "result"
 // wip/console-r13: CMenuSharedData (net/menu_shared_data.cpp) and CNetThreadBase (net/net_thread_base.cpp)
+inline constexpr GameText kConsoleFolderPlaceholder{0x695cd0};  // "fjkdsfjdskfsdkjfsd" (b3-part4, CConsoleThread constructor)
 inline constexpr GameText kLpNetFromEvent{0x69c2b4};         // "lpNetFromEvent" (b3-part4, net/menu_shared_construct.cpp)
 inline constexpr GameText kLpNetToEvent{0x69c2c4};           // "lpNetToEvent"
 inline constexpr GameText kMenuSharedSourceFile{0x69c2d4};   // "E:\Siedler3\Dirk\MenuShared.cpp"

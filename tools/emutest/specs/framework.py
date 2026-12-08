@@ -6249,3 +6249,19 @@ SPECS += [
     Spec("Win32_CFTPSession_OnStatusCallback", 0x00619560, "thiscall",
          [ftp_status, one_of(INET_OTHER_PTR + 4), anything], presets=inet_object),
 ]
+
+
+# -- b3-part4: CConsoleThread::CConsoleThread 0x4043d0
+# (console_thread_construct.cpp): the object at world 0 with the real
+# vbptrs preset (the stubbed bases don't write them when mostDerived is 0);
+# the base, CEvent and CMutex constructors probed; the string functions run
+# and g_gameFolder (0x7a7c80) starts empty. The 200-byte leftover the
+# original reads below its frame is the emulator's stack (the same for both
+# runs; our naked entry thunk copies it).
+SPECS += [
+    Spec("CConsoleThread_Construct", 0x004043d0, "thiscall", [anything, anything, anything, one_of(0, 1, 1)],
+         presets=lambda rng, pool, args: [(4, 0x00655428, 4), (0xc, 0x0065541c, 4)],
+         callees={0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
+                  0x005b58d0: (4, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "probe"),
+                  0x0060c9e0: (0, "thiscall", "probe")}),
+]

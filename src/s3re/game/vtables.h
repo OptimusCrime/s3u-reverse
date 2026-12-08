@@ -667,6 +667,11 @@ inline constexpr std::uint32_t kWCValOrderedVector_CStatusMessage = 0x657018;  /
 inline constexpr std::uint32_t kCFTPThread_thread = 0x657488;   // its Win32::CThread base (virtual, +0xa8)
 inline constexpr std::uint32_t kCFTPThread_waitable = 0x65747c;  // the CThread base's second vtable (+0xac)
 inline constexpr std::uint32_t kCFTPThread_queue = 0x65746c;    // its Win32::CMessageQueue base (virtual, +0xd0)
+// b3-part4: CConsoleThread (its constructor 0x4043d0)
+inline constexpr std::uint32_t kCConsoleThread = 0x6553fc;         // CConsoleThread
+inline constexpr std::uint32_t kCConsoleThread_thread = 0x6553d4;  // its Win32::CThread base (virtual)
+inline constexpr std::uint32_t kCConsoleThread_handle = 0x6553c8;  // the CThread base's second vtable
+inline constexpr std::uint32_t kCConsoleThread_queue = 0x6553b8;   // its Win32::CMessageQueue base (virtual)
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -782,6 +787,8 @@ inline constexpr std::uint32_t kCCreateGroupDialog = 0x656f5c;        // Menus::
 inline constexpr std::uint32_t kCCreateGroupDialog_group = 0x656f54;  // its group part (+0x3c)
 inline constexpr std::uint32_t kCLobbyDialog = 0x6570a4;        // Menus::priv::CLobbyDialog (+4)
 inline constexpr std::uint32_t kCLobbyDialog_group = 0x65709c;  // its group part (+0x3c)
+inline constexpr std::uint32_t kCConsoleThread = 0x655428;           // CConsoleThread (+4)
+inline constexpr std::uint32_t kCConsoleThread_messaged = 0x65541c;  // its CMessagedThread part (+0xc)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.

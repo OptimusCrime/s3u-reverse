@@ -49,7 +49,7 @@ using ui::dialog::CallThis;
 
 constexpr std::uintptr_t kShortcutVectorConstruct = 0x004683b0;  // WCBareVectorBase<CConnectionShortcut>(n)
 constexpr std::uintptr_t kSessionVectorConstruct = 0x00462cf0;   // WCBareVectorBase<CRunningSession>(n, step)
-constexpr std::uintptr_t kVoidVectorConstruct = 0x00468330;      // WCBareVectorBase<void*>(n, step)
+constexpr std::uintptr_t kPlayerVectorConstruct = 0x00468330;      // WCBareVectorBase<void*>(n, step)
 constexpr std::uintptr_t kShortcutConstruct = 0x005ba300;        // DirectX::CConnectionShortcut::CConnectionShortcut
 constexpr std::uintptr_t kStringTidy = 0x00402170;               // std::string::_Tidy(built)
 constexpr std::uintptr_t kSessionDescConstruct = 0x005bb040;     // the session description's constructor
@@ -67,7 +67,7 @@ constexpr std::uintptr_t kGroupReset = 0x005dadf0;               // LobbyClient:
 
 constexpr std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
 constexpr std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
-constexpr std::uint32_t kVoidVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
+constexpr std::uint32_t kPlayerVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
 constexpr std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
 constexpr std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
 constexpr std::uint32_t kUintVectorVtable = vtables::kUIntVector;
@@ -133,8 +133,8 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     ConstructStepVector(&self->shortcuts, kShortcutVectorConstruct, kShortcutVectorVtable);
     CallThis(kSessionVectorConstruct, &self->sessions, kInitialCapacity, kGrowStep);
     SetVtable(&self->sessions, kSessionVectorVtable);
-    CallThis(kVoidVectorConstruct, &self->vector50, kInitialCapacity, kGrowStep);
-    SetVtable(&self->vector50, kVoidVectorVtable);
+    CallThis(kPlayerVectorConstruct, &self->players, kInitialCapacity, kGrowStep);
+    SetVtable(&self->players, kPlayerVectorVtable);
     self->last_error = 0;
     self->error_flag = 0;
     self->unk074 = 0;
@@ -212,7 +212,7 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
     kit::Stubs stubs;
     stubs.This<kShortcutVectorConstruct, 1>()
         .This<kSessionVectorConstruct, 2>()
-        .This<kVoidVectorConstruct, 2>()
+        .This<kPlayerVectorConstruct, 2>()
         .This<kShortcutConstruct, 0>()
         .This<kStringTidy, 1>()
         .This<kSessionDescConstruct, 0>()

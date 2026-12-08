@@ -2188,3 +2188,10 @@ address,name,type,status,notes
 0x0069f7b4,texts::kMciResultLog,char[],identified,"String ""MCI: %i %s"" (Menus::priv::CDrawer::PlayVideo 0x4988d0). Declared in src/s3re/game/texts.h; used by menu_drawer_video.cpp."
 0x0069f790,texts::kVerifyClientToScreenMain,char[],identified,"String ""::ClientToScreen (hMainWindow, &p)"" (Menus::priv::CDrawer::PlayVideo 0x4988d0). Declared in src/s3re/game/texts.h; used by menu_drawer_video.cpp."
 0x0069f608,texts::kMenuDrawInitDone,char[],identified,"String ""Menus::CDrawThread: Initialisierung abgeschlossen"" (Menus::CDrawThread::OnStart 0x4932e0). Declared in src/s3re/game/texts.h; used by menu_thread_start.cpp."
+0x006553fc,vtables::kCConsoleThread,vtable,identified,vtable of CConsoleThread (RTTI; stored by its constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x006553d4,vtables::kCConsoleThread_thread,vtable,identified,CConsoleThread's Win32::CThread base vtable (constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x006553c8,vtables::kCConsoleThread_handle,vtable,identified,CConsoleThread's CThread base second vtable (constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x006553b8,vtables::kCConsoleThread_queue,vtable,identified,CConsoleThread's Win32::CMessageQueue base vtable (constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x00655428,vbtables::kCConsoleThread,vbtable,identified,CConsoleThread (+4) (stored by its constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x0065541c,vbtables::kCConsoleThread_messaged,vbtable,identified,CConsoleThread's CMessagedThread part (+0xc) (constructor 0x4043d0). Declared in src/s3re/game/vtables.h; used by console_thread_construct.cpp.
+0x00695cd0,texts::kConsoleFolderPlaceholder,char[],identified,"String ""fjkdsfjdskfsdkjfsd"": the first value the CConsoleThread constructor 0x4043d0 assigns to g_gameFolder (then overwritten). Declared in src/s3re/game/texts.h; used by console_thread_construct.cpp."

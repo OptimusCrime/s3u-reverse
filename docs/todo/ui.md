@@ -74,8 +74,7 @@ emulator specs (specs/ui.py, specs/framework.py) are written but were not
 run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
-- CGameSetupDialog::OnOk 0x488300 (340; another b3 agent);
-  CGameLaunchDialog::OnIdle 0x48e180 (1682) and UpdatePlayerList
+- CGameLaunchDialog::OnIdle 0x48e180 (1682) and UpdatePlayerList
   0x48fb30 (1293; not started in b3-part9). Outline of UpdatePlayerList
   from b3-part9: locals a WCValVector<int> (0x437730(10), step 5, vtable
   0x655a0c), a player record (0x49e8f0, destroyed 0x49ec80) and a string
@@ -101,8 +100,13 @@ code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
 - (Done in b3-part4, second pass, unverified with tests not run:
   CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
   net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in
-  specs/net.py.)
-- CConsoleThread::CConsoleThread 0x4043d0 (virtual bases).
+  specs/net.py. Third pass: CConsoleThread::CConsoleThread 0x4043d0,
+  framework/console_thread_construct.cpp (a naked entry thunk copies the
+  200-byte uninitialized stack buffer the original turns into
+  g_gameFolder), and CGameSetupDialog::OnOk 0x488300,
+  ui/game_setup_ok.cpp; specs in specs/framework.py and specs/ui.py. When
+  running them: the ConsoleThread test primes the stack below its caller,
+  check that the leftover text really reaches both versions.)
 - Passthroughs kept for tooling: WinMain 0x45a120, DebugLog 0x428720,
   CWin32WaitableBag::WaitFor 0x463100 (--fast), CNetThread::OnNetAnnounce
   0x46cbd0 (--log-commands); ProtectCD_RunEmbeddedCheck 0x5b2f70

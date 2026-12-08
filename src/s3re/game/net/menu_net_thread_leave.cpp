@@ -156,8 +156,8 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
         }
         shared->unk074 = 0;
         thread->local_player = 0;
-        Call1(kPtrVectorResize, Word(&shared->vector50), 0);
-        shared->vector50.length = 0;
+        Call1(kPtrVectorResize, Word(&shared->players), 0);
+        shared->players.length = 0;
         shared->last_error = 0;
         shared->status_text = kStatusLeft;
         Call0(kLockDestroy, Word(&lock));

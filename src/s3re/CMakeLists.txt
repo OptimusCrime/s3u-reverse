@@ -507,6 +507,7 @@ add_library(s3re SHARED
     game/ui/connection_idle.cpp
     game/ui/connection_search_new_game.cpp
     game/ui/game_setup_apply_teams.cpp
+    game/ui/game_setup_ok.cpp
     game/ui/game_setup_read_controls.cpp
     game/ui/game_setup_choose_map.cpp
     game/ui/game_setup_team_count.cpp
@@ -752,6 +753,7 @@ add_library(s3re SHARED
     game/framework/game_config_registry.cpp
     game/framework/game_config_registry_tests.cpp
     game/framework/game_config_members.cpp
+    game/framework/console_thread_construct.cpp
     game/framework/console_thread_small.cpp
     game/framework/console_thread_members.cpp
     game/framework/main_window.cpp
