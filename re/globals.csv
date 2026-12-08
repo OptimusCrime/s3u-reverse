@@ -2164,3 +2164,8 @@ address,name,type,status,notes
 0x0069a244,texts::kWhisperCommandSpace,char[],identified,"String ""/WHISPER "" (wip/b2-part1). Declared in src/s3re/game/texts.h; used by CLobbyDialog::OnChatPlayerCell (ui/lobby_dialog_chat_player_cell.cpp)."
 0x0069f698,texts::kNoDefaultForState,char[],identified,"String ""No default for this state"" (the assert of Menus::CDrawThread::SetActualScreen 0x494550 for a state without a default screen). Declared in src/s3re/game/texts.h; used by menu_thread_screens.cpp."
 0x0069f664,texts::kActualScreenPtr,char[],identified,"String ""lpActualScreen"" (Win32::ThrowOutOfMemory in Menus::CDrawThread::SetActualScreen 0x494550). Declared in src/s3re/game/texts.h; used by menu_thread_screens.cpp."
+0x0069f92c,texts::kWrongEventFileMode,char[],identified,"String ""Falscher EventFileMode"" (CEventFile::Open's assertion for a mode other than 0/1). Declared in src/s3re/game/texts.h; used by event_file_open.cpp."
+0x0069f94c,texts::kFilebufText,char[],identified,"String ""filebuf"" (CEventFile::Open's out-of-memory throw). Declared in src/s3re/game/texts.h; used by event_file_open.cpp."
+0x0069f944,texts::kEventFileSizesLog,char[],identified,"String ""%u, %u"" (CEventFile::Open's debug log: gcount, buffer size). Declared in src/s3re/game/texts.h; used by event_file_open.cpp."
+0x0069ca14,texts::kNetTimeServer,char[],identified,"String ""NET: Ich bin der TimeServer"" (CNetThread::OnStart on the host). Declared in src/s3re/game/texts.h; used by net_thread_on_start.cpp."
+0x0069c9fc,texts::kNetPlayerCount,char[],identified,"String ""NET: Spielerzahl: %i"" (CNetThread::OnStart). Declared in src/s3re/game/texts.h; used by net_thread_on_start.cpp."

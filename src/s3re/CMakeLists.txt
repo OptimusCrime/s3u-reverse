@@ -609,6 +609,8 @@ add_library(s3re SHARED
     game/net/net_thread_play_events.cpp
     game/net/net_thread_step.cpp
     game/net/net_player_setup.cpp
+    game/net/event_file_open.cpp
+    game/net/net_thread_on_start.cpp
     game/net/net_player_setup_chat.cpp
     game/net/net_bounce_thread.cpp
     game/net/net_thread_timing.cpp
