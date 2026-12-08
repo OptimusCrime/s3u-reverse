@@ -169,7 +169,7 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     shared->requested_state = shared->net_state;
     Call1(kSessionsResize, Word(&shared->sessions), 0);
     shared->sessions.length = 0;
-    watcom::VectorBase& pointers = shared->vector50;
+    watcom::VectorBase& pointers = shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
         const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pointers.data))[i];
         if (object != 0) {

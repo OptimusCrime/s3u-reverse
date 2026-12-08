@@ -38,7 +38,7 @@ struct MenuSharedData {
     std::uint8_t unk015[3];
     watcom::VectorBase shortcuts;      // +0x018 WCValOrderedVector<CConnectionShortcut> (0x40 each)
     watcom::VectorBase sessions;       // +0x034 WCValSortedVector<CRunningSession>
-    watcom::VectorBase vector50;       // +0x050 WCVectorBase<void*>
+    watcom::VectorBase players;       // +0x050 WCPtrSortedVector<DirectX::CPlayer> (vtable 0x6573bc; was vector50)
     std::int32_t last_error;           // +0x06c
     std::uint8_t error_flag;           // +0x070
     std::uint8_t unk071[3];

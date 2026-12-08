@@ -338,7 +338,7 @@ void PublishJoined(MenuNetThreadOpenView* thread, std::int32_t hr, std::uint8_t 
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
     Call1(kSessionsResize, Word(&shared->sessions), 0);
     shared->sessions.length = 0;
-    VectorBase* const players = &Shared(thread)->vector50;
+    VectorBase* const players = &Shared(thread)->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
         const std::uint32_t entry = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(players->data))[i];
         if (entry != 0) {

@@ -48,7 +48,7 @@ constexpr std::uintptr_t kGroupDestroy = 0x005dac50;        // LobbyClient::CGro
 constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
 constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy(built)
 constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;     // DirectX::CConnectionShortcut::~CConnectionShortcut
-constexpr std::uintptr_t kVoidVectorDestroy = 0x00462eb0;   // ~WCBareVectorBase<void*>
+constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462eb0;   // ~WCBareVectorBase<void*>
 constexpr std::uintptr_t kSessionVectorDestroy = 0x004633d0;  // ~WCBareVectorBase<CRunningSession>
 constexpr std::uintptr_t kShortcutVectorDestroy = 0x00468420;  // ~WCBareVectorBase<CConnectionShortcut>
 
@@ -56,7 +56,7 @@ constexpr std::uintptr_t kShortcutVectorDestroy = 0x00468420;  // ~WCBareVectorB
 constexpr std::uint32_t kUintVectorVtable = vtables::kWCVectorBase_uint;
 constexpr std::uint32_t kStringVector2a0Vtable = vtables::kWCOrderedVectorBase_String;
 constexpr std::uint32_t kStringVector284Vtable = vtables::kWCSortedVectorBase_String;
-constexpr std::uint32_t kVoidVectorVtable = vtables::kWCVectorBase_voidp;
+constexpr std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
 constexpr std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
 constexpr std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
 
@@ -111,7 +111,7 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     DestroyString(&self->session_name);
     DestroyString(&self->text_bc);
     CallThis(kShortcutDestroy, self->shortcut);
-    DestroyVector(&self->vector50, kVoidVectorVtable, kVoidVectorDestroy);
+    DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
     DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
     return DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);
 }
@@ -173,7 +173,7 @@ void Compare(test::Context& ctx, MenuSharedDestroyFn ours, int cases) {
         .This<kStringErase, 2>()
         .This<kStringTidy, 1>()
         .This<kShortcutDestroy, 0>()
-        .This<kVoidVectorDestroy, 0>()
+        .This<kPlayerVectorDestroy, 0>()
         .This<kSessionVectorDestroy, 0>()
         .This<kShortcutVectorDestroy, 0>();
     auto shared = [](std::uintptr_t base) { return reinterpret_cast<MenuSharedData*>(base + kThis); };

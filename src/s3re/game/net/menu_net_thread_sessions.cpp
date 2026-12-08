@@ -261,7 +261,7 @@ void ResetSelectedSession(MenuSharedData* shared, RunningSessionDesc* fresh) {
 
 // The player vector (+0x50) emptied: entries deleted, block freed.
 void ClearPlayers(MenuSharedData* shared) {
-    VectorBase* const players = &shared->vector50;
+    VectorBase* const players = &shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
         const std::uint32_t entry = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(players->data))[i];
         if (entry != 0) {
@@ -311,7 +311,7 @@ void RefreshSelectedPlayers(const MenuNetThreadView* thread, std::int32_t hr, Ru
         SharedLock lock(thread);
         MenuSharedData* const shared = Shared(thread);
         ClearPlayers(shared);
-        VectorBase* const target = &shared->vector50;
+        VectorBase* const target = &shared->players;
         if (target != &players) {
             if (Call1(kPtrResize, Word(target), 0) != 0 && target->length > 0) {
                 target->length = 0;
@@ -402,7 +402,7 @@ std::uint32_t __fastcall MenuCNetThread_RefreshSessionLists(std::uint32_t self, 
                 VectorBase result{};
                 const auto* const players = reinterpret_cast<const VectorBase*>(
                     static_cast<std::uintptr_t>(Call2(kGetPlayers, thread->session, Word(&result), 0)));
-                VectorBase* const target = &shared->vector50;
+                VectorBase* const target = &shared->players;
                 if (target != players) {
                     Call1(kPtrResize437fe0, Word(target), 0);
                     Call1(kDwordVectorAssign, Word(target), Word(players));

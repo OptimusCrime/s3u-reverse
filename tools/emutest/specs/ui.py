@@ -8909,3 +8909,63 @@ SPECS += [
     Spec("CLoadGameDialog_FillCampaignList", 0x0047ad90, "thiscall", [], presets=p3c_world,
          globals=null_string_count, callees=P3C_CALLEES, exempt_blocks=(0x0047affd, 0x0047b0bb)),
 ]
+
+
+# -- b3-part4: CGameSetupDialog::OnOk 0x488300 (game_setup_ok.cpp): the
+# dialog at world 0, its shared data at +0x3500 (online random), the map
+# folder +0x3220 "Save\Multi", "Map\User" or empty (texts at world +0x3a00
+# with a reference count 1), the map name and game name likewise, the
+# element through the vbptr +4 (vbtable at +0x3700). Probed: Validate (AL
+# random), ReadControls, GetLock, CLock, PromptForCD (an empty or "CD"
+# answer), LoadSaveGame, NewGame (its byte arguments recorded by their low
+# byte: the upper bytes are register leftovers), IsSavegame, both
+# RequestCreateSession, PostCommand. g_gameFolder and g_mapDirSavedMulti
+# as the image has them (static constructors don't run: both empty, so
+# the folder compare is against "").
+def ok_text(at, buffer, text):
+    data = text.encode() + b"\0"
+    out = [(buffer, 1, 1)] + [(buffer + 1 + k, data[k], 1) for k in range(len(data))]
+    return out + [(at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(text), 4), (at + 0xc, len(text), 4)]
+
+
+def ok_world(rng, pool, args):
+    folder = rng.choice([r"Save\Multi", r"Map\User", ""])
+    out = [(0xc4, WORLD_BASE + 0x3500, 4), (0x3500 + 0x15c, rng.choice([0, 1]), 1),
+           (0x31b7, rng.choice([0, 0, 0, 1]), 1), (0x31b8, rng.choice([0, rng.getrandbits(32)]), 4),
+           (0x32c8, rng.choice([0, rng.getrandbits(32)]), 4),
+           (4, WORLD_BASE + 0x3700, 4), (0x3704, 0x3800 - 4, 4)]
+    if folder:
+        out += ok_text(0x3220, 0x3a00, folder)
+    else:
+        out += [(0x3224, 0, 4), (0x3228, 0, 4), (0x322c, 0, 4)]
+    return out + ok_text(0x3230, 0x3a40, "map.map") + ok_text(0x3240, 0x3a80, "game")
+
+
+def ok_prompt(machine, ecx, args, h):
+    if h % 4 == 0:
+        fields = bytes(12)
+    else:
+        machine.guest_write(WORLD_BASE + 0x3b00, bytes([1]) + b"CD\0")
+        fields = (WORLD_BASE + 0x3b01).to_bytes(4, "little") + (2).to_bytes(4, "little") + (2).to_bytes(4, "little")
+    machine.guest_write(args[0] + 4, fields)
+    return args[0]
+
+
+def ok_new_game_record(machine, ecx, args):
+    return tuple(a & 0xFF if i in (0, 1, 2, 10, 11) else ("stack" if 0x00200000 <= a < 0x00300000 else a)
+                 for i, a in enumerate(args))
+
+
+OK_CALLEES = {
+    0x0048abd0: net_probe(0, "thiscall", lambda h: 0x1200 | (h % 6 != 0)), 0x00488ac0: net_probe(),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00497040: (3, "thiscall", "probe", ok_prompt, lambda machine, ecx, args: (ecx, "local", args[1], args[2])),
+    0x00432b00: (2, "thiscall", lambda h: h & 1, None, lambda machine, ecx, args: (ecx, "local", args[1])),
+    0x00431ab0: (13, "thiscall", "probe", None, ok_new_game_record),
+    0x004373c0: net_probe(0, "thiscall", lambda h: 0x3300 | (h & 1)), 0x00467c80: net_probe(2),
+    0x00467900: net_probe(2), 0x00416140: net_probe(2),
+}
+
+SPECS += [
+    Spec("CGameSetupDialog_OnOk", 0x00488300, "thiscall", [anything], presets=ok_world, callees=OK_CALLEES),
+]
