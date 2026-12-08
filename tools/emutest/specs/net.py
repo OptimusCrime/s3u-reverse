@@ -6148,3 +6148,73 @@ SPECS += [
                   0x0046cbd0: (1, "thiscall", "probe"),                                  # OnNetAnnounce
                   0x00429a00: (1, "thiscall", "probe", play_resize)}),                   # resize
 ]
+
+
+# -- b3-part3 (written, not run yet): CEventFile::Open and CNetThread::OnStart
+# (net/event_file_open.cpp, net/net_thread_on_start.cpp).
+# Open: the event file at world 0, its istream vbtable (+4) at world 0x400
+# with the ios at +0x84 (LockFlg random sign); the path string at world
+# 0x200 (string_fields). The fstream calls are probed; open's effect sets
+# the ios state (failing in one call of three, so both tries can fail and
+# the CFileNotFound throw is reached: its constructor probed, the
+# _CxxThrowException compared); tellg gives 8 + 0..63; operator new fails
+# sometimes (ThrowOutOfMemory probed, returns); ThrowAssertmentFailed probed
+# (other modes). The concatenation with g_gameFolder, the erase and _Tidy
+# run as code; DebugLog is a bare ret.
+def b3_event_open_world(rng, pool, args):
+    fields, _ = string_fields(rng, 0x200, SCRATCH + 5 * SCRATCH_SLOT_BYTES)
+    return fields + [(0x4, WORLD_BASE + 0x400, 4), (0x404, 0x80, 4),
+                     (0x84 + 0x34, rng.choice([0xFFFFFFFF, 0, 1]), 4)]
+
+
+def b3_open_state(machine, ecx, args, h):
+    machine.guest_write(WORLD_BASE + 0x84 + 8, struct.pack("<I", 2 if h % 3 == 0 else 0))
+    return ecx
+
+
+B3_EVENT_OPEN_CALLEES = {
+    0x0061d29f: (3, "thiscall", "probe", b3_open_state),   # fstream::open
+    0x0061d500: net_probe(2),                               # istream::read
+    0x0061d496: (0, "thiscall", lambda h: 8 + h % 0x40),    # istream::tellg
+    0x0061d42a: net_probe(2), 0x0061d3c2: net_probe(1),     # istream::seekg
+    0x0061d2f2: net_probe(), 0x0061d34a: net_probe(2),      # fstream::close, ostream::write
+    0x0061d1b5: net_probe(1, "cdecl"), 0x0061d1c0: net_probe(1, "cdecl"),  # _mtlock / _mtunlock
+    0x00611db0: (2, "thiscall", "this"),                    # Win32::CFileNotFound(name, kind)
+    0x00610960: (1, "thiscall", "probe"),                   # Win32::ThrowOutOfMemory (fastcall text, file; line)
+    0x006119b0: (1, "thiscall", "probe"),                   # Win32::ThrowAssertmentFailed (the same)
+}
+
+# OnStart: the thread at world 0; the session's local / remote player
+# (0x424580 / 0x470df0) at world 0x800 / 0x840; the time server bit, the
+# ids (B2A's 0x434cd0 / 0x463ab0: 0..4 ids of 0..2), ValueC8 0..3 and the
+# other members probed; the vector's constructor 0x4376b0, the index check
+# 0x428ee0 and the empty hook 0x59f200 run as code; the bag's allocator
+# (+0xc0) 0 (its allocation function's path is left uncovered); timeGetTime is an API probe. Dead
+# (exempt, not listed yet): the inlined operator[]'s out-of-range paths.
+B3_ONSTART_CALLEES = {
+    0x0046dc20: net_probe(),                                         # CNetThread::InitCrcTable
+    0x00424580: (0, "thiscall", lambda h: WORLD_BASE + 0x800),       # the session's local player
+    0x00470df0: (0, "thiscall", lambda h: WORLD_BASE + 0x840),       # CNetSession::RemotePlayer
+    0x00470e00: (0, "thiscall", lambda h: h & 1),                    # IsHost (folded)
+    0x00434ec0: net_probe(1),                                        # GameSettings::NetIdOfPlayer
+    0x00434cd0: B2A_CALLEES[0x00434cd0], 0x00463ab0: B2A_CALLEES[0x00463ab0],
+    0x00437fe0: net_probe(1), 0x00414590: net_probe(), 0x004143b0: net_probe(),
+    0x00473270: net_probe(1), 0x0060b430: net_probe(1),              # Net_LinkInit, WCIsvList::insert
+    0x00431880: net_probe(), 0x0049db10: net_probe(2), 0x0049dec0: net_probe(),
+    0x00436f70: (0, "thiscall", lambda h: h % 4),                    # GameSettings::ValueC8
+    0x0046a090: net_probe(),                                         # CNetThreadBase::OnStart
+}
+
+
+def b3_onstart_world(rng, pool, args):
+    return [(0x44, WORLD_BASE + 0xa00, 4), (0x48, rng.getrandbits(32), 4),
+            (0x88, rng.choice([0, 1]), 1), (0x89, rng.choice([0, 0, 1]), 1), (0x8a, rng.choice([0, 1]), 1),
+            (0xc0, 0, 4)]  # the allocator path is not covered
+
+
+SPECS += [
+    Spec("CEventFile_Open", 0x0049db10, "thiscall", [one_of(WORLD_BASE + 0x200), one_of(0, 0, 0, 1, 1, 2, 7)],
+         presets=b3_event_open_world, globals=null_string_count, new_fails=0.1, callees=B3_EVENT_OPEN_CALLEES),
+    Spec("CNetThread_OnStart", 0x0046a710, "thiscall", [], eax_mask=0, presets=b3_onstart_world,
+         new_fails=0.1, callees=B3_ONSTART_CALLEES),
+]

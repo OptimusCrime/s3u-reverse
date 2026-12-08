@@ -33,13 +33,16 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
+#include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -221,5 +224,139 @@ std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6
 using EventFileOpenFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const msvc6::String* path,
                                                    std::uint32_t mode);
 S3RE_HOOK_UNVERIFIED(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
+
+// ---------------------------------------------------------------------------
+// Tests (b3-part3; written, not run yet): the event file at kThis in a
+// random buffer (game/ui/member_test_kit.h), its istream vbtable pointing
+// at an ios at +0x84 (LockFlg random sign). The fstream calls, _mtlock /
+// _mtunlock, operator new / delete, DebugLog and the two throwers are
+// recording stubs (the throwers return, as the originals' code after them
+// is reached then too). open's effect sets the ios state: the first try
+// fails in one case of two, the game-folder try always succeeds (the
+// CFileNotFound throw is left to the emulator spec). The game folder +
+// path concatenation 0x4077f0 is a stub building a string whose text lies
+// in the buffer; the erase and _Tidy run. tellg gives 8, then 8 + size.
+// Modes 0, 1 and others. Compared: EAX, the calls, the whole buffer.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace kit = ui::kit;
+using kit::kThis;
+
+constexpr std::size_t kIosOffset = 0x80;   // the vbtable's entry 1: ios at this + 4 + 0x80
+constexpr std::size_t kPathAt = 0x0100;    // the path string
+constexpr std::size_t kPathText = 0x0140;
+constexpr std::size_t kJoinedText = 0x0200;  // the concatenation's text
+constexpr std::size_t kNewBlock = 0x3000;
+constexpr std::uintptr_t kDebugLog = 0x00428720;
+
+struct OpenChoices {
+    bool failFirst;
+    bool newFails;
+    std::uint32_t size;
+    int tells;
+};
+OpenChoices g_open;
+
+msvc6::String* __fastcall ConcatStub(msvc6::String* self, const msvc6::String* left, const msvc6::String* right) {
+    const std::uintptr_t base = kit::Current().base;
+    auto* const text = reinterpret_cast<char*>(base + kJoinedText);
+    text[-1] = 0;  // unshared
+    std::memcpy(text, "C:/x/event.rec", 15);
+    self->allocator = 0;
+    self->ptr = text;
+    self->len = 14;
+    self->res = 14;
+    const std::uint32_t args[2] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(left)),
+                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(right))};
+    kit::Record(kConcatString, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), args, 2, false);
+    return self;
+}
+
+std::uint32_t OpenEffect(const kit::Call& call, const std::uint32_t*) {
+    const std::uintptr_t base = kit::Current().base;
+    switch (call.callee) {
+    case kFstreamOpen: {
+        const bool first = call.args[0] == 0xbe000000u + kPathText;
+        auto* const ios = reinterpret_cast<Ios*>(base + kThis + 4 + kIosOffset);
+        ios->state = first && g_open.failFirst ? 2 : 0;
+        return call.self;
+    }
+    case kIstreamTellg:
+        return kHeaderBytes + (g_open.tells++ == 0 ? 0 : g_open.size);
+    case msvc6::kOperatorNew:
+        return g_open.newFails ? 0 : static_cast<std::uint32_t>(base + kNewBlock);
+    default:
+        return call.callee ^ call.self ^ call.args[0];
+    }
+}
+
+void OpenSetup(test::Rng& r, std::uint8_t* b) {
+    g_open.failFirst = r.Chance(1, 2);
+    g_open.newFails = r.Chance(1, 8);
+    g_open.size = r.Below(0x40);
+    g_open.tells = 0;
+    kit::Link(b, kThis + 4, kit::kVbTables);
+    kit::Put(b, kit::kVbTables + 4, kIosOffset);
+    kit::Put(b, kThis + 4 + kIosOffset + 0x34, r.Chance(1, 2) ? 0xffffffffu : r.Below(4));
+    kit::Put(b, kPathAt + 4, 0);
+    kit::Link(b, kPathAt + 4, kPathText);
+    kit::Put(b, kPathAt + 8, 9);
+    std::memcpy(b + kPathText, "event.rec", 10);
+}
+
+using OpenFnType = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const msvc6::String* path,
+                                              std::uint32_t mode);
+
+void CompareOpen(test::Context& ctx, OpenFnType ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<kFstreamOpen, 3>()
+        .This<kIstreamRead, 2>()
+        .This<kIstreamTellg, 0>()
+        .This<kIstreamSeekgDir, 2>()
+        .This<kIstreamSeekg, 1>()
+        .This<kFstreamClose, 0>()
+        .This<kOstreamWrite, 2>()
+        .Cdecl<kMtLock, 1>()
+        .Cdecl<kMtUnlock, 1>()
+        .Cdecl<kDebugLog, 3>()
+        .Fast<kThrowOutOfMemory, 1>()
+        .Fast<kThrowAssertmentFailed, 1>()
+        .Cdecl<msvc6::kOperatorNew, 1>()
+        .Cdecl<msvc6::kOperatorDelete, 1>();
+    test::ScopedJump concat(kConcatString, reinterpret_cast<const void*>(&ConcatStub));
+    const auto mode = [](test::Rng& r) { return r.Chance(1, 8) ? 2 + r.Below(3) : r.Below(2); };
+    kit::Compare(
+        ctx, "CEventFile::Open", cases, OpenSetup,
+        [&](std::uintptr_t base, test::Rng& r) {
+            return Original_CEventFile_Open(base + kThis, nullptr, reinterpret_cast<const msvc6::String*>(base + kPathAt),
+                                            mode(r));
+        },
+        [&](std::uintptr_t base, test::Rng& r) {
+            return ours(base + kThis, nullptr, reinterpret_cast<const msvc6::String*>(base + kPathAt), mode(r));
+        },
+        0, &OpenEffect);  // EAX: not read by the caller
+}
+
+// Wrong: the read position left as it was.
+std::uint32_t __fastcall WrongOpen(std::uintptr_t self, void* edx, const msvc6::String* path, std::uint32_t mode) {
+    const std::int32_t position = reinterpret_cast<EventFile*>(self)->position;
+    const std::uint32_t result = CEventFile_Open(self, edx, path, mode);
+    reinterpret_cast<EventFile*>(self)->position = position;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(EventFileOpen_MatchOriginal) {
+    CompareOpen(ctx, &CEventFile_Open, 400);
+}
+
+S3RE_TEST(EventFileOpen_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareOpen(probe, &WrongOpen, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
