@@ -1765,6 +1765,7 @@ address,name,type,status,notes
 0x006583cc,vbtables::kCMessageBox,vbtable,identified,"vbtable of CMessageBox (+4; entry [1] 0xf0). Declared in src/s3re/game/vtables.h; used by message_box_dialog.cpp."
 0x006583c4,vbtables::kCMessageBox_group,vbtable,identified,"vbtable of CMessageBox's group part (+0x3c; entry [1] 0xb8). Declared in src/s3re/game/vtables.h; used by message_box_dialog.cpp."
 0x006583c0,vtables::kCMessageBoxOkFunctor,vtable,identified,"CMessageBox's OK button functor (+0xd8: vtable / dialog / OnOk 0x492d40 / 0 / 0). Declared in src/s3re/game/vtables.h; used by message_box_dialog.cpp."
+0x0069f490,texts::kRequiringCdLog,char[],identified,"String ""DLG: Requiring CD %i"" (DebugLog format). Declared in src/s3re/game/texts.h; used by game_launch_start_game.cpp."
 0x0069f5e0,texts::kLpInput,char[],identified,"String ""lpInput"" (CMessageBox::CMessageBox's ASSERT). Declared in src/s3re/game/texts.h; used by message_box_dialog.cpp."
 0x007a9688,g_mapDirSingle,std::string,identified,"Static string ""Single"" (map type 1 directory; CMapSelectDialog::SetCurrentMap 0x481ae0). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."
 0x007a9678,g_mapDirMulti,std::string,identified,"Static string ""Multi"" (map type 2). Declared in src/s3re/game/globals.h; used by map_select_set_current.cpp."

@@ -8660,3 +8660,98 @@ SPECS += [
          exempt_blocks=(0x0048722e, 0x00487639, 0x0048767e, 0x00487609, 0x0048760d, 0x004876ff, 0x0048775c,
                         0x00487820)),
 ]
+
+
+# -- b3-part2: the map preview Draws (map_preview_draw.cpp; tests written,
+# not run yet). `this` at DLG_THIS (the Draw subobject; the map select
+# dialog's tab at this - 0x84 and map file at this - 0x4c). The CSurface
+# at DLG_OTHER with its IDirectDrawSurface (+8) at DLG_LINKS (fake vtable:
+# Unlock 0x80 a COM probe). Lock is probed and writes a whole description
+# (pitch small, odd or negative sometimes; red mask 0xf800 or 0x7c00;
+# lpSurface PREVIEW_PIXELS, in the middle of 1.5 MB of world); GetChunk
+# returns null or the chunk at PREVIEW_CHUNK (width +8 mostly 0x100, the
+# pixels lazily random). ScaleBy4 and the GameSettings getter 0x412340 run
+# as code (the getter's field pinned in globals).
+PREVIEW_CHUNK = 0x1000000
+PREVIEW_PIXELS = 0x1800000
+PREVIEW_PITCHES = [0, 1, 2, 3, 7, 16, 64, 255, 320, 0xFFFFFFFE, 0xFFFFFFFB, 0xFFFFFFC0]
+
+
+def preview_lock_effect(machine, ecx, args, h):
+    desc = bytearray(0x6c)
+    struct.pack_into("<I", desc, 0, 0x6c)
+    pitch = PREVIEW_PITCHES[h % len(PREVIEW_PITCHES)] if (h >> 8) % 2 else (h >> 9) % 330
+    struct.pack_into("<I", desc, 0x10, pitch)
+    struct.pack_into("<I", desc, 0x24, WORLD_BASE + PREVIEW_PIXELS)
+    struct.pack_into("<I", desc, 0x58, 0xF800 if (h >> 20) % 2 else 0x7C00)
+    machine.guest_write(args[1], bytes(desc))
+
+
+def preview_chunk(h):
+    return 0 if h % 6 == 0 else WORLD_BASE + PREVIEW_CHUNK
+
+
+PREVIEW_CALLEES = dict(DLG_CALLEES)
+PREVIEW_CALLEES.update({
+    0x417480: (3, "thiscall", "probe"),                                                     # CScreenGroup::Draw
+    0x4a60f0: (2, "thiscall", preview_chunk),                                               # CMapFile::GetChunk
+    0x4a6310: (2, "thiscall", "probe"),                                                     # CMapFile::ReleaseChunk
+    0x5bf050: (3, "thiscall", "probe", preview_lock_effect,
+               lambda m, ecx, a: (bytes(m.guest_read(a[0], 16)), a[2])),                    # CSurface::Lock
+})
+PREVIEW_VIRTUALS = {0x80: (2, {}, {"com": True, "returns": ms_com_result})}
+
+
+def preview_world(rng):
+    out = [(DLG_OTHER + 8, WORLD_BASE + DLG_LINKS, 4), (DLG_LINKS, FAKE_VTABLE, 4),
+           (PREVIEW_CHUNK + 8, 0x100 if rng.random() < 0.85 else rng.getrandbits(32), 4),
+           (DLG_THIS - 0x84, rng.choice([0, 4, 1, 2, 3, 5, rng.getrandbits(32)]), 4),
+           (DLG_THIS - 0x4c, WORLD_BASE + DLG_LINKS + 0x40, 4)]
+    return out
+
+
+def preview_globals(rng, pool, args):
+    return [(0x007a7a18 + 0x84, WORLD_BASE + DLG_LINKS + 0x40, 4)]
+
+
+SPECS += [
+    dlg_spec(name, address, [one_of(WORLD_BASE + DLG_OTHER), anything, anything], callees=PREVIEW_CALLEES,
+             virtuals=PREVIEW_VIRTUALS, presets=dlg_presets(preview_world), globals=preview_globals, max_cases=60)
+    for name, address in (("CMapSelectDialog_Draw", 0x00484260), ("CBriefingDialog_Draw", 0x0047a0c0))
+]
+
+
+# -- b3-part2: CGameLaunchDialog::OnStartGame (game_launch_start_game.cpp;
+# written, not run yet). The dialog at world 0: the shared data (+0xc4) at
+# 0x800, the lobby byte +0xcc 0 or 1, its vbptr +4 leading to the element
+# at sf_element(0). Probed: CanStartGame (false a fifth of the time),
+# IsMultiplayer, the player count (-1..5), PlayerSetup, the race getter
+# (3, 0xff, 0, 1), HasAmazons, PromptForCD (p1_get_text: an empty answer
+# or "hi" / "x" in a world buffer, reference count 0, 1 or 0xff), the lock
+# and PostCommand. The string code runs. Exempt (to confirm on the first
+# run): the dead branch of the `je` on the constant "" (never null), the
+# byte compare against "" (length 0: never runs), the inlined release's
+# count decrement (erase split a shared buffer: 0 or frozen there).
+P3S_CALLEES = {
+    0x004912d0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 5 == 0 else 1)),
+    0x004318d0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 3) & 1)),
+    0x0049f540: (0, "thiscall", lambda h: (h % 7 - 1) & 0xFFFFFFFF),
+    0x004351e0: (1, "thiscall", "probe"),
+    0x0049f510: (0, "thiscall", lambda h: (3, 0xFF, 0, 1)[h % 4]),
+    0x00413bd0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 5) & 1)),
+    0x00497040: (3, "thiscall", "probe", p1_get_text, lambda m, ecx, a: (a[1], a[2])),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00416140: net_probe(2),
+}
+
+
+def p3s_world(rng, pool, args):
+    return [(0xc4, WORLD_BASE + 0x800, 4), (0xcc, rng.choice([0, 1]), 1),
+            (4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4)]
+
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnStartGame", 0x0048c590, "thiscall", [anything], presets=p3s_world,
+         globals=null_string_count, callees=P3S_CALLEES,
+         exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c6c3, 0x0048c78a)),
+]
