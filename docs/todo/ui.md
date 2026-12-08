@@ -11,11 +11,12 @@ All large, with EH frames and many callees; the member test kit
 (ui/member_test_kit.h) with callee stubs, or a scene test, as for the
 dialogs done in rounds 18..21. Dialog fields past the kit buffer: a static
 block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
-- Dialog constructors: CMapSelectDialog 0x47fea0, CGameSetupDialog
-  0x484410 (analysis below, c3; no code yet).
-- **CGameSetupDialog::CGameSetupDialog 0x484410: analysis (wip/c3,
-  2026-12-08; not written, the 55-minute slot ran out after the
-  reading).** thiscall (graphicsData, drawThread, sharedData, flag,
+- Dialog constructor CMapSelectDialog 0x47fea0.
+- **CGameSetupDialog::CGameSetupDialog 0x484410: reimplemented in c3
+  (ui/game_setup_dialog_construct.cpp, S3RE_HOOK_UNVERIFIED; no tests yet
+  (b3)).** Write a scene test like GameLaunchConstruct_* (every callee a
+  recording stub, the n-th stub throwing to check the unwind map) and run
+  it; then S3RE_HOOK / verified. The analysis it was written from: thiscall (graphicsData, drawThread, sharedData, flag,
   mostDerived) ret 0x14, EAX = this; model: game_launch_dialog_construct.cpp
   (same kit, same unwinding style). funcinfo 0x6789e0, 114 states.
   - Frame (ebp = esp+0xe0 after the prologue): this ebp-0x64, base flag

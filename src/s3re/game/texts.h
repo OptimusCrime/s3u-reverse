@@ -2001,4 +2001,8 @@ inline constexpr GameText kFilebufText{0x69f94c};          // "filebuf" (CEventF
 inline constexpr GameText kEventFileSizesLog{0x69f944};    // "%u, %u" (CEventFile::Open's debug log)
 inline constexpr GameText kNetTimeServer{0x69ca14};       // "NET: Ich bin der TimeServer" (CNetThread::OnStart)
 inline constexpr GameText kNetPlayerCount{0x69c9fc};      // "NET: Spielerzahl: %i" (CNetThread::OnStart)
+// c3: CGameSetupDialog::CGameSetupDialog 0x484410 (the map caption, the game name's suffix).
+inline constexpr GameText kKarte{0x69f264};             // "Karte" (the map caption of the game setup dialog)
+inline constexpr GameText kGameNameSuffixS{0x69f25c};   // "' game" (after a name ending in 's')
+inline constexpr GameText kGameNameSuffix{0x69f254};    // "'s game"
 }  // namespace s3re::game::texts
