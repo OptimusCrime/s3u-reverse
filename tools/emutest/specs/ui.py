@@ -8660,3 +8660,41 @@ SPECS += [
          exempt_blocks=(0x0048722e, 0x00487639, 0x0048767e, 0x00487609, 0x0048760d, 0x004876ff, 0x0048775c,
                         0x00487820)),
 ]
+
+
+# -- b3-part4: CGameSetupDialog::ReadControls 0x488ac0
+# (game_setup_read_controls.cpp): the dialog at world 0, its vectors A
+# (+0x31e8) and B (+0x3204) as for OnTeamCountChanged (p1_ptr_vector, no
+# odd B), the row count +0x31cc small (sometimes negative), the game name
+# +0x3240 empty. The control getters, TeamRow and GetCellUpDown are probes
+# (they need real controls); GetText hands out an empty string or a text at
+# world +0x3001 with a reference count 1..3 (a count 0 or frozen would free
+# a block that is not the heap's). PtrVector's resize/insertAt and the
+# string functions run.
+def rc_world(rng, pool, args):
+    length = rng.randrange(1, 12)
+    text = [(0x3001 + k, 0x61 + rng.randrange(26), 1) for k in range(length)] + [(0x3001 + length, 0, 1)]
+    return [(0x31cc, (rng.randrange(6) if rng.random() < 0.9 else rng.randrange(3) - 2) & 0xFFFFFFFF, 4),
+            (0x3240, 0, 4), (0x3244, 0, 4), (0x3248, 0, 4), (0x324c, 0, 4),
+            (0x3000, rng.randrange(1, 4), 1), (0x3020, length, 4)] + text +         p1_ptr_vector(rng, 0x31e8, 0x9000) + p1_ptr_vector(rng, 0x3204, 0x9100)
+
+
+def rc_get_text(machine, ecx, args, h):
+    if h % 3 == 0:
+        fields = bytes(12)
+    else:
+        length = int.from_bytes(machine.guest_read(WORLD_BASE + 0x3020, 4), "little")
+        fields = (WORLD_BASE + 0x3001).to_bytes(4, "little") + length.to_bytes(4, "little") +             (length + h % 3).to_bytes(4, "little")
+    machine.guest_write(args[0] + 4, fields)
+    return args[0]
+
+
+RC_CALLEES = {
+    0x00422110: net_probe(), 0x0041a9a0: net_probe(), 0x00422b80: net_probe(),
+    0x00418a10: (1, "thiscall", "probe", rc_get_text, lambda machine, ecx, args: (ecx, "local")),
+    0x00488ab0: net_probe(2), 0x00425030: net_probe(1), 0x0059f200: net_probe(),
+}
+
+SPECS += [
+    Spec("CGameSetupDialog_ReadControls", 0x00488ac0, "thiscall", [], presets=rc_world, callees=RC_CALLEES),
+]

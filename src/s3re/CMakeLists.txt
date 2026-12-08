@@ -496,6 +496,7 @@ add_library(s3re SHARED
     game/ui/connection_idle.cpp
     game/ui/connection_search_new_game.cpp
     game/ui/game_setup_apply_teams.cpp
+    game/ui/game_setup_read_controls.cpp
     game/ui/game_setup_team_count.cpp
     game/ui/game_setup_players_per_team.cpp
     game/ui/game_setup_ladder_button.cpp
