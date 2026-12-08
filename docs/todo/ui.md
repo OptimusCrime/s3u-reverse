@@ -34,10 +34,16 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to confirm).
   Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
   then switch to S3RE_HOOK / verified.
-- Menus::CDrawThread::Update 0x493880 (a S3RE_PASSTHROUGH in
-  tooling/savegame_start.cpp: replace it there with care, keeping the
-  --load-save tooling as an S3RE_HOOK_ALWAYS-style hook; 673 lines of
-  disassembly, not started by b3-part6).
+- Menus::CDrawThread::Update 0x493880: reimplemented in round c4
+  (ui/menu_thread_update.cpp; tests written, not run yet). Its hook is
+  the --load-save tooling's S3RE_HOOK_UNVERIFIED_ALWAYS in
+  tooling/savegame_start.cpp (always installed; ours only with
+  --unverified). To do: run `--test C4_MenuDrawThreadUpdate` and
+  `run.py MenuDrawThread_Update --require-coverage` (spec in
+  specs/ui.py, helpers c4_update_*; both unrun, expect fixes), then switch
+  the hook to S3RE_HOOK_ALWAYS (ours unless OriginalMode()) and the row
+  to verified, and run a --load-save check plus a `-map` start in both
+  modes.
 - Reimplemented in b3-part6, no tests yet (S3RE_HOOK_UNVERIFIED):
   Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
   CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c

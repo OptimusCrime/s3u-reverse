@@ -1522,6 +1522,7 @@ inline constexpr GameText kCdCheck2{0x69f6dc};                // "CHECK.2: %i %i
 inline constexpr GameText kCdCheck3{0x69f6c8};                // "CHECK.3: %i %i %i"
 inline constexpr GameText kCdCheck4{0x69f6b4};                // "CHECK.4: %i %i %i"
 inline constexpr GameText kVideoErrorFormat{0x69f674};          // "%s (Error code %i)" (CDrawThread::OnGameEnded)
+inline constexpr GameText kIntroVideoFile{0x69f688};            // "01_00_00.dat" (the intro video, CDrawThread::Update)
 inline constexpr GameText kNoDefaultForState{0x69f698};        // "No default for this state" (CDrawThread::SetActualScreen)
 inline constexpr GameText kActualScreenPtr{0x69f664};          // "lpActualScreen" (CDrawThread::SetActualScreen)
 // lobby-r16: CUDPSession::AddSender 0x5ee8a0 / Receive 0x5ee5d0 (out-of-memory checks).

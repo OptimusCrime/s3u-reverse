@@ -8,7 +8,7 @@
 // - `-map <file>` stores a startup map in the config object (0x7a7af0,
 //   string at +0x15c). Menus::CDrawThread::OnStart (0x4932e0) then sets the
 //   menu state (this+0x104) to 0x14, and the first call of
-//   Menus::CDrawThread::vf13 (0x493880, the menu thread's per-frame update;
+//   Menus::CDrawThread::Update (0x493880, the menu thread's per-frame update;
 //   thiscall, one stack argument, `ret 4`; EAX is passed through) sets up a
 //   new game from that map (GameSettings 0x431ab0) and starts it.
 // - The load dialog (Menus::priv::CLoadGameDialog, handler 0x47a860) calls
@@ -24,13 +24,21 @@
 //   state comes from the file and --seed has no effect.
 //
 // The launcher passes the save as `-map`, so the menu reaches state 0x14.
-// This pass-through hook on vf13 then, on that first call, loads the
-// savegame instead and does what the dialog result 10 does (without its
-// 0x497020 check of the installed races), clears the startup map (0x413d50,
-// as vf13 does after starting a map), and lets the original vf13 run on in
-// state 4. If the load fails, the game is ended (exit code 4).
+// The hook on Update then, on that first call, loads the savegame instead
+// and does what the dialog result 10 does (without its 0x497020 check of
+// the installed races), clears the startup map (0x413d50, as Update does
+// after starting a map), and lets Update run on in state 4. If the load
+// fails, the game is ended (exit code 4).
+//
+// Update is reimplemented (game/ui/menu_thread_update.cpp, unverified), so
+// this hook is S3RE_HOOK_UNVERIFIED_ALWAYS (round c4; it was an
+// S3RE_PASSTHROUGH): installed in every mode, it runs the tooling and then
+// our Update with --unverified (hooks::RunUnverified()), the original in
+// default and original mode. Once Update is verified, make it an
+// S3RE_HOOK_ALWAYS that runs ours unless OriginalMode().
 
 #include "game/globals.h"
+#include "game/ui/menu_thread_update.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "log.h"
@@ -47,16 +55,16 @@ namespace s3re::game {
 
 namespace {
 
-using DrawThreadUpdateFn = std::uint32_t(__fastcall*)(menus::CDrawThread* self, void* edx, int arg);
 using LoadSaveGameFn = int(__fastcall*)(void* settings, void* edx, const msvc6::String* path,
                                         int multiplayer);
 using DrawThreadPostFn = void(__fastcall*)(menus::CDrawThread* self, void* edx, int arg);
 using ClearStartupMapFn = void(__fastcall*)(void* config, void* edx);
 
-std::uint32_t __fastcall Hooked_MenuDrawThread_Update(menus::CDrawThread* self, void* edx, int arg);
+std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+                                                         std::uint32_t redraw);
 
-S3RE_PASSTHROUGH(0x00493880, MenuDrawThread_Update, DrawThreadUpdateFn,
-                 Original_MenuDrawThread_Update, Hooked_MenuDrawThread_Update);
+S3RE_HOOK_UNVERIFIED_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn,
+                            Original_MenuDrawThread_Update, MenuDrawThread_UpdateWithTooling);
 
 const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(0x00432b00);
 const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(0x00496c90);
@@ -94,7 +102,8 @@ void LoadSave(menus::CDrawThread* self, const std::string& path) {
     Config_ClearStartupMap(&g_config, nullptr);
 }
 
-std::uint32_t __fastcall Hooked_MenuDrawThread_Update(menus::CDrawThread* self, void* edx, int arg) {
+std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
+                                                         std::uint32_t redraw) {
     if (!g_handled && self->menuState == kMenuStartupMap && self->unk134 == 0) {
         g_handled = true;
         const std::string path = SaveToLoad();
@@ -102,7 +111,10 @@ std::uint32_t __fastcall Hooked_MenuDrawThread_Update(menus::CDrawThread* self, 
             LoadSave(self, path);
         }
     }
-    return Original_MenuDrawThread_Update(self, edx, arg);
+    if (hooks::RunUnverified()) {
+        return MenuDrawThread_Update(self, edx, redraw);
+    }
+    return Original_MenuDrawThread_Update(self, edx, redraw);
 }
 
 }  // namespace

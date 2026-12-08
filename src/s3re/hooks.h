@@ -140,6 +140,12 @@ bool OriginalMode();
 // (`s3re_launcher --unverified`, S3RE_UNVERIFIED).
 bool UnverifiedMode();
 
+// Whether an S3RE_HOOK_UNVERIFIED_ALWAYS wrapper runs our reimplementation
+// (--unverified, not original mode) rather than the original code.
+inline bool RunUnverified() {
+    return UnverifiedMode() && !OriginalMode();
+}
+
 // Whether a hook of this kind is installed in the current mode.
 bool IsInstalled(HookKind kind);
 
@@ -184,6 +190,16 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 // Not counted: tooling hooks may log their caller with _ReturnAddress(),
 // which a thunk would change.
 #define S3RE_HOOK_ALWAYS(address, name, FnType, original, replacement)             \
+    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::ReplacedAlways, FnType, \
+                     original, &replacement, nullptr)
+
+// An unverified reimplementation whose hook also provides tooling (c4:
+// Menus::CDrawThread::Update and --load-save): installed in every mode like
+// S3RE_HOOK_ALWAYS, so the tooling works with and without --unverified; the
+// wrapper runs the tooling, then our version only when RunUnverified() is
+// true and the original otherwise. Inventory: status reimplemented, hook
+// unverified. Not counted.
+#define S3RE_HOOK_UNVERIFIED_ALWAYS(address, name, FnType, original, replacement)  \
     S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::ReplacedAlways, FnType, \
                      original, &replacement, nullptr)
 
