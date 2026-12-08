@@ -13,9 +13,7 @@ dialogs done in rounds 18..21. Dialog fields past the kit buffer: a static
 block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Dialog constructors: CMapSelectDialog 0x47fea0, CGameSetupDialog
   0x484410.
-- Dialog members: CCampaignDialog::OnStartMission 0x479a30,
-  CLoadGameDialog::FillSaveGameList 0x47b1d0,
-  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480,
+- Dialog members: CLoadGameDialog::FillSaveGameList 0x47b1d0,
   CGameSetupDialog::Validate 0x48abd0, CGameLaunchDialog::CanStartGame
   0x4912d0 (EH, three inlined message strings, a local CPlayer 0x49e8f0
   and a 0x4376b0 object).
@@ -29,6 +27,15 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to confirm).
   Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
   then switch to S3RE_HOOK / verified.
+- Reimplemented in b3-part8, no tests yet (S3RE_HOOK_UNVERIFIED):
+  CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;
+  the tutorial button's twin, main_menu_tutorial.cpp's scene test is the
+  model), CConnectionDialog::OnProviderSelected 0x47db90
+  (ui/connection_provider_selected.cpp) and OnJoinGame 0x47f480
+  (ui/connection_join_game.cpp; connection_search_new_game.cpp's
+  dialog_test_kit scene test is the model). Write the tests and specs,
+  run them, then S3RE_HOOK / verified. The constructors above were not
+  started (CMapSelectDialog: 86 unwind states).
 - Menus::CDrawThread: OnStart 0x4932e0, Update 0x493880 (a
   S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there with
   care).
