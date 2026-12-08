@@ -39,6 +39,10 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -268,6 +272,173 @@ std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void*
         CallVirtual(ElementAt(dialog + 4), 0, 1u);
     }
     return CallThis(kUpdateControls, self);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (its element through a vbptr, the graphics object, the folder
+// sometimes "Save\Multi" as g_mapDirSavedMulti holds it, the name a random
+// string); the map select dialog's constructor gives its block a vbptr to
+// a scene element (slot 0 recorded); RunModalDialog returns OK mostly;
+// GetChunk gives the map info (0..8 players), the players (races at
+// random, or none) and up to four team setups with random names; the
+// string code runs; everything else a recording stub (SetText by
+// contents). Some cases make an allocation fail or the n-th stub throw.
+// Compared: EAX, the scene, the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::uint32_t kAccessViolation = 0xc0000005;
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestVbTable = 0x3400;       // this dialog's vbtable
+constexpr std::size_t kTestDialogVbTable = 0x3410; // the map select dialog's vbtable
+constexpr std::size_t kTestElement = 0x3480;
+constexpr std::size_t kTestDialogElement = 0x34c0;
+constexpr std::size_t kTestStrings = 0x3500;       // 0x80 each
+constexpr std::size_t kTestGraphics = 0x3600;      // +0x15c read
+constexpr std::size_t kTestInfo = 0x3780;
+constexpr std::size_t kTestPlayers = 0x37c0;       // 8 records of 0x2d
+constexpr std::size_t kTestSetups = 0x3a00;        // 4 chunks of 0x40
+std::uint32_t g_testSetupCount = 0;
+
+std::uint32_t __fastcall SetTextStub(std::uint32_t self, void*, String argument) {
+    const std::uint32_t values[1] = {dt::StringContents(scene::Address(&argument))};
+    const std::uint32_t eax = dt::LogCall(static_cast<std::uint32_t>(kStaticSetText), self, values, 1);
+    msvc6::String_Destroy(&argument, nullptr);
+    return eax;
+}
+
+void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kReadControls, 0>()
+        .This<kOnOk, 1>()
+        .This<kUpdateControls, 0>()
+        .This<kApplyTeamSetup, 0>()
+        .This<kMapSelectConstruct, 4>()
+        .This<kSetCurrentMap, 3>()
+        .This<kGetSelectedMap, 4>()
+        .This<kRunModalDialog, 1>()
+        .This<kMapGetChunk, 2>()
+        .This<kMapReleaseChunk, 2>()
+        .This<kDictClear, 0>()
+        .This<kDictInsert, 1>()
+        .This<kPostCommand, 2>()
+        .Custom(static_cast<std::uint32_t>(kStaticSetText), reinterpret_cast<const void*>(&SetTextStub));
+    scene::ThisSlot(0, 1);
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kSetCurrentMap), 3u},
+                            {static_cast<std::uint32_t>(kGetSelectedMap), 3u}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kDictInsert), 1u}};  // logged by contents below
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
+                          std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kMapSelectConstruct: {
+            const std::uint32_t vbptrAt = self + 4;
+            const std::uint32_t vbtable = scene::SceneAt(kTestDialogVbTable);
+            std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(vbptrAt)), &vbtable, 4);
+            scene::Put32(kTestDialogVbTable, 0xfffffffcu);
+            scene::Put32(kTestDialogVbTable + 4, scene::SceneAt(kTestDialogElement) - vbptrAt);
+            *eax = self;
+            break;
+        }
+        case kRunModalDialog:
+            *eax = rng.Chance(3, 4) ? kResultOk : rng.Below(4);
+            break;
+        case kMapGetChunk:
+            if (args[0] == kChunkMapInfo) {
+                *eax = scene::SceneAt(kTestInfo);
+            } else if (args[0] == kChunkPlayers) {
+                *eax = rng.Chance(1, 5) ? 0 : scene::SceneAt(kTestPlayers);
+            } else {
+                *eax = args[1] < g_testSetupCount ? scene::SceneAt(kTestSetups + 0x40 * args[1]) : 0;
+            }
+            break;
+        case kDictInsert: {
+            const auto* const pair = reinterpret_cast<const TeamSetupPair*>(static_cast<std::uintptr_t>(args[0]));
+            scene::Log({pair->index, dt::StringContents(scene::Address(&pair->name))});
+            break;
+        }
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        dt::SceneVbPtr(kTestThis + 4, kTestVbTable,
+                       static_cast<std::int32_t>(kTestElement - (kTestThis + 4)));
+        scene::Put32(kTestDialogElement, scene::ThisVtableAddress());
+        scene::Put32(kTestThis + kGraphics, scene::SceneAt(kTestGraphics));
+        const String& saved = g_mapDirSavedMulti.get();
+        if (fill.Chance(1, 3)) {
+            const std::uint32_t length = saved.ptr != nullptr ? saved.len : 0xffffffffu;
+            scene::PutString(fill, kTestThis + kFolder, kTestStrings, length, 0);
+            if (saved.ptr != nullptr) {
+                std::memcpy(scene::ScenePtr(kTestStrings + 1), saved.ptr, saved.len);
+            }
+            scene::Put32(kTestThis + kFolder + 8, saved.ptr != nullptr ? saved.len : 0);
+        } else {
+            scene::PutRandomString(fill, kTestThis + kFolder, kTestStrings);
+        }
+        scene::PutRandomString(fill, kTestThis + kName, kTestStrings + 0x80);
+        scene::Put32(kTestInfo + kMapInfoPlayers, fill.Below(9));
+        for (std::size_t p = 0; p < 8; ++p) {
+            scene::Put32(kTestPlayers + kPlayerRace + p * kPlayerBytes, fill.Below(5));
+        }
+        for (std::size_t k = 0; k < 4; ++k) {
+            scene::PutText(fill, kTestSetups + 0x40 * k + kTeamSetupName);
+        }
+        g_testSetupCount = fill.Below(5);
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        const std::uint32_t sender = fill.Chance(1, 2) ? scene::SceneAt(kTestElement) : fill.Next32();
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(12)) : -1;
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(30)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
+            return Original_CGameSetupDialog_OnChooseMap(self, nullptr, sender);
+        });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender); });
+        if (options.failAllocation >= 0 &&
+            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
+            continue;  // a failed fake allocation inside the MSVC 6 string code
+        }
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "OnChooseMap", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: an extra logged step after the original work.
+std::uint32_t __fastcall WrongOnChooseMap(std::uintptr_t self, void* edx, std::uintptr_t sender) {
+    const std::uint32_t result = CGameSetupDialog_OnChooseMap(self, edx, sender);
+    scene::Log({0xbadu});
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(GameSetupOnChooseMap_MatchOriginal) {
+    Compare(ctx, &CGameSetupDialog_OnChooseMap, 1000);
+}
+
+S3RE_TEST(GameSetupOnChooseMap_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnChooseMap, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

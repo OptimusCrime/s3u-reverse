@@ -53,9 +53,14 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 #include <excpt.h>
 
@@ -402,6 +407,191 @@ std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*
         }
     }
     return result;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (its two name vectors empty WCValOrderedVector<String>s, the
+// folder and the selected name random strings, map types 0, 4 and others).
+// The string code and the Watcom vectors run (on the fake heap); recording
+// stubs: SetCursor, the map file (GetChunk gives the scene chunks or null;
+// their versions around 150 and g_versionNumber), _findfirst / _findnext /
+// _findclose (up to a few names "gN.map" / "gN.mps", in random order),
+// localtime, strftime (a fixed text), the list box (strings by contents),
+// and UuidToStringA ("gN") / RpcStringFreeA in the import table. Some cases
+// make an allocation fail or the n-th stub throw. Compared: EAX, the scene,
+// the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::uint32_t kAccessViolation = 0xc0000005;
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestNameChunk = 0x2800;
+constexpr std::size_t kTestGuidChunk = 0x2a00;
+constexpr std::size_t kTestTime = 0x2b00;
+constexpr std::size_t kTestFolderText = 0x2c00;
+constexpr std::size_t kTestSelectedText = 0x2c80;
+constexpr std::uint32_t kTestHandle = 0x55;
+constexpr std::uint32_t kTestUuidToString = 0x0c0de001u;  // log ids of the import stubs
+constexpr std::uint32_t kTestRpcStringFree = 0x0c0de002u;
+
+char g_testGuidTexts[4][8] = {"g0", "g1", "g2", "g3"};
+std::uint32_t g_testMapType = 0;
+
+void WriteFound(std::uint32_t findData) {
+    char name[16];
+    std::snprintf(name, sizeof(name), "g%u.%s", scene::Current().rng.Below(4),
+                  g_testMapType == kTypeSavedMulti ? "mps" : "map");
+    std::memcpy(reinterpret_cast<FindData*>(static_cast<std::uintptr_t>(findData))->name, name,
+                std::strlen(name) + 1);
+}
+
+std::uint32_t __stdcall UuidToStringStub(const void* uuid, char** text) {
+    scene::Log({kTestUuidToString, scene::Norm(scene::Address(uuid)), scene::Norm(scene::Address(text))});
+    test::Rng& rng = scene::Current().rng;
+    *text = rng.Chance(1, 8) ? nullptr : g_testGuidTexts[rng.Below(4)];
+    return 0;
+}
+
+std::uint32_t __stdcall RpcStringFreeStub(char** text) {
+    scene::Log({kTestRpcStringFree, scene::Norm(scene::Address(text)), scene::Address(*text)});
+    *text = nullptr;
+    return 0;
+}
+
+void EmptyStringVector(std::size_t offset) {
+    scene::Put32(offset, vtables::kWCValOrderedVector_String);
+    for (std::size_t k = 4; k < sizeof(Vector7); k += 4) {
+        scene::Put32(offset + k, 0);
+    }
+    scene::Put32(offset + 0x18, kVectorGrow);
+}
+
+void Compare(test::Context& ctx, FillMapListFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kSetCursor, 1>()
+        .This<kMapConstruct, 1>()
+        .This<kMapDestroy, 0>()
+        .This<kMapOpen, 2>()
+        .This<kMapGetChunk, 2>()
+        .This<kMapReleaseChunk, 2>()
+        .This<kMapClose, 0>()
+        .Cdecl<kFindFirst, 2>()
+        .Cdecl<kFindNext, 2>()
+        .Cdecl<kFindClose, 1>()
+        .Cdecl<kLocaltime, 1>()
+        .Cdecl<kStrftime, 4>()
+        .This<kListClear, 0>()
+        .This<kListAddItem, 2>()
+        .This<kListScrollTo, 1>();
+    const auto uuid = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&UuidToStringStub));
+    const auto rpcFree = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&RpcStringFreeStub));
+    test::PatchBytes(g_importUuidToStringA.address(), &uuid, 4);
+    test::PatchBytes(g_importRpcStringFreeA.address(), &rpcFree, 4);
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kMapOpen), 1u},
+                            {static_cast<std::uint32_t>(kListAddItem), 1u}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kFindFirst), 2u},
+                            {static_cast<std::uint32_t>(kFindNext), 2u},
+                            {static_cast<std::uint32_t>(kStrftime), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kMapGetChunk:
+            if (rng.Chance(1, 6)) {
+                *eax = 0;
+            } else {
+                *eax = scene::SceneAt(args[0] == kChunkSaveGuid ? kTestGuidChunk : kTestNameChunk);
+            }
+            break;
+        case kFindFirst:
+            if (rng.Chance(1, 6)) {
+                *eax = static_cast<std::uint32_t>(kFindFailed);
+            } else {
+                WriteFound(args[1]);
+                *eax = kTestHandle;
+            }
+            break;
+        case kFindNext:
+            if (rng.Chance(1, 3)) {
+                *eax = static_cast<std::uint32_t>(kFindFailed);
+            } else {
+                WriteFound(args[1]);
+                *eax = 0;
+            }
+            break;
+        case kLocaltime:
+            *eax = scene::SceneAt(kTestTime);
+            break;
+        case kStrftime:
+            std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(args[0])), "08.12.26 10:00", 15);
+            *eax = 14;
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(scene::Current().scene, scene::kSceneBytes);
+        EmptyStringVector(kTestThis + kFileNames);
+        EmptyStringVector(kTestThis + kShownNames);
+        const std::uint32_t types[] = {kTypeRandom, kTypeSavedMulti, kTypeSavedMulti, 1, 2};
+        g_testMapType = types[fill.Below(5)];
+        scene::Put32(kTestThis + kMapType, g_testMapType);
+        scene::PutRandomString(fill, kTestThis + kFolder, kTestFolderText);
+        scene::PutRandomString(fill, kTestThis + kSelectedName, kTestSelectedText);
+        const std::int32_t versions[] = {kMinSaveVersion - 1, kMinSaveVersion, g_versionNumber.get(),
+                                         g_versionNumber.get() + 1};
+        scene::Put32(kTestNameChunk + kSaveVersion, static_cast<std::uint32_t>(versions[fill.Below(4)]));
+        std::memcpy(initial, scene::Current().scene, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(40)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt,
+                                             [&] { return Original_CMapSelectDialog_FillMapList(self, nullptr); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        if (options.failAllocation >= 0 &&
+            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
+            continue;  // a failed fake allocation inside the MSVC 6 string code
+        }
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "FillMapList", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    test::UnpatchBytes(g_importRpcStringFreeA.address());
+    test::UnpatchBytes(g_importUuidToStringA.address());
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: an extra logged step after the original work.
+std::uint32_t __fastcall WrongFillMapList(std::uintptr_t self, void* edx) {
+    const std::uint32_t result = CMapSelectDialog_FillMapList(self, edx);
+    scene::Log({0xbadu});
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(MapSelectFillList_MatchOriginal) {
+    Compare(ctx, &CMapSelectDialog_FillMapList, 800);
+}
+
+S3RE_TEST(MapSelectFillList_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongFillMapList, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game
