@@ -13,6 +13,21 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
+**Session 67 (2026-12-08): round b3, test runs postponed (user).** The
+user's order: implement the remaining code first, with agents that only
+build (new hooks `S3RE_HOOK_UNVERIFIED`, tests and specs written but not
+run); then one bigger testing round over everything marked "not run yet
+(b3)" (`grep -n '(b3)' re/functions.csv`); then plan lobby interaction
+and multiplayer. Left after b3 parts 1-4 (parts 4-9 running when this
+was written): see docs/todo/ui.md ("Menu and dialog functions",
+"Left by b3-part4"). b3-part4's classification of the 146 game rows
+still `identified`: 24 large UI/net functions, 37 trivial, 70 not real
+functions (catch tails, epilogues, ProtectCD junk targets), 16 real
+(6 left original on purpose: tooling passthroughs, ProtectCD, CThread::
+Execute). New backlog item (user): extract S3.EXE's data into a separate
+file by a script on the user's install, no S3.EXE at runtime
+(known-differences.md, "Libraries and the standalone build").
+
 **Next (updated in session 65).** The user's priority: function batches;
 each round followed by the next right away. The **network/lobby code**
 is being finished in rounds up to 100 % coverage. **Evidence (user,
@@ -141,6 +156,33 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+
+### 2026-12-08 (67): backlog round b3 (no test runs), parts 1-4 merged
+
+User: no test runs this session; agents build only. Merged so far, all
+`S3RE_HOOK_UNVERIFIED`, rows `reimplemented` / `unverified`:
+- part1: Menus::CDrawThread OnResultMessage 0x494260, SetActualScreen
+  0x494550, OnGameLaunchResult 0x4955b0, OnMainMenuResult 0x494990
+  (ui/menu_thread_screens.cpp; g_cdUnk14).
+- part2: CMapSelectDialog::Draw 0x484260, CBriefingDialog::Draw 0x47a0c0
+  (ui/map_preview_draw.cpp), CGameLaunchDialog::OnStartGame 0x48c590,
+  CLoadGameDialog::FillCampaignList 0x47ad90.
+- part3: CEventFile::Open 0x49db10, CNetThread::OnStart 0x46a710 (net/);
+  an outline of CLobbyDialog::OnIdle in ui.md.
+- part4: CGameSetupDialog::ReadControls 0x488ac0, CFTPSession::
+  OnStatusCallback 0x619560, CMenuSharedData ctor 0x466dd0 / dtor 0x467070;
+  the classification of the identified game rows (Current focus).
+- Tests and specs written for all of them except where the row says "no
+  tests yet (b3)"; none run. Merges: keep-both in globals.csv and the end
+  of specs/ui.py / net.py (a keep-both there needs the closing `]` of the
+  first block); spec name clash RC_CALLEES (ui.py vs framework.py) fixed
+  as GSRC_CALLEES. Debug build of the merged main clean.
+- Second hour: parts 5-9 started (OnIdle, CDrawThread/CDrawer rest,
+  Validate / FillSaveGameList / CanStartGame, OnStartMission /
+  connection dialog / two constructors, FillMapList / OnChooseMap /
+  UpdatePlayerList / GameLaunch OnIdle), part4 continues (CConsoleThread
+  ctor, OnOk).
 
 ### 2026-12-06/07 (66, part 6): backlog round b2 (five agents), merged; stopped
 
@@ -326,73 +368,3 @@ shortcuts:
   ticks) replays: all identical. Call counts recorded: 12,077 of 14,499
   verified seen in a whole game, 2,407 tests only, 15 never measured.
 
-### 2026-12-04 (65, part 3): round 19 (seven agents), merged
-
-From 26e1b0a on the last 142 game functions; the agents were cut off by
-the API rate limit for about two hours and resumed at 22:58. 31 functions
-verified: part1 3 (CheckWinsock, DeleteDonePatchKeys, CLogonDialog::LogOn),
-part2 5 (CLobbyManager and CCreatePlayerDialog ctors, LayoutColumns /
-LayoutChatZone, std::string::equal_cstr), part3 3 (CheckMapChecksum with
-the known-map table g_knownMaps, CLobbyManager CreateGame / HostGame),
-part4 6 (CMainMenu button handlers, CheckSerialNumber, CBriefingDialog
-ctor), part5 5 (CCreditsDialog / CMessageBox ctors, CheckLobbyConnection,
-UpdateGameTypeOptions, SetCurrentMap), part6 3 (GetPrivateChatPartner,
-OnConnectionClosed, vf18_sub48 now verified: the round-18 hang was a
-stub throwing during an unwind), part7 6 (protocol GetMessages /
-HoldBackMessagesFrom / SendMessage / OnOpenConnection / ReceivedAcknowledge,
-CUDPSession::Receive). Missing inventory rows found: 0x439c20, 0x439f30,
-0x4447a0, 0x475e70 (backlog ui.md).
-The round-18 full `--test` had died in DirectXGameNetSession: a test
-setup gap (a failed string allocation in TcpShortcutConstruct faults
-inside an `__except`-filter unwind and recurses to a stack overflow);
-fixed on wip/fix-netsession-test, backlog note in known-differences.md
-(String _Copy's catch on allocation failure). Evidence: Debug build,
-full `--test` on the round-19 merge 1900/1900. 14,499 verified
-(86.26 % excluding the platform library, 82.27 % of those bytes).
-
-### 2026-12-04 (65, part 2): round 18 (seven agents), merged; round 19 started
-
-Round 18 from 272f657 on the last 214 classified game functions, split
-by address: part1 7 (ParseCommandLine, Lobby_AskSerial, the create
-dialogs' OnConfirm, CDownloadDialog::OnPoll, ApplySlotInfo), part2 9
-(CLobbyManager::Start / UpdateGameGroup, lobby dialog handlers), part3
-12 (CNetThread SendStepMessages / Bundle* / CheckPlayersOverdue /
-OnLogicRequest, Menus::CNetThread Enter/LeaveSession, ConnectToLobby),
-part4 11 (CNetThread / CNetSession lockstep message handlers,
-SyncPlayerList, BecomeHost, CCampaignEndDialog), part5 7 (CDirectPlay
-EnumSessions / GetPlayers / CollectSession, ReadNetPlayerData), part6 11
-+ 1 unverified (CLobbySession vfNN_sub48 handlers with a shared ASSERT /
-unwind helper in lobby_text_reply.cpp; vf18_sub48 0x5d2420 unverified:
-its scene test hung after 116 cases), part7 15 (protocol readers,
-CPlayerIndex copy / assign, UpdatePlayers, CCDAudio::Init,
-ReceivedOpenConnection now verified). Merge fixes: kLpNew declared twice,
-a use-before-declaration in a test, duplicate functions.csv rows from a
-union merge, duplicated constants in menu_net_thread.cpp; the union
-merge script now closes a specs block before the next one. Missing
-inventory rows 0x439c20 / 0x439f30 (backlog ui.md). Evidence: Debug
-build; full `--test` started on the merge. 14,468 verified (86.07 %
-excluding the platform library, 80.94 % of those bytes).
-
-### 2026-12-04 (65): round 17 (seven agents), merged; round 18 started
-
-From d8fb25d; the user lifted the token limit. Two decisions first
-(reimplementation_notes.md): the general rule for uninitialized stack
-data, and the scene kit as test heap; they unblocked MoveSelection
-0x457330 and the vector-copy members 0x4570f0 / 0x457790. Seven agents,
-one per group (net split in two at 0x466230): neta 15 (GameSettings net
-player members, Menus::CNetThread lists, CRunningSession vector; six
-catch-continuation rows renamed as their parents' tails, re/false_starts.tsv),
-netb 8 (CNetSession ctor / dtor / CloseSession / SendPlayerSetups /
-OnDeletePlayer / CreateLocalPlayer, CNetThread ctor / dtor), session 13
-+ 1 unverified (lobby protocol ctors / dtors, CPlayerIndex Open / Answer,
-CheckIdle, AcknowledgeMessageIds, ...; ReceivedOpenConnection 0x605e90
-unverified: one heap byte differs on its throw path), lobbyclient 13
-(CLobbySession Logon / Logout / chats / groups, std::string::find),
-lobby 13 (CLobbyClient ctor / dtor / SetTexts, CSocketAddress text,
-lobby pair vectors), netdialogs 11 (briefing audio, StopVideo, help /
-credits buttons, ...), lobbydialogs 5. Known differences added per
-function. Merge: append conflicts kept on both sides; three times a
-specs file lost the `]` between two appended blocks (fixed by hand).
-Backlog: protocol state names, lobby session fields (naming.md).
-Evidence: Debug build, full `--test` 1713/1713 (before the lobby merge),
-lobby's 23 tests after it.

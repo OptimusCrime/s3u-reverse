@@ -3,6 +3,77 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-04 (65, part 3): round 19 (seven agents), merged
+
+From 26e1b0a on the last 142 game functions; the agents were cut off by
+the API rate limit for about two hours and resumed at 22:58. 31 functions
+verified: part1 3 (CheckWinsock, DeleteDonePatchKeys, CLogonDialog::LogOn),
+part2 5 (CLobbyManager and CCreatePlayerDialog ctors, LayoutColumns /
+LayoutChatZone, std::string::equal_cstr), part3 3 (CheckMapChecksum with
+the known-map table g_knownMaps, CLobbyManager CreateGame / HostGame),
+part4 6 (CMainMenu button handlers, CheckSerialNumber, CBriefingDialog
+ctor), part5 5 (CCreditsDialog / CMessageBox ctors, CheckLobbyConnection,
+UpdateGameTypeOptions, SetCurrentMap), part6 3 (GetPrivateChatPartner,
+OnConnectionClosed, vf18_sub48 now verified: the round-18 hang was a
+stub throwing during an unwind), part7 6 (protocol GetMessages /
+HoldBackMessagesFrom / SendMessage / OnOpenConnection / ReceivedAcknowledge,
+CUDPSession::Receive). Missing inventory rows found: 0x439c20, 0x439f30,
+0x4447a0, 0x475e70 (backlog ui.md).
+The round-18 full `--test` had died in DirectXGameNetSession: a test
+setup gap (a failed string allocation in TcpShortcutConstruct faults
+inside an `__except`-filter unwind and recurses to a stack overflow);
+fixed on wip/fix-netsession-test, backlog note in known-differences.md
+(String _Copy's catch on allocation failure). Evidence: Debug build,
+full `--test` on the round-19 merge 1900/1900. 14,499 verified
+(86.26 % excluding the platform library, 82.27 % of those bytes).
+
+### 2026-12-04 (65, part 2): round 18 (seven agents), merged; round 19 started
+
+Round 18 from 272f657 on the last 214 classified game functions, split
+by address: part1 7 (ParseCommandLine, Lobby_AskSerial, the create
+dialogs' OnConfirm, CDownloadDialog::OnPoll, ApplySlotInfo), part2 9
+(CLobbyManager::Start / UpdateGameGroup, lobby dialog handlers), part3
+12 (CNetThread SendStepMessages / Bundle* / CheckPlayersOverdue /
+OnLogicRequest, Menus::CNetThread Enter/LeaveSession, ConnectToLobby),
+part4 11 (CNetThread / CNetSession lockstep message handlers,
+SyncPlayerList, BecomeHost, CCampaignEndDialog), part5 7 (CDirectPlay
+EnumSessions / GetPlayers / CollectSession, ReadNetPlayerData), part6 11
++ 1 unverified (CLobbySession vfNN_sub48 handlers with a shared ASSERT /
+unwind helper in lobby_text_reply.cpp; vf18_sub48 0x5d2420 unverified:
+its scene test hung after 116 cases), part7 15 (protocol readers,
+CPlayerIndex copy / assign, UpdatePlayers, CCDAudio::Init,
+ReceivedOpenConnection now verified). Merge fixes: kLpNew declared twice,
+a use-before-declaration in a test, duplicate functions.csv rows from a
+union merge, duplicated constants in menu_net_thread.cpp; the union
+merge script now closes a specs block before the next one. Missing
+inventory rows 0x439c20 / 0x439f30 (backlog ui.md). Evidence: Debug
+build; full `--test` started on the merge. 14,468 verified (86.07 %
+excluding the platform library, 80.94 % of those bytes).
+
+### 2026-12-04 (65): round 17 (seven agents), merged; round 18 started
+
+From d8fb25d; the user lifted the token limit. Two decisions first
+(reimplementation_notes.md): the general rule for uninitialized stack
+data, and the scene kit as test heap; they unblocked MoveSelection
+0x457330 and the vector-copy members 0x4570f0 / 0x457790. Seven agents,
+one per group (net split in two at 0x466230): neta 15 (GameSettings net
+player members, Menus::CNetThread lists, CRunningSession vector; six
+catch-continuation rows renamed as their parents' tails, re/false_starts.tsv),
+netb 8 (CNetSession ctor / dtor / CloseSession / SendPlayerSetups /
+OnDeletePlayer / CreateLocalPlayer, CNetThread ctor / dtor), session 13
++ 1 unverified (lobby protocol ctors / dtors, CPlayerIndex Open / Answer,
+CheckIdle, AcknowledgeMessageIds, ...; ReceivedOpenConnection 0x605e90
+unverified: one heap byte differs on its throw path), lobbyclient 13
+(CLobbySession Logon / Logout / chats / groups, std::string::find),
+lobby 13 (CLobbyClient ctor / dtor / SetTexts, CSocketAddress text,
+lobby pair vectors), netdialogs 11 (briefing audio, StopVideo, help /
+credits buttons, ...), lobbydialogs 5. Known differences added per
+function. Merge: append conflicts kept on both sides; three times a
+specs file lost the `]` between two appended blocks (fixed by hand).
+Backlog: protocol state names, lobby session fields (naming.md).
+Evidence: Debug build, full `--test` 1713/1713 (before the lobby merge),
+lobby's 23 tests after it.
+
 ### 2026-12-03 (64, part 3): round 16 part 3 (two agents), merged
 
 From 771dde6. lobby-r16 11 (the CGamePlayerStatus vector members,
