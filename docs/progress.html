@@ -125,6 +125,23 @@
   #evidence td { vertical-align: top; border-bottom: 1px solid var(--rule); }
   #evidence td.l, #evidence th.l { text-align: left; }
   #evidence td.wrap { white-space: normal; max-width: 360px; color: var(--muted); }
+  /* roadmap: the milestones from docs/roadmap.json, one row each */
+  .roadmap { max-width: 980px; }
+  .roadmap h3 { font: 600 17px/1.3 var(--serif); margin: 22px 0 6px; }
+  .roadmap ol { list-style: none; margin: 0; padding: 0; counter-reset: none; }
+  .roadmap li { display: grid; grid-template-columns: 2.2em 15em 7.5em minmax(0, 1fr); gap: 0 14px;
+                padding: 8px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .roadmap .num { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .roadmap .title { font-weight: 600; }
+  .roadmap .state { font-size: 13px; font-weight: 600; border-radius: 3px; padding: 1px 8px;
+                    justify-self: start; white-space: nowrap; }
+  .roadmap .state.done { background: #3f8f5a; color: #fff; }
+  .roadmap .state.current { background: #2f6fb0; color: #fff; }
+  .roadmap .state.next { background: #f2c86b; color: #1e2924; }
+  .roadmap .state.planned { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--rule); }
+  .roadmap li.current { background: color-mix(in srgb, var(--focus) 8%, transparent); }
+  @media (max-width: 760px) { .roadmap li { grid-template-columns: 2.2em minmax(0, 1fr); }
+    .roadmap .state, .roadmap .what { grid-column: 2; } }
 </style>
 </head>
 <body>
@@ -145,6 +162,10 @@
     <div class="bars" id="bars"></div>
     <table id="breakdown"></table>
   </section>
+
+  <h2 id="roadmap">Roadmap</h2>
+  <p class="intro" id="roadmapIntro">Where the project stands and what comes next.</p>
+  <section class="roadmap" id="roadmapList"></section>
 
   <h2>Map of S3.EXE</h2>
   <p class="intro">Each box is one function, sized by its machine code. Hover a box to see what the
@@ -618,10 +639,25 @@ document.getElementById("evidence").addEventListener("click", (event) => {
 document.getElementById("evFilter").addEventListener("change", evidenceList);
 document.getElementById("evSearch").addEventListener("input", evidenceList);
 
+function roadmap() {
+  const target = document.getElementById("roadmapList");
+  const rm = data.roadmap;
+  if (!rm) { target.innerHTML = '<p class="muted">No roadmap in progress-data.js.</p>'; return; }
+  const label = { done: "done", current: "in progress", next: "next", planned: "planned" };
+  document.getElementById("roadmapIntro").textContent =
+    `Where the project stands and what comes next (updated ${rm.updated}).`;
+  let number = 0;
+  target.innerHTML = rm.phases.map((phase) => `<h3>${esc(phase.title)}</h3><ol>` +
+    phase.milestones.map((m) => `<li class="${esc(m.status)}"><span class="num">${++number}</span>` +
+      `<span class="title">${esc(m.title)}</span><span class="state ${esc(m.status)}">${label[m.status] || esc(m.status)}</span>` +
+      `<span class="what">${esc(m.summary)}</span></li>`).join("") + "</ol>").join("");
+}
+
 if (!data) {
   document.querySelector("main").innerHTML = "<h1>No data</h1><p>progress-data.js is missing. Run <code>python tools/progress.py</code>.</p>";
 } else {
   history(summary());
+  roadmap();
   draw();
   evidenceList();
 }
