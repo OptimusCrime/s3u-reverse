@@ -47,9 +47,14 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -335,6 +340,191 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
     }
     msvc6::String_Erase(&folder, nullptr, 0, g_stringNpos.get());
     return CallThis(msg::kStringTidy, &folder, 1u);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (the header vector's data a scene block). Recording stubs: the
+// vectors (the header insert copies the chunk into the scene block and
+// counts it; the index check returns its index), the map file (GetChunk
+// gives one of four scene chunks with versions around 150 and
+// g_versionNumber, or null), _findfirst / _findnext / _findclose (up to
+// five files, the name written into the find data), localtime, strftime
+// (writes a fixed text), the list view (strings by contents) and
+// TextAddress (a scene text). The string code and sprintf run. Some cases
+// make an allocation fail or the n-th stub throw. Compared: EAX, the scene,
+// the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::uint32_t kAccessViolation = 0xc0000005;
+constexpr std::size_t kTestThis = 0x100;
+constexpr std::size_t kTestHeaders = 0x1000;  // the header vector's data: 8 records
+constexpr std::size_t kTestChunks = 0x2000;   // 4 chunks of 0x120
+constexpr std::size_t kTestText = 0x2800;
+constexpr std::size_t kTestTime = 0x2900;     // localtime's result
+constexpr std::uint32_t kTestHandle = 0x77;
+
+void WriteFileName(std::uint32_t findData) {
+    test::Rng& rng = scene::Current().rng;
+    char name[16];
+    std::snprintf(name, sizeof(name), "s%u.sav", rng.Below(1000));
+    std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(findData) + kFindDataName), name,
+                std::strlen(name) + 1);
+}
+
+void Compare(test::Context& ctx, FillSaveGameListFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kNamesResize, 1>()
+        .This<kNamesInsert, 2>()
+        .This<kHeadersResize, 1>()
+        .This<kHeadersInsert, 2>()
+        .This<kHeaderIndex, 1>()
+        .This<kMapFileConstruct, 1>()
+        .This<kMapFileDestruct, 0>()
+        .This<kMapFileOpen, 2>()
+        .This<kMapFileClose, 0>()
+        .This<kMapFileGetChunk, 2>()
+        .Cdecl<kFindFirst, 2>()
+        .Cdecl<kFindNext, 2>()
+        .Cdecl<kFindClose, 1>()
+        .Cdecl<kLocalTime, 1>()
+        .Cdecl<kStrftime, 4>()
+        .This<kListClear, 0>()
+        .This<kListAddColumn, 5>()
+        .This<kListAddRow, 2>()
+        .This<kListSetCell, 3>()
+        .This<kListScrollTo, 1>()
+        .This<msg::kTextAddress, 2>();
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kNamesInsert), 2u},
+                            {static_cast<std::uint32_t>(kMapFileOpen), 1u},
+                            {static_cast<std::uint32_t>(kListSetCell), 4u}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kFindFirst), 2u},
+                            {static_cast<std::uint32_t>(kFindNext), 2u},
+                            {static_cast<std::uint32_t>(kStrftime), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
+                          std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kHeadersInsert: {
+            auto* const headers = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(self));
+            if (headers->length < 8) {
+                std::memcpy(scene::ScenePtr(kTestHeaders + headers->length * kHeaderBytes),
+                            reinterpret_cast<const void*>(static_cast<std::uintptr_t>(args[1])), kHeaderBytes);
+                ++headers->length;
+            }
+            break;
+        }
+        case kHeaderIndex:
+            *eax = args[0];
+            break;
+        case kMapFileGetChunk:
+            *eax = rng.Chance(1, 6) ? 0 : scene::SceneAt(kTestChunks + rng.Below(4) * kHeaderBytes);
+            break;
+        case kFindFirst:
+            if (rng.Chance(1, 6)) {
+                *eax = static_cast<std::uint32_t>(kNoHandle);
+            } else {
+                WriteFileName(args[1]);
+                *eax = kTestHandle;
+            }
+            break;
+        case kFindNext:
+            if (rng.Chance(1, 3)) {
+                *eax = static_cast<std::uint32_t>(kNoHandle);
+            } else {
+                WriteFileName(args[1]);
+                *eax = 0;
+            }
+            break;
+        case kLocalTime:
+            *eax = scene::SceneAt(kTestTime);
+            break;
+        case kStrftime:
+            std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(args[0])), "08.12.26 10:00", 15);
+            *eax = 14;
+            break;
+        case msg::kTextAddress:
+            *eax = scene::SceneAt(kTestText);
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        auto* const headers = reinterpret_cast<VectorBase*>(scene::ScenePtr(kTestThis + kHeaders));
+        headers->data = scene::SceneAt(kTestHeaders);
+        headers->length = fill.Below(3);
+        const std::int32_t versions[] = {kMinimumVersion - 1, kMinimumVersion, g_versionNumber.get(),
+                                         g_versionNumber.get() + 1};
+        for (std::size_t c = 0; c < 4; ++c) {
+            const std::size_t chunk = kTestChunks + c * kHeaderBytes;
+            scene::Put32(chunk + kHeaderVersion, static_cast<std::uint32_t>(versions[fill.Below(4)]));
+            const std::int32_t missions[] = {kNoMission, kMission98, static_cast<std::int32_t>(fill.Below(80))};
+            scene::Put32(chunk + kHeaderMission, static_cast<std::uint32_t>(missions[fill.Below(3)]));
+            scene::PutText(fill, chunk + kHeaderName);
+        }
+        for (std::size_t r = 0; r < 2; ++r) {  // the rows already there
+            const std::int32_t missions[] = {kNoMission, kMission98, static_cast<std::int32_t>(fill.Below(80))};
+            scene::Put32(kTestHeaders + r * kHeaderBytes + kHeaderMission,
+                         static_cast<std::uint32_t>(missions[fill.Below(3)]));
+            scene::PutText(fill, kTestHeaders + r * kHeaderBytes + kHeaderName);
+        }
+        const std::uint32_t length = fill.Below(30);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            s[kTestText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
+        }
+        s[kTestText + length] = 0;
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(60)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt,
+                                             [&] { return Original_CLoadGameDialog_FillSaveGameList(self, nullptr); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        if (options.failAllocation >= 0 &&
+            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
+            continue;  // a failed fake allocation inside the MSVC 6 string code
+        }
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "FillSaveGameList", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: an extra logged step after the original work.
+std::uint32_t __fastcall WrongFillSaveGameList(std::uintptr_t self, void* edx) {
+    const std::uint32_t result = CLoadGameDialog_FillSaveGameList(self, edx);
+    scene::Log({0xbadu});
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(LoadGameSaveList_MatchOriginal) {
+    Compare(ctx, &CLoadGameDialog_FillSaveGameList, 800);
+}
+
+S3RE_TEST(LoadGameSaveList_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongFillSaveGameList, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game
