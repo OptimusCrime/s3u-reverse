@@ -91,7 +91,7 @@ needs a decision.
     0x4482d0, OnJoinGame 0x4435f0, OnSendChat 0x443de0, OnPrivateChatButton
     0x444f50, OnPrivateChatSend 0x445700, ShowServerInfo 0x448d20 (its own
     ThrowOutOfMemory is mirrored), FillGameList 0x44aeb0, Refresh 0x449b40,
-    OnChatCommandButton 0x446270, CLobbyManager::EnterState 0x451160 /
+    CLobbyManager::EnterState 0x451160 /
     StartGame 0x455340 / SetOption 0x4564a0 / Update 0x4532f0, the CWin32
     bag's waits 0x60da30 / 0x60dcd0 (their catch (...) that frees the
     handle array is a `__finally`: freed when the outer handler unwinds,
@@ -128,7 +128,8 @@ needs a decision.
   test now throws from RemoteSetup), GameSettings::ResolveTeamRequests
   0x4360e0 (map 0x66f448, 11 states; no in-process unwind test) and
   GameSettings::RemoteSetup 0x4322e0 (map 0x66efb0, 22 states; its test now
-  throws from CMapFile::Open).
+  throws from CMapFile::Open), CLobbyDialog::OnChatCommandButton 0x446270
+  (map 0x671410, 5 states; no in-process unwind test).
   Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
   CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
   CGroupControl, CScreen, CStaticText's text-id constructor;
