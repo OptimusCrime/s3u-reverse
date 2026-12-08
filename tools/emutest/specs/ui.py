@@ -9161,3 +9161,132 @@ SPECS += [
     Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world,
          globals=null_string_count, callees=B3P7_CAN_START_CALLEES),
 ]
+
+
+# Menus::CDrawThread::Update 0x493880 (round c4, ui/menu_thread_update.cpp;
+# written, NOT RUN yet). The thread at world 0 (mt_world) with: the menu
+# state from {0x14 (the -map start), 13 (the intro video), 0x13, 4, 5, 10,
+# others}, a message box flag now and then, the event queue at 0x3800 (its
+# count +0x24: 0..2), the shared data at 0x3900 (its event +4 = 0x3950,
+# net state +8 = 6 mostly, online +0x15c), the timer 0x3960, the drawer
+# 0x3a80. Probed: the map file (constructor, Open, ReadPartySetup filling
+# the players vector and both lengths, GetChunk / ReleaseChunk), StartMap
+# / PromptForCD / GetCDVideoDirectory (writing a string: empty, or text at
+# world 0x3c00 / 0x3c10 with reference count 2, so freeing only
+# decrements), NewGame and the other GameConfig / thread members,
+# PlayVideo (the path by contents), TextAddress (a text at 0x3d00),
+# ShowMessageBox (its string by contents), the waits, the CScreen queue,
+# PopEvent (decrements the count), the lock, NeedsRedraw, DrawAndFlip.
+# The string, vector and sprintf code runs. WaitFor returns the timer or
+# the shared data's event only when an event will be popped: the tick
+# message (code 0x30) otherwise carries stale frame bytes in the original
+# (known difference, see the .cpp). Exempt: 0x493b44 / 0x493cce (the
+# constant "" 0x7a7868 tested for null) and 0x494184 (`this` null).
+C4_UPDATE_QUEUE = 0x3800
+C4_UPDATE_SHARED = 0x3900
+C4_UPDATE_TIMER = 0x3960
+C4_UPDATE_TEXTS = 0x3c00
+
+
+def c4_update_world(rng, pool, args):
+    out = mt_world(rng, pool, args)
+    text = b"Err\0"
+    out += [(0x104, rng.choice([0x14, 0x14, 0x14, 13, 13, 13, 0x13, 4, 5, 10, 0, 1, 7]), 4),
+            (0x134, rng.choice([0, 0, 0, 0, 1]), 1),
+            (0xe8, WORLD_BASE + C4_UPDATE_QUEUE, 4), (C4_UPDATE_QUEUE + 0x24, rng.choice([0, 0, 1, 2]), 4),
+            (0xf0, WORLD_BASE + C4_UPDATE_SHARED, 4), (C4_UPDATE_SHARED + 4, WORLD_BASE + C4_UPDATE_SHARED + 0x50, 4),
+            (C4_UPDATE_SHARED + 8, rng.choice([6, 6, 0, 1]), 4),
+            (C4_UPDATE_SHARED + 0x15c, rng.choice([0, 1, rng.randrange(256)]), 1),
+            (0xfc, WORLD_BASE + C4_UPDATE_TIMER, 4), (0x44, WORLD_BASE + 0x3a80, 4),
+            (0xf4, WORLD_BASE + 0x3200, 4)]
+    out += [(0x3d00 + i, b, 1) for i, b in enumerate(text)]
+    for base, chars in ((C4_UPDATE_TEXTS, b"CD\0"), (C4_UPDATE_TEXTS + 0x10, b"Dir\\0")):
+        out += [(base, 2, 1)] + [(base + 1 + i, b, 1) for i, b in enumerate(chars)]
+    return out
+
+
+def c4_update_string(machine, address, text_at, length):
+    """Writes a std::string at `address`: empty, or the text at world
+    text_at + 1 (reference count 2 at text_at)."""
+    ptr = WORLD_BASE + text_at + 1 if length else 0
+    machine.guest_write(address, bytes(4) + ptr.to_bytes(4, "little") + length.to_bytes(4, "little")
+                        + length.to_bytes(4, "little"))
+
+
+def c4_update_start_map(machine, ecx, args, h):
+    c4_update_string(machine, args[0], 0, 0)
+    return args[0]
+
+
+def c4_update_prompt(machine, ecx, args, h):
+    c4_update_string(machine, args[0], C4_UPDATE_TEXTS, 2 if h & 3 else 0)
+    return args[0]
+
+
+def c4_update_directory(machine, ecx, args, h):
+    c4_update_string(machine, args[0], C4_UPDATE_TEXTS + 0x10, 4)
+    return args[0]
+
+
+def c4_update_party_setup(machine, ecx, args, h):
+    count = 1 + h % 6
+    for vector in (args[1], args[2]):
+        machine.guest_write(vector + 0x14, count.to_bytes(4, "little"))
+    data = int.from_bytes(machine.guest_read(args[1] + 8, 4), "little")
+    if data:
+        machine.guest_write(data, b"".join((((h >> (4 + 3 * i)) & 7) + 1).to_bytes(4, "little")
+                                           for i in range(count)))
+    return h & 0xFFFFFF01
+
+
+def c4_update_pop_event(machine, ecx, args, h):
+    count_at = WORLD_BASE + C4_UPDATE_QUEUE + 0x24
+    count = int.from_bytes(machine.guest_read(count_at, 4), "little")
+    machine.guest_write(count_at, ((count - 1) & 0xFFFFFFFF).to_bytes(4, "little"))
+    code = (0x10, 0x10, 3, (h >> 8) & 0xFF)[h & 3]
+    words = [code | (h & 0xFFFFFF00)] + [(h >> (8 * i)) & 0xFFFFFFFF for i in range(1, 5)]
+    machine.guest_write(args[0], b"".join(w.to_bytes(4, "little") for w in words))
+    return args[0]
+
+
+def c4_update_wait(machine, ecx, args, h):
+    count = int.from_bytes(machine.guest_read(WORLD_BASE + C4_UPDATE_QUEUE + 0x24, 4), "little")
+    if count == 0:
+        return 0
+    return (0, WORLD_BASE + C4_UPDATE_TIMER, WORLD_BASE + C4_UPDATE_SHARED + 0x50, h & 0xFFFFFFF0)[h & 3]
+
+
+def c4_update_stack_string(machine, ecx, args):
+    return (lobby_string_contents(machine, args[0]), *args[1:])
+
+
+C4_UPDATE_CALLEES = {
+    **{a: c for a, c in MT_CALLEES.items() if a != 0x00493880},
+    0x004a5a70: (1, "thiscall", "this"),                      # Dirk::CMapFile::CMapFile
+    0x004a5c80: (2, "thiscall", "probe", None, c4_update_stack_string),  # Open (the name by contents)
+    0x004a67c0: (4, "thiscall", "probe", c4_update_party_setup, mt_by_contents),
+    0x004a60f0: (2, "thiscall", "probe"), 0x004a6310: (2, "thiscall", "probe"),
+    0x00413c20: (1, "thiscall", "probe", c4_update_start_map, mt_by_contents),
+    0x00413bd0: (0, "thiscall", "probe"), 0x00413d50: (0, "thiscall", "probe"),
+    0x00431ab0: (13, "thiscall", "probe", None, mt_by_contents),  # GameSettings::NewGame
+    0x00497040: (3, "thiscall", "probe", c4_update_prompt, mt_by_contents),
+    0x00412c30: (2, "thiscall", "probe", c4_update_directory, mt_by_contents),
+    0x004988d0: (1, "thiscall", lambda h: (h & 0xFFFF0000) if h & 1 else h, None, c4_update_stack_string),
+    0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3d00),
+    0x00496d50: (2, "thiscall", "probe", None, c4_update_stack_string),
+    0x0040d0e0: (0, "thiscall", "probe"),                     # App::WaitTime (fastcall, ECX = 6)
+    0x00463100: (2, "thiscall", "probe", c4_update_wait),
+    0x00417f50: (0, "thiscall", lambda h: h & 1), 0x00417df0: (0, "thiscall", "probe"),
+    0x00496c50: (1, "thiscall", "probe", c4_update_pop_event, mt_by_contents),
+    0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x3990),
+    0x0060da00: (1, "thiscall", "this"), 0x0060da20: (0, "thiscall", "probe"),
+    0x004681d0: (0, "thiscall", "probe"),
+    0x00415830: (0, "thiscall", "probe"), 0x00497e50: (1, "thiscall", "probe"),
+    0x00610960: (1, "thiscall", "throw"),                     # Win32::ThrowOutOfMemory (fastcall)
+}
+
+SPECS += [
+    Spec("MenuDrawThread_Update", 0x00493880, "fastcall", [one_of(WORLD_BASE), anything, one_of(0, 0, 1, 0x100)],
+         presets=c4_update_world, callees=C4_UPDATE_CALLEES, virtuals={**MT_VIRTUALS, 0x08: 5},
+         new_fails=0.1, new_fails_size=0x134, exempt_blocks=(0x00493b44, 0x00493cce, 0x00494184)),
+]

@@ -2221,3 +2221,4 @@ address,name,type,status,notes
 0x006580f0,vtables::kGameSetupListViewFunctor,vtable,identified,"vtable of CListViewFunctor<Menus::priv::CGameSetupDialog> (slot 0 CListViewFunctor::Invoke 0x499120; +0x3138). Declared in src/s3re/game/vtables.h; used by game_setup_dialog_construct.cpp."
 0x0065810c,vbtables::kCGameSetupDialog,vbtable,identified,"vbtable of CGameSetupDialog (+4; entry [1] 0x32e0). Declared in src/s3re/game/vtables.h; used by game_setup_dialog_construct.cpp."
 0x00658104,vbtables::kCGameSetupDialog_group,vbtable,identified,"vbtable of CGameSetupDialog's group part (+0x3c). Declared in src/s3re/game/vtables.h; used by game_setup_dialog_construct.cpp."
+0x0069f688,texts::kIntroVideoFile,char[],identified,"String ""01_00_00.dat"" (Menus::CDrawThread::Update 0x493880: the intro video played in menu state 13, appended to GameConfig::GetCDVideoDirectory(0)). Declared in src/s3re/game/texts.h; used by menu_thread_update.cpp."

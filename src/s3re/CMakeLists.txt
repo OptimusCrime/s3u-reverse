@@ -471,6 +471,7 @@ add_library(s3re SHARED
     game/ui/menu_drawer_surfaces.cpp
     game/ui/menu_drawer_video.cpp
     game/ui/menu_thread_start.cpp
+    game/ui/menu_thread_update.cpp
     game/ui/map_select_result.cpp
     game/ui/main_menu_campaign_buttons.cpp
     game/ui/main_menu_network_buttons.cpp
