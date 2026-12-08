@@ -27,14 +27,15 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to confirm).
   Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
   then switch to S3RE_HOOK / verified.
-- Reimplemented in b3-part8, no tests yet (S3RE_HOOK_UNVERIFIED):
+- Reimplemented in b3-part8, in-process tests written but not run yet
+  (S3RE_HOOK_UNVERIFIED; no emulator specs):
   CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;
   the tutorial button's twin, main_menu_tutorial.cpp's scene test is the
   model), CConnectionDialog::OnProviderSelected 0x47db90
   (ui/connection_provider_selected.cpp) and OnJoinGame 0x47f480
-  (ui/connection_join_game.cpp; connection_search_new_game.cpp's
-  dialog_test_kit scene test is the model). Write the tests and specs,
-  run them, then S3RE_HOOK / verified. The constructors above were not
+  (ui/connection_join_game.cpp). Run `--test
+  "CampaignStartMission|ConnectionProviderSelected|ConnectionJoinGame"`,
+  fix, then S3RE_HOOK / verified. The constructors above were not
   started (CMapSelectDialog: 86 unwind states).
 - Menus::CDrawThread: OnStart 0x4932e0, Update 0x493880 (a
   S3RE_PASSTHROUGH in tooling/savegame_start.cpp: replace it there with

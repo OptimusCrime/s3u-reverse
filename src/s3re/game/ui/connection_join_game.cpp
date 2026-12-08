@@ -46,9 +46,11 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/difftest.h"
 
 #include <windows.h>
 
@@ -283,5 +285,144 @@ std::uint32_t __fastcall CConnectionDialog_OnJoinGame(std::uintptr_t self, void*
 using JoinGameFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
 S3RE_HOOK_UNVERIFIED(0x0047f480, CConnectionDialog_OnJoinGame, JoinGameFn, Original_CConnectionDialog_OnJoinGame,
                      CConnectionDialog_OnJoinGame);
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h; as
+// connection_search_new_game.cpp): the dialog and its shared data in the
+// scene (busy now and then; the session description with the build values
+// matching g_buildInfo in most runs, the Amazons flag at random, its name
+// pointer null or a scene text). Recording stubs: GetText and PromptForCD
+// (a scene string: empty or letters), SetPlayerName, GetSelection,
+// HasAmazons, TextAddress, ShowMessageBox, the locks, Pulse, PostCommand;
+// any stub may throw. The string code and the session's constructor and
+// destructor run. Compared: EAX, the scene, the heap and the calls.
+// Written in b3-part8, not run yet.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::uint32_t kAccessViolation = 0xc0000005;
+constexpr std::size_t kThis = 0x100;
+constexpr std::size_t kSharedAt = 0x800;
+constexpr std::size_t kVbTable = 0x3800;
+constexpr std::size_t kElement = 0x3900;
+constexpr std::size_t kText = 0x3c00;
+constexpr std::size_t kTextBuffers = 0x3d00;  // four 32-byte buffers
+
+void FillText(String* s, test::Rng& rng) {
+    std::memset(s, 0, sizeof(String));
+    const std::uint32_t length = rng.Chance(1, 3) ? 0 : 1 + rng.Below(11);
+    if (length != 0) {
+        std::uint8_t* buffer = scene::ScenePtr(kTextBuffers + 0x20 * rng.Below(4));
+        buffer[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Chance(1, 4) ? 0xff : 1 + rng.Below(3));
+        for (std::uint32_t k = 0; k < length; ++k) {
+            buffer[1 + k] = static_cast<std::uint8_t>('a' + rng.Below(26));
+        }
+        buffer[1 + length] = 0;
+        s->ptr = reinterpret_cast<char*>(buffer + 1);
+        s->len = length;
+        s->res = length + rng.Below(3);
+    }
+}
+
+void Compare(test::Context& ctx, JoinGameFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kGetText, 1>().This<kSetPlayerName, 1>().This<kGetSelection, 0>().This<kHasAmazons, 0>();
+    stubs.This<kPromptForCd, 3>().This<kPulse, 0>().This<kPostCommand, 2>();
+    stubs.This<ui::message::kTextAddress, 2>().This<ui::message::kShowMessageBox, 2>();
+    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
+    dt::Ctl().stringArgs[ui::message::kShowMessageBox] = 1;
+    dt::Ctl().stringArgs[kSetPlayerName] = 1;
+    dt::Ctl().outputArgs[kGetText] = 1;
+    dt::Ctl().outputArgs[kPromptForCd] = 1;
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        if (id == kGetSelection) {
+            *eax = rng.Chance(1, 5) ? kNoSelection : rng.Below(4);
+        } else if (id == kHasAmazons) {
+            *eax = rng.Chance(1, 3) ? 0u : 1u;
+        } else if (id == kGetText || id == kPromptForCd) {
+            FillText(reinterpret_cast<String*>(static_cast<std::uintptr_t>(args[0])), rng);
+            *eax = args[0];
+        } else if (id == ui::message::kTextAddress) {
+            const std::uint32_t pick = rng.Below(4);
+            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        scene::Put32(kThis + kShared, scene::SceneAt(kSharedAt));
+        auto* shared = reinterpret_cast<MenuSharedData*>(s + kSharedAt);
+        shared->busy = fill.Chance(1, 5) ? 1 : 0;
+        if (fill.Chance(4, 5)) {
+            std::memcpy(shared->session + kSessionBuild, &g_buildInfo.get()[0], 8);
+        }
+        const std::uint32_t namePtr = fill.Chance(1, 4) ? 0 : scene::SceneAt(kText);
+        std::memcpy(shared->session + kSessionGameName, &namePtr, 4);
+        std::memset(&shared->session_name, 0, sizeof(String));
+        std::memset(&shared->player_name, 0, sizeof(String));
+        std::memset(&shared->game_name, 0, sizeof(String));
+        scene::Put32(kThis + kElementVbPtr, scene::SceneAt(kVbTable));
+        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(kElement - (kThis + kElementVbPtr)));
+        const std::uint32_t length = fill.Below(30);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
+        }
+        s[kText + length] = 0;
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        const std::uint32_t sender = fill.Next32();
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(4)) : -1;
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(12)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt,
+                                             [&] { return Original_CConnectionDialog_OnJoinGame(self, nullptr, sender); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender); });
+        if (options.failAllocation >= 0 &&
+            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
+            continue;  // a failed fake allocation (see connection_search_new_game.cpp)
+        }
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CConnectionDialog_OnJoinGame", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: joins without checking the player name and the CD.
+std::uint32_t __fastcall WrongOnJoinGame(std::uintptr_t self, void* edx, std::uint32_t sender) {
+    if (Shared(self).busy != 0) {
+        return CConnectionDialog_OnJoinGame(self, edx, sender);
+    }
+    alignas(4) std::uint8_t session[kSessionBytes] = {};
+    CallThis(kSessionDefault, reinterpret_cast<std::uintptr_t>(session));
+    Locked(self, [&] { TakeSession(self, session); });
+    Locked(self, [&] { RequestJoin(self, session); });
+    return CallThis(kStringTidy, reinterpret_cast<String*>(session + kSessionName), 1u);
+}
+
+}  // namespace
+
+S3RE_TEST(ConnectionJoinGame_MatchOriginal) {
+    Compare(ctx, &CConnectionDialog_OnJoinGame, 3000);
+}
+
+S3RE_TEST(ConnectionJoinGame_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnJoinGame, 500);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game

@@ -43,9 +43,11 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -268,5 +270,119 @@ using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*
                                                       std::int32_t index);
 S3RE_HOOK_UNVERIFIED(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderSelectedFn,
                      Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h; as
+// connection_search_new_game.cpp): the dialog and its shared data in the
+// scene (busy now and then; the shortcut list with 1..4 elements, the index
+// -2..5 so that it gets clamped; lpNetToEvent a scene event with a null
+// handle, so PulseEvent fails and ThrowWin32Error (stubbed) is reached).
+// Recording stubs: IndexCheck, SameConnection, the error hook,
+// GetServiceProvider (DPSPGUID_TCPIP or a scene GUID), ShowChild, the
+// shortcut's constructor / operator= / destructor, ThrowWin32Error,
+// TextAddress, ShowMessageBox, the locks; any stub may throw. Compared:
+// EAX, the scene, the heap and the calls. Written in b3-part8, not run yet.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::uint32_t kAccessViolation = 0xc0000005;
+constexpr std::size_t kThis = 0x100;
+constexpr std::size_t kSharedAt = 0x800;
+constexpr std::size_t kEventAt = 0x3600;
+constexpr std::size_t kGuidAt = 0x3700;
+constexpr std::size_t kText = 0x3c00;
+
+void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kIndexCheck, 1>().This<kSameConnection, 1>().This<kErrorHook, 0>().This<kGetServiceProvider, 0>();
+    stubs.This<kShowChild, 2>().This<kShortcutConstruct, 0>().This<kShortcutAssign, 1>().This<kShortcutDestroy, 0>();
+    stubs.This<kThrowWin32Error, 3>();
+    stubs.This<ui::message::kTextAddress, 2>().This<ui::message::kShowMessageBox, 2>();
+    stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
+    dt::Ctl().stringArgs[ui::message::kShowMessageBox] = 1;
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        if (id == kIndexCheck) {
+            *eax = args[0] & 3;
+        } else if (id == kSameConnection) {
+            *eax = rng.Chance(1, 4) ? 1u : 0u;
+        } else if (id == kGetServiceProvider) {
+            *eax = rng.Chance(1, 2) ? g_dpspGuidTcpip.address() : scene::SceneAt(kGuidAt);
+        } else if (id == ui::message::kTextAddress) {
+            const std::uint32_t pick = rng.Below(4);
+            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kText);
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        scene::Put32(kThis + kShared, scene::SceneAt(kSharedAt));
+        auto* shared = reinterpret_cast<MenuSharedData*>(s + kSharedAt);
+        shared->busy = fill.Chance(1, 5) ? 1 : 0;
+        shared->net_to_event = scene::SceneAt(kEventAt);
+        scene::Put32(kEventAt + kEventHandle, 0);
+        shared->shortcuts.length = 1 + fill.Below(4);
+        shared->shortcuts.data = scene::SceneAt(0x1000);
+        if (fill.Chance(1, 4)) {
+            scene::Put32(kThis + kAddressEdit, 0);
+        }
+        const std::uint32_t length = fill.Below(30);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(26));
+        }
+        s[kText + length] = 0;
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        const std::uint32_t sender = fill.Next32();
+        const auto index = static_cast<std::int32_t>(fill.Below(8)) - 2;
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(4)) : -1;
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(10)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
+            return Original_CConnectionDialog_OnProviderSelected(self, nullptr, sender, index);
+        });
+        const scene::Result r2 =
+            dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, sender, index); });
+        if (options.failAllocation >= 0 &&
+            (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
+            continue;  // a failed fake allocation (see connection_search_new_game.cpp)
+        }
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CConnectionDialog_OnProviderSelected", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+}
+
+// Wrong: the address controls are always shown.
+std::uint32_t __fastcall WrongOnProviderSelected(std::uintptr_t self, void* edx, std::uint32_t sender,
+                                                 std::int32_t index) {
+    const std::uint32_t result = CConnectionDialog_OnProviderSelected(self, edx, sender, index);
+    ShowAddressControls(self, true);
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(ConnectionProviderSelected_MatchOriginal) {
+    Compare(ctx, &CConnectionDialog_OnProviderSelected, 3000);
+}
+
+S3RE_TEST(ConnectionProviderSelected_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnProviderSelected, 500);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game

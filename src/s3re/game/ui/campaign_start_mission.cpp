@@ -43,6 +43,9 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
 #include <windows.h>
 
@@ -350,5 +353,117 @@ std::uint32_t __fastcall CampaignDialog_OnStartMission(std::uintptr_t self, void
 using OnStartMissionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
 S3RE_HOOK_UNVERIFIED(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn,
                      Original_CampaignDialog_OnStartMission, CampaignDialog_OnStartMission);
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h; as main_menu_tutorial.cpp): the dialog in the scene
+// (vbptr +4 to a table in the scene, mission 0..71 at +0xc8). Recording
+// stubs (test/callee_stub.h) for every callee but the list constructor and
+// destructors, operator new/delete (the scene's heap) and
+// ThrowOutOfMemory; FirstSetupHasParty and the CD compare answer at
+// random; NewGame (13 arguments) a custom recording stub. The CMapFile
+// allocation fails in some runs. Compared: EAX, the scene, the heap and all
+// calls. Written in b3-part8, not run yet.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+constexpr std::size_t kThis = 0x800;
+constexpr std::size_t kVbTable = 0x40;
+
+std::uint32_t __fastcall NewGameStub(void* self, void*, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3,
+                                     std::uint32_t a4, std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
+                                     std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11,
+                                     std::uint32_t a12, std::uint32_t a13) {
+    scene::Log({static_cast<std::uint32_t>(kNewGame), scene::Norm(scene::Address(self)), scene::Norm(a1),
+                scene::Norm(a2), scene::Norm(a3), scene::Norm(a4), scene::Norm(a5), scene::Norm(a6),
+                scene::Norm(a7), scene::Norm(a8), scene::Norm(a9), scene::Norm(a10), scene::Norm(a11),
+                scene::Norm(a12), scene::Norm(a13)});
+    return 1;
+}
+
+std::uint32_t Random(std::uint32_t below) { return scene::Current().rng.Below(below); }
+
+void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
+    test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameStub));
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        scene::Put32(kThis + 4, scene::SceneAt(kVbTable));
+        scene::Put32(kVbTable + 4, static_cast<std::uint32_t>(0x100 + 4 * static_cast<std::int32_t>(fill.Below(32))));
+        scene::Put32(kThis + offsetof(CampaignDialogStart, mission), fill.Below(72));
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        const std::uint32_t sender = fill.Next32();
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failSize = fill.Chance(1, 6) ? kMapFileBytes : 0;
+        auto run = [&](OnStartMissionFn f) {
+            test::CalleeStubs stubs;
+            auto itself = [](game::CGameData* world, std::uint32_t me, const std::uint32_t*) -> std::uint32_t {
+                return scene::Address(world) + me;
+            };
+            auto first = [](game::CGameData*, std::uint32_t, const std::uint32_t* args) -> std::uint32_t {
+                return args[0];
+            };
+            auto coin = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
+                return Random(4) == 0 ? 0u : 1u;
+            };
+            auto rare = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
+                return Random(4) == 0 ? 0x101u : 0x100u;  // low byte: set in a quarter of the runs
+            };
+            auto value = [](game::CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
+                return scene::Current().rng.Next32();
+            };
+            stubs.Install<0, kFirstSetupHasParty>(rare);
+            stubs.Install<1, kMissionCd>(value);
+            stubs.Install<3, kPromptForCd>(first);
+            stubs.Install<1, kCompareChars>(coin);
+            stubs.Install<2, kErase>(itself);
+            stubs.Install<1, kTidy>(value);
+            stubs.Install<1, kMapFileCtor>(itself);
+            stubs.Install<1, kPathIndex>(value);
+            stubs.Install<2, kPathString>(first);
+            stubs.Install<1, kConcatChars2>(itself);
+            stubs.Install<2, kMapOpen>(value);
+            stubs.Install<4, kReadPartySetup>(value);
+            stubs.Install<2, kStringFromChars>(itself);
+            stubs.Install<4, kStringFromSubstr>(itself);
+            stubs.Install<3, kAssignSubstr>(itself);
+            stubs.Install<0, kHasAmazons>(value);
+            stubs.Install<0, kSettingsNoOp>(value);
+            stubs.Install<2, kPostCommand>(value);
+            return scene::Run(
+                initial, options, [&] { return scene::Norm(f(self, nullptr, sender)); }, &stubs);
+        };
+        const scene::Result a = run(Original_CampaignDialog_OnStartMission);
+        const scene::Result b = run(ours);
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CampaignDialog_OnStartMission", i)) {
+            break;
+        }
+    }
+}
+
+// Wrong: PostCommand(2, 0) even without the CD.
+std::uint32_t __fastcall WrongOnStartMission(std::uintptr_t self, void*, std::uintptr_t sender) {
+    const std::uint32_t result = CampaignDialog_OnStartMission(self, nullptr, sender);
+    PostToElement(reinterpret_cast<CampaignDialogStart*>(self), kCommandStartMission);
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(CampaignStartMission_MatchOriginal) {
+    Compare(ctx, &CampaignDialog_OnStartMission, 1500);
+}
+
+S3RE_TEST(CampaignStartMission_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnStartMission, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game
