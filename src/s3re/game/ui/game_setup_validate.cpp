@@ -48,13 +48,16 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/dialog_test_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "hooks.h"
+#include "test/difftest.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -335,6 +338,128 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*) {
         }
     }
     return ok ? 1u : 0u;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene with its flags, the two int vectors (scene blocks, lengths 0..3,
+// small values) and its three strings (empty, or scene texts such as
+// "Random" with an empty folder) set at random. Recording stubs:
+// ReadControls, TextAddress (a scene text or null), ShowMessageBox and
+// CheckMapChecksum (strings by contents; AL random), GetChecksum; any stub
+// may throw a game exception. The string code, the vector index checks and
+// the assert run. Compared: EAX's AL, the scene, the heap and the calls.
+// Written, not run yet (b3).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kThis = 0x100;
+constexpr std::size_t kText = 0x3c00;
+constexpr std::size_t kVectorBlocks = 0x3800;
+constexpr std::size_t kStringTexts = 0x3a00;
+constexpr std::uintptr_t kVectorDataOffset = 0x08;
+constexpr std::uintptr_t kVectorLengthOffset = 0x14;
+
+const char* const kSampleTexts[] = {"", "Random", "\\", "Map01", "abc"};
+
+void PutString(std::uint8_t* s, std::size_t at, int slot, test::Rng& fill) {
+    String str{};
+    const char* text = kSampleTexts[fill.Below(5)];
+    const std::size_t length = std::strlen(text);
+    if (length != 0) {
+        const std::size_t where = kStringTexts + static_cast<std::size_t>(slot) * 0x40;
+        s[where] = 0;  // the reference count
+        std::memcpy(s + where + 1, text, length + 1);
+        str.ptr = reinterpret_cast<char*>(s + where + 1);
+        str.len = static_cast<std::uint32_t>(length);
+        str.res = static_cast<std::uint32_t>(length);
+    }
+    std::memcpy(s + kThis + at, &str, sizeof(str));
+}
+
+void PutVector(std::uint8_t* s, std::size_t at, int slot, test::Rng& fill) {
+    const std::size_t block = kVectorBlocks + static_cast<std::size_t>(slot) * 0x40;
+    const std::uint32_t length = fill.Below(4);
+    for (std::uint32_t k = 0; k < 4; ++k) {
+        const std::int32_t value = static_cast<std::int32_t>(fill.Below(4));
+        std::memcpy(s + block + 4 * k, &value, 4);
+    }
+    scene::Put32(kThis + at + kVectorDataOffset, scene::SceneAt(block));
+    scene::Put32(kThis + at + kVectorLengthOffset, length);
+}
+
+void Compare(test::Context& ctx, ValidateFn ours, ValidateFn original, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kReadControls, 0>().This<msg::kTextAddress, 2>().This<msg::kShowMessageBox, 2>();
+    stubs.This<kGetChecksum, 0>().This<kCheckMapChecksum, 3>();
+    dt::Ctl().stringArgs[msg::kShowMessageBox] = 1;
+    dt::Ctl().stringArgs[kCheckMapChecksum] = 1;
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t*, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        if (id == kCheckMapChecksum) {
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 1u : 0u);
+        } else if (id == msg::kTextAddress) {
+            *eax = rng.Chance(1, 5) ? 0u : scene::SceneAt(kText);
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        for (const std::size_t flag : {kComputerCheck, kLadder, kLadderTwoMinimum, kNeedsS3, kMapNeedsS3, kEconomicWar}) {
+            s[kThis + flag] = fill.Chance(1, 2) ? static_cast<std::uint8_t>(fill.Next32() | 1u) : 0;
+        }
+        scene::Put32(kThis + kTeamSetupsA, fill.Chance(1, 4) ? 0u : fill.Next32());
+        scene::Put32(kThis + kTeamSetupsB, fill.Chance(1, 2) ? 0u : fill.Next32());
+        scene::Put32(kThis + kMaxPlayers, fill.Below(10));
+        PutVector(s, kHumansPerTeam, 0, fill);
+        PutVector(s, kComputersPerTeam, 1, fill);
+        PutString(s, kMapFolder, 0, fill);
+        PutString(s, kMapName, 1, fill);
+        PutString(s, kGameName, 2, fill);
+        const std::uint32_t length = fill.Below(8);
+        for (std::uint32_t k = 0; k < length; ++k) {
+            s[kText + k] = static_cast<std::uint8_t>('a' + fill.Below(3));
+        }
+        s[kText + length] = 0;
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kThis);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(30)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { return original(self, nullptr) & 0xff; });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr) & 0xff; });
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "Validate", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+}
+
+// Wrong: AL inverted.
+std::uint32_t __fastcall WrongValidate(std::uintptr_t self, void* edx) {
+    return CGameSetupDialog_Validate(self, edx) ^ 1u;
+}
+
+}  // namespace
+
+S3RE_TEST(GameSetupValidate_MatchOriginal) {
+    Compare(ctx, &CGameSetupDialog_Validate, Original_CGameSetupDialog_Validate, 1000);
+}
+
+S3RE_TEST(GameSetupValidate_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongValidate, Original_CGameSetupDialog_Validate, 200);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game
