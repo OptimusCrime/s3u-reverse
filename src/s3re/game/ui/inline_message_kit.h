@@ -13,6 +13,8 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "msvc6/string.h"
 
+#include <windows.h>
+
 #include <cstdint>
 #include <cstring>
 
