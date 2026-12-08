@@ -1551,6 +1551,7 @@ inline constexpr GameText kMciStatusWindowHandle{0x69f7d8};  // "status %s windo
 inline constexpr GameText kMciPlayWindowNotify{0x69f7c0};    // "play %s window notify"
 inline constexpr GameText kMciResultLog{0x69f7b4};           // "MCI: %i %s"
 inline constexpr GameText kMenuDrawInitDone{0x69f608};       // "Menus::CDrawThread: Initialisierung abgeschlossen"
+inline constexpr GameText kVerifyGetCursorPosCursor{0x69f774};// "::GetCursorPos (&pCursor)"
 inline constexpr GameText kVerifyClientToScreenMain{0x69f790};// "::ClientToScreen (hMainWindow, &p)"
 // netdialogs-r17: CMainMenu::OnHelpButton 0x4763c0.
 inline constexpr GameText kManualFolder{0x69e85c};           // "Manual"

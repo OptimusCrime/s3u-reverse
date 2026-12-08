@@ -40,6 +40,8 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   disassembly, not started by b3-part6).
 - Reimplemented in b3-part6, no tests yet (S3RE_HOOK_UNVERIFIED):
   Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
+  CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
+  (ui/menu_drawer_surfaces.cpp; model: graphics/drawer_surface_setup.cpp),
   CDrawer::SetCursor 0x4986b0 (ui/menu_drawer_cursor.cpp; catch(...)
   through msvc6::CatchAllCleanUpRethrow), CDrawer::PlayVideo 0x4988d0
   (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
@@ -67,12 +69,6 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   real inside the emulator; OnMainMenuResult's message-box string and
   Byte6C argument carry frame leftovers in the original (allocator byte,
   upper bytes) that the comparisons may need to mask.
-- CDrawer: InitSurfaces 0x497ef0 (its tail 0x49859c is a false start;
-  527 lines: primary/back surfaces, graphics and sound data opened, the
-  mouse surface in a try with a catch(...) unlock + rethrow inside a
-  typed catch that deletes the exception and drops the mouse surface;
-  a VERIFY (line 6471) on the import at 0x6552c4; not started by
-  b3-part6).
 - CEventFile::Open 0x49db10 (MSVCIRT fstream calls, throws by value);
   CNetThread::PlayEventsFromFile 0x46b080 (-play).
 
