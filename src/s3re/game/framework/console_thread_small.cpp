@@ -64,9 +64,11 @@
 //   application (0x5b56e0); a null result is Win32::ThrowOutOfMemory with
 //   the variable's name (Console.cpp lines 0x1c8, 0x1cc, 0x1d2); then
 //   0x5b5a40 on the thread and the window's Lobby_sub_45ae60(+0x44, 1).
-//   The original frees a block whose constructor throws (C++ unwinding);
-//   ours has no such frames (as in msvc6/string.h: only on the way to a
-//   fatal error). Called by CConsoleThread::LeaveState. Was App_sub_405450.
+//   EH map 0x62f3c1 (3 states, one per block): a block whose constructor
+//   throws is freed (operator delete, the funclets 0x62f3a0..0x62f3b6)
+//   while the exception unwinds; ours: framework::UndoOnUnwind around each
+//   constructor call (c5). Called by CConsoleThread::LeaveState. Was
+//   App_sub_405450.
 // CConsoleThread::EnterGame (0x00405630): () builds a game's threads:
 //   +0xb4 = 1, ++(+0xb8); the two network queues (operator new 0x34,
 //   CEventQueue(0x1000) 0x430780) into +0x4c and +0x50 (null:
@@ -112,9 +114,11 @@
 
 #include "game/debug_log.h"
 #include "game/framework/console_thread_layout.h"
+#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -358,6 +362,22 @@ std::uintptr_t NewBlock(std::uint32_t bytes) {
     return reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(bytes));
 }
 
+// `new T(...)` of EnterMenus: a block of `bytes`, constructed by
+// `construct(block)` unless the allocation failed (0 then); while an
+// exception from the constructor unwinds, the block is freed again (EH
+// states 0 / 1 / 2 of 0x405450, map 0x62f3c1).
+template <typename Construct>
+std::uintptr_t NewConstructed(std::uint32_t bytes, Construct construct) {
+    const std::uintptr_t block = NewBlock(bytes);
+    if (block == 0) {
+        return 0;
+    }
+    std::uintptr_t result = 0;
+    framework::UndoOnUnwind([&] { result = construct(block); },
+                            [&] { msvc6::GameOperatorDelete(reinterpret_cast<void*>(block)); });
+    return result;
+}
+
 }  // namespace
 
 // Purpose: Builds the menus when the console thread enters them: the menus'
@@ -367,26 +387,24 @@ void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std:
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
         reinterpret_cast<MemberFn0>(kNetMenusEntered)(self->net_session, nullptr);
     }
-    std::uintptr_t block = NewBlock(kMenuSharedBytes);
-    self->menu_shared = block != 0 ? reinterpret_cast<MemberFn2>(kMenuSharedConstruct)(block, nullptr, self->lobby,
-                                                                                         self->lobby_manager)
-                                   : 0;
+    self->menu_shared = NewConstructed(kMenuSharedBytes, [&](std::uintptr_t block) {
+        return reinterpret_cast<MemberFn2>(kMenuSharedConstruct)(block, nullptr, self->lobby, self->lobby_manager);
+    });
     if (self->menu_shared == 0) {
         ThrowOutOfMemory(texts::kLpMenuSharedData, kMenuSharedLine);
     }
-    block = NewBlock(kMenuDrawBytes);
-    self->value94 = block != 0 ? reinterpret_cast<MemberFn6>(kMenuDrawConstruct)(block, nullptr, self->console_queue,
-                                                                                   self->direct_draw, self->menu_shared,
-                                                                                   flag, self->value_bc, 1)
-                               : 0;
+    self->value94 = NewConstructed(kMenuDrawBytes, [&](std::uintptr_t block) {
+        return reinterpret_cast<MemberFn6>(kMenuDrawConstruct)(block, nullptr, self->console_queue, self->direct_draw,
+                                                              self->menu_shared, flag, self->value_bc, 1);
+    });
     if (self->value94 == 0) {
         ThrowOutOfMemory(texts::kLpMenuDrawThread, kMenuDrawLine);
     }
     if (self->network_b2 != 0) {
-        block = NewBlock(kMenuNetBytes);
-        self->menu_net = block != 0 ? reinterpret_cast<MemberFn3>(kMenuNetConstruct)(block, nullptr, self->net_session,
-                                                                                       self->menu_shared, flag)
-                                    : 0;
+        self->menu_net = NewConstructed(kMenuNetBytes, [&](std::uintptr_t block) {
+            return reinterpret_cast<MemberFn3>(kMenuNetConstruct)(block, nullptr, self->net_session, self->menu_shared,
+                                                                  flag);
+        });
         if (self->menu_net == 0) {
             ThrowOutOfMemory(texts::kLpMenuNetThread, kMenuNetLine);
         }
@@ -821,6 +839,24 @@ const std::uintptr_t kEmbeddedVtable[2] = {0, reinterpret_cast<std::uintptr_t>(&
 
 constexpr std::uintptr_t kOperatorDeleteAddress = 0x0061e4ef;
 
+// A constructor stub's throw: a game C++ exception (an int).
+void ThrowTestException() {
+    static std::uint32_t value = 0x7e57;
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+}
+
+// EnterMenus with a game C++ exception caught (EAX 0x7e57 then, else 0);
+// the frees of its unwinding are in the state log.
+std::uint32_t CallEnterMenusGuarded(EnterMenusFn fn, ConsoleThreadFields* thread, std::uint32_t flag) {
+    __try {
+        fn(thread, nullptr, flag);
+        return 0;
+    } __except (GetExceptionCode() == 0xE06D7363u ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+        return 0x7e57;
+    }
+}
+
 struct StateOutcome {
     std::uint32_t eax;
     std::vector<std::uint8_t> image;
@@ -877,9 +913,15 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         });
         stubs.Install<0, kSettingsReset>();
         // EnterMenus: the constructors return `this` unless bit 5 / 6 / 7
-        // of the mask byte says they fail (then the out-of-memory stub).
-        auto constructor = [mask](std::uint32_t bit) {
-            return [mask, bit](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+        // of the mask byte says they fail (then the out-of-memory stub), or
+        // the same bit of the throw byte (sparse) says they throw a game
+        // exception (the block freed while it unwinds, EH map 0x62f3c1; c5).
+        const std::uint8_t throws = start[0x1fc] & start[0x1fb] & start[0x1fa];
+        auto constructor = [mask, throws](std::uint32_t bit) {
+            return [mask, throws, bit](CGameData* world, std::uint32_t self, const std::uint32_t*) -> std::uint32_t {
+                if ((throws >> bit & 1) != 0) {
+                    ThrowTestException();
+                }
                 return (mask >> bit & 1) != 0 ? 0u
                                               : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world) + self);
             };
@@ -1031,8 +1073,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                     f.leaveMenus(thread, nullptr);
                     return 0;
                 case 5:
-                    f.enterMenus(thread, nullptr, b);
-                    return 0;
+                    return CallEnterMenusGuarded(f.enterMenus, thread, b);
                 case 6:
                     f.enterGame(thread, nullptr);
                     return 0;

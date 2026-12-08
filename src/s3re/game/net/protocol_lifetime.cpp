@@ -81,7 +81,11 @@
 //   re-read length; the checked index inlined): GetPlayer(key)
 //   (0x609010)->0x6051d0(id). The local's destructor inlined (vtable
 //   0x657158; a block: (hook) and operator delete). EAX: the delete's, or 0
-//   without a block.
+//   without a block. Unwinding (EH map 0x68d8f0, handler 0x651dc8): the
+//   local (state 0, ~WCValSortedVector<uint> 0x457a10), the temporary
+//   while the local is assigned (1, the same), the local's base part while
+//   it is destroyed inline (2, 0x423a10); ours: framework::UndoOnUnwind per
+//   state (c5).
 // CPlayerProtocol::CheckIdle (0x00606310, our name): () IsIdle (0x606550)
 //   (ECX passed on); AL 0: Lobby::ThrowSyncError (0x600170) with the
 //   strings "false" and protocol.cpp (built as the other protocol checks
@@ -94,6 +98,7 @@
 // byte block is freed while the exception unwinds, as the originals' EH
 // frames do (ConstructProtocol).
 
+#include "game/framework/exception_strings.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -198,6 +203,8 @@ constexpr std::uintptr_t kGenericVectorBareResize = 0x0060a1d0;  // WCValOrdered
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;            // WCSkipNonTempBase::clear
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;          // watcom::PtrVector::resize
 constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;        // ~WCBareVectorBase<unsigned int>
+constexpr std::uintptr_t kUIntSortedDestroy = 0x00457a10;        // ~WCValSortedVector<unsigned int> (unwinding)
+constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;        // the vectors' empty base destructor (unwinding)
 constexpr std::uintptr_t kSkipListBaseDestroy = 0x00423a10;      // ~WCSkipNonTempBase
 constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;      // ~CLMMessageBlock
 constexpr std::uintptr_t kGenericVectorDestroy = 0x0060a130;     // ~WCBareVectorBase<CLMGeneric>
@@ -541,28 +548,42 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
     local.grow = kListGrow;
     local.length = 0;
     local.vtable = vtables::kWCValSortedVector_uint;
-    watcom::VectorBase temporary;
-    const std::uint32_t result = Call(kMessageIds, message, Address(&temporary));
-    if (result != Address(&local)) {
-        if (Call(kPtrVectorResize, Address(&local), 0) != 0 && local.length != 0) {
-            local.length = 0;
-        }
-        Call(kDwordVectorAssign, Address(&local), result);
-    }
-    temporary.vtable = vtables::kWCVectorBase_uint;
-    Call(kUIntVectorDestroy, Address(&temporary));
-    for (std::uint32_t i = 0; i < local.length; ++i) {
-        const std::uint32_t at = watcom::CheckedIndex(&local, static_cast<std::int32_t>(i),
-                                                      [&] { return Call(kPtrVectorResize, Address(&local), 1); });
-        const std::uint32_t id = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
-        const std::uint32_t player = Call(kGetPlayer, Address(self), key);
-        Call(kAcknowledgeId, player, id);
-    }
-    local.vtable = vtables::kWCBareVectorBase_uint;
-    if (local.data == 0) {
-        return 0;
-    }
-    return msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            watcom::VectorBase temporary;
+            const std::uint32_t result = Call(kMessageIds, message, Address(&temporary));
+            framework::UndoOnUnwind(  // state 1
+                [&] {
+                    if (result != Address(&local)) {
+                        if (Call(kPtrVectorResize, Address(&local), 0) != 0 && local.length != 0) {
+                            local.length = 0;
+                        }
+                        Call(kDwordVectorAssign, Address(&local), result);
+                    }
+                },
+                [&] { Call(kUIntSortedDestroy, Address(&temporary)); });
+            temporary.vtable = vtables::kWCVectorBase_uint;
+            Call(kUIntVectorDestroy, Address(&temporary));
+            for (std::uint32_t i = 0; i < local.length; ++i) {
+                const std::uint32_t at = watcom::CheckedIndex(
+                    &local, static_cast<std::int32_t>(i), [&] { return Call(kPtrVectorResize, Address(&local), 1); });
+                const std::uint32_t id =
+                    reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
+                const std::uint32_t player = Call(kGetPlayer, Address(self), key);
+                Call(kAcknowledgeId, player, id);
+            }
+        },
+        [&] { Call(kUIntSortedDestroy, Address(&local)); });
+    std::uint32_t eax = 0;
+    framework::UndoOnUnwind(  // state 2
+        [&] {
+            local.vtable = vtables::kWCBareVectorBase_uint;
+            if (local.data != 0) {
+                eax = msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(local.data)));
+            }
+        },
+        [&] { Call(kVectorBaseDestroy, Address(&local)); });
+    return eax;
 }
 
 // Purpose: asserts that a lobby player's connection is idle (throws the

@@ -54,9 +54,14 @@
 // (result unused) and the group destroyed. The lobby functions are the
 // originals.
 //
-// Unwinding: the original's frame destroys the player setup, the group and
-// the name strings when a callee throws; ours doesn't (a throw here ends the
-// game with a fatal error). The 4th CComputerPlayer argument's upper bytes
+// Unwinding (only on the way to a fatal error): the original's EH map
+// 0x67e0d8 (11 states, handler 0x643312) destroys the player setup (state
+// 0, ~CPlayer 0x49ec80), frees the new'd CGameData / CComputerPlayer
+// blocks if their constructors throw (states 1, 2, 10), destroys the lobby
+// group (3, ~CGroup 0x5dac50) and the name strings (~string 0x401b60 while
+// complete: 4, 8; _Tidy_free 0x401d20 while being erased: 6, 7, 9; state 5
+// is never entered); ours: one framework::UndoOnUnwind per state, nested as
+// the map chains them (c5). The 4th CComputerPlayer argument's upper bytes
 // are whatever ECX held after operator new in the original (the constructor
 // reads only the low byte); ours passes 0 or 1.
 
@@ -245,6 +250,31 @@ void ThrowOutOfMemory(const char* what, std::uint32_t line) {
     reinterpret_cast<Fn>(kThrowOutOfMemory)(what, texts::kLogicInitFile.c_str(), line);
 }
 
+// framework::EraseAndFree with the erase's EH state (states 6, 7, 9): the
+// string freed with _Tidy_free (0x401d20) if the erase throws.
+void EraseAndFreeUnwinding(String* s) {
+    framework::UndoOnUnwind([&] { msvc6::detail::Erase(s, 0, msvc6::detail::Npos()); },
+                            [&] { msvc6::String_TidyFree(s, nullptr); });
+    msvc6::String_Tidy(s, nullptr, 1);
+}
+
+// `body`, with the complete string `s` destroyed (~string) while an
+// exception from it unwinds (states 4, 8).
+template <typename Body>
+void WithStringLive(String* s, Body body) {
+    framework::UndoOnUnwind(body, [&] { msvc6::String_Destroy(s, nullptr); });
+}
+
+// `construct(block)` on a new'd block (not null), the block freed with
+// operator delete while an exception from the constructor unwinds (states
+// 1, 2, 10).
+template <typename Construct>
+std::uint32_t ConstructOrFree(void* block, Construct construct) {
+    std::uint32_t result = 0;
+    framework::UndoOnUnwind([&] { result = construct(); }, [&] { msvc6::GameOperatorDelete(block); });
+    return result;
+}
+
 Player& PlayerOf(CGameData* world, std::uint32_t i) {
     return world->players[i];
 }
@@ -290,7 +320,7 @@ std::uint32_t NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::uint32
     if (block != nullptr) {
         CGameData* world = self->world;
         const std::uint32_t first = world->flag15394b0 == 0 ? 1 : 0;
-        computer = Call(kComputerConstruct, block, U(world), U(self->toNet), i, first);
+        computer = ConstructOrFree(block, [&] { return Call(kComputerConstruct, block, U(world), U(self->toNet), i, first); });
     }
     self->computer_players[i] = computer;
     if (computer == 0) {
@@ -345,7 +375,7 @@ void CreateWorld(CLogicThread* self) {
     void* block = msvc6::GameOperatorNew(kGameDataBytes);
     CGameData* world = nullptr;
     if (block != nullptr) {
-        world = P<CGameData>(Call(kGameDataConstruct, block));
+        world = P<CGameData>(ConstructOrFree(block, [&] { return Call(kGameDataConstruct, block); }));
     }
     self->world = world;
     if (world == nullptr) {
@@ -483,34 +513,41 @@ void ReadLobbyId(CLogicThread* self, std::uint32_t i) {
     }
     LobbyGroup group;
     Call(kLobbyGetGroup, self->lobby_client, U(&group), 0);
-    self->player_flags[i] = 1;
-    std::int32_t found = 0;
-    auto members = [&group]() { return P<MemberVector>(Call(kGroupMembers, &group)); };
-    if (members()->count > 0) {
-        for (;;) {
-            String name;
-            const DirkPlayer* setup = P<DirkPlayer>(Call(kSettingsPlayerSetup, Settings(), i));
-            const String* playerName = P<String>(Call(kSetupName, setup, U(&name)));
-            std::uint8_t* member = MemberAt(members(), found);
-            String memberName;
-            const String* nameOfMember = P<String>(Call(kMemberName, member, U(&memberName)));
-            const bool differ = NamesDiffer(playerName, nameOfMember);
-            framework::EraseAndFree(&memberName);
-            framework::EraseAndFree(&name);
-            if (!differ) {
-                break;
+    framework::UndoOnUnwind(  // state 3
+        [&] {
+            self->player_flags[i] = 1;
+            std::int32_t found = 0;
+            auto members = [&group]() { return P<MemberVector>(Call(kGroupMembers, &group)); };
+            if (members()->count > 0) {
+                for (;;) {
+                    String name;
+                    const DirkPlayer* setup = P<DirkPlayer>(Call(kSettingsPlayerSetup, Settings(), i));
+                    const String* playerName = P<String>(Call(kSetupName, setup, U(&name)));
+                    bool differ = false;
+                    WithStringLive(&name, [&] {  // state 4
+                        std::uint8_t* member = MemberAt(members(), found);
+                        String memberName;
+                        const String* nameOfMember = P<String>(Call(kMemberName, member, U(&memberName)));
+                        differ = NamesDiffer(playerName, nameOfMember);
+                        EraseAndFreeUnwinding(&memberName);  // state 6
+                    });
+                    EraseAndFreeUnwinding(&name);  // state 7
+                    if (!differ) {
+                        break;
+                    }
+                    ++found;
+                    if (static_cast<std::uint32_t>(found) >= members()->count) {
+                        break;
+                    }
+                }
             }
-            ++found;
-            if (static_cast<std::uint32_t>(found) >= members()->count) {
-                break;
+            if (static_cast<std::uint32_t>(found) < members()->count) {
+                std::uint8_t* member = MemberAt(members(), found);
+                self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(Call(kMemberLobbyId, member));
             }
-        }
-    }
-    if (static_cast<std::uint32_t>(found) < members()->count) {
-        std::uint8_t* member = MemberAt(members(), found);
-        self->world->per_player_1195d7c[i] = static_cast<std::int32_t>(Call(kMemberLobbyId, member));
-    }
-    Call(kSettingsOption2A, Settings());
+            Call(kSettingsOption2A, Settings());
+        },
+        [&] { Call(kGroupDestruct, &group); });
     Call(kGroupDestruct, &group);
 }
 
@@ -521,8 +558,10 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
         String name;
         const DirkPlayer* setup = P<DirkPlayer>(Call(kSettingsPlayerSetup, Settings(), i));
         Call(kSetupName, setup, U(&name));
-        GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
-        framework::EraseAndFree(&name);
+        WithStringLive(&name, [&] {  // state 8
+            GameDebugLog(texts::kSlotLobbyId, i, self->world->per_player_1195d7c[i], msvc6::detail::CStr(&name));
+        });
+        EraseAndFreeUnwinding(&name);  // state 9
         if (PlayerOf(self->world, i).active != kActiveComputer) {
             self->computer_players[i] = 0;
             continue;
@@ -699,32 +738,36 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
     DirkPlayer setup;
     Call(kSetupConstruct, &setup);
-    ResetGameState(self);
-    std::uint32_t slotToPlayer[kStartSlots];
-    for (std::uint32_t& player : slotToPlayer) {
-        player = kNoSlot;
-    }
-    CreateWorld(self);
-    void* mapFile = P(Call(kSettingsMapFile, Settings()));
-    if (static_cast<std::uint8_t>(Call(kSettingsIsSavegame, Settings())) != 0) {
-        StartFromSavegame(self, &setup);
-    } else {
-        StartFromMap(self, &setup, mapFile, slotToPlayer);
-    }
-    LogGameSetup(self);
-    StartTimers(self);
-    CheckCd(self);
-    if (static_cast<std::uint8_t>(Call(kConfigRandomMusic, &g_config.get())) != 0) {
-        Call(kStartMusic, self, kAllPlaylists);
-    } else {
-        CGameData* world = self->world;
-        Call(kStartMusic, self, world->players[world->local_player].race);
-    }
-    if (g_worldUpdateDisabled != 0) {
-        RevealWholeMap(self);
-    }
-    Call(kSendGameStatus, self, 1);
-    GameDebugLog(texts::kLogicInitDone);
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            ResetGameState(self);
+            std::uint32_t slotToPlayer[kStartSlots];
+            for (std::uint32_t& player : slotToPlayer) {
+                player = kNoSlot;
+            }
+            CreateWorld(self);
+            void* mapFile = P(Call(kSettingsMapFile, Settings()));
+            if (static_cast<std::uint8_t>(Call(kSettingsIsSavegame, Settings())) != 0) {
+                StartFromSavegame(self, &setup);
+            } else {
+                StartFromMap(self, &setup, mapFile, slotToPlayer);
+            }
+            LogGameSetup(self);
+            StartTimers(self);
+            CheckCd(self);
+            if (static_cast<std::uint8_t>(Call(kConfigRandomMusic, &g_config.get())) != 0) {
+                Call(kStartMusic, self, kAllPlaylists);
+            } else {
+                CGameData* world = self->world;
+                Call(kStartMusic, self, world->players[world->local_player].race);
+            }
+            if (g_worldUpdateDisabled != 0) {
+                RevealWholeMap(self);
+            }
+            Call(kSendGameStatus, self, 1);
+            GameDebugLog(texts::kLogicInitDone);
+        },
+        [&] { Call(kSetupDestruct, &setup); });
     Call(kSetupDestruct, &setup);
 }
 

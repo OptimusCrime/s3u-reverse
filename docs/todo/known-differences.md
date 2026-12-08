@@ -80,16 +80,9 @@ needs a decision.
     CReparseError's block in CPlayerProtocol::ReceivedOpenConnection
     0x605e90 (ours also destroys the message string just before the throw,
     the original while unwinding);
-  - locals: CLogicThread::OnStart 0x53c9e0 (11 EH states: the player
-    setup, three new'd blocks, the lobby group, name strings),
-    CConsoleThread::OnStart 0x40b3f0 (25 states, all strings) and
-    EnterMenus 0x405450 (3 states: the new'd 0x2dc / 0x170 / 0xfc blocks
-    freed if their constructor throws), CTextButton's text-id constructor's
+  - locals: CTextButton's text-id constructor's
     last state (a temporary inside the text assignment, only on a failed
-    allocation), GetSelectedStrings
-    0x457790 and MergeGroupLists 0x4570f0, GetLobbyServerNames 0x5dccb0,
-    CSocketAddress 0x5eca70 / GetText 0x5ecee0, AcknowledgeMessageIds
-    0x609420, GetUsableConnections 0x46fca0, ReportSilentPlayers 0x46de70,
+    allocation), GetUsableConnections 0x46fca0, ReportSilentPlayers 0x46de70,
     CorrectExecuteTo 0x46d820, ReceiveSetupMessage 0x470e10 (map names),
     RefreshSessionLists 0x461f60 / CreateSession 0x4611e0 / OpenSession
     0x4605f0 (exceptions other than CDirectPlayException*), Menus::
@@ -116,6 +109,21 @@ needs a decision.
     The rest of `grep -rn "return EXCEPTION_CONTINUE_SEARCH" src/s3re`
     are catch clauses (next item) or log-and-pass filters; check new code
     for the pattern.
+  Done (c5, 2026-12-08; written, tests not run yet): CLogicThread::OnStart
+  0x53c9e0 (EH map 0x67e0d8, all 11 states), CConsoleThread::OnStart
+  0x40b3f0 (map 0x66b428, all 25 states incl. the temporaries of each
+  assign) and EnterMenus 0x405450 (map 0x62f3c1, 3 states); their tests
+  now throw from stubs in some cases (CLogicThread_OnStart_*,
+  ConsoleOnStart_*, ConsoleThreadState_*): to re-run. Also (c5) the
+  CSocketAddress text constructor 0x5eca70 (map 0x689960, 11 states; no
+  in-process unwind test: only out of memory throws there) and
+  CSocketAddress::GetText 0x5ecee0 (map 0x6899d8, 11 states; new tests
+  LobbyAddressText_Unwind*, _ltoa throwing), GetLobbyServerNames 0x5dccb0
+  (map 0x6872a0, 4 states; no in-process unwind test),
+  CLobbyManager::GetSelectedStrings 0x457790 (map 0x6738d0) and
+  MergeGroupLists 0x4570f0 (map 0x673858; 4 states each, no in-process
+  unwind test), AcknowledgeMessageIds 0x609420 (map 0x68d8f0, 3 states, no
+  in-process unwind test).
   Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
   CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
   CGroupControl, CScreen, CStaticText's text-id constructor;

@@ -35,15 +35,20 @@
 // original (0 in ours); none of them leaves the function (assign does not
 // copy it into g_gameFolder). If GetModuleFileNameA fails, the original
 // reads its uninitialized path buffer; ours starts it empty (the call does
-// not fail for the running program). Exceptions: the original's unwind map
-// frees the live local strings and (state 0) the CEvent block; ours has no
-// frame, so on such a throw (only on the way to a fatal error report) they
-// leak.
+// not fail for the running program). Exceptions (only on the way to a
+// fatal error report): the original's EH map 0x66b428 (25 states, handler
+// 0x630136) frees the CEvent block (state 0, operator delete) if its
+// constructor throws, and the live local strings and the temporaries of
+// each "assign through constructors" (_Tidy_free 0x401d20 while a string
+// is still being built or erased, ~string 0x401b60 while it is complete);
+// ours: one framework::UndoOnUnwind per state, nested as the map chains
+// them (c5; the state numbers are in the comments).
 
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -76,6 +81,9 @@ constexpr std::uintptr_t kErase = 0x00407b10;            // erase(pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;             // _Tidy(built)
 constexpr std::uintptr_t kConcat = 0x004077f0;           // string_concat_string (fastcall)
 constexpr std::uintptr_t kDestroy = 0x00401b60;          // ~string
+constexpr std::uintptr_t kTidyFree = 0x00401d20;         // _Tidy_free (_Tidy(true))
+constexpr std::uintptr_t kFromText = 0x00407a50;         // string(const char*, alloc)
+constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uintptr_t kParseThreadCommandLine = 0x00405e50;  // CConsoleThread::ParseCommandLine
 constexpr std::uintptr_t kParseConfigCommandLine = 0x00410da0;  // GameConfig::ParseCommandLine
 constexpr std::uintptr_t kTime = 0x0061f6a7;             // time (CRT)
@@ -151,6 +159,41 @@ void EraseAndFree(String* s) {
     CallThis(kTidy, s, 1u);
 }
 
+// The unwind actions of the EH map 0x66b428.
+void TidyFreeOnUnwind(String* s) {
+    CallThis(kTidyFree, s);
+}
+void DestroyOnUnwind(String* s) {
+    CallThis(kDestroy, s);
+}
+
+// EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
+// the string freed with _Tidy_free if the erase throws.
+void EraseAndFreeUnwinding(String* s) {
+    framework::UndoOnUnwind([&] { CallThis(kErase, s, 0u, msvc6::detail::Npos()); }, [&] { TidyFreeOnUnwind(s); });
+    CallThis(kTidy, s, 1u);
+}
+
+// framework::AssignThroughConstructors (the same calls) with the EH states
+// of its two temporaries: the text's string (states 2, 9, 14, 19) and its
+// copy (3, 10, 15, 20), each freed with _Tidy_free while an exception from
+// a later step unwinds. Called inside the target's own state.
+void AssignUnwinding(String* target, const char* text) {
+    String fromText;
+    String copy;
+    msvc6::String_FromText(&fromText, nullptr, text, &kAllocatorByte);
+    framework::UndoOnUnwind(
+        [&] {
+            msvc6::String_FromSubstr(&copy, nullptr, &fromText, 0, kWhole, &kAllocatorByte);
+            framework::UndoOnUnwind(
+                [&] { msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos()); },
+                [&] { TidyFreeOnUnwind(&copy); });
+            msvc6::String_Tidy(&copy, nullptr, 1);
+        },
+        [&] { TidyFreeOnUnwind(&fromText); });
+    msvc6::String_Tidy(&fromText, nullptr, 1);
+}
+
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(ConsoleThreadStart* thread) {
     using ChecksumFn = std::uint64_t(__fastcall*)(const void*, void*);
@@ -160,9 +203,13 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
     CallThis(kMutexCreate, thread->mutex, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallCdecl(kOperatorNew, kEventBytes)));
-    void* event = block != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-                                         CallThis(kEventConstruct, block)))
-                                   : nullptr;
+    void* event = nullptr;
+    if (block != nullptr) {
+        // State 0: the block freed if the constructor throws.
+        framework::UndoOnUnwind(
+            [&] { event = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(kEventConstruct, block))); },
+            [&] { CallCdecl(kOperatorDelete, block); });
+    }
     g_mouseTypeChanged = event;
     if (event == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
@@ -180,14 +227,21 @@ void SetGameFolder() {
     const std::uint32_t lastBackslash = CallCdecl(kMbsrchr, path, static_cast<std::uint32_t>('\\'));
     String program;
     MakeEmpty(&program);
-    framework::AssignThroughConstructors(&program, path, &kAllocatorByte);
+    framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
+                            [&] { TidyFreeOnUnwind(&program); });
     // (last - path) + 1, wrapping as the original's pointer arithmetic does.
     const std::uint32_t folderLength = lastBackslash - ArgWord(&path[0]) + 1;
     String folder;
-    CallThis(kConstructSubstr, &folder, &program, 0u, folderLength, &kAllocatorByte);
-    CallThis(kAssignSubstr, &g_gameFolder.get(), &folder, 0u, msvc6::detail::Npos());
-    EraseAndFree(&folder);
-    EraseAndFree(&program);
+    framework::UndoOnUnwind(  // state 4
+        [&] {
+            CallThis(kConstructSubstr, &folder, &program, 0u, folderLength, &kAllocatorByte);
+            framework::UndoOnUnwind(  // state 5
+                [&] { CallThis(kAssignSubstr, &g_gameFolder.get(), &folder, 0u, msvc6::detail::Npos()); },
+                [&] { DestroyOnUnwind(&folder); });
+            EraseAndFreeUnwinding(&folder);  // state 6
+        },
+        [&] { DestroyOnUnwind(&program); });
+    EraseAndFreeUnwinding(&program);  // state 7
 }
 
 // 6. (0x40b623..0x40b705)
@@ -197,10 +251,12 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
     String line;
     MakeEmpty(&line);
     if (commandLine != nullptr) {
-        framework::AssignThroughConstructors(&line, commandLine, &kAllocatorByte);
+        framework::UndoOnUnwind([&] { AssignUnwinding(&line, commandLine); },  // state 8
+                                [&] { TidyFreeOnUnwind(&line); });
     }
-    CallThis(kParseConfigCommandLine, &g_config.get(), &line);
-    EraseAndFree(&line);
+    framework::UndoOnUnwind([&] { CallThis(kParseConfigCommandLine, &g_config.get(), &line); },  // state 11
+                            [&] { DestroyOnUnwind(&line); });
+    EraseAndFreeUnwinding(&line);  // state 12
 }
 
 // 7. (0x40b70a..0x40b92a): built and dropped.
@@ -212,19 +268,34 @@ void BuildTestRunText() {
     String date;
     MakeEmpty(&date);
     if (text != nullptr) {
-        framework::AssignThroughConstructors(&date, text, &kAllocatorByte);
+        framework::UndoOnUnwind([&] { AssignUnwinding(&date, text); },  // state 13
+                                [&] { TidyFreeOnUnwind(&date); });
     }
     String day;
-    CallThis(kConstructSubstr, &day, &date, 0u, kDateCharacters, &kAllocatorByte);
     String prefix;
-    MakeEmpty(&prefix);
-    framework::AssignThroughConstructors(&prefix, texts::kTestRunOn.c_str(), &kAllocatorByte);
     String message;
-    using ConcatFn = String*(__fastcall*)(String* self, const String* left, const String* right);
-    reinterpret_cast<ConcatFn>(kConcat)(&message, &prefix, &day);
-    EraseAndFree(&message);
-    EraseAndFree(&prefix);
-    EraseAndFree(&day);
+    framework::UndoOnUnwind(  // state 16
+        [&] {
+            CallThis(kConstructSubstr, &day, &date, 0u, kDateCharacters, &kAllocatorByte);
+            framework::UndoOnUnwind(  // state 17
+                [&] {
+                    MakeEmpty(&prefix);
+                    framework::UndoOnUnwind(  // state 18
+                        [&] { AssignUnwinding(&prefix, texts::kTestRunOn.c_str()); },
+                        [&] { TidyFreeOnUnwind(&prefix); });
+                    framework::UndoOnUnwind(  // state 21
+                        [&] {
+                            using ConcatFn = String*(__fastcall*)(String* self, const String* left, const String* right);
+                            reinterpret_cast<ConcatFn>(kConcat)(&message, &prefix, &day);
+                            EraseAndFreeUnwinding(&message);  // state 22
+                        },
+                        [&] { DestroyOnUnwind(&prefix); });
+                    EraseAndFreeUnwinding(&prefix);  // state 23
+                },
+                [&] { DestroyOnUnwind(&day); });
+            EraseAndFreeUnwinding(&day);  // state 24
+        },
+        [&] { DestroyOnUnwind(&date); });
     CallThis(kDestroy, &date);
 }
 
@@ -282,7 +353,11 @@ S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, OnStartFn, Original_CConsoleThread
 // contents. Compared: EAX, the scene, the heap, the stub log, DebugLog,
 // g_buildInfo, g_mouseTypeChanged and g_gameFolder (fields and text); the
 // globals are restored after the test. Not in-process: a failing operator
-// new (ThrowOutOfMemory does not return; the emulator spec covers it).
+// new (ThrowOutOfMemory does not return; the emulator spec covers it). In
+// some cases (c5) the CEvent constructor (EH state 0: the block freed) or
+// GameConfig::ParseCommandLine (state 11: the command line string
+// destroyed) throws a game exception; scene::Run catches it and the heap
+// comparison shows the unwinding's frees.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -301,8 +376,16 @@ struct Case {
     std::string asctimeText;
     bool asctimeNull = false;
     std::uint32_t now = 0;
+    std::uint32_t throwIn = 0;  // 1: the CEvent constructor throws, 2: GameConfig::ParseCommandLine (c5)
 };
 Case g_case;
+
+// A stub's throw: a game C++ exception (an int).
+void ThrowTestException() {
+    static std::uint32_t value = 0x7e57;
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+}
 
 std::uint32_t Hash(const char* text) {
     std::uint32_t h = 2166136261u;
@@ -323,6 +406,9 @@ std::uint32_t __fastcall MutexCreateStub(const void* self, void*, std::uint32_t 
 }
 std::uint32_t __fastcall EventConstructStub(const void* self, void*) {
     scene::Log({kStubTag | 3, scene::Norm(scene::Address(self))});
+    if (g_case.throwIn == 1) {
+        ThrowTestException();
+    }
     return scene::Address(self);
 }
 std::uint32_t __fastcall EventCreateStub(const void* self, void*, std::uint32_t a, std::uint32_t b,
@@ -354,6 +440,9 @@ std::uint32_t __fastcall ConfigParseStub(const void* self, void*, const String* 
     const char* text = msvc6::detail::CStr(line);
     scene::Log({kStubTag | 10, scene::Norm(scene::Address(self)), scene::Norm(scene::Address(line)), line->len,
                 Hash(text)});
+    if (g_case.throwIn == 2) {
+        ThrowTestException();
+    }
     return 0x3d000000u;
 }
 std::uint32_t __stdcall ModuleFileNameStub(const void* module, char* buffer, std::uint32_t size) {
@@ -487,6 +576,7 @@ void Compare(test::Context& ctx, OnStartFn ours, int cases) {
         g_case.asctimeText = kDates[fill.Below(5)];
         g_case.asctimeNull = fill.Chance(1, 8);
         g_case.now = fill.Next32();
+        g_case.throwIn = fill.Chance(1, 8) ? 1 + fill.Below(2) : 0;
         static const std::uint32_t kFlags[] = {0, 1, 2, 3, 0x101, 0x102, 0xffffff02u};
         const std::uint32_t detachFlag = kFlags[fill.Below(7)];
         // The vbtable (+4) and the command line (+0x14).
