@@ -42,7 +42,10 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   tests written by c6, not run yet (MenuDrawThreadOnStart_*,
   MenuDrawerInitSurfaces_*, MenuDrawerSetCursor_*, MenuDrawerPlayVideo_*;
   InitSurfaces' test does not reach the CDirectDrawException* catch);
-  no emulator specs:
+  emulator specs written (not run) for SetCursor (MenuDrawer_SetCursor;
+  its catch (...) blocks probably need exempt_blocks) and FillSaveGameList
+  (CLoadGameDialog_FillSaveGameList); PlayVideo needs mciSendStringA,
+  GetClientRect and MoveWindow as emulator API probes first:
   Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
   CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
   (ui/menu_drawer_surfaces.cpp; model: graphics/drawer_surface_setup.cpp),
@@ -87,8 +90,8 @@ switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
 - CGameLaunchDialog::OnIdle 0x48e180 (1682; not started).
 - (Done in b3-part9, unverified; c6 wrote scene tests, not run:
-  MapSelectFillList_* and GameSetupOnChooseMap_*; UpdatePlayerList still
-  has none: CMapSelectDialog::
+  MapSelectFillList_*, GameSetupOnChooseMap_* and GameLaunchPlayerList_*:
+  CMapSelectDialog::
   FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
   CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp),
   then CGameLaunchDialog::UpdatePlayerList 0x48fb30
@@ -98,9 +101,8 @@ code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
   All three build their string temporaries without unwinding them (as
   msvc6/string.h describes); allocator bytes ours 0 where the original's
   are frame garbage (OnChooseMap's chunk-3 strings copy the chunk
-  pointer's low byte like the original). Next: run the tests; an
-  S3RE_TEST for UpdatePlayerList (map_select_open.cpp's tests are the
-  model); emulator specs for all three.)
+  pointer's low byte like the original). Next: run the tests; emulator
+  specs for all three.)
 - (Done in b3-part4, second pass, unverified with tests not run:
   CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
   net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in

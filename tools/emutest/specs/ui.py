@@ -9161,3 +9161,173 @@ SPECS += [
     Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world,
          globals=null_string_count, callees=B3P7_CAN_START_CALLEES),
 ]
+
+# -- c6: Menus::priv::CDrawer::SetCursor 0x4986b0 (menu_drawer_cursor.cpp;
+# written, not run yet). Modelled on CDrawer_SetMouseCursor (graphics.py).
+# The drawer at world 0: the current cursor +0xa0 -1 or 0..12 or random,
+# the mouse surface +0x94 null (PostMessageA, an API probe, with the table
+# 0x6577ac) or a scratch object whose +8 is a COM interface (Unlock slot
+# 0x80 returns DD_OK / DDERR_SURFACELOST / another error); Hide, Show,
+# SetHotspot, Clear, AnimationPointer (writes the list), Lock (writes
+# lpSurface), DrawSprite and CheckResult probed; Point16::Negate runs.
+# Exempt: the catch (...) handler (only an exception thrown by Negate or
+# DrawSprite reaches it; addresses to fill in after the first run).
+# PlayVideo 0x4988d0 has no spec: mciSendStringA, GetClientRect and
+# MoveWindow are not API probes of the emulator yet.
+C6_CURSOR_LIST = SCRATCH
+C6_CURSOR_MOUSE = SCRATCH + 2 * SCRATCH_SLOT_BYTES
+C6_CURSOR_IFACE = SCRATCH + 3 * SCRATCH_SLOT_BYTES
+C6_CURSOR_PIXELS = SCRATCH + 4 * SCRATCH_SLOT_BYTES
+
+
+def c6_cursor_value(rng):
+    return rng.choice([rng.randrange(-2, 13), rng.randrange(-2, 13), rng.getrandbits(32)]) & 0xFFFFFFFF
+
+
+def c6_cursor_drawer(rng, pool, args):
+    current = 0xFFFFFFFF if rng.random() < 0.3 else c6_cursor_value(rng)
+    mouse = 0 if rng.random() < 0.3 else WORLD_BASE + C6_CURSOR_MOUSE
+    fields = [(0xa0, current, 4), (0x94, mouse, 4), (0x98, 0x10000000 + rng.getrandbits(20) * 4, 4),
+              (0x0c, rng.getrandbits(32), 4),
+              (C6_CURSOR_MOUSE + 8, WORLD_BASE + C6_CURSOR_IFACE, 4), (C6_CURSOR_IFACE, FAKE_VTABLE, 4),
+              (C6_CURSOR_LIST + 7, rng.choice([rng.randrange(13), rng.randrange(13), rng.getrandbits(8)]), 1)]
+    for frame in range(13):
+        fields.append((C6_CURSOR_LIST + 8 + 4 * frame, 0x100 + 4 * rng.randrange(0x300), 4))
+    return fields
+
+
+def c6_cursor_animation_effect(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", WORLD_BASE + C6_CURSOR_LIST))
+    return args[0]
+
+
+def c6_cursor_lock_effect(machine, ecx, args, h):
+    machine.guest_write(args[1] + 0x24, struct.pack("<I", WORLD_BASE + C6_CURSOR_PIXELS + 2 * (h % 16)))
+    return 0
+
+
+def c6_cursor_draw_record(machine, ecx, args):
+    # (probed as stdcall: ECX, a stack local's address, is read for the image it holds)
+    from unicorn.x86_const import UC_X86_REG_ECX
+    image = struct.unpack("<I", bytes(machine.guest_read(machine.uc.reg_read(UC_X86_REG_ECX), 4)))[0]
+    return (image, bytes(machine.guest_read(args[0] + 0x24, 4)), bytes(machine.guest_read(args[1], 4)),
+            bytes(machine.guest_read(args[2], 16)), args[3], args[4])
+
+
+def c6_cursor_com_result(h):
+    return (0, 0, 0x887601C2, 0x887601C2, 0x88760005)[h % 5]
+
+
+C6_CURSOR_CALLEES = {
+    0x005faaf0: (2, "thiscall", "probe", c6_cursor_animation_effect, lambda m, ecx, a: (a[1],)),  # AnimationPointer
+    0x00469190: (0, "thiscall", "probe"),   # CMouseSurface::Hide
+    0x00469160: (0, "thiscall", "probe"),   # CMouseSurface::Show
+    0x00469130: (2, "thiscall", "probe"),   # CMouseSurface::SetHotspot(x, y)
+    0x00469310: (0, "thiscall", "probe"),   # CMouseSurface::Clear
+    0x005bf050: (3, "thiscall", "probe", c6_cursor_lock_effect, lambda m, ecx, a: (a[0], a[2])),  # CSurface::Lock
+    0x005fadb0: (5, "stdcall", "probe", None, c6_cursor_draw_record),  # GfxDword::DrawSprite (thiscall, ret 14h)
+    0x005bf2e0: (2, "thiscall", "probe", lambda m, ecx, args, h: args[0]),  # CSurface::CheckResult
+}
+
+
+def c6_cursor_argument(rng, pool):
+    return c6_cursor_value(rng)
+
+
+SPECS += [
+    Spec("MenuDrawer_SetCursor", 0x004986b0, "thiscall", [c6_cursor_argument], presets=c6_cursor_drawer,
+         callees=C6_CURSOR_CALLEES, virtuals={0x80: (2, {}, {"com": True, "returns": c6_cursor_com_result})}),
+]
+
+# -- c6: CLoadGameDialog::FillSaveGameList 0x47b1d0 (load_game_save_list.cpp;
+# written, not run yet). The dialog at world 0: the header vector +0xe4's
+# data a world block (0x3000), its length counted by the probed insert
+# 0x499980 (which copies the chunk there, up to 8); the index check
+# 0x499840 returns its index. Probed: the name vector (insert by string
+# contents), the map file (GetChunk: null or one of four world chunks with
+# versions around 150 / random and missions -1, 98, 0..79), _findfirst /
+# _findnext (names "sN.sav" written into the find data; -1 now and then),
+# _findclose, localtime (a world address), strftime (writes a fixed text),
+# the list view (SetCellText by contents), TextAddress (as for
+# FillCampaignList). sprintf and the string code run. Exempt blocks: none
+# known yet (the unreachable branch past the last campaign probably).
+C6_SAVE_HEADERS = 0x3000
+C6_SAVE_CHUNKS = 0x2000
+
+
+def c6_cstring(machine, address, limit=64):
+    data = bytes(machine.guest_read(address, limit))
+    return data.split(b"\0", 1)[0]
+
+
+def c6_save_insert_effect(machine, ecx, args, h):
+    length = struct.unpack("<I", bytes(machine.guest_read(ecx + 0x14, 4)))[0]
+    if length < 8:
+        record = bytes(machine.guest_read(args[1], 0x120))
+        machine.guest_write(WORLD_BASE + C6_SAVE_HEADERS + 0x120 * length, record)
+        machine.guest_write(ecx + 0x14, struct.pack("<I", length + 1))
+    return h
+
+
+def c6_save_find_name(machine, find_data, h):
+    machine.guest_write(find_data + 0x14, b"s%d.sav\0" % (h % 1000))
+
+
+def c6_save_find_first(machine, ecx, args, h):
+    if h % 6 == 0:
+        return 0xFFFFFFFF
+    c6_save_find_name(machine, args[1], h)
+    return 0x77
+
+
+def c6_save_find_next(machine, ecx, args, h):
+    if h % 3 == 0:
+        return 0xFFFFFFFF
+    c6_save_find_name(machine, args[1], h)
+    return 0
+
+
+def c6_save_strftime(machine, ecx, args, h):
+    machine.guest_write(args[0], b"08.12.26 10:00\0")
+    return 14
+
+
+C6_SAVE_CALLEES = {
+    0x0040a580: (1, "thiscall", "probe"),   # names resize
+    0x004148a0: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
+    0x00499790: (1, "thiscall", "probe"),   # headers resize
+    0x00499980: (2, "thiscall", "probe", c6_save_insert_effect,
+                 lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 0x40)))),
+    0x00499840: (1, "thiscall", "probe", lambda m, ecx, args, h: args[0]),
+    0x004a5a70: (1, "thiscall", "probe"), 0x004a5b50: (0, "thiscall", "probe"),
+    0x004a5c80: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004a5f40: (0, "thiscall", "probe"),
+    0x004a60f0: (2, "thiscall", lambda h: (0, WORLD_BASE + C6_SAVE_CHUNKS, WORLD_BASE + C6_SAVE_CHUNKS + 0x120,
+                                           WORLD_BASE + C6_SAVE_CHUNKS + 0x240,
+                                           WORLD_BASE + C6_SAVE_CHUNKS + 0x360)[h % 5]),
+    0x006210de: (2, "cdecl", "probe", c6_save_find_first, lambda m, ecx, a: (c6_cstring(m, a[0]),)),
+    0x006211ab: (2, "cdecl", "probe", c6_save_find_next, lambda m, ecx, a: (a[0],)),
+    0x00621273: (1, "cdecl", "probe"),
+    0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + 0x3a00, None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+    0x0062082c: (4, "cdecl", "probe", c6_save_strftime, lambda m, ecx, a: (a[1], c6_cstring(m, a[2]), a[3])),
+    0x00423a20: (0, "thiscall", "probe"), 0x00423d30: (5, "thiscall", "probe"),
+    0x004240f0: (2, "thiscall", "probe"), 0x00425110: (1, "thiscall", "probe"),
+    0x004245c0: (3, "thiscall", "probe", None, lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x005faaa0: (2, "thiscall", lambda h: (0x0069a490, 0x007a7868)[h % 2]),
+}
+
+
+def c6_save_world(rng, pool, args):
+    fields = [(0xe4 + 8, WORLD_BASE + C6_SAVE_HEADERS, 4)]
+    for chunk in range(4):
+        at = C6_SAVE_CHUNKS + 0x120 * chunk
+        fields.append((at + 8, rng.choice([149, 150, 150, 200, rng.getrandbits(32)]), 4))
+        fields.append((at + 0x14, rng.choice([0xFFFFFFFF, 98, rng.randrange(80)]), 4))
+        fields.append((at + 0x20, rng.choice([0, 0x41, 0x61]), 1))
+    return fields
+
+
+SPECS += [
+    Spec("CLoadGameDialog_FillSaveGameList", 0x0047b1d0, "thiscall", [], presets=c6_save_world,
+         globals=null_string_count, callees=C6_SAVE_CALLEES),
+]
