@@ -43,12 +43,17 @@
 // copied from one stack byte), bytes 1 and 3 of message 0x1c, and the upper
 // bytes of three arguments (RemoteSetup's bools 17 and 18, TypeChatKey's
 // key: register leftovers): ours passes zeros there; the callees read only
-// the low byte / word (known difference). The strings aren't destroyed when a callee throws (no
-// unwinding; known difference).
+// the low byte / word (known difference).
+// Unwinding (EH map 0x676478, handler 0x63b2c7): the map name and its two
+// temporaries (_Tidy_free 0x401d20 while built or erased: states 0, 1, 2,
+// 4; ~string 0x401b60 during RemoteSetup: 3); ours: framework::UndoOnUnwind
+// per state (c5).
 
 #include "game/debug_log.h"
+#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -210,26 +215,34 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
     // The map name: built in a temporary, copied through a second one.
     String name{};
     msvc6::String_Tidy(&name, nullptr, 0);
-    {
-        String text{};
-        msvc6::String_Tidy(&text, nullptr, 0);
-        msvc6::String_AssignChars(&text, nullptr, setup->map_name,
-                                  static_cast<std::uint32_t>(std::strlen(setup->map_name)));
-        String copy{};
-        msvc6::String_Tidy(&copy, nullptr, 0);
-        msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, kNone);
-        msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, kNone);
-        msvc6::String_Tidy(&copy, nullptr, 1);
-        // 0x470fcd: text's buffer released (_Tidy(true) inlined).
-        if (text.ptr != nullptr) {
-            auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
-            if (*count == 0 || *count == 0xff) {
-                msvc6::GameOperatorDelete(count);
-            } else {
-                --*count;
-            }
-        }
-    }
+    framework::UndoOnUnwind(  // state 0
+        [&] {
+            String text{};
+            msvc6::String_Tidy(&text, nullptr, 0);
+            msvc6::String_AssignChars(&text, nullptr, setup->map_name,
+                                      static_cast<std::uint32_t>(std::strlen(setup->map_name)));
+            framework::UndoOnUnwind(  // state 1
+                [&] {
+                    String copy{};
+                    msvc6::String_Tidy(&copy, nullptr, 0);
+                    msvc6::String_AssignSubstr(&copy, nullptr, &text, 0, kNone);
+                    framework::UndoOnUnwind(  // state 2
+                        [&] { msvc6::String_AssignSubstr(&name, nullptr, &copy, 0, kNone); },
+                        [&] { msvc6::String_TidyFree(&copy, nullptr); });
+                    msvc6::String_Tidy(&copy, nullptr, 1);
+                    // 0x470fcd: text's buffer released (_Tidy(true) inlined).
+                    if (text.ptr != nullptr) {
+                        auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
+                        if (*count == 0 || *count == 0xff) {
+                            msvc6::GameOperatorDelete(count);
+                        } else {
+                            --*count;
+                        }
+                    }
+                },
+                [&] { msvc6::String_TidyFree(&text, nullptr); });
+        },
+        [&] { msvc6::String_TidyFree(&name, nullptr); });
     const std::uint8_t flags = message[kSetupFlags];
     const std::uint8_t alliances = setup->alliances;
     // Arguments 2, 3 and 12: a bool in the low byte of a register that
@@ -238,14 +251,21 @@ void HandleGameSetup(NetSessionReceiveView* session, std::uint32_t self, std::ui
     std::uint32_t flagsDword = 0;
     std::memcpy(&flagsDword, message + kSetupFlags, 4);
     const std::uint32_t startGoods = static_cast<std::uint32_t>(static_cast<std::int32_t>(setup->start_goods));
-    const std::uint32_t accepted = reinterpret_cast<RemoteSetupFn>(kRemoteSetup)(
-        Settings(), nullptr, setup->race, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
-        (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), Word(&name), setup->map_checksum, startGoods,
-        setup->random_map[4], setup->random_map[0], setup->random_map[1], setup->random_map[2],
-        setup->random_map[3], flagsDword & 0xffffff01u, Word(setup->game_guid), setup->saved_tick, setup->saved_seed,
-        static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
-        static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
-    msvc6::String_Destroy(&name, nullptr);
+    std::uint32_t accepted = 0;
+    framework::UndoOnUnwind(  // state 3
+        [&] {
+            accepted = reinterpret_cast<RemoteSetupFn>(kRemoteSetup)(
+                Settings(), nullptr, setup->race, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
+                (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), Word(&name), setup->map_checksum,
+                startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
+                setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u, Word(setup->game_guid),
+                setup->saved_tick, setup->saved_seed, static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u,
+                (flags >> 2) & 1u, static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
+        },
+        [&] { msvc6::String_Destroy(&name, nullptr); });
+    // State 4: the inline destructor's erase, _Tidy_free if it throws.
+    framework::UndoOnUnwind([&] { msvc6::String_Destroy(&name, nullptr); },
+                            [&] { msvc6::String_TidyFree(&name, nullptr); });
     if (!Flag(accepted)) {
         if ((flags & 1) != 0) {
             session->save_refused = 1;
@@ -403,7 +423,8 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self, voi
 // (kMessage, its size and AL from the plan) and whose Send logs the bytes;
 // the callees are stubs answering from the plan (RemoteSetup, with its 19
 // arguments, a jump to RecordRemoteSetup; TypeChatKey's key masked). The string code runs on the
-// scene heap.
+// scene heap. In some cases (c5) RecordRemoteSetup throws a game exception
+// (scene::Run catches it): the map name's unwinding shows in the heap.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -424,6 +445,7 @@ struct SetupPlan {
     std::uint32_t received;
 };
 SetupPlan g_setup{};
+bool g_remoteSetupThrows = false;  // RemoteSetup throws a game exception (the map name's unwinding; c5)
 
 std::uint32_t SetupAnswer() { return g_setup.values[g_setup.next++ & 63]; }
 
@@ -446,6 +468,11 @@ std::uint32_t __fastcall RecordRemoteSetup(std::uint32_t self, void*, std::uint3
                       text->ptr != nullptr ? Hash(text->ptr, text->len) : 0, a5, a6, a7, a8, a9, a10, a11, a12,
                       Hash(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(guid)), 16), a14, a15, a16,
                       a17 & 0xff, a18 & 0xff, a19});
+    if (g_remoteSetupThrows) {
+        static std::uint32_t value = 0x7e57;
+        using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+        reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    }
     return SetupAnswer();
 }
 
@@ -533,6 +560,7 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
         const std::uint32_t sizes[] = {0x13b, 8, 4, 5, 6, 4 + rng.Below(0x40), 4 + rng.Below(0x3fc)};
         plan.size = sizes[rng.Below(7)];
         plan.received = rng.Chance(1, 8) ? 0x77777700u : 0x77777701u;
+        const bool remoteThrows = rng.Chance(1, 6);
         std::memcpy(initial.data(), state.scene, initial.size());
         test::scene::RunOptions options;
         options.seed = rng.Next64();
@@ -542,6 +570,7 @@ int CompareSetup(test::Context& ctx, ReceiveSetupMessageFn ours, int cases) {
             test::ScopedJump remote(kRemoteSetup, reinterpret_cast<const void*>(&RecordRemoteSetup));
             test::ScopedJump chat(kTypeChatKey, reinterpret_cast<const void*>(&RecordTypeChatKey));
             g_setup = plan;
+            g_remoteSetupThrows = remoteThrows;
             return test::scene::Run(initial.data(), options, [&] { return fn(SceneAt(kThis), nullptr); }, &stubs);
         };
         const test::scene::Result a = run(Original_CNetSession_ReceiveSetupMessage);

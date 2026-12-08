@@ -19,10 +19,14 @@
 // result. The base copy gives each copied string the low byte of the local
 // vector's address as allocator byte; the original's local lies 0x44 below
 // its return address slot, so ours sets that byte afterwards.
-// Known difference: when a callee throws, the original's unwinding destroys
-// the temporary and the local vectors; ours leaks them (the callees are
-// container members that throw only on an allocation failure).
+// Unwinding (handler 0x64bb9f, EH map 0x6872a0; the callees are container
+// members that throw only on an allocation failure): the local vector
+// (state 1, ~WCValSortedVector<String> 0x44c980), the temporary (state 2,
+// 0x5ddba0), the result while it is copied (state 3, 0x5df310) and, while
+// the local is destroyed, the finished result (state 0, 0x44c980); ours:
+// framework::UndoOnUnwind per state (c5).
 
+#include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -56,6 +60,9 @@ constexpr std::uintptr_t kServersAssign = 0x005e00a0;
 constexpr std::uintptr_t kServersDestroy = 0x005dff70;
 constexpr std::uintptr_t kServersIndex = 0x005e00e0;           // the checked index
 constexpr std::uintptr_t kServerName = 0x005c4820;             // CLobbyServer::GetSecond
+constexpr std::uintptr_t kSortedStringVectorDestroy = 0x0044c980;  // ~WCValSortedVector<String> (unwinding)
+constexpr std::uintptr_t kServersSortedDestroy = 0x005ddba0;    // ~WCValSortedVector<CLobbyServer> (unwinding)
+constexpr std::uintptr_t kBareStringVectorDestroy = 0x005df310;  // ~WCBareVectorBase<String> (unwinding)
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
@@ -108,45 +115,61 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     VectorBase list;
     reinterpret_cast<Fn2>(kStringVectorConstruct)(&list, nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_String;
-    VectorBase temp;
-    const auto* fresh = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<Fn1>(kGetLobbyServer)(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->session)),
-                                               nullptr, Word(&temp))));
-    VectorBase* const servers = &self->servers;
-    if (servers != fresh) {
-        reinterpret_cast<Fn1>(kServersResize)(servers, nullptr, 0);
-        reinterpret_cast<Fn1>(kServersAssign)(servers, nullptr, Word(fresh));
-    }
-    temp.vtable = vtables::kWCVectorBase_CLobbyServer;
-    reinterpret_cast<Fn0>(kServersDestroy)(&temp, nullptr);
-    for (std::uint32_t i = 0; i < servers->length; ++i) {
-        std::int32_t found = 0;
-        const std::uint32_t name = ServerName(servers, i);
-        if (list.length != 0 && Find(&list, name, kFindContains, &found) != 0) {
-            continue;
-        }
-        const std::uint32_t again = ServerName(servers, i);
-        std::int32_t at = 0;
-        if (list.length != 0) {
-            Find(&list, again, kFindInsertAt, &at);
-        }
-        reinterpret_cast<Fn2>(kStringVectorInsertAt)(&list, nullptr, static_cast<std::uint32_t>(at), again);
-    }
-    reinterpret_cast<Fn1>(kBareStringVector)(result, nullptr, 0);
-    result->length = 0;
-    result->grow = 0;
-    result->vtable = vtables::kWCValSortedVector_String;
-    reinterpret_cast<Fn1>(kStringVectorCopy)(result, nullptr, Word(&list));
-    result->grow = list.grow;
-    result->length = result->data != 0 ? list.length : 0;
+    framework::UndoOnUnwind(  // state 1
+        [&] {
+            VectorBase temp;
+            const auto* fresh = reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(
+                reinterpret_cast<Fn1>(kGetLobbyServer)(
+                    reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->session)), nullptr, Word(&temp))));
+            VectorBase* const servers = &self->servers;
+            framework::UndoOnUnwind(  // state 2
+                [&] {
+                    if (servers != fresh) {
+                        reinterpret_cast<Fn1>(kServersResize)(servers, nullptr, 0);
+                        reinterpret_cast<Fn1>(kServersAssign)(servers, nullptr, Word(fresh));
+                    }
+                },
+                [&] { reinterpret_cast<Fn0>(kServersSortedDestroy)(&temp, nullptr); });
+            temp.vtable = vtables::kWCVectorBase_CLobbyServer;
+            reinterpret_cast<Fn0>(kServersDestroy)(&temp, nullptr);
+            for (std::uint32_t i = 0; i < servers->length; ++i) {
+                std::int32_t found = 0;
+                const std::uint32_t name = ServerName(servers, i);
+                if (list.length != 0 && Find(&list, name, kFindContains, &found) != 0) {
+                    continue;
+                }
+                const std::uint32_t again = ServerName(servers, i);
+                std::int32_t at = 0;
+                if (list.length != 0) {
+                    Find(&list, again, kFindInsertAt, &at);
+                }
+                reinterpret_cast<Fn2>(kStringVectorInsertAt)(&list, nullptr, static_cast<std::uint32_t>(at), again);
+            }
+            reinterpret_cast<Fn1>(kBareStringVector)(result, nullptr, 0);
+            result->length = 0;
+            result->grow = 0;
+            framework::UndoOnUnwind(  // state 3
+                [&] {
+                    result->vtable = vtables::kWCValSortedVector_String;
+                    reinterpret_cast<Fn1>(kStringVectorCopy)(result, nullptr, Word(&list));
+                },
+                [&] { reinterpret_cast<Fn0>(kBareStringVectorDestroy)(result, nullptr); });
+            result->grow = list.grow;
+            result->length = result->data != 0 ? list.length : 0;
+        },
+        [&] { reinterpret_cast<Fn0>(kSortedStringVectorDestroy)(&list, nullptr); });
     const auto allocator =
         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; result->data != 0 && k < result->filled; ++k) {
         reinterpret_cast<String*>(static_cast<std::uintptr_t>(result->data + static_cast<std::uint32_t>(k) * 16))
             ->allocator = allocator;
     }
-    list.vtable = vtables::kWCVectorBase_String;
-    reinterpret_cast<Fn0>(kStringVectorDestroy)(&list, nullptr);
+    framework::UndoOnUnwind(  // state 0 (the result built)
+        [&] {
+            list.vtable = vtables::kWCVectorBase_String;
+            reinterpret_cast<Fn0>(kStringVectorDestroy)(&list, nullptr);
+        },
+        [&] { reinterpret_cast<Fn0>(kSortedStringVectorDestroy)(result, nullptr); });
     return result;
 }
 

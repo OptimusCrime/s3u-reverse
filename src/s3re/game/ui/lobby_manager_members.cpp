@@ -93,6 +93,7 @@
 //              slot 2 of CTextException's vtable (its text)
 
 #include "game/debug_log.h"
+#include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -1798,8 +1799,12 @@ namespace s3re::game::ui {
 //              built from it (0x428c10 capacity 0, assign 0x44cf10), then the
 //              local destroyed inline (bare-base vtable, the strings' deleting
 //              destructors 0x44e300(0) over `filled`, operator delete). EAX =
-//              result. (The original's SEH frame only destroys the local and
-//              the result when a callee throws; ours has no unwinding.)
+//              result. Unwinding (EH map 0x6738d0, handler 0x638cdf): the
+//              local (state 1, ~WCValOrderedVector<String> 0x409d50), the
+//              result while assigned (2, 0x40a280), the local's base part
+//              while it is destroyed inline (3, 0x423a10) and then the
+//              built result (0, 0x409d50); ours: framework::UndoOnUnwind
+//              per state (c5).
 
 namespace {
 
@@ -1811,6 +1816,9 @@ constexpr std::uint32_t kStringVectorCopy = 0x0040a380;       // WCBareVectorBas
 constexpr std::uint32_t kStringVectorBare = 0x00428c10;       // WCBareVectorBase<String>(capacity)
 constexpr std::uint32_t kStringVectorAssign = 0x0044cf10;     // WCValVector<String>::assign
 constexpr std::uint32_t kStringDelete = 0x0044e300;           // String scalar deleting destructor
+constexpr std::uint32_t kOrderedStringsDestroy = 0x00409d50;  // ~WCValOrderedVector<String> (unwinding)
+constexpr std::uint32_t kBareStringsDestroy = 0x0040a280;     // ~WCBareVectorBase<String> (unwinding)
+constexpr std::uint32_t kVectorBaseDestroy = 0x00423a10;      // the vectors' empty base destructor (unwinding)
 constexpr std::uint32_t kStringBytes = 16;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -1838,40 +1846,56 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(std::uintptr_t s
     watcom::VectorBase local{};
     CallThis(kStringVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValOrderedVector_String;
-    if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1 && FindSelectedStrings(self) != 0) {
-        const std::uint32_t found = FindSelectedStrings(self);
-        std::uint32_t source = 0;
-        if (found != 0) {
-            source = found - kStringsBeforeFound;
-        } else {
-            CallThis(callee::kNoOp, self + kEntryStrings);
-        }
-        // 0x457844: the inline operator= (its self check never holds).
-        if (Address(&local) != source) {
-            if (CallThis(kStringVectorResize, Address(&local), 0u) != 0 && local.length != 0) {
-                local.length = 0;
+    framework::UndoOnUnwind(  // state 1
+        [&] {
+            if (Field<std::int32_t>(self, lm::kSelectedIndex) != -1 && FindSelectedStrings(self) != 0) {
+                const std::uint32_t found = FindSelectedStrings(self);
+                std::uint32_t source = 0;
+                if (found != 0) {
+                    source = found - kStringsBeforeFound;
+                } else {
+                    CallThis(callee::kNoOp, self + kEntryStrings);
+                }
+                // 0x457844: the inline operator= (its self check never holds).
+                if (Address(&local) != source) {
+                    if (CallThis(kStringVectorResize, Address(&local), 0u) != 0 && local.length != 0) {
+                        local.length = 0;
+                    }
+                    CallThis(kStringVectorCopy, Address(&local), source);
+                    const auto* from = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(source));
+                    local.grow = from->grow;
+                    local.length = local.data != 0 ? from->length : 0;
+                }
             }
-            CallThis(kStringVectorCopy, Address(&local), source);
-            const auto* from = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(source));
-            local.grow = from->grow;
-            local.length = local.data != 0 ? from->length : 0;
-        }
-    }
-    // 0x45788a: the result.
-    CallThis(kStringVectorBare, Address(result), 0u);
-    result->length = 0;
-    result->grow = 0;
-    result->vtable = vtables::kWCValOrderedVector_String;
-    CallThis(kStringVectorAssign, Address(result), Address(&local));
-    // 0x4578bb: the local's destructor, inline.
-    local.vtable = vtables::kWCBareVectorBase_String;
-    if (local.data != 0) {
-        CallThis(callee::kNoOp, Address(&local));
-        for (std::int32_t i = 0; i < local.filled; ++i) {
-            CallThis(kStringDelete, local.data + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
-        }
-        CallCdecl(callee::kOperatorDelete, local.data);
-    }
+            // 0x45788a: the result.
+            CallThis(kStringVectorBare, Address(result), 0u);
+            result->length = 0;
+            result->grow = 0;
+            framework::UndoOnUnwind(  // state 2
+                [&] {
+                    result->vtable = vtables::kWCValOrderedVector_String;
+                    CallThis(kStringVectorAssign, Address(result), Address(&local));
+                },
+                [&] { CallThis(kBareStringsDestroy, Address(result)); });
+        },
+        [&] { CallThis(kOrderedStringsDestroy, Address(&local)); });
+    framework::UndoOnUnwind(  // state 0 (the result built)
+        [&] {
+            framework::UndoOnUnwind(  // state 3
+                [&] {
+                    // 0x4578bb: the local's destructor, inline.
+                    local.vtable = vtables::kWCBareVectorBase_String;
+                    if (local.data != 0) {
+                        CallThis(callee::kNoOp, Address(&local));
+                        for (std::int32_t i = 0; i < local.filled; ++i) {
+                            CallThis(kStringDelete, local.data + static_cast<std::uint32_t>(i) * kStringBytes, 0u);
+                        }
+                        CallCdecl(callee::kOperatorDelete, local.data);
+                    }
+                },
+                [&] { CallThis(kVectorBaseDestroy, Address(&local)); });
+        },
+        [&] { CallThis(kOrderedStringsDestroy, Address(result)); });
     return result;
 }
 
@@ -1994,8 +2018,12 @@ namespace s3re::game::ui {
 //              from the local (0x4586f0 capacity 0, copy part 0x44e5b0, grow
 //              and length), then the local destroyed inline (bare-base vtable,
 //              the groups' virtual deleting destructors (0) over `filled`,
-//              operator delete). EAX = result. (No unwinding, as
-//              GetSelectedStrings.)
+//              operator delete). EAX = result. Unwinding (EH map 0x673858,
+//              handler 0x638c5f), as GetSelectedStrings: the local (state
+//              1, ~WCValSortedVector<CGroup> 0x44c580), the result while
+//              copied (2, 0x458980), the local's base part while destroyed
+//              inline (3, 0x423a10), then the built result (0, 0x44c580);
+//              ours: framework::UndoOnUnwind per state (c5).
 
 namespace {
 
@@ -2008,6 +2036,8 @@ constexpr std::uint32_t kGroupBareVector = 0x004586f0;       // WCBareVectorBase
 constexpr std::uint32_t kGroupCopyPart = 0x0044e5b0;         // WCValVector<CGroup>::base_construct
 constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
 constexpr std::uint32_t kFindInsertPlace = 3;
+constexpr std::uint32_t kSortedGroupsDestroy = 0x0044c580;  // ~WCValSortedVector<CGroup> (unwinding)
+constexpr std::uint32_t kBareGroupsDestroy = 0x00458980;    // ~WCBareVectorBase<CGroup> (unwinding)
 
 // The inline index check of MergeGroupLists (0x457192..0x4571ec): as
 // MoveSelectionIndex, with the group vector's bare resize.
@@ -2048,47 +2078,63 @@ watcom::VectorBase* __fastcall CLobbyManager_MergeGroupLists(std::uintptr_t self
     watcom::VectorBase local{};
     CallThis(kGroupVectorConstruct, Address(&local), kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_CGroup;
-    const std::uintptr_t groups = self + lm::kGroupVector;
-    for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
-        if (Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength) == 0) {
-            continue;
-        }
-        std::uint32_t j = 0;
-        do {
-            const std::uintptr_t sub = GroupSubList(groups, i);
-            const std::int32_t k = GroupListIndex(sub, static_cast<std::int32_t>(j));
-            const std::uint32_t element =
-                Field<std::uint32_t>(sub, vec::kData) + static_cast<std::uint32_t>(k) * vec::kGroupBytes;
-            std::int32_t place = 0;
-            if (local.length != 0) {
-                using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t, std::uint32_t,
-                                                          std::int32_t*);
-                const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.vtable));
-                reinterpret_cast<FindFn>(vtable[vec::kSlotFind])(&local, nullptr, element, kFindInsertPlace, &place);
+    framework::UndoOnUnwind(  // state 1
+        [&] {
+            const std::uintptr_t groups = self + lm::kGroupVector;
+            for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
+                if (Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength) == 0) {
+                    continue;
+                }
+                std::uint32_t j = 0;
+                do {
+                    const std::uintptr_t sub = GroupSubList(groups, i);
+                    const std::int32_t k = GroupListIndex(sub, static_cast<std::int32_t>(j));
+                    const std::uint32_t element =
+                        Field<std::uint32_t>(sub, vec::kData) + static_cast<std::uint32_t>(k) * vec::kGroupBytes;
+                    std::int32_t place = 0;
+                    if (local.length != 0) {
+                        using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t, std::uint32_t,
+                                                                  std::int32_t*);
+                        const auto* vtable = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.vtable));
+                        reinterpret_cast<FindFn>(vtable[vec::kSlotFind])(&local, nullptr, element, kFindInsertPlace, &place);
+                    }
+                    CallThis(kGroupInsertAt, Address(&local), static_cast<std::uint32_t>(place), element);
+                    ++j;
+                } while (j < Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength));
             }
-            CallThis(kGroupInsertAt, Address(&local), static_cast<std::uint32_t>(place), element);
-            ++j;
-        } while (j < Field<std::uint32_t>(GroupSubList(groups, i), vec::kLength));
-    }
-    // 0x457278: the result.
-    CallThis(kGroupBareVector, Address(result), 0u);
-    result->length = 0;
-    result->grow = 0;
-    result->vtable = vtables::kWCValSortedVector_CGroup;
-    CallThis(kGroupCopyPart, Address(result), Address(&local));
-    result->grow = local.grow;
-    result->length = result->data != 0 ? local.length : 0;
-    // 0x4572c2: the local's destructor, inline.
-    local.vtable = vtables::kWCBareVectorBase_CGroup;
-    if (local.data != 0) {
-        CallThis(callee::kNoOp, Address(&local));
-        for (std::int32_t b = 0; b < local.filled; ++b) {
-            const std::uintptr_t group = local.data + static_cast<std::uint32_t>(b) * vec::kGroupBytes;
-            using DeleteFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
-            reinterpret_cast<DeleteFn*>(Field<std::uint32_t>(group, 0))[0](group, nullptr, 0);
-        }
-        CallCdecl(callee::kOperatorDelete, local.data);
-    }
+            // 0x457278: the result.
+            CallThis(kGroupBareVector, Address(result), 0u);
+            result->length = 0;
+            result->grow = 0;
+            framework::UndoOnUnwind(  // state 2
+                [&] {
+                    result->vtable = vtables::kWCValSortedVector_CGroup;
+                    CallThis(kGroupCopyPart, Address(result), Address(&local));
+                },
+                [&] { CallThis(kBareGroupsDestroy, Address(result)); });
+            result->grow = local.grow;
+            result->length = result->data != 0 ? local.length : 0;
+        },
+        [&] { CallThis(kSortedGroupsDestroy, Address(&local)); });
+    framework::UndoOnUnwind(  // state 0 (the result built)
+        [&] {
+            framework::UndoOnUnwind(  // state 3
+                [&] {
+                    // 0x4572c2: the local's destructor, inline.
+                    local.vtable = vtables::kWCBareVectorBase_CGroup;
+                    if (local.data != 0) {
+                        CallThis(callee::kNoOp, Address(&local));
+                        for (std::int32_t b = 0; b < local.filled; ++b) {
+                            const std::uintptr_t group = local.data + static_cast<std::uint32_t>(b) * vec::kGroupBytes;
+                            using DeleteFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
+                            reinterpret_cast<DeleteFn*>(Field<std::uint32_t>(group, 0))[0](group, nullptr, 0);
+                        }
+                        CallCdecl(callee::kOperatorDelete, local.data);
+                    }
+                },
+                [&] { CallThis(kVectorBaseDestroy, Address(&local)); });
+        },
+        [&] { CallThis(kSortedGroupsDestroy, Address(result)); });
     return result;
 }
 

@@ -32,11 +32,14 @@
 // 0x5ba9c0; signed compare with length - 1), the last one destroyed (its
 // slot 0 with 0), length and filled decremented.
 //
-// Known difference (as in menu_net_thread_lists.cpp): when a callee throws
-// (DirectPlay errors, out of memory), the original's EH frame destroys the
-// local vector; ours leaks it. Only on fatal-error paths (the caller's
-// caller catches the DirectPlay exception and reports the error).
+// Unwinding (EH map 0x6761d0, handler 0x63b1c7) when a callee throws
+// (DirectPlay errors, out of memory; the caller's caller catches the
+// DirectPlay exception and reports the error): the local vector (state 1,
+// ~WCValOrderedVector<CConnectionShortcut> 0x4627b0), the result while it
+// is copied (2, 0x472b10) and, while the local is destroyed, the built
+// result (0, 0x4627b0); ours: framework::UndoOnUnwind per state (c5).
 
+#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -71,6 +74,8 @@ constexpr std::uintptr_t kSessionConnect = 0x005bb810;    // DirectX::CGameNetSe
 constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps
 constexpr std::uintptr_t kVectorCopyPart = 0x00473120;    // WCValOrderedVector<CConnectionShortcut>::CopyPart
 constexpr std::uintptr_t kVectorDestroy = 0x00468420;     // ~WCBareVectorBase<CConnectionShortcut>
+constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
+constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
 
 constexpr std::uint32_t kListVtable = vtables::kConnectionShortcutVector;
 constexpr std::uint32_t kListDestroyVtable = vtables::kWCVectorBase_CConnectionShortcut;
@@ -158,50 +163,62 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
     VectorBase list;
     Call2(kVectorConstruct, Word(&list), kLocalCapacity, kLocalGrow);
     list.vtable = kListVtable;
-    bool connected = false;
-    const std::uint32_t from = Call0(kGetConnections, self);
-    if (Word(&list) != from) {
-        Call1(kVectorResize, Word(&list), 0);
-        Call1(kVectorAssign, Word(&list), from);
-    }
-    // 0x46fd0f: no modem or serial connections.
-    for (std::uint32_t i = 0; i < list.length;) {
-        if (IsProvider(ElementAt(&list, i), kGuidModem) || IsProvider(ElementAt(&list, i), kGuidSerial)) {
-            RemoveAt(&list, i);
-        } else {
-            ++i;
-        }
-    }
-    // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
-    auto* const directPlay = reinterpret_cast<framework::CDirectPlay*>(static_cast<std::uintptr_t>(self));
-    if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
-        if (directPlay->play == nullptr) {
-            connected = true;
-            Call0(kDPConnect, self);
-        }
-        for (std::uint32_t i = 0; i < list.length;) {
-            Call1(kSessionConnect, self, ElementAt(&list, i));
-            DpCaps caps{};
-            caps.size = kCapsBytes;
-            Call2(kGetCaps, self, Word(&caps), kGetCapsGuaranteed);
-            if ((caps.flags & kCapsGuaranteedSupported) != 0) {
-                ++i;
-            } else {
-                RemoveAt(&list, i);
+    framework::UndoOnUnwind(  // state 1
+        [&] {
+            bool connected = false;
+            const std::uint32_t from = Call0(kGetConnections, self);
+            if (Word(&list) != from) {
+                Call1(kVectorResize, Word(&list), 0);
+                Call1(kVectorAssign, Word(&list), from);
             }
-        }
-        if (connected) {
-            Call0(kReleasePlay, self);
-        }
-    }
-    // 0x46fefb: the result built as a copy of the local.
-    Call2(kVectorConstruct, Word(result), 0, 0);
-    result->vtable = kListVtable;
-    Call1(kVectorCopyPart, Word(result), Word(&list));
-    result->grow = list.grow;
-    result->length = result->data != 0 ? list.length : 0;
-    list.vtable = kListDestroyVtable;
-    Call0(kVectorDestroy, Word(&list));
+            // 0x46fd0f: no modem or serial connections.
+            for (std::uint32_t i = 0; i < list.length;) {
+                if (IsProvider(ElementAt(&list, i), kGuidModem) || IsProvider(ElementAt(&list, i), kGuidSerial)) {
+                    RemoveAt(&list, i);
+                } else {
+                    ++i;
+                }
+            }
+            // 0x46fdf2: before DirectPlay 4, only providers with guaranteed messages.
+            auto* const directPlay = reinterpret_cast<framework::CDirectPlay*>(static_cast<std::uintptr_t>(self));
+            if (static_cast<std::int32_t>(directPlay->version) < kProtocolVersion) {
+                if (directPlay->play == nullptr) {
+                    connected = true;
+                    Call0(kDPConnect, self);
+                }
+                for (std::uint32_t i = 0; i < list.length;) {
+                    Call1(kSessionConnect, self, ElementAt(&list, i));
+                    DpCaps caps{};
+                    caps.size = kCapsBytes;
+                    Call2(kGetCaps, self, Word(&caps), kGetCapsGuaranteed);
+                    if ((caps.flags & kCapsGuaranteedSupported) != 0) {
+                        ++i;
+                    } else {
+                        RemoveAt(&list, i);
+                    }
+                }
+                if (connected) {
+                    Call0(kReleasePlay, self);
+                }
+            }
+            // 0x46fefb: the result built as a copy of the local.
+            Call2(kVectorConstruct, Word(result), 0, 0);
+            framework::UndoOnUnwind(  // state 2
+                [&] {
+                    result->vtable = kListVtable;
+                    Call1(kVectorCopyPart, Word(result), Word(&list));
+                },
+                [&] { Call0(kBareDestroy, Word(result)); });
+            result->grow = list.grow;
+            result->length = result->data != 0 ? list.length : 0;
+        },
+        [&] { Call0(kOrderedDestroy, Word(&list)); });
+    framework::UndoOnUnwind(  // state 0 (the result built)
+        [&] {
+            list.vtable = kListDestroyVtable;
+            Call0(kVectorDestroy, Word(&list));
+        },
+        [&] { Call0(kOrderedDestroy, Word(result)); });
     return result;
 }
 
@@ -212,7 +229,9 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(std::uint32_t self, void
 // fake thiscall vtable, whose slot 0 records the destruction). The
 // containers' members that copy or free elements are stubs (their effects
 // copy the header fields), the checked operator[] and GetServiceProvider
-// run. DPGetCaps' flags come from the case.
+// run. DPGetCaps' flags come from the case; in some cases (c5) its n-th
+// call throws a game exception (the vector destructors the unwinding calls
+// are recording stubs, scene::Run catches the exception).
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -229,6 +248,8 @@ constexpr std::size_t kListBlock = 0x200;  // 8 elements of 0x40 bytes
 constexpr std::size_t kElements = 8;
 
 std::uint32_t g_capsFlags = 0;  // the bits DPGetCaps returns, one per call (rotated)
+int g_capsThrowAt = -1;         // the DPGetCaps call that throws (-1: none; c5)
+int g_capsCalls = 0;
 
 // The header fields of a vector as the stubbed copies leave them: the
 // source's block, capacity, filled, length and grow.
@@ -280,12 +301,19 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, kReleasePlay>();
     stubs.Install<1, kSessionConnect>();
     stubs.Install<2, kGetCaps>([](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
+        if (g_capsCalls++ == g_capsThrowAt) {
+            static std::uint32_t value = 0x7e57;
+            using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+            reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+        }
         auto* const caps = reinterpret_cast<DpCaps*>(static_cast<std::uintptr_t>(args[0]));
         caps->flags |= (g_capsFlags & 1) != 0 ? kCapsGuaranteedSupported : 0x80;
         g_capsFlags = (g_capsFlags >> 1) | (g_capsFlags << 31);
         return 0u;
     });
     stubs.Install<0, kVectorDestroy>();
+    stubs.Install<0, kOrderedDestroy>();  // (only while unwinding)
+    stubs.Install<0, kBareDestroy>();
 }
 
 void Setup(test::Rng& rng) {
@@ -324,12 +352,15 @@ int Compare(test::Context& ctx, Fn ours, int cases) {
         Setup(rng);
         std::memcpy(initial.data(), state.scene, initial.size());
         const std::uint32_t caps = rng.Next32();
+        const int throwAt = rng.Chance(1, 4) ? static_cast<int>(rng.Below(4)) : -1;
         test::scene::RunOptions options;
         options.seed = rng.Next64();
         const auto run = [&](Fn fn) {
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             g_capsFlags = caps;
+            g_capsThrowAt = throwAt;
+            g_capsCalls = 0;
             return test::scene::Run(
                 initial.data(), options,
                 [&] {

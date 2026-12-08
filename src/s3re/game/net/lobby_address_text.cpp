@@ -20,13 +20,18 @@
 // Known difference: the result's allocator byte is U2, an uninitialized
 // byte of the original's frame (ours 0, docs/reimplementation_notes.md; the
 // test leaves it out); every other U1/U2 string is a freed temporary.
-// Unwinding (0x64e1ca): the temporaries and the text on a throw (out of
-// memory, or Resolve's socket error); ours destroys the text only.
+// Unwinding (handler 0x64e1ca, EH map 0x6899d8, 11 states): on a throw
+// (out of memory, or Resolve's socket error) the temporaries, the text and
+// (once assigned) the result are freed; ours: one framework::UndoOnUnwind
+// per state, nested as the map chains them (c5; states in the comments).
 
+#include "game/framework/exception_strings.h"
 #include "game/texts.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -73,12 +78,24 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
     msvc6::String_Tidy(s, nullptr, 0);
 }
 
+// The unwind actions of the EH map 0x6899d8: ~string (0x401b60) of a
+// complete string, _Tidy_free (0x401d20) of one being built or erased.
+void DestroyOnUnwind(String* s) {
+    msvc6::String_Destroy(s, nullptr);
+}
+void TidyFreeOnUnwind(String* s) {
+    msvc6::String_TidyFree(s, nullptr);
+}
+
+// Erase and free, the string freed with _Tidy_free if the erase throws
+// (states 8, 9, 10).
 void EraseAndFree(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
+    framework::UndoOnUnwind([&] { msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos()); },
+                            [&] { TidyFreeOnUnwind(s); });
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-// The address part of the text.
+// The address part of the text (inside state 1).
 void SetAddressText(TextSocketAddress* a, String* text, std::uint8_t u1) {
     using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* s);
     if (reinterpret_cast<CompareFn>(kCompareText)(&a->host, nullptr, texts::kEmpty.c_str()) != 0) {
@@ -93,52 +110,71 @@ void SetAddressText(TextSocketAddress* a, String* text, std::uint8_t u1) {
     }
     String dottedText;
     MakeEmpty(&dottedText, u1);
-    msvc6::String_AssignChars(&dottedText, nullptr, dotted, msvc6::detail::Length(dotted));
-    msvc6::String_AssignSubstr(text, nullptr, &dottedText, 0, msvc6::detail::Npos());
+    msvc6::String_AssignChars(&dottedText, nullptr, dotted, msvc6::detail::Length(dotted));  // (still state 1)
+    framework::UndoOnUnwind(  // state 2
+        [&] { msvc6::String_AssignSubstr(text, nullptr, &dottedText, 0, msvc6::detail::Npos()); },
+        [&] { TidyFreeOnUnwind(&dottedText); });
     msvc6::String_Tidy(&dottedText, nullptr, 1);
 }
 
-// ":" and the port appended to the text.
+// ":" and the port appended to the text (inside state 1).
 void AppendPort(TextSocketAddress* a, String* text, std::uint8_t u1, std::uint8_t u2) {
     String colon;
     MakeEmpty(&colon, u1);
-    String literal;
-    msvc6::String_FromText(&literal, nullptr, texts::kColon.c_str(), &u1);
-    String copy;
-    msvc6::String_FromSubstr(&copy, nullptr, &literal, 0, kLiteralNpos, &u2);
-    msvc6::String_AssignSubstr(&colon, nullptr, &copy, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(&copy, nullptr, 1);
-    msvc6::String_Tidy(&literal, nullptr, 1);
+    framework::UndoOnUnwind(  // state 3
+        [&] {
+            String literal;
+            msvc6::String_FromText(&literal, nullptr, texts::kColon.c_str(), &u1);
+            framework::UndoOnUnwind(  // state 4
+                [&] {
+                    String copy;
+                    msvc6::String_FromSubstr(&copy, nullptr, &literal, 0, kLiteralNpos, &u2);
+                    framework::UndoOnUnwind(  // state 5
+                        [&] { msvc6::String_AssignSubstr(&colon, nullptr, &copy, 0, msvc6::detail::Npos()); },
+                        [&] { TidyFreeOnUnwind(&copy); });
+                    msvc6::String_Tidy(&copy, nullptr, 1);
+                },
+                [&] { TidyFreeOnUnwind(&literal); });
+            msvc6::String_Tidy(&literal, nullptr, 1);
+        },
+        [&] { TidyFreeOnUnwind(&colon); });
 
-    char digits[20];
-    using LtoaFn = char*(__cdecl*)(std::int32_t value, char* buffer, std::int32_t radix);
-    const char* const port = reinterpret_cast<LtoaFn>(kLtoa)(
-        static_cast<std::int32_t>(Lobby_Winsock_ntohs(a->port) & 0xFFFFu), digits, kRadix);
-    String joined;
-    msvc6::String_ConcatChars(&joined, &colon, port);
-    msvc6::String_AppendSubstr(text, nullptr, &joined, 0, msvc6::detail::Npos());
-    EraseAndFree(&joined);
-    EraseAndFree(&colon);
-}
-
-String* Finish(String* result, String* text, std::uint8_t u2) {
-    result->allocator = u2;
-    msvc6::String_Tidy(result, nullptr, 0);
-    msvc6::String_AssignSubstr(result, nullptr, text, 0, kLiteralNpos);
-    EraseAndFree(text);
-    return result;
+    framework::UndoOnUnwind(  // state 6
+        [&] {
+            char digits[20];
+            using LtoaFn = char*(__cdecl*)(std::int32_t value, char* buffer, std::int32_t radix);
+            const char* const port = reinterpret_cast<LtoaFn>(kLtoa)(
+                static_cast<std::int32_t>(Lobby_Winsock_ntohs(a->port) & 0xFFFFu), digits, kRadix);
+            String joined;
+            msvc6::String_ConcatChars(&joined, &colon, port);
+            framework::UndoOnUnwind(  // state 7
+                [&] { msvc6::String_AppendSubstr(text, nullptr, &joined, 0, msvc6::detail::Npos()); },
+                [&] { DestroyOnUnwind(&joined); });
+            EraseAndFree(&joined);  // state 8
+        },
+        [&] { DestroyOnUnwind(&colon); });
+    EraseAndFree(&colon);  // state 9
 }
 
 String* GetText(TextSocketAddress* a, String* result, std::uint32_t withPort, String* text) {
     const std::uint8_t u1 = 0;  // (uninitialized bytes of the original's frame;
     const std::uint8_t u2 = 0;  //  only the result's is visible, see above)
     MakeEmpty(text, u1);
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(a, nullptr);
-    SetAddressText(a, text, u1);
-    if (static_cast<std::uint8_t>(withPort) != 0) {
-        AppendPort(a, text, u1, u2);
-    }
-    return Finish(result, text, u2);
+    framework::UndoOnUnwind(  // state 1
+        [&] {
+            reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(a, nullptr);
+            SetAddressText(a, text, u1);
+            if (static_cast<std::uint8_t>(withPort) != 0) {
+                AppendPort(a, text, u1, u2);
+            }
+            result->allocator = u2;
+            msvc6::String_Tidy(result, nullptr, 0);
+            msvc6::String_AssignSubstr(result, nullptr, text, 0, kLiteralNpos);
+        },
+        [&] { DestroyOnUnwind(text); });
+    // State 0 (the result, now built, destroyed) around state 10.
+    framework::UndoOnUnwind([&] { EraseAndFree(text); }, [&] { DestroyOnUnwind(result); });
+    return result;
 }
 
 }  // namespace
@@ -147,15 +183,7 @@ String* GetText(TextSocketAddress* a, String* result, std::uint32_t withPort, St
 // name), optionally with ":port".
 String* __fastcall Lobby_CSocketAddress_GetText(void* self, void* /*edx*/, String* result, std::uint32_t withPort) {
     String text;
-    String* eax = nullptr;
-    __try {
-        eax = GetText(static_cast<TextSocketAddress*>(self), result, withPort, &text);
-    } __finally {
-        if (AbnormalTermination()) {
-            msvc6::String_Tidy(&text, nullptr, 1);
-        }
-    }
-    return eax;
+    return GetText(static_cast<TextSocketAddress*>(self), result, withPort, &text);
 }
 
 // ---------------------------------------------------------------------------
@@ -230,6 +258,78 @@ bool Compare(test::Context& ctx, AddressTextFn fn, int cases) {
     return true;
 }
 
+// Unwinding (c5): _ltoa throws a game exception while the text and ":"
+// are live (state 6); operator delete records the first bytes of each
+// block it frees (the blocks are leaked), so the unwinding's frees and
+// their order are compared.
+std::vector<std::uint32_t>* g_frees = nullptr;
+void __cdecl RecordDelete(void* block) {
+    if (g_frees != nullptr && block != nullptr) {
+        const auto* bytes = static_cast<const std::uint8_t*>(block);
+        g_frees->insert(g_frees->end(), {0xde1u, bytes[1], bytes[2], bytes[3]});
+    }
+}
+char* __cdecl ThrowingLtoa(std::int32_t, char*, std::int32_t) {
+    static std::uint32_t value = 0x7e57;
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+    return nullptr;
+}
+bool CallGuarded(AddressTextFn fn, void* object, String* result) {
+    __try {
+        fn(object, nullptr, result, 1);
+        return false;
+    } __except (GetExceptionCode() == 0xE06D7363u ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+        return true;
+    }
+}
+std::vector<std::uint32_t> RunThrowing(AddressTextFn fn, const std::uint8_t (&start)[sizeof(TextSocketAddress)]) {
+    static std::uint8_t object[sizeof(TextSocketAddress)];
+    std::memcpy(object, start, sizeof(object));
+    auto* const a = reinterpret_cast<TextSocketAddress*>(object);
+    std::memset(&a->host, 0, sizeof(String));
+    String result{};
+    std::vector<std::uint32_t> frees;
+    g_frees = &frees;
+    bool thrown = false;
+    {
+        test::ScopedJump ltoa{kLtoa, reinterpret_cast<const void*>(&ThrowingLtoa)};
+        test::ScopedJump release{0x0061e4ef, reinterpret_cast<const void*>(&RecordDelete)};
+        thrown = CallGuarded(fn, object, &result);
+    }
+    g_frees = nullptr;
+    frees.push_back(thrown ? 1u : 0u);
+    return frees;
+}
+
+bool CompareThrowing(test::Context& ctx, AddressTextFn fn, int cases) {
+    for (int n = 0; n < cases; ++n) {
+        std::uint8_t start[sizeof(TextSocketAddress)];
+        ctx.rng().Fill(start, sizeof(start));
+        if (!S3RE_EXPECT(RunThrowing(Original_Lobby_CSocketAddress_GetText, start) == RunThrowing(fn, start))) {
+            ctx.Fail(__FILE__, __LINE__, "  throwing case %d", n);
+            return false;
+        }
+    }
+    return true;
+}
+
+// Wrong unwinding: the text left alone while ":" is freed.
+String* __fastcall WrongUnwindGetText(void* self, void*, String* result, std::uint32_t withPort) {
+    String text;
+    MakeEmpty(&text, 0);
+    reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(self, nullptr);
+    SetAddressText(static_cast<TextSocketAddress*>(self), &text, 0);
+    if (static_cast<std::uint8_t>(withPort) != 0) {
+        AppendPort(static_cast<TextSocketAddress*>(self), &text, 0, 0);
+    }
+    result->allocator = 0;
+    msvc6::String_Tidy(result, nullptr, 0);
+    msvc6::String_AssignSubstr(result, nullptr, &text, 0, kLiteralNpos);
+    EraseAndFree(&text);
+    return result;
+}
+
 // Wrong: the port appended for any non-zero withPort, not just its low byte.
 String* __fastcall WrongGetText(void* self, void* edx, String* result, std::uint32_t withPort) {
     return Lobby_CSocketAddress_GetText(self, edx, result, withPort != 0 ? 1 : 0);
@@ -244,6 +344,16 @@ S3RE_TEST(LobbyAddressText_MatchOriginal) {
 S3RE_TEST(LobbyAddressText_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     Compare(probe, &WrongGetText, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+S3RE_TEST(LobbyAddressText_UnwindMatchesOriginal) {
+    CompareThrowing(ctx, &Lobby_CSocketAddress_GetText, 200);
+}
+
+S3RE_TEST(LobbyAddressText_UnwindComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareThrowing(probe, &WrongUnwindGetText, 50);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

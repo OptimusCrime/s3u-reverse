@@ -14,8 +14,13 @@
 //   the focus); for /help: OnSendChat 0x443de0 (the dialog's element);
 //   text destroyed (erase, _Tidy(true)).
 // Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636078).
+// bytes (ours 0).
+// Unwinding (EH map 0x671410, handler 0x636078, 5 states): the text
+// destroyed (~string, state 0) while complete; a temporary's _Tidy_free
+// (states 1..3) during its assign; the text's _Tidy_free (state 4) during
+// the final erase; ours: framework::UndoOnUnwind per state (c5).
 
+#include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -58,10 +63,16 @@ void AssignText(String* text, const char* chars) {
     held.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&held, nullptr, 0);
     msvc6::String_AssignChars(&held, nullptr, chars, static_cast<std::uint32_t>(std::strlen(chars)));
-    msvc6::String_AssignSubstr(text, nullptr, &held, 0, msvc6::detail::Npos());
+    framework::UndoOnUnwind(  // states 1..3
+        [&] { msvc6::String_AssignSubstr(text, nullptr, &held, 0, msvc6::detail::Npos()); },
+        [&] { msvc6::String_TidyFree(&held, nullptr); });
     msvc6::String_Tidy(&held, nullptr, 1);
 }
 
+}  // namespace
+
+namespace {
+void ChatCommandBody(std::uintptr_t self, Dword sender, String* text);
 }  // namespace
 
 std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(std::uintptr_t self, void* edx, Dword sender);
@@ -76,6 +87,19 @@ std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(std::uintptr_t self, v
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
+    framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
+                            [&] { Destroy(&text); });
+    framework::UndoOnUnwind([&] { msvc6::String_Erase(&text, nullptr, 0, msvc6::detail::Npos()); },  // state 4
+                            [&] { msvc6::String_TidyFree(&text, nullptr); });
+    msvc6::String_Tidy(&text, nullptr, 1);
+    return 0;
+}
+
+namespace {
+
+// The body under state 0: the text chosen and put into the chat edit.
+void ChatCommandBody(std::uintptr_t self, Dword sender, String* textPtr) {
+    String& text = *textPtr;
     bool send = false;
     if (VirtualBase(self + cc::kHelpButton + cc::kButtonVbPtr) == sender) {
         AssignText(&text, texts::kChatHelp.c_str());
@@ -92,9 +116,9 @@ std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(std::uintptr_t self, v
     if (send) {
         CallThis(cc::kOnSendChat, self, self != 0 ? VirtualBase(self + cc::kDialogVbPtr) : 0);
     }
-    EraseAndTidy(&text);
-    return 0;
 }
+
+}  // namespace
 
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h): the dialog in a separate buffer: the vbptrs of the

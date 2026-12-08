@@ -81,28 +81,18 @@ needs a decision.
     CReparseError's block in CPlayerProtocol::ReceivedOpenConnection
     0x605e90 (ours also destroys the message string just before the throw,
     the original while unwinding);
-  - locals: CLogicThread::OnStart 0x53c9e0 (11 EH states: the player
-    setup, three new'd blocks, the lobby group, name strings),
-    CConsoleThread::OnStart 0x40b3f0 (25 states, all strings) and
-    EnterMenus 0x405450 (3 states: the new'd 0x2dc / 0x170 / 0xfc blocks
-    freed if their constructor throws), CTextButton's text-id constructor's
-    last state (a temporary inside the text assignment, only on a failed
-    allocation), GetSelectedStrings
-    0x457790 and MergeGroupLists 0x4570f0, GetLobbyServerNames 0x5dccb0,
-    CSocketAddress 0x5eca70 / GetText 0x5ecee0, AcknowledgeMessageIds
-    0x609420, GetUsableConnections 0x46fca0, ReportSilentPlayers 0x46de70,
-    CorrectExecuteTo 0x46d820, ReceiveSetupMessage 0x470e10 (map names),
+  - locals: CTextButton's text-id constructor's last state (a temporary
+    inside the text assignment, only on a failed allocation),
     RefreshSessionLists 0x461f60 / CreateSession 0x4611e0 / OpenSession
     0x4605f0 (exceptions other than CDirectPlayException*), Menus::
     CNetThread::Step 0x45f4c0, CLogonStatusDialog::OnPoll 0x43adb0 (a
-    message string alive in its try blocks), ResolveTeamRequests 0x4360e0,
-    RemoteSetup 0x4322e0, ~CLobbyDialog 0x441850 (a throwing member
+    message string alive in its try blocks), ~CLobbyDialog 0x441850 (a throwing member
     destructor doesn't run the rest), TakeStatusMessage 0x452510 (73 EH
     states), UpdatePrivateChatSlots 0x44a590, ProcessStatusMessages
     0x4482d0, OnJoinGame 0x4435f0, OnSendChat 0x443de0, OnPrivateChatButton
     0x444f50, OnPrivateChatSend 0x445700, ShowServerInfo 0x448d20 (its own
     ThrowOutOfMemory is mirrored), FillGameList 0x44aeb0, Refresh 0x449b40,
-    OnChatCommandButton 0x446270, CLobbyManager::EnterState 0x451160 /
+    CLobbyManager::EnterState 0x451160 /
     StartGame 0x455340 / SetOption 0x4564a0 / Update 0x4532f0, the CWin32
     bag's waits 0x60da30 / 0x60dcd0 (their catch (...) that frees the
     handle array is a `__finally`: freed when the outer handler unwinds,
@@ -117,6 +107,30 @@ needs a decision.
     The rest of `grep -rn "return EXCEPTION_CONTINUE_SEARCH" src/s3re`
     are catch clauses (next item) or log-and-pass filters; check new code
     for the pattern.
+  Done (c5, 2026-12-08; written, tests not run yet): CLogicThread::OnStart
+  0x53c9e0 (EH map 0x67e0d8, all 11 states), CConsoleThread::OnStart
+  0x40b3f0 (map 0x66b428, all 25 states incl. the temporaries of each
+  assign) and EnterMenus 0x405450 (map 0x62f3c1, 3 states); their tests
+  now throw from stubs in some cases (CLogicThread_OnStart_*,
+  ConsoleOnStart_*, ConsoleThreadState_*): to re-run. Also (c5) the
+  CSocketAddress text constructor 0x5eca70 (map 0x689960, 11 states; no
+  in-process unwind test: only out of memory throws there) and
+  CSocketAddress::GetText 0x5ecee0 (map 0x6899d8, 11 states; new tests
+  LobbyAddressText_Unwind*, _ltoa throwing), GetLobbyServerNames 0x5dccb0
+  (map 0x6872a0, 4 states; no in-process unwind test),
+  CLobbyManager::GetSelectedStrings 0x457790 (map 0x6738d0) and
+  MergeGroupLists 0x4570f0 (map 0x673858; 4 states each, no in-process
+  unwind test), AcknowledgeMessageIds 0x609420 (map 0x68d8f0, 3 states, no
+  in-process unwind test), CNetThread::ReportSilentPlayers 0x46de70 (map
+  0x676040) and CorrectExecuteTo 0x46d820 (map 0x675fd8; 3 states each, no
+  in-process unwind test), CNetSession::GetUsableConnections 0x46fca0 (map
+  0x6761d0, 3 states; its test now throws from DPGetCaps),
+  CNetSession::ReceiveSetupMessage 0x470e10 (map 0x676478, 5 states; its
+  test now throws from RemoteSetup), GameSettings::ResolveTeamRequests
+  0x4360e0 (map 0x66f448, 11 states; no in-process unwind test) and
+  GameSettings::RemoteSetup 0x4322e0 (map 0x66efb0, 22 states; its test now
+  throws from CMapFile::Open), CLobbyDialog::OnChatCommandButton 0x446270
+  (map 0x671410, 5 states; no in-process unwind test).
   Done (b2-part4, 2026-12-06): the UI control constructors (CControl,
   CButton, CImageButton, CTextButton both, CAnimatedButton, CScreenGroup,
   CGroupControl, CScreen, CStaticText's text-id constructor;

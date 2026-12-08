@@ -12,7 +12,11 @@
 //     client's group writes a member vector (0..5 members with names) into
 //     OnStart's frame, the wait-set insert records the link's contents;
 //   - ShowMessage records the text, Sleep and the graphics lock are fakes,
-//     DebugLog is captured.
+//     DebugLog is captured;
+//   - in some cases a computer player's constructor or Option2A (inside
+//     the lobby group's EH state) throws a game exception (c5): the
+//     unwinding (the setup's destructor, the block's free, the group's
+//     destructor stub) then shows in the log and the heap.
 // The DirkPlayer members, the wide string constructor, the name and
 // member getters and SavedValues run. Compared: the thread object (without
 // its heap pointers), the world fields OnStart writes, the globals, the
@@ -23,6 +27,7 @@
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -30,6 +35,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+
+#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -71,6 +78,8 @@ struct Case {
     bool randomChunk;
     std::uint32_t cdPattern;  // bit k: the k-th CD check finds the CD
     std::uint32_t computerFails;  // bit k: the k-th computer player's constructor fails
+    std::uint32_t computerThrows;  // bit k: the k-th computer player's constructor throws (c5)
+    std::uint8_t option2aThrows;   // Option2A throws (inside the lobby group's state; c5)
     std::uint32_t memberCount;
     bool lobby, lobbyOnline;
     bool disableUpdates;
@@ -147,6 +156,8 @@ Case RandomCase(test::Rng& rng) {
     c.randomChunk = rng.Chance(1, 3);
     c.cdPattern = rng.Chance(1, 5) ? 0 : rng.Next32() | (rng.Chance(1, 2) ? 1u : 0u);
     c.computerFails = 0;  // (a failing constructor throws out of memory: not tested here)
+    c.computerThrows = rng.Chance(1, 4) ? 1u << rng.Below(8) : 0;
+    c.option2aThrows = static_cast<std::uint8_t>(rng.Chance(1, 6));
     c.memberCount = rng.Below(kMembers + 1);
     c.lobby = rng.Chance(2, 3);
     c.lobbyOnline = rng.Chance(2, 3);
@@ -188,6 +199,23 @@ struct Log {
     std::uint8_t* base = nullptr;
 };
 Log* g_log = nullptr;
+
+// A stub's throw: a game C++ exception (an int).
+void ThrowTestException() {
+    static std::uint32_t value = 0x7e57;
+    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
+    reinterpret_cast<ThrowFn>(0x0061f027)(&value, throw_info::kInt);
+}
+
+// OnStart with a game C++ exception caught: true when one came out.
+bool CallOnStartGuarded(OnStartFn onStart, CLogicThread* thread) {
+    __try {
+        onStart(thread, nullptr);
+        return false;
+    } __except (GetExceptionCode() == 0xE06D7363u ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
+        return true;
+    }
+}
 
 void __fastcall FakeShowMessage(CLogicThread*, void*, WString text, std::uint32_t kind) {
     auto& e = g_log->events;
@@ -386,8 +414,12 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         stubs.Install<0, 0x0051a420>();
         stubs.Install<4, 0x00550900>([](CGameData* w, std::uint32_t self, const std::uint32_t*) {
             void* block = reinterpret_cast<std::uint8_t*>(w) + self;  // raw-ok: the block operator new gave
+            const std::uint32_t k = g_log->computers++ & 31;
+            if (((g_log->c->computerThrows >> k) & 1) != 0) {
+                ThrowTestException();  // (the block freed by OnStart's unwinding)
+            }
             g_log->blocks.push_back(block);
-            const bool fails = ((g_log->c->computerFails >> (g_log->computers++ & 31)) & 1) != 0;
+            const bool fails = ((g_log->c->computerFails >> k) & 1) != 0;
             return fails ? 0u : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
         });
         stubs.Install<1, 0x00551210>();
@@ -414,7 +446,12 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         stubs.Install<1, 0x004351e0>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&g_setups[args[0] % kSetups]));
         });
-        stubs.Install<0, 0x00435aa0>(value(c.option2a));
+        stubs.Install<0, 0x00435aa0>([&c](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
+            if (c.option2aThrows != 0) {
+                ThrowTestException();
+            }
+            return c.option2a;
+        });
         stubs.Install<0, 0x00437050>(value(c.randomSeed));
         stubs.Install<0, 0x004373c0>(value(c.savegame));
         stubs.Install<0, 0x004373d0>();
@@ -439,7 +476,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importSleep), &sleep, sizeof(sleep));
         DebugLogRecorder logs;
 
-        onStart(thread, nullptr);
+        const bool thrown = CallOnStartGuarded(onStart, thread);
 
         test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importSleep));
         Outcome out;
@@ -497,6 +534,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         }
         out.globals = Globals::Read().Bytes();
         out.events = std::move(log.events);
+        out.events.push_back(thrown ? 0x7e57u : 0u);
         for (void* block : log.blocks) {
             msvc6::GameOperatorDelete(block);
         }
