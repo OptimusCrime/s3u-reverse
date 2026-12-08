@@ -351,6 +351,23 @@ needs a decision.
   sources may be read as a reference for the `WC*` classes, but not
   copied (its licence is not GPLv3-compatible); our layout-compatible
   versions stay in `src/s3re/watcom/`.
+- **Extract S3.EXE's data into a separate file instead of reading S3.EXE
+  (user request, 2026-12-08).** The standalone build (and macOS) must not
+  need `S3.EXE` at runtime. The data our code reads at fixed addresses
+  (the `GameGlobal` declarations in `game/globals.h`, `tables.h`,
+  `texts.h`, `vtables.h`, recorded in `re/globals.csv`; ~1.6 MB of
+  `.data`/`.rdata` in total, but only what we use is needed) is part of
+  Blue Byte's copyrighted program like its code and assets, so it is not
+  committed or compiled into our executable (ground rule, the repo may go
+  public). Instead: a one-time import step, run on the user's own install
+  (a tool or the game's first start), that checks the SHA-256 of `S3.EXE`,
+  copies the needed ranges into a versioned data file (e.g.
+  `s3data.bin`, gitignored, next to the game data), and our code loads
+  that file. Start with a script that turns `re/globals.csv` into the list
+  of ranges, then switch `GameGlobal` from a fixed address to an offset
+  into the loaded block. Facts we already name in code (enum values,
+  constants, single numbers we understood) stay in the source as they are.
+  Fits the standalone-build plan (LOGBOOK, "Where to pick up").
 
 ## Postponed by decision
 - **The "net" group after wip/net-r14** (`python tools/round_groups.py
