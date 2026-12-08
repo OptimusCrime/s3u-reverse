@@ -58,6 +58,12 @@ struct PngColor16 {
 };
 static_assert(sizeof(PngColor16) == 10);
 
+// png_color, 3 bytes (a palette entry).
+struct PngColor {
+    std::uint8_t red, green, blue;
+};
+static_assert(sizeof(PngColor) == 3);
+
 // png_color_8, 5 bytes.
 struct PngColor8 {
     std::uint8_t red, green, blue, gray, alpha;
@@ -117,7 +123,9 @@ struct PngStruct {
     std::uint8_t sig_bytes;             // 0x124
     std::uint8_t pad125;                // 0x125
     std::uint16_t filler;               // 0x126 png_set_filler 0x5a5e20
-    std::uint8_t unk128[0x130 - 0x128]; // 0x128 background gamma type and value
+    std::uint8_t background_gamma_type; // 0x128 png_init_read_transformations 0x5a6220
+    std::uint8_t pad129[3];             // 0x129
+    float background_gamma;             // 0x12c
     PngColor16 background;              // 0x130 png_handle_bKGD 0x5ad3b0
     PngColor16 background_1;            // 0x13a
     void* output_flush_fn;              // 0x144 png_set_read_fn 0x5a9af0
@@ -157,6 +165,7 @@ static_assert(offsetof(PngStruct, crc) == 0x108);
 static_assert(offsetof(PngStruct, num_trans) == 0x112);
 static_assert(offsetof(PngStruct, chunk_name) == 0x114);
 static_assert(offsetof(PngStruct, filler) == 0x126);
+static_assert(offsetof(PngStruct, background_gamma) == 0x12c);
 static_assert(offsetof(PngStruct, background) == 0x130);
 static_assert(offsetof(PngStruct, output_flush_fn) == 0x144);
 static_assert(offsetof(PngStruct, gamma) == 0x154);
