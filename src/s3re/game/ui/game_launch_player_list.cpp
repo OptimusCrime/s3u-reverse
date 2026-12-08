@@ -134,11 +134,11 @@ enum Column : std::uint32_t { kName = 0, kRaceColumn = 2, kColourColumn = 3, kPi
 enum Kind : std::uint32_t { kFree = 0, kHuman = 1, kComputer = 2, kClosed = 4 };
 
 constexpr std::uint32_t kTextPlayer = 0x900c1;  // raw-ok: text ids
-constexpr std::uint32_t kTextComputer = 0x90053;
-constexpr std::uint32_t kTextFree = 0x90054;
-constexpr std::uint32_t kTextClosed = 0x90055;
+constexpr std::uint32_t kTextComputer = 0x90053;  // raw-ok: a text id
+constexpr std::uint32_t kTextFree = 0x90054;  // raw-ok: a text id
+constexpr std::uint32_t kTextClosed = 0x90055;  // raw-ok: a text id
 constexpr std::uint32_t kRaceTexts[] = {0x9002d, 0x9002e, 0x9002f, 0x90155};
-constexpr std::uint32_t kTextRaceOther = 0x90030;
+constexpr std::uint32_t kTextRaceOther = 0x90030;  // raw-ok: a text id
 
 constexpr std::uint32_t kColourImages = 0x2000d;
 constexpr std::uint32_t kPingFrame = 0x2000e;
