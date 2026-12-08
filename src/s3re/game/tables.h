@@ -587,4 +587,7 @@ struct KnownMapEntry {
 static_assert(sizeof(KnownMapEntry) == 12, "12-byte entries");
 inline constexpr std::size_t kKnownMapCount = (0x69af50 - 0x69aba8) / 12;
 inline constexpr GameGlobal<const KnownMapEntry[kKnownMapCount]> g_knownMaps{0x69aba8};
+// The text ids of the random map symmetries (0x90090..0x90093), indexed by
+// GameSettings::RandomMapSymmetry (CGameLaunchDialog::OnIdle 0x48e180).
+inline constexpr GameGlobal<const std::uint32_t[4]> g_randomMapSymmetryTexts{0x657a58};
 }  // namespace s3re::game

@@ -2001,4 +2001,9 @@ inline constexpr GameText kFilebufText{0x69f94c};          // "filebuf" (CEventF
 inline constexpr GameText kEventFileSizesLog{0x69f944};    // "%u, %u" (CEventFile::Open's debug log)
 inline constexpr GameText kNetTimeServer{0x69ca14};       // "NET: Ich bin der TimeServer" (CNetThread::OnStart)
 inline constexpr GameText kNetPlayerCount{0x69c9fc};      // "NET: Spielerzahl: %i" (CNetThread::OnStart)
+// c1: Menus::priv::CGameLaunchDialog::OnIdle 0x48e180 (debug log, map label, assert, objective label).
+inline constexpr GameText kDlgErrorLog{0x69f4d4};          // "DLG: Error %i %i"
+inline constexpr GameText kRandomMapLabelFormat{0x69f4c8};  // "%s %s_%i_%s"
+inline constexpr GameText kInvalidResourceType{0x69f4b0};   // "Invalid resourcetype"
+inline constexpr GameText kMinutesClose{0x69f4a8};          // " min)"
 }  // namespace s3re::game::texts
