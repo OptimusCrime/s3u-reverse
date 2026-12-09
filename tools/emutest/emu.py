@@ -1308,6 +1308,51 @@ def _api_file_time_to_dos(machine, uc, args):
     return 1, ("FileTimeToDosDateTime", value)
 
 
+def _api_get_version_ex(machine, uc, args):
+    """GetVersionExA(OSVERSIONINFOA*) (s5, the CD check): the platform id
+    0..3 (2: NT) after the size; records the size field."""
+    h = _api_hash(machine, 0x5E000156)
+    size = struct.unpack("<I", machine.guest_read(args[0], 4))[0]
+    machine.guest_write(args[0] + 4, struct.pack("<IIII", 4 + (h >> 8) % 3, (h >> 12) % 100, (h >> 16) & 0xFFFF, h & 3))
+    return 1, ("GetVersionExA", size)
+
+
+def _api_get_temp_path(machine, uc, args):
+    """GetTempPathA(size, buffer) (s5): the buffer's old contents recorded,
+    then a path written (or 0 returned, about one call in four)."""
+    h = _api_hash(machine, 0x5E000157)
+    old = bytes(machine.guest_read(args[1], min(args[0], 0x104)))
+    if _api_fails(h):
+        return 0, ("GetTempPathA", args[0], old)
+    text = b"C:/TEMP%u/" % ((h >> 8) % 1000)
+    machine.guest_write(args[1], text + bytes(1))
+    return len(text), ("GetTempPathA", args[0], old)
+
+
+def _api_get_temp_file_name(machine, uc, args):
+    """GetTempFileNameA(folder, prefix, unique, name) (s5): the texts and the
+    name buffer's old contents recorded; a name written (or 0, about one
+    call in four)."""
+    h = _api_hash(machine, 0x5E000158)
+    record = ("GetTempFileNameA", _api_text(machine, args[0], 0x104), _api_text(machine, args[1]), args[2],
+              bytes(machine.guest_read(args[3], 0x104)))
+    if _api_fails(h):
+        return 0, record
+    machine.guest_write(args[3], b"C:/TEMP/swp%X.tmp" % ((h >> 8) & 0xFFFF) + bytes(1))
+    return 1 + (h >> 8) % 0xFFFF, record
+
+
+def _api_get_system_time(machine, uc, args):
+    """GetSystemTime(SYSTEMTIME*) (s5, WinMain's year check): a year around
+    the refusal from 2038 on, or any; the other fields from the hash."""
+    h = _api_hash(machine, 0x5E000155)
+    years = (1998, 2026, 2037, 2038, 2039, 2100, 65535)
+    year = years[(h >> 4) % len(years)] if h & 1 else (h >> 8) & 0xFFFF
+    rest = [(h >> (16 + 2 * i)) & 0xFFFF for i in range(7)]
+    machine.guest_write(args[0], struct.pack("<8H", year, *rest))
+    return 0, ("GetSystemTime",)
+
+
 def _api_get_system_time_as_file_time(machine, uc, args):
     h = _api_hash(machine, 0x5E000154)
     machine.guest_write(args[0], struct.pack("<Q", _mix(h)))
@@ -1348,6 +1393,11 @@ API_HANDLERS.update({
     "FileTimeToLocalFileTime": (2, _api_file_time_to_local),
     "FileTimeToDosDateTime": (3, _api_file_time_to_dos),
     "GetSystemTimeAsFileTime": (1, _api_get_system_time_as_file_time),
+    "GetSystemTime": (1, _api_get_system_time),
+    "GetVersionExA": (1, _api_get_version_ex),
+    "GetTempPathA": (2, _api_get_temp_path),
+    "GetTempFileNameA": (4, _api_get_temp_file_name),
+    "FreeLibrary": (1, _api_success("FreeLibrary", 0x5E000159)),
     "GetUserNameA": (2, _api_get_user_name),
     "GlobalMemoryStatus": (1, _api_global_memory_status),
 })
@@ -1434,8 +1484,17 @@ def _api_msg_wait_for_multiple_objects(machine, uc, args):
     return value, ("MsgWaitForMultipleObjects", count, handles, args[2], args[3], args[4])
 
 
+def _api_wait_for_multiple_objects(machine, uc, args):
+    """WaitForMultipleObjects(count, handles, all, timeout) (s5,
+    CWin32WaitableBag::WaitFor): the answers of MsgWaitForMultipleObjects
+    (count there is an index past the handles)."""
+    value, record = _api_msg_wait_for_multiple_objects(machine, uc, list(args) + [0])
+    return value, ("WaitForMultipleObjects",) + record[1:5]
+
+
 API_HANDLERS.update({
     "MsgWaitForMultipleObjects": (5, _api_msg_wait_for_multiple_objects),
+    "WaitForMultipleObjects": (4, _api_wait_for_multiple_objects),
     "RegisterClassA": (1, _api_register_class),
     "LoadIconA": (2, _api_success("LoadIconA", 0x5E120005)),
     # LoadCursorA: the console-r11 probe above (salt 0x5E110001) serves both.

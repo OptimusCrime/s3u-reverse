@@ -23,11 +23,11 @@ only, as before). Left:
 - CLobbyDialog::OnIdle: the channel list's local CGroup (+0x2bc) is never
   assigned, so its selection always searches for a default group (a
   finding, not a difference).
-- Passthroughs kept for tooling: WinMain 0x45a120, DebugLog 0x428720,
-  CWin32WaitableBag::WaitFor 0x463100 (--fast), CNetThread::OnNetAnnounce
-  0x46cbd0 (--log-commands); ProtectCD_RunEmbeddedCheck 0x5b2f70
-  (obfuscated copy protection); Win32::CThread::Execute 0x60e2d0 left
-  original on purpose (known-differences.md).
+- Win32::CThread::Execute 0x60e2d0 left original on purpose
+  (known-differences.md). (The former tooling passthroughs WinMain,
+  DebugLog, CWin32WaitableBag::WaitFor and CNetThread::OnNetAnnounce are
+  verified S3RE_HOOK_ALWAYS replacements since s5; ProtectCD_RunEmbeddedCheck
+  is replaced, protect_cd.cpp.)
 
 ## The functor targets added in wip/b1-part3
 

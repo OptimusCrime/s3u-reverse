@@ -10471,3 +10471,10 @@ SPECS += [
          globals=null_string_count, callees=T5SM_CALLEES, new_fails=0.1, new_fails_size=0x134,
          exempt_blocks=(0x00479adb,)),  # the dead `je` on the constant "" (never null)
 ]
+
+
+# s5: cmy::impuls::Now, the import thunk jmp [GetTickCount] (ui/credits_clock.cpp):
+# the API probe's EAX.
+SPECS += [
+    Spec("CmyImpuls_Now", 0x0059f2b0, "stdcall", [], max_cases=3),
+]

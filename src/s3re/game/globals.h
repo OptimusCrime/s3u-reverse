@@ -1115,6 +1115,9 @@ using MsgWaitForMultipleObjectsImport = std::uint32_t(__stdcall*)(std::uint32_t 
                                                                   std::int32_t waitAll, std::uint32_t timeout,
                                                                   std::uint32_t wakeMask);
 inline constexpr GameGlobal<MsgWaitForMultipleObjectsImport> g_importMsgWaitForMultipleObjects{0x6552dc};  // USER32
+using WaitForMultipleObjectsImport = std::uint32_t(__stdcall*)(std::uint32_t count, const void* handles,
+                                                               std::int32_t waitAll, std::uint32_t timeout);
+inline constexpr GameGlobal<WaitForMultipleObjectsImport> g_importWaitForMultipleObjects{0x6550c4};  // KERNEL32 (s5)
 inline constexpr GameGlobal<GetWindowLongAImport> g_importGetWindowLongA{0x655318};      // USER32.dll
 inline constexpr GameGlobal<SetWindowLongAImport> g_importSetWindowLongA{0x655338};      // USER32.dll
 // Where a Win32::CWindow keeps its object pointer in the window's extra
@@ -1196,6 +1199,28 @@ inline constexpr GameGlobal<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};
 inline constexpr GameGlobal<std::int32_t> g_iosBasefield{0x65da24};
 using MessageBoxAImport = int(__stdcall*)(void* window, const char* text, const char* caption, std::uint32_t type);
 inline constexpr GameGlobal<MessageBoxAImport> g_importMessageBoxA{0x655320};  // USER32.dll (the error boxes)
+using GetSystemTimeImport = void(__stdcall*)(void* systemTime);  // SYSTEMTIME*
+inline constexpr GameGlobal<GetSystemTimeImport> g_importGetSystemTime{0x6550d8};  // KERNEL32 (WinMain's year check, s5)
+// s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp).
+using GetVersionExAImport = int(__stdcall*)(void* info);  // OSVERSIONINFOA*
+using GetTempPathAImport = std::uint32_t(__stdcall*)(std::uint32_t size, char* buffer);
+using GetTempFileNameAImport = std::uint32_t(__stdcall*)(const char* folder, const char* prefix, std::uint32_t unique,
+                                                         char* name);
+using FreeLibraryImport = int(__stdcall*)(void* module);
+inline constexpr GameGlobal<GetVersionExAImport> g_importGetVersionExA{0x6551b0};        // KERNEL32
+inline constexpr GameGlobal<GetTempPathAImport> g_importGetTempPathA{0x6551a8};          // KERNEL32
+inline constexpr GameGlobal<GetTempFileNameAImport> g_importGetTempFileNameA{0x6551a4};  // KERNEL32
+inline constexpr GameGlobal<FreeLibraryImport> g_importFreeLibrary{0x655198};            // KERNEL32
+// Set by ProtectCD_RunEmbeddedCheck: 1 on Windows NT (platform id 2).
+inline constexpr GameGlobal<std::uint8_t> g_isWindowsNT{0x7e8bc0};
+// The copy protection's cookie: -1 until the first check, then (day of the
+// week + 1) * 253; returned when the check passes.
+inline constexpr GameGlobal<std::int32_t> g_protectCdCookie{0x735b1c};
+// The embedded ProtectCD.dll image (0x68000 bytes), its size, and the RVA
+// of the export the check calls (_Z8799@8, 0x49c0).
+inline constexpr GameGlobal<std::uint8_t> g_protectCdImage{0x735b58};
+inline constexpr GameGlobal<std::uint32_t> g_protectCdImageSize{0x79db58};
+inline constexpr GameGlobal<std::uint32_t> g_protectCdExportOffset{0x79db68};
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
 inline constexpr GameGlobal<std::uint8_t> g_cerr{0x7e92d0};

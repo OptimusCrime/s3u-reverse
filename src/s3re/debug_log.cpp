@@ -2,7 +2,9 @@
 // bare `ret` in the release build. 688 call sites pass German or English
 // messages about unexpected states (e.g. "GFX: ShadowAnimation not found
 // %u:%u" from the sprite lookup 0x5fabb0, whose bounds check does nothing
-// else). This passthrough writes them to s3re.log, at most kPerSite times
+// else). Our replacement (s5; a passthrough before) does what the original
+// does, return with every register, the flags and the thread's last error
+// as they were, and as tooling writes the messages to s3re.log, at most kPerSite times
 // per call site, with the first few return addresses on the stack (the
 // callers of the function that logs).
 //
@@ -17,8 +19,10 @@
 // which original call site reached the replacement.
 
 #include "game/debug_log.h"
+#include "game/texts.h"
 #include "hooks.h"
 #include "log.h"
+#include "test/difftest.h"
 
 #include <windows.h>
 #include <intrin.h>
@@ -168,8 +172,18 @@ bool IsFoldedDestructorCall(std::uintptr_t site) {
     return false;
 }
 
+void LogMessageGuarded(const std::uint32_t* stack);
+
 // `stack` is ESP at entry: [0] return address, [1] format, [2...] arguments.
+// The original changes nothing, so the thread's last error (which the file
+// writes of the log could change) is kept as well.
 void __stdcall LogMessage(const std::uint32_t* stack) {
+    const DWORD lastError = GetLastError();
+    LogMessageGuarded(stack);
+    SetLastError(lastError);
+}
+
+void LogMessageGuarded(const std::uint32_t* stack) {
     const std::uintptr_t site = stack[0];
     const std::uintptr_t formatAddress = stack[1];
     if (IsFoldedDestructorCall(site)) {
@@ -218,13 +232,19 @@ void __stdcall LogMessage(const std::uint32_t* stack) {
 
 }  // namespace
 
-// The original is a bare `ret` that leaves every register as it was; the
-// hook does the same (saves and restores all registers and flags), so no
-// caller can notice it, whatever it assumes.
+// Purpose: The game's debug log: does nothing in the release build (a bare
+// `ret`); ours keeps everything as it was and writes the message to
+// s3re.log.
+// The original is a bare `ret` that leaves every register as it was; ours
+// does the same (saves and restores all registers and flags, and the last
+// error), so no caller can notice it, whatever it assumes. It stays
+// installed in original mode (S3RE_HOOK_ALWAYS) for the log; since the
+// original's whole effect is returning, ours needs no call of it there.
 __declspec(naked) void __cdecl Hooked_DebugLog(const char* /*format*/, ...) {
     __asm {
         pushfd
         pushad
+        cld
         lea eax, [esp + 36]  // ESP at entry (8 registers + flags)
         push eax
         call LogMessage
@@ -234,10 +254,147 @@ __declspec(naked) void __cdecl Hooked_DebugLog(const char* /*format*/, ...) {
     }
 }
 
-S3RE_PASSTHROUGH(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_DebugLog);
+S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_DebugLog);
 
 void SetDebugLogCapture(std::vector<DebugLogCall>* calls) {
     g_capture = calls;
+}
+
+// --- Tests (s5) ---
+//
+// DebugLog against the original `ret`: both are called from a naked harness
+// with random values in every general register and in the arithmetic flags
+// (DF stays clear, as at every call of the game), the thread's last error
+// set to a random value, and a format that is S3.EXE text (logged) or not;
+// compared: all registers, ESP after the call, the flags and the last error.
+
+namespace {
+
+struct Registers {
+    std::uint32_t eax, ebx, ecx, edx, esi, edi, ebp, esp, flags;
+};
+
+Registers g_testIn;
+Registers g_testOut;
+std::uint32_t g_testSavedEsp;
+std::uint32_t g_testFormat;
+std::uint32_t g_testArgument;
+const void* g_testTarget;
+
+// Calls g_testTarget(g_testFormat, g_testArgument) cdecl with g_testIn's
+// registers; g_testOut gets them afterwards (ESP after the caller's pop).
+__declspec(naked) void RunWithRegisters() {
+    __asm {
+        pushad
+        pushfd
+        mov g_testSavedEsp, esp
+        push g_testIn.flags
+        popfd
+        mov eax, g_testIn.eax
+        mov ebx, g_testIn.ebx
+        mov ecx, g_testIn.ecx
+        mov edx, g_testIn.edx
+        mov esi, g_testIn.esi
+        mov edi, g_testIn.edi
+        mov ebp, g_testIn.ebp
+        push g_testArgument
+        push g_testFormat
+        call dword ptr [g_testTarget]
+        lea esp, [esp + 8]  // (lea: the flags stay as the call left them)
+        mov g_testOut.eax, eax
+        mov g_testOut.ebx, ebx
+        mov g_testOut.ecx, ecx
+        mov g_testOut.edx, edx
+        mov g_testOut.esi, esi
+        mov g_testOut.edi, edi
+        mov g_testOut.ebp, ebp
+        mov g_testOut.esp, esp
+        pushfd
+        pop g_testOut.flags
+        mov esp, g_testSavedEsp
+        popfd
+        popad
+        ret
+    }
+}
+
+struct DebugLogResult {
+    Registers registers;
+    std::uint32_t lastError;
+};
+
+DebugLogResult RunDebugLog(const void* target, const Registers& in, std::uint32_t lastError) {
+    g_testIn = in;
+    g_testTarget = target;
+    SetLastError(lastError);
+    RunWithRegisters();
+    DebugLogResult result{g_testOut, GetLastError()};
+    result.registers.esp -= g_testSavedEsp;  // relative to the harness frame
+    return result;
+}
+
+// Wrong: clobbers ECX (as a thiscall-shaped stub would).
+__declspec(naked) void __cdecl WrongDebugLog(const char* /*format*/, ...) {
+    __asm {
+        xor ecx, ecx
+        ret
+    }
+}
+
+constexpr std::uint32_t kArithmeticFlags = 0x8d5;  // CF PF AF ZF SF OF
+constexpr std::uint32_t kReservedFlag = 0x2;       // bit 1, always set
+
+// Formats: S3.EXE texts ("error check", "CWin32Waitable::WaitForXYZ", "")
+// and values outside S3.EXE's data (not formatted).
+const std::uint32_t kTestFormats[] = {texts::kErrorCheck.address(), texts::kWaitForXYZ.address(), 0, 0x12345678,
+                                      texts::kEmpty.address()};
+
+int CompareDebugLog(test::Context& ctx, const void* ours, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        Registers in{};
+        in.eax = ctx.rng().Next32();
+        in.ebx = ctx.rng().Next32();
+        in.ecx = ctx.rng().Next32();
+        in.edx = ctx.rng().Next32();
+        in.esi = ctx.rng().Next32();
+        in.edi = ctx.rng().Next32();
+        in.ebp = ctx.rng().Next32();
+        in.flags = (ctx.rng().Next32() & kArithmeticFlags) | kReservedFlag;
+        g_testFormat = kTestFormats[ctx.rng().Below(sizeof(kTestFormats) / sizeof(kTestFormats[0]))];
+        g_testArgument = ctx.rng().Next32();
+        const std::uint32_t lastError = ctx.rng().Next32() & 0x7fff;
+        const DebugLogResult expected =
+            RunDebugLog(reinterpret_cast<const void*>(Original_DebugLog), in, lastError);
+        const DebugLogResult actual = RunDebugLog(ours, in, lastError);
+        const Registers& e = expected.registers;
+        const Registers& a = actual.registers;
+        const bool same = e.eax == a.eax && e.ebx == a.ebx && e.ecx == a.ecx && e.edx == a.edx &&
+                          e.esi == a.esi && e.edi == a.edi && e.ebp == a.ebp && e.esp == a.esp &&
+                          e.flags == a.flags && expected.lastError == actual.lastError;
+        if (!S3RE_EXPECT(same)) {
+            ctx.Fail(__FILE__, __LINE__,
+                     "  case %d: eax %08x/%08x ecx %08x/%08x edx %08x/%08x esp %08x/%08x flags %08x/%08x "
+                     "error %u/%u",
+                     i, e.eax, a.eax, e.ecx, a.ecx, e.edx, a.edx, e.esp, a.esp, e.flags, a.flags,
+                     expected.lastError, actual.lastError);
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+}  // namespace
+
+// The hooked address runs ours.
+S3RE_TEST(DebugLog_MatchOriginal) {
+    CompareDebugLog(ctx, reinterpret_cast<const void*>(0x00428720), 400);
+    CompareDebugLog(ctx, reinterpret_cast<const void*>(&Hooked_DebugLog), 400);
+}
+
+S3RE_TEST(DebugLog_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareDebugLog(probe, reinterpret_cast<const void*>(&WrongDebugLog), 50) > 0);
 }
 
 }  // namespace s3re::game

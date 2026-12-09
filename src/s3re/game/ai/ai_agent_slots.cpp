@@ -25,6 +25,10 @@
 //              destructor, operator delete if bit 0; EAX = this.
 //   0x0056faa0 BLACK_BOARD_AGENT::scalar_deleting_destructor(flags): the
 //              same with the base destructor inlined.
+//   0x0057cdc0 BLACK_BOARD_AGENT::DefaultNoteSlot(arg), ret 4 (the base's
+//              slots 2, 3, 4 and 10): `xor ax, ax; ret 4`, AX = 0 with the
+//              upper half of EAX and the flags as XOR leaves them; written
+//              naked (s5).
 
 #include "game/ai/ai_layout.h"
 #include "game/globals.h"
@@ -96,6 +100,18 @@ S3RE_HOOK(0x0056fad0, BLACK_BOARD_AGENT_SubclassDeletingDestructor, ArgFn,
           Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor, BLACK_BOARD_AGENT_SubclassDeletingDestructor);
 S3RE_HOOK(0x0056faa0, BLACK_BOARD_AGENT_DeletingDestructor, ArgFn, Original_BLACK_BOARD_AGENT_DeletingDestructor,
           BLACK_BOARD_AGENT_DeletingDestructor);
+
+// Purpose: The base agent's answer for note slots it doesn't handle: none
+// (AX = 0).
+__declspec(naked) void BLACK_BOARD_AGENT_DefaultNoteSlot() {
+    __asm {
+        xor ax, ax
+        ret 4
+    }
+}
+using NakedFn = void (*)();
+S3RE_HOOK_NAKED(0x0057cdc0, BLACK_BOARD_AGENT_DefaultNoteSlot, NakedFn, Original_BLACK_BOARD_AGENT_DefaultNoteSlot,
+                BLACK_BOARD_AGENT_DefaultNoteSlot);
 
 // Purpose: Tells the computer player which notes the build agent handles
 // (T_DO_BUILD_HOUSE_NOTE).
@@ -302,7 +318,78 @@ std::uint32_t __fastcall WrongBaseDelete(void* self, void* /*edx*/, std::uint32_
     return reinterpret_cast<std::uint32_t>(self);
 }
 
+// DefaultNoteSlot: called with a random EAX, ECX, argument and flags; EAX,
+// ECX, EDX, the flags (arithmetic ones) and the stack pointer's change
+// compared.
+struct SlotRegisters {
+    std::uint32_t eax, ecx, edx, flags, espDelta;
+};
+
+std::uintptr_t g_slotTarget = 0;
+
+void CallNaked(SlotRegisters& r, std::uint32_t arg) {
+    std::uint32_t eaxIn = r.eax, ecxIn = r.ecx, flagsIn = r.flags;
+    std::uint32_t eaxOut, ecxOut, edxOut, flagsOut, espBefore, espAfter;
+    const std::uintptr_t target = g_slotTarget;
+    __asm {
+        push ebx
+        mov ebx, target
+        mov edx, 0x5eed1234
+        push flagsIn
+        popfd
+        mov eax, eaxIn
+        mov ecx, ecxIn
+        push arg
+        mov espBefore, esp
+        call ebx
+        mov espAfter, esp
+        pushfd
+        pop flagsOut
+        mov eaxOut, eax
+        mov ecxOut, ecx
+        mov edxOut, edx
+        pop ebx
+    }
+    r = {eaxOut, ecxOut, edxOut, flagsOut & 0x8d5u, espAfter - espBefore};
+}
+
+int CompareDefaultSlot(test::Context& ctx, std::uintptr_t ours, int cases) {
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        SlotRegisters a{ctx.rng().Next32(), ctx.rng().Next32(), 0, (ctx.rng().Next32() & 0x8d5u) | 2u, 0};
+        SlotRegisters b = a;
+        const std::uint32_t arg = ctx.rng().Next32();
+        g_slotTarget = reinterpret_cast<std::uintptr_t>(Original_BLACK_BOARD_AGENT_DefaultNoteSlot);
+        CallNaked(a, arg);
+        g_slotTarget = ours;
+        CallNaked(b, arg);
+        if (!S3RE_EXPECT(std::memcmp(&a, &b, sizeof(a)) == 0)) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: eax %08x / %08x, flags %x / %x, esp %d / %d", i, a.eax, b.eax,
+                     a.flags, b.flags, static_cast<int>(a.espDelta), static_cast<int>(b.espDelta));
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: clears all of EAX.
+__declspec(naked) void WrongDefaultSlot() {
+    __asm {
+        xor eax, eax
+        ret 4
+    }
+}
+
 }  // namespace
+
+S3RE_TEST(AiDefaultNoteSlot_MatchOriginal) {
+    CompareDefaultSlot(ctx, reinterpret_cast<std::uintptr_t>(&BLACK_BOARD_AGENT_DefaultNoteSlot), 500);
+}
+
+S3RE_TEST(AiDefaultNoteSlot_ComparisonDetectsWrongImplementation) {
+    test::Context quiet(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareDefaultSlot(quiet, reinterpret_cast<std::uintptr_t>(&WrongDefaultSlot), 50) > 0);
+}
 
 S3RE_TEST(AiAgentSlots_MatchOriginal) {
     CompareSlots(ctx, OurSlots(), 3000);
