@@ -44,3 +44,16 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   2026-11-10; restored from `Settlers 3 Ultimate.zip` in the GOG install
   folder `C:\Program Files (x86)\GOG Galaxy\Games\Settlers 3 Ultimate`,
   whose contents equal the original copy: same S3.EXE hash, same saves).
+
+- **Two instances (LAN games, 2026-12-09):** a multiplayer check runs two
+  `S3.EXE` at once. One owner takes the lock once and holds it for both
+  (`tools/check_multiplayer.py`: `with game_lock.held(...)` around starting
+  and waiting for both); nobody else may start a game meanwhile, and the
+  lock's "no S3.EXE runs" check only matters before the first start. S3.EXE
+  has no single-instance check (CConsoleThread::OnStart creates the mutex
+  `MutexSiedler3` initially owned, and Win32::CMutex::Create 0x60ca30 only
+  VERIFYs the handle, no ERROR_ALREADY_EXISTS test), and a second instance
+  started and ran to the menus in runs on 2026-12-09; both switch the display (fullscreen
+  DirectDraw), the one in front is active, the other gets WM_ACTIVATEAPP 0.
+  The second instance runs from a copy of the build folder
+  (`<build>-guest`) so that each one writes its own `s3re.log`.

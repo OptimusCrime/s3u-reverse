@@ -186,6 +186,59 @@ build run the same script.
 5. **LAN game** over DirectPlay between two instances (after the user
    enabled DirectPlay): start, play N ticks with synthetic input, compare
    traces of host and guest and against the original pair.
+   *Progress (2026-12-09, wip/l5):*
+   - **Two instances on one machine work.** No single-instance check
+     (the mutex `MutexSiedler3` is created but never tested); two
+     launchers ran at once to the menus and both exited cleanly. Both
+     are fullscreen DirectDraw (exclusive mode, own display mode); the
+     game has no windowed mode (the config's `-blit` / Byte5B branches
+     only skip page flipping, re/directx_framework.md). The instance in
+     front is active; the other gets WM_ACTIVATEAPP 0 and its game
+     threads that "wait while inactive" (CGameThread +0x29) stop
+     stepping. That did not hurt in the menus; **for a running game it
+     is the expected blocker** (the inactive instance's logic thread may
+     pause, stalling lockstep for both; and a focus loss in a check
+     throws CAppNotActiveException, docs/tools/runtime_checks.md).
+     Options when we get there: (a) tooling that keeps the background
+     instance "active" (ignore WM_ACTIVATEAPP 0 and skip its drawing),
+     (b) a second machine or a VM for the guest, (c) a DirectDraw
+     windowing layer (dgVoodoo/DxWnd-like; not installed, and it would
+     add files to the game folder).
+   - **DirectPlay is enabled:** the LAN button passes
+     GameConfig::HasDirectPlay (no "DirectPlay missing" box); the
+     connection dialog's provider list has exactly one entry, DirectPlay
+     TCP/IP (DPSPGUID_TCPIP), filled by the menu net thread about 8 s
+     after the dialog opens. The game's own address edit (+0x154) holds
+     the host address, so no DirectPlay system dialog is needed.
+   - **Tooling:** `s3re_launcher --lan-host NAME` / `--lan-join NAME
+     [--lan-address IP]` (src/s3re/tooling/lan_start.cpp; original mode
+     too, tooling version 14): main menu -> LAN -> TCP/IP + name/address
+     -> New Game + setup dialog OK (host) / Search for games + Join
+     (guest); logs "lan: ..." per state/screen/step.
+     `tools/check_multiplayer.py` runs host + guest (guest from a copy of
+     the build folder, its own s3re.log) under one game lock and lists
+     the S3.EXE windows (error boxes) while they run.
+   - **Original (`--original`):** host reaches the game setup dialog
+     (menu state 9, CGameSetupDialog) after "New Game"; the net thread
+     logs "NET: CloseSession / Close begin / Close end exception" (DPClose
+     without a session, caught). The setup dialog's OK was not clicked
+     within 45 s (the tooling waits for an idle dialog: no modal, no
+     message box; to check: what is modal there). Same result in a second
+     original run with both instances (`check_multiplayer.py --original`).
+   - **Ours: a bug.** After "New Game" ours shows "DirectPlay Error
+     DPERR_NOSESSIONS occured at CDirectPlay::DPClose" and a Debug CRT
+     "Run-Time Check Failure #0 (ESP not saved)" from s3re.dll, and never
+     reaches the setup dialog: a reimplementation on that path calls
+     through a wrongly declared function pointer (backlog:
+     docs/todo/ui.md "LAN game").
+   - **Guest:** after "Search for games" with 127.0.0.1 no session was
+     listed (no host session existed yet: the host never got past the
+     setup dialog).
+   Next: fix the ESP bug; find why the original's setup dialog is not
+   idle (or click its OK regardless); drive the waiting room
+   (CGameLaunchDialog: guest Ready 0x48d930, host OK/start 0x48c590);
+   then solve the inactive-instance problem before traces can be
+   compared (`--trace-determinism` + `--exit-after-ticks` on both).
 6. **Lobby games:** create group/game, join, start through the lobby (the
    unknowns above get answered here, by trying and by reading the client
    code again); game results back to the server.

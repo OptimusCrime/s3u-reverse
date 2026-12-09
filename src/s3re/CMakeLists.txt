@@ -123,6 +123,7 @@ add_library(s3re SHARED
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds
     tooling/exit_timer.cpp
     tooling/fast.cpp
+    tooling/lan_start.cpp
     tooling/lobby_start.cpp
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp

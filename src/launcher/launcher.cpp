@@ -11,6 +11,7 @@
 //                      [--skip-hooks <name>[,<name>...]]
 //                      [--lobby-server <host:port>] [--lobby-logon <name>]
 //                      [--lobby-password <text>] [--lobby-chat <text>] [--exit-after-seconds <n>]
+//                      [--lan-host <name> | --lan-join <name> [--lan-address <ip>]]
 //                      [-- <arguments passed to S3.EXE>]
 //
 // --trace-determinism writes the tick, RNG state and world hashes after each
@@ -65,6 +66,12 @@
 // (src/s3re/tooling/lobby_start.cpp). --lobby-chat <text> then goes on in
 // the lobby: the zones page, the first zone, its first chat channel, and
 // sends <text> there once. All of them work with --original as well.
+//
+// --lan-host <name> / --lan-join <name> [--lan-address <ip>] (default
+// 127.0.0.1) click through the menus into a DirectPlay TCP/IP LAN game:
+// main menu -> LAN -> TCP/IP, then New Game and OK (host) or Search for
+// games and Join Game (join) (src/s3re/tooling/lan_start.cpp; two
+// instances: tools/check_multiplayer.py). Also with --original.
 //
 // Everything after `--` is passed to S3.EXE. The game's own options include
 // -map <file> (startup map), -demo (skip the menus), -record / -play (record
@@ -495,6 +502,9 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyLogon;
     std::wstring lobbyPassword;
     std::wstring lobbyChat;
+    std::wstring lanRole;
+    std::wstring lanName;
+    std::wstring lanAddress;
     std::wstring exitAfterSeconds;
     DWORD timeoutMs = INFINITE;
 
@@ -563,6 +573,17 @@ int wmain(int argc, wchar_t** argv) {
             if (lobbyChat.empty() || lobbyChat.size() > 100) {
                 return Fail(L"--lobby-chat: 1 to 100 characters, got '%s'", lobbyChat);
             }
+        } else if ((arg == L"--lan-host" || arg == L"--lan-join") && i + 1 < argc) {
+            lanRole = arg == L"--lan-host" ? L"host" : L"join";
+            lanName = argv[++i];
+            if (lanName.empty() || lanName.size() > 32) {  // the name edit takes 32 characters
+                return Fail(L"--lan-host / --lan-join: 1 to 32 characters, got '%s'", lanName);
+            }
+        } else if (arg == L"--lan-address" && i + 1 < argc) {
+            lanAddress = argv[++i];
+            if (lanAddress.empty() || lanAddress.size() > 100) {
+                return Fail(L"--lan-address: 1 to 100 characters, got '%s'", lanAddress);
+            }
         } else if (arg == L"--load-save" && i + 1 < argc) {
             loadSave = argv[++i];
         } else if (arg == L"--skip-hooks" && i + 1 < argc) {
@@ -598,7 +619,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> | --lan-join <name> [--lan-address <ip>]] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -784,6 +805,9 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_PASSWORD",
                             lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_CHAT", lobbyChat.empty() ? nullptr : lobbyChat.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_ROLE", lanRole.empty() ? nullptr : lanRole.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_NAME", lanName.empty() ? nullptr : lanName.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
 
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);
