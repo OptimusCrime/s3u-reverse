@@ -36,10 +36,11 @@ SPECS += [
 ]
 
 # -- final round s3: Lobby::CLMMessageHandler slots 1 and 2, mov al, 1; ret
-# 4 / ret 8 (lobby_handler_constant_slots.cpp; bools in AL). --
+# 4 / ret 8 (lobby_handler_constant_slots.cpp, naked copies since wip/l3;
+# all of EAX compared, and ECX, EDX and the flags). --
 SPECS += [
-    Spec("CLMMessageHandler_vf01", 0x005eec30, "thiscall", [anything], eax_mask=0xFF),
-    Spec("CLMMessageHandler_vf02", 0x005eec40, "thiscall", [anything, anything], eax_mask=0xFF),
+    Spec("CLMMessageHandler_vf01", 0x005eec30, "thiscall", [anything], out_registers=("ecx", "edx", "eflags")),
+    Spec("CLMMessageHandler_vf02", 0x005eec40, "thiscall", [anything, anything], out_registers=("ecx", "edx", "eflags")),
 ]
 
 # ddraw-r13: LobbyClient::priv::CLobbyServer (lobby_server.cpp): a record of

@@ -68,19 +68,20 @@ SPECS += [
 ]
 
 # -- final round s3: UI virtual functions that return a constant or nothing
-# (ui_constant_slots.cpp): (ours, address, stack arguments, EAX mask; bools
-# in AL, void none). --
+# (ui_constant_slots.cpp, naked copies since wip/l3): (ours, address, stack
+# arguments). All of EAX compared (bools in AL: the rest of EAX stays, and
+# CGroupControl::Tick passes it on), and ECX, EDX and the flags. --
 UI_CONSTANT_SLOTS = (
-    ("CScreenElement_OnLButtonDown", 0x00415c80, 5, 0xFF),
-    ("CScreenElement_OnFocusChanged", 0x00415c90, 1, 0xFF),
-    ("CScreenElement_AcceptsFocus", 0x00416180, 0, 0xFF),
-    ("CControl_AcceptsFocus", 0x00418800, 0, 0xFF),
-    ("NoOp_ret8", 0x0045c380, 2, 0),
-    ("CSiedlerMainWindow_vf25", 0x0045c390, 4, 0xFFFFFFFF),
-    ("CDrawThread_vf24", 0x00495fa0, 5, 0xFF),
+    ("CScreenElement_OnLButtonDown", 0x00415c80, 5),
+    ("CScreenElement_OnFocusChanged", 0x00415c90, 1),
+    ("CScreenElement_AcceptsFocus", 0x00416180, 0),
+    ("CControl_AcceptsFocus", 0x00418800, 0),
+    ("NoOp_ret8", 0x0045c380, 2),
+    ("CSiedlerMainWindow_vf25", 0x0045c390, 4),
+    ("CDrawThread_vf24", 0x00495fa0, 5),
 )
-SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, eax_mask=_mask)
-          for _ours, _address, _count, _mask in UI_CONSTANT_SLOTS]
+SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, out_registers=("ecx", "edx", "eflags"))
+          for _ours, _address, _count in UI_CONSTANT_SLOTS]
 
 
 # -- batch 24: CScreenGroup, CControl, CGroupControl (screen_element.cpp) ---

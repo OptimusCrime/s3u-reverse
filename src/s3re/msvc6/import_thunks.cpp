@@ -23,6 +23,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/raw_call.h"
 
 #include <cstdint>
 
@@ -30,34 +31,44 @@ namespace s3re::msvc6 {
 
 namespace {
 
-// The thunk's caller sees the imported function's EAX (CoUninitialize is
-// void; its EAX is whatever ole32 leaves).
-using ImportThunkFn = std::uint32_t(__stdcall*)();
+// The thunk's caller sees the imported function's registers (CoUninitialize
+// is void; its EAX is whatever ole32 leaves).
+using NakedFn = void (*)();
 
 constexpr std::uint8_t kGroup5Opcode = 0xFF;       // FF /4: jmp r/m32
 constexpr std::uint8_t kModrmJumpAbsolute = 0x25;  // jmp dword ptr [imm32]
 
 }  // namespace
 
+// Each is the original's instruction, naked (fix wip/l3, 2026-12-09; the
+// C++ bodies before could change ECX, EDX and the flags around the call,
+// which the imported function's caller sees directly from the original
+// thunk): `jmp dword ptr [slot]`, the slot's address as a literal (inline
+// assembly can't take it from the typed global; the static_asserts tie
+// them together).
+
 // Purpose: Shuts COM down for the thread (CoUninitialize), as the
 // application's OnExit when the framework thread ends.
-std::uint32_t __stdcall ImportThunk_5b8fb0() {
-    return reinterpret_cast<ImportThunkFn>(game::g_importCoUninitialize.get())();  // jmp [0x655380]
+__declspec(naked) void ImportThunk_5b8fb0() {
+    __asm jmp dword ptr ds:[0x00655380]  // raw-ok: g_importCoUninitialize
 }
-S3RE_HOOK(0x005b8fb0, ImportThunk_5b8fb0, ImportThunkFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
+static_assert(game::g_importCoUninitialize.address() == 0x00655380);  // raw-ok: the slot above
+S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
 
 // Purpose: The id of the calling thread (GetCurrentThreadId), for the
 // application object's main thread.
-std::uint32_t __stdcall ImportThunk_622a41() {
-    return game::g_importGetCurrentThreadId.get()();  // jmp [0x65526c]
+__declspec(naked) void ImportThunk_622a41() {
+    __asm jmp dword ptr ds:[0x0065526c]  // raw-ok: g_importGetCurrentThreadId
 }
-S3RE_HOOK(0x00622a41, ImportThunk_622a41, ImportThunkFn, Original_ImportThunk_622a41, ImportThunk_622a41);
+static_assert(game::g_importGetCurrentThreadId.address() == 0x0065526c);  // raw-ok: the slot above
+S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
 
 // Purpose: The computer player's clock in milliseconds (GetTickCount).
-std::uint32_t __stdcall Impuls_Now() {
-    return game::g_importGetTickCount.get()();  // jmp [0x6550b4]
+__declspec(naked) void Impuls_Now() {
+    __asm jmp dword ptr ds:[0x006550b4]  // raw-ok: g_importGetTickCount
 }
-S3RE_HOOK(0x0059f2b0, Impuls_Now, ImportThunkFn, Original_Impuls_Now, Impuls_Now);
+static_assert(game::g_importGetTickCount.address() == 0x006550b4);  // raw-ok: the slot above
+S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);
 
 // ---------------------------------------------------------------------------
 // Tests
@@ -72,34 +83,42 @@ std::uint32_t __stdcall ImportRecorder() {
 }
 
 struct ImportOutcome {
-    std::uint32_t eax;
+    test::RawCall call;
     unsigned calls;
-    bool operator==(const ImportOutcome& other) const { return eax == other.eax && calls == other.calls; }
 };
 
-ImportOutcome RunImportThunk(ImportThunkFn fn) {
+// One call through `fn` with the registers and flags of `input`.
+ImportOutcome RunImportThunk(NakedFn fn, const test::RawCall& input) {
     g_importCalls = 0;
-    const std::uint32_t eax = fn();
-    return {eax, g_importCalls};
+    test::RawCall call = input;
+    call.function = reinterpret_cast<const void*>(fn);
+    test::RawInvoke(&call);
+    return {call, g_importCalls};
 }
 
 // The original thunk (its copy that the hook made) and ours, with the
-// import slot pointing at the recorder.
-void CompareImportThunk(test::Context& ctx, std::uintptr_t slot, ImportThunkFn original, ImportThunkFn ours,
-                        bool wrong) {
+// import slot pointing at the recorder, on random ECX, EDX, EAX and flags;
+// compared: EAX, ECX, EDX, the flags, the bytes popped and the calls.
+void CompareImportThunk(test::Context& ctx, std::uintptr_t slot, NakedFn original, NakedFn ours, bool wrong) {
     const auto recorder = reinterpret_cast<std::uintptr_t>(&ImportRecorder);
     test::PatchBytes(slot, &recorder, 4);
-    const ImportOutcome expected = RunImportThunk(original);
-    ImportOutcome actual = RunImportThunk(ours);
-    if (wrong) {  // wrong: the imported function twice
-        ours();
-        actual.calls = g_importCalls;
+    for (int round = 0; round < 20; ++round) {
+        const test::RawCall input{nullptr, ctx.rng().Next32(), ctx.rng().Next32(), ctx.rng().Next32(), nullptr, 0,
+                                  0, 0, test::RandomFlags(ctx.rng())};
+        const ImportOutcome expected = RunImportThunk(original, input);
+        ImportOutcome actual = RunImportThunk(ours, input);
+        if (wrong) {  // wrong: the imported function twice
+            reinterpret_cast<std::uint32_t(__stdcall*)()>(ours)();
+            actual.calls = g_importCalls;
+        }
+        if (!S3RE_EXPECT(test::SameOutcome(expected.call, actual.call) && expected.calls == actual.calls &&
+                         expected.calls == 1)) {
+            ctx.Fail(__FILE__, __LINE__, "  eax 0x%08x vs 0x%08x, %u vs %u calls", expected.call.resultEax,
+                     actual.call.resultEax, expected.calls, actual.calls);
+            break;
+        }
     }
     test::UnpatchBytes(slot);
-    if (!S3RE_EXPECT(expected == actual && expected.calls == 1)) {
-        ctx.Fail(__FILE__, __LINE__, "  eax 0x%08x vs 0x%08x, %u vs %u calls", expected.eax, actual.eax,
-                 expected.calls, actual.calls);
-    }
 }
 
 }  // namespace
@@ -107,7 +126,7 @@ void CompareImportThunk(test::Context& ctx, std::uintptr_t slot, ImportThunkFn o
 S3RE_TEST(ImportThunks_MatchOriginal) {
     // The hook replaced the thunk's first bytes with a jump to ours, and
     // Original_ points at a copy of `jmp [slot]`, not into ole32.
-    for (const ImportThunkFn original : {Original_ImportThunk_5b8fb0, Original_ImportThunk_622a41, Original_Impuls_Now}) {
+    for (const NakedFn original : {Original_ImportThunk_5b8fb0, Original_ImportThunk_622a41, Original_Impuls_Now}) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(original);
         S3RE_EXPECT(bytes[0] == kGroup5Opcode && bytes[1] == kModrmJumpAbsolute);
     }

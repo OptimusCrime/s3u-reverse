@@ -2,9 +2,13 @@
 // (final round s3, 2026-12-09). The compiler made them; each is 5..8 bytes
 // followed by int 3 or nop padding, which Detours uses (CLAUDE.md "Detours
 // and tiny functions"). The jump is a tail call: the target returns to our
-// caller with the stack arguments popped, so ours call the target at its
-// S3.EXE address (reaching our replacement there, which is installed for
-// every target) and return its EAX unchanged.
+// caller with the stack arguments popped. Ours are the same instructions
+// as naked functions (the thunk macros of msvc6/thunks.h, round s2): they
+// jump through a pointer to the target's S3.EXE address (reaching our
+// replacement there, which is installed for every target), so the target
+// gets ECX, EDX, the flags and the stack exactly as from the original
+// thunk, and its caller gets every register the target leaves (fix
+// wip/l3, 2026-12-09; round s3 had C++ calls, which return only EAX).
 //
 // vtordisp thunks, `sub ecx, [ecx-8]; jmp target`: slot 0 (the deleting
 // destructor, (flags) ret 4 -> this) of a virtual base's vtable in a class
@@ -40,6 +44,7 @@
 //              CLandscapeSurface::vf02)
 
 #include "hooks.h"
+#include "msvc6/thunks.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
 
@@ -48,25 +53,6 @@
 namespace s3re::game {
 
 namespace {
-
-using DeletingDestructorFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-using NoArgumentFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-// The vtordisp: the dword 8 bytes before the pointer a vtordisp thunk gets.
-std::int32_t Vtordisp(const std::uint8_t* self) {
-    return reinterpret_cast<const std::int32_t*>(self)[-2];  // raw-ok: the compiler's vtordisp slot
-}
-
-// The vtordisp thunks' work: back to the overriding class's `this`, then its
-// deleting destructor at `target`.
-std::uint32_t CallThroughVtordisp(std::uintptr_t target, std::uint8_t* self, std::uint32_t flags) {
-    return reinterpret_cast<DeletingDestructorFn>(target)(self - Vtordisp(self), nullptr, flags);
-}
-
-// The adjustor thunks' work: the function at `target` on the part at +4.
-std::uint32_t CallOnPartAt4(std::uintptr_t target, std::uint8_t* self) {
-    return reinterpret_cast<NoArgumentFn>(target)(self + 4, nullptr);
-}
 
 constexpr std::uintptr_t kConsoleThreadDeletingDestructor = 0x0040a820;
 constexpr std::uintptr_t kFtpThreadDeletingDestructor = 0x00466240;
@@ -86,145 +72,91 @@ constexpr std::uintptr_t kOffscreenRestoreIfLost = 0x005bfb80;
 
 }  // namespace
 
-// Purpose: Deletes the console thread (the application object) when it is
-// deleted through its CThread / CMessageQueue part.
-std::uint32_t __fastcall CConsoleThread_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kConsoleThreadDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes the menu's FTP download thread when it is deleted
-// through its CThread part.
-std::uint32_t __fastcall CFTPThread_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kFtpThreadDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a DirectX game application through its CThread part.
-std::uint32_t __fastcall CGameApp_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kGameAppDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a drawing DirectX game application through its CThread
-// part.
-std::uint32_t __fastcall CGameAppDraw_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kGameAppDrawDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a DirectX application through its CThread part.
-std::uint32_t __fastcall DirectXApplication_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kDirectXApplicationDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes the lobby client's helper thread through its CThread
-// part.
-std::uint32_t __fastcall CHelperThread_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kHelperThreadDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a Win32 application through its CThread part.
-std::uint32_t __fastcall Win32Application_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kWin32ApplicationDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a thread with a message queue through its CThread part.
-std::uint32_t __fastcall CMessagedThread_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kMessagedThreadDeletingDestructor, self, flags);
-}
-
-// Purpose: Deletes a windowed application through its CThread part.
-std::uint32_t __fastcall CWindowedApp_DeletingDestructorThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    return CallThroughVtordisp(kWindowedAppDeletingDestructor, self, flags);
-}
+// Purpose (the vtordisp thunks): Deletes the object when it is deleted
+// through its CThread / CMessageQueue part (the virtual base): back to the
+// overriding class's `this` by the vtordisp, then its deleting destructor:
+// the console thread (the application object), the menu's FTP download
+// thread, a DirectX game application, a drawing one, a DirectX
+// application, the lobby client's helper thread, a Win32 application, a
+// thread with a message queue, a windowed application. (8: the vtordisp
+// field is the dword 8 bytes before the pointer the thunk gets.)
+S3RE_THUNK_VTORDISP(CConsoleThread_DeletingDestructorThunk, 8, kConsoleThreadDeletingDestructor)
+S3RE_THUNK_VTORDISP(CFTPThread_DeletingDestructorThunk, 8, kFtpThreadDeletingDestructor)
+S3RE_THUNK_VTORDISP(CGameApp_DeletingDestructorThunk, 8, kGameAppDeletingDestructor)
+S3RE_THUNK_VTORDISP(CGameAppDraw_DeletingDestructorThunk, 8, kGameAppDrawDeletingDestructor)
+S3RE_THUNK_VTORDISP(DirectXApplication_DeletingDestructorThunk, 8, kDirectXApplicationDeletingDestructor)
+S3RE_THUNK_VTORDISP(CHelperThread_DeletingDestructorThunk, 8, kHelperThreadDeletingDestructor)
+S3RE_THUNK_VTORDISP(Win32Application_DeletingDestructorThunk, 8, kWin32ApplicationDeletingDestructor)
+S3RE_THUNK_VTORDISP(CMessagedThread_DeletingDestructorThunk, 8, kMessagedThreadDeletingDestructor)
+S3RE_THUNK_VTORDISP(CWindowedApp_DeletingDestructorThunk, 8, kWindowedAppDeletingDestructor)
 
 // Purpose: Destroys a Windows handle member at +4 while an exception
 // unwinds (probably a file of a savegame object).
-std::uint32_t __fastcall Win32Handle_DestroyMemberAt4(std::uint8_t* self, void*) {
-    return CallOnPartAt4(kWin32HandleDestructor, self);
-}
+S3RE_THUNK_ADJUST(Win32Handle_DestroyMemberAt4, add, 4, kWin32HandleDestructor)
 
 // Purpose: Destroys the DirectSound buffer at +4 of a sound effect entry
 // when the skip list of sound effect buffers removes it.
-std::uint32_t __fastcall SoundEffectList_DestroyBufferAt4(std::uint8_t* self, void*) {
-    return CallOnPartAt4(kSoundBufferDestructor, self);
-}
+S3RE_THUNK_ADJUST(SoundEffectList_DestroyBufferAt4, add, 4, kSoundBufferDestructor)
 
 // Purpose: Reads the dword at +8 of a lobby object (the getter of its part
 // at +4).
-std::uint32_t __fastcall Lobby_GetMemberOfPartAt4(std::uint8_t* self, void*) {
-    return CallOnPartAt4(kFoldedGetMember4, self);
-}
+S3RE_THUNK_ADJUST(Lobby_GetMemberOfPartAt4, add, 4, kFoldedGetMember4)
 
 // Purpose: Destroys a lobby message block that is the part at +4 of
 // another object.
-std::uint32_t __fastcall Lobby_DestroyMessageBlockAt4(std::uint8_t* self, void*) {
-    return CallOnPartAt4(kMessageBlockDestructor, self);
-}
+S3RE_THUNK_ADJUST(Lobby_DestroyMessageBlockAt4, add, 4, kMessageBlockDestructor)
 
 // Purpose: Starts the network bounce thread (the single player echo of the
 // command messages): the network threads' common start.
-std::uint32_t __fastcall CNetBounceThread_OnStart(void* self, void*) {
-    return reinterpret_cast<NoArgumentFn>(kNetThreadBaseOnStart)(self, nullptr);
-}
+S3RE_THUNK_JUMP(CNetBounceThread_OnStart, kNetThreadBaseOnStart)
 
 // Purpose: Restores the landscape surface after DirectDraw lost it (the
 // offscreen surfaces' common code).
-std::uint32_t __fastcall CLandscapeSurface_RestoreIfLost(void* self, void*) {
-    return reinterpret_cast<NoArgumentFn>(kOffscreenRestoreIfLost)(self, nullptr);
-}
+S3RE_THUNK_JUMP(CLandscapeSurface_RestoreIfLost, kOffscreenRestoreIfLost)
 
-using VtordispThunkFn = std::uint32_t(__fastcall*)(std::uint8_t* self, void* edx, std::uint32_t flags);
-using AdjustorThunkFn = std::uint32_t(__fastcall*)(std::uint8_t* self, void* edx);
-using JumpThunkFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-S3RE_HOOK(0x0040a810, CConsoleThread_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CConsoleThread_DeletingDestructorThunk, CConsoleThread_DeletingDestructorThunk);
-S3RE_HOOK(0x00466230, CFTPThread_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CFTPThread_DeletingDestructorThunk, CFTPThread_DeletingDestructorThunk);
-S3RE_HOOK(0x005b8750, CGameApp_DeletingDestructorThunk, VtordispThunkFn, Original_CGameApp_DeletingDestructorThunk,
-          CGameApp_DeletingDestructorThunk);
-S3RE_HOOK(0x005b8820, CGameAppDraw_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CGameAppDraw_DeletingDestructorThunk, CGameAppDraw_DeletingDestructorThunk);
-S3RE_HOOK(0x005b90f0, DirectXApplication_DeletingDestructorThunk, VtordispThunkFn,
-          Original_DirectXApplication_DeletingDestructorThunk, DirectXApplication_DeletingDestructorThunk);
-S3RE_HOOK(0x005e1680, CHelperThread_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CHelperThread_DeletingDestructorThunk, CHelperThread_DeletingDestructorThunk);
-S3RE_HOOK(0x00610190, Win32Application_DeletingDestructorThunk, VtordispThunkFn,
-          Original_Win32Application_DeletingDestructorThunk, Win32Application_DeletingDestructorThunk);
-S3RE_HOOK(0x00610200, CMessagedThread_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CMessagedThread_DeletingDestructorThunk, CMessagedThread_DeletingDestructorThunk);
-S3RE_HOOK(0x006102a0, CWindowedApp_DeletingDestructorThunk, VtordispThunkFn,
-          Original_CWindowedApp_DeletingDestructorThunk, CWindowedApp_DeletingDestructorThunk);
-S3RE_HOOK(0x004a5b40, Win32Handle_DestroyMemberAt4, AdjustorThunkFn, Original_Win32Handle_DestroyMemberAt4,
-          Win32Handle_DestroyMemberAt4);
-S3RE_HOOK(0x005c3730, SoundEffectList_DestroyBufferAt4, AdjustorThunkFn, Original_SoundEffectList_DestroyBufferAt4,
-          SoundEffectList_DestroyBufferAt4);
-S3RE_HOOK(0x00601500, Lobby_GetMemberOfPartAt4, AdjustorThunkFn, Original_Lobby_GetMemberOfPartAt4,
-          Lobby_GetMemberOfPartAt4);
-S3RE_HOOK(0x0060b2d0, Lobby_DestroyMessageBlockAt4, AdjustorThunkFn, Original_Lobby_DestroyMessageBlockAt4,
-          Lobby_DestroyMessageBlockAt4);
-S3RE_HOOK(0x0046f6a0, CNetBounceThread_OnStart, JumpThunkFn, Original_CNetBounceThread_OnStart,
-          CNetBounceThread_OnStart);
-S3RE_HOOK(0x0054cbc0, CLandscapeSurface_RestoreIfLost, JumpThunkFn, Original_CLandscapeSurface_RestoreIfLost,
-          CLandscapeSurface_RestoreIfLost);
+S3RE_HOOK_NAKED(0x0040a810, CConsoleThread_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CConsoleThread_DeletingDestructorThunk, CConsoleThread_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x00466230, CFTPThread_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CFTPThread_DeletingDestructorThunk, CFTPThread_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x005b8750, CGameApp_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CGameApp_DeletingDestructorThunk, CGameApp_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x005b8820, CGameAppDraw_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CGameAppDraw_DeletingDestructorThunk, CGameAppDraw_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x005b90f0, DirectXApplication_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_DirectXApplication_DeletingDestructorThunk, DirectXApplication_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x005e1680, CHelperThread_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CHelperThread_DeletingDestructorThunk, CHelperThread_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x00610190, Win32Application_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_Win32Application_DeletingDestructorThunk, Win32Application_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x00610200, CMessagedThread_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CMessagedThread_DeletingDestructorThunk, CMessagedThread_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x006102a0, CWindowedApp_DeletingDestructorThunk, msvc6::ThunkFn,
+                Original_CWindowedApp_DeletingDestructorThunk, CWindowedApp_DeletingDestructorThunk);
+S3RE_HOOK_NAKED(0x004a5b40, Win32Handle_DestroyMemberAt4, msvc6::ThunkFn, Original_Win32Handle_DestroyMemberAt4,
+                Win32Handle_DestroyMemberAt4);
+S3RE_HOOK_NAKED(0x005c3730, SoundEffectList_DestroyBufferAt4, msvc6::ThunkFn,
+                Original_SoundEffectList_DestroyBufferAt4, SoundEffectList_DestroyBufferAt4);
+S3RE_HOOK_NAKED(0x00601500, Lobby_GetMemberOfPartAt4, msvc6::ThunkFn, Original_Lobby_GetMemberOfPartAt4,
+                Lobby_GetMemberOfPartAt4);
+S3RE_HOOK_NAKED(0x0060b2d0, Lobby_DestroyMessageBlockAt4, msvc6::ThunkFn, Original_Lobby_DestroyMessageBlockAt4,
+                Lobby_DestroyMessageBlockAt4);
+S3RE_HOOK_NAKED(0x0046f6a0, CNetBounceThread_OnStart, msvc6::ThunkFn, Original_CNetBounceThread_OnStart,
+                CNetBounceThread_OnStart);
+S3RE_HOOK_NAKED(0x0054cbc0, CLandscapeSurface_RestoreIfLost, msvc6::ThunkFn,
+                Original_CLandscapeSurface_RestoreIfLost, CLandscapeSurface_RestoreIfLost);
 
 // ---------------------------------------------------------------------------
 // Tests: each target is a recording stub (test/raw_call.h CompareForwarder);
 // compared are the stub's ECX and arguments, EAX and the bytes popped.
+// (The thunks are naked: the registers besides ECX and the flags reach the
+// target untouched by construction.)
 // ---------------------------------------------------------------------------
 
-namespace {
-
 // Wrong: reads the vtordisp 4 bytes before the pointer.
-std::uint32_t __fastcall WrongVtordispThunk(std::uint8_t* self, void*, std::uint32_t flags) {
-    const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(self)[-1];  // raw-ok: deliberately wrong
-    return reinterpret_cast<DeletingDestructorFn>(kConsoleThreadDeletingDestructor)(self - displacement, nullptr, flags);
-}
+S3RE_THUNK_VTORDISP(ForwardingThunks_WrongVtordisp, 4, kConsoleThreadDeletingDestructor)
 
 // Wrong: the part at +8.
-std::uint32_t __fastcall WrongAdjustorThunk(std::uint8_t* self, void*) {
-    return reinterpret_cast<NoArgumentFn>(kWin32HandleDestructor)(self + 8, nullptr);
-}
-
-}  // namespace
+S3RE_THUNK_ADJUST(ForwardingThunks_WrongAdjustor, add, 8, kWin32HandleDestructor)
 
 S3RE_TEST(ForwardingThunks_MatchOriginal) {
     using test::CompareForwarder;
@@ -271,11 +203,11 @@ S3RE_TEST(ForwardingThunks_MatchOriginal) {
 S3RE_TEST(ForwardingThunks_ComparisonDetectsWrongImplementation) {
     test::Context vtordisp(ctx.name(), 1, /*quiet=*/true);
     test::CompareForwarder<kConsoleThreadDeletingDestructor, 1>(
-        vtordisp, "wrong vtordisp", Original_CConsoleThread_DeletingDestructorThunk, &WrongVtordispThunk);
+        vtordisp, "wrong vtordisp", Original_CConsoleThread_DeletingDestructorThunk, &ForwardingThunks_WrongVtordisp);
     S3RE_EXPECT(vtordisp.failures() > 0);
     test::Context adjustor(ctx.name(), 2, /*quiet=*/true);
     test::CompareForwarder<kWin32HandleDestructor, 0>(adjustor, "wrong adjustor", Original_Win32Handle_DestroyMemberAt4,
-                                                      &WrongAdjustorThunk);
+                                                      &ForwardingThunks_WrongAdjustor);
     S3RE_EXPECT(adjustor.failures() > 0);
     // A wrong target: the original reaches 0x60beb0, this one 0x618250 (a
     // getter, harmless on the test buffer).

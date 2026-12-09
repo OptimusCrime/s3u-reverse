@@ -318,7 +318,8 @@ SPECS += [
 
 # -- final round s3: forwarding thunks (forwarding_thunks.cpp). Each adjusts
 # ECX and jumps to a function that is probed here (recorded with ECX and its
-# stack arguments, a random EAX returned): the vtordisp thunks (sub ecx,
+# stack arguments, a random EAX returned; naked copies since wip/l3, ECX,
+# EDX and the flags compared after the call too): the vtordisp thunks (sub ecx,
 # [ecx-8]) to a deleting destructor (flags) ret 4, ECX pointing into scratch
 # so that the vtordisp before it is random world data; the adjustor thunks
 # (add ecx, 4) and the plain jumps to functions without stack arguments. --
@@ -348,24 +349,26 @@ def vtordisp_this(rng, pool):
 
 
 SPECS += [Spec(_ours, _address, "fastcall", [vtordisp_this, anything, anything],
-               callees={_target: (1, "thiscall", "probe")})
+               callees={_target: (1, "thiscall", "probe")}, out_registers=("ecx", "edx", "eflags"))
           for _ours, _address, _target in FORWARDING_VTORDISP]
-SPECS += [Spec(_ours, _address, "thiscall", [], callees={_target: (0, "thiscall", "probe")})
+SPECS += [Spec(_ours, _address, "thiscall", [], callees={_target: (0, "thiscall", "probe")}, out_registers=("ecx", "edx", "eflags"))
           for _ours, _address, _target in FORWARDING_NO_ARGUMENTS]
 
 # -- final round s3: framework functions that return a constant, g_app or
-# nothing (framework_constant_slots.cpp); void ones compare no EAX. --
+# nothing (framework_constant_slots.cpp, naked copies since wip/l3): all of
+# EAX compared (an empty `ret N` leaves it), and ECX, EDX and the flags. --
 FRAMEWORK_CONSTANTS = (
-    ("CMessageQueue_vf02", 0x0041abd0, 3, 0),
-    ("CGameMainWindow_OnEraseBackground", 0x005b5de0, 2, 0xFFFFFFFF),
-    ("CThread_IsMessagedThread", 0x00610310, 0, 0xFFFFFFFF),
-    ("CMessagedThread_IsMessagedThread", 0x00466200, 0, 0xFFFFFFFF),
+    ("CMessageQueue_vf02", 0x0041abd0, 3),
+    ("CGameMainWindow_OnEraseBackground", 0x005b5de0, 2),
+    ("CThread_IsMessagedThread", 0x00610310, 0),
+    ("CMessagedThread_IsMessagedThread", 0x00466200, 0),
 )
-SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, eax_mask=_mask)
-          for _ours, _address, _count, _mask in FRAMEWORK_CONSTANTS]
+SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, out_registers=("ecx", "edx", "eflags"))
+          for _ours, _address, _count in FRAMEWORK_CONSTANTS]
 SPECS += [
     Spec("GetApp", 0x0053ba50, "cdecl", [],
-         globals=lambda rng, pool, args: [(0x007e9168, rng.choice([0, rng.getrandbits(32)]), 4)]),
+         globals=lambda rng, pool, args: [(0x007e9168, rng.choice([0, rng.getrandbits(32)]), 4)],
+         out_registers=("ecx", "edx", "eflags")),
 ]
 
 

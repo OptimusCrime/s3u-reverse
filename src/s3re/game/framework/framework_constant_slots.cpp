@@ -24,52 +24,70 @@
 
 namespace s3re::game {
 
+// The bodies are the originals' instructions, written naked (fix wip/l3,
+// 2026-12-09): an `xor eax, eax` sets the flags, a `mov` or bare `ret`
+// leaves them and every register it doesn't name as they were, and so do
+// these; a C++ body would not (and callers may compute with what is left).
+
 // Purpose: An empty virtual function of the message queue classes (three
 // arguments, nothing done).
-void __fastcall CMessageQueue_vf02(void* /*self*/, void* /*edx*/, std::uint32_t, std::uint32_t, std::uint32_t) {}
+__declspec(naked) void CMessageQueue_vf02() {
+    __asm ret 0x0c
+}
+
+// The address of g_app, for GetApp's `mov eax, [g_app]`.
+extern "C" const std::uintptr_t s3re_GetApp_Slot = g_app.address();
 
 // Purpose: Gives the application object (the console thread).
-std::uint8_t* __cdecl GetApp() {
-    return g_app;
+__declspec(naked) void GetApp() {
+    __asm {
+        mov eax, s3re_GetApp_Slot
+        mov eax, [eax]
+        ret
+    }
 }
 
 // Purpose: The game window's answer to WM_ERASEBKGND: 1, the background is
 // never erased (the game draws the whole window itself).
-std::uint32_t __fastcall CGameMainWindow_OnEraseBackground(void* /*self*/, void* /*edx*/, std::uint32_t /*wParam*/,
-                                                           std::uint32_t /*lParam*/) {
-    return 1;
+__declspec(naked) void CGameMainWindow_OnEraseBackground() {
+    __asm {
+        mov eax, 1
+        ret 8
+    }
 }
 
 // Purpose: Whether a thread has a message queue that unhandled exceptions
 // can be reported to: plain threads don't.
-std::uint32_t __fastcall CThread_IsMessagedThread(void* /*self*/, void* /*edx*/) {
-    return 0;
+__declspec(naked) void CThread_IsMessagedThread() {
+    __asm {
+        xor eax, eax
+        ret
+    }
 }
 
 // Purpose: Whether a thread has a message queue: the messaged threads (the
 // application and the game's own threads) do.
-std::uint32_t __fastcall CMessagedThread_IsMessagedThread(void* /*self*/, void* /*edx*/) {
-    return 1;
+__declspec(naked) void CMessagedThread_IsMessagedThread() {
+    __asm {
+        mov eax, 1
+        ret
+    }
 }
 
-using NoOp3Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t);
-using GetAppFn = std::uint8_t*(__cdecl*)();
-using EraseBackgroundFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t wParam,
-                                                     std::uint32_t lParam);
-using IsMessagedThreadFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using NakedFn = void (*)();
 
-S3RE_HOOK(0x0041abd0, CMessageQueue_vf02, NoOp3Fn, Original_CMessageQueue_vf02, CMessageQueue_vf02);
-S3RE_HOOK(0x0053ba50, GetApp, GetAppFn, Original_GetApp, GetApp);
-S3RE_HOOK(0x005b5de0, CGameMainWindow_OnEraseBackground, EraseBackgroundFn, Original_CGameMainWindow_OnEraseBackground,
-          CGameMainWindow_OnEraseBackground);
-S3RE_HOOK(0x00610310, CThread_IsMessagedThread, IsMessagedThreadFn, Original_CThread_IsMessagedThread,
-          CThread_IsMessagedThread);
-S3RE_HOOK(0x00466200, CMessagedThread_IsMessagedThread, IsMessagedThreadFn, Original_CMessagedThread_IsMessagedThread,
-          CMessagedThread_IsMessagedThread);
+S3RE_HOOK_NAKED(0x0041abd0, CMessageQueue_vf02, NakedFn, Original_CMessageQueue_vf02, CMessageQueue_vf02);
+S3RE_HOOK_NAKED(0x0053ba50, GetApp, NakedFn, Original_GetApp, GetApp);
+S3RE_HOOK_NAKED(0x005b5de0, CGameMainWindow_OnEraseBackground, NakedFn,
+                Original_CGameMainWindow_OnEraseBackground, CGameMainWindow_OnEraseBackground);
+S3RE_HOOK_NAKED(0x00610310, CThread_IsMessagedThread, NakedFn, Original_CThread_IsMessagedThread,
+                CThread_IsMessagedThread);
+S3RE_HOOK_NAKED(0x00466200, CMessagedThread_IsMessagedThread, NakedFn, Original_CMessagedThread_IsMessagedThread,
+                CMessagedThread_IsMessagedThread);
 
 // ---------------------------------------------------------------------------
-// Tests (test/raw_call.h): random ECX, EDX, EAX and stack arguments; EAX and
-// the bytes popped compared.
+// Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
+// arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -87,14 +105,14 @@ const void* Ours(Fn function) {
 // Runs the table; GetApp once with g_app null and once with an address.
 void CompareFrameworkConstants(test::Context& ctx, const void* getApp, const void* isMessagedThread) {
     const test::TinyFunction functions[] = {
-        {"CMessageQueue_vf02", OriginalOf(&Original_CMessageQueue_vf02), Ours(&CMessageQueue_vf02), 3, 0},
-        {"GetApp", OriginalOf(&Original_GetApp), getApp, 0, 0xFFFFFFFFu},
+        {"CMessageQueue_vf02", OriginalOf(&Original_CMessageQueue_vf02), Ours(&CMessageQueue_vf02), 3},
+        {"GetApp", OriginalOf(&Original_GetApp), getApp, 0},
         {"CGameMainWindow_OnEraseBackground", OriginalOf(&Original_CGameMainWindow_OnEraseBackground),
-         Ours(&CGameMainWindow_OnEraseBackground), 2, 0xFFFFFFFFu},
+         Ours(&CGameMainWindow_OnEraseBackground), 2},
         {"CThread_IsMessagedThread", OriginalOf(&Original_CThread_IsMessagedThread), Ours(&CThread_IsMessagedThread),
-         0, 0xFFFFFFFFu},
+         0},
         {"CMessagedThread_IsMessagedThread", OriginalOf(&Original_CMessagedThread_IsMessagedThread),
-         isMessagedThread, 0, 0xFFFFFFFFu},
+         isMessagedThread, 0},
     };
     std::uint8_t* const saved = g_app;
     std::uint8_t object = 0;
@@ -106,8 +124,19 @@ void CompareFrameworkConstants(test::Context& ctx, const void* getApp, const voi
 }
 
 // Wrong: the application pointer's address instead of its value.
-std::uint8_t* __cdecl WrongGetApp() {
-    return reinterpret_cast<std::uint8_t*>(&g_app);
+__declspec(naked) void WrongGetApp() {
+    __asm {
+        mov eax, s3re_GetApp_Slot
+        ret
+    }
+}
+
+// Wrong: EAX = 0 without the original's `xor` (the flags stay as they were).
+__declspec(naked) void WrongMovZero() {
+    __asm {
+        mov eax, 0
+        ret
+    }
 }
 
 }  // namespace
@@ -123,6 +152,13 @@ S3RE_TEST(FrameworkConstantSlots_ComparisonDetectsWrongImplementation) {
     test::Context constant(ctx.name(), 2, /*quiet=*/true);
     CompareFrameworkConstants(constant, Ours(&GetApp), Ours(&CThread_IsMessagedThread));
     S3RE_EXPECT(constant.failures() > 0);
+    // The comparison sees more than EAX: a body that clears all of EAX for
+    // the original's `xor eax, eax` but leaves the flags (as `mov eax, 0`).
+    test::Context flags(ctx.name(), 3, /*quiet=*/true);
+    const test::TinyFunction movZero[] = {
+        {"mov eax, 0", OriginalOf(&Original_CThread_IsMessagedThread), Ours(&WrongMovZero), 0}};
+    test::CompareTinyFunctions(flags, movZero);
+    S3RE_EXPECT(flags.failures() > 0);
 }
 
 }  // namespace s3re::game
