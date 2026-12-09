@@ -272,3 +272,13 @@ cast within ~8 tiles of the map edge (kept).
 - Tests that run real operator new must keep vector `filled` within
   `capacity` (LobbyVectorMembers overflowed a real heap block, round 21);
   audit other vector tests for the same.
+
+## Tiny C++ replacements that may change registers the original leaves (2026-12-09)
+
+Round s3's tiny replacements broke callers because the C++ bodies (behind
+the counting thunk) changed EAX/ECX/EDX/flags that the original leaves
+(fixed with naked copies, docs/reimplementation_notes.md "Tiny functions
+that leave registers"). Earlier rounds may have the same pattern, e.g.
+`String_MaxSize` 0x402260: list the hooked functions of at most ~8 bytes
+with a C++ body and check whether any caller uses a register they change;
+make those naked copies.

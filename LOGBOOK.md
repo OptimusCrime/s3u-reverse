@@ -13,23 +13,33 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 68 (2026-12-09): 100% verified; next the lobby server.** Every
-function in re/functions.csv is verified (or `platform`: the CRT the game
-doesn't depend on); the 70 starts that are not functions are in
-re/not_functions.csv (user decision). Evidence: rounds t (testing), s
-(stubs), u (CThread::Execute, not-functions); whole-game checks identical
-(session entry). **Next: the lobby / multiplayer milestone** —
-`docs/lobby_server_plan.md` (decided: server in **Go**, DirectPlay may be
-enabled (ask before the UAC prompt), test equipment first, an online
-server we host later), protocol facts in `re/lobby_protocol.md`. Step 1:
-install Go (not installed; ask: may need UAC), the UDP logger and the
-`--lobby-server` launcher option. Open: the last full `--test` on
-a4899e94 (CThread::Execute merged): 2236 run, **9 failed** (callers of
-round s3's tiny C++ replacements: they overwrite all of EAX where the
-original sets only AL/AX or nothing; their own specs masked EAX). Fix in
-progress (wip/l3: exact naked copies). Go 1.27.5 installed without admin
-in %LOCALAPPDATA%\Programs\go. Lobby: wip/l1 (Go server core), wip/l2
-(--lobby-server, unattended logon) in progress.
+**Session 68 (2026-12-09): 100% verified; lobby milestone started.**
+Every function is verified (or `platform`); 70 non-function starts in
+re/not_functions.csv. The regression found by the final full `--test`
+(round s3's tiny C++ replacements changed registers the original leaves:
+callers saw them) is fixed with exact naked copies and full-register
+tiny tests (wip/l3); full suite 2236/2236 before the l6 merge.
+**Lobby / multiplayer milestone** (`docs/lobby_server_plan.md`, protocol
+`re/lobby_protocol.md`; user decisions: Go, DirectPlay OK, simple test
+equipment first, an online server we host later). Done: Go 1.27.5
+(no admin, `%LOCALAPPDATA%\Programs\go`); the Go server
+`tools/lobby_server/` (protocol, index, lobby: logon, zones, channels,
+chat note); launcher `--lobby-server`, `--lobby-logon`, `--lobby-chat`,
+`--exit-after-seconds`; `tools/check_lobby.py` **PASS** (original vs ours
+identical server logs: logon, zone, channel, one chat line); LAN tooling
+`--lan-host/--lan-join`, `tools/check_multiplayer.py` (two instances run;
+DirectPlay is enabled; host reaches the setup dialog in both builds after
+the l6 fix: ReadControls/MenuSharedData called callees with wrong
+argument counts, now guarded by `tools/emutest/callee_arity.py` and Debug
+`rtc:` logging). **Next:** (1) result of the full `--test` +
+check_lobby on 3c6e49b9 (started at the end of the session); (2) LAN:
+why the original's setup dialog never gets idle for the OK click, then
+the waiting room (guest Ready 0x48d930, host start 0x48c590); (3) the
+background instance stops stepping when inactive (WM_ACTIVATEAPP 0):
+needs tooling that keeps it active, or a second machine/VM, before a
+two-player lockstep trace can be compared; (4) lobby games (messages
+32/25/31), server page texts. Audit older tiny C++ replacements (e.g.
+String_MaxSize 0x402260) for the register pattern: backlog.
 
 **Next (updated in session 65).** The user's priority: function batches;
 each round followed by the next right away. The **network/lobby code**
