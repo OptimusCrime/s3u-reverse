@@ -43,7 +43,10 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   start. Nothing else (getters, setters, initializer stubs). `apply` sets
   such rows to `identified` (never `verified`; verified/hooked rows are
   left alone) with a note starting "Trivial, proven by its bytes (...)",
-  which quotes the instructions. `frontier.py` counts them as done, a
+  which quotes the instructions (the initializer-table `jmp init` entries
+  and the import thunks were hooked and verified later, stubs-s1:
+  "too short to hook" isn't a hard limit, docs/reimplementation_notes.md).
+  `frontier.py` counts them as done, a
   forwarder only once its target is done (`--no-trivial` turns this off).
   Run `trivial.py check` after regenerating the function list.
 - **Global variables** are recorded in `re/globals.csv`, e.g. the tick

@@ -186,6 +186,12 @@ S3RE_HOOK(0x005469c0, PlayerInfo_Destroy, PlayerInfoDestroyFn, Original_PlayerIn
 void __cdecl StaticInit_at_58f860() { game::g_aiEnemySearch = 500; }
 S3RE_HOOK(0x0058f860, StaticInit_at_58f860, VoidStubFn, Original_StaticInit_at_58f860, StaticInit_at_58f860);
 
+// Purpose: The initializer of a global whose dynamic initialization
+// compiled to nothing (a bare `ret`; its table entry 0x589820 jumps here),
+// probably a constructor the compiler inlined away (stubs-s1).
+void __cdecl StaticInit_at_589830() {}
+S3RE_HOOK(0x00589830, StaticInit_at_589830, VoidStubFn, Original_StaticInit_at_589830, StaticInit_at_589830);
+
 // Purpose: Empties the credits' font list (head 0x7e8630, Credits::TextStyle
 // nodes with their HFONTs) at program start.
 void __cdecl Credits_FontCache_FontCache() { *reinterpret_cast<volatile std::uint32_t*>(0x7e8630) = 0; }  // raw-ok
@@ -447,6 +453,7 @@ std::vector<OtherStubCase> OtherStubCases() {
         {"StaticDtor_at_58f970", S3RE_STUB(StaticDtor_at_58f970), true,
          {{kEhVectorDestructor, Target(&StdcallRecorder4<kEhVectorDestructor>)}}, {}, {}},
         {"StaticInit_at_58f860", S3RE_STUB(StaticInit_at_58f860), false, {}, {}, {game::g_aiEnemySearch.address()}},
+        {"StaticInit_at_589830", S3RE_STUB(StaticInit_at_589830), false, {}, {}, {}},
         {"Credits_FontCache_FontCache", S3RE_STUB(Credits_FontCache_FontCache), false, {}, {}, {0x7e8630}},  // raw-ok
         {"StaticInit_at_60b9e0", S3RE_STUB(StaticInit_at_60b9e0), true, {{kRand, Target(&CdeclRecorder0<kRand>)}}, {},
          {game::g_skipListRandomBits.address()}},
