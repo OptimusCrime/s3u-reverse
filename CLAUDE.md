@@ -349,6 +349,9 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   check` must pass before committing. Details, Ghidra's function lists,
   RTTI, the original source files and the naming conventions
   (`Class::vfNN`, `_thunk`, `NoOp_retN`): `docs/tools/analysis.md`.
+- **Starts that are not functions** (code inside a verified function,
+  dead with our hooks; user decision 2026-12-09) have no `functions.csv`
+  row and are not counted: `re/not_functions.csv` (`tools/not_functions.py`).
 - **Trivial functions count as done, proven by their bytes** (user
   decision 2026-11-09; `tools/trivial.py`, rules in
   `docs/tools/analysis.md`): status `identified`, never `verified`.

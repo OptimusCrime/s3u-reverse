@@ -54,6 +54,7 @@ from collections import Counter, defaultdict
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from asm_tools import ROOT, containing, load_false_starts, load_inventory, load_starts, read_asm  # noqa: E402
+from not_functions import load_not_functions  # noqa: E402
 from trivial import find_trivial  # noqa: E402
 
 CRT_START = 0x61e4ef
@@ -196,7 +197,8 @@ def main():
           f"{len(library)} identified library functions "
           f"{'counted as done (--library-done)' if args.library_done else 'not counted as done'}; "
           f"{trivial_done} of {len(trivial)} trivial functions done"
-          f"{' (--no-trivial)' if args.no_trivial else ''})\n")
+          f"{' (--no-trivial)' if args.no_trivial else ''}; "
+          f"{len(load_not_functions())} not functions (re/not_functions.csv, all dead) never listed)\n")
     print(f"READY ({len(ready)}): all callees done")
     for f in sorted(ready, key=rank)[:args.limit]:
         print("  " + line(f))

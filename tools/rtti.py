@@ -42,6 +42,9 @@ import re
 import struct
 import sys
 
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from not_functions import load_not_functions  # noqa: E402
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_EXE = ROOT / "Settlers3Ultimate" / "S3.EXE"
 BASELINE = ROOT / "re" / "ghidra_functions.tsv"
@@ -563,6 +566,8 @@ def command_apply(image):
         columns = reader.fieldnames
         rows = list(reader)
     existing = {int(r["address"], 16) for r in rows}
+    # starts that are not functions (re/not_functions.csv) never get a row
+    existing |= {int(r["address"], 16) for r in load_not_functions()}
     used_names = {r["name"] for r in rows}
 
     proposals = {}

@@ -533,7 +533,9 @@ function summary() {
   document.getElementById("facts").innerHTML =
     `${fmt(sum(game.count, verifiedStatuses))} of the game's ${fmt(game.count.reduce((a, b) => a + b, 0))} functions ` +
     `are verified (${fmt(sum(count, verifiedStatuses))} of ${fmt(data.functions.length)} counting libraries; ` +
-    `${fmt(count[PLATFORM])} C runtime functions are left to the platform library).`;
+    `${fmt(count[PLATFORM])} C runtime functions are left to the platform library).` +
+    (data.notFunctions ? ` Not counted: ${fmt(data.notFunctions)} starts in the function lists that are ` +
+      `not functions (code inside verified functions, all dead; <code>re/not_functions.csv</code>).` : "");
 
   document.getElementById("bars").innerHTML = scopes.map((scope) => {
     const segments = buckets.map((b) => {

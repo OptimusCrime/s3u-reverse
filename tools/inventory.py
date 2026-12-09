@@ -13,7 +13,8 @@ Commands:
   stats   Show progress, with verified functions split by whole-game
           evidence (tools/whole_game.py).
   names   Print a JSON list of {"address", "name"} for re-applying names to a
-          fresh REA/Ghidra session (set_addresses_names).
+          fresh REA/Ghidra session (set_addresses_names); includes the
+          names of re/not_functions.csv.
 
 Columns of re/functions.csv:
   address      0x-prefixed, 8 lowercase hex digits; rows sorted by address.
@@ -65,6 +66,14 @@ Columns of re/functions.csv:
                can sit inside a range, and ranges of one or two functions
                are weak evidence. `check` verifies the column is in sync.
   notes        Free text.
+
+Starts in the function lists that are not functions (code inside another
+function: catch continuations, tails, epilogues, false starts, the ProtectCD
+check's junk targets) have no row here: they are in re/not_functions.csv
+(tools/not_functions.py), each with its verified parent and the evidence
+that it is dead. `check` validates that file too, requires every known
+function start to be in exactly one of the two files, and `stats` and
+tools/progress.py leave the not-functions out of the totals.
 """
 
 import collections
@@ -110,6 +119,19 @@ def load_baseline() -> dict[int, tuple[str, str]]:
     return functions
 
 
+def load_not_functions() -> list[dict[str, str]]:
+    """The rows of re/not_functions.csv (starts that are not functions)."""
+    import not_functions
+    return not_functions.load_not_functions()
+
+
+def counted_baseline() -> dict[int, tuple[str, str]]:
+    """load_baseline() without the starts that are not functions: the
+    functions the progress figures count."""
+    excluded = {int(row["address"], 16) for row in load_not_functions()}
+    return {a: v for a, v in load_baseline().items() if a not in excluded}
+
+
 def load_inventory() -> tuple[list[str], list[dict[str, str]]]:
     with INVENTORY.open(encoding="utf-8", newline="") as f:
         reader = csv.DictReader(f)
@@ -131,6 +153,11 @@ def scan_sources() -> tuple[dict[int, tuple[str, str]], dict[str, str]]:
         for test in TEST_RE.findall(text):
             tests[test] = rel
     return hooks, tests
+
+
+def inventory_rows_addresses(rows) -> list[int]:
+    return [int(row["address"], 16) for row in rows
+            if ADDRESS_RE.fullmatch(row.get("address") or "")]
 
 
 def check() -> int:
@@ -214,6 +241,21 @@ def check() -> int:
             errors.append(f"{path}: {kind} hook at 0x{address:08x} has no inventory row "
                           "with a matching hook column")
 
+    # The starts that are not functions (re/not_functions.csv): dead code
+    # inside verified parents; every known start is accounted for by exactly
+    # one of the two files.
+    import not_functions
+    errors.extend(not_functions.check_errors(rows, baseline))
+    accounted = set(inventory_rows_addresses(rows)) | {
+        int(row["address"], 16) for row in load_not_functions()
+        if ADDRESS_RE.fullmatch(row.get("address") or "")}
+    missing = sorted(a for a in baseline if a not in accounted)
+    for address in missing[:20]:
+        errors.append(f"0x{address:08x}: known function start with no row in functions.csv "
+                      "or not_functions.csv")
+    if len(missing) > 20:
+        errors.append(f"... {len(missing) - 20} more known starts without a row")
+
     import whole_game  # here: progress.py imports this module the other way round
     errors.extend(whole_game.check_errors())
 
@@ -231,13 +273,15 @@ def check() -> int:
 
     for error in errors:
         print(f"error: {error}")
-    print(f"inventory check: {len(rows)} rows, {len(code_hooks)} hooks, "
+    print(f"inventory check: {len(rows)} rows, {len(load_not_functions())} not-functions, "
+          f"{len(code_hooks)} hooks, "
           f"{len(code_tests)} tests, {len(errors)} error(s)")
     return 1 if errors else 0
 
 
 def stats() -> int:
-    baseline = load_baseline()
+    baseline = counted_baseline()
+    not_functions = load_not_functions()
     _, rows = load_inventory()
 
     kinds = collections.Counter(kind for kind, _ in baseline.values())
@@ -246,6 +290,8 @@ def stats() -> int:
     print(f"  found by Ghidra: {total - kinds['rtti']} (library matches {kinds['library']}, "
           f"thunks {kinds['thunk']})")
     print(f"  missed by Ghidra, proven by RTTI: {kinds['rtti']}")
+    print(f"  (not counted: {len(not_functions)} starts that are not functions, all dead "
+          "inside verified parents, re/not_functions.csv)")
     print()
 
     by_category = collections.defaultdict(collections.Counter)
@@ -292,6 +338,8 @@ def stats() -> int:
 
 def names() -> int:
     _, rows = load_inventory()
+    # the not-functions keep their labels in Ghidra too
+    rows = sorted(rows + load_not_functions(), key=lambda row: row["address"])
     print(json.dumps([{"address": row["address"], "name": row["name"]} for row in rows],
                      indent=1))
     return 0

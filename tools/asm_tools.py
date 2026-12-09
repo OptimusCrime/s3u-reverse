@@ -49,11 +49,18 @@ def load_starts() -> list[int]:
 
 
 def load_false_starts() -> set[int]:
-    """Starts that are not functions (re/false_starts.tsv)."""
+    """Starts that are not functions (re/false_starts.tsv and the rows of
+    re/not_functions.csv, which have no functions.csv row)."""
+    starts = set()
     path = os.path.join(ROOT, "re", "false_starts.tsv")
-    if not os.path.exists(path):
-        return set()
-    return {int(line.split("	")[0], 16) for line in open(path, encoding="utf-8") if line.startswith("0x")}
+    if os.path.exists(path):
+        starts |= {int(line.split("	")[0], 16) for line in open(path, encoding="utf-8")
+                   if line.startswith("0x")}
+    path = os.path.join(ROOT, "re", "not_functions.csv")
+    if os.path.exists(path):
+        with open(path, encoding="utf-8", newline="") as f:
+            starts |= {int(row["address"], 16) for row in csv.DictReader(f)}
+    return starts
 
 
 def load_inventory() -> dict[int, dict]:
