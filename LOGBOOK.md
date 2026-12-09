@@ -24,8 +24,12 @@ enabled (ask before the UAC prompt), test equipment first, an online
 server we host later), protocol facts in `re/lobby_protocol.md`. Step 1:
 install Go (not installed; ask: may need UAC), the UDP logger and the
 `--lobby-server` launcher option. Open: the last full `--test` on
-a4899e94 (CThread::Execute merged) was started at idle priority; one
-check_save on that commit is still to do (the user was playing).
+a4899e94 (CThread::Execute merged): 2236 run, **9 failed** (callers of
+round s3's tiny C++ replacements: they overwrite all of EAX where the
+original sets only AL/AX or nothing; their own specs masked EAX). Fix in
+progress (wip/l3: exact naked copies). Go 1.27.5 installed without admin
+in %LOCALAPPDATA%\Programs\go. Lobby: wip/l1 (Go server core), wip/l2
+(--lobby-server, unattended logon) in progress.
 
 **Next (updated in session 65).** The user's priority: function batches;
 each round followed by the next right away. The **network/lobby code**
