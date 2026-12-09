@@ -2048,6 +2048,168 @@ SPECS += [
 ]
 
 
+
+# -- png_gamma.cpp / png_background.cpp (round c7; specs t7) ----------------------
+# png_build_gamma_table: malloc is probed (png_malloc runs): null for an
+# array of more than 128 rows (shift 0: 65536 pow calls per table, too slow
+# here; the in-process test PngGamma covers it) and one call in 64, else
+# its own 0x400-byte block (by the call's position). The shift is mostly 8
+# (one row), now and then 4..7; the clamps (sBIT 0, > 16, < 8, 16-to-8 at
+# least 5) are reached. Gammas as in the in-process test: exact-product
+# pairs (g = 1 or 2: every entry at a rounding edge), values a few ulps
+# off, random ones. Positive finite ones only: pow's error paths (0, a
+# negative, infinite or NaN gamma, an underflow) set errno through the CRT's
+# per-thread data (TlsGetValue, not emulated); the in-process tests PngGamma
+# have them.
+PG_BLOCKS = SCRATCH + 0x30000
+PG_GAMMAS = (0.45455, 0.45, 1 / 2.2, 2.2, 1.0, 0.5, 2.0, 0.25, 4.0, 1.7, 0.8, 1.25, 0.1, 3.0)
+PG_PAIRS = ((0.5, 2.0), (2.0, 0.5), (1.0, 1.0), (0.25, 4.0), (0.5, 1.0), (1.0, 2.0), (4.0, 0.5), (2.0, 2.0))
+
+
+def pg_malloc(machine, ecx, args, h):
+    if args[0] > 0x200 or h % 64 == 0:
+        return 0
+    return WORLD_BASE + PG_BLOCKS + (len(machine.probe_calls) % 64) * 0x400
+
+
+PG_CALLEES = dict(TP_CALLEES)
+PG_CALLEES[0x00621784] = (1, "cdecl", "probe", pg_malloc)
+
+
+def pg_gamma_bits(rng):
+    r = rng.randrange(10)
+    base = rng.choice(PG_GAMMAS)
+    if r < 5:
+        return pc_float_bits(base)
+    if r < 7:
+        return (pc_float_bits(base) + rng.randint(-3, 3)) & 0xFFFFFFFF
+    return pc_float_bits(rng.uniform(0.05, 5.0))
+
+
+def pg_gamma_pair(rng, gamma=0x154, screen=0x158):
+    if rng.random() < 0.5:
+        a, b = rng.choice(PG_PAIRS)
+        return [(TP_PNG + gamma, pc_float_bits(a), 4), (TP_PNG + screen, pc_float_bits(b), 4)]
+    return [(TP_PNG + gamma, pg_gamma_bits(rng), 4), (TP_PNG + screen, pg_gamma_bits(rng), 4)]
+
+
+def pg_table_presets(rng, pool, args):
+    presets = tp_png_struct(rng)
+    depth = rng.choice((1, 2, 4, 8, 16, 16, 16)) if rng.random() < 0.9 else rng.getrandbits(8)
+    colour = rng.choice((0, 2, 3, 4, 6)) if rng.random() < 0.9 else rng.getrandbits(8)
+    flags = rng.getrandbits(32) & ~0x480 | rng.choice((0, 0x80)) | rng.choice((0, 0x400))
+    r = rng.random()
+    if r < 0.6:
+        sig = 8                                  # shift 8
+    elif r < 0.75:
+        sig = rng.choice((9, 10, 11, 12))        # shift 7..4
+    elif r < 0.85:
+        sig = rng.choice((0, 17, 40, 255))       # shift 0 (the array's malloc fails)
+    else:
+        sig = rng.randrange(8)                   # clamped to 8
+    sigs = [sig if rng.random() < 0.5 else rng.randrange(sig + 1) for _ in range(3)]
+    presets += [(TP_PNG + 0x11f, depth, 1), (TP_PNG + 0x11e, colour, 1), (TP_PNG + 0x68, flags, 4),
+                (TP_PNG + 0x174, sigs[0], 1), (TP_PNG + 0x175, sigs[1], 1), (TP_PNG + 0x176, sigs[2], 1),
+                (TP_PNG + 0x177, sig, 1)]
+    presets += pg_gamma_pair(rng)
+    return presets
+
+
+# png_init_read_transformations: png_build_gamma_table is probed (its effect
+# points the three 8-bit tables at 64K-entry tables in the world, as the
+# background's 16-bit words index them); the palette at TP_TABLES, its tRNS
+# bytes at +0x400 or overlapping the palette (the original reads them
+# again per channel), mostly 0 or 0xff; background gammas near the 0.05
+# threshold now and then; gammas positive and depths not a multiple of 32
+# (m = 0: pow(inf) sets errno, see above).
+PI_PALETTE = TP_TABLES
+PI_TRANS = TP_TABLES + 0x400
+PI_WIDE = (SCRATCH + 0x30000, SCRATCH + 0x40000, SCRATCH + 0x50000)
+
+
+def pi_build(machine, ecx, args, h):
+    for k, table in enumerate(PI_WIDE):
+        machine.guest_write(args[0] + 0x15c + 4 * k, (WORLD_BASE + table).to_bytes(4, "little"))
+    return None
+
+
+PI_CALLEES = dict(TP_CALLEES)
+PI_CALLEES[0x005A93D0] = (1, "cdecl", "probe", pi_build)   # png_build_gamma_table
+PI_EDGES = (1 / 1.05, 1 / 0.95, 1 / 1.0499999, 1 / 0.9500001)
+
+
+def pi_presets(rng, pool, args):
+    presets = tp_png_struct(rng)
+    flags = rng.getrandbits(32)
+    for bit in (0x8, 0x80, 0x100, 0x1000, 0x2000, 0x80000):
+        flags = flags | bit if rng.random() < 0.5 else flags & ~bit
+    colour = rng.choice((0, 2, 3, 3, 4, 6)) if rng.random() < 0.92 else rng.getrandbits(8)
+    depth = rng.choice((1, 2, 4, 8, 16)) if rng.random() < 0.9 else rng.choice((3, 5, 7, 9, 12, 15, 31, 33, 40))
+    trans = PI_TRANS if rng.random() < 0.85 else PI_PALETTE + rng.randrange(6)
+    gamma_type = rng.randrange(4) if rng.random() < 0.9 else rng.getrandbits(8)
+    presets += [(TP_PNG + 0x68, flags, 4), (TP_PNG + 0x11e, colour, 1), (TP_PNG + 0x11f, depth, 1),
+                (TP_PNG + 0x10c, WORLD_BASE + PI_PALETTE, 4), (TP_PNG + 0x180, WORLD_BASE + trans, 4),
+                (TP_PNG + 0x110, rng.randrange(4) if rng.random() < 0.25 else rng.randrange(301), 2),
+                (TP_PNG + 0x112, rng.randrange(4) if rng.random() < 0.25 else rng.randrange(301), 2),
+                (TP_PNG + 0x128, gamma_type, 1), (TP_PNG + 0x12c, pg_gamma_bits(rng), 4)]
+    presets += [(PI_TRANS + k, rng.choice((0, 0xFF, rng.getrandbits(8), rng.getrandbits(8))), 1)
+                for k in range(300)]
+    presets += pg_gamma_pair(rng)
+    if rng.random() < 0.25:
+        edge = (pc_float_bits(rng.choice(PI_EDGES)) + rng.randint(-2, 2)) & 0xFFFFFFFF
+        presets += [(TP_PNG + 0x158, pc_float_bits(1.0), 4), (TP_PNG + (0x154 if gamma_type == 2 else 0x12c), edge, 4)]
+    if rng.random() < 0.5:
+        limit = 1 << (depth & 15) if depth < 16 else 0x10000
+        presets += [(TP_PNG + 0x132 + 2 * k, rng.randrange(limit), 2) for k in range(4)]
+    presets.append((TP_PNG + 0x130, rng.getrandbits(8), 1))
+    presets += [(TP_PNG + 0x174 + k, rng.choice((8, 5, 1, 0, 9, rng.getrandbits(8))), 1) for k in range(3)]
+    return presets
+
+
+# png_do_background: the row info and tRNS colour as for the other row
+# transformations (tp_row_info: the colour matches pixels of the row half
+# the time), the background at TP_COLOUR + 0x10, background_1 at + 0x20;
+# alpha samples planted as 0 or opaque; the three 8-bit tables in
+# TP_TABLES, the 16-bit ones the 256 row pointers of png_do_gamma's spec;
+# each table, the tRNS colour and the background null now and then; shifts
+# 0..8 or any.
+def pb_presets(rng, pool, args):
+    presets = gm_presets(rng, pool, args)
+    values = {offset: value for offset, value, size in presets if offset in (TP_ROW_INFO, TP_ROW_INFO + 8,
+                                                                                TP_ROW_INFO + 9)}
+    width, colour, depth = values[TP_ROW_INFO], values[TP_ROW_INFO + 8], values[TP_ROW_INFO + 9]
+    if args[2] == 0 and not colour & 4:  # no tRNS colour: only valid for alpha types
+        colour = rng.choice((4, 6, 6, 5, 7))
+        presets.append((TP_ROW_INFO + 8, colour, 1))
+    if colour in (4, 6) and depth in (8, 16):
+        size = depth // 8
+        samples = 2 if colour == 4 else 4
+        for k in range(width):
+            if rng.random() < 0.6:
+                alpha = rng.choice((0, (1 << depth) - 1))
+                presets.append((TP_ROW + (k * samples + samples - 1) * size, alpha, size))
+    return presets
+
+
+def pb_pointer(address, null=0.2):
+    return lambda rng, pool: 0 if rng.random() < null else address
+
+
+SPECS += [
+    tp_spec("png_build_gamma_table", 0x005a93d0, [TP_PNG_ARG], presets=pg_table_presets, callees=PG_CALLEES,
+            eax_mask=0, max_cases=400),
+    # 0x5a6420 is dead: the palette path's switch on background_gamma_type
+    # (case 2, "file") is only reached after type 2 branched off at 0x5a6380.
+    tp_spec("png_init_read_transformations", 0x005a6220, [TP_PNG_ARG], presets=pi_presets, callees=PI_CALLEES,
+            eax_mask=0, max_cases=3000, exempt_blocks=(0x005a6420,)),
+    tp_row_spec("png_do_background", 0x005a7900,
+                [pb_pointer(TP_COLOUR_PTR, 0.1), pb_pointer(TP_COLOUR_PTR + 0x10, 0.05), one_of(TP_COLOUR_PTR + 0x20),
+                 pb_pointer(TP_TABLES_PTR), pb_pointer(TP_TABLES_PTR + 0x100), pb_pointer(TP_TABLES_PTR + 0x200),
+                 pb_pointer(WORLD_BASE + GM_ROWS), pb_pointer(WORLD_BASE + GM_ROWS), pb_pointer(WORLD_BASE + GM_ROWS),
+                 lambda rng, pool: rng.choice((0, 1, 4, 7, 8, rng.randrange(9), rng.getrandbits(32)))],
+                presets=pb_presets),
+]
+
 # -- small-r9: Dawson's ExceptionHandler.cpp helpers (exception_handler.cpp) --
 EXCEPTION_HANDLER_CODES = (0x40010005, 0x40010008, 0x80000002, 0x80000003, 0xC0000005, 0xC0000006, 0xC0000017,
                            0xC000001D, 0xC0000025, 0xC0000026, 0xC000008C, 0xC000008D, 0xC000008E, 0xC000008F,
