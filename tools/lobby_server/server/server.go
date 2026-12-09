@@ -103,7 +103,13 @@ func Start(cfg Config) (*Server, error) {
 	}
 
 	s.Index = &roles.Index{Servers: []messages.ServerEntry{{Address: advertise, Name: cfg.ServerName}}}
-	s.Lobby = &roles.Lobby{}
+	serverAddr, err := netip.ParseAddrPort(advertise)
+	if err != nil {
+		// A host name: no chat member (the clients' chat then never reaches us).
+		serverAddr = netip.AddrPort{}
+		cfg.Log.Notef("lobby", "advertised address %s is not ip:port; no server member in the chat channels", advertise)
+	}
+	s.Lobby = &roles.Lobby{ServerName: cfg.ServerName, ServerAddr: serverAddr}
 	s.Index.Note = noter(cfg.Log, "index")
 	s.Lobby.Note = noter(cfg.Log, "lobby")
 

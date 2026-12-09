@@ -242,3 +242,114 @@ func (s SockAddr) WithObservedAddress(observed netip.AddrPort) SockAddr {
 	}
 	return s
 }
+
+// Group flags (the client's CGroup +0x2c; re/lobby_protocol.md 3.2, 6).
+const (
+	GroupFlagRecord     uint32 = 0x400     // a group record (0x2c bytes) follows the texts
+	GroupFlagPassword   uint32 = 0x1000    // joining asks for a password (CLobbyDialog::JoinGroupAt)
+	GroupFlagData       uint32 = 0x40000   // a sized data block follows
+	GroupFlagImageList  uint32 = 0x4000000 // the client asks for the image list (29) when it joins
+	GroupFlagServerPage uint32 = 0x80      // the group takes the server numbers (27)
+)
+
+// AddGroupToGroup (id 15, server -> client; OnAddGroupToGroup 0x5d2790):
+// parent 0 = the client joined Group (a top-level group in its list);
+// parent != 0 = Group is a visible subgroup of the joined group Parent.
+// The texts are read in order at payload offset 0x10 (GetText1 0x5e2e90,
+// GetText2 0x5e2fc0, GetText3 0x5e3160); the group's name is the first
+// (CGroup_full(id, joined, text1, text2, ...)). We never set the record,
+// data or image-list flags, so nothing follows the texts.
+type AddGroupToGroup struct {
+	Parent, Group, Flags, D uint32
+	Text1, Text2, Text3     string
+}
+
+func (m AddGroupToGroup) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Parent).Dword(m.Group).Dword(m.Flags).Dword(m.D).String(m.Text1).String(m.Text2).String(m.Text3)
+	return protocol.Message{ID: IDAddGroupToGroup, Payload: w.Bytes()}
+}
+
+func UnpackAddGroupToGroup(p []byte) (AddGroupToGroup, error) {
+	r := NewReader(p)
+	m := AddGroupToGroup{Parent: r.Dword(), Group: r.Dword(), Flags: r.Dword(), D: r.Dword(),
+		Text1: r.String(), Text2: r.String(), Text3: r.String()}
+	if m.Flags&(GroupFlagRecord|GroupFlagData) != 0 {
+		return m, fmt.Errorf("flags 0x%x: record/data not supported", m.Flags)
+	}
+	return m, r.End()
+}
+
+// JoinGroup is the client's AddPlayerToGroup (id 12, CLMAddPlayerToGroup
+// 0x5e4e10, sent by CLobbySession::JoinGroup 0x5ca430): group, own player
+// id, own address (its socket's getsockname: 0.0.0.0:port), own name, the
+// group password (a secret: never logged or stored).
+type JoinGroup struct {
+	Group, Player uint32
+	Addr          SockAddr
+	Name          string
+	Password      string
+}
+
+func (m JoinGroup) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Group).Dword(m.Player).Raw(m.Addr.Bytes()).String(m.Name).String(m.Password)
+	return protocol.Message{ID: IDAddPlayerToGroup, Payload: w.Bytes()}
+}
+
+func UnpackJoinGroup(p []byte) (JoinGroup, error) {
+	r := NewReader(p)
+	m := JoinGroup{Group: r.Dword(), Player: r.Dword(), Addr: ReadSockAddr(r), Name: r.String(), Password: r.String()}
+	return m, r.End()
+}
+
+// AddPlayerToGroup is the server's id 12 (OnAddPlayerToGroup 0x5d5990): a
+// member of the joined group Group (the client requires size > 0x1c: the
+// name is a text field at abs 0x1c).
+type AddPlayerToGroup struct {
+	Group, Player uint32
+	Addr          SockAddr
+	Name          string
+}
+
+func (m AddPlayerToGroup) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Group).Dword(m.Player).Raw(m.Addr.Bytes()).String(m.Name)
+	return protocol.Message{ID: IDAddPlayerToGroup, Payload: w.Bytes()}
+}
+
+// RemovePlayerFromGroup (id 13, both ways; the client's LeaveGroup
+// 0x5ca5e0, the server's answer OnRemovePlayerFromGroup 0x5d6af0, size
+// == 12): group, player.
+type RemovePlayerFromGroup struct{ Group, Player uint32 }
+
+func (m RemovePlayerFromGroup) Pack() protocol.Message {
+	var w Writer
+	return protocol.Message{ID: IDRemovePlayerFromGroup, Payload: w.Dword(m.Group).Dword(m.Player).Bytes()}
+}
+
+func UnpackRemovePlayerFromGroup(p []byte) (RemovePlayerFromGroup, error) {
+	r := NewReader(p)
+	m := RemovePlayerFromGroup{r.Dword(), r.Dword()}
+	return m, r.End()
+}
+
+// ChatMessage2 (id 30, CLMChatMessage2 0x5e2ad0): group (0 private), the
+// sender's player id, flags (1 whisper), text. The client sends it to each
+// other member's address directly, unguaranteed.
+type ChatMessage2 struct {
+	Group, Player, Flags uint32
+	Text                 string
+}
+
+func (m ChatMessage2) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Group).Dword(m.Player).Dword(m.Flags).String(m.Text)
+	return protocol.Message{ID: IDChatMessage2, Payload: w.Bytes()}
+}
+
+func UnpackChatMessage2(p []byte) (ChatMessage2, error) {
+	r := NewReader(p)
+	m := ChatMessage2{r.Dword(), r.Dword(), r.Dword(), r.String()}
+	return m, r.End()
+}
