@@ -74,6 +74,19 @@ atoi / atol, isdigit / isspace, wcslen / wcscpy / strcpy, _ltoa,
 _set_se_translator, and the compiler support already named (_chkstk,
 __EH_prolog, setjmp / longjmp, _CxxThrowException, atexit).
 
+## Final round s3 (2026-12-09)
+
+The trivial crt rows no longer keep status identified by their bytes (rule
+4 of `tools/crt_dependencies.py` dropped): `strstreambuf::vf01` 0x61d9b2 and
+`streambuf::vf03` 0x61e0ee (iostream vtable slots, reached from no game
+code) became platform by the rule, `IOS_sub_61cb23` (the empty destructor
+of the static Iostream_init objects, which the verified atexit stubs
+0x61cab4 / 0x61d6c6 jump to) platform by decision (iostream group). The
+other three crt rows of that round were verified instead:
+`ImportThunk_622a41` (jmp [GetCurrentThreadId], msvc6/import_thunks.cpp)
+and the eh vector iterators' __finally blocks 0x61ffe9 / 0x61f1f2
+(msvc6/crt_eh_vector.cpp).
+
 **Left to do** (backlog `docs/todo/evidence.md`): name the unnamed
 candidates, verify the list (some, e.g. the file-search wrappers around
 FindFirstFile or the thread start around CreateThread, may turn out to be

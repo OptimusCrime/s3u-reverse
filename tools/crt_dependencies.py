@@ -19,7 +19,8 @@ Rule (from the call graph in build/s3.asm, docs/tools/analysis.md):
      PLATFORM_NAME, stops the walk (and is not added by it);
   3. named rows (identified/verified) stay candidates unless their name is
      in PLATFORM_NAME; verified rows always stay;
-  4. trivial functions (tools/trivial.py) keep status identified;
+  4. (until the final round s3, 2026-12-09: trivial functions kept status
+     identified; now they follow rules 1-3 and 5 like the rest);
   5. the functions in DECIDED are platform by decision (libs-r11 / r12, with the
      group's reason in their note; re/crt_dependencies.md "Decided"): they
      are not candidates even when game code calls them, and the walk stops
@@ -75,7 +76,8 @@ DECIDED = {
     **{a: (None, "iostream") for a in (
         0x61c4f0, 0x61c6b2, 0x61c6db, 0x61c88b, 0x61cb9e, 0x61cc17, 0x61ccc8, 0x61cd79, 0x61cdba,
         0x61d1b5, 0x61d1c0, 0x61d1cb, 0x61d28c, 0x61d29f, 0x61d2f2, 0x61d34a, 0x61d3c2, 0x61d42a,
-        0x61d496, 0x61d500, 0x61d548, 0x61d7dd, 0x61daae, 0x61db5c, 0x61db6f, 0x61dc13, 0x61dc8f)},
+        0x61d496, 0x61d500, 0x61d548, 0x61d7dd, 0x61daae, 0x61db5c, 0x61db6f, 0x61dc13, 0x61dc8f,
+        0x61cb23)},  # final round s3: the empty destructor of the static Iostream_init objects
     0x621543: ("fopen", "stdio"), 0x621512: ("_fsopen", "stdio"), 0x621459: ("fclose", "stdio"),
     0x62166d: ("fread", "stdio"), 0x62169c: ("_fread_lk", "stdio"), 0x621810: ("ftell", "stdio"),
     0x621832: ("_ftell_lk", "stdio"), 0x621993: ("fseek", "stdio"), 0x6219bf: ("_fseek_lk", "stdio"),
@@ -159,7 +161,6 @@ def split():
     keep |= {a for a in crt if inv[a]["status"] == "verified"
              or (inv[a]["status"] == "identified" and not PLATFORM_NAME.match(inv[a]["name"])
                  and a not in DECIDED)}
-    keep |= {a for a in crt if inv[a]["notes"].startswith("Trivial, proven by its bytes")}
     return rows, inv, crt, direct, keep
 
 

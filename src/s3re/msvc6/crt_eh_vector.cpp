@@ -16,13 +16,31 @@
 //              whose filter (0x61f268) calls terminate() 0x6244ac for a C++
 //              exception (a destructor throwing during unwinding) and lets
 //              any other exception pass.
+//   0x0061ffe9 and 0x0061f1f2 (final round s3; were CRT_sub_61ffe9 /
+//              CRT_sub_61f1f2): the two iterators' __finally blocks, which
+//              the compiler made separate pieces of code: the iterator calls
+//              one at its end, and the SEH runtime (_local_unwind2) calls it
+//              while an exception unwinds, both with EBP = the iterator's
+//              frame. `cmp [ebp-1Ch/-20h], 0; jne done; push the four
+//              arguments; call __ArrayUnwind; done: ret`. Ours read the same
+//              frame (EhVector_ConstructFinally / EhVector_DestroyFinally:
+//              a naked entry that passes the frame to C++). Only the
+//              original iterators reach them (ours have their own
+//              __finally), so their evidence is EhVectorIterators_MatchOriginal
+//              (the original iterators, which now run our blocks, against
+//              ours) and EhVectorFinally_MatchOriginal (each block on random
+//              frames); no emulator spec: the emulator can't set EBP for a
+//              call.
 
 #include "hooks.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <windows.h>
 
+#include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -112,6 +130,76 @@ void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t 
     }
 }
 
+namespace {
+
+#pragma pack(push, 1)
+// The constructor iterator's frame as its __finally reads it, from EBP - 0x20.
+struct ConstructIteratorFrame {
+    std::int32_t done;                // ebp-20h: set once every element is built
+    std::int32_t built;               // ebp-1Ch: the elements built so far
+    std::uint8_t unk08[0x20];         // ebp-18h..ebp+7h: the rest of the frame, saved EBP, return address
+    char* element;                    // ebp+08h: ptr, advanced to the element being built
+    std::uint32_t size;               // ebp+0Ch
+    std::uint8_t unk30[8];            // ebp+10h count, ebp+14h ctor
+    ElementFn dtor;                   // ebp+18h
+};
+// The destructor iterator's frame, from EBP - 0x1c.
+struct DestroyIteratorFrame {
+    std::int32_t done;                // ebp-1Ch
+    std::uint8_t unk04[0x20];         // ebp-18h..ebp+7h
+    char* element;                    // ebp+08h: ptr, moved back to the element being destroyed
+    std::uint32_t size;               // ebp+0Ch
+    std::int32_t left;                // ebp+10h: the elements before it
+    ElementFn dtor;                   // ebp+14h
+};
+#pragma pack(pop)
+static_assert(offsetof(ConstructIteratorFrame, element) == 0x28);
+static_assert(offsetof(ConstructIteratorFrame, dtor) == 0x38);
+static_assert(offsetof(DestroyIteratorFrame, element) == 0x24);
+static_assert(offsetof(DestroyIteratorFrame, dtor) == 0x30);
+
+void __stdcall FinishConstruct(const ConstructIteratorFrame* frame) {
+    if (frame->done == 0) {
+        Unwind(frame->element, frame->size, frame->built, frame->dtor);
+    }
+}
+
+void __stdcall FinishDestroy(const DestroyIteratorFrame* frame) {
+    if (frame->done == 0) {
+        Unwind(frame->element, frame->size, frame->left, frame->dtor);
+    }
+}
+
+}  // namespace
+
+// Purpose: The end of building an array: if a constructor threw, destroys
+// the elements already built (EBP = the iterator's frame).
+__declspec(naked) void EhVector_ConstructFinally() {
+    __asm {
+        lea eax, [ebp - 0x20]
+        push eax
+        call FinishConstruct
+        ret
+    }
+}
+
+// Purpose: The end of destroying an array: if a destructor threw, destroys
+// the elements before it (EBP = the iterator's frame).
+__declspec(naked) void EhVector_DestroyFinally() {
+    __asm {
+        lea eax, [ebp - 0x1c]
+        push eax
+        call FinishDestroy
+        ret
+    }
+}
+
+using FinallyFn = void (*)();
+S3RE_HOOK_NAKED(0x0061ffe9, EhVector_ConstructFinally, FinallyFn, Original_EhVector_ConstructFinally,
+                EhVector_ConstructFinally);
+S3RE_HOOK_NAKED(0x0061f1f2, EhVector_DestroyFinally, FinallyFn, Original_EhVector_DestroyFinally,
+                EhVector_DestroyFinally);
+
 // ---------------------------------------------------------------------------
 // Tests: arrays of 0..8 elements of 1..12 bytes with recording element
 // functions, which sometimes raise a (non-C++) structured exception at a
@@ -193,7 +281,80 @@ void __stdcall WrongDestroy(char* ptr, std::uint32_t size, std::int32_t count, E
     }
 }
 
+// The __finally blocks on random frames: EBP points into a random buffer,
+// __ArrayUnwind 0x61f20a is replaced by a recorder.
+struct UnwindCall {
+    std::uint32_t args[4];
+    bool operator==(const UnwindCall& other) const { return std::memcmp(args, other.args, sizeof(args)) == 0; }
+};
+std::vector<UnwindCall>* g_unwindCalls = nullptr;
+
+void __stdcall RecordArrayUnwind(std::uint32_t ptr, std::uint32_t size, std::uint32_t count, std::uint32_t dtor) {
+    g_unwindCalls->push_back({{ptr, size, count, dtor}});
+}
+
+// Calls `block` with EBP = `frame`.
+__declspec(naked) void __fastcall CallWithFrame(const void* /*block*/, void* /*frame*/) {
+    __asm {
+        push ebp
+        push ebx
+        push esi
+        push edi
+        mov ebp, edx
+        call ecx
+        pop edi
+        pop esi
+        pop ebx
+        pop ebp
+        ret
+    }
+}
+
+void CompareFinallyBlocks(test::Context& ctx, FinallyFn originalConstruct, FinallyFn constructFinally,
+                          FinallyFn originalDestroy, FinallyFn destroyFinally, int cases) {
+    std::vector<UnwindCall> calls[2];
+    test::PatchJump(kArrayUnwind, reinterpret_cast<const void*>(&RecordArrayUnwind));
+    std::uint32_t frame[32];
+    for (int i = 0; i < cases; ++i) {
+        ctx.rng().Fill(frame, sizeof(frame));
+        if (ctx.rng().Chance(1, 2)) {
+            frame[8] = 0;  // ebp-20h with EBP at frame[16]
+        }
+        if (ctx.rng().Chance(1, 2)) {
+            frame[9] = 0;  // ebp-1Ch
+        }
+        const bool construct = ctx.rng().Chance(1, 2);
+        const FinallyFn blocks[2] = {construct ? originalConstruct : originalDestroy,
+                                     construct ? constructFinally : destroyFinally};
+        for (int k = 0; k < 2; ++k) {
+            calls[k].clear();
+            g_unwindCalls = &calls[k];
+            CallWithFrame(reinterpret_cast<const void*>(blocks[k]), &frame[16]);
+        }
+        if (!S3RE_EXPECT(calls[0] == calls[1])) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d (%s): %u vs %u calls", i, construct ? "construct" : "destroy",
+                     static_cast<unsigned>(calls[0].size()), static_cast<unsigned>(calls[1].size()));
+            break;
+        }
+    }
+    g_unwindCalls = nullptr;
+    test::UnpatchJump(kArrayUnwind);
+}
+
 }  // namespace
+
+S3RE_TEST(EhVectorFinally_MatchOriginal) {
+    CompareFinallyBlocks(ctx, Original_EhVector_ConstructFinally, &EhVector_ConstructFinally,
+                         Original_EhVector_DestroyFinally, &EhVector_DestroyFinally, 2000);
+}
+
+S3RE_TEST(EhVectorFinally_ComparisonDetectsWrongImplementation) {
+    // Each block in the other's place (other done flag and fields).
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareFinallyBlocks(probe, Original_EhVector_ConstructFinally, &EhVector_DestroyFinally,
+                         Original_EhVector_DestroyFinally, &EhVector_ConstructFinally, 200);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 S3RE_TEST(EhVectorIterators_MatchOriginal) {
     CompareIterators(ctx, {&EhVector_Construct, &EhVector_Destroy, &EhVector_ArrayUnwind}, 4000);

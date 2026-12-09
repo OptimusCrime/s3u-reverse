@@ -183,8 +183,9 @@ renamed `Folded_GetMember4` in the naming pass.
   "CWin32Waitable::WaitForXYZ" is only the CTimeout text shared by all
   bag waits). Rename touches the hook code, so maybe TODO.md.
 - 0x00466200 `Menu_sub_466200` (mov eax,1; ret): CMessagedThread slot 3,
-  i.e. `Win32::CMessagedThread::IsMessagedThread` (also folded with any
-  other `return 1` slot; check its other xrefs).
+  i.e. `Win32::CMessagedThread::IsMessagedThread` (renamed so in the final
+  round s3; its other references are the slot-3 thunks of the messaged
+  threads' vtables).
 - 0x0042cf80 `Win32::CEvent::Set`: `Win32::CEvent::Set` (SetEvent(+8),
   ThrowWin32Error); folded into Draw.cpp's range.
 - 0x00618250 `CTextException::vf01` is called as "get handle" on

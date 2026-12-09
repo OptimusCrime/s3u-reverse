@@ -35,6 +35,13 @@ SPECS += [
     Spec("Lobby_CLMGeneric_Destroy", 0x00602190, "thiscall", [], presets=block_world(4), cover_until=0x0060219e),
 ]
 
+# -- final round s3: Lobby::CLMMessageHandler slots 1 and 2, mov al, 1; ret
+# 4 / ret 8 (lobby_handler_constant_slots.cpp; bools in AL). --
+SPECS += [
+    Spec("CLMMessageHandler_vf01", 0x005eec30, "thiscall", [anything], eax_mask=0xFF),
+    Spec("CLMMessageHandler_vf02", 0x005eec40, "thiscall", [anything, anything], eax_mask=0xFF),
+]
+
 # ddraw-r13: LobbyClient::priv::CLobbyServer (lobby_server.cpp): a record of
 # two strings at the world (+0, +0x10), the other record's strings at
 # STRING_OTHER (sometimes sharing buffers, sometimes over-long).

@@ -179,7 +179,8 @@ the implementations in this range:
 - 25 = focus changed (bool) (KillFocus calls slot 0x64), 26 Enable,
   27 OnEnable, 28 OnMoved, 29 = resized (rect, size delta) ret 8: I named
   the implementations `OnResized`.
-- **Suggested renames outside my range (not in the TSV):** CScreenElement::vf05
+- **Suggested renames outside my range (not in the TSV; the first three
+  done in the final round s3, with OnLButtonDown 0x415c80):** CScreenElement::vf05
   (0x416180) -> `CScreenElement::AcceptsFocus` (slot 5, returns 0) and
   UI_sub_418800 (`mov al,1; ret`, CControl's slot 5) -> `CControl::AcceptsFocus`;
   CScreenElement::vf25 (0x415c90) -> `CScreenElement::OnFocusChanged`;

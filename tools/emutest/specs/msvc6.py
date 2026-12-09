@@ -415,6 +415,7 @@ def wstring_world(rng, pool, args):
 
 
 SPECS += [
+    Spec("WString_MaxSize", 0x004289d0, "thiscall", []),  # final round s3
     Spec("WString_Tidy", 0x004286d0, "thiscall", [lambda rng, pool: rng.randrange(2) | (rng.getrandbits(24) << 8)],
          presets=wstring_world, eax_mask=0),
     Spec("WString_CompareChars", 0x00429980, "thiscall",
@@ -12751,6 +12752,10 @@ SPECS += [
     # stubs-s1: the import thunk jmp [CoUninitialize] (msvc6/import_thunks.cpp),
     # also DirectX::CApplication::OnExit: the API probe's EAX.
     Spec("ImportThunk_5b8fb0", 0x005b8fb0, "stdcall", [], max_cases=3),
+    # final round s3: jmp [GetCurrentThreadId] and jmp [GetTickCount]
+    # (cmy::impuls::Now), the API probes' EAX.
+    Spec("ImportThunk_622a41", 0x00622a41, "stdcall", [], max_cases=3),
+    Spec("Impuls_Now", 0x0059f2b0, "stdcall", [], max_cases=3),
     Spec("Credits_FontCache_FontCache", 0x005a0930, "stdcall", [], eax_mask=0, max_cases=3),
     Spec("StaticInit_at_60b9e0", 0x0060b9e0, "stdcall", [], max_cases=20, callees={0x0061f802: (0, "cdecl", "probe")}),
     Spec("StaticDtor_at_61ca65", 0x0061ca65, "stdcall", [], max_cases=3,

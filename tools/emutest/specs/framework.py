@@ -316,6 +316,59 @@ SPECS += [
 ]
 
 
+# -- final round s3: forwarding thunks (forwarding_thunks.cpp). Each adjusts
+# ECX and jumps to a function that is probed here (recorded with ECX and its
+# stack arguments, a random EAX returned): the vtordisp thunks (sub ecx,
+# [ecx-8]) to a deleting destructor (flags) ret 4, ECX pointing into scratch
+# so that the vtordisp before it is random world data; the adjustor thunks
+# (add ecx, 4) and the plain jumps to functions without stack arguments. --
+FORWARDING_VTORDISP = (
+    ("CConsoleThread_DeletingDestructorThunk", 0x0040a810, 0x0040a820),
+    ("CFTPThread_DeletingDestructorThunk", 0x00466230, 0x00466240),
+    ("CGameApp_DeletingDestructorThunk", 0x005b8750, 0x005b8760),
+    ("CGameAppDraw_DeletingDestructorThunk", 0x005b8820, 0x005b8830),
+    ("DirectXApplication_DeletingDestructorThunk", 0x005b90f0, 0x005b9100),
+    ("CHelperThread_DeletingDestructorThunk", 0x005e1680, 0x005e1690),
+    ("Win32Application_DeletingDestructorThunk", 0x00610190, 0x006101a0),
+    ("CMessagedThread_DeletingDestructorThunk", 0x00610200, 0x00610210),
+    ("CWindowedApp_DeletingDestructorThunk", 0x006102a0, 0x006102b0),
+)
+FORWARDING_NO_ARGUMENTS = (
+    ("Win32Handle_DestroyMemberAt4", 0x004a5b40, 0x0060beb0),
+    ("SoundEffectList_DestroyBufferAt4", 0x005c3730, 0x005c1fe0),
+    ("Lobby_GetMemberOfPartAt4", 0x00601500, 0x00618250),
+    ("Lobby_DestroyMessageBlockAt4", 0x0060b2d0, 0x006014b0),
+    ("CNetBounceThread_OnStart", 0x0046f6a0, 0x0046a090),
+    ("CLandscapeSurface_RestoreIfLost", 0x0054cbc0, 0x005bfb80),
+)
+
+
+def vtordisp_this(rng, pool):
+    return WORLD_BASE + SCRATCH + 8 + 4 * rng.randrange(16)
+
+
+SPECS += [Spec(_ours, _address, "fastcall", [vtordisp_this, anything, anything],
+               callees={_target: (1, "thiscall", "probe")})
+          for _ours, _address, _target in FORWARDING_VTORDISP]
+SPECS += [Spec(_ours, _address, "thiscall", [], callees={_target: (0, "thiscall", "probe")})
+          for _ours, _address, _target in FORWARDING_NO_ARGUMENTS]
+
+# -- final round s3: framework functions that return a constant, g_app or
+# nothing (framework_constant_slots.cpp); void ones compare no EAX. --
+FRAMEWORK_CONSTANTS = (
+    ("CMessageQueue_vf02", 0x0041abd0, 3, 0),
+    ("CGameMainWindow_OnEraseBackground", 0x005b5de0, 2, 0xFFFFFFFF),
+    ("CThread_IsMessagedThread", 0x00610310, 0, 0xFFFFFFFF),
+    ("CMessagedThread_IsMessagedThread", 0x00466200, 0, 0xFFFFFFFF),
+)
+SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, eax_mask=_mask)
+          for _ours, _address, _count, _mask in FRAMEWORK_CONSTANTS]
+SPECS += [
+    Spec("GetApp", 0x0053ba50, "cdecl", [],
+         globals=lambda rng, pool, args: [(0x007e9168, rng.choice([0, rng.getrandbits(32)]), 4)]),
+]
+
+
 # -- wip/ui-gdi: GameConfig members (game_config.cpp). `this` is the world
 # (thiscall), the outputs in CONFIG_OUT; the start map string at +0x15c. --
 CONFIG_OUT = 0x1f48000
