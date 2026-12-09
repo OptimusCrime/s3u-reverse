@@ -319,7 +319,7 @@ std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std:
     CThread* const thread = As<CThread>(self);
     thread->threadId = 0;
     thread->unk1c = a;
-    thread->unk18 = 1;
+    thread->state = 1;
     thread->unk20 = b;
     thread->unk24 = 0;
     thread->waitable.vtable = vtables::kCThread;
@@ -503,7 +503,7 @@ void CompareFramework(test::Context& ctx, const FrameworkFunctions& candidate, i
 
 std::uint32_t __fastcall WrongThread(void* self, void* edx, std::uint32_t a, std::uint32_t b) {
     const std::uint32_t r = Win32_CThread_Construct(self, edx, a, b);
-    As<CThread>(self)->unk18 = 0;  // wrong: not marked as "1"
+    As<CThread>(self)->state = 0;  // wrong: not marked as "1"
     return r;
 }
 

@@ -88,7 +88,8 @@ static_assert(offsetof(CWaitable, unk10) == 0x10);
 struct CThread {
     CWaitable waitable;    // +0x00
     std::uint32_t threadId;  // +0x14 (PostThreadMessage 0x60f480 posts to it)
-    std::uint32_t unk18;   // +0x18 1 after construction
+    std::uint32_t state;     // +0x18 1 after construction; Execute 0x60e2d0: 5 while OnStart runs, then
+                             //       (state & ~1) | 2 for Main and OnExit, 0x12 when the body has ended
     std::uint32_t unk1c;   // +0x1c first constructor argument
     std::uint32_t unk20;   // +0x20 second constructor argument
     std::uint32_t unk24;   // +0x24 the parent thread (CThread::Start's argument; HandleUnhandledException tells it)

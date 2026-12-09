@@ -912,6 +912,10 @@ inline constexpr std::uintptr_t kCTextException = 0x69a4b0;  // ".?AVCTextExcept
 inline constexpr std::uintptr_t kCDataErrorPointer = 0x7a3380;     // ".PAVCDataError@priv@Lobby@@"
 inline constexpr std::uintptr_t kCSyncErrorPointer = 0x7a33a8;     // ".PAVCSyncError@priv@Lobby@@"
 inline constexpr std::uintptr_t kCReparseErrorPointer = 0x7a3cc8;  // ".PAVCReparseError@priv@Lobby@@"
+// u1: the catch clauses of Win32::CThread::Execute 0x60e2d0 (besides kCWin32ExceptionPointer).
+inline constexpr std::uintptr_t kCStructuredException = 0x7a4330;  // ".?AVCStructuredException@Win32@@"
+inline constexpr std::uintptr_t kStdException = 0x7313f0;          // ".?AVexception@@" (MSVC 6.0's exception)
+inline constexpr std::uintptr_t kUnsignedInt = 0x7a4320;           // ".I" (unsigned int)
 }  // namespace type_descriptor
 
 }  // namespace s3re::game

@@ -812,6 +812,9 @@ add_library(s3re SHARED
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
     game/framework/win32_unhandled_tests.cpp
+    game/framework/win32_thread_execute.cpp
+    game/framework/win32_thread_execute_safeseh.asm
+    game/framework/win32_thread_execute_tests.cpp
     game/framework/win32_thread_members.cpp
     game/framework/win32_thread_members_tests.cpp
     game/framework/winmain.cpp
@@ -872,7 +875,9 @@ add_library(s3re SHARED
 target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
 target_link_libraries(s3re PRIVATE detours)
 target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
-target_compile_options(s3re PRIVATE /W4 /utf-8)
+target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
+# The assembler file only registers a safe exception handler (SafeSEH table).
+set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
 # Symbol map next to the DLL (s3re.map), for the emulator tests in
 # tools/emutest, which call our functions by name.
 target_link_options(s3re PRIVATE /MAP)

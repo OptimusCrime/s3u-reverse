@@ -6,8 +6,9 @@
 // The kinds (Execute's catch blocks):
 //   0  a Win32::CException* (heap object; its owner deletes it)
 //   1  a Win32::CStructuredException (a static copy at 0x7e8e30)
-//   2  out of memory (std::bad_alloc; null)
-//   3  anything else (an STL exception or "..."; null)
+//   2  a thrown unsigned int (null; reported as out of memory)
+//   3  anything else (an STL exception, after DebugLog of its what(), or
+//      "..."; null)
 //
 // Win32::CThread::HandleUnhandledException (0x0060e5e0): (kind, exception)
 //   ret 8. A message string (allocator byte: the low byte of `kind`). Kinds
@@ -70,7 +71,7 @@ constexpr std::uintptr_t kFlushManipulator = 0x00406410;   // flush(ostream&) (j
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,   // Win32::CException*
     kKindStructured = 1,  // Win32::CStructuredException
-    kKindOutOfMemory = 2,
+    kKindOutOfMemory = 2,  // a thrown unsigned int (Execute's catch (unsigned int))
     kKindUnknown = 3,
 };
 
