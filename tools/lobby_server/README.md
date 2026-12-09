@@ -95,13 +95,43 @@ order is fixed.
   connection.
 - `messages/`: pack/unpack for CheckFileVersion (17), Result (9),
   GetLobbyServerList (5), LobbyServerList (6), Logon (7), OwnPlayer
-  (Message14), the 16-byte sockaddr; `Describe` for the log (also decodes
-  AddPlayerToGroup 12, RemovePlayerFromGroup 13, Logout 10,
-  GetTextMessage 22, GetImageList 29, ChatMessage 11/30, ChatCommand 34).
+  (Message14), AddGroupToGroup (15, without record/data), the client's
+  JoinGroup and the server's AddPlayerToGroup (both id 12),
+  RemovePlayerFromGroup (13), ChatMessage2 (30), the 16-byte sockaddr;
+  `Describe` for the log (also decodes Logout 10, GetTextMessage 22,
+  GetImageList 29, ChatMessage 11, ChatCommand 34).
 - `roles/`: index server: CheckFileVersion -> Result 9 (up to date; never
-  patches), GetLobbyServerList -> one entry (the lobby role); lobby server:
-  Logon -> Result 102, then OwnPlayer(player id); Logout is noted. Other
-  messages are acknowledged and logged, not answered yet.
+  patches), GetLobbyServerList -> one entry (the lobby role); lobby server
+  (`roles/lobby.go`): Logon -> Result 102, then OwnPlayer(player id);
+  groups (below); Logout and a lost connection take the player out of
+  every group. Other messages are acknowledged and logged, not answered
+  yet.
+
+### Groups (lobby role)
+
+The group tree (`DefaultGroups`): the top-level ids the client hard-codes
+(1 server page, 2 zones, 3 games, 4 message board, 30..38 game option
+groups), one zone (100 "s3re") with two chat channels (1000 "Chat", 1001
+"Quiet"). Zone and channel ids are ours.
+
+- **Join** (client's AddPlayerToGroup 12): `AddGroupToGroup(0, G)` (the
+  client's list of joined groups), `AddGroupToGroup(G, child)` per visible
+  subgroup, and for a chat channel `AddPlayerToGroup(G, member)` for the
+  server's member, the other members and the joiner itself (address: the
+  port it gives, the IP we see instead of its 0.0.0.0); the other members
+  get `AddPlayerToGroup` of the joiner. No Result: Result 12 would make
+  the lobby manager leave the group again (CLobbyManager::TakeStatusMessage
+  0x452510). A group we don't have: `Result(10, G)`. A second join of a
+  joined group is not answered (the client asserts it is not joined yet).
+- **Leave** (13): echoed to the leaver (its client drops the group only
+  then) and sent to the other members of a chat channel.
+- **The server as a chat member:** every channel lists the server (player
+  id 999999, name `-name`, the advertised address). The client sends chat
+  (ChatMessage2 30) to each member's address directly, so the server gets
+  every line and logs it as a note (`chat: player P in group G ...`);
+  it relays nothing (the other members got it from the sender). Our
+  choice, so chat can be checked; how the Blue Byte servers did it is
+  unknown. `-advertise` must then be an `ip:port` the clients reach.
 - `server/`: the two UDP sockets, one goroutine each, 50 ms timer tick.
 - `testclient/`: a minimal client (one UDP socket, the client's block and
   ack layout, block 1 with the trailing MinMissingAck(1) as captured) that
@@ -125,6 +155,11 @@ order is fixed.
   nonce, unknown peers, 20000 random datagrams without a panic;
 - the real client's captured datagrams (`protocol/capture_test.go`,
   `testdata/`): layout, and a replay into an endpoint without errors;
+- the lobby role's groups (`roles/lobby_test.go`): joins of the zones
+  page, a zone and a channel (exact messages), a second client in the
+  channel, leave echoes, chat noted and not relayed, logout, refusals
+  (before logon, unknown group, other player id, leave of an unjoined
+  group), byte layouts of 15 / 12 / 30;
 - loopback (`server/loopback_test.go`): two test clients run index ->
   lobby over real UDP and must end in Result 102 + OwnPlayer (ids 1, 2); no
   secret in the log; two runs give the same `-diff` log per role.
@@ -172,16 +207,14 @@ checked by `protocol/capture_test.go`:
   item 7: reusing one address is untested).
 - **Nonces**: ours like the client's (`rand() % 255 + 1`), reproducible with
   `-seed`.
-- **0.0.0.0 self-addresses**: no message handled so far carries one
-  (Logon has no address); `messages.SockAddr.WithObservedAddress` is ready
-  for the group joins (12) and game records of the next steps.
+- **0.0.0.0 self-addresses**: a join's address (the client's getsockname,
+  0.0.0.0:port) becomes the observed IP with the client's port
+  (`messages.SockAddr.WithObservedAddress`) before other clients see it.
 
 ## Unknowns / next
 
-- Not tried against the real game yet (the lead runs it with the launcher's
-  `--lobby-server` option). Watch for: the client accepting our block 1
-  (state 1 -> 3), message 6 being accepted (it needs the connection idle),
-  the index close handshake ending cleanly, the lobby dialog opening.
-- After logon the lobby dialog joins groups (AddPlayerToGroup 12 for groups
-  1, 2, 3, 4, 30..38); the server logs those but does not answer yet (step 3
-  of the plan: AddGroupToGroup / AddPlayerToGroup answers).
+- Tried against the real game (2026-12-09, `tools/check_lobby.py`): see
+  docs/lobby_server_plan.md step 3. Not answered yet: GetTextMessage (22),
+  IdList/ImageList/server numbers for the server page and the message
+  board, games (32, 25, 31), chat commands (34).
+- Two clients at once: docs/lobby_server_plan.md, step 3.

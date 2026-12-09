@@ -10,7 +10,7 @@
 //                      [--race roman|egyptian|asian|amazon]
 //                      [--skip-hooks <name>[,<name>...]]
 //                      [--lobby-server <host:port>] [--lobby-logon <name>]
-//                      [--lobby-password <text>] [--exit-after-seconds <n>]
+//                      [--lobby-password <text>] [--lobby-chat <text>] [--exit-after-seconds <n>]
 //                      [-- <arguments passed to S3.EXE>]
 //
 // --trace-determinism writes the tick, RNG state and world hashes after each
@@ -62,7 +62,9 @@
 // the hosts file are not touched. --lobby-logon <name> clicks through the
 // menus to the internet lobby and logs on with that name (and
 // --lobby-password <text>, default empty), as a player would
-// (src/s3re/tooling/lobby_start.cpp). Both work with --original as well.
+// (src/s3re/tooling/lobby_start.cpp). --lobby-chat <text> then goes on in
+// the lobby: the zones page, the first zone, its first chat channel, and
+// sends <text> there once. All of them work with --original as well.
 //
 // Everything after `--` is passed to S3.EXE. The game's own options include
 // -map <file> (startup map), -demo (skip the menus), -record / -play (record
@@ -492,6 +494,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyServer;
     std::wstring lobbyLogon;
     std::wstring lobbyPassword;
+    std::wstring lobbyChat;
     std::wstring exitAfterSeconds;
     DWORD timeoutMs = INFINITE;
 
@@ -553,7 +556,12 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--lobby-password" && i + 1 < argc) {
             lobbyPassword = argv[++i];
             if (lobbyPassword.size() > 32) {
-                return Fail(L"--lobby-password: at most 32 characters%s");
+                return Fail(L"--lobby-password: at most 32 characters");
+            }
+        } else if (arg == L"--lobby-chat" && i + 1 < argc) {
+            lobbyChat = argv[++i];
+            if (lobbyChat.empty() || lobbyChat.size() > 100) {
+                return Fail(L"--lobby-chat: 1 to 100 characters, got '%s'", lobbyChat);
             }
         } else if (arg == L"--load-save" && i + 1 < argc) {
             loadSave = argv[++i];
@@ -590,7 +598,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -775,6 +783,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_LOGON", lobbyLogon.empty() ? nullptr : lobbyLogon.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_PASSWORD",
                             lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_CHAT", lobbyChat.empty() ? nullptr : lobbyChat.c_str());
 
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);

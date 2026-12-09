@@ -143,6 +143,31 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   test --exit-after-seconds 60` with the logger running. Code:
   `src/s3re/tooling/lobby_start.cpp`, `exit_timer.cpp`; first capture:
   `tools/lobby_server/testdata/README.md`.
+  `--lobby-chat TEXT` (with `--lobby-logon`) goes on in the lobby
+  (menu state 7) as a player would, each step once the server's answer is
+  on the screen: the zones button (CLobbyDialog+0x1044, manager state 2,
+  joins group 2), the first zone (`OnRoomListCell` 0x442a30, when the
+  zone list +0x5d8c has entries), the first channel (`JoinGroupAt`
+  0x442c90, when the channel list +0x5da8 has entries; manager state 3),
+  and, when the member list (+0x5dfc) shows another member, TEXT into the
+  chat edit (+0x2a5c) and `OnSendChat` 0x443de0. s3re.log: "lobby-chat:"
+  lines, the last "lobby-chat: sent".
+- **`python tools/check_lobby.py`** (2026-12-09): the lobby check, the
+  original against ours. Builds the Go server (`tools/lobby_server`),
+  takes two free UDP ports (never 3343..3359, the client's), and per side
+  starts the server (`-diff -seed 1`), runs `s3re_launcher [--original]
+  --lobby-server 127.0.0.1:<index> --lobby-logon s3retest --lobby-chat
+  "Hello from s3re" --exit-after-seconds 75` under the game lock, stops
+  the server. The two server logs are compared per role (index, lobby)
+  line by line, without the block numbers (how many messages share a block
+  depends on the client's 250 ms timing); it also requires the logon, the
+  joins of group 2, zone 100 and channel 1000, the server's chat note
+  with the text, no server error lines, and "lobby-chat: sent" in both
+  s3re.logs. Exit code 0 = PASS. Options: `--no-chat` (logon only),
+  `--chat TEXT`, `--name`, `--seconds`, `--only original|ours` (one side,
+  no comparison), `--build`, `--out` (default
+  `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
+  `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
 - **`--exit-after-ticks` shuts the game down normally** (WM_CLOSE to its
   windows, killed after 15 s if that hangs), so threads run their OnExit.
   When the watchdog kills it, s3re.log has "hang:" lines with EIP and the

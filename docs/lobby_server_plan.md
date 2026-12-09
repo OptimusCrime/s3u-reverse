@@ -141,8 +141,48 @@ build run the same script.
    sent nothing but keepalives in 45 s (no group join yet).
 3. **Lobby role, logon:** Result 102 + Message 14 -> the lobby dialog
    opens. Then player list and channels; chat between two clients.
+   **Progress (2026-12-09, wip/l4): groups and chat with one client
+   done.** What the client needed: nothing after the logon (the lobby
+   manager starts offline in state 1 and joins no group until a zone
+   button is clicked); then per join `AddGroupToGroup(0, G)`, the visible
+   subgroups as `AddGroupToGroup(G, child)`, for a chat channel the
+   members as `AddPlayerToGroup`, and the leaves (13) echoed back; no
+   Result (re/lobby_protocol.md 3.4 "Confirmed"). The server's lobby role
+   has a fixed tree (groups 1..4, 30..38, zone 100, channels 1000/1001),
+   rewrites the joiners' 0.0.0.0 to the observed IP, and is itself a
+   member of each channel (id 999999, its advertised address), so the
+   clients' peer-to-peer chat reaches it and is logged (not relayed).
+   Tooling `--lobby-chat TEXT` (zones button, first zone, first channel,
+   one chat line through the dialog's own handlers) and the check
+   `tools/check_lobby.py` (docs/tools/runtime_checks.md). Evidence:
+   check_lobby.py PASS, the original and ours identical per role (index:
+   version check, server list, close; lobby: logon, the zone/zone/channel
+   joins and leaves, all our answers, the chat line "Hello from s3re");
+   both s3re.logs show 1 zone, 2 channels, 2 members (us and the server)
+   and "lobby-chat: sent".
+   **Two clients (next, not done):** each game instance needs its own
+   window, so the game lock (one game at a time) needs a two-instance
+   mode (one lock owner starting both launchers, e.g. `check_lobby.py
+   --two`), and the scripted steps need roles (one waits for the other's
+   join before chatting; the second's `--lobby-chat` then shows up in the
+   first's chat view, which the tooling could log from the dialog's chat
+   lines). Ports: each client binds UDP 3343 or the next free port
+   upward. check_lobby.py runs the server on free high ports, so the
+   clients get 3343 and 3344 and nothing collides. With the server on its
+   defaults 3344/3345 the second client would try 3344, which the
+   server's index socket holds on 127.0.0.1 while the client binds
+   INADDR_ANY: whether Windows refuses that bind (WSAEADDRINUSE -> the
+   client moves on to 3346) or lets both share the port is not tried yet;
+   keep the server off 3343..3359 to avoid the question (the join's
+   address in the server log shows the port each client got). Still to
+   check: that S3.EXE allows a second instance at all (no single-instance
+   check known), and that the two lobby players see each other's chat
+   peer to peer over 127.0.0.1.
 4. **Menu script tooling** (`--lobby-script`) for logon/chat; first
    comparison original vs ours on the server log.
+   *Progress (2026-12-09):* the comparison exists (`tools/check_lobby.py`,
+   with the fixed script logon + `--lobby-chat`); a general
+   `--lobby-script` is not needed until games are created (step 6).
 5. **LAN game** over DirectPlay between two instances (after the user
    enabled DirectPlay): start, play N ticks with synthetic input, compare
    traces of host and guest and against the original pair.

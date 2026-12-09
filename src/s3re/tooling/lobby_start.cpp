@@ -51,6 +51,27 @@
 //   or "DirectPlay is missing") is logged and left for a person: the
 //   tooling never types or answers a serial prompt.
 // Every menu state change is logged ("lobby-logon: menu state N").
+//
+// --lobby-chat TEXT (S3RE_LOBBY_CHAT; needs --lobby-logon): goes on in the
+// lobby (menu state 7, the screen a Menus::priv::CLobbyDialog) as a player
+// would, each step after kSettleFrames idle frames and only once the
+// previous step's answer from the server is on the screen:
+//   3. Click on the zones button (+0x1044; its functor is
+//      LobbyDialog_OnZoneButton 0x4424a0: lobby manager state 2, joins
+//      group 2);
+//   4. when the zone list (+0x5d8c, the subgroups of group 2, filled by
+//      CLobbyDialog::OnIdle 0x4465e0) has entries: the zone list's cell
+//      functor CLobbyDialog::OnRoomListCell 0x442a30 for the first zone
+//      (JoinStateGroup: joins the zone);
+//   5. when the channel list (+0x5da8, the zone's subgroups) has entries:
+//      LobbyDialog_JoinGroupAt 0x442c90 for the first channel (manager
+//      state 3, joins the channel);
+//   6. when the manager (shared data +0x164) is in state 3 and the member
+//      list (+0x5dfc) shows at least one other member besides us: TEXT
+//      into the chat edit (+0x2a5c) and CLobbyDialog::OnSendChat 0x443de0
+//      (what the send button and Enter do), once.
+// The steps log as "lobby-chat: ...". A screen that is not the lobby
+// dialog, or a manager error, stops them.
 
 #include "tooling/lobby_start.h"
 
@@ -91,6 +112,7 @@ using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateVideo = 10;
+constexpr std::uint32_t kStateLobby = 7;
 
 // Offsets of the controls (constructors: CMainMenu 0x474010, CLogonDialog
 // 0x438d70, CMessageBox 0x4927e0).
@@ -99,6 +121,21 @@ constexpr std::uint32_t kLogonNameEdit = 0x1bc;
 constexpr std::uint32_t kLogonPasswordEdit = 0x24c;
 constexpr std::uint32_t kLogonButton = 0x370;
 constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;  // pointer; command 2
+
+// The lobby dialog (CLobbyDialog constructor 0x43e800, lobby_dialog_construct.cpp) and
+// its handlers.
+constexpr std::uint32_t kLobbyZonesButton = 0x1044;      // CButton: zone button for state 2
+constexpr std::uint32_t kLobbyRooms = 0x5d8c;            // WCValOrderedVector<CGroup>: the zones
+constexpr std::uint32_t kLobbyChannels = 0x5da8;         // WCValOrderedVector<CGroup>: the zone's channels
+constexpr std::uint32_t kLobbyPlayers = 0x5dfc;          // WCValOrderedVector<CPlayer>: the channel's members
+constexpr std::uint32_t kLobbyChatEdit = 0x2a5c;         // CEditControl
+constexpr std::uint32_t kLobbySharedData = 0xc8;         // CMenuSharedData*
+constexpr std::uint32_t kSharedLobbyManager = 0x164;     // CLobbyManager*
+constexpr std::uint32_t kManagerState = 0xc;             // 1..6
+constexpr std::uintptr_t kOnRoomListCell = 0x00442a30;   // CLobbyDialog::OnRoomListCell(element, index)
+constexpr std::uintptr_t kJoinGroupAt = 0x00442c90;      // LobbyDialog_JoinGroupAt(unused, index)
+constexpr std::uintptr_t kOnSendChat = 0x00443de0;       // CLobbyDialog::OnSendChat(unused)
+constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
 constexpr int kSettleFrames = 20;
@@ -170,18 +207,85 @@ std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* se
 
 // --- --lobby-logon -----------------------------------------------------------
 
-enum class Step { Off, MainMenu, LogonDialog, Done };
+enum class Step { Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, Done };
 
 struct LogonState {
     bool initialized = false;
     Step step = Step::Off;
     std::string name;
     std::string password;
+    std::string chat;
     int frames = 0;  // frames waited on the current screen
     std::uint32_t lastState = 0xffffffffu;
 };
 
 LogonState g_logon;  // only touched by the menu thread
+
+std::uint32_t At(std::uintptr_t address) {
+    return *reinterpret_cast<const std::uint32_t*>(address);
+}
+
+std::uint32_t VectorLength(std::uintptr_t vector) {
+    return reinterpret_cast<const watcom::VectorBase*>(vector)->length;
+}
+
+// --lobby-chat: steps 3..6 (header comment), on the lobby dialog.
+void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) {
+    if (thread->menuState != kStateLobby || !idle) {
+        s.frames = 0;
+        return;
+    }
+    const std::uintptr_t dialog = thread->current_screen;
+    if (At(dialog) != game::vtables::kCLobbyDialog) {
+        S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (vtable 0x%x); stopped",
+                 thread->menuState, At(dialog));
+        s.step = Step::Done;
+        return;
+    }
+    const std::uintptr_t manager = At(At(dialog + kLobbySharedData) + kSharedLobbyManager);
+    const std::uint32_t rooms = VectorLength(dialog + kLobbyRooms);
+    const std::uint32_t channels = VectorLength(dialog + kLobbyChannels);
+    const std::uint32_t players = VectorLength(dialog + kLobbyPlayers);
+    const std::uint32_t managerState = At(manager + kManagerState);
+    bool ready = false;
+    switch (s.step) {
+    case Step::LobbyZones: ready = true; break;
+    case Step::LobbyZone: ready = rooms > 0; break;
+    case Step::LobbyChannel: ready = channels > 0; break;
+    case Step::LobbyChat: ready = managerState == kManagerStateChat && players >= 2; break;
+    default: return;
+    }
+    if (!ready || ++s.frames < kSettleFrames) {
+        return;
+    }
+    s.frames = 0;
+    switch (s.step) {
+    case Step::LobbyZones:
+        S3RE_LOG("lobby-chat: lobby (manager state %u): clicking the zones button", managerState);
+        s.step = Step::LobbyZone;
+        Click(dialog + kLobbyZonesButton);
+        break;
+    case Step::LobbyZone:
+        S3RE_LOG("lobby-chat: %u zone(s) shown; choosing the first", rooms);
+        s.step = Step::LobbyChannel;
+        reinterpret_cast<Thiscall2>(kOnRoomListCell)(dialog, nullptr, 0, 0);
+        break;
+    case Step::LobbyChannel:
+        S3RE_LOG("lobby-chat: %u channel(s) shown; joining the first", channels);
+        s.step = Step::LobbyChat;
+        reinterpret_cast<Thiscall2>(kJoinGroupAt)(dialog, nullptr, 0, 0);
+        break;
+    case Step::LobbyChat:
+        S3RE_LOG("lobby-chat: in the channel with %u member(s); sending '%s'", players, s.chat.c_str());
+        s.step = Step::Done;
+        SetEditText(dialog + kLobbyChatEdit, s.chat);
+        reinterpret_cast<Thiscall1>(kOnSendChat)(dialog, nullptr, 0);
+        S3RE_LOG("lobby-chat: sent");
+        break;
+    default:
+        break;
+    }
+}
 
 }  // namespace
 
@@ -191,6 +295,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         s.initialized = true;
         s.name = EnvironmentText("S3RE_LOBBY_LOGON");
         s.password = EnvironmentText("S3RE_LOBBY_PASSWORD");
+        s.chat = EnvironmentText("S3RE_LOBBY_CHAT");
         s.step = s.name.empty() ? Step::Off : Step::MainMenu;
     }
     if (s.step == Step::Off) {
@@ -212,6 +317,11 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
             S3RE_LOG("lobby-logon: skipping the video (as a key press does)");
             reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
         }
+        return;
+    }
+
+    if (s.step >= Step::LobbyZones) {
+        DriveLobbyChat(s, thread, idle);
         return;
     }
 
@@ -258,7 +368,8 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
              s.name.c_str(), static_cast<unsigned>(s.password.size()));
-    s.step = Step::Done;
+    s.step = s.chat.empty() ? Step::Done : Step::LobbyZones;
+    s.frames = 0;
     const std::uintptr_t dialog = thread->current_screen;
     SetEditText(dialog + kLogonNameEdit, s.name);
     SetEditText(dialog + kLogonPasswordEdit, s.password);

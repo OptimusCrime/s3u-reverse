@@ -266,7 +266,7 @@ connection that answered the logon); exceptions noted.
 | 7 | `CLMLogon` (0x5e1d50) | dword **14**; string name; string password; dword flags; string serial | `CLobbySession::Logon` 0x5c5c10 | every address of the chosen lobby server | V |
 | 9 | `CLMResult` (0x5e1dd0) | dword code (100 accept / 101 refuse); dword partner's player id | `AnswerPrivateChat` 0x5ca210 | the peer asking for a private chat | V |
 | 10 | `CLMLogout` (0x5e22d0) | none | `CLobbySession::Logout` 0x5c5e80 | lobby server | V |
-| 12 | `CLMAddPlayerToGroup` (0x5e4e10) | dword group id; dword own player id; sockaddr_in (16); string name; string password | `JoinGroup` 0x5ca430 | lobby server | V |
+| 12 | `CLMAddPlayerToGroup` (0x5e4e10) | dword group id; dword own player id; sockaddr_in (16); string name; string password | `JoinGroup` 0x5ca430 (seen 2026-12-09: address `0.0.0.0:3343`, the name **empty** in every join of the lobby dialog's zone and channel steps) | lobby server | V |
 | 13 | `CLMRemovePlayerFromGroup` (0x5e7af0) | dword group id; dword player id | `LeaveGroup` 0x5ca5e0 | lobby server | V |
 | 15 | `CLMAddGroupToGroup` (0x5e2d60) | dword a; dword b; dword flags; dword d; string t3; string t2; string t1; [if flags & 0x400: group record, 0x2c bytes] | `CreateGroup` 0x5cab50 (a = its "group" argument, b = its "parent", flags 0; `StartGame` 0x455340 passes the option group 30+k as a and the game as b); `CreateGameGroup` uses id 32 with a = the zone, b = -1; `OpenPrivateChat` 0x5cb0b0 (to a peer, a = group, b = 0). Read together with the server's 15/16 (abs 4 = parent): dword a is the container, dword b the group put into it | server / peer | V (semantics G) |
 | 16 | `CLMRemoveGroupFromGroup` (0x5e4900) | dword group id; dword parent id | `RemoveGroup` 0x5caf60 | lobby server | V |
@@ -417,6 +417,40 @@ state 5 the own game [V for the ids sent; the server's answer is I]:
   answer) or `Message11` from a player id that is in the group.
 - `/command` text -> `ChatCommand` (34) -> answer `Message35`.
 
+**Confirmed against our server (2026-12-09, `tools/check_lobby.py`, the
+original and our build identical; server log in
+`tools/lobby_server/README.md` terms)** [V for what the client sent and
+accepted; the server's side is our choice where the client leaves room]:
+
+- After the logon the client sends nothing but keepalives: the lobby
+  manager starts "offline" in state 1 (`CLobbyManager::Start` with
+  offline = 1 from `ConnectToLobby`), so **no group is joined until the
+  user clicks a zone button**; the server page stays empty.
+- Zones button (state 2): one block `RemovePlayerFromGroup(1, own)` (the
+  state-1 group, never joined) + `JoinGroup(2)`. Our answer
+  `AddGroupToGroup(0, 2, flags 0, d 0, "Zones", "", "")` +
+  `AddGroupToGroup(2, 100, 0, 0, "s3re", "Test zone", "")` is accepted:
+  the zone list shows the zone (first text = the name).
+- A zone chosen (`OnRoomListCell`): `JoinGroup(100)`; answer
+  `AddGroupToGroup(0, 100)` + `AddGroupToGroup(100, channel)` per channel:
+  the channel list shows them.
+- A channel joined (`JoinGroupAt`, state 3): one block
+  `RemovePlayerFromGroup(100)`, `RemovePlayerFromGroup(2)`,
+  `JoinGroup(1000)`. Answer: the two removals echoed (the client drops a
+  group only on the server's 13 for its own player), then
+  `AddGroupToGroup(0, 1000)` and `AddPlayerToGroup(1000, member)` for each
+  member (the server's own member at its lobby address, the client itself
+  at its observed address): the member list shows both, the chat page
+  works. No `Result` was needed for any join (Result 12 would even make
+  the manager leave the group again outside states 3/5,
+  `TakeStatusMessage` 0x452510).
+- Chat (`OnSendChat`): `ChatMessage2(1000, own id, 0, text)` in an
+  **unguaranteed** block sent to each other member's address; with the
+  server listed as a member it reaches the server on the lobby connection
+  (no new connection is opened for that address).
+- Not seen yet: `GetTextMessage`, `GetImageList` (no group of ours has
+  the flags that ask for them), anything for groups 1, 3, 4, 30..38.
+
 ### 3.5 Creating and joining a game
 
 [V for the client side, `lobby_manager_create_game.cpp`,
@@ -482,7 +516,9 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
    "new account"), bit 4 = byte +0xf1, bit 2 = edition (`g_gfxGroupSet`)
    == 1. Meaning of +0xf1 and of the leading constant 14 (probably the
    protocol version) unknown.
-2. **Which group ids exist** and what the server sends on a join: the
+2. *(Partly answered 2026-12-09: the zone/channel join sequence above
+   works with ids of our choice; the original servers' ids and flags
+   remain unknown.)* **Which group ids exist** and what the server sends on a join: the
    client hard-codes 1, 2, 3, 4 and 30..38 (and 5 in `CreateGame` with a
    password); the tree below them (zones, channels, themes, games) and the
    flags (0x80 server numbers, 0x4000000 image list, 0x400 has record,
@@ -496,14 +532,16 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
    +0x40/+0x44 of a group entry; `CLMResult` value fields.
 5. Text ids 0x90017..0x9015d: the strings are in the game's text files;
    only a few are known (re/functions.csv notes).
-6. **Initial lobby state**: `CMenuSharedData::ConnectToLobby` 0x4676e0
+6. *(Answered 2026-12-09: nothing is joined until a zone button; see
+   3.4 "Confirmed".)* **Initial lobby state**: `CMenuSharedData::ConnectToLobby` 0x4676e0
    starts the lobby manager "offline" (state 1 without a join); which
    group the dialog joins first, and when, is not traced.
 7. **Reusing one address** for index and lobby roles: after `vf22`
    closes the index connection the per-address protocol object may stay
    in state 5/6 until it times out; a new `OpenPlayer` on the same key
    would reuse it. Use separate ports until tested.
-8. Whether the original servers relayed chat (the client sends it
+8. *(Our server lists itself as a channel member, so it receives chat;
+   it relays nothing.)* Whether the original servers relayed chat (the client sends it
    peer-to-peer; NAT would have broken that, so the server may also have
    relayed `Message11`).
 9. Ids 4, 8, 23, 24: never sent nor accepted by the client.
@@ -531,6 +569,8 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
 5. Groups: answer the first joins with `AddGroupToGroup(0, G)` and one
    `AddPlayerToGroup`; watch for data errors (connection closed) versus
    held-back messages.
+   **Done 2026-12-09** (3.4 "Confirmed"): zones page, zone, channel and
+   one chat line, no data errors, original and ours identical.
 6. Two clients on one machine (ports 3343/3345): peer-to-peer chat (id
    30), then hosting/joining a game through the record's address and GUID
    (DirectPlay over localhost).

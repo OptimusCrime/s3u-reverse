@@ -53,3 +53,13 @@ This does not match the resend delays 750/1500/3000/5000/5000 ms read
 from the table at 0x65d498 (re/lobby_protocol.md 2.5): open question for
 step 2 (the delays may count protocol updates, or the connection may give
 up the open after 10 tries).
+
+## check_lobby_chat.difflog (2026-12-09)
+
+The server's `-diff` log of `tools/check_lobby.py` with the original
+client (`--lobby-logon s3retest --lobby-chat "Hello from s3re"`, server
+on free ports 60322/60323, `-seed 1`): index role (version check, server
+list, close) and lobby role (logon, zones page, zone 100, channel 1000,
+the leaves the client sends on the way, the chat line). Our build's log
+of the same run was byte-identical, block numbers included. No secrets
+(passwords and serials are masked by the server).

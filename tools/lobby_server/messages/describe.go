@@ -113,6 +113,13 @@ func describeFields(m protocol.Message, opt DescribeOptions) (string, error) {
 		}
 	case IDRemovePlayerFromGroup:
 		s = fmt.Sprintf("group=%d player=%d", r.Dword(), r.Dword())
+	case IDAddGroupToGroup:
+		parent, group, flags, d := r.Dword(), r.Dword(), r.Dword(), r.Dword()
+		t1, t2, t3 := r.String(), r.String(), r.String()
+		s = fmt.Sprintf("parent=%d group=%d flags=0x%x d=%d texts=[%s %s %s]", parent, group, flags, d, Text(t1), Text(t2), Text(t3))
+		if r.Remaining() > 0 {
+			s += fmt.Sprintf(" rest=%s", hexBytes(r.Bytes(r.Remaining())))
+		}
 	case IDRemoveGroupFromGroup:
 		s = fmt.Sprintf("a=%d b=%d", r.Dword(), r.Dword())
 	case IDGetTextMessage, IDGetImageList:

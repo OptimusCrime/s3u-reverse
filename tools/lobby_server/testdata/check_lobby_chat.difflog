@@ -1,0 +1,45 @@
+index - -- note listening on udp 127.0.0.1:60322; lobby server list: 127.0.0.1:60323 "s3re"
+lobby - -- note listening on udp 127.0.0.1:60323
+index c1 -- note connection opened
+index c1 <- deliver blk=1 OpenConnection(255) nonce=*
+index c1 <- deliver blk=1 CheckFileVersion(17) version=160 edition=4 language=1
+index c1 -- note version 160 edition 4 language 1: up to date (no patch)
+index c1 -> send blk=1 OpenConnection(255) nonce=*
+index c1 -> send blk=1 Result(9) code=9 value=0
+index c1 <- deliver blk=2 GetLobbyServerList(5)
+index c1 -> send blk=2 LobbyServerList(6) servers=[{"127.0.0.1:60323" "s3re"}]
+index c1 <- deliver blk=3 CloseConnection(3)
+index c1 -- note peer closes the connection
+index c1 -> send blk=3 CloseConnection(3)
+lobby c1 -- note connection opened
+lobby c1 <- deliver blk=1 OpenConnection(255) nonce=*
+lobby c1 <- deliver blk=1 Logon(7) protocol=14 name="s3retest" password=<masked> flags=0x0 serial=<masked>
+lobby c1 -- note logon "s3retest" accepted as player 1
+lobby c1 -> send blk=1 OpenConnection(255) nonce=*
+lobby c1 -> send blk=1 Result(9) code=102 value=0
+lobby c1 -> send blk=1 OwnPlayer(14) player=1
+index c1 -- note connection removed (clean)
+lobby c1 <- deliver blk=2 RemovePlayerFromGroup(13) group=1 player=1
+lobby c1 -- note player 1 leaves group 1 (player 1), not a member; not answered
+lobby c1 <- deliver blk=2 AddPlayerToGroup(12) group=2 player=1 addr=0.0.0.0:3343 family=2 name="" password=<masked>
+lobby c1 -- note player 1 joins group 2 "Zones" (address 127.0.0.1:3343; 1 members)
+lobby c1 -> send blk=2 AddGroupToGroup(15) parent=0 group=2 flags=0x0 d=0 texts=["Zones" "" ""]
+lobby c1 -> send blk=2 AddGroupToGroup(15) parent=2 group=100 flags=0x0 d=0 texts=["s3re" "Test zone" ""]
+lobby c1 <- deliver blk=3 AddPlayerToGroup(12) group=100 player=1 addr=0.0.0.0:3343 family=2 name="" password=<masked>
+lobby c1 -- note player 1 joins group 100 "s3re" (address 127.0.0.1:3343; 1 members)
+lobby c1 -> send blk=3 AddGroupToGroup(15) parent=0 group=100 flags=0x0 d=0 texts=["s3re" "Test zone" ""]
+lobby c1 -> send blk=3 AddGroupToGroup(15) parent=100 group=1000 flags=0x0 d=0 texts=["Chat" "Talk here" ""]
+lobby c1 -> send blk=3 AddGroupToGroup(15) parent=100 group=1001 flags=0x0 d=0 texts=["Quiet" "Second channel" ""]
+lobby c1 <- deliver blk=4 RemovePlayerFromGroup(13) group=100 player=1
+lobby c1 -- note player 1 leaves group 100 (0 members)
+lobby c1 <- deliver blk=4 RemovePlayerFromGroup(13) group=2 player=1
+lobby c1 -- note player 1 leaves group 2 (0 members)
+lobby c1 <- deliver blk=4 AddPlayerToGroup(12) group=1000 player=1 addr=0.0.0.0:3343 family=2 name="" password=<masked>
+lobby c1 -- note player 1 joins group 1000 "Chat" (address 127.0.0.1:3343; 1 members)
+lobby c1 -> send blk=4 RemovePlayerFromGroup(13) group=100 player=1
+lobby c1 -> send blk=4 RemovePlayerFromGroup(13) group=2 player=1
+lobby c1 -> send blk=4 AddGroupToGroup(15) parent=0 group=1000 flags=0x0 d=0 texts=["Chat" "Talk here" ""]
+lobby c1 -> send blk=4 AddPlayerToGroup(12) group=1000 player=999999 addr=127.0.0.1:60323 family=2 name="s3re"
+lobby c1 -> send blk=4 AddPlayerToGroup(12) group=1000 player=1 addr=127.0.0.1:3343 family=2 name="s3retest"
+lobby c1 <- deliver blk=0 ChatMessage2(30) group=1000 player=1 flags=0 text="Hello from s3re"
+lobby c1 -- note chat: player 1 in group 1000 (flags 0): "Hello from s3re"
