@@ -59,12 +59,19 @@
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0); the flags read in states that don't set them (ours 0).
 // Not mirrored: the unwinding (funcinfo of 0x6363b3).
+// Evidence (t7): the in-process tests LobbyOnIdle_* below and the emulator
+// spec CLobbyDialog_OnIdle (specs/ui.py).
 
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
+#include "test/scene.h"
 
+#include <cstdarg>
+#include <cstdio>
 #include <cstring>
 
 namespace s3re::game::ui {
@@ -604,8 +611,7 @@ void DestroyStringsInline(std::uint8_t* strings) {
 std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void* edx, std::uint32_t unused);
 using LobbyOnIdleFn = decltype(&CLobbyDialog_OnIdle);
 
-S3RE_HOOK_UNVERIFIED(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_OnIdle,
-                     CLobbyDialog_OnIdle);
+S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_OnIdle, CLobbyDialog_OnIdle);
 
 // Purpose: Keeps the lobby dialog up to date while it is open: takes what
 // the lobby manager collected (server info, zones and channels, chat
@@ -651,6 +657,343 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void*, std::ui
     CallThis(fn::kGroupDestroy, Addr(l.zoneToSelect));
     Field<Dword>(Addr(l.messages), 0) = vtables::kWCVectorBase_CChatMessage;
     return CallThis(oi::kChatVectorDestroy, Addr(l.messages));
+}
+
+// ---------------------------------------------------------------------------
+// Tests (test/scene.h), mirroring the emulator spec CLobbyDialog_OnIdle: the
+// dialog in a separate buffer (vbptr +4 -> a vbtable in the scene, [1] =
+// 0x40; the element +0x44, the zone and channel vectors +0x5d8c / +0x5da8
+// with the scene's fake thiscall vtable: slot 7 recorded, the find, slot 3,
+// answers found at 0..2 or not; 0..3 groups each), the shared data in the
+// scene (client random, manager a scene address), the group name +0x5e38
+// empty. Every callee is a recording stub (CalleeStubs: arguments
+// normalized, stack addresses as one marker) except the strings vector's
+// constructor and destructors, the string code, 0x5ec1e0, 0x5ebfb0 and the
+// string compare, which run; operator new / delete are the scene's heap.
+// The manager's state 0..7 and error (0 or 7), the booleans (random upper
+// bytes), ProcessStatusMessages (false a quarter of the time) are random;
+// the getters of strings hand out "", "BB" or "x" sharing a counted buffer
+// in the scene; the vectors handed back by value are empty; the strings'
+// assign hands the local vector up to four empty strings. Two callees take
+// arguments with uninitialized bytes (docs/reimplementation_notes.md):
+// CStaticText::SetText's string by value (its allocator byte) and
+// ShowServerInfo's 22 dwords (the lines vector and the banner's allocator
+// byte): fakes record their other parts, as the spec does. Compared: the
+// scene, the heap, the dialog, the stub calls and the log (EAX is what the
+// last destructor returned, ignored by the caller: not compared).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+
+namespace ot {
+constexpr std::size_t kDialogBytes = 0x5ea0;
+constexpr std::size_t kVbtableAt = 0x10;
+constexpr std::size_t kSharedAt = 0x100;
+constexpr std::size_t kTextAt = 0x300;   // the counted buffer: "\x01BB\0\x01x\0"
+constexpr std::size_t kRaumAt = 0x320;   // a text of the text table
+constexpr std::size_t kManagerAt = 0x400;
+constexpr std::size_t kGroupsAt = 0x800;
+constexpr std::size_t kAssignedAt = 0x380;  // four empty strings
+constexpr Dword kElementOffset = 0x40;  // the virtual base's offset in the vbtable
+constexpr Dword kBogusVector = 0x00123450;  // raw-ok: a vector that is not the dialog's
+constexpr Dword kBogusPlayers = 0x00123460;  // raw-ok: likewise
+}  // namespace ot
+
+alignas(16) std::uint8_t g_dialog[ot::kDialogBytes];
+alignas(16) std::uint8_t g_dialogInitial[ot::kDialogBytes];
+
+Dword Next() { return scene::Current().rng.Next32(); }
+std::uintptr_t Pointer(std::uint32_t self) { return self + scene::SceneAt(0); }
+
+// A random boolean in AL under random upper bytes.
+Dword RandomBool() { return (Next() & 0xffffff00u) | (Next() & 1); }
+
+void LogText(Dword address) {
+    const auto* s = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
+    scene::Log({0x57000000u | s->len, s->ptr == nullptr ? 0u : 1u});
+    for (Dword i = 0; s->ptr != nullptr && i < s->len; ++i) {
+        scene::Log({static_cast<std::uint8_t>(s->ptr[i])});
+    }
+}
+
+// A string handed out by a getter: "", "BB" or "x" in the counted buffer.
+void PutString(Dword at) {
+    std::memcpy(scene::ScenePtr(ot::kTextAt), "\x01" "BB\0\x01x", 7);
+    String& s = *reinterpret_cast<String*>(static_cast<std::uintptr_t>(at));
+    std::memset(&s, 0, sizeof(s));
+    switch (Next() % 3) {
+    case 1:
+        s.ptr = reinterpret_cast<char*>(scene::ScenePtr(ot::kTextAt + 1));
+        s.len = s.res = 2;
+        break;
+    case 2:
+        s.ptr = reinterpret_cast<char*>(scene::ScenePtr(ot::kTextAt + 5));
+        s.len = s.res = 1;
+        break;
+    default: break;
+    }
+}
+
+using A = const std::uint32_t*;
+
+std::uint32_t Random(game::CGameData*, std::uint32_t, A) { return Next(); }
+std::uint32_t Bool(game::CGameData*, std::uint32_t, A) { return RandomBool(); }
+std::uint32_t This(game::CGameData*, std::uint32_t self, A) { return static_cast<std::uint32_t>(Pointer(self)); }
+std::uint32_t First(game::CGameData*, std::uint32_t, A args) { return args[0]; }
+std::uint32_t LogVtable(game::CGameData*, std::uint32_t self, A) {
+    scene::Log({0x77000000u, Field<Dword>(Pointer(self), 0)});
+    return Next();
+}
+std::uint32_t StringResult(game::CGameData*, std::uint32_t, A args) {
+    PutString(args[0]);
+    return args[0];
+}
+template <Dword Vtable>
+std::uint32_t EmptyVector(game::CGameData*, std::uint32_t, A args) {
+    auto* v = reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(args[0]));
+    v[0] = Vtable;
+    for (int k = 1; k < 7; ++k) {
+        v[k] = 0;
+    }
+    return args[0];
+}
+
+// CStaticText::SetText(string by value): the target and the text.
+Dword __fastcall FakeSetText(std::uintptr_t self, void*, String text) {
+    scene::Log({0x41c810u, static_cast<Dword>(self - Addr(g_dialog))});
+    LogText(Addr(&text));
+    return 0;
+}
+
+// ShowServerInfo(received, showMotd, &title, lines by value (7), stats (6),
+// banner {id, second, name}): the flags' low bytes, the numbers, the banner
+// name's length and characters.
+Dword __fastcall FakeShowServerInfo(std::uintptr_t self, void*, Dword received, Dword showMotd, Dword, Dword, Dword,
+                                    Dword, Dword, Dword, Dword, Dword, Dword s0, Dword s1, Dword s2, Dword s3,
+                                    Dword s4, Dword s5, Dword id, Dword second, Dword, Dword namePtr,
+                                    Dword nameLength, Dword) {
+    scene::Log({0x448d20u, static_cast<Dword>(self - Addr(g_dialog)), received & 0xff, showMotd & 0xff, s0, s1, s2,
+                s3, s4, s5, id, second, nameLength});
+    const auto* chars = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(namePtr));
+    for (Dword i = 0; chars != nullptr && i < nameLength; ++i) {
+        scene::Log({chars[i]});
+    }
+    return 0;
+}
+
+int __cdecl FakeSprintf(char* buffer, const char* format, ...) {
+    scene::Log({0x61f27eu, Addr(format)});
+    va_list list;
+    va_start(list, format);
+    const int n = std::vsnprintf(buffer, oi::kBufferBytes, format, list);
+    va_end(list);
+    for (const char* c = buffer; *c != 0; ++c) {
+        scene::Log({static_cast<std::uint8_t>(*c)});
+    }
+    return n;
+}
+
+void InstallStubs(test::CalleeStubs& stubs) {
+    stubs.Install<2, oi::kChatVectorConstruct>(&Random);
+    stubs.Install<0, oi::kChatVectorDestroy>(&LogVtable);
+    stubs.Install<0, fn::kGroupDefault>(&This);
+    stubs.Install<0, fn::kGroupDestroy>(&Random);
+    stubs.Install<0, oi::kGetLock>(&Random);
+    stubs.Install<1, oi::kLockConstruct>(&Random);
+    stubs.Install<0, oi::kLockDestroy>(&Random);
+    stubs.Install<1, oi::kManagerUpdate>(&Random);
+    stubs.Install<0, fn::kGetMember8>([](game::CGameData*, std::uint32_t, A) { return Next() % 4 == 0 ? 7u : 0u; });
+    stubs.Install<0, oi::kManagerState>([](game::CGameData*, std::uint32_t, A) { return Next() % 8; });
+    stubs.Install<0, oi::kTakeSelectionChanged>(&Bool);
+    stubs.Install<0, oi::kFindSelectedEntry>(&Bool);
+    stubs.Install<1, oi::kGetSelectedText>(&StringResult);
+    stubs.Install<1, oi::kGetSelectedStrings>(&EmptyVector<vtables::kWCValOrderedVector_CChatMessage>);
+    stubs.Install<0, oi::kGetSelectionPosition>(&Random);
+    stubs.Install<2, oi::kGetSelection>([](game::CGameData*, std::uint32_t, A args) {
+        Field<Dword>(args[0], 0) = Next() % 7;
+        Field<Dword>(args[1], 0) = Next() % 9;
+        return Next();
+    });
+    stubs.Install<2, oi::kGetStateGroup>(&First);
+    stubs.Install<1, oi::kTakeChatMessages>(&EmptyVector<vtables::kWCValOrderedVector_CChatMessage>);
+    stubs.Install<1, oi::kMergeGroupLists>(&EmptyVector<vtables::kWCSortedVectorBase_CGroup>);
+    stubs.Install<0, oi::kClearSuspended>(&Random);
+    stubs.Install<1, oi::kGetPrivateChats>(&EmptyVector<vtables::kWCOrderedVectorBase_CPrivateChat>);
+    stubs.Install<1, oi::kGroupBlock84>([](game::CGameData*, std::uint32_t, A args) {
+        for (Dword k = 0; k < 6; ++k) {
+            Field<Dword>(args[0], 4 * k) = Next() & 0xff;
+        }
+        return args[0];
+    });
+    stubs.Install<0, oi::kGroupVector100>(&Random);
+    stubs.Install<1, oi::kRecordLast>([](game::CGameData*, std::uint32_t, A args) {
+        Field<Dword>(args[0], 0) = Next() & 0xffff;
+        Field<Dword>(args[0], 4) = Next() & 0xff;
+        PutString(args[0] + 8);
+        return args[0];
+    });
+    stubs.Install<1, fn::kGroupAssign>(&Random);
+    stubs.Install<0, oi::kGroupVectorB8>([](game::CGameData*, std::uint32_t, A) {
+        static const Dword kFields[] = {oi::kZones, oi::kChannels, oi::kGames, oi::kGroups};
+        const Dword pick = Next() % 5;
+        return pick == 4 ? ot::kBogusVector : Addr(g_dialog) + kFields[pick];
+    });
+    stubs.Install<0, oi::kGroupVector9c>([](game::CGameData*, std::uint32_t, A) {
+        return Next() % 2 == 0 ? Addr(g_dialog) + oi::kPlayers : ot::kBogusPlayers;
+    });
+    stubs.Install<0, fn::kGroupIsValid>(&Bool);
+    stubs.Install<1, oi::kGroupName>(&StringResult);
+    stubs.Install<1, oi::kGroupText>(&StringResult);
+    stubs.Install<0, oi::kGroupMemberCount>([](game::CGameData*, std::uint32_t, A) { return Next() % 50; });
+    stubs.Install<0, oi::kGroupFlag80>(&Bool);
+    stubs.Install<1, oi::kGroupIndex>(&First);
+    stubs.Install<1, oi::kStringsResize>(&Random);
+    stubs.Install<1, oi::kStringsAssign>([](game::CGameData*, std::uint32_t self, A) {
+        // Up to four empty strings, so the destructor's loop and the lines run.
+        if (Next() % 3 != 0) {
+            const Dword capacity = 1 + Next() % 4;
+            Field<Dword>(Pointer(self), oi::kVectorData) = scene::SceneAt(ot::kAssignedAt);
+            Field<Dword>(Pointer(self), oi::kVectorCapacity) = capacity;
+            Field<Dword>(Pointer(self), oi::kVectorCount) = Next() % (capacity + 1);
+        }
+        return Next();
+    });
+    stubs.Install<1, oi::kGroupsResize>(&Random);
+    stubs.Install<1, oi::kGroupsAssign>(&Random);
+    stubs.Install<0, oi::kGroupsDestroy>(&LogVtable);
+    stubs.Install<1, oi::kPlayersResize>(&Random);
+    stubs.Install<1, oi::kPlayersAssign>(&Random);
+    stubs.Install<1, oi::kChatsResize>(&Random);
+    stubs.Install<1, oi::kChatsAssign>(&Random);
+    stubs.Install<0, oi::kChatsDestroy>(&LogVtable);
+    stubs.Install<1, oi::kMessagesResize>(&Random);
+    stubs.Install<1, oi::kMessagesAssign>(&Random);
+    stubs.Install<0, oi::kMessagesDestroy>(&LogVtable);
+    stubs.Install<1, oi::kStringsCopy>(&This);
+    stubs.Install<2, oi::kStringsInsertAt>([](game::CGameData*, std::uint32_t self, A args) {
+        LogText(args[1]);
+        Field<Dword>(Pointer(self), oi::kVectorCount) += 1;
+        return 1u;
+    });
+    stubs.Install<1, oi::kStringsIndex>(&First);
+    stubs.Install<2, oi::kShowMessageBox>([](game::CGameData*, std::uint32_t, A args) {
+        LogText(args[0]);
+        return Next();
+    });
+    stubs.Install<1, oi::kSetZone>(&Random);
+    stubs.Install<0, oi::kProcessStatusMessages>([](game::CGameData*, std::uint32_t, A) {
+        return Next() % 4 == 0 ? Next() & 0xffffff00u : RandomBool() | 1;
+    });
+    stubs.Install<0, oi::kCloseDownloadDialog>(&Random);
+    stubs.Install<1, oi::kRefresh>(&Random);
+    stubs.Install<1, oi::kFillGameList>(&Random);
+    stubs.Install<2, oi::kFillGroupList>(&Random);
+    stubs.Install<0, oi::kRemoveAllLines>(&Random);
+    stubs.Install<2, oi::kAddLine>(&Random);
+    stubs.Install<3, oi::kSetCellText>([](game::CGameData*, std::uint32_t, A args) {
+        LogText(args[2]);
+        return Next();
+    });
+    stubs.Install<3, oi::kSetCellTextColor>(&Random);
+    stubs.Install<2, oi::kSelectLine>(&Random);
+    stubs.Install<0, oi::kClearView>(&Random);
+    stubs.Install<2, oi::kAppendLine>(&Random);
+    stubs.Install<1, oi::kScrollView>(&Random);
+    stubs.Install<2, oi::kTextAddress>([](game::CGameData*, std::uint32_t, A) {
+        return Next() % 3 == 0 ? 0u : scene::SceneAt(ot::kRaumAt);
+    });
+}
+
+// The vectors' find (slot 3): found at 0..2 half the time.
+std::uint32_t FindResult(int slot, std::uint32_t, std::uint32_t* args) {
+    if (slot == static_cast<int>(oi::kFindSlot) && Next() % 2 == 1) {
+        Field<Dword>(args[2], 0) = Next() % 3;
+        return 1;
+    }
+    return 0;
+}
+
+using OnIdleFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t);
+
+int CompareOnIdle(test::Context& ctx, OnIdleFn ours, int cases) {
+    const test::ScopedJump setText(oi::kSetStaticText, reinterpret_cast<const void*>(&FakeSetText));
+    const test::ScopedJump serverInfo(oi::kShowServerInfo, reinterpret_cast<const void*>(&FakeShowServerInfo));
+    const test::ScopedJump sprintfJump(oi::kSprintf, reinterpret_cast<const void*>(&FakeSprintf));
+    static std::uint8_t initial[scene::kSceneBytes];
+    static std::uint8_t dialogAfter[ot::kDialogBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        fill.Fill(initial, sizeof(initial));
+        fill.Fill(g_dialogInitial, sizeof(g_dialogInitial));
+        const auto putScene = [](std::size_t offset, Dword value) { std::memcpy(initial + offset, &value, 4); };
+        const auto put = [](std::size_t offset, Dword value) { std::memcpy(g_dialogInitial + offset, &value, 4); };
+        putScene(ot::kVbtableAt + 4, ot::kElementOffset);
+        putScene(ot::kSharedAt + oi::kSharedManager, scene::SceneAt(ot::kManagerAt));
+        std::memcpy(initial + ot::kRaumAt, "Raum", 5);
+        std::memset(initial + ot::kAssignedAt, 0, 4 * sizeof(String));
+        put(oi::kElementVbPtr, scene::SceneAt(ot::kVbtableAt));
+        put(oi::kElementVbPtr + ot::kElementOffset, scene::ThisVtableAddress());
+        put(oi::kSharedData, scene::SceneAt(ot::kSharedAt));
+        for (Dword k = 0; k < 4; ++k) {
+            put(oi::kDialogGroupName + 4 * k, 0);
+        }
+        for (std::uint32_t vector : {oi::kZones, oi::kChannels}) {
+            put(vector, scene::ThisVtableAddress());
+            put(vector + oi::kVectorData, scene::SceneAt(ot::kGroupsAt));
+            put(vector + oi::kVectorCount, fill.Below(4));
+        }
+        const Dword unused = fill.Next32();
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const auto run = [&](OnIdleFn f) {
+            std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
+            test::CalleeStubs stubs;
+            InstallStubs(stubs);
+            return scene::Run(
+                initial, options,
+                [&]() -> std::uint32_t {
+                    scene::ThisSlot(oi::kFindSlot, 3);
+                    scene::ThisSlot(oi::kElementRedrawSlot, 0);
+                    scene::Current().thisResult = &FindResult;
+                    f(Addr(g_dialog), nullptr, unused);
+                    return 0;
+                },
+                &stubs);
+        };
+        const scene::Result a = run(Original_CLobbyDialog_OnIdle);
+        std::memcpy(dialogAfter, g_dialog, sizeof(dialogAfter));
+        const scene::Result b = run(ours);
+        scene::Current().thisResult = nullptr;
+        if (!scene::Same(ctx, a, b, 0, "LobbyOnIdle", i)) {
+            ++failures;
+        } else if (std::memcmp(dialogAfter, g_dialog, sizeof(dialogAfter)) != 0) {
+            ctx.Fail(__FILE__, __LINE__, "LobbyOnIdle case %d: the dialog differs", i);
+            ++failures;
+        }
+    }
+    return failures;
+}
+
+// Wrong: the group name kept one character short when it is "BB".
+std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
+    const std::uint32_t r = CLobbyDialog_OnIdle(self, edx, unused);
+    String& name = Field<String>(self, oi::kDialogGroupName);
+    if (name.len == 2) {
+        name.len = 1;
+    }
+    return r;
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyOnIdle_MatchOriginal) { S3RE_EXPECT_EQ(CompareOnIdle(ctx, &CLobbyDialog_OnIdle, 3000), 0); }
+
+S3RE_TEST(LobbyOnIdle_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareOnIdle(probe, &WrongOnIdle, 500) > 0);
 }
 
 }  // namespace s3re::game::ui
