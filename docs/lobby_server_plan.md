@@ -1,0 +1,140 @@
+# Plan: a lobby server, and lobby / multiplayer checks
+
+Status: draft (2026-12-09), for the milestone "Lobby and multiplayer
+checks" in `docs/roadmap.json`. Protocol facts: `re/lobby_protocol.md`
+(every fact with its address and confidence V/I/G).
+
+## Goal
+
+Check the lobby and network code at system level, the way recorded games
+and savegames check the simulation: run the original game and our build
+against the same counterpart and compare what they do. Every function of
+that code is verified one by one (in-process tests, emulator specs); what
+is missing is evidence that they work together: logon, chat, creating and
+joining a game, and a multiplayer game that stays in lockstep.
+
+The original Blue Byte servers are gone, so the counterpart is a lobby
+server of ours. It is test equipment first; that people could also use it
+to play is a side effect, not a goal of this milestone.
+
+## What the protocol research found (summary of re/lobby_protocol.md)
+
+- **Transport:** everything lobby-related is UDP (WinSock 1.1, one socket
+  per session, client port 3343 or the next free one). The same socket
+  talks to the index server, the lobby server and other players (chat is
+  peer to peer).
+- **Finding the server:** index servers come from the value names of
+  `HKLM\...\Siedler3\1.0\Index Server` (`host:port`), default
+  `siedler3svr.bluebyte.de:3344`; the index server returns the lobby
+  servers (message 6).
+- **Framing:** 4-byte message header (id, 0, size), messages concatenated
+  into one datagram; guaranteed blocks start with id 2 + sequence number;
+  ack lists, resends (750/1500/3000/5000 ms), 60 s timeout. No encryption,
+  no checksum.
+- **Catalogue:** the client sends 16 lobby message ids and handles 22;
+  about 25 result codes. Minimal logon: open + version check (answer
+  Result 9: no patch) -> server list -> open + Logon (answer Result 102,
+  then Message 14 with the player id).
+- **Games:** the game itself runs over **DirectPlay** TCP/IP between the
+  players (the lobby record carries the host's IP and the session GUID;
+  fixed session password). The server sees results afterwards.
+- **Serial:** sent in clear text at logon, checked only locally. Our
+  server accepts any and never stores or logs it.
+- **Unknowns:** the answer to a group join, how a game's creator learns
+  its group id, messages 26/27/33/37/38, some logon flags.
+
+## Design
+
+### The server (`tools/lobby_server/`, Python)
+
+- One process, two UDP ports: index role (3344) and lobby role (e.g.
+  3345); one role per port until we know a single address can do both.
+- Layers: `protocol.py` (blocks, messages, sequence numbers, acks,
+  resends, timeouts, the connection states as the client has them),
+  `messages.py` (one class per message id, pack/unpack from the layouts in
+  re/lobby_protocol.md), `index.py` and `lobby.py` (the roles: version
+  check without patches, server list, logon, players, groups/channels,
+  chat relay where needed, games list, result reports).
+- Behaviour beyond the client's view is a choice, written down where we
+  make it (e.g. which group a new player lands in).
+- Every datagram in and out is logged as text (one line per message,
+  decoded fields) so runs can be compared; serial fields are masked in the
+  log.
+- Unit tests against byte layouts built from our own client code (the C++
+  `CLM*` writers can produce reference bytes in an in-process test).
+
+### Pointing the game at it (no admin rights)
+
+A launcher option `--lobby-server HOST:PORT` (tooling, `S3RE_HOOK_ALWAYS`
+style, also in original mode): replaces the index server list that
+`GameConfig::ReadSettings` 0x40d700 reads, so neither the registry nor
+the hosts file has to change. (Registry value or hosts entry still work
+for a plain, unhooked S3.EXE; documented, not needed.) Bump
+`S3RE_ORIGINAL_TOOLING_VERSION`.
+
+### Driving the menus without a person
+
+Lobby checks need the game to log on, join a channel, chat, create or
+join a game and start it, unattended. Tooling hooks call the dialogs'
+own handlers (the functions we reimplemented: CLogonDialog, CLobbyDialog,
+CGameSetupDialog, CGameLaunchDialog ...) from a small script
+(`--lobby-script FILE`: logon name, actions, waits for states), the same
+idea as `--random-map` driving the `-map` start. Both original and our
+build run the same script.
+
+### Multiplayer games: DirectPlay
+
+- DirectPlay is an optional Windows feature; `Settlers3Ultimate\
+  directplay.cmd` enables it (DISM, needs admin once). **The user runs it
+  once**; we don't.
+- Two game instances on this machine: host and guest. Each needs its own
+  lobby port (automatic: 3343, 3344 taken by the server -> 3345...) and
+  probably its own DirectPlay port (to check).
+- A LAN game (DirectPlay TCP/IP without the lobby) is a smaller first step
+  for the multiplayer part and needs no server at all.
+
+### What gets compared
+
+1. **Lobby traffic:** the server's decoded log for (original client) vs
+   (our client), same script. Must be identical except fields known to
+   vary (the open nonce from `rand()`: seeded with `--seed` or masked;
+   addresses, ports, timestamps).
+2. **Multiplayer lockstep:** both instances write the determinism trace;
+   in a 2-player game host and guest must have identical traces per tick,
+   and the pair (ours, ours) must match the pair (original, original) for
+   the same seed and the same commands. Mixed pairs (ours vs original)
+   check that our network messages are byte-compatible.
+3. **Commands:** the command recorder (`--record-commands`) on both
+   instances; replay against the original as in single player.
+
+## Steps (each a batch with its own evidence)
+
+1. **UDP logger** on 3344 + `--lobby-server`: start the original, open the
+   online menu, log what the client sends. Confirms redirect, framing and
+   the first messages (cheap; one game run).
+2. **Protocol layer + index role:** open/ack handshake, version check
+   (Result 9), server list. Goal: the logon dialog shows our lobby server.
+3. **Lobby role, logon:** Result 102 + Message 14 -> the lobby dialog
+   opens. Then player list and channels; chat between two clients.
+4. **Menu script tooling** (`--lobby-script`) for logon/chat; first
+   comparison original vs ours on the server log.
+5. **LAN game** over DirectPlay between two instances (after the user
+   enabled DirectPlay): start, play N ticks with synthetic input, compare
+   traces of host and guest and against the original pair.
+6. **Lobby games:** create group/game, join, start through the lobby (the
+   unknowns above get answered here, by trying and by reading the client
+   code again); game results back to the server.
+7. **Evidence and docs:** new check script(s) (`tools/check_lobby.py`,
+   `tools/check_multiplayer.py`), whole-game-style records, the roadmap
+   milestone done.
+
+## Decisions for the user
+
+- **Server language:** Python (fits the other tools, quick to change;
+  recommended) or C++ (could share the message structs with the client
+  code).
+- **DirectPlay:** OK to ask you to run `directplay.cmd` once (admin), for
+  step 5?
+- **Scope:** test equipment only (recommended for this milestone), or
+  also a server people could play on (would need more behaviour the client
+  can't tell us: accounts, rankings, persistence).
