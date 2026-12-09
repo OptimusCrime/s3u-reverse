@@ -38,6 +38,19 @@
 //   deletes the new block if a string constructor throws (only out of
 //   memory); ours doesn't.
 //
+// CWin32WaitableBag::WaitFor (0x00463100, Win32\synchronize.ipp; was the
+//   passthrough of --fast until s5): (timeout, throwOnTimeout) ret 8 ->
+//   the signalled waitable. WaitForMultipleObjects(count, handles, FALSE,
+//   timeout) = r (no message case). r == WAIT_TIMEOUT: when the low byte of
+//   throwOnTimeout is set, throws the CTimeout (allocators: throwOnTimeout's
+//   and timeout's high bytes, the copy's an uninitialized frame byte, ours
+//   0), else returns null. Otherwise the same checks as MsgWaitFor: r >=
+//   count checks the last error, then the element r (this copy names the
+//   file "Win32\synchronize.ipp", 0x698fa0, not the full path). The array is deleted
+//   at the end (catch(...): deleted, rethrown). CLogicThread::Step waits
+//   for its tick with it; the --fast tooling (tooling/fast.cpp) owns the
+//   hook and calls this.
+//
 // WCPtrSList<CWin32Waitable>::find (0x00463db0): (index) ret 4 -> the
 //   element of the link WCIsvSListBase::find 0x60b4e0 gives, null without
 //   one. Was Menu_sub_463db0.
@@ -116,7 +129,8 @@ std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
 }
 
 // 0x60da61..0x60daf8: the array of the waitables' handles.
-std::uint32_t* CollectHandles(WaitableBag* bag) {
+// `file`: the source file name the inlined copy names (two copies).
+std::uint32_t* CollectHandles(WaitableBag* bag, const char* file) {
     PtrSListIter iterator;
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
     CallAt<IterCtorFn>(kIterConstruct)(&iterator, nullptr, bag != nullptr ? &bag->list : nullptr);
@@ -127,7 +141,7 @@ std::uint32_t* CollectHandles(WaitableBag* bag) {
             msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->list.count) * 4));
         if (handles == nullptr) {
             using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-            CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpHandles.c_str(), texts::kSynchronizeIppFile.c_str(),
+            CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpHandles.c_str(), file,
                                                kLineHandles);
         }
         std::uint32_t* out = handles;
@@ -175,7 +189,7 @@ std::uint32_t* CollectHandles(WaitableBag* bag) {
 
 // 0x60dc13..0x60dc79: a failed wait (r beyond the handles) throws the last
 // error, if there is one.
-void CheckLastError() {
+void CheckLastError(const char* file) {
     if (g_importGetLastError.get()() == 0) {
         return;
     }
@@ -184,7 +198,7 @@ void CheckLastError() {
     __try {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
-        CallAt<ThrowFn>(kThrowWin32Error)(texts::kErrorCheck.c_str(), texts::kSynchronizeIppFile.c_str(),
+        CallAt<ThrowFn>(kThrowWin32Error)(texts::kErrorCheck.c_str(), file,
                                           kLineErrorCheck, g_importGetLastError.get()(), &location);
     } __finally {
         msvc6::String_Destroy(&location, nullptr);
@@ -193,12 +207,13 @@ void CheckLastError() {
 
 // The checks after a wait that was not a message: the element r, or null.
 std::uint32_t WaitableAt(WaitableBag* bag, std::uint32_t r, std::uint8_t messageAllocator,
-                         std::uint8_t textAllocator, std::uint8_t copyAllocator) {
+                         std::uint8_t textAllocator, std::uint8_t copyAllocator,
+                         const char* file = texts::kSynchronizeIppFile.c_str()) {
     if (r == kWaitTimeout) {
         ThrowWaitTimeout(messageAllocator, textAllocator, copyAllocator);
     }
     if (r >= static_cast<std::uint32_t>(bag->list.count)) {
-        CheckLastError();
+        CheckLastError(file);
     }
     return CallAt<Arg1Fn>(kListFind)(&bag->list, nullptr, r);
 }
@@ -222,7 +237,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
                                                                             std::uint32_t timeout,
                                                                             std::uint32_t wakeMask) {
     WaitableBag* const self = static_cast<WaitableBag*>(bag);
-    std::uint32_t* const handles = CollectHandles(self);
+    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
     std::uint32_t result = 0;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
@@ -258,12 +273,39 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
 std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* bag, void*, std::uint32_t timeout,
                                                             std::uint32_t wakeMask) {
     WaitableBag* const self = static_cast<WaitableBag*>(bag);
-    std::uint32_t* const handles = CollectHandles(self);
+    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
     std::uint32_t result = 0;
     __try {
         const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
         if (r != static_cast<std::uint32_t>(self->list.count)) {
             result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout), 0);
+        }
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::GameOperatorDelete(handles);
+        }
+    }
+    msvc6::GameOperatorDelete(handles);
+    return result;
+}
+
+// Purpose: Waits until one of the waitables in the bag is signalled and
+// returns it; on a timeout throws a CTimeout or returns null. The logic
+// thread waits for its next tick with it.
+std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::uint32_t timeout,
+                                                         std::uint32_t throwOnTimeout) {
+    WaitableBag* const self = static_cast<WaitableBag*>(bag);
+    std::uint32_t* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
+    std::uint32_t result = 0;
+    __try {
+        const std::uint32_t r = g_importWaitForMultipleObjects.get()(
+            static_cast<std::uint32_t>(self->list.count), handles, 0, timeout);
+        if (r == kWaitTimeout) {
+            if (static_cast<std::uint8_t>(throwOnTimeout) != 0) {
+                ThrowWaitTimeout(HighByte(throwOnTimeout), HighByte(timeout), 0);
+            }
+        } else {
+            result = WaitableAt(self, r, 0, 0, 0, texts::kSynchronizeIpp.c_str());
         }
     } __finally {
         if (AbnormalTermination()) {

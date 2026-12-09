@@ -16,9 +16,10 @@
 //   +10 uint16 unknown (0)
 //   +12 ...    command payload (size - 12 bytes)
 //
-// Status: pass-through hook that logs every announced packet when
-// S3RE_LOG_COMMANDS is set (`s3re_launcher --log-commands`). Not
-// reimplemented.
+// The hook logs every announced packet when S3RE_LOG_COMMANDS is set
+// (`s3re_launcher --log-commands`), then runs our reimplementation
+// (net_thread_announce.cpp; s5, a passthrough before), or the original in
+// original mode (S3RE_HOOK_ALWAYS).
 
 #include "game/globals.h"
 #include "hooks.h"
@@ -37,14 +38,20 @@ namespace s3re::game {
 
 struct CNetThread;  // opaque
 
+namespace net {
+struct NetThread;
+}  // namespace net
+
+std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void* edx, const std::uint8_t* packet);
+
 namespace {
 
-using OnNetAnnounceFn = void(__fastcall*)(CNetThread* self, void* edx, const std::uint8_t* packet);
+using OnNetAnnounceFn = std::uint32_t(__fastcall*)(CNetThread* self, void* edx, const std::uint8_t* packet);
 
-void __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
-                                                const std::uint8_t* packet);
+std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
+                                                         const std::uint8_t* packet);
 
-S3RE_PASSTHROUGH(0x0046cbd0, CNetThread_OnNetAnnounce, OnNetAnnounceFn,
+S3RE_HOOK_ALWAYS(0x0046cbd0, CNetThread_OnNetAnnounce, OnNetAnnounceFn,
                  Original_CNetThread_OnNetAnnounce, Hooked_CNetThread_OnNetAnnounce);
 
 
@@ -70,8 +77,8 @@ bool LogCommands() {
     return value;
 }
 
-void __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
-                                                const std::uint8_t* packet) {
+std::uint32_t __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
+                                                         const std::uint8_t* packet) {
     if (LogCommands()) {
         const auto* header = reinterpret_cast<const AnnounceHeader*>(packet);
         const unsigned size = header->size;
@@ -85,7 +92,10 @@ void __fastcall Hooked_CNetThread_OnNetAnnounce(CNetThread* self, void* edx,
                  _ReturnAddress(), header->command, size, header->unk03, header->player,
                  header->sequence, step, payload);
     }
-    Original_CNetThread_OnNetAnnounce(self, edx, packet);
+    if (hooks::OriginalMode()) {
+        return Original_CNetThread_OnNetAnnounce(self, edx, packet);
+    }
+    return CNetThread_OnNetAnnounce(reinterpret_cast<net::NetThread*>(self), edx, packet);
 }
 
 }  // namespace

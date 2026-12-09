@@ -5109,6 +5109,11 @@ def wb_index(rng, pool):
     return rng.choice([0, 1, 2, 3, 4, 5, 6, 0xFFFFFFFF, rng.getrandbits(32)])
 
 
+def wb_throw_flag(rng, pool):
+    """WaitFor's throwOnTimeout: tested as a byte (0x4631ef)."""
+    return rng.choice([0, 1, rng.getrandbits(32) & 0xFFFFFF00, rng.getrandbits(32)])
+
+
 WB_CALLEES = {
     0x0060d740: (1, "thiscall", lambda h: 1 if h % 3 == 0 else (h >> 8) % 3 * 2, tq_process_effect,
                  lambda m, ecx, args: ()),                  # CMessageQueue::ProcessMessage
@@ -5131,6 +5136,15 @@ SPECS += [
     Spec("Win32_CWin32WaitableBag_MsgWaitFor", 0x0060dcd0, "thiscall", [anything, anything], presets=wb_bag,
          callees=WB_CALLEES, new_fails=0.25, new_fails_size=WB_NEW_SIZES,
          exempt_blocks=(0x0060df04, 0x0060ded0, 0x0060dd01, 0x0060dd65)),
+    # WaitFor (s5; the hook is S3RE_HOOK_ALWAYS in tooling/fast.cpp):
+    # WaitForMultipleObjects is an API probe like the Msg variant; the second
+    # argument's low byte decides whether a timeout throws. Exempt: the
+    # catch(...) clause 0x463336, the location string's destruction after
+    # ThrowWin32Error 0x463302 (it never returns), the null bag 0x463131 and
+    # the iterator's error hook 0x463195 (as above).
+    Spec("Win32_CWin32WaitableBag_WaitFor", 0x00463100, "thiscall", [anything, wb_throw_flag], presets=wb_bag,
+         callees=WB_CALLEES, new_fails=0.25, new_fails_size=WB_NEW_SIZES,
+         exempt_blocks=(0x00463336, 0x00463302, 0x00463131, 0x00463195)),
     # fastcall: ECX = the list (world + 4), EDX anything.
     Spec("WCPtrSList_CWin32Waitable_Find", 0x00463db0, "fastcall", [one_of(WORLD_BASE + 4), anything, wb_index],
          presets=wb_bag),
@@ -6325,4 +6339,62 @@ SPECS += [
          callees={0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
                   0x005b58d0: (4, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "probe"),
                   0x0060c9e0: (0, "thiscall", "probe")}),
+]
+
+
+# -- WinMain (s5, framework/winmain.cpp; ours is the naked S3_WinMain, the
+# hook is S3RE_HOOK_ALWAYS). GetSystemTime and MessageBoxA are API probes
+# (the year around 2038); the constructor, Execute through the vbase, the
+# part destructors, setlocale and exit (ends the case) are probed. The
+# callees' ECX lies in the frame (recorded as "stack"); the in-process test
+# WinMain_MatchOriginal compares those addresses and the stack leftovers.
+WINMAIN_CALLEES = {
+    0x004043d0: (4, "thiscall", "this"),     # CConsoleThread::CConsoleThread(instance, cmdLine, show, 1)
+    0x0060f000: (0, "thiscall", "probe"),    # Win32::CThread::Execute through the vbase
+    0x0060bfe0: (0, "thiscall", "probe"),    # ~CWin32Waitable
+    0x005b59d0: (0, "thiscall", "probe"),    # ~CGameAppDraw
+    0x00610330: (0, "thiscall", "probe"),    # ~CObject
+    0x0060dff0: (0, "thiscall", "probe"),    # ~CThread
+    0x00620001: (2, "cdecl", "probe"),       # setlocale(LC_ALL, ".ACP")
+    0x0061f097: (1, "cdecl", "throw"),       # exit
+}
+
+SPECS += [
+    Spec("S3_WinMain", 0x0045a120, "stdcall", [anything, anything, anything, anything], callees=WINMAIN_CALLEES),
+]
+
+
+# -- ProtectCD_RunEmbeddedCheck (s5, framework/protect_cd.cpp): the CD
+# check's loader, junk-obfuscated in the original. GetVersionExA,
+# GetModuleHandleA, timeGetTime, GetTempPathA, GetSystemTime,
+# GetTempFileNameA, CreateFileA, WriteFile, CloseHandle, LoadLibraryA
+# (null or emu.FAKE_MODULE), FreeLibrary and DeleteFileA are API probes.
+# The export's offset is set so that FAKE_MODULE + offset is the PROC_SLOT
+# probe (declared as a stdcall "com" slot with the check's answer), or 0
+# (the null-export path); the image size is kept small (WriteFile records
+# the bytes); the cookie starts at -1 or not.
+PCD_FAKE_MODULE = 0x7FFE0000                  # emu.FAKE_MODULE
+PCD_PROC = FAKE_VTABLE + 0x1000 + 0x3F0       # emu.VIRTUAL_CODE + emu.PROC_SLOT
+
+
+def pcd_globals(rng, pool, args):
+    offset = rng.choice([(PCD_PROC - PCD_FAKE_MODULE) & 0xFFFFFFFF] * 3 + [(-PCD_FAKE_MODULE) & 0xFFFFFFFF])
+    cookie = rng.choice([0xFFFFFFFF, rng.getrandbits(31), rng.getrandbits(32)])
+    return [(0x0079db68, offset, 4), (0x0079db58, rng.randrange(0, 33), 4), (0x00735b1c, cookie, 4),
+            (0x007e8bc0, rng.randrange(3), 1)]
+
+
+def pcd_answer(h):
+    return 0xFFCC8C89 if h & 1 else h >> 8
+
+
+SPECS += [
+    # The harness's linear block list is thrown off by the obfuscation's
+    # junk bytes (it finds 5 "blocks"); the two exempt ones are garbage
+    # jumped over (`jmp 0x5b2f9c` over 0x5b2f9a, `jmp 0x5b2fa6` over
+    # 0x5b2fa3), never code. Every path, the null file handle included, is
+    # compared by the in-process test ProtectCD_MatchOriginal.
+    Spec("ProtectCD_RunEmbeddedCheck", 0x005b2f70, "stdcall", [one_of(0x006553a0, 0x00735b48), anything],
+         globals=pcd_globals, virtuals={0x3F0: (2, {}, {"com": True, "returns": pcd_answer})},
+         exempt_blocks=(0x005b2f9a, 0x005b2fa3), max_cases=300),
 ]

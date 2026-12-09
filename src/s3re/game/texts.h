@@ -2021,4 +2021,23 @@ inline constexpr GameText kMinutesClose{0x69f4a8};          // " min)"
 inline constexpr GameText kKarte{0x69f264};             // "Karte" (the map caption of the game setup dialog)
 inline constexpr GameText kGameNameSuffixS{0x69f25c};   // "' game" (after a name ending in 's')
 inline constexpr GameText kGameNameSuffix{0x69f254};    // "'s game"
+// s5: WinMain 0x45a120 (framework/winmain.cpp)
+inline constexpr GameText kYear2038Refusal{0x69a8f4};  // "The Settlers III cannot be started after the year 2038 for technical reasons."
+inline constexpr GameText kLocaleAnsiCodePage{0x69a8ec};  // ".ACP" (setlocale(LC_ALL, ...))
+// s5: CNetThread::OnNetAnnounce 0x46cbd0 (net/net_thread_announce.cpp)
+inline constexpr GameText kNetOnNetAnnounce{0x69cce4};    // "NET: OnNetAnnounce %i %i %i %i"
+inline constexpr GameText kNetAnnounceRefused{0x69cc4c};  // "NET: Announce due to TTP not accepted"
+inline constexpr GameText kNetLpReq{0x69ccdc};            // "lpReq"
+inline constexpr GameText kNetExe{0x69ccd8};              // "exe"
+inline constexpr GameText kNetTemp1{0x69ccd0};            // "temp1"
+inline constexpr GameText kNetMultipleFalse{0x69ccb8};    // "NET: bMultiple == false"
+inline constexpr GameText kNetAnnounceRecorded{0x69cc80};    // "NET: OnNetAnnounce: Event recorded at ExecuteStep: %u"
+inline constexpr GameText kNetAck{0x69cc7c};              // "ack"
+inline constexpr GameText kNetTemp2{0x69cc74};            // "temp2"
+// s5: ProtectCD_RunEmbeddedCheck 0x5b2f70 (framework/protect_cd.cpp)
+inline constexpr GameText kKernel32DllUpper{0x735b48};     // "KERNEL32.DLL" (the obfuscation's filler)
+inline constexpr GameText kUser32DllUpper{0x735b3c};       // "USER32.DLL"
+inline constexpr GameText kShell32DllUpper{0x735b30};      // "SHELL32.DLL"
+inline constexpr GameText kGdi32DllUpper{0x735b24};        // "GDI32.DLL"
+inline constexpr GameText kProtectCdTempPrefix{0x735b20};  // "swp" (GetTempFileNameA's prefix)
 }  // namespace s3re::game::texts

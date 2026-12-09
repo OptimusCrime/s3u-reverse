@@ -707,6 +707,7 @@ add_library(s3re SHARED
     game/net/net_thread_broadcast_execute.cpp
     game/net/net_session_become_host.cpp
     game/net/net_thread_acknowledge.cpp
+    game/net/net_thread_announce.cpp
     game/net/net_thread_execute_to.cpp
     game/net/net_thread_ping.cpp
     game/net/net_thread_request.cpp
@@ -814,6 +815,7 @@ add_library(s3re SHARED
     game/framework/win32_thread_members.cpp
     game/framework/win32_thread_members_tests.cpp
     game/framework/winmain.cpp
+    game/framework/protect_cd.cpp
     game/framework/win32_timer.cpp
     game/framework/win32_cdaudio_window.cpp
     game/framework/win32_cdaudio_proc.cpp

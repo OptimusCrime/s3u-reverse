@@ -58,6 +58,18 @@ needs a decision.
   own MSVC 6.0 C++ exceptions by type (e.g. an SEH filter that matches the
   throw info's catchable types, catch by value with the copy constructor
   0x6103c0). CNetBounceThread::Step: see the "net" item below.
+  Reconsidered in s5 (2026-12-09) and kept: it is reached once per thread,
+  holds no game logic, and its only effects besides calling slots 4/5/6
+  are the type-matched catches; the replacement would be naked assembly
+  with our own copy of its EH tables, verifiable only by throwing each
+  exception type through it, which is more risk than value now. Left for
+  the standalone build (Phase 2), where the thread body is ours anyway.
+
+- **ProtectCD_RunEmbeddedCheck 0x5b2f70 (s5):** when GetVersionExA fails
+  (never with the correct size) the original reads the platform id from
+  uninitialized stack; ours from a zeroed structure. Everything else,
+  including every filler GetModuleHandleA / timeGetTime call of the
+  obfuscation, is reproduced in order.
 
 - **Exception unwinding not mirrored (only on out-of-memory or other
   fatal paths).** Where a callee throws (in practice only an allocation

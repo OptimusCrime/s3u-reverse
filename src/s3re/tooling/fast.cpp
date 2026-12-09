@@ -46,6 +46,11 @@
 
 #include <cstdint>
 
+namespace s3re::game {
+std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void* edx, std::uint32_t timeout,
+                                                         std::uint32_t throwOnTimeout);
+}  // namespace s3re::game
+
 namespace s3re::tooling {
 
 // Read when the DLL loads (the emulator runs no DLL start-up code, so there
@@ -60,12 +65,24 @@ using WaitFn = void*(__fastcall*)(CWin32WaitableBag* self, void* edx, unsigned t
 void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,
                                                   int throwOnTimeout);
 
-S3RE_PASSTHROUGH(0x00463100, CWin32WaitableBag_WaitFor, WaitFn, Original_CWin32WaitableBag_WaitFor,
+// The reimplementation is S3RE_HOOK_ALWAYS because it carries --fast (which
+// also works in original mode); in original mode it runs the original code.
+S3RE_HOOK_ALWAYS(0x00463100, CWin32WaitableBag_WaitFor, WaitFn, Original_CWin32WaitableBag_WaitFor,
                  Hooked_CWin32WaitableBag_WaitFor);
 
 constexpr std::uintptr_t kStepWaitReturn = 0x0053dc6d;  // after the call in Step
 constexpr std::uintptr_t kWaitSetOffset = 0x3dc;        // CLogicThread -> wait set
 constexpr std::uintptr_t kTimerOffset = 0x3bc;          // CLogicThread -> CTimer*
+
+// The wait itself: the original code in original mode, else ours
+// (Win32_CWin32WaitableBag_WaitFor, framework/win32_waitable_bag.cpp).
+void* Wait(CWin32WaitableBag* self, void* edx, unsigned timeoutMs, int throwOnTimeout) {
+    if (hooks::OriginalMode()) {
+        return Original_CWin32WaitableBag_WaitFor(self, edx, timeoutMs, throwOnTimeout);
+    }
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(game::Win32_CWin32WaitableBag_WaitFor(
+        self, edx, timeoutMs, static_cast<std::uint32_t>(throwOnTimeout))));
+}
 
 bool FastMode() {
     static const bool value = GetEnvironmentVariableA("S3RE_FAST", nullptr, 0) > 0;
@@ -84,7 +101,7 @@ void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
                  reinterpret_cast<void*>(logic));
     }
     // Poll; a timeout returns null (no throw with throwOnTimeout = 0).
-    void* signalled = Original_CWin32WaitableBag_WaitFor(self, edx, 0, 0);
+    void* signalled = Wait(self, edx, 0, 0);
     if (signalled != nullptr) {
         return signalled;
     }
@@ -95,7 +112,7 @@ void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void*
                                                   int throwOnTimeout) {
     if (!FastMode() ||
         reinterpret_cast<std::uintptr_t>(_ReturnAddress()) != kStepWaitReturn) {
-        return Original_CWin32WaitableBag_WaitFor(self, edx, timeoutMs, throwOnTimeout);
+        return Wait(self, edx, timeoutMs, throwOnTimeout);
     }
     return FastLogicWait(self, edx);
 }
