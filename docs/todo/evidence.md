@@ -220,15 +220,14 @@ cast within ~8 tiles of the map edge (kept).
   (thirdparty/png_background.cpp; verified in t7, whose tests and spec cover
   every colour type / depth with and without the gamma tables, null
   trans_values for alpha types, and 16-bit background words above 255 in
-  the 8-bit composites). Still identified: the three setjmp / catch
-  functions, left on purpose: png_create_read_struct 0x5a5030 and
-  CPNGDecoder::DoDecode 0x5a4680 call _setjmp3 0x621d18 on png->jmpbuf in
-  their own frame and are returned to a second time by png_error's
-  longjmp (a C++ function calling _setjmp3 through a pointer is not
-  "returns twice"-safe; it needs a naked asm frame that mirrors the
-  original's register and stack layout after the setjmp), and
-  CPicDecoder::MakeBmpFromFile 0x5a4a00 has an SEH frame (handler
-  0x6458cb) whose catch (...) deletes the CFileSource and rethrows.
+  the 8-bit composites). **s4 (2026-12-09): the last three done.**
+  png_create_read_struct 0x5a5030 (thirdparty/png_create_read.cpp: an
+  assembly frame like the original's around the _setjmp3 call, C++
+  helpers after it; the in-process test lets png_error longjmp back into
+  both frames), CPNGDecoder::DoDecode 0x5a4680 and CPicDecoder::
+  MakeBmpFromFile 0x5a4a00 (thirdparty/paintlib_decode.cpp; their handlers
+  are catch (CTextException), not catch (...), and DoDecode never calls
+  setjmp itself). Verified with in-process tests and emulator specs.
 - **Frame drawer tree left after wip/drawer-r9:** CDrawer::InitSurfaces
   0x42e430 (1,588 instructions, an SEH frame with 5 unwind states; every
   callee is verified now except ShowPeerConnectionMessages 0x42de80,

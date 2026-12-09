@@ -392,8 +392,15 @@ Findings:
   5 with the handles left open.
 - CTextException's constructor calls SetErrorMode(0).
 
-Left original: png_create_read_struct (it calls setjmp on png->jmpbuf in
-its own frame; not reproducible from C++), png_build_gamma_table,
-png_do_background, png_init_read_transformations (the x87 gamma code with
-pow), and PaintLib's DoDecode, MakeBmpFromFile, MakeBmp and raiseError
-(C++ exception handling around the decoder; the lobby banner only).
+Left original until s4 (2026-12-09), now reimplemented:
+png_create_read_struct (thirdparty/png_create_read.cpp: the setjmp on
+png->jmpbuf needs a frame that png_error's longjmp can come back to, so
+the function is assembly with the original's frame layout and the rest are
+C++ helpers; the jump buffer then matches the original's but for the
+return address), CPNGDecoder::DoDecode and CPicDecoder::MakeBmpFromFile
+(thirdparty/paintlib_decode.cpp: their catch (...) blocks as `__finally`,
+docs/todo/known-differences.md). DoDecode does not call setjmp itself (an
+earlier note said so): only png_create_read_struct does, and PaintLib's
+error callback throws, so png_error's longjmp is never taken in the game.
+DoDecode's "alpha" flag for colour types 1, 5 and 7+ is the interlace
+type (a register the compiler reused).

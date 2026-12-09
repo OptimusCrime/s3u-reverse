@@ -1453,6 +1453,16 @@ inline constexpr GameText kStdInvalidStringPosition{0x65db70};  // "invalid stri
 // libs-r13: PaintLib's CPicDecoder::raiseError (thirdparty/paintlib_errors.cpp)
 inline constexpr GameText kPaintlibDecoderError{0x73358c};  // "Decoder error: %s\n"
 inline constexpr GameText kPaintlibTraceMode{0x7335b4};     // "a+t" (fopen mode of the trace file)
+// s4: png_create_read_struct (thirdparty/png_create_read.cpp), CPNGDecoder::DoDecode and
+// CPicDecoder::MakeBmpFromFile (thirdparty/paintlib_decode.cpp).
+inline constexpr GameText kPngLibpngVersion{0x7335d4};       // "1.0.2" (png_libpng_ver)
+inline constexpr GameText kPngIncompatibleVersion{0x73375c};  // "Incompatible libpng version in application and library"
+inline constexpr GameText kZlibMemoryError{0x733740};        // "zlib memory error"
+inline constexpr GameText kZlibVersionError{0x73372c};       // "zlib version error"
+inline constexpr GameText kZlibUnknownError{0x733718};       // "Unknown zlib error"
+inline constexpr GameText kPaintlibPngVersion{0x733584};     // "1.0.2" (PNG_LIBPNG_VER_STRING, DoDecode's)
+inline constexpr GameText kPaintlibDecodingFile{0x7335b8};   // "--- Decoding file %s. ---\n"
+inline constexpr GameText kPaintlibOpeningFailed{0x7335a0};  // "Opening %s failed"
 // lobbyclient-r14: the out-of-memory check of CLobbyClient::NewSession 0x5dcbd0.
 inline constexpr GameText kLpSession{0x7a2310};               // "lpSession"
 inline constexpr GameText kLobbyClientSourceFile{0x7a1888};   // "E:\Siedler3\Dirk\lobbyclient.cpp"
