@@ -13,31 +13,19 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 67 (2026-12-08): rounds b3 and c, test runs postponed (user).**
-The user's order: finish the remaining code (done in round c, see the
-session entry), then one big testing round, then plan lobby /
-multiplayer checks and the standalone build (milestones in
-`docs/roadmap.json`, shown in README.md and on the progress page).
-**Next: the testing round.** Everything to run is marked in
-re/functions.csv: rows `reimplemented` / `unverified` (34 game, 3
-thirdparty; `grep -n '(b3)' re/functions.csv`; 6 of them still without
-tests) and 16 verified rows whose unwinding changed in round c5 (notes
-"unwinding changed in c5, tests to re-run"). Order: `--test` on the new
-names, then their specs by name, fix, switch hooks to `S3RE_HOOK` /
-verified (c4's Update: `S3RE_HOOK_UNVERIFIED_ALWAYS` -> `S3RE_HOOK_ALWAYS`,
-plus a --load-save and a -map check), then the full evidence set (full
-`--test` twice, full emulator suite, `--self-test`, whole-game checks).
-Left original: png_create_read_struct 0x5a5030 / CPNGDecoder::DoDecode
-0x5a4680 (setjmp frames returned to by png_error's longjmp) and
-CPicDecoder::MakeBmpFromFile 0x5a4a00 (notes in their rows and
-evidence.md); the unwinding not mirrored in the functions listed in
-known-differences.md; the 2,045 compiler stubs and 37 trivial game rows
-(for the standalone build); 6 on purpose (tooling passthroughs,
-ProtectCD, CThread::Execute). b3-part4's classification of the game rows
-still `identified`: mostly not real functions (catch tails, epilogues,
-ProtectCD junk targets). Backlog item (user): extract S3.EXE's data into
-a separate file by a script on the user's install
-(known-differences.md, "Libraries and the standalone build").
+**Session 68 (2026-12-09): 100% verified; next the lobby server.** Every
+function in re/functions.csv is verified (or `platform`: the CRT the game
+doesn't depend on); the 70 starts that are not functions are in
+re/not_functions.csv (user decision). Evidence: rounds t (testing), s
+(stubs), u (CThread::Execute, not-functions); whole-game checks identical
+(session entry). **Next: the lobby / multiplayer milestone** —
+`docs/lobby_server_plan.md` (decided: server in **Go**, DirectPlay may be
+enabled (ask before the UAC prompt), test equipment first, an online
+server we host later), protocol facts in `re/lobby_protocol.md`. Step 1:
+install Go (not installed; ask: may need UAC), the UDP logger and the
+`--lobby-server` launcher option. Open: the last full `--test` on
+a4899e94 (CThread::Execute merged) was started at idle priority; one
+check_save on that commit is still to do (the user was playing).
 
 **Next (updated in session 65).** The user's priority: function batches;
 each round followed by the next right away. The **network/lobby code**
@@ -168,7 +156,7 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-09 (68): testing round t (seven agents), merged; round s started
+### 2026-12-09 (68): testing round t, stubs round s, round u: 100% verified
 
 - `--test` on the 26 b3/c test groups and the 22 c5 re-run groups (Debug
   build of main): 104 tests, 88 passed, 14 failed, 2 crashed
@@ -203,6 +191,17 @@ testing".
   (2,000 ticks) and random768-seed4321-input7 (1,500): identical. Call
   counts: 12,104 of 14,684 verified seen in a whole game, 2,552 tests
   only, 28 never measured.
+- Rounds s and u merged: s1 1,370 StaticInitEntry jmp stubs, s2 675
+  vtordisp/adjustor/jmp thunks (generated naked forwarders), s3 41 trivial
+  rows (+3 crt -> platform), s4 png_create_read_struct (live setjmp frame),
+  DoDecode, MakeBmpFromFile, s5 WinMain, DebugLog, WaitFor, OnNetAnnounce,
+  ProtectCD (s3's DefaultNoteSlot / impuls::Now kept, s5's duplicates
+  dropped), u1 Win32::CThread::Execute (own funcinfo through the game's
+  __CxxFrameHandler, SafeSEH .asm; CMake now has ASM_MASM), u2 70 rows to
+  re/not_functions.csv. Whole-game checks on 939ef2b5 (before u1/u2): saves
+  1-3, random maps, both replays identical. trivial.py check: crt rows
+  may be platform.
+- Lobby research: re/lobby_protocol.md; plan docs/lobby_server_plan.md.
 - User (2026-12-09): 100% verified before the lobby/multiplayer server.
   Round s started (worktrees wt-c1..c5, wip/s1..s5): s1 StaticInitEntry
   jmp stubs (1,368), s2 vf/vtordisp/adjustor/jmp thunks (675), s3 trivial
