@@ -443,6 +443,8 @@ std::uint32_t __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
     return CallThis(kKeyDestroy, &key);
 }
 
-S3RE_HOOK(0x0040d700, GameConfig_ReadSettings, ConfigFn, Original_GameConfig_ReadSettings, GameConfig_ReadSettings);
+// The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in
+// tooling/lobby_start.cpp: it runs this function, or the original in
+// original mode, and then the tooling.
 
 }  // namespace s3re::game::config_registry

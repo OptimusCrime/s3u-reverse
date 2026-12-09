@@ -112,6 +112,17 @@ build run the same script.
 1. **UDP logger** on 3344 + `--lobby-server`: start the original, open the
    online menu, log what the client sends. Confirms redirect, framing and
    the first messages (cheap; one game run).
+   **Progress (2026-12-09, wip/l2): done.** Launcher options
+   `--lobby-server HOST:PORT` (hook on GameConfig::ReadSettings,
+   original mode too), `--lobby-logon NAME` / `--lobby-password` (menu
+   tooling: skips the intro, clicks Internet, answers "first logon?",
+   types the name, clicks log on; `src/s3re/tooling/lobby_start.cpp`),
+   `--exit-after-seconds N`, and `tools/udp_log.py` (Python, not Go: test
+   equipment until the Go server exists). The original and our build send
+   the same first block (only the open nonce differs); captures in
+   `tools/lobby_server/testdata/`. The menu-driving part of step 4 exists
+   for the logon; `--lobby-script` can grow from it. Open: the seen
+   resend timing (testdata README).
 2. **Protocol layer + index role:** open/ack handshake, version check
    (Result 9), server list. Goal: the logon dialog shows our lobby server.
 3. **Lobby role, logon:** Result 102 + Message 14 -> the lobby dialog

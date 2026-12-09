@@ -120,8 +120,10 @@ add_library(s3re SHARED
     thirdparty/zlib_inflate_setup.cpp
     thirdparty/zlib_inflate_tests.cpp
 
-    # tooling/: launcher features: --fast, --random-map, --load-save
+    # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds
+    tooling/exit_timer.cpp
     tooling/fast.cpp
+    tooling/lobby_start.cpp
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
 

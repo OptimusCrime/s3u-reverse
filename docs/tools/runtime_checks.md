@@ -110,6 +110,39 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   callers; calls from our replacements show as `s3re.dll+RVA`), and for access violations in game code the registers, memory
   and callers (`src/s3re/crash_log.cpp`). The game also appends its own
   crash reports to `Settlers3Ultimate/errorlog.txt`.
+- **Lobby runs (2026-12-09):** `--lobby-server HOST:PORT` makes the game
+  use exactly that lobby index server instead of the value names of
+  `HKLM\...\Siedler3\1.0\Index Server` or the default
+  `siedler3svr.bluebyte.de:3344` (re/lobby_protocol.md 1.2); registry
+  and hosts file stay untouched. The hook on `GameConfig::ReadSettings`
+  (`0x40d700`, `S3RE_HOOK_ALWAYS`: ours, or the original with
+  `--original`) replaces the configuration's index server list (+0x3c)
+  after the call with the game's own vector code; the list is only read
+  later (`CMenuSharedData::ConnectToLobby` 0x4676e0) and never written
+  back. `--lobby-logon NAME [--lobby-password TEXT]` clicks, from the
+  menu thread's `Update` hook (`savegame_start.cpp`), what a player clicks:
+  skips the intro video (`OnVideoFinished` 0x497c40, as any key does),
+  the main menu's Internet button (`CButton::Click` 0x41a9b0 on
+  CMainMenu+0x4d4 -> OnInternetButton -> result 8 -> CLogonDialog,
+  menu state 6), answers the dialog's "first logon?" question (only when
+  the registry's `FirstLogon` is set) with its second button, types name
+  and password into the edits (`CEditControl::SetText` 0x418b40) and
+  clicks the log-on button (+0x370 -> `CLogonDialog::LogOn` 0x43a130,
+  which runs the `CLogonStatusDialog` that talks to the index server).
+  A message box on the main menu (serial prompt, no DirectPlay) stops the
+  driving; the tooling never answers a serial prompt. s3re.log gets
+  "lobby-server:" and "lobby-logon:" lines (menu states, each click).
+  `--exit-after-seconds N` ends the game N seconds after the DLL loaded
+  (exit code 0; the call counts are logged, then TerminateProcess: no
+  clean shutdown, so no settings are written to the registry and the
+  lobby connection is not closed). `python tools/udp_log.py [--port
+  3344] [--out FILE]` prints what the client sends (hex, messages split
+  and named; the logon message's payload, which holds the serial, is
+  masked). Example:
+  `s3re_launcher --original --lobby-server 127.0.0.1:3344 --lobby-logon
+  test --exit-after-seconds 60` with the logger running. Code:
+  `src/s3re/tooling/lobby_start.cpp`, `exit_timer.cpp`; first capture:
+  `tools/lobby_server/testdata/README.md`.
 - **`--exit-after-ticks` shuts the game down normally** (WM_CLOSE to its
   windows, killed after 15 s if that hangs), so threads run their OnExit.
   When the watchdog kills it, s3re.log has "hang:" lines with EIP and the

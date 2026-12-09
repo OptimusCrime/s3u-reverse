@@ -1,0 +1,324 @@
+// Lobby tooling: pointing the game at our own lobby server and logging on
+// without a person, for the lobby / multiplayer checks
+// (docs/lobby_server_plan.md, protocol: re/lobby_protocol.md).
+//
+// Tooling, not a reimplementation. Everything here also runs in original
+// mode (`s3re_launcher --original`), and it only calls the game's own code
+// through its addresses, so the original and our build go through the same
+// functions (ours or the original, whichever is installed).
+//
+// --lobby-server HOST:PORT (S3RE_LOBBY_SERVER): the client learns its index
+// servers from the value names of HKLM\...\Siedler3\1.0\Index Server, read
+// once at startup by GameConfig::ReadSettings 0x40d700 into the
+// configuration's WCValOrderedVector<String> at +0x3c (default
+// siedler3svr.bluebyte.de:3344 when there is none). Its two readers
+// (CMenuSharedData::ConnectToLobby 0x4676e0, which hands the list to
+// CLobbyClient, and the console's enter-state code) only read it later, and
+// nothing writes it back to the registry. So the hook on ReadSettings
+// (S3RE_HOOK_ALWAYS: our ReadSettings, or the original in original mode)
+// replaces the list after the call with the one given entry, through the
+// game's own vector code (resize(0) 0x40a580, length 0, insertAt 0x4148a0,
+// as ReadSettings fills it). Registry and hosts file stay untouched. The
+// text is parsed by the game like a registry entry (CSocketAddress: host
+// before the ':', atoi of the port; a host name is resolved later).
+//
+// --lobby-logon NAME [--lobby-password TEXT] (S3RE_LOBBY_LOGON,
+// S3RE_LOBBY_PASSWORD; default password empty): clicks what a player clicks,
+// from the menu thread's per-frame Update (hook in savegame_start.cpp):
+//   0. a video (the intro, menu state 10) is skipped after kSettleFrames
+//      frames with Menus::CDrawThread::OnVideoFinished 0x497c40, what
+//      OnKeyDown 0x494210 does for any key in that state;
+//   1. main menu (menu state 0, no message box, no modal dialog), after
+//      kSettleFrames frames: CButton::Click 0x41a9b0 on the main menu's
+//      Internet button (CMainMenu +0x4d4; its functor runs
+//      CMainMenu::OnInternetButton 0x4760b0: DirectPlay and serial checks,
+//      then PostCommand(8), which OnMainMenuResult 0x494990 turns into a
+//      new CLogonDialog in menu state 6);
+//   2. logon dialog (state 6): the dialog asks "first logon?" (text
+//      0x9010d, a yes/no message box run by CLogonDialog::OnPoll 0x439c20
+//      when the configuration's FirstLogon is set; yes would open the
+//      create-player dialog): answered with the box's second button
+//      (CMessageBox +0xcc, command 2), as a person who already has a
+//      player would. Then, after kSettleFrames frames without a message
+//      box: CEditControl::SetText 0x418b40 on the name (+0x1bc) and
+//      password (+0x24c) edits, and Click on the log-on button (+0x370,
+//      text 0x900a1, the dialog's default button; its functor is
+//      CLogonDialog::LogOn 0x43a130, which takes the serial from the
+//      configuration and runs the CLogonStatusDialog that talks to the
+//      index server). The other button sharing LogOn (+0x2dc) would open
+//      the create-player dialog first.
+//   Anything else (a message box on the main menu, e.g. the serial prompt
+//   or "DirectPlay is missing") is logged and left for a person: the
+//   tooling never types or answers a serial prompt.
+// Every menu state change is logged ("lobby-logon: menu state N").
+
+#include "tooling/lobby_start.h"
+
+#include "game/framework/game_config_registry.h"
+#include "game/globals.h"
+#include "game/ui/menus_layout.h"
+#include "game/vtables.h"
+#include "hooks.h"
+#include "log.h"
+#include "msvc6/string.h"
+#include "test/difftest.h"
+#include "watcom/vector_base.h"
+
+#include <windows.h>
+
+#include <cstdint>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+
+namespace s3re::tooling {
+
+namespace {
+
+using msvc6::String;
+
+constexpr std::uintptr_t kVectorResize = 0x0040a580;    // WCValVector<String>::resize
+constexpr std::uintptr_t kVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
+constexpr std::uintptr_t kButtonClick = 0x0041a9b0;     // CButton::Click
+constexpr std::uintptr_t kEditSetText = 0x00418b40;     // CEditControl::SetText(const string&)
+constexpr std::uintptr_t kVideoFinished = 0x00497c40;   // Menus::CDrawThread::OnVideoFinished
+
+using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
+using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+
+// Menu states (Menus::CDrawThread +0x104).
+constexpr std::uint32_t kStateMainMenu = 0;
+constexpr std::uint32_t kStateLogon = 6;
+constexpr std::uint32_t kStateVideo = 10;
+
+// Offsets of the controls (constructors: CMainMenu 0x474010, CLogonDialog
+// 0x438d70, CMessageBox 0x4927e0).
+constexpr std::uint32_t kMainMenuInternetButton = 0x4d4;
+constexpr std::uint32_t kLogonNameEdit = 0x1bc;
+constexpr std::uint32_t kLogonPasswordEdit = 0x24c;
+constexpr std::uint32_t kLogonButton = 0x370;
+constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;  // pointer; command 2
+
+// Frames to wait on a screen before clicking (the menus are up and idle).
+constexpr int kSettleFrames = 20;
+
+std::string EnvironmentText(const char* name) {
+    char value[256] = {};
+    const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
+    return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
+}
+
+std::uint32_t Word(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+// A game string holding `text` (the game's _Tidy and assign).
+void MakeString(String* s, const char* text) {
+    *s = String{};
+    msvc6::Original_String_Tidy(s, nullptr, 0);
+    msvc6::Original_String_AssignChars(s, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
+}
+
+void FreeString(String* s) {
+    msvc6::Original_String_Tidy(s, nullptr, 1);
+}
+
+void Click(std::uintptr_t button) {
+    reinterpret_cast<Thiscall0>(kButtonClick)(button, nullptr);
+}
+
+void SetEditText(std::uintptr_t edit, const std::string& text) {
+    String s;
+    MakeString(&s, text.c_str());
+    reinterpret_cast<Thiscall1>(kEditSetText)(edit, nullptr, Word(&s));
+    FreeString(&s);
+}
+
+// --- --lobby-server --------------------------------------------------------
+
+std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx);
+
+}  // namespace
+
+void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
+    const auto vector = reinterpret_cast<std::uintptr_t>(servers);
+    reinterpret_cast<Thiscall1>(kVectorResize)(vector, nullptr, 0);
+    servers->length = 0;
+    String text;
+    MakeString(&text, server);
+    reinterpret_cast<Thiscall2>(kVectorInsertAt)(vector, nullptr, servers->length, Word(&text));
+    FreeString(&text);
+}
+
+namespace {
+
+std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void* edx) {
+    const std::uint32_t result = hooks::OriginalMode()
+                                     ? game::config_registry::Original_GameConfig_ReadSettings(self, edx)
+                                     : game::config_registry::GameConfig_ReadSettings(self, edx);
+    const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
+    if (!server.empty()) {
+        auto* servers = reinterpret_cast<watcom::VectorBase*>(self->object3c);
+        S3RE_LOG("lobby-server: index server list (%u entries from the registry or the default) "
+                 "replaced by %s",
+                 servers->length, server.c_str());
+        ReplaceIndexServers(servers, server.c_str());
+    }
+    return result;
+}
+
+// --- --lobby-logon -----------------------------------------------------------
+
+enum class Step { Off, MainMenu, LogonDialog, Done };
+
+struct LogonState {
+    bool initialized = false;
+    Step step = Step::Off;
+    std::string name;
+    std::string password;
+    int frames = 0;  // frames waited on the current screen
+    std::uint32_t lastState = 0xffffffffu;
+};
+
+LogonState g_logon;  // only touched by the menu thread
+
+}  // namespace
+
+void DriveLobbyLogon(game::menus::CDrawThread* thread) {
+    LogonState& s = g_logon;
+    if (!s.initialized) {
+        s.initialized = true;
+        s.name = EnvironmentText("S3RE_LOBBY_LOGON");
+        s.password = EnvironmentText("S3RE_LOBBY_PASSWORD");
+        s.step = s.name.empty() ? Step::Off : Step::MainMenu;
+    }
+    if (s.step == Step::Off) {
+        return;
+    }
+    if (thread->menuState != s.lastState) {
+        S3RE_LOG("lobby-logon: menu state %u", thread->menuState);
+        s.lastState = thread->menuState;
+        s.frames = 0;
+    }
+    if (s.step == Step::Done) {
+        return;
+    }
+    const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
+    const bool idle = !messageBox && thread->modal_depth == 0 && thread->current_screen != 0;
+
+    if (thread->menuState == kStateVideo) {
+        if (++s.frames == kSettleFrames) {
+            S3RE_LOG("lobby-logon: skipping the video (as a key press does)");
+            reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
+        }
+        return;
+    }
+
+    if (s.step == Step::MainMenu) {
+        if (thread->menuState != kStateMainMenu) {
+            return;
+        }
+        if (messageBox) {
+            S3RE_LOG("lobby-logon: a message box on the main menu; left for a person, logon stopped");
+            s.step = Step::Done;
+            return;
+        }
+        if (!idle || ++s.frames < kSettleFrames) {
+            return;
+        }
+        S3RE_LOG("lobby-logon: main menu: clicking Internet");
+        s.step = Step::LogonDialog;
+        s.frames = 0;
+        Click(thread->current_screen + kMainMenuInternetButton);
+        return;
+    }
+
+    // Step::LogonDialog
+    if (thread->menuState != kStateLogon) {
+        return;
+    }
+    if (messageBox) {
+        const std::uint32_t second =
+            *reinterpret_cast<const std::uint32_t*>(thread->message_box + kMessageBoxSecondButton);
+        if (second != 0) {
+            S3RE_LOG("lobby-logon: logon dialog: a question (first logon?): answering with its "
+                     "second button");
+            s.frames = 0;
+            Click(second);
+        }
+        return;
+    }
+    if (!idle) {
+        s.frames = 0;
+        return;
+    }
+    if (++s.frames < kSettleFrames) {
+        return;
+    }
+    S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
+             s.name.c_str(), static_cast<unsigned>(s.password.size()));
+    s.step = Step::Done;
+    const std::uintptr_t dialog = thread->current_screen;
+    SetEditText(dialog + kLogonNameEdit, s.name);
+    SetEditText(dialog + kLogonPasswordEdit, s.password);
+    Click(dialog + kLogonButton);  // runs the logon status dialog modally
+    S3RE_LOG("lobby-logon: the log-on click returned (menu state %u)", thread->menuState);
+}
+
+}  // namespace s3re::tooling
+
+// The configuration's registry reader, ours (console_config_read_settings.cpp)
+// or the original in original mode, then --lobby-server.
+namespace s3re::game::config_registry {
+S3RE_HOOK_ALWAYS(0x0040d700, GameConfig_ReadSettings, ConfigFn, Original_GameConfig_ReadSettings,
+                 ::s3re::tooling::GameConfig_ReadSettingsWithTooling);
+}  // namespace s3re::game::config_registry
+
+// ---------------------------------------------------------------------------
+// Test: ReplaceIndexServers on a vector made by the game's own constructor.
+// ---------------------------------------------------------------------------
+
+namespace s3re::tooling {
+
+namespace {
+
+constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
+constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
+
+std::string EntryText(const watcom::VectorBase& v, std::uint32_t i) {
+    const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(v.data));
+    return entries[i].ptr != nullptr ? std::string(entries[i].ptr, entries[i].len) : std::string();
+}
+
+}  // namespace
+
+S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
+    watcom::VectorBase servers{};
+    const auto vector = reinterpret_cast<std::uintptr_t>(&servers);
+    reinterpret_cast<Thiscall2>(kStringVectorConstruct)(vector, nullptr, 10, 5);
+    servers.vtable = game::vtables::kWCValOrderedVector_String;
+    for (const char* text : {"siedler3svr.bluebyte.de:3344", "10.0.0.1:1", "x:2"}) {
+        String s;
+        MakeString(&s, text);
+        reinterpret_cast<Thiscall2>(kVectorInsertAt)(vector, nullptr, servers.length, Word(&s));
+        FreeString(&s);
+    }
+    S3RE_EXPECT_EQ(servers.length, 3u);
+    ReplaceIndexServers(&servers, "127.0.0.1:3344");
+    S3RE_EXPECT_EQ(servers.length, 1u);
+    if (servers.length == 1) {
+        S3RE_EXPECT(EntryText(servers, 0) == "127.0.0.1:3344");
+    }
+    // A second replacement (the list is read once per start; this checks the
+    // old entry is released, not leaked into a longer list).
+    ReplaceIndexServers(&servers, "lobby.example:4000");
+    S3RE_EXPECT_EQ(servers.length, 1u);
+    if (servers.length == 1) {
+        S3RE_EXPECT(EntryText(servers, 0) == "lobby.example:4000");
+    }
+    servers.vtable = game::vtables::kWCVectorBase_String;
+    reinterpret_cast<Thiscall0>(kStringVectorDestruct)(vector, nullptr);
+}
+
+}  // namespace s3re::tooling
