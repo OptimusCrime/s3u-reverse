@@ -106,7 +106,7 @@ def main():
     print(f"udp_log: listening on {args.host}:{args.port}", flush=True)
     start = time.monotonic()
     received = 0
-    out = open(args.out, "a", encoding="ascii") if args.out else None
+    out = open(args.out, "a", encoding="ascii", newline=chr(10)) if args.out else None
     try:
         while True:
             if args.seconds and time.monotonic() - start >= args.seconds:
