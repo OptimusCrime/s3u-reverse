@@ -45,7 +45,7 @@ needs a decision.
   multiplayer).
 
 - **Game functions still original:** none of the net thread's (CNetThread::
-  OnStart 0x46a710 is reimplemented since b3-part3, unverified; its EH
+  OnStart 0x46a710 is verified since t6; its EH
   states 2/3 around Net_LinkInit call a folded empty function, DebugLog
   0x428720, for the link while unwinding: ours skips that call). (The lobby members of CLogicThread and PlayEventsFromFile
   0x46b080 are verified since b2-part2.) Left
@@ -110,12 +110,12 @@ needs a decision.
     for the pattern.
   Done (t5, 2026-12-09): CGameLaunchDialog::UpdatePlayerList 0x48fb30
   (map 0x679e08, all 67 states; its test throws from stubs).
-  Done (c5, 2026-12-08; written, tests not run yet): CLogicThread::OnStart
+  Done (c5, 2026-12-08; tests re-run and passed in t6, 2026-12-09): CLogicThread::OnStart
   0x53c9e0 (EH map 0x67e0d8, all 11 states), CConsoleThread::OnStart
   0x40b3f0 (map 0x66b428, all 25 states incl. the temporaries of each
   assign) and EnterMenus 0x405450 (map 0x62f3c1, 3 states); their tests
   now throw from stubs in some cases (CLogicThread_OnStart_*,
-  ConsoleOnStart_*, ConsoleThreadState_*): to re-run. Also (c5) the
+  ConsoleOnStart_*, ConsoleThreadState_*). Also (c5) the
   CSocketAddress text constructor 0x5eca70 (map 0x689960, 11 states; no
   in-process unwind test: only out of memory throws there) and
   CSocketAddress::GetText 0x5ecee0 (map 0x6899d8, 11 states; new tests

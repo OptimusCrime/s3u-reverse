@@ -211,13 +211,13 @@ cast within ~8 tiles of the map edge (kept).
   needs assembly like crt_setjmp.cpp), and the three large
   transformation functions (x87 pow / gamma; libs-r13 ran out of time).
   **c7 (final round, 2026-12-08):** png_init_read_transformations and
-  png_build_gamma_table are reimplemented (thirdparty/png_gamma.cpp,
-  unverified, no tests yet): pow 0x621da0 (platform) and _ftol are called
+  png_build_gamma_table are reimplemented (thirdparty/png_gamma.cpp;
+  verified in t7, 2026-12-09): pow 0x621da0 (platform) and _ftol are called
   through inline asm in the original's x87 order, so an emulator spec
   should cover the GAMMA / BACKGROUND / BACKGROUND_EXPAND / SHIFT / 16-to-8
   combinations, gamma 0 / NaN (the fcomp-unordered branch) and every
   background_gamma_type. png_do_background 0x5a7900 followed
-  (thirdparty/png_background.cpp, unverified, no tests yet; its spec needs
+  (thirdparty/png_background.cpp; verified in t7, whose tests and spec cover
   every colour type / depth with and without the gamma tables, null
   trans_values for alpha types, and 16-bit background words above 255 in
   the 8-bit composites). Still identified: the three setjmp / catch
