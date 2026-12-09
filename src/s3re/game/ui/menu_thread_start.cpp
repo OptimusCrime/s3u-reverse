@@ -37,6 +37,8 @@
 //   abgeschlossen"). EAX: DebugLog's (a bare `ret` in the release build:
 //   SetCursor's EAX; ours returns that).
 //
+// An exception in the startup map's compare destroys the temporary as the
+// original's unwind action does (EH state 4: ~string 0x401b60).
 // Known differences: the original's EH state around the timer link's
 // constructor (0x473270, which cannot throw) is not reproduced.
 
@@ -179,8 +181,17 @@ bool HasStartupMap() {
     using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n,
                                                 const char* s, std::uint32_t count);
     const char* const empty = texts::kEmpty.c_str();
-    const bool differs = reinterpret_cast<CompareFn>(kCompareChars)(result, nullptr, 0, result->len, empty,
-                                                                     msvc6::detail::Length(empty)) != 0;
+    bool differs = false;
+    __try {
+        differs = reinterpret_cast<CompareFn>(kCompareChars)(result, nullptr, 0, result->len, empty,
+                                                             msvc6::detail::Length(empty)) != 0;
+    } __finally {
+        if (AbnormalTermination()) {
+            // EH state 4 (0x493436): the unwind action 0x63fe51 destroys
+            // the temporary with ~string 0x401b60.
+            msvc6::String_Destroy(&map, nullptr);
+        }
+    }
     msvc6::detail::Erase(&map, 0, msvc6::detail::Npos());  // the inlined erase
     msvc6::String_Tidy(&map, nullptr, 1);
     return differs;
@@ -304,8 +315,8 @@ std::uint32_t __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/
 }
 
 using MenuDrawThreadOnStartFn = decltype(&MenuDrawThread_OnStart);
-S3RE_HOOK_UNVERIFIED(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
-                     MenuDrawThread_OnStart);
+S3RE_HOOK(0x004932e0, MenuDrawThread_OnStart, MenuDrawThreadOnStartFn, Original_MenuDrawThread_OnStart,
+          MenuDrawThread_OnStart);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the thread in the
@@ -361,7 +372,13 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         .Cdecl<kDynamicCast, 5>()
         .This<kSetCursor, 1>();
     scene::ThisSlot(0, 1);
-    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kStartMap), 1u}};
+    // The timer link's constructor (0x473270) takes a pointer to a stack
+    // dword holding the timer and reads only that dword; the kit would log
+    // 16 bytes behind a stack pointer, the rest being unrelated frame
+    // neighbours (the original's link pointer, ours other locals). So its
+    // argument is an output for the kit and the effect logs the one dword
+    // it reads (the timer) instead: the value passed is still compared.
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kStartMap), 1u}, {static_cast<std::uint32_t>(kLinkInit), 1u}};
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
                           std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
@@ -395,6 +412,10 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         }
         case kCompareChars:
             *eax = rng.Chance(1, 2) ? 0 : rng.Next32();
+            break;
+        case kLinkInit:  // the dword it reads (see outputArgs above)
+            scene::Current().log.push_back(
+                scene::Norm(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[0]))));
             break;
         case kConfigByte60:
             *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 0u : 1u);

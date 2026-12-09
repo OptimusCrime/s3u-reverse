@@ -40,6 +40,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "test/stack_fill.h"
 
 #include <windows.h>
 
@@ -250,16 +251,20 @@ std::uint32_t NewMainMenu(std::uintptr_t self) {
 // prompt gives a text (0x4945e1), else the main menu in state 0.
 std::uint32_t NewCampaignScreen(std::uintptr_t self) {
     CDrawThread* const thread = Thread(self);
+    // CampaignMissionCD (mission) ret 4; PromptForCD (out, cd, 1) ret 0xc
+    // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
     const std::uint32_t cd =
-        Call2(kCampaignMissionCD, g_config.address(), static_cast<std::uint32_t>(thread->unk144), 1);
+        Call1(kCampaignMissionCD, g_config.address(), static_cast<std::uint32_t>(thread->unk144));
     String prompt{};
-    const auto* answer = reinterpret_cast<const String*>(
-        static_cast<std::uintptr_t>(Call2(kPromptForCD, self, Address(&prompt), cd)));
+    const auto* answer = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
+        reinterpret_cast<Member3>(kPromptForCD)(self, nullptr, Address(&prompt), cd, 1)));
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).
     msvc6::detail::Erase(&prompt, 0, msvc6::detail::Npos());
-    msvc6::detail::Release(prompt.ptr);
+    if (prompt.ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
+        msvc6::detail::Release(prompt.ptr);
+    }
     msvc6::detail::Clear(&prompt);
     if (hasText) {
         return NewObject(kCampaignBytes, {kCampaignConstruct, 4,
@@ -345,7 +350,9 @@ void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefing
             msvc6::String_Tidy(&briefing, nullptr, 1);
             // The first string's erase is out of line, its _Tidy inlined.
             msvc6::String_Erase(&extra, nullptr, 0, msvc6::detail::Npos());
-            msvc6::detail::Release(extra.ptr);
+            if (extra.ptr != nullptr) {
+                msvc6::detail::Release(extra.ptr);
+            }
             msvc6::detail::Clear(&extra);
         }
         Call2(kReleaseChunk, map, kChunkBriefingExtra, 0);
@@ -557,7 +564,9 @@ void EraseAndFree(String* s) {
 // erase and the inlined _Tidy(true).
 void EraseAndRelease(String* s) {
     msvc6::String_Erase(s, nullptr, 0, msvc6::detail::Npos());
-    msvc6::detail::Release(s->ptr);
+    if (s->ptr != nullptr) {  // (the inlined _Tidy(true) tests the pointer)
+        msvc6::detail::Release(s->ptr);
+    }
     msvc6::detail::Clear(s);
 }
 
@@ -707,15 +716,15 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(std::uintptr_t self, vo
     }
 }
 
-S3RE_HOOK_UNVERIFIED(0x00494990, MenuDrawThread_OnMainMenuResult, MessageFn,
-                     Original_MenuDrawThread_OnMainMenuResult, MenuDrawThread_OnMainMenuResult);
+S3RE_HOOK(0x00494990, MenuDrawThread_OnMainMenuResult, MessageFn, Original_MenuDrawThread_OnMainMenuResult,
+          MenuDrawThread_OnMainMenuResult);
 
-S3RE_HOOK_UNVERIFIED(0x00494260, MenuDrawThread_OnResultMessage, MessageFn, Original_MenuDrawThread_OnResultMessage,
-                     MenuDrawThread_OnResultMessage);
-S3RE_HOOK_UNVERIFIED(0x00494550, MenuDrawThread_SetActualScreen, Member2, Original_MenuDrawThread_SetActualScreen,
-                     MenuDrawThread_SetActualScreen);
-S3RE_HOOK_UNVERIFIED(0x004955b0, MenuDrawThread_OnGameLaunchResult, MessageFn,
-                     Original_MenuDrawThread_OnGameLaunchResult, MenuDrawThread_OnGameLaunchResult);
+S3RE_HOOK(0x00494260, MenuDrawThread_OnResultMessage, MessageFn, Original_MenuDrawThread_OnResultMessage,
+          MenuDrawThread_OnResultMessage);
+S3RE_HOOK(0x00494550, MenuDrawThread_SetActualScreen, Member2, Original_MenuDrawThread_SetActualScreen,
+          MenuDrawThread_SetActualScreen);
+S3RE_HOOK(0x004955b0, MenuDrawThread_OnGameLaunchResult, MessageFn, Original_MenuDrawThread_OnGameLaunchResult,
+          MenuDrawThread_OnGameLaunchResult);
 
 }  // namespace s3re::game
 
@@ -723,9 +732,14 @@ S3RE_HOOK_UNVERIFIED(0x004955b0, MenuDrawThread_OnGameLaunchResult, MessageFn,
 // Tests (game/ui/member_test_kit.h, as menu_thread_members.cpp): the thread
 // at kThis in a random buffer with fake vtables (the thread's, the CScreen's
 // at +0x54), the current screen an object with a vbptr; every callee a
-// recording stub. The string members run for real on the game heap.
+// recording stub. The string members run for real on the game heap. The
+// stubs of PromptForCD, GetCDVideoDirectory and ConcatChars2 construct
+// their output string as the real ones do (the original reads it back:
+// the temporaries' inlined erase/_Tidy), and as their output is an
+// uninitialized local in the original, its bytes are not recorded (ThisOut /
+// FastOut); the strings are compared by what is done with them afterwards.
 // Compared: AL (the handlers) or EAX, the calls, the whole buffer.
-// Written in round b3, not run yet.
+// Written in round b3, run and fixed in the testing round t2.
 // ---------------------------------------------------------------------------
 
 namespace s3re::game {
@@ -741,6 +755,10 @@ constexpr std::size_t kPrompt = 0x2800;   // PromptForCD's answer (a String)
 constexpr std::size_t kChunk11 = 0x2900;  // the briefing chunk (text at +8)
 constexpr std::size_t kChunk12 = 0x2a00;  // the second briefing chunk
 constexpr std::size_t kFlags = 0x2e00;    // the stubs' choices
+constexpr std::size_t kHeapNext = 0x2e04;  // the small-block heap's next free offset
+constexpr std::size_t kHeap = 0x3100;      // small blocks (the strings' buffers) up to kHeapEnd
+constexpr std::size_t kHeapEnd = 0x3b00;
+constexpr std::uint32_t kSmallBlock = 0x100;  // below every dialog's size
 
 constexpr std::size_t kThreadVtable = 0x3000;  // the thread's vtable: slots 0..31, 5 arguments each
 
@@ -770,29 +788,58 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     } else {
         kit::Link(b, kThis + 0x100, kScreen);
     }
-    const std::uint32_t states[] = {0, 1, 2, 3, 4, 7, 9, 14, 16, 16, 17, 18, 19, 21, 22, 23, 0x40};
-    kit::Put(b, kThis + 0x104, states[r.Below(17)]);
+    const std::uint32_t states[] = {0, 1, 2, 3, 4, 7, 9, 14, 15, 16, 16, 17, 18, 19, 21, 22, 23, 0x40};
+    kit::Put(b, kThis + 0x104, states[r.Below(18)]);
     kit::Put(b, kThis + 0x10c, r.Below(4));
     b[kThis + 0x134] = r.Chance(1, 4) ? static_cast<std::uint8_t>(r.Range(1, 255)) : 0;
     kit::Put(b, kThis + 0x13c, r.Chance(1, 4) ? r.Next32() : 0);
     kit::Put(b, kThis + 0x144, r.Chance(1, 4) ? 0xffffffffu : r.Below(70));
-    kit::Put(b, kPrompt + 4, 0);
-    kit::Put(b, kPrompt + 8, r.Chance(1, 2) ? 0 : r.Range(1, 20));
+    // The thread's CScreenElement through its vbptr (+0x58 -> +0x150), as
+    // in the real layout: code 5 calls Dialog::Shutdown on it.
+    kit::VbPtr(b, kThis + 0x58, kElementPart - 0x58, 3);
+    // PromptForCD's answer (copied into its output string by the stub):
+    // empty, or a text that is not shared (reference count 0 or frozen;
+    // a shared one would be split through the stubbed operator new).
+    std::memset(b + kPrompt, 0, 16);
+    if (r.Chance(1, 2)) {
+        b[kPrompt + 0x20] = r.Chance(1, 2) ? 0 : 0xff;
+        std::memcpy(b + kPrompt + 0x21, "CDPATH", 7);
+        kit::Link(b, kPrompt + 4, kPrompt + 0x21);
+        kit::Put(b, kPrompt + 8, 6);
+        kit::Put(b, kPrompt + 12, 6);
+    }
     std::memcpy(b + kChunk11 + 8, "Briefing text", 14);
     std::memcpy(b + kChunk12 + 8, "Second text", 12);
     b[kFlags] = static_cast<std::uint8_t>(r.Next32());
+    kit::Put(b, kHeapNext, static_cast<std::uint32_t>(kHeap));
 }
 
 std::uint32_t Flag(int bit) {
     return (*reinterpret_cast<const std::uint8_t*>(kit::Current().base + kFlags) >> bit) & 1;
 }
 
-std::uint32_t ScreenEffect(const kit::Call& call, const std::uint32_t*) {
+std::uint32_t ScreenEffect(const kit::Call& call, const std::uint32_t* raw) {
     const std::uintptr_t base = kit::Current().base;
     const std::uint32_t hash = call.callee * 2654435761u + call.args[0] * 31 + call.args[1];
     switch (call.callee) {
-    case msvc6::kOperatorNew:
+    case msvc6::kOperatorNew: {
+        // The real string code (sprintf's message, the logon/briefing
+        // strings) allocates small blocks through the stubbed operator new:
+        // they come from a bump heap in the buffer (the same blocks in both
+        // runs; a null block would make the string code throw). The dialogs
+        // get kDialog, or null now and then.
+        const std::uint32_t size = raw[0];
+        if (size < kSmallBlock) {
+            auto* const next = reinterpret_cast<std::uint32_t*>(base + kHeapNext);
+            const std::uint32_t at = *next;
+            if (at + size > kHeapEnd) {
+                return 0;
+            }
+            *next = at + ((size + 7) & ~7u);
+            return Ptr(base, at);
+        }
         return Flag(0) != 0 && Flag(1) != 0 ? 0 : Ptr(base, kDialog);
+    }
     case kMainMenuConstruct:
     case kCampaignConstruct:
     case kLoadGameConstruct:
@@ -802,8 +849,16 @@ std::uint32_t ScreenEffect(const kit::Call& call, const std::uint32_t*) {
     case kConnectionConstruct:
     case kLobbyDialogConstruct:
         return Flag(5) != 0 ? 0 : Ptr(base, kDialog);
-    case kPromptForCD:
-        return Ptr(base, kPrompt);
+    case kPromptForCD:  // PromptForCD(out, cd): constructs `out` (here: a copy of kPrompt) and returns it
+        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])),
+                    reinterpret_cast<const void*>(base + kPrompt), 16);
+        return raw[0];
+    case kVideoDirectory:  // GetCDVideoDirectory(out, which): an empty string in `out`
+        std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), 0, 16);
+        return raw[0];
+    case kConcatChars2:  // fastcall: ECX the result string (empty here), returned
+        std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(raw[0])), 0, 16);
+        return raw[0];
     case kTextAddress:  // the video error's text
         return Ptr(base, kChunk11 + 8);
     case kDynamicCast:
@@ -841,6 +896,11 @@ std::uint32_t CallHandler(MessageFn fn, std::uintptr_t base, test::Rng& r, std::
     const std::uint32_t codes[] = {0, 1, 1, 10, 10, 10, 13, 13, 2, 11, 3, 4, 5, 5, 6, 7, 8, 8, 22, 23, 24, 25};
     const std::uint32_t code = r.Chance(1, 8) ? r.Next32() : codes[r.Below(22)];
     const std::uint32_t m0 = r.Next32(), m1 = r.Next32(), m2 = r.Next32(), m4 = r.Next32();
+    // The original passes unwritten frame bytes on (the message box
+    // string's allocator byte, Byte6C's upper bytes for CLogonDialog; known
+    // differences above): with the stack zeroed it reads 0 there, the
+    // fixed value ours uses, and everything else is still compared.
+    test::ZeroStackBelow();
     return fn(base + kThis + part, nullptr, m0, m1, m2, code, m4);
 }
 
@@ -857,8 +917,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kBriefingConstruct, 5>()
             .This<kConnectionConstruct, 4>()
             .This<kLobbyDialogConstruct, 4>()
-            .This<kCampaignMissionCD, 2>()
-            .This<kPromptForCD, 2>()
+            .This<kCampaignMissionCD, 1>()
+            .ThisOut<kPromptForCD, 3>()
             .This<kSetActualScreen, 2>()
             .This<kIsMultiplayer, 0>()
             .This<kSettingsMapFile, 0>()
@@ -870,8 +930,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             .This<kGameSetupConstruct, 5>()
             .This<kLogonConstruct, 9>()
             .This<kDialogShutdown, 0>()
-            .This<kVideoDirectory, 2>()
-            .Fast<kConcatChars2, 1>()
+            .ThisOut<kVideoDirectory, 2>()
+            .FastOut<kConcatChars2, 1>()
             .Cdecl<kDynamicCast, 5>()
             .This<kPlayVideo, 1>()
             .This<kVideoFinished, 0>()
@@ -881,8 +941,13 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         const auto onElement = [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
             return CallHandler(fn, base, r, kElementPart);
         };
+        // The handlers' result is AL only (mask 0xff below); the rest of
+        // EAX is masked here already, because the kit normalizes EAX before
+        // masking: the original's EAX above AL can be a stack address left
+        // by its last string call (code 8), which the kit turns into its
+        // stack tag, losing AL.
         const auto handler = [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
-            return CallHandler(fn, base, r, 0);
+            return CallHandler(fn, base, r, 0) & 0xffu;
         };
         Pair(ctx, "OnResultMessage", cases, Original_MenuDrawThread_OnResultMessage, f.onResult, onElement);
         Pair(ctx, "OnGameLaunchResult", cases, Original_MenuDrawThread_OnGameLaunchResult, f.gameLaunch, handler,
@@ -900,8 +965,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kLoadGameConstruct, 3>()
         .This<kCreditsConstruct, 2>()
         .This<kCampaignEndConstruct, 4>()
-        .This<kCampaignMissionCD, 2>()
-        .This<kPromptForCD, 2>();
+        .This<kCampaignMissionCD, 1>()
+        .ThisOut<kPromptForCD, 3>();
     Pair(ctx, "SetActualScreen", cases, Original_MenuDrawThread_SetActualScreen, f.setScreen,
          [](Member2 fn, std::uintptr_t base, test::Rng& r) {
              const std::uint32_t states[] = {0, 16, 16, 18, 19, 22};
@@ -912,6 +977,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              if (screen == 0) {
                  *reinterpret_cast<std::uint8_t*>(base + kFlags) &= static_cast<std::uint8_t>(~0x23u);
              }
+             test::ZeroStackBelow();  // (as in CallHandler)
              return fn(base + kThis, nullptr, state, screen);
          });
 }
