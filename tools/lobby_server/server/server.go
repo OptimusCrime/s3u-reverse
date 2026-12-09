@@ -1,0 +1,180 @@
+// Package server runs the roles on their UDP sockets: one goroutine per
+// role reads datagrams (with a short deadline so the timers run) and drives
+// that role's protocol endpoint. Nothing here exits on bad input or socket
+// errors; everything is logged.
+package server
+
+import (
+	"errors"
+	"fmt"
+	"math/rand/v2"
+	"net"
+	"net/netip"
+	"os"
+	"sync"
+	"time"
+
+	"s3re/lobbyserver/messages"
+	"s3re/lobbyserver/protocol"
+	"s3re/lobbyserver/roles"
+	"s3re/lobbyserver/serverlog"
+)
+
+// TickInterval is how often the timers run when no datagram arrives.
+const TickInterval = 50 * time.Millisecond
+
+// Config is the server's configuration.
+type Config struct {
+	IndexAddr string // e.g. "127.0.0.1:3344"
+	LobbyAddr string // e.g. "127.0.0.1:3345"
+	// Advertise is the lobby address put into the server list (message 6);
+	// empty: the lobby socket's address (an unspecified IP becomes 127.0.0.1).
+	Advertise  string
+	ServerName string // the lobby server's name in the list
+	// Seed, when non-zero, makes our open nonces reproducible.
+	Seed uint64
+	Log  *serverlog.Logger
+}
+
+// Server is a running server.
+type Server struct {
+	IndexAddr netip.AddrPort
+	LobbyAddr netip.AddrPort
+	Lobby     *roles.Lobby
+	Index     *roles.Index
+
+	conns []*net.UDPConn
+	stop  chan struct{}
+	wg    sync.WaitGroup
+}
+
+func listen(addr string) (*net.UDPConn, netip.AddrPort, error) {
+	ua, err := net.ResolveUDPAddr("udp4", addr)
+	if err != nil {
+		return nil, netip.AddrPort{}, err
+	}
+	c, err := net.ListenUDP("udp4", ua)
+	if err != nil {
+		return nil, netip.AddrPort{}, err
+	}
+	local := c.LocalAddr().(*net.UDPAddr).AddrPort()
+	return c, netip.AddrPortFrom(local.Addr().Unmap(), local.Port()), nil
+}
+
+// Start opens both sockets and starts serving.
+func Start(cfg Config) (*Server, error) {
+	if cfg.Log == nil {
+		cfg.Log = serverlog.New(false, os.Stdout)
+	}
+	if cfg.ServerName == "" {
+		cfg.ServerName = "s3re"
+	}
+	s := &Server{stop: make(chan struct{})}
+	indexConn, indexAddr, err := listen(cfg.IndexAddr)
+	if err != nil {
+		return nil, fmt.Errorf("index socket %s: %w", cfg.IndexAddr, err)
+	}
+	lobbyConn, lobbyAddr, err := listen(cfg.LobbyAddr)
+	if err != nil {
+		indexConn.Close()
+		return nil, fmt.Errorf("lobby socket %s: %w", cfg.LobbyAddr, err)
+	}
+	s.IndexAddr, s.LobbyAddr = indexAddr, lobbyAddr
+	s.conns = []*net.UDPConn{indexConn, lobbyConn}
+
+	advertise := cfg.Advertise
+	if advertise == "" {
+		ip := lobbyAddr.Addr()
+		if ip.IsUnspecified() {
+			ip = netip.AddrFrom4([4]byte{127, 0, 0, 1})
+		}
+		advertise = netip.AddrPortFrom(ip, lobbyAddr.Port()).String()
+	}
+
+	var nonce func() uint32
+	if cfg.Seed != 0 {
+		var mu sync.Mutex
+		rng := rand.New(rand.NewPCG(cfg.Seed, cfg.Seed^0x5333))
+		nonce = func() uint32 {
+			mu.Lock()
+			defer mu.Unlock()
+			return rng.Uint32N(255) + 1
+		}
+	}
+
+	s.Index = &roles.Index{Servers: []messages.ServerEntry{{Address: advertise, Name: cfg.ServerName}}}
+	s.Lobby = &roles.Lobby{}
+	s.Index.Note = noter(cfg.Log, "index")
+	s.Lobby.Note = noter(cfg.Log, "lobby")
+
+	cfg.Log.Notef("index", "listening on udp %s; lobby server list: %s %s", indexAddr, advertise, messages.Text(cfg.ServerName))
+	cfg.Log.Notef("lobby", "listening on udp %s", lobbyAddr)
+	s.serve("index", indexConn, s.Index, cfg.Log, nonce)
+	s.serve("lobby", lobbyConn, s.Lobby, cfg.Log, nonce)
+	return s, nil
+}
+
+func noter(log *serverlog.Logger, role string) roles.Notef {
+	return func(p *protocol.Peer, format string, args ...any) {
+		ev := protocol.Event{Kind: protocol.EvNote, Text: fmt.Sprintf(format, args...)}
+		if p != nil {
+			ev.Peer, ev.Contact = p.Addr, p.Contact()
+		}
+		log.Event(role, ev)
+	}
+}
+
+func (s *Server) serve(role string, conn *net.UDPConn, h protocol.Handler, log *serverlog.Logger, nonce func() uint32) {
+	ep := protocol.NewEndpoint(h,
+		func(to netip.AddrPort, data []byte) {
+			if _, err := conn.WriteToUDPAddrPort(data, to); err != nil {
+				log.Errorf(role, "send to %s: %v", to, err)
+			}
+		},
+		func(ev protocol.Event) { log.Event(role, ev) })
+	if nonce != nil {
+		ep.Nonce = nonce
+	}
+	s.wg.Add(1)
+	go func() {
+		defer s.wg.Done()
+		buf := make([]byte, 65536)
+		for {
+			select {
+			case <-s.stop:
+				return
+			default:
+			}
+			_ = conn.SetReadDeadline(time.Now().Add(TickInterval))
+			n, from, err := conn.ReadFromUDPAddrPort(buf)
+			now := time.Now()
+			if err == nil {
+				from = netip.AddrPortFrom(from.Addr().Unmap(), from.Port())
+				data := append([]byte(nil), buf[:n]...)
+				ep.Receive(from, data, now)
+				ep.Flush(now)
+			} else {
+				var ne net.Error
+				if errors.As(err, &ne) && ne.Timeout() {
+					// The normal case: no datagram within the tick.
+				} else if errors.Is(err, net.ErrClosed) {
+					return
+				} else {
+					// E.g. WSAECONNRESET after an ICMP port unreachable: log, go on.
+					log.Errorf(role, "receive: %v", err)
+					time.Sleep(TickInterval)
+				}
+			}
+			ep.Tick(time.Now())
+		}
+	}()
+}
+
+// Close stops the server.
+func (s *Server) Close() {
+	close(s.stop)
+	for _, c := range s.conns {
+		c.Close()
+	}
+	s.wg.Wait()
+}
