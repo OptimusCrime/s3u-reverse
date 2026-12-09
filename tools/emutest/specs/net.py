@@ -6286,7 +6286,7 @@ MSD_CONSTRUCT_CALLEES = {
     0x005ba300: (0, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"), 0x005bb040: (0, "thiscall", "probe"),
     0x005da750: (0, "thiscall", "probe"), 0x00428c10: (1, "thiscall", "probe"), 0x0044ce10: (2, "thiscall", "probe"),
     0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "probe"),
-    0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (1, "thiscall", "probe"), 0x00450e60: (2, "thiscall", "probe"),
+    0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (0, "thiscall", "probe"), 0x00450e60: (3, "thiscall", "probe"),
     0x005dadf0: (0, "thiscall", "probe"),
 }
 

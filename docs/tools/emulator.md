@@ -254,3 +254,15 @@ original does.
   specs). At the end of each parallel round of agents and before
   milestones: the full suite with `--full`. Run `--self-test` when
   the harness changed (`--changed` does it by itself then).
+- **Callee argument counts (2026-12-09):** a callee stubbed with a wrong
+  argument count (spec `callees`, in-process `.This<A, N>()` /
+  `.Std<A, N>()`) can hide a wrong call in our code: the original's
+  `push 1; push team; call TeamRow; push eax; call GetCellUpDown` is
+  `GetCellUpDown(TeamRow(team), 1)`, but read as TeamRow(team, 1) and
+  GetCellUpDown(row) it balances the stack in the original, in ours and
+  in the stubs alike. `python tools/emutest/callee_arity.py` (needs
+  `build/s3.asm`, `--asm` for another path) compares every such count
+  with the callee's `ret N`; run it with a batch's new specs and tests.
+  In the Debug build the CRT's "ESP not saved" run-time check is logged
+  as `rtc:` lines in `s3re.log` with the call stack (instead of its box)
+  and fails the in-process test during which it happens.

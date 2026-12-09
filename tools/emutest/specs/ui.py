@@ -8872,7 +8872,7 @@ def rc_get_text(machine, ecx, args, h):
 GSRC_CALLEES = {
     0x00422110: net_probe(), 0x0041a9a0: net_probe(), 0x00422b80: net_probe(),
     0x00418a10: (1, "thiscall", "probe", rc_get_text, lambda machine, ecx, args: (ecx, "local")),
-    0x00488ab0: net_probe(2), 0x00425030: net_probe(1), 0x0059f200: net_probe(),
+    0x00488ab0: net_probe(1), 0x00425030: net_probe(2), 0x0059f200: net_probe(),
 }
 
 # Dead blocks: the inline erase of the name's local always erases all of it,

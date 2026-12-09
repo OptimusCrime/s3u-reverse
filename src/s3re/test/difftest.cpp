@@ -1,5 +1,6 @@
 #include "test/difftest.h"
 
+#include "crash_log.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "log.h"
@@ -477,7 +478,9 @@ int RunAll() {
         ++run;
         Context ctx(test.name, Fnv1a64(SeedName(test.name).c_str()) ^ baseSeed);
         const DWORD start = GetTickCount();
+        const int checksBefore = crash::RuntimeCheckFailures();
         const DWORD exception = RunGuarded(test.fn, &ctx);
+        const int checkFailures = crash::RuntimeCheckFailures() - checksBefore;
         const DWORD elapsed = GetTickCount() - start;
 
         if (exception != 0) {
@@ -499,6 +502,12 @@ int RunAll() {
             if (restored > 0) {
                 S3RE_LOG("[test]   restored %d code patch(es) the crashed test left behind", restored);
             }
+        } else if (checkFailures > 0) {
+            // e.g. a call through a function pointer with the wrong argument
+            // count or convention (the "rtc:" lines above name the caller)
+            S3RE_LOG("[test] FAIL  %s (%d Debug CRT run-time check failure(s)) [%s]", test.name, checkFailures,
+                     BaseName(test.file));
+            ++failed;
         } else if (ctx.failures() > 0) {
             S3RE_LOG("[test] FAIL  %s (%d failure(s)) [%s]", test.name, ctx.failures(),
                      BaseName(test.file));
