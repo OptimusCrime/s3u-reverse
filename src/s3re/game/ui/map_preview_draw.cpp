@@ -153,9 +153,9 @@ std::uint32_t __fastcall CBriefingDialog_Draw(std::uintptr_t self, void* edx, st
                                               std::uint32_t b);
 using PreviewDrawFn = decltype(&CMapSelectDialog_Draw);
 
-S3RE_HOOK_UNVERIFIED(0x00484260, CMapSelectDialog_Draw, PreviewDrawFn, Original_CMapSelectDialog_Draw,
+S3RE_HOOK(0x00484260, CMapSelectDialog_Draw, PreviewDrawFn, Original_CMapSelectDialog_Draw,
                      CMapSelectDialog_Draw);
-S3RE_HOOK_UNVERIFIED(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDialog_Draw,
+S3RE_HOOK(0x0047a0c0, CBriefingDialog_Draw, PreviewDrawFn, Original_CBriefingDialog_Draw,
                      CBriefingDialog_Draw);
 
 // Purpose: Draws the map selection dialog and, for a chosen map, its
