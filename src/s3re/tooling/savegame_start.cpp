@@ -36,7 +36,8 @@
 // S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
 // tooling and then our Update, or the original in original mode (as
 // before: original mode's behaviour is unchanged). The same hook drives the
-// lobby logon for --lobby-logon (tooling/lobby_start.cpp).
+// lobby logon for --lobby-logon (tooling/lobby_start.cpp) and the LAN game
+// for --lan-host / --lan-join (tooling/lan_start.cpp).
 
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
@@ -44,6 +45,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "tooling/lan_start.h"
 #include "tooling/lobby_start.h"
 
 #include <windows.h>
@@ -114,6 +116,7 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
         }
     }
     tooling::DriveLobbyLogon(self);  // --lobby-logon (lobby_start.cpp)
+    tooling::DriveLanGame(self);     // --lan-host / --lan-join (lan_start.cpp)
     if (hooks::OriginalMode()) {
         return Original_MenuDrawThread_Update(self, edx, redraw);
     }
