@@ -6258,8 +6258,13 @@ SPECS += [
 # and g_gameFolder (0x7a7c80) starts empty. The 200-byte leftover the
 # original reads below its frame is the emulator's stack (the same for both
 # runs; our naked entry thunk copies it).
+# Dead (exempt, t6): 0x4047f0 / 0x4047f4, the inlined release of the copy
+# after its erase(0, npos) 0x407b10 for a reference count other than 0: the
+# erase leaves the copy with a buffer of its own (count 0; a shared one is
+# copied first), and nothing freezes it (0xff), so the release always frees.
 SPECS += [
     Spec("CConsoleThread_Construct", 0x004043d0, "thiscall", [anything, anything, anything, one_of(0, 1, 1)],
+         exempt_blocks=(0x004047f0, 0x004047f4),
          presets=lambda rng, pool, args: [(4, 0x00655428, 4), (0xc, 0x0065541c, 4)],
          callees={0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
                   0x005b58d0: (4, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "probe"),

@@ -73,9 +73,13 @@
 
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/dialog_scene_stubs.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+#include "test/stack_fill.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -552,7 +556,159 @@ using MapSelectConstructFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, vo
                                                          std::uint32_t owner, std::uint32_t showSavedTab,
                                                          std::uint32_t mostDerived);
 
-S3RE_HOOK_UNVERIFIED(0x0047fea0, CMapSelectDialog_Construct, MapSelectConstructFn, Original_CMapSelectDialog_Construct,
-                     CMapSelectDialog_Construct);
+S3RE_HOOK(0x0047fea0, CMapSelectDialog_Construct, MapSelectConstructFn, Original_CMapSelectDialog_Construct,
+          CMapSelectDialog_Construct);
+
+// ---------------------------------------------------------------------------
+// Tests (t6): the scene kit (test/scene.h) with the dialog stubs
+// (dialog_scene_stubs.h). Every control constructor, the map file's
+// constructor, rand, SetItems, FillMapList and UpdateMapTypeTabs are logging
+// stubs (SetItems logs the vector's entries by contents); the string and
+// Watcom vector code, sprintf and operator new / delete (the scene heap)
+// run for real. The controls' vbptrs lead to virtual bases with the scene's
+// fake thiscall vtable (slot 6 logged); the two pages' own vtables are the
+// fake one too (slot 0, AddChild, logged). The stack is zeroed before each
+// run (test/stack_fill.h), so the original's uninitialized allocator bytes
+// read 0, ours' fixed value: every string byte is compared.
+// Not tested: a failing allocation of the map file (the "lpMap" ASSERT
+// throws, and the original's unwinding (86 states) is not mirrored, see the
+// header; docs/todo/known-differences.md).
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace ds = dialog_stubs;
+
+constexpr std::size_t kThis = 0x400;              // the dialog (0x269c bytes + the element)
+constexpr std::size_t kVbTable = 0x100;
+constexpr std::size_t kControlVbTables = 0x110;   // 8 bytes each
+constexpr std::size_t kGraphicsAt = 0x200;
+
+enum TestId : std::uint32_t { kIdList = 0x5200, kIdGroup, kIdDropdown, kIdSetItems, kIdMapFile, kIdRand, kIdFill,
+                              kIdUpdateTabs };
+
+std::uint32_t __fastcall ListStub(void* self, void*, ds::Rect rect, std::uint32_t a, std::uint32_t most) {
+    scene::Log({kIdList, ds::NormP(self), rect.left, rect.top, rect.right, rect.bottom, a, most});
+    return scene::Address(self);
+}
+std::uint32_t __fastcall GroupStub(void* self, void*, const ds::Rect* rect, std::uint32_t a) {
+    scene::Log({kIdGroup, ds::NormP(self), rect->left, rect->top, rect->right, rect->bottom, a});
+    return scene::Address(self);
+}
+std::uint32_t __fastcall DropdownStub(void* self, void*, const ds::Rect* rect, std::uint32_t a) {
+    scene::Log({kIdDropdown, ds::NormP(self), rect->left, rect->top, rect->right, rect->bottom, a});
+    return scene::Address(self);
+}
+// The vector's header words and its entries by contents.
+std::uint32_t __fastcall SetItemsStub(void* self, void*, const StringVector* items) {
+    scene::Log({kIdSetItems, ds::NormP(self), ds::NormP(items), items->words[0], ds::Norm(items->words[2]),
+                items->words[4], items->words[5], items->words[6]});
+    const auto* entries = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(items->words[2]));
+    for (std::uint32_t i = 0; entries != nullptr && i < items->words[5]; ++i) {
+        ds::LogString(&entries[i]);
+    }
+    return 0;
+}
+std::uint32_t __fastcall MapFileStub(void* self, void*, std::uint32_t a) {
+    scene::Log({kIdMapFile, ds::NormP(self), a});
+    return scene::Address(self);
+}
+std::uint32_t __cdecl RandStub() {
+    const std::uint32_t value = scene::Current().rng.Below(0x8000);
+    scene::Log({kIdRand, value});
+    return value;
+}
+std::uint32_t __fastcall FillStub(void* self, void*) {
+    scene::Log({kIdFill, ds::NormP(self)});
+    return scene::Current().rng.Next32();
+}
+std::uint32_t __fastcall UpdateTabsStub(void* self, void*) {
+    scene::Log({kIdUpdateTabs, ds::NormP(self)});
+    return scene::Current().rng.Next32();
+}
+
+void ConstructCompare(test::Context& ctx, MapSelectConstructFn ours, int cases) {
+    test::ScopedJump j1(ds::kElementConstruct, reinterpret_cast<const void*>(&ds::ElementStub));
+    test::ScopedJump j2(ds::kGuiImage, reinterpret_cast<const void*>(&ds::ImageStub));
+    test::ScopedJump j3(ds::kScaleRect, reinterpret_cast<const void*>(&ds::ScaleStub));
+    test::ScopedJump j4(ds::kDialogConstruct, reinterpret_cast<const void*>(&ds::DialogStub));
+    test::ScopedJump j5(ds::kTextConstructString, reinterpret_cast<const void*>(&ds::TextStringStub));
+    test::ScopedJump j6(ds::kTextConstruct, reinterpret_cast<const void*>(&ds::TextStub));
+    test::ScopedJump j7(ds::kButtonConstruct, reinterpret_cast<const void*>(&ds::ButtonStub));
+    test::ScopedJump j8(ds::kEditConstruct, reinterpret_cast<const void*>(&ds::EditStub));
+    test::ScopedJump j9(ds::kAddChild, reinterpret_cast<const void*>(&ds::AddChildStub));
+    test::ScopedJump j10(ds::kEditSetText, reinterpret_cast<const void*>(&ds::EditSetTextStub));
+    test::ScopedJump j11(ds::kSetCancelButton, reinterpret_cast<const void*>(&ds::CancelStub));
+    test::ScopedJump j12(ds::kTextAddress, reinterpret_cast<const void*>(&ds::TextAddressStub));
+    test::ScopedJump j13(msd::kListConstruct, reinterpret_cast<const void*>(&ListStub));
+    test::ScopedJump j14(msd::kGroupConstruct, reinterpret_cast<const void*>(&GroupStub));
+    test::ScopedJump j15(msd::kDropdownConstruct, reinterpret_cast<const void*>(&DropdownStub));
+    test::ScopedJump j16(msd::kSetItems, reinterpret_cast<const void*>(&SetItemsStub));
+    test::ScopedJump j17(msd::kMapFileConstruct, reinterpret_cast<const void*>(&MapFileStub));
+    test::ScopedJump j18(msd::kRand, reinterpret_cast<const void*>(&RandStub));
+    test::ScopedJump j19(msd::kFillMapList, reinterpret_cast<const void*>(&FillStub));
+    test::ScopedJump j20(msd::kUpdateMapTypeTabs, reinterpret_cast<const void*>(&UpdateTabsStub));
+    scene::ThisSlot(0, 1);                       // a page's AddChild
+    scene::ThisSlot(4 * msd::kSlotEnable, 1);    // an element's slot 6
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        scene::Put32(kThis + msd::kElementVbPtr, scene::SceneAt(kVbTable));
+        scene::Put32(kVbTable + 4, msd::kVtorDispBase + 4 * fill.Below(16));
+        std::size_t table = kControlVbTables;
+        for (const std::int32_t control :
+             {msd::kTabs[0], msd::kTabs[1], msd::kTabs[2], msd::kTabs[3], msd::kTabs[4], msd::kCancel, msd::kOk,
+              msd::kMapList, msd::kRandomPage, msd::kSizeCombo, msd::kCombo3, msd::kSeedEdit, msd::kSavedPage,
+              msd::kPlayerList}) {
+            ds::VbPtr(kThis + control + msd::kVbPtr, table, 0x50 + 4 * static_cast<std::int32_t>(fill.Below(4)));
+            table += 8;
+        }
+        scene::Put32(kThis + msd::kRandomPage, scene::ThisVtableAddress());
+        scene::Put32(kThis + msd::kSavedPage, scene::ThisVtableAddress());
+        scene::PutText(fill, ds::kTextAt);
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t owner = fill.Next32();
+        const std::uint32_t showSavedTab = fill.Chance(1, 2) ? fill.Below(2) : fill.Next32();
+        const std::uint32_t mostDerived = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        auto run = [&](MapSelectConstructFn fn) {
+            return scene::Run(initial, options, [&] {
+                test::ZeroStackBelow();  // the original's uninitialized allocator bytes read 0 (see above)
+                return ds::Norm(static_cast<std::uint32_t>(fn(scene::SceneAt(kThis), nullptr,
+                                                              scene::SceneAt(kGraphicsAt), owner, showSavedTab,
+                                                              mostDerived)));
+            });
+        };
+        const scene::Result a = run(Original_CMapSelectDialog_Construct);
+        const scene::Result b = run(ours);
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CMapSelectDialog_Construct", i)) {
+            break;
+        }
+    }
+}
+
+// Wrong: the random map's default size 448 instead of 384.
+std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uintptr_t graphics, std::uint32_t owner,
+                                         std::uint32_t showSavedTab, std::uint32_t mostDerived) {
+    CMapSelectDialog_Construct(self, edx, graphics, owner, showSavedTab, mostDerived);
+    Field<std::uint32_t>(self, msd::kRandomMapSize) = 448;
+    return self;
+}
+
+}  // namespace
+
+S3RE_TEST(MapSelectDialogConstruct_MatchOriginal) {
+    ConstructCompare(ctx, &CMapSelectDialog_Construct, 600);
+}
+
+S3RE_TEST(MapSelectDialogConstruct_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    ConstructCompare(probe, &WrongConstruct, 100);
+    S3RE_EXPECT(probe.failures() > 0);
+}
 
 }  // namespace s3re::game::ui

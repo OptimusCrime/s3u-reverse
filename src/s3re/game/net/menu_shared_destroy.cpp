@@ -85,8 +85,8 @@ std::uint32_t DestroyVector(watcom::VectorBase* v, std::uint32_t vtable, std::ui
 std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void* edx);
 using MenuSharedDestroyFn = decltype(&CMenuSharedData_Destroy);
 
-S3RE_HOOK_UNVERIFIED(0x00467070, CMenuSharedData_Destroy, MenuSharedDestroyFn, Original_CMenuSharedData_Destroy,
-                     CMenuSharedData_Destroy);
+S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, MenuSharedDestroyFn, Original_CMenuSharedData_Destroy,
+          CMenuSharedData_Destroy);
 
 // Purpose: tears down the data the menus share with the menu net thread
 // when the menus close: leaves the lobby if still logged in, deletes the
@@ -117,7 +117,7 @@ std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
 }
 
 // ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h; b3-part4, written, not run yet): the
+// Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
 // shared data at kThis in a random buffer, the flags +0x15c / +0x15d small,
 // the events null or fake objects whose base at +4 has the kit's fake
 // vtable (slot 0 records); every callee a recording stub. Compared: EAX,

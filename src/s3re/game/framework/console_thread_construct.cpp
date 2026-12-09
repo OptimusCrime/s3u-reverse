@@ -162,8 +162,8 @@ void* __fastcall CConsoleThread_Construct(void* self, void* edx, std::uint32_t i
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
 using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
-S3RE_HOOK_UNVERIFIED(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
-                     Original_CConsoleThread_Construct, CConsoleThread_Construct);
+S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
+          Original_CConsoleThread_Construct, CConsoleThread_Construct);
 
 // Purpose: the entry: saves the stack leftover the original reads as its
 // folder text (see the header), then runs the constructor.
@@ -251,7 +251,7 @@ void* __fastcall CConsoleThread_ConstructBody(void* self, void*, std::uint32_t i
 }
 
 // ---------------------------------------------------------------------------
-// Tests (b3-part4; written, not run yet). A static arena holds the object
+// Tests (b3-part4; run and passed 2026-12-09, t6). A static arena holds the object
 // (the real vbtables give the part offsets); the CThread, CMessageQueue,
 // CGameAppDraw, CEvent and CMutex constructors are recording stubs
 // (test/callee_stub.h); the string functions run for real on the game

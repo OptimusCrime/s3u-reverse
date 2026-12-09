@@ -116,8 +116,8 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
                                                      std::uint32_t lobbyManager);
 using MenuSharedConstructFn = decltype(&CMenuSharedData_Construct);
 
-S3RE_HOOK_UNVERIFIED(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
-                     CMenuSharedData_Construct);
+S3RE_HOOK(0x00466dd0, CMenuSharedData_Construct, MenuSharedConstructFn, Original_CMenuSharedData_Construct,
+          CMenuSharedData_Construct);
 
 // Purpose: builds the data the menus share with the menu net thread: empty
 // lists and strings, the two thread events, and (when the game was started
@@ -173,7 +173,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
 }
 
 // ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h; b3-part4, written, not run yet): the
+// Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
 // object at kThis in a random buffer; every callee a recording stub
 // (operator new returns a buffer block or, now and then, 0; CEvent's
 // constructor returns its `this`; ThrowOutOfMemory only records (a real

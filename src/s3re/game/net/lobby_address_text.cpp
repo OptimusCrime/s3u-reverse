@@ -26,6 +26,7 @@
 // per state, nested as the map chains them (c5; states in the comments).
 
 #include "game/framework/exception_strings.h"
+#include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -259,15 +260,43 @@ bool Compare(test::Context& ctx, AddressTextFn fn, int cases) {
 }
 
 // Unwinding (c5): _ltoa throws a game exception while the text and ":"
-// are live (state 6); operator delete records the first bytes of each
-// block it frees (the blocks are leaked), so the unwinding's frees and
-// their order are compared.
+// are live (state 6); operator delete records each block it frees (the
+// blocks are leaked), so the unwinding's frees and their order are
+// compared.
+// (t6) operator new is replaced for the run by a bump allocator over an
+// arena filled with a fixed byte, and a freed block is recorded by its
+// offset there and its first bytes. Before, the blocks came from the real
+// heap and the recorded bytes 1..3 went past the string's terminator into
+// bytes neither function writes (a ":" erased by ~string is 0, 0, then
+// unused capacity: MSVC 6 allocates at least 33 bytes), which differed
+// between the two runs now and then. Now those bytes are the arena's fill
+// in both runs, and the offset tells which block was freed.
+constexpr std::size_t kArenaBytes = 0x4000;
+alignas(16) std::uint8_t g_arena[kArenaBytes];
+std::size_t g_arenaUsed = 0;
+void* __cdecl ArenaNew(std::uint32_t size) {
+    const std::size_t at = (g_arenaUsed + 15) & ~static_cast<std::size_t>(15);
+    if (at + size > kArenaBytes) {
+        return nullptr;
+    }
+    g_arenaUsed = at + size;
+    return g_arena + at;
+}
 std::vector<std::uint32_t>* g_frees = nullptr;
 void __cdecl RecordDelete(void* block) {
     if (g_frees != nullptr && block != nullptr) {
         const auto* bytes = static_cast<const std::uint8_t*>(block);
-        g_frees->insert(g_frees->end(), {0xde1u, bytes[1], bytes[2], bytes[3]});
+        const auto offset = static_cast<std::uint32_t>(bytes - g_arena);
+        g_frees->insert(g_frees->end(), {0xde1u, offset, bytes[1], bytes[2], bytes[3]});
     }
+}
+// inet_ntoa through the WinSock entry point (g_winsockEntryPoints[7], null
+// in test mode, when the wrapper returns null and the text stays without a
+// buffer): a fixed dotted text, so the text owns a block whose free while
+// unwinding is compared too.
+constexpr std::size_t kInetNtoaEntry = 7;
+const char* __stdcall FakeInetNtoa(std::uint32_t) {
+    return "10.1.2.3";
 }
 char* __cdecl ThrowingLtoa(std::int32_t, char*, std::int32_t) {
     static std::uint32_t value = 0x7e57;
@@ -291,12 +320,18 @@ std::vector<std::uint32_t> RunThrowing(AddressTextFn fn, const std::uint8_t (&st
     String result{};
     std::vector<std::uint32_t> frees;
     g_frees = &frees;
+    std::memset(g_arena, 0xa5, sizeof(g_arena));
+    g_arenaUsed = 0;
+    void* const savedNtoa = g_winsockEntryPoints.get()[kInetNtoaEntry];
+    g_winsockEntryPoints.get()[kInetNtoaEntry] = reinterpret_cast<void*>(&FakeInetNtoa);
     bool thrown = false;
     {
         test::ScopedJump ltoa{kLtoa, reinterpret_cast<const void*>(&ThrowingLtoa)};
         test::ScopedJump release{0x0061e4ef, reinterpret_cast<const void*>(&RecordDelete)};
+        test::ScopedJump allocate{0x0061efb9, reinterpret_cast<const void*>(&ArenaNew)};
         thrown = CallGuarded(fn, object, &result);
     }
+    g_winsockEntryPoints.get()[kInetNtoaEntry] = savedNtoa;
     g_frees = nullptr;
     frees.push_back(thrown ? 1u : 0u);
     return frees;
