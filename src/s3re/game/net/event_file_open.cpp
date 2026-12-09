@@ -223,10 +223,10 @@ std::uint32_t __fastcall CEventFile_Open(std::uintptr_t self, void*, const msvc6
 
 using EventFileOpenFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const msvc6::String* path,
                                                    std::uint32_t mode);
-S3RE_HOOK_UNVERIFIED(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
+S3RE_HOOK(0x0049db10, CEventFile_Open, EventFileOpenFn, Original_CEventFile_Open, CEventFile_Open);
 
 // ---------------------------------------------------------------------------
-// Tests (b3-part3; written, not run yet): the event file at kThis in a
+// Tests (b3-part3; run and passed 2026-12-09, t6): the event file at kThis in a
 // random buffer (game/ui/member_test_kit.h), its istream vbtable pointing
 // at an ios at +0x84 (LockFlg random sign). The fstream calls, _mtlock /
 // _mtunlock, operator new / delete, DebugLog and the two throwers are

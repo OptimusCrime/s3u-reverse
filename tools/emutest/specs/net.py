@@ -6189,8 +6189,16 @@ B3_EVENT_OPEN_CALLEES = {
 # ids (B2A's 0x434cd0 / 0x463ab0: 0..4 ids of 0..2), ValueC8 0..3 and the
 # other members probed; the vector's constructor 0x4376b0, the index check
 # 0x428ee0 and the empty hook 0x59f200 run as code; the bag's allocator
-# (+0xc0) 0 (its allocation function's path is left uncovered); timeGetTime is an API probe. Dead
-# (exempt, not listed yet): the inlined operator[]'s out-of-range paths.
+# (+0xc0) 0 or a probed code address (t6) that returns a block or null;
+# timeGetTime is an API probe. Net_LinkInit(&value) is recorded with the
+# dword it reads (the argument is a stack address, different in ours).
+# Dead (exempt): the inlined operator[]'s out-of-range paths
+# 0x46a8b4..0x46a908 (the index runs from 0 to length - 1), and 0x46a940
+# (no local player: +0x98 was dereferenced at 0x46a75c right after it was
+# stored, so a null one would already have faulted there).
+B3_ONSTART_ALLOC_FN = 0x00401000   # a code address the allocator preset points at (probed)
+B3_ONSTART_DEAD_BLOCKS = (0x0046a8b4, 0x0046a8b8, 0x0046a8d2, 0x0046a8e1, 0x0046a8e5, 0x0046a8fe, 0x0046a902,
+                          0x0046a906, 0x0046a908, 0x0046a940)
 B3_ONSTART_CALLEES = {
     0x0046dc20: net_probe(),                                         # CNetThread::InitCrcTable
     0x00424580: (0, "thiscall", lambda h: WORLD_BASE + 0x800),       # the session's local player
@@ -6199,9 +6207,12 @@ B3_ONSTART_CALLEES = {
     0x00434ec0: net_probe(1),                                        # GameSettings::NetIdOfPlayer
     0x00434cd0: B2A_CALLEES[0x00434cd0], 0x00463ab0: B2A_CALLEES[0x00463ab0],
     0x00437fe0: net_probe(1), 0x00414590: net_probe(), 0x004143b0: net_probe(),
-    0x00473270: net_probe(1), 0x0060b430: net_probe(1),              # Net_LinkInit, WCIsvList::insert
+    0x00473270: (1, "thiscall", "probe", None,                       # Net_LinkInit(&value)
+                 lambda m, ecx, a: (_stack_or(a[0]), struct.unpack("<I", m.guest_read(a[0], 4))[0])),
+    0x0060b430: net_probe(1),                                        # WCIsvList::insert
     0x00431880: net_probe(), 0x0049db10: net_probe(2), 0x0049dec0: net_probe(),
     0x00436f70: (0, "thiscall", lambda h: h % 4),                    # GameSettings::ValueC8
+    B3_ONSTART_ALLOC_FN: (0, "thiscall", lambda h: 0 if h % 5 == 0 else WORLD_BASE + 0x900),  # the bag's allocator
     0x0046a090: net_probe(),                                         # CNetThreadBase::OnStart
 }
 
@@ -6209,14 +6220,19 @@ B3_ONSTART_CALLEES = {
 def b3_onstart_world(rng, pool, args):
     return [(0x44, WORLD_BASE + 0xa00, 4), (0x48, rng.getrandbits(32), 4),
             (0x88, rng.choice([0, 1]), 1), (0x89, rng.choice([0, 0, 1]), 1), (0x8a, rng.choice([0, 1]), 1),
-            (0xc0, 0, 4)]  # the allocator path is not covered
+            (0xc0, rng.choice([0, 0, B3_ONSTART_ALLOC_FN]), 4)]
 
 
 SPECS += [
+    # EAX: the last callee's leftover, not read by the callers (0x46aa27,
+    # 0x46aa4b, 0x46f5af, 0x46f5db; t6). Dead (exempt): 0x49dc28, the
+    # inlined erase(0, npos) of the joined path keeps 0 characters, and
+    # _Grow(0, false) 0x401f80 returns false for 0.
     Spec("CEventFile_Open", 0x0049db10, "thiscall", [one_of(WORLD_BASE + 0x200), one_of(0, 0, 0, 1, 1, 2, 7)],
-         presets=b3_event_open_world, globals=null_string_count, new_fails=0.1, callees=B3_EVENT_OPEN_CALLEES),
+         eax_mask=0, exempt_blocks=(0x0049dc28,), presets=b3_event_open_world, globals=null_string_count, new_fails=0.1, callees=B3_EVENT_OPEN_CALLEES),
     Spec("CNetThread_OnStart", 0x0046a710, "thiscall", [], eax_mask=0, presets=b3_onstart_world,
-         new_fails=0.1, callees=B3_ONSTART_CALLEES),
+         new_fails=0.1, callees=B3_ONSTART_CALLEES,
+         exempt_blocks=B3_ONSTART_DEAD_BLOCKS),
 ]
 
 
@@ -6252,13 +6268,16 @@ SPECS += [
 # (menu_shared_construct.cpp): the object at world 0, (lobbyClient,
 # lobbyManager) random (the client null a third of the time). The member
 # constructors, CEvent (returns this), Create, IsConnected and the lobby
-# calls are probes; operator new runs (fails now and then: then
-# ThrowOutOfMemory ends the run as a throw).
+# calls are probes; operator new runs (fails now and then). ThrowOutOfMemory
+# is a probe that returns (t6; as in the in-process test): with every
+# allocation failing, the run goes on to the second event's failed
+# allocation and its check (0x466fe2, 0x466ff0), which a throwing probe
+# never reached.
 MSD_CONSTRUCT_CALLEES = {
     0x004683b0: (1, "thiscall", "probe"), 0x00462cf0: (2, "thiscall", "probe"), 0x00468330: (2, "thiscall", "probe"),
     0x005ba300: (0, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"), 0x005bb040: (0, "thiscall", "probe"),
     0x005da750: (0, "thiscall", "probe"), 0x00428c10: (1, "thiscall", "probe"), 0x0044ce10: (2, "thiscall", "probe"),
-    0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "throw"),
+    0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "probe"),
     0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (1, "thiscall", "probe"), 0x00450e60: (2, "thiscall", "probe"),
     0x005dadf0: (0, "thiscall", "probe"),
 }

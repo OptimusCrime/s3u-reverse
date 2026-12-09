@@ -270,11 +270,11 @@ void __fastcall CNetThread_OnStart(std::uintptr_t self, void*) {
 }
 
 using NetThreadOnStartFn = void(__fastcall*)(std::uintptr_t self, void* edx);
-S3RE_HOOK_UNVERIFIED(0x0046a710, CNetThread_OnStart, NetThreadOnStartFn, Original_CNetThread_OnStart,
-                     CNetThread_OnStart);
+S3RE_HOOK(0x0046a710, CNetThread_OnStart, NetThreadOnStartFn, Original_CNetThread_OnStart,
+          CNetThread_OnStart);
 
 // ---------------------------------------------------------------------------
-// Tests (b3-part3; written, not run yet): the thread at kThis in a random
+// Tests (b3-part3; run and passed 2026-12-09, t6): the thread at kThis in a random
 // buffer (game/ui/member_test_kit.h). Every callee is a recording stub
 // except the vector's constructor 0x4376b0 and the index check 0x428ee0
 // (they run; operator new a stub giving a block in the buffer) and the
@@ -315,6 +315,28 @@ std::uint32_t __fastcall AssignIdsStub(std::uint32_t self, void*, std::uint32_t 
     to->length = from->length;
     const std::uint32_t args[2] = {from->data, from->length};
     return kit::Record(kIntVectorAssign, self, args, 2, false);
+}
+
+// Net_LinkInit(&value) reads only the dword at its argument (net_small.cpp:
+// +4 = *source). The generic stub would record 16 bytes from there, and in
+// the original those are other locals of its frame (the link pointer kept
+// at esp+0x14 / esp+0x18, then the vector `ids`), in ours the bytes behind
+// AddWaitable's parameter: not part of the call. So the stub records the
+// argument and the dword it reads (both normalized by Record).
+std::uint32_t __fastcall LinkInitStub(std::uint32_t self, void*, std::uint32_t source) {
+    const std::uint32_t args[2] = {source, *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(source))};
+    return kit::Record(kLinkInit, self, args, 2, false);
+}
+
+// DebugLog 0x428720 is cdecl with a format: "NET: Ich bin der TimeServer"
+// gets no argument after it, "NET: Spielerzahl: %i" one. A two-argument
+// stub reads one stack word too many for the first, a word of the caller's
+// frame (different in the original and ours, and not part of the call), so
+// the stub records only the arguments the format takes.
+std::uint32_t __cdecl DebugLogStub(std::uint32_t format, std::uint32_t value) {
+    const std::uint32_t args[2] = {format, value};
+    const std::uint32_t count = format == static_cast<std::uint32_t>(texts::kNetPlayerCount.address()) ? 2 : 1;
+    return kit::Record(kDebugLog, 0, args, count, false);
 }
 
 std::uint32_t OnStartEffect(const kit::Call& call, const std::uint32_t* raw) {
@@ -368,17 +390,17 @@ void CompareOnStart(test::Context& ctx, OnStartFn ours, int cases) {
             .This<kIntVectorResize, 1>()
             .This<kIntVectorDestroy, 0>()
             .This<kSortedVectorDestroy, 0>()
-            .This<kLinkInit, 1>()
             .This<kListInsert, 1>()
             .This<kSettingsString18, 0>()
             .This<kEventFileOpen, 2>()
             .This<kEventFileHeaderValue, 0>()
             .This<kSettingsValueC8, 0>()
             .This<kNetThreadBaseOnStart, 0>()
-            .Cdecl<kDebugLog, 2>()
             .Cdecl<msvc6::kOperatorNew, 1>()
             .Cdecl<msvc6::kOperatorDelete, 1>();
         test::ScopedJump assign(kIntVectorAssign, reinterpret_cast<const void*>(&AssignIdsStub));
+        test::ScopedJump linkInit(kLinkInit, reinterpret_cast<const void*>(&LinkInitStub));
+        test::ScopedJump debugLog(kDebugLog, reinterpret_cast<const void*>(&DebugLogStub));
         kit::Compare(
             ctx, "CNetThread::OnStart", cases, OnStartSetup,
             [](std::uintptr_t base, test::Rng&) {

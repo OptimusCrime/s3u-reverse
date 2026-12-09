@@ -580,8 +580,8 @@ std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(void* self, void*, s
     return result;
 }
 
-S3RE_HOOK_UNVERIFIED(0x00619560, Win32_CFTPSession_OnStatusCallback, FtpStatusCallbackFn,
-                     Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
+S3RE_HOOK(0x00619560, Win32_CFTPSession_OnStatusCallback, FtpStatusCallbackFn,
+          Original_Win32_CFTPSession_OnStatusCallback, Win32_CFTPSession_OnStatusCallback);
 
 
 // ---------------------------------------------------------------------------
