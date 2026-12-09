@@ -143,6 +143,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   test --exit-after-seconds 60` with the logger running. Code:
   `src/s3re/tooling/lobby_start.cpp`, `exit_timer.cpp`; first capture:
   `tools/lobby_server/testdata/README.md`.
+  `tools/check_lobby.py` records the call counts of our run (when the
+  check passed, both sides ran) in re/whole_game_calls.csv as source
+  `lobby:logon-chat` (`lobby:logon` with `--no-chat`; ticks 0), so the
+  lobby code it runs counts as whole-run evidence on the progress page
+  (2026-12-09: 549 functions no game check reaches; `--no-record` skips).
   `--lobby-chat TEXT` (with `--lobby-logon`) goes on in the lobby
   (menu state 7) as a player would, each step once the server's answer is
   on the screen: the zones button (CLobbyDialog+0x1044, manager state 2,

@@ -3,7 +3,7 @@
 
 Usage: python tools/check_lobby.py [--name NAME] [--chat TEXT | --no-chat]
                                    [--seconds N] [--build B] [--only original|ours]
-                                   [--out DIR] [--no-go-build]
+                                   [--out DIR] [--no-go-build] [--no-record]
 
 Builds the Go lobby server (tools/lobby_server, `go build`, unless
 --no-go-build), picks two free UDP ports for its index and lobby roles, and
@@ -27,6 +27,12 @@ identical, every expected step shows up in the lobby log (logon, the joins
 of groups 2, the zone and the channel, and with a chat text the server's
 note of the chat line), and both games logged "lobby-chat: sent".
 
+When the check passes (both sides run), the call counts of our run
+("calls <name> <n>" lines that --exit-after-seconds writes to s3re.log)
+go to re/whole_game_calls.csv as source lobby:logon-chat (lobby:logon with
+--no-chat; ticks 0: no game runs), like the whole-game checks
+(tools/whole_game.py); --no-record skips that.
+
 Each run opens the game window for about N seconds (default 75); don't
 touch mouse or keyboard. Default output folder:
 build/x86/bin/<build>/lobby-check/. Details: docs/tools/runtime_checks.md
@@ -46,6 +52,7 @@ import time
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import game_lock  # noqa: E402
+import whole_game  # noqa: E402
 
 SERVER_DIR = os.path.join(ROOT, "tools", "lobby_server")
 SERVER_EXE = os.path.join(SERVER_DIR, "bin", "lobbyserver.exe")
@@ -171,6 +178,22 @@ def check_dll_log(mode, out, args):
     return [] if want in text else [f"{mode}: s3re.log has no '{want}'"]
 
 
+def record_calls(out, args):
+    """Our run's call counts into re/whole_game_calls.csv (source lobby:...)."""
+    log = os.path.join(out, "s3re-ours.log")
+    text = open(log, encoding="utf-8", errors="replace").read() if os.path.exists(log) else ""
+    calls = {m.group(1): int(m.group(2)) for m in re.finditer(r"\] calls (\S+) (\d+)", text)}
+    if not calls:
+        print("check_lobby: no call counts in s3re-ours.log, nothing recorded")
+        return
+    source = "lobby:logon-chat" if args.chat else "lobby:logon"
+    added, updated = whole_game.record_named(
+        source, 0, calls, note=f"{args.seconds} s lobby run, server logs identical to the original")
+    called = sum(1 for c in calls.values() if c > 0)
+    print(f"check_lobby: {called} of {len(calls)} replaced functions called; "
+          f"re/whole_game_calls.csv: {added} rows added, {updated} updated")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--name", default="s3retest", help="logon name (default s3retest)")
@@ -181,6 +204,8 @@ def main():
     parser.add_argument("--only", choices=["original", "ours"], help="run one side only (no comparison)")
     parser.add_argument("--out", help="output folder")
     parser.add_argument("--no-go-build", action="store_true")
+    parser.add_argument("--no-record", action="store_true",
+                        help="don't write call counts to re/whole_game_calls.csv")
     args = parser.parse_args()
     if args.no_chat:
         args.chat = ""
@@ -211,6 +236,8 @@ def main():
                 print(f"check_lobby: {role}: DIFFERENT")
                 for line in difflib.unified_diff(a, b, "original", "ours", lineterm="", n=2):
                     print("  " + line)
+    if len(modes) == 2 and not problems and not args.no_record:
+        record_calls(out, args)
     for p in problems:
         print("check_lobby: " + p)
     print("check_lobby: " + ("PASS" if not problems else "FAIL"))

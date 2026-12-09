@@ -16,7 +16,8 @@ Columns of re/whole_game_calls.csv (one row per function and source):
   source   replay:<recording name> (the file name in recordings/ without its
            extension; older rows said NAME.bin, which load() still reads as
            NAME), save:<savegame file name> or
-           random:<size>,<symmetry> seed <seed> (a random-map game)
+           random:<size>,<symmetry> seed <seed> (a random-map game) or
+           lobby:<script> (tools/check_lobby.py; ticks 0, no game runs)
   ticks    how many ticks the check ran
   calls    the largest call count measured for this source; 0 = the hook
            was installed and counted, but the game never called it
@@ -58,7 +59,7 @@ CALLS_CSV = ROOT / "re" / "whole_game_calls.csv"
 INVENTORY = ROOT / "re" / "functions.csv"
 SOURCE_DIR = ROOT / "src"
 COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "note"]
-SOURCE_RE = re.compile(r"(replay|save|random):\S.*")
+SOURCE_RE = re.compile(r"(replay|save|random|lobby):\S.*")
 
 # S3RE_HOOK(address, name, FnType, original, replacement) and variants.
 HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|HOOK_UNVERIFIED_ALWAYS)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)\s*,"
@@ -113,7 +114,7 @@ def record(source: str, ticks: int, counts: dict[int, int], note: str = "") -> t
     the new count is at least as large. Returns (new rows, changed rows)."""
     source = normalize_source(source)
     if not SOURCE_RE.fullmatch(source):
-        raise ValueError(f"source must look like replay:NAME, save:NAME or random:NAME, not {source!r}")
+        raise ValueError(f"source must look like replay:NAME, save:NAME, random:NAME or lobby:NAME, not {source!r}")
     names = inventory_names()
     rows = load()
     index = {(int(r["address"], 16), r["source"]): r for r in rows}
@@ -491,7 +492,7 @@ def check_errors() -> list[str]:
             errors.append(f"{where}: name '{r['name']}' but functions.csv says '{row['name']}' "
                           "(python tools/whole_game.py fix-names)")
         if not SOURCE_RE.fullmatch(r["source"] or ""):
-            errors.append(f"{where}: source must be replay:NAME, save:NAME or random:NAME")
+            errors.append(f"{where}: source must be replay:NAME, save:NAME, random:NAME or lobby:NAME")
         for column in ("ticks", "calls"):
             if not (r[column] or "").isdigit():
                 errors.append(f"{where}: {column} must be a non-negative integer")
