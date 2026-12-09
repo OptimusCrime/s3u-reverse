@@ -33,7 +33,13 @@
 //   then (also for ladder) PostCommand 0x416140 (2, 0) on the dialog's
 //   element (vbptr +4, entry 1).
 // - ~CLock 0x60da20; EAX: its.
-// No unwinding in ours (the EH states only matter on an exception).
+// Unwinding (funcinfo 0x6790b0, 23 states: the lock and the five frame
+// strings, reused per branch): mirrored in a __finally (kUnwindMap, OkFrame).
+// Known difference (uninitialized stack, docs/reimplementation_notes.md):
+// the allocator bytes of the frame strings (the folder, the password) are
+// never-written frame bytes of the original (esp+0xe / esp+0xf, the padding
+// beside them too); ours are 0. The strings are freed before the function
+// returns and the allocator is an empty object, so nothing can observe it.
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -132,23 +138,77 @@ constexpr std::size_t kSharedOnline = 0x15c;  // CMenuSharedData::online (menu_s
 
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-void DestroyString(String* s) {
-    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, s, 1u);
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;  // std::string::~string (unwind)
+constexpr std::uintptr_t kStringTidyBuilt = 0x00401d20;  // std::string::_Tidy(true), no argument (unwind)
+
+// The original's frame objects (funclet ebp offsets; the strings are reused
+// for different purposes in different branches).
+struct OkFrame {
+    std::uint32_t lock;  // ebp-0x60 Win32::CLock
+    String s5c;          // ebp-0x5c the CD answer, the "Save\Multi" folder, the password
+    String s4c;          // ebp-0x4c the saved game's path, folder + "\"
+    String s3c;          // ebp-0x3c folder + "Save\Multi\", the new game's path
+    String s2c;          // ebp-0x2c string(text) copy (password)
+    String s1c;          // ebp-0x1c string(text) (folder), its copy (password)
+};
+
+// The unwind map (funcinfo 0x6790b0, 23 states).
+enum class UnwindAction : std::uint8_t { kLock, kDestroy, kTidy };
+struct UnwindEntry {
+    std::int8_t toState;
+    UnwindAction action;
+    String OkFrame::*string;
+};
+constexpr UnwindEntry kUnwindMap[] = {
+    {-1, UnwindAction::kLock, nullptr},           //  0 0x63e6b0 ~CLock
+    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  1 0x63e6b8
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  2 0x63e6c0
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      //  3 0x63e6c8
+    {3, UnwindAction::kTidy, &OkFrame::s1c},      //  4 0x63e6d0
+    {4, UnwindAction::kTidy, &OkFrame::s2c},      //  5 0x63e6d8
+    {0, UnwindAction::kDestroy, &OkFrame::s5c},   //  6 0x63e6e0
+    {6, UnwindAction::kDestroy, &OkFrame::s3c},   //  7 0x63e6e8
+    {7, UnwindAction::kDestroy, &OkFrame::s4c},   //  8 0x63e6f0
+    {7, UnwindAction::kTidy, &OkFrame::s4c},      //  9 0x63e6f8
+    {6, UnwindAction::kTidy, &OkFrame::s3c},      // 10 0x63e700
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 11 0x63e708
+    {0, UnwindAction::kDestroy, &OkFrame::s4c},   // 12 0x63e738
+    {12, UnwindAction::kDestroy, &OkFrame::s3c},  // 13 0x63e740
+    {12, UnwindAction::kTidy, &OkFrame::s3c},     // 14 0x63e748
+    {0, UnwindAction::kTidy, &OkFrame::s4c},      // 15 0x63e750
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 16 0x63e710
+    {16, UnwindAction::kTidy, &OkFrame::s2c},     // 17 0x63e718
+    {17, UnwindAction::kTidy, &OkFrame::s1c},     // 18 0x63e720
+    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 19 0x63e728
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 20 0x63e730
+    {0, UnwindAction::kDestroy, &OkFrame::s5c},   // 21 0x63e758
+    {0, UnwindAction::kTidy, &OkFrame::s5c},      // 22 0x63e760
+};
+
+void UnwindOk(OkFrame& frame, int state) {
+    while (state >= 0) {
+        const UnwindEntry& entry = kUnwindMap[state];
+        switch (entry.action) {
+        case UnwindAction::kLock:
+            CallThis(kLockDestroy, &frame.lock);
+            break;
+        case UnwindAction::kDestroy:
+            CallThis(kStringDestroy, &(frame.*entry.string));
+            break;
+        case UnwindAction::kTidy:
+            CallThis(kStringTidyBuilt, &(frame.*entry.string));
+            break;
+        }
+        state = entry.toState;
+    }
 }
 
-// `target` (empty) = text, through string(text) and a substring copy.
-void AssignTextThroughCopies(String* target, const char* text) {
-    String made;
-    String copy;
-    std::uint8_t allocator = 0;
-    std::memset(&made, 0, sizeof(made));
-    std::memset(&copy, 0, sizeof(copy));
-    const std::uint32_t first = CallThis(kStringFromText, &made, text, &allocator);
-    const std::uint32_t second = CallThis(kStringSubstr, &copy, first, 0u, kWholeString, &allocator);
-    CallThis(kStringAssign, target, second, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, &copy, 1u);
-    CallThis(kStringTidy, &made, 1u);
+// An empty string (_Tidy(false)) with allocator byte 0: the original's is
+// an uninitialized frame byte (esp+0xe / esp+0xf; the string is freed
+// before the function returns: docs/reimplementation_notes.md).
+void StartEmpty(String* s) {
+    std::memset(s, 0, sizeof(String));
+    CallThis(kStringTidy, s, 0u);
 }
 
 std::uint32_t Concat(std::uintptr_t fn, String* result, const void* left, std::uint32_t right) {
@@ -156,36 +216,61 @@ std::uint32_t Concat(std::uintptr_t fn, String* result, const void* left, std::u
     return reinterpret_cast<Fn>(fn)(result, left, right);
 }
 
+// `target` (empty, state `targetState`) = text, through string(text) into
+// `made` and a substring copy into `copy` (states madeState, copyState).
+void AssignTextThroughCopies(String* target, String* made, String* copy, const char* text, volatile int& state,
+                             int madeState, int copyState) {
+    std::uint8_t allocator = 0;
+    std::memset(made, 0, sizeof(String));
+    std::memset(copy, 0, sizeof(String));
+    const std::uint32_t first = CallThis(kStringFromText, made, text, &allocator);
+    state = madeState;
+    const std::uint32_t second = CallThis(kStringSubstr, copy, first, 0u, kWholeString, &allocator);
+    state = copyState;
+    CallThis(kStringAssign, target, second, 0u, msvc6::detail::Npos());
+    CallThis(kStringTidy, copy, 1u);
+    CallThis(kStringTidy, made, 1u);
+}
+
+// erase() at `erasingState`, then _Tidy(true) at `afterState`.
+void DestroyString(String* s, volatile int& state, int erasingState, int afterState) {
+    state = erasingState;
+    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
+    state = afterState;
+    CallThis(kStringTidy, s, 1u);
+}
+
 // The saved multiplayer game (0x488442). Returns LoadSaveGame's result.
-std::uint32_t LoadSavedGame(SetupOkFields* dialog) {
-    String folder;
-    std::memset(&folder, 0, sizeof(folder));
-    CallThis(kStringTidy, &folder, 0u);
-    AssignTextThroughCopies(&folder, texts::kSaveMultiPath.c_str());
-    String withFolder;
-    String path;
-    std::memset(&withFolder, 0, sizeof(withFolder));
-    std::memset(&path, 0, sizeof(path));
-    const std::uint32_t first = Concat(kConcatString, &withFolder, &g_gameFolder, Ptr(&folder));
-    Concat(kConcatString, &path, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(first)),
+std::uint32_t LoadSavedGame(SetupOkFields* dialog, OkFrame& frame, volatile int& state) {
+    StartEmpty(&frame.s5c);
+    state = 3;
+    AssignTextThroughCopies(&frame.s5c, &frame.s1c, &frame.s2c, texts::kSaveMultiPath.c_str(), state, 4, 5);
+    state = 6;
+    std::memset(&frame.s3c, 0, sizeof(String));
+    std::memset(&frame.s4c, 0, sizeof(String));
+    const std::uint32_t first = Concat(kConcatString, &frame.s3c, &g_gameFolder, Ptr(&frame.s5c));
+    state = 7;
+    Concat(kConcatString, &frame.s4c, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(first)),
            Ptr(&dialog->mapName));
-    const std::uint32_t result = CallThis(kLoadSaveGame, g_gameSettings.address(), &path, 1u);
-    DestroyString(&path);
-    DestroyString(&withFolder);
-    DestroyString(&folder);
+    state = 8;
+    const std::uint32_t result = CallThis(kLoadSaveGame, g_gameSettings.address(), &frame.s4c, 1u);
+    DestroyString(&frame.s4c, state, 9, 9);
+    DestroyString(&frame.s3c, state, 10, 10);
+    DestroyString(&frame.s5c, state, 11, 0);
     return result;
 }
 
 // A new game (0x48865f).
-void StartNewGame(SetupOkFields* dialog, std::uint32_t teamValue) {
-    String withSlash;
-    String path;
-    std::memset(&withSlash, 0, sizeof(withSlash));
-    std::memset(&path, 0, sizeof(path));
-    const std::uint32_t first = Concat(kConcatText, &withSlash, &dialog->mapFolder, Ptr(texts::kBackslash.c_str()));
+void StartNewGame(SetupOkFields* dialog, std::uint32_t teamValue, OkFrame& frame, volatile int& state) {
+    std::memset(&frame.s4c, 0, sizeof(String));
+    std::memset(&frame.s3c, 0, sizeof(String));
+    const std::uint32_t first =
+        Concat(kConcatText, &frame.s4c, &dialog->mapFolder, Ptr(texts::kBackslash.c_str()));
+    state = 12;
     const std::uint32_t pathAt =
-        Concat(kConcatString, &path, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(first)),
+        Concat(kConcatString, &frame.s3c, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(first)),
                Ptr(&dialog->mapName));
+    state = 13;
     const auto withLow = [](std::uint32_t upper, std::uint8_t low) { return (upper & 0xffffff00u) | low; };
     const std::uint32_t notLadder = withLow(Ptr(dialog->teamsA), dialog->ladder == 0 ? 1 : 0);
     const std::uint32_t either = withLow(Ptr(dialog->teamsB), dialog->eitherChecked);
@@ -200,8 +285,64 @@ void StartNewGame(SetupOkFields* dialog, std::uint32_t teamValue) {
         static_cast<std::uint32_t>(g_gameSettings.address()), nullptr, notLadder, either, checked1284,
         Ptr(dialog->teamsA), Ptr(dialog->teamsB), dialog->value31b0, pathAt, teamValue, dialog->dropdown400,
         dialog->dropdownAd0, checked1318, checked13ac, dialog->value31e4);
-    DestroyString(&path);
-    DestroyString(&withSlash);
+    DestroyString(&frame.s3c, state, 14, 14);
+    DestroyString(&frame.s4c, state, 15, 0);
+}
+
+// Asks the net thread to host the game (0x488584).
+void CreateSession(SetupOkFields* dialog, OkFrame& frame, volatile int& state) {
+    const std::uintptr_t shared = dialog->shared;
+    if (*reinterpret_cast<const std::uint8_t*>(shared + kSharedOnline) != 0) {
+        StartEmpty(&frame.s5c);
+        state = 16;
+        AssignTextThroughCopies(&frame.s5c, &frame.s2c, &frame.s1c, texts::kEmpty.c_str(), state, 17, 18);
+        state = 19;
+        CallThis(kRequestCreateSessionTcp, shared, &dialog->gameName, &frame.s5c);
+        DestroyString(&frame.s5c, state, 20, 0);
+    } else {
+        std::memset(&frame.s5c, 0, sizeof(String));
+        CallThis(kStringFromTextN, &frame.s5c, texts::kEmpty.c_str(), kWholeString);
+        state = 21;
+        CallThis(kRequestCreateSession, shared, &dialog->gameName, &frame.s5c);
+        DestroyString(&frame.s5c, state, 22, 0);
+    }
+}
+
+// Everything under the menu lock (0x488344), at EH state 0 and above.
+void OkUnderLock(std::uintptr_t self, SetupOkFields* dialog, OkFrame& frame, volatile int& state) {
+    // The CD prompt.
+    const std::uint32_t kind = dialog->ladder != 0 ? kPromptLadder : kPromptFreeGame + (dialog->checked1318 != 0 ? 1 : 0);
+    std::memset(&frame.s5c, 0, sizeof(String));
+    const std::uint32_t got = CallThis(kPromptForCD, dialog->drawThread, &frame.s5c, kind, 1u);
+    state = 1;
+    const bool answered = CallThis(kCompareText, got, texts::kEmpty.c_str()) != 0;
+    DestroyString(&frame.s5c, state, 2, 0);
+    if (!answered) {
+        return;
+    }
+    const std::int32_t teamValue = (dialog->dropdown14c8 == 0 && dialog->value32c8 != 0)
+                                       ? static_cast<std::int32_t>(dialog->dropdown1b58)
+                                       : kNoTeamValue;
+    const String* const savedMulti = &g_mapDirSavedMulti;
+    const char* const text =
+        savedMulti->ptr != nullptr ? savedMulti->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
+    const bool savedGame =
+        CallThis(kCompareChars, &dialog->mapFolder, 0u, dialog->mapFolder.len, text, savedMulti->len) == 0;
+    if (savedGame) {
+        if (LoadSavedGame(dialog, frame, state) != 0) {
+            return;
+        }
+    } else {
+        StartNewGame(dialog, static_cast<std::uint32_t>(teamValue), frame, state);
+    }
+    // 0x48856c
+    if (static_cast<std::uint8_t>(CallThis(kIsSavegame, g_gameSettings.address())) == 0) {
+        dialog->value31b0 = 0;
+    }
+    if (dialog->ladder == 0) {
+        CreateSession(dialog, frame, state);
+    }
+    CallThis(kPostCommand, ElementAt(self + 4), kCommandClose, 0u);
 }
 
 }  // namespace
@@ -209,7 +350,7 @@ void StartNewGame(SetupOkFields* dialog, std::uint32_t teamValue) {
 std::uint32_t __fastcall CGameSetupDialog_OnOk(std::uintptr_t self, void* edx, std::uint32_t sender);
 using OnOkFn = decltype(&CGameSetupDialog_OnOk);
 
-S3RE_HOOK_UNVERIFIED(0x00488300, CGameSetupDialog_OnOk, OnOkFn, Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
+S3RE_HOOK(0x00488300, CGameSetupDialog_OnOk, OnOkFn, Original_CGameSetupDialog_OnOk, CGameSetupDialog_OnOk);
 
 // Purpose: the OK button of the game setup dialog: checks the settings and
 // the CD, then starts the new (or saved) multiplayer game and asks the net
@@ -221,58 +362,24 @@ std::uint32_t __fastcall CGameSetupDialog_OnOk(std::uintptr_t self, void*, std::
     }
     CallThis(kReadControls, self);
     auto* dialog = reinterpret_cast<SetupOkFields*>(self);
-    std::uint32_t lock = 0;
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, dialog->shared));
-
-    // The CD prompt (0x488344).
-    const std::uint32_t kind = dialog->ladder != 0 ? kPromptLadder : kPromptFreeGame + (dialog->checked1318 != 0 ? 1 : 0);
-    String answer;
-    std::memset(&answer, 0, sizeof(answer));
-    const std::uint32_t got = CallThis(kPromptForCD, dialog->drawThread, &answer, kind, 1u);
-    const bool answered = CallThis(kCompareText, got, texts::kEmpty.c_str()) != 0;
-    DestroyString(&answer);
-    if (answered) {
-        const std::int32_t teamValue = (dialog->dropdown14c8 == 0 && dialog->value32c8 != 0)
-                                           ? static_cast<std::int32_t>(dialog->dropdown1b58)
-                                           : kNoTeamValue;
-        const String* const savedMulti = &g_mapDirSavedMulti;
-        const char* const text = savedMulti->ptr != nullptr ? savedMulti->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-        const bool savedGame =
-            CallThis(kCompareChars, &dialog->mapFolder, 0u, dialog->mapFolder.len, text, savedMulti->len) == 0;
-        bool started = true;
-        if (savedGame) {
-            started = LoadSavedGame(dialog) == 0;
-        } else {
-            StartNewGame(dialog, static_cast<std::uint32_t>(teamValue));
-        }
-        if (started) {
-            // 0x48856c
-            if (static_cast<std::uint8_t>(CallThis(kIsSavegame, g_gameSettings.address())) == 0) {
-                dialog->value31b0 = 0;
-            }
-            if (dialog->ladder == 0) {
-                const std::uintptr_t shared = dialog->shared;
-                String password;
-                std::memset(&password, 0, sizeof(password));
-                if (*reinterpret_cast<const std::uint8_t*>(shared + kSharedOnline) != 0) {
-                    CallThis(kStringTidy, &password, 0u);
-                    AssignTextThroughCopies(&password, texts::kEmpty.c_str());
-                    CallThis(kRequestCreateSessionTcp, shared, &dialog->gameName, &password);
-                } else {
-                    CallThis(kStringFromTextN, &password, texts::kEmpty.c_str(), kWholeString);
-                    CallThis(kRequestCreateSession, shared, &dialog->gameName, &password);
-                }
-                DestroyString(&password);
-            }
-            CallThis(kPostCommand, ElementAt(self + 4), kCommandClose, 0u);
+    OkFrame frame;
+    frame.lock = 0;
+    volatile int state = -1;
+    __try {
+        CallThis(kLockConstruct, &frame.lock, CallThis(kGetLock, dialog->shared));
+        state = 0;
+        OkUnderLock(self, dialog, frame, state);
+        state = -1;
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindOk(frame, state);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(kLockDestroy, &frame.lock);
 }
 
 // ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4, written, not
-// run yet): the dialog's fields in the scene (the map folder "Save\Multi"
+// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's fields in the scene (the map folder "Save\Multi"
 // or another text, the ladder flag, the checks), its element through a
 // vbptr; the shared data in the scene (online random). Recording stubs:
 // Validate (AL random), ReadControls, GetLock, CLock, PromptForCD (an empty
@@ -330,6 +437,13 @@ void Compare(test::Context& ctx, OnOkFn ours, int cases) {
     stubs.This<kRequestCreateSessionTcp, 2>().This<kRequestCreateSession, 2>().This<kPostCommand, 2>();
     test::ScopedJump newGame(kNewGame, reinterpret_cast<const void*>(&NewGameRecorder));
     dt::Ctl().outputArgs[kPromptForCD] = 1;
+    // The strings built in the frame (the LoadSaveGame path, the session
+    // password) are logged by contents: the original sets only their
+    // allocator byte, the three padding bytes beside it are uninitialized
+    // stack (docs/reimplementation_notes.md); the callees never read them.
+    dt::Ctl().stringArgs[kLoadSaveGame] = 1;
+    dt::Ctl().stringArgs[kRequestCreateSessionTcp] = 2;
+    dt::Ctl().stringArgs[kRequestCreateSession] = 2;
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
         if (id == kPromptForCD) {
@@ -384,12 +498,15 @@ void Compare(test::Context& ctx, OnOkFn ours, int cases) {
         options.seed = fill.Next64();
         std::memset(folder, 0, sizeof(String));
         g_newGameCalls.clear();
+        // Some cases make the n-th stub throw: the unwinding (the lock, the
+        // frame strings) is compared too.
+        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(14)) : -1;
         const scene::Result r1 =
-            dt::RunCase(initial, options, -1, [&] { return Original_CGameSetupDialog_OnOk(self, nullptr, 0); });
+            dt::RunCase(initial, options, throwAt, [&] { return Original_CGameSetupDialog_OnOk(self, nullptr, 0); });
         const auto calls1 = g_newGameCalls;
         std::memset(folder, 0, sizeof(String));
         g_newGameCalls.clear();
-        const scene::Result r2 = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr, 0); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr, 0); });
         if (!scene::Same(ctx, r1, r2, 0xffffffffu, "GameSetupOk", i) || !S3RE_EXPECT(calls1 == g_newGameCalls)) {
             dt::ReportLogDifference(ctx, r1, r2);
             break;
@@ -398,6 +515,7 @@ void Compare(test::Context& ctx, OnOkFn ours, int cases) {
     std::memcpy(folder, &savedFolder, sizeof(String));
     dt::Ctl().effect = nullptr;
     dt::Ctl().outputArgs.clear();
+    dt::Ctl().stringArgs.clear();
 }
 
 // Wrong: the ladder game also asks the net thread to host.

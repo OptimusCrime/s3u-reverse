@@ -224,7 +224,12 @@ needs a decision.
     location strings, the by-value string for CRegistryKey::SetString),
     CLogicThread's lobby members (b2-part2: CheckLobbyConnections
     0x5411b0, PollLobbyStatus 0x540980, PollLobbyChat 0x540f40; and the
-    wide line SendGameStatusToLobby 0x540500 shows: masked).
+    wide line SendGameStatusToLobby 0x540500 shows: masked),
+    CGameSetupDialog::OnOk 0x488300 (the frame strings: folder, path,
+    password; tests log them by contents), CGameSetupDialog::
+    CGameSetupDialog 0x484410 (esp+0x13 into the strings +0x3220 / +0x3230
+    / +0x3240 / +0x32d0 and the dropdown items; the test zeroes the stack,
+    so the original reads 0 too).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low
@@ -286,7 +291,9 @@ needs a decision.
     reads its frame below the theme names; ours: no match; languages are
     0..6).
   - Register leftovers above the byte or word a callee reads: CLogicThread::
-    OnStart (CComputerPlayer's 4th argument), CConsoleThread::EnterState
+    OnStart (CComputerPlayer's 4th argument), CGameSetupDialog::OnChooseMap
+    0x4878b0 (CMapSelectDialog's showSavedTab: ECX after ReadControls),
+    CGameSetupDialog::OnOk 0x488300 (NewGame's five byte arguments), CConsoleThread::EnterState
     0x404b60 (EnterMenus' flag), CLogonDialog::LogOn 0x43a130, the
     CLobbyDialog constructor's SetChecked, CLoadGameDialog 0x47a320,
     UpdateMapTypeTabs 0x482d00, OnChatCell 0x48d620 (TypeChatKey's

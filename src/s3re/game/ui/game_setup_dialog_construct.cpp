@@ -41,8 +41,12 @@
 //     destroyed inlined (each element erase 0x407b10 then _Tidy(true), the
 //     block freed).
 // The local strings' allocator bytes are the never-written stack byte
-// esp+0x13 in the original (ours: computerCheck's low byte, which no caller
-// can observe: the allocator is an empty object).
+// esp+0x13 in the original (it is only written at 0x486655, after the
+// last string is built); ours uses 0 (uninitialized stack rule,
+// docs/reimplementation_notes.md). They are copied into the strings +0x3220,
+// +0x3230, +0x3240, +0x32d0 and the dropdown items; the allocator is an
+// empty object, nothing reads them. The tests zero the stack first, so the
+// original reads 0 there too and every byte is compared.
 // The original tests the constants "Karte" and "" for null before building
 // strings from them (never taken); ours leaves it out.
 // Unwinding (funcinfo 0x6789e0, 114 states): kUnwindMap mirrors the
@@ -55,14 +59,18 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
+#include "game/ui/dialog_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/difftest.h"
+#include "test/stack_fill.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 #include <initializer_list>
 
 namespace s3re::game {
@@ -525,8 +533,8 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void* 
                                                      std::uint32_t computerCheck, std::uint32_t mostDerived);
 using GameSetupConstructFn = decltype(&CGameSetupDialog_Construct);
 
-S3RE_HOOK_UNVERIFIED(0x00484410, CGameSetupDialog_Construct, GameSetupConstructFn,
-                     Original_CGameSetupDialog_Construct, CGameSetupDialog_Construct);
+S3RE_HOOK(0x00484410, CGameSetupDialog_Construct, GameSetupConstructFn,
+          Original_CGameSetupDialog_Construct, CGameSetupDialog_Construct);
 
 // Purpose: Builds the multiplayer "game setup" dialog the host fills in:
 // game name, map choice, goods, timeout, team setup, team counts, the
@@ -538,7 +546,9 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
-    const std::uint8_t allocator = static_cast<std::uint8_t>(computerCheck);
+    // The original's never-written frame byte esp+0x13 (the strings'
+    // allocator bytes): a fixed 0 (docs/reimplementation_notes.md).
+    constexpr std::uint8_t allocator = 0;
     __try {
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCGameSetupDialog;
@@ -877,6 +887,218 @@ std::uintptr_t __fastcall CGameSetupDialog_Construct(std::uintptr_t self, void*,
         }
     }
     return self;
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (most derived or not; the controls' vbptrs and elements in their
+// own memory), the shared data in the scene (online random), the player
+// name a scene string. The member constructors and destructors, the
+// dropdown/list/tooltip setters, the group calls, the lock, the lobby
+// player, the skip list's constructor and destructor and the int vectors
+// are recording stubs; TextAddress gives a scene text (sometimes null),
+// HasAmazons and the player's id random bytes. The string code, the
+// WCValOrderedVector<String> (constructor, insertAt, resize, destructors)
+// and Win32::ThrowOutOfMemory run for real on the fake heap. Some cases
+// make the n-th stub throw (the unwind map) or the map file's allocation
+// fail. The stack is zeroed before each run (the allocator byte esp+0x13).
+// Compared: EAX, the scene, the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;       // the dialog up to its element: scene 0x100..0x3440
+constexpr std::size_t kTestShared = 0x3480;    // +0x15c online, +0x160 the lobby client
+constexpr std::size_t kTestVbTables = 0x3600;  // 0x10 each
+constexpr std::size_t kTestPlayerName = 0x3800;
+constexpr std::size_t kTestNameBuffer = 0x3820;
+constexpr std::size_t kTestTexts = 0x3a00;     // four texts, 0x40 apart
+constexpr std::int32_t kControlElement = 0x40;  // a control's element: its +4 + 0x40
+
+// The controls whose element the constructor reaches through their vbptr.
+constexpr std::size_t kVbControls[] = {kNameEdit,         kChooseMapButton, kGoodsDropdown,   kTimeoutDropdown,
+                                       kFixedSetupButton, kTeamsButton,     kEvenTeamsButton, kAmazonsButton,
+                                       kLadderButton,     kTeamSetup,       kTeamVariant,     kTeamCountUpDown,
+                                       kPlayersPerTeam,   kSecondUpDown,    kTeamList,        kCancelButton,
+                                       kOkButton};
+
+std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::uint32_t background,
+                                    std::uint32_t mostDerived) {
+    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
+                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
+                                     background, mostDerived};
+    return dt::LogCall(static_cast<std::uint32_t>(kDialogConstruct), self, values, 6);
+}
+
+// CEditControl(rect, string by value, 1): logs the string by contents and
+// destroys it (the callee owns a by-value argument).
+std::uint32_t __fastcall EditStub(std::uint32_t self, void*, RECT rect, String text, std::uint32_t flag) {
+    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left),  static_cast<std::uint32_t>(rect.top),
+                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
+                                     dt::StringContents(scene::Address(&text)), flag};
+    const std::uint32_t eax = dt::LogCall(static_cast<std::uint32_t>(kEditConstruct), self, values, 6);
+    msvc6::String_Destroy(&text, nullptr);
+    return eax;
+}
+
+void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kElementConstruct, 0>()
+        .This<kElementDestroy, 0>()
+        .This<kDialogDestroy, 0>()
+        .This<kGuiImage, 2>()
+        .This<kTextAddress, 2>()
+        .This<kScaleBy4, 5>()
+        .This<kStaticTextId, 3>()
+        .This<kStaticText, 3>()
+        .This<kStaticTextDestroy, 0>()
+        .This<kEditDestroy, 0>()
+        .This<kImageButtonConstruct, 7>()
+        .This<kImageButtonDestroy, 0>()
+        .This<kDropdownConstruct, 2>()
+        .This<kDropdownDestroy, 0>()
+        .This<kTextButtonConstruct, 5>()
+        .This<kTextButtonDestroy, 0>()
+        .This<kUpDownConstruct, 4>()
+        .This<kUpDownDestroy, 0>()
+        .This<kListViewConstruct, 4>()
+        .This<kListViewDestroy, 0>()
+        .This<kIntVectorConstruct, 1>()
+        .This<kIntVectorDestroy, 0>()
+        .This<kSkipListConstruct, 3>()
+        .This<kSkipListDestroy, 0>()
+        .This<kHasAmazons, 0>()
+        .This<kConfigString14, 0>()
+        .This<kMapFileConstruct, 1>()
+        .This<kSetItems, 1>()
+        .This<kSetTooltipTextId, 1>()
+        .This<kUpDownSetValue, 1>()
+        .This<kAddColumn, 4>()
+        .This<kAddColumnWithTextId, 5>()
+        .This<kSetColumnTooltip, 2>()
+        .This<kSetMaxLength, 1>()
+        .This<kSetFontType, 1>()
+        .This<kSetFormat, 1>()
+        .This<kGroupAddChild, 1>()
+        .This<kGroupShowChild, 2>()
+        .This<kGetLock, 0>()
+        .This<kLockConstruct, 1>()
+        .This<kLockDestroy, 0>()
+        .This<kGetOwnPlayer, 1>()
+        .This<kPlayerId, 0>()
+        .This<kPlayerDestroy, 0>()
+        .This<kApplyTeamSetup, 0>()
+        .This<kUpdateControls, 0>()
+        .Custom(static_cast<std::uint32_t>(kDialogConstruct), reinterpret_cast<const void*>(&DialogStub))
+        .Custom(static_cast<std::uint32_t>(kEditConstruct), reinterpret_cast<const void*>(&EditStub));
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kStaticText), 2u}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kGetOwnPlayer), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
+                          std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kTextAddress:
+            *eax = rng.Chance(1, 10) ? 0 : scene::SceneAt(kTestTexts + 0x40 * rng.Below(4));
+            break;
+        case kHasAmazons:
+        case kPlayerId:
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 2) ? 0u : 1u + rng.Below(255));
+            break;
+        case kConfigString14:
+            *eax = scene::SceneAt(kTestPlayerName);
+            break;
+        case kMapFileConstruct:
+            *eax = self;
+            break;
+        case kGetOwnPlayer:
+            *eax = args[0];
+            break;
+        default:
+            break;
+        }
+        return true;
+    };
+    scene::ThisSlot(0x18, 1);  // slot 6 (show) of the controls' elements
+
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        dt::SceneVbPtr(kTestThis + kElementVbPtr, kTestVbTables,
+                       static_cast<std::int32_t>(kElement - kElementVbPtr));
+        std::size_t table = kTestVbTables + 0x10;
+        for (const std::size_t control : kVbControls) {
+            dt::SceneVbPtr(kTestThis + control + 4, table, kControlElement);
+            table += 0x10;
+        }
+        scene::Current().scene[kTestShared + kSharedOnline] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1);
+        // The player name: mostly non-empty, ending in 's' sometimes.
+        const std::uint32_t nameLength = fill.Chance(1, 8) ? 0xffffffffu : 1 + fill.Below(12);
+        scene::PutString(fill, kTestPlayerName, kTestNameBuffer, nameLength,
+                         static_cast<std::uint8_t>(fill.Chance(1, 2) ? 0 : 1 + fill.Below(3)));
+        if (nameLength != 0xffffffffu && fill.Chance(1, 2)) {
+            s[kTestNameBuffer + nameLength] = 's';  // the last character (count byte first)
+        }
+        for (std::size_t k = 0; k < 4; ++k) {
+            scene::PutText(fill, kTestTexts + 0x40 * k);
+        }
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        const std::uint32_t graphics = fill.Next32();
+        const std::uint32_t draw = fill.Next32();
+        const std::uint32_t shared = scene::SceneAt(kTestShared);
+        const std::uint32_t computer = (fill.Next32() & 0xffffff00u) | (fill.Chance(1, 2) ? 0u : 1u + fill.Below(255));
+        const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
+        int throwAt = fill.Chance(1, 3) ? static_cast<int>(fill.Below(170)) : -1;
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        options.failSize = fill.Chance(1, 10) ? kMapFileBytes : 0;
+        if (options.failSize != 0) {
+            throwAt = -1;  // the map file's ThrowOutOfMemory: no second throw from a destructor stub while unwinding
+        }
+        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
+            test::ZeroStackBelow();
+            return static_cast<std::uint32_t>(
+                Original_CGameSetupDialog_Construct(self, nullptr, graphics, draw, shared, computer, most));
+        });
+        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
+            test::ZeroStackBelow();
+            return static_cast<std::uint32_t>(ours(self, nullptr, graphics, draw, shared, computer, most));
+        });
+        if (!scene::Same(ctx, a, b, 0xffffffffu, "CGameSetupDialog", i)) {
+            dt::ReportLogDifference(ctx, a, b);
+            break;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the ladder minutes one more.
+std::uintptr_t __fastcall WrongConstruct(std::uintptr_t self, void* edx, std::uint32_t graphicsData,
+                                         std::uint32_t drawThread, std::uint32_t sharedData,
+                                         std::uint32_t computerCheck, std::uint32_t mostDerived) {
+    const std::uintptr_t result =
+        CGameSetupDialog_Construct(self, edx, graphicsData, drawThread, sharedData, computerCheck, mostDerived);
+    Field(self, kLadderMinutes) += 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(GameSetupDialogConstruct_MatchOriginal) {
+    Compare(ctx, &CGameSetupDialog_Construct, 600);
+}
+
+S3RE_TEST(GameSetupDialogConstruct_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongConstruct, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

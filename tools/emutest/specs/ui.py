@@ -8780,8 +8780,17 @@ GSRC_CALLEES = {
     0x00488ab0: net_probe(2), 0x00425030: net_probe(1), 0x0059f200: net_probe(),
 }
 
+# Dead blocks: the inline erase of the name's local always erases all of it,
+# so _Grow(0) is false and its _Eos (0x488bef) never runs; vector B is
+# emptied (length, capacity 0) right before the loop, so its append never
+# sees a negative length (0x488cbb), never shrinks it after the resize
+# (0x488cf2) and always appends at the end (the move-up path 0x488d0e..
+# 0x488d34).
+RC_DEAD_BLOCKS = (0x00488bef, 0x00488cbb, 0x00488cf2, 0x00488d0e, 0x00488d15, 0x00488d1a, 0x00488d24, 0x00488d34)
+
 SPECS += [
-    Spec("CGameSetupDialog_ReadControls", 0x00488ac0, "thiscall", [], presets=rc_world, callees=GSRC_CALLEES),
+    Spec("CGameSetupDialog_ReadControls", 0x00488ac0, "thiscall", [], presets=rc_world, callees=GSRC_CALLEES,
+         exempt_blocks=RC_DEAD_BLOCKS),
 ]
 
 
@@ -9121,12 +9130,210 @@ OK_CALLEES = {
     0x00497040: (3, "thiscall", "probe", ok_prompt, lambda machine, ecx, args: (ecx, "local", args[1], args[2])),
     0x00432b00: (2, "thiscall", lambda h: h & 1, None, lambda machine, ecx, args: (ecx, "local", args[1])),
     0x00431ab0: (13, "thiscall", "probe", None, ok_new_game_record),
-    0x004373c0: net_probe(0, "thiscall", lambda h: 0x3300 | (h & 1)), 0x00467c80: net_probe(2),
-    0x00467900: net_probe(2), 0x00416140: net_probe(2),
+    0x004373c0: net_probe(0, "thiscall", lambda h: 0x3300 | (h & 1)),
+    # The session password is a local string: recorded by contents.
+    0x00467c80: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0], lobby_string_contents(m, a[1]))),
+    0x00467900: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[0], lobby_string_contents(m, a[1]))),
+    0x00416140: net_probe(2),
 }
 
 SPECS += [
-    Spec("CGameSetupDialog_OnOk", 0x00488300, "thiscall", [anything], presets=ok_world, callees=OK_CALLEES),
+    # Dead: 0x48839c, the strlen path for a null "" (the constant 0x7a7868 is
+    # tested for null before the compare). The unwinding is checked by the
+    # in-process test (GameSetupOk_MatchOriginal throws from the stubs).
+    Spec("CGameSetupDialog_OnOk", 0x00488300, "thiscall", [anything], presets=ok_world, callees=OK_CALLEES,
+         exempt_blocks=(0x0048839c,)),
+]
+
+# -- b3-part9: CGameSetupDialog::OnChooseMap 0x4878b0
+# (game_setup_choose_map.cpp; spec t4). The dialog at world 0, its element
+# through the vbptr +4 (vbtable +0x3400, element +0x3480), the graphics
+# object +0xc4 at +0x3600 (byte +0x15c random), the map folder +0x3220
+# "Save\Multi" (as g_mapDirSavedMulti, set to a world text by the globals),
+# a prefix of it, another text or empty, the map name +0x3230 a text. The
+# map select dialog: operator new (fails now and then: ThrowOutOfMemory),
+# its constructor probed (it gives the block a vbptr to an element +0x34c0
+# whose vtable is emu.FAKE_VTABLE: slot 0, the deleting destructor);
+# RunModalDialog OK mostly; GetChunk hands out the map info (+0x3780,
+# 0..8 players), the players (+0x37c0, races 0..4, or none) and 0..4 team
+# setups (+0x3a00 + 0x40 k, their names at +8; the count at +0x37bc).
+# Probed: ReadControls, OnOk, UpdateControls, ApplyTeamSetup, the map
+# select dialog's members, the chunk calls, the dictionary's clear and
+# base_insert (the pair by contents), PostCommand, CStaticText::SetText
+# (its by-value string by contents: its allocator byte is the low byte of
+# a stack address in the original). The string code runs.
+CM_SAVED = 0x3b00          # g_mapDirSavedMulti's text
+CM_FOLDER_TEXT = 0x3b40
+CM_NAME_TEXT = 0x3b80
+CM_SETUPS = 0x3a00
+CM_SETUP_COUNT = 0x37bc
+
+
+def cm_text(at, buffer, data, count=0):
+    out = [(buffer, count, 1)] + [(buffer + 1 + k, b, 1) for k, b in enumerate(data + b"\0")]
+    return out + [(at, 0, 1), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(data), 4),
+                  (at + 0xc, len(data) | 31, 4)]
+
+
+def cm_world(rng, pool, args):
+    saved = rb"Save\Multi"
+    out = [(4, WORLD_BASE + 0x3400, 4), (0x3400, 0xFFFFFFFC, 4), (0x3404, 0x3480 - 4, 4),
+           (0x3480, FAKE_VTABLE, 4), (0x34c0, FAKE_VTABLE, 4),
+           (0xc4, WORLD_BASE + 0x3600, 4), (0x3600 + 0x15c, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x3780 + 0xc, rng.randrange(9), 4), (CM_SETUP_COUNT, rng.randrange(5), 4)]
+    out += [(CM_SAVED + k, b, 1) for k, b in enumerate(saved + b"\0")]
+    for k in range(8):
+        out.append((0x37c0 + 8 + 0x2d * k, rng.randrange(5), 4))
+    for k in range(4):
+        name = bytes(0x61 + rng.randrange(26) for _ in range(rng.randrange(12)))
+        out += [(CM_SETUPS + 0x40 * k + 8 + i, b, 1) for i, b in enumerate(name + b"\0")]
+    folder = rng.choice([saved, saved, saved[:4], rb"Map\User", rb"Save\Multx", b""])
+    if folder:
+        out += cm_text(0x3220, CM_FOLDER_TEXT, folder, rng.choice([0, 0, 1]))
+    else:
+        out += [(0x3220, 0, 1), (0x3224, 0, 4), (0x3228, 0, 4), (0x322c, 0, 4)]
+    name = bytes(0x41 + rng.randrange(26) for _ in range(rng.randrange(1, 20)))
+    return out + cm_text(0x3230, CM_NAME_TEXT, name, rng.choice([0, 0, 1, 0xFF]))
+
+
+def cm_globals(rng, pool, args):
+    # g_mapDirSavedMulti 0x7a9658 = "Save\Multi" (in the game the static
+    # constructors build it), or empty in one case in five (the compare's
+    # null-buffer path).
+    if rng.random() < 0.2:
+        return [(0x007a965c, 0, 4), (0x007a9660, 0, 4), (0x007a9664, 0, 4)]
+    return [(0x007a965c, WORLD_BASE + CM_SAVED, 4), (0x007a9660, 10, 4), (0x007a9664, 31, 4)]
+
+
+def cm_construct(machine, ecx, args, h):
+    vbtable = WORLD_BASE + 0x3410
+    machine.guest_write(ecx + 4, vbtable.to_bytes(4, "little"))
+    machine.guest_write(vbtable, (0xFFFFFFFC).to_bytes(4, "little") +
+                        ((WORLD_BASE + 0x34c0 - (ecx + 4)) & 0xFFFFFFFF).to_bytes(4, "little"))
+    return ecx
+
+
+def cm_get_chunk(machine, ecx, args, h):
+    kind, index = args[0], args[1]
+    if kind == 1:
+        return WORLD_BASE + 0x3780
+    if kind == 2:
+        return 0 if h % 5 == 0 else WORLD_BASE + 0x37c0
+    count = int.from_bytes(machine.guest_read(WORLD_BASE + CM_SETUP_COUNT, 4), "little")
+    return WORLD_BASE + CM_SETUPS + 0x40 * index if index < count else 0
+
+
+def cm_pair_record(machine, ecx, args):
+    index = int.from_bytes(machine.guest_read(args[0], 4), "little")
+    return (ecx, index, lobby_string_contents(machine, args[0] + 4))
+
+
+def cm_set_text_record(machine, ecx, args):
+    return (ecx, args[2], bytes(machine.guest_read(args[1], args[2])) if args[1] else None)
+
+
+CM_CALLEES = {
+    0x00488ac0: net_probe(), 0x00488300: net_probe(1), 0x00488dc0: net_probe(), 0x0048a150: net_probe(),
+    # Its bool argument by the low byte: the original pushes the whole ECX,
+    # whose upper bytes are ReadControls' leftovers (the callee reads AL).
+    0x0047fea0: (4, "thiscall", "probe", cm_construct, lambda m, ecx, a: (ecx, a[0], a[1], a[2] & 0xFF, a[3])),
+    0x00481ae0: (3, "thiscall", "probe", None,
+                 lambda m, ecx, a: (ecx, lobby_string_contents(m, a[0]), lobby_string_contents(m, a[1]), a[2])),
+    0x00496cd0: net_probe(1, "thiscall", lambda h: 2 if h % 4 else h % 3),
+    0x00481e90: net_probe(4),
+    0x004a60f0: (2, "thiscall", "probe", cm_get_chunk), 0x004a6310: net_probe(2),
+    0x0060bd80: net_probe(), 0x0060bbe0: (1, "thiscall", "probe", None, cm_pair_record),
+    0x00416140: net_probe(2),
+    0x0041c810: (4, "thiscall", "probe", None, cm_set_text_record),
+}
+
+# Dead blocks: 0x4879d5 and 0x487cc2, the null checks of `this` before its
+# element is taken (this was dereferenced long before); 0x487be2, the _Eos
+# after _Grow in the inline erase of the setup name, which erases all of it
+# (_Grow(0) is false). The unwinding (states 0..7) is checked in-process
+# (GameSetupOnChooseMap_MatchOriginal throws from the stubs).
+SPECS += [
+    Spec("CGameSetupDialog_OnChooseMap", 0x004878b0, "thiscall", [one_of(WORLD_BASE + 0x3480, 0x12345678)],
+         presets=cm_world, globals=cm_globals, callees=CM_CALLEES, virtuals={0: 1}, new_fails=0.1,
+         new_fails_size=0x26bc, exempt_blocks=(0x004879d5, 0x00487be2, 0x00487cc2)),
+]
+
+# -- b3-part7: CGameSetupDialog::Validate 0x48abd0 (game_setup_validate.cpp;
+# spec t4). The dialog at world 0: its flag bytes (+0x31b7, +0x31c4,
+# +0x31c5, +0x31e0, +0x31e1, +0x31e2), the team setup dwords +0x31b8 /
+# +0x32c8, the player limit +0x31c0, the int vectors A (+0x31e8) and B
+# (+0x3204: data +8 at world +0x3800 / +0x3840, lengths 0..3, values 0..3),
+# the strings folder +0x3220, map name +0x3230 and game name +0x3240 from
+# a few texts ("", "Random", "Save\Multi", ...; g_mapDirSavedMulti set to
+# "Save\Multi" by the globals, empty in some cases). Probed: ReadControls,
+# TextAddress (a world text, sometimes the default name's text, or null),
+# ShowMessageBox (its string by contents), CMapFile::GetChecksum and
+# CheckMapChecksum (the path by contents, AL random; its `this` is an
+# unused stack word). The strings, the index checks and the assert
+# (_CxxThrowException ends the run) run. EAX: only AL (the caller tests AL;
+# the upper bytes are the last callee's leftovers in the original).
+GV_TEXTS = (b"", b"Random", b"Save" + bytes([0x5c]) + b"Multi", b"Map01", b"abc", b"Multi")
+GV_TEXT = 0x3c00
+
+
+def gv_string(at, buffer, data):
+    if not data:
+        return [(at, 0, 1), (at + 4, 0, 4), (at + 8, 0, 4), (at + 0xc, 0, 4)]
+    out = [(buffer, 0, 1)] + [(buffer + 1 + k, b, 1) for k, b in enumerate(data + b"\0")]
+    return out + [(at, 0, 1), (at + 4, WORLD_BASE + buffer + 1, 4), (at + 8, len(data), 4), (at + 0xc, len(data), 4)]
+
+
+def gv_validate_world(rng, pool, args):
+    out = []
+    for flag in (0x31b7, 0x31c4, 0x31c5, 0x31e0, 0x31e1, 0x31e2):
+        out.append((flag, rng.choice([0, 0, 1, rng.randrange(1, 256)]), 1))
+    out += [(0x31b8, rng.choice([0, rng.getrandbits(32)]), 4), (0x32c8, rng.choice([0, 0, rng.getrandbits(32)]), 4),
+            (0x31c0, rng.randrange(10), 4)]
+    for vector, block in ((0x31e8, 0x3800), (0x3204, 0x3840)):
+        out += [(vector + 8, WORLD_BASE + block, 4), (vector + 0x14, rng.choice([2, 2, 0, 1, 3]), 4)]
+        out += [(block + 4 * k, rng.choice([0, 0, 1, 2, 3]), 4) for k in range(4)]
+    out += gv_string(0x3220, 0x3a00, rng.choice(GV_TEXTS + (b"Save" + bytes([0x5c]) + b"Multi",) * 2))
+    out += gv_string(0x3230, 0x3a40, rng.choice(GV_TEXTS))
+    out += gv_string(0x3240, 0x3a80, rng.choice(GV_TEXTS))
+    text = bytes(0x61 + rng.randrange(3) for _ in range(rng.randrange(8)))
+    out += [(GV_TEXT + k, b, 1) for k, b in enumerate(text + b"\0")]
+    out += [(0x3b00 + k, b, 1) for k, b in enumerate(b"Save" + bytes([0x5c]) + b"Multi" + b"\0")]
+    if rng.random() < 0.35:
+        # A ladder game that passes the first checks (the ladder rules and
+        # the Economic War rule are reached).
+        same = rng.choice([1, 2, 3])
+        out += [(0x31b7, 0, 1), (0x31c4, 1, 1), (0x31e1, 0, 1), (0x31b8, 1, 4), (0x31c0, 9, 4),
+                (0x31e8 + 0x14, 2, 4), (0x3800, same, 4), (0x3804, same, 4),
+                (0x3204 + 0x14, 2, 4), (0x3840, 0, 4), (0x3844, rng.choice([0, 0, 0, 1]), 4)]
+        out += gv_string(0x3240, 0x3a80, b"abc")
+    return out
+
+
+def gv_validate_globals(rng, pool, args):
+    if rng.random() < 0.2:
+        return [(0x007a965c, 0, 4), (0x007a9660, 0, 4), (0x007a9664, 0, 4)]
+    return [(0x007a965c, WORLD_BASE + 0x3b01, 4), (0x007a9660, 10, 4), (0x007a9664, 10, 4)]
+
+
+def gv_text_address(h):
+    # A world text, the game name's text (the default name), or null.
+    return (WORLD_BASE + GV_TEXT, WORLD_BASE + 0x3a81, 0, WORLD_BASE + GV_TEXT)[h % 4]
+
+
+GV_VALIDATE_CALLEES = {
+    0x00488ac0: net_probe(),
+    0x005faaa0: (2, "thiscall", gv_text_address),
+    0x00496d50: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, lobby_string_contents(m, a[0]), a[1])),
+    0x004a6a30: net_probe(),
+    0x0045dff0: (3, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 8) % 2, None,
+                 lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1], a[2])),
+}
+
+# Dead: 0x48adec and 0x48b142, the strlen paths for a null "" (the constant
+# 0x7a7868 is tested for null before each compare).
+SPECS += [
+    Spec("CGameSetupDialog_Validate", 0x0048abd0, "thiscall", [], eax_mask=0xFF, presets=gv_validate_world,
+         globals=gv_validate_globals, callees=GV_VALIDATE_CALLEES, exempt_blocks=(0x0048adec, 0x0048b142)),
 ]
 
 # -- b3-part7: CGameLaunchDialog::CanStartGame (game_launch_can_start.cpp;
@@ -9136,8 +9343,8 @@ SPECS += [
 # setups' checks (each failing now and then), TextAddress (a text in
 # S3.EXE, the constant "" or null), ShowMessageBox (its string by
 # contents). The string code runs. Exempt blocks: none known yet.
-# CGameSetupDialog::Validate and CLoadGameDialog::FillSaveGameList have
-# in-process tests only (their specs: backlog, docs/todo/ui.md).
+# CLoadGameDialog::FillSaveGameList has in-process tests only (its spec:
+# backlog, docs/todo/ui.md); CGameSetupDialog::Validate's spec is above.
 B3P7_CAN_START_CALLEES = {
     0x004376b0: (2, "thiscall", "probe"), 0x004143b0: (0, "thiscall", "probe"),
     0x00414590: (0, "thiscall", "probe"), 0x0049e8f0: (0, "thiscall", "probe"),
