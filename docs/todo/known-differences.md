@@ -235,7 +235,10 @@ needs a decision.
     password; tests log them by contents), CGameSetupDialog::
     CGameSetupDialog 0x484410 (esp+0x13 into the strings +0x3220 / +0x3230
     / +0x3240 / +0x32d0 and the dropdown items; the test zeroes the stack,
-    so the original reads 0 too).
+    so the original reads 0 too),
+    CLoadGameDialog::FillCampaignList 0x47ad90 and FillSaveGameList
+    0x47b1d0, CMapSelectDialog::FillMapList 0x4821a0 (t1; strings
+    recorded by contents).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low

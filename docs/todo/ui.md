@@ -21,23 +21,13 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   0x4821a0, UpdateMapTypeTabs 0x482d00; the page groups' slot-0 AddChild
   and element slot 6 through the scene's vtables), run it, then switch to
   S3RE_HOOK / verified.
-- Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
-  run yet for FillSaveGameList (LoadGameSaveList_*, c6, no spec)
-  (CanStartGame: verified in t5; Validate: verified in t4):
-  CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
-  scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
-  CMapFile calls stubbed), CGameLaunchDialog::CanStartGame 0x4912d0
-  (ui/game_launch_can_start.cpp). Write their tests and specs, run them,
-  then switch to S3RE_HOOK / verified.
 - Reimplemented in b3-part2, tests and emulator specs written but not run
   yet (S3RE_HOOK_UNVERIFIED): CMapSelectDialog::Draw 0x484260 and
   CBriefingDialog::Draw 0x47a0c0 (ui/map_preview_draw.cpp, MapPreviewDraw_*),
   CGameLaunchDialog::OnStartGame 0x48c590 (verified in t5; ui/game_launch_start_game.cpp,
   GameLaunchStartGame_*; its spec's exempt blocks are guesses to confirm).
-  Also CLoadGameDialog::FillCampaignList 0x47ad90
-  (ui/load_game_campaign_list.cpp, LoadGameCampaignList_*; exempt blocks
-  to confirm).
-  Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
+  (CLoadGameDialog::FillCampaignList 0x47ad90: verified in t1.)
+  Run `--test "MapPreviewDraw|GameLaunchStartGame"` and the two specs,
   then switch to S3RE_HOOK / verified.
 - Menus::CDrawThread::Update 0x493880: reimplemented in round c4
   (ui/menu_thread_update.cpp; tests written, not run yet). Its hook is
@@ -50,9 +40,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to verified, and run a --load-save check plus a `-map` start in both
   modes.
 - Reimplemented in b3-part6 (S3RE_HOOK_UNVERIFIED); in-process scene
-  tests written by c6, not run yet (MenuDrawThreadOnStart_*); emulator
-  spec written (not run) for FillSaveGameList
-  (CLoadGameDialog_FillSaveGameList): Menus::CDrawThread::OnStart
+  tests written by c6, not run yet (MenuDrawThreadOnStart_*): Menus::CDrawThread::OnStart
   0x4932e0 (ui/menu_thread_start.cpp). Run them, then switch to
   S3RE_HOOK / verified. (CDrawer::InitSurfaces, SetCursor and PlayVideo
   of the same batch: verified in t3.)
@@ -80,20 +68,11 @@ emulator specs (specs/ui.py, specs/framework.py) are written but were not
 run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
-- (Done in b3-part9, unverified; c6 wrote scene tests, not run:
-  MapSelectFillList_*, GameSetupOnChooseMap_* and GameLaunchPlayerList_*:
-  CMapSelectDialog::
-  FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
-  CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp;
-  verified in t4, its unwinding mirrored),
-  then CGameLaunchDialog::UpdatePlayerList 0x48fb30
-  (ui/game_launch_player_list.cpp; verified in t5, unwinding mirrored
-  there; 0x49f540, named
-  Dirk::CPlayer::RequestedRace, is called there on GameSettings as the
-  setup count: check and rename).
-  The other two build their string temporaries without unwinding them (as
-  msvc6/string.h describes); allocator bytes ours 0 where the original's
-  are frame garbage. Next: run the tests; emulator specs for both.)
+- 0x49f540, named Dirk::CPlayer::RequestedRace, is called by
+  CGameLaunchDialog::UpdatePlayerList 0x48fb30 on GameSettings as the
+  setup count: check and rename. (FillMapList, OnChooseMap and
+  UpdatePlayerList themselves: verified in t1, t4, t5, unwinding as their
+  EH maps.)
 - (Done in b3-part4, second pass, unverified with tests not run:
   CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
   net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in

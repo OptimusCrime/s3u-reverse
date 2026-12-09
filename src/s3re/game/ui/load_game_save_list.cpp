@@ -36,6 +36,13 @@
 // it does nothing; i < length always holds here, the out-of-range path
 // calls 0x499840 instead). The strings' allocator bytes are uninitialized
 // frame bytes of the original; ours 0.
+// Unwinding follows the EH map 0x6777c8 (handler 0x63c7f9, 45 states):
+// the folder and the pattern (~string from their construction to their
+// final erase, _Tidy_free during it), the map file, the joined
+// temporaries and the path (~string while used, _Tidy_free while erased),
+// the cell strings (inline_message_kit.h). t1: the path and the joined
+// temporaries were _Tidy_free'd instead of destroyed (the in-process
+// test's throwing cases found it).
 
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
@@ -132,24 +139,32 @@ constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inline
 
 using ConcatCstrFn = String*(__fastcall*)(String* result, const String* left, const char* right);
 
-void EraseAndTidy(String* s) {
-    msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
-    msvc6::String_Tidy(s, nullptr, 1);
-}
-
-// target = string(left + right, 0, -1), the temporary erased.
-void BuildJoined(String* target, const String* left, const char* right) {
+// The two joined paths' temporaries: `joined` = left + right (operator+;
+// nothing to undo when it throws), then target = string(joined, 0, -1)
+// with joined destroyed (~string) on unwinding (EH states 0 and 4).
+void JoinInto(String* target, String* joined, const String* left, const char* right) {
     const std::uint8_t allocator = 0;
-    String joined{};
+    reinterpret_cast<ConcatCstrFn>(kConcatCstr)(joined, left, right);
     __try {
-        String* tmp = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&joined, left, right);
-        msvc6::String_FromSubstr(target, nullptr, tmp, 0, kAllChars, &allocator);
+        msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
     } __finally {
         if (AbnormalTermination()) {
-            msg::TidyFree(&joined);
+            CallThis(msg::kStringDestroy, joined);
         }
     }
-    EraseAndTidy(&joined);
+}
+
+// The erase(0, npos) of a string going out of scope, _Tidy_free'd on
+// unwinding (states 3, 7, 10, 43 and 44), then _Tidy(true) (EAX its).
+std::uint32_t EraseThenTidy(String* s) {
+    __try {
+        msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
+    } __finally {
+        if (AbnormalTermination()) {
+            msg::TidyFree(s);
+        }
+    }
+    return CallThis(msg::kStringTidy, s, 1u);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
@@ -202,16 +217,18 @@ std::uintptr_t HeaderInlined(std::uintptr_t self, std::uint32_t i) {
 
 // One save file: its header chunk and its name kept when the version fits.
 void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder, const char* fileName) {
+    // The path temporary (folder + name): ~string while the file is opened
+    // (state 9), _Tidy_free while erased (state 10).
     String path{};
+    reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&path, folder, fileName);
     __try {
-        String* full = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&path, folder, fileName);
-        CallThis(kMapFileOpen, mapFile, full, kOpenMode);
+        CallThis(kMapFileOpen, mapFile, &path, kOpenMode);
     } __finally {
         if (AbnormalTermination()) {
-            msg::TidyFree(&path);
+            CallThis(msg::kStringDestroy, &path);
         }
     }
-    EraseAndTidy(&path);
+    EraseThenTidy(&path);
     const std::uintptr_t chunk = CallThis(kMapFileGetChunk, mapFile, kHeaderChunk, 0u);
     if (chunk != 0) {
         const std::int32_t version = Int(chunk, kHeaderVersion);
@@ -281,8 +298,8 @@ void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
 std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, void* edx);
 using FillSaveGameListFn = decltype(&CLoadGameDialog_FillSaveGameList);
 
-S3RE_HOOK_UNVERIFIED(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameListFn,
-                     Original_CLoadGameDialog_FillSaveGameList, CLoadGameDialog_FillSaveGameList);
+S3RE_HOOK(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameListFn,
+          Original_CLoadGameDialog_FillSaveGameList, CLoadGameDialog_FillSaveGameList);
 
 // Purpose: Fills the load dialog's list with the savegames in "Save\":
 // their date and, for campaign saves, the mission, for free games the
@@ -290,14 +307,22 @@ S3RE_HOOK_UNVERIFIED(0x0047b1d0, CLoadGameDialog_FillSaveGameList, FillSaveGameL
 std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, void*) {
     String folder{};
     String pattern{};
+    String joinedFolder{};
+    String joinedPattern{};
     alignas(4) std::uint8_t mapFile[kMapFileBytes];
     alignas(4) std::uint8_t findData[kFindDataBytes];
     char buffer[kTextBytes];
     const std::uintptr_t mapFileAt = reinterpret_cast<std::uintptr_t>(mapFile);
-    BuildJoined(&folder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
+    // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
+    // destroyed (~string) from its construction to its final erase (state
+    // 2 and those above it), the pattern likewise (state 6), the map file
+    // from its construction to its destructor (state 8).
+    JoinInto(&folder, &joinedFolder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
     __try {
-        BuildJoined(&pattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
+        EraseThenTidy(&joinedFolder);
+        JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
         __try {
+            EraseThenTidy(&joinedPattern);
             CallThis(kMapFileConstruct, mapFileAt, 0u);
             __try {
                 auto* names = reinterpret_cast<VectorBase*>(self + kNames);
@@ -331,15 +356,13 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
                 CallThis(msg::kStringDestroy, &pattern);
             }
         }
-        msvc6::String_Erase(&pattern, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&pattern, nullptr, 1);
+        EraseThenTidy(&pattern);  // state 43
     } __finally {
         if (AbnormalTermination()) {
             CallThis(msg::kStringDestroy, &folder);
         }
     }
-    msvc6::String_Erase(&folder, nullptr, 0, g_stringNpos.get());
-    return CallThis(msg::kStringTidy, &folder, 1u);
+    return EraseThenTidy(&folder);  // state 44
 }
 
 // ---------------------------------------------------------------------------
