@@ -1,6 +1,6 @@
 # Plan: a lobby server, and lobby / multiplayer checks
 
-Status: draft (2026-12-09), for the milestone "Lobby and multiplayer
+Status: decided (2026-12-09, user), for the milestone "Lobby and multiplayer
 checks" in `docs/roadmap.json`. Protocol facts: `re/lobby_protocol.md`
 (every fact with its address and confidence V/I/G).
 
@@ -45,7 +45,7 @@ to play is a side effect, not a goal of this milestone.
 
 ## Design
 
-### The server (`tools/lobby_server/`, Python)
+### The server (`tools/lobby_server/`, Go)
 
 - One process, two UDP ports: index role (3344) and lobby role (e.g.
   3345); one role per port until we know a single address can do both.
@@ -128,13 +128,14 @@ build run the same script.
    `tools/check_multiplayer.py`), whole-game-style records, the roadmap
    milestone done.
 
-## Decisions for the user
+## Decisions (user, 2026-12-09)
 
-- **Server language:** Python (fits the other tools, quick to change;
-  recommended) or C++ (could share the message structs with the client
-  code).
-- **DirectPlay:** OK to ask you to run `directplay.cmd` once (admin), for
-  step 5?
-- **Scope:** test equipment only (recommended for this milestone), or
-  also a server people could play on (would need more behaviour the client
-  can't tell us: accounts, rankings, persistence).
+- **Server language: Go** (the user's choice over Python). Go is not
+  installed yet: install it (winget `GoLang.Go`, or the user does) before
+  step 2; the UDP logger of step 1 can be Go from the start.
+- **DirectPlay: yes**, enable it for step 5 (`directplay.cmd`, admin: ask
+  the user when the UAC prompt can be accepted).
+- **Scope: as simple as possible for now** (test equipment). Later (user):
+  our version of the game should support a server we host online, so keep
+  the server's design open for that (accounts, persistence, a public
+  address in our client's settings), without building it now.
