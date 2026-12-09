@@ -2,8 +2,12 @@
 // nothing (final round s3, 2026-12-09). Each body is 1..8 bytes followed by
 // nop padding, which Detours uses (CLAUDE.md "Detours and tiny functions").
 // All thiscall, the stack arguments popped by `ret N`. A bool result is in
-// AL; the originals leave the rest of EAX as it was, and their callers use
-// only AL (bool results by the MSVC 6 convention), so EAX is compared in AL.
+// AL; the originals leave the rest of EAX as it was, and some callers pass
+// those bits on (CGroupControl::Tick 0x429f10 returns slot 5's EAX, whose
+// upper bytes are the vbtable address it loaded last). So the bodies are
+// the originals' instructions, written naked (fix wip/l3, 2026-12-09: the
+// C++ bodies of round s3 cleared all of EAX), and the tests compare all of
+// EAX, ECX, EDX and the flags.
 //
 // CScreenElement::OnLButtonDown (0x00415c80; slot 12, message type 0x10,
 //   re/ui_classes.md; was CScreenElement::vf12): xor al, al; ret 14h: the
@@ -30,73 +34,83 @@
 
 namespace s3re::game {
 
-// The 20-byte UI message the slots get by value (5 dwords).
-struct UiMessageWords {
-    std::uint32_t words[5];
-};
-
 // Purpose: A screen element's handler for a mouse button press: plain
-// elements don't handle it.
-bool __fastcall CScreenElement_OnLButtonDown(void* /*self*/, void* /*edx*/, UiMessageWords /*message*/) {
-    return false;
+// elements don't handle it (AL = 0; the 20-byte message by value).
+__declspec(naked) void CScreenElement_OnLButtonDown() {
+    __asm {
+        xor al, al
+        ret 0x14
+    }
 }
 
 // Purpose: A screen element's reaction to gaining or losing the focus:
-// plain elements have none (returns false).
-bool __fastcall CScreenElement_OnFocusChanged(void* /*self*/, void* /*edx*/, std::uint32_t /*focused*/) {
-    return false;
+// plain elements have none (AL = 0).
+__declspec(naked) void CScreenElement_OnFocusChanged() {
+    __asm {
+        xor al, al
+        ret 4
+    }
 }
 
 // Purpose: Whether a screen element takes the keyboard focus (Tab skips the
-// ones that don't): plain elements don't.
-bool __fastcall CScreenElement_AcceptsFocus(void* /*self*/, void* /*edx*/) {
-    return false;
+// ones that don't): plain elements don't (AL = 0).
+__declspec(naked) void CScreenElement_AcceptsFocus() {
+    __asm {
+        xor al, al
+        ret
+    }
 }
 
-// Purpose: Whether a control takes the keyboard focus: controls do.
-bool __fastcall CControl_AcceptsFocus(void* /*self*/, void* /*edx*/) {
-    return true;
+// Purpose: Whether a control takes the keyboard focus: controls do (AL = 1).
+__declspec(naked) void CControl_AcceptsFocus() {
+    __asm {
+        mov al, 1
+        ret
+    }
 }
 
 // Purpose: The empty virtual function with two arguments that many classes
 // share (they do nothing in that slot).
-void __fastcall NoOp_ret8(void* /*self*/, void* /*edx*/, std::uint32_t /*a*/, std::uint32_t /*b*/) {}
+__declspec(naked) void NoOp_ret8() {
+    __asm ret 8
+}
 
 // Purpose: A slot of the game's main window that always answers 1 (meaning
 // not known yet).
-std::uint32_t __fastcall CSiedlerMainWindow_vf25(void* /*self*/, void* /*edx*/, std::uint32_t, std::uint32_t,
-                                                 std::uint32_t, std::uint32_t) {
-    return 1;
+__declspec(naked) void CSiedlerMainWindow_vf25() {
+    __asm {
+        mov eax, 1
+        ret 0x10
+    }
 }
 
 // Purpose: The menu thread's result handler for menu state 8 (a state
-// without a dialog of its own, probably unused): the event counts as handled.
-bool __fastcall CDrawThread_vf24(void* /*self*/, void* /*edx*/, UiMessageWords /*event*/) {
-    return true;
+// without a dialog of its own, probably unused): the event (20 bytes by
+// value) counts as handled (AL = 1).
+__declspec(naked) void CDrawThread_vf24() {
+    __asm {
+        mov al, 1
+        ret 0x14
+    }
 }
 
-using MessageSlotFn = bool(__fastcall*)(void* self, void* edx, UiMessageWords message);
-using FlagSlotFn = bool(__fastcall*)(void* self, void* edx, std::uint32_t focused);
-using BoolSlotFn = bool(__fastcall*)(void* self, void* edx);
-using NoOp2Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Constant4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
-                                               std::uint32_t);
+using NakedFn = void (*)();
 
-S3RE_HOOK(0x00415c80, CScreenElement_OnLButtonDown, MessageSlotFn, Original_CScreenElement_OnLButtonDown,
-          CScreenElement_OnLButtonDown);
-S3RE_HOOK(0x00415c90, CScreenElement_OnFocusChanged, FlagSlotFn, Original_CScreenElement_OnFocusChanged,
-          CScreenElement_OnFocusChanged);
-S3RE_HOOK(0x00416180, CScreenElement_AcceptsFocus, BoolSlotFn, Original_CScreenElement_AcceptsFocus,
-          CScreenElement_AcceptsFocus);
-S3RE_HOOK(0x00418800, CControl_AcceptsFocus, BoolSlotFn, Original_CControl_AcceptsFocus, CControl_AcceptsFocus);
-S3RE_HOOK(0x0045c380, NoOp_ret8, NoOp2Fn, Original_NoOp_ret8, NoOp_ret8);
-S3RE_HOOK(0x0045c390, CSiedlerMainWindow_vf25, Constant4Fn, Original_CSiedlerMainWindow_vf25,
-          CSiedlerMainWindow_vf25);
-S3RE_HOOK(0x00495fa0, CDrawThread_vf24, MessageSlotFn, Original_CDrawThread_vf24, CDrawThread_vf24);
+S3RE_HOOK_NAKED(0x00415c80, CScreenElement_OnLButtonDown, NakedFn, Original_CScreenElement_OnLButtonDown,
+                CScreenElement_OnLButtonDown);
+S3RE_HOOK_NAKED(0x00415c90, CScreenElement_OnFocusChanged, NakedFn, Original_CScreenElement_OnFocusChanged,
+                CScreenElement_OnFocusChanged);
+S3RE_HOOK_NAKED(0x00416180, CScreenElement_AcceptsFocus, NakedFn, Original_CScreenElement_AcceptsFocus,
+                CScreenElement_AcceptsFocus);
+S3RE_HOOK_NAKED(0x00418800, CControl_AcceptsFocus, NakedFn, Original_CControl_AcceptsFocus, CControl_AcceptsFocus);
+S3RE_HOOK_NAKED(0x0045c380, NoOp_ret8, NakedFn, Original_NoOp_ret8, NoOp_ret8);
+S3RE_HOOK_NAKED(0x0045c390, CSiedlerMainWindow_vf25, NakedFn, Original_CSiedlerMainWindow_vf25,
+                CSiedlerMainWindow_vf25);
+S3RE_HOOK_NAKED(0x00495fa0, CDrawThread_vf24, NakedFn, Original_CDrawThread_vf24, CDrawThread_vf24);
 
 // ---------------------------------------------------------------------------
-// Tests (test/raw_call.h): random ECX, EDX, EAX and stack arguments; the
-// masked EAX and the bytes popped compared.
+// Tests (test/raw_call.h): random ECX, EDX, EAX, flags and stack
+// arguments; EAX, ECX, EDX, the flags and the bytes popped compared.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -111,32 +125,40 @@ const void* Ours(Fn function) {
     return reinterpret_cast<const void*>(function);
 }
 
+// Wrong: what a C++ `return false;` does to EAX.
+__declspec(naked) void WrongClearEax() {
+    __asm {
+        xor eax, eax
+        ret
+    }
+}
+
 }  // namespace
 
 S3RE_TEST(UiConstantSlots_MatchOriginal) {
     const test::TinyFunction functions[] = {
         {"CScreenElement_OnLButtonDown", OriginalOf(&Original_CScreenElement_OnLButtonDown),
-         Ours(&CScreenElement_OnLButtonDown), 5, 0xFF},
+         Ours(&CScreenElement_OnLButtonDown), 5},
         {"CScreenElement_OnFocusChanged", OriginalOf(&Original_CScreenElement_OnFocusChanged),
-         Ours(&CScreenElement_OnFocusChanged), 1, 0xFF},
+         Ours(&CScreenElement_OnFocusChanged), 1},
         {"CScreenElement_AcceptsFocus", OriginalOf(&Original_CScreenElement_AcceptsFocus),
-         Ours(&CScreenElement_AcceptsFocus), 0, 0xFF},
-        {"CControl_AcceptsFocus", OriginalOf(&Original_CControl_AcceptsFocus), Ours(&CControl_AcceptsFocus), 0, 0xFF},
-        {"NoOp_ret8", OriginalOf(&Original_NoOp_ret8), Ours(&NoOp_ret8), 2, 0},
-        {"CSiedlerMainWindow_vf25", OriginalOf(&Original_CSiedlerMainWindow_vf25), Ours(&CSiedlerMainWindow_vf25), 4,
-         0xFFFFFFFFu},
-        {"CDrawThread_vf24", OriginalOf(&Original_CDrawThread_vf24), Ours(&CDrawThread_vf24), 5, 0xFF},
+         Ours(&CScreenElement_AcceptsFocus), 0},
+        {"CControl_AcceptsFocus", OriginalOf(&Original_CControl_AcceptsFocus), Ours(&CControl_AcceptsFocus), 0},
+        {"NoOp_ret8", OriginalOf(&Original_NoOp_ret8), Ours(&NoOp_ret8), 2},
+        {"CSiedlerMainWindow_vf25", OriginalOf(&Original_CSiedlerMainWindow_vf25), Ours(&CSiedlerMainWindow_vf25), 4},
+        {"CDrawThread_vf24", OriginalOf(&Original_CDrawThread_vf24), Ours(&CDrawThread_vf24), 5},
     };
     test::CompareTinyFunctions(ctx, functions);
 }
 
 S3RE_TEST(UiConstantSlots_ComparisonDetectsWrongImplementation) {
-    // A wrong constant (true for false) and a wrong `ret N` (5 arguments
-    // for 1, the same constant).
+    // A wrong constant (true for false), a wrong `ret N` (5 arguments for
+    // 1, the same constant) and all of EAX cleared for `xor al, al` (the
+    // round s3 bug).
     const test::TinyFunction wrongs[][1] = {
-        {{"constant", OriginalOf(&Original_CScreenElement_AcceptsFocus), Ours(&CControl_AcceptsFocus), 0, 0xFF}},
-        {{"ret N", OriginalOf(&Original_CScreenElement_OnFocusChanged), Ours(&CScreenElement_OnLButtonDown), 1,
-          0xFF}},
+        {{"eax", OriginalOf(&Original_CScreenElement_AcceptsFocus), Ours(&WrongClearEax), 0}},
+        {{"constant", OriginalOf(&Original_CScreenElement_AcceptsFocus), Ours(&CControl_AcceptsFocus), 0}},
+        {{"ret N", OriginalOf(&Original_CScreenElement_OnFocusChanged), Ours(&CScreenElement_OnLButtonDown), 1}},
     };
     for (const auto& wrong : wrongs) {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);

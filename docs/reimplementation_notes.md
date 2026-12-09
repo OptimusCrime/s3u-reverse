@@ -101,6 +101,23 @@ on 2026-11-24.
   listed with MASM's `.SAFESEH` (an `.asm` file assembled with
   `/safeseh`). Example: Win32::CThread::Execute
   (framework/win32_thread_execute.cpp).
+- **Tiny functions that leave registers (fix wip/l3, 2026-12-09):** a
+  body that sets only AL or AX (`xor al, al; ret`, `xor ax, ax; ret 4`),
+  an empty `ret N`, a `mov`-only constant or a forwarding `jmp` leaves the
+  rest of EAX, ECX, EDX and the flags as they were, and original callers
+  do pass those bits on (CGroupControl::Tick returns slot 5's EAX, whose
+  upper bytes are a vbtable address; the Watcom copy-part functions return
+  0 through the empty error hook NoOp 0x59f200). A C++ body behind the
+  counting thunk of `S3RE_HOOK` changes them (round s3 did: 9 caller tests
+  failed). So such a function is written as a naked copy of the
+  original's instructions and registered with `S3RE_HOOK_NAKED`;
+  forwarders use the thunk macros of `msvc6/thunks.h`, import thunks a
+  naked `jmp dword ptr ds:[slot]`. Their tests (test/raw_call.h
+  `CompareTinyFunction`, random EAX/ECX/EDX/flags) and emulator specs
+  (`out_registers=("ecx", "edx", "eflags")`, no `eax_mask`) compare all of
+  EAX, ECX, EDX and the arithmetic flags. Examples:
+  ui/ui_constant_slots.cpp, ai/ai_constant_slots.cpp,
+  framework/forwarding_thunks.cpp.
 
 ## Floating point: x87 code as `double` (decided 2026-11-24)
 

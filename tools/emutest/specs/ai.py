@@ -98,18 +98,20 @@ SPECS += [
 ]
 
 # -- final round s3: computer-player and shared empty virtual functions
-# (ai_constant_slots.cpp): (ours, address, stack arguments, EAX mask). --
+# (ai_constant_slots.cpp, naked copies since wip/l3): (ours, address, stack
+# arguments). All of EAX compared (an empty `ret N` and `xor ax, ax` leave
+# bits their callers may use), and ECX, EDX and the flags. --
 AI_CONSTANT_SLOTS = (
-    ("AI_sub_55bfe0", 0x0055bfe0, 2, 0),
-    ("BLACK_BOARD_AGENT_IsBusy", 0x0055ca80, 0, 0xFFFFFFFF),
-    ("BLACK_BOARD_AGENT_NoteReported", 0x0055ca90, 4, 0),
-    ("BLACK_BOARD_AGENT_DefaultNoteSlot", 0x0057cdc0, 1, 0xFFFF),  # xor ax, ax: the callers use AX
-    ("AI_sub_57cdd0", 0x0057cdd0, 0, 0xFFFFFFFF),
-    ("NoOp_ret4", 0x00582530, 1, 0),
-    ("NoOp", 0x0059f200, 0, 0),
+    ("AI_sub_55bfe0", 0x0055bfe0, 2),
+    ("BLACK_BOARD_AGENT_IsBusy", 0x0055ca80, 0),
+    ("BLACK_BOARD_AGENT_NoteReported", 0x0055ca90, 4),
+    ("BLACK_BOARD_AGENT_DefaultNoteSlot", 0x0057cdc0, 1),
+    ("AI_sub_57cdd0", 0x0057cdd0, 0),
+    ("NoOp_ret4", 0x00582530, 1),
+    ("NoOp", 0x0059f200, 0),
 )
-SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, eax_mask=_mask)
-          for _ours, _address, _count, _mask in AI_CONSTANT_SLOTS]
+SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, out_registers=("ecx", "edx", "eflags"))
+          for _ours, _address, _count in AI_CONSTANT_SLOTS]
 
 # -- batch 24: CStaticControl, CSurface, AI area lookups, CreatePile, -------
 # -- UpdateGroupMenu -------------------------------------------------------

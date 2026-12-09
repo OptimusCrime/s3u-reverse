@@ -281,14 +281,20 @@ std::uint32_t __fastcall Allocator_Deallocate(void* /*self*/, void* /*edx*/, voi
 
 S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WString_Tidy);
 
-using WStringMaxSizeFn = std::uint32_t(__fastcall*)(const WString* self, void* edx);
+using WStringMaxSizeFn = void (*)();
 
-// Purpose: Standard wide-string helper: the longest possible text length.
-std::uint32_t __fastcall WString_MaxSize(const WString* /*self*/, void* /*edx*/) {
-    return kMaxSize;
+// Purpose: Standard wide-string helper: the longest possible text length
+// (kMaxSize). The original's instructions, naked (fix wip/l3: a C++ body
+// may change ECX, EDX or the flags, which the `mov` leaves).
+__declspec(naked) void WString_MaxSize() {
+    __asm {
+        mov eax, 0x7FFFFFFD  // kMaxSize
+        ret
+    }
 }
+static_assert(kMaxSize == 0x7FFFFFFDu);
 
-S3RE_HOOK(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_MaxSize, WString_MaxSize);
+S3RE_HOOK_NAKED(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_MaxSize, WString_MaxSize);
 
 // WString_Destroy (0x00409a50; b2-part2, a start Ghidra missed): the
 // out-of-line ~wstring (the eh vector destructor iterators of DrawData's
@@ -1186,7 +1192,7 @@ void __fastcall WrongDestroyAdapter(WString* self, void*, std::uint32_t) {
 S3RE_TEST(WString_MaxSize_MatchOriginal) {
     const test::TinyFunction maxSize[] = {
         {"WString_MaxSize", reinterpret_cast<const void* const*>(&Original_WString_MaxSize),
-         reinterpret_cast<const void*>(&WString_MaxSize), 0, 0xFFFFFFFFu}};
+         reinterpret_cast<const void*>(&WString_MaxSize), 0}};
     test::CompareTinyFunctions(ctx, maxSize);
 }
 
@@ -1194,7 +1200,7 @@ S3RE_TEST(WString_MaxSize_ComparisonDetectsWrongImplementation) {
     // std::string's max_size (0xFFFFFFFD) in its place.
     const test::TinyFunction wrong[] = {
         {"WString_MaxSize", reinterpret_cast<const void* const*>(&Original_WString_MaxSize),
-         reinterpret_cast<const void*>(&String_MaxSize), 0, 0xFFFFFFFFu}};
+         reinterpret_cast<const void*>(&String_MaxSize), 0}};
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     test::CompareTinyFunctions(probe, wrong);
     S3RE_EXPECT(probe.failures() > 0);
