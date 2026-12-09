@@ -168,7 +168,7 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-09 (68): testing round t (seven agents), in progress
+### 2026-12-09 (68): testing round t (seven agents), merged; round s started
 
 - `--test` on the 26 b3/c test groups and the 22 c5 re-run groups (Debug
   build of main): 104 tests, 88 passed, 14 failed, 2 crashed
@@ -182,7 +182,24 @@ testing".
   wip/t1..t7): fix, write the missing tests (CGameSetupDialog and
   CMapSelectDialog ctors, CGameLaunchDialog::OnIdle, CLobbyDialog::OnIdle,
   png gamma/background in t7), run specs by name, switch passing rows to
-  verified. Then merge, build, one `--test`, then the full evidence set.
+  verified. All seven merged; MapPreviewDraw pair verified by the lead
+  (specs run). Every b3/c row verified (14,684 verified, 94.43% of bytes).
+  Real bugs found: a null string release (crash), CD-prompt helpers called
+  with wrong argument counts, UpdatePlayerList's getter per comparison,
+  png tRNS alpha re-read per channel, string unwinding missing in seven
+  functions. The rest were harness problems.
+- Evidence on 3fd76062: full `--test` twice, 2200/2200; full emulator suite
+  (Release, `--full --require-coverage`) 14,529 functions, 1 mismatch
+  (CGameMainWindow_OnClose: the spec's random g_app hit run-dependent stack
+  memory; spec fixed, rerun clean in Release and Debug), 3 incomplete (the
+  bounded DrawPanel / RenderTerrain / ProcessEvents); `--self-test` 54/54.
+  Whole-game checks not run yet (need game runs: ask the user).
+- User (2026-12-09): 100% verified before the lobby/multiplayer server.
+  Round s started (worktrees wt-c1..c5, wip/s1..s5): s1 StaticInitEntry
+  jmp stubs (1,368), s2 vf/vtordisp/adjustor/jmp thunks (675), s3 trivial
+  game/crt/watcom/stl rows, s4 png setjmp functions + MakeBmpFromFile, s5
+  passthroughs / ProtectCD / CThread::Execute and the 77 not-a-function
+  rows (proposal for how to count them: user decision).
 
 
 ### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
