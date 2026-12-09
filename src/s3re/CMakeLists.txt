@@ -624,6 +624,7 @@ add_library(s3re SHARED
     game/net/lobby_message_readers.cpp
     game/net/lobby_message_handler.cpp
     game/net/lobby_messages.cpp
+    game/net/lobby_reference_bytes.cpp
     game/net/lobby_game_description.cpp
     game/net/lobby_group.cpp
     game/net/lobby_chat_message.cpp

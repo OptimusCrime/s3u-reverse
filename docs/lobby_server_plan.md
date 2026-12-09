@@ -49,10 +49,11 @@ to play is a side effect, not a goal of this milestone.
 
 - One process, two UDP ports: index role (3344) and lobby role (e.g.
   3345); one role per port until we know a single address can do both.
-- Layers: `protocol.py` (blocks, messages, sequence numbers, acks,
-  resends, timeouts, the connection states as the client has them),
-  `messages.py` (one class per message id, pack/unpack from the layouts in
-  re/lobby_protocol.md), `index.py` and `lobby.py` (the roles: version
+- Layers (Go packages, see `tools/lobby_server/README.md`): `protocol`
+  (blocks, messages, sequence numbers, acks, resends, timeouts, the
+  connection states as the client has them), `messages` (pack/unpack per
+  message id from the layouts in re/lobby_protocol.md), `roles` (index and
+  lobby: version
   check without patches, server list, logon, players, groups/channels,
   chat relay where needed, games list, result reports).
 - Behaviour beyond the client's view is a choice, written down where we
@@ -125,6 +126,12 @@ build run the same script.
    resend timing (testdata README).
 2. **Protocol layer + index role:** open/ack handshake, version check
    (Result 9), server list. Goal: the logon dialog shows our lobby server.
+   *Progress (2026-12-09, wip/l1):* first version of the server in
+   `tools/lobby_server/` (Go; README there): protocol layer, index role and
+   the lobby logon (Result 102 + Message 14) done and tested with unit
+   tests, reference bytes from the client's own writers
+   (`LobbyServer_ReferenceBytes`) and a loopback test client; not yet run
+   against the real game.
 3. **Lobby role, logon:** Result 102 + Message 14 -> the lobby dialog
    opens. Then player list and channels; chat between two clients.
 4. **Menu script tooling** (`--lobby-script`) for logon/chat; first
@@ -141,9 +148,9 @@ build run the same script.
 
 ## Decisions (user, 2026-12-09)
 
-- **Server language: Go** (the user's choice over Python). Go is not
-  installed yet: install it (winget `GoLang.Go`, or the user does) before
-  step 2; the UDP logger of step 1 can be Go from the start.
+- **Server language: Go** (the user's choice over Python). Go 1.27 is
+  installed at `C:\Users\thoma\AppData\Local\Programs\go\bin\go.exe`
+  (not on PATH; `tools/lobby_server/README.md`).
 - **DirectPlay: yes**, enable it for step 5 (`directplay.cmd`, admin: ask
   the user when the UAC prompt can be accepted).
 - **Scope: as simple as possible for now** (test equipment). Later (user):
