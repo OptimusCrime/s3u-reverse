@@ -44,6 +44,12 @@
 // The game never sets PNG_GAMMA (its DoDecode asks for no gamma), so this
 // is unreachable in the game (docs/todo/evidence.md).
 //
+// Evidence (t7): the in-process tests PngGamma_* below and the emulator
+// specs png_build_gamma_table / png_init_read_transformations
+// (specs/thirdparty.py). Found by them: none; found by reading the
+// original: the gamma palette loop reads the tRNS alpha again for green
+// and blue (fixed).
+//
 // Floating point (CLAUDE.md, decided 2026-11-24): the original's divisions
 // by 255, 256 and 65535 are multiplications by the reciprocal constants
 // (0x65c180, 0x65c198, 0x65c190; 1.0 / 255.0 etc. round to the same
@@ -54,11 +60,17 @@
 
 #include "game/tables.h"
 #include "hooks.h"
+#include "test/callee_stub.h"
+#include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 
 #include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <limits>
+#include <memory>
+#include <vector>
 
 namespace s3re::thirdparty {
 
@@ -69,10 +81,10 @@ using PngBuildGammaTableFn = void(__cdecl*)(PngStruct* png);
 void __cdecl png_build_gamma_table(PngStruct* png);
 void __cdecl png_init_read_transformations(PngStruct* png);
 
-S3RE_HOOK_UNVERIFIED(0x005a93d0, png_build_gamma_table, PngBuildGammaTableFn, Original_png_build_gamma_table,
-                     png_build_gamma_table);
-S3RE_HOOK_UNVERIFIED(0x005a6220, png_init_read_transformations, PngBuildGammaTableFn,
-                     Original_png_init_read_transformations, png_init_read_transformations);
+S3RE_HOOK(0x005a93d0, png_build_gamma_table, PngBuildGammaTableFn, Original_png_build_gamma_table,
+          png_build_gamma_table);
+S3RE_HOOK(0x005a6220, png_init_read_transformations, PngBuildGammaTableFn, Original_png_init_read_transformations,
+          png_init_read_transformations);
 
 namespace {
 
@@ -290,9 +302,11 @@ void GammaBackgroundPalette(PngStruct* png) {
             if (alpha == 0) {
                 entry = back;
             } else {
+                // The alpha is read again for green and blue (0x5a668b,
+                // 0x5a66e0), as in the no-gamma loop.
                 entry.red = png->gamma_from_1[Composite(png->gamma_to_1[entry.red], alpha, back1.red)];
-                entry.green = png->gamma_from_1[Composite(png->gamma_to_1[entry.green], alpha, back1.green)];
-                entry.blue = png->gamma_from_1[Composite(png->gamma_to_1[entry.blue], alpha, back1.blue)];
+                entry.green = png->gamma_from_1[Composite(png->gamma_to_1[entry.green], png->trans[i], back1.green)];
+                entry.blue = png->gamma_from_1[Composite(png->gamma_to_1[entry.blue], png->trans[i], back1.blue)];
             }
         } else {
             entry.red = png->gamma_table[entry.red];
@@ -474,6 +488,299 @@ void __cdecl png_build_gamma_table(PngStruct* png) {
         BuildSixteenBitTables(png, 1.0 / png->gamma, shift, num, &PngStruct::gamma_16_to_1);
         BuildSixteenBitTables(png, 1.0 / png->screen_gamma, shift, num, &PngStruct::gamma_16_from_1);
     }
+}
+
+// --- tests ------------------------------------------------------------------------
+//
+// Both functions run on a png_struct in a test world, the original's and
+// ours from the same random start. png_build_gamma_table: png_malloc is a
+// bump allocator in the world (sizes logged), so the tables lie at the same
+// addresses in both runs and the whole world is compared. Gammas: common
+// file / screen values, pairs whose product is exactly 1 or 2 (pow(i / 255,
+// 1) * 255 + 0.5 sits right at the rounding edge of every entry), values a
+// few ulps off those, random ones, and on the 8-bit path also 0, negative,
+// infinite and NaN. The 16-to-8 walk only gets positive finite gammas (a
+// negative or NaN one makes the walk run past the tables in both).
+// png_init_read_transformations: png_build_gamma_table is a stub that points
+// the three 8-bit tables at random tables in the world (64K entries, as the
+// background's 16-bit words index them); the palette's tRNS bytes sometimes
+// overlap the palette (the original reads them again per channel);
+// background gammas near the 0.05 threshold.
+
+namespace {
+
+std::uint32_t FloatBits(float value) {
+    std::uint32_t bits;
+    std::memcpy(&bits, &value, sizeof(bits));
+    return bits;
+}
+
+float BitsFloat(std::uint32_t bits) {
+    float value;
+    std::memcpy(&value, &bits, sizeof(value));
+    return value;
+}
+
+float PickGamma(test::Rng& rng, bool odd) {
+    static const float kValues[] = {0.45455f, 0.45f, 1.0f / 2.2f, 2.2f, 1.0f, 0.5f, 2.0f, 0.25f, 4.0f, 1.7f, 0.8f,
+                                    1.25f, 0.1f, 3.0f};
+    const std::uint32_t r = rng.Below(10);
+    const float base = kValues[rng.Below(sizeof(kValues) / sizeof(kValues[0]))];
+    if (r < 5) {
+        return base;
+    }
+    if (r < 7) {
+        return BitsFloat(FloatBits(base) + static_cast<std::uint32_t>(rng.Range(-3, 3)));
+    }
+    if (r < 9 || !odd) {
+        return 0.05f + static_cast<float>(rng.Below(1u << 20)) * (5.0f / (1u << 20));
+    }
+    static const float kOdd[] = {0.0f, -1.0f, -0.45f, std::numeric_limits<float>::infinity(),
+                                 std::numeric_limits<float>::quiet_NaN(), 1e-30f, 1e30f, 1e-40f};
+    return kOdd[rng.Below(sizeof(kOdd) / sizeof(kOdd[0]))];
+}
+
+// The file and screen gamma: half the time a pair with an exact product.
+void PickGammaPair(test::Rng& rng, PngStruct& png, bool odd) {
+    static const float kPairs[][2] = {{0.5f, 2.0f}, {2.0f, 0.5f}, {1.0f, 1.0f}, {0.25f, 4.0f}, {0.5f, 1.0f},
+                                      {1.0f, 2.0f}, {0.25f, 2.0f}, {4.0f, 0.5f}, {0.5f, 0.5f}, {2.0f, 2.0f}};
+    if (rng.Chance(1, 2)) {
+        const auto& pair = kPairs[rng.Below(sizeof(kPairs) / sizeof(kPairs[0]))];
+        png.gamma = pair[0];
+        png.screen_gamma = pair[1];
+        return;
+    }
+    png.gamma = PickGamma(rng, odd);
+    png.screen_gamma = PickGamma(rng, odd);
+}
+
+// --- png_build_gamma_table --------------------------------------------------------
+
+constexpr std::size_t kHeapBytes = 458752;  // three sets of 256 16-bit rows and their pointers
+
+struct GammaTableWorld {
+    PngStruct png;
+    std::uint8_t heap[kHeapBytes];
+};
+
+GammaTableWorld* g_tableWorld = nullptr;
+std::size_t g_heapNext = 0;
+std::vector<std::uint32_t>* g_mallocLog = nullptr;
+
+void* __cdecl BumpMalloc(PngStruct* png, std::uint32_t size) {
+    g_mallocLog->push_back(size);
+    g_mallocLog->push_back(png == &g_tableWorld->png ? 1 : 0);
+    if (size > kHeapBytes - g_heapNext) {
+        return nullptr;  // (never: the heap holds the largest set)
+    }
+    void* block = g_tableWorld->heap + g_heapNext;
+    g_heapNext = (g_heapNext + size + 7) & ~static_cast<std::size_t>(7);
+    return block;
+}
+
+bool CompareBuildGammaTable(test::Context& ctx, PngBuildGammaTableFn candidate, int cases) {
+    auto world = std::make_unique<GammaTableWorld>();
+    auto initial = std::make_unique<GammaTableWorld>();
+    auto first = std::make_unique<GammaTableWorld>();
+    const test::ScopedJump malloc(calls::kPngMalloc, reinterpret_cast<const void*>(&BumpMalloc));
+    static const std::uint8_t kTypes[] = {0, 2, 3, 4, 6};
+    static const std::uint8_t kDepths[] = {1, 2, 4, 8, 16, 16};
+    bool same = true;
+    for (int i = 0; i < cases && same; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(world.get(), sizeof(GammaTableWorld));
+        PngStruct& png = world->png;
+        png.bit_depth = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Next32()) : kDepths[rng.Below(6)];
+        png.color_type = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Next32()) : kTypes[rng.Below(5)];
+        png.transformations = rng.Next32() & ~(kPngBackground | kPng16To8);
+        if (rng.Chance(1, 2)) {
+            png.transformations |= kPngBackground;
+        }
+        if (rng.Chance(1, 2)) {
+            png.transformations |= kPng16To8;
+        }
+        // The significant bits: mostly a shift of 4..8 (few tables), now and
+        // then 0..3 (up to 256 rows) or anything.
+        std::uint8_t sig = static_cast<std::uint8_t>(16 - rng.Range(4, 8));
+        if (rng.Chance(1, 12)) {
+            sig = static_cast<std::uint8_t>(16 - rng.Range(0, 3));
+        } else if (rng.Chance(1, 8)) {
+            sig = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(18) : rng.Next32());
+        }
+        png.sig_bit.gray = sig;
+        png.sig_bit.red = rng.Chance(1, 2) ? sig : static_cast<std::uint8_t>(rng.Below(sig + 1u));
+        png.sig_bit.green = rng.Chance(1, 2) ? sig : static_cast<std::uint8_t>(rng.Below(sig + 1u));
+        png.sig_bit.blue = rng.Chance(1, 2) ? sig : static_cast<std::uint8_t>(rng.Below(sig + 1u));
+        const bool walk = png.bit_depth > 8 && (png.transformations & kPng16To8) != 0 &&
+                          (png.transformations & kPngBackground) == 0;
+        PickGammaPair(rng, png, !walk);
+        if (walk && !(png.gamma * png.screen_gamma > 0.0f)) {
+            png.gamma = 1.0f;
+        }
+        *initial = *world;
+        std::vector<std::uint32_t> logs[2];
+        for (int run = 0; run < 2; ++run) {
+            if (run == 1) {
+                *first = *world;
+                *world = *initial;
+            }
+            g_tableWorld = world.get();
+            g_heapNext = 0;
+            g_mallocLog = &logs[run];
+            (run == 0 ? Original_png_build_gamma_table : candidate)(&world->png);
+        }
+        same = S3RE_EXPECT(logs[0] == logs[1]);
+        same &= S3RE_EXPECT_MEM_EQ(first.get(), world.get(), sizeof(GammaTableWorld));
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: depth %u, type %u, transformations %x, sBIT %u, gamma %08x, "
+                     "screen %08x", i, initial->png.bit_depth, initial->png.color_type,
+                     initial->png.transformations, sig, FloatBits(initial->png.gamma),
+                     FloatBits(initial->png.screen_gamma));
+        }
+    }
+    g_tableWorld = nullptr;
+    g_mallocLog = nullptr;
+    return same;
+}
+
+// Wrong: the 8-bit table rounds entry 128 the other way.
+void __cdecl WrongBuildGammaTable(PngStruct* png) {
+    png_build_gamma_table(png);
+    if (png->bit_depth <= 8) {
+        png->gamma_table[128] ^= 1;
+    }
+}
+
+// --- png_init_read_transformations ------------------------------------------------
+
+constexpr std::size_t kWideTable = 0x10000;  // indexed by 16-bit background words
+
+struct InitWorld {
+    PngStruct png;
+    PngColor palette[320];
+    std::uint8_t trans[320];
+    std::uint8_t gammaTable[kWideTable];
+    std::uint8_t gammaFrom1[kWideTable];
+    std::uint8_t gammaTo1[kWideTable];
+};
+
+InitWorld* g_initWorld = nullptr;
+std::vector<std::uint32_t>* g_buildLog = nullptr;
+
+void __cdecl StubBuildGammaTable(PngStruct* png) {
+    g_buildLog->push_back(png == &g_initWorld->png ? 1 : 0);
+    png->gamma_table = g_initWorld->gammaTable;
+    png->gamma_from_1 = g_initWorld->gammaFrom1;
+    png->gamma_to_1 = g_initWorld->gammaTo1;
+}
+
+// A background gamma g with 1 / (screen * g) near 1 +- 0.05 (screen 1).
+float NearThreshold(test::Rng& rng) {
+    static const float kEdges[] = {1.0f / 1.05f, 1.0f / 0.95f, 1.0f / 1.0499999f, 1.0f / 0.9500001f};
+    return BitsFloat(FloatBits(kEdges[rng.Below(4)]) + static_cast<std::uint32_t>(rng.Range(-2, 2)));
+}
+
+bool CompareInitReadTransformations(test::Context& ctx, PngBuildGammaTableFn candidate, int cases) {
+    auto world = std::make_unique<InitWorld>();
+    auto initial = std::make_unique<InitWorld>();
+    auto first = std::make_unique<InitWorld>();
+    const test::ScopedJump build(kBuildGammaTable, reinterpret_cast<const void*>(&StubBuildGammaTable));
+    static const std::uint8_t kTypes[] = {0, 2, 3, 3, 4, 6};
+    static const std::uint8_t kDepths[] = {1, 2, 4, 8, 16};
+    static const std::uint32_t kBits[] = {kPngShift, kPngBackground, kPngBackgroundExpand, kPngExpand, kPngGamma,
+                                          kPngInvertAlpha};
+    bool same = true;
+    for (int i = 0; i < cases && same; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(world.get(), sizeof(InitWorld));
+        PngStruct& png = world->png;
+        png.transformations = rng.Next32();
+        for (std::uint32_t bit : kBits) {
+            png.transformations = rng.Chance(1, 2) ? png.transformations | bit : png.transformations & ~bit;
+        }
+        png.color_type = rng.Chance(1, 12) ? static_cast<std::uint8_t>(rng.Next32()) : kTypes[rng.Below(6)];
+        png.bit_depth = rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Below(40)) : kDepths[rng.Below(5)];
+        png.palette = world->palette;
+        png.trans = rng.Chance(1, 6) ? reinterpret_cast<std::uint8_t*>(world->palette) + rng.Below(6) : world->trans;
+        png.num_palette = static_cast<std::uint16_t>(rng.Chance(1, 4) ? rng.Below(4) : rng.Below(301));
+        png.num_trans = static_cast<std::uint16_t>(rng.Chance(1, 4) ? rng.Below(4) : rng.Below(301));
+        // tRNS: plenty of opaque and fully transparent entries.
+        for (std::uint8_t& t : world->trans) {
+            const std::uint32_t r = rng.Below(4);
+            t = r == 0 ? 0 : r == 1 ? kOpaque : t;
+        }
+        png.background_gamma_type =
+            rng.Chance(1, 10) ? static_cast<std::uint8_t>(rng.Next32()) : static_cast<std::uint8_t>(rng.Below(4));
+        PickGammaPair(rng, png, true);
+        png.background_gamma = PickGamma(rng, true);
+        if (rng.Chance(1, 4)) {
+            png.screen_gamma = 1.0f;
+            if (png.background_gamma_type == kBackgroundGammaFile) {
+                png.gamma = NearThreshold(rng);
+            } else {
+                png.background_gamma = NearThreshold(rng);
+            }
+        }
+        if (rng.Chance(1, 2)) {
+            // A background within the image's range.
+            const std::uint32_t limit = png.bit_depth < 16 ? (1u << (png.bit_depth & 15)) : 0x10000;
+            png.background.red = static_cast<std::uint16_t>(rng.Below(limit));
+            png.background.green = static_cast<std::uint16_t>(rng.Below(limit));
+            png.background.blue = static_cast<std::uint16_t>(rng.Below(limit));
+            png.background.gray = static_cast<std::uint16_t>(rng.Below(limit));
+        }
+        *initial = *world;
+        std::vector<std::uint32_t> logs[2];
+        for (int run = 0; run < 2; ++run) {
+            if (run == 1) {
+                *first = *world;
+                *world = *initial;
+            }
+            g_initWorld = world.get();
+            g_buildLog = &logs[run];
+            (run == 0 ? Original_png_init_read_transformations : candidate)(&world->png);
+        }
+        same = S3RE_EXPECT(logs[0] == logs[1]);
+        same &= S3RE_EXPECT_MEM_EQ(first.get(), world.get(), sizeof(InitWorld));
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__,
+                     "  case %d: type %u, depth %u, transformations %x, background gamma type %u, gamma %08x, "
+                     "screen %08x, background gamma %08x",
+                     i, initial->png.color_type, initial->png.bit_depth, initial->png.transformations,
+                     initial->png.background_gamma_type, FloatBits(initial->png.gamma),
+                     FloatBits(initial->png.screen_gamma), FloatBits(initial->png.background_gamma));
+        }
+    }
+    g_initWorld = nullptr;
+    g_buildLog = nullptr;
+    return same;
+}
+
+// Wrong: palette entry 0's green changed after gamma correction with a
+// background.
+void __cdecl WrongInitReadTransformations(PngStruct* png) {
+    const std::uint32_t transformations = png->transformations;
+    png_init_read_transformations(png);
+    if ((transformations & (kPngGamma | kPngBackground)) == (kPngGamma | kPngBackground) &&
+        png->color_type == kPngColorTypePalette && png->num_palette > 0) {
+        static_cast<PngColor*>(png->palette)[0].green ^= 0x40;
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(PngGamma_MatchOriginal) {
+    CompareBuildGammaTable(ctx, &png_build_gamma_table, 1500);
+    CompareInitReadTransformations(ctx, &png_init_read_transformations, 20000);
+}
+
+S3RE_TEST(PngGamma_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareBuildGammaTable(probe, &WrongBuildGammaTable, 1500);
+    S3RE_EXPECT(probe.failures() > 0);
+    test::Context probe2(ctx.name(), 1, /*quiet=*/true);
+    CompareInitReadTransformations(probe2, &WrongInitReadTransformations, 20000);
+    S3RE_EXPECT(probe2.failures() > 0);
 }
 
 }  // namespace s3re::thirdparty

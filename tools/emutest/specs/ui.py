@@ -9036,7 +9036,21 @@ def _loi_world(rng, pool, args):
            (0x3000, int.from_bytes(b"Raum", "little"), 4), (0x3004, 0, 4)]
     for vector in (0x5d8c, 0x5da8):
         out += [(vector, FAKE_VTABLE, 4), (vector + 8, WORLD_BASE + 0x8000, 4), (vector + 0x14, rng.randrange(4), 4)]
+    out.append((_LOI_ASSIGNED, 0, 0x40))  # the assigned strings: four empty strings
     return out
+
+
+# (t7) The strings' assign 0x44cf10 hands the local vector up to four
+# empty strings (data, capacity, count), so the inlined destructor's loop
+# and the page's lines run.
+_LOI_ASSIGNED = 0x9000
+
+
+def _loi_assign_strings(machine, ecx, args, h):
+    if h % 3:
+        capacity = 1 + (h >> 4) % 4
+        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + _LOI_ASSIGNED))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", capacity, (h >> 8) % (capacity + 1)))
 
 
 def _loi_string(machine, ecx, args, h):
@@ -9129,7 +9143,7 @@ LOI_CALLEES = {
     0x005db520: (0, "thiscall", lambda h: h % 2),
     0x0044d600: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
     0x0044e340: (1, "thiscall", "probe"),
-    0x0044cf10: (1, "thiscall", "probe", None, _LOI_NONE),
+    0x0044cf10: (1, "thiscall", "probe", _loi_assign_strings, _LOI_NONE),
     0x0044e400: (1, "thiscall", "probe"),
     0x0044e3c0: (1, "thiscall", "probe"),
     0x0044d690: (0, "thiscall", "probe", None, _LOI_VTABLE),
@@ -9162,14 +9176,26 @@ LOI_CALLEES = {
     0x00424780: (3, "thiscall", "probe"),
     0x00425090: (2, "thiscall", "probe"),
     0x00420730: (0, "thiscall", "probe"),
-    0x00420a40: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    # (t7) AppendLine's line by address: the strings vector's elements are
+    # never constructed here (InsertAt is probed), so their contents are
+    # random and a length can be huge.
+    0x00420a40: (2, "thiscall", "probe"),
     0x00420d60: (1, "thiscall", "probe"),
     0x005faaa0: (2, "thiscall", lambda h: (0, WORLD_BASE + 0x3000, WORLD_BASE + 0x3000)[h % 3]),
     0x0041c810: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[2], m.guest_read(a[1], a[2]) if a[1] else None)),
 }
+# (t7) Arguments that are the address of a local (the vectors assigned
+# from, the strings' sources) differ between the two frames: recorded as
+# "stack".
+for _address, _entry in list(LOI_CALLEES.items()):
+    if len(_entry) == 3 and _entry[0] > 0 and _entry[2] == "probe":
+        LOI_CALLEES[_address] = (*_entry, None, nsg_stack_args)
 
 SPECS += [
+    # Dead: 0x44772b (the empty text's address 0x7a7868 tested for null),
+    # 0x447b0b and 0x447bd0 (the inlined erase(0, npos): _Grow(0) is false).
     Spec("CLobbyDialog_OnIdle", 0x004465e0, "thiscall", [lambda rng, pool: rng.getrandbits(32)], eax_mask=0,
+         exempt_blocks=(0x0044772b, 0x00447b0b, 0x00447bd0),
          presets=_loi_world, globals=null_string_count, callees=LOI_CALLEES,
          virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True}), 0x1c: (0, {}, {})},
          virtual_effects={0xc: _loi_find}),

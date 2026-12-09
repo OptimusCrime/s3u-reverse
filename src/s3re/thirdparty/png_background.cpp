@@ -23,9 +23,12 @@
 // sets (docs/todo/evidence.md).
 
 #include "hooks.h"
+#include "test/difftest.h"
 #include "thirdparty/png_struct.h"
 
 #include <cstdint>
+#include <cstring>
+#include <memory>
 
 namespace s3re::thirdparty {
 
@@ -42,8 +45,7 @@ void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngCol
                                const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
                                std::uint16_t** gamma16To1, std::int32_t gammaShift);
 
-S3RE_HOOK_UNVERIFIED(0x005a7900, png_do_background, PngDoBackgroundFn, Original_png_do_background,
-                     png_do_background);
+S3RE_HOOK(0x005a7900, png_do_background, PngDoBackgroundFn, Original_png_do_background, png_do_background);
 
 namespace {
 
@@ -303,6 +305,150 @@ void __cdecl png_do_background(PngRowInfo* info, std::uint8_t* row, const PngCol
         info->pixel_depth = static_cast<std::uint8_t>(info->channels * info->bit_depth);
         info->rowbytes = (width * info->pixel_depth + 7) >> 3;
     }
+}
+
+// --- tests ------------------------------------------------------------------------
+//
+// Random rows of every colour type and depth (sometimes inconsistent ones),
+// the original's and ours from the same start. The tRNS colour is taken
+// from a pixel of the row that is copied to a few other places (packed grey:
+// any small value), alpha samples are mostly 0, opaque or random; each of
+// the six tables is missing now and then (the original checks each one it
+// uses); the 16-bit tables are 256 row pointers to 16 rows each, so any
+// index the shift gives is in range; shifts 0..8 or anything (the hardware
+// masks the count). Compared: the row with guard bytes and the row info.
+
+namespace {
+
+struct BackgroundCase {
+    PngRowInfo info;
+    std::uint8_t row[1000];
+    PngColor16 colours[3];  // tRNS, background, background_1
+    std::uint8_t tables[3][256];
+    std::uint16_t rows16[3][16][256];
+    std::uint16_t* tables16[3][256];
+};
+
+constexpr std::size_t kRowOffset = 8;
+
+bool CompareBackground(test::Context& ctx, PngDoBackgroundFn candidate, int cases) {
+    auto a = std::make_unique<BackgroundCase>();
+    auto b = std::make_unique<BackgroundCase>();
+    static const std::uint8_t kTypes[] = {0, 2, 3, 4, 6};
+    static const std::uint8_t kDepths[] = {1, 2, 4, 8, 16};
+    static const std::uint8_t kChannels[] = {1, 0, 3, 1, 2, 0, 4, 0};
+    bool same = true;
+    for (int i = 0; i < cases && same; ++i) {
+        test::Rng& rng = ctx.rng();
+        rng.Fill(a.get(), sizeof(BackgroundCase));
+        PngRowInfo& info = a->info;
+        info.color_type = rng.Chance(1, 12) ? static_cast<std::uint8_t>(rng.Below(8)) : kTypes[rng.Below(5)];
+        info.bit_depth = rng.Chance(1, 12) ? static_cast<std::uint8_t>(rng.Below(20)) : kDepths[rng.Below(5)];
+        info.channels = kChannels[info.color_type & 7] != 0 ? kChannels[info.color_type & 7] : 1;
+        if (rng.Chance(1, 10)) {
+            info.channels = static_cast<std::uint8_t>(rng.Range(1, 4));
+        }
+        info.pixel_depth = static_cast<std::uint8_t>(info.channels * info.bit_depth);
+        info.width = rng.Chance(1, 4) ? rng.Below(10) : rng.Below(110);
+        info.rowbytes = (info.width * info.pixel_depth + 7) >> 3;
+        std::uint8_t* row = a->row + kRowOffset;
+
+        // Pixels: bytes per pixel as stored (alpha types and 8/16 bits).
+        const std::uint32_t depthBytes = info.bit_depth == 16 ? 2 : 1;
+        const std::uint32_t samples = kChannels[info.color_type & 7] != 0 ? kChannels[info.color_type & 7] : 1;
+        const std::uint32_t pixelBytes = samples * depthBytes;
+        const bool wholeBytes = info.bit_depth == 8 || info.bit_depth == 16;
+        PngColor16& trans = a->colours[0];
+        if (wholeBytes && info.width > 0) {
+            if ((info.color_type & kPngColorMaskAlpha) != 0) {
+                for (std::uint32_t k = 0; k < info.width; ++k) {
+                    std::uint8_t* alpha = row + k * pixelBytes + (samples - 1) * depthBytes;
+                    const std::uint32_t r = rng.Below(4);
+                    if (r < 2) {
+                        std::memset(alpha, r == 0 ? 0 : 0xff, depthBytes);
+                    }
+                }
+            } else if (rng.Chance(3, 4)) {
+                const std::uint8_t* source = row + rng.Below(info.width) * pixelBytes;
+                for (std::uint32_t n = rng.Below(info.width / 2 + 1); n > 0; --n) {
+                    std::memmove(row + rng.Below(info.width) * pixelBytes, source, pixelBytes);
+                }
+                const auto sample = [&](std::uint32_t c) -> std::uint16_t {
+                    const std::uint8_t* p = source + (c < samples ? c : 0) * depthBytes;
+                    return static_cast<std::uint16_t>(depthBytes == 2 ? (p[0] << 8) | p[1] : p[0]);
+                };
+                trans.red = sample(0);
+                trans.green = sample(1);
+                trans.blue = sample(2);
+                trans.gray = sample(0);
+            }
+        } else if (info.bit_depth < 8 && rng.Chance(3, 4)) {
+            trans.gray = static_cast<std::uint16_t>(rng.Below(1u << info.bit_depth));
+        }
+        // Backgrounds of the image's range half the time.
+        for (int c = 1; c < 3; ++c) {
+            if (rng.Chance(1, 2)) {
+                const std::uint32_t limit = info.bit_depth < 16 ? (1u << (info.bit_depth & 15)) : 0x10000;
+                a->colours[c].gray = static_cast<std::uint16_t>(rng.Below(limit));
+            }
+        }
+        const bool noBackground = rng.Chance(1, 20);
+        const bool noTrans = (info.color_type & kPngColorMaskAlpha) != 0 && rng.Chance(1, 10);
+        bool noTable[3];
+        bool noTable16[3];
+        for (int k = 0; k < 3; ++k) {
+            noTable[k] = rng.Chance(1, 5);
+            noTable16[k] = rng.Chance(1, 5);
+        }
+        const std::int32_t shift = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(0, 8);
+        *b = *a;
+        for (BackgroundCase* c : {a.get(), b.get()}) {
+            for (int t = 0; t < 3; ++t) {
+                for (int k = 0; k < 256; ++k) {
+                    c->tables16[t][k] = c->rows16[t][k % 16];
+                }
+            }
+        }
+        for (int run = 0; run < 2; ++run) {
+            BackgroundCase& c = run == 0 ? *a : *b;
+            const auto table = [&](int k) -> const std::uint8_t* { return noTable[k] ? nullptr : c.tables[k]; };
+            const auto table16 = [&](int k) -> std::uint16_t** { return noTable16[k] ? nullptr : c.tables16[k]; };
+            (run == 0 ? Original_png_do_background : candidate)(
+                &c.info, c.row + kRowOffset, noTrans ? nullptr : &c.colours[0], noBackground ? nullptr : &c.colours[1],
+                &c.colours[2], table(0), table(1), table(2), table16(0), table16(1), table16(2), shift);
+        }
+        same = S3RE_EXPECT_MEM_EQ(a->row, b->row, sizeof(a->row));
+        same &= S3RE_EXPECT_MEM_EQ(&a->info, &b->info, sizeof(a->info));
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: colour type %u, depth %u, width %u, shift %d", i,
+                     b->info.color_type, b->info.bit_depth, b->info.width, shift);
+        }
+    }
+    return same;
+}
+
+// Wrong: 8-bit RGBA composites over background_1 also without gamma tables.
+void __cdecl WrongBackground(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
+                             const PngColor16* background, const PngColor16* background1,
+                             const std::uint8_t* gammaTable, const std::uint8_t* gammaFrom1,
+                             const std::uint8_t* gammaTo1, std::uint16_t** gamma16, std::uint16_t** gamma16From1,
+                             std::uint16_t** gamma16To1, std::int32_t gammaShift) {
+    const bool rgba8 = info->color_type == kPngColorTypeRgbAlpha && info->bit_depth == 8 && background != nullptr &&
+                       transValues != nullptr && (gammaTo1 == nullptr || gammaFrom1 == nullptr || gammaTable == nullptr);
+    png_do_background(info, row, transValues, rgba8 ? background1 : background, background1, gammaTable, gammaFrom1,
+                      gammaTo1, gamma16, gamma16From1, gamma16To1, gammaShift);
+}
+
+}  // namespace
+
+S3RE_TEST(PngBackground_MatchOriginal) {
+    CompareBackground(ctx, &png_do_background, 30000);
+}
+
+S3RE_TEST(PngBackground_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareBackground(probe, &WrongBackground, 30000);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::thirdparty
