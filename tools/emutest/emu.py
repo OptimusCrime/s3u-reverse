@@ -1468,6 +1468,44 @@ def _api_raise_exception(machine, uc, args):
 
 API_HANDLERS["RaiseException"] = (4, _api_raise_exception)
 
+
+# --- t3: the menu video (Menus::priv::CDrawer::PlayVideo 0x4988d0).
+def _api_mci_send_string(machine, uc, args):
+    """mciSendStringA(command, answer, size, callback): records the command
+    by contents, whether there is an answer buffer (a stack local), its size
+    and the callback window; returns 0 (mostly), an MCI error in the low
+    word, or a value with only the high word set. With an answer buffer and
+    a result 0 writes an answer cut to size - 1: mostly a decimal number (a
+    window handle for "status ... window handle"), sometimes a short text."""
+    h = _api_hash(machine, 0x5E250001)
+    command, answer, size, callback = args
+    record = ("mciSendStringA", _api_text(machine, command, 256), answer != 0, size, callback)
+    result = (0, 0, 0, 0, 0x106, 0x101, 0x30000, (h >> 8) & 0xFFFFFFFF)[(h >> 4) & 7]
+    if answer != 0 and size != 0 and result == 0:
+        text = (b"%d" % ((h >> 12) % 100000), b"%d" % ((h >> 12) & 0xFFFFFFFF), b"x7", b"")[(h >> 40) & 3]
+        data = text[:size - 1] + b"\0"
+        machine.guest_write(answer, data)
+    return result, record
+
+
+def _api_get_client_rect(machine, uc, args):
+    """GetClientRect(window, rect): fails (0) about one call in four,
+    otherwise writes (0, 0, width, height) fixed by the hash (the RECT is a
+    stack local, not recorded)."""
+    h = _api_hash(machine, 0x5E250002)
+    record = ("GetClientRect", args[0])
+    if _api_fails(h):
+        return 0, record
+    machine.guest_write(args[1], struct.pack("<iiii", 0, 0, (h >> 8) % 2000, (h >> 20) % 1500))
+    return 1, record
+
+
+API_HANDLERS.update({
+    "mciSendStringA": (4, _api_mci_send_string),
+    "GetClientRect": (2, _api_get_client_rect),
+    "MoveWindow": (6, _api_success("MoveWindow", 0x5E250003)),
+})
+
 CALLEE_SAVED = {"ebx": UC_X86_REG_EBX, "esi": UC_X86_REG_ESI, "edi": UC_X86_REG_EDI,
                 "ebp": UC_X86_REG_EBP}
 

@@ -181,8 +181,8 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, cons
 }
 
 using MenuDrawerPlayVideoFn = decltype(&MenuDrawer_PlayVideo);
-S3RE_HOOK_UNVERIFIED(0x004988d0, MenuDrawer_PlayVideo, MenuDrawerPlayVideoFn, Original_MenuDrawer_PlayVideo,
-                     MenuDrawer_PlayVideo);
+S3RE_HOOK(0x004988d0, MenuDrawer_PlayVideo, MenuDrawerPlayVideoFn, Original_MenuDrawer_PlayVideo,
+          MenuDrawer_PlayVideo);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer (the

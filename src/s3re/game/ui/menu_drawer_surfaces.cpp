@@ -10,8 +10,10 @@
 //     ThrowOutOfMemory("lpPrimary", line 6409). SetDirectDraw 0x5bf2b0
 //     (this) on its virtual base, CPrimarySurface::Create 0x5bf800,
 //     CGameDrawer::SetPrimarySurface 0x5b7040. On the virtual base:
-//     DDBlt 0x5bf0c0 (0, 0, 0, DDBLT_COLORFILL, fx: dwSize 100, fill colour
-//     0; the other bytes are stack leftovers in the original, 0 in ours),
+//     DDBlt 0x5bf0c0 (0, 0, 0, DDBLT_COLORFILL, fx: only dwSize 100 and
+//     dwFillColor 0 are set (0x497fc5, 0x497fd1), the other bytes stay
+//     unset in ours too, as in CLandscapeSurface::Create; DirectDraw reads
+//     only dwFillColor for a colour fill),
 //     Lock 0x5bf050 (0, &desc, 0) and the checked Unlock (once more when
 //     the surface was lost): desc gives the screen size and pixel format.
 //   - +0x90 = new COffscreenSurface (0x50 bytes, 0x5bfab0); null:
@@ -64,6 +66,7 @@
 #include "test/scene.h"
 
 #include <windows.h>
+#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -272,7 +275,7 @@ void CreateMainSurfaces(CDrawer* self, MenuSurfaceDesc* desc) {
     Call(kSetDirectDraw, VirtualBase(primary), Word(self));
     Call(kPrimaryCreate, primary);
     Call(kSetPrimarySurface, self, Word(primary));
-    ColorFillFx fx{};
+    ColorFillFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = kColorFillFxSize;
     fx.fillColor = 0;
     Call(kSurfaceBlt, VirtualBase(primary), 0, 0, 0, kColorFill, Word(&fx));
@@ -438,8 +441,8 @@ std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, s
 }
 
 using MenuDrawerInitSurfacesFn = decltype(&MenuDrawer_InitSurfaces);
-S3RE_HOOK_UNVERIFIED(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Original_MenuDrawer_InitSurfaces,
-                     MenuDrawer_InitSurfaces);
+S3RE_HOOK(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Original_MenuDrawer_InitSurfaces,
+          MenuDrawer_InitSurfaces);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer in the
@@ -447,11 +450,14 @@ S3RE_HOOK_UNVERIFIED(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfaces
 // block a vbptr / vtable and an IDirectDrawSurface, a scene FakeCom whose
 // Unlock is recorded; Lock fills the description; CheckResult reports a lost
 // surface one time in three; IsOverlaySupported and Byte59 at random;
-// ThrowWin32Error logs and throws a game exception); PostMessageA,
+// ThrowWin32Error logs and throws a game exception; DDBlt's DDBLTFX logged
+// by its two set fields, DrawSprite's position by its 4 bytes); PostMessageA,
 // GetCursorPos (fails one time in eight) and GetLastError recording stubs in
 // the import table; g_mouseTypeChanged a scene object. Some cases make an
 // allocation fail (the ThrowOutOfMemory paths, real) or the n-th stub throw.
-// Not covered: a CDirectDrawException* caught around the mouse surface.
+// CMouseSurface::Create throws a CDirectDrawException* one time in four
+// (the real DirectX::ThrowIfDDFailed 0x405d10; the catch around the mouse
+// surface deletes it and goes on without a software cursor).
 // Compared: the scene, the heap, the calls, the throw, EAX.
 // ---------------------------------------------------------------------------
 
@@ -469,6 +475,7 @@ constexpr std::size_t kTestList = 0x2000;       // the cursor images
 constexpr std::int32_t kTestVirtualBase = 0x10;
 constexpr std::uint32_t kTestMouseDelete = 0x0de1e7e0u;
 constexpr std::uint32_t kTestPostMessage = 0x0c0de803u;
+constexpr std::uintptr_t kThrowIfDDFailed = 0x00405d10;  // DirectX::ThrowIfDDFailed(hr, where), stdcall (real)
 
 std::uint32_t Hash(const void* p) { return scene::Norm(scene::Address(p)); }
 
@@ -483,7 +490,16 @@ std::uint32_t __stdcall GetCursorPosStub(POINT* point) {
     return 1;
 }
 
+// The CRT's _getptd 0x62293a (statically linked in S3.EXE) calls
+// GetLastError through the same import slot: it runs while a C++ exception
+// is dispatched through the original's frames (its __CxxFrameHandler), not
+// ours, so those calls are not InitSurfaces' and are left out of the log.
+constexpr std::uintptr_t kGetptdGetLastErrorReturn = 0x00622942;  // after `call [GetLastError]` at 0x62293c
+
 std::uint32_t __stdcall GetLastErrorStub() {
+    if (reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == kGetptdGetLastErrorReturn) {
+        return 5;
+    }
     scene::Log({0x6550e8u});
     return 5;
 }
@@ -544,7 +560,13 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
     scene::ThisSlot(0, 2);
     dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kSurfaceLock), 2u},
                             {static_cast<std::uint32_t>(kAnimationPointer), 1u},
-                            {static_cast<std::uint32_t>(kDrawSprite), 1u}};
+                            {static_cast<std::uint32_t>(kDrawSprite), 3u},
+                            {static_cast<std::uint32_t>(kSurfaceBlt), 0x10u}};
+    // The kit dumps 16 bytes behind a stack argument. DDBlt's DDBLTFX has
+    // only dwSize and dwFillColor set by the original (its other bytes are
+    // frame leftovers, never read by DirectDraw for DDBLT_COLORFILL), and
+    // DrawSprite's position is a 4-byte Point16 followed by unrelated frame
+    // bytes: both are logged by exactly their set bytes in the effect below.
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int,
                           std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
@@ -557,6 +579,12 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
             put(object + 8, scene::SceneAt(kTestSurfaceCom));
             put(object + kTestVirtualBase + 8, scene::SceneAt(kTestSurfaceCom));
             *eax = self;
+            break;
+        case kMouseCreate:
+            if (rng.Chance(1, 4)) {
+                using ThrowIfFailedFn = void(__stdcall*)(std::uint32_t hr, const char* where);
+                reinterpret_cast<ThrowIfFailedFn>(kThrowIfDDFailed)(0x88760005u, "test");  // DDERR_ALREADYINITIALIZED
+            }
             break;
         case kMouseConstruct:
             put(object, scene::SceneAt(kTestMouseVtable));
@@ -590,6 +618,14 @@ void Compare(test::Context& ctx, MenuDrawerInitSurfacesFn ours, int cases) {
         case kAnimationPointer:
             put(reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(args[0])), scene::SceneAt(kTestList));
             *eax = args[0];
+            break;
+        case kSurfaceBlt: {
+            const auto* const fx = reinterpret_cast<const ColorFillFx*>(static_cast<std::uintptr_t>(args[4]));
+            scene::Log({fx->size, fx->fillColor});
+            break;
+        }
+        case kDrawSprite:
+            scene::Log({*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[1]))});
             break;
         case kPoint16:
             put(object, args[0] | (args[1] << 16));

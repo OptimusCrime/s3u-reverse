@@ -202,8 +202,8 @@ std::uint32_t __fastcall MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std:
 }
 
 using MenuDrawerSetCursorFn = decltype(&MenuDrawer_SetCursor);
-S3RE_HOOK_UNVERIFIED(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
-                     MenuDrawer_SetCursor);
+S3RE_HOOK(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Original_MenuDrawer_SetCursor,
+          MenuDrawer_SetCursor);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h): the drawer, its mouse
@@ -211,8 +211,9 @@ S3RE_HOOK_UNVERIFIED(0x004986b0, MenuDrawer_SetCursor, MenuDrawerSetCursorFn, Or
 // result from the run's Rng) and the cursor animation list in the scene;
 // the mouse-surface members, AnimationPointer (gives the list), Lock (sets
 // lpSurface), Negate, DrawSprite and CheckResult (DDERR_SURFACELOST one
-// time in three) recording stubs; PostMessageA a recording stub in the
-// import table. Cursors -1..12 and a few large ones; no mouse surface one
+// time in three) recording stubs, one case in five the n-th of them
+// throwing a game exception; PostMessageA a recording stub in the import
+// table. Cursors -1..12 and a few large ones; no mouse surface one
 // case in three. Compared: the scene, the calls, EAX.
 // ---------------------------------------------------------------------------
 
@@ -249,7 +250,11 @@ void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
     dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kAnimationPointer), 1u},
                             {static_cast<std::uint32_t>(kSurfaceLock), 2u},
                             {static_cast<std::uint32_t>(kNegate), 1u},
-                            {static_cast<std::uint32_t>(kDrawSprite), 1u}};
+                            {static_cast<std::uint32_t>(kDrawSprite), 3u}};
+    // DrawSprite's position is a 4-byte Point16 in a stack local: the kit's
+    // 16-byte dump of stack arguments would also log the 12 frame bytes
+    // behind it, whose layout differs between the original's frame and ours
+    // (not behaviour). The effect below logs exactly the point instead.
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
         if (id == kAnimationPointer) {
@@ -262,6 +267,8 @@ void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
         } else if (id == kNegate) {
             *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(args[0])) = 0x00fe00fdu;
             *eax = args[0];
+        } else if (id == kDrawSprite) {
+            scene::Log({*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(args[1]))});
         } else if (id == kCheckResult) {
             *eax = rng.Chance(1, 3) ? kSurfaceLost : rng.Next32();
         }
@@ -290,10 +297,14 @@ void Compare(test::Context& ctx, MenuDrawerSetCursorFn ours, int cases) {
         const std::uint32_t self = scene::SceneAt(kTestThis);
         scene::RunOptions options;
         options.seed = fill.Next64();
-        const scene::Result a = dt::RunCase(initial, options, -1, [&] {
+        // One case in five the n-th stub call throws a game exception (real
+        // ThrowOutOfMemory): through Negate / DrawSprite it reaches the
+        // catch (...) that unlocks and rethrows (0x498819..0x498866).
+        const int throwAt = fill.Chance(1, 5) ? static_cast<int>(fill.Below(10)) : -1;
+        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
             return Original_MenuDrawer_SetCursor(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
         });
-        const scene::Result b = dt::RunCase(initial, options, -1, [&] {
+        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
             return ours(reinterpret_cast<CDrawer*>(self), nullptr, cursor);
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "MenuDrawer_SetCursor", i)) {
