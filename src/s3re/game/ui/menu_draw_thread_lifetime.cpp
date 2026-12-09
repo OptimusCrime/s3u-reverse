@@ -188,7 +188,7 @@ std::uint32_t __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, std
     self->unk148 = 0;
     self->unk144 = g_campaignMission.get() - 1;
     StoreVtables(object);
-    self->unk029 = 1;
+    self->wait_while_inactive = 1;
     std::uint32_t timer = reinterpret_cast<NewFn>(kOperatorNew)(kTimerBytes);
     if (timer != 0) {
         timer = Call1(kTimerConstruct, timer, 0);

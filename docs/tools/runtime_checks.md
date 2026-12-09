@@ -173,6 +173,30 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   no comparison), `--build`, `--out` (default
   `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
   `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
+- **`python tools/check_multiplayer.py --against-original`** (2026-12-10,
+  not run yet): the two-instance LAN check (docs/lobby_server_plan.md
+  step 5). Per pair (ours, then the original) the host `s3re_launcher
+  [--original] --lan-host Host` and, `--join-delay` (20) s later, the guest
+  `--lan-join Guest` (from `<build>-guest`, address 127.0.0.1), both with
+  `--stay-active --seed 127 --trace-determinism --exit-after-ticks 1500`
+  and `--exit-after-seconds` as a time-out, under one game lock. The menu
+  tooling (`src/s3re/tooling/lan_start.cpp`) clicks LAN, TCP/IP, New Game
+  and the setup dialog's OK with its default map (host) / Search for
+  games and Join Game (guest), Ready in the waiting room
+  (`OnReadyCell` 0x48d930 on the local player's row), and the host's
+  Start (+0xa34, `OnStartGame` 0x48c590) once every player passes
+  CanStartGame's checks (logged per player while it waits; the tooling
+  never closes open slots). PASS = host vs guest traces identical
+  (`compare_traces.py`) on at least `--min-ticks` (200) common ticks for
+  each pair, and our host's trace identical to the original host's.
+  Logs and traces: `build/x86/multiplayer/<mode>-<role>.log/.tsv`; the
+  "lan:", "stay-active:" and "NET:" lines are printed. On PASS our pair's
+  call counts (host and guest merged) go to re/whole_game_calls.csv as
+  source `lan:tcpip-2p` (`--name`, `--no-record`). `--original` runs only
+  the original pair. `--stay-active` (launcher, also `--original`) clears
+  the menus' draw thread's "wait while inactive" byte so the background
+  instance's menus keep running; the simulation never pauses on a
+  deactivation anyway (re/commands_lockstep.md "Two instances").
 - **`--exit-after-ticks` shuts the game down normally** (WM_CLOSE to its
   windows, killed after 15 s if that hangs), so threads run their OnExit.
   When the watchdog kills it, s3re.log has "hang:" lines with EIP and the

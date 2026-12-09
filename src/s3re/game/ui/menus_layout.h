@@ -21,7 +21,8 @@ struct CDrawThread {
     std::uint32_t vtable;        // +0x000 0x658474 (Win32::CThread's slots: 4 OnStart, 5 Main, 6 OnExit, ...)
     std::uint32_t handle_vtable;  // +0x004 0x658468 (the CWin32Handle part; the destructor's `this`)
     std::uint8_t unk008[0x29 - 8];
-    std::uint8_t unk029;         // +0x029 set to 1 by the constructor
+    std::uint8_t wait_while_inactive;  // +0x029 CGameThread: while the app is inactive, Main waits instead of
+                                       //        stepping; 1 from the constructor (--stay-active clears it)
     std::uint8_t unk02a[0x44 - 0x2a];
     std::uint32_t drawer;        // +0x044 the Menus::priv::CDrawer (CreateDrawer; a DirectX::CGameDrawer)
     std::uint8_t unk048[0x54 - 0x48];

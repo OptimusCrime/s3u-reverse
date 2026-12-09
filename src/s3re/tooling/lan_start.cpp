@@ -31,18 +31,65 @@
 //      (shared data +0x34) has entries: SetSelection(0) on the game list
 //      (+0x148), OnGameSelected 0x47ecc0 (list, 0), Click on "Join Game"
 //      (+0x13c, OnJoinGame 0x47f480).
+//   4. the waiting room (CGameLaunchDialog, vtable 0x6581b0), both roles:
+//      the settings are logged once (map name GameSettings +0x2c, seed
+//      +0x88, host flag, local player id, player count); then the local
+//      player's row is clicked in the Ready column as a click does:
+//      OnReadyCell 0x48d930 (column, row, 0) for the row whose player
+//      (PlayerIdForRow 0x4916d0, GameSettings::PlayerSetup 0x4351e0, owner
+//      +0x10 GetMemberDword10 0x49f4d0) is GameSettings::LocalPlayerId
+//      0x434cb0, until the own ready flag (Dirk::CPlayer::Flag54 0x49f600)
+//      is set (OnReadyCell only toggles in shared net state 4 or 5);
+//   5. host: once every player passes CanStartGame's checks (0x4912d0, in
+//      its order: Value58 0x49f4e0 == 0 synchronized, Flag54 ready (1 for
+//      every player but the local one), GetMemberDword5C 0x49f350 != 0 slot
+//      filled) and there are at least two players, Click on the start
+//      button (+0xa34, its functor OnStartGame 0x48c590). CanStartGame
+//      itself is not called: it shows a message box when a check fails.
+//      The tooling never closes open slots (that asks with a message box);
+//      the per-player states are logged while the start waits.
 // Every menu state change, every screen (its vtable) and every step is
 // logged as "lan: ...". A message box is logged with the dialog's state and
-// left alone (the tooling never answers a serial prompt). The waiting room
-// and the start of the game are not driven yet (the plan's next step).
+// left alone (the tooling never answers a serial prompt).
+//
+// --stay-active (S3RE_STAY_ACTIVE=1; KeepMenusStepping): two fullscreen
+// instances on one machine, only the one in front is active. Deactivation
+// (WM_ACTIVATEAPP 0 -> CSiedlerMainWindow::OnActivateApp 0x45c780 ->
+// CDirectXMainWindow::OnActivateApp 0x5b9000 -> CGameApp::SetActive 0x5b5620
+// -> CGameThread::SetActive 0x5b64b0 on every game thread) pauses only the
+// threads whose byte +0x29 is set: CGameThread::Main 0x5b63d0 then waits
+// on the thread's event instead of calling Step. Only the two draw threads
+// set it (CDrawThread::CDrawThread 0x42c2ff and Menus::CDrawThread 0x49309c);
+// the logic thread (vtable 0x65a14c) and the net threads (0x65752c,
+// 0x6576d0, 0x657568, the menus' 0x6572fc) keep +0x29 = 0 and the base
+// OnActivate 0x5b6520 (which only stores the flag), so the simulation and
+// the network keep running in the background. But the menus run in the
+// menus' draw thread (this Update), so a background instance's menus
+// stop, and with them this tooling and the dialogs' reactions to the other
+// instance. With --stay-active the menus' draw thread's +0x29 is cleared:
+// it keeps calling Update while inactive. Its drawing then meets lost
+// surfaces (the other instance owns the exclusive mode): CSurface::
+// CheckResult 0x5bf2e0 -> CDirectDraw::RestoreSurfaces 0x5bee30 throws
+// CAppNotActiveException for an inactive app, which CGameDrawThread::Step
+// 0x5b66a0 catches (the game's own path for a focus loss during a frame);
+// the drawing is the last thing Update does, so the events have been
+// handled by then. The in-game draw thread is left alone (it pauses as in
+// the original; its init in the background ends in the caught
+// CAppNotActiveException / DDERR_NOEXCLUSIVEMODE of CDrawThread::OnStart
+// 0x42c390 and is retried when the instance becomes active). Nothing of
+// this touches the logic thread or the world, so it cannot change the
+// simulation's results; activation changes are logged ("stay-active:").
 
 #include "tooling/lan_start.h"
 
+#include "game/globals.h"
 #include "game/tables.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "test/difftest.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -50,6 +97,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace s3re::tooling {
 
@@ -60,6 +108,8 @@ using msvc6::String;
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
+                                             std::uint32_t c);
 
 constexpr std::uintptr_t kButtonClick = 0x0041a9b0;         // CButton::Click
 constexpr std::uintptr_t kEditSetText = 0x00418b40;         // CEditControl::SetText(const string&)
@@ -68,6 +118,16 @@ constexpr std::uintptr_t kListSetSelection = 0x0041f3b0;    // CListBox::SetSele
 constexpr std::uintptr_t kGetServiceProvider = 0x005bac80;  // CConnectionShortcut::GetServiceProvider
 constexpr std::uintptr_t kOnProviderSelected = 0x0047db90;  // CConnectionDialog::OnProviderSelected
 constexpr std::uintptr_t kOnGameSelected = 0x0047ecc0;      // CConnectionDialog::OnGameSelected
+constexpr std::uintptr_t kOnReadyCell = 0x0048d930;         // CGameLaunchDialog::OnReadyCell(column, row, c)
+constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow(row)
+constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index) -> Dirk::CPlayer*
+constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
+constexpr std::uintptr_t kPlayerCount = 0x0049f540;         // folded getter +0x6c: the player count on GameSettings
+constexpr std::uintptr_t kPlayerOwner = 0x0049f4d0;         // GetMemberDword10: Dirk::CPlayer +0x10
+constexpr std::uintptr_t kPlayerValue58 = 0x0049f4e0;       // Dirk::CPlayer::Value58 (0: synchronized)
+constexpr std::uintptr_t kPlayerReady = 0x0049f600;         // Dirk::CPlayer::Flag54 (AL; 1 unless local)
+constexpr std::uintptr_t kPlayerFilled = 0x0049f350;        // GetMemberDword5C (0: an open slot)
+constexpr std::uintptr_t kAppIsActive = 0x005b8c40;         // DirectX::CApplication::IsActive (AL)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
@@ -92,11 +152,14 @@ constexpr std::uint32_t kSharedSessions = 0x34;   // WCValSortedVector<CRunningS
 constexpr std::uint32_t kShortcutBytes = 0x40;
 
 constexpr std::uint32_t kSetupOkButton = 0x3058;  // embedded CTextButton (CGameSetupDialog 0x484410)
+constexpr std::uint32_t kLaunchStartButton = 0xa34;  // embedded CTextButton (CGameLaunchDialog 0x48b8d0)
+constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
+constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
 constexpr int kSettleFrames = 20;
 
 enum class Role { Off, Host, Join };
-enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, Waiting, Done };
+enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, Waiting, Launch, Done };
 
 struct LanState {
     bool initialized = false;
@@ -108,6 +171,9 @@ struct LanState {
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
     bool loggedBox = false;
+    bool loggedSettings = false;
+    bool ready = false;
+    int launchRounds = 0;
 };
 
 LanState g_lan;  // only touched by the menu thread
@@ -153,6 +219,109 @@ int FindTcpIpProvider(std::uintptr_t shared, std::uint32_t count) {
         }
     }
     return -1;
+}
+
+std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+    return reinterpret_cast<Thiscall0>(function)(self, nullptr);
+}
+
+std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+    return reinterpret_cast<Thiscall1>(function)(self, nullptr, a);
+}
+
+std::uintptr_t Settings() {
+    return game::g_gameSettings.address();
+}
+
+void LogSettings(const char* role) {
+    const game::GameSettings& settings = game::g_gameSettings.get();
+    const std::string map = settings.map_name.ptr != nullptr
+                                ? std::string(settings.map_name.ptr, settings.map_name.len)
+                                : std::string();
+    S3RE_LOG("lan: %s: waiting room: map '%s', seed %u, host %u, local player %u, %u player(s)", role,
+             map.c_str(), settings.seed, settings.is_host, Call0(kLocalPlayerId, Settings()),
+             Call0(kPlayerCount, Settings()));
+}
+
+// The local player's row in the waiting room's list, or -1.
+int LocalPlayerRow(std::uintptr_t dialog) {
+    const std::uint32_t local = Call0(kLocalPlayerId, Settings());
+    for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+        const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
+        if (player == kNoPlayer) {
+            continue;
+        }
+        if (Call0(kPlayerOwner, Call1(kPlayerSetup, Settings(), player)) == local) {
+            return static_cast<int>(row);
+        }
+    }
+    return -1;
+}
+
+// The players as CanStartGame (0x4912d0) checks them.
+std::vector<LanPlayerState> PlayerStates() {
+    std::vector<LanPlayerState> players;
+    const std::uint32_t count = Call0(kPlayerCount, Settings());
+    for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
+        const std::uintptr_t setup = Call1(kPlayerSetup, Settings(), i);
+        players.push_back({Call0(kPlayerValue58, setup), static_cast<std::uint8_t>(Call0(kPlayerReady, setup)),
+                           Call0(kPlayerFilled, setup)});
+    }
+    return players;
+}
+
+bool LocalPlayerReady() {
+    const std::uint32_t local = Call0(kLocalPlayerId, Settings());
+    const std::uint32_t count = Call0(kPlayerCount, Settings());
+    for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
+        const std::uintptr_t setup = Call1(kPlayerSetup, Settings(), i);
+        if (Call0(kPlayerOwner, setup) == local) {
+            return static_cast<std::uint8_t>(Call0(kPlayerReady, setup)) != 0;
+        }
+    }
+    return false;
+}
+
+// Steps 4 and 5 in the waiting room.
+void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
+    const char* role = s.role == Role::Host ? "host" : "join";
+    if (!s.loggedSettings) {
+        s.loggedSettings = true;
+        LogSettings(role);
+    }
+    if (!s.ready) {
+        if (LocalPlayerReady()) {
+            S3RE_LOG("lan: %s: the local player is ready", role);
+            s.ready = true;
+        } else {
+            const int row = LocalPlayerRow(dialog);
+            S3RE_LOG("lan: %s: clicking Ready in row %d", role, row);
+            if (row >= 0) {
+                reinterpret_cast<Thiscall3>(kOnReadyCell)(dialog, nullptr, 0, static_cast<std::uint32_t>(row), 0);
+            }
+            return;
+        }
+    }
+    if (s.role != Role::Host) {
+        return;
+    }
+    const std::vector<LanPlayerState> players = PlayerStates();
+    const StartBlocker blocker = FirstStartBlocker(players.data(), players.size());
+    if (blocker != StartBlocker::None) {
+        if (s.launchRounds++ % 10 == 0) {
+            S3RE_LOG("lan: host: not starting yet: %s", StartBlockerText(blocker));
+            for (std::size_t i = 0; i < players.size(); ++i) {
+                S3RE_LOG("lan: host:   player %u: value58 %u, ready %u, filled %u", static_cast<unsigned>(i),
+                         players[i].value58, players[i].ready, players[i].filled);
+            }
+        }
+        return;
+    }
+    LogSettings(role);
+    S3RE_LOG("lan: host: every player is ready; clicking Start");
+    s.step = Step::Done;
+    Click(dialog + kLaunchStartButton);
+    S3RE_LOG("lan: host: the Start click returned");
 }
 
 // Steps 2 and 3 on the connection dialog.
@@ -287,9 +456,104 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         S3RE_LOG("lan: host: the OK click returned (menu state %u)", thread->menuState);
         return;
     }
-    if (s.step == Step::Waiting && vtable == game::vtables::kCGameLaunchDialog) {
-        S3RE_LOG("lan: in the waiting room (CGameLaunchDialog); not driven further yet");
-        s.step = Step::Done;
+    if ((s.step == Step::Waiting || s.step == Step::Launch) && vtable == game::vtables::kCGameLaunchDialog) {
+        s.step = Step::Launch;
+        DriveWaitingRoom(s, screen);
+    }
+}
+
+void KeepMenusStepping(game::menus::CDrawThread* thread) {
+    static const bool enabled = EnvironmentText("S3RE_STAY_ACTIVE") == "1";
+    static int lastActive = -1;
+    if (!enabled) {
+        return;
+    }
+    if (thread->wait_while_inactive != 0) {
+        S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");
+        thread->wait_while_inactive = 0;
+    }
+    const std::uintptr_t app = reinterpret_cast<std::uintptr_t>(game::g_app.get());
+    const int active = app != 0 ? static_cast<std::uint8_t>(Call0(kAppIsActive, app)) : -1;
+    if (active != lastActive) {
+        S3RE_LOG("stay-active: the game is %s (menu state %u)", active == 1 ? "active" : "inactive",
+                 thread->menuState);
+        lastActive = active;
+    }
+}
+
+const char* StartBlockerText(StartBlocker blocker) {
+    switch (blocker) {
+    case StartBlocker::None:
+        return "none";
+    case StartBlocker::TooFewPlayers:
+        return "fewer than two players";
+    case StartBlocker::NotSynchronized:
+        return "a player is not synchronized (Value58)";
+    case StartBlocker::NotReady:
+        return "a player is not ready (Flag54)";
+    case StartBlocker::SlotOpen:
+        return "a slot is not filled (+0x5c)";
+    }
+    return "?";
+}
+
+StartBlocker FirstStartBlocker(const LanPlayerState* players, std::size_t count) {
+    if (count < 2) {
+        return StartBlocker::TooFewPlayers;
+    }
+    for (std::size_t i = 0; i < count; ++i) {
+        if (players[i].value58 != 0) {
+            return StartBlocker::NotSynchronized;
+        }
+        if (players[i].ready == 0) {
+            return StartBlocker::NotReady;
+        }
+        if (players[i].filled == 0) {
+            return StartBlocker::SlotOpen;
+        }
+    }
+    return StartBlocker::None;
+}
+
+// The start check's order is CanStartGame's: per player synchronized, ready,
+// filled; the first failing check of the first failing player wins.
+S3RE_TEST(LanTooling_StartBlockerFollowsCanStartGame) {
+    const LanPlayerState ok{0, 1, 1};
+    const LanPlayerState unsynced{3, 0, 0};
+    const LanPlayerState unready{0, 0, 0};
+    const LanPlayerState open{0, 1, 0};
+    const LanPlayerState one[] = {ok};
+    S3RE_EXPECT(FirstStartBlocker(one, 1) == StartBlocker::TooFewPlayers);
+    S3RE_EXPECT(FirstStartBlocker(nullptr, 0) == StartBlocker::TooFewPlayers);
+    const LanPlayerState two[] = {ok, ok};
+    S3RE_EXPECT(FirstStartBlocker(two, 2) == StartBlocker::None);
+    const LanPlayerState a[] = {ok, unsynced};
+    S3RE_EXPECT(FirstStartBlocker(a, 2) == StartBlocker::NotSynchronized);
+    const LanPlayerState b[] = {unready, unsynced};
+    S3RE_EXPECT(FirstStartBlocker(b, 2) == StartBlocker::NotReady);
+    const LanPlayerState c[] = {ok, open, unready};
+    S3RE_EXPECT(FirstStartBlocker(c, 3) == StartBlocker::SlotOpen);
+    const LanPlayerState d[] = {ok, ok, ok, ok};
+    S3RE_EXPECT(FirstStartBlocker(d, 4) == StartBlocker::None);
+    S3RE_EXPECT(std::string(StartBlockerText(StartBlocker::SlotOpen)).find("slot") != std::string::npos);
+}
+
+// The facts --stay-active relies on, read from S3.EXE itself: only the two
+// draw threads' constructors set CGameThread's "wait while inactive" byte
+// (mov byte ptr [esi+29h], 1 at 0x42c2ff and 0x49309c), and the logic and
+// net threads keep the base OnActivate 0x5b6520 in slot 10 (no override
+// that could pause them). A static check, no game window needed.
+S3RE_TEST(LanTooling_OnlyDrawThreadsPauseWhileInactive) {
+    const std::uint8_t setWait[] = {0xc6, 0x46, 0x29, 0x01};
+    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0042c2ffu), setWait, sizeof(setWait)) == 0);
+    S3RE_EXPECT(std::memcmp(reinterpret_cast<const void*>(0x0049309cu), setWait, sizeof(setWait)) == 0);
+    constexpr std::uintptr_t kBaseOnActivate = 0x005b6520;
+    constexpr std::uintptr_t kThreadVtables[] = {
+        game::vtables::kCLogicThread,  game::vtables::kCNetThreadBase, game::vtables::kCNetBounceThread,
+        game::vtables::kCNetThread,    game::vtables::kMenuCNetThread,
+    };
+    for (const std::uintptr_t vtable : kThreadVtables) {
+        S3RE_EXPECT_EQ(At(vtable + 10 * 4), static_cast<std::uint32_t>(kBaseOnActivate));
     }
 }
 
