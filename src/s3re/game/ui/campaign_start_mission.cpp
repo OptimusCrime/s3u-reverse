@@ -351,8 +351,8 @@ std::uint32_t __fastcall CampaignDialog_OnStartMission(std::uintptr_t self, void
 }
 
 using OnStartMissionFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);
-S3RE_HOOK_UNVERIFIED(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn,
-                     Original_CampaignDialog_OnStartMission, CampaignDialog_OnStartMission);
+S3RE_HOOK(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn,
+          Original_CampaignDialog_OnStartMission, CampaignDialog_OnStartMission);
 
 // ---------------------------------------------------------------------------
 // Tests (test/scene.h; as main_menu_tutorial.cpp): the dialog in the scene
@@ -362,7 +362,7 @@ S3RE_HOOK_UNVERIFIED(0x00479a30, CampaignDialog_OnStartMission, OnStartMissionFn
 // ThrowOutOfMemory; FirstSetupHasParty and the CD compare answer at
 // random; NewGame (13 arguments) a custom recording stub. The CMapFile
 // allocation fails in some runs. Compared: EAX, the scene, the heap and all
-// calls. Written in b3-part8, not run yet.
+// calls. Written in b3-part8, run in t5.
 // ---------------------------------------------------------------------------
 
 namespace {

@@ -64,9 +64,15 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/ui/dialog_test_kit.h"
+#include "test/difftest.h"
+#include "test/scene.h"
+
+#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
+#include <cstring>
 
 namespace s3re::game {
 
@@ -502,8 +508,8 @@ void ShowObjectiveLabel(std::uintptr_t self) {
 std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void* edx, std::uint32_t unused);
 using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
-S3RE_HOOK_UNVERIFIED(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDialog_OnIdle,
-                     CGameLaunchDialog_OnIdle);
+S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, OnIdleFn, Original_CGameLaunchDialog_OnIdle,
+          CGameLaunchDialog_OnIdle);
 
 // Purpose: The game launch screen's idle step: shows the net status and
 // reports net errors (closing the screen when the connection is gone),
@@ -537,6 +543,215 @@ std::uint32_t __fastcall CGameLaunchDialog_OnIdle(std::uintptr_t self, void*, st
 
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return CallThis(kStringTidy, &message, 1u);
+}
+
+// ---------------------------------------------------------------------------
+// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
+// scene (the local-game byte +0xcc set now and then; vbptrs of the element
+// and of the Amazons, start and toggle controls), its shared data (the
+// requested state -1..6, the error flag, an error code from every case of
+// the message switch or a random one, a status text id, the lobby byte;
+// the event object's handle null, so PulseEvent fails and
+// ThrowWin32Error (stubbed) is reached, or a real event). Recording stubs:
+// CheckLobbyConnection, UpdatePlayerList, OnCancel, ShowChild, the
+// settings' getters (MapName writing "\Random", a random name or an empty
+// string; the symmetry 0..3, the start goods 0..4 so that the assertion is
+// reached), the lobby manager's checks, TextAddress (a scene text, the
+// constant "" or null now and then), ShowMessageBox and CStaticText::
+// SetText (strings by contents), ErrorCodeToString (an empty or a scene
+// string), ThrowWin32Error (its location by contents: the original's
+// allocator byte is the uninitialized frame byte, docs/
+// reimplementation_notes.md), ThrowAssertmentFailed, the locks. The
+// string code, sprintf and DebugLog (recorded by the scene) run. No stub
+// throws: the unwinding is not mirrored (docs/todo/known-differences.md).
+// Compared: EAX, the scene, the heap and the calls.
+// ---------------------------------------------------------------------------
+
+namespace {
+
+namespace scene = test::scene;
+namespace dt = ui::dialogtest;
+
+constexpr std::size_t kTestThis = 0x100;      // the dialog up to +0xbd8
+constexpr std::size_t kTestShared = 0x1000;   // up to +0x168
+constexpr std::size_t kTestEvent = 0x1200;    // the event object (+8 the handle)
+constexpr std::size_t kTestVbTables = 0x1300; // 4 vbtables of 8 bytes
+constexpr std::size_t kTestElements = 0x1400; // 4 elements of 0x40
+constexpr std::size_t kTestText = 0x1600;
+constexpr std::size_t kTestMapName = 0x1700;  // "\Random" or a random name (count byte first)
+constexpr std::size_t kTestErrorText = 0x1780;
+constexpr std::uint32_t kTestNarrowId = 0x0c0de0a2u;  // the ErrorCodeToString stub's log id
+
+constexpr std::uint32_t kTestCodes[] = {kErrorHostLeft, kNetError3, kNetErrorKicked, kNetError6, kNetError4,
+                                        kNetError8, kErrorTimeout, kErrorConnectionLost, kErrorGameFull,
+                                        kUserCancelled, 0x88770001u, 0, 7};
+
+std::uint32_t __fastcall TestSetTextStub(std::uint32_t self, void*, String argument) {
+    const std::uint32_t values[1] = {dt::StringContents(scene::Address(&argument))};
+    const std::uint32_t eax = dt::LogCall(static_cast<std::uint32_t>(kStaticSetText), self, values, 1);
+    msvc6::String_Destroy(&argument, nullptr);
+    return eax;
+}
+
+// A string at `at` (16 bytes): empty, or the zero-terminated text at scene
+// offset `buffer` + 1 with the count byte at `buffer`.
+void TestWriteString(std::uint32_t at, std::size_t buffer, bool empty) {
+    String out{};
+    if (!empty) {
+        auto* const text = reinterpret_cast<char*>(scene::ScenePtr(buffer + 1));
+        out.ptr = text;
+        out.len = static_cast<std::uint32_t>(std::strlen(text));
+        out.res = out.len;
+    }
+    std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(at)), &out, sizeof(out));
+}
+
+String* __fastcall TestErrorTextStub(String* result, std::uint32_t code) {
+    scene::Log({kTestNarrowId, scene::Norm(scene::Address(result)), code});
+    TestWriteString(scene::Address(result), kTestErrorText, scene::Current().rng.Chance(1, 3));
+    return result;
+}
+
+HANDLE TestEvent() {
+    static const HANDLE event = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    return event;
+}
+
+void Compare(test::Context& ctx, OnIdleFn ours, int cases) {
+    dt::Stubs stubs;
+    stubs.This<kCheckLobbyConnection, 0>()
+        .This<kUpdatePlayerList, 0>()
+        .This<kOnCancel, 1>()
+        .This<kShowChild, 2>()
+        .This<kShowMessageBox, 2>()
+        .This<kTextAddress, 2>()
+        .This<kGetLock, 0>()
+        .This<kLockConstruct, 1>()
+        .This<kLockDestroy, 0>()
+        .This<kCanToggleGameFlag, 0>()
+        .This<kCanStartGame, 0>()
+        .This<kIsHost, 0>()
+        .This<kRandomRaceAmazons, 0>()
+        .This<kMapName, 1>()
+        .This<kRandomMapSize, 0>()
+        .This<kRandomMapSymmetry, 0>()
+        .This<kStartGoods, 0>()
+        .This<kByClan, 0>()
+        .This<kOption2A, 0>()
+        .This<kGoodsObjective, 0>()
+        .This<kNgoTimeout, 0>()
+        .This<kThrowWin32Error, 3>()
+        .This<kThrowAssertmentFailed, 1>()
+        .Custom(static_cast<std::uint32_t>(kStaticSetText), reinterpret_cast<const void*>(&TestSetTextStub))
+        .Custom(static_cast<std::uint32_t>(kErrorCodeToString), reinterpret_cast<const void*>(&TestErrorTextStub));
+    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kShowMessageBox), 1u},
+                            // the location's allocator byte is the original's frame garbage
+                            {static_cast<std::uint32_t>(kThrowWin32Error), 1u << 2}};
+    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kMapName), 1u}};
+    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
+        test::Rng& rng = scene::Current().rng;
+        switch (id) {
+        case kMapName:
+            TestWriteString(args[0], kTestMapName, rng.Chance(1, 6));
+            *eax = args[0];
+            break;
+        case kRandomMapSymmetry:
+            *eax = rng.Below(4);
+            break;
+        case kRandomMapSize:
+        case kNgoTimeout:
+            *eax = rng.Below(1000);
+            break;
+        case kStartGoods:
+            *eax = rng.Chance(1, 8) ? 4 + rng.Below(3) : rng.Below(4);
+            break;
+        case kIsHost:
+        case kCanToggleGameFlag:
+        case kCanStartGame:
+        case kRandomRaceAmazons:
+        case kByClan:
+        case kOption2A:
+        case kGoodsObjective:
+            *eax = (rng.Next32() & 0xffffff00u) | (rng.Chance(1, 3) ? 1u : 0u);
+            break;
+        case kTextAddress: {
+            const std::uint32_t pick = rng.Below(10);
+            *eax = pick == 0 ? 0 : pick == 1 ? texts::kEmpty.address() : scene::SceneAt(kTestText);
+            break;
+        }
+        default:
+            break;
+        }
+        return true;
+    };
+    static std::uint8_t initial[scene::kSceneBytes];
+    int failures = 0;
+    for (int i = 0; i < cases && failures < 3; ++i) {
+        test::Rng fill(ctx.rng().Next64());
+        std::uint8_t* s = scene::Current().scene;
+        fill.Fill(s, scene::kSceneBytes);
+        const std::size_t vbptrs[] = {4, kAmazonsControl + 4, kStartControl + 4, kToggleControl + 4};
+        for (std::size_t k = 0; k < 4; ++k) {
+            const std::size_t at = kTestThis + vbptrs[k];
+            dt::SceneVbPtr(at, kTestVbTables + 8 * k,
+                           static_cast<std::int32_t>(kTestElements + 0x40 * k) - static_cast<std::int32_t>(at));
+        }
+        s[kTestThis + kLocalGame] = fill.Chance(1, 4) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
+        scene::Put32(kTestThis + kSharedData, scene::SceneAt(kTestShared));
+        scene::Put32(kTestShared + kSharedEvent, scene::SceneAt(kTestEvent));
+        scene::Put32(kTestEvent + kEventHandle,
+                     fill.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(TestEvent())));
+        scene::Put32(kTestShared + kSharedRequestedState, fill.Below(8) - 1);
+        s[kTestShared + kSharedErrorFlag] = fill.Chance(1, 2) ? static_cast<std::uint8_t>(1 + fill.Below(255)) : 0;
+        scene::Put32(kTestShared + kSharedErrorCode,
+                     fill.Chance(1, 8) ? fill.Next32() : kTestCodes[fill.Below(sizeof(kTestCodes) / 4)]);
+        s[kTestShared + kSharedLobbyGame] = fill.Chance(1, 2) ? 1 : 0;
+        scene::PutText(fill, kTestText);
+        s[kTestMapName] = static_cast<std::uint8_t>(fill.Chance(1, 2) ? 2 : fill.Below(3) == 0 ? 0xff : 1);
+        if (fill.Chance(1, 2)) {
+            std::memcpy(scene::ScenePtr(kTestMapName + 1), texts::kRandomMapPath.c_str(),
+                        std::strlen(texts::kRandomMapPath.c_str()) + 1);
+        } else {
+            scene::PutText(fill, kTestMapName + 1);
+        }
+        s[kTestErrorText] = 2;
+        scene::PutText(fill, kTestErrorText + 1);
+        std::memcpy(initial, s, sizeof(initial));
+        const std::uint32_t self = scene::SceneAt(kTestThis);
+        const std::uint32_t unused = fill.Next32();
+        scene::RunOptions options;
+        options.seed = fill.Next64();
+        const scene::Result r1 = dt::RunCase(initial, options, -1, [&] {
+            return Original_CGameLaunchDialog_OnIdle(self, nullptr, unused);
+        });
+        const scene::Result r2 = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr, unused); });
+        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CGameLaunchDialog_OnIdle", i)) {
+            dt::ReportLogDifference(ctx, r1, r2);
+            ++failures;
+        }
+    }
+    dt::Ctl().effect = nullptr;
+    dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
+}
+
+// Wrong: the error is never acknowledged (the shared error flag set again).
+std::uint32_t __fastcall WrongOnIdle(std::uintptr_t self, void* edx, std::uint32_t unused) {
+    const std::uint32_t result = CGameLaunchDialog_OnIdle(self, edx, unused);
+    Byte(Shared(self), kSharedErrorFlag) = 1;
+    return result;
+}
+
+}  // namespace
+
+S3RE_TEST(GameLaunchOnIdle_MatchOriginal) {
+    Compare(ctx, &CGameLaunchDialog_OnIdle, 2000);
+}
+
+S3RE_TEST(GameLaunchOnIdle_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    Compare(probe, &WrongOnIdle, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::game

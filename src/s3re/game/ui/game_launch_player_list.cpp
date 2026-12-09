@@ -41,8 +41,13 @@
 //     functors on its button;
 //   - +0xce = !+0xce.
 // Allocator bytes of the temporaries are frame garbage in the original;
-// ours 0. Unwinding: the locals are destroyed; the string temporaries are
-// not (msvc6/string.h).
+// ours 0. Unwinding (funcinfo 0x679e08, 67 states) mirrored: the vector by
+// the twin destructor 0x4143b0 (state 0), ~CPlayer (1), the empty string by
+// ~string (2), ~CLock (3); per cell text the text _Tidy_free'd while built,
+// its two temporaries while alive, ~string during SetCellText, _Tidy_free
+// during its erase; the GetText temporaries likewise; the chat line's wide
+// string by 0x409a50 (63) around its narrowed copy (64, 65); the empty
+// string _Tidy_free'd during its final erase (66).
 
 #include "game/globals.h"
 #include "game/texts.h"
@@ -69,6 +74,7 @@ using namespace ui::dialog;
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
 constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
+constexpr std::uintptr_t kIntVectorUnwind = 0x004143b0;     // its twin, the unwinding's (state 0)
 constexpr std::uintptr_t kPlayerConstruct = 0x0049e8f0;     // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kPlayerDestroy = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerAssign = 0x0049edf0;        // Dirk::CPlayer::operator=
@@ -112,6 +118,9 @@ constexpr std::uintptr_t kAssignChars = 0x004021c0;         // std::string::assi
 constexpr std::uintptr_t kStringSubstr = 0x004078a0;        // string(const string&, pos, n, const allocator&)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;        // std::string::assign(const string&, pos, n)
 constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;      // std::string::_Tidy_free (unwinding)
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (unwinding)
+constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
 
 constexpr std::size_t kSharedData = 0xc4;
 constexpr std::size_t kGraphics = 0xc8;
@@ -195,25 +204,65 @@ void ReleaseWideInline(String* s) {
     s->res = 0;
 }
 
-// A cell set to `text` through the inlined string(const char*) idiom.
-void SetText(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
+void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
+void Destroy(String* s) { CallThis(kStringDestroy, s); }
+
+// cell = string(string(text)): the whole text by _Tidy(false) + assign(ptr,
+// n), its copy by string(x, 0, -1), assigned (states 5 and 6: the copy and
+// the whole text _Tidy_free'd on unwinding).
+void BuildText(String* cell, const char* text) {
     const std::uint8_t allocator = 0;
+    String whole;
+    whole.allocator = allocator;
+    CallThis(kStringTidy, &whole, 0u);
+    CallThis(kAssignChars, &whole, text, msvc6::detail::Length(text));
+    __try {
+        String part;
+        CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
+        __try {
+            CallThis(kAssignSubstr, cell, &part, 0u, msvc6::detail::Npos());
+        } __finally {
+            if (AbnormalTermination()) {
+                TidyFree(&part);
+            }
+        }
+        CallThis(kStringTidy, &part, 1u);
+    } __finally {
+        if (AbnormalTermination()) {
+            TidyFree(&whole);
+        }
+    }
+    CallThis(kStringTidy, &whole, 1u);
+}
+
+// `call` with `s` alive: on unwinding ~string (the "set" states, e.g. 7) or
+// _Tidy_free (the "erase" states, e.g. 8).
+template <typename F>
+void WithString(String* s, bool built, F&& call) {
+    __try {
+        call();
+    } __finally {
+        if (AbnormalTermination()) {
+            if (built) {
+                Destroy(s);
+            } else {
+                TidyFree(s);
+            }
+        }
+    }
+}
+
+// A cell set to `text` through the inlined string(const char*) idiom
+// (states 4..8 for the first site, the same five per site after it).
+void SetText(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, bool freeInline) {
     String cell;
-    cell.allocator = allocator;
+    cell.allocator = 0;
     CallThis(kStringTidy, &cell, 0u);
     if (text != nullptr) {
-        String whole;
-        String part;
-        whole.allocator = allocator;
-        CallThis(kStringTidy, &whole, 0u);
-        CallThis(kAssignChars, &whole, text, msvc6::detail::Length(text));
-        CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
-        CallThis(kAssignSubstr, &cell, &part, 0u, msvc6::detail::Npos());
-        CallThis(kStringTidy, &part, 1u);
-        CallThis(kStringTidy, &whole, 1u);
+        WithString(&cell, false, [&] { BuildText(&cell, text); });
     }
-    CallThis(kSetCellText, self + kPlayerList, row, column, &cell);
-    CallThis(kStringErase, &cell, 0u, msvc6::detail::Npos());
+    WithString(&cell, true, [&] { CallThis(kSetCellText, self + kPlayerList, row, column, &cell); });
+    WithString(&cell, false, [&] { CallThis(kStringErase, &cell, 0u, msvc6::detail::Npos()); });
     if (freeInline) {
         ReleaseNarrowInline(&cell);
     } else {
@@ -225,32 +274,37 @@ const char* GameText(std::uintptr_t self, std::uint32_t id) {
     return reinterpret_cast<const char*>(CallThis(kTextAddress, Field(self, kGraphics), id, kAnyRace));
 }
 
+// The original asks for the kind again before each comparison (0x48fd26,
+// 0x49006d, 0x49019d, 0x4902f5).
 void SetNameCell(std::uintptr_t self, Locals& l, std::uint32_t row) {
-    const std::uint32_t kind = Of(l, kKind);
-    if (kind == kHuman) {
+    if (Of(l, kKind) == kHuman) {
         if (Byte(self, kNoLocalRows) != 0) {
             SetText(self, row, kName, GameText(self, kTextPlayer), false);
             return;
         }
         const auto* name = reinterpret_cast<String*>(CallThis(kGroupGetText, l.player, &l.temp));
         const char* emptyText = texts::kEmpty.c_str();
-        const bool unnamed =
-            CallThis(kCompare, name, 0u, name->len, emptyText, msvc6::detail::Length(emptyText)) == 0;
-        CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos());
+        bool unnamed = false;
+        WithString(&l.temp, true, [&] {  // state 9
+            unnamed = CallThis(kCompare, name, 0u, name->len, emptyText, msvc6::detail::Length(emptyText)) == 0;
+        });
+        WithString(&l.temp, false, [&] { CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos()); });  // 10
         CallThis(kStringTidy, &l.temp, 1u);
         if (unnamed) {
             SetText(self, row, kName, texts::kDPlaySync.c_str(), false);
         } else {
             const std::uint32_t shown = CallThis(kGroupGetText, l.player, &l.temp);
-            CallThis(kSetCellText, self + kPlayerList, row, static_cast<std::uint32_t>(kName), shown);
-            CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos());
+            WithString(&l.temp, true, [&] {  // state 16
+                CallThis(kSetCellText, self + kPlayerList, row, static_cast<std::uint32_t>(kName), shown);
+            });
+            WithString(&l.temp, false, [&] { CallThis(kStringErase, &l.temp, 0u, msvc6::detail::Npos()); });  // 17
             CallThis(kStringTidy, &l.temp, 1u);
         }
-    } else if (kind == kComputer) {
+    } else if (Of(l, kKind) == kComputer) {
         SetText(self, row, kName, GameText(self, kTextComputer), false);
-    } else if (kind == kFree) {
+    } else if (Of(l, kKind) == kFree) {
         SetText(self, row, kName, GameText(self, kTextFree), true);
-    } else if (kind == kClosed) {
+    } else if (Of(l, kKind) == kClosed) {
         SetText(self, row, kName, GameText(self, kTextClosed), false);
     } else {
         SetText(self, row, kName, texts::kInvalidPlayerType.c_str(), false);
@@ -302,11 +356,19 @@ void SetOtherCells(std::uintptr_t self, Locals& l, std::uint32_t row) {
     CallThis(kSetFrame, CallThis(kCellStaticFrame, list, row, static_cast<std::uint32_t>(kPing)), frame, value);
 
     const std::uint32_t wide = CallThis(kChatLine, l.player, &l.wide);
-    using NarrowFn = String*(__fastcall*)(String* result, std::uint32_t wide);
-    String* narrow = reinterpret_cast<NarrowFn>(kWideToNarrow)(&l.temp, wide);
-    CallThis(kSetCellText, list, row, static_cast<std::uint32_t>(kChat), narrow);
-    msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos());
-    CallThis(kStringTidy, &l.temp, 1u);
+    __try {  // state 63: the wide string destroyed (0x409a50) on unwinding
+        using NarrowFn = String*(__fastcall*)(String* result, std::uint32_t wide);
+        String* narrow = reinterpret_cast<NarrowFn>(kWideToNarrow)(&l.temp, wide);
+        WithString(&l.temp, true, [&] {  // state 64
+            CallThis(kSetCellText, list, row, static_cast<std::uint32_t>(kChat), narrow);
+        });
+        WithString(&l.temp, false, [&] { msvc6::detail::Erase(&l.temp, 0, msvc6::detail::Npos()); });  // 65
+        CallThis(kStringTidy, &l.temp, 1u);
+    } __finally {
+        if (AbnormalTermination()) {
+            CallThis(kWideDestroy, &l.wide);
+        }
+    }
     ReleaseWideInline(&l.wide);
 
     const std::uint32_t edit = CallThis(kCellEdit, list, row, static_cast<std::uint32_t>(kChat));
@@ -390,8 +452,8 @@ void Fill(std::uintptr_t self, Locals& l) {
 std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self, void* edx);
 using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
 
-S3RE_HOOK_UNVERIFIED(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, UpdatePlayerListFn,
-                     Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
+S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, UpdatePlayerListFn,
+          Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
 
 // Purpose: Refreshes the game launch screen's player list: one row per
 // player slot (grouped by team) with name or slot state, race, colour,
@@ -419,7 +481,8 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
         }
         constructed = 3;
         CallThis(kLockDestroy, l.lock);
-        CallThis(kStringErase, &l.empty, 0u, msvc6::detail::Npos());
+        constructed = 2;  // state 66: the string by its erase's own unwinding, then the player and the vector
+        WithString(&l.empty, false, [&] { CallThis(kStringErase, &l.empty, 0u, msvc6::detail::Npos()); });
         ReleaseNarrowInline(&l.empty);
         constructed = 1;
         CallThis(kPlayerDestroy, l.player);
@@ -432,14 +495,13 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
                 CallThis(kLockDestroy, l.lock);
             }
             if (constructed >= 3) {
-                CallThis(kStringTidy, &l.empty, 1u);
+                Destroy(&l.empty);  // state 2
             }
             if (constructed >= 2) {
                 CallThis(kPlayerDestroy, l.player);
             }
             if (constructed >= 1) {
-                l.vector[0] = vtables::kWCVectorBase_int;
-                CallThis(kIntVectorDestroy, l.vector);
+                CallThis(kIntVectorUnwind, l.vector);  // state 0: the twin destructor, the vtable as it is
             }
         }
     }
@@ -455,8 +517,8 @@ std::uint32_t __fastcall CGameLaunchDialog_UpdatePlayerList(std::uintptr_t self,
 // shared wide string, WideToNarrow (a fastcall stub) an empty string; the
 // cells are scene objects (the edit with a vbptr, the scene's thiscall
 // vtable); the string code runs; everything else a recording stub (cell
-// strings by contents). Some cases make the n-th stub throw. Compared:
-// EAX, the scene, the heap and the calls.
+// strings by contents). Some cases make the n-th stub throw (the
+// unwinding is mirrored). Compared: EAX, the scene, the heap and the calls.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -502,8 +564,10 @@ void WriteString(std::uint32_t at, char* text, std::uint32_t length) {
 
 void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
     dt::Stubs stubs;
-    stubs.This<kIntVectorConstruct, 1>()
-        .This<kIntVectorDestroy, 0>()
+    // The int vector's constructor runs (its buffer from the scene heap):
+    // the unwinding frees it through the real 0x4143b0, so a stub would
+    // leave the original's frame garbage there.
+    stubs.This<kIntVectorDestroy, 0>()
         .This<kPlayerConstruct, 0>()
         .This<kPlayerDestroy, 0>()
         .This<kPlayerAssign, 1>()

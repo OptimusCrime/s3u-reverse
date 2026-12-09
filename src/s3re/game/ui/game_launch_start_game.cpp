@@ -108,8 +108,8 @@ bool DiffersFrom(const String& s, const char* text) {
 std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void* edx, std::uint32_t sender);
 using StartGameFn = decltype(&CGameLaunchDialog_OnStartGame);
 
-S3RE_HOOK_UNVERIFIED(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGameLaunchDialog_OnStartGame,
-                     CGameLaunchDialog_OnStartGame);
+S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGameLaunchDialog_OnStartGame,
+          CGameLaunchDialog_OnStartGame);
 
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an

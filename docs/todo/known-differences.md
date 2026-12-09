@@ -92,7 +92,8 @@ needs a decision.
     0x4482d0, OnJoinGame 0x4435f0, OnSendChat 0x443de0, OnPrivateChatButton
     0x444f50, OnPrivateChatSend 0x445700, ShowServerInfo 0x448d20 (its own
     ThrowOutOfMemory is mirrored), FillGameList 0x44aeb0, Refresh 0x449b40,
-    CLobbyManager::EnterState 0x451160 /
+    CGameLaunchDialog::OnIdle 0x48e180 (funcinfo 0x63f5dc; its in-process
+    test makes no stub throw), CLobbyManager::EnterState 0x451160 /
     StartGame 0x455340 / SetOption 0x4564a0 / Update 0x4532f0, the CWin32
     bag's waits 0x60da30 / 0x60dcd0 (their catch (...) that frees the
     handle array is a `__finally`: freed when the outer handler unwinds,
@@ -107,6 +108,8 @@ needs a decision.
     The rest of `grep -rn "return EXCEPTION_CONTINUE_SEARCH" src/s3re`
     are catch clauses (next item) or log-and-pass filters; check new code
     for the pattern.
+  Done (t5, 2026-12-09): CGameLaunchDialog::UpdatePlayerList 0x48fb30
+  (map 0x679e08, all 67 states; its test throws from stubs).
   Done (c5, 2026-12-08; written, tests not run yet): CLogicThread::OnStart
   0x53c9e0 (EH map 0x67e0d8, all 11 states), CConsoleThread::OnStart
   0x40b3f0 (map 0x66b428, all 25 states incl. the temporaries of each
@@ -219,7 +222,10 @@ needs a decision.
     OnPrivateChatSend, ShowServerInfo, FillGameList, Refresh,
     OnChatCommandButton, CLobbyManager::EnterState / StartGame / SetOption
     / Update, the CLobbySession handlers), Menus::CNetThread::Step
-    0x45f4c0,
+    0x45f4c0, CConnectionDialog::OnProviderSelected 0x47db90 (the VERIFY
+    location string; masked: its contents compared), CGameLaunchDialog::
+    OnIdle 0x48e180 (the temporaries, the VERIFY location: masked) and
+    UpdatePlayerList 0x48fb30 (the cell text temporaries),
     CFTPThread::Main 0x465520 (the folder and file strings, the VERIFY
     location strings, the by-value string for CRegistryKey::SetString),
     CLogicThread's lobby members (b2-part2: CheckLobbyConnections

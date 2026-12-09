@@ -110,8 +110,8 @@ bool CheckPlayers(std::uintptr_t self, std::uintptr_t player) {
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void* edx);
 using CanStartGameFn = decltype(&CGameLaunchDialog_CanStartGame);
 
-S3RE_HOOK_UNVERIFIED(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
-                     Original_CGameLaunchDialog_CanStartGame, CGameLaunchDialog_CanStartGame);
+S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
+          Original_CGameLaunchDialog_CanStartGame, CGameLaunchDialog_CanStartGame);
 
 // Purpose: Before a multiplayer game starts, checks that every player is
 // synchronized, ready and that all slots are filled; tells the host what is
@@ -151,7 +151,7 @@ std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, voi
 // destructors, the settings' and the setups' getters, TextAddress (a scene
 // text or null), ShowMessageBox (its string by contents)); any stub may
 // throw a game exception. The string code runs. Compared: EAX, the scene,
-// the heap and the calls. Written, not run yet (b3).
+// the heap and the calls. Written in b3, run in t5.
 // ---------------------------------------------------------------------------
 
 namespace {
