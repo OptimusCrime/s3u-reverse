@@ -27,9 +27,11 @@ add_library(s3re SHARED
     msvc6/static_stub_entries.cpp
     msvc6/static_stub_floats.cpp
     msvc6/static_stub_guards.cpp
+    msvc6/static_stub_jumps.cpp
     msvc6/static_stub_strings.cpp
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
+    msvc6/import_thunks.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_eh_vector.cpp

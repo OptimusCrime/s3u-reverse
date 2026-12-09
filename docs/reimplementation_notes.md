@@ -60,7 +60,18 @@ on 2026-11-24.
   (tower arrows), which failed only in Release.
 - **Detours and tiny functions:** a 4-byte body such as `mov eax,[ecx+0Ch];
   ret` can be hooked when nop/int 3 padding follows it (Detours uses the
-  padding; 0x601270).
+  padding; 0x601270). A bare `ret` with padding is hookable too (DebugLog
+  0x428720, StaticInit_at_589830), and so is a lone 5-byte `jmp rel32`
+  (Detours copies it, relocated, into the trampoline: the 1,368 `jmp init`
+  entries of the initializer table, stubs-s1, msvc6/static_stub_jumps.cpp),
+  so "too short to hook" in a trivial note only means "not hooked yet".
+- **Import thunks `jmp dword ptr [slot]` (FF 25):** DetourAttach follows
+  such a jump when the slot is in an import table and would hook the DLL's
+  function (ole32's CoUninitialize for 0x5b8fb0) instead of S3.EXE's code.
+  hooks.cpp patches every hook whose first instruction is `FF 25` itself
+  (stubs-s1, "indirect-jump hooks"): the original pointer becomes a copy of
+  the 6-byte instruction in executable memory, and a `jmp replacement` goes
+  over the first five bytes; UninstallAll restores them.
 
 ## Floating point: x87 code as `double` (decided 2026-11-24)
 

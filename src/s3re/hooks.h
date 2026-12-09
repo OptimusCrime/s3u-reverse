@@ -8,6 +8,8 @@
 // transaction: calls to the original address go to our function, and the
 // "original" pointer is updated to a trampoline that still runs the original
 // code. Tests use that pointer to compare the original against our version.
+// A hook on a `jmp dword ptr [slot]` (an import thunk) is patched by hooks.cpp
+// itself, because Detours would follow the jump into the DLL.
 //
 // S3.EXE has no relocation table, so it always loads at its preferred base
 // 0x400000 and the addresses from Ghidra can be used directly.

@@ -11,8 +11,9 @@
 //   reg     push dtor; call atexit; pop ecx; ret
 //   dtor    mov ecx, global; jmp ~Class (run by exit() at shutdown)
 //
-// A global without a destructor has `jmp init` as its entry (a trivial
-// forwarder, tools/trivial.py). tools/static_inits.py finds every stub
+// A global without a destructor has `jmp init` as its entry (5 bytes, then
+// padding; Detours hooks it, relocating the jump into the trampoline).
+// tools/static_inits.py finds every stub
 // from the table, classifies it by byte pattern and generates the
 // static_stub_*.cpp files: one replacement and hook per stub, each a call
 // of one of the helpers below with the operands read from its bytes.
@@ -63,6 +64,10 @@ std::uint32_t StringFromChars(std::uintptr_t self, std::uintptr_t text);
 // then tail-calls the registration.
 std::uint32_t GuardThenJump(std::uintptr_t guard, std::uintptr_t reg);
 
+// entry of a global without a destructor: `jmp init`, a tail call of the
+// initializer; returns the initializer's EAX.
+std::uint32_t JumpTo(std::uintptr_t init);
+
 // One unsigned 8- or 16-bit load of a float ratio initializer.
 struct RatioLoad {
     std::uintptr_t address;
@@ -81,7 +86,7 @@ void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t 
 // A generated stub, for the in-process tests: its name and address, the
 // original (trampoline) and our replacement, and its operands (per class:
 // entry init/reg, reg function, dtor function/self, string self/text,
-// float destination, concat destination/left, guard guard/reg).
+// float destination, concat destination/left, guard guard/reg, jump init).
 struct StubEntry {
     const char* name;
     std::uintptr_t address;
@@ -104,5 +109,6 @@ extern const StubTable kStringStubs;    // this_call of std::string(const char*,
 extern const StubTable kFloatStubs;     // float_ratio
 extern const StubTable kConcatStubs;    // concat_init (the ones wip/logic-r4 did not do)
 extern const StubTable kGuardStubs;     // guarded_reg
+extern const StubTable kJumpStubs;      // jump, role entry
 
 }  // namespace s3re::msvc6

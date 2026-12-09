@@ -150,6 +150,9 @@ SELF_TEST += [
          callees={0x00401a10: (2, "thiscall", "this")}),
     Spec(STATIC_STUB_FLOATS[1][1], STATIC_STUB_FLOATS[0][0], "stdcall", [], eax_mask=0, max_cases=20,
          globals=static_stub_ratio_sources(STATIC_STUB_FLOATS[0][3:7])),
+    # stubs-s1: a `jmp init` entry with its neighbour's (another init).
+    Spec(STATIC_STUB_JUMPS[1][1], STATIC_STUB_JUMPS[0][0], "stdcall", [], max_cases=3,
+         callees={STATIC_STUB_JUMPS[0][2]: (0, "cdecl", "probe"), STATIC_STUB_JUMPS[1][2]: (0, "cdecl", "probe")}),
 ]
 
 SELF_TEST += [

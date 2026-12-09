@@ -80,6 +80,99 @@ bool Installed(const Hook& hook) {
              SkippedByName(hook.name));
 }
 
+// Hooks on a `jmp dword ptr [slot]` (FF 25, 6 bytes: the linker's import
+// thunks, e.g. 0x5b8fb0 jmp [CoUninitialize]). DetourAttach can't take
+// them: it follows such a jump when the slot is in an import table
+// (detour_skip_jmp) and would hook the imported function in its DLL. So
+// they are patched here, the way Detours patches the others: the original
+// pointer becomes a copy of the instruction in executable memory (it
+// addresses the slot absolutely, so the copy behaves like the thunk, also
+// when a test points the slot elsewhere), and a `jmp replacement` goes over
+// the thunk's first five bytes.
+constexpr std::size_t kIndirectJumpSize = 6;
+constexpr std::size_t kJumpSize = 5;
+constexpr std::uint8_t kGroup5Opcode = 0xFF;         // FF /4: jmp r/m32
+constexpr std::uint8_t kModrmJumpAbsolute = 0x25;    // /4 with a disp32 operand: jmp dword ptr [imm32]
+constexpr std::uint8_t kJumpRel32Opcode = 0xE9;      // jmp rel32
+
+struct IndirectJumpPatch {
+    std::uintptr_t address;
+    void** original;
+    std::uint8_t saved[kJumpSize];
+};
+
+std::vector<IndirectJumpPatch>& IndirectJumpPatches() {
+    static std::vector<IndirectJumpPatch> patches;
+    return patches;
+}
+
+bool IsIndirectJump(std::uintptr_t address) {
+    const auto* code = reinterpret_cast<const std::uint8_t*>(address);
+    return code[0] == kGroup5Opcode && code[1] == kModrmJumpAbsolute;
+}
+
+bool HasIndirectJumpPatch(std::uintptr_t address) {
+    for (const IndirectJumpPatch& patch : IndirectJumpPatches()) {
+        if (patch.address == address) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void WriteCode(std::uintptr_t address, const void* bytes, std::size_t size) {
+    DWORD old = 0;
+    VirtualProtect(reinterpret_cast<void*>(address), size, PAGE_EXECUTE_READWRITE, &old);
+    std::memcpy(reinterpret_cast<void*>(address), bytes, size);
+    VirtualProtect(reinterpret_cast<void*>(address), size, old, &old);
+    FlushInstructionCache(GetCurrentProcess(), reinterpret_cast<void*>(address), size);
+}
+
+void RemoveIndirectJumpHooks() {
+    auto& patches = IndirectJumpPatches();
+    for (auto it = patches.rbegin(); it != patches.rend(); ++it) {
+        WriteCode(it->address, it->saved, kJumpSize);
+        *it->original = reinterpret_cast<void*>(it->address);
+    }
+    patches.clear();
+}
+
+bool InstallIndirectJumpHooks(const std::vector<Hook>& hooks) {
+    std::size_t count = 0;
+    for (const Hook& hook : hooks) {
+        count += IsIndirectJump(hook.address) ? 1 : 0;
+    }
+    if (count == 0) {
+        return true;
+    }
+    // The copies of the instructions, 8 bytes apart (kept for the
+    // process's lifetime).
+    auto* copies = static_cast<std::uint8_t*>(
+        VirtualAlloc(nullptr, count * 8, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (copies == nullptr) {
+        S3RE_LOG("indirect-jump hooks: VirtualAlloc failed (error %lu)", GetLastError());
+        return false;
+    }
+    for (const Hook& hook : hooks) {
+        if (!IsIndirectJump(hook.address)) {
+            continue;
+        }
+        std::memcpy(copies, reinterpret_cast<const void*>(hook.address), kIndirectJumpSize);
+        IndirectJumpPatch patch{hook.address, hook.original, {}};
+        std::memcpy(patch.saved, reinterpret_cast<const void*>(hook.address), kJumpSize);
+        std::uint8_t jump[kJumpSize] = {kJumpRel32Opcode};
+        const std::uint32_t rel = reinterpret_cast<std::uint32_t>(hook.replacement) -
+                                  static_cast<std::uint32_t>(hook.address + kJumpSize);
+        std::memcpy(jump + 1, &rel, 4);
+        WriteCode(hook.address, jump, kJumpSize);
+        *hook.original = copies;
+        IndirectJumpPatches().push_back(patch);
+        copies += 8;
+    }
+    FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
+    return true;
+}
+
 }  // namespace
 
 HookRegistrar::HookRegistrar(const char* name, std::uintptr_t address, HookKind kind,
@@ -162,20 +255,28 @@ bool InstallAll() {
                  unverifiedLeftOut);
     }
 
+    if (!InstallIndirectJumpHooks(hooks)) {
+        return false;
+    }
     DetourTransactionBegin();
     DetourUpdateThread(GetCurrentThread());
     for (const Hook& hook : hooks) {
+        if (HasIndirectJumpPatch(hook.address)) {
+            continue;  // patched above
+        }
         const LONG error = DetourAttach(hook.original, hook.replacement);
         if (error != NO_ERROR) {
             S3RE_LOG("hook %s at 0x%08x: DetourAttach failed (error %ld)", hook.name,
                      static_cast<unsigned>(hook.address), error);
             DetourTransactionAbort();
+            RemoveIndirectJumpHooks();
             return false;
         }
     }
     const LONG error = DetourTransactionCommit();
     if (error != NO_ERROR) {
         S3RE_LOG("hook transaction commit failed (error %ld)", error);
+        RemoveIndirectJumpHooks();
         return false;
     }
 
@@ -198,11 +299,12 @@ void UninstallAll() {
     DetourTransactionBegin();
     DetourUpdateThread(GetCurrentThread());
     for (const Hook& hook : Registry()) {
-        if (Installed(hook)) {
+        if (Installed(hook) && !HasIndirectJumpPatch(hook.address)) {
             DetourDetach(hook.original, hook.replacement);
         }
     }
     DetourTransactionCommit();
+    RemoveIndirectJumpHooks();
     g_installed = false;
 }
 

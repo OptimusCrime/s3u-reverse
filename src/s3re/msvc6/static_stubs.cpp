@@ -16,9 +16,11 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <cstring>
+#include <utility>
 #include <vector>
 
 namespace s3re::msvc6 {
@@ -58,6 +60,10 @@ std::uint32_t GuardThenJump(std::uintptr_t guard, std::uintptr_t reg) {
         *flags = static_cast<std::uint8_t>(value | 1);
     }
     return reinterpret_cast<StubFn>(reg)();
+}
+
+std::uint32_t JumpTo(std::uintptr_t init) {
+    return reinterpret_cast<StubFn>(init)();
 }
 
 namespace {
@@ -280,6 +286,47 @@ void CompareGuards(test::Context& ctx, bool wrong) {
     }
 }
 
+// jump: the init an entry jumps to, replaced by this recorder while its
+// entry runs (the inits themselves have their own tests; running them
+// again would construct globals twice).
+std::uintptr_t g_jumpInit = 0;
+unsigned g_jumpCalls = 0;
+
+std::uint32_t __cdecl JumpRecorder() {
+    ++g_jumpCalls;
+    return static_cast<std::uint32_t>(g_jumpInit) ^ 0x5A5A5A5Au;  // an EAX per init
+}
+
+// Runs one entry with its init recorded: (EAX, calls of the init).
+std::pair<std::uint32_t, unsigned> RunJump(StubFn stub) {
+    g_jumpCalls = 0;
+    const std::uint32_t eax = stub();
+    return {eax, g_jumpCalls};
+}
+
+// jump: every entry, the original and ours, with a `jmp` to the recorder
+// over its init's first five bytes (over the init's own hook).
+void CompareJumps(test::Context& ctx, bool wrong) {
+    for (std::size_t i = 0; i < kJumpStubs.count; ++i) {
+        const StubEntry& entry = kJumpStubs.entries[i];
+        g_jumpInit = entry.operand0;
+        test::PatchJump(entry.operand0, reinterpret_cast<const void*>(&JumpRecorder));
+        const auto expected = RunJump(OriginalOf(entry));
+        auto actual = RunJump(OursOf(entry));
+        if (wrong) {  // wrong: the init runs twice (a call, then the jump)
+            actual = RunJump(OursOf(entry));
+            JumpTo(entry.operand0);
+            actual.second = g_jumpCalls;
+        }
+        test::UnpatchJump(entry.operand0);
+        if (!S3RE_EXPECT(expected == actual && expected.second == 1)) {
+            ctx.Fail(__FILE__, __LINE__, "  %s: eax 0x%08x vs 0x%08x, %u vs %u calls", entry.name, expected.first,
+                     actual.first, expected.second, actual.second);
+            return;
+        }
+    }
+}
+
 template <typename Compare>
 void ExpectCaught(test::Context& ctx, Compare compare) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -346,6 +393,15 @@ S3RE_TEST(StaticGuardStubs_MatchOriginal) {
 
 S3RE_TEST(StaticGuardStubs_ComparisonDetectsWrongImplementation) {
     ExpectCaught(ctx, [](test::Context& probe) { CompareGuards(probe, true); });
+}
+
+S3RE_TEST(StaticJumpStubs_MatchOriginal) {
+    CompareJumps(ctx, false);
+    S3RE_EXPECT(kJumpStubs.count > 1300);
+}
+
+S3RE_TEST(StaticJumpStubs_ComparisonDetectsWrongImplementation) {
+    ExpectCaught(ctx, [](test::Context& probe) { CompareJumps(probe, true); });
 }
 
 }  // namespace s3re::msvc6
