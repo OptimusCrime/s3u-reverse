@@ -514,6 +514,13 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
    block 1 = `MsgId(1)` + `OpenConnection` + `CheckFileVersion` and the
    real values of version / edition / language, and the resend timing
    (750/1500/3000/5000 ms).
+   **Done 2026-12-09** (`tools/udp_log.py`, `--lobby-server`, fixtures and
+   analysis in `tools/lobby_server/testdata/README.md`): block 1 is
+   `MsgId(1)` + `OpenConnection(rand nonce)` + `CheckFileVersion(160, 4,
+   1)` + `MinMissingAcknowledge(1)`, identical in the original and ours
+   (except the nonce). Seen timing does **not** match the table: block 1
+   went out 10 times ~515 ms apart, then only ack/keepalive blocks
+   (`MsgId(1)` + `MinMissingAck(1)`) every ~5.1 s. To explain in step 2.
 2. Protocol layer only: answer the open handshake and acks; check that
    the client's connection reaches state 3 (no resends, ack blocks every
    5 s) and that it times out after 60 s when the server goes silent.

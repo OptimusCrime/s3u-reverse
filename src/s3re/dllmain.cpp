@@ -5,6 +5,7 @@
 #include "crash_log.h"
 #include "hooks.h"
 #include "log.h"
+#include "tooling/exit_timer.h"
 #include "tooling/version.h"
 #include "tooling/trace/determinism.h"
 
@@ -54,6 +55,7 @@ void Startup(HMODULE self) {
     if (!s3re::hooks::InstallAll()) {
         S3RE_LOG("hook installation failed; game runs unmodified");
     }
+    s3re::tooling::StartExitTimer();
 }
 
 void Shutdown() {

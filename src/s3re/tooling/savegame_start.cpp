@@ -35,7 +35,8 @@
 // S3RE_HOOK_ALWAYS (it was an S3RE_PASSTHROUGH, then in round c4 an
 // S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
 // tooling and then our Update, or the original in original mode (as
-// before: original mode's behaviour is unchanged).
+// before: original mode's behaviour is unchanged). The same hook drives the
+// lobby logon for --lobby-logon (tooling/lobby_start.cpp).
 
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
@@ -43,6 +44,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "tooling/lobby_start.h"
 
 #include <windows.h>
 
@@ -111,6 +113,7 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
             LoadSave(self, path);
         }
     }
+    tooling::DriveLobbyLogon(self);  // --lobby-logon (lobby_start.cpp)
     if (hooks::OriginalMode()) {
         return Original_MenuDrawThread_Update(self, edx, redraw);
     }

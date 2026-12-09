@@ -9,6 +9,8 @@
 //                      [--goods low|medium|high] [--computers <n>]
 //                      [--race roman|egyptian|asian|amazon]
 //                      [--skip-hooks <name>[,<name>...]]
+//                      [--lobby-server <host:port>] [--lobby-logon <name>]
+//                      [--lobby-password <text>] [--exit-after-seconds <n>]
 //                      [-- <arguments passed to S3.EXE>]
 //
 // --trace-determinism writes the tick, RNG state and world hashes after each
@@ -49,6 +51,18 @@
 // the game's normal shutdown (so `-record` files are completed).
 // --timeout <seconds> kills the game if it is still running after that time
 // (a safety net for unattended runs; exit code 1).
+// --exit-after-seconds <n> ends the game n seconds after it started, exit
+// code 0, for runs without game ticks (lobby runs). No clean shutdown: the
+// DLL logs the call counts and terminates the process
+// (src/s3re/tooling/exit_timer.cpp).
+//
+// --lobby-server <host:port> makes the game use exactly that lobby index
+// server instead of the registry's list (HKLM\...\Siedler3\1.0\Index
+// Server) or the default siedler3svr.bluebyte.de:3344; the registry and
+// the hosts file are not touched. --lobby-logon <name> clicks through the
+// menus to the internet lobby and logs on with that name (and
+// --lobby-password <text>, default empty), as a player would
+// (src/s3re/tooling/lobby_start.cpp). Both work with --original as well.
 //
 // Everything after `--` is passed to S3.EXE. The game's own options include
 // -map <file> (startup map), -demo (skip the menus), -record / -play (record
@@ -475,6 +489,10 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring goods;
     std::wstring computers;
     std::wstring race;
+    std::wstring lobbyServer;
+    std::wstring lobbyLogon;
+    std::wstring lobbyPassword;
+    std::wstring exitAfterSeconds;
     DWORD timeoutMs = INFINITE;
 
     for (int i = 1; i < argc; ++i) {
@@ -511,6 +529,32 @@ int wmain(int argc, wchar_t** argv) {
                 return Fail(L"--exit-after-ticks expects a positive number, got '%s'",
                             exitAfterTicks);
             }
+        } else if (arg == L"--exit-after-seconds" && i + 1 < argc) {
+            exitAfterSeconds = argv[++i];
+            const unsigned long seconds = wcstoul(exitAfterSeconds.c_str(), nullptr, 10);
+            if (seconds == 0 || seconds > 24 * 3600) {
+                return Fail(L"--exit-after-seconds expects a number of seconds, got '%s'",
+                            exitAfterSeconds);
+            }
+        } else if (arg == L"--lobby-server" && i + 1 < argc) {
+            lobbyServer = argv[++i];
+            const std::size_t colon = lobbyServer.rfind(L':');
+            const unsigned long port =
+                colon == std::wstring::npos ? 0 : wcstoul(lobbyServer.c_str() + colon + 1, nullptr, 10);
+            if (colon == 0 || colon == std::wstring::npos || port == 0 || port > 65535 ||
+                lobbyServer.size() > 200) {
+                return Fail(L"--lobby-server expects <host>:<port>, got '%s'", lobbyServer);
+            }
+        } else if (arg == L"--lobby-logon" && i + 1 < argc) {
+            lobbyLogon = argv[++i];
+            if (lobbyLogon.size() > 32) {  // the logon dialog's edits take 32 characters
+                return Fail(L"--lobby-logon: at most 32 characters, got '%s'", lobbyLogon);
+            }
+        } else if (arg == L"--lobby-password" && i + 1 < argc) {
+            lobbyPassword = argv[++i];
+            if (lobbyPassword.size() > 32) {
+                return Fail(L"--lobby-password: at most 32 characters%s");
+            }
         } else if (arg == L"--load-save" && i + 1 < argc) {
             loadSave = argv[++i];
         } else if (arg == L"--skip-hooks" && i + 1 < argc) {
@@ -546,7 +590,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -725,6 +769,12 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_DUMP_TICK", dumpTick.empty() ? nullptr : dumpTick.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_TICKS",
                             exitAfterTicks.empty() ? nullptr : exitAfterTicks.c_str());
+    SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_SECONDS",
+                            exitAfterSeconds.empty() ? nullptr : exitAfterSeconds.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_SERVER", lobbyServer.empty() ? nullptr : lobbyServer.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_LOGON", lobbyLogon.empty() ? nullptr : lobbyLogon.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_PASSWORD",
+                            lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
 
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);
