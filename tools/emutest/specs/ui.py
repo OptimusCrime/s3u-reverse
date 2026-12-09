@@ -8854,7 +8854,8 @@ SPECS += [
 # and PostCommand. The string code runs. Exempt (to confirm on the first
 # run): the dead branch of the `je` on the constant "" (never null), the
 # byte compare against "" (length 0: never runs), the inlined release's
-# count decrement (erase split a shared buffer: 0 or frozen there).
+# count decrement (erase split a shared buffer: 0 or frozen there);
+# confirmed and revised in t5 (at the spec).
 P3S_CALLEES = {
     0x004912d0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 5 == 0 else 1)),
     0x004318d0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 3) & 1)),
@@ -8874,9 +8875,17 @@ def p3s_world(rng, pool, args):
 
 
 SPECS += [
+    # t5: the constant "" is made non-empty now and then (sf_empty_text), so
+    # that the inlined compare's byte and length branches run (0x48c69a,
+    # 0x48c6c3, 0x48c6d0). Exempt: the dead `je` branch on that constant's
+    # address (0x48c69c..0x48c6c1), the inlined erase's _Grow success
+    # (0x48c75f: erase(0, npos) always leaves length 0, so _Grow(0) is
+    # false) and the release's count decrement (0x48c78a: the erase split a
+    # shared buffer, the count is 0 or frozen there).
     Spec("CGameLaunchDialog_OnStartGame", 0x0048c590, "thiscall", [anything], presets=p3s_world,
-         globals=null_string_count, callees=P3S_CALLEES,
-         exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c6c3, 0x0048c78a)),
+         globals=lambda rng, pool, args: null_string_count(rng, pool, args) + sf_empty_text(rng, pool, args),
+         callees=P3S_CALLEES,
+         exempt_blocks=(0x0048c69c, 0x0048c6b1, 0x0048c6b3, 0x0048c6c1, 0x0048c75f, 0x0048c78a)),
 ]
 
 
@@ -9458,4 +9467,378 @@ def c6_save_world(rng, pool, args):
 SPECS += [
     Spec("CLoadGameDialog_FillSaveGameList", 0x0047b1d0, "thiscall", [], presets=c6_save_world,
          globals=null_string_count, callees=C6_SAVE_CALLEES),
+]
+
+
+# -- t5 (testing round): CConnectionDialog::OnProviderSelected 0x47db90
+# (connection_provider_selected.cpp). The dialog at world 0: the shared
+# data (+0xc0) at 0x800 (busy byte +0x14 a fifth of the time; lpNetToEvent
+# +0 -> 0x900 whose handle +8 is random; the shortcut list +0x18 with
+# FAKE_VTABLE (slot 1: the grow notification), data at 0x1000, capacity 0
+# or 4, length 0..4), the address edit +0x154 null or at 0x3000 (vbptr +4
+# -> vbtable 0x3100, element at 0x3200). Probed: IndexCheck (h % 4),
+# SameConnection (AL 1 a quarter of the time), the error hook, resize
+# (failing a third of the time), GetServiceProvider (DPSPGUID_TCPIP or a
+# world GUID), ShowChild, the shortcut's constructor / operator= /
+# destructor, the lock, TextAddress, ShowMessageBox; PulseEvent is an API
+# probe. ThrowWin32Error never returns: probed as a thrower, its location
+# string by contents (its allocator byte is the original's uninitialized
+# frame byte [esp+0x13], docs/reimplementation_notes.md). Exempt: the
+# location's erase after ThrowWin32Error returned (0x47df1d, unreachable).
+def t5ps_world(rng, pool, args):
+    length = rng.choice([0, 1, 2, 3, 4])
+    out = [(0xc0, WORLD_BASE + 0x800, 4), (0x814, 1 if rng.random() < 0.2 else 0, 1),
+           (0x800, WORLD_BASE + 0x900, 4),
+           (0x818, FAKE_VTABLE, 4), (0x820, WORLD_BASE + 0x1000, 4),
+           (0x824, rng.choice([0, 4, 4]) if length == 0 else 4, 4), (0x82c, length, 4)]
+    if rng.random() < 0.25:
+        out.append((0x154, 0, 4))
+    else:
+        out += [(0x154, WORLD_BASE + 0x3000, 4), (0x3004, WORLD_BASE + 0x3100, 4), (0x3104, 0x1fc, 4)]
+    return out
+
+
+def t5_thrower_record(machine, ecx, args):
+    """ThrowWin32Error: ECX, EDX, line, code, the location by contents."""
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (ecx, machine.uc.reg_read(UC_X86_REG_EDX), args[0], args[1], lobby_string_contents(machine, args[2]))
+
+
+T5_THROW_WIN32 = (3, "thiscall", "throw", None, t5_thrower_record)
+
+T5PS_CALLEES = {
+    0x004684c0: (1, "thiscall", lambda h: h % 4),
+    0x005ba970: (1, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 4 == 0 else 0)),
+    0x0059f200: net_probe(),
+    0x004685b0: (1, "thiscall", lambda h: 0 if h % 3 == 0 else 1),
+    0x005bac80: (0, "thiscall", lambda h: 0x0065b4f8 if h % 2 else WORLD_BASE + 0x1800),
+    0x00417090: net_probe(2),
+    0x005ba300: (0, "thiscall", "this"),
+    0x005ba9c0: (1, "thiscall", "this", None, lambda m, ecx, a: (_t5_stack(a[0]),)), 0x005ba7b0: net_probe(),
+    0x00610de0: T5_THROW_WIN32,
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+}
+
+SPECS += [
+    Spec("CConnectionDialog_OnProviderSelected", 0x0047db90, "thiscall",
+         [anything, lambda rng, pool: rng.choice([rng.randrange(-2, 6) & 0xFFFFFFFF, rng.getrandbits(32)])],
+         presets=t5ps_world, globals=null_string_count, callees=T5PS_CALLEES, virtuals={4: 1},
+         exempt_blocks=(0x0047df1d,)),
+]
+
+
+# -- t5 (testing round): CConnectionDialog::OnJoinGame 0x47f480
+# (connection_join_game.cpp). The dialog at world 0: the shared data
+# (+0xc0) at 0x800 (busy byte +0x14 a fifth of the time; lpNetToEvent +0
+# a world address given to the probed CEvent::Pulse; the session
+# description +0xcc: its name pointer +0x30 null or "game" at 0x2800, the
+# build values +0x40 / +0x44 g_buildInfo's (0x11 / 0x22) mostly, the
+# flags +0x4c with the Amazons bit at random; the session's name string
+# +0x11c empty or "s" at 0x2840; the game name +0x12c and the player name
+# +0x13c empty), the dialog's vbptr +4 leading to sf_element(0).
+# g_debugSwitch 0 mostly. Probed: GetText (p1_get_text), the player name
+# setter, GetSelection (-1 a quarter of the time), HasAmazons, PromptForCD
+# (p1_get_text's answers), TextAddress, ShowMessageBox, the lock, Pulse
+# and PostCommand. The session's constructor / destructor and the string
+# code run. Exempt: the `je` on the constant "" (never null) of the
+# player name's inlined compare (0x47f9af).
+def t5jg_world(rng, pool, args):
+    good = rng.random() < 0.8
+    out = [(0xc0, WORLD_BASE + 0x800, 4), (0x814, 1 if rng.random() < 0.2 else 0, 1),
+           (0x800, WORLD_BASE + 0x2000, 4),
+           (0x8cc + 0x30, rng.choice([0, WORLD_BASE + 0x2800]), 4), (0x2800, 0x656d6167, 4), (0x2804, 0, 1),
+           (0x8cc + 0x40, 0x11 if good else rng.getrandbits(32), 4), (0x8cc + 0x44, 0x22 if good else 7, 4),
+           (0x8cc + 0x4c, rng.getrandbits(32), 4),
+           (4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4)]
+    out += [(0x92c + 4 * i, 0, 4) for i in range(4)] + [(0x93c + 4 * i, 0, 4) for i in range(4)]
+    if rng.random() < 0.5:
+        out += [(0x91c + 4 * i, 0, 4) for i in range(4)]
+    else:
+        out += [(0x2840, 0x00007300 | rng.choice([0, 1, 0xff]), 4), (0x91c, 0, 4),
+                (0x920, WORLD_BASE + 0x2841, 4), (0x924, 1, 4), (0x928, 1, 4)]
+    return out
+
+
+def t5jg_globals(rng, pool, args):
+    return [(0x007a8000, 0x11, 4), (0x007a8004, 0x22, 4), (0x007e916c, rng.choice([0, 0, 0, 1]), 4)] + \
+        null_string_count(rng, pool, args)
+
+
+T5JG_CALLEES = {
+    0x00418a10: (1, "thiscall", "probe", p1_get_text, lambda m, ecx, a: ()),
+    0x00412130: (1, "thiscall", "probe", None, P1_STRING_ARG(0)),
+    0x0041f3a0: (0, "thiscall", lambda h: 0xFFFFFFFF if h & 3 == 0 else h & 0xff),
+    0x00413bd0: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> 5) & 1)),
+    0x00497040: (3, "thiscall", "probe", p1_get_text, lambda m, ecx, a: (a[1], a[2])),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00496d50: P1_MESSAGE_BOX,
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x0047fc80: net_probe(), 0x00416140: net_probe(2),
+}
+
+SPECS += [
+    Spec("CConnectionDialog_OnJoinGame", 0x0047f480, "thiscall", [anything], presets=t5jg_world,
+         globals=t5jg_globals, callees=T5JG_CALLEES, exempt_blocks=(0x0047f9af,)),
+]
+
+
+# -- t5 (testing round): CGameLaunchDialog::OnIdle 0x48e180
+# (game_launch_on_idle.cpp). The dialog at world 0 (its local-game byte
+# +0xcc set a quarter of the time; the vbptrs of the element (+4), the
+# Amazons (+0x890), start (+0x9a4) and toggle (+0xa38) controls leading to
+# sf_element(0..3)); the shared data (+0xc4) at 0x2000: the event object
+# +0 at 0x2200 (its handle +8 random), the requested state +8 (-1..6), the
+# error code +0x6c (every case of the message switch or random), the error
+# flag +0x70, a text id +0x78, the lobby byte +0x15c. Probed: CheckLobby-
+# Connection, UpdatePlayerList, OnCancel, ShowChild, the settings' getters
+# (MapName writes "\Random", "map" or an empty string; the symmetry 0..3;
+# the start goods 0..4, 4 reaching the assertion), the lobby manager's
+# checks, TextAddress, ShowMessageBox and CStaticText::SetText (strings by
+# contents), ErrorCodeToString (fastcall: writes an empty or a world
+# string into ECX's string), the locks. ThrowWin32Error and
+# ThrowAssertmentFailed never return: throwers (ThrowWin32Error's location
+# by contents). PulseEvent / GetLastError are API probes, DebugLog is
+# recorded by the emulator, sprintf and the string code run. Exempt (dead):
+# the null checks of member addresses (the Amazons control 0x48e1d7, the
+# toggle 0x48e258, `this` for OnCancel 0x48ec84), the location's
+# destruction after ThrowWin32Error returned (0x48ed03), the `je` on the
+# constant "\Random" (0x48ed65), the inlined erases' _Grow success
+# (0x48f999, 0x48f9fc, 0x48fa5f, 0x48fae2: erase(0, npos) leaves length 0).
+T5OI_CODES = (0x88770136, 3, 5, 6, 4, 8, 0x887700f0, 0x8877014a, 0x8877003c, 0x88770118, 0x88770001, 0, 7)
+
+
+def t5oi_world(rng, pool, args):
+    out = [(0xcc, rng.choice([0, 0, 0, 1]), 1), (0xc4, WORLD_BASE + 0x2000, 4),
+           (0x2000, WORLD_BASE + 0x2200, 4),
+           (0x2008, rng.randrange(-1, 7) & 0xFFFFFFFF, 4),
+           (0x206c, rng.getrandbits(32) if rng.random() < 0.1 else rng.choice(T5OI_CODES), 4),
+           (0x2070, rng.choice([0, 0, 1, rng.randrange(256)]), 1),
+           (0x215c, rng.choice([0, 1]), 1)]
+    for k, vbptr in enumerate((4, 0x890, 0x9a4, 0xa38)):
+        out += [(vbptr, WORLD_BASE + SF_VBTABLE + 0x10 * k, 4),
+                (SF_VBTABLE + 0x10 * k + 4, sf_element(k) - vbptr, 4)]
+    return out
+
+
+def _t5oi_map_name(machine, ecx, args, h):
+    pick = h % 6
+    if pick == 0:
+        machine.guest_write(args[0], bytes(16))
+        return args[0]
+    text = b"\\Random" if pick < 4 else b"map"
+    buffer = WORLD_BASE + 0x3000 + 0x20 * ((h >> 4) & 3)
+    machine.guest_write(buffer, bytes([(0, 1, 2, 0xff)[(h >> 8) & 3]]) + text + b"\0")
+    machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, len(text), len(text)))
+    return args[0]
+
+
+def _t5oi_error_text(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(ecx, bytes(16))
+    else:
+        buffer = WORLD_BASE + 0x3100 + 0x10 * ((h >> 4) & 3)
+        machine.guest_write(buffer, bytes([(0, 2, 0xff)[(h >> 8) % 3]]) + b"DPERR\0")
+        machine.guest_write(ecx, struct.pack("<IIII", 0, buffer + 1, 5, 5))
+    return ecx
+
+
+def _t5_edx_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (machine.uc.reg_read(UC_X86_REG_EDX),)
+
+
+def _t5_assert_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (ecx, machine.uc.reg_read(UC_X86_REG_EDX), args[0])
+
+
+T5_AL = lambda bit: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | ((h >> bit) & 1))  # noqa: E731
+
+T5OI_CALLEES = {
+    0x00490f30: net_probe(), 0x0048fb30: net_probe(), 0x0048c550: net_probe(1), 0x00417090: net_probe(2),
+    0x0041c810: (4, "thiscall", "probe", None, lambda m, ecx, a: (a[2], m.guest_read(a[1], a[2]) if a[1] else None)),
+    0x00496d50: P1_MESSAGE_BOX,
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00455280: T5_AL(3), 0x004552c0: T5_AL(4), 0x004318a0: T5_AL(5), 0x00437450: T5_AL(6),
+    0x00435ab0: T5_AL(7), 0x00435aa0: T5_AL(8), 0x00437460: T5_AL(9),
+    0x00436a60: (1, "thiscall", "probe", _t5oi_map_name, lambda m, ecx, a: ()),
+    0x00436ff0: (0, "thiscall", lambda h: h % 1000), 0x00437470: (0, "thiscall", lambda h: h % 1000),
+    0x00437020: (0, "thiscall", lambda h: h % 4),
+    0x00412300: (0, "thiscall", lambda h: h % 5),
+    0x005c0430: (0, "thiscall", "this", _t5oi_error_text, _t5_edx_record),
+    0x00610de0: T5_THROW_WIN32,
+    0x006119b0: (1, "thiscall", "throw", None, _t5_assert_record),
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_OnIdle", 0x0048e180, "thiscall", [anything], presets=t5oi_world,
+         globals=null_string_count, callees=T5OI_CALLEES,
+         exempt_blocks=(0x0048e1d7, 0x0048e258, 0x0048ec84, 0x0048ed03, 0x0048ed65,
+                        0x0048f999, 0x0048f9fc, 0x0048fa5f, 0x0048fae2)),
+]
+
+
+# -- t5 (testing round): CGameLaunchDialog::UpdatePlayerList 0x48fb30
+# (game_launch_player_list.cpp). The dialog at world 0 (its flags +0xcc,
+# +0xcd, +0xce random; its vbptr +4 leading to sf_element(0)). Probed: the
+# locals' constructors / destructors and CPlayer::operator=, the lock, the
+# settings' getters (HasParty mostly true, the team count 1..4, the setup
+# count 0..4 per call, the local player id 0..3, IsHost, IsSavegame), the
+# player getters (team -1..2, kind 0..5, race 0..5, colour -1 or 0..19, id
+# 0..3, value 0x58 zero or not, ping 0..5, flag 0x54), CGroup::GetText (an
+# empty string or "Name" in a world buffer), ChatLine (an empty or a world
+# wide string, reference count 0, 1 or 0xff), WideToNarrow (fastcall,
+# writes an empty string; recorded by the wide string's contents), the list
+# view calls (SetCellText's string by contents; the cells: a button / frame
+# at 0x3400, an edit at 0x3500 with FAKE_VTABLE, vbptr +4 to its element
+# at 0x3600, FAKE_VTABLE: slots 0, 0xc and 0x18 with one argument), the
+# image and frame setters. The string code runs. SetCellText keeps a
+# reference now and then (p1_share), WideToNarrow writes "hi" half of the
+# time. Exempt (dead): the `je` on the constant "" (0x48fe9c); the count
+# decrement of the "free" text's inlined release (0x4902bf: after erase the
+# buffer is unshared, count 0 or frozen); the inlined erase's _Grow success
+# (0x490c58: erase(0, npos) leaves length 0); the release of the local
+# empty string (0x490eaf..0x490ec3: nothing ever assigns it).
+def t5pl_world(rng, pool, args):
+    return [(0xcc, rng.choice([0, 0, 1]), 1), (0xcd, rng.choice([0, 1]), 1), (0xce, rng.choice([0, 1]), 1),
+            (4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4),
+            (0x3500, FAKE_VTABLE, 4), (0x3504, WORLD_BASE + 0x3580, 4), (0x3584, 0x3600 - 0x3504, 4),
+            (0x3600, FAKE_VTABLE, 4), (sf_element(0), FAKE_VTABLE, 4)]
+
+
+def _t5pl_get_text(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(args[0], bytes(16))
+    else:
+        machine.guest_write(WORLD_BASE + 0x3800, b"\0Name\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, WORLD_BASE + 0x3801, 4, 4))
+    return args[0]
+
+
+def _t5pl_chat_line(machine, ecx, args, h):
+    if h % 2 == 0:
+        machine.guest_write(args[0], bytes(16))
+    else:
+        buffer = WORLD_BASE + 0x3840 + 0x10 * ((h >> 4) & 3)
+        machine.guest_write(buffer, bytes([0, (0, 1, 0xff)[(h >> 8) % 3]]) + "hi".encode("utf-16-le") + bytes(2))
+        machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 2, 2, 2))
+    return args[0]
+
+
+def _t5pl_narrow(machine, ecx, args, h):
+    if h % 2 == 0:
+        machine.guest_write(ecx, bytes(16))
+    else:
+        buffer = WORLD_BASE + 0x3900 + 0x10 * ((h >> 4) & 3)
+        machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 8) % 3]]) + b"hi\0")
+        machine.guest_write(ecx, struct.pack("<IIII", 0, buffer + 1, 2, 2))
+    return ecx
+
+
+def _t5pl_narrow_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (lobby_string_contents(machine, machine.uc.reg_read(UC_X86_REG_EDX)),)
+
+
+T5PL_CALLEES = {
+    0x00437730: (1, "thiscall", "this"), 0x00414590: net_probe(),
+    0x0049e8f0: (0, "thiscall", "this"), 0x0049ec80: net_probe(), 0x0049edf0: (1, "thiscall", "this"),
+    0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 6 == 0 else 1)),
+    0x00435660: (0, "thiscall", lambda h: 1 + h % 4),
+    0x0049f540: (0, "thiscall", lambda h: h % 5),
+    0x004351e0: net_probe(1),
+    0x00434cb0: (0, "thiscall", lambda h: h % 4),
+    0x004318a0: T5_AL(3), 0x004373c0: T5_AL(4), 0x0049f600: T5_AL(5),
+    0x0049f590: (0, "thiscall", lambda h: (0xFFFFFFFF, 0, 1, 2)[h % 4]),
+    0x0049f350: (0, "thiscall", lambda h: h % 6),
+    0x0049f510: (0, "thiscall", lambda h: h % 6),
+    0x0049dec0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 4 == 0 else h % 20),
+    0x0049f4d0: (0, "thiscall", lambda h: h % 4),
+    0x0049f4e0: (0, "thiscall", lambda h: 0 if h % 2 == 0 else h & 0xFFFFFFFF),
+    0x0049fb20: (0, "thiscall", lambda h: h % 6),
+    0x005db260: (1, "thiscall", "probe", _t5pl_get_text, lambda m, ecx, a: ()),
+    0x0049f620: (1, "thiscall", "probe", _t5pl_chat_line, lambda m, ecx, a: ()),
+    0x0060b6a0: (0, "thiscall", "this", _t5pl_narrow, _t5pl_narrow_record),
+    0x005faaa0: P1_TEXT_ADDRESS,
+    0x00424580: (0, "thiscall", lambda h: h % 12), 0x00423a70: net_probe(), 0x004240f0: net_probe(2),
+    0x004168d0: (1, "thiscall", lambda h: 10 + h % 12),
+    0x004245c0: (3, "thiscall", "probe", p1_share(2), lambda m, ecx, a: (a[0], a[1], lobby_string_contents(m, a[2]))),
+    0x004248e0: net_probe(3),
+    0x00424f70: (2, "thiscall", lambda h: WORLD_BASE + 0x3400),
+    0x00424fd0: (2, "thiscall", lambda h: WORLD_BASE + 0x3400),
+    0x00424eb0: (2, "thiscall", lambda h: WORLD_BASE + 0x3500),
+    0x00424e60: (2, "thiscall", lambda h: WORLD_BASE + 0x3500),
+    0x0041acc0: net_probe(4), 0x0041d9c0: net_probe(2),
+}
+
+SPECS += [
+    Spec("CGameLaunchDialog_UpdatePlayerList", 0x0048fb30, "thiscall", [], presets=t5pl_world,
+         globals=null_string_count, callees=T5PL_CALLEES, virtuals={0: 1, 0xc: 1, 0x18: 1},
+         exempt_blocks=(0x0048fe9c, 0x004902bf, 0x00490c58, 0x00490eaf, 0x00490eb9, 0x00490ebd, 0x00490ec3)),
+]
+
+
+# -- t5 (testing round): CCampaignDialog::OnStartMission 0x479a30
+# (campaign_start_mission.cpp). The dialog at world 0 (its vbptr +4 leading
+# to sf_element(0); the mission +0xc8 0..71). Probed: the local lists'
+# constructor and destructors, FirstSetupHasParty (true a sixth of the
+# time), CampaignMissionCD, PromptForCD (p1_get_text), CMapFile's
+# constructor, PathIndexForFileKind, PathString (writes an empty string or
+# "Map\" in a world buffer), Open (the path by contents), ReadPartySetup
+# (writes its flag byte), HasAmazons, NewGame (the lists as "stack", the
+# map name by contents), the settings' NoOp, PostCommand. operator new of
+# the CMapFile fails a tenth of the time: ThrowOutOfMemory is a thrower.
+# The string code and the concatenation run.
+def t5sm_world(rng, pool, args):
+    return [(4, WORLD_BASE + SF_VBTABLE, 4), (SF_VBTABLE + 4, sf_element(0) - 4, 4),
+            (0xc8, rng.randrange(72), 4)]
+
+
+def _t5sm_path(machine, ecx, args, h):
+    if h % 4 == 0:
+        machine.guest_write(args[0], bytes(16))
+    else:
+        buffer = WORLD_BASE + 0x3000 + 0x10 * ((h >> 4) & 3)
+        machine.guest_write(buffer, bytes([(0, 1, 0xff)[(h >> 8) % 3]]) + b"Map\\0")
+        machine.guest_write(args[0], struct.pack("<IIII", 0, buffer + 1, 4, 4))
+    return args[0]
+
+
+def _t5sm_party(machine, ecx, args, h):
+    machine.guest_write(args[3], bytes([h & 0xff]))
+    return h & 0xFFFFFFFF
+
+
+def _t5_stack(value):
+    return "stack" if 0x00200000 <= value < 0x00300000 else value
+
+
+def _t5sm_new_game(machine, ecx, args):
+    return tuple(lobby_string_contents(machine, a) if i == 6 else _t5_stack(a) for i, a in enumerate(args))
+
+
+T5SM_CALLEES = {
+    0x004376b0: (2, "thiscall", "this"), 0x004145f0: net_probe(), 0x00499630: net_probe(),
+    0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 6 == 0 else 0)),
+    0x00413bf0: (1, "thiscall", lambda h: h % 3),
+    0x00497040: (3, "thiscall", "probe", p1_get_text, lambda m, ecx, a: (a[1], a[2])),
+    0x004a5a70: (1, "thiscall", "this"),
+    0x00610960: (1, "thiscall", "throw"),
+    0x00414050: (1, "thiscall", lambda h: h % 4),
+    0x00412b00: (2, "thiscall", "probe", _t5sm_path, lambda m, ecx, a: (a[1],)),
+    0x004a5c80: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004a67c0: (4, "thiscall", "probe", _t5sm_party, lambda m, ecx, a: (a[0],)),
+    0x00413bd0: T5_AL(5),
+    0x00431ab0: (13, "thiscall", "probe", None, _t5sm_new_game),
+    0x0059f200: net_probe(), 0x00416140: net_probe(2),
+}
+
+SPECS += [
+    Spec("CampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world,
+         globals=null_string_count, callees=T5SM_CALLEES, new_fails=0.1, new_fails_size=0x134,
+         exempt_blocks=(0x00479adb,)),  # the dead `je` on the constant "" (never null)
 ]

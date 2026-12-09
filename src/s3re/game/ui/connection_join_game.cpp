@@ -283,8 +283,8 @@ std::uint32_t __fastcall CConnectionDialog_OnJoinGame(std::uintptr_t self, void*
 }
 
 using JoinGameFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);
-S3RE_HOOK_UNVERIFIED(0x0047f480, CConnectionDialog_OnJoinGame, JoinGameFn, Original_CConnectionDialog_OnJoinGame,
-                     CConnectionDialog_OnJoinGame);
+S3RE_HOOK(0x0047f480, CConnectionDialog_OnJoinGame, JoinGameFn, Original_CConnectionDialog_OnJoinGame,
+          CConnectionDialog_OnJoinGame);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; as
@@ -296,7 +296,7 @@ S3RE_HOOK_UNVERIFIED(0x0047f480, CConnectionDialog_OnJoinGame, JoinGameFn, Origi
 // HasAmazons, TextAddress, ShowMessageBox, the locks, Pulse, PostCommand;
 // any stub may throw. The string code and the session's constructor and
 // destructor run. Compared: EAX, the scene, the heap and the calls.
-// Written in b3-part8, not run yet.
+// Written in b3-part8, run in t5.
 // ---------------------------------------------------------------------------
 
 namespace {

@@ -268,8 +268,8 @@ std::uint32_t __fastcall CConnectionDialog_OnProviderSelected(std::uintptr_t sel
 
 using ProviderSelectedFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender,
                                                       std::int32_t index);
-S3RE_HOOK_UNVERIFIED(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderSelectedFn,
-                     Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
+S3RE_HOOK(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderSelectedFn,
+          Original_CConnectionDialog_OnProviderSelected, CConnectionDialog_OnProviderSelected);
 
 // ---------------------------------------------------------------------------
 // Tests (game/ui/dialog_test_kit.h on test/scene.h; as
@@ -281,7 +281,7 @@ S3RE_HOOK_UNVERIFIED(0x0047db90, CConnectionDialog_OnProviderSelected, ProviderS
 // GetServiceProvider (DPSPGUID_TCPIP or a scene GUID), ShowChild, the
 // shortcut's constructor / operator= / destructor, ThrowWin32Error,
 // TextAddress, ShowMessageBox, the locks; any stub may throw. Compared:
-// EAX, the scene, the heap and the calls. Written in b3-part8, not run yet.
+// EAX, the scene, the heap and the calls. Written in b3-part8, run in t5.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -295,6 +295,9 @@ constexpr std::size_t kSharedAt = 0x800;
 constexpr std::size_t kEventAt = 0x3600;
 constexpr std::size_t kGuidAt = 0x3700;
 constexpr std::size_t kText = 0x3c00;
+constexpr std::size_t kEditAt = 0x3900;
+constexpr std::size_t kEditVbTable = 0x3980;
+constexpr std::size_t kEditElement = 0x3a00;
 
 void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
     dt::Stubs stubs;
@@ -304,6 +307,10 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
     stubs.This<ui::message::kTextAddress, 2>().This<ui::message::kShowMessageBox, 2>();
     stubs.This<kGetLock, 0>().This<kLockConstruct, 1>().This<kLockDestroy, 0>();
     dt::Ctl().stringArgs[ui::message::kShowMessageBox] = 1;
+    // ThrowWin32Error's location string (argument 2): its contents, not its
+    // allocator byte, which the original takes from the uninitialized frame
+    // byte [esp+0x13] (0x47de3c; docs/reimplementation_notes.md, ours 0).
+    dt::Ctl().stringArgs[kThrowWin32Error] = 1u << 2;
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
         if (id == kIndexCheck) {
@@ -331,8 +338,13 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
         scene::Put32(kEventAt + kEventHandle, 0);
         shared->shortcuts.length = 1 + fill.Below(4);
         shared->shortcuts.data = scene::SceneAt(0x1000);
+        // The address edit: null or a scene object whose vbptr leads to its
+        // element (a random pointer only made both runs fault on it).
         if (fill.Chance(1, 4)) {
             scene::Put32(kThis + kAddressEdit, 0);
+        } else {
+            scene::Put32(kThis + kAddressEdit, scene::SceneAt(kEditAt));
+            dt::SceneVbPtr(kEditAt + 4, kEditVbTable, static_cast<std::int32_t>(kEditElement - (kEditAt + 4)));
         }
         const std::uint32_t length = fill.Below(30);
         for (std::uint32_t k = 0; k < length; ++k) {

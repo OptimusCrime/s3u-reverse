@@ -140,8 +140,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
     0x423a10 for state 112 on esp+0x48); local strings by _Tidy_free
     0x401d20 or ~string 0x401b60.
 - Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
-  run yet for CanStartGame (GameLaunchCanStart_* and the spec
-  CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
+  run yet for CanStartGame (verified in t5) and Validate (GameSetupValidate_*, no
   spec yet) and FillSaveGameList (LoadGameSaveList_*, c6, no spec):
   CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
   scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
@@ -153,7 +152,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Reimplemented in b3-part2, tests and emulator specs written but not run
   yet (S3RE_HOOK_UNVERIFIED): CMapSelectDialog::Draw 0x484260 and
   CBriefingDialog::Draw 0x47a0c0 (ui/map_preview_draw.cpp, MapPreviewDraw_*),
-  CGameLaunchDialog::OnStartGame 0x48c590 (ui/game_launch_start_game.cpp,
+  CGameLaunchDialog::OnStartGame 0x48c590 (verified in t5; ui/game_launch_start_game.cpp,
   GameLaunchStartGame_*; its spec's exempt blocks are guesses to confirm).
   Also CLoadGameDialog::FillCampaignList 0x47ad90
   (ui/load_game_campaign_list.cpp, LoadGameCampaignList_*; exempt blocks
@@ -186,15 +185,6 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
   scene tests and drawer_surfaces.cpp's SetMouseCursor tests are the
   models; done) and emulator specs, run them, then switch to S3RE_HOOK / verified.
-- Reimplemented in b3-part8, in-process tests written but not run yet
-  (S3RE_HOOK_UNVERIFIED; no emulator specs):
-  CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;
-  the tutorial button's twin, main_menu_tutorial.cpp's scene test is the
-  model), CConnectionDialog::OnProviderSelected 0x47db90
-  (ui/connection_provider_selected.cpp) and OnJoinGame 0x47f480
-  (ui/connection_join_game.cpp). Run `--test
-  "CampaignStartMission|ConnectionProviderSelected|ConnectionJoinGame"`,
-  fix, then S3RE_HOOK / verified.
 - Run the b3-part1 evidence (written, not run): `s3re_launcher --test
   MenuThreadScreens` and `run.py MenuDrawThread_OnResultMessage
   MenuDrawThread_SetActualScreen MenuDrawThread_OnGameLaunchResult
@@ -219,22 +209,14 @@ emulator specs (specs/ui.py, specs/framework.py) are written but were not
 run yet (user instruction for b3: no test runs). Run them, fix, then
 switch to `S3RE_HOOK`/`verified`. Still `identified`, non-trivial game
 code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
-- CGameLaunchDialog::OnIdle 0x48e180: reimplemented in c1
-  (ui/game_launch_on_idle.cpp, S3RE_HOOK_UNVERIFIED; helpers
-  ShowNetStatus / ReportError / AcknowledgeError / ShowMapLabel /
-  ShowGoodsLabel / ShowObjectiveLabel). No tests yet (b3). Next: an
-  in-process test on the scene kit (connection_idle.cpp's stubs are the
-  closest model: same lock, PulseEvent, ShowMessageBox and SetText by
-  value) and an emulator spec. Unwinding (funcinfo 0x63f5dc) not
-  mirrored; allocator bytes ours 0 (frame garbage in the original,
-  except the status text's, which is the error flag).
 - (Done in b3-part9, unverified; c6 wrote scene tests, not run:
   MapSelectFillList_*, GameSetupOnChooseMap_* and GameLaunchPlayerList_*:
   CMapSelectDialog::
   FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
   CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp),
   then CGameLaunchDialog::UpdatePlayerList 0x48fb30
-  (ui/game_launch_player_list.cpp; 0x49f540, named
+  (ui/game_launch_player_list.cpp; verified in t5, unwinding mirrored
+  there; 0x49f540, named
   Dirk::CPlayer::RequestedRace, is called there on GameSettings as the
   setup count: check and rename).
   All three build their string temporaries without unwinding them (as
