@@ -2425,3 +2425,173 @@ SPECS += [
     Spec("CPNGDecoder_PngError", 0x005a4970, "cdecl", [anything, PL2_TEXT_ARG], presets=pl2_text, eax_mask=0,
          callees={0x005a4c40: (2, "cdecl", "throw")}),
 ]
+
+
+# -- s4: png_create_read_struct (thirdparty/png_create_read.cpp) --
+# The version strings in scratch slot 1 (matching, newer, older "0.x" with
+# third characters around '9' and above 0x7f, empty) or null;
+# png_libpng_ver's first character '1' or '0' (the old-version branch is
+# only reachable with '0'). _setjmp3 is probed (0, or 1 for the path after
+# a longjmp back: the in-process test PngCreateReadStruct_MatchOriginal
+# returns to the frame for real), inflateInit_ returns every code of the
+# switch. png_create_struct, png_malloc, png_error, png_free and
+# png_destroy_struct run as code on the probed C runtime (malloc null an
+# eighth of the time); the error callback is PaintLib's (probed, returns)
+# or none, then longjmp ends the run.
+PCR_VERSIONS = (b"1.0.2", b"1.0.2", b"1.0.3", b"1", b"0.99", b"0.9", b"0.8", b"0.\x80", b"0.:", b"", b"2.0")
+PCR_VERSION_BASE = SCRATCH + SCRATCH_SLOT_BYTES
+
+
+def pcr_versions(rng, pool, args):
+    return [(PCR_VERSION_BASE + 0x10 * k, int.from_bytes(text + b"\0", "little"), len(text) + 1)
+            for k, text in enumerate(PCR_VERSIONS)]
+
+
+def pcr_version_arg(rng, pool):
+    if rng.random() < 0.08:
+        return 0
+    return WORLD_BASE + PCR_VERSION_BASE + 0x10 * rng.randrange(len(PCR_VERSIONS))
+
+
+def pcr_globals(rng, pool, args):
+    return [(0x007335D4, ord("0") if rng.random() < 0.3 else ord("1"), 1)]
+
+
+PCR_CALLEES = dict(TP_CALLEES)
+PCR_CALLEES.update({
+    0x00621D18: (2, "cdecl", lambda h: 1 if h % 4 == 0 else 0),                              # _setjmp3
+    0x005AA480: (3, "cdecl", lambda h: (0, 0, 0, -6, -5, -4, -3, -2, -1, 1, 2)[h % 11] & 0xFFFFFFFF),  # inflateInit_
+})
+
+SPECS += [
+    tp_spec("png_create_read_struct", 0x005a5030, [pcr_version_arg, anything, one_of(0, TP_ERROR_CB), anything],
+            presets=pcr_versions, globals=pcr_globals, callees=PCR_CALLEES),
+]
+
+
+# -- s4: CPNGDecoder::DoDecode (thirdparty/paintlib_decode.cpp) --
+# The decoder at world +0 (+4 the source, +8 the bitmap at world 0x200,
+# +0x10 the destination depth); the bitmap's vtable is the fake one (slot 1
+# Create: its depth argument is a WORD, the original pushes a register
+# whose upper half is left over: masked), its palette at world 0x400
+# (Create's effect sometimes moves it to 0x800), its line array anything.
+# Every libpng call is a probe: png_get_IHDR writes the header (colour
+# types 0..6, depths 1..16, interlace 0/1; arguments pointing at the
+# caller's locals left out of the record), png_get_PLTE a palette in world
+# 0x1800 and a count (or nothing), png_destroy_read_struct records the
+# values it was given and clears them. CalcDestBPP runs as code.
+PNGDD_BITMAP = 0x200
+PNGDD_PALETTE = 0x400
+PNGDD_PALETTE2 = 0x800
+PNGDD_PLTE = 0x1800
+PNGDD_PNG = WORLD_BASE + 0x1000
+PNGDD_INFO = WORLD_BASE + 0x1400
+
+
+def pngdd_presets(rng, pool, args):
+    return [(0x04, rng.getrandbits(32), 4),
+            (0x08, WORLD_BASE + PNGDD_BITMAP, 4),
+            (0x10, rng.choice((0, 0, 8, 32, 32, 16, 24)), 4),
+            (PNGDD_BITMAP, FAKE_VTABLE, 4),
+            (PNGDD_BITMAP + 0x10, WORLD_BASE + PNGDD_PALETTE, 4),
+            (PNGDD_BITMAP + 0x1c, rng.getrandbits(32), 4)]
+
+
+def pngdd_ihdr(machine, ecx, args, h):
+    color = (0, 2, 3, 4, 6, 0, 3, 1, 5)[h % 9]
+    depth = (1, 2, 4, 8, 16, 3, 8)[(h >> 8) % 7]
+    for pointer, value in zip(args[2:7], ((h >> 16) & 0x7FF, (h >> 28) & 0x7FF, depth, color, (h >> 40) & 1)):
+        machine.guest_write(pointer, struct.pack("<I", value))
+    return None
+
+
+def pngdd_plte(machine, ecx, args, h):
+    if h % 5 == 0:
+        return None
+    count = (h >> 8) % 300 if h % 7 else -((h >> 8) % 4)
+    machine.guest_write(PNGDD_PLTE + WORLD_BASE, bytes((h >> (k % 56)) & 0xFF for k in range(900)))
+    machine.guest_write(args[2], struct.pack("<I", WORLD_BASE + PNGDD_PLTE))
+    machine.guest_write(args[3], struct.pack("<i", count))
+    return None
+
+
+def pngdd_destroy(machine, ecx, args, h):
+    for pointer in args[:2]:
+        if pointer:
+            machine.guest_write(pointer, b"\0\0\0\0")
+    return None
+
+
+def pngdd_read_dword(machine, pointer):
+    return int.from_bytes(machine.guest_read(pointer, 4), "little") if pointer else None
+
+
+def pngdd_create_effect(machine, ecx, args, h):
+    if h & 1:
+        machine.guest_write(ecx + 0x10, struct.pack("<I", WORLD_BASE + PNGDD_PALETTE2))
+
+
+PNGDD_CALLEES = {
+    0x005A5030: (4, "cdecl", lambda h: PNGDD_PNG),                 # png_create_read_struct
+    0x005A4F30: (1, "cdecl", lambda h: PNGDD_INFO),                # png_create_info_struct
+    0x005A9AF0: (3, "cdecl", "probe"),                           # png_set_read_fn
+    0x005A5180: (2, "cdecl", "probe"),                           # png_read_info
+    0x005A9990: (9, "cdecl", "probe", pngdd_ihdr, lambda m, ecx, a: (a[0], a[1], a[7], a[8])),  # png_get_IHDR
+    0x005A6210: (1, "cdecl", "probe"),                           # png_set_gray_to_rgb
+    0x005A6200: (1, "cdecl", "probe"),                           # png_set_expand
+    0x005A5DC0: (1, "cdecl", "probe"),                           # png_set_bgr
+    0x005A5E20: (3, "cdecl", "probe"),                           # png_set_filler
+    0x005A9A80: (4, "cdecl", "probe", pngdd_plte,                  # png_get_PLTE
+                 lambda m, ecx, a: (a[0], a[1], pngdd_read_dword(m, a[2]), pngdd_read_dword(m, a[3]))),
+    0x005A61F0: (1, "cdecl", "probe"),                           # png_set_strip_16
+    0x005A5DD0: (1, "cdecl", "probe"),                           # png_set_packing
+    0x005A5890: (2, "cdecl", "probe"),                           # png_read_image
+    0x005A58F0: (2, "cdecl", "probe"),                           # png_read_end
+    0x005A5B00: (3, "cdecl", "probe", pngdd_destroy,               # png_destroy_read_struct
+                 lambda m, ecx, a: (pngdd_read_dword(m, a[0]), pngdd_read_dword(m, a[1]), a[2])),
+}
+
+SPECS += [
+    Spec("CPNGDecoder_DoDecode", 0x005a4680, "thiscall", [], eax_mask=0, presets=pngdd_presets,
+         callees=PNGDD_CALLEES, virtuals={0x04: (4, {}, {"masks": {2: 0xFFFF}})},
+         virtual_effects={0x04: pngdd_create_effect},
+         # the catch (...) 0x5a4932: only reachable by a C++ exception (the
+         # in-process test PaintlibDoDecode_MatchOriginal throws at every call)
+         exempt_blocks=(0x005a4932, 0x005a4941)),
+]
+
+
+# -- s4: CPicDecoder::MakeBmpFromFile (thirdparty/paintlib_decode.cpp) --
+# The decoder at world +0 with the fake vtable (slot 2 MakeBmp); the file
+# name a world text (plr_text: with "%%" the trace's fprintf reads as
+# conversions); the trace level and file as for raiseError. The CFileSource
+# block comes from the emulator's operator new; its constructor is a probe
+# that points its vtable at the fake one's second half (+0x100: slot 0 the
+# deleting destructor, 2 Close, 3 Open returning 0 or an error code). An
+# error code ends the run in the throw of the CTextException (compared by
+# contents; its constructor runs as code).
+def pmf_presets(rng, pool, args):
+    return plr_text(rng, pool, args) + [(0, FAKE_VTABLE, 4)]
+
+
+def pmf_construct_effect(machine, ecx, args, h):
+    machine.guest_write(ecx, struct.pack("<I", FAKE_VTABLE + 0x100))
+    return None
+
+
+SPECS += [
+    Spec("CPicDecoder_MakeBmpFromFile", 0x005a4a00, "thiscall", [PL2_TEXT_ARG, anything, anything], eax_mask=0,
+         presets=pmf_presets, globals=plr_globals, thrown_object=((0, 12),),
+         # operator new of the 0x20-byte CFileSource failing: both read the
+         # null source's vtable (0x5a4aa4)
+         new_fails=0.1, new_fails_size=0x20,
+         callees={0x00621543: (2, "cdecl", lambda h: 0 if h % 4 == 0 else 0x5E0F0000),   # fopen
+                  0x006214d6: (2, "cdecl", "probe", None, plr_record_text),             # fprintf
+                  0x00621459: (1, "cdecl", "probe"),                                    # fclose
+                  0x005A9B90: (0, "thiscall", "this", pmf_construct_effect)},          # CFileSource
+         virtuals={0x08: 3, 0x100: 1, 0x108: 0,
+                   0x10c: (1, {}, {"returns": lambda h: 0 if h % 3 else (h >> 8) | 1})},
+         # the catch (...) 0x5a4b86: only reachable by a C++ exception (the
+         # in-process test PaintlibMakeBmpFromFile_MatchOriginal)
+         exempt_blocks=(0x005a4b86, 0x005a4b8f, 0x005a4b95)),
+]

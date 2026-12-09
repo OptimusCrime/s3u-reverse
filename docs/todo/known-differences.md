@@ -183,6 +183,28 @@ needs a decision.
   unhandled codes; the tests throw through a `__finally` marker
   (test/unwind_marker.h) so the order against inner frames is compared.
   Earlier: CDrawer::InitSurfaces 0x42e430 (b1-part5).
+- **PaintLib's catch (...) / catch (CTextException) { X; throw; } as
+  `__finally`** (the lobby
+  banner's decode: CPicDecoder::MakeBmp 0x5a4ba0, CPNGDecoder::DoDecode
+  0x5a4680, CPicDecoder::MakeBmpFromFile 0x5a4a00; thirdparty/
+  paintlib_make_bmp.cpp, paintlib_decode.cpp): X runs while the exception
+  unwinds the function, after the inner frames (as in the original), and
+  the exception goes on unchanged; DoDecode and MakeBmpFromFile (whose
+  clauses are catch (CTextException)) run X only when a filter that never
+  handles saw a CTextException, not for other exceptions or a longjmp's
+  unwinding, like the original's catch. What differs: the
+  search for the outer handler happens before X instead of after the
+  rethrow, so CLobbyDialog::LoadBanner's catch (CTextException) copies the
+  exception (its text block) before X frees the png structs / the file
+  source here, after it in the original (another heap order); and an
+  exception nobody catches crashes without X. `msvc6::CatchAllCleanUpRethrow`
+  doesn't fit: when an `__except` of our DLL handles a C++ exception, our
+  runtime destroys the thrown object, and the CTextException thrown by
+  value would lose its text before the rethrow. Also DoDecode: an
+  exception from png_create_read_struct / png_create_info_struct (only out
+  of memory) reaches the original's catch with the png / info locals not
+  yet written (stack garbage passed to png_destroy_read_struct); ours are
+  null.
 
 ## Accepted differences by rule
 
