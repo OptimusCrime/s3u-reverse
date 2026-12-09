@@ -22,8 +22,10 @@
 //   ("lpNetToEvent" line 27 / "lpNetFromEvent" line 31, MenuShared.cpp);
 //   then CEvent::Create 0x60c530(0, 0, 0, 0);
 // - with a lobby client whose IsConnected 0x5dd3a0 (AL) is set: the lobby
-//   manager +0x164 gets 0x450e60(&player name +0x13c, GameConfig 0x4120a0
-//   (g_config, 0)), online = 1, and the lobby group is reset 0x5dadf0.
+//   manager +0x164 gets CLobbyManager::Start 0x450e60(&player name +0x13c,
+//   GameConfig::Dword28 0x4120a0 (g_config, no argument), 0) (ret 0xc; the
+//   original pushes the 0 before calling Dword28), online = 1, and the
+//   lobby group is reset 0x5dadf0.
 // The EH states only unwind on an exception (out of memory); ours has no
 // unwinding (known difference, as the other constructors).
 
@@ -61,8 +63,8 @@ constexpr std::uintptr_t kEventConstruct = 0x0060c510;           // Win32::CEven
 constexpr std::uintptr_t kEventCreate = 0x0060c530;              // Win32::CEvent::Create(security, manual, state, name)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uintptr_t kLobbyIsConnected = 0x005dd3a0;         // the lobby client's connected test (AL)
-constexpr std::uintptr_t kConfigPlayerId = 0x004120a0;           // GameConfig member (0) on g_config
-constexpr std::uintptr_t kLobbyManagerLogon = 0x00450e60;        // the lobby manager's (name, value)
+constexpr std::uintptr_t kConfigPlayerId = 0x004120a0;           // GameConfig::Dword28 (no argument) on g_config
+constexpr std::uintptr_t kLobbyManagerLogon = 0x00450e60;        // CLobbyManager::Start(name, value, offline) ret 0xc
 constexpr std::uintptr_t kGroupReset = 0x005dadf0;               // LobbyClient::CGroup reset
 
 constexpr std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
@@ -164,8 +166,8 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
 
     if (self->lobby_client != 0 &&
         static_cast<std::uint8_t>(CallThis(kLobbyIsConnected, self->lobby_client)) != 0) {
-        const std::uint32_t value = CallThis(kConfigPlayerId, g_config.address(), 0u);
-        CallThis(kLobbyManagerLogon, self->lobby_manager, &self->player_name, value);
+        const std::uint32_t value = CallThis(kConfigPlayerId, g_config.address());
+        CallThis(kLobbyManagerLogon, self->lobby_manager, &self->player_name, value, 0u);
         self->online = 1;
         CallThis(kGroupReset, self->lobby_group);
     }
@@ -224,8 +226,8 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
         .This<kEventCreate, 4>()
         .Fast<kThrowOutOfMemory, 1>()
         .This<kLobbyIsConnected, 0>()
-        .This<kConfigPlayerId, 1>()
-        .This<kLobbyManagerLogon, 2>()
+        .This<kConfigPlayerId, 0>()
+        .This<kLobbyManagerLogon, 3>()
         .This<kGroupReset, 0>();
     auto run = [](MenuSharedConstructFn fn, std::uintptr_t base, test::Rng& r) -> std::uint32_t {
         const std::uint32_t client = r.Chance(1, 3) ? 0 : r.Next32();

@@ -7,7 +7,8 @@
 // Logged: thread, EIP, registers, the faulting access, what the address
 // belongs to (VirtualQuery), the bytes around ESI/EDI/EBX/EBP, the EBP frame
 // chain and every dword on the stack that looks like a return address into
-// S3.EXE (the callers).
+// S3.EXE (the callers). In a Debug build also the Debug CRT's run-time
+// check failures, with the call stack, instead of the CRT's box.
 
 #include "crash_log.h"
 
@@ -16,7 +17,11 @@
 #include <windows.h>
 #include <tlhelp32.h>
 
+#include <rtcapi.h>
+
 #include <atomic>
+#include <cstdarg>
+#include <cwchar>
 #include <cstdint>
 
 namespace s3re::crash {
@@ -29,6 +34,7 @@ constexpr int kMaxLogged = 8;  // the game might use access violations on purpos
 constexpr int kStackDwords = 256;
 
 std::atomic<int> g_logged{0};
+std::atomic<int> g_runtimeCheckFailures{0};
 
 bool InGameCode(std::uintptr_t address) {
     return address >= kGameCodeBegin && address < kGameCodeEnd;
@@ -203,8 +209,48 @@ void LogAllThreadStacks(const char* why) {
     CloseHandle(snapshot);
 }
 
+#if defined(_DEBUG)
+// The Debug CRT's run-time checks (e.g. "#0 - The value of ESP was not
+// properly saved across a function call": a function pointer declared with
+// the wrong argument count or calling convention): logged with the call
+// stack (the first frame after the CRT's _RTC_CheckEsp is the function that
+// made the bad call; look it up in s3re.map), instead of the CRT's box.
+static int __cdecl OnRuntimeCheckFailure(int type, const wchar_t* file, int line, const wchar_t* module,
+                                  const wchar_t* format, ...) {
+    (void)file;
+    (void)line;
+    (void)module;
+    wchar_t message[512] = L"";
+    if (format != nullptr) {
+        va_list args;
+        va_start(args, format);
+        _vsnwprintf_s(message, _TRUNCATE, format, args);
+        va_end(args);
+    }
+    char text[512] = "";
+    WideCharToMultiByte(CP_ACP, 0, message, -1, text, sizeof(text), nullptr, nullptr);
+    ++g_runtimeCheckFailures;
+    S3RE_LOG("rtc: run-time check failure %d: %s", type, text);
+    void* frames[16] = {};
+    const USHORT count = CaptureStackBackTrace(0, 16, frames, nullptr);
+    char where[MAX_PATH + 16];
+    for (USHORT i = 0; i < count; ++i) {
+        DescribeAddress(reinterpret_cast<std::uintptr_t>(frames[i]), where, sizeof(where));
+        S3RE_LOG("rtc:   frame %u: %p %s", static_cast<unsigned>(i), frames[i], where);
+    }
+    return 0;  // logged only, no box (and no break)
+}
+#endif
+
+int RuntimeCheckFailures() {
+    return g_runtimeCheckFailures;
+}
+
 void Install() {
     AddVectoredExceptionHandler(1, OnException);
+#if defined(_DEBUG)
+    _RTC_SetErrorFuncW(OnRuntimeCheckFailure);
+#endif
 }
 
 }  // namespace s3re::crash

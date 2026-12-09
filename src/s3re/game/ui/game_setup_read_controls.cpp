@@ -19,8 +19,9 @@
 //   freed (operator delete, also when null), filled = min(filled, 0)
 //   (signed), data, capacity and length 0;
 // - for each team row i from 0 up to +0x31cc (signed, read each time): A
-//   gets the up-down value of the list view +0x2a08's cell (TeamRow
-//   0x488ab0 (i, 1), CListView::GetCellUpDown 0x425030) appended
+//   gets the up-down value of the list view +0x2a08's cell
+//   (CListView::GetCellUpDown 0x425030(TeamRow 0x488ab0(i), 1); the
+//   original pushes the column before calling TeamRow) appended
 //   (PtrVector::insertAt 0x428d10 at A's length), B gets the value of the
 //   cell (i, 2) appended inline (the same inline append as
 //   OnTeamCountChanged's, game_setup_team_count.cpp);
@@ -59,8 +60,8 @@ constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assig
 constexpr std::uintptr_t kTidy = 0x00402170;               // std::string::_Tidy(built)
 constexpr std::uintptr_t kTidyBuilt = 0x00401d20;          // std::string::_Tidy(true), no argument (unwind)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string (unwind)
-constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team, column)
-constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row)
+constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team) ret 4
+constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row, column) ret 8
 constexpr std::uintptr_t kResize = 0x00429a00;             // watcom::PtrVector::resize
 constexpr std::uintptr_t kInsertAt = 0x00428d10;           // watcom::PtrVector::insertAt
 constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library's error hook)
@@ -202,8 +203,8 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
 }
 
 std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t column) {
-    const std::uint32_t row = CallThis(kTeamRow, self, team, column);
-    const std::uint32_t cell = CallThis(kGetCellUpDown, self + kTeamList, row);
+    const std::uint32_t row = CallThis(kTeamRow, self, team);
+    const std::uint32_t cell = CallThis(kGetCellUpDown, self + kTeamList, row, column);
     return CallThis(kUpDownGetValue, cell);
 }
 
@@ -284,7 +285,7 @@ void PutVector(test::Rng& fill, std::size_t at, std::size_t block) {
 void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
     dt::Stubs stubs;
     stubs.This<kGetSelectionThunk, 0>().This<kIsChecked, 0>().This<kUpDownGetValue, 0>().This<kGetText, 1>();
-    stubs.This<kTeamRow, 2>().This<kGetCellUpDown, 1>().This<kVectorError, 0>();
+    stubs.This<kTeamRow, 1>().This<kGetCellUpDown, 2>().This<kVectorError, 0>();
     dt::Ctl().outputArgs[kGetText] = 1;
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;

@@ -42,25 +42,3 @@ All verified (CLobbyDialog::OnIdle 0x4465e0 in t7).
   unwinding (round 21 part 1); the known-differences leftovers list
   still names 0x45f4c0 / 0x465520 as not started (stale: both done in
   r21-part1).
-
-## LAN game: our build diverges from the original after "New Game" (2026-12-09)
-
-- **Bug in a reimplementation (found by `--lan-host`, wip/l5):** in the
-  connection dialog with the TCP/IP provider chosen, "New Game"
-  (CConnectionDialog::OnNewGame 0x47efd0 in net state 1:
-  RequestOpenConnection, PostCommand(12)) leads in the original to menu
-  state 9 with the CGameSetupDialog (vtable 0x6580b0) and a silently
-  caught "NET: Close end exception" (DPClose without a session). Ours
-  (Debug build, all verified hooks) never shows the setup dialog: two
-  boxes appear instead, an "Error!" box "DirectPlay Error
-  DPERR_NOSESSIONS occured at CDirectPlay::DPClose" and the Debug CRT's
-  "Run-Time Check Failure #0 - The value of ESP was not properly saved
-  across a function call" from s3re.dll (a function pointer declared with
-  the wrong argument count or convention somewhere on this path:
-  OnNewGame -> PostCommand(12) -> OnDialogResult -> the CGameSetupDialog
-  constructor 0x484410, and the menu net thread's CloseSession 0x4701b5 /
-  CDirectPlay Close 0x5bb980 with its catch). Where to start: run
-  `python tools/check_multiplayer.py --seconds 50` (host alone is enough,
-  it happens before the guest starts) under a debugger or with
-  `--skip-hooks` bisection; the ESP failure's return address names the
-  caller.
