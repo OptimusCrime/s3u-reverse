@@ -171,21 +171,12 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   to verified, and run a --load-save check plus a `-map` start in both
   modes.
 - Reimplemented in b3-part6 (S3RE_HOOK_UNVERIFIED); in-process scene
-  tests written by c6, not run yet (MenuDrawThreadOnStart_*,
-  MenuDrawerInitSurfaces_*, MenuDrawerSetCursor_*, MenuDrawerPlayVideo_*;
-  InitSurfaces' test does not reach the CDirectDrawException* catch);
-  emulator specs written (not run) for SetCursor (MenuDrawer_SetCursor;
-  its catch (...) blocks probably need exempt_blocks) and FillSaveGameList
-  (CLoadGameDialog_FillSaveGameList); PlayVideo needs mciSendStringA,
-  GetClientRect and MoveWindow as emulator API probes first:
-  Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
-  CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
-  (ui/menu_drawer_surfaces.cpp; model: graphics/drawer_surface_setup.cpp),
-  CDrawer::SetCursor 0x4986b0 (ui/menu_drawer_cursor.cpp; catch(...)
-  through msvc6::CatchAllCleanUpRethrow), CDrawer::PlayVideo 0x4988d0
-  (ui/menu_drawer_video.cpp). Write S3RE_TESTs (drawer_stop_video.cpp's
-  scene tests and drawer_surfaces.cpp's SetMouseCursor tests are the
-  models; done) and emulator specs, run them, then switch to S3RE_HOOK / verified.
+  tests written by c6, not run yet (MenuDrawThreadOnStart_*); emulator
+  spec written (not run) for FillSaveGameList
+  (CLoadGameDialog_FillSaveGameList): Menus::CDrawThread::OnStart
+  0x4932e0 (ui/menu_thread_start.cpp). Run them, then switch to
+  S3RE_HOOK / verified. (CDrawer::InitSurfaces, SetCursor and PlayVideo
+  of the same batch: verified in t3.)
 - Reimplemented in b3-part8, in-process tests written but not run yet
   (S3RE_HOOK_UNVERIFIED; no emulator specs):
   CCampaignDialog::OnStartMission 0x479a30 (ui/campaign_start_mission.cpp;

@@ -9291,7 +9291,7 @@ SPECS += [
          new_fails=0.1, new_fails_size=0x134, exempt_blocks=(0x00493b44, 0x00493cce, 0x00494184)),
 ]
 # -- c6: Menus::priv::CDrawer::SetCursor 0x4986b0 (menu_drawer_cursor.cpp;
-# written, not run yet). Modelled on CDrawer_SetMouseCursor (graphics.py).
+# run and passing since t3). Modelled on CDrawer_SetMouseCursor (graphics.py).
 # The drawer at world 0: the current cursor +0xa0 -1 or 0..12 or random,
 # the mouse surface +0x94 null (PostMessageA, an API probe, with the table
 # 0x6577ac) or a scratch object whose +8 is a COM interface (Unlock slot
@@ -9299,9 +9299,8 @@ SPECS += [
 # SetHotspot, Clear, AnimationPointer (writes the list), Lock (writes
 # lpSurface), DrawSprite and CheckResult probed; Point16::Negate runs.
 # Exempt: the catch (...) handler (only an exception thrown by Negate or
-# DrawSprite reaches it; addresses to fill in after the first run).
-# PlayVideo 0x4988d0 has no spec: mciSendStringA, GetClientRect and
-# MoveWindow are not API probes of the emulator yet.
+# DrawSprite reaches it; covered by the in-process test).
+# PlayVideo 0x4988d0: see its spec below (t3 added the API probes).
 C6_CURSOR_LIST = SCRATCH
 C6_CURSOR_MOUSE = SCRATCH + 2 * SCRATCH_SLOT_BYTES
 C6_CURSOR_IFACE = SCRATCH + 3 * SCRATCH_SLOT_BYTES
@@ -9364,7 +9363,123 @@ def c6_cursor_argument(rng, pool):
 
 SPECS += [
     Spec("MenuDrawer_SetCursor", 0x004986b0, "thiscall", [c6_cursor_argument], presets=c6_cursor_drawer,
-         callees=C6_CURSOR_CALLEES, virtuals={0x80: (2, {}, {"com": True, "returns": c6_cursor_com_result})}),
+         callees=C6_CURSOR_CALLEES, virtuals={0x80: (2, {}, {"com": True, "returns": c6_cursor_com_result})},
+         # Exempt: the catch (...) handler 0x498819..0x498866 (unlock, once
+         # more when lost, rethrow): only an exception thrown by Negate or
+         # DrawSprite reaches it; the in-process test throws there.
+         exempt_blocks=(0x00498819, 0x00498848, 0x00498862)),
+]
+
+# -- t3: Menus::priv::CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
+# (menu_drawer_surfaces.cpp). Built on the in-game CDrawer_InitSurfaces
+# spec (graphics.py: IS_CALLEES, is_world, is_globals: the surfaces'
+# constructors, Lock, CheckResult, the lock objects, the config bytes).
+# The drawer at world 0: graphics +0x98 and sound +0x9c world objects
+# (GetSetNumber 0x5ff4e0 runs: the sound's +0x148 is -1, 0..11 or any), the
+# window +0xc. The config getters / setters run. Probed besides: DDBlt (its
+# DDBLTFX by the two fields the original sets: dwSize, dwFillColor; the
+# rest are frame leftovers), AnimationPointer (gives the list at 0x6000),
+# DrawSprite (as for SetCursor), CSoundData::Close, the mouse surface's
+# Hide / Clear / SetPosition, SetCursor and ThrowWin32Error (the location
+# by contents). API probes: PostMessageA, GetCursorPos, GetLastError.
+MIS_GRAPHICS = 0x5400
+MIS_SOUND = 0x5000
+MIS_LIST = 0x6000
+
+
+def mis_world(rng, pool, args):
+    out = is_world(rng, pool, args)
+    out += [(0x98, WORLD_BASE + MIS_GRAPHICS, 4), (0x9c, WORLD_BASE + MIS_SOUND, 4), (0x0c, rng.getrandbits(32), 4),
+            (MIS_SOUND + 0x148, rng.choice([0xFFFFFFFF, rng.randrange(12), rng.randrange(12), rng.getrandbits(32)]), 4),
+            (MIS_LIST + 8, 0x40 + 4 * rng.randrange(0x40), 4)]
+    return out
+
+
+def mis_animation_effect(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", WORLD_BASE + MIS_LIST))
+    return args[0]
+
+
+def mis_blt_record(machine, ecx, args):
+    return (*args[:4], bytes(machine.guest_read(args[4], 4)), bytes(machine.guest_read(args[4] + 0x50, 4)))
+
+
+MIS_CALLEES = {
+    **IS_CALLEES,
+    0x005bf0c0: (5, "thiscall", "probe", None, mis_blt_record),                   # CSurface::DDBlt
+    0x005faaf0: (2, "thiscall", "probe", mis_animation_effect, lambda m, ecx, a: (a[1],)),  # AnimationPointer
+    0x005fadb0: (5, "stdcall", "probe", None, c6_cursor_draw_record),            # GfxDword::DrawSprite
+    0x005ff1c0: (0, "thiscall", "probe"),                                         # CSoundData::Close
+    0x00469190: (0, "thiscall", "probe"),                                         # CMouseSurface::Hide
+    0x00469310: (0, "thiscall", "probe"),                                         # CMouseSurface::Clear
+    0x004691e0: (2, "thiscall", "probe"),                                         # CMouseSurface::SetPosition
+    0x004986b0: (1, "thiscall", "probe"),                                         # SetCursor
+    0x00610de0: (3, "thiscall", "throw", None, lambda m, ecx, a: pv_thrower_record(m, ecx, a)),  # ThrowWin32Error
+}
+
+SPECS += [
+    Spec("MenuDrawer_InitSurfaces", 0x00497ef0, "thiscall",
+         [lambda rng, pool: rng.choice([0, 1, 0x100, rng.getrandbits(32)])],
+         presets=mis_world, globals=is_globals, callees=MIS_CALLEES, virtuals=IS_VIRTUALS, new_fails=0.1,
+         new_fails_size=(0x50, 0xc4),
+         # Exempt: the back surface's out-of-memory check (0x49806e /
+         # 0x498080: its size 0x50 is the primary's, which fails first); in
+         # the VERIFY location's inlined frees the temporaries' buffers
+         # freed while the location still shares them (0x49838b, 0x4983b6);
+         # 0x498404..0x4984d6, the location destroyed after ThrowWin32Error
+         # as if it returned; the catch (...) around the cursor image
+         # (0x498502..0x49854e) and the catch (CDirectDrawException*) around
+         # the mouse surface (0x49855e..0x498582): only through exceptions.
+         # The in-process test covers the back surface's failure and both
+         # handlers (stubs throw, Create throws a CDirectDrawException*).
+         exempt_blocks=(0x0049806e, 0x00498080, 0x0049838b, 0x004983b6, 0x00498404, 0x00498418, 0x0049841f,
+                        0x00498424, 0x0049844f, 0x00498479, 0x0049847c, 0x00498483, 0x00498485, 0x00498489,
+                        0x004984ad, 0x004984b7, 0x004984ba, 0x004984c2, 0x004984cc, 0x004984d0, 0x004984d6,
+                        0x00498502, 0x00498534, 0x0049854e, 0x0049855e, 0x00498564, 0x0049857c, 0x00498582)),
+]
+
+# -- t3: Menus::priv::CDrawer::PlayVideo 0x4988d0 (menu_drawer_video.cpp).
+# The drawer at world 0 (vtable FAKE_VTABLE, slot 5 (+0x14) recorded, the
+# window +0xc), the file a std::string at world 0x200 (text at 0x240 or a
+# null pointer). Probed: SetCursor 0x4986b0, ThrowWin32Error (the VERIFY:
+# the location string by contents, not its allocator byte, an
+# uninitialized frame byte in the original). API probes: SendMessageA,
+# wsprintfA, mciSendStringA (results and answers by the hash),
+# GetClientRect, ClientToScreen (fails one call in four), MoveWindow,
+# GetLastError; DebugLog recorded by the emulator. atoi and the string code
+# run.
+PV_FILE = 0x200
+PV_TEXT = 0x240
+
+
+def pv_world(rng, pool, args):
+    text = rng.choice([b"", b"Intro.avi", b"Video/Mission01.avi", bytes(rng.randint(0x21, 0x7e) for _ in range(40))])
+    pointer = 0 if not text and rng.random() < 0.5 else WORLD_BASE + PV_TEXT
+    out = [(0, FAKE_VTABLE, 4), (0x0c, rng.getrandbits(32), 4),
+           (PV_FILE + 4, pointer, 4), (PV_FILE + 8, len(text), 4), (PV_FILE + 12, len(text), 4)]
+    out += [(PV_TEXT + i, b, 1) for i, b in enumerate(text + b"\0")]
+    return out
+
+
+def pv_thrower_record(machine, ecx, args):
+    from unicorn.x86_const import UC_X86_REG_EDX
+    return (ecx, machine.uc.reg_read(UC_X86_REG_EDX), args[0], args[1], lobby_string_contents(machine, args[2]))
+
+
+SPECS += [
+    Spec("MenuDrawer_PlayVideo", 0x004988d0, "thiscall", [one_of(WORLD_BASE + PV_FILE)], presets=pv_world,
+         globals=empty_text, virtuals={0x14: 1},
+         callees={0x004986b0: (1, "thiscall", "probe"),                                   # SetCursor
+                  0x00610de0: (3, "thiscall", "throw", None, pv_thrower_record)},       # ThrowWin32Error
+         # Exempt: the alias's c_str() null checks before the wsprintfA calls
+         # (0x4989ec, 0x498a10, 0x498a30: the alias is "test", never empty);
+         # 0x498bdd, the location destroyed after ThrowWin32Error as if it
+         # returned; in the alias's inlined erase / free the branches a
+         # buffer no other string shares never takes (0x498cb1 / 0x498cb6
+         # shared or frozen, 0x498d13 a non-zero size after erase(0, npos),
+         # 0x498d2e / 0x498d33 a shared count).
+         exempt_blocks=(0x004989ec, 0x00498a10, 0x00498a30, 0x00498bdd, 0x00498cb1, 0x00498cb6, 0x00498d13,
+                        0x00498d2e, 0x00498d33)),
 ]
 
 # -- c6: CLoadGameDialog::FillSaveGameList 0x47b1d0 (load_game_save_list.cpp;
