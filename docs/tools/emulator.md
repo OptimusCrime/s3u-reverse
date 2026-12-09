@@ -158,6 +158,14 @@ original does.
   minutes), and the coverage analysis of a function without `ret` (a
   stub ending in a tail jump) ends at its last instruction that is not
   padding (the nops after the jump were an uncoverable block).
+- **This-adjusting thunks (round s2, 2026-12-09):** 675 specs from the
+  table `THUNK_FORWARDERS` (`tools/thunks.py gen`, marked region at the
+  end of `specs/msvc6.py`): convention fastcall (ECX into the lazily
+  random world, so the vtordisp field [ecx-4] is random; EDX and three
+  stack arguments random), the target probed as a thiscall callee with
+  3 arguments (ECX and the arguments recorded), `out_registers` ECX and
+  EDX. Four self-test pairings (same target, other arithmetic) are in
+  `specs/self_test.py`.
 - **Parallel runs:** specs run in `--jobs N` worker processes
   (default, 2026-11-23: the free logical cores minus 2, measured over
   0.5 s, so cores busy with other agents' work count as taken; capped

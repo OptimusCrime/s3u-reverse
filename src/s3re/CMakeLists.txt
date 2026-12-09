@@ -32,6 +32,9 @@ add_library(s3re SHARED
     msvc6/static_stub_others.cpp
     msvc6/deleting_destructors.cpp
     msvc6/import_thunks.cpp
+    msvc6/thunks.cpp
+    msvc6/thunks_adjustor.cpp
+    msvc6/thunks_vtordisp.cpp
     msvc6/crt_arith.cpp
     msvc6/crt_convert.cpp
     msvc6/crt_eh_vector.cpp
