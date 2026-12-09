@@ -222,3 +222,17 @@ SELF_TEST += [
          [one_of(0, 1, 2, 3), MSR_STRING_ARG], presets=msr_world, globals=null_string_count,
          callees=MSR_CALLEES, virtuals={0x04: 1}, ignore_bytes=tuple(range(0xd0, 0x11c))),
 ]
+
+# Compiler stubs round s2: a thunk against another with the same target but
+# other register arithmetic (the probed target records ECX): another
+# constant (0x54 against 0xc), no constant, no vtordisp, a bare jump.
+SELF_TEST += [
+    Spec(_ours, _original, "fastcall", [thunk_this, thunk_word, thunk_word, thunk_word, thunk_word],
+         max_cases=8, out_registers=("ecx", "edx"), callees={_target: (3, "thiscall", "probe")})
+    for _ours, _original, _target in (
+        ("VtordispThunk_429d60", 0x0042a110, 0x00429d70),
+        ("CGroupControl_vf03_subb8_thunk", 0x0042a110, 0x00429d70),
+        ("AdjustorThunk_40a7d0", 0x00610170, 0x0060f000),
+        ("JmpThunk_429d90", 0x0042a670, 0x00417680),
+    )
+]

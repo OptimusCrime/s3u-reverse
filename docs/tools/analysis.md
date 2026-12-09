@@ -46,6 +46,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   which quotes the instructions. `frontier.py` counts them as done, a
   forwarder only once its target is done (`--no-trivial` turns this off).
   Run `trivial.py check` after regenerating the function list.
+  The forwarders that are compiler thunks (675 rows) are no longer
+  trivial rows: they are replaced and verified (`tools/thunks.py`,
+  docs/reimplementation_notes.md "This-adjusting thunks").
 - **Global variables** are recorded in `re/globals.csv`, e.g. the tick
   counter `g_gameTick` at `0x7dfd48`.
 - **`DebugLog` (`0x428720`)** is a printf-style call that is just `ret` in the
