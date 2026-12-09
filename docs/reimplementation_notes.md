@@ -87,6 +87,20 @@ on 2026-11-24.
   in-process test patches T to a recorder for the duration of each
   thunk's cases (the target's own 5 bytes are restored); the emulator
   specs probe T as a callee.
+- **Typed catches through the game's own C++ runtime (u1, 2026-12-09):**
+  where a replacement must catch the game's MSVC 6.0 exceptions exactly
+  as the original (type matching, rethrows, the SE translator, catch
+  (...) of Windows exceptions, unwinding order, thrown-object lifetimes),
+  it can keep the original's mechanism instead of imitating it with SEH
+  filters: a naked function with the original's EBP frame and EH
+  registration, our own funcinfo (msvc6 layout, magic 0x19930520; game
+  type descriptors, our catch blocks, which run with EBP = the frame and
+  return the continuation address) and a frame handler `mov eax,
+  funcinfo; jmp __CxxFrameHandler 0x61ec26`. s3re.dll has a SafeSEH
+  table, and Windows ignores handlers it doesn't list, so the handler is
+  listed with MASM's `.SAFESEH` (an `.asm` file assembled with
+  `/safeseh`). Example: Win32::CThread::Execute
+  (framework/win32_thread_execute.cpp).
 
 ## Floating point: x87 code as `double` (decided 2026-11-24)
 

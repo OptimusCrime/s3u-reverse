@@ -24,6 +24,10 @@ struct GameSettings;  // game_settings_layout.h
 struct CGameData;
 struct SettlerGroups;
 
+namespace framework {
+struct CStructuredException;  // framework/structured_exception.h
+}  // namespace framework
+
 namespace ai {
 struct AiAgentData;
 struct AiArmyState;
@@ -1336,5 +1340,11 @@ inline constexpr GameGlobal<CopyFileAImport> g_importCopyFileA{0x6550ec};
 inline constexpr GameGlobal<SetFileAttributesAImport> g_importSetFileAttributesA{0x655094};
 inline constexpr GameGlobal<GetCurrentProcessImport> g_importGetCurrentProcess{0x655090};
 inline constexpr GameGlobal<DuplicateHandleImport> g_importDuplicateHandle{0x65509c};
+// u1: Win32::CThread::Execute 0x60e2d0's function-local static: the copy of
+// the first CStructuredException a thread's body let through (passed to
+// HandleUnhandledException; destroyed at exit by the stub 0x60e480), and
+// its guard (bit 0: constructed).
+inline constexpr GameGlobal<std::uint8_t> g_caughtStructuredGuard{0x7e8e28};
+inline constexpr GameGlobal<framework::CStructuredException> g_caughtStructuredException{0x7e8e30};
 
 }  // namespace s3re::game

@@ -23,11 +23,6 @@ only, as before). Left:
 - CLobbyDialog::OnIdle: the channel list's local CGroup (+0x2bc) is never
   assigned, so its selection always searches for a default group (a
   finding, not a difference).
-- Win32::CThread::Execute 0x60e2d0 left original on purpose
-  (known-differences.md). (The former tooling passthroughs WinMain,
-  DebugLog, CWin32WaitableBag::WaitFor and CNetThread::OnNetAnnounce are
-  verified S3RE_HOOK_ALWAYS replacements since s5; ProtectCD_RunEmbeddedCheck
-  is replaced, protect_cd.cpp.)
 
 ## The functor targets added in wip/b1-part3
 
@@ -42,7 +37,7 @@ All verified (CLobbyDialog::OnIdle 0x4465e0 in t7).
 ## Network thread leftovers
 
 - CNetThread::OnStart 0x46a710 and CEventFile::Open 0x49db10: verified
-  in t6. Win32::CThread::Execute 0x60e2d0 stays original on purpose.
+  in t6. Win32::CThread::Execute 0x60e2d0: verified in u1.
 - Menus::CNetThread::Step 0x45f4c0 doesn't mirror the original's
   unwinding (round 21 part 1); the known-differences leftovers list
   still names 0x45f4c0 / 0x465520 as not started (stale: both done in

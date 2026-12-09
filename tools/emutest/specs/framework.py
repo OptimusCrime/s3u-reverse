@@ -6398,3 +6398,28 @@ SPECS += [
          globals=pcd_globals, virtuals={0x3F0: (2, {}, {"com": True, "returns": pcd_answer})},
          exempt_blocks=(0x005b2f9a, 0x005b2fa3), max_cases=300),
 ]
+
+
+# -- u1: Win32::CThread::Execute 0x60e2d0 (win32_thread_execute.cpp). The
+# thread at world 0 (vtable FAKE_VTABLE, state +0x18 1 or random); OnStart,
+# Main and OnExit (slots 4..6) probed, OnStart sometimes changing the state;
+# EAX = Main's result. The catch blocks (0x60e33f..0x60e458) and the
+# continuation 0x60e459 run only when the game's C++ runtime dispatches an
+# exception thrown inside the try block (ours: through the same runtime with
+# our copy of the funcinfo); every clause, the translator path, the static
+# copy and the unwinding order are compared in-process by
+# Win32ThreadExecute_MatchOriginal.
+def te_thread(rng, pool, args):
+    return [(0, FAKE_VTABLE, 4), (0x18, rng.choice([1, 1, rng.getrandbits(32)]), 4)]
+
+
+def te_onstart_effect(machine, ecx, args, h):
+    if h % 3 == 0:
+        machine.guest_write(WORLD_BASE + 0x18, struct.pack("<I", h & 0xFFFFFFFF))
+
+
+SPECS += [
+    Spec("Win32_CThread_Execute", 0x0060e2d0, "thiscall", [], presets=te_thread,
+         virtuals={0x10: 0, 0x14: 0, 0x18: 0}, virtual_effects={0x10: te_onstart_effect},
+         exempt_blocks=(0x60e33f, 0x60e353, 0x60e360, 0x60e3f8, 0x60e40d, 0x60e435, 0x60e447, 0x60e459)),
+]

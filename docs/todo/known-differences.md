@@ -48,22 +48,21 @@ needs a decision.
   OnStart 0x46a710 is verified since t6; its EH
   states 2/3 around Net_LinkInit call a folded empty function, DebugLog
   0x428720, for the link while unwinding: ours skips that call). (The lobby members of CLogicThread and PlayEventsFromFile
-  0x46b080 are verified since b2-part2.) Left
-  original on purpose: Win32::CThread::Execute 0x60e2d0, the body of every
-  thread (OnStart, Main, OnExit) under a try block with four catch clauses
-  (CException*, a CStructuredException copied by value into the static
-  0x7e8e30 through the guarded static initialization at 0x60e353, `...`
-  and STL exceptions, each passing a kind to slot 8
-  HandleUnhandledException): a replacement would have to catch the game's
-  own MSVC 6.0 C++ exceptions by type (e.g. an SEH filter that matches the
-  throw info's catchable types, catch by value with the copy constructor
-  0x6103c0). CNetBounceThread::Step: see the "net" item below.
-  Reconsidered in s5 (2026-12-09) and kept: it is reached once per thread,
-  holds no game logic, and its only effects besides calling slots 4/5/6
-  are the type-matched catches; the replacement would be naked assembly
-  with our own copy of its EH tables, verifiable only by throwing each
-  exception type through it, which is more risk than value now. Left for
-  the standalone build (Phase 2), where the thread body is ours anyway.
+  0x46b080 are verified since b2-part2.) CNetBounceThread::Step: see the
+  "net" item below.
+
+- **Win32::CThread::Execute 0x60e2d0 (u1): no difference.** Kept original
+  until u1 (s5's reasoning: typed MSVC 6.0 catches of the game's own
+  exceptions); now replaced without imitating the catches: ours mirrors
+  the original's frame and hands its own copy of the funcinfo (the same
+  five clauses, type descriptors, catch-object offsets and unwind map, our
+  catch blocks) to the game's __CxxFrameHandler 0x61ec26, as the
+  compiler's stub 0x6527aa does. So type matching, rethrows, the SE
+  translator, catch (...) of Windows exceptions (breakpoints excepted),
+  unwinding order and thrown-object lifetimes are the original runtime's.
+  The frame handler is listed in s3re.dll's SafeSEH table through MASM's
+  .SAFESEH (win32_thread_execute_safeseh.asm). The allocator byte of the
+  static copy's message is read from the same never-written frame byte.
 
 - **ProtectCD_RunEmbeddedCheck 0x5b2f70 (s5):** when GetVersionExA fails
   (never with the correct size) the original reads the platform id from
