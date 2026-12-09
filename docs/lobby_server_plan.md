@@ -239,6 +239,39 @@ build run the same script.
    (CGameLaunchDialog: guest Ready 0x48d930, host OK/start 0x48c590);
    then solve the inactive-instance problem before traces can be
    compared (`--trace-determinism` + `--exit-after-ticks` on both).
+   *Progress (2026-12-10, wip/l7; static analysis only, no game run: the
+   user was playing):*
+   - **The inactive instance:** only the two draw threads pause while
+     inactive (+0x29); the logic and net threads never do, so lockstep
+     does not stall on activation. But the menus run in the menus' draw
+     thread, so the background instance's menus stopped: that explains
+     the host's setup dialog never getting its OK click (the guest
+     started 30 s later and took the front). New launcher option
+     `--stay-active` (also `--original`, tooling version 15) clears that
+     thread's +0x29; its drawing then ends in the caught
+     CAppNotActiveException. Details and why it cannot change the
+     simulation: re/commands_lockstep.md "Two instances".
+   - **Seed:** the host's NewGame draws it (rand()) and the guests get it
+     with the setup (RemoteSetup); `--seed` replaces it and goes to both
+     instances (re/commands_lockstep.md).
+   - **Waiting room:** the tooling logs the settings (map, seed, host,
+     local player, player count), clicks Ready on the local player's row
+     (OnReadyCell 0x48d930), and the host clicks Start (+0xa34, OnStartGame
+     0x48c590) when every player passes CanStartGame's checks (Value58 0,
+     Flag54 set, which is 1 for every non-local player, slot filled +0x5c)
+     and there are two players; the per-player states are logged while it
+     waits. The map is the setup dialog's default (logged; to fix a small
+     map, drive CGameSetupDialog::OnChooseMap 0x4878b0 next if the default
+     is large or has open slots).
+   - **Check:** `python tools/check_multiplayer.py --against-original`
+     (docs/tools/runtime_checks.md): both pairs with `--stay-active --seed
+     127 --trace-determinism --exit-after-ticks 1500`, host vs guest per
+     pair and ours vs original (host), call counts as `lan:tcpip-2p` on
+     PASS.
+   Open (needs the first run): whether the default map's open slots block
+   the start (SlotOpen in the log), whether the guest's Ready needs state
+   4/5, whether the traces of host and guest differ in local-player
+   fields of the world (the trace's header/map/rest hashes say which).
 6. **Lobby games:** create group/game, join, start through the lobby (the
    unknowns above get answered here, by trying and by reading the client
    code again); game results back to the server.

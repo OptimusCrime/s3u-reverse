@@ -1,30 +1,48 @@
 #!/usr/bin/env python3
-"""Two game instances on this machine in a DirectPlay TCP/IP LAN game
-(docs/lobby_server_plan.md, step 5).
+"""Two game instances on this machine in a DirectPlay TCP/IP LAN game: host
+and guest traces must be identical (docs/lobby_server_plan.md, step 5).
 
-First version (2026-12-09): starts the host (`s3re_launcher --lan-host`)
-and, after --join-delay seconds, the guest (`--lan-join`, address
-127.0.0.1), both with --exit-after-seconds, under ONE game lock held for
-both (tools/game_lock.py, docs/tools/game_lock.md "Two instances"). The
-guest runs from a copy of the build folder (<build>-guest: launcher, DLL,
-map), so each instance writes its own s3re.log. While they run, the
-visible top-level windows of every S3.EXE are listed every 5 s (message
-boxes such as DirectPlay errors show up there with their text). At the
-end the "lan:" lines of both logs are printed.
+One command runs the whole check:
 
-Not there yet (blockers in docs/lobby_server_plan.md step 5): the game
-does not start (the waiting room is not driven), so there are no traces
-to compare. When it does, this script adds --trace-determinism and
---exit-after-ticks to both and compares host vs guest per tick, then the
-same pair with --original.
+    python tools/check_multiplayer.py --against-original
 
-Usage: python tools/check_multiplayer.py [--original] [--seconds N]
-       [--join-delay N] [--build Debug|Release]
+For each pair (ours, and with --against-original also the original code,
+or only the original with --original) the host (`s3re_launcher --lan-host
+Host`) starts, after --join-delay seconds the guest (`--lan-join Guest`,
+address 127.0.0.1), both with --stay-active (the background instance's
+menus keep running), --seed (the same seed on both: the host's NewGame
+draws it with rand() and sends it to the guest, our SeedRandom hook
+replaces it on both), --trace-determinism, --exit-after-ticks N and
+--exit-after-seconds as a time-out, all under ONE game lock
+(tools/game_lock.py, docs/tools/game_lock.md "Two instances"). The guest
+runs from a copy of the build folder (<build>-guest), so each instance has
+its own s3re.log and trace. The tooling (src/s3re/tooling/lan_start.cpp)
+clicks: LAN -> TCP/IP -> New Game -> OK (host) / Search -> Join (guest),
+then Ready in the waiting room, and the host Start once every player
+passes CanStartGame's checks.
+
+Checks: host vs guest trace of each pair identical on their common ticks
+(tools/compare_traces.py), at least --min-ticks ticks in common; with
+--against-original the ours host trace against the original host trace.
+Logs and traces are copied to build/x86/multiplayer/<mode>-<role>.*.
+When everything passes, our pair's call counts (host and guest merged,
+the largest count per function) go to re/whole_game_calls.csv as source
+lan:<name> (not with --original or --no-record).
+
+While the instances run, the visible S3.EXE windows other than the game
+window (message boxes, e.g. DirectPlay errors) are printed. At the end the
+"lan:" / "stay-active:" / "NET:" lines of each log are printed.
+
+Usage: python tools/check_multiplayer.py [--against-original | --original]
+       [--ticks N] [--seed S] [--seconds T] [--join-delay N]
+       [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
 """
 
 import argparse
 import ctypes
+import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -33,9 +51,12 @@ from ctypes import wintypes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
+import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
+LOG_LINE = re.compile(r"\] (lan:|stay-active:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -80,59 +101,154 @@ def game_windows():
     return found
 
 
-def lan_lines(log):
-    if not os.path.exists(log):
-        return ["(no log)"]
-    with open(log, encoding="utf-8", errors="replace") as f:
-        return [line.rstrip() for line in f if "] lan:" in line or "NET:" in line]
+def traces(folder):
+    return set(glob.glob(os.path.join(folder, "determinism-*.tsv")))
+
+
+def run_pair(mode, host_dir, guest_dir, out_dir, args):
+    """Runs host + guest once; returns {role: (log copy, trace copy or None)}."""
+    flags = ["--original"] if mode == "original" else []
+    common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism",
+              "--exit-after-ticks", str(args.ticks)]
+    host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
+        "--lan-host", "Host", "--exit-after-seconds", str(args.seconds)]
+    guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + flags + common + [
+        "--lan-join", "Guest", "--exit-after-seconds", str(args.seconds - args.join_delay)]
+    before = {"host": traces(host_dir), "guest": traces(guest_dir)}
+    print(f"check_multiplayer: {mode}: host {' '.join(host[1:])}", flush=True)
+    procs = [subprocess.Popen(host)]
+    started = time.time()
+    seen = set()
+    while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
+        time.sleep(5)
+        if len(procs) == 1 and time.time() - started >= args.join_delay:
+            print(f"check_multiplayer: {mode}: guest {' '.join(guest[1:])}", flush=True)
+            procs.append(subprocess.Popen(guest))
+        for window in game_windows():
+            key = repr(window)
+            if key not in seen and window[1] != "S3":
+                seen.add(key)
+                print(f"check_multiplayer: {time.time() - started:5.0f}s window {window}", flush=True)
+    codes = []
+    for p in procs:
+        try:
+            codes.append(p.wait(timeout=60))
+        except subprocess.TimeoutExpired:
+            p.kill()
+            codes.append("killed")
+    print(f"check_multiplayer: {mode}: exit codes {codes} after {time.time() - started:.0f} s")
+    result = {}
+    for role, folder in (("host", host_dir), ("guest", guest_dir)):
+        log = os.path.join(out_dir, f"{mode}-{role}.log")
+        source = os.path.join(folder, "s3re.log")
+        if os.path.exists(source):
+            shutil.copy2(source, log)
+        new = sorted(traces(folder) - before[role], key=os.path.getmtime)
+        trace = None
+        if new:
+            trace = os.path.join(out_dir, f"{mode}-{role}.tsv")
+            shutil.copy2(new[-1], trace)
+        result[role] = (log, trace)
+        print(f"--- {mode} {role}: {log}, trace {trace or '(none)'}")
+        if os.path.exists(log):
+            with open(log, encoding="utf-8", errors="replace") as f:
+                for line in f:
+                    if LOG_LINE.search(line):
+                        print(line.rstrip())
+    return result
+
+
+def common_ticks(a, b):
+    """Ticks both traces have in their first segment (0 if either has none)."""
+    sa, sb = compare_traces.load(a), compare_traces.load(b)
+    if not sa or not sb:
+        return 0
+    return len(set(sa[0]["T"]) & set(sb[0]["T"]))
+
+
+def compare(label, a, b, args):
+    """compare_traces on two traces; True when identical with enough ticks."""
+    if not a or not b:
+        print(f"check_multiplayer: {label}: FAIL (a trace is missing)")
+        return False
+    run = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "compare_traces.py"), a, b],
+                         capture_output=True, text=True)
+    print(f"check_multiplayer: {label}:")
+    print(run.stdout.rstrip())
+    ticks = common_ticks(a, b)
+    if run.returncode != 0:
+        print(f"check_multiplayer: {label}: FAIL (traces differ)")
+        return False
+    if ticks < args.min_ticks:
+        print(f"check_multiplayer: {label}: FAIL ({ticks} common ticks, --min-ticks {args.min_ticks})")
+        return False
+    print(f"check_multiplayer: {label}: PASS ({ticks} common ticks)")
+    return True
+
+
+def record_calls(logs, args):
+    """Our pair's call counts (host and guest merged) into re/whole_game_calls.csv."""
+    calls = {}
+    for log in logs:
+        if not os.path.exists(log):
+            continue
+        with open(log, encoding="utf-8", errors="replace") as f:
+            for m in re.finditer(r"\] calls (\S+) (\d+)", f.read()):
+                calls[m.group(1)] = max(calls.get(m.group(1), 0), int(m.group(2)))
+    if not calls:
+        print("check_multiplayer: no call counts in the logs, nothing recorded")
+        return
+    source = f"lan:{args.name}"
+    added, updated = whole_game.record_named(
+        source, args.ticks, calls,
+        note=f"two-instance LAN game, seed {args.seed}, host and guest traces identical")
+    called = sum(1 for c in calls.values() if c > 0)
+    print(f"check_multiplayer: {called} of {len(calls)} replaced functions called; "
+          f"re/whole_game_calls.csv ({source}): {added} rows added, {updated} updated")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--original", action="store_true")
-    parser.add_argument("--seconds", type=int, default=90)
-    parser.add_argument("--join-delay", type=int, default=30)
+    which = parser.add_mutually_exclusive_group()
+    which.add_argument("--original", action="store_true", help="run only the original pair")
+    which.add_argument("--against-original", action="store_true",
+                       help="run our pair and the original pair and compare them too")
+    parser.add_argument("--ticks", type=int, default=1500, help="--exit-after-ticks (default 1500)")
+    parser.add_argument("--seed", type=int, default=127, help="--seed for both instances (default 127)")
+    parser.add_argument("--seconds", type=int, default=600,
+                        help="time-out of the host (--exit-after-seconds; default 600)")
+    parser.add_argument("--join-delay", type=int, default=20, help="seconds before the guest starts")
+    parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
+    parser.add_argument("--name", default="tcpip-2p", help="source name lan:NAME for the call counts")
+    parser.add_argument("--no-record", action="store_true", help="don't write call counts")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
 
     host_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
     guest_dir = host_dir + "-guest"
+    out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
     os.makedirs(guest_dir, exist_ok=True)
+    os.makedirs(out_dir, exist_ok=True)
     for name in COPIED:
         shutil.copy2(os.path.join(host_dir, name), guest_dir)
-    mode = ["--original"] if args.original else []
-    host = [os.path.join(host_dir, "s3re_launcher.exe")] + mode + [
-        "--lan-host", "Host", "--exit-after-seconds", str(args.seconds)]
-    guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + mode + [
-        "--lan-join", "Guest", "--exit-after-seconds", str(args.seconds - args.join_delay)]
+    modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
 
-    # One lock for both instances: the owner starts and waits for both.
+    results = {}
+    # One lock for both instances of each pair: the owner starts and waits for both.
     with game_lock.held("check_multiplayer"):
-        procs = [subprocess.Popen(host)]
-        started = time.time()
-        seen = set()
-        while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
-            time.sleep(5)
-            if len(procs) == 1 and time.time() - started >= args.join_delay:
-                procs.append(subprocess.Popen(guest))
-            for window in game_windows():
-                key = repr(window)
-                if key not in seen and window[1] != "S3":
-                    seen.add(key)
-                    print(f"check_multiplayer: {time.time() - started:5.0f}s window {window}", flush=True)
-        codes = []
-        for p in procs:
-            try:
-                codes.append(p.wait(timeout=60))
-            except subprocess.TimeoutExpired:
-                p.kill()
-                codes.append("killed")
-    print(f"check_multiplayer: exit codes {codes}")
-    for role, folder in (("host", host_dir), ("guest", guest_dir)):
-        print(f"--- {role} ({folder}\\s3re.log)")
-        for line in lan_lines(os.path.join(folder, "s3re.log")):
-            print(line)
-    return 0
+        for mode in modes:
+            results[mode] = run_pair(mode, host_dir, guest_dir, out_dir, args)
+
+    ok = True
+    for mode in modes:
+        ok &= compare(f"{mode}: host vs guest", results[mode]["host"][1], results[mode]["guest"][1], args)
+    if args.against_original:
+        ok &= compare("ours vs original (host)", results["ours"]["host"][1],
+                      results["original"]["host"][1], args)
+    print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
+    if ok and "ours" in results and not args.no_record:
+        record_calls([results["ours"][role][0] for role in ("host", "guest")], args)
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

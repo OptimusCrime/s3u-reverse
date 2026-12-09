@@ -35,6 +35,50 @@ For a real multiplayer check (docs/lobby_server_plan.md step 5) two
 `S3.EXE` run at once. Starting them works (no single-instance check), but
 only the instance in front is active: the other gets WM_ACTIVATEAPP 0 and
 its game threads that wait while inactive (DirectX::CGameThread +0x29)
-stop stepping. Whether the logic thread is one of them in a multiplayer
-game (which would stall lockstep for both) is still to be checked; see the
-plan for the options.
+stop stepping.
+
+**Which threads pause (2026-12-10, from the code; checked by the in-process
+test `LanTooling_OnlyDrawThreadsPauseWhileInactive`).** Deactivation runs
+WM_ACTIVATEAPP 0 -> CSiedlerMainWindow::OnActivateApp 0x45c780 (DirectInput
+mouse unacquired) -> CDirectXMainWindow::OnActivateApp 0x5b9000 ->
+CGameApp::SetActive 0x5b5620 (the app's +0x1c, which DirectDraw and
+DirectSound restores test) -> CGameThread::SetActive 0x5b64b0 on every game
+thread (request bit 2 and its event reset). CGameThread::Main 0x5b63d0 then
+calls the thread's slot 10 OnActivate and, while inactive, waits instead of
+stepping only if +0x29 is set. Only the two draw threads set it
+(CDrawThread::CDrawThread at 0x42c2ff, Menus::CDrawThread at 0x49309c). The
+logic thread (vtable 0x65a14c) and the net threads (CNetThreadBase
+0x65752c, CNetBounceThread 0x6576d0, CNetThread 0x657568, Menus::CNetThread
+0x6572fc) keep +0x29 = 0 and the base OnActivate 0x5b6520 (it only stores
+the flag), so **the simulation and the network keep running in the
+background**; the logic step waits on its timer or the draw request, not on
+the draw thread. What stops in the background is drawing (and the sounds,
+which the drawing code plays) and the menus, because the menus' logic runs
+in the menus' draw thread (Menus::CDrawThread::Update). A frame that meets
+the focus loss (lost surfaces -> CDirectDraw::RestoreSurfaces 0x5bee30 ->
+CAppNotActiveException) is caught by CGameDrawThread::Step 0x5b66a0; a game
+draw thread that starts in the background fails its init with the caught
+CAppNotActiveException / DDERR_NOEXCLUSIVEMODE (CDrawThread::OnStart
+0x42c390) and retries it when activated. The DirectDraw object and its
+exclusive cooperative level belong to the console thread and survive the
+menus -> game switch (released only on exit, CConsoleThread::LeaveState).
+
+**`--stay-active`** (tooling, also `--original`; src/s3re/tooling/lan_start.cpp)
+therefore only clears the menus' draw thread's +0x29 from the menu Update
+hook: a background instance's menus go on handling their events and net
+results; its drawing ends in the caught CAppNotActiveException each frame.
+It touches no simulation code or state, so it cannot change a game's
+results. The in-game draw thread keeps the original behaviour.
+
+**The game's seed in multiplayer.** The host's GameSettings::NewGame
+(0x431ab0, from CGameSetupDialog::OnOk 0x488300) stores `rand()` as the
+seed (GameSettings +0x88). CNetSession::OnCreatePlayer (vf03 0x470490)
+sends it to the guests with the setup (GameSettings::RandomMapParams
+0x436f80 returns it as `settingsSeed`), and each guest's
+GameSettings::RemoteSetup (0x4322e0, store at 0x4323d5; only caller
+0x470e10) copies it into its own +0x88. Both then seed the world RNG in
+CLogicThread::OnStart (`SeedRandom(GetRandomSeed())`, 0x53ce44..0x53ce55).
+So host and guest start with the same seed, and `--seed N` (our SeedRandom
+hook replaces every seed) must be given to **both** instances: on the host
+alone the host would use N and the guest the host's rand(). The check
+passes the same `--seed` to all four instances (ours and original pairs).

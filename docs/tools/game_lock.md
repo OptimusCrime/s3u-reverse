@@ -57,3 +57,10 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   DirectDraw), the one in front is active, the other gets WM_ACTIVATEAPP 0.
   The second instance runs from a copy of the build folder
   (`<build>-guest`) so that each one writes its own `s3re.log`.
+  Only the instance in front is active; the logic and net threads of the
+  other keep running, its menus only with `--stay-active` (the
+  check passes it to both; re/commands_lockstep.md "Two instances").
+  Don't click or switch windows while the check runs: every switch hands
+  the exclusive display to the other instance. The whole check
+  (`--against-original`: two pairs, each up to `--seconds` 600 s plus the
+  guest's start delay) can hold the lock for 10-20 minutes.

@@ -117,6 +117,7 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
     }
     tooling::DriveLobbyLogon(self);  // --lobby-logon (lobby_start.cpp)
     tooling::DriveLanGame(self);     // --lan-host / --lan-join (lan_start.cpp)
+    tooling::KeepMenusStepping(self);  // --stay-active (lan_start.cpp)
     if (hooks::OriginalMode()) {
         return Original_MenuDrawThread_Update(self, edx, redraw);
     }
