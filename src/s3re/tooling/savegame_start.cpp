@@ -30,12 +30,12 @@
 // after starting a map), and lets Update run on in state 4. If the load
 // fails, the game is ended (exit code 4).
 //
-// Update is reimplemented (game/ui/menu_thread_update.cpp, unverified), so
-// this hook is S3RE_HOOK_UNVERIFIED_ALWAYS (round c4; it was an
-// S3RE_PASSTHROUGH): installed in every mode, it runs the tooling and then
-// our Update with --unverified (hooks::RunUnverified()), the original in
-// default and original mode. Once Update is verified, make it an
-// S3RE_HOOK_ALWAYS that runs ours unless OriginalMode().
+// Update is reimplemented and verified (game/ui/menu_thread_update.cpp;
+// round c4, verified in the testing round t2), so this hook is an
+// S3RE_HOOK_ALWAYS (it was an S3RE_PASSTHROUGH, then in round c4 an
+// S3RE_HOOK_UNVERIFIED_ALWAYS): installed in every mode, it runs the
+// tooling and then our Update, or the original in original mode (as
+// before: original mode's behaviour is unchanged).
 
 #include "game/globals.h"
 #include "game/ui/menu_thread_update.h"
@@ -63,8 +63,8 @@ using ClearStartupMapFn = void(__fastcall*)(void* config, void* edx);
 std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* self, void* edx,
                                                          std::uint32_t redraw);
 
-S3RE_HOOK_UNVERIFIED_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn,
-                            Original_MenuDrawThread_Update, MenuDrawThread_UpdateWithTooling);
+S3RE_HOOK_ALWAYS(0x00493880, MenuDrawThread_Update, MenuDrawThreadUpdateFn, Original_MenuDrawThread_Update,
+                 MenuDrawThread_UpdateWithTooling);
 
 const auto GameSettings_LoadSaveGame = reinterpret_cast<LoadSaveGameFn>(0x00432b00);
 const auto MenuDrawThread_Post = reinterpret_cast<DrawThreadPostFn>(0x00496c90);
@@ -111,10 +111,10 @@ std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(menus::CDrawThread* se
             LoadSave(self, path);
         }
     }
-    if (hooks::RunUnverified()) {
-        return MenuDrawThread_Update(self, edx, redraw);
+    if (hooks::OriginalMode()) {
+        return Original_MenuDrawThread_Update(self, edx, redraw);
     }
-    return Original_MenuDrawThread_Update(self, edx, redraw);
+    return MenuDrawThread_Update(self, edx, redraw);
 }
 
 }  // namespace

@@ -5464,23 +5464,76 @@ SPECS += [
 
 
 # -- b3-part1: the menu thread's screen switching (menu_thread_screens.cpp;
-# written in round b3, not run yet). The thread world of mt_world; the
+# written in round b3, run and fixed in the testing round t2). The thread
+# world of mt_world; the
 # result handlers (thread slots 14..29) take the message by value (5
-# dwords); PromptForCD's answer is a string at world 0x3a80 (length 0 or
-# not), the briefing chunks 11 / 12 at 0x3b00 / 0x3b80 (text at +8).
+# dwords); PromptForCD's answer is a string at world 0x3a80 (empty, or the
+# text "CDPATH" at 0x3a91, reference count 0, frozen or 2 (shared: the
+# inlined _Split copies it)), copied by the probe into its output string (an
+# uninitialized local in the original: recorded as "out", not by its
+# bytes; GetCDVideoDirectory and ConcatChars2 likewise write an empty
+# string), the briefing chunks 11 / 12 at 0x3b00 / 0x3b80 (text at +8).
 MTS_VIRTUALS = {**MT_VIRTUALS, **{off: 5 for off in range(0x38, 0x78, 4)}}
 
 
 def mts_world(rng, pool, args):
     out = mt_world(rng, pool, args)
-    out += [(0x104, rng.choice([0, 1, 2, 3, 4, 7, 9, 10, 14, 15, 16, 17, 18, 19, 21, 22, 23,
+    out += [(0x104, rng.choice([0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 14, 15, 16, 17, 18, 19, 21, 22, 23,
                                 rng.getrandbits(32)]), 4),
             (0x134, rng.choice([0, 0, 0, rng.randrange(1, 256)]), 1),
             (0x13c, rng.choice([0, 0, 0, rng.getrandbits(32)]), 4),
-            (0x3a84, 0, 4), (0x3a88, rng.choice([0, rng.randrange(1, 20)]), 4)]
+            (0x3a80, 0, 4)]
+    if rng.random() < 0.5:
+        out += [(0x3a84, 0, 4), (0x3a88, 0, 4), (0x3a8c, 0, 4)]
+    else:
+        out += [(0x3a84, WORLD_BASE + 0x3a91, 4), (0x3a88, 6, 4), (0x3a8c, 6, 4),
+                (0x3a90, rng.choice([0, 0xFF, 2]), 1)] + [(0x3a91 + i, b, 1) for i, b in enumerate(b"CDPATH\0")]
     out += [(0x3b08 + i, b, 1) for i, b in enumerate(b"Briefing\0")]
     out += [(0x3b88 + i, b, 1) for i, b in enumerate(b"Extra\0")]
     return out
+
+
+def mts_out_first(machine, ecx, args):
+    """A callee's output string (an uninitialized local of the caller):
+    recorded as "out", its address differs between the frames."""
+    return ("out", *args[1:])
+
+
+def mts_string_record(machine, ecx, args):
+    """A string argument in the caller's frame, by its length and text."""
+    return (lobby_string_contents(machine, args[0]), *args[1:])
+
+
+def mts_prompt(machine, ecx, args, h):
+    """PromptForCD(out, cd, 1): the answer at world 0x3a80 into `out`."""
+    machine.guest_write(args[0], machine.guest_read(WORLD_BASE + 0x3a80, 16))
+    return args[0]
+
+
+def mts_out_text(machine, address, text_at, h):
+    """Writes a std::string at `address`: empty (null), or "Dir" at world
+    text_at + 1 with reference count 0 or frozen (0xFF). (A shared buffer
+    would be split by the erase that precedes the release.)"""
+    variant = h & 3
+    if variant == 0:
+        machine.guest_write(address, bytes(16))
+        return
+    machine.guest_write(WORLD_BASE + text_at, bytes([0xFF if variant == 2 else 0]) + b"Dir\0")
+    ptr = WORLD_BASE + text_at + 1
+    machine.guest_write(address, bytes(4) + ptr.to_bytes(4, "little") + (3).to_bytes(4, "little")
+                        + (3).to_bytes(4, "little"))
+
+
+def mts_directory_out(machine, ecx, args, h):
+    """GetCDVideoDirectory(out, which): a string in `out`."""
+    mts_out_text(machine, args[0], 0x3c00, h)
+    return args[0]
+
+
+def mts_concat_out(machine, ecx, args, h):
+    """ConcatChars2 (fastcall, ECX the result): a string in ECX."""
+    mts_out_text(machine, ecx, 0x3c40, h)
+    return ecx
 
 
 def mts_chunk(h):
@@ -5507,7 +5560,8 @@ MTS_CALLEES = {
     0x00478b90: net_probe(4, "thiscall", mt_dialog_object), 0x0047a320: net_probe(3, "thiscall", mt_dialog_object),
     0x004923d0: net_probe(2, "thiscall", mt_dialog_object), 0x00476d60: net_probe(4, "thiscall", mt_dialog_object),
     0x00479de0: (*net_probe(5, "thiscall", mt_dialog_object), None, mts_string_args),
-    0x00413bf0: net_probe(2), 0x00497040: net_probe(2, "thiscall", lambda h: WORLD_BASE + 0x3a80),
+    # CampaignMissionCD (mission) ret 4; PromptForCD (out, cd, 1) ret 0xc.
+    0x00413bf0: net_probe(1), 0x00497040: (3, "thiscall", "probe", mts_prompt, mts_out_first),
     0x00412340: net_probe(0, "thiscall", lambda h: WORLD_BASE + 0x3c80),
     0x004a60f0: net_probe(2, "thiscall", mts_chunk), 0x004a6310: net_probe(2),
 }
@@ -5526,8 +5580,13 @@ def mts_launch_code(rng, pool):
 
 SPECS += [
     mts_spec("MenuDrawThread_OnResultMessage", 0x00494260, [anything] * 5, this=MT_ELEMENT),
+    # Exempt: the inlined _Tidy(true) of the briefing's second string after
+    # its out-of-line erase(0, npos) (0x4958bd frozen, 0x4958c1 decrement):
+    # erase splits a shared buffer (reference count 0 afterwards), and
+    # nothing freezes this local (CBriefingDialog takes it by reference).
     mts_spec("MenuDrawThread_OnGameLaunchResult", 0x004955b0,
-             [anything, anything, anything, mts_launch_code, anything], eax_mask=0xFF, new_fails=0.2),
+             [anything, anything, anything, mts_launch_code, anything], eax_mask=0xFF, new_fails=0.2,
+             exempt_blocks=(0x004958bd, 0x004958c1)),
     # Only states with a default screen (another state asserts), and
     # operator new succeeds (no screen: ThrowOutOfMemory).
     # The intro video: GetCDVideoDirectory / ConcatChars2 / PlayVideo
@@ -5536,15 +5595,35 @@ SPECS += [
              [anything, anything, anything, lambda rng, pool: rng.choice(
                  [1, 3, 4, 5, 5, 6, 7, 8, 8, 10, 22, 23, 24, 2, 9, 25, rng.getrandbits(32)]), anything],
              eax_mask=0xFF, new_fails=0.2,
+             # Exempt: the release's decrement of the video file / directory
+             # strings (0x494b27, 0x494b88) right after erase(0, npos), which
+             # splits a shared buffer (reference count 0 afterwards, or null).
+             exempt_blocks=(0x00494b27, 0x00494b88),
              callees={**{a: c for a, c in MTS_CALLEES.items() if a != 0x00494990},
                       0x00476f10: net_probe(4, "thiscall", mt_dialog_object),
                       0x00484410: net_probe(5, "thiscall", mt_dialog_object),
                       0x00438d70: (*net_probe(9, "thiscall", mt_dialog_object), None, mts_string_args),
-                      0x00416760: net_probe(), 0x00412c30: net_probe(2), 0x00437480: net_probe(1),  # fastcall, 1 stack argument
-                      0x004988d0: net_probe(1), 0x005faaa0: net_probe(2, "thiscall", lambda h: WORLD_BASE + 0x3b08),
+                      0x00416760: net_probe(), 0x00412c30: (2, "thiscall", "probe", mts_directory_out, mts_out_first),
+                      0x00437480: (1, "thiscall", "probe", mts_concat_out),  # fastcall, 1 stack argument
+                      0x004988d0: (1, "thiscall", "probe", None, mts_string_record),  # the path by contents
+                      0x005faaa0: net_probe(2, "thiscall", lambda h: WORLD_BASE + 0x3b08),
                       0x00496d50: (*net_probe(2), None, mts_string_args), 0x00412800: net_probe()}),
+    # SetActualScreen: every state (one without a default screen asserts,
+    # a failed operator new or a null screen throws ThrowOutOfMemory: both
+    # end the run, compared). Exempt: in the campaign's inlined compare of
+    # PromptForCD's answer with "" (0x7a7868), the null test of the
+    # constant (0x494638, 0x49464d, 0x49464f, 0x49465f) and, with zero
+    # characters compared, a differing cmps (0x494636) or a length below 0
+    # (0x49466c); in the temporary's inlined erase after the inlined _Split
+    # (refcount 0 or null afterwards), _Grow(0) returning true (0x494700)
+    # and the release's decrement (0x49472a); and a null screen after
+    # ThrowOutOfMemory, which does not return (0x49492c).
     mts_spec("MenuDrawThread_SetActualScreen", 0x00494550,
-             [one_of(0, 16, 16, 18, 19, 22), one_of(0, 0, WORLD_BASE + MT_DIALOG)]),
+             [one_of(0, 16, 16, 18, 19, 22, 1, 5, 23), one_of(0, 0, WORLD_BASE + MT_DIALOG)], new_fails=0.2,
+             callees={**{a: c for a, c in MTS_CALLEES.items() if a != 0x00494550},
+                      0x00610960: (1, "thiscall", "throw"), 0x006119b0: (1, "thiscall", "throw")},
+             exempt_blocks=(0x00494636, 0x00494638, 0x0049464d, 0x0049464f, 0x0049465f, 0x0049466c,
+                            0x00494700, 0x0049472a, 0x0049492c)),
 ]
 
 
@@ -9389,7 +9468,8 @@ SPECS += [
 
 
 # Menus::CDrawThread::Update 0x493880 (round c4, ui/menu_thread_update.cpp;
-# written, NOT RUN yet). The thread at world 0 (mt_world) with: the menu
+# run and fixed in the testing round t2). The thread at world 0 (mt_world)
+# with: the menu
 # state from {0x14 (the -map start), 13 (the intro video), 0x13, 4, 5, 10,
 # others}, a message box flag now and then, the event queue at 0x3800 (its
 # count +0x24: 0..2), the shared data at 0x3900 (its event +4 = 0x3950,
@@ -9407,6 +9487,9 @@ SPECS += [
 # message (code 0x30) otherwise carries stale frame bytes in the original
 # (known difference, see the .cpp). Exempt: 0x493b44 / 0x493cce (the
 # constant "" 0x7a7868 tested for null) and 0x494184 (`this` null).
+# The output arguments of StartMap, PromptForCD, GetCDVideoDirectory and
+# PopEvent are uninitialized locals (or stale message bytes) in the
+# original: recorded as "out" (mts_out_first), not by their bytes.
 C4_UPDATE_QUEUE = 0x3800
 C4_UPDATE_SHARED = 0x3900
 C4_UPDATE_TIMER = 0x3960
@@ -9425,31 +9508,36 @@ def c4_update_world(rng, pool, args):
             (0xfc, WORLD_BASE + C4_UPDATE_TIMER, 4), (0x44, WORLD_BASE + 0x3a80, 4),
             (0xf4, WORLD_BASE + 0x3200, 4)]
     out += [(0x3d00 + i, b, 1) for i, b in enumerate(text)]
-    for base, chars in ((C4_UPDATE_TEXTS, b"CD\0"), (C4_UPDATE_TEXTS + 0x10, b"Dir\\0")):
+    for base, chars in ((C4_UPDATE_TEXTS, b"CD\0"), (C4_UPDATE_TEXTS + 0x10, b"Dir\\0"),
+                        (C4_UPDATE_TEXTS + 0x20, b"map\0")):
         out += [(base, 2, 1)] + [(base + 1 + i, b, 1) for i, b in enumerate(chars)]
     return out
 
 
-def c4_update_string(machine, address, text_at, length):
+def c4_update_string(machine, address, text_at, length, h=0):
     """Writes a std::string at `address`: empty, or the text at world
-    text_at + 1 (reference count 2 at text_at)."""
+    text_at + 1 with the reference count at text_at chosen by h: 0 or
+    frozen (released by deleting it) or 2 (shared: the erase before the
+    release splits it). The preset's count is 2."""
     ptr = WORLD_BASE + text_at + 1 if length else 0
+    if length:
+        machine.guest_write(WORLD_BASE + text_at, bytes([(2, 0, 0xFF, 2)[(h >> 8) & 3]]))
     machine.guest_write(address, bytes(4) + ptr.to_bytes(4, "little") + length.to_bytes(4, "little")
                         + length.to_bytes(4, "little"))
 
 
 def c4_update_start_map(machine, ecx, args, h):
-    c4_update_string(machine, args[0], 0, 0)
+    c4_update_string(machine, args[0], C4_UPDATE_TEXTS + 0x20, 3 if h & 1 else 0, h)
     return args[0]
 
 
 def c4_update_prompt(machine, ecx, args, h):
-    c4_update_string(machine, args[0], C4_UPDATE_TEXTS, 2 if h & 3 else 0)
+    c4_update_string(machine, args[0], C4_UPDATE_TEXTS, 2 if h & 3 else 0, h)
     return args[0]
 
 
 def c4_update_directory(machine, ecx, args, h):
-    c4_update_string(machine, args[0], C4_UPDATE_TEXTS + 0x10, 4)
+    c4_update_string(machine, args[0], C4_UPDATE_TEXTS + 0x10, 4, h)
     return args[0]
 
 
@@ -9481,6 +9569,13 @@ def c4_update_wait(machine, ecx, args, h):
     return (0, WORLD_BASE + C4_UPDATE_TIMER, WORLD_BASE + C4_UPDATE_SHARED + 0x50, h & 0xFFFFFFF0)[h & 3]
 
 
+def c4_update_party_record(machine, ecx, args):
+    """ReadPartySetup(0, players, computers, &flag): the vectors by their
+    bytes, the flag (an output byte; its neighbours are other locals) as
+    "out"."""
+    return (*mt_by_contents(machine, ecx, args[:3]), "out")
+
+
 def c4_update_stack_string(machine, ecx, args):
     return (lobby_string_contents(machine, args[0]), *args[1:])
 
@@ -9489,20 +9584,20 @@ C4_UPDATE_CALLEES = {
     **{a: c for a, c in MT_CALLEES.items() if a != 0x00493880},
     0x004a5a70: (1, "thiscall", "this"),                      # Dirk::CMapFile::CMapFile
     0x004a5c80: (2, "thiscall", "probe", None, c4_update_stack_string),  # Open (the name by contents)
-    0x004a67c0: (4, "thiscall", "probe", c4_update_party_setup, mt_by_contents),
+    0x004a67c0: (4, "thiscall", "probe", c4_update_party_setup, c4_update_party_record),
     0x004a60f0: (2, "thiscall", "probe"), 0x004a6310: (2, "thiscall", "probe"),
-    0x00413c20: (1, "thiscall", "probe", c4_update_start_map, mt_by_contents),
+    0x00413c20: (1, "thiscall", "probe", c4_update_start_map, mts_out_first),
     0x00413bd0: (0, "thiscall", "probe"), 0x00413d50: (0, "thiscall", "probe"),
     0x00431ab0: (13, "thiscall", "probe", None, mt_by_contents),  # GameSettings::NewGame
-    0x00497040: (3, "thiscall", "probe", c4_update_prompt, mt_by_contents),
-    0x00412c30: (2, "thiscall", "probe", c4_update_directory, mt_by_contents),
+    0x00497040: (3, "thiscall", "probe", c4_update_prompt, mts_out_first),
+    0x00412c30: (2, "thiscall", "probe", c4_update_directory, mts_out_first),
     0x004988d0: (1, "thiscall", lambda h: (h & 0xFFFF0000) if h & 1 else h, None, c4_update_stack_string),
     0x005faaa0: (2, "thiscall", lambda h: WORLD_BASE + 0x3d00),
     0x00496d50: (2, "thiscall", "probe", None, c4_update_stack_string),
     0x0040d0e0: (0, "thiscall", "probe"),                     # App::WaitTime (fastcall, ECX = 6)
     0x00463100: (2, "thiscall", "probe", c4_update_wait),
     0x00417f50: (0, "thiscall", lambda h: h & 1), 0x00417df0: (0, "thiscall", "probe"),
-    0x00496c50: (1, "thiscall", "probe", c4_update_pop_event, mt_by_contents),
+    0x00496c50: (1, "thiscall", "probe", c4_update_pop_event, mts_out_first),
     0x004672d0: (0, "thiscall", lambda h: WORLD_BASE + 0x3990),
     0x0060da00: (1, "thiscall", "this"), 0x0060da20: (0, "thiscall", "probe"),
     0x004681d0: (0, "thiscall", "probe"),
@@ -9513,7 +9608,74 @@ C4_UPDATE_CALLEES = {
 SPECS += [
     Spec("MenuDrawThread_Update", 0x00493880, "fastcall", [one_of(WORLD_BASE), anything, one_of(0, 0, 1, 0x100)],
          presets=c4_update_world, callees=C4_UPDATE_CALLEES, virtuals={**MT_VIRTUALS, 0x08: 5},
-         new_fails=0.1, new_fails_size=0x134, exempt_blocks=(0x00493b44, 0x00493cce, 0x00494184)),
+         new_fails=0.1, new_fails_size=0x134,
+         # (and, after the out-of-line or inlined erase(0, npos) that splits a
+         # shared buffer, the temporaries' release decrements 0x493a8e,
+         # 0x493b9e, 0x493d2f, 0x493e5f and _Grow(0) returning true 0x493e0c)
+         exempt_blocks=(0x00493b44, 0x00493cce, 0x00494184,
+                        0x00493a8e, 0x00493b9e, 0x00493d2f, 0x00493e5f, 0x00493e0c)),
+]
+# Menus::CDrawThread::OnStart 0x4932e0 (b3-part6, ui/menu_thread_start.cpp;
+# spec written in the testing round t2). The thread at world 0 (mt_world)
+# in the states 0, 13 (the startup map check), 14 / 15 (a game ended), 18
+# (load game) or others; +0xf0's object at world 0x3700 (its +4 goes into
+# the waitable list); the waitable list (+0x118) without or with a link
+# allocator (+0x128: a probe at the int3 padding 0x63fe2c, fastcall with
+# the size in ECX, sometimes null). Probed: time / srand, the graphics and
+# sound data constructors, CGameDrawThread::OnStart, the drawer's getter,
+# InitDialogs, the three screen constructors (the dialog object of
+# mt_world, vbptr at +4), StartMap (a string: empty or "map", recorded as
+# "out"), the compare with "" (a probe), the config byte getter, the
+# timer, the link constructor (its argument, a pointer to a stack dword,
+# by that dword), the list's insert and error hook, dynamic_cast,
+# SetCursor, DebugLog (keeps EAX: a bare ret) and ThrowOutOfMemory (a
+# throw). Operator new fails now and then (the ThrowOutOfMemory paths).
+MDS_ALLOCATOR = 0x0063FE2C
+
+
+def mds_world(rng, pool, args):
+    out = mt_world(rng, pool, args)
+    out += [(0x104, rng.choice([0, 13, 13, 13, 14, 15, 18, rng.randrange(30)]), 4),
+            (0xf0, WORLD_BASE + 0x3700, 4), (0x3704, rng.getrandbits(32), 4),
+            (0xfc, rng.getrandbits(32), 4), (0xe8, rng.getrandbits(32), 4),
+            (0x118 + 0x10, rng.choice([0, MDS_ALLOCATOR]), 4)]
+    out += [(C4_UPDATE_TEXTS + 0x20, 2, 1)] + [(C4_UPDATE_TEXTS + 0x21 + i, b, 1) for i, b in enumerate(b"map\0")]
+    return out
+
+
+def mds_link_record(machine, ecx, args):
+    """The link constructor's argument: a stack dword (the timer)."""
+    return (int.from_bytes(machine.guest_read(args[0], 4), "little"),)
+
+
+MDS_CALLEES = {
+    **{a: c for a, c in MT_CALLEES.items() if a != 0x004932e0},
+    0x0061f6a7: (1, "cdecl", "probe"), 0x0061f7f5: (1, "cdecl", "probe"),        # time, srand
+    0x005f67c0: (0, "thiscall", "this"), 0x005fdb60: (0, "thiscall", "this"),     # CGraphicsData, CSoundData
+    0x00610960: (1, "thiscall", "throw"),                                         # Win32::ThrowOutOfMemory
+    0x005b65d0: (0, "thiscall", "probe"),                                         # CGameDrawThread::OnStart
+    0x00491820: net_probe(2, "thiscall", mt_dialog_object), 0x0047a320: net_probe(3, "thiscall", mt_dialog_object),
+    0x00474010: net_probe(3, "thiscall", mt_dialog_object),
+    0x00413c20: (1, "thiscall", "probe", c4_update_start_map, mts_out_first),     # GameConfig::StartMap
+    0x0040a140: (4, "thiscall", lambda h: 0 if h & 1 else h),                     # compare(0, size, "", 0)
+    0x0049f4c0: (0, "thiscall", lambda h: h & 0xFFFF0101),                        # GameConfig byte +0x60
+    0x0060d040: (3, "thiscall", "probe"), 0x0060d3a0: (1, "thiscall", "probe"),   # CTimer Create, StartPeriodic
+    0x00473270: (1, "thiscall", "probe", None, mds_link_record),                  # the timer's link
+    0x0060b430: (1, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),   # WCIsvList insert, error hook
+    0x00428720: (1, "cdecl", "probe", _os_keep_eax),                              # DebugLog (a bare ret)
+    MDS_ALLOCATOR: (0, "thiscall", lambda h: 0 if h % 5 == 0 else WORLD_BASE + 0x3780 + 8 * (h & 7)),
+}
+
+SPECS += [
+    # One allocation size fails per case (the two data objects, the three
+    # screens, a link). Exempt: the null test of the constant "" 0x7a7868
+    # in the inlined compare (0x493463 .. 0x4934a0) and, in the temporary's
+    # inlined erase(0, npos), _Grow(0) returning true (0x4934f4).
+    Spec("MenuDrawThread_OnStart", 0x004932e0, "fastcall", [one_of(WORLD_BASE), anything],
+         presets=mds_world, callees=MDS_CALLEES, virtuals=MT_VIRTUALS, new_fails=0.3,
+         new_fails_size=(0xc44, 0x14c, 0x98c, 0x75c, 0x934, 8),
+         exempt_blocks=(0x00493463, 0x00493475, 0x00493477, 0x00493487, 0x0049348c, 0x00493490, 0x00493494,
+                        0x00493499, 0x004934a0, 0x004934f4)),
 ]
 # -- c6: Menus::priv::CDrawer::SetCursor 0x4986b0 (menu_drawer_cursor.cpp;
 # run and passing since t3). Modelled on CDrawer_SetMouseCursor (graphics.py).

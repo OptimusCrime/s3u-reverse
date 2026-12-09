@@ -83,6 +83,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "test/stack_fill.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -472,8 +473,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
 }
 
 // ---------------------------------------------------------------------------
-// Tests (round c4; written, NOT RUN yet; game/ui/dialog_test_kit.h on
-// test/scene.h): the thread in the scene with its CScreen element (vbptr
+// Tests (round c4, run since the testing round t2; game/ui/dialog_test_kit.h
+// on test/scene.h): the thread in the scene with its CScreen element (vbptr
 // +0x58, the fake thiscall vtable: slot 2 takes the 5-dword message); every
 // callee but the string, vector and sprintf code and ThrowOutOfMemory a
 // recording stub. StartMap, PromptForCD and GetCDVideoDirectory fill their
@@ -665,6 +666,13 @@ void Compare(test::Context& ctx, MenuDrawThreadUpdateFn ours, int cases) {
         const auto run = [&](MenuDrawThreadUpdateFn fn) {
             return dt::RunCase(initial, options, -1, [&] {
                 scene::ThisSlot(0x08, kEventDwords);  // the element's slot 2 (the message by value)
+                // The original's wait result (esp+0x14) is a stale frame
+                // dword when the wait is skipped (states 4, 5, 0x13; known
+                // difference above): zeroed below, the original reads 0
+                // there (or the map file block of step 1), the fixed value
+                // ours uses, instead of whatever an earlier call left
+                // (which once matched the timer and sent a tick message).
+                test::ZeroStackBelow();
                 return fn(reinterpret_cast<CDrawThread*>(self), nullptr, redraw);
             });
         };

@@ -238,7 +238,9 @@ needs a decision.
     so the original reads 0 too),
     CLoadGameDialog::FillCampaignList 0x47ad90 and FillSaveGameList
     0x47b1d0, CMapSelectDialog::FillMapList 0x4821a0 (t1; strings
-    recorded by contents).
+    recorded by contents), Menus::CDrawThread::Update 0x493880 (the intro
+    video's error message), OnMainMenuResult 0x494990 (the video error
+    message) and OnGameLaunchResult 0x4955b0 (the briefing strings).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low
@@ -267,7 +269,10 @@ needs a decision.
     ReceiveSetupMessage 0x470e10 (the LoadGameInfo request's bytes 1 and
     3), SendStepMessages 0x46b270 (the 0x58-byte status buffer without
     FillPingInfo), CLogicThread::PollLobbyStatus 0x540980 (b2-part2: the
-    ClearPlayerFlag command's bytes 3 and 5..11; 0xf2 reads byte 4 only).
+    ClearPlayerFlag command's bytes 3 and 5..11; 0xf2 reads byte 4 only),
+    Menus::CDrawThread::Update 0x493880 (the tick message's bytes 1..19:
+    the last event's, or older frame data; ours the last event of the
+    call or zeros).
   - Records copied from the frame: the session description reset from a
     default CRunningSession (ResetSessions 0x461a20, RequestOpenConnection
     0x467390, RefreshSessionLists 0x461f60, CreateSession 0x4611e0: 76
@@ -298,12 +303,18 @@ needs a decision.
     0x40b3f0 after a failed GetModuleFileNameA (ours: an empty folder),
     CLobbyManager::Update 0x4532f0 with a language below 0 (the original
     reads its frame below the theme names; ours: no match; languages are
-    0..6).
+    0..6), Menus::CDrawThread::Update 0x493880 (the wait result when the
+    wait is skipped in states 4, 5, 0x13: a stale frame dword, the map
+    file block after the startup map or older data; ours 0. Should it
+    equal the timer or the shared data's event, the original sends one
+    tick message, code 0x30, to the menu screen: UI only).
   - Register leftovers above the byte or word a callee reads: CLogicThread::
     OnStart (CComputerPlayer's 4th argument), CGameSetupDialog::OnChooseMap
     0x4878b0 (CMapSelectDialog's showSavedTab: ECX after ReadControls),
     CGameSetupDialog::OnOk 0x488300 (NewGame's five byte arguments), CConsoleThread::EnterState
-    0x404b60 (EnterMenus' flag), CLogonDialog::LogOn 0x43a130, the
+    0x404b60 (EnterMenus' flag), Menus::CDrawThread::OnMainMenuResult
+    0x494990 (code 8: GameConfig::Byte6C's flag passed as a dword whose
+    upper bytes are frame leftovers), CLogonDialog::LogOn 0x43a130, the
     CLobbyDialog constructor's SetChecked, CLoadGameDialog 0x47a320,
     UpdateMapTypeTabs 0x482d00, OnChatCell 0x48d620 (TypeChatKey's
     character), OnGameEnded 0x496190, CLobbyProtocol::ReceiveData 0x6075b0
