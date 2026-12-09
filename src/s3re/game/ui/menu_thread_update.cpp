@@ -96,6 +96,9 @@ namespace s3re::game {
 
 namespace {
 
+// See IsStartupMapNewGameCall (menu_thread_update.h).
+bool g_inStartupMapNewGame = false;
+
 using menus::CDrawThread;
 using msvc6::String;
 using namespace ui::dialog;
@@ -265,8 +268,10 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
 
     const std::uint32_t mapName = CallThis(kStartMap, g_config.address(), &name);
     const std::uint32_t amazons = CallThis(kHasAmazons, g_config.address());
+    g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons,
              0, kGoodsObjectiveMinutes);
+    g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
@@ -432,6 +437,10 @@ void FollowLobbyGame(CDrawThread* self) {
 }
 
 }  // namespace
+
+bool IsStartupMapNewGameCall() {
+    return g_inStartupMapNewGame;
+}
 
 std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint32_t redraw) {
     if (self->menuState == kStateStartupMap && self->unk134 == 0) {

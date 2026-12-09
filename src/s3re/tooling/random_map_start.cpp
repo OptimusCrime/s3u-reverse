@@ -41,7 +41,8 @@
 // party = the same minus one human in party 0) and then calls NewGame with
 // that file (start goods argument 0). This hook on NewGame (S3RE_HOOK_ALWAYS:
 // it then runs our GameSettings_NewGame, or the original in original mode),
-// only for that call site (return address 0x493a56) and only once:
+// only for that call site (return address 0x493a56 in the original Update;
+// with our Update, game::IsStartupMapNewGameCall) and only once:
 // - builds a random map file exactly like the dialog and passes it instead
 //   of the -map file;
 // - with --goods, passes the start goods like the dialog's goods combo;
@@ -65,6 +66,7 @@
 #include "tooling/random_map_start.h"
 
 #include "game/ui/game_settings_new_game.h"
+#include "game/ui/menu_thread_update.h"
 #include "hooks.h"
 #include "log.h"
 
@@ -284,7 +286,8 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
     bool applied = false;
     recording::GameSetup params;
     if (!g_handled &&
-        reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == kStartupMapCallReturn) {
+        (reinterpret_cast<std::uintptr_t>(_ReturnAddress()) == kStartupMapCallReturn ||
+         game::IsStartupMapNewGameCall())) {
         g_handled = true;
         params = ReadParams();
         if (params.Applies()) {

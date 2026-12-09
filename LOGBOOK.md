@@ -193,7 +193,16 @@ testing".
   (CGameMainWindow_OnClose: the spec's random g_app hit run-dependent stack
   memory; spec fixed, rerun clean in Release and Debug), 3 incomplete (the
   bounded DrawPanel / RenderTerrain / ProcessEvents); `--self-test` 54/54.
-  Whole-game checks not run yet (need game runs: ask the user).
+  Whole-game checks (user allowed, 2026-12-09): check_save slots 1-3
+  (2,000 ticks), scripted-seed127 replay (3,000): identical. The
+  random-map checks and the random768 replay first failed in our mode: the
+  --random-map tooling recognized the -map NewGame call only by the
+  original Update's return address 0x493a56, and Update is ours since t2.
+  Fix: our Update sets game::IsStartupMapNewGameCall() around that call
+  (no tooling version bump: original mode unchanged). Then 384,0 and 448,3
+  (2,000 ticks) and random768-seed4321-input7 (1,500): identical. Call
+  counts: 12,104 of 14,684 verified seen in a whole game, 2,552 tests
+  only, 28 never measured.
 - User (2026-12-09): 100% verified before the lobby/multiplayer server.
   Round s started (worktrees wt-c1..c5, wip/s1..s5): s1 StaticInitEntry
   jmp stubs (1,368), s2 vf/vtordisp/adjustor/jmp thunks (675), s3 trivial
