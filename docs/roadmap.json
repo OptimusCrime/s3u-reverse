@@ -8,7 +8,7 @@
         {
           "title": "Map the executable",
           "status": "done",
-          "summary": "Every function in S3.EXE found, named and classified (17,267 functions, 586 classes)."
+          "summary": "Every function in S3.EXE found, named and classified (17,197 functions, 586 classes; 70 more starts in the function lists are code inside other functions)."
         },
         {
           "title": "Simulation reimplemented and verified",

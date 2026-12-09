@@ -60,6 +60,8 @@ def main() -> int:
         sys.exit(f"unexpected inventory header {columns}")
     baseline = inventory.load_baseline()
     have = {int(r["address"], 16) for r in rows}
+    # starts that are not functions (re/not_functions.csv) never get a row
+    have |= {int(r["address"], 16) for r in inventory.load_not_functions()}
     names = {r["name"] for r in rows}
 
     added = skipped = 0
@@ -102,7 +104,7 @@ def main() -> int:
     writer = csv.DictWriter(buf, fieldnames=columns, lineterminator="\n")
     writer.writeheader()
     writer.writerows(rows)
-    total = len(baseline)
+    total = len(inventory.counted_baseline())
     print(f"added {added} rows ({stats}), skipped {skipped}; inventory now {len(rows)} rows "
           f"= {100 * len(rows) / total:.1f}% of {total} known functions")
     if not args.dry_run:

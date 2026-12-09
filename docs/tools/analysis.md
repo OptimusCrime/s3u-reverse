@@ -105,6 +105,32 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   check` fails when it is out of date: rerun `apply` after `source_files.py
   scan` and after tools that add rows (`rtti.py apply`, `merge_survey.py`).
   The ranges are estimates (`re/source_files.md`, "Limits").
+- **Starts that are not functions** (user decision 2026-12-09):
+  `re/not_functions.csv` holds the starts in the function lists that are
+  code inside another function (catch continuations, `_tail*`
+  continuations and epilogues, false starts, the 27
+  `ProtectCD_RunEmbeddedCheck_junk_*` targets of the obfuscation's `call
+  next`). They have no `functions.csv` row and are not counted
+  (`inventory.py stats`, `progress.py`: "not functions: N rows, all dead";
+  their bytes count with the parent). Each row keeps the former inventory
+  row (name, category, source_file, notes) and the evidence: the parent
+  (a verified/replaced `functions.csv` row) with its name, status, hook and
+  verified_by, `parent_end` (the next real start after the parent), every
+  reference to the address in S3.EXE (`source@function` or `source@funclet
+  START`) and the verdict `dead` (inside the parent's range, every
+  reference from the parent or a catch funclet, so the bytes never run
+  while our hooks are installed). `python tools/not_functions.py --asm
+  build/s3.asm --exe Settlers3Ultimate/S3.EXE` re-derives the evidence;
+  `--move` moves new dead candidates (status `identified`, hook `none`,
+  not trivial, not in its `REAL_FUNCTIONS`) out of `functions.csv` and
+  only reports the others; `--sync-parents` refreshes the parent columns
+  after a rename or a changed `verified_by` (no disassembly needed).
+  `inventory.py check` requires every row to be dead inside a
+  verified/replaced parent, the recorded columns to match `functions.csv`
+  and the start lists, every known start to be in exactly one of the two
+  files, and, when `build/s3.asm` and `S3.EXE` exist, the refs to match a
+  fresh derivation. `asm_tools.load_false_starts` (so `frontier.py`)
+  treats them like `re/false_starts.tsv`.
 - Ghidra names made through REA are lost when the session closes. At the
   start of a session, re-apply them from `python tools/inventory.py names`
   with `set_addresses_names`.

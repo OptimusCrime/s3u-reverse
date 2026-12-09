@@ -112,7 +112,7 @@ Where the project stands and what comes next (updated 2026-12-08).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 1 | Map the executable | done | Every function in S3.EXE found, named and classified (17,267 functions, 586 classes). |
+| 1 | Map the executable | done | Every function in S3.EXE found, named and classified (17,197 functions, 586 classes; 70 more starts in the function lists are code inside other functions). |
 | 2 | Simulation reimplemented and verified | done | Landscape, economy, settlers, buildings, computer players, spells and player commands run as our code; recorded games, savegames and random maps replay identically to the original, tick by tick. |
 | 3 | All game code reimplemented | done | Every game function now runs as our code except a few left original on purpose; the newest (menus, lobby, network, about 40 functions) is hooked but not verified yet. |
 | 4 | Everything verified | **next** | Run the tests and emulator specs written for the newest code and fix what they find, then the full evidence set: every differential test, the full emulator suite and the whole-game checks. |
