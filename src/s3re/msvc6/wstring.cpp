@@ -102,6 +102,10 @@
 //   WString_ConcatWcs, with the right side's length (min with the literal
 //   -1) and its words (or the static empty string's) copied by
 //   UI_CopyWords 0x418fb0.
+// WString_MaxSize (0x004289d0; max_size(), thiscall, final round s3; was
+//   UI_sub_4289d0): mov eax, 7FFFFFFDh; ret (6 bytes, nop padding, which
+//   Detours uses). Its one caller is the wstring code at 0x42855a, which
+//   throws std::_Xlen above it.
 
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -112,6 +116,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/raw_call.h"
 
 #include <cstdint>
 #include <cstring>
@@ -275,6 +280,15 @@ std::uint32_t __fastcall Allocator_Deallocate(void* /*self*/, void* /*edx*/, voi
 }
 
 S3RE_HOOK(0x004286d0, WString_Tidy, WStringTidyFn, Original_WString_Tidy, WString_Tidy);
+
+using WStringMaxSizeFn = std::uint32_t(__fastcall*)(const WString* self, void* edx);
+
+// Purpose: Standard wide-string helper: the longest possible text length.
+std::uint32_t __fastcall WString_MaxSize(const WString* /*self*/, void* /*edx*/) {
+    return kMaxSize;
+}
+
+S3RE_HOOK(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_MaxSize, WString_MaxSize);
 
 // WString_Destroy (0x00409a50; b2-part2, a start Ghidra missed): the
 // out-of-line ~wstring (the eh vector destructor iterators of DrawData's
@@ -1167,6 +1181,23 @@ void __fastcall WrongDestroyAdapter(WString* self, void*, std::uint32_t) {
         RefCount(self->ptr) = 0;
     }
     WString_Destroy(self, nullptr);
+}
+
+S3RE_TEST(WString_MaxSize_MatchOriginal) {
+    const test::TinyFunction maxSize[] = {
+        {"WString_MaxSize", reinterpret_cast<const void* const*>(&Original_WString_MaxSize),
+         reinterpret_cast<const void*>(&WString_MaxSize), 0, 0xFFFFFFFFu}};
+    test::CompareTinyFunctions(ctx, maxSize);
+}
+
+S3RE_TEST(WString_MaxSize_ComparisonDetectsWrongImplementation) {
+    // std::string's max_size (0xFFFFFFFD) in its place.
+    const test::TinyFunction wrong[] = {
+        {"WString_MaxSize", reinterpret_cast<const void* const*>(&Original_WString_MaxSize),
+         reinterpret_cast<const void*>(&String_MaxSize), 0, 0xFFFFFFFFu}};
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    test::CompareTinyFunctions(probe, wrong);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 S3RE_TEST(WString_Members_MatchOriginal) {

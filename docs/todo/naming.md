@@ -8,8 +8,9 @@ LOGBOOK session entry).
 - **Audit provisional names.** Many names were given early from partial
   evidence (e.g. `CGameData::UpdateSettlers`). The survey names
   (`Logic_sub_*`, `AI_sub_*`, ...) are gone from the game functions except
-  trivial ones (b2-part5: `UI_sub_418800`, `UI_sub_4289d0`,
-  `Menu_sub_466200`, `AI_sub_55bfe0`, `AI_sub_57cdd0` (agent vtable slot
+  trivial ones (b2-part5; `UI_sub_418800`, `UI_sub_4289d0` and
+  `Menu_sub_466200` renamed in the final round s3: `AI_sub_55bfe0`,
+  `AI_sub_57cdd0` (agent vtable slot
   7 of seven agent classes), `Lobby_sub_601500`, `Lobby_sub_60b2d0`,
   `Lobby_sub_5e04c0` (a scalar deleting destructor of a class whose
   destructor is `DestroyStringMember14_411980`); the CRT keeps 230

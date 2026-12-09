@@ -15,6 +15,7 @@ add_library(s3re SHARED
     test/fake_win32.cpp
     test/harness_selftest.cpp
     test/scene.cpp
+    test/raw_call.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp
@@ -284,6 +285,7 @@ add_library(s3re SHARED
     # game/ai/: computer players (Rainer/*.cpp)
     game/ai/ai_agent_factory.cpp
     game/ai/ai_agent_slots.cpp
+    game/ai/ai_constant_slots.cpp
     game/ai/ai_agents.cpp
     game/ai/ai_area_events.cpp
     game/ai/ai_has_basic_economy.cpp
@@ -350,6 +352,7 @@ add_library(s3re SHARED
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
     game/ui/controls.cpp
+    game/ui/ui_constant_slots.cpp
     game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp
     game/ui/credits_fonts_tests.cpp
@@ -636,6 +639,7 @@ add_library(s3re SHARED
     game/net/net_small.cpp
     game/net/net_thread_play_events.cpp
     game/net/net_thread_step.cpp
+    game/net/lobby_handler_constant_slots.cpp
     game/net/net_player_setup.cpp
     game/net/event_file_open.cpp
     game/net/net_thread_on_start.cpp
@@ -757,6 +761,8 @@ add_library(s3re SHARED
     game/framework/directx_sound_files.cpp
     game/framework/directx_sound_files_tests.cpp
     game/framework/folded_getters.cpp
+    game/framework/forwarding_thunks.cpp
+    game/framework/framework_constant_slots.cpp
     game/framework/framework_helpers.cpp
     game/framework/framework_small.cpp
     game/framework/game_config.cpp

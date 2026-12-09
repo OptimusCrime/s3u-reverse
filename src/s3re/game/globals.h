@@ -1029,6 +1029,9 @@ using GetTickCountImport = std::uint32_t(__stdcall*)();
 inline constexpr GameGlobal<QueryPerformanceImport> g_importQueryPerformanceCounter{0x6551b8};    // KERNEL32.dll
 inline constexpr GameGlobal<QueryPerformanceImport> g_importQueryPerformanceFrequency{0x6551bc};  // KERNEL32.dll
 inline constexpr GameGlobal<GetTickCountImport> g_importGetTickCount{0x6550b4};                   // KERNEL32.dll
+// ImportThunk_622a41 (msvc6/import_thunks.cpp): jmp [GetCurrentThreadId].
+using GetCurrentThreadIdImport = std::uint32_t(__stdcall*)();
+inline constexpr GameGlobal<GetCurrentThreadIdImport> g_importGetCurrentThreadId{0x65526c};  // KERNEL32.dll
 // Cpu_Detect / Cpu_HasMmx (0x5c3810 / 0x5c3970): what was found about the
 // CPU (written only; SurfaceCopy_SelectFastest reads g_cpuHasMmx).
 inline constexpr GameGlobal<std::uint32_t> g_cpuSignature{0x7e8c10};    // cpuid(1) EAX & 0x3fff, 0 without cpuid
