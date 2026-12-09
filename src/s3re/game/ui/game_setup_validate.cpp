@@ -290,8 +290,8 @@ void ShowEconomicWar(std::uintptr_t self) {
 std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void* edx);
 using ValidateFn = decltype(&CGameSetupDialog_Validate);
 
-S3RE_HOOK_UNVERIFIED(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetupDialog_Validate,
-                     CGameSetupDialog_Validate);
+S3RE_HOOK(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetupDialog_Validate,
+          CGameSetupDialog_Validate);
 
 // Purpose: Checks the multiplayer game settings before the host opens the
 // game (map available, a team setup, a game name, the player limit, the
@@ -349,7 +349,7 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*) {
 // CheckMapChecksum (strings by contents; AL random), GetChecksum; any stub
 // may throw a game exception. The string code, the vector index checks and
 // the assert run. Compared: EAX's AL, the scene, the heap and the calls.
-// Written, not run yet (b3).
+// Emulator spec CGameSetupDialog_Validate (specs/ui.py).
 // ---------------------------------------------------------------------------
 
 namespace {

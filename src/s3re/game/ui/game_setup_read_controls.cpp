@@ -27,8 +27,9 @@
 // - byte +0x31c4 = IsChecked(+0x11f0) || IsChecked(+0x1284) (the second
 //   only read when the first is clear), byte +0x31c5 = IsChecked(+0x1284).
 //   EAX: that last IsChecked's.
-// The exception frame only destroys the local string; no callee here throws
-// in practice (known difference otherwise: ours would not free it).
+// Unwinding (funcinfo 0x679188, 2 states): only the local string, mirrored
+// in a __finally (ReadGameName). The inlined erase is msvc6::detail::Erase
+// (same effect).
 
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -56,6 +57,8 @@ constexpr std::uintptr_t kUpDownGetValue = 0x00422b80;     // CUpDown::GetValue
 constexpr std::uintptr_t kGetText = 0x00418a10;            // CEditControl::GetText(result)
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;       // std::string::assign(x, pos, n)
 constexpr std::uintptr_t kTidy = 0x00402170;               // std::string::_Tidy(built)
+constexpr std::uintptr_t kTidyBuilt = 0x00401d20;          // std::string::_Tidy(true), no argument (unwind)
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;      // std::string::~string (unwind)
 constexpr std::uintptr_t kTeamRow = 0x00488ab0;            // CGameSetupDialog::TeamRow(team, column)
 constexpr std::uintptr_t kGetCellUpDown = 0x00425030;      // CListView::GetCellUpDown(row)
 constexpr std::uintptr_t kResize = 0x00429a00;             // watcom::PtrVector::resize
@@ -171,6 +174,33 @@ void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) 
     v->filled += 1;
 }
 
+// The game name (0x488b77), with the original's EH states (funcinfo
+// 0x679188): an exception in the assign (state 0) destroys the local
+// (~string 0x401b60), one in the inlined erase (state 1) frees it
+// (_Tidy(true) 0x401d20).
+void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
+    String text;
+    std::memset(&text, 0, sizeof(text));
+    volatile int state = -1;
+    __try {
+        const std::uint32_t got = CallThis(kGetText, self + kNameEdit, &text);
+        state = 0;
+        CallThis(kAssignSubstr, &dialog->gameName, got, 0u, msvc6::detail::Npos());
+        state = 1;
+        msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
+        state = -1;
+        CallThis(kTidy, &text, 1u);
+    } __finally {
+        if (AbnormalTermination()) {
+            if (state == 0) {
+                CallThis(kStringDestroy, &text);  // 0x63e780
+            } else if (state == 1) {
+                CallThis(kTidyBuilt, &text);      // 0x63e788
+            }
+        }
+    }
+}
+
 std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t column) {
     const std::uint32_t row = CallThis(kTeamRow, self, team, column);
     const std::uint32_t cell = CallThis(kGetCellUpDown, self + kTeamList, row);
@@ -182,8 +212,8 @@ std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t co
 std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void* edx);
 using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
 
-S3RE_HOOK_UNVERIFIED(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
-                     CGameSetupDialog_ReadControls);
+S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
+          CGameSetupDialog_ReadControls);
 
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
@@ -200,13 +230,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
     dialog->upDown24f8 = CallThis(kUpDownGetValue, self + kUpDown24f8);
     dialog->upDown2780 = CallThis(kUpDownGetValue, self + kUpDown2780);
 
-    // The game name (0x488b77).
-    String text;
-    std::memset(&text, 0, sizeof(text));
-    const std::uint32_t got = CallThis(kGetText, self + kNameEdit, &text);
-    CallThis(kAssignSubstr, &dialog->gameName, got, 0u, msvc6::detail::Npos());
-    msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-    CallThis(kTidy, &text, 1u);
+    ReadGameName(self, dialog);
 
     // The per-team values (0x488c0c).
     CallThis(kResize, &dialog->teamsA, 0u);
@@ -229,8 +253,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
 }
 
 // ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4, written, not
-// run yet): the dialog's settings fields, the two vectors and the name
+// Tests (game/ui/dialog_test_kit.h on test/scene.h; b3-part4): the dialog's settings fields, the two vectors and the name
 // string in the scene; every control getter, TeamRow and GetCellUpDown are
 // recording stubs (hash results), GetText fills its result with a scene
 // text (empty, or letters with reference count 0, 1..3 or frozen); resize,
@@ -303,9 +326,11 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
-        const scene::Result r1 =
-            dt::RunCase(initial, options, -1, [&] { return Original_CGameSetupDialog_ReadControls(self, nullptr); });
-        const scene::Result r2 = dt::RunCase(initial, options, -1, [&] { return ours(self, nullptr); });
+        const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(30)) : -1;
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
+            return Original_CGameSetupDialog_ReadControls(self, nullptr);
+        });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
         if (!scene::Same(ctx, r1, r2, 0xffffffffu, "ReadControls", i)) {
             dt::ReportLogDifference(ctx, r1, r2);
             break;

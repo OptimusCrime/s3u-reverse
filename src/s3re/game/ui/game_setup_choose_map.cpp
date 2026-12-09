@@ -30,8 +30,14 @@
 //     value; its allocator byte is the low byte of its stack address in
 //     the original, ours 0); the dialog deleted (its element's slot 0
 //     with 1); UpdateControls 0x488dc0.
-// Unwinding: the dialog's memory freed when its constructor throws (state
-// 0); the string temporaries of the chunk 3 loop are not (msvc6/string.h).
+// The constructor's bool argument (+0x31b7 == 0) is pushed as the whole ECX
+// in the original, its upper bytes whatever ReadControls left there; ours
+// pushes 0 or 1. The constructor reads only the low byte (0x47fea0, ours
+// map_select_dialog_construct.cpp), so the tests compare that byte only.
+// Unwinding (funcinfo 0x679050, 8 states): the dialog's memory freed when
+// its constructor throws (state 0); the strings of the chunk 3 loop (states
+// 1..7) as the original's unwind map does (UnwindTeamSetup). The inlined
+// erase of the name (state 7) is msvc6::detail::Erase (same effect).
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -73,6 +79,9 @@ constexpr std::uintptr_t kAssignChars = 0x004021c0;         // std::string::assi
 constexpr std::uintptr_t kAssignSubstr = 0x00401d60;        // std::string::assign(const string&, pos, n)
 constexpr std::uintptr_t kSubstrDefault = 0x00408cc0;       // string(const string&, pos, n)
 constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase(pos, n)
+constexpr std::uintptr_t kStringTidyBuilt = 0x00401d20;     // std::string::_Tidy(true), no argument (unwind)
+constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string
+constexpr std::uintptr_t kTeamSetupPairDestroy = 0x00499470;  // the {index, name} pair's destructor
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;       // CStaticText::SetText (string by value)
 
@@ -160,30 +169,89 @@ void StartEmpty(String* s, std::uint8_t allocator) {
     CallThis(kStringTidy, s, 0u);
 }
 
+// The unwind actions of the chunk 3 loop's locals (funcinfo 0x679050,
+// states 1..7; state 0 is the map select dialog's memory, below).
+struct TeamSetupLocals {
+    String name;        // esp+0x18 (ebp-0x50)
+    String part;        // esp+0x28 (ebp-0x40)
+    String whole;       // esp+0x38 (ebp-0x30)
+    TeamSetupPair pair; // esp+0x48 (ebp-0x20); its name: the pointer at esp+0x14 (state 6)
+};
+
+void UnwindTeamSetup(TeamSetupLocals& locals, int state) {
+    while (state >= 1) {
+        switch (state) {
+        case 7:  // 0x63e69b
+            CallThis(kStringTidyBuilt, &locals.name);
+            state = -1;
+            break;
+        case 6:  // 0x63e693
+            CallThis(kStringTidyBuilt, &locals.pair.name);
+            state = 4;
+            break;
+        case 5:  // 0x63e68b
+            CallThis(kTeamSetupPairDestroy, &locals.pair);
+            state = 4;
+            break;
+        case 4:  // 0x63e683
+            CallThis(kStringDestroy, &locals.name);
+            state = -1;
+            break;
+        case 3:  // 0x63e67b
+            CallThis(kStringTidyBuilt, &locals.part);
+            state = 2;
+            break;
+        case 2:  // 0x63e673
+            CallThis(kStringTidyBuilt, &locals.whole);
+            state = 1;
+            break;
+        default:  // 1: 0x63e66b
+            CallThis(kStringTidyBuilt, &locals.name);
+            state = -1;
+            break;
+        }
+    }
+}
+
+// One team setup chunk into the dictionary (0x487a8b), with the original's
+// EH states: an exception (e.g. from base_insert) frees the strings built
+// so far exactly as its unwind map does.
 void AddTeamSetup(std::uintptr_t self, std::uint32_t chunk, std::uint32_t index) {
     const char* text = reinterpret_cast<const char*>(chunk + kTeamSetupName);
     const std::uint8_t allocator = static_cast<std::uint8_t>(chunk);
-    String name;
-    StartEmpty(&name, allocator);
-    if (text != nullptr) {
-        String whole;
-        String part;
-        StartEmpty(&whole, allocator);
-        CallThis(kAssignChars, &whole, text, msvc6::detail::Length(text));
-        StartEmpty(&part, allocator);
-        CallThis(kAssignSubstr, &part, &whole, 0u, kAll);
-        CallThis(kAssignSubstr, &name, &part, 0u, msvc6::detail::Npos());
-        CallThis(kStringTidy, &part, 1u);
-        CallThis(kStringTidy, &whole, 1u);
+    TeamSetupLocals locals;
+    volatile int state = -1;
+    __try {
+        StartEmpty(&locals.name, allocator);
+        state = 1;
+        if (text != nullptr) {
+            StartEmpty(&locals.whole, allocator);
+            CallThis(kAssignChars, &locals.whole, text, msvc6::detail::Length(text));
+            state = 2;
+            StartEmpty(&locals.part, allocator);
+            CallThis(kAssignSubstr, &locals.part, &locals.whole, 0u, kAll);
+            state = 3;
+            CallThis(kAssignSubstr, &locals.name, &locals.part, 0u, msvc6::detail::Npos());
+            CallThis(kStringTidy, &locals.part, 1u);
+            CallThis(kStringTidy, &locals.whole, 1u);
+        }
+        state = 4;
+        locals.pair.index = index;
+        CallThis(kSubstrDefault, &locals.pair.name, &locals.name, 0u, kAll);
+        state = 5;
+        CallThis(kDictInsert, self + kTeamSetups, &locals.pair);
+        state = 6;
+        CallThis(kStringErase, &locals.pair.name, 0u, msvc6::detail::Npos());
+        CallThis(kStringTidy, &locals.pair.name, 1u);
+        state = 7;
+        msvc6::detail::Erase(&locals.name, 0, msvc6::detail::Npos());
+        state = -1;
+        CallThis(kStringTidy, &locals.name, 1u);
+    } __finally {
+        if (AbnormalTermination()) {
+            UnwindTeamSetup(locals, state);
+        }
     }
-    TeamSetupPair pair;
-    CallThis(kSubstrDefault, &pair.name, &name, 0u, kAll);
-    pair.index = index;
-    CallThis(kDictInsert, self + kTeamSetups, &pair);
-    CallThis(kStringErase, &pair.name, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, &pair.name, 1u);
-    msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
-    CallThis(kStringTidy, &name, 1u);
 }
 
 void ReadTeamSetups(std::uintptr_t self) {
@@ -239,8 +307,8 @@ std::uintptr_t NewMapSelectDialog(std::uintptr_t self) {
 std::uint32_t __fastcall CGameSetupDialog_OnChooseMap(std::uintptr_t self, void* edx, std::uintptr_t sender);
 using OnChooseMapFn = decltype(&CGameSetupDialog_OnChooseMap);
 
-S3RE_HOOK_UNVERIFIED(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGameSetupDialog_OnChooseMap,
-                     CGameSetupDialog_OnChooseMap);
+S3RE_HOOK(0x004878b0, CGameSetupDialog_OnChooseMap, OnChooseMapFn, Original_CGameSetupDialog_OnChooseMap,
+          CGameSetupDialog_OnChooseMap);
 
 // Purpose: Opens the map selection dialog from the game setup screen and,
 // when the player picks a map, takes over its players and team setups.
@@ -312,13 +380,22 @@ std::uint32_t __fastcall SetTextStub(std::uint32_t self, void*, String argument)
     return eax;
 }
 
+// The map select dialog's constructor: its bool argument by its low byte
+// (the original's upper bytes are ECX leftovers, see the header).
+std::uint32_t __fastcall MapSelectConstructStub(std::uint32_t self, void*, std::uint32_t graphics,
+                                                std::uint32_t owner, std::uint32_t showSavedTab,
+                                                std::uint32_t mostDerived) {
+    const std::uint32_t values[4] = {graphics, owner, showSavedTab & 0xff, mostDerived};
+    return dt::LogCall(static_cast<std::uint32_t>(kMapSelectConstruct), self, values, 4);
+}
+
 void Compare(test::Context& ctx, OnChooseMapFn ours, int cases) {
     dt::Stubs stubs;
     stubs.This<kReadControls, 0>()
         .This<kOnOk, 1>()
         .This<kUpdateControls, 0>()
         .This<kApplyTeamSetup, 0>()
-        .This<kMapSelectConstruct, 4>()
+        .Custom(static_cast<std::uint32_t>(kMapSelectConstruct), reinterpret_cast<const void*>(&MapSelectConstructStub))
         .This<kSetCurrentMap, 3>()
         .This<kGetSelectedMap, 4>()
         .This<kRunModalDialog, 1>()
