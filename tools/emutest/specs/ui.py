@@ -8886,8 +8886,14 @@ SPECS += [
 # view calls (SetCellText's string by contents), HasMissionCD /
 # HasAmazons / HasCampaignId (AL 0 or 1), the vector insert (its value
 # read), TextAddress (the constant "" or a text in S3.EXE). sprintf and the
-# string code run. Exempt (to confirm): the unreachable branch past the
-# last campaign, the inlined release's count decrement.
+# string code run. Exempt (t1; the b3 guesses 0x47affd and 0x47b0bb are
+# covered), all dead: the label's buffer is shared by the text temporary,
+# its copy and the label (assign of a whole string shares while the count
+# is below 0xfe), so the text's inlined release always decrements (never
+# deletes, 0x47b0c1) and leaves the label's count 0, so the label's
+# inlined erase never splits a shared buffer (0x47b113, 0x47b117); its
+# _Eos after _Grow(0, false) (0x47b174) is unreachable as _Grow(0) returns
+# false.
 P3C_CALLEES = {
     0x00423a20: (0, "thiscall", "probe"), 0x00423d30: (5, "thiscall", "probe"),
     0x004240f0: (2, "thiscall", "probe"),
@@ -8897,7 +8903,9 @@ P3C_CALLEES = {
     0x00413ee0: (1, "thiscall", lambda h: (h & 0xFFFFFF00) | (h >> 5) & 1),
     0x00428d10: (2, "thiscall", "probe", None, lambda m, ecx, a: (a[0], bytes(m.guest_read(a[1], 4)))),
     0x005faaa0: (2, "thiscall", lambda h: (0x0069a490, 0x007a7868)[h % 2]),
-    0x0061e4ef: (1, "cdecl", "probe"),
+    # Not operator delete 0x61e4ef: the emulator intercepts it already (its
+    # heap calls are compared); a probe on the same address returned twice
+    # (t1: every case faulted).
 }
 
 
@@ -8907,7 +8915,8 @@ def p3c_world(rng, pool, args):
 
 SPECS += [
     Spec("CLoadGameDialog_FillCampaignList", 0x0047ad90, "thiscall", [], presets=p3c_world,
-         globals=null_string_count, callees=P3C_CALLEES, exempt_blocks=(0x0047affd, 0x0047b0bb)),
+         globals=null_string_count, callees=P3C_CALLEES,
+         exempt_blocks=(0x0047b0c1, 0x0047b113, 0x0047b117, 0x0047b174)),
 ]
 
 # -- b3-part5: CLobbyDialog::OnIdle (lobby_dialog_on_idle.cpp). Written, not
@@ -9377,8 +9386,13 @@ SPECS += [
 # _findnext (names "sN.sav" written into the find data; -1 now and then),
 # _findclose, localtime (a world address), strftime (writes a fixed text),
 # the list view (SetCellText by contents), TextAddress (as for
-# FillCampaignList). sprintf and the string code run. Exempt blocks: none
-# known yet (the unreachable branch past the last campaign probably).
+# FillCampaignList). sprintf and the string code run. Exempt blocks (t1),
+# all dead: 0x47b2f0 the pattern's null-buffer substitution (the pattern
+# "...Save\*.sav" always has a buffer); 0x47bc33..0x47bc7b the inlined
+# element check's out-of-range path for the last campaign (the row index
+# is below the length by the loop condition); 0x47bde9, 0x47be87,
+# 0x47beee the inlined erase's _Eos after _Grow(0, false), which returns
+# false for length 0.
 C6_SAVE_HEADERS = 0x3000
 C6_SAVE_CHUNKS = 0x2000
 
@@ -9457,5 +9471,110 @@ def c6_save_world(rng, pool, args):
 
 SPECS += [
     Spec("CLoadGameDialog_FillSaveGameList", 0x0047b1d0, "thiscall", [], presets=c6_save_world,
-         globals=null_string_count, callees=C6_SAVE_CALLEES),
+         globals=null_string_count, callees=C6_SAVE_CALLEES,
+         exempt_blocks=(0x0047b2f0, 0x0047bc33, 0x0047bc37, 0x0047bc4c, 0x0047bc59, 0x0047bc5d, 0x0047bc71,
+                        0x0047bc75, 0x0047bc79, 0x0047bc7b, 0x0047bde9, 0x0047be87, 0x0047beee)),
+]
+
+# -- t1: CMapSelectDialog::FillMapList 0x4821a0 (map_select_fill_list.cpp).
+# The dialog at world 0: the two name vectors (+0x257c, +0x2598) empty
+# WCValOrderedVector<String>s (vtable 0x655440, growth 5), the map type
+# +0x2618 0 (random), 4 (saved games) or a map folder, the folder +0x261c
+# and the selected name +0x262c world strings (or empty). The local sorted
+# and long vectors, the string code and the vectors' members run. Probed:
+# SetCursor, the map file (GetChunk: null or the name chunk 0x2800 / the
+# GUID chunk 0x2a00; the name chunk's version around 150 and
+# g_versionNumber), _findfirst / _findnext (names written into the find
+# data: for saved games "<one of two GUIDs>.mps" or a name that matches
+# none; else "gN.map"), _findclose, localtime, strftime (a fixed text),
+# the list box (AddItem by contents). UuidToStringA / RpcStringFreeA are
+# API probes (the GUID text of the chunk's 16 bytes). Exempt blocks, all
+# dead: 0x48243d the null check of the literal "" (a constant address);
+# 0x482466 the pattern's null-buffer substitution (the pattern always ends
+# in "\*.map" / "\*.mps", so it has a buffer); 0x482525 the find call for
+# the first file (the local sorted vector is still empty then; the later
+# files' copy of it is covered).
+T1_MAP_NAME_CHUNK = 0x2800
+T1_MAP_GUID_CHUNK = 0x2a00
+T1_MAP_GUIDS = (bytes(range(16)), bytes(range(0xf0, 0x100)))
+
+
+def t1_map_guid_text(guid):
+    d1, d2, d3 = struct.unpack("<IHH", guid[:8])
+    return ("%08x-%04x-%04x-%s-%s" % (d1, d2, d3, guid[8:10].hex(), guid[10:].hex())).encode()
+
+
+def t1_map_find_name(machine, find_data, h):
+    map_type = struct.unpack("<I", bytes(machine.guest_read(WORLD_BASE + 0x2618, 4)))[0]
+    if map_type == 4:
+        name = (t1_map_guid_text(T1_MAP_GUIDS[0]), t1_map_guid_text(T1_MAP_GUIDS[1]), b"g%d" % (h % 4))[h % 3] + b".mps"
+    else:
+        name = b"g%d.map" % (h % 4)
+    machine.guest_write(find_data + 0x14, name + b"\0")
+
+
+def t1_map_find_first(machine, ecx, args, h):
+    if h % 6 == 0:
+        return 0xFFFFFFFF
+    t1_map_find_name(machine, args[1], h >> 3)
+    return 0x55
+
+
+def t1_map_find_next(machine, ecx, args, h):
+    if h % 3 == 0:
+        return 0xFFFFFFFF
+    t1_map_find_name(machine, args[1], h >> 3)
+    return 0
+
+
+def t1_map_get_chunk(machine, ecx, args, h):
+    if h % 6 == 0:
+        return 0
+    return WORLD_BASE + (T1_MAP_GUID_CHUNK if args[0] == 0x1a else T1_MAP_NAME_CHUNK)
+
+
+T1_MAP_CALLEES = {
+    0x00497d20: (1, "thiscall", "probe"),   # SetCursor
+    0x004a5a70: (1, "thiscall", "probe"), 0x004a5b50: (0, "thiscall", "probe"),
+    0x004a5c80: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x004a60f0: (2, "thiscall", "probe", t1_map_get_chunk),
+    0x004a6310: (2, "thiscall", "probe"), 0x004a5f40: (0, "thiscall", "probe"),
+    0x006210de: (2, "cdecl", "probe", t1_map_find_first, lambda m, ecx, a: (c6_cstring(m, a[0]),)),
+    0x006211ab: (2, "cdecl", "probe", t1_map_find_next, lambda m, ecx, a: (a[0],)),
+    0x00621273: (1, "cdecl", "probe"),
+    0x0061f547: (1, "cdecl", lambda h: WORLD_BASE + 0x2b00, None, lambda m, ecx, a: (bytes(m.guest_read(a[0], 4)),)),
+    0x0062082c: (4, "cdecl", "probe", c6_save_strftime, lambda m, ecx, a: (a[1], c6_cstring(m, a[2]), a[3])),
+    0x0041f1e0: (0, "thiscall", "probe"),
+    0x0041f250: (2, "thiscall", "probe", None, lambda m, ecx, a: (lobby_string_contents(m, a[0]), a[1])),
+    0x00420d60: (1, "thiscall", "probe"),
+}
+
+
+def t1_map_string(rng, offset, buffer):
+    """A world string at `offset` (empty a quarter of the time) whose text
+    lies at `buffer` (count byte before it)."""
+    if rng.random() < 0.25:
+        return [(offset + 4 * i, 0, 4) for i in range(4)]
+    text = bytes(rng.choice(b"abcxyz") for _ in range(rng.randrange(1, 6)))
+    return [(buffer, rng.choice([0, 1, 0xfe, 0xff]), 1), (buffer + 1, int.from_bytes(text + b"\0", "little"), len(text) + 1),
+            (offset, 0, 4), (offset + 4, WORLD_BASE + buffer + 1, 4), (offset + 8, len(text), 4),
+            (offset + 12, len(text), 4)]
+
+
+def t1_map_world(rng, pool, args):
+    out = []
+    for vector in (0x257c, 0x2598):
+        out += [(vector, 0x00655440, 4)] + [(vector + k, 0, 4) for k in range(4, 0x18, 4)] + [(vector + 0x18, 5, 4)]
+    out.append((0x2618, rng.choice([0, 4, 4, 1, 2]), 4))
+    out += t1_map_string(rng, 0x261c, 0x2c00)
+    out += t1_map_string(rng, 0x262c, 0x2c80)
+    out.append((T1_MAP_NAME_CHUNK + 8, rng.choice([149, 150, 150, 200, rng.getrandbits(32)]), 4))
+    out.append((T1_MAP_GUID_CHUNK + 0xc, int.from_bytes(rng.choice(T1_MAP_GUIDS), "little"), 16))
+    return out
+
+
+SPECS += [
+    Spec("CMapSelectDialog_FillMapList", 0x004821a0, "thiscall", [], presets=t1_map_world,
+         globals=null_string_count, callees=T1_MAP_CALLEES,
+         exempt_blocks=(0x0048243d, 0x00482466, 0x00482525)),
 ]

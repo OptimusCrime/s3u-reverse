@@ -224,7 +224,10 @@ needs a decision.
     location strings, the by-value string for CRegistryKey::SetString),
     CLogicThread's lobby members (b2-part2: CheckLobbyConnections
     0x5411b0, PollLobbyStatus 0x540980, PollLobbyChat 0x540f40; and the
-    wide line SendGameStatusToLobby 0x540500 shows: masked).
+    wide line SendGameStatusToLobby 0x540500 shows: masked),
+    CLoadGameDialog::FillCampaignList 0x47ad90 and FillSaveGameList
+    0x47b1d0, CMapSelectDialog::FillMapList 0x4821a0 (t1; strings
+    recorded by contents).
   - Allocator bytes the original takes from a stack address (rule (a)
     would replicate them; not done yet, behaviour-irrelevant):
     CDirectPlay::EnumSessions 0x5bbd60 (CopyPart gives each name the low

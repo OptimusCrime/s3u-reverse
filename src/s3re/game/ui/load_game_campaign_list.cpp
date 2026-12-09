@@ -135,8 +135,8 @@ void AddMission(std::uintptr_t self, std::int32_t row, std::int32_t* mission) {
 std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(std::uintptr_t self, void* edx);
 using FillCampaignListFn = decltype(&CLoadGameDialog_FillCampaignList);
 
-S3RE_HOOK_UNVERIFIED(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
-                     Original_CLoadGameDialog_FillCampaignList, CLoadGameDialog_FillCampaignList);
+S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
+          Original_CLoadGameDialog_FillCampaignList, CLoadGameDialog_FillCampaignList);
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
@@ -187,6 +187,12 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
     stubs.This<kHasMissionCd, 0>().This<kHasAmazons, 0>().This<kMissionUnlocked, 1>().This<kVectorInsert, 2>();
     stubs.This<ui::message::kTextAddress, 2>();  // operator delete: the scene's
     dt::Ctl().stringArgs[kListSetCell] = 4;
+    // The vector insert's value pointer: the stub logs the long it points
+    // to (the effect below), not the 16 bytes behind it. Those are the
+    // callers' frame neighbours of the loop counter (in the original an
+    // uninitialized dword holding the label's allocator byte, the mission
+    // count and the row), not data the callee reads.
+    dt::Ctl().outputArgs[kVectorInsert] = 2;
     dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
         test::Rng& rng = scene::Current().rng;
         if (id == kHasMissionCd || id == kHasAmazons || id == kMissionUnlocked) {
@@ -229,6 +235,7 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
     }
     dt::Ctl().effect = nullptr;
     dt::Ctl().stringArgs.clear();
+    dt::Ctl().outputArgs.clear();
 }
 
 // Wrong: an extra logged step after the original work.

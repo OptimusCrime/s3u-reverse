@@ -142,10 +142,8 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
 - Reimplemented in b3-part7 (S3RE_HOOK_UNVERIFIED); tests written, not
   run yet for CanStartGame (GameLaunchCanStart_* and the spec
   CGameLaunchDialog_CanStartGame) and Validate (GameSetupValidate_*, no
-  spec yet) and FillSaveGameList (LoadGameSaveList_*, c6, no spec):
-  CLoadGameDialog::FillSaveGameList 0x47b1d0 (ui/load_game_save_list.cpp;
-  scene test like LoadGameCampaignList_*, with _findfirst/_findnext and the
-  CMapFile calls stubbed), CGameSetupDialog::Validate 0x48abd0
+  spec yet) (FillSaveGameList 0x47b1d0: verified in t1),
+  CGameSetupDialog::Validate 0x48abd0
   (ui/game_setup_validate.cpp; EAX above AL not reproduced, the caller
   tests AL), CGameLaunchDialog::CanStartGame 0x4912d0
   (ui/game_launch_can_start.cpp). Write their tests and specs, run them,
@@ -155,10 +153,8 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   CBriefingDialog::Draw 0x47a0c0 (ui/map_preview_draw.cpp, MapPreviewDraw_*),
   CGameLaunchDialog::OnStartGame 0x48c590 (ui/game_launch_start_game.cpp,
   GameLaunchStartGame_*; its spec's exempt blocks are guesses to confirm).
-  Also CLoadGameDialog::FillCampaignList 0x47ad90
-  (ui/load_game_campaign_list.cpp, LoadGameCampaignList_*; exempt blocks
-  to confirm).
-  Run `--test "MapPreviewDraw|GameLaunchStartGame|LoadGameCampaignList"` and the three specs,
+  (CLoadGameDialog::FillCampaignList 0x47ad90: verified in t1.)
+  Run `--test "MapPreviewDraw|GameLaunchStartGame"` and the two specs,
   then switch to S3RE_HOOK / verified.
 - Menus::CDrawThread::Update 0x493880: reimplemented in round c4
   (ui/menu_thread_update.cpp; tests written, not run yet). Its hook is
@@ -175,8 +171,7 @@ block (dialog_small_functors.cpp, lobby_dialog_*.cpp).
   MenuDrawerInitSurfaces_*, MenuDrawerSetCursor_*, MenuDrawerPlayVideo_*;
   InitSurfaces' test does not reach the CDirectDrawException* catch);
   emulator specs written (not run) for SetCursor (MenuDrawer_SetCursor;
-  its catch (...) blocks probably need exempt_blocks) and FillSaveGameList
-  (CLoadGameDialog_FillSaveGameList); PlayVideo needs mciSendStringA,
+  its catch (...) blocks probably need exempt_blocks); PlayVideo needs mciSendStringA,
   GetClientRect and MoveWindow as emulator API probes first:
   Menus::CDrawThread::OnStart 0x4932e0 (ui/menu_thread_start.cpp),
   CDrawer::InitSurfaces 0x497ef0 with its tail 0x49859c
@@ -229,19 +224,19 @@ code (all in Dirk\netdialogs.cpp / MenuShared.cpp unless noted):
   mirrored; allocator bytes ours 0 (frame garbage in the original,
   except the status text's, which is the error flag).
 - (Done in b3-part9, unverified; c6 wrote scene tests, not run:
-  MapSelectFillList_*, GameSetupOnChooseMap_* and GameLaunchPlayerList_*:
-  CMapSelectDialog::
-  FillMapList 0x4821a0 (ui/map_select_fill_list.cpp) and
+  GameSetupOnChooseMap_* and GameLaunchPlayerList_* (FillMapList 0x4821a0:
+  verified in t1, its temporaries now unwound as its EH map):
   CGameSetupDialog::OnChooseMap 0x4878b0 (ui/game_setup_choose_map.cpp),
   then CGameLaunchDialog::UpdatePlayerList 0x48fb30
   (ui/game_launch_player_list.cpp; 0x49f540, named
   Dirk::CPlayer::RequestedRace, is called there on GameSettings as the
   setup count: check and rename).
-  All three build their string temporaries without unwinding them (as
-  msvc6/string.h describes); allocator bytes ours 0 where the original's
+  Both build their string temporaries without unwinding them (as
+  msvc6/string.h describes; FillMapList's EH map showed the original does
+  unwind them: check these two against their EH maps); allocator bytes ours 0 where the original's
   are frame garbage (OnChooseMap's chunk-3 strings copy the chunk
   pointer's low byte like the original). Next: run the tests; emulator
-  specs for all three.)
+  specs for both.)
 - (Done in b3-part4, second pass, unverified with tests not run:
   CMenuSharedData constructor 0x466dd0 / destructor 0x467070,
   net/menu_shared_construct.cpp / menu_shared_destroy.cpp, specs in

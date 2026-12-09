@@ -42,9 +42,11 @@
 //     shown name, ScrollTo 0x420d60 (0); SetCursor(0);
 //   the locals destroyed: ~W 0x4992f0, ~M 0x4a5b50, ~V 0x44c980, ~P.
 // The temporaries' allocator bytes are unwritten frame bytes of the
-// original; ours 0. Unwinding: the four locals are destroyed as the EH
-// map does; the string temporaries are not (as in msvc6/string.h: they
-// only leak when a callee throws).
+// original; ours 0. Unwinding follows the EH map 0x6786b0 (handler
+// 0x63db1e, 42 states): the four locals (states 0..3) and every string
+// temporary, ~string while it is used, _Tidy_free while it is built or
+// erased (t1: the temporaries were not unwound before; the in-process
+// test's throwing cases found it).
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -169,22 +171,74 @@ String* Concat(String* result, const String* left, const String* right) {
     return reinterpret_cast<ConcatStringFn>(kConcatString)(result, left, right);
 }
 
+constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // std::string::_Tidy_free (the EH map's cleanup)
+
+void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
+
+// The original's EH states (map 0x6786b0, handler 0x63db1e) as nested
+// unwinding: `undo` runs when `body` is left by an exception.
+template <typename Body, typename Undo>
+void UndoOnUnwind(Body body, Undo undo) {
+    __try {
+        body();
+    } __finally {
+        if (AbnormalTermination()) {
+            undo();
+        }
+    }
+}
+
+// erase(0, npos) (_Tidy_free on unwinding), then _Tidy(true).
 void EraseAndFree(String* s) {
-    CallThis(kStringErase, s, 0u, msvc6::detail::Npos());
+    UndoOnUnwind([&] { CallThis(kStringErase, s, 0u, msvc6::detail::Npos()); }, [&] { TidyFree(s); });
     CallThis(kStringTidy, s, 1u);
 }
 
+// A constructed temporary: destroyed (~string) when `use` throws, then
+// erased and freed.
+template <typename Use>
+void UseThenFree(String* temporary, Use use) {
+    UndoOnUnwind(use, [&] { Destroy(temporary); });
+    EraseAndFree(temporary);
+}
+
 // target = text, through string(text) and substr(0, npos) temporaries (the
-// original's inlined string(const char*) conversion).
+// original's inlined string(const char*) conversion); each temporary
+// _Tidy_free'd on unwinding from its construction to the end.
 void AssignText(String* target, const char* text) {
     const std::uint8_t allocator = 0;
     String whole;
     String part;
     CallThis(kStringFromText, &whole, text, &allocator);
-    CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
-    CallThis(kAssignSubstr, target, &part, 0u, msvc6::detail::Npos());
-    CallThis(kStringTidy, &part, 1u);
-    CallThis(kStringTidy, &whole, 1u);
+    UndoOnUnwind(
+        [&] {
+            CallThis(kStringSubstr, &part, &whole, 0u, kAll, &allocator);
+            UndoOnUnwind(
+                [&] {
+                    CallThis(kAssignSubstr, target, &part, 0u, msvc6::detail::Npos());
+                    CallThis(kStringTidy, &part, 1u);
+                    CallThis(kStringTidy, &whole, 1u);
+                },
+                [&] { TidyFree(&part); });
+        },
+        [&] { TidyFree(&whole); });
+}
+
+// A string default constructed and given `text` (_Tidy_free'd while that
+// throws), then `use` (~string when it throws).
+template <typename Use>
+void WithTextString(String* s, const char* text, Use use) {
+    const std::uint8_t allocator = 0;
+    CallThis(kStringDefault, s, &allocator);
+    UndoOnUnwind(
+        [&] {
+            if (text != nullptr) {
+                AssignText(s, text);
+            }
+        },
+        [&] { TidyFree(s); });
+    UndoOnUnwind(use, [&] { Destroy(s); });
 }
 
 // The element of a String vector at `i` (IndexCheck, then its data).
@@ -197,38 +251,40 @@ void Append(std::uintptr_t self, std::size_t vector, const String* s) {
     CallThis(kStringsInsertAt, self + vector, Field(self, vector + kVectorCount), s);
 }
 
+// EH states 4..9 (a map folder) and 10..13 (saved games).
 void BuildPattern(std::uintptr_t self, String* pattern) {
     String a;
     String b;
     String c;
     if (Field(self, kMapType) != kTypeSavedMulti) {
         Concat(&a, &g_gameFolder.get(), texts::kMapFolder.c_str());
-        Concat(&b, &a, Str(self, kFolder));
-        Concat(&c, &b, texts::kMapFilePattern.c_str());
-        CallThis(kAssignSubstr, pattern, &c, 0u, msvc6::detail::Npos());
-        EraseAndFree(&c);
-        EraseAndFree(&b);
-        EraseAndFree(&a);
+        UseThenFree(&a, [&] {
+            Concat(&b, &a, Str(self, kFolder));
+            UseThenFree(&b, [&] {
+                Concat(&c, &b, texts::kMapFilePattern.c_str());
+                UseThenFree(&c, [&] { CallThis(kAssignSubstr, pattern, &c, 0u, msvc6::detail::Npos()); });
+            });
+        });
     } else {
         Concat(&a, &g_gameFolder.get(), Str(self, kFolder));
-        Concat(&b, &a, texts::kSaveFilePattern.c_str());
-        CallThis(kAssignSubstr, pattern, &b, 0u, msvc6::detail::Npos());
-        EraseAndFree(&b);
-        EraseAndFree(&a);
+        UseThenFree(&a, [&] {
+            Concat(&b, &a, texts::kSaveFilePattern.c_str());
+            UseThenFree(&b, [&] { CallThis(kAssignSubstr, pattern, &b, 0u, msvc6::detail::Npos()); });
+        });
     }
 }
 
+// EH states 15..19 (the first file) and 20..24 (the others).
 void AddFound(Locals& l, const char* name) {
-    const std::uint8_t allocator = 0;
     String entry;
-    CallThis(kStringDefault, &entry, &allocator);
-    AssignText(&entry, name);
-    std::uint32_t index = 0;
-    if (l.found.words[5] != 0) {
-        const std::uint32_t* vtable = reinterpret_cast<const std::uint32_t*>(l.found.words[0]);
-        CallThis(vtable[kFindSlot], &l.found, &entry, kFindPosition, &index);
-    }
-    CallThis(kStringsInsertAt, &l.found, index, &entry);
+    WithTextString(&entry, name, [&] {
+        std::uint32_t index = 0;
+        if (l.found.words[5] != 0) {
+            const std::uint32_t* vtable = reinterpret_cast<const std::uint32_t*>(l.found.words[0]);
+            CallThis(vtable[kFindSlot], &l.found, &entry, kFindPosition, &index);
+        }
+        CallThis(kStringsInsertAt, &l.found, index, &entry);
+    });
     EraseAndFree(&entry);
 }
 
@@ -244,6 +300,7 @@ void FindFiles(Locals& l) {
     CallCdecl(kFindClose, handle);
 }
 
+// EH states 25..26.
 void AddMaps(std::uintptr_t self, Locals& l) {
     const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
     for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
@@ -252,44 +309,40 @@ void AddMaps(std::uintptr_t self, Locals& l) {
         const std::uint8_t allocator = 0;
         String shown;
         CallThis(kStringSubstr, &shown, StringAt(found, i), 0u, length - kExtensionLength, &allocator);
-        Append(self, kShownNames, &shown);
-        EraseAndFree(&shown);
+        UseThenFree(&shown, [&] { Append(self, kShownNames, &shown); });
     }
 }
 
-// The saved game's GUID text + ".mps" equals the file name.
+// The saved game's GUID text + ".mps" equals the file name (EH states
+// 31..37).
 bool NamedAfterItsGame(std::uintptr_t found, std::uint32_t i, std::uint32_t guidChunk) {
     char* text = nullptr;
     g_importUuidToStringA.get()(reinterpret_cast<const void*>(guidChunk + kGuid), &text);
-    const std::uint8_t allocator = 0;
+    bool same = false;
     String guid;
-    CallThis(kStringDefault, &guid, &allocator);
-    if (text != nullptr) {
-        AssignText(&guid, text);
-    }
     String file;
-    Concat(&file, &guid, texts::kMultiplayerSaveExtension.c_str());
-    const bool same = CallThis(kCompareString, StringAt(found, i), &file) == 0;
-    EraseAndFree(&file);
+    WithTextString(&guid, text, [&] {
+        Concat(&file, &guid, texts::kMultiplayerSaveExtension.c_str());
+        UseThenFree(&file, [&] { same = CallThis(kCompareString, StringAt(found, i), &file) == 0; });
+    });
     EraseAndFree(&guid);
     g_importRpcStringFreeA.get()(&text);
     return same;
 }
 
+// EH states 38..41.
 void AddSave(std::uintptr_t self, Locals& l, std::uint32_t i, std::uint32_t mapName) {
     const std::uint32_t time = mapName + kSaveTime;
     const std::uint32_t tm = CallCdecl(kLocaltime, time);
     CallCdecl(kStrftime, l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
     CallThis(kLongInsertAt, &l.times, l.times.words[5], time);
     Append(self, kFileNames, StringAt(reinterpret_cast<std::uintptr_t>(&l.found), i));
-    const std::uint8_t allocator = 0;
     String shown;
-    CallThis(kStringDefault, &shown, &allocator);
-    AssignText(&shown, l.date);
-    Append(self, kShownNames, &shown);
-    CallThis(kStringDestroy, &shown);
+    WithTextString(&shown, l.date, [&] { Append(self, kShownNames, &shown); });
+    Destroy(&shown);
 }
 
+// EH states 27..30 around the open.
 void AddSaves(std::uintptr_t self, Locals& l) {
     const std::uintptr_t found = reinterpret_cast<std::uintptr_t>(&l.found);
     for (std::uint32_t i = 0; i < l.found.words[5]; ++i) {
@@ -297,10 +350,10 @@ void AddSaves(std::uintptr_t self, Locals& l) {
         String a;
         String b;
         Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
-        Concat(&b, &a, entry);
-        CallThis(kMapOpen, l.mapFile, &b, kOpenMode);
-        EraseAndFree(&b);
-        EraseAndFree(&a);
+        UseThenFree(&a, [&] {
+            Concat(&b, &a, entry);
+            UseThenFree(&b, [&] { CallThis(kMapOpen, l.mapFile, &b, kOpenMode); });
+        });
         const std::uint32_t mapName = CallThis(kMapGetChunk, l.mapFile, kChunkSaveMapName, 0u);
         const std::uint32_t guid = CallThis(kMapGetChunk, l.mapFile, kChunkSaveGuid, 0u);
         if (mapName != 0) {
@@ -341,7 +394,8 @@ void Body(std::uintptr_t self, Locals& l) {
         const std::uint8_t allocator = 0;
         String empty;
         CallThis(kStringFromText, &empty, texts::kEmpty.c_str(), &allocator);
-        CallThis(kAssignSubstr, Str(self, kSelectedName), &empty, 0u, msvc6::detail::Npos());
+        UndoOnUnwind([&] { CallThis(kAssignSubstr, Str(self, kSelectedName), &empty, 0u, msvc6::detail::Npos()); },
+                     [&] { TidyFree(&empty); });  // EH state 14
         CallThis(kStringTidy, &empty, 1u);
         FindFiles(l);
         if (Field(self, kMapType) != kTypeSavedMulti) {
@@ -359,8 +413,8 @@ void Body(std::uintptr_t self, Locals& l) {
 std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void* edx);
 using FillMapListFn = decltype(&CMapSelectDialog_FillMapList);
 
-S3RE_HOOK_UNVERIFIED(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMapSelectDialog_FillMapList,
-                     CMapSelectDialog_FillMapList);
+S3RE_HOOK(0x004821a0, CMapSelectDialog_FillMapList, FillMapListFn, Original_CMapSelectDialog_FillMapList,
+          CMapSelectDialog_FillMapList);
 
 // Purpose: Fills the map selection dialog's list with the maps of the
 // chosen folder (or the saved multiplayer games, shown by their save date).
