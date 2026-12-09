@@ -168,6 +168,22 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-09 (68): testing round t (seven agents), in progress
+
+- `--test` on the 26 b3/c test groups and the 22 c5 re-run groups (Debug
+  build of main): 104 tests, 88 passed, 14 failed, 2 crashed
+  (MenuThreadScreens). Failing: LoadGameCampaignList, LoadGameSaveList,
+  MapSelectFillList (t1); MenuThreadScreens, C4_MenuDrawThreadUpdate,
+  MenuDrawThreadOnStart (t2); MenuDrawerSetCursor, MenuDrawerInitSurfaces
+  (t3); GameSetupOk, GameSetupReadControls, GameSetupOnChooseMap (t4);
+  GameLaunchPlayerList, ConnectionProviderSelected (t5); NetThreadOnStart,
+  LobbyAddressText_Unwind (t6).
+- Agents t1..t7 in the reused worktrees wt-c1..wt-c7 (branches
+  wip/t1..t7): fix, write the missing tests (CGameSetupDialog and
+  CMapSelectDialog ctors, CGameLaunchDialog::OnIdle, CLobbyDialog::OnIdle,
+  png gamma/background in t7), run specs by name, switch passing rows to
+  verified. Then merge, build, one `--test`, then the full evidence set.
+
 
 ### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
 
