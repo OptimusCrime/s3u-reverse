@@ -211,6 +211,8 @@ def cmd_apply(trivial):
 
 
 def cmd_check(trivial):
+    # A trivial CRT row may be `platform` (re/crt_dependencies.md, round s3,
+    # 2026-12-09): the platform library provides it, marked or not.
     _, rows = load_rows()
     errors = 0
     for row in rows:
@@ -224,10 +226,10 @@ def cmd_check(trivial):
             print(f"error: {row['address']} is marked trivial but its note doesn't quote "
                   f"its instructions ({'; '.join(trivial[address][2])})")
             errors += 1
-        elif marked and row["status"] != "identified":
+        elif marked and row["status"] not in ("identified", "platform"):
             print(f"error: {row['address']} is marked trivial but status is {row['status']}")
             errors += 1
-        elif address in trivial and not marked and row["status"] not in ("verified", "reimplemented")                 and row["hook"] == "none":
+        elif address in trivial and not marked and row["status"] not in ("verified", "reimplemented", "platform")                 and row["hook"] == "none":
             print(f"error: {row['address']} is trivial but not marked (run apply)")
             errors += 1
     print(f"trivial check: {len(trivial)} trivial functions, {errors} error(s)")
