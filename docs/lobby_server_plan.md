@@ -130,8 +130,15 @@ build run the same script.
    `tools/lobby_server/` (Go; README there): protocol layer, index role and
    the lobby logon (Result 102 + Message 14) done and tested with unit
    tests, reference bytes from the client's own writers
-   (`LobbyServer_ReferenceBytes`) and a loopback test client; not yet run
-   against the real game.
+   (`LobbyServer_ReferenceBytes`) and a loopback test client.
+   *End to end (2026-12-09, lead):* the original and our build, each with
+   `--lobby-server 127.0.0.1:3344 --lobby-logon s3retest
+   --exit-after-seconds 75` against `lobbyserver.exe`, log on and reach
+   menu state 7 (the lobby); the server's logs of the two runs, without
+   acks/resends and with the nonce masked, are identical (index: open,
+   CheckFileVersion(160,4,1), Result 9, GetLobbyServerList, list, close;
+   lobby: open, Logon, Result 102, OwnPlayer 1). After that the client
+   sent nothing but keepalives in 45 s (no group join yet).
 3. **Lobby role, logon:** Result 102 + Message 14 -> the lobby dialog
    opens. Then player list and channels; chat between two clients.
 4. **Menu script tooling** (`--lobby-script`) for logon/chat; first
