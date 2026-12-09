@@ -3013,7 +3013,10 @@ def gt_request_effect(machine, ecx, args, h):
 
 
 def gt_globals(rng, pool, args):
-    return [(0x007E9168, rng.choice([WORLD_BASE + GT_APP, rng.getrandbits(32)]), 4),
+    # g_app is always the preset application: a random pointer could land in
+    # memory that differs between the two runs (the stack: CGameMainWindow::
+    # OnClose case 1435 under Release, 2026-12-09) and only adds faulting cases.
+    return [(0x007E9168, WORLD_BASE + GT_APP, 4),
             (0x007E916C, rng.choice([0, 1]), 4)]
 
 
