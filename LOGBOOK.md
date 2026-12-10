@@ -54,7 +54,7 @@ doesn't depend on timing exists now: `--net-fixed-delay`; record
 human commands per instance and replay them in a network game), a 3-4
 player lobby game against the original (ours with 3 works); (2) the lobby's open parts: game updates (25), the end-of-game
 status (a game that ends), the server page / message board texts;
-(3) the emulator suite (`--full`) after this session's fixes. Audit older tiny C++
+(3) a game that ends (the end-of-game GameStatus). Audit older tiny C++
 replacements (e.g. String_MaxSize 0x402260) for the register pattern:
 backlog.
 
@@ -222,7 +222,9 @@ testing".
   `<build>-guest`, `-guest2`, ...; host `--lan-humans N`: team 1's
   players up-down; tooling version 21). 3 players PASS (ours); 4 players
   `--against-original` **PASS** (all guests = host, ours = original),
-  call counts `lan:tcpip-4p`. A 3-player lobby game (`--lobby --players
+  call counts `lan:tcpip-4p`. Full emulator suite (`--full`, Release,
+  after this session's changes): 16,620 functions, 0 mismatches, 3
+  incomplete (the bounded DrawPanel, RenderTerrain, ProcessEvents). A 3-player lobby game (`--lobby --players
   3`, ours): PASS; the server answered every client message.
 - **Timing-independent command schedule** (`--net-fixed-delay D`,
   tooling/net_schedule.cpp, S3RE_HOOK_ALWAYS on OnLogicRequest 0x46c3d0
