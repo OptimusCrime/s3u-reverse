@@ -45,6 +45,30 @@ per pair is evidence (timing).
 **Session 71:** 3-player lobby game = original; a lobby game that ends
 (`--give-up 600 --fixed-delay 40`: the guest demolishes its castle) =
 original, end-of-game GameStatus identical (winner 0, tick 690).
+The full `--test` after session 71's changes was still running at the
+end of the session (1,064 ok, 0 failed so far): **rerun it first**
+(it takes over 25 min: use a long timeout, and never run it while a
+check uses the same build folder, they share s3re.log).
+
+**NEXT (user decision 2026-12-10): raise whole-game coverage.** Verified
+97.1% (100% without the C runtime); identical in a whole-game check
+74.5% of the bytes (`python tools/progress.py`). The unchecked 510 KB,
+by area (session 71 estimate): other game/menu code 9.3%, lobby features
+5.6%, libpng/zlib paths the game never uses 2.6%, runs-but-uncounted
+2.2% (S3RE_HOOK_ALWAYS hooks like CLogicThread::Step, compiler code),
+error/crash handling 0.9%, save/load 0.8%, campaign/tutorial 0.7%, FTP
+patch download 0.6%, copy protection 0.45%, CRT 0.2%. Plan, in order:
+(1) count the uncounted ones (bookkeeping); (2) lobby features through
+our server (chat commands, ignore, clans, ladder, UpdateGroup 25, game
+stats): the comparison is our client vs the original client, so the
+server only has to trigger the paths; (3) scripted menu runs (load-game
+dialog, campaign selection, nation select, statistics after a game end:
+--give-up gives one) and a save during a run; (4) campaign / tutorial
+missions; (5) longer recorded games with human input (spells, rare AI and
+pathing cases). Target about 90-93%; the rest (unused libpng/zlib paths,
+crash handling, copy protection, FTP, CRT) keeps function-level evidence
+only. Note: whole-game checks hash the world, not the screen; a
+screenshot comparison would be the step for drawing / menu output.
 **Commands in network games are comparable (session 70):**
 `--net-fixed-delay` makes the execute step independent of timing; with
 two computer players ours = original over 2,000 ticks. **Lobby games work (session 70):** `check_multiplayer.py --lobby
