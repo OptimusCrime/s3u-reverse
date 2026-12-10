@@ -143,8 +143,9 @@ using OnLogicRequestFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* ed
 
 std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void* edx, const std::uint8_t* message);
 
-S3RE_HOOK(0x0046c3d0, CNetThread_OnLogicRequest, OnLogicRequestFn, Original_CNetThread_OnLogicRequest,
-          CNetThread_OnLogicRequest);
+// The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
+// tooling/net_schedule.cpp.
+extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 
 // Purpose: Probably takes a message of the local player, stamps it with the
 // player's slot and a sequence number and queues it for sending (or sends

@@ -10,18 +10,12 @@ LOGBOOK session entry).
   channel, chat) and `tools/check_multiplayer.py --against-original`
   (two instances, DirectPlay TCP/IP on localhost, traces of host, guest
   and the original compared; `--computers N` adds computer players).
-  Left: player input in a LAN game (the command recorder is
-  single-player), 3-4 human instances, lobby games (create/join/start),
-  comparing the packets. **Ours vs original with commands** (e.g.
-  `--computers 2`) is not comparable yet: the host's
-  CNetThread::OnNetRequest 0x46c8d0 gives each command the step
-  max(last_step + 1, MinActivePlayerStep + ping_steps +0x22c), which
-  depends on timing (two original runs differed from tick 46). Idea: an
-  opt-in tooling mode (both builds) that schedules a command at the
-  sender's logic step at request time + a constant. That needs the
-  sender's step in the request (the logic pushes 0x21 before its 0x20
-  step message: the count of 0x20s seen, as the single-player recorder
-  keys commands). A late packet then only stalls lockstep.
+  Left: player input in a network game (the command recorder is
+  single-player: record each instance's own commands keyed by step and
+  replay them there, with `--net-fixed-delay` so the steps don't depend
+  on timing), 3-4 human instances, comparing the packets. Done
+  2026-12-10: lobby games (`--lobby`), and ours vs original with
+  commands through `--net-fixed-delay` (re/commands_lockstep.md).
 - **ConnectionDialog_Destroy fails in the emulator with `--build Debug`
   only (2026-12-10):** case 0, ours reads 0x401ed4 (S3.EXE code, unmapped
   there) inside a string split; Release passes (2000 cases, 46/46

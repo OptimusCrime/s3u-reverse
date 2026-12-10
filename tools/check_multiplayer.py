@@ -75,7 +75,7 @@ import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
-LOG_LINE = re.compile(r"\] (lan:|lobby-[a-z]+:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
+LOG_LINE = re.compile(r"\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -142,6 +142,8 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
         common.append("--windowed")
     if args.dump_tick:
         common += ["--dump-tick", args.dump_tick]
+    if args.fixed_delay:
+        common += ["--net-fixed-delay", str(args.fixed_delay)]
     server = None
     if args.lobby:
         # Both log on to our lobby server; the host creates the game in the
@@ -303,6 +305,10 @@ def main():
                              "on free ports, the host logs on and creates the game in the first channel "
                              "(--lobby-host), the guest joins it from there (--lobby-join); call counts as "
                              "lobby:NAME")
+    parser.add_argument("--fixed-delay", type=int, default=0,
+                        help="--net-fixed-delay N on both instances: commands execute N steps after they were "
+                             "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "
+                             "counts with --computers too")
     parser.add_argument("--no-go-build", action="store_true", help="with --lobby: don't rebuild the server")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
@@ -329,7 +335,7 @@ def main():
         ok &= compare(f"{mode}: host vs guest", results[mode]["host"][1], results[mode]["guest"][1], args)
     if args.against_original:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
-        if args.computers:
+        if args.computers and not args.fixed_delay:
             # Commands (the computer players') are announced over the network with an execute step
             # that depends on timing, so two runs differ even for the original (2026-12-10: two original
             # runs differed from tick 46). Only each pair's host = guest is evidence then.

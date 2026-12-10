@@ -41,13 +41,16 @@ see the session entry. The unwind-safe CLock (41 sites) is merged. Two
 more missing catches (out of memory only) are in the backlog.
 `--computers N` adds computer players; with commands, only host = guest
 per pair is evidence (timing).
-**Lobby games work (session 70):** `check_multiplayer.py --lobby
+**Commands in network games are comparable (session 70):**
+`--net-fixed-delay` makes the execute step independent of timing; with
+two computer players ours = original over 2,000 ticks. **Lobby games work (session 70):** `check_multiplayer.py --lobby
 --against-original` PASS (both log on to our server, the host creates
 the game in a channel, the guest joins it from the game list; ours =
 original, and identical server logs). Full `--test` 2241/2241 (on
 6678fe77 + this session's code). **Next:** (1) human player input in a
 LAN/lobby game (the recorder is single-player; a command schedule that
-doesn't depend on timing would make ours vs original comparable), a 3-4
+doesn't depend on timing exists now: `--net-fixed-delay`; record
+human commands per instance and replay them in a network game), a 3-4
 player game (more slots: the tooling and check script assume one
 guest); (2) the lobby's open parts: game updates (25), the end-of-game
 status (a game that ends), the server page / message board texts;
@@ -215,6 +218,14 @@ testing".
   rethrow) via msvc6::CatchAllCleanUpRethrow; tests
   GameThreadConstructorThrows_* (stubs throw at each callee; the test
   requires every path to be reached). Both catches of the EH audit done.
+- **Timing-independent command schedule** (`--net-fixed-delay D`,
+  tooling/net_schedule.cpp, S3RE_HOOK_ALWAYS on OnLogicRequest 0x46c3d0
+  and OnNetRequest 0x46c8d0; tooling version 20): the issuer stamps its
+  step into the request's unused bytes 6..7, the host schedules at that
+  step + D (re/commands_lockstep.md). `check_multiplayer.py
+  --against-original --computers 2 --fixed-delay 40 --ticks 2000`:
+  **PASS** (ours = original with computer players; before, even two
+  original runs differed from tick 46); no misses.
 
 ### 2026-12-10 (69): two-instance LAN check passes
 

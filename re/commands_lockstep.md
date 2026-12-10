@@ -97,3 +97,30 @@ So host and guest start with the same seed, and `--seed N` (our SeedRandom
 hook replaces every seed) must be given to **both** instances: on the host
 alone the host would use N and the guest the host's rand(). The check
 passes the same `--seed` to all four instances (ours and original pairs).
+
+## Command steps in network games (2026-12-10)
+
+In a network game the host decides when a command runs:
+`CNetThread::OnNetRequest` 0x46c8d0 stamps each request with the execute
+step max(last_step + 1, MinActivePlayerStep() + ping_steps (+0x22c)).
+MinActivePlayerStep is the lowest step the host has heard of from the
+players, so the step depends on how fast the instances run and how fast
+their messages travel: two runs of the original with two computer players
+already differed from tick 46 (the computers' commands ran at other steps;
+host and guest of each run stayed equal). Without commands (idle humans)
+the game is the same in every run.
+
+The issuing instance's request (`CNetThread::OnLogicRequest` 0x46c3d0) is
+the logic's 0x21 message, 4 bytes longer: byte 4 the player slot, byte 5 a
+sequence number (the pair is the request's key), bytes 6..7 left as the
+heap gave them, the payload from +8.
+
+**Timing-independent schedule (tooling, `--net-fixed-delay D`,
+`tooling/net_schedule.cpp`):** the issuer writes its logic step (its own
+net step, `player_steps[local_index]`) into bytes 6..7, and the host
+makes the execute step max(last_step + 1, issuing step + D) by raising
+ping_steps for the call; when the original's lower bound is higher (the
+instances more than D steps apart) it stands and "net-schedule: missed"
+is logged. Evidence: `check_multiplayer.py --against-original
+--computers 2 --fixed-delay 40 --ticks 2000`: ours = original, host =
+guest for both pairs, no misses (2026-12-10).

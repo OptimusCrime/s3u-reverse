@@ -126,6 +126,7 @@ add_library(s3re SHARED
     tooling/fast.cpp
     tooling/lan_start.cpp
     tooling/lobby_start.cpp
+    tooling/net_schedule.cpp
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
     tooling/windowed.cpp

@@ -223,6 +223,15 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     and our server logs were identical apart from the ports, the GUID
     and which client logs out first. Call counts as
     `lobby:tcpip-2p`.
+  - **`--fixed-delay N`** (launcher `--net-fixed-delay N` on both
+    instances; tooling/net_schedule.cpp, also `--original`): commands run
+    N steps after they were issued instead of at a step that depends on
+    network timing (re/commands_lockstep.md, "Command steps in network
+    games"), so ours vs original counts again with `--computers`.
+    2026-12-10: `--against-original --computers 2 --fixed-delay 40
+    --ticks 2000` PASS, all three comparisons, no "net-schedule: missed"
+    line. The two request functions (0x46c3d0, 0x46c8d0) are hooked with
+    S3RE_HOOK_ALWAYS for it, so their calls are no longer counted.
   - **`--windowed`** (launcher, tooling, also `--original`;
     `src/s3re/tooling/windowed.cpp`): two full-screen instances can't
     share DirectDraw's exclusive mode; the one behind loses every surface

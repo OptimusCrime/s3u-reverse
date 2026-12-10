@@ -135,8 +135,10 @@ std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void* edx, con
                                                  std::uint32_t player);
 using OnNetRequestFn = decltype(&CNetThread_OnNetRequest);
 
-S3RE_HOOK(0x0046c8d0, CNetThread_OnNetRequest, OnNetRequestFn, Original_CNetThread_OnNetRequest,
-          CNetThread_OnNetRequest);
+// The hook (S3RE_HOOK_ALWAYS, for --net-fixed-delay) is registered in
+// tooling/net_schedule.cpp: it runs this function, or the original in
+// original mode, with the tooling around it.
+extern OnNetRequestFn Original_CNetThread_OnNetRequest;
 
 // Purpose: Another player asks us to announce its command: unless it is
 // already pending, the request is stamped with the step it may execute
