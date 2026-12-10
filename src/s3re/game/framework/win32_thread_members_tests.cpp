@@ -40,6 +40,18 @@ constexpr std::uintptr_t kGetTimeout = 0x0060df50;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kDetachModule = 0x0061b190;
 constexpr std::uintptr_t kThrowHResult = 0x00611050;
+constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
+constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;
+
+// The callee that throws (ThrowFailed) in a case of the constructor's
+// exception test; 0: none (ThrowOutOfMemory then just records and returns).
+std::uintptr_t g_throwAt = 0;
+struct ThrowFailed {};
+void ThrowIfChosen(std::uintptr_t callee) {
+    if (g_throwAt == callee) {
+        throw ThrowFailed{};
+    }
+}
 
 // The pool operator new hands out (static: the same addresses for both runs).
 alignas(16) std::uint8_t g_pool[0x200];
@@ -71,6 +83,21 @@ void* __cdecl FakeNew(std::uint32_t size) {
     g_poolNext += (size + 15) & ~15u;
     return block;
 }
+
+void __cdecl FakeDelete(void* block) {
+    g_log->push_back(0xDE1E7E00u);
+    g_log->push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block)));
+}
+
+// The event's handle part (+4) vtable: slot 0 the scalar deleting
+// destructor (the constructor's catch (...) deletes the event with it).
+std::uint32_t __fastcall FakeEventDelete(void* self, void*, std::uint32_t flags) {
+    g_log->push_back(0xEDE1E7E0u);
+    g_log->push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)));
+    g_log->push_back(flags);
+    return 0;
+}
+const void* const g_eventHandleVtable[] = {&FakeEventDelete};
 
 std::uint32_t __fastcall FakeGetTimeout(std::uint32_t kind) {
     g_log->push_back(0x71AE0000u + kind);
@@ -124,11 +151,30 @@ Outcome RunStubbed(const std::uint8_t (&start)[0x100], std::uint32_t failMask, C
         stubs.SetWorld(nullptr);
         const auto returnsThis = [](CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
         stubs.Install<2, kThreadConstruct>(returnsThis);
-        stubs.Install<0, kEventConstruct>(returnsThis);
-        stubs.Install<4, kEventCreate>();
-        stubs.Install<0, kSectionConstruct>(returnsThis);
+        stubs.Install<0, kEventConstruct>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
+            ThrowIfChosen(kEventConstruct);
+            if (g_throwAt != 0) {  // the exception test: the event's handle part gets its vtable
+                const std::uint32_t vtable = Word(g_eventHandleVtable);
+                std::memcpy(reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(self)) + 4, &vtable, 4);
+            }
+            return self;
+        });
+        stubs.Install<4, kEventCreate>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+            ThrowIfChosen(kEventCreate);
+            return 0u;
+        });
+        stubs.Install<0, kSectionConstruct>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
+            ThrowIfChosen(kSectionConstruct);
+            return self;
+        });
         stubs.Install<1, kThreadStart>();
-        stubs.Install<1, kThrowOutOfMemory>();  // fastcall (text, file; line): ECX recorded, EDX not
+        // fastcall (text, file; line): ECX recorded, EDX not.
+        stubs.Install<1, kThrowOutOfMemory>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+            ThrowIfChosen(kThrowOutOfMemory);
+            return 0u;
+        });
+        stubs.Install<0, kThreadPartDestruct>();
+        test::ScopedJump deleteJump(kOperatorDelete, reinterpret_cast<const void*>(&FakeDelete));
         test::ScopedJump timeout(kGetTimeout, reinterpret_cast<const void*>(&FakeGetTimeout));
         test::ScopedJump newJump(kOperatorNew, reinterpret_cast<const void*>(&FakeNew));
         test::ScopedJump detach(kDetachModule, reinterpret_cast<const void*>(&FakeDetachModule));
@@ -247,6 +293,78 @@ int CompareAll(test::Context& ctx, GameThreadCtorFn construct, MessagedStartFn s
     return failures;
 }
 
+// The constructor when a callee throws (the EH states and the catch (...)
+// 0x5b6053): the CThread part's destructor, the freed memory and the
+// deleted event, then the exception goes on to the caller.
+int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int cases) {
+    constexpr std::uintptr_t kThrowers[] = {kEventConstruct, kEventCreate, kSectionConstruct, kThrowOutOfMemory};
+    int failures = 0;
+    bool sawEventDelete = false;  // the catch (...) ran
+    bool sawFree = false;         // a throwing constructor's memory freed
+    bool sawThreadPart = false;   // EH state 0's destructor
+    for (int i = 0; i < cases; ++i) {
+        std::uint8_t object[0x100];
+        ctx.rng().Fill(object, sizeof(object));
+        g_throwAt = kThrowers[i % 4];
+        // ThrowOutOfMemory throws after a failed allocation: the event's
+        // (bit 0) or the critical section's (bit 1).
+        const std::uint32_t failMask = g_throwAt == kThrowOutOfMemory ? 1u + ctx.rng().Below(2) : 0u;
+        const auto run = [&](GameThreadCtorFn c) {
+            return RunStubbed(object, failMask, [&](std::uint8_t* self) -> std::uint32_t {
+                try {
+                    c(self, nullptr);
+                } catch (const ThrowFailed&) {
+                    return 0x7E1E0000u;
+                }
+                return 0x0u;  // not thrown
+            });
+        };
+        const Outcome expected = run(Original_DirectX_CGameThread_Construct);
+        const Outcome actual = run(construct);
+        for (std::uint32_t v : expected.log) {
+            sawEventDelete |= v == 0xEDE1E7E0u;
+            sawFree |= v == 0xDE1E7E00u;
+            sawThreadPart |= v == kThreadPartDestruct;
+        }
+        if (!S3RE_EXPECT(expected == actual) || expected.eax != 0x7E1E0000u) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d: thrower 0x%x, fail mask %u, eax %08x / %08x, log %u / %u", i,
+                     static_cast<unsigned>(g_throwAt), failMask, expected.eax, actual.eax,
+                     static_cast<unsigned>(expected.log.size()), static_cast<unsigned>(actual.log.size()));
+            if (++failures > 3) {
+                break;
+            }
+        }
+    }
+    g_throwAt = 0;
+    if (cases >= 40 && !(sawEventDelete && sawFree && sawThreadPart)) {
+        ctx.Fail(__FILE__, __LINE__, "  paths not reached: event delete %d, free %d, CThread part %d",
+                 sawEventDelete, sawFree, sawThreadPart);
+        ++failures;
+    }
+    return failures;
+}
+
+// Wrong: no catch (the code before 2026-12-10): the event is not deleted.
+void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
+    using ThisFn = std::uint32_t(__fastcall*)(void*, void*);
+    auto* const bytes = static_cast<std::uint8_t*>(self);
+    reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t)>(kThreadConstruct)(
+        self, nullptr, 0, 0);
+    try {
+        void* const memory = reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(kOperatorNew)(0x14);
+        void* event = memory != nullptr ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(
+                                              reinterpret_cast<ThisFn>(kEventConstruct)(memory, nullptr)))
+                                        : nullptr;
+        std::memcpy(bytes + 0x38, &event, 4);
+        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::uint32_t,
+                                                    std::uint32_t)>(kEventCreate)(event, nullptr, 0, 1, 1, 0);
+    } catch (...) {
+        reinterpret_cast<ThisFn>(kThreadPartDestruct)(bytes + 4, nullptr);
+        throw;
+    }
+    return self;
+}
+
 // Wrong implementations, one per function.
 void* __fastcall WrongGameThreadConstruct(void* self, void* edx) {
     DirectX_CGameThread_Construct(self, edx);
@@ -265,6 +383,15 @@ std::uint32_t __fastcall WrongDetach(void* self, void* edx, std::uint32_t all) {
 S3RE_TEST(Win32ThreadMembers_MatchOriginal) {
     CompareAll(ctx, &DirectX_CGameThread_Construct, &Win32_CMessagedThread_Start,
                &Win32_CApplication_DetachFromMedium, 600);
+}
+
+S3RE_TEST(GameThreadConstructorThrows_MatchOriginal) {
+    S3RE_EXPECT_EQ(CompareConstructorThrows(ctx, &DirectX_CGameThread_Construct, 200), 0);
+}
+
+S3RE_TEST(GameThreadConstructorThrows_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    S3RE_EXPECT(CompareConstructorThrows(probe, &ConstructWithoutCatch, 40) > 0);
 }
 
 S3RE_TEST(Win32ThreadMembers_ComparisonDetectsWrongImplementation) {

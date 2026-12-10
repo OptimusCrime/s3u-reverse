@@ -9,6 +9,14 @@
 //   1, 0) (0x60c530: a manual-reset event, initially set); +0x34 = new
 //   CCriticalSection (0x18 bytes, 0x60d650; null: ThrowOutOfMemory(
 //   "lpSignalGuard", Gamebase.cpp, 337)). EAX = this.
+//   Exceptions (FuncInfo 0x6811c8; 2026-12-10, the EH audit): the
+//   CThread part is destroyed on any unwind after its constructor (state
+//   0: 0x60dff0 on this + 4); a constructor that throws frees its memory
+//   (states 1 and 3: operator delete); the Create, the critical section
+//   and its check are a try block (states 2..3) whose catch (...)
+//   0x5b6053 deletes the event (vtable slot 0 of its handle part +4, with
+//   1) and rethrows. Ours: __finally blocks and
+//   msvc6::CatchAllCleanUpRethrow, in the original's order.
 // Win32::CMessagedThread::Start (0x0060f390): (CThread* parent) ret 4:
 //   +4 = new CEvent (null if out of memory, no check), Create(0, 0, 0, 0)
 //   (an auto-reset event), CThread::Start(parent) (0x60e060) on the
@@ -27,6 +35,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -40,6 +49,7 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kThreadConstruct = 0x0060df70;   // Win32::CThread::CThread(a, b)
+constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;  // the CThread part's destructor (on this + 4)
 constexpr std::uintptr_t kThreadStart = 0x0060e060;       // Win32::CThread::Start(parent)
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;    // Win32::CEvent::CEvent
 constexpr std::uintptr_t kEventCreate = 0x0060c530;       // Win32::CEvent::Create(a, b, c, d)
@@ -112,9 +122,32 @@ void* NewObject(std::uint32_t bytes, std::uintptr_t constructor) {
     return PointerFrom<void>(CallAt<ThisFn>(constructor)(memory, nullptr));
 }
 
+// new T whose constructor may throw: the memory is freed on the unwind
+// (the original's EH state while the constructor runs).
+void* NewObjectFreedOnUnwind(std::uint32_t bytes, std::uintptr_t constructor) {
+    void* const memory = msvc6::GameOperatorNew(bytes);
+    if (memory == nullptr) {
+        return nullptr;
+    }
+    void* object = nullptr;
+    __try {
+        object = PointerFrom<void>(CallAt<ThisFn>(constructor)(memory, nullptr));
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::GameOperatorDelete(memory);
+        }
+    }
+    return object;
+}
+
 std::uint32_t CallVirtual(void* object, std::uint32_t slot) {
     const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
     return CallAt<ThisFn>(vtable[slot])(object, nullptr);
+}
+
+std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a) {
+    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
+    return CallAt<Arg1Fn>(vtable[slot])(object, nullptr, a);
 }
 
 std::uint32_t CallVirtual(void* object, std::uint32_t slot, std::uint32_t a, std::uint32_t b) {
@@ -138,12 +171,22 @@ S3RE_HOOK(0x0060f390, Win32_CMessagedThread_Start, MessagedStartFn, Original_Win
 S3RE_HOOK(0x0060edb0, Win32_CApplication_DetachFromMedium, DetachFromMediumFn,
           Original_Win32_CApplication_DetachFromMedium, Win32_CApplication_DetachFromMedium);
 
-// Purpose: constructor of the game's threads' base class (logic, draw,
-// network): not active, no requests, the event it waits on while inactive
-// and the critical section that guards the requests.
-void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
-    auto* const thread = static_cast<GameThreadFields*>(self);
-    CallAt<Arg2Fn>(kThreadConstruct)(self, nullptr, 0, 0);
+namespace {
+
+constexpr std::uint32_t kSlotScalarDelete = 0;  // of the event's handle part (+4)
+
+// 0x5b5ff2..0x5b603b, the try block: Create, the critical section.
+void CreateEventAndSection(GameThreadFields* thread) {
+    CallAt<Arg4Fn>(kEventCreate)(thread->event, nullptr, 0, 1, 1, 0);
+    thread->section = NewObjectFreedOnUnwind(kSectionBytes, kSectionConstruct);
+    if (thread->section == nullptr) {
+        CallAt<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(),
+                                                      kLineSignalGuard);
+    }
+}
+
+// 0x5b5f8f..: everything after the CThread part.
+void ConstructGameThreadParts(GameThreadFields* thread) {
     thread->active = 0;
     thread->waitInactive = 0;
     thread->requests = 0;
@@ -153,17 +196,35 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
     thread->vtable = vtables::kCGameThread;
     thread->handleVtable = vtables::kCGameThread_sub4;
 
-    thread->event = NewObject(kEventBytes, kEventConstruct);
+    thread->event = NewObjectFreedOnUnwind(kEventBytes, kEventConstruct);
     if (thread->event == nullptr) {
         CallAt<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(),
                                                       kLineSigActive);
     }
-    CallAt<Arg4Fn>(kEventCreate)(thread->event, nullptr, 0, 1, 1, 0);
+    msvc6::CatchAllCleanUpRethrow([&] { CreateEventAndSection(thread); },
+                                  [&] {
+                                      // catch (...) 0x5b6053: delete the event, throw;
+                                      if (thread->event != nullptr) {
+                                          CallVirtual(static_cast<std::uint8_t*>(thread->event) + 4,
+                                                      kSlotScalarDelete, 1);
+                                      }
+                                  });
+}
 
-    thread->section = NewObject(kSectionBytes, kSectionConstruct);
-    if (thread->section == nullptr) {
-        CallAt<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(),
-                                                      kLineSignalGuard);
+}  // namespace
+
+// Purpose: constructor of the game's threads' base class (logic, draw,
+// network): not active, no requests, the event it waits on while inactive
+// and the critical section that guards the requests.
+void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
+    auto* const thread = static_cast<GameThreadFields*>(self);
+    CallAt<Arg2Fn>(kThreadConstruct)(self, nullptr, 0, 0);
+    __try {
+        ConstructGameThreadParts(thread);
+    } __finally {
+        if (AbnormalTermination()) {  // EH state 0
+            CallAt<ThisFn>(kThreadPartDestruct)(static_cast<std::uint8_t*>(self) + 4, nullptr);
+        }
     }
     return self;
 }

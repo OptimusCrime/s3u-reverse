@@ -51,8 +51,7 @@ doesn't depend on timing would make ours vs original comparable), a 3-4
 player game (more slots: the tooling and check script assume one
 guest); (2) the lobby's open parts: game updates (25), the end-of-game
 status (a game that ends), the server page / message board texts;
-(3) the emulator suite (`--full`) after this session's fixes; the last
-missing catch (CGameThread ctor 0x5b5f60). Audit older tiny C++
+(3) the emulator suite (`--full`) after this session's fixes. Audit older tiny C++
 replacements (e.g. String_MaxSize 0x402260) for the register pattern:
 backlog.
 
@@ -210,6 +209,12 @@ testing".
   a failed allocation), as std::string::_Copy; tests
   WString_CopyOutOfMemory_* (the catch-less version is caught); emulator
   spec still passes.
+- DirectX::CGameThread::CGameThread 0x5b5f60: its EH states (the
+  CThread part's destructor 0x60dff0 on this + 4, freeing a throwing
+  constructor's memory) and the catch (...) 0x5b6053 (delete the event,
+  rethrow) via msvc6::CatchAllCleanUpRethrow; tests
+  GameThreadConstructorThrows_* (stubs throw at each callee; the test
+  requires every path to be reached). Both catches of the EH audit done.
 
 ### 2026-12-10 (69): two-instance LAN check passes
 
