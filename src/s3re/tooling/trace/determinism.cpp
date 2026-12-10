@@ -85,7 +85,7 @@ bool OpenFile() {
         return false;
     }
     std::setvbuf(g_file, nullptr, _IOFBF, 1 << 16);
-    std::fprintf(g_file, "# s3re determinism trace v5 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
+    std::fprintf(g_file, "# s3re determinism trace v6 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
     if (LocalViewSkipped()) {
         std::fprintf(g_file, "# local view skipped (--trace-skip-local-view): local player, command_attempts, "
                              "tile draw_flags, sight and seen_object, minimap image, players' net_slot\n");
@@ -357,9 +357,17 @@ bool LocalViewSkipped() {
 constexpr ByteRange kLocalViewHeader[] = {
     {offsetof(CGameData, local_player), offsetof(CGameData, command_attempts) + 4}};
 
-// The players' net_slot fields, then the minimap (sorted).
+// The players' net_slot fields, the minimap and the map effects (sorted).
+// The map effects (fire, smoke, projectiles, spell sparkles: drawn only)
+// depend on what each instance draws: MapEffect::MakeDrawRecord 0x544100,
+// called by PrepareDrawData for the effects in view, sets an endless
+// effect's duration (-1) to 0 in the world's record, which ExpireSome then
+// frees, so the free slots and the cell lists differ too. The simulation
+// only adds, expires and removes effects (every caller drops the spawn's
+// result), so they don't steer it. Found 2026-12-10: a guest demolishing
+// its castle (--give-up-at) sees the destruction effect, the host doesn't.
 struct LocalViewRestRanges {
-    ByteRange ranges[layout::kPlayers + 1];
+    ByteRange ranges[layout::kPlayers + 2];
     constexpr LocalViewRestRanges() : ranges{} {
         for (std::size_t i = 0; i < layout::kPlayers; ++i) {
             const std::size_t field =
@@ -368,6 +376,8 @@ struct LocalViewRestRanges {
         }
         ranges[layout::kPlayers] = {offsetof(CGameData, minimap),
                                     offsetof(CGameData, minimap) + sizeof(CGameData::minimap)};
+        ranges[layout::kPlayers + 1] = {offsetof(CGameData, map_effects),
+                                        offsetof(CGameData, map_effects) + sizeof(CGameData::map_effects)};
     }
 };
 constexpr LocalViewRestRanges kLocalViewRest{};
@@ -439,12 +449,13 @@ std::uint64_t HashTiles(std::uint64_t hash, const std::uint8_t* row, std::size_t
 }
 
 // Hashes world[begin, end) like HashSkipping with kRestSkips, but with the
-// MapEffect padding bytes zeroed.
+// MapEffect padding bytes zeroed (with --trace-skip-local-view the whole
+// table is in the skip list).
 template <std::size_t N>
 std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_t begin, std::size_t end,
-                       const SkipList<N>& restSkips) {
+                       const SkipList<N>& restSkips, bool localView) {
     const std::size_t effectsEnd = kMapEffectsBegin + kMapEffectCount * kMapEffectBytes;
-    if (end <= kMapEffectsBegin || begin >= effectsEnd) {
+    if (localView || end <= kMapEffectsBegin || begin >= effectsEnd) {
         return HashSkipping(hash, world, begin, end - begin, restSkips);
     }
     // No skip range overlaps the MapEffect array.
@@ -481,7 +492,7 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
 
         const std::size_t restBegin = kTilesEnd;
         out->restBytes = ReadableLength(world + restBegin, kWorldBytes - restBegin);
-        out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes, restSkips);
+        out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes, restSkips, localView);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;

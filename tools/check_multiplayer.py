@@ -79,7 +79,7 @@ import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
-LOG_LINE = re.compile(r"\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
+LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -185,6 +185,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         x = k * args.guest_x // len(roles)
         guests.append([os.path.join(folder, "s3re_launcher.exe")] + flags + common + [
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
+        if args.give_up and k == 1:
+            guests[-1] += ["--give-up-at", str(args.give_up)]
     folders = {"host": host_dir, **dict(zip(roles, guest_dirs))}
     before = {role: traces(folder) for role, folder in folders.items()}
     host_log = os.path.join(host_dir, "s3re.log")
@@ -334,6 +336,9 @@ def main():
                              "the host, guests from <build>-guest, <build>-guest2, ...)")
     parser.add_argument("--guest-interval", type=int, default=30,
                         help="seconds between the guests' starts after the first (default 30)")
+    parser.add_argument("--give-up", type=int, metavar="TICK",
+                        help="the first guest demolishes its military buildings at this game tick "
+                             "(launcher --give-up-at): it loses and the game ends")
     parser.add_argument("--fixed-delay", type=int, default=0,
                         help="--net-fixed-delay N on both instances: commands execute N steps after they were "
                              "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "

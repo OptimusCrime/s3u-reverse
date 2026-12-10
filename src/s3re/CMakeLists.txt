@@ -127,6 +127,8 @@ add_library(s3re SHARED
     tooling/lan_start.cpp
     tooling/lobby_start.cpp
     tooling/net_schedule.cpp
+    tooling/give_up.cpp
+    tooling/give_up.h
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
     tooling/windowed.cpp

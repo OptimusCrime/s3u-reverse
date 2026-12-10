@@ -3,6 +3,59 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-09 (68): testing round t, stubs round s, round u: 100% verified
+
+- `--test` on the 26 b3/c test groups and the 22 c5 re-run groups (Debug
+  build of main): 104 tests, 88 passed, 14 failed, 2 crashed
+  (MenuThreadScreens). Failing: LoadGameCampaignList, LoadGameSaveList,
+  MapSelectFillList (t1); MenuThreadScreens, C4_MenuDrawThreadUpdate,
+  MenuDrawThreadOnStart (t2); MenuDrawerSetCursor, MenuDrawerInitSurfaces
+  (t3); GameSetupOk, GameSetupReadControls, GameSetupOnChooseMap (t4);
+  GameLaunchPlayerList, ConnectionProviderSelected (t5); NetThreadOnStart,
+  LobbyAddressText_Unwind (t6).
+- Agents t1..t7 in the reused worktrees wt-c1..wt-c7 (branches
+  wip/t1..t7): fix, write the missing tests (CGameSetupDialog and
+  CMapSelectDialog ctors, CGameLaunchDialog::OnIdle, CLobbyDialog::OnIdle,
+  png gamma/background in t7), run specs by name, switch passing rows to
+  verified. All seven merged; MapPreviewDraw pair verified by the lead
+  (specs run). Every b3/c row verified (14,684 verified, 94.43% of bytes).
+  Real bugs found: a null string release (crash), CD-prompt helpers called
+  with wrong argument counts, UpdatePlayerList's getter per comparison,
+  png tRNS alpha re-read per channel, string unwinding missing in seven
+  functions. The rest were harness problems.
+- Evidence on 3fd76062: full `--test` twice, 2200/2200; full emulator suite
+  (Release, `--full --require-coverage`) 14,529 functions, 1 mismatch
+  (CGameMainWindow_OnClose: the spec's random g_app hit run-dependent stack
+  memory; spec fixed, rerun clean in Release and Debug), 3 incomplete (the
+  bounded DrawPanel / RenderTerrain / ProcessEvents); `--self-test` 54/54.
+  Whole-game checks (user allowed, 2026-12-09): check_save slots 1-3
+  (2,000 ticks), scripted-seed127 replay (3,000): identical. The
+  random-map checks and the random768 replay first failed in our mode: the
+  --random-map tooling recognized the -map NewGame call only by the
+  original Update's return address 0x493a56, and Update is ours since t2.
+  Fix: our Update sets game::IsStartupMapNewGameCall() around that call
+  (no tooling version bump: original mode unchanged). Then 384,0 and 448,3
+  (2,000 ticks) and random768-seed4321-input7 (1,500): identical. Call
+  counts: 12,104 of 14,684 verified seen in a whole game, 2,552 tests
+  only, 28 never measured.
+- Rounds s and u merged: s1 1,370 StaticInitEntry jmp stubs, s2 675
+  vtordisp/adjustor/jmp thunks (generated naked forwarders), s3 41 trivial
+  rows (+3 crt -> platform), s4 png_create_read_struct (live setjmp frame),
+  DoDecode, MakeBmpFromFile, s5 WinMain, DebugLog, WaitFor, OnNetAnnounce,
+  ProtectCD (s3's DefaultNoteSlot / impuls::Now kept, s5's duplicates
+  dropped), u1 Win32::CThread::Execute (own funcinfo through the game's
+  __CxxFrameHandler, SafeSEH .asm; CMake now has ASM_MASM), u2 70 rows to
+  re/not_functions.csv. Whole-game checks on 939ef2b5 (before u1/u2): saves
+  1-3, random maps, both replays identical. trivial.py check: crt rows
+  may be platform.
+- Lobby research: re/lobby_protocol.md; plan docs/lobby_server_plan.md.
+- User (2026-12-09): 100% verified before the lobby/multiplayer server.
+  Round s started (worktrees wt-c1..c5, wip/s1..s5): s1 StaticInitEntry
+  jmp stubs (1,368), s2 vf/vtordisp/adjustor/jmp thunks (675), s3 trivial
+  game/crt/watcom/stl rows, s4 png setjmp functions + MakeBmpFromFile, s5
+  passthroughs / ProtectCD / CThread::Execute and the 77 not-a-function
+  rows (proposal for how to count them: user decision).
+
 ### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
 
 User: one more code round (70 minutes), still no test runs. Merged, all

@@ -236,6 +236,14 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     guest = host for both, our host = the original's, 1,500 ticks;
     `lan:tcpip-4p`, 13,444 functions called). With `--lobby`: 3
     players PASS (ours; each guest logs on and joins from the channel).
+  - **`--give-up TICK`** (2026-12-10): the first guest gets
+    `--give-up-at TICK` (launcher; src/s3re/tooling/give_up.cpp: at that
+    game tick the local player sends DestroyBuilding for each of its
+    military buildings, like the demolish button). With no other
+    military buildings left it loses: CheckGameEnd decides, Step sends
+    0xfc / 0xfd and both clients report the end to the lobby (`--lobby`:
+    a second GameStatus with the winner). Use with `--fixed-delay` for
+    ours vs original (the commands' steps).
   - **`--fixed-delay N`** (launcher `--net-fixed-delay N` on both
     instances; tooling/net_schedule.cpp, also `--original`): commands run
     N steps after they were issued instead of at a step that depends on
@@ -262,8 +270,12 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     view in the world: the local player +0x2d2d4, command_attempts
     +0x2d2d8 (counts the waits for the network), tile bytes +0x09 (fog
     level), +0x0d (the local team's sight) and +0x0e..+0x0f (seen_object),
-    the minimap image, and the players' net_slot (Player +0x1c: -1 on the
-    host, 0xff on a guest for a computer player). These are left out of
+    the minimap image, the players' net_slot (Player +0x1c: -1 on the
+    host, 0xff on a guest for a computer player), and (trace v6,
+    2026-12-10) the whole map-effect table +0x14d2bc8: drawing an endless
+    effect sets its duration to 0 in the world (MakeDrawRecord 0x544100),
+    so it depends on each instance's view (found with a guest demolishing
+    its castle: only the guest saw the effect). These are left out of
     the hashes (found by diffing the world dumps of host and guest:
     nothing else differed). Single-player checks hash them.
     `tools/diff_world_dumps.py --local-view` skips the same bytes.

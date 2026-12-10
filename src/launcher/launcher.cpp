@@ -52,6 +52,9 @@
 //
 // --exit-after-ticks <n> ends the game once the game tick reaches n, through
 // the game's normal shutdown (so `-record` files are completed).
+// --give-up-at <tick> makes the local player demolish all of its military
+// buildings at that game tick (src/s3re/tooling/give_up.cpp): the player
+// loses and a network game ends the normal way.
 // --timeout <seconds> kills the game if it is still running after that time
 // (a safety net for unattended runs; exit code 1).
 // --exit-after-seconds <n> ends the game n seconds after it started, exit
@@ -528,6 +531,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring testFilter;
     std::wstring seed;
     std::wstring exitAfterTicks;
+    std::wstring giveUpAt;
     std::wstring dumpTick;
     std::wstring loadSave;
     std::wstring randomMap;
@@ -588,6 +592,11 @@ int wmain(int argc, wchar_t** argv) {
             dumpHeaders = true;
         } else if (arg == L"--log-commands") {
             logCommands = true;
+        } else if (arg == L"--give-up-at" && i + 1 < argc) {
+            giveUpAt = argv[++i];
+            if (wcstoul(giveUpAt.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--give-up-at expects a positive tick, got '%s'", giveUpAt);
+            }
         } else if (arg == L"--exit-after-ticks" && i + 1 < argc) {
             exitAfterTicks = argv[++i];
             if (wcstoul(exitAfterTicks.c_str(), nullptr, 10) == 0) {
@@ -690,7 +699,7 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] "
                     L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
@@ -873,6 +882,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_RANDOM_MAP",
                             randomMapParams.empty() ? nullptr : randomMapParams.c_str());
     SetEnvironmentVariableW(L"S3RE_DUMP_TICK", dumpTick.empty() ? nullptr : dumpTick.c_str());
+    SetEnvironmentVariableW(L"S3RE_GIVE_UP_AT", giveUpAt.empty() ? nullptr : giveUpAt.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_TICKS",
                             exitAfterTicks.empty() ? nullptr : exitAfterTicks.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_SECONDS",

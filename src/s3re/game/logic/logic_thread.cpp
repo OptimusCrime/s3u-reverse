@@ -9,7 +9,8 @@
 // registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
 // (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
 // game tick reaches N (when the game was loaded from a savegame with
-// `--load-save`, N ticks after the tick the savegame starts at). It runs the
+// `--load-save`, N ticks after the tick the savegame starts at), and
+// --give-up-at (tooling/give_up.cpp). It runs the
 // original Step in original mode and ours (CLogicThread_Step_Impl,
 // logic_step.cpp, wip/logic-r8) otherwise.
 
@@ -19,6 +20,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
+#include "tooling/give_up.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 
@@ -126,6 +128,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
         CLogicThread_Step_Impl(self, edx);
     }
     trace::OnLogicStep(self);
+    tooling::GiveUpIfDue(self);
 
     const unsigned long exitAfter = ExitAfterTicks();
     const std::uint32_t tick = g_gameTick;

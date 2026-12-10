@@ -3,21 +3,21 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">100.0%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="1063.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 75.6%</title></rect>
-<text x="701.6" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">75.6%</text>
-<rect x="1233.2" y="100" width="342.8" height="40" fill="#4f8fc0"><title>Verified by tests only: 24.4%</title></rect>
-<text x="1404.6" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">24.4%</text>
+<rect x="170" y="100" width="1064.9" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 75.7%</title></rect>
+<text x="702.5" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">75.7%</text>
+<rect x="1234.9" y="100" width="341.1" height="40" fill="#4f8fc0"><title>Verified by tests only: 24.3%</title></rect>
+<text x="1405.5" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">24.3%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="1046.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 74.4%</title></rect>
-<text x="693.3" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">74.4%</text>
-<rect x="1216.6" y="154" width="319.1" height="40" fill="#4f8fc0"><title>Verified by tests only: 22.7%</title></rect>
-<text x="1376.1" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">22.7%</text>
+<rect x="170" y="154" width="1048" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 74.5%</title></rect>
+<text x="694" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">74.5%</text>
+<rect x="1218" y="154" width="317.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 22.6%</title></rect>
+<text x="1376.8" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">22.6%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="1077.5" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 76.6%</title></rect>
-<text x="708.7" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">76.6%</text>
-<rect x="1247.5" y="208" width="328.5" height="40" fill="#4f8fc0"><title>Verified by tests only: 23.4%</title></rect>
-<text x="1411.7" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">23.4%</text>
+<rect x="170" y="208" width="1079" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 76.7%</title></rect>
+<text x="709.5" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">76.7%</text>
+<rect x="1249" y="208" width="327" height="40" fill="#4f8fc0"><title>Verified by tests only: 23.3%</title></rect>
+<text x="1412.5" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">23.3%</text>
 <rect x="170" y="270" width="16" height="16" fill="#3d9a50"/><text x="194" y="284" font-size="19" fill="#1e2924">Verified, identical in a whole-game check</text>
 <rect x="607.2" y="270" width="16" height="16" fill="#4f8fc0"/><text x="631.2" y="284" font-size="19" fill="#1e2924">Verified by tests only</text>
 <rect x="869.6" y="270" width="16" height="16" fill="#f2c86b"/><text x="893.6" y="284" font-size="19" fill="#1e2924">Understood, not reimplemented yet</text>
@@ -25,7 +25,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1167.3" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (75.6% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (75.7% in a whole game)</text>
 <g><title>CGameData: 280 functions</title><rect x="2" y="19" width="397.4" height="402.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">CGameData</text>
 <rect x="2.5" y="30.5" width="143.8" height="309.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateSettlers @ 0x004e9670
@@ -1280,8 +1280,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="840.3" y="202.2" width="4.7" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_VectorEquivalent_44c4a0 @ 0x0044c4a0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="845" y="202.2" width="4.7" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Net_ScalarDeletingDestructor_46db20 @ 0x0046db20
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="845" y="202.2" width="4.7" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Net_ScalarDeletingDestructor_46db20 @ 0x0046db20
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="849.7" y="202.2" width="4.7" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby_ScalarDeletingDestructor_44e320 @ 0x0044e320
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="835.6" y="206.6" width="3.3" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Net_CallSession5bb910 @ 0x00470160
@@ -2005,8 +2005,8 @@
 816 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="964" y="341.6" width="24.7" height="20.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::NetIdOfPlayer @ 0x00434ec0
 800 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="988.7" y="273.2" width="24.2" height="17.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::DestroyPlayer @ 0x00434a00
-688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="988.7" y="273.2" width="24.2" height="17.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::DestroyPlayer @ 0x00434a00
+688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1012.9" y="273.2" width="22.5" height="17.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::Reset @ 0x00433810
 640 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1035.3" y="273.2" width="20.8" height="17.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::UpdatePlayerFromNet @ 0x00435820
@@ -3065,8 +3065,8 @@
 352 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1118" y="429.8" width="12.2" height="16" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CNetSession::SendTypedKeys @ 0x00471ed0
 336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1130.2" y="413" width="12.8" height="11.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CNetSession::OnDeletePlayer @ 0x00470980
-255 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1130.2" y="413" width="12.8" height="11.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetSession::OnDeletePlayer @ 0x00470980
+255 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1130.2" y="424.7" width="12.8" height="11" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetSession::CNetSession @ 0x0046f9c0
 240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1130.2" y="435.6" width="12.8" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CNetSession::CombinedSyncFlags @ 0x00471df0
@@ -3509,8 +3509,8 @@
 </g>
 <g><title>DirectX::CGameNetSession: 26 functions</title><rect x="614.6" y="705" width="67.2" height="61.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="616.6" y="713.5" font-size="8.5" fill="#ffffff">DirectX::CG…</text>
-<rect x="615.1" y="716.5" width="15.1" height="24.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::OnDestroyPlayer @ 0x005bcad0
-688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="615.1" y="716.5" width="15.1" height="24.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::OnDestroyPlayer @ 0x005bcad0
+688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="615.1" y="741.3" width="15.1" height="24.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::OnSystemMessage @ 0x005bcdc0
 672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="630.3" y="716.5" width="12.9" height="16.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameNetSession::DPClose @ 0x005bb950
@@ -5235,8 +5235,8 @@
 448 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1119.2" y="697.4" width="14.7" height="18.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPlayer::operator_less @ 0x005c0fa0
 416 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1103.4" y="715.7" width="17.1" height="13.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPlayer::CPlayer_IdNames @ 0x005c0bb0
-368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1103.4" y="715.7" width="17.1" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPlayer::CPlayer_IdNames @ 0x005c0bb0
+368 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1120.5" y="715.7" width="7.7" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPlayer::CPlayer @ 0x005c0b50
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1128.2" y="715.7" width="5.7" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CPlayer::Clear @ 0x005c0ef0
@@ -34237,7 +34237,7 @@
 </g>
 </g>
 <g><rect x="1446.8" y="647" width="153.2" height="292" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (58.4% in a whole game)</text>
+<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (58.8% in a whole game)</text>
 <g><title>WCValOrderedVector_Lobby_CImageDescription: 7 functions</title><rect x="1448.8" y="666" width="44.9" height="30.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1449.3" y="666.5" width="24" height="16.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::insertAt @ 0x005f4390
 640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
@@ -34959,8 +34959,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCValSkipListDictIter_unsigned_long_WCPtrSortedVector_CExecuteType: 1 functions</title><rect x="1584.8" y="823" width="13.2" height="13.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1585.3" y="823.5" width="12.2" height="12.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDictIter_unsigned_long_WCPtrSortedVector_CExecuteType::value @ 0x00472ef0
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1585.3" y="823.5" width="12.2" height="12.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSkipListDictIter_unsigned_long_WCPtrSortedVector_CExecuteType::value @ 0x00472ef0
+272 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_DirectX_CDisplayMode: 4 functions</title><rect x="1497.8" y="836.2" width="13.9" height="11.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1498.3" y="836.7" width="9.7" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_DirectX_CDisplayMode::~WCValOrderedVector_DirectX_CDisplayMode @ 0x005b7c10

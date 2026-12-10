@@ -485,7 +485,12 @@ accepted; the server's side is our choice where the client leaves room]:
   id)` (unlink), and both a `GameStatus` (31: group id, flags 3, winner
   -1, tick 0, "\Random", per player flags 4, lobby id 0, race, 0,
   index, team); our server answers `Result(108)`. Whether the original
-  servers sent the creator anything else is still unknown.
+  servers sent the creator anything else is still unknown. At the end
+  (2026-12-10, `check_multiplayer.py --give-up`: the guest demolishes its
+  castle at tick 600) both clients send a second `GameStatus` with the
+  same group, flags 3 and players, winner = the winning team (0) and the
+  game tick of the end (653..656, timing-dependent without
+  `--fixed-delay`); answered with `Result(108)` again.
 - Join: `CLobbyDialog::OnJoinGame` 0x4435f0 checks the record's build info
   (+0x68/+0x6c vs 0x7a8000/0x7a8004, else text 0x9001a "wrong version"),
   the Amazons flag, `GetFlag80` (0x900a6), then

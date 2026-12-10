@@ -38,12 +38,13 @@ TILE_SKIPS = (0xb, 0xd)  # search_mark, overlay_value
 TILE_REDRAW = (9, 0x80)  # draw_flags byte, bit
 # --local-view: also what s3re_launcher --trace-skip-local-view leaves out
 # (determinism.cpp, LocalViewSkipped): local player and command_attempts,
-# tile draw_flags / sight / seen_object, the players' net_slot, the minimap.
+# tile draw_flags / sight / seen_object, the players' net_slot, the minimap,
+# the map-effect table (0x14d2bc8, 0x668bc bytes: drawing changes it).
 LOCAL_VIEW_HEADER = [(0x2d2d4, 0x2d2dc)]
 LOCAL_VIEW_TILE = {9, 0xd, 0xe, 0xf}
 PLAYERS, PLAYER_BYTES, PLAYER_NET_SLOT = 0x11943dc, 0x148, 0x1c
 LOCAL_VIEW_REST = [(PLAYERS + i * PLAYER_BYTES + PLAYER_NET_SLOT, PLAYERS + i * PLAYER_BYTES + PLAYER_NET_SLOT + 4)
-                   for i in range(20)] + [(0x1223656, 0x1223656 + 2 * 0xa900)]
+                   for i in range(20)] + [(0x1223656, 0x1223656 + 2 * 0xa900), (0x14d2bc8, 0x14d2bc8 + 0x668bc)]
 local_view = False
 
 
