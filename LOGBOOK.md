@@ -37,14 +37,14 @@ minimap). Original pair: host vs guest identical over 1,500 ticks. Our
 pair: identical too after fixing CNetSession::CloseSession (missing catch
 of CDirectPlayException* around DPClose: the menus' net thread died at the
 host's New Game and kept the settings' lock). Ours host vs original host:
-see the session entry. Follow-ups: 36 replacements leak a raw CLock on
-an exception (branch wip/clock-unwind); audit of spec-exempted catch
-blocks (other missing catches?).
-Full `--test` on d89f742c: 2238/2238 passed. **Next:** (1) merge
-wip/clock-unwind after its tests; act on the catch-block audit; (2) a
-longer LAN game with commands (the check has no player input yet: both
-players idle; record commands on the host? the recorder is
-single-player), a 3-4 player LAN game; (3) lobby games (messages
+see the session entry. The unwind-safe CLock (41 sites) is merged. Two
+more missing catches (out of memory only) are in the backlog.
+`--computers N` adds computer players; with commands, only host = guest
+per pair is evidence (timing).
+Full `--test` on d89f742c: 2238/2238 passed. **Next:** (1) human
+player input in a LAN game (the recorder is single-player; a command
+schedule that doesn't depend on timing would make ours vs original
+comparable), a 3-4 player LAN game; (3) lobby games (messages
 32/25/31) and the server's page texts; (4) full `--test` + emulator
 suite after these fixes. Audit older tiny C++ replacements (e.g.
 String_MaxSize 0x402260) for the register pattern: backlog.
@@ -202,6 +202,20 @@ testing".
   vs guest) and ours vs original (host) are identical over 1,500 ticks.
   Call counts are recorded as `lan:tcpip-2p`. The menu-hang watchdog now
   stops once a game runs.
+- Computer players in LAN games: `check_multiplayer.py --computers N`
+  (launcher `--lan-computers`). The host raises team 0's
+  players/computers up-downs in the setup dialog. With 2 computers the
+  original's host and guest also differed in tile seen_object and the
+  players' net_slot (computer players: -1 on the host, 0xff on the
+  guest; only compared with DirectPlay ids), so both are now local view
+  too. Both pairs: host = guest over 3,000 ticks. Ours vs original isn't
+  comparable with commands: they're announced with a timing-dependent
+  execute step, and two runs of the original differ from tick 46 (the
+  check reports it as informational).
+- wip/clock-unwind merged: CLock is released on the unwind at 41 sites,
+  as in the original's EH states (95 related tests pass). The emulator
+  spec ConnectionDialog_Destroy fails with `--build Debug` only; it
+  predates the merge, and Release passes (backlog: evidence.md).
 - Audits by agents:
   - 36 replacements leak a raw CLock on an exception; the fix is in
     progress on wip/clock-unwind.

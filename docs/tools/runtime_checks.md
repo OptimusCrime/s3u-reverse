@@ -230,6 +230,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     players and computers up-downs (the team list +0x2a08, column 1 / 2)
     by N, so NewGame makes N computer players: their commands go through
     lockstep, the idle humans' don't. Call counts as `lan:tcpip-2p-Nc`.
+    The comparison ours vs original (host) is then informational only:
+    commands are announced with an execute step that depends on network
+    timing, so two runs of the original differ too (2026-12-10: two
+    original runs from tick 46 on; host = guest within each run). With
+    two computer players both pairs kept host = guest over 3,000 ticks.
   - **The build checksum** (g_buildInfo, Win32::ChecksumModuleCode over
     S3.EXE's code in memory): the hooks' jumps made it differ from
     instance to instance, and the guest refused the host ("The host has a

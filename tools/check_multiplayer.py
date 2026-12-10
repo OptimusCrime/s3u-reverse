@@ -28,7 +28,11 @@ passes CanStartGame's checks.
 
 Checks: host vs guest trace of each pair identical on their common ticks
 (tools/compare_traces.py), at least --min-ticks ticks in common; with
---against-original the ours host trace against the original host trace.
+--against-original the ours host trace against the original host trace
+(with --computers N only informational: the computer players' commands
+are announced over the network with a timing-dependent execute step, so
+even two runs of the original differ; then each pair's host = guest is
+the evidence).
 Logs and traces are copied to build/x86/multiplayer/<mode>-<role>.*.
 When everything passes, our pair's call counts (host and guest merged,
 the largest count per function) go to re/whole_game_calls.csv as source
@@ -40,7 +44,7 @@ window (message boxes, e.g. DirectPlay errors) are printed. At the end the
 
 Usage: python tools/check_multiplayer.py [--against-original | --original]
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
-       [--dump-tick N[,N...]]
+       [--dump-tick N[,N...]] [--computers N]
        [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
 """
 
@@ -287,8 +291,15 @@ def main():
     for mode in modes:
         ok &= compare(f"{mode}: host vs guest", results[mode]["host"][1], results[mode]["guest"][1], args)
     if args.against_original:
-        ok &= compare("ours vs original (host)", results["ours"]["host"][1],
-                      results["original"]["host"][1], args)
+        same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
+        if args.computers:
+            # Commands (the computer players') are announced over the network with an execute step
+            # that depends on timing, so two runs differ even for the original (2026-12-10: two original
+            # runs differed from tick 46). Only each pair's host = guest is evidence then.
+            print("check_multiplayer: ours vs original (host) is informational with --computers "
+                  "(command timing differs between runs)")
+        else:
+            ok &= same
     print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
     if ok and "ours" in results and not args.no_record:
         record_calls([results["ours"][role][0] for role in ("host", "guest")], args)

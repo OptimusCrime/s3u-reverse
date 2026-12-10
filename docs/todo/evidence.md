@@ -5,17 +5,29 @@ where to start. Remove an item when it is done (mention it in the
 LOGBOOK session entry).
 
 ## Evidence and testing
-- **System-level checks for the network and lobby code (cleanup phase).**
-  Single player covers only part of it (CNetBounceThread echoes the
-  commands; the lockstep path runs). Ideas, cheapest first: (1) a local
-  multiplayer game, two instances on this machine over DirectPlay TCP/IP
-  on localhost, original vs ours, comparing the determinism traces and
-  the packets; (2) for the lobby, whose servers are long gone, a small
-  fake lobby server built from the reversed protocol (re/), driven by a
-  script, comparing the original's and our client's traffic and UI
-  state. Until then the network/lobby code has function-level evidence
-  only (in-process tests and emulator specs with WinSock / DirectPlay /
-  WinINet stubbed).
+- **System-level checks for the network and lobby code: what is left.**
+  Done: `tools/check_lobby.py` (our Go lobby server; logon, zone,
+  channel, chat) and `tools/check_multiplayer.py --against-original`
+  (two instances, DirectPlay TCP/IP on localhost, traces of host, guest
+  and the original compared; `--computers N` adds computer players).
+  Left: player input in a LAN game (the command recorder is
+  single-player), 3-4 human instances, lobby games (create/join/start),
+  comparing the packets. **Ours vs original with commands** (e.g.
+  `--computers 2`) is not comparable yet: the host's
+  CNetThread::OnNetRequest 0x46c8d0 gives each command the step
+  max(last_step + 1, MinActivePlayerStep + ping_steps +0x22c), which
+  depends on timing (two original runs differed from tick 46). Idea: an
+  opt-in tooling mode (both builds) that schedules a command at the
+  sender's logic step at request time + a constant. That needs the
+  sender's step in the request (the logic pushes 0x21 before its 0x20
+  step message: the count of 0x20s seen, as the single-player recorder
+  keys commands). A late packet then only stalls lockstep.
+- **ConnectionDialog_Destroy fails in the emulator with `--build Debug`
+  only (2026-12-10):** case 0, ours reads 0x401ed4 (S3.EXE code, unmapped
+  there) inside a string split; Release passes (2000 cases, 46/46
+  blocks). Seen before and after the wip/clock-unwind merge. Probably
+  the Debug build reaches a callee differently (find what reads
+  0x401ed4).
 - **Static-initializer stubs, what is left (small-r9, 2026-11-28).** The
   28 leftovers of stubs-r5 are done by hand (msvc6/static_stub_others.cpp,
   StaticOtherStubs_*), except the import thunk 0x5b8fb0 (`jmp [CoUninitialize]`:
