@@ -132,6 +132,8 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
     host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})",
         "--lan-host", "Host", "--exit-after-seconds", str(args.seconds)]
+    if args.computers:
+        host += ["--lan-computers", str(args.computers)]
     guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + flags + common + [
         "--window-pos", f"{args.guest_x},0", "--window-title", f"S3 guest ({mode})",
         "--lan-join", "Guest"]
@@ -227,7 +229,8 @@ def record_calls(logs, args):
     if not calls:
         print("check_multiplayer: no call counts in the logs, nothing recorded")
         return
-    source = f"lan:{args.name}"
+    name = args.name or (f"tcpip-2p-{args.computers}c" if args.computers else "tcpip-2p")
+    source = f"lan:{name}"
     added, updated = whole_game.record_named(
         source, args.ticks, calls,
         note=f"two-instance LAN game, seed {args.seed}, host and guest traces identical")
@@ -257,7 +260,10 @@ def main():
                                             "(compare with tools/diff_world_dumps.py)")
     parser.add_argument("--guest-x", type=int, default=960, help="the guest window's left edge (default 960)")
     parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
-    parser.add_argument("--name", default="tcpip-2p", help="source name lan:NAME for the call counts")
+    parser.add_argument("--computers", type=int, default=0,
+                        help="computer players the host adds in the waiting room (--lan-computers; default none)")
+    parser.add_argument("--name", default=None,
+                        help="source name lan:NAME for the call counts (default tcpip-2p, tcpip-2p-Nc with --computers N)")
     parser.add_argument("--no-record", action="store_true", help="don't write call counts")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()

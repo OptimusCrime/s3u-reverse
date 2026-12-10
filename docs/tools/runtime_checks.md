@@ -219,9 +219,17 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   - **`--trace-skip-local-view`**: each instance keeps its own player's
     view in the world: the local player +0x2d2d4, command_attempts
     +0x2d2d8 (counts the waits for the network), tile bytes +0x09 (fog
-    level) and +0x0d (the local team's sight), the minimap image. These
-    are left out of the hashes (found by diffing the world dumps of host
-    and guest: nothing else differed). Single-player checks hash them.
+    level), +0x0d (the local team's sight) and +0x0e..+0x0f (seen_object),
+    the minimap image, and the players' net_slot (Player +0x1c: -1 on the
+    host, 0xff on a guest for a computer player). These are left out of
+    the hashes (found by diffing the world dumps of host and guest:
+    nothing else differed). Single-player checks hash them.
+    `tools/diff_world_dumps.py --local-view` skips the same bytes.
+  - **`--computers N`** (check_multiplayer.py; launcher `--lan-computers
+    N`, host): before the setup dialog's OK the host raises team 0's
+    players and computers up-downs (the team list +0x2a08, column 1 / 2)
+    by N, so NewGame makes N computer players: their commands go through
+    lockstep, the idle humans' don't. Call counts as `lan:tcpip-2p-Nc`.
   - **The build checksum** (g_buildInfo, Win32::ChecksumModuleCode over
     S3.EXE's code in memory): the hooks' jumps made it differ from
     instance to instance, and the guest refused the host ("The host has a

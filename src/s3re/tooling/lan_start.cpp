@@ -102,6 +102,7 @@
 
 #include <atomic>
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -126,6 +127,18 @@ constexpr std::uintptr_t kGetServiceProvider = 0x005bac80;  // CConnectionShortc
 constexpr std::uintptr_t kOnProviderSelected = 0x0047db90;  // CConnectionDialog::OnProviderSelected
 constexpr std::uintptr_t kOnGameSelected = 0x0047ecc0;      // CConnectionDialog::OnGameSelected
 constexpr std::uintptr_t kOnReadyCell = 0x0048d930;         // CGameLaunchDialog::OnReadyCell(column, row, c)
+// The setup dialog's team list (CListView +0x2a08; ReadControls 0x488ac0
+// reads it): per team row (TeamRow(i)) the players up-down in column 1, the
+// computers among them in column 2; the team count +0x31cc. NewGame makes
+// a team's last `computers` players computer players.
+constexpr std::uintptr_t kTeamRow = 0x00488ab0;        // CGameSetupDialog::TeamRow(i)
+constexpr std::uintptr_t kGetCellUpDown = 0x00425030;  // CListView::GetCellUpDown(line, column)
+constexpr std::uintptr_t kUpDownGetValue = 0x00422b80;  // CUpDown::GetValue
+constexpr std::uintptr_t kUpDownSetValue = 0x00422b90;  // CUpDown::SetValue(v) (clamped)
+constexpr std::uint32_t kSetupTeamList = 0x2a08;
+constexpr std::uint32_t kSetupTeamCount = 0x31cc;
+constexpr std::uint32_t kColumnPlayers = 1;
+constexpr std::uint32_t kColumnComputers = 2;
 constexpr std::uintptr_t kPlayerIdForRow = 0x004916d0;      // CGameLaunchDialog::PlayerIdForRow(row)
 constexpr std::uintptr_t kPlayerSetup = 0x004351e0;         // GameSettings::PlayerSetup(index) -> Dirk::CPlayer*
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::LocalPlayerId
@@ -192,6 +205,7 @@ struct LanState {
     Step step = Step::MainMenu;
     std::string name;
     std::string address;
+    int computersWanted = 0;  // --lan-computers (host)
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -269,6 +283,10 @@ std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t 
     return reinterpret_cast<Thiscall1>(function)(self, nullptr, a);
 }
 
+std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<Thiscall2>(function)(self, nullptr, a, b);
+}
+
 std::uintptr_t Settings() {
     return game::g_gameSettings.address();
 }
@@ -320,6 +338,40 @@ bool LocalPlayerReady() {
         }
     }
     return false;
+}
+
+std::uintptr_t TeamUpDown(std::uintptr_t dialog, std::uint32_t team, std::uint32_t column) {
+    const std::uint32_t row = Call1(kTeamRow, dialog, team);
+    return Call2(kGetCellUpDown, dialog + kSetupTeamList, row, column);
+}
+
+void LogTeams(std::uintptr_t dialog) {
+    const std::uint32_t teams = At(dialog + kSetupTeamCount);
+    for (std::uint32_t team = 0; team < teams && team < kLaunchRows; ++team) {
+        const std::uintptr_t players = TeamUpDown(dialog, team, kColumnPlayers);
+        const std::uintptr_t computers = TeamUpDown(dialog, team, kColumnComputers);
+        S3RE_LOG("lan: host:   team %u: players %d, computers %d", team,
+                 players != 0 ? static_cast<int>(Call0(kUpDownGetValue, players)) : -1,
+                 computers != 0 ? static_cast<int>(Call0(kUpDownGetValue, computers)) : -1);
+    }
+}
+
+// --lan-computers N: team 0 gets N more players, all computer players
+// (the setup dialog's team list, before its OK).
+void AddComputerPlayers(LanState& s, std::uintptr_t dialog) {
+    S3RE_LOG("lan: host: the setup's teams (%u):", At(dialog + kSetupTeamCount));
+    LogTeams(dialog);
+    const std::uintptr_t players = TeamUpDown(dialog, 0, kColumnPlayers);
+    const std::uintptr_t computers = TeamUpDown(dialog, 0, kColumnComputers);
+    if (players == 0 || computers == 0) {
+        S3RE_LOG("lan: host: team 0 has no up-downs; no computer players");
+        return;
+    }
+    const auto wanted = static_cast<std::uint32_t>(s.computersWanted);
+    Call1(kUpDownSetValue, players, Call0(kUpDownGetValue, players) + wanted);
+    Call1(kUpDownSetValue, computers, Call0(kUpDownGetValue, computers) + wanted);
+    S3RE_LOG("lan: host: %d computer player(s) asked for in team 0; now:", s.computersWanted);
+    LogTeams(dialog);
 }
 
 // Steps 4 and 5 in the waiting room.
@@ -478,6 +530,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         if (s.address.empty()) {
             s.address = "127.0.0.1";
         }
+        s.computersWanted = std::atoi(EnvironmentText("S3RE_LAN_COMPUTERS").c_str());
     }
     if (s.role == Role::Off) {
         return;
@@ -555,6 +608,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     if (s.step == Step::HostSetupOk && vtable == game::vtables::kCGameSetupDialog) {
+        if (s.computersWanted > 0) {
+            AddComputerPlayers(s, screen);
+        }
         S3RE_LOG("lan: host: game setup dialog: clicking OK (its default map)");
         s.step = Step::Waiting;
         Click(screen + kSetupOkButton);

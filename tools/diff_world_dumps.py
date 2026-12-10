@@ -36,14 +36,25 @@ MAP_EFFECTS = (0x14d2bc8, 0x4c, 5000)
 MAP_EFFECT_PADDING = [(0x2a, 0x2c), (0x3b, 0x3c), (0x3e, 0x40)]
 TILE_SKIPS = (0xb, 0xd)  # search_mark, overlay_value
 TILE_REDRAW = (9, 0x80)  # draw_flags byte, bit
+# --local-view: also what s3re_launcher --trace-skip-local-view leaves out
+# (determinism.cpp, LocalViewSkipped): local player and command_attempts,
+# tile draw_flags / sight / seen_object, the players' net_slot, the minimap.
+LOCAL_VIEW_HEADER = [(0x2d2d4, 0x2d2dc)]
+LOCAL_VIEW_TILE = {9, 0xd, 0xe, 0xf}
+PLAYERS, PLAYER_BYTES, PLAYER_NET_SLOT = 0x11943dc, 0x148, 0x1c
+LOCAL_VIEW_REST = [(PLAYERS + i * PLAYER_BYTES + PLAYER_NET_SLOT, PLAYERS + i * PLAYER_BYTES + PLAYER_NET_SLOT + 4)
+                   for i in range(20)] + [(0x1223656, 0x1223656 + 2 * 0xa900)]
+local_view = False
 
 
 def skipped(offset):
     if offset < MAP_TILES:
-        return any(a <= offset < b for a, b in HEADER_SKIPS)
+        return any(a <= offset < b for a, b in HEADER_SKIPS + (LOCAL_VIEW_HEADER if local_view else []))
     if offset < REST:
         field = (offset - MAP_TILES) % ROW % TILE
-        return TILE_SKIPS[0] <= field < TILE_SKIPS[1]
+        return TILE_SKIPS[0] <= field < TILE_SKIPS[1] or (local_view and field in LOCAL_VIEW_TILE)
+    if local_view and any(a <= offset < b for a, b in LOCAL_VIEW_REST):
+        return True
     begin, size, count = MAP_EFFECTS
     if begin <= offset < begin + size * count:
         field = (offset - begin) % size
@@ -108,7 +119,11 @@ def main():
     parser.add_argument("b")
     parser.add_argument("--all", action="store_true", help="include bytes the hashes skip")
     parser.add_argument("--runs", type=int, default=40, help="header/rest runs to list")
+    parser.add_argument("--local-view", action="store_true",
+                        help="also skip the local view (as --trace-skip-local-view: host vs guest dumps)")
     args = parser.parse_args()
+    global local_view
+    local_view = args.local_view
     a = open(args.a, "rb").read()
     b = open(args.b, "rb").read()
     if len(a) != len(b):

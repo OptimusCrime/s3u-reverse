@@ -74,6 +74,8 @@
 // main menu -> LAN -> TCP/IP, then New Game and OK (host) or Search for
 // games and Join Game (join) (src/s3re/tooling/lan_start.cpp; two
 // instances: tools/check_multiplayer.py). Also with --original.
+// --lan-computers <n> (host): n open slots of the waiting room become
+// computer players (the "remove player" cell on an open slot).
 //
 // --stay-active keeps the menus running while the game is in the
 // background (inactive): two fullscreen instances on one machine, only the
@@ -531,6 +533,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lanRole;
     std::wstring lanName;
     std::wstring lanAddress;
+    std::wstring lanComputers;
     std::wstring exitAfterSeconds;
     DWORD timeoutMs = INFINITE;
 
@@ -620,6 +623,11 @@ int wmain(int argc, wchar_t** argv) {
             if (lanAddress.empty() || lanAddress.size() > 100) {
                 return Fail(L"--lan-address: 1 to 100 characters, got '%s'", lanAddress);
             }
+        } else if (arg == L"--lan-computers" && i + 1 < argc) {
+            lanComputers = argv[++i];
+            if (lanComputers.size() != 1 || lanComputers[0] < L'1' || lanComputers[0] > L'9') {
+                return Fail(L"--lan-computers: 1 to 9, got '%s'", lanComputers);
+            }
         } else if (arg == L"--load-save" && i + 1 < argc) {
             loadSave = argv[++i];
         } else if (arg == L"--skip-hooks" && i + 1 < argc) {
@@ -655,7 +663,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> [--lan-computers <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -849,6 +857,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_ROLE", lanRole.empty() ? nullptr : lanRole.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_NAME", lanName.empty() ? nullptr : lanName.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_COMPUTERS", lanComputers.empty() ? nullptr : lanComputers.c_str());
 
     STARTUPINFOW startup = {};
     startup.cb = sizeof(startup);

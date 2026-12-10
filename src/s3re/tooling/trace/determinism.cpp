@@ -19,6 +19,7 @@ constexpr std::uint32_t kHashInterval = 32;               // ticks between regio
 
 using s3re::game::CGameData;
 using s3re::game::layout::Tile;
+namespace layout = s3re::game::layout;
 
 // The three hashed regions (trace v5, game/layout.h): the header is
 // everything before the tile array, the map is the first mapSize tiles of
@@ -87,7 +88,7 @@ bool OpenFile() {
     std::fprintf(g_file, "# s3re determinism trace v5 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
     if (LocalViewSkipped()) {
         std::fprintf(g_file, "# local view skipped (--trace-skip-local-view): local player, command_attempts, "
-                             "tile draw_flags and sight, minimap image\n");
+                             "tile draw_flags, sight and seen_object, minimap image, players' net_slot\n");
     }
     std::fprintf(g_file, "# T <tick> <rng a> <rng b> <rng c>   after each step that changed them\n");
     std::fprintf(g_file, "# H <tick> <header hash> <map hash> <rest hash> <rest bytes>   every "
@@ -332,10 +333,18 @@ constexpr std::uint8_t kTileRedrawBit = 0x80;
 //   - tile bytes +0x09 (draw flags: the fog level the local team sees, the
 //     border mark) and +0x0d (the local team's sight, fog_of_war.cpp);
 //   - the minimap image (+0x1223656, BuildMinimap 0x4fb520: drawn with the
-//     local team's fog).
-// Found by diffing world dumps of the host and the guest of an original
-// two-instance LAN game at ticks 31 and 32 (2026-12-10; RNG identical,
-// nothing else differed). Single-player traces hash all of it.
+//     local team's fog);
+//   - tile bytes +0x0e..+0x0f (seen_object: what the local team last saw
+//     there, 0x51d5f0);
+//   - every player's net_slot (Player +0x1c): from the player setup's +0x10
+//     (CLogicThread::OnStart); for a computer player it is -1 on the host
+//     and 0xff on a guest (whose setups came over the network). It is only
+//     compared with DirectPlay ids (a dropped player, the lag report and
+//     chat skip computer players), so it doesn't steer the simulation.
+// Found by diffing world dumps of the host and the guest of original
+// two-instance LAN games (2026-12-10; RNG identical; ticks 31/32 with two
+// humans, 32/600 with two computer players added). Single-player traces
+// hash all of it.
 bool LocalViewSkipped() {
     static const bool skipped = [] {
         char value[16] = {};
@@ -345,9 +354,23 @@ bool LocalViewSkipped() {
     return skipped;
 }
 
-constexpr ByteRange kLocalViewHeader = {offsetof(CGameData, local_player), offsetof(CGameData, command_attempts) + 4};
-constexpr ByteRange kLocalViewRest = {offsetof(CGameData, minimap),
-                                      offsetof(CGameData, minimap) + sizeof(CGameData::minimap)};
+constexpr ByteRange kLocalViewHeader[] = {
+    {offsetof(CGameData, local_player), offsetof(CGameData, command_attempts) + 4}};
+
+// The players' net_slot fields, then the minimap (sorted).
+struct LocalViewRestRanges {
+    ByteRange ranges[layout::kPlayers + 1];
+    constexpr LocalViewRestRanges() : ranges{} {
+        for (std::size_t i = 0; i < layout::kPlayers; ++i) {
+            const std::size_t field =
+                offsetof(CGameData, players) + i * sizeof(layout::Player) + offsetof(layout::Player, net_slot);
+            ranges[i] = {field, field + sizeof(std::int32_t)};
+        }
+        ranges[layout::kPlayers] = {offsetof(CGameData, minimap),
+                                    offsetof(CGameData, minimap) + sizeof(CGameData::minimap)};
+    }
+};
+constexpr LocalViewRestRanges kLocalViewRest{};
 
 // Hashes world[begin, begin + size) without the bytes in `skips` (sorted,
 // non-overlapping).
@@ -366,28 +389,27 @@ std::uint64_t HashSkipping(std::uint64_t hash, const std::uint8_t* world, std::s
     return Hash(hash, world + position, end - position);
 }
 
-// The skip list in use: `skips`, plus `extra` with --trace-skip-local-view
-// (merged in order; built once, before any __try).
+// The skip list in use: `skips`, plus `extras` with --trace-skip-local-view
+// (both sorted, merged in order; built once, before any __try).
 template <std::size_t N>
 struct SkipList {
-    ByteRange ranges[N + 1];
+    ByteRange ranges[N];
     std::size_t count;
 };
 
-template <std::size_t N>
-SkipList<N> WithLocalView(const ByteRange (&skips)[N], ByteRange extra) {
-    SkipList<N> list{};
+template <std::size_t N, std::size_t M>
+SkipList<N + M> WithLocalView(const ByteRange (&skips)[N], const ByteRange (&extras)[M]) {
+    SkipList<N + M> list{};
+    const std::size_t extraCount = LocalViewSkipped() ? M : 0;
+    std::size_t a = 0;
+    std::size_t b = 0;
     std::size_t out = 0;
-    bool inserted = !LocalViewSkipped();
-    for (const ByteRange& skip : skips) {
-        if (!inserted && extra.begin < skip.begin) {
-            list.ranges[out++] = extra;
-            inserted = true;
+    while (a < N || b < extraCount) {
+        if (b >= extraCount || (a < N && skips[a].begin < extras[b].begin)) {
+            list.ranges[out++] = skips[a++];
+        } else {
+            list.ranges[out++] = extras[b++];
         }
-        list.ranges[out++] = skip;
-    }
-    if (!inserted) {
-        list.ranges[out++] = extra;
     }
     list.count = out;
     return list;
@@ -410,6 +432,7 @@ std::uint64_t HashTiles(std::uint64_t hash, const std::uint8_t* row, std::size_t
         if (localView) {
             record[offsetof(Tile, draw_flags)] = 0;
             record[offsetof(Tile, sight)] = 0;
+            std::memset(record + offsetof(Tile, seen_object), 0, sizeof(Tile::seen_object));
         }
     }
     return Hash(hash, buffer, tiles * kTileBytes);
@@ -467,7 +490,7 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
 
 bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {
     static const auto headerSkips = WithLocalView(kHeaderSkips, kLocalViewHeader);
-    static const auto restSkips = WithLocalView(kRestSkips, kLocalViewRest);
+    static const auto restSkips = WithLocalView(kRestSkips, kLocalViewRest.ranges);
     return HashRegionsWith(world, mapSize, out, headerSkips, restSkips, LocalViewSkipped());
 }
 
