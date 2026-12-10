@@ -31,7 +31,19 @@ identical server logs: logon, zone, channel, one chat line); LAN tooling
 DirectPlay is enabled; host reaches the setup dialog in both builds after
 the l6 fix: ReadControls/MenuSharedData called callees with wrong
 argument counts, now guarded by `tools/emutest/callee_arity.py` and Debug
-`rtc:` logging). **Next:** (1) result of the full `--test` +
+`rtc:` logging). **First two-instance LAN run (2026-12-10, 00:40-01:01, `check_multiplayer.py
+--against-original`): FAIL, no game started in either build.** In every
+instance the "lan:" menu driving stops right after the log line
+"stay-active: the game is inactive" (ours host after New Game, original
+host after clicking LAN, both guests after Search): `--stay-active` does
+not keep the menus stepping in the background as intended; the instances
+ran until their 600 s time-out. Logs: build/x86/multiplayer/*.log. Next:
+find what still blocks the inactive menu thread (the Update hook is not
+called at all after deactivation, so something before slot 9 Step waits:
+CGameThread::Main's activation request handling, or the draw thread's
+surface restore / Flip blocking) before another run.
+Full `--test` on d89f742c: 2238/2238 passed. **Next:** (1) the LAN
+stay-active problem above; (2) was: result of the full `--test` +
 check_lobby on 3c6e49b9 (started at the end of the session); (2) LAN:
 why the original's setup dialog never gets idle for the OK click, then
 the waiting room (guest Ready 0x48d930, host start 0x48c590); (3) the
