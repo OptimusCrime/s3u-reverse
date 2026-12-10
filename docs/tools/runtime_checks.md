@@ -234,7 +234,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     with the host's. Call counts as `lan:tcpip-Np`. 3 players: PASS
     (ours, 1,500 ticks); 4 players `--against-original`: PASS (every
     guest = host for both, our host = the original's, 1,500 ticks;
-    `lan:tcpip-4p`, 13,444 functions called).
+    `lan:tcpip-4p`, 13,444 functions called). With `--lobby`: 3
+    players PASS (ours; each guest logs on and joins from the channel).
   - **`--fixed-delay N`** (launcher `--net-fixed-delay N` on both
     instances; tooling/net_schedule.cpp, also `--original`): commands run
     N steps after they were issued instead of at a step that depends on
