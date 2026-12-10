@@ -53,9 +53,9 @@
 // by value get their allocator byte from string_from_cstr (an
 // uninitialized frame byte in the original; 0 in ours). The EH unwinding
 // (funcinfo 0x63515f, states 0..0x86) of a throwing callee is not
-// mirrored. CButton::SetChecked receives a bool in the low byte; the
-// original pushes a whole register whose upper bytes are leftovers, ours
-// pushes 0 / 1.
+// mirrored, but for ~CLock of step 7's lock (state 0x86).
+// CButton::SetChecked receives a bool in the low byte; the original pushes
+// a whole register whose upper bytes are leftovers, ours pushes 0 / 1.
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -835,8 +835,14 @@ std::uintptr_t __fastcall CLobbyDialog_Construct(std::uintptr_t self, void*, std
     {
         std::uint32_t lock[2] = {};  // Win32::CLock
         CallThis(kLockConstruct, Address(lock), CallThis(kGetLock, Ptr(Field<std::uint32_t>(self, kShared))));
-        const std::uint32_t manager = Field<std::uint32_t>(Ptr(Field<std::uint32_t>(self, kShared)), kSharedManager);
-        CallThis(kSetOptionMask, Ptr(manager), Field<std::uint32_t>(self, kOptionMask));
+        __try {
+            const std::uint32_t manager = Field<std::uint32_t>(Ptr(Field<std::uint32_t>(self, kShared)), kSharedManager);
+            CallThis(kSetOptionMask, Ptr(manager), Field<std::uint32_t>(self, kOptionMask));
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 134
+                CallThis(kLockDestroy, Address(lock));
+            }
+        }
         CallThis(kLockDestroy, Address(lock));
     }
 

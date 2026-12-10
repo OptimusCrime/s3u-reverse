@@ -106,66 +106,72 @@ std::uint32_t __fastcall LobbyDialog_ShowLobbyMessage(std::uintptr_t self, void*
     const std::uintptr_t shared = Field<std::uintptr_t>(self, mb::kSharedData);
     alignas(4) std::uint8_t lock[mb::kLockBytes];
     CallThis(mb::kLockConstruct, Address(lock), CallThis(mb::kGetLock, shared));
-    [&] {
-        const std::uintptr_t manager = Field<std::uintptr_t>(shared, mb::kSharedManager);
-        if (CallThis(mb::kGetState, manager) == mb::kStateCheckGroup) {
-            alignas(4) std::uint8_t group[mb::kGroupBytes];
-            const std::uint32_t copy = CallThis(mb::kGetStateGroup, manager, Address(group), 0u);
-            const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, copy));
-            CallThis(mb::kGroupDestroy, Address(group));
-            if (ok == 0) {
+    __try {
+        [&] {
+            const std::uintptr_t manager = Field<std::uintptr_t>(shared, mb::kSharedManager);
+            if (CallThis(mb::kGetState, manager) == mb::kStateCheckGroup) {
+                alignas(4) std::uint8_t group[mb::kGroupBytes];
+                const std::uint32_t copy = CallThis(mb::kGetStateGroup, manager, Address(group), 0u);
+                const auto ok = static_cast<std::uint8_t>(CallThis(mb::kGroupCheck, copy));
+                CallThis(mb::kGroupDestroy, Address(group));
+                if (ok == 0) {
+                    return;
+                }
+            }
+            if (Field<std::uint8_t>(Field<std::uintptr_t>(self, mb::kSharedData), mb::kSharedOnline) == 0) {
+                const std::uintptr_t vbtable = Field<std::uintptr_t>(self, mb::kVbPtr);
+                const std::uintptr_t element = self + mb::kVbPtr + Field<std::int32_t>(vbtable, 4);
+                CallThis(mb::kPostCommand, element, mb::kCommandClose, 0u);
                 return;
             }
-        }
-        if (Field<std::uint8_t>(Field<std::uintptr_t>(self, mb::kSharedData), mb::kSharedOnline) == 0) {
-            const std::uintptr_t vbtable = Field<std::uintptr_t>(self, mb::kVbPtr);
-            const std::uintptr_t element = self + mb::kVbPtr + Field<std::int32_t>(vbtable, 4);
-            CallThis(mb::kPostCommand, element, mb::kCommandClose, 0u);
-            return;
-        }
-        const auto* source = reinterpret_cast<const char*>(
-            CallThis(mb::kTextAddress, Field<std::uintptr_t>(self, mb::kGraphics), mb::kMessageText, mb::kAnyLanguage));
-        msvc6::String text;
-        text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
-        msvc6::String_Tidy(&text, nullptr, 0);
-        if (source != nullptr) {
-            // 0x443431..0x4434e1: text = string(string(source)).
-            msvc6::String first;
-            first.allocator = 0;
-            msvc6::String_Tidy(&first, nullptr, 0);
-            msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
-            msvc6::String second;
-            second.allocator = 0;
-            msvc6::String_Tidy(&second, nullptr, 0);
-            msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
-            msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
-            msvc6::String_Tidy(&second, nullptr, 1);
-            ReleaseInline(&first);
-        }
-        CallThis(mb::kShowMessageBox, Field<std::uintptr_t>(self, mb::kDrawThread), Address(&text), 1u);
-        // 0x4434fd..0x443547: the inlined split of a shared buffer.
-        const std::uint32_t npos = g_stringNpos.get();
-        if (text.ptr != nullptr) {
-            const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
-            if (count != 0 && count != 0xff) {
-                char* const shared = text.ptr;
-                msvc6::String_Tidy(&text, nullptr, 1);
-                msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+            const auto* source = reinterpret_cast<const char*>(
+                CallThis(mb::kTextAddress, Field<std::uintptr_t>(self, mb::kGraphics), mb::kMessageText, mb::kAnyLanguage));
+            msvc6::String text;
+            text.allocator = 0;  // an uninitialized frame byte in the original (see the header)
+            msvc6::String_Tidy(&text, nullptr, 0);
+            if (source != nullptr) {
+                // 0x443431..0x4434e1: text = string(string(source)).
+                msvc6::String first;
+                first.allocator = 0;
+                msvc6::String_Tidy(&first, nullptr, 0);
+                msvc6::String_AssignChars(&first, nullptr, source, static_cast<std::uint32_t>(std::strlen(source)));
+                msvc6::String second;
+                second.allocator = 0;
+                msvc6::String_Tidy(&second, nullptr, 0);
+                msvc6::String_AssignSubstr(&second, nullptr, &first, 0, 0xffffffffu);
+                msvc6::String_AssignSubstr(&text, nullptr, &second, 0, g_stringNpos.get());
+                msvc6::String_Tidy(&second, nullptr, 1);
+                ReleaseInline(&first);
             }
-        }
-        // 0x443549..0x443588: the inlined erase(0, npos).
-        const std::uint32_t n = text.len < npos ? text.len : npos;
-        if (n != 0) {
-            using MemmoveFn = void*(__cdecl*)(void*, const void*, std::size_t);
-            reinterpret_cast<MemmoveFn>(mb::kMemmove)(text.ptr, text.ptr + n, text.len - n);
-            const std::uint32_t rest = text.len - n;
-            if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
-                text.len = rest;
-                text.ptr[rest] = 0;
+            CallThis(mb::kShowMessageBox, Field<std::uintptr_t>(self, mb::kDrawThread), Address(&text), 1u);
+            // 0x4434fd..0x443547: the inlined split of a shared buffer.
+            const std::uint32_t npos = g_stringNpos.get();
+            if (text.ptr != nullptr) {
+                const std::uint8_t count = static_cast<std::uint8_t>(text.ptr[-1]);
+                if (count != 0 && count != 0xff) {
+                    char* const shared = text.ptr;
+                    msvc6::String_Tidy(&text, nullptr, 1);
+                    msvc6::String_AssignChars(&text, nullptr, shared, static_cast<std::uint32_t>(std::strlen(shared)));
+                }
             }
+            // 0x443549..0x443588: the inlined erase(0, npos).
+            const std::uint32_t n = text.len < npos ? text.len : npos;
+            if (n != 0) {
+                using MemmoveFn = void*(__cdecl*)(void*, const void*, std::size_t);
+                reinterpret_cast<MemmoveFn>(mb::kMemmove)(text.ptr, text.ptr + n, text.len - n);
+                const std::uint32_t rest = text.len - n;
+                if (msvc6::String_Grow(&text, nullptr, rest, 0)) {
+                    text.len = rest;
+                    text.ptr[rest] = 0;
+                }
+            }
+            ReleaseInline(&text);
+        }();
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            CallThis(mb::kLockDestroy, Address(lock));
         }
-        ReleaseInline(&text);
-    }();
+    }
     return CallThis(mb::kLockDestroy, Address(lock));
 }
 

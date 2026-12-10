@@ -162,30 +162,36 @@ std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self, void*) 
     // 0x4610e3: the shared state.
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-    shared->net_state = static_cast<std::int32_t>((Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0
-                                                      ? MenuNetState::kCreate
-                                                      : MenuNetState::kJoin);
-    shared->requested_state = shared->net_state;
-    Call1(kSessionsResize, Word(&shared->sessions), 0);
-    shared->sessions.length = 0;
-    watcom::VectorBase& pointers = shared->players;
-    for (std::uint32_t i = 0; i < pointers.length; ++i) {
-        const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pointers.data))[i];
-        if (object != 0) {
-            const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
-            Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), object, 1);
+    __try {
+        auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+        shared->net_state = static_cast<std::int32_t>((Call0(kIsHost, g_gameSettings.address()) & 0xff) != 0
+                                                          ? MenuNetState::kCreate
+                                                          : MenuNetState::kJoin);
+        shared->requested_state = shared->net_state;
+        Call1(kSessionsResize, Word(&shared->sessions), 0);
+        shared->sessions.length = 0;
+        watcom::VectorBase& pointers = shared->players;
+        for (std::uint32_t i = 0; i < pointers.length; ++i) {
+            const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(pointers.data))[i];
+            if (object != 0) {
+                const std::uint32_t vtable = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object));
+                Call1(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(vtable)), object, 1);
+            }
+        }
+        const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;
+        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(pointers.data)));
+        pointers.filled = filled;
+        pointers.data = 0;
+        pointers.capacity = 0;
+        pointers.length = 0;
+        shared->unk074 = thread->local_player;
+        shared->last_error = 0;
+        shared->status_text = kStatusEntering;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 10
+            Call0(kLockDestroy, Word(&lock));
         }
     }
-    const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(pointers.data)));
-    pointers.filled = filled;
-    pointers.data = 0;
-    pointers.capacity = 0;
-    pointers.length = 0;
-    shared->unk074 = thread->local_player;
-    shared->last_error = 0;
-    shared->status_text = kStatusEntering;
     Call0(kLockDestroy, Word(&lock));
     return Call1(kEndNetOperation, thread->shared, 0);
 }

@@ -29,7 +29,8 @@
 // text) and destroyed by erase(0, npos) 0x407b10 and _Tidy(true).
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x636539, 26
-// states) of the lock and the strings; only an out-of-memory could throw.
+// states) of the strings; only an out-of-memory could throw. The lock's
+// ~CLock is (EH state 0).
 
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -100,7 +101,14 @@ bool TakeMessage(std::uintptr_t self, Dword message) {
     alignas(4) std::uint8_t lock[0x10];
     const std::uintptr_t shared = Field<Dword>(self, dlg::kSharedData);
     CallThis(fn3::kLockConstruct, Addr(lock), CallThis(fn3::kGetLock, shared));
-    const Dword taken = CallThis(fn3::kTakeStatusMessage, Field<Dword>(shared, dlg::kSharedManager), message);
+    Dword taken = 0;
+    __try {
+        taken = CallThis(fn3::kTakeStatusMessage, Field<Dword>(shared, dlg::kSharedManager), message);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            CallThis(fn3::kLockDestroy, Addr(lock));
+        }
+    }
     CallThis(fn3::kLockDestroy, Addr(lock));
     return (taken & 0xff) != 0;
 }

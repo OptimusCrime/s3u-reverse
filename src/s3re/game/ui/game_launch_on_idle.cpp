@@ -55,8 +55,9 @@
 //   `message` erased inline and freed (0x402170).
 // The temporaries' allocator bytes are frame garbage in the original
 // (except the status text's); ours 0. Unwinding (funcinfo of 0x63f5dc) is
-// not mirrored: the locals leak when a callee throws (the PulseEvent and
-// start goods failures throw on purpose and end the game).
+// mirrored only for the shared data's lock (~CLock, EH states 1 and 54):
+// the other locals leak when a callee throws (the PulseEvent and start
+// goods failures throw on purpose and end the game).
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -280,16 +281,22 @@ void ShowHostButtons(std::uintptr_t self) {
 NetStatus ShowNetStatus(std::uintptr_t self) {
     alignas(4) std::uint8_t lock[8] = {};
     Lock(self, lock);
-    ShowHostButtons(self);
-    const std::uint32_t shared = Shared(self);
     NetStatus status;
-    status.requestedState = Int(shared, kSharedRequestedState);
-    status.errorFlag = Byte(shared, kSharedErrorFlag);
-    status.errorCode = Field(shared, kSharedErrorCode);
-    const char* text = TextOf(self, Field(shared, kSharedStatusText));
-    String argument{};
-    AssignText(&argument, status.errorFlag, text);  // the allocator byte is the flag's frame byte
-    SetLabel(self, kStatusText, argument);
+    __try {
+        ShowHostButtons(self);
+        const std::uint32_t shared = Shared(self);
+        status.requestedState = Int(shared, kSharedRequestedState);
+        status.errorFlag = Byte(shared, kSharedErrorFlag);
+        status.errorCode = Field(shared, kSharedErrorCode);
+        const char* text = TextOf(self, Field(shared, kSharedStatusText));
+        String argument{};
+        AssignText(&argument, status.errorFlag, text);  // the allocator byte is the flag's frame byte
+        SetLabel(self, kStatusText, argument);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            CallThis(kLockDestroy, lock);
+        }
+    }
     CallThis(kLockDestroy, lock);
     return status;
 }
@@ -351,27 +358,33 @@ void ReportError(std::uintptr_t self, std::uint32_t code, String* message) {
 void AcknowledgeError(std::uintptr_t self) {
     alignas(4) std::uint8_t lock[8] = {};
     Lock(self, lock);
-    Byte(Shared(self), kSharedErrorFlag) = 0;
-    CallCdecl(kDebugLog, texts::kDlgErrorLog.c_str(), Field(Shared(self), kSharedNetState),
-              Field(Shared(self), kSharedRequestedState));
-    Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
-    if (Int(Shared(self), kSharedRequestedState) < kStateSetup) {
-        CallThis(kOnCancel, self, ElementOf(self, 0));
-    }
-    const std::uint32_t object = Field(Shared(self), kSharedEvent);
-    String location{};
-    bool built = false;
-    if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
-        0) {
-        CallThis(kStringFromCstr, &location, texts::kEmpty.c_str(), kAll);
-        built = true;
-        const std::uint32_t lastError = g_importGetLastError.get()();
-        reinterpret_cast<ThrowWin32Fn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                         texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError,
-                                                         &location);
-    }
-    if (built) {
-        CallThis(kStringDestroy, &location);
+    __try {
+        Byte(Shared(self), kSharedErrorFlag) = 0;
+        CallCdecl(kDebugLog, texts::kDlgErrorLog.c_str(), Field(Shared(self), kSharedNetState),
+                  Field(Shared(self), kSharedRequestedState));
+        Field(Shared(self), kSharedNetState) = Field(Shared(self), kSharedRequestedState);
+        if (Int(Shared(self), kSharedRequestedState) < kStateSetup) {
+            CallThis(kOnCancel, self, ElementOf(self, 0));
+        }
+        const std::uint32_t object = Field(Shared(self), kSharedEvent);
+        String location{};
+        bool built = false;
+        if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
+            0) {
+            CallThis(kStringFromCstr, &location, texts::kEmpty.c_str(), kAll);
+            built = true;
+            const std::uint32_t lastError = g_importGetLastError.get()();
+            reinterpret_cast<ThrowWin32Fn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
+                                                             texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError,
+                                                             &location);
+        }
+        if (built) {
+            CallThis(kStringDestroy, &location);
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 54
+            CallThis(kLockDestroy, lock);
+        }
     }
     CallThis(kLockDestroy, lock);
 }

@@ -313,8 +313,14 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     Call1(kTimerStartPeriodic, thread->timer, kTimerPeriodMs);
     std::uint32_t lock = 0;  // a Win32::CLock on the stack
     Call1(kLockConstruct, Address(&lock), Call0(kGetLock, thread->shared));
-    AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
-    AppendToList(thread, thread->timer);
+    __try {
+        AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
+        AppendToList(thread, thread->timer);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            Call0(kLockDestroy, Address(&lock));
+        }
+    }
     Call0(kLockDestroy, Address(&lock));
     if (thread->start_flag != 0) {
         Call0(kMenu460e80, self);

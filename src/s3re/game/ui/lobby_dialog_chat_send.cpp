@@ -15,8 +15,9 @@
 //   (&CPrivateChat(partner) 0x5dc5f0, &text), the chat destroyed 0x5dc6f0;
 //   text destroyed inline (erase, _Tidy(true)).
 // Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635fa3); the
-// assert's throw leaves only the empty text behind (no allocation).
+// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635fa3), but
+// for ~CLock of the shared data's lock (EH state 22); the assert's throw
+// leaves only the empty text behind (no allocation).
 
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -98,11 +99,17 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, voi
     if (CallThis(cs::kCompareText, Addr(&text), texts::kEmpty.address()) != 0) {
         alignas(4) std::uint8_t lock[0x10];
         CallThis(cs::kLockConstruct, Addr(lock), CallThis(cs::kGetLock, Field<Dword>(self, cs::kSharedData)));
-        alignas(4) std::uint8_t chat[cs::kChatBytes];
-        CallThis(cs::kChatConstruct, Addr(chat), partner);
-        CallThis(cs::kSendPrivateChat, Field<Dword>(Field<Dword>(self, cs::kSharedData), cs::kSharedClient),
-                 Addr(chat), Addr(&text));
-        CallThis(cs::kChatDestroy, Addr(chat));
+        __try {
+            alignas(4) std::uint8_t chat[cs::kChatBytes];
+            CallThis(cs::kChatConstruct, Addr(chat), partner);
+            CallThis(cs::kSendPrivateChat, Field<Dword>(Field<Dword>(self, cs::kSharedData), cs::kSharedClient),
+                     Addr(chat), Addr(&text));
+            CallThis(cs::kChatDestroy, Addr(chat));
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 22
+                CallThis(cs::kLockDestroy, Addr(lock));
+            }
+        }
         CallThis(cs::kLockDestroy, Addr(lock));
     }
     EraseAndTidy(&text);

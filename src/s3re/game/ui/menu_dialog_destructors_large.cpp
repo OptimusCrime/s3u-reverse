@@ -464,15 +464,23 @@ void ReleaseNetThread(std::uintptr_t self) {
     std::uint32_t lock[2] = {};  // Win32::CLock
     const std::uint32_t mutex = Call0(kGetLock, Dword(self - kConnectionShared));
     Call1(kLockConstruct, reinterpret_cast<std::uintptr_t>(lock), mutex);
-    MenuSharedData& shared = SharedOf(self);
-    if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
-        shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-    }
-    const std::uint32_t event = SharedOf(self).net_to_event;
-    void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Dword(event + 8)));
-    if (g_importPulseEvent.get()(handle) == 0) {
-        ThrowPulseEventError();
+    __try {
+        MenuSharedData& shared = SharedOf(self);
+        if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
+            shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+            shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        }
+        const std::uint32_t event = SharedOf(self).net_to_event;
+        void* const handle = reinterpret_cast<void*>(static_cast<std::uintptr_t>(Dword(event + 8)));
+        if (g_importPulseEvent.get()(handle) == 0) {
+            ThrowPulseEventError();
+        }
+    } __finally {
+        // ~CLock on the unwind, as the original's EH state 4 (the PulseEvent
+        // failure's states 5..8 unwind through it).
+        if (AbnormalTermination()) {
+            Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+        }
     }
     Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
 }

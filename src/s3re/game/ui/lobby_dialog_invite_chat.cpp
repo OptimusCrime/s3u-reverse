@@ -22,7 +22,8 @@
 // first, by the copy constructor 0x4078a0 for the second) and destroyed
 // inline (_Split, erase, _Tidy(true)).
 // Known differences (uninitialized stack data): the strings' allocator
-// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b).
+// bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635e0b), but
+// for ~CLock of the shared data's lock (struct Lock's destructor).
 
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -68,10 +69,21 @@ constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 
 struct Lock {
     alignas(4) std::uint8_t bytes[0x10];
+    bool held = true;
     explicit Lock(std::uintptr_t shared) {
         CallThis(pc::kLockConstruct, Addr(bytes), CallThis(pc::kGetLock, shared));
     }
-    void Release() { CallThis(pc::kLockDestroy, Addr(bytes)); }
+    void Release() {
+        held = false;
+        CallThis(pc::kLockDestroy, Addr(bytes));
+    }
+    ~Lock() {
+        if (held) {  // ~CLock on the unwind, as the original's EH states 1 and 14
+            CallThis(pc::kLockDestroy, Addr(bytes));
+        }
+    }
+    Lock(const Lock&) = delete;
+    Lock& operator=(const Lock&) = delete;
 };
 
 void ShowBox(std::uintptr_t self, const char* text, TextTemp temp, Dword kind) {

@@ -15,7 +15,8 @@
 //   text destroyed inline (_Split, erase(0, npos), _Tidy(true)).
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635b89) of
-// the lock, the group and the strings (only out-of-memory could throw).
+// the group and the strings (only out-of-memory could throw); the lock's
+// ~CLock is (EH state 1).
 
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
@@ -63,26 +64,32 @@ std::uint32_t __fastcall CLobbyDialog_OnSendChat(std::uintptr_t self, void*, Dwo
     const std::uintptr_t shared = Field<Dword>(self, sc::kSharedData);
     alignas(4) std::uint8_t lock[0x10];
     CallThis(sc::kLockConstruct, Addr(lock), CallThis(sc::kGetLock, shared));
-    const std::uintptr_t manager = Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager);
-    alignas(4) std::uint8_t group[kGroupBytes];
-    const Dword got = CallThis(sc::kGetStateGroup, manager, Addr(group), 0);
-    const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
-    CallThis(fn::kGroupDestroy, Addr(group));
-    if (inGroup) {
-        const std::uintptr_t edit = self + sc::kChatEdit;
-        String typed;
-        const Dword typedAt = CallThis(sc::kEditGetText, edit, Addr(&typed));
-        msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
-                                   msvc6::detail::Npos());
-        EraseAndTidy(&typed);
-        if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
-            CallThis(sc::kSendGroupChat, Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager),
-                     Addr(&text));
+    __try {
+        const std::uintptr_t manager = Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager);
+        alignas(4) std::uint8_t group[kGroupBytes];
+        const Dword got = CallThis(sc::kGetStateGroup, manager, Addr(group), 0);
+        const bool inGroup = (CallThis(sc::kGroupByte28, got) & 0xff) != 0;
+        CallThis(fn::kGroupDestroy, Addr(group));
+        if (inGroup) {
+            const std::uintptr_t edit = self + sc::kChatEdit;
+            String typed;
+            const Dword typedAt = CallThis(sc::kEditGetText, edit, Addr(&typed));
+            msvc6::String_AssignSubstr(&text, nullptr, reinterpret_cast<const String*>(typedAt), 0,
+                                       msvc6::detail::Npos());
+            EraseAndTidy(&typed);
+            if (CallThis(sc::kComparePosChars, Addr(&text), 0, text.len, texts::kEmpty.address(), 0) != 0) {
+                CallThis(sc::kSendGroupChat, Field<Dword>(Field<Dword>(self, sc::kSharedData), sc::kSharedManager),
+                         Addr(&text));
+            }
+            String empty;
+            BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
+            CallThis(sc::kEditSetText, edit, Addr(&empty));
+            EraseAndTidy(&empty);
         }
-        String empty;
-        BuildText(&empty, texts::kEmpty.c_str(), EmptyStart::kTidy, TextTemp::kAssign);
-        CallThis(sc::kEditSetText, edit, Addr(&empty));
-        EraseAndTidy(&empty);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            CallThis(sc::kLockDestroy, Addr(lock));
+        }
     }
     CallThis(sc::kLockDestroy, Addr(lock));
     EraseAndTidy(&text);

@@ -171,12 +171,18 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
     Call1(kConnect, thread->session, Word(&shortcut));
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    MenuSharedData* const shared = Shared(thread);
-    shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-    ClearSessions(shared, [](std::uint32_t entry) { Call0(kStringDestroy, entry + kSessionStringOffset); });
-    ClearPointers(shared);
-    Shared(thread)->last_error = 0;
-    Shared(thread)->status_text = kStatusConnectionOpen;
+    __try {
+        MenuSharedData* const shared = Shared(thread);
+        shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
+        ClearSessions(shared, [](std::uint32_t entry) { Call0(kStringDestroy, entry + kSessionStringOffset); });
+        ClearPointers(shared);
+        Shared(thread)->last_error = 0;
+        Shared(thread)->status_text = kStatusConnectionOpen;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            Call0(kLockDestroy, Word(&lock));
+        }
+    }
     Call0(kLockDestroy, Word(&lock));
     Call1(kEndNetOperation, thread->shared, 0);
     return Call0(kShortcutDestroy, Word(&shortcut));
@@ -188,15 +194,21 @@ std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void*,
     auto* const thread = reinterpret_cast<MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    std::memcpy(thread->chosen, session.bytes, kSessionCopyBytes);
-    reinterpret_cast<Member3>(kStringAssign)(Word(thread->chosen + kSessionStringOffset), nullptr, Word(&session.name),
-                                             0, g_stringNpos.get());
-    MenuSharedData* const shared = Shared(thread);
-    shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-    ClearSessions(shared, [](std::uint32_t entry) { Call1(kRunningSessionDestroy, entry, 0); });
-    ClearPointers(shared);
-    Shared(thread)->last_error = 0;
-    Shared(thread)->status_text = kStatusSessionSelected;
+    __try {
+        std::memcpy(thread->chosen, session.bytes, kSessionCopyBytes);
+        reinterpret_cast<Member3>(kStringAssign)(Word(thread->chosen + kSessionStringOffset), nullptr, Word(&session.name),
+                                                 0, g_stringNpos.get());
+        MenuSharedData* const shared = Shared(thread);
+        shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
+        ClearSessions(shared, [](std::uint32_t entry) { Call1(kRunningSessionDestroy, entry, 0); });
+        ClearPointers(shared);
+        Shared(thread)->last_error = 0;
+        Shared(thread)->status_text = kStatusSessionSelected;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            Call0(kLockDestroy, Word(&lock));
+        }
+    }
     Call0(kLockDestroy, Word(&lock));
     // 0x460547..0x4605cb: the argument's string destroyed (inlined ~string).
     msvc6::String& name = session.name;
