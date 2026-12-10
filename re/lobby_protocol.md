@@ -549,8 +549,12 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
 3. *(Partly answered 2026-12-10: `Result(12, id)` works and nothing
    else is needed, section 3.5.)* **How the client learns a new game
    group's id** and whether the original servers echoed `AddGroupToGroup2`
-   to the creator. The lobby ids in the game (CLAN-Create, GameStatus)
-   are 0 in our runs: where the game takes them from is not traced.
+   to the creator. The "lobby id" the game gets (CLAN-Create %i,
+   CreateLocalPlayer's clan argument, GameStatus) is the own CPlayer's
+   +8, which `OnMessage14` 0x5d7300 sets to 0 (CPlayer_full(id, 0, ...)
+   0x5d9f40: the player id goes to the first field): probably a clan id,
+   0 = none, also with the original client; which message would set it
+   is unknown.
 4. Meanings of messages 26, 27, 33, 37, 38 and of the counts in 37/38;
    the texts t1..t3 of a group (name, description, password?); fields
    +0x40/+0x44 of a group entry; `CLMResult` value fields.

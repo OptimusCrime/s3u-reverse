@@ -303,8 +303,9 @@ build run the same script.
    --against-original`: PASS (host = guest for both pairs, our host = the
    original's over 1,500 ticks; the two server logs identical). Open:
    game updates in the waiting room (25), the end-of-game status (winner,
-   final tick: needs a game that ends), more than two players, the lobby
-   ids being 0 in the game (CLAN-Create, GameStatus).
+   final tick: needs a game that ends) (more than
+   two players work since: `--players N`). The "lobby id" 0 in the game is
+   probably a clan id (re/lobby_protocol.md 6, item 3).
 7. **Evidence and docs:** new check script(s) (`tools/check_lobby.py`,
    `tools/check_multiplayer.py`), whole-game-style records, the roadmap
    milestone done.

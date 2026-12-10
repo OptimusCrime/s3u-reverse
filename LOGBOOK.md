@@ -206,8 +206,8 @@ testing".
   --against-original`: **PASS** (ours and original: host = guest, our
   host = original host over 1,500 ticks; server logs identical but for
   ports, GUID and the logout order); call counts `lobby:tcpip-2p`
-  (13,890 called). The lobby ids in the game are 0 (CLAN-Create 0,
-  GameStatus ids 0) for both: not traced yet.
+  (13,890 called). The "lobby id" 0 in the game (CLAN-Create, GameStatus)
+  is the own player's +8, set to 0 by OnMessage14: probably a clan id.
 - std::wstring::_Copy 0x4289e0: the `catch (...)` 0x428a38 (retry after
   a failed allocation), as std::string::_Copy; tests
   WString_CopyOutOfMemory_* (the catch-less version is caught); emulator
