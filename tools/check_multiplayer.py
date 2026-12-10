@@ -8,11 +8,16 @@ One command runs the whole check:
 
 For each pair (ours, and with --against-original also the original code,
 or only the original with --original) the host (`s3re_launcher --lan-host
-Host`) starts, after --join-delay seconds the guest (`--lan-join Guest`,
-address 127.0.0.1), both with --stay-active (the background instance's
-menus keep running), --seed (the same seed on both: the host's NewGame
+Host`) starts, once the host's waiting room is open (at the latest after
+--join-delay seconds) the guest (`--lan-join Guest`, address 127.0.0.1),
+both in windows (--windowed, side by side: two full-screen instances
+can't share DirectDraw's exclusive mode, the background one loses its
+surfaces; --fullscreen to try anyway) and with --stay-active (the
+background instance's menus keep running), --seed (the same seed on both: the host's NewGame
 draws it with rand() and sends it to the guest, our SeedRandom hook
-replaces it on both), --trace-determinism, --exit-after-ticks N and
+replaces it on both), --trace-determinism with --trace-skip-local-view
+(each instance keeps its own player's view in the world: local player,
+fog of war, minimap), --exit-after-ticks N and
 --exit-after-seconds as a time-out, all under ONE game lock
 (tools/game_lock.py, docs/tools/game_lock.md "Two instances"). The guest
 runs from a copy of the build folder (<build>-guest), so each instance has
@@ -34,7 +39,8 @@ window (message boxes, e.g. DirectPlay errors) are printed. At the end the
 "lan:" / "stay-active:" / "NET:" lines of each log are printed.
 
 Usage: python tools/check_multiplayer.py [--against-original | --original]
-       [--ticks N] [--seed S] [--seconds T] [--join-delay N]
+       [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
+       [--dump-tick N[,N...]]
        [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
 """
 
@@ -56,7 +62,7 @@ import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
-LOG_LINE = re.compile(r"\] (lan:|stay-active:|NET:|determinism trace:|exit-after)")
+LOG_LINE = re.compile(r"\] (lan:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -105,28 +111,48 @@ def traces(folder):
     return set(glob.glob(os.path.join(folder, "determinism-*.tsv")))
 
 
+def host_in_waiting_room(log):
+    """True once the host's log says it reached the waiting room (its session exists)."""
+    try:
+        with open(log, encoding="utf-8", errors="replace") as f:
+            return "lan: host: waiting room" in f.read()
+    except OSError:
+        return False
+
+
 def run_pair(mode, host_dir, guest_dir, out_dir, args):
     """Runs host + guest once; returns {role: (log copy, trace copy or None)}."""
     flags = ["--original"] if mode == "original" else []
-    common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism",
+    common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism", "--trace-skip-local-view",
               "--exit-after-ticks", str(args.ticks)]
+    if not args.fullscreen:
+        common.append("--windowed")
+    if args.dump_tick:
+        common += ["--dump-tick", args.dump_tick]
     host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
+        "--window-pos", "0,0", "--window-title", f"S3 host ({mode})",
         "--lan-host", "Host", "--exit-after-seconds", str(args.seconds)]
     guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + flags + common + [
-        "--lan-join", "Guest", "--exit-after-seconds", str(args.seconds - args.join_delay)]
+        "--window-pos", f"{args.guest_x},0", "--window-title", f"S3 guest ({mode})",
+        "--lan-join", "Guest"]
     before = {"host": traces(host_dir), "guest": traces(guest_dir)}
+    host_log = os.path.join(host_dir, "s3re.log")
     print(f"check_multiplayer: {mode}: host {' '.join(host[1:])}", flush=True)
     procs = [subprocess.Popen(host)]
     started = time.time()
     seen = set()
     while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
         time.sleep(5)
-        if len(procs) == 1 and time.time() - started >= args.join_delay:
-            print(f"check_multiplayer: {mode}: guest {' '.join(guest[1:])}", flush=True)
-            procs.append(subprocess.Popen(guest))
+        elapsed = time.time() - started
+        if len(procs) == 1 and elapsed >= 10 and (host_in_waiting_room(host_log) or elapsed >= args.join_delay):
+            # The guest joins once the host's session exists (its waiting room),
+            # at the latest after --join-delay seconds.
+            guest_run = guest + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
+            print(f"check_multiplayer: {mode}: guest after {elapsed:.0f} s: {' '.join(guest_run[1:])}", flush=True)
+            procs.append(subprocess.Popen(guest_run))
         for window in game_windows():
             key = repr(window)
-            if key not in seen and window[1] != "S3":
+            if key not in seen and not window[1].startswith("S3"):
                 seen.add(key)
                 print(f"check_multiplayer: {time.time() - started:5.0f}s window {window}", flush=True)
     codes = []
@@ -148,6 +174,9 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
         if new:
             trace = os.path.join(out_dir, f"{mode}-{role}.tsv")
             shutil.copy2(new[-1], trace)
+            for dump in glob.glob(new[-1][:-4] + "-world-*.bin"):
+                tick = dump[len(new[-1]) - 4 + len("-world-"):-4]
+                shutil.copy2(dump, os.path.join(out_dir, f"{mode}-{role}-world-{tick}.bin"))
         result[role] = (log, trace)
         print(f"--- {mode} {role}: {log}, trace {trace or '(none)'}")
         if os.path.exists(log):
@@ -217,7 +246,16 @@ def main():
     parser.add_argument("--seed", type=int, default=127, help="--seed for both instances (default 127)")
     parser.add_argument("--seconds", type=int, default=600,
                         help="time-out of the host (--exit-after-seconds; default 600)")
-    parser.add_argument("--join-delay", type=int, default=20, help="seconds before the guest starts")
+    parser.add_argument("--join-delay", type=int, default=120,
+                        help="latest start of the guest in seconds (it starts as soon as the host's "
+                             "waiting room is open; default 120)")
+    parser.add_argument("--fullscreen", action="store_true",
+                        help="exclusive full screen as the game normally runs (default: --windowed, "
+                             "since a background full-screen instance loses its surfaces)")
+    parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for both instances; the dumps are copied "
+                                            "to build/x86/multiplayer/<mode>-<role>-world-<tick>.bin "
+                                            "(compare with tools/diff_world_dumps.py)")
+    parser.add_argument("--guest-x", type=int, default=960, help="the guest window's left edge (default 960)")
     parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
     parser.add_argument("--name", default="tcpip-2p", help="source name lan:NAME for the call counts")
     parser.add_argument("--no-record", action="store_true", help="don't write call counts")

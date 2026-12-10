@@ -5,6 +5,7 @@ add_library(s3re SHARED
     debug_log.cpp
     hooks.cpp
     log.cpp
+    pristine_code.cpp
     s3re.def
 
     # test/: the differential test harness
@@ -120,13 +121,14 @@ add_library(s3re SHARED
     thirdparty/zlib_inflate_setup.cpp
     thirdparty/zlib_inflate_tests.cpp
 
-    # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds
+    # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/exit_timer.cpp
     tooling/fast.cpp
     tooling/lan_start.cpp
     tooling/lobby_start.cpp
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
+    tooling/windowed.cpp
 
     # tooling/trace/: the determinism trace
     tooling/trace/determinism.cpp

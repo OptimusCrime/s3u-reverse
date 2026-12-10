@@ -5,8 +5,10 @@
 #include "crash_log.h"
 #include "hooks.h"
 #include "log.h"
+#include "pristine_code.h"
 #include "tooling/exit_timer.h"
 #include "tooling/version.h"
+#include "tooling/windowed.h"
 #include "tooling/trace/determinism.h"
 
 #include <windows.h>
@@ -52,10 +54,12 @@ void Startup(HMODULE self) {
         S3RE_LOG("unexpected host executable; no hooks installed, game runs unmodified");
         return;
     }
+    s3re::pristine::SnapshotGameCode();  // before the hooks' jumps are written
     if (!s3re::hooks::InstallAll()) {
         S3RE_LOG("hook installation failed; game runs unmodified");
     }
     s3re::tooling::StartExitTimer();
+    s3re::tooling::InstallWindowedMode();
 }
 
 void Shutdown() {

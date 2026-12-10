@@ -12,6 +12,7 @@
 
 #include "tooling/exit_timer.h"
 
+#include "crash_log.h"
 #include "hooks.h"
 #include "log.h"
 
@@ -28,6 +29,7 @@ DWORD WINAPI ExitAfter(void* parameter) {
     const auto seconds = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(parameter));
     Sleep(seconds * 1000);
     S3RE_LOG("exit-after-seconds: %lu seconds passed; ending the game (exit code 0)", seconds);
+    crash::LogAllThreadStacks("exit-stacks");  // where each thread is (a run that timed out)
     hooks::LogCallCounts();
     TerminateProcess(GetCurrentProcess(), 0);
     return 0;

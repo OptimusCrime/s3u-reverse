@@ -161,13 +161,26 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
 }  // namespace
 
 void LogAllThreadStacks(const char* why) {
+    // While a thread is suspended only its registers and stack are copied:
+    // logging or describing an address (GetModuleFileName takes the loader
+    // lock) could wait for a lock the suspended thread holds.
+    struct Stack {
+        DWORD id = 0;
+        std::uint32_t eip = 0;
+        std::uint32_t esp = 0;
+        int count = 0;
+        std::uint32_t offsets[24] = {};
+        std::uint32_t returns[24] = {};
+    };
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
         return;
     }
+    Stack stacks[64];
+    int stackCount = 0;
     THREADENTRY32 entry{};
     entry.dwSize = sizeof(entry);
-    for (BOOL ok = Thread32First(snapshot, &entry); ok; ok = Thread32Next(snapshot, &entry)) {
+    for (BOOL ok = Thread32First(snapshot, &entry); ok && stackCount < 64; ok = Thread32Next(snapshot, &entry)) {
         if (entry.th32OwnerProcessID != GetCurrentProcessId() ||
             entry.th32ThreadID == GetCurrentThreadId()) {
             continue;
@@ -182,23 +195,20 @@ void LogAllThreadStacks(const char* why) {
             CONTEXT c{};
             c.ContextFlags = CONTEXT_CONTROL | CONTEXT_INTEGER;
             if (GetThreadContext(thread, &c)) {
-                char where[MAX_PATH + 16];
-                DescribeAddress(c.Eip, where, sizeof(where));
-                S3RE_LOG("%s: thread %lu eip %08lx %s esp %08lx", why, entry.th32ThreadID, c.Eip,
-                         where, c.Esp);
-                int logged = 0;
-                for (int i = 0; i < 2048 && logged < 24; ++i) {
+                Stack& stack = stacks[stackCount++];
+                stack.id = entry.th32ThreadID;
+                stack.eip = c.Eip;
+                stack.esp = c.Esp;
+                for (int i = 0; i < 2048 && stack.count < 24; ++i) {
                     const std::uintptr_t slot = c.Esp + i * 4;
                     if (!Readable(slot, 4)) {
                         break;
                     }
                     const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(slot);
                     if (value >= 0x10000 && AfterCall(value)) {  // noqa-style: an address range
-                        DescribeAddress(value, where, sizeof(where));
-                        if (where[0] != '?') {
-                            S3RE_LOG("%s:   esp+%03x: %08x %s", why, i * 4, value, where);
-                            ++logged;
-                        }
+                        stack.offsets[stack.count] = static_cast<std::uint32_t>(i * 4);
+                        stack.returns[stack.count] = value;
+                        ++stack.count;
                     }
                 }
             }
@@ -207,6 +217,18 @@ void LogAllThreadStacks(const char* why) {
         CloseHandle(thread);
     }
     CloseHandle(snapshot);
+    for (int t = 0; t < stackCount; ++t) {
+        const Stack& stack = stacks[t];
+        char where[MAX_PATH + 16];
+        DescribeAddress(stack.eip, where, sizeof(where));
+        S3RE_LOG("%s: thread %lu eip %08x %s esp %08x", why, stack.id, stack.eip, where, stack.esp);
+        for (int i = 0; i < stack.count; ++i) {
+            DescribeAddress(stack.returns[i], where, sizeof(where));
+            if (where[0] != '?') {
+                S3RE_LOG("%s:   esp+%03x: %08x %s", why, stack.offsets[i], stack.returns[i], where);
+            }
+        }
+    }
 }
 
 #if defined(_DEBUG)

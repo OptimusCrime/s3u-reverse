@@ -42,6 +42,8 @@ unsigned long g_stepsSeen = 0;
 char g_path[MAX_PATH] = {};  // the trace file, for naming dumps next to it
 unsigned long g_stepsWithWorld = 0;
 
+bool LocalViewSkipped();  // --trace-skip-local-view (below)
+
 int EnabledState() {
     static const int state = [] {
         char value[64] = {};
@@ -83,6 +85,10 @@ bool OpenFile() {
     }
     std::setvbuf(g_file, nullptr, _IOFBF, 1 << 16);
     std::fprintf(g_file, "# s3re determinism trace v5 (layout.h regions: tiles from 0x67444; header hash skips volatile fields; rest hash skips MapEffect padding)\n");
+    if (LocalViewSkipped()) {
+        std::fprintf(g_file, "# local view skipped (--trace-skip-local-view): local player, command_attempts, "
+                             "tile draw_flags and sight, minimap image\n");
+    }
     std::fprintf(g_file, "# T <tick> <rng a> <rng b> <rng c>   after each step that changed them\n");
     std::fprintf(g_file, "# H <tick> <header hash> <map hash> <rest hash> <rest bytes>   every "
                          "%u ticks\n", kHashInterval);
@@ -316,13 +322,41 @@ constexpr std::size_t kTileSkipEnd = offsetof(Tile, overlay_value) + 1;
 constexpr std::size_t kTileRedrawByte = offsetof(Tile, draw_flags);
 constexpr std::uint8_t kTileRedrawBit = 0x80;
 
-// Hashes world[begin, begin + size) without the bytes in `skips`.
-template <std::size_t N>
-std::uint64_t HashSkipping(std::uint64_t hash, const std::uint8_t* world, std::size_t begin,
-                           std::size_t size, const ByteRange (&skips)[N]) {
+// --trace-skip-local-view (S3RE_TRACE_LOCAL_VIEW=skip): for comparing the
+// traces of two instances of one multiplayer game (tools/check_multiplayer.py).
+// Each instance keeps the view of its own player in the world; lockstep
+// cannot depend on it (the instances would desync), so it is left out too:
+//   - the local player (+0x2d2d4) and command_attempts (+0x2d2d8: Step adds
+//     4 per ExecuteCommands attempt, also when the network allowance stops
+//     it, so it counts waiting for the other player);
+//   - tile bytes +0x09 (draw flags: the fog level the local team sees, the
+//     border mark) and +0x0d (the local team's sight, fog_of_war.cpp);
+//   - the minimap image (+0x1223656, BuildMinimap 0x4fb520: drawn with the
+//     local team's fog).
+// Found by diffing world dumps of the host and the guest of an original
+// two-instance LAN game at ticks 31 and 32 (2026-12-10; RNG identical,
+// nothing else differed). Single-player traces hash all of it.
+bool LocalViewSkipped() {
+    static const bool skipped = [] {
+        char value[16] = {};
+        const DWORD length = GetEnvironmentVariableA("S3RE_TRACE_LOCAL_VIEW", value, sizeof(value));
+        return length > 0 && length < sizeof(value) && std::strcmp(value, "skip") == 0;
+    }();
+    return skipped;
+}
+
+constexpr ByteRange kLocalViewHeader = {offsetof(CGameData, local_player), offsetof(CGameData, command_attempts) + 4};
+constexpr ByteRange kLocalViewRest = {offsetof(CGameData, minimap),
+                                      offsetof(CGameData, minimap) + sizeof(CGameData::minimap)};
+
+// Hashes world[begin, begin + size) without the bytes in `skips` (sorted,
+// non-overlapping).
+std::uint64_t HashSkipping(std::uint64_t hash, const std::uint8_t* world, std::size_t begin, std::size_t size,
+                           const ByteRange* skips, std::size_t count) {
     std::size_t position = begin;
     const std::size_t end = begin + size;
-    for (const ByteRange& skip : skips) {
+    for (std::size_t i = 0; i < count; ++i) {
+        const ByteRange& skip = skips[i];
         if (skip.end <= position || skip.begin >= end) {
             continue;
         }
@@ -332,28 +366,66 @@ std::uint64_t HashSkipping(std::uint64_t hash, const std::uint8_t* world, std::s
     return Hash(hash, world + position, end - position);
 }
 
+// The skip list in use: `skips`, plus `extra` with --trace-skip-local-view
+// (merged in order; built once, before any __try).
+template <std::size_t N>
+struct SkipList {
+    ByteRange ranges[N + 1];
+    std::size_t count;
+};
+
+template <std::size_t N>
+SkipList<N> WithLocalView(const ByteRange (&skips)[N], ByteRange extra) {
+    SkipList<N> list{};
+    std::size_t out = 0;
+    bool inserted = !LocalViewSkipped();
+    for (const ByteRange& skip : skips) {
+        if (!inserted && extra.begin < skip.begin) {
+            list.ranges[out++] = extra;
+            inserted = true;
+        }
+        list.ranges[out++] = skip;
+    }
+    if (!inserted) {
+        list.ranges[out++] = extra;
+    }
+    list.count = out;
+    return list;
+}
+
+template <std::size_t N>
+std::uint64_t HashSkipping(std::uint64_t hash, const std::uint8_t* world, std::size_t begin, std::size_t size,
+                           const SkipList<N>& skips) {
+    return HashSkipping(hash, world, begin, size, skips.ranges, skips.count);
+}
+
 // Hashes `tiles` map tiles, leaving out the per-tile UI bytes.
-std::uint64_t HashTiles(std::uint64_t hash, const std::uint8_t* row, std::size_t tiles) {
+std::uint64_t HashTiles(std::uint64_t hash, const std::uint8_t* row, std::size_t tiles, bool localView) {
     std::uint8_t buffer[kMapRowBytes];
     std::memcpy(buffer, row, tiles * kTileBytes);
     for (std::size_t tile = 0; tile < tiles; ++tile) {
         std::uint8_t* record = buffer + tile * kTileBytes;
         std::memset(record + kTileSkipBegin, 0, kTileSkipEnd - kTileSkipBegin);
         record[kTileRedrawByte] &= static_cast<std::uint8_t>(~kTileRedrawBit);
+        if (localView) {
+            record[offsetof(Tile, draw_flags)] = 0;
+            record[offsetof(Tile, sight)] = 0;
+        }
     }
     return Hash(hash, buffer, tiles * kTileBytes);
 }
 
 // Hashes world[begin, end) like HashSkipping with kRestSkips, but with the
 // MapEffect padding bytes zeroed.
-std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_t begin,
-                       std::size_t end) {
+template <std::size_t N>
+std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_t begin, std::size_t end,
+                       const SkipList<N>& restSkips) {
     const std::size_t effectsEnd = kMapEffectsBegin + kMapEffectCount * kMapEffectBytes;
     if (end <= kMapEffectsBegin || begin >= effectsEnd) {
-        return HashSkipping(hash, world, begin, end - begin, kRestSkips);
+        return HashSkipping(hash, world, begin, end - begin, restSkips);
     }
     // No skip range overlaps the MapEffect array.
-    hash = HashSkipping(hash, world, begin, kMapEffectsBegin - begin, kRestSkips);
+    hash = HashSkipping(hash, world, begin, kMapEffectsBegin - begin, restSkips);
     const std::size_t recordsEnd = end < effectsEnd ? end : effectsEnd;
     std::uint8_t record[kMapEffectBytes];
     std::size_t position = kMapEffectsBegin;
@@ -364,32 +436,39 @@ std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_
         }
         hash = Hash(hash, record, kMapEffectBytes);
     }
-    return HashSkipping(hash, world, position, end - position, kRestSkips);
+    return HashSkipping(hash, world, position, end - position, restSkips);
 }
 
 // Must not contain objects with destructors because of __try.
-bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {
+template <std::size_t H, std::size_t R>
+bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out,
+                     const SkipList<H>& headerSkips, const SkipList<R>& restSkips, bool localView) {
     __try {
-        out->header =
-            HashSkipping(kHashSeed, world, 0, ReadableLength(world, kTilesBegin), kHeaderSkips);
+        out->header = HashSkipping(kHashSeed, world, 0, ReadableLength(world, kTilesBegin), headerSkips);
 
         out->map = kHashSeed;
         if (mapSize > 0 && mapSize <= kMapRowTiles) {
             for (std::uint32_t row = 0; row < mapSize; ++row) {
                 const std::uint8_t* rowStart = world + kTilesBegin + row * kMapRowBytes;
                 const std::size_t rowBytes = mapSize * kTileBytes;
-                out->map = HashTiles(out->map, rowStart,
-                                     ReadableLength(rowStart, rowBytes) / kTileBytes);
+                out->map = HashTiles(out->map, rowStart, ReadableLength(rowStart, rowBytes) / kTileBytes,
+                                     localView);
             }
         }
 
         const std::size_t restBegin = kTilesEnd;
         out->restBytes = ReadableLength(world + restBegin, kWorldBytes - restBegin);
-        out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes);
+        out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes, restSkips);
         return true;
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
+}
+
+bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {
+    static const auto headerSkips = WithLocalView(kHeaderSkips, kLocalViewHeader);
+    static const auto restSkips = WithLocalView(kRestSkips, kLocalViewRest);
+    return HashRegionsWith(world, mapSize, out, headerSkips, restSkips, LocalViewSkipped());
 }
 
 }  // namespace

@@ -23,14 +23,19 @@
 //      address edit (+0x154) = the address (join) or "" (host);
 //   3. host: Click on "New Game" (+0x138, OnNewGame 0x47efd0: opens the
 //      connection, PostCommand(12) -> the game setup dialog), then in the
-//      game setup dialog (vtable 0x6580b0) Click on OK (+0x3058, OnOk
-//      0x488300; the dialog's default map) -> session creation and the
+//      game setup dialog (vtable 0x6580b0), which opens the map selection
+//      (CMapSelectDialog, modal) by itself: there the random map's seed
+//      edit = kRandomMapSeed and Click on its OK (the default random map,
+//      size 384); then Click on the setup's OK (+0x3058, OnOk
+//      0x488300) -> session creation and the
 //      waiting room (CGameLaunchDialog, vtable 0x6581b0);
 //      join: Click on "Search for games" (+0x134, OnSearchGames 0x47df70:
 //      RequestOpenConnection with the address); when the session list
 //      (shared data +0x34) has entries: SetSelection(0) on the game list
-//      (+0x148), OnGameSelected 0x47ecc0 (list, 0), Click on "Join Game"
-//      (+0x13c, OnJoinGame 0x47f480).
+//      (+0x148), OnGameSelected 0x47ecc0 (list, 0); once the shared data
+//      is no longer busy (the selection asks the net thread for the
+//      session's details; OnJoinGame shows "busy" 0x900b3 meanwhile) Click
+//      on "Join Game" (+0x13c, OnJoinGame 0x47f480).
 //   4. the waiting room (CGameLaunchDialog, vtable 0x6581b0), both roles:
 //      the settings are logged once (map name GameSettings +0x2c, seed
 //      +0x88, host flag, local player id, player count); then the local
@@ -87,6 +92,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
+#include "crash_log.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -94,6 +100,7 @@
 
 #include <windows.h>
 
+#include <atomic>
 #include <cstdint>
 #include <cstring>
 #include <string>
@@ -152,6 +159,20 @@ constexpr std::uint32_t kSharedSessions = 0x34;   // WCValSortedVector<CRunningS
 constexpr std::uint32_t kShortcutBytes = 0x40;
 
 constexpr std::uint32_t kSetupOkButton = 0x3058;  // embedded CTextButton (CGameSetupDialog 0x484410)
+// The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
+// RunModalDialog 0x496cd0, which PushModal 0x417920s the dialog's element
+// on the current screen's group (+0x38) as its captured child (+0x30)).
+// CMapSelectDialog (constructor 0x47fea0): its CScreenElement virtual base
+// at +0x269c with the vtable kCMapSelectDialog_element, the random map's seed edit (an
+// embedded CEditControl) +0x1e90, the OK button (CTextButton) +0x440.
+constexpr std::uint32_t kScreenModalGroup = 0x38;
+constexpr std::uint32_t kGroupCaptured = 0x30;
+constexpr std::uint32_t kMapSelectElement = 0x269c;
+constexpr std::uint32_t kMapSelectSeedEdit = 0x1e90;
+constexpr std::uint32_t kMapSelectOkButton = 0x440;
+// The random map's seed the host types in (the dialog's default is rand(),
+// different in every run; a fixed one gives ours and the original the same map).
+constexpr const char* kRandomMapSeed = "4321";
 constexpr std::uint32_t kLaunchStartButton = 0xa34;  // embedded CTextButton (CGameLaunchDialog 0x48b8d0)
 constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
@@ -159,7 +180,7 @@ constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 constexpr int kSettleFrames = 20;
 
 enum class Role { Off, Host, Join };
-enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, Waiting, Launch, Done };
+enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, JoinSelect, JoinClick, Waiting, Launch, Done };
 
 struct LanState {
     bool initialized = false;
@@ -174,6 +195,8 @@ struct LanState {
     bool loggedSettings = false;
     bool ready = false;
     int launchRounds = 0;
+    int modalFrames = 0;
+    DWORD lastHeartbeat = 0;
 };
 
 LanState g_lan;  // only touched by the menu thread
@@ -190,6 +213,19 @@ std::uint32_t At(std::uintptr_t address) {
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
+// The text of the menus' CMessageBox (constructor 0x4927e0: its CStaticText*
+// +0xc4, whose std::string is at +0x28), or "" when there is none.
+constexpr std::uint32_t kMessageBoxText = 0xc4;
+constexpr std::uint32_t kStaticTextString = 0x28;
+
+std::string MessageBoxText(std::uintptr_t box) {
+    if (box == 0 || At(box + kMessageBoxText) == 0) {
+        return std::string();
+    }
+    const auto* text = reinterpret_cast<const String*>(At(box + kMessageBoxText) + kStaticTextString);
+    return text->ptr != nullptr ? std::string(text->ptr, text->len) : std::string();
 }
 
 void Click(std::uintptr_t button) {
@@ -325,6 +361,26 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
 }
 
 // Steps 2 and 3 on the connection dialog.
+// Every kHeartbeatMilliseconds a "lan: heartbeat" line with the tooling's
+// step and what it waits on, so a run that stalls says where.
+constexpr DWORD kHeartbeatMilliseconds = 10000;
+
+void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
+    const std::uintptr_t screen = thread->current_screen;
+    const std::uint32_t vtable = screen != 0 ? At(screen) : 0;
+    if (vtable == game::vtables::kCConnectionDialog) {
+        const std::uintptr_t shared = At(screen + kConnShared);
+        S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u; connection dialog: "
+                 "net state %u, busy %u, sessions %u",
+                 static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134,
+                 At(shared + kSharedNetState), At(shared + kSharedBusy),
+                 reinterpret_cast<const watcom::VectorBase*>(shared + kSharedSessions)->length);
+        return;
+    }
+    S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen vtable 0x%x",
+             static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, vtable);
+}
+
 void DriveConnectionDialog(LanState& s, std::uintptr_t dialog) {
     const std::uintptr_t shared = At(dialog + kConnShared);
     const std::uint32_t providers =
@@ -373,10 +429,18 @@ void DriveConnectionDialog(LanState& s, std::uintptr_t dialog) {
         if (sessions == 0 || busy) {
             return;
         }
-        S3RE_LOG("lan: join: %u session(s) found; selecting the first and clicking Join Game", sessions);
+        S3RE_LOG("lan: join: %u session(s) found; selecting the first", sessions);
         const std::uintptr_t list = At(dialog + kConnGameList);
         reinterpret_cast<Thiscall2>(kListSetSelection)(list, nullptr, 0, 1);
         reinterpret_cast<Thiscall2>(kOnGameSelected)(dialog, nullptr, static_cast<std::uint32_t>(list), 0);
+        s.step = Step::JoinClick;  // Join once the selection's request is done (busy: a message box)
+        return;
+    }
+    case Step::JoinClick: {
+        if (busy) {
+            return;
+        }
+        S3RE_LOG("lan: join: clicking Join Game (net state %u)", At(shared + kSharedNetState));
         s.step = Step::Waiting;
         Click(At(dialog + kConnJoinButton));
         S3RE_LOG("lan: join: the Join Game click returned (net state %u)", At(shared + kSharedNetState));
@@ -411,13 +475,22 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         s.lastScreen = screen;
         s.frames = 0;
     }
+    if (GetTickCount() - s.lastHeartbeat >= kHeartbeatMilliseconds) {
+        s.lastHeartbeat = GetTickCount();
+        LogHeartbeat(s, thread);
+    }
     if (s.step == Step::Done) {
         return;
     }
     const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
     if (messageBox) {
         if (!s.loggedBox) {
-            S3RE_LOG("lan: a message box is shown (menu state %u); left alone", thread->menuState);
+            const std::uintptr_t screen0 = thread->current_screen;
+            const bool connection = screen0 != 0 && At(screen0) == game::vtables::kCConnectionDialog;
+            S3RE_LOG("lan: a message box is shown (menu state %u, step %d%s%u): \"%s\"; left alone",
+                     thread->menuState, static_cast<int>(s.step), connection ? ", connection dialog busy " : ", ",
+                     connection ? At(At(screen0 + kConnShared) + kSharedBusy) : 0u,
+                     MessageBoxText(thread->message_box).c_str());
             s.loggedBox = true;
         }
         s.frames = 0;
@@ -428,6 +501,24 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         if (++s.frames == kSettleFrames) {
             S3RE_LOG("lan: skipping the video");
             reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
+        }
+        return;
+    }
+    if (s.step == Step::HostSetupOk && thread->modal_depth == 1 && screen != 0) {
+        if (++s.modalFrames < kSettleFrames) {
+            return;
+        }
+        s.modalFrames = 0;
+        const std::uintptr_t captured = At(screen + kScreenModalGroup + kGroupCaptured);
+        if (captured != 0 && At(captured) == game::vtables::kCMapSelectDialog_element) {
+            const std::uintptr_t dialog = captured - kMapSelectElement;
+            S3RE_LOG("lan: host: map selection: the random map with seed %s, clicking OK", kRandomMapSeed);
+            SetEditText(dialog + kMapSelectSeedEdit, kRandomMapSeed);
+            Click(dialog + kMapSelectOkButton);
+            S3RE_LOG("lan: host: the map selection's OK click returned (modal depth %d)", thread->modal_depth);
+        } else {
+            S3RE_LOG("lan: host: a modal dialog whose element vtable is 0x%x (captured %08x); left alone",
+                     captured != 0 ? At(captured) : 0, captured);
         }
         return;
     }
@@ -462,11 +553,45 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     }
 }
 
+namespace {
+
+// The menu-hang watchdog of --stay-active: the menus' Update stamps the time
+// on every call; a thread of ours logs every thread's stack (crash_log.cpp,
+// "menu-hang:") when no call came for kMenuHangSeconds, up to three times,
+// so a time-out of a LAN run says where the menus wait.
+constexpr DWORD kMenuHangSeconds = 20;
+std::atomic<DWORD> g_lastMenuStep{0};
+
+DWORD WINAPI MenuHangWatchdog(void*) {
+    int dumps = 0;
+    DWORD lastDumpedStep = 0;
+    while (dumps < 3) {
+        Sleep(1000);
+        const DWORD last = g_lastMenuStep.load();
+        if (last != lastDumpedStep && GetTickCount() - last > kMenuHangSeconds * 1000) {
+            S3RE_LOG("menu-hang: the menus' Update was not called for %lu s; the threads' stacks:",
+                     static_cast<unsigned long>((GetTickCount() - last) / 1000));
+            crash::LogAllThreadStacks("menu-hang");
+            lastDumpedStep = last;
+            ++dumps;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
 void KeepMenusStepping(game::menus::CDrawThread* thread) {
     static const bool enabled = EnvironmentText("S3RE_STAY_ACTIVE") == "1";
     static int lastActive = -1;
     if (!enabled) {
         return;
+    }
+    if (g_lastMenuStep.exchange(GetTickCount()) == 0) {
+        HANDLE watchdog = CreateThread(nullptr, 0, &MenuHangWatchdog, nullptr, 0, nullptr);
+        if (watchdog != nullptr) {
+            CloseHandle(watchdog);
+        }
     }
     if (thread->wait_while_inactive != 0) {
         S3RE_LOG("stay-active: the menus' draw thread keeps stepping while the game is inactive");

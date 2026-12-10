@@ -13,6 +13,7 @@
 //                      [--lobby-password <text>] [--lobby-chat <text>] [--exit-after-seconds <n>]
 //                      [--lan-host <name> | --lan-join <name> [--lan-address <ip>]]
 //                      [--stay-active]
+//                      [--windowed [--window-pos <x>,<y>] [--window-title <text>]]
 //                      [-- <arguments passed to S3.EXE>]
 //
 // --trace-determinism writes the tick, RNG state and world hashes after each
@@ -80,6 +81,18 @@
 // deactivation; the menus' draw thread does, and this clears its "wait
 // while inactive" flag (src/s3re/tooling/lan_start.cpp). Also with
 // --original.
+//
+// --windowed runs the game in a window instead of exclusive full screen
+// (DirectDraw in normal cooperative mode, the primary surface emulated and
+// shown with GDI; src/s3re/tooling/windowed.cpp), so two instances on one
+// machine both keep their surfaces and stay active. --window-pos places the
+// window's top left corner, --window-title names it. Tooling: also with
+// --original, the simulation is not touched.
+//
+// --trace-skip-local-view leaves the local player's view out of the
+// determinism trace's hashes (local player, fog of war, minimap image), so
+// the traces of two instances of one multiplayer game can be compared
+// (src/s3re/tooling/trace/determinism.cpp).
 //
 // Everything after `--` is passed to S3.EXE. The game's own options include
 // -map <file> (startup map), -demo (skip the menus), -record / -play (record
@@ -495,6 +508,10 @@ int wmain(int argc, wchar_t** argv) {
     bool unverifiedMode = false;
     bool fastMode = false;
     bool stayActive = false;
+    bool windowed = false;
+    bool traceSkipLocalView = false;
+    std::wstring windowPos;
+    std::wstring windowTitle;
     std::wstring recordCommands;
     std::wstring replayCommands;
     std::wstring testFilter;
@@ -541,6 +558,14 @@ int wmain(int argc, wchar_t** argv) {
             fastMode = true;
         } else if (arg == L"--stay-active") {
             stayActive = true;
+        } else if (arg == L"--windowed") {
+            windowed = true;
+        } else if (arg == L"--trace-skip-local-view") {
+            traceSkipLocalView = true;
+        } else if (arg == L"--window-pos" && i + 1 < argc) {
+            windowPos = argv[++i];
+        } else if (arg == L"--window-title" && i + 1 < argc) {
+            windowTitle = argv[++i];
         } else if (arg == L"--unverified") {
             unverifiedMode = true;
         } else if (arg == L"--dump-headers") {
@@ -630,7 +655,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -797,6 +822,10 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_UNVERIFIED", unverifiedMode ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_FAST", fastMode ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_STAY_ACTIVE", stayActive ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_WINDOWED", windowed ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_TRACE_LOCAL_VIEW", traceSkipLocalView ? L"skip" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_WINDOW_POS", windowPos.empty() ? nullptr : windowPos.c_str());
+    SetEnvironmentVariableW(L"S3RE_WINDOW_TITLE", windowTitle.empty() ? nullptr : windowTitle.c_str());
     SetEnvironmentVariableW(L"S3RE_RECORD_COMMANDS",
                             recordCommands.empty() ? nullptr : recordCommands.c_str());
     SetEnvironmentVariableW(L"S3RE_REPLAY_COMMANDS",

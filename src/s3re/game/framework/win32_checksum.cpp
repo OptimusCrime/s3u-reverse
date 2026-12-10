@@ -10,6 +10,12 @@
 //   block holds, a quirk kept) the value data[i] + i is added to the sum
 //   and xor-ed into the other. Result: (sum << 32) + xor, computed with
 //   __allmul (0x622a60) as sum * 2^32 (the carry added to EDX is 0).
+//   Hooked in every mode (S3RE_HOOK_ALWAYS): a block in S3.EXE's code
+//   section is read from the copy made before the hooks were installed
+//   (pristine_code.h), in original mode for the original too, so the
+//   checksum is the unmodified game's and not changed by the hooks' jumps
+//   (which differ from instance to instance: two instances on one machine
+//   saw different "versions" and refused each other's LAN game).
 // Win32::ChecksumModuleCode (0x0061b6e0): fastcall (HMODULE in ECX) ->
 //   EDX:EAX. A module <= 0 (signed) throws ThrowHResult("error check",
 //   "Win32\Detach.cpp", line 475, E_INVALIDARG, location ""). Otherwise
@@ -27,6 +33,7 @@
 #include "game/framework/exception_strings.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "pristine_code.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -79,7 +86,23 @@ std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uin
                                              std::uint32_t seedSum);
 using ChecksumBlockFn = decltype(&Win32_ChecksumBlock);
 
-S3RE_HOOK(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win32_ChecksumBlock, Win32_ChecksumBlock);
+std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
+                                                            std::uint32_t seedXor, std::uint32_t seedSum);
+
+S3RE_HOOK_ALWAYS(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win32_ChecksumBlock,
+                 Win32_ChecksumBlockOfPristineCode);
+
+// The installed hook: the block as loaded (the copy without the hooks'
+// jumps), then the original (original mode) or ours. The size argument
+// counts bytes; ChecksumBlock reads one dword more than it holds.
+std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
+                                                            std::uint32_t seedXor, std::uint32_t seedSum) {
+    const auto* pristine = static_cast<const std::uint32_t*>(pristine::CodeView(data, (size & ~3u) + 4));
+    if (hooks::OriginalMode()) {
+        return Original_Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
+    }
+    return Win32_ChecksumBlock(pristine, size, seedXor, seedSum);
+}
 
 // Purpose: adds one block of code to the executable's checksum (a sum and
 // an xor of its dwords).
@@ -288,6 +311,22 @@ S3RE_TEST(Win32Checksum_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareChecksumBlock(probe, &WrongChecksumBlock, 500) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareChecksumModule(probe2, &WrongChecksumModule, 300) > 0);
+}
+
+}  // namespace s3re::game
+
+namespace s3re::game {
+
+// The hooks' jumps in S3.EXE's code must not change the checksum: the game
+// in memory, with every hook installed, reports the unmodified file's code
+// checksum (computed from the GOG S3.EXE's .text with the same algorithm:
+// xor 0x3c44fe57, sum 0x3d439f21), through ChecksumModuleCode called at its
+// address as CConsoleThread::OnStart does (via 0x60eff0).
+S3RE_TEST(Win32Checksum_UnmodifiedGameCode) {
+    constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (hooked)
+    const std::uint64_t checksum = reinterpret_cast<ChecksumModuleCodeFn>(kChecksumModuleCode)(GetModuleHandleW(nullptr));
+    S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum), 0x3c44fe57u);
+    S3RE_EXPECT_EQ(static_cast<std::uint32_t>(checksum >> 32), 0x3d439f21u);
 }
 
 }  // namespace s3re::game
