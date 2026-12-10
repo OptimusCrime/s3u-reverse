@@ -223,6 +223,18 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     and our server logs were identical apart from the ports, the GUID
     and which client logs out first. Call counts as
     `lobby:tcpip-2p`.
+  - **`--players N`** (2..4; 2026-12-10): N instances, the host and
+    N - 1 guests, each guest from its own copy of the build folder
+    (`<build>-guest`, `<build>-guest2`, ...: own s3re.log and trace),
+    windows spread over `--guest-x`; the first guest starts when the
+    host's waiting room is open, the others `--guest-interval` (30) s
+    apart. The host gets `--lan-humans N` (launcher; tooling: team 1's
+    players up-down raised by N - 2 before the setup's OK; the default
+    setup has two teams of one human). Every guest's trace is compared
+    with the host's. Call counts as `lan:tcpip-Np`. 3 players: PASS
+    (ours, 1,500 ticks); 4 players `--against-original`: PASS (every
+    guest = host for both, our host = the original's, 1,500 ticks;
+    `lan:tcpip-4p`, 13,444 functions called).
   - **`--fixed-delay N`** (launcher `--net-fixed-delay N` on both
     instances; tooling/net_schedule.cpp, also `--original`): commands run
     N steps after they were issued instead of at a step that depends on

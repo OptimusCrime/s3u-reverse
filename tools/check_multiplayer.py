@@ -50,7 +50,11 @@ there, then the same setup and waiting room as a LAN host) and the guest
 joins it from the channel's game list (--lobby-join); the call counts go
 in as lobby:<name>.
 
-Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby]
+With --players N (up to 4) the host gets --lan-humans N and N - 1 guests
+join (from <build>-guest, <build>-guest2, ...); each guest's trace is
+compared with the host's.
+
+Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
        [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
@@ -133,8 +137,13 @@ def host_in_waiting_room(log):
         return False
 
 
-def run_pair(mode, host_dir, guest_dir, out_dir, args):
-    """Runs host + guest once; returns {role: (log copy, trace copy or None)}."""
+def guest_roles(args):
+    """The guests' role names: guest, guest2, guest3, ..."""
+    return ["guest" if k == 1 else f"guest{k}" for k in range(1, args.players)]
+
+
+def run_pair(mode, host_dir, guest_dirs, out_dir, args):
+    """Runs the host and its guests once; returns {role: (log copy, trace copy or None)}."""
     flags = ["--original"] if mode == "original" else []
     common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism", "--trace-skip-local-view",
               "--exit-after-ticks", str(args.ticks)]
@@ -158,32 +167,47 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
                                    "-seed", "1", "-log", server_log])
         common += ["--lobby-server", f"127.0.0.1:{index_port}"]
         host_role = ["--lobby-logon", "Host", "--lobby-host"]
-        guest_role = ["--lobby-logon", "Guest", "--lobby-join"]
+        guest_role = lambda name: ["--lobby-logon", name, "--lobby-join"]  # noqa: E731
     else:
         host_role = ["--lan-host", "Host"]
-        guest_role = ["--lan-join", "Guest"]
+        guest_role = lambda name: ["--lan-join", name]  # noqa: E731
     host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
         "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
         host += ["--lan-computers", str(args.computers)]
-    guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + flags + common + [
-        "--window-pos", f"{args.guest_x},0", "--window-title", f"S3 guest ({mode})"] + guest_role
-    before = {"host": traces(host_dir), "guest": traces(guest_dir)}
+    if args.players > 2:
+        host += ["--lan-humans", str(args.players)]
+    roles = guest_roles(args)
+    guests = []
+    for k, (role, folder) in enumerate(zip(roles, guest_dirs), start=1):
+        name = "Guest" if k == 1 else f"Guest{k}"
+        x = k * args.guest_x // len(roles)
+        guests.append([os.path.join(folder, "s3re_launcher.exe")] + flags + common + [
+            "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
+    folders = {"host": host_dir, **dict(zip(roles, guest_dirs))}
+    before = {role: traces(folder) for role, folder in folders.items()}
     host_log = os.path.join(host_dir, "s3re.log")
     print(f"check_multiplayer: {mode}: host {' '.join(host[1:])}", flush=True)
     procs = [subprocess.Popen(host)]
     started = time.time()
+    last_start = None
     seen = set()
     while any(p.poll() is None for p in procs) and time.time() - started < args.seconds + 120:
         time.sleep(5)
         elapsed = time.time() - started
-        if len(procs) == 1 and elapsed >= 10 and (host_in_waiting_room(host_log) or elapsed >= args.join_delay):
-            # The guest joins once the host's session exists (its waiting room),
-            # at the latest after --join-delay seconds.
-            guest_run = guest + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
-            print(f"check_multiplayer: {mode}: guest after {elapsed:.0f} s: {' '.join(guest_run[1:])}", flush=True)
-            procs.append(subprocess.Popen(guest_run))
+        waiting = len(procs) - 1 < len(guests)
+        first = len(procs) == 1 and elapsed >= 10 and (host_in_waiting_room(host_log) or elapsed >= args.join_delay)
+        later = len(procs) > 1 and time.time() - last_start >= args.guest_interval
+        if waiting and (first or later):
+            # The first guest joins once the host's session exists (its waiting
+            # room), at the latest after --join-delay seconds; the others follow
+            # --guest-interval seconds apart.
+            role = roles[len(procs) - 1]
+            run = guests[len(procs) - 1] + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
+            print(f"check_multiplayer: {mode}: {role} after {elapsed:.0f} s: {' '.join(run[1:])}", flush=True)
+            procs.append(subprocess.Popen(run))
+            last_start = time.time()
         for window in game_windows():
             key = repr(window)
             if key not in seen and not window[1].startswith("S3"):
@@ -201,7 +225,7 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
         server.terminate()
         server.wait(timeout=10)
     result = {}
-    for role, folder in (("host", host_dir), ("guest", guest_dir)):
+    for role, folder in folders.items():
         log = os.path.join(out_dir, f"{mode}-{role}.log")
         source = os.path.join(folder, "s3re.log")
         if os.path.exists(source):
@@ -264,7 +288,7 @@ def record_calls(logs, args):
     if not calls:
         print("check_multiplayer: no call counts in the logs, nothing recorded")
         return
-    name = args.name or (f"tcpip-2p-{args.computers}c" if args.computers else "tcpip-2p")
+    name = args.name or (f"tcpip-{args.players}p-{args.computers}c" if args.computers else f"tcpip-{args.players}p")
     source = f"{'lobby' if args.lobby else 'lan'}:{name}"
     added, updated = whole_game.record_named(
         source, args.ticks, calls,
@@ -305,6 +329,11 @@ def main():
                              "on free ports, the host logs on and creates the game in the first channel "
                              "(--lobby-host), the guest joins it from there (--lobby-join); call counts as "
                              "lobby:NAME")
+    parser.add_argument("--players", type=int, default=2, choices=range(2, 5),
+                        help="human players (instances), the host included (default 2; more: --lan-humans on "
+                             "the host, guests from <build>-guest, <build>-guest2, ...)")
+    parser.add_argument("--guest-interval", type=int, default=30,
+                        help="seconds between the guests' starts after the first (default 30)")
     parser.add_argument("--fixed-delay", type=int, default=0,
                         help="--net-fixed-delay N on both instances: commands execute N steps after they were "
                              "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "
@@ -316,23 +345,26 @@ def main():
         check_lobby.build_server()
 
     host_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
-    guest_dir = host_dir + "-guest"
+    guest_dirs = [host_dir + "-" + role for role in guest_roles(args)]
     out_dir = os.path.join(ROOT, "build", "x86", "multiplayer")
-    os.makedirs(guest_dir, exist_ok=True)
+    for folder in guest_dirs:
+        os.makedirs(folder, exist_ok=True)
     os.makedirs(out_dir, exist_ok=True)
     for name in COPIED:
-        shutil.copy2(os.path.join(host_dir, name), guest_dir)
+        for folder in guest_dirs:
+            shutil.copy2(os.path.join(host_dir, name), folder)
     modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
     # One lock for both instances of each pair: the owner starts and waits for both.
     with game_lock.held("check_multiplayer"):
         for mode in modes:
-            results[mode] = run_pair(mode, host_dir, guest_dir, out_dir, args)
+            results[mode] = run_pair(mode, host_dir, guest_dirs, out_dir, args)
 
     ok = True
     for mode in modes:
-        ok &= compare(f"{mode}: host vs guest", results[mode]["host"][1], results[mode]["guest"][1], args)
+        for role in guest_roles(args):
+            ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
     if args.against_original:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
         if args.computers and not args.fixed_delay:
@@ -345,7 +377,7 @@ def main():
             ok &= same
     print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
     if ok and "ours" in results and not args.no_record:
-        record_calls([results["ours"][role][0] for role in ("host", "guest")], args)
+        record_calls([results["ours"][role][0] for role in ["host"] + guest_roles(args)], args)
     return 0 if ok else 1
 
 

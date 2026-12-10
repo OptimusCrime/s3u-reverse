@@ -41,6 +41,7 @@ see the session entry. The unwind-safe CLock (41 sites) is merged. Two
 more missing catches (out of memory only) are in the backlog.
 `--computers N` adds computer players; with commands, only host = guest
 per pair is evidence (timing).
+**4-player LAN games pass against the original (session 70).**
 **Commands in network games are comparable (session 70):**
 `--net-fixed-delay` makes the execute step independent of timing; with
 two computer players ours = original over 2,000 ticks. **Lobby games work (session 70):** `check_multiplayer.py --lobby
@@ -51,8 +52,7 @@ original, and identical server logs). Full `--test` 2241/2241 (on
 LAN/lobby game (the recorder is single-player; a command schedule that
 doesn't depend on timing exists now: `--net-fixed-delay`; record
 human commands per instance and replay them in a network game), a 3-4
-player game (more slots: the tooling and check script assume one
-guest); (2) the lobby's open parts: game updates (25), the end-of-game
+player lobby game (LAN with 4 works); (2) the lobby's open parts: game updates (25), the end-of-game
 status (a game that ends), the server page / message board texts;
 (3) the emulator suite (`--full`) after this session's fixes. Audit older tiny C++
 replacements (e.g. String_MaxSize 0x402260) for the register pattern:
@@ -218,6 +218,11 @@ testing".
   rethrow) via msvc6::CatchAllCleanUpRethrow; tests
   GameThreadConstructorThrows_* (stubs throw at each callee; the test
   requires every path to be reached). Both catches of the EH audit done.
+- **3-4 player games:** `check_multiplayer.py --players N` (guests from
+  `<build>-guest`, `-guest2`, ...; host `--lan-humans N`: team 1's
+  players up-down; tooling version 21). 3 players PASS (ours); 4 players
+  `--against-original` **PASS** (all guests = host, ours = original),
+  call counts `lan:tcpip-4p`.
 - **Timing-independent command schedule** (`--net-fixed-delay D`,
   tooling/net_schedule.cpp, S3RE_HOOK_ALWAYS on OnLogicRequest 0x46c3d0
   and OnNetRequest 0x46c8d0; tooling version 20): the issuer stamps its

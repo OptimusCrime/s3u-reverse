@@ -206,6 +206,7 @@ struct LanState {
     std::string name;
     std::string address;
     int computersWanted = 0;  // --lan-computers (host)
+    int humansWanted = 2;     // --lan-humans (host): human players in all, the host included
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -371,6 +372,20 @@ void AddComputerPlayers(LanState& s, std::uintptr_t dialog) {
     Call1(kUpDownSetValue, players, Call0(kUpDownGetValue, players) + wanted);
     Call1(kUpDownSetValue, computers, Call0(kUpDownGetValue, computers) + wanted);
     S3RE_LOG("lan: host: %d computer player(s) asked for in team 0; now:", s.computersWanted);
+    LogTeams(dialog);
+}
+
+// --lan-humans N: the setup's two teams have one human player each; team 1
+// gets N - 2 more (the guests beyond the first).
+void AddHumanPlayers(LanState& s, std::uintptr_t dialog) {
+    const std::uintptr_t players = TeamUpDown(dialog, 1, kColumnPlayers);
+    if (players == 0) {
+        S3RE_LOG("lan: host: team 1 has no players up-down; no more human players");
+        return;
+    }
+    const auto more = static_cast<std::uint32_t>(s.humansWanted - 2);
+    Call1(kUpDownSetValue, players, Call0(kUpDownGetValue, players) + more);
+    S3RE_LOG("lan: host: %d human player(s) asked for; now:", s.humansWanted);
     LogTeams(dialog);
 }
 
@@ -540,6 +555,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
             s.address = "127.0.0.1";
         }
         s.computersWanted = std::atoi(EnvironmentText("S3RE_LAN_COMPUTERS").c_str());
+        if (const int humans = std::atoi(EnvironmentText("S3RE_LAN_HUMANS").c_str()); humans >= 2) {
+            s.humansWanted = humans;
+        }
     }
     if (s.role == Role::Off) {
         return;
@@ -619,6 +637,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (s.step == Step::HostSetupOk && vtable == game::vtables::kCGameSetupDialog) {
         if (s.computersWanted > 0) {
             AddComputerPlayers(s, screen);
+        }
+        if (s.humansWanted > 2) {
+            AddHumanPlayers(s, screen);
         }
         S3RE_LOG("lan: host: game setup dialog: clicking OK (its default map)");
         s.step = Step::Waiting;

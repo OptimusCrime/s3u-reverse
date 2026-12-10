@@ -289,7 +289,8 @@ build run the same script.
    the map selection; the guest's Ready works; host and guest differ in
    local-view fields only (re/commands_lockstep.md).
    Still open: player input (both players are idle: the command recorder
-   is single-player), 3-4 players, a savegame-based LAN game.
+   is single-player), a savegame-based LAN game. Done 2026-12-10: 3-4
+   players (`--players N`), commands comparable with `--net-fixed-delay`.
 6. **Lobby games:** create group/game, join, start through the lobby (the
    unknowns above get answered here, by trying and by reading the client
    code again); game results back to the server.
