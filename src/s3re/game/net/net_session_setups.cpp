@@ -156,14 +156,20 @@ std::uint32_t __fastcall CNetSession_SendPlayerSetups(std::uintptr_t self, void*
     const std::uintptr_t setup = reinterpret_cast<std::uintptr_t>(frame.setup);
     Call0(kSetupConstruct, setup);
     Call1(kLockConstruct, reinterpret_cast<std::uintptr_t>(&frame.lock), Call0(kReturnThis, Settings()));
-    frame.packet[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
-    frame.packet[1] = 0;
-    frame.packet[2] = kHeaderByte2;
-    auto* const entries = reinterpret_cast<SetupEntry*>(frame.packet + kHeaderBytes);
-    for (std::int32_t i = 0; i < PlayerCount(); ++i) {
-        FillEntry(frame, &entries[i], i);
+    __try {
+        frame.packet[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
+        frame.packet[1] = 0;
+        frame.packet[2] = kHeaderByte2;
+        auto* const entries = reinterpret_cast<SetupEntry*>(frame.packet + kHeaderBytes);
+        for (std::int32_t i = 0; i < PlayerCount(); ++i) {
+            FillEntry(frame, &entries[i], i);
+        }
+        Call0(kClearSlotInfos, Settings());
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            Call0(kLockDestruct, reinterpret_cast<std::uintptr_t>(&frame.lock));
+        }
     }
-    Call0(kClearSlotInfos, Settings());
     Call0(kLockDestruct, reinterpret_cast<std::uintptr_t>(&frame.lock));
     const std::uint32_t player = reinterpret_cast<const SessionView*>(self)->local_player;
     const auto* const vtable = *reinterpret_cast<const std::uint32_t* const*>(static_cast<std::uintptr_t>(player));

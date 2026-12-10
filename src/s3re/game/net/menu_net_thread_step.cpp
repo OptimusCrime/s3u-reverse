@@ -245,20 +245,26 @@ void ReceiveSetupMessages(MenuNetThread& thread) {
 Snapshot TakeSnapshot(MenuNetThread& thread, Locals& l) {
     std::uint32_t lock = 0;
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread.shared));
-    MenuSharedData& shared = SharedOf(thread);
     Snapshot s{};
-    s.state = shared.net_state;
-    s.requested = shared.requested_state;
-    Call1(kShortcutAssign, Word(&l.shortcut), Word(shared.shortcut));
-    std::memcpy(l.session.desc, shared.session, sizeof(l.session.desc));
-    msvc6::String_AssignSubstr(&l.session.name, nullptr, &shared.session_name, 0, msvc6::detail::Npos());
-    s.error_flag = shared.error_flag;
-    s.online = shared.online;
-    msvc6::String_AssignSubstr(&l.game_name, nullptr, &shared.game_name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&l.player_name, nullptr, &shared.player_name, 0, msvc6::detail::Npos());
-    msvc6::String_AssignSubstr(&l.password, nullptr, &shared.password, 0, msvc6::detail::Npos());
-    if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
-        shared.status_text = kStatusConnected;
+    __try {
+        MenuSharedData& shared = SharedOf(thread);
+        s.state = shared.net_state;
+        s.requested = shared.requested_state;
+        Call1(kShortcutAssign, Word(&l.shortcut), Word(shared.shortcut));
+        std::memcpy(l.session.desc, shared.session, sizeof(l.session.desc));
+        msvc6::String_AssignSubstr(&l.session.name, nullptr, &shared.session_name, 0, msvc6::detail::Npos());
+        s.error_flag = shared.error_flag;
+        s.online = shared.online;
+        msvc6::String_AssignSubstr(&l.game_name, nullptr, &shared.game_name, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&l.player_name, nullptr, &shared.player_name, 0, msvc6::detail::Npos());
+        msvc6::String_AssignSubstr(&l.password, nullptr, &shared.password, 0, msvc6::detail::Npos());
+        if (s.state == static_cast<std::int32_t>(MenuNetState::kConnected)) {
+            shared.status_text = kStatusConnected;
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 5
+            Call0(kLockDestroy, Word(&lock));
+        }
     }
     Call0(kLockDestroy, Word(&lock));
     return s;
@@ -386,9 +392,15 @@ void PulseMenus(MenuNetThread& thread, std::uint8_t allocator) {
 void UpdateSession(MenuNetThread& thread) {
     std::uint32_t lock = 0;
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread.shared));
-    const MenuSharedData& shared = SharedOf(thread);
-    if (shared.online != 0 && static_cast<std::uint8_t>(Call0(kIsLoggedIn, shared.lobby_client)) != 0) {
-        Call1(kLobbyManagerUpdate, SharedOf(thread).lobby_manager, 1);
+    __try {
+        const MenuSharedData& shared = SharedOf(thread);
+        if (shared.online != 0 && static_cast<std::uint8_t>(Call0(kIsLoggedIn, shared.lobby_client)) != 0) {
+            Call1(kLobbyManagerUpdate, SharedOf(thread).lobby_manager, 1);
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 17
+            Call0(kLockDestroy, Word(&lock));
+        }
     }
     Call0(kLockDestroy, Word(&lock));
     Call0(kPollSession, Word(&thread));

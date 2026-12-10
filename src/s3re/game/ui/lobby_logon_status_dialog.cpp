@@ -43,9 +43,9 @@
 // allocation, the count back at 0, as ours, like CLogonStatusDialog::Close
 // in lobby_dialog_members.cpp); their allocator bytes and the argument's are
 // the low byte of the argument's stack address (never read; ours 0). The EH
-// unwinding (funcinfo 0x6342a1) of a throwing callee is not mirrored (the
-// lock would stay held and the members built so far undestroyed; the
-// callees throw only on fatal errors).
+// unwinding (funcinfo 0x6342a1) of a throwing callee is mirrored only for
+// the shared data's lock (~CLock, EH state 7): the members built so far
+// stay undestroyed (the callees throw only on fatal errors).
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -265,11 +265,17 @@ std::uintptr_t __fastcall CLogonStatusDialog_Construct(std::uintptr_t self, void
     const std::uintptr_t shared = Field<std::uintptr_t>(self, lsd::kSharedData);
     std::uint32_t lock = 0;
     CallThis(lsd::kLockConstruct, Address(&lock), CallThis(lsd::kGetLock, shared));
-    msvc6::String_AssignSubstr(&Field<String>(shared, lsd::kSharedLogonName), nullptr, &nameCopy, 0,
-                               g_stringNpos.get());
-    CallThis(lsd::kConnectToLobby, Field<std::uintptr_t>(self, lsd::kSharedData));
-    Field<std::int32_t>(self, lsd::kState) = lsd::kStateConnecting;
-    Field<std::uint32_t>(self, lsd::kStateTime) = Now();
+    __try {
+        msvc6::String_AssignSubstr(&Field<String>(shared, lsd::kSharedLogonName), nullptr, &nameCopy, 0,
+                                   g_stringNpos.get());
+        CallThis(lsd::kConnectToLobby, Field<std::uintptr_t>(self, lsd::kSharedData));
+        Field<std::int32_t>(self, lsd::kState) = lsd::kStateConnecting;
+        Field<std::uint32_t>(self, lsd::kStateTime) = Now();
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 7
+            CallThis(lsd::kLockDestruct, Address(&lock));
+        }
+    }
     CallThis(lsd::kLockDestruct, Address(&lock));
 
     ShowConnectingText(self);

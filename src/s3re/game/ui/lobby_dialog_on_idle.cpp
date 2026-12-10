@@ -58,7 +58,8 @@
 // Every temporary string is destroyed as erase(0, npos) + _Tidy(true).
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0); the flags read in states that don't set them (ours 0).
-// Not mirrored: the unwinding (funcinfo of 0x6363b3).
+// Not mirrored: the unwinding (funcinfo of 0x6363b3), but for ~CLock of
+// the shared data's three locks (EH states 6, 7 and 36).
 // Evidence (t7): the in-process tests LobbyOnIdle_* below and the emulator
 // spec CLobbyDialog_OnIdle (specs/ui.py).
 
@@ -392,15 +393,21 @@ void TakeGroupInfoState(std::uintptr_t self, Locals& l) {  // 0x446c9a
 void TakeManagerState(std::uintptr_t self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
-    l.error = CallThis(fn::kGetMember8, Manager(self));
-    l.state = CallThis(oi::kManagerState, Manager(self));
-    switch (l.state) {
-    case oi::kStateServer: TakeServerState(self, l); break;
-    case oi::kStateZones: TakeZonesState(self, l); break;
-    case oi::kStateChat: TakeChatState(self, l); break;
-    case oi::kStateGameList: TakeGameListState(self); break;
-    case oi::kStateGroupInfo: TakeGroupInfoState(self, l); break;
-    default: break;  // 5 (hosting) and anything else: nothing
+    __try {
+        l.error = CallThis(fn::kGetMember8, Manager(self));
+        l.state = CallThis(oi::kManagerState, Manager(self));
+        switch (l.state) {
+        case oi::kStateServer: TakeServerState(self, l); break;
+        case oi::kStateZones: TakeZonesState(self, l); break;
+        case oi::kStateChat: TakeChatState(self, l); break;
+        case oi::kStateGameList: TakeGameListState(self); break;
+        case oi::kStateGroupInfo: TakeGroupInfoState(self, l); break;
+        default: break;  // 5 (hosting) and anything else: nothing
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 7
+            ReleaseLock(lock);
+        }
     }
     ReleaseLock(lock);
 }
@@ -417,7 +424,13 @@ void ShowLobbyError(std::uintptr_t self, Dword error) {
     EraseAndTidy(&message);
     Lock lock;
     TakeLock(self, lock);
-    CallThis(oi::kClearSuspended, Manager(self));
+    __try {
+        CallThis(oi::kClearSuspended, Manager(self));
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 36
+            ReleaseLock(lock);
+        }
+    }
     ReleaseLock(lock);
 }
 
@@ -632,7 +645,13 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(std::uintptr_t self, void*, std::ui
     {
         Lock lock;
         TakeLock(self, lock);
-        CallThis(oi::kManagerUpdate, Manager(self), oi::kUpdateArgument);
+        __try {
+            CallThis(oi::kManagerUpdate, Manager(self), oi::kUpdateArgument);
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
+                ReleaseLock(lock);
+            }
+        }
         ReleaseLock(lock);
     }
     TakeManagerState(self, l);

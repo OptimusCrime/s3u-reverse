@@ -236,72 +236,78 @@ std::uint32_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, st
     std::uint32_t lock = 0;
     reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
     std::uint8_t added = 0;
-    std::uint32_t size = kPlayerDataBytes;
-    alignas(4) std::uint8_t data[kPlayerDataBytes];
-    const auto* playerVtable =
-        reinterpret_cast<const DataFn*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(player)));
-    playerVtable[kPlayerDataSlot](player, nullptr, data, &size, 0);
-    alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-    reinterpret_cast<Member2>(kPlayerdataConstruct)(Word(message), nullptr, static_cast<std::uint32_t>(Word(data)),
-                                                    size);
-    const std::uint32_t freeId = reinterpret_cast<Member0>(kLowestFreeNetId)(Word(self), nullptr);
-    auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
-        const std::int32_t checked =
-            reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, static_cast<std::int32_t>(i));
-        return reinterpret_cast<Member0>(getter)(SetupAddress(self, checked), nullptr);
-    };
-    std::uint32_t i = 0;
-    if (self->is_savegame != 0) {
-        for (; i < self->player_setups.length; ++i) {
-            const std::int32_t entry =
-                reinterpret_cast<IndexFn>(kNetIdIndexCheck)(&self->net_ids, nullptr, static_cast<std::int32_t>(i));
-            const auto* ids = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->net_ids.data));
-            if (ids[entry] == netId && setupField(kSetupType, i) == kTypeOpen) {
-                break;
+    __try {
+        std::uint32_t size = kPlayerDataBytes;
+        alignas(4) std::uint8_t data[kPlayerDataBytes];
+        const auto* playerVtable =
+            reinterpret_cast<const DataFn*>(static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(player)));
+        playerVtable[kPlayerDataSlot](player, nullptr, data, &size, 0);
+        alignas(4) std::uint8_t message[0x14];  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
+        reinterpret_cast<Member2>(kPlayerdataConstruct)(Word(message), nullptr, static_cast<std::uint32_t>(Word(data)),
+                                                        size);
+        const std::uint32_t freeId = reinterpret_cast<Member0>(kLowestFreeNetId)(Word(self), nullptr);
+        auto setupField = [self](std::uintptr_t getter, std::uint32_t i) {
+            const std::int32_t checked =
+                reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, static_cast<std::int32_t>(i));
+            return reinterpret_cast<Member0>(getter)(SetupAddress(self, checked), nullptr);
+        };
+        std::uint32_t i = 0;
+        if (self->is_savegame != 0) {
+            for (; i < self->player_setups.length; ++i) {
+                const std::int32_t entry =
+                    reinterpret_cast<IndexFn>(kNetIdIndexCheck)(&self->net_ids, nullptr, static_cast<std::int32_t>(i));
+                const auto* ids = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->net_ids.data));
+                if (ids[entry] == netId && setupField(kSetupType, i) == kTypeOpen) {
+                    break;
+                }
             }
-        }
-    } else if (self->by_clan != 0) {
-        const std::uint32_t team =
-            reinterpret_cast<Member1>(kFindTeamForClan)(Word(self), nullptr,
-                                                        reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
-        for (; i < self->player_setups.length; ++i) {
-            if (setupField(kSetupType, i) == kTypeOpen && setupField(kParty, i) == team) {
-                break;
+        } else if (self->by_clan != 0) {
+            const std::uint32_t team =
+                reinterpret_cast<Member1>(kFindTeamForClan)(Word(self), nullptr,
+                                                            reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
+            for (; i < self->player_setups.length; ++i) {
+                if (setupField(kSetupType, i) == kTypeOpen && setupField(kParty, i) == team) {
+                    break;
+                }
+            }
+            if (i < self->player_setups.length) {
+                const std::uint32_t party = setupField(kParty, i);
+                const std::int32_t checked =
+                    reinterpret_cast<IndexFn>(kTeamIndexCheck)(&self->teams, nullptr, static_cast<std::int32_t>(party));
+                const std::uintptr_t teamAddress = self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes;
+                reinterpret_cast<Member1>(kCheckClans)(teamAddress, nullptr,
+                                                       reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
+            }
+        } else {
+            for (; i < self->player_setups.length; ++i) {
+                if (setupField(kSetupType, i) == kTypeOpen) {
+                    break;
+                }
             }
         }
         if (i < self->player_setups.length) {
-            const std::uint32_t party = setupField(kParty, i);
-            const std::int32_t checked =
-                reinterpret_cast<IndexFn>(kTeamIndexCheck)(&self->teams, nullptr, static_cast<std::int32_t>(party));
-            const std::uintptr_t teamAddress = self->teams.data + static_cast<std::uint32_t>(checked) * kTeamBytes;
-            reinterpret_cast<Member1>(kCheckClans)(teamAddress, nullptr,
-                                                   reinterpret_cast<Member0>(kClanPack)(Word(message), nullptr));
+            const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
+            const auto index = static_cast<std::int32_t>(i);
+            reinterpret_cast<Member1>(kSetType)(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
+                kTypeLocal);
+            reinterpret_cast<AttachNetFn>(kAttachNetPlayer)(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
+                freeId, playerId, player, 0);
+            reinterpret_cast<Member0>(kRequestSlotInfos)(Word(self), nullptr);
+            added = 1;
         }
-    } else {
-        for (; i < self->player_setups.length; ++i) {
-            if (setupField(kSetupType, i) == kTypeOpen) {
-                break;
-            }
+        for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
+            reinterpret_cast<Member0>(kLogSlot)(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)),
+                nullptr);
+        }
+        reinterpret_cast<Member0>(kMessageDestroy)(Word(message), nullptr);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
         }
     }
-    if (i < self->player_setups.length) {
-        const std::uint32_t playerId = *reinterpret_cast<const std::uint32_t*>(player + 8);
-        const auto index = static_cast<std::int32_t>(i);
-        reinterpret_cast<Member1>(kSetType)(
-            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
-            kTypeLocal);
-        reinterpret_cast<AttachNetFn>(kAttachNetPlayer)(
-            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), index), nullptr,
-            freeId, playerId, player, 0);
-        reinterpret_cast<Member0>(kRequestSlotInfos)(Word(self), nullptr);
-        added = 1;
-    }
-    for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
-        reinterpret_cast<Member0>(kLogSlot)(
-            InlinedVectorAtResize<sizeof(DirkPlayer), kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)),
-            nullptr);
-    }
-    reinterpret_cast<Member0>(kMessageDestroy)(Word(message), nullptr);
     const std::uint32_t eax = reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
     return (eax & 0xffffff00u) | added;
 }
@@ -318,27 +324,33 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
     std::uint32_t lock = 0;
     reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
     std::uint32_t result = kNoNetId;
-    auto typeAt = [self](std::int32_t i) {
-        const std::int32_t checked = reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, i);
-        return reinterpret_cast<Member0>(kSetupType)(SetupAddress(self, checked), nullptr);
-    };
-    auto netPlayerAt = [self](std::int32_t i) {
-        return reinterpret_cast<Member0>(kNetPlayer)(
-            InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), i), nullptr);
-    };
-    for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
-        const auto index = static_cast<std::int32_t>(i);
-        if (typeAt(index) != kTypeLocal && typeAt(index) != kTypeComputer) {
-            continue;
+    __try {
+        auto typeAt = [self](std::int32_t i) {
+            const std::int32_t checked = reinterpret_cast<IndexFn>(kIndexCheck)(Setups(self), nullptr, i);
+            return reinterpret_cast<Member0>(kSetupType)(SetupAddress(self, checked), nullptr);
+        };
+        auto netPlayerAt = [self](std::int32_t i) {
+            return reinterpret_cast<Member0>(kNetPlayer)(
+                InlinedVectorAtResize<sizeof(DirkPlayer), kResizeNoClamp, false>(Setups(self), i), nullptr);
+        };
+        for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
+            const auto index = static_cast<std::int32_t>(i);
+            if (typeAt(index) != kTypeLocal && typeAt(index) != kTypeComputer) {
+                continue;
+            }
+            if (netPlayerAt(index) == 0) {
+                continue;
+            }
+            const std::uint32_t player = netPlayerAt(index);
+            if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player) + 8) != id) {
+                continue;
+            }
+            result = reinterpret_cast<Member0>(kGetNetId)(SetupAtDeleting(Setups(self), index), nullptr);
         }
-        if (netPlayerAt(index) == 0) {
-            continue;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
         }
-        const std::uint32_t player = netPlayerAt(index);
-        if (*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(player) + 8) != id) {
-            continue;
-        }
-        result = reinterpret_cast<Member0>(kGetNetId)(SetupAtDeleting(Setups(self), index), nullptr);
     }
     reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
     return result;
@@ -354,14 +366,20 @@ S3RE_HOOK(0x00434a00, GameSettings_DestroyPlayer, DestroyFn, Original_GameSettin
 std::uint32_t __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint32_t id, std::uint32_t flag) {
     std::uint32_t lock = 0;
     reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
-    const std::int32_t index = FindSetup(self, id);
-    GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
-    if (flag & 0xff) {
-        reinterpret_cast<Member1>(kSetType)(SetupAddress(self, SetupIndex(self, index)), nullptr, kTypeLeft);
-    } else {
-        const std::uintptr_t setup =
-            InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index);
-        reinterpret_cast<Member1>(kSetType)(setup, nullptr, kTypeHuman);
+    __try {
+        const std::int32_t index = FindSetup(self, id);
+        GameDebugLog(texts::kParamsDestroyPlayer, id, index, flag & 0xff);
+        if (flag & 0xff) {
+            reinterpret_cast<Member1>(kSetType)(SetupAddress(self, SetupIndex(self, index)), nullptr, kTypeLeft);
+        } else {
+            const std::uintptr_t setup =
+                InlinedVectorAt<sizeof(DirkPlayer), kSetupCopy, kSetupDestruct>(Setups(self), index);
+            reinterpret_cast<Member1>(kSetType)(setup, nullptr, kTypeHuman);
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
+        }
     }
     return reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
 }
@@ -407,14 +425,20 @@ S3RE_HOOK(0x00435820, GameSettings_UpdatePlayerFromNet, UpdateFn, Original_GameS
 std::uint32_t __fastcall GameSettings_UpdatePlayerFromNet(GameSettings* self, void*, std::uint32_t id) {
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     reinterpret_cast<Member1>(kLockConstruct)(Word(&lock), nullptr, static_cast<std::uint32_t>(Word(self)));
-    const std::int32_t index = FindSetup(self, id);
-    reinterpret_cast<Member0>(kReadNetData)(SetupAddress(self, SetupIndex(self, index)), nullptr);
-    if (reinterpret_cast<Member0>(kIsHost)(Word(self), nullptr) & 0xff) {
-        const std::int32_t from = SetupIndex(self, index);
-        const std::int32_t to = SetupIndex(self, index);
-        const std::uint32_t race = reinterpret_cast<Member0>(kRequestedRace)(SetupAddress(self, from), nullptr);
-        reinterpret_cast<Member1>(kSetRace)(SetupAddress(self, to), nullptr, race);
-        reinterpret_cast<Member0>(kResolveRequests)(Word(self), nullptr);
+    __try {
+        const std::int32_t index = FindSetup(self, id);
+        reinterpret_cast<Member0>(kReadNetData)(SetupAddress(self, SetupIndex(self, index)), nullptr);
+        if (reinterpret_cast<Member0>(kIsHost)(Word(self), nullptr) & 0xff) {
+            const std::int32_t from = SetupIndex(self, index);
+            const std::int32_t to = SetupIndex(self, index);
+            const std::uint32_t race = reinterpret_cast<Member0>(kRequestedRace)(SetupAddress(self, from), nullptr);
+            reinterpret_cast<Member1>(kSetRace)(SetupAddress(self, to), nullptr, race);
+            reinterpret_cast<Member0>(kResolveRequests)(Word(self), nullptr);
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
+        }
     }
     return reinterpret_cast<Member0>(kLockDestroy)(Word(&lock), nullptr);
 }

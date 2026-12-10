@@ -33,7 +33,8 @@
 // ShowMessageBox 0x496d50 (&text, 1), erase and _Tidy(true).
 // Known differences (uninitialized stack data): the strings' allocator
 // bytes (ours 0). Not mirrored: the unwinding (funcinfo of 0x635afe) of
-// the group, the lock and the strings (only out-of-memory could throw).
+// the group and the strings (only out-of-memory could throw); the lock's
+// ~CLock is (EH state 1).
 
 #include "game/globals.h"
 #include "game/texts.h"
@@ -152,9 +153,16 @@ std::uint32_t __fastcall CLobbyDialog_OnJoinGame(std::uintptr_t self, void*, Dwo
         alignas(4) std::uint8_t lock[0x10];
         const std::uintptr_t shared = Field<Dword>(self, jg::kSharedData);
         CallThis(fn4::kLockConstruct, Addr(lock), CallThis(fn4::kGetLock, shared));
-        const Dword at = CallThis(fn4::kFixIndex, self + jg::kGames, index);
-        CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(self, jg::kGamesData) + at * kGroupBytes);
-        const bool busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy) != 0;
+        bool busy = false;
+        __try {
+            const Dword at = CallThis(fn4::kFixIndex, self + jg::kGames, index);
+            CallThis(fn::kGroupAssign, Addr(game), Field<Dword>(self, jg::kGamesData) + at * kGroupBytes);
+            busy = Field<std::uint8_t>(Field<Dword>(self, jg::kSharedData), jg::kSharedBusy) != 0;
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+                CallThis(fn4::kLockDestroy, Addr(lock));
+            }
+        }
         CallThis(fn4::kLockDestroy, Addr(lock));
         const std::uintptr_t g = Addr(game);
         if (CallThis(fn4::kVersion, g) == g_buildInfo.get()[0] && CallThis(fn4::kRevision, g) == g_buildInfo.get()[1]) {

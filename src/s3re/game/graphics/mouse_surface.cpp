@@ -146,25 +146,31 @@ std::uint32_t __fastcall CMouseSurface_Clear(void* self, void* /*edx*/) {
     auto* const surface = static_cast<MouseSurfaceView*>(self);
     void* lock = nullptr;  // the scoped Win32::CLock
     reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, nullptr, surface->lock);
-    SurfaceDesc desc{};
-    desc.size = kSurfaceDescSize;
-    CheckedSurfaceCall(surface, kGetSurfaceDescSlot, &desc, texts::kDDGetSurfaceDesc);
-    reinterpret_cast<SurfaceLockFn>(kSurfaceLock)(surface, nullptr, nullptr, &desc, 0);
-    auto* row = reinterpret_cast<std::uint16_t*>(desc.surface);
-    for (std::uint32_t y = 0; y < desc.height; ++y) {
-        for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
-            row[x] = 0;
+    __try {
+        SurfaceDesc desc{};
+        desc.size = kSurfaceDescSize;
+        CheckedSurfaceCall(surface, kGetSurfaceDescSlot, &desc, texts::kDDGetSurfaceDesc);
+        reinterpret_cast<SurfaceLockFn>(kSurfaceLock)(surface, nullptr, nullptr, &desc, 0);
+        auto* row = reinterpret_cast<std::uint16_t*>(desc.surface);
+        for (std::uint32_t y = 0; y < desc.height; ++y) {
+            for (std::uint32_t x = 0; x < desc.width; ++x) {  // (the width is re-read per pixel)
+                row[x] = 0;
+            }
+            row += desc.pitch >> 1;
         }
-        row += desc.pitch >> 1;
+        CheckedSurfaceCall(surface, kUnlockSlot, desc.surface, texts::kDDUnlock);
+        for (std::uint32_t& value : surface->overlay_fx) {
+            value = 0;
+        }
+        surface->overlay_fx[0] = kOverlayFxSize;
+        // (+0xb4 and +0xb8, inside the structure just cleared, are zeroed again.)
+        surface->overlay_fx[kOverlayFxB4] = 0;
+        surface->overlay_fx[kOverlayFxB4 + 1] = 0;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<MemberFn>(kLockDestroy)(&lock, nullptr);
+        }
     }
-    CheckedSurfaceCall(surface, kUnlockSlot, desc.surface, texts::kDDUnlock);
-    for (std::uint32_t& value : surface->overlay_fx) {
-        value = 0;
-    }
-    surface->overlay_fx[0] = kOverlayFxSize;
-    // (+0xb4 and +0xb8, inside the structure just cleared, are zeroed again.)
-    surface->overlay_fx[kOverlayFxB4] = 0;
-    surface->overlay_fx[kOverlayFxB4 + 1] = 0;
     return reinterpret_cast<MemberFn>(kLockDestroy)(&lock, nullptr);
 }
 
@@ -406,9 +412,15 @@ std::uint32_t __fastcall CMouseSurface_IsOverlaySupported(void* self, void* /*ed
     reinterpret_cast<LockConstructFn>(kLockConstruct)(&lock, nullptr, surface->lock);
     std::uint32_t driver[kCapsBytes / 4];  // uninitialized in the original too
     std::uint32_t hel[kCapsBytes / 4];
-    reinterpret_cast<Member2Fn>(kDDGetCaps)(surface->owner, nullptr,
-                                            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(driver)),
-                                            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(hel)));
+    __try {
+        reinterpret_cast<Member2Fn>(kDDGetCaps)(surface->owner, nullptr,
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(driver)),
+                                                static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(hel)));
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            reinterpret_cast<MemberFn>(kLockDestroy)(&lock, nullptr);
+        }
+    }
     const std::uint32_t caps = driver[kCapsCaps];
     bool supported = (caps & kCapsOverlay) != 0 && driver[kCapsMaxVisibleOverlays] >= 1;
     if (supported && (caps & kCaps4000) != 0 && driver[kCaps88] != 0 && driver[kCaps8C] == 0) {

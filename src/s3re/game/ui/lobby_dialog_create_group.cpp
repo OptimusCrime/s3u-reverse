@@ -128,10 +128,16 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
     {
         // 0x44301f..0x443091: group = the manager's group 2, under the lock.
         Lock(self, lock);
-        alignas(4) std::uint8_t copy[cg::kGroupBytes];
-        const std::uint32_t source = CallThis(cg::kGetStateGroup, Manager(self), Address(copy), cg::kStateGroupIndex);
-        CallThis(cg::kGroupAssign, Address(group), source);
-        CallThis(cg::kGroupDestroy, Address(copy));
+        __try {
+            alignas(4) std::uint8_t copy[cg::kGroupBytes];
+            const std::uint32_t source = CallThis(cg::kGetStateGroup, Manager(self), Address(copy), cg::kStateGroupIndex);
+            CallThis(cg::kGroupAssign, Address(group), source);
+            CallThis(cg::kGroupDestroy, Address(copy));
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 4
+                CallThis(cg::kLockDestroy, Address(lock));
+            }
+        }
         CallThis(cg::kLockDestroy, Address(lock));
     }
     if (static_cast<std::uint8_t>(CallThis(cg::kGroupIsValid, Address(group))) == 0) {
@@ -171,7 +177,13 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
         if (CallThis(cg::kRunModal, Field<std::uintptr_t>(self, cg::kDrawThread), dialog) == cg::kModalCreate) {
             CallThis(cg::kDialogGetTexts, dialog, Address(&name), Address(&password), Address(&text));
             Lock(self, lock);
-            CallThis(cg::kCreateGroup, Manager(self), Address(&name), Address(&password), Address(&text));
+            __try {
+                CallThis(cg::kCreateGroup, Manager(self), Address(&name), Address(&password), Address(&text));
+            } __finally {
+                if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 12
+                    CallThis(cg::kLockDestroy, Address(lock));
+                }
+            }
             CallThis(cg::kLockDestroy, Address(lock));
         }
         if (dialog != 0) {

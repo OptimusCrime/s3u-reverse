@@ -165,10 +165,16 @@ std::uint32_t __fastcall LobbyDialog_JoinGroupAt(std::uintptr_t self, void*, std
             // 0x442e19..0x442e6b: enter the group's state under the lock.
             alignas(4) std::uint8_t lock[jg::kLockBytes];
             CallThis(jg::kLockConstruct, Address(lock), CallThis(jg::kGetLock, Field<std::uintptr_t>(self, jg::kSharedData)));
-            const std::uintptr_t group = GroupAt(self, index);
-            CallThis(jg::kChangeState,
-                     Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager),
-                     jg::kStateGroup, group, Address(&password));
+            __try {
+                const std::uintptr_t group = GroupAt(self, index);
+                CallThis(jg::kChangeState,
+                         Field<std::uintptr_t>(Field<std::uintptr_t>(self, jg::kSharedData), jg::kSharedManager),
+                         jg::kStateGroup, group, Address(&password));
+            } __finally {
+                if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 6
+                    CallThis(jg::kLockDestroy, Address(lock));
+                }
+            }
             CallThis(jg::kLockDestroy, Address(lock));
         }();
     }

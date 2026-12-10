@@ -147,18 +147,24 @@ void ChangeStateWithEmptyText(std::uintptr_t self, std::uint32_t state) {
 std::uint32_t __fastcall LobbyDialog_OnZoneButton(std::uintptr_t self, void*, std::uint32_t button) {
     alignas(4) std::uint8_t lock[zb::kLockBytes];
     CallThis(zb::kLockConstruct, Address(lock), CallThis(zb::kGetLock, Field<std::uintptr_t>(self, zb::kSharedData)));
-    std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(lock);  // the original's leftover register value
-    for (std::size_t k = 0; k < 4; ++k) {
-        if (button == ButtonElement(self, zb::kButtons[k])) {
-            state = zb::kStates[k];
-            break;
+    __try {
+        std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(lock);  // the original's leftover register value
+        for (std::size_t k = 0; k < 4; ++k) {
+            if (button == ButtonElement(self, zb::kButtons[k])) {
+                state = zb::kStates[k];
+                break;
+            }
         }
-    }
-    ChangeStateWithEmptyText(self, state);
-    if (state == zb::kStateGameList) {
-        CallThis(zb::kSetOptionMask,
-                 Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager),
-                 Field<std::uint32_t>(self, zb::kOptionMask));
+        ChangeStateWithEmptyText(self, state);
+        if (state == zb::kStateGameList) {
+            CallThis(zb::kSetOptionMask,
+                     Field<std::uintptr_t>(Field<std::uintptr_t>(self, zb::kSharedData), zb::kSharedManager),
+                     Field<std::uint32_t>(self, zb::kOptionMask));
+        }
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            CallThis(zb::kLockDestroy, Address(lock));
+        }
     }
     return CallThis(zb::kLockDestroy, Address(lock));
 }
@@ -170,7 +176,13 @@ using ZoneButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, 
 std::uint32_t __fastcall LobbyDialog_OnLeaveButton(std::uintptr_t self, void*, std::uint32_t /*button*/) {
     alignas(4) std::uint8_t lock[zb::kLockBytes];
     CallThis(zb::kLockConstruct, Address(lock), CallThis(zb::kGetLock, Field<std::uintptr_t>(self, zb::kSharedData)));
-    ChangeStateWithEmptyText(self, zb::kStateLeave);
+    __try {
+        ChangeStateWithEmptyText(self, zb::kStateLeave);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            CallThis(zb::kLockDestroy, Address(lock));
+        }
+    }
     return CallThis(zb::kLockDestroy, Address(lock));
 }
 

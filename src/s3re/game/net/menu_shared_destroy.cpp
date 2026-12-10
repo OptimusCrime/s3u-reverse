@@ -16,7 +16,8 @@
 //   0x5ba7b0), the vectors +0x50 (vtable 0x6573a8, 0x462eb0), +0x34
 //   (0x657370, 0x4633d0) and +0x18 (0x6574e4, 0x468420).
 // EAX: the last destructor's. The EH states only matter if one of these
-// throws (they don't); ours has no unwinding.
+// throws (they don't); ours mirrors only ~CLock on the unwind (state 13),
+// not the members' destructors.
 
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -94,11 +95,17 @@ S3RE_HOOK(0x00467070, CMenuSharedData_Destroy, MenuSharedDestroyFn, Original_CMe
 std::uint32_t __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     std::uint32_t lock = 0;
     CallThis(kLockConstruct, &lock, CallThis(kReturnThis, g_gameSettings.address()));
-    if (self->online != 0 && self->unlinked == 0) {
-        CallThis(kDisconnectFromLobby, self);
+    __try {
+        if (self->online != 0 && self->unlinked == 0) {
+            CallThis(kDisconnectFromLobby, self);
+        }
+        DeleteEvent(self->net_to_event);
+        DeleteEvent(self->net_from_event);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 13
+            CallThis(kLockDestroy, &lock);
+        }
     }
-    DeleteEvent(self->net_to_event);
-    DeleteEvent(self->net_from_event);
     CallThis(kLockDestroy, &lock);
 
     DestroyVector(&self->uints2bc, kUintVectorVtable, kUintVectorDestroy);

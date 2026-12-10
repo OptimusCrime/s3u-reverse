@@ -135,13 +135,19 @@ std::uint32_t __fastcall CMenuSharedData_ConnectToLobby(std::uint32_t self, void
     ConstructLocal(servers);
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, self));
-    AssignLocal(servers, Call0(kConfigServers, g_config.address()));
-    Call0(kNewSession, shared->lobby_client);
-    const std::uint32_t value = Call0(kConfigDword28, g_config.address());
-    reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
-                                             1);
-    shared->online = 1;
-    Call0(kGroupClear, Word(shared->lobby_group));
+    __try {
+        AssignLocal(servers, Call0(kConfigServers, g_config.address()));
+        Call0(kNewSession, shared->lobby_client);
+        const std::uint32_t value = Call0(kConfigDword28, g_config.address());
+        reinterpret_cast<Member3>(kManagerLogon)(shared->lobby_manager, nullptr, Word(&shared->player_name), value,
+                                                 1);
+        shared->online = 1;
+        Call0(kGroupClear, Word(shared->lobby_group));
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
+            Call0(kLockDestroy, Word(&lock));
+        }
+    }
     Call0(kLockDestroy, Word(&lock));
     return DestroyLocal(servers);
 }

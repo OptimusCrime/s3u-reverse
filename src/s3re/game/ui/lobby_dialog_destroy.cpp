@@ -37,8 +37,9 @@
 //      (kLobbyMembers), and the CGroupControl part at 0x6004 (inlined
 //      ~CScreenGroup, ~CControl).
 //
-// Known difference (as elsewhere): no exception frames; a throwing member
-// destructor doesn't run the rest (the original's unwind would).
+// Known difference (as elsewhere): no exception frames (but for ~CLock of
+// step 4's lock, EH state 83); a throwing member destructor doesn't run the
+// rest (the original's unwind would).
 
 #include "game/globals.h"
 #include "game/texts.h"
@@ -249,18 +250,24 @@ void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* a
 void ClearLobbyLogin(std::uintptr_t self) {
     std::uint32_t lock[2] = {};  // Win32::CLock
     Call1(kLockConstruct, Address(lock), Call0(kGetLock, Dword(self - kSharedData)));
-    Call0(kDisconnectFromLobby, Dword(self - kSharedData));
-    // The allocator bytes: two uninitialized bytes of the original's frame
-    // (the strings are freed again); ours 0.
-    std::uint8_t allocators[2] = {};
-    msvc6::String a{};
-    MakeEmptyString(&a, &allocators[0], &allocators[1]);
-    msvc6::String b{};
-    MakeEmptyString(&b, &allocators[1], &allocators[0]);
-    reinterpret_cast<Member4>(kSetLobbyLogin)(static_cast<std::uintptr_t>(g_config.address()), nullptr, 0,
-                                              Address(&b), Address(&a), 0);
-    EraseString(Address(&b));
-    EraseString(Address(&a));
+    __try {
+        Call0(kDisconnectFromLobby, Dword(self - kSharedData));
+        // The allocator bytes: two uninitialized bytes of the original's frame
+        // (the strings are freed again); ours 0.
+        std::uint8_t allocators[2] = {};
+        msvc6::String a{};
+        MakeEmptyString(&a, &allocators[0], &allocators[1]);
+        msvc6::String b{};
+        MakeEmptyString(&b, &allocators[1], &allocators[0]);
+        reinterpret_cast<Member4>(kSetLobbyLogin)(static_cast<std::uintptr_t>(g_config.address()), nullptr, 0,
+                                                  Address(&b), Address(&a), 0);
+        EraseString(Address(&b));
+        EraseString(Address(&a));
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 83
+            Call0(kLockDestroy, Address(lock));
+        }
+    }
     Call0(kLockDestroy, Address(lock));
 }
 

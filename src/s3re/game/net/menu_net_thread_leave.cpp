@@ -149,58 +149,70 @@ std::uint32_t __fastcall MenuCNetThread_LeaveSession(std::uint32_t self, void*, 
     {
         std::uint32_t lock = 0;  // Win32::CLock (one dword)
         Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-        auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-        shared->net_state = static_cast<std::int32_t>(state);
-        if ((setRequest & 0xff) != 0) {
-            shared->requested_state = static_cast<std::int32_t>(state);
+        __try {
+            auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+            shared->net_state = static_cast<std::int32_t>(state);
+            if ((setRequest & 0xff) != 0) {
+                shared->requested_state = static_cast<std::int32_t>(state);
+            }
+            shared->unk074 = 0;
+            thread->local_player = 0;
+            Call1(kPtrVectorResize, Word(&shared->players), 0);
+            shared->players.length = 0;
+            shared->last_error = 0;
+            shared->status_text = kStatusLeft;
+        } __finally {
+            if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+                Call0(kLockDestroy, Word(&lock));
+            }
         }
-        shared->unk074 = 0;
-        thread->local_player = 0;
-        Call1(kPtrVectorResize, Word(&shared->players), 0);
-        shared->players.length = 0;
-        shared->last_error = 0;
-        shared->status_text = kStatusLeft;
         Call0(kLockDestroy, Word(&lock));
     }
 
     // 0x461d5a: tell the lobby.
     std::uint32_t lock = 0;
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
-    if (shared->online != 0 && Call0(kManagerState, shared->lobby_manager) == kManagerInGame) {
-        msvc6::String text{};
-        Call1(kStringTidy, Word(&text), 0);
-        const char* const empty = texts::kEmpty.c_str();
-        msvc6::String chars{};
-        Call1(kStringTidy, Word(&chars), 0);
-        reinterpret_cast<Member2>(kStringAssignChars)(Word(&chars), nullptr, Word(empty),
-                                                      static_cast<std::uint32_t>(std::strlen(empty)));
-        msvc6::String copy{};
-        Call1(kStringTidy, Word(&copy), 0);
-        reinterpret_cast<Member3>(kStringAssign)(Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu);
-        reinterpret_cast<Member3>(kStringAssign)(Word(&text), nullptr, Word(&copy), 0, g_stringNpos.get());
-        Call1(kStringTidy, Word(&copy), 1);
-        Call1(kStringTidy, Word(&chars), 1);
+    __try {
+        auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared));
+        if (shared->online != 0 && Call0(kManagerState, shared->lobby_manager) == kManagerInGame) {
+            msvc6::String text{};
+            Call1(kStringTidy, Word(&text), 0);
+            const char* const empty = texts::kEmpty.c_str();
+            msvc6::String chars{};
+            Call1(kStringTidy, Word(&chars), 0);
+            reinterpret_cast<Member2>(kStringAssignChars)(Word(&chars), nullptr, Word(empty),
+                                                          static_cast<std::uint32_t>(std::strlen(empty)));
+            msvc6::String copy{};
+            Call1(kStringTidy, Word(&copy), 0);
+            reinterpret_cast<Member3>(kStringAssign)(Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu);
+            reinterpret_cast<Member3>(kStringAssign)(Word(&text), nullptr, Word(&copy), 0, g_stringNpos.get());
+            Call1(kStringTidy, Word(&copy), 1);
+            Call1(kStringTidy, Word(&chars), 1);
 
-        alignas(4) std::uint8_t group[kGroupBytes];
-        const std::uint32_t made = Call0(kGroupConstruct, Word(group));
-        reinterpret_cast<Member3>(kChangeState)(shared->lobby_manager, nullptr, kNoState, made, Word(&text));
-        Call0(kGroupDestroy, Word(group));
+            alignas(4) std::uint8_t group[kGroupBytes];
+            const std::uint32_t made = Call0(kGroupConstruct, Word(group));
+            reinterpret_cast<Member3>(kChangeState)(shared->lobby_manager, nullptr, kNoState, made, Word(&text));
+            Call0(kGroupDestroy, Word(group));
 
-        // 0x461ea2: the string's inlined destructor.
-        Call0(kStringSplit, Word(&text));
-        const std::uint32_t npos = g_stringNpos.get();
-        const std::uint32_t n = text.len < npos ? text.len : npos;
-        if (n > 0) {
-            using MemmoveFn = void*(__cdecl*)(void*, const void*, std::uint32_t);
-            reinterpret_cast<MemmoveFn>(kMemmove)(text.ptr, text.ptr + n, text.len - n);
-            const std::uint32_t rest = text.len - n;
-            if ((reinterpret_cast<Member2>(kStringGrow)(Word(&text), nullptr, rest, 0) & 0xff) != 0) {
-                text.len = rest;
-                text.ptr[rest] = 0;
+            // 0x461ea2: the string's inlined destructor.
+            Call0(kStringSplit, Word(&text));
+            const std::uint32_t npos = g_stringNpos.get();
+            const std::uint32_t n = text.len < npos ? text.len : npos;
+            if (n > 0) {
+                using MemmoveFn = void*(__cdecl*)(void*, const void*, std::uint32_t);
+                reinterpret_cast<MemmoveFn>(kMemmove)(text.ptr, text.ptr + n, text.len - n);
+                const std::uint32_t rest = text.len - n;
+                if ((reinterpret_cast<Member2>(kStringGrow)(Word(&text), nullptr, rest, 0) & 0xff) != 0) {
+                    text.len = rest;
+                    text.ptr[rest] = 0;
+                }
             }
+            Call1(kStringTidy, Word(&text), 1);
         }
-        Call1(kStringTidy, Word(&text), 1);
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
+            Call0(kLockDestroy, Word(&lock));
+        }
     }
     Call0(kLockDestroy, Word(&lock));
     Call0(kCloseSession, thread->session);

@@ -241,17 +241,23 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-    VectorBase list;  // filled by the callee
-    const auto* const from =
-        reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, thread->session, Word(&list))));
-    VectorBase* const to = &Shared(thread)->shortcuts;
-    if (to != from) {
-        AssignShortcuts(to, from);
+    __try {
+        Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
+        VectorBase list;  // filled by the callee
+        const auto* const from =
+            reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, thread->session, Word(&list))));
+        VectorBase* const to = &Shared(thread)->shortcuts;
+        if (to != from) {
+            AssignShortcuts(to, from);
+        }
+        DestroyShortcutList(&list);
+        Shared(thread)->last_error = 0;
+        Shared(thread)->status_text = kStatusConnectionsRefreshed;
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            Call0(kLockDestroy, Word(&lock));
+        }
     }
-    DestroyShortcutList(&list);
-    Shared(thread)->last_error = 0;
-    Shared(thread)->status_text = kStatusConnectionsRefreshed;
     return Call0(kLockDestroy, Word(&lock));
 }
 
@@ -295,23 +301,29 @@ std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*,
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;
     Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
-    Shared(thread)->net_state = static_cast<std::int32_t>(state);
-    Call1(kSessionsResize, Word(&Shared(thread)->sessions), 0);
-    Shared(thread)->sessions.length = 0;
-    ClearPointers(&Shared(thread)->players);
-    Shared(thread)->unk074 = 0;
-    Shared(thread)->last_error = 0;
-    Shared(thread)->status_text = kStatusSessionsReset;
-    RunningSession empty{};  // the bytes Init leaves alone: 0 (see the header)
-    Call0(kSessionInit, Word(&empty));
-    MenuSharedData* const shared = Shared(thread);
-    std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
-    using AssignFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t pos,
-                                                std::uint32_t n);
-    reinterpret_cast<AssignFn>(kStringAssign)(Word(&shared->session_name), nullptr, Word(&empty.name), 0,
-                                              msvc6::detail::Npos());
-    // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
-    // without a buffer, so only its fields are zeroed (a local).
+    __try {
+        Shared(thread)->net_state = static_cast<std::int32_t>(state);
+        Call1(kSessionsResize, Word(&Shared(thread)->sessions), 0);
+        Shared(thread)->sessions.length = 0;
+        ClearPointers(&Shared(thread)->players);
+        Shared(thread)->unk074 = 0;
+        Shared(thread)->last_error = 0;
+        Shared(thread)->status_text = kStatusSessionsReset;
+        RunningSession empty{};  // the bytes Init leaves alone: 0 (see the header)
+        Call0(kSessionInit, Word(&empty));
+        MenuSharedData* const shared = Shared(thread);
+        std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
+        using AssignFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t pos,
+                                                    std::uint32_t n);
+        reinterpret_cast<AssignFn>(kStringAssign)(Word(&shared->session_name), nullptr, Word(&empty.name), 0,
+                                                  msvc6::detail::Npos());
+        // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
+        // without a buffer, so only its fields are zeroed (a local).
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            Call0(kLockDestroy, Word(&lock));
+        }
+    }
     return Call0(kLockDestroy, Word(&lock));
 }
 

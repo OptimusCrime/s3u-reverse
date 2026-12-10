@@ -112,11 +112,17 @@ std::uint32_t __fastcall LobbyDialog_OnOptionBox(std::uintptr_t self, void*, std
     alignas(4) std::uint8_t lock[ob::kLockBytes];
     CallThis(ob::kLockConstruct, reinterpret_cast<std::uintptr_t>(lock),
              CallThis(ob::kGetLock, Field<std::uintptr_t>(self, ob::kSharedData)));
-    CallThis(ob::kSetOptionMask,
-             Field<std::uintptr_t>(Field<std::uintptr_t>(self, ob::kSharedData), ob::kSharedManager),
-             Field<std::uint32_t>(self, ob::kMask));
-    CallThis(ob::kConfigSetOptions, reinterpret_cast<std::uintptr_t>(&g_config.get()),
-             Field<std::uint32_t>(self, ob::kMask));
+    __try {
+        CallThis(ob::kSetOptionMask,
+                 Field<std::uintptr_t>(Field<std::uintptr_t>(self, ob::kSharedData), ob::kSharedManager),
+                 Field<std::uint32_t>(self, ob::kMask));
+        CallThis(ob::kConfigSetOptions, reinterpret_cast<std::uintptr_t>(&g_config.get()),
+                 Field<std::uint32_t>(self, ob::kMask));
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
+            CallThis(ob::kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+        }
+    }
     return CallThis(ob::kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
 }
 
