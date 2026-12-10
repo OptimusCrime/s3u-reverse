@@ -3,6 +3,190 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-06/07 (66, part 6): backlog round b2 (five agents), merged; stopped
+
+- part1 (UI): 16 functor targets verified (CLogonDialog::OnPoll,
+  CLobbyDialog chat/room/group cells, CConnectionDialog OnSearchGames /
+  OnNewGame, CMapSelectDialog OnTabButton / OnMapSelected,
+  CGameSetupDialog OnTeamCountChanged / OnLadderButton /
+  OnPlayersPerTeamChanged, CGameLaunchDialog::OnRaceButton); helpers
+  ui/inline_message_kit.h, game_setup_inline_index.h. Left: OnIdle
+  0x4465e0 and the large dialog functions.
+- part2 (missing starts, net): 11 missed starts added and verified
+  (ostream_Flush 0x406410, ~wstring 0x409a50, AI::PairVector::Destroy
+  0x596540, CTextException copy ctor 0x5a42c0, the PNG read/error
+  callbacks, the DirectPlay enum callbacks, ~CLobbyServer 0x5c5a70,
+  0x60e480, the WinINet status thunk 0x618a30); CLogicThread's four lobby
+  members (logic/logic_lobby.cpp) and CNetThread::PlayEventsFromFile
+  verified (not called in the whole-game checks). Left: CNetThread::OnStart.
+- part3 (emulator evidence): 76 network/lobby specs (net functions
+  without a spec ~105 -> 43); fixes: CLobbyProtocol::SendMessage calls
+  GetId before GetSize; CUDPSession::Open zeroes its temporary address;
+  the SendAcknowledgements Debug mismatch was a spec problem.
+  Lobby_CLMLobbyServerList_GetServers mismatches under `--build Debug`
+  only (allocator byte from an unwritten frame byte; noted).
+- part4 (unwinding): catch(...) cleanups after unwinding (~15 functions:
+  CDrawThread::OnStart, CCDAudio::Init, surface copies, GetEffect,
+  ...), UI control constructors, CLogicThread's constructor (7 states),
+  CTimer, VERIFY location strings; helpers framework::UndoOnUnwind /
+  DestroyedOnUnwind, test/unwind_marker.h.
+- part5 (naming): GamePlayerSetup -> Dirk::CPlayer (`DirkPlayer`, 71
+  files); constructors named `Class::Class`; lobby::LobbySession merged
+  (no overlay structs); g_minimapLeft/Top/Bottom; Player flags /
+  town_placed; hex-compare lint enforced (all three lints at 0).
+- Merges: texts.h keep-both; specs/net.py rebuilt from part3's version
+  plus part2's block (a plain keep-both broke a list).
+- Evidence on f9a153c2: full `--test` 2134/2134; full emulator suite
+  14,494 functions, 0 mismatches, 3 incomplete (the bounded DrawPanel,
+  RenderTerrain, ProcessEvents). No whole-game checks this round.
+
+### 2026-12-06 (66, part 5): backlog round b1 (five agents), merged
+
+User decision (2026-12-06): backlog in parallel rounds first, then the
+compiler/trivial rows as verified reimplementations. Round b1, one agent
+per backlog area; the backlog went from 1,910 to about 850 lines.
+- part1 (network/lobby evidence): 70 emulator specs (every hook in
+  framework/directx_netsession*.cpp, Menus::CNetThread CreateSession /
+  OpenSession, three lobby functions); `__except`-filter destructors ->
+  `__try/__finally` + AbnormalTermination in about a dozen files;
+  CGameNetSession::ReportError returns its code in EAX, OnDestroyPlayer
+  takes strlen of the writable "" 0x7a7868. CollectSession's copy
+  constructor 0x45ffd0 reads its allocator byte from a stack slot it
+  doesn't own (differs Debug/Release): excluded in the spec.
+- part2 (evidence tooling): **CNetBounceThread::Step 0x46f6f0 verified**
+  (replay scripted-seed127 3,000 ticks, slot 1 2,000, random 384,0
+  1,000: identical) -- no unverified game function left. EDX compared
+  for the two checksum specs; `--self-test` reports a broken pairing and
+  goes on (54/54); `inventory.py check` flags rows with the wrong field
+  count; heap checker `S3RE_TEST_HEAPCHECK=1` (found the CStaticText
+  double free: the DLL's runtime already destroys the caught game
+  exception); the `--test` filter and S3RE_SKIP_HOOKS are read with the
+  wide API (GetEnvironmentVariableA in S3.EXE returns nothing over ~256
+  chars); per-process temp file names; check_random_map caches the
+  original's trace, `trace_cache.py prune`.
+- part3 (UI and naming): 32 missed function starts added (functor
+  targets), 15 verified (ui/dialog_small_functors.cpp,
+  main_menu_network_buttons.cpp, game_launch_team_cell.cpp); renames
+  OnMinMissingAcknowledge / OnCloseConnection, g_config has_mission_cd /
+  has_amazons / cd_found, MenuSharedData player_name / password,
+  CPlayerProtocol states, NetThread::average_ping.
+- part4 (file formats, AI, readability): g_activePlayerCount,
+  `PlayerStatistics` in g_playerInfo (g_playerTallies gone), world
+  regions named after the savegame labels (timers, warmap_a/b,
+  active_settlers, digger_footprints; AddTimer), GrowCrops,
+  GoodAllowedForRace; `source_files.py` OVERRIDES (about 240 cells
+  fixed); the magic-category lint is enforced by `inventory.py check`.
+- part5 (known differences): the throwers (DirectX, Win32, lobby,
+  protocol) unwind like the original's EH maps; std::string::_Copy has
+  the original's catch(...) retry; `msvc6::CatchAllCleanUpRethrow` for
+  catch(...){cleanup; throw;}; x87 control word confirmed 0x027f at
+  runtime; zlib 1.1.3 / libpng 1.0.2 proven against their sources;
+  known-differences.md 922 -> ~330 lines, grouped by rule.
+- Merge: parts 1 and 5 both rewrote the same six destructors (part5
+  merged main and kept part1's versions); backlog conflicts by hand.
+- Evidence on 266f862e: full `--test` 2092/2092; specs of the touched
+  areas by name 0 mismatches (DirectX_C 312, Lobby_ 307, the throwers,
+  String_Copy, CNetBounceThread). No full emulator run yet (round b2 adds
+  function starts, which changes the harness fingerprint anyway).
+
+### 2026-12-06 (66, part 4): full evidence run on round 20/21, all clean
+
+The complete evidence set on 4eddc72 (Debug and Release rebuilt):
+- `--test` run 1, nothing else on the CPU: 2078/2078 passed, exit 0.
+- `--test` run 2, next to the full emulator suite: 2078/2078 passed.
+- Full emulator suite (`--full --require-coverage`): 14,305 functions,
+  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
+  ProcessEvents specs, as before).
+- `--self-test`: 54/54 caught, RAM "separate".
+- Whole-game checks against the original: check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (2,000 ticks),
+  scripted-seed127 (3,000 ticks) and random768-seed4321-input7 (1,500
+  ticks) replays: all identical. Call counts recorded
+  (`whole_game.py summary`): of 14,599 verified, 12,089 seen in a whole
+  game, 2,483 tests only (115 of them reachable through our own code),
+  27 never measured (uncounted hooks: CRT helpers, HOOK_ALWAYS, and lobby
+  code that only runs online).
+
+### 2026-12-05/06 (66, part 3): round 21 (four agents), merged; two test fixes
+
+From 37226c2 on the last 18 classified game functions + CLobbyManager::
+Update's in-process test; no helper agents this time. All verified:
+part1 3 (Menus::CNetThread::Step was vf09, CFTPThread::Main was
+Menu_sub_465520 + tail folded, CMainMenu ctor), part2 5 (CLobbySession
+IgnorePlayer, ToggleChatLog, AddChatMessage, GetPatchInfos (was Login: no
+serial handling), RunChatCommand), part3 6 (the last sub48 handlers:
+OnRemovePlayerFromGroup, OnChatMessage / 2, OnAddGroupToGroup / 2,
+OnResult), part4 3 + 1 (CLobbyProtocol FilterReceivedBlock /
+HandleBlockMessages / ReceiveData with specs; CLobbyManager::Update now
+verified; protocol::CheckFailed frees its strings while unwinding, as the
+original). Most have in-process evidence only (C++ EH frames). Merge fix:
+part3 still used LobbySession::unk170 (renamed ignoredPlayers by part2).
+Full `--test` on the merge: 2077/2078; fixed afterwards:
+- GamePlayerSetupReadNetData (2ec8381): our ReadNetPlayerData (r18)
+  destroyed its locals in `__except` filters (search phase), before the
+  inner CheckFailed frame's `__finally`; now `__try/__finally` like the
+  original's unwind actions. Same pattern elsewhere (backlog evidence.md).
+- LobbyVectorMembers (cbb00b3): its assign case let `filled` exceed
+  `capacity`, so both versions overflowed a real game heap block (crash in
+  malloc 0x628a8c when run alone, 0xc0000005 at shutdown in larger runs);
+  `filled` is now kept within capacity. The launcher prints S3.EXE's raw
+  exit code when a test run exits nonzero (055add1).
+Evidence: Debug + Release build; full `--test` 2077/2078 before the fixes;
+after them the agents' filtered runs: "GamePlayerSetup|NetHelp|Lobby|
+Protocol" 331/331, "Lobby" 303/303 with exit code 0. 14,599 verified
+(86.85 % excluding the platform library).
+
+### 2026-12-05 (66, part 2): round 20 (five agents), merged
+
+From a74409f on the 109 classified game functions; three agents were cut
+off by the 5-hour usage limit and resumed. 82 functions verified, 1
+unverified: part1 17 + 2 folded (console Main / EnterState / OnStart /
+RunPatches / map renaming / mission CD, GameConfig ReadSettings /
+ParseCommandLine, GameSettings RemoteSetup / ResolveTeamRequests, the
+logon / download / create-group / lobby dialog ctors, ~CLobbyDialog,
+CLogonStatusDialog::OnPoll; it spawned three helper agents of its own,
+against the 5-agent cap), part2 19 + CLobbyManager::Update unverified
+(lobby dialog handlers, CLobbyManager EnterState / StartGame / SetOption /
+TakeStatusMessage, the three CMenuSharedData requests), part3 11
+(CNetThread CorrectExecuteTo / ReportSilentPlayers / UpdatePlayerPresence,
+CNetSession GetUsableConnections / OnCreatePlayer / ReceiveSetupMessage,
+CFTPThread ctors, Menus::CNetThread CreateSession / OpenSession /
+RefreshSessionLists; five tail rows folded), part4 19 (all netdialogs
+leftovers incl. PromptForCD), part5 17 (CLobbySession ctor /
+GetLobbyServer / SendChatMessage / CreateGroup / OpenPrivateChat, five
+sub48 handlers, LogonToServer, GetServers, CLMMessage18 lists,
+CPlayerProtocol::Update). Many have in-process tests only (dialog ctors,
+exception-heavy code). Merge fixes: append conflicts kept on both sides;
+texts declared twice by different agents unified (kSaveMultiPath,
+kMapFolder, kBackslash, kSlash); specs/net.py lost a `]` again; four
+Latin-1 bytes in texts.h comments. Backlog from the reports: functor
+targets without inventory rows 0x48d930, 0x48d9e0, 0x48ddf0, 0x48c530,
+0x48c540, 0x47df70, 0x47efd0; specs for CreateSession / OpenSession;
+long `--test` filters (~300 chars) are silently dropped by the launcher;
+thunk 0x40a790 still identified. Evidence: Debug + Release build, full
+`--test` 2046/2046. 14,581 verified (86.75 % excluding the platform
+library).
+
+### 2026-12-05 (66): full evidence run, all clean
+
+The complete evidence set on 8a42a5e (plus one test-helper rename), no
+shortcuts:
+- `--test` run 1, nothing else on the CPU: 1900/1900 passed.
+- `--test` run 2, next to the full emulator suite: 1900/1900 passed.
+- Full emulator suite (`--full --require-coverage`): 14,272 functions,
+  0 mismatches, 3 incomplete (the bounded DrawPanel, RenderTerrain,
+  ProcessEvents specs). The two lobby-r17 leftovers
+  (WCValListBase_CGameThread_DestroyLink, Win32_CStructuredException_Describe)
+  pass with 2000 cases.
+- `--self-test`: 53/53 caught, RAM "separate". Fix: lobby_socket_error.cpp's
+  test helper `WrongDescribe` renamed `WrongSocketErrorDescribe` (two
+  anonymous-namespace symbols of one name made the lookup find none).
+- Whole-game checks against the original: check_save slots 1-3 (2,000
+  ticks), check_random_map 384,0 and 448,3 (2,000 ticks),
+  scripted-seed127 (3,000 ticks) and random768-seed4321-input7 (1,500
+  ticks) replays: all identical. Call counts recorded: 12,077 of 14,499
+  verified seen in a whole game, 2,407 tests only, 15 never measured.
+
 ### 2026-12-04 (65, part 3): round 19 (seven agents), merged
 
 From 26e1b0a on the last 142 game functions; the agents were cut off by

@@ -581,6 +581,10 @@ DWORD WINAPI MenuHangWatchdog(void*) {
     DWORD lastDumpedStep = 0;
     while (dumps < 3) {
         Sleep(1000);
+        // Once a game runs, the menus' Update stops on purpose.
+        if (game::g_gameTick != 0) {
+            return 0;
+        }
         const DWORD last = g_lastMenuStep.load();
         if (last != lastDumpedStep && GetTickCount() - last > kMenuHangSeconds * 1000) {
             S3RE_LOG("menu-hang: the menus' Update was not called for %lu s; the threads' stacks:",

@@ -12,6 +12,19 @@ needs a decision.
 
 ## Known differences to clean up
 
+- **Missing catches found by the EH audit (2026-12-10; only on out of
+  memory / a failed constructor):** std::wstring::_Copy 0x4289e0
+  (src/s3re/msvc6/wstring.cpp) lacks the `catch (...)` 0x428a38 that
+  retries `new` with the failed size, as String_CopyInto does for
+  std::string::_Copy 0x402270; DirectX::CGameThread::CGameThread
+  0x5b5f60 (win32_thread_members.cpp) lacks `catch (...) { delete
+  event; throw; }` 0x5b6053 over its states 2..3 and the unwind states.
+  The audit's method (S3.EXE's FuncInfo try maps against our
+  replacements; 104 functions with try blocks, 148 catches) and table:
+  the session 69 LOGBOOK entry. Note: an emulator spec's exempted
+  blocks often are catch handlers, so an exemption is no proof; the
+  CloseSession bug hid that way.
+
 - **AI::SendPrioritizeSite 0x58e510 (round 13, ai_prioritize_site.cpp;
   can change the simulation):** the PrioritizeSite message's bytes 3, 6
   and 7 are never written by the original, and the handler

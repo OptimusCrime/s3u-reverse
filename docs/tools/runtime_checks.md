@@ -173,8 +173,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   no comparison), `--build`, `--out` (default
   `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
   `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
-- **`python tools/check_multiplayer.py --against-original`** (2026-12-10;
-  the original pair PASSES: host and guest identical over 1,500 ticks):
+- **`python tools/check_multiplayer.py --against-original`** (2026-12-10:
+  PASS, all three comparisons identical over 1,500 ticks; about 12
+  minutes):
   the two-instance LAN check (docs/lobby_server_plan.md step 5). Per pair
   (ours, then the original) the host `s3re_launcher [--original]
   --lan-host Host` and, once the host's waiting room is open (at the

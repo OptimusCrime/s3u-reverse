@@ -272,6 +272,24 @@ build run the same script.
    the start (SlotOpen in the log), whether the guest's Ready needs state
    4/5, whether the traces of host and guest differ in local-player
    fields of the world (the trace's header/map/rest hashes say which).
+   *Done (2026-12-10, session 69): `check_multiplayer.py
+   --against-original` PASSES.* Our host vs guest, original host vs
+   guest, and our host vs the original host: identical traces over 1,500
+   ticks (random map 384 with the map selection's seed 4321, world seed
+   127, two idle players). Call counts recorded as `lan:tcpip-2p` (13,441
+   of 16,027 replaced functions called). What it took: `--windowed` (two
+   full-screen instances can't share DirectDraw's exclusive mode: the one
+   behind loses its surfaces and its dialogs throw), the build checksum
+   from the unhooked code (the guest saw a "different version"), map
+   selection and join driving, `--trace-skip-local-view` (host and guest
+   worlds differ only in local view), and two fixes in ours:
+   CNetSession::CloseSession's missing `catch (CDirectPlayException*)`
+   (the net thread died at New Game) and its lock released on unwind.
+   Answers to the open points: the default setup blocks nothing after
+   the map selection; the guest's Ready works; host and guest differ in
+   local-view fields only (re/commands_lockstep.md).
+   Still open: player input (both players are idle: the command recorder
+   is single-player), 3-4 players, a savegame-based LAN game.
 6. **Lobby games:** create group/game, join, start through the lobby (the
    unknowns above get answered here, by trying and by reading the client
    code again); game results back to the server.
