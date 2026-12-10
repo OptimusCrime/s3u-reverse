@@ -60,7 +60,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   Only the instance in front is active; the logic and net threads of the
   other keep running, its menus only with `--stay-active` (the
   check passes it to both; re/commands_lockstep.md "Two instances").
-  Don't click or switch windows while the check runs: every switch hands
-  the exclusive display to the other instance. The whole check
+  The check runs both in windows (`--windowed`, side by side), since a
+  full-screen instance behind the other loses its surfaces. Don't click
+  into the game windows while the check runs (the mouse would act in the
+  game). The whole check
   (`--against-original`: two pairs, each up to `--seconds` 600 s plus the
   guest's start delay) can hold the lock for 10-20 minutes.

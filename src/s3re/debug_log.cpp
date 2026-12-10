@@ -16,7 +16,8 @@
 // Our replacements call DebugLog too, with the original's format string
 // (game/debug_log.h). Those call sites lie in s3re.dll; they are logged as
 // "s3re.dll+RVA", and the stack callers (return addresses in S3.EXE) tell
-// which original call site reached the replacement.
+// which original call site reached the replacement. Their limit counts per
+// site and format string.
 
 #include "game/debug_log.h"
 #include "game/texts.h"
@@ -207,7 +208,12 @@ void LogMessageGuarded(const std::uint32_t* stack) {
         formatAddress >= kGameDataEnd) {
         return;
     }
-    const int previous = CountSite(site);
+    // Replacements reach DebugLog through GameDebugLog's few template
+    // instances, so one site in s3re.dll serves many messages: count those
+    // per site and format string (else e.g. "NET: CloseSession" was never
+    // logged once five other messages had used the same instance).
+    const std::uintptr_t key = fromOurs ? (site ^ (formatAddress * 2654435761u)) | 1u : site;
+    const int previous = CountSite(key);
     if (previous >= kPerSite) {
         return;
     }

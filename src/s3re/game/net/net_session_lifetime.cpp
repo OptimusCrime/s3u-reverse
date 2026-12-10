@@ -17,7 +17,12 @@
 //   (CLock(ReturnThis(&g_gameSettings)) 0x60da00): DebugLog "NET:
 //   CloseSession"; GameSettings::Reset 0x433810; +0xf8, +0xfc and the bytes
 //   +0x100..+0x107 = 0; the sync dictionary cleared (0x60bd80);
-//   CGameNetSession::DPClose 0x5bb950. EAX: ~CLock's 0x60da20.
+//   CGameNetSession::DPClose 0x5bb950 inside try { } catch
+//   (CDirectPlayException* e) { delete e; } (0x470234: slot 0 with 1 when
+//   not null); other exceptions go on (~CLock on the unwind). EAX:
+//   ~CLock's 0x60da20. (The catch was missing in ours until 2026-12-10:
+//   a LAN host's New Game, whose Close throws, ended the menus' net thread
+//   and left the settings' lock taken.)
 // CNetSession::~CNetSession (0x0046fad0): the vtables (CNetSession, then
 //   the sync dictionary's WCSkipListBase<..., CSyncInfo> 0x657750); the
 //   dictionary: its error hook 0x59f200 when +0x74 is set, clear 0x60bd80,
@@ -38,6 +43,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/catch_match.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -197,17 +203,61 @@ std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*) {
 // Purpose: closes the network session when a multiplayer game is left:
 // resets the game settings, forgets the local player and the sync entries
 // and closes the DirectPlay session.
-std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void*) {
-    std::uint32_t lock = 0;  // Win32::CLock (its critical section)
-    const std::uint32_t settings = Call0(kReturnThis, g_gameSettings.address());
-    Call1(kLockConstruct, reinterpret_cast<std::uintptr_t>(&lock), settings);
+namespace {
+
+constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
+
+int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
+    const msvc6::CatchMatch match =
+        msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
+    if (!match.matched) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    *caught = match.object;
+    return EXCEPTION_EXECUTE_HANDLER;
+}
+
+// 0x47020b..0x470246: try { DPClose } catch (CDirectPlayException* e)
+// { delete e; } (slot 0 with 1, when not null). DPClose rethrows what
+// Close or the reconnect throws (the "NET: Close end exception" path; on a
+// LAN host after New Game, every time); other exceptions go on.
+void CloseDirectPlay(std::uintptr_t self) {
+    void* caught = nullptr;
+    __try {
+        Call0(kDPClose, self);
+    } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
+        msvc6::DeleteCaughtException(caught);
+    }
+}
+
+// CloseSession's work under the lock.
+void CloseUnderLock(std::uintptr_t self) {
     GameDebugLog(texts::kNetCloseSession);
     Call0(kSettingsReset, g_gameSettings.address());
     NetSessionLifetime* const session = AsSession(self);
     ResetPlayerFields(session);
     Call0(kSkipListClear, reinterpret_cast<std::uintptr_t>(&session->sync_list));
-    Call0(kDPClose, self);
-    return Call0(kLockDestruct, reinterpret_cast<std::uintptr_t>(&lock));
+    CloseDirectPlay(self);
+}
+
+}  // namespace
+
+std::uint32_t __fastcall CNetSession_CloseSession(std::uintptr_t self, void*) {
+    std::uint32_t lock = 0;  // Win32::CLock (its critical section)
+    const std::uintptr_t lockAddress = reinterpret_cast<std::uintptr_t>(&lock);
+    const std::uint32_t settings = Call0(kReturnThis, g_gameSettings.address());
+    Call1(kLockConstruct, lockAddress, settings);
+    // The original's CLock is a C++ local: an exception unwinding out of
+    // the body (one that is not a CDirectPlayException*) runs ~CLock, so
+    // the settings' lock is released.
+    __try {
+        CloseUnderLock(self);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kLockDestruct, lockAddress);
+        }
+    }
+    return Call0(kLockDestruct, lockAddress);
 }
 
 // ---------------------------------------------------------------------------
@@ -240,8 +290,44 @@ int CompareConstruct(test::Context& ctx, SessionFn ours, int cases) {
     return ctx.failures() - before;
 }
 
-int CompareCloseSession(test::Context& ctx, SessionFn ours, int cases) {
+// DPClose throwing (its rethrow after "NET: Close end exception"): both
+// must leave the lock (~CLock on the unwind) and let the exception go on.
+struct DPCloseFailed {};
+
+enum class DPCloseThrows { No, DirectPlayException, Other };
+DPCloseThrows g_dpCloseThrows = DPCloseThrows::No;
+constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;  // DirectX::ThrowIfDPFailed(hr, where) stdcall
+constexpr std::uint32_t kConnectionLost = 0x887700a0;   // an HRESULT < 0 (DPERR_CONNECTIONLOST)
+
+// DPClose throwing a game CDirectPlayException* (caught by CloseSession)
+// or another exception (goes on; ~CLock on the unwind).
+std::uint32_t ThrowInDPClose(const kit::Call& call, const std::uint32_t*) {
+    if (call.callee == kDPClose) {
+        if (g_dpCloseThrows == DPCloseThrows::DirectPlayException) {
+            using ThrowFn = std::uint32_t(__stdcall*)(std::uint32_t hr, const char* where);
+            reinterpret_cast<ThrowFn>(kThrowIfDPFailed)(kConnectionLost, texts::kNetCloseSession.c_str());
+        }
+        throw DPCloseFailed{};
+    }
+    return call.callee * 2654435761u ^ call.self;
+}
+
+// Runs `fn`; 0xdeadbeef when DPCloseFailed went through it, 0xbadc0de0
+// for any other exception.
+std::uint32_t CatchingDPCloseFailure(SessionFn fn, std::uintptr_t self) {
+    try {
+        return fn(self, nullptr);
+    } catch (const DPCloseFailed&) {
+        return 0xdeadbeefu;
+    } catch (...) {  // e.g. a game CDirectPlayException* that was not caught inside
+        return 0xbadc0de0u;
+    }
+}
+
+int CompareCloseSession(test::Context& ctx, SessionFn ours, int cases,
+                        DPCloseThrows dpCloseThrows = DPCloseThrows::No) {
     const int before = ctx.failures();
+    g_dpCloseThrows = dpCloseThrows;
     kit::Stubs stubs;
     stubs.This<kReturnThis, 0>()
         .This<kLockConstruct, 1>()
@@ -251,9 +337,13 @@ int CompareCloseSession(test::Context& ctx, SessionFn ours, int cases) {
         .This<kSkipListClear, 0>()
         .This<kDPClose, 0>();
     kit::Compare(
-        ctx, "CloseSession", cases, [](test::Rng&, std::uint8_t*) {},
-        [&](std::uintptr_t base, test::Rng&) { return Original_CNetSession_CloseSession(base + kThis, nullptr); },
-        [&](std::uintptr_t base, test::Rng&) { return ours(base + kThis, nullptr); });
+        ctx, dpCloseThrows == DPCloseThrows::No ? "CloseSession" : "CloseSession (DPClose throws)", cases,
+        [](test::Rng&, std::uint8_t*) {},
+        [&](std::uintptr_t base, test::Rng&) {
+            return CatchingDPCloseFailure(Original_CNetSession_CloseSession, base + kThis);
+        },
+        [&](std::uintptr_t base, test::Rng&) { return CatchingDPCloseFailure(ours, base + kThis); }, 0xffffffffu,
+        dpCloseThrows == DPCloseThrows::No ? nullptr : &ThrowInDPClose);
     return ctx.failures() - before;
 }
 
@@ -327,6 +417,35 @@ std::uint32_t __fastcall WrongConstruct(std::uintptr_t self, void* edx) {
 }
 
 // Wrong: skips the last of the eight bytes.
+// Without the catch (the bug found 2026-12-10: the menus' net thread
+// ended when a LAN host's New Game closed the old session).
+std::uint32_t __fastcall CloseSessionNotCatching(std::uintptr_t self, void*) {
+    std::uint32_t lock = 0;
+    const std::uintptr_t lockAddress = reinterpret_cast<std::uintptr_t>(&lock);
+    Call1(kLockConstruct, lockAddress, Call0(kReturnThis, g_gameSettings.address()));
+    __try {
+        GameDebugLog(texts::kNetCloseSession);
+        Call0(kSettingsReset, g_gameSettings.address());
+        ResetPlayerFields(AsSession(self));
+        Call0(kSkipListClear, reinterpret_cast<std::uintptr_t>(&AsSession(self)->sync_list));
+        Call0(kDPClose, self);
+    } __finally {
+        if (AbnormalTermination()) {
+            Call0(kLockDestruct, lockAddress);
+        }
+    }
+    return Call0(kLockDestruct, lockAddress);
+}
+
+// Leaves the lock only on the normal path.
+std::uint32_t __fastcall CloseSessionKeepingLockOnThrow(std::uintptr_t self, void*) {
+    std::uint32_t lock = 0;
+    const std::uintptr_t lockAddress = reinterpret_cast<std::uintptr_t>(&lock);
+    Call1(kLockConstruct, lockAddress, Call0(kReturnThis, g_gameSettings.address()));
+    CloseUnderLock(self);
+    return Call0(kLockDestruct, lockAddress);
+}
+
 std::uint32_t __fastcall WrongCloseSession(std::uintptr_t self, void* edx) {
     const std::uint8_t keep = AsSession(self)->flags100[7];
     const std::uint32_t eax = CNetSession_CloseSession(self, edx);
@@ -339,6 +458,8 @@ std::uint32_t __fastcall WrongCloseSession(std::uintptr_t self, void* edx) {
 S3RE_TEST(NetSessionLifetime_MatchOriginal) {
     S3RE_EXPECT_EQ(CompareConstruct(ctx, &CNetSession_Construct, 500), 0);
     S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 500), 0);
+    S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::DirectPlayException), 0);
+    S3RE_EXPECT_EQ(CompareCloseSession(ctx, &CNetSession_CloseSession, 100, DPCloseThrows::Other), 0);
     S3RE_EXPECT_EQ(CompareDestroy(ctx, &CNetSession_Destroy, 3000), 0);
 }
 
@@ -347,6 +468,10 @@ S3RE_TEST(NetSessionLifetime_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(CompareConstruct(probe, &WrongConstruct, 200) > 0);
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     S3RE_EXPECT(CompareCloseSession(probe2, &WrongCloseSession, 200) > 0);
+    test::Context probe4(ctx.name(), 4, /*quiet=*/true);
+    S3RE_EXPECT(CompareCloseSession(probe4, &CloseSessionKeepingLockOnThrow, 50, DPCloseThrows::Other) > 0);
+    test::Context probe5(ctx.name(), 5, /*quiet=*/true);
+    S3RE_EXPECT(CompareCloseSession(probe5, &CloseSessionNotCatching, 50, DPCloseThrows::DirectPlayException) > 0);
     test::Context probe3(ctx.name(), 3, /*quiet=*/true);
     S3RE_EXPECT(CompareDestroy(probe3, &WrongDestroy, 500) > 0);
 }

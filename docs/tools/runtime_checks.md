@@ -173,30 +173,61 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   no comparison), `--build`, `--out` (default
   `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
   `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
-- **`python tools/check_multiplayer.py --against-original`** (2026-12-10,
-  not run yet): the two-instance LAN check (docs/lobby_server_plan.md
-  step 5). Per pair (ours, then the original) the host `s3re_launcher
-  [--original] --lan-host Host` and, `--join-delay` (20) s later, the guest
-  `--lan-join Guest` (from `<build>-guest`, address 127.0.0.1), both with
-  `--stay-active --seed 127 --trace-determinism --exit-after-ticks 1500`
-  and `--exit-after-seconds` as a time-out, under one game lock. The menu
-  tooling (`src/s3re/tooling/lan_start.cpp`) clicks LAN, TCP/IP, New Game
-  and the setup dialog's OK with its default map (host) / Search for
-  games and Join Game (guest), Ready in the waiting room
-  (`OnReadyCell` 0x48d930 on the local player's row), and the host's
-  Start (+0xa34, `OnStartGame` 0x48c590) once every player passes
-  CanStartGame's checks (logged per player while it waits; the tooling
-  never closes open slots). PASS = host vs guest traces identical
+- **`python tools/check_multiplayer.py --against-original`** (2026-12-10;
+  the original pair PASSES: host and guest identical over 1,500 ticks):
+  the two-instance LAN check (docs/lobby_server_plan.md step 5). Per pair
+  (ours, then the original) the host `s3re_launcher [--original]
+  --lan-host Host` and, once the host's waiting room is open (at the
+  latest after `--join-delay`, 120 s), the guest `--lan-join Guest` (from
+  `<build>-guest`, address 127.0.0.1), both with `--windowed` (side by
+  side: host at 0,0, guest at `--guest-x` 960), `--stay-active --seed 127
+  --trace-determinism --trace-skip-local-view --exit-after-ticks 1500` and
+  `--exit-after-seconds` as a time-out, under one game lock. The menu
+  tooling (`src/s3re/tooling/lan_start.cpp`) clicks LAN, TCP/IP, New Game,
+  in the map selection the setup dialog opens by itself the random map
+  (size 384) with the seed 4321 and OK, then the setup's OK (host) /
+  Search for games, the game, and Join Game once the selection's request
+  is done (guest), Ready in the waiting room (`OnReadyCell` 0x48d930 on
+  the local player's row), and the host's Start (+0xa34, `OnStartGame`
+  0x48c590) once every player passes CanStartGame's checks (logged per
+  player while it waits; the tooling never closes open slots). Every 10 s
+  a "lan: heartbeat" line says where it waits; a message box is logged
+  with its text. PASS = host vs guest traces identical
   (`compare_traces.py`) on at least `--min-ticks` (200) common ticks for
-  each pair, and our host's trace identical to the original host's.
-  Logs and traces: `build/x86/multiplayer/<mode>-<role>.log/.tsv`; the
-  "lan:", "stay-active:" and "NET:" lines are printed. On PASS our pair's
-  call counts (host and guest merged) go to re/whole_game_calls.csv as
-  source `lan:tcpip-2p` (`--name`, `--no-record`). `--original` runs only
-  the original pair. `--stay-active` (launcher, also `--original`) clears
-  the menus' draw thread's "wait while inactive" byte so the background
-  instance's menus keep running; the simulation never pauses on a
-  deactivation anyway (re/commands_lockstep.md "Two instances").
+  each pair, and our host's trace identical to the original host's. Logs,
+  traces and `--dump-tick` world dumps:
+  `build/x86/multiplayer/<mode>-<role>.log/.tsv/-world-N.bin`; the "lan:",
+  "stay-active:", "menu-hang:" and "NET:" lines are printed. On PASS our
+  pair's call counts (host and guest merged) go to re/whole_game_calls.csv
+  as source `lan:tcpip-2p` (`--name`, `--no-record`). `--original` runs
+  only the original pair; `--fullscreen` drops `--windowed` (fails: see
+  below).
+  - **`--windowed`** (launcher, tooling, also `--original`;
+    `src/s3re/tooling/windowed.cpp`): two full-screen instances can't
+    share DirectDraw's exclusive mode; the one behind loses every surface
+    and can't restore it (CSurface::DDRestore -> DDERR_NOEXCLUSIVEMODE ->
+    CAppNotActiveException), so a dialog its menus open (CGameSetupDialog
+    after New Game) throws in its constructor and never appears (the
+    first run, 2026-12-10 00:40). The windowed mode works at the COM level
+    (CoCreateInstance detour, IDirectDraw2 / surface vtables patched, also
+    after ddraw.dll is unloaded and loaded again): normal cooperative
+    level, no mode switch (the window is resized, WM_DISPLAYCHANGE sent),
+    the primary surface an RGB 565 system-memory surface shown with GDI
+    on Flip / Blt / Unlock, WM_ACTIVATEAPP 0 swallowed, ClipCursor off.
+    `--window-pos X,Y`, `--window-title T`.
+  - **`--trace-skip-local-view`**: each instance keeps its own player's
+    view in the world: the local player +0x2d2d4, command_attempts
+    +0x2d2d8 (counts the waits for the network), tile bytes +0x09 (fog
+    level) and +0x0d (the local team's sight), the minimap image. These
+    are left out of the hashes (found by diffing the world dumps of host
+    and guest: nothing else differed). Single-player checks hash them.
+  - **The build checksum** (g_buildInfo, Win32::ChecksumModuleCode over
+    S3.EXE's code in memory): the hooks' jumps made it differ from
+    instance to instance, and the guest refused the host ("The host has a
+    different version of the game"). ChecksumBlock now reads the code
+    from a copy made before the hooks (`src/s3re/pristine_code.h`), in
+    both modes: (3c44fe57, 3d439f21), the unmodified game's
+    (`Win32Checksum_UnmodifiedGameCode`).
 - **`--exit-after-ticks` shuts the game down normally** (WM_CLOSE to its
   windows, killed after 15 s if that hangs), so threads run their OnExit.
   When the watchdog kills it, s3re.log has "hang:" lines with EIP and the

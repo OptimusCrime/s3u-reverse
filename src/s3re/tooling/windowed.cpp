@@ -426,9 +426,9 @@ HRESULT __stdcall DDInitialize(void* self, GUID* device) {
     using Fn = HRESULT(__stdcall*)(void*, GUID*);
     void* const before = *static_cast<void**>(self);
     const HRESULT hr = Original<Fn>(self, kDDInitialize)(self, device);
-    S3RE_LOG("windowed: IDirectDraw2::Initialize = 0x%08lx, vtable %p -> %p (slot 20 now %p)",
-             static_cast<unsigned long>(hr), before, *static_cast<void**>(self),
-             (*static_cast<void***>(self))[kDDSetCooperativeLevel]);
+    if (*static_cast<void**>(self) != before) {
+        S3RE_LOG("windowed: IDirectDraw2::Initialize changed the vtable %p -> %p", before, *static_cast<void**>(self));
+    }
     EnsurePatched(self, Kind::DirectDraw, GUID{});  // in case Initialize switched the vtable
     return hr;
 }
@@ -562,11 +562,7 @@ ClipCursorFn g_trueClipCursor = nullptr;
 HRESULT STDAPICALLTYPE WindowedCoCreateInstance(REFCLSID clsid, LPUNKNOWN outer, DWORD context, REFIID iid,
                                                 LPVOID* out) {
     const HRESULT hr = g_trueCoCreateInstance(clsid, outer, context, iid, out);
-    S3RE_LOG("windowed: CoCreateInstance({%08lx-...}) = 0x%08lx", clsid.Data1, static_cast<unsigned long>(hr));
     if (SUCCEEDED(hr) && IsEqualGUID(clsid, kClsidDirectDraw) && out != nullptr && *out != nullptr) {
-        void** const vtable = *static_cast<void***>(*out);
-        S3RE_LOG("windowed: DirectDraw object %p, vtable %p, slot 18 %p, iid {%08lx}", *out,
-                 static_cast<void*>(vtable), vtable[kDDInitialize], iid.Data1);
         EnsurePatched(*out, Kind::DirectDraw, GUID{});
     }
     return hr;
@@ -605,9 +601,6 @@ void InstallWindowedMode() {
     DetourAttach(reinterpret_cast<void**>(&g_trueCoCreateInstance), reinterpret_cast<void*>(&WindowedCoCreateInstance));
     DetourAttach(reinterpret_cast<void**>(&g_trueClipCursor), reinterpret_cast<void*>(&WindowedClipCursor));
     const LONG error = DetourTransactionCommit();
-    S3RE_LOG("windowed: S3.EXE's CoCreateInstance import %p, combase %p, ole32 %p",
-             *reinterpret_cast<void* const*>(0x00655384),  // raw-ok: the IAT slot (g_importCoCreateInstance)
-             GetProcAddress(combase, "CoCreateInstance"), GetProcAddress(ole32, "CoCreateInstance"));
     S3RE_LOG("windowed: the game runs in a window at %d,%d (detours: %ld)", g_windowX, g_windowY, error);
 }
 

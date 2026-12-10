@@ -69,6 +69,21 @@ hook: a background instance's menus go on handling their events and net
 results; its drawing ends in the caught CAppNotActiveException each frame.
 It touches no simulation code or state, so it cannot change a game's
 results. The in-game draw thread keeps the original behaviour.
+In practice that was not enough (2026-12-10): with two full-screen
+instances the one behind cannot restore its surfaces at all
+(DDERR_NOEXCLUSIVEMODE: the other owns the exclusive mode), so any
+surface work of its menus throws, e.g. CGameSetupDialog's constructor
+after New Game, and the dialog never appears. The two-instance check
+therefore runs both in windows (`--windowed`, docs/tools/runtime_checks.md),
+where nothing is lost and WM_ACTIVATEAPP 0 is swallowed.
+
+**Host and guest worlds differ only in the local view.** In an original
+two-instance LAN game (random map 384, seed 127) the world dumps of host
+and guest at ticks 31/32 differed only in the local player (+0x2d2d4),
+command_attempts (+0x2d2d8), tile bytes +0x09 / +0x0d (fog, sight) and
+the minimap image; with those left out (`--trace-skip-local-view`) the
+traces were identical over 1,500 ticks. So the lockstep simulation is
+the same on both machines, and those fields are view state.
 
 **The game's seed in multiplayer.** The host's GameSettings::NewGame
 (0x431ab0, from CGameSetupDialog::OnOk 0x488300) stores `rand()` as the

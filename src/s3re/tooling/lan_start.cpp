@@ -154,6 +154,9 @@ constexpr std::uint32_t kConnAddressEdit = 0x154;    // CEditControl* the host a
 // CMenuSharedData (re/ui_classes.md).
 constexpr std::uint32_t kSharedNetState = 0x8;
 constexpr std::uint32_t kSharedBusy = 0x14;
+constexpr std::uint32_t kSharedRequest = 0xc;      // the dialogs' requested net state
+constexpr std::uint32_t kSharedProcessing = 0x10;  // the request the net thread works on (-1: none)
+constexpr std::uint32_t kSharedErrorFlag = 0x70;   // byte: the net thread stops stepping toward the request
 constexpr std::uint32_t kSharedProviders = 0x18;  // WCValOrderedVector<CConnectionShortcut>
 constexpr std::uint32_t kSharedSessions = 0x34;   // WCValSortedVector<CRunningSession>
 constexpr std::uint32_t kShortcutBytes = 0x40;
@@ -184,6 +187,7 @@ enum class Step { MainMenu, Provider, HostNewGame, HostSetupOk, JoinSearch, Join
 
 struct LanState {
     bool initialized = false;
+    std::uintptr_t shared = 0;  // the CMenuSharedData, once the connection dialog was seen (for the heartbeat)
     Role role = Role::Off;
     Step step = Step::MainMenu;
     std::string name;
@@ -377,12 +381,22 @@ void LogHeartbeat(const LanState& s, const game::menus::CDrawThread* thread) {
                  reinterpret_cast<const watcom::VectorBase*>(shared + kSharedSessions)->length);
         return;
     }
+    if (s.shared != 0) {
+        S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen vtable 0x%x; "
+                 "net state %d, request %d, processing %d, busy %u, error flag %u",
+                 static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, vtable,
+                 static_cast<int>(At(s.shared + kSharedNetState)), static_cast<int>(At(s.shared + kSharedRequest)),
+                 static_cast<int>(At(s.shared + kSharedProcessing)), At(s.shared + kSharedBusy),
+                 *reinterpret_cast<const std::uint8_t*>(s.shared + kSharedErrorFlag));
+        return;
+    }
     S3RE_LOG("lan: heartbeat: step %d, menu state %u, modal depth %u, message box %u, screen vtable 0x%x",
              static_cast<int>(s.step), thread->menuState, thread->modal_depth, thread->unk134, vtable);
 }
 
 void DriveConnectionDialog(LanState& s, std::uintptr_t dialog) {
     const std::uintptr_t shared = At(dialog + kConnShared);
+    s.shared = shared;
     const std::uint32_t providers =
         reinterpret_cast<const watcom::VectorBase*>(shared + kSharedProviders)->length;
     const std::uint32_t sessions = reinterpret_cast<const watcom::VectorBase*>(shared + kSharedSessions)->length;

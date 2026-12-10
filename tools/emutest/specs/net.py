@@ -2857,7 +2857,10 @@ SPECS += [
     Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
          callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
                   0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
-         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241)),  # the unwind funclet (deletes a CLock never allocated)
+         # the catch (CDirectPlayException* e) block (delete e): the emulator throws no C++ exceptions; the
+         # in-process test NetSessionLifetime_MatchOriginal throws in DPClose (a game CDirectPlayException*
+         # and another exception). (Read as an unwind funclet until 2026-12-10, so ours had no catch.)
+         exempt_blocks=(0x00470234, 0x0047023b, 0x00470241)),
 ]
 
 
