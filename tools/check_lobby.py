@@ -139,6 +139,8 @@ def run_mode(mode, args, out, index_port, lobby_port):
                      "--exit-after-seconds", str(args.seconds)]
         if args.chat:
             launcher += ["--lobby-chat", args.chat]
+        if args.host_game:
+            launcher += ["--lobby-host", "--windowed"]
         print(f"check_lobby: {mode}: {' '.join(launcher[1:])}", flush=True)
         with game_lock.held(f"check_lobby-{mode}"):
             result = subprocess.run(launcher, timeout=args.seconds + 240)
@@ -174,7 +176,8 @@ def check_dll_log(mode, out, args):
         return [f"{mode}: no s3re.log"]
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
-    want = "lobby-chat: sent" if args.chat else "lobby-logon: menu state 7"
+    want = ("lobby-host: the New Game click returned" if args.host_game
+            else "lobby-chat: sent" if args.chat else "lobby-logon: menu state 7")
     return [] if want in text else [f"{mode}: s3re.log has no '{want}'"]
 
 
@@ -200,6 +203,9 @@ def main():
     parser.add_argument("--chat", default="Hello from s3re", help="chat line to send")
     parser.add_argument("--no-chat", action="store_true", help="only log on")
     parser.add_argument("--seconds", type=int, default=75, help="seconds each game runs (default 75)")
+    parser.add_argument("--host-game", action="store_true",
+                        help="after the chat, click New Game in the channel and host a game "
+                             "(the game setup and waiting room as with --lan-host)")
     parser.add_argument("--build", default="Debug")
     parser.add_argument("--only", choices=["original", "ours"], help="run one side only (no comparison)")
     parser.add_argument("--out", help="output folder")

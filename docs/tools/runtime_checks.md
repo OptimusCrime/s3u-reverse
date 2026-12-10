@@ -157,6 +157,16 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   and, when the member list (+0x5dfc) shows another member, TEXT into the
   chat edit (+0x2a5c) and `OnSendChat` 0x443de0. s3re.log: "lobby-chat:"
   lines, the last "lobby-chat: sent".
+  `--lobby-host` (with `--lobby-logon`; 2026-12-10) goes on to the first
+  channel (with or without a chat line) and clicks New Game there
+  (`OnNewGame` 0x443340, PostCommand(12): the game setup in lobby mode);
+  the map selection, the setup's OK and the waiting room are then the LAN
+  host's tooling (`S3RE_LAN_ROLE=lobbyhost`). `--lobby-join` waits in the
+  channel until its game list (+0x5dc4) has a game, calls `OnJoinGame`
+  0x4435f0 for the first and goes on in the waiting room as a LAN joiner
+  (`lobbyjoin`). s3re.log: "lobby-host:" / "lobby-join:" lines.
+  `check_lobby.py --host-game` runs one host against the server (the
+  server log then has the `AddGroupToGroup2` and our answers).
 - **`python tools/check_lobby.py`** (2026-12-09): the lobby check, the
   original against ours. Builds the Go server (`tools/lobby_server`),
   takes two free UDP ports (never 3343..3359, the client's), and per side
@@ -203,6 +213,16 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   as source `lan:tcpip-2p` (`--name`, `--no-record`). `--original` runs
   only the original pair; `--fullscreen` drops `--windowed` (fails: see
   below).
+  - **`--lobby`** (2026-12-10: PASS against the original, all three
+    comparisons identical over 1,500 ticks; about 12 minutes): the same
+    two-player game set up through our lobby server: per pair the Go
+    server (`tools/lobby_server`, built first unless `--no-go-build`) on
+    two free ports, log `<mode>-server.log`; host `--lobby-server ...
+    --lobby-logon Host --lobby-host`, guest `--lobby-logon Guest
+    --lobby-join` (the guest's lobby socket gets 3344). The original's
+    and our server logs were identical apart from the ports, the GUID
+    and which client logs out first. Call counts as
+    `lobby:tcpip-2p`.
   - **`--windowed`** (launcher, tooling, also `--original`;
     `src/s3re/tooling/windowed.cpp`): two full-screen instances can't
     share DirectDraw's exclusive mode; the one behind loses every surface

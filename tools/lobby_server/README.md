@@ -132,6 +132,16 @@ groups), one zone (100 "s3re") with two chat channels (1000 "Chat", 1001
   it relays nothing (the other members got it from the sender). Our
   choice, so chat can be checked; how the Blue Byte servers did it is
   unknown. `-advertise` must then be an `ip:port` the clients reach.
+- **Games** (2026-12-10): a client's `AddGroupToGroup2` (32) with group
+  -1 in a channel it is in creates game group 5000, 5001, ... below that
+  channel (the record's 0.0.0.0 replaced by the observed IP); the
+  channel's members get `AddGroupToGroup2(channel, game, ...)` (their game
+  list), the creator `Result(12, id)`; later joiners of the channel get
+  it among the subgroups, and a join of the game is answered as any join
+  (`AddGroupToGroup2(0, game, ...)`). `RemoveGroupFromGroup` (16) from
+  the host at the start unlinks the game from the channel (nothing sent);
+  `GameStatus` (31) is answered `Result(108)` (stored; nothing kept).
+  Evidence: `tools/check_multiplayer.py --lobby` (docs/tools/runtime_checks.md).
 - `server/`: the two UDP sockets, one goroutine each, 50 ms timer tick.
 - `testclient/`: a minimal client (one UDP socket, the client's block and
   ack layout, block 1 with the trailing MinMissingAck(1) as captured) that
@@ -216,5 +226,6 @@ checked by `protocol/capture_test.go`:
 - Tried against the real game (2026-12-09, `tools/check_lobby.py`): see
   docs/lobby_server_plan.md step 3. Not answered yet: GetTextMessage (22),
   IdList/ImageList/server numbers for the server page and the message
-  board, games (32, 25, 31), chat commands (34).
+  board, game updates (25), chat commands (34); a game group is never
+  removed (its members stay until they log out).
 - Two clients at once: docs/lobby_server_plan.md, step 3.

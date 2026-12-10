@@ -68,6 +68,11 @@
 // (src/s3re/tooling/lobby_start.cpp). --lobby-chat <text> then goes on in
 // the lobby: the zones page, the first zone, its first chat channel, and
 // sends <text> there once. All of them work with --original as well.
+// --lobby-host (with --lobby-logon) goes on to the first channel and
+// clicks New Game there; the game setup, its map selection and the waiting
+// room are then driven as with --lan-host (S3RE_LAN_ROLE=lobbyhost).
+// --lobby-join joins the first game shown in that channel and goes on in
+// the waiting room as --lan-join does (S3RE_LAN_ROLE=lobbyjoin).
 //
 // --lan-host <name> / --lan-join <name> [--lan-address <ip>] (default
 // 127.0.0.1) click through the menus into a DirectPlay TCP/IP LAN game:
@@ -530,6 +535,8 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyLogon;
     std::wstring lobbyPassword;
     std::wstring lobbyChat;
+    bool lobbyHost = false;
+    bool lobbyJoin = false;
     std::wstring lanRole;
     std::wstring lanName;
     std::wstring lanAddress;
@@ -612,6 +619,10 @@ int wmain(int argc, wchar_t** argv) {
             if (lobbyChat.empty() || lobbyChat.size() > 100) {
                 return Fail(L"--lobby-chat: 1 to 100 characters, got '%s'", lobbyChat);
             }
+        } else if (arg == L"--lobby-host") {
+            lobbyHost = true;
+        } else if (arg == L"--lobby-join") {
+            lobbyJoin = true;
         } else if ((arg == L"--lan-host" || arg == L"--lan-join") && i + 1 < argc) {
             lanRole = arg == L"--lan-host" ? L"host" : L"join";
             lanName = argv[++i];
@@ -663,7 +674,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lan-host <name> [--lan-computers <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--lan-host <name> [--lan-computers <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -854,6 +865,15 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_PASSWORD",
                             lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_CHAT", lobbyChat.empty() ? nullptr : lobbyChat.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_HOST", lobbyHost ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LOBBY_JOIN", lobbyJoin ? L"1" : nullptr);
+    if (lobbyHost || lobbyJoin) {
+        if (!lanRole.empty() || lobbyLogon.empty() || (lobbyHost && lobbyJoin)) {
+            return Fail(L"--lobby-host / --lobby-join: one of them, with --lobby-logon, without --lan-host/--lan-join");
+        }
+        // The game setup and the waiting room as for a LAN host or joiner (lan_start.cpp).
+        lanRole = lobbyHost ? L"lobbyhost" : L"lobbyjoin";
+    }
     SetEnvironmentVariableW(L"S3RE_LAN_ROLE", lanRole.empty() ? nullptr : lanRole.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_NAME", lanName.empty() ? nullptr : lanName.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());

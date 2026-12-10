@@ -1,6 +1,7 @@
 package roles
 
 import (
+	"encoding/hex"
 	"fmt"
 	"net/netip"
 	"strings"
@@ -223,4 +224,99 @@ func TestGroupMessagesRoundTrip(t *testing.T) {
 	if err != nil || cb != c {
 		t.Errorf("ChatMessage2 round trip: %+v %v", cb, err)
 	}
+}
+
+// createGamePayload is what our client and the original sent when hosting a
+// game in channel 1000 (check_lobby.py --host-game, 2026-12-10): parent
+// 1000, group -1, flags 0x840401, d 2, "s3retest's game", the host's record
+// (0.0.0.0:3343, the session GUID, version 160, the build info, 1, 1) and
+// the 24-byte game description.
+const createGamePayload = "e8030000ffffffff0104840002000000733372657465737427732067616d6500000002000d0f" +
+	"000000000000000000000000fe22d14272fd3e4d8b6593c0766ac8b5a000000057fe443c219f433d" +
+	"010000000100000018000000000018000200000000000000010000005c52616e646f6d00"
+
+func TestAddGroupToGroup2RoundTrip(t *testing.T) {
+	raw, err := hex.DecodeString(createGamePayload)
+	if err != nil {
+		t.Fatal(err)
+	}
+	m, err := messages.UnpackAddGroupToGroup2(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m.Parent != 1000 || m.Group != 0xffffffff || m.Text1 != "s3retest's game" || m.Entry.Version != 160 ||
+		m.Entry.Addr.Addr.Port() != 3343 || len(m.Data) != 24 {
+		t.Errorf("unpacked %+v", m)
+	}
+	if got := hex.EncodeToString(m.Pack().Payload); got != createGamePayload {
+		t.Errorf("repacked:\n  %s\nwant\n  %s", got, createGamePayload)
+	}
+}
+
+func TestLobbyCreateGame(t *testing.T) {
+	x := newLobbyHarness(t)
+	a := netip.MustParseAddrPort("192.168.1.5:3343")
+	x.logon(a, "Host")
+	x.send(a, join(GroupFirstChannel, 1, 3343))
+	b := netip.MustParseAddrPort("192.168.1.7:3344")
+	x.logon(b, "Guest")
+	x.send(b, join(GroupFirstChannel, 2, 3344))
+	x.take(a)
+	x.take(b)
+
+	raw, _ := hex.DecodeString(createGamePayload)
+	x.send(a, protocol.Message{ID: messages.IDAddGroupToGroup2, Payload: raw})
+	const game = `AddGroupToGroup2(32) parent=1000 group=5000 flags=0x840401 d=2 texts=["s3retest's game" "" ""] ` +
+		`host=192.168.1.5:3343 guid=fe22d14272fd3e4d8b6593c0766ac8b5 version=160 build=3c44fe57,3d439f21 values=1,1 ` +
+		`data=000018000200000000000000010000005c52616e646f6d00`
+	expect(t, "creator", x.take(a), "Result(9) code=12 value=5000")
+	expect(t, "channel member", x.take(b), game)
+
+	// A later member of the channel sees the game among its subgroups.
+	c := netip.MustParseAddrPort("10.0.0.9:3345")
+	x.logon(c, "Late")
+	x.take(c)
+	x.send(c, join(GroupFirstChannel, 3, 3345))
+	got := x.take(c)
+	if len(got) < 2 || got[1] != game {
+		t.Errorf("late joiner got:\n  %s", strings.Join(got, "\n  "))
+	}
+
+	// A game in a group the player is not in is refused.
+	x.take(b)
+	x.send(b, protocol.Message{ID: messages.IDAddGroupToGroup2, Payload: append([]byte{0xe9, 3, 0, 0}, raw[4:]...)})
+	expect(t, "refused", x.take(b), "Result(9) code=10 value=4294967295")
+}
+
+// gameStatusPayload is what both clients of a two-player lobby game sent at
+// the start (check_multiplayer.py --lobby, 2026-12-10).
+const gameStatusPayload = "8813000003000000ffffffff000000005c52616e646f6d0002000000" +
+	"040000000000000001000000000000000000000000000000" +
+	"040000000000000002000000000000000100000001000000"
+
+func TestLobbyGameStartMessages(t *testing.T) {
+	x := newLobbyHarness(t)
+	a := netip.MustParseAddrPort("192.168.1.5:3343")
+	x.logon(a, "Host")
+	x.send(a, join(GroupFirstChannel, 1, 3343))
+	raw, _ := hex.DecodeString(createGamePayload)
+	x.send(a, protocol.Message{ID: messages.IDAddGroupToGroup2, Payload: raw})
+	x.take(a)
+
+	x.send(a, messages.RemoveGroupFromGroup{Parent: GroupFirstChannel, Group: GroupFirstGame}.Pack())
+	expect(t, "unlink", x.take(a))
+	if c := x.lb.Group(GroupFirstChannel).Children; len(c) != 0 {
+		t.Errorf("channel children after the unlink: %v", c)
+	}
+
+	status, _ := hex.DecodeString(gameStatusPayload)
+	g, err := messages.UnpackGameStatus(status)
+	if err != nil || g.Group != 5000 || len(g.Players) != 2 || g.Players[1].Team != 1 || g.Map != "\\Random" {
+		t.Errorf("status %+v (%v)", g, err)
+	}
+	if got := hex.EncodeToString(g.Pack().Payload); got != gameStatusPayload {
+		t.Errorf("repacked %s", got)
+	}
+	x.send(a, protocol.Message{ID: messages.IDGameStatus, Payload: status})
+	expect(t, "status", x.take(a), "Result(9) code=108 value=0")
 }

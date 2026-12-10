@@ -120,8 +120,31 @@ func describeFields(m protocol.Message, opt DescribeOptions) (string, error) {
 		if r.Remaining() > 0 {
 			s += fmt.Sprintf(" rest=%s", hexBytes(r.Bytes(r.Remaining())))
 		}
+	case IDAddGroupToGroup2:
+		if m, err := UnpackAddGroupToGroup2(m.Payload); err == nil {
+			s = fmt.Sprintf("parent=%d group=%d flags=0x%x d=%d texts=[%s %s %s]", int32(m.Parent), int32(m.Group), m.Flags, m.D,
+				Text(m.Text1), Text(m.Text2), Text(m.Text3))
+			if m.Flags&GroupFlagRecord != 0 {
+				e := m.Entry
+				s += fmt.Sprintf(" host=%s guid=%x version=%d build=%08x,%08x values=%d,%d", e.Addr.Addr, e.GUID, e.Version,
+					e.Build1, e.Build2, e.Value40, e.Value44)
+			}
+			if m.Flags&GroupFlagData != 0 {
+				s += fmt.Sprintf(" data=%s", hexBytes(m.Data))
+			}
+			r = NewReader(nil)
+		}
 	case IDRemoveGroupFromGroup:
-		s = fmt.Sprintf("a=%d b=%d", r.Dword(), r.Dword())
+		s = fmt.Sprintf("parent=%d group=%d", r.Dword(), r.Dword())
+	case IDGameStatus:
+		if g, err := UnpackGameStatus(m.Payload); err == nil {
+			s = fmt.Sprintf("group=%d flags=%d winner=%d tick=%d map=%s players=%d", g.Group, g.Flags, int32(g.Winner), g.Tick,
+				Text(g.Map), len(g.Players))
+			for _, p := range g.Players {
+				s += fmt.Sprintf(" [flags=%d id=%d race=%d %d index=%d team=%d]", p.Flags, p.LobbyID, p.Race, p.Zero, p.Index, p.Team)
+			}
+			r = NewReader(nil)
+		}
 	case IDGetTextMessage, IDGetImageList:
 		s = fmt.Sprintf("value=%d", r.Dword())
 	case IDChatMessage:

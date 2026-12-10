@@ -42,7 +42,15 @@ While the instances run, the visible S3.EXE windows other than the game
 window (message boxes, e.g. DirectPlay errors) are printed. At the end the
 "lan:" / "stay-active:" / "NET:" lines of each log are printed.
 
-Usage: python tools/check_multiplayer.py [--against-original | --original]
+With --lobby the same game is set up through our lobby server
+(tools/lobby_server, started per pair on free ports, its log copied to
+<mode>-server.log): both instances log on (--lobby-logon Host / Guest),
+the host creates the game in the first channel (--lobby-host: New Game
+there, then the same setup and waiting room as a LAN host) and the guest
+joins it from the channel's game list (--lobby-join); the call counts go
+in as lobby:<name>.
+
+Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby]
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
        [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
@@ -61,12 +69,13 @@ from ctypes import wintypes
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import check_lobby  # noqa: E402
 import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
-LOG_LINE = re.compile(r"\] (lan:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
+LOG_LINE = re.compile(r"\] (lan:|lobby-[a-z]+:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -133,14 +142,31 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
         common.append("--windowed")
     if args.dump_tick:
         common += ["--dump-tick", args.dump_tick]
+    server = None
+    if args.lobby:
+        # Both log on to our lobby server; the host creates the game in the
+        # first channel, the guest joins it from the channel's game list.
+        server_log = os.path.join(out_dir, f"{mode}-server.log")
+        if os.path.exists(server_log):
+            os.remove(server_log)  # the server appends
+        index_port = check_lobby.free_udp_port()
+        lobby_port = check_lobby.free_udp_port()
+        server = subprocess.Popen([check_lobby.SERVER_EXE, "-index", f"127.0.0.1:{index_port}",
+                                   "-lobby", f"127.0.0.1:{lobby_port}", "-diff", "-quiet",
+                                   "-seed", "1", "-log", server_log])
+        common += ["--lobby-server", f"127.0.0.1:{index_port}"]
+        host_role = ["--lobby-logon", "Host", "--lobby-host"]
+        guest_role = ["--lobby-logon", "Guest", "--lobby-join"]
+    else:
+        host_role = ["--lan-host", "Host"]
+        guest_role = ["--lan-join", "Guest"]
     host = [os.path.join(host_dir, "s3re_launcher.exe")] + flags + common + [
-        "--window-pos", "0,0", "--window-title", f"S3 host ({mode})",
-        "--lan-host", "Host", "--exit-after-seconds", str(args.seconds)]
+        "--window-pos", "0,0", "--window-title", f"S3 host ({mode})"] + host_role + [
+        "--exit-after-seconds", str(args.seconds)]
     if args.computers:
         host += ["--lan-computers", str(args.computers)]
     guest = [os.path.join(guest_dir, "s3re_launcher.exe")] + flags + common + [
-        "--window-pos", f"{args.guest_x},0", "--window-title", f"S3 guest ({mode})",
-        "--lan-join", "Guest"]
+        "--window-pos", f"{args.guest_x},0", "--window-title", f"S3 guest ({mode})"] + guest_role
     before = {"host": traces(host_dir), "guest": traces(guest_dir)}
     host_log = os.path.join(host_dir, "s3re.log")
     print(f"check_multiplayer: {mode}: host {' '.join(host[1:])}", flush=True)
@@ -169,6 +195,9 @@ def run_pair(mode, host_dir, guest_dir, out_dir, args):
             p.kill()
             codes.append("killed")
     print(f"check_multiplayer: {mode}: exit codes {codes} after {time.time() - started:.0f} s")
+    if server is not None:
+        server.terminate()
+        server.wait(timeout=10)
     result = {}
     for role, folder in (("host", host_dir), ("guest", guest_dir)):
         log = os.path.join(out_dir, f"{mode}-{role}.log")
@@ -234,7 +263,7 @@ def record_calls(logs, args):
         print("check_multiplayer: no call counts in the logs, nothing recorded")
         return
     name = args.name or (f"tcpip-2p-{args.computers}c" if args.computers else "tcpip-2p")
-    source = f"lan:{name}"
+    source = f"{'lobby' if args.lobby else 'lan'}:{name}"
     added, updated = whole_game.record_named(
         source, args.ticks, calls,
         note=f"two-instance LAN game, seed {args.seed}, host and guest traces identical")
@@ -269,8 +298,16 @@ def main():
     parser.add_argument("--name", default=None,
                         help="source name lan:NAME for the call counts (default tcpip-2p, tcpip-2p-Nc with --computers N)")
     parser.add_argument("--no-record", action="store_true", help="don't write call counts")
+    parser.add_argument("--lobby", action="store_true",
+                        help="a lobby game instead of a LAN game: our lobby server (tools/lobby_server) runs "
+                             "on free ports, the host logs on and creates the game in the first channel "
+                             "(--lobby-host), the guest joins it from there (--lobby-join); call counts as "
+                             "lobby:NAME")
+    parser.add_argument("--no-go-build", action="store_true", help="with --lobby: don't rebuild the server")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
+    if args.lobby and not args.no_go_build:
+        check_lobby.build_server()
 
     host_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
     guest_dir = host_dir + "-guest"

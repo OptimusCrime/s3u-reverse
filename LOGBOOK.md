@@ -41,13 +41,20 @@ see the session entry. The unwind-safe CLock (41 sites) is merged. Two
 more missing catches (out of memory only) are in the backlog.
 `--computers N` adds computer players; with commands, only host = guest
 per pair is evidence (timing).
-Full `--test` on d89f742c: 2238/2238 passed. **Next:** (1) human
-player input in a LAN game (the recorder is single-player; a command
-schedule that doesn't depend on timing would make ours vs original
-comparable), a 3-4 player LAN game; (3) lobby games (messages
-32/25/31) and the server's page texts; (4) full `--test` + emulator
-suite after these fixes. Audit older tiny C++ replacements (e.g.
-String_MaxSize 0x402260) for the register pattern: backlog.
+**Lobby games work (session 70):** `check_multiplayer.py --lobby
+--against-original` PASS (both log on to our server, the host creates
+the game in a channel, the guest joins it from the game list; ours =
+original, and identical server logs). Full `--test` 2241/2241 (on
+6678fe77 + this session's code). **Next:** (1) human player input in a
+LAN/lobby game (the recorder is single-player; a command schedule that
+doesn't depend on timing would make ours vs original comparable), a 3-4
+player game (more slots: the tooling and check script assume one
+guest); (2) the lobby's open parts: game updates (25), the end-of-game
+status (a game that ends), the server page / message board texts;
+(3) the emulator suite (`--full`) after this session's fixes; the last
+missing catch (CGameThread ctor 0x5b5f60). Audit older tiny C++
+replacements (e.g. String_MaxSize 0x402260) for the register pattern:
+backlog.
 
 **Next (updated in session 65).** The user's priority: function batches;
 each round followed by the next right away. The **network/lobby code**
@@ -178,6 +185,32 @@ testing".
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-10 (70): lobby games through our server; full --test clean
+
+- LAN with computer players: `--computers 2`, our pair host = guest over
+  3000 ticks, call counts `lan:tcpip-2p-2c` (13,715 called). Committed
+  with the timing note (ours vs original is informational with commands).
+- Full `--test` after session 69's fixes: 2241/2241 passed.
+- **Lobby games.** Capture first (`check_lobby.py --host-game`): New Game
+  in the channel (`OnNewGame` 0x443340 = PostCommand(12): the setup in
+  lobby mode, then the LAN host tooling) sends `AddGroupToGroup2`
+  (32, 118 bytes: decoded in re/lobby_protocol.md 3.5) and needs no
+  answer to reach the waiting room. Server (Go): game groups (Result(12,
+  id), the game to the channel and later joiners), RemoveGroupFromGroup
+  (16) unlinks, GameStatus (31) -> Result(108); message types with
+  captured reference bytes in the unit tests. Tooling `--lobby-host`,
+  `--lobby-join` (lobby_start.cpp, then lan_start.cpp roles lobbyhost /
+  lobbyjoin); tooling version 19. `check_multiplayer.py --lobby
+  --against-original`: **PASS** (ours and original: host = guest, our
+  host = original host over 1,500 ticks; server logs identical but for
+  ports, GUID and the logout order); call counts `lobby:tcpip-2p`
+  (13,890 called). The lobby ids in the game are 0 (CLAN-Create 0,
+  GameStatus ids 0) for both: not traced yet.
+- std::wstring::_Copy 0x4289e0: the `catch (...)` 0x428a38 (retry after
+  a failed allocation), as std::string::_Copy; tests
+  WString_CopyOutOfMemory_* (the catch-less version is caught); emulator
+  spec still passes.
+
 ### 2026-12-10 (69): two-instance LAN check passes
 
 - The first LAN run failed because the background full-screen instance
@@ -276,71 +309,3 @@ testing".
   game/crt/watcom/stl rows, s4 png setjmp functions + MakeBmpFromFile, s5
   passthroughs / ProtectCD / CThread::Execute and the 77 not-a-function
   rows (proposal for how to count them: user decision).
-
-
-### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
-
-User: one more code round (70 minutes), still no test runs. Merged, all
-`S3RE_HOOK_UNVERIFIED` unless noted:
-- c1: CGameLaunchDialog::OnIdle 0x48e180 (ui/game_launch_on_idle.cpp).
-- c2: CMapSelectDialog::CMapSelectDialog 0x47fea0 (86 unwind states not
-  mirrored, known-differences.md).
-- c3: CGameSetupDialog::CGameSetupDialog 0x484410 (all 114 unwind states
-  mirrored in a `__finally`; +0x3058 is OK, +0x2fc4 Cancel).
-- c4: Menus::CDrawThread::Update 0x493880 (ui/menu_thread_update.cpp);
-  new macro `S3RE_HOOK_UNVERIFIED_ALWAYS` + `hooks::RunUnverified()`:
-  the --load-save tooling calls ours only with --unverified
-  (inventory.py / whole_game.py know the macro).
-- c5: unwinding mirrored in 16 verified functions (CLogicThread /
-  CConsoleThread OnStart, EnterMenus, GameSettings RemoteSetup /
-  ResolveTeamRequests, net/lobby helpers); rows say "tests to re-run".
-- c6: in-process tests for the 8 untested b3 functions, specs for
-  SetCursor and FillSaveGameList (PlayVideo: mciSendStringA etc. are no
-  emulator API probes yet).
-- c7: png_build_gamma_table, png_init_read_transformations,
-  png_do_background (thirdparty/png_gamma.cpp, png_background.cpp).
-- Merges: keep-both in globals.csv / texts.h / specs; c1 and c2 both
-  declared 0x657a58: kept `g_randomMapSymmetryTexts`.
-- Roadmap (user request): `docs/roadmap.json` -> README "Roadmap" section
-  and the progress page (tools/progress.py); CLAUDE.md says to keep it
-  current.
-- Final Debug build of main clean; inventory check 0 errors; 14,515
-  specs load. Nothing run.
-
-### 2026-12-08 (67): backlog round b3 (no test runs, two hours, nine agents), merged
-
-User: no test runs this session; agents build only. Merged so far, all
-`S3RE_HOOK_UNVERIFIED`, rows `reimplemented` / `unverified`:
-- part1: Menus::CDrawThread OnResultMessage 0x494260, SetActualScreen
-  0x494550, OnGameLaunchResult 0x4955b0, OnMainMenuResult 0x494990
-  (ui/menu_thread_screens.cpp; g_cdUnk14).
-- part2: CMapSelectDialog::Draw 0x484260, CBriefingDialog::Draw 0x47a0c0
-  (ui/map_preview_draw.cpp), CGameLaunchDialog::OnStartGame 0x48c590,
-  CLoadGameDialog::FillCampaignList 0x47ad90.
-- part3: CEventFile::Open 0x49db10, CNetThread::OnStart 0x46a710 (net/);
-  an outline of CLobbyDialog::OnIdle in ui.md.
-- part4: CGameSetupDialog::ReadControls 0x488ac0, CFTPSession::
-  OnStatusCallback 0x619560, CMenuSharedData ctor 0x466dd0 / dtor 0x467070;
-  the classification of the identified game rows (Current focus).
-- Tests and specs written for all of them except where the row says "no
-  tests yet (b3)"; none run. Merges: keep-both in globals.csv and the end
-  of specs/ui.py / net.py (a keep-both there needs the closing `]` of the
-  first block); spec name clash RC_CALLEES (ui.py vs framework.py) fixed
-  as GSRC_CALLEES. Debug build of the merged main clean.
-- Second hour (parts 5-9, part4 third pass), merged: CLobbyDialog::
-  OnIdle 0x4465e0 (ui/lobby_dialog_on_idle.cpp, spec written); CDrawer
-  SetCursor 0x4986b0 / PlayVideo 0x4988d0 / InitSurfaces 0x497ef0 (+ tail
-  0x49859c), Menus::CDrawThread::OnStart 0x4932e0; CGameSetupDialog
-  Validate 0x48abd0 / OnChooseMap 0x4878b0 / OnOk 0x488300,
-  CLoadGameDialog::FillSaveGameList 0x47b1d0, CGameLaunchDialog::
-  CanStartGame 0x4912d0 / UpdatePlayerList 0x48fb30, CMapSelectDialog::
-  FillMapList 0x4821a0; CCampaignDialog::OnStartMission 0x479a30,
-  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480;
-  CConsoleThread::CConsoleThread 0x4043d0 (copies an uninitialized
-  200-byte stack buffer into g_gameFolder: a naked entry thunk saves
-  it), MenuSharedData `vector50` -> `players`.
-- Round total: 30 rows marked "(b3)" (all `S3RE_HOOK_UNVERIFIED`); about
-  20 with tests/specs written, the rest "no tests yet (b3)". Debug build
-  of the final main clean; inventory check 0 errors; 14,512 specs load.
-  Possible wrong name: 0x49f540 Dirk::CPlayer::RequestedRace is called on
-  GameSettings as a setup count (b3-part9, in its row).

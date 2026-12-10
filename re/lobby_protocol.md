@@ -466,6 +466,26 @@ accepted; the server's side is our choice where the client leaves room]:
 - Updates while waiting: `UpdateGroup` (25) with the game description;
   `CLobbyManager::StartGame` 0x455340 adds the game to option group
   30 + k (`CreateGroup`, id 15) and updates it.
+- **Confirmed (2026-12-10, our server, `check_multiplayer.py --lobby`):**
+  the host, in channel 1000, sends `AddGroupToGroup2(1000, -1, 0x840401,
+  d 2, "<name>'s game", "", "", record, block)` with the record (its
+  lobby socket's 0.0.0.0:port, the session GUID, version 160, the build
+  info, +0x40 = 1, +0x44 = 1) and a 24-byte game description (the map
+  name `\Random` at its end), then leaves the channel
+  (`RemovePlayerFromGroup(1000)`). The host goes on to its waiting room
+  **without any answer**; our server answers `Result(12, id)` (the
+  manager's game state adopts the id) and sends the game as
+  `AddGroupToGroup2(1000, id, ...)` (record with the observed IP) to the
+  channel's members and to everyone who joins the channel later. That is
+  enough: the guest's game list (+0x5dc4) shows it; `OnJoinGame` sends
+  `AddPlayerToGroup(id)` (join; answered like a channel join:
+  `AddGroupToGroup2(0, id, ...)`), leaves the channel and connects
+  DirectPlay to the record's IP. At the start both send
+  `AdjustConnectionTimeout(600000)`, the host `RemoveGroupFromGroup(1000,
+  id)` (unlink), and both a `GameStatus` (31: group id, flags 3, winner
+  -1, tick 0, "\Random", per player flags 4, lobby id 0, race, 0,
+  index, team); our server answers `Result(108)`. Whether the original
+  servers sent the creator anything else is still unknown.
 - Join: `CLobbyDialog::OnJoinGame` 0x4435f0 checks the record's build info
   (+0x68/+0x6c vs 0x7a8000/0x7a8004, else text 0x9001a "wrong version"),
   the Amazons flag, `GetFlag80` (0x900a6), then
@@ -526,8 +546,11 @@ user's own serial; no tooling may generate or bypass it (CLAUDE.md).
    0x40000 has data) come from the server. The exact answer to a join
    (which result code, whether `AddGroupToGroup(0, G)` must come first)
    is inferred.
-3. **How the client learns a new game group's id** (Result 12's value?)
-   and whether the server echoes `AddGroupToGroup2` to the creator.
+3. *(Partly answered 2026-12-10: `Result(12, id)` works and nothing
+   else is needed, section 3.5.)* **How the client learns a new game
+   group's id** and whether the original servers echoed `AddGroupToGroup2`
+   to the creator. The lobby ids in the game (CLAN-Create, GameStatus)
+   are 0 in our runs: where the game takes them from is not traced.
 4. Meanings of messages 26, 27, 33, 37, 38 and of the counts in 37/38;
    the texts t1..t3 of a group (name, description, password?); fields
    +0x40/+0x44 of a group entry; `CLMResult` value fields.

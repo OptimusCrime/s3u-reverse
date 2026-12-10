@@ -13,10 +13,9 @@ needs a decision.
 ## Known differences to clean up
 
 - **Missing catches found by the EH audit (2026-12-10; only on out of
-  memory / a failed constructor):** std::wstring::_Copy 0x4289e0
-  (src/s3re/msvc6/wstring.cpp) lacks the `catch (...)` 0x428a38 that
-  retries `new` with the failed size, as String_CopyInto does for
-  std::string::_Copy 0x402270; DirectX::CGameThread::CGameThread
+  memory / a failed constructor):** (std::wstring::_Copy 0x4289e0's
+  `catch (...)` 0x428a38 is done since 2026-12-10,
+  WString_CopyOutOfMemory_*.) DirectX::CGameThread::CGameThread
   0x5b5f60 (win32_thread_members.cpp) lacks `catch (...) { delete
   event; throw; }` 0x5b6053 over its states 2..3 and the unwind states.
   The audit's method (S3.EXE's FuncInfo try maps against our

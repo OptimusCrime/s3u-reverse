@@ -70,6 +70,21 @@
 //      list (+0x5dfc) shows at least one other member besides us: TEXT
 //      into the chat edit (+0x2a5c) and CLobbyDialog::OnSendChat 0x443de0
 //      (what the send button and Enter do), once.
+// --lobby-host (S3RE_LOBBY_HOST=1): after step 6 (or without a chat line,
+// once in the channel):
+//   7. CLobbyDialog::OnNewGame 0x443340 (the New Game button's handler:
+//      PostCommand(12) unless the net thread is busy), which opens the game
+//      setup; from there the LAN host tooling goes on (role "lobbyhost":
+//      the map selection, the setup's OK, the waiting room;
+//      tooling/lan_start.cpp).
+// --lobby-join (S3RE_LOBBY_JOIN=1): after step 6 (or without a chat line,
+// once in the channel):
+//   7. when the channel's game list (+0x5dc4, filled by OnIdle from the
+//      channel's subgroups) has a game: CLobbyDialog::OnJoinGame 0x4435f0
+//      for the first (the game list's join; it checks the build info and
+//      asks the net thread to join the host's DirectPlay session, then
+//      opens the waiting room); the waiting room is the LAN joiner's
+//      tooling (role "lobbyjoin", tooling/lan_start.cpp).
 // The steps log as "lobby-chat: ...". A screen that is not the lobby
 // dialog, or a manager error, stops them.
 
@@ -127,14 +142,17 @@ constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;  // pointer; command 2
 constexpr std::uint32_t kLobbyZonesButton = 0x1044;      // CButton: zone button for state 2
 constexpr std::uint32_t kLobbyRooms = 0x5d8c;            // WCValOrderedVector<CGroup>: the zones
 constexpr std::uint32_t kLobbyChannels = 0x5da8;         // WCValOrderedVector<CGroup>: the zone's channels
+constexpr std::uint32_t kLobbyGames = 0x5dc4;            // WCValOrderedVector<CGroup>: the channel's games
 constexpr std::uint32_t kLobbyPlayers = 0x5dfc;          // WCValOrderedVector<CPlayer>: the channel's members
 constexpr std::uint32_t kLobbyChatEdit = 0x2a5c;         // CEditControl
 constexpr std::uint32_t kLobbySharedData = 0xc8;         // CMenuSharedData*
 constexpr std::uint32_t kSharedLobbyManager = 0x164;     // CLobbyManager*
 constexpr std::uint32_t kManagerState = 0xc;             // 1..6
 constexpr std::uintptr_t kOnRoomListCell = 0x00442a30;   // CLobbyDialog::OnRoomListCell(element, index)
+constexpr std::uintptr_t kOnJoinGame = 0x004435f0;       // CLobbyDialog::OnJoinGame(unused, index)
 constexpr std::uintptr_t kJoinGroupAt = 0x00442c90;      // LobbyDialog_JoinGroupAt(unused, index)
 constexpr std::uintptr_t kOnSendChat = 0x00443de0;       // CLobbyDialog::OnSendChat(unused)
+constexpr std::uintptr_t kOnNewGame = 0x00443340;        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
 constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
@@ -207,7 +225,7 @@ std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* se
 
 // --- --lobby-logon -----------------------------------------------------------
 
-enum class Step { Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, Done };
+enum class Step { Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyNewGame, LobbyJoinGame, Done };
 
 struct LogonState {
     bool initialized = false;
@@ -215,6 +233,8 @@ struct LogonState {
     std::string name;
     std::string password;
     std::string chat;
+    bool host = false;  // --lobby-host
+    bool join = false;  // --lobby-join
     int frames = 0;  // frames waited on the current screen
     std::uint32_t lastState = 0xffffffffu;
 };
@@ -253,6 +273,8 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     case Step::LobbyZone: ready = rooms > 0; break;
     case Step::LobbyChannel: ready = channels > 0; break;
     case Step::LobbyChat: ready = managerState == kManagerStateChat && players >= 2; break;
+    case Step::LobbyNewGame: ready = managerState == kManagerStateChat; break;
+    case Step::LobbyJoinGame: ready = managerState == kManagerStateChat && VectorLength(dialog + kLobbyGames) > 0; break;
     default: return;
     }
     if (!ready || ++s.frames < kSettleFrames) {
@@ -276,11 +298,29 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         reinterpret_cast<Thiscall2>(kJoinGroupAt)(dialog, nullptr, 0, 0);
         break;
     case Step::LobbyChat:
+        s.step = s.host ? Step::LobbyNewGame : s.join ? Step::LobbyJoinGame : Step::Done;
+        if (s.chat.empty()) {
+            S3RE_LOG("lobby-chat: in the channel with %u member(s)", players);
+            break;
+        }
         S3RE_LOG("lobby-chat: in the channel with %u member(s); sending '%s'", players, s.chat.c_str());
-        s.step = Step::Done;
         SetEditText(dialog + kLobbyChatEdit, s.chat);
         reinterpret_cast<Thiscall1>(kOnSendChat)(dialog, nullptr, 0);
         S3RE_LOG("lobby-chat: sent");
+        break;
+    case Step::LobbyNewGame:
+        // The rest (map selection, setup OK, waiting room) is the LAN
+        // host's tooling (lan_start.cpp, role "lobbyhost").
+        S3RE_LOG("lobby-host: in the channel (manager state %u): clicking New Game", managerState);
+        s.step = Step::Done;
+        reinterpret_cast<Thiscall1>(kOnNewGame)(dialog, nullptr, 0);
+        S3RE_LOG("lobby-host: the New Game click returned (menu state %u)", thread->menuState);
+        break;
+    case Step::LobbyJoinGame:
+        S3RE_LOG("lobby-join: %u game(s) in the channel; joining the first", VectorLength(dialog + kLobbyGames));
+        s.step = Step::Done;
+        reinterpret_cast<Thiscall2>(kOnJoinGame)(dialog, nullptr, 0, 0);
+        S3RE_LOG("lobby-join: the join returned (menu state %u)", thread->menuState);
         break;
     default:
         break;
@@ -296,6 +336,8 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         s.name = EnvironmentText("S3RE_LOBBY_LOGON");
         s.password = EnvironmentText("S3RE_LOBBY_PASSWORD");
         s.chat = EnvironmentText("S3RE_LOBBY_CHAT");
+        s.host = EnvironmentText("S3RE_LOBBY_HOST") == "1";
+        s.join = EnvironmentText("S3RE_LOBBY_JOIN") == "1";
         s.step = s.name.empty() ? Step::Off : Step::MainMenu;
     }
     if (s.step == Step::Off) {
@@ -368,7 +410,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
              s.name.c_str(), static_cast<unsigned>(s.password.size()));
-    s.step = s.chat.empty() ? Step::Done : Step::LobbyZones;
+    s.step = s.chat.empty() && !s.host && !s.join ? Step::Done : Step::LobbyZones;
     s.frames = 0;
     const std::uintptr_t dialog = thread->current_screen;
     SetEditText(dialog + kLogonNameEdit, s.name);

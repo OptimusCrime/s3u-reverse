@@ -3,6 +3,73 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-08 (67, part 2): final code round c (seven agents), merged; roadmap
+
+User: one more code round (70 minutes), still no test runs. Merged, all
+`S3RE_HOOK_UNVERIFIED` unless noted:
+- c1: CGameLaunchDialog::OnIdle 0x48e180 (ui/game_launch_on_idle.cpp).
+- c2: CMapSelectDialog::CMapSelectDialog 0x47fea0 (86 unwind states not
+  mirrored, known-differences.md).
+- c3: CGameSetupDialog::CGameSetupDialog 0x484410 (all 114 unwind states
+  mirrored in a `__finally`; +0x3058 is OK, +0x2fc4 Cancel).
+- c4: Menus::CDrawThread::Update 0x493880 (ui/menu_thread_update.cpp);
+  new macro `S3RE_HOOK_UNVERIFIED_ALWAYS` + `hooks::RunUnverified()`:
+  the --load-save tooling calls ours only with --unverified
+  (inventory.py / whole_game.py know the macro).
+- c5: unwinding mirrored in 16 verified functions (CLogicThread /
+  CConsoleThread OnStart, EnterMenus, GameSettings RemoteSetup /
+  ResolveTeamRequests, net/lobby helpers); rows say "tests to re-run".
+- c6: in-process tests for the 8 untested b3 functions, specs for
+  SetCursor and FillSaveGameList (PlayVideo: mciSendStringA etc. are no
+  emulator API probes yet).
+- c7: png_build_gamma_table, png_init_read_transformations,
+  png_do_background (thirdparty/png_gamma.cpp, png_background.cpp).
+- Merges: keep-both in globals.csv / texts.h / specs; c1 and c2 both
+  declared 0x657a58: kept `g_randomMapSymmetryTexts`.
+- Roadmap (user request): `docs/roadmap.json` -> README "Roadmap" section
+  and the progress page (tools/progress.py); CLAUDE.md says to keep it
+  current.
+- Final Debug build of main clean; inventory check 0 errors; 14,515
+  specs load. Nothing run.
+
+### 2026-12-08 (67): backlog round b3 (no test runs, two hours, nine agents), merged
+
+User: no test runs this session; agents build only. Merged so far, all
+`S3RE_HOOK_UNVERIFIED`, rows `reimplemented` / `unverified`:
+- part1: Menus::CDrawThread OnResultMessage 0x494260, SetActualScreen
+  0x494550, OnGameLaunchResult 0x4955b0, OnMainMenuResult 0x494990
+  (ui/menu_thread_screens.cpp; g_cdUnk14).
+- part2: CMapSelectDialog::Draw 0x484260, CBriefingDialog::Draw 0x47a0c0
+  (ui/map_preview_draw.cpp), CGameLaunchDialog::OnStartGame 0x48c590,
+  CLoadGameDialog::FillCampaignList 0x47ad90.
+- part3: CEventFile::Open 0x49db10, CNetThread::OnStart 0x46a710 (net/);
+  an outline of CLobbyDialog::OnIdle in ui.md.
+- part4: CGameSetupDialog::ReadControls 0x488ac0, CFTPSession::
+  OnStatusCallback 0x619560, CMenuSharedData ctor 0x466dd0 / dtor 0x467070;
+  the classification of the identified game rows (Current focus).
+- Tests and specs written for all of them except where the row says "no
+  tests yet (b3)"; none run. Merges: keep-both in globals.csv and the end
+  of specs/ui.py / net.py (a keep-both there needs the closing `]` of the
+  first block); spec name clash RC_CALLEES (ui.py vs framework.py) fixed
+  as GSRC_CALLEES. Debug build of the merged main clean.
+- Second hour (parts 5-9, part4 third pass), merged: CLobbyDialog::
+  OnIdle 0x4465e0 (ui/lobby_dialog_on_idle.cpp, spec written); CDrawer
+  SetCursor 0x4986b0 / PlayVideo 0x4988d0 / InitSurfaces 0x497ef0 (+ tail
+  0x49859c), Menus::CDrawThread::OnStart 0x4932e0; CGameSetupDialog
+  Validate 0x48abd0 / OnChooseMap 0x4878b0 / OnOk 0x488300,
+  CLoadGameDialog::FillSaveGameList 0x47b1d0, CGameLaunchDialog::
+  CanStartGame 0x4912d0 / UpdatePlayerList 0x48fb30, CMapSelectDialog::
+  FillMapList 0x4821a0; CCampaignDialog::OnStartMission 0x479a30,
+  CConnectionDialog OnProviderSelected 0x47db90 / OnJoinGame 0x47f480;
+  CConsoleThread::CConsoleThread 0x4043d0 (copies an uninitialized
+  200-byte stack buffer into g_gameFolder: a naked entry thunk saves
+  it), MenuSharedData `vector50` -> `players`.
+- Round total: 30 rows marked "(b3)" (all `S3RE_HOOK_UNVERIFIED`); about
+  20 with tests/specs written, the rest "no tests yet (b3)". Debug build
+  of the final main clean; inventory check 0 errors; 14,512 specs load.
+  Possible wrong name: 0x49f540 Dirk::CPlayer::RequestedRace is called on
+  GameSettings as a setup count (b3-part9, in its row).
+
 ### 2026-12-06/07 (66, part 6): backlog round b2 (five agents), merged; stopped
 
 - part1 (UI): 16 functor targets verified (CLogonDialog::OnPoll,

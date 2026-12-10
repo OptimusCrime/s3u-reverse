@@ -524,7 +524,16 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
     if (!s.initialized) {
         s.initialized = true;
         const std::string role = EnvironmentText("S3RE_LAN_ROLE");
-        s.role = role == "host" ? Role::Host : role == "join" ? Role::Join : Role::Off;
+        s.role = role == "host" || role == "lobbyhost"  ? Role::Host
+                 : role == "join" || role == "lobbyjoin" ? Role::Join
+                                                          : Role::Off;
+        // In a lobby game the lobby tooling (lobby_start.cpp, --lobby-host /
+        // --lobby-join) gets to the game setup or the waiting room.
+        if (role == "lobbyhost") {
+            s.step = Step::HostSetupOk;
+        } else if (role == "lobbyjoin") {
+            s.step = Step::Waiting;
+        }
         s.name = EnvironmentText("S3RE_LAN_NAME");
         s.address = EnvironmentText("S3RE_LAN_ADDRESS");
         if (s.address.empty()) {
@@ -564,7 +573,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     s.loggedBox = false;
-    if (thread->menuState == kStateVideo) {
+    if (thread->menuState == kStateVideo && s.step == Step::MainMenu) {
         if (++s.frames == kSettleFrames) {
             S3RE_LOG("lan: skipping the video");
             reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);

@@ -37,6 +37,10 @@ type Group struct {
 	// (AddPlayerToGroup) and the server's chat member is one of them.
 	Chat    bool
 	members []*Player // in join order
+	// Game: a game group made by a client's AddGroupToGroup2 (32); its
+	// record and description are sent along whenever it is described.
+	Game *messages.AddGroupToGroup2
+	Host *Player // the game's creator
 }
 
 // Group ids of the default tree. Top level: hard-coded in the client
@@ -51,7 +55,13 @@ const (
 	GroupOptionLast   uint32 = 38
 	GroupFirstZone    uint32 = 100
 	GroupFirstChannel uint32 = 1000
+	GroupFirstGame    uint32 = 5000
 )
+
+// ResultGroupCreated answers a group a client created (status (1, 0, id):
+// the lobby manager in the game state adopts the id as its game group,
+// CLobbyManager::TakeStatusMessage 0x452510; re/lobby_protocol.md 3.3).
+const ResultGroupCreated uint32 = 12
 
 // ServerMemberID is the player id of the server's own member of every chat
 // channel (our choice; logons count from 1 and never get near it).
@@ -97,10 +107,11 @@ type Lobby struct {
 	// Groups is the group tree (default DefaultGroups(ServerName)).
 	Groups []*Group
 
-	nextID  uint32
-	players map[netip.AddrPort]*Player
-	groups  map[uint32]*Group
-	server  *Player
+	nextID     uint32
+	nextGameID uint32
+	players    map[netip.AddrPort]*Player
+	groups     map[uint32]*Group
+	server     *Player
 }
 
 func (lb *Lobby) note(p *protocol.Peer, format string, args ...any) {
@@ -176,6 +187,12 @@ func (lb *Lobby) Deliver(p *protocol.Peer, m protocol.Message) {
 		lb.leave(p, m)
 	case messages.IDChatMessage2:
 		lb.chat(p, m)
+	case messages.IDAddGroupToGroup2:
+		lb.createGame(p, m)
+	case messages.IDRemoveGroupFromGroup:
+		lb.unlinkGroup(p, m)
+	case messages.IDGameStatus:
+		lb.gameStatus(p, m)
 	default:
 		lb.note(p, "no answer yet for %s", messages.Name(m.ID))
 	}
@@ -221,6 +238,11 @@ func (lb *Lobby) player(p *protocol.Peer, what string) *Player {
 }
 
 func describeGroup(parent uint32, g *Group) protocol.Message {
+	if g.Game != nil {
+		d := *g.Game
+		d.Parent, d.Group = parent, g.ID
+		return d.Pack()
+	}
 	return messages.AddGroupToGroup{Parent: parent, Group: g.ID, Flags: g.Flags, Text1: g.Name, Text2: g.Text}.Pack()
 }
 
@@ -327,6 +349,95 @@ func (lb *Lobby) removeMember(g *Group, pl *Player, tellSelf bool) {
 			o.peer.Send(msg)
 		}
 	}
+}
+
+// createGame answers a client's AddGroupToGroup2 (32) with Group -1: a new
+// game group below the channel Parent (CLobbyManager::HostGame 0x454780).
+// The host's record gets the IP we see (its own says 0.0.0.0: joiners
+// connect DirectPlay to that address, CMenuSharedData::RequestJoinLobbyGame
+// 0x467e00); the game becomes a visible subgroup of the channel, which its
+// members see as AddGroupToGroup2(channel, game) (their game list), and the
+// host gets Result(12, id) (re/lobby_protocol.md 3.5; whether the original
+// servers also sent the creator the group itself is unknown).
+func (lb *Lobby) createGame(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "AddGroupToGroup2")
+	if pl == nil {
+		return
+	}
+	c, err := messages.UnpackAddGroupToGroup2(m.Payload)
+	if err != nil {
+		lb.note(p, "AddGroupToGroup2 not understood (%v); not answered", err)
+		return
+	}
+	parent := lb.groups[c.Parent]
+	if c.Group != 0xffffffff || parent == nil || !parent.has(pl) {
+		p.Send(messages.Result{Code: ResultGroupFailed, Value: c.Group}.Pack())
+		lb.note(p, "player %d: AddGroupToGroup2 group %d in %d (not a new game in a joined group); refused", pl.ID, int32(c.Group), c.Parent)
+		return
+	}
+	if lb.nextGameID == 0 {
+		lb.nextGameID = GroupFirstGame
+	}
+	id := lb.nextGameID
+	lb.nextGameID++
+	c.Entry.Addr = c.Entry.Addr.WithObservedAddress(p.Addr)
+	g := &Group{ID: id, Name: c.Text1, Text: c.Text2, Flags: c.Flags, Game: &c, Host: pl}
+	lb.groups[id] = g
+	parent.Children = append(parent.Children, id)
+	g.members = append(g.members, pl)
+	for _, o := range parent.members {
+		if o.peer != nil && o != pl {
+			o.peer.Send(describeGroup(parent.ID, g))
+		}
+	}
+	p.Send(messages.Result{Code: ResultGroupCreated, Value: id}.Pack())
+	lb.note(p, "player %d creates game %d %s in group %d (host %s)", pl.ID, id, messages.Text(c.Text1), parent.ID, c.Entry.Addr.Addr)
+}
+
+// unlinkGroup answers a RemoveGroupFromGroup (16): the host unlinks its
+// game from the channel when the game starts (CLobbyManager 0x454c20), so
+// later members of the channel don't see it. The game group itself stays
+// (its members are in it until the game ends). Nothing is sent: the
+// client's handling of a server's 16 is not known yet.
+func (lb *Lobby) unlinkGroup(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "RemoveGroupFromGroup")
+	if pl == nil {
+		return
+	}
+	r, err := messages.UnpackRemoveGroupFromGroup(m.Payload)
+	if err != nil {
+		lb.note(p, "RemoveGroupFromGroup not understood (%v)", err)
+		return
+	}
+	parent, g := lb.groups[r.Parent], lb.groups[r.Group]
+	if parent == nil || g == nil || g.Host != pl {
+		lb.note(p, "player %d: RemoveGroupFromGroup %d from %d (not its game); ignored", pl.ID, r.Group, r.Parent)
+		return
+	}
+	for i, id := range parent.Children {
+		if id == g.ID {
+			parent.Children = append(parent.Children[:i], parent.Children[i+1:]...)
+			break
+		}
+	}
+	lb.note(p, "player %d unlinks game %d from group %d", pl.ID, g.ID, parent.ID)
+}
+
+// gameStatus answers a GameStatus (31) with Result(108) "stored"; nothing is
+// kept (no ladder).
+func (lb *Lobby) gameStatus(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "GameStatus")
+	if pl == nil {
+		return
+	}
+	g, err := messages.UnpackGameStatus(m.Payload)
+	if err != nil {
+		lb.note(p, "GameStatus not understood (%v); not answered", err)
+		return
+	}
+	p.Send(messages.Result{Code: messages.ResultGameStatusStored, Value: 0}.Pack())
+	lb.note(p, "player %d: status of game %d at tick %d (flags %d, winner %d, %d players)", pl.ID, g.Group, g.Tick, g.Flags,
+		int32(g.Winner), len(g.Players))
 }
 
 // chat logs a chat line that reached the server's chat member. The other

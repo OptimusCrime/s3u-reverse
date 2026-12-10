@@ -280,6 +280,142 @@ func UnpackAddGroupToGroup(p []byte) (AddGroupToGroup, error) {
 	return m, r.End()
 }
 
+// GroupEntry is the 0x34-byte group record of AddGroupToGroup2 (32) and
+// Message33 (CGroupEntry; re/lobby_protocol.md 3.1): for a game, the host's
+// address (its lobby socket's, 0.0.0.0:port as the client writes it), the
+// DirectPlay session's instance GUID, the game version, the build info
+// dwords (a joiner compares them with its own, CLobbyDialog::OnJoinGame
+// 0x4435f0) and two more dwords (the joiner reads the first's bit 0 as "an
+// Amazons game", the second compared with 2).
+type GroupEntry struct {
+	Addr             SockAddr
+	GUID             [16]byte
+	Version          uint32
+	Build1, Build2   uint32
+	Value40, Value44 uint32
+}
+
+// GroupEntryBytes is the record's size on the wire.
+const GroupEntryBytes = 0x34
+
+func readGroupEntry(r *Reader) GroupEntry {
+	e := GroupEntry{Addr: ReadSockAddr(r)}
+	if g := r.Bytes(16); g != nil {
+		copy(e.GUID[:], g)
+	}
+	e.Version, e.Build1, e.Build2, e.Value40, e.Value44 = r.Dword(), r.Dword(), r.Dword(), r.Dword(), r.Dword()
+	return e
+}
+
+func (e GroupEntry) write(w *Writer) {
+	w.Raw(e.Addr.Bytes()).Raw(e.GUID[:]).Dword(e.Version).Dword(e.Build1).Dword(e.Build2).Dword(e.Value40).Dword(e.Value44)
+}
+
+// AddGroupToGroup2 (id 32) both ways. From the client
+// (CLobbySession::CreateGameGroup 0x5ca7d0, by CLobbyManager::HostGame
+// 0x454780): Parent = the channel the game is created in, Group = -1 (a
+// new group), flags 0x840401 (record, data, ...), D 2, the game's name and
+// two empty texts, the host's record and the game description
+// (CLMGameDescription 0x4504e0) as the sized block. From the server
+// (OnAddGroupToGroup2 0x5d3b50): as AddGroupToGroup (15), with the record
+// when Flags has GroupFlagRecord and the sized block (dword n, n bytes)
+// when it has GroupFlagData.
+type AddGroupToGroup2 struct {
+	Parent, Group, Flags, D uint32
+	Text1, Text2, Text3     string
+	Entry                   GroupEntry
+	Data                    []byte
+}
+
+func (m AddGroupToGroup2) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Parent).Dword(m.Group).Dword(m.Flags).Dword(m.D).String(m.Text1).String(m.Text2).String(m.Text3)
+	if m.Flags&GroupFlagRecord != 0 {
+		m.Entry.write(&w)
+	}
+	if m.Flags&GroupFlagData != 0 {
+		w.Dword(uint32(len(m.Data))).Raw(m.Data)
+	}
+	return protocol.Message{ID: IDAddGroupToGroup2, Payload: w.Bytes()}
+}
+
+func UnpackAddGroupToGroup2(p []byte) (AddGroupToGroup2, error) {
+	r := NewReader(p)
+	m := AddGroupToGroup2{Parent: r.Dword(), Group: r.Dword(), Flags: r.Dword(), D: r.Dword(),
+		Text1: r.String(), Text2: r.String(), Text3: r.String()}
+	if m.Flags&GroupFlagRecord != 0 {
+		m.Entry = readGroupEntry(r)
+	}
+	if m.Flags&GroupFlagData != 0 {
+		n := r.Dword()
+		if n > uint32(r.Remaining()) {
+			return m, fmt.Errorf("data block of %d bytes, %d left", n, r.Remaining())
+		}
+		m.Data = append([]byte(nil), r.Bytes(int(n))...)
+	}
+	return m, r.End()
+}
+
+// RemoveGroupFromGroup (id 16, CLMRemoveGroupFromGroup 0x5e4900): parent,
+// group. The host sends it at the game's start to unlink its game from the
+// channel (and from the option groups; CLobbyManager 0x454c20).
+type RemoveGroupFromGroup struct{ Parent, Group uint32 }
+
+func (m RemoveGroupFromGroup) Pack() protocol.Message {
+	var w Writer
+	return protocol.Message{ID: IDRemoveGroupFromGroup, Payload: w.Dword(m.Parent).Dword(m.Group).Bytes()}
+}
+
+func UnpackRemoveGroupFromGroup(p []byte) (RemoveGroupFromGroup, error) {
+	r := NewReader(p)
+	m := RemoveGroupFromGroup{r.Dword(), r.Dword()}
+	return m, r.End()
+}
+
+// GamePlayerStatus is one player of a GameStatus, in wire order
+// (re/lobby_protocol.md 4): flags (4: no fixed race; 1/2: setup kinds),
+// lobby player id, race, 0, player index, team.
+type GamePlayerStatus struct {
+	Flags, LobbyID, Race, Zero, Index, Team uint32
+}
+
+// GameStatus (id 31, CLMGameStatus 0x5ec280, sent by
+// CLogicThread::SendGameStatusToLobby 0x540500 at the start and the end of
+// a lobby game): the game group, flags (1 ladder, 2 desync or invalid), the
+// winning team (-1 none), the game tick, the map name and the players. The
+// server answers Result(108) (stored) or Result(106) (inconsistent).
+type GameStatus struct {
+	Group, Flags, Winner, Tick uint32
+	Map                        string
+	Players                    []GamePlayerStatus
+}
+
+func (m GameStatus) Pack() protocol.Message {
+	var w Writer
+	w.Dword(m.Group).Dword(m.Flags).Dword(m.Winner).Dword(m.Tick).String(m.Map).Dword(uint32(len(m.Players)))
+	for _, p := range m.Players {
+		w.Dword(p.Flags).Dword(p.LobbyID).Dword(p.Race).Dword(p.Zero).Dword(p.Index).Dword(p.Team)
+	}
+	return protocol.Message{ID: IDGameStatus, Payload: w.Bytes()}
+}
+
+func UnpackGameStatus(p []byte) (GameStatus, error) {
+	r := NewReader(p)
+	m := GameStatus{Group: r.Dword(), Flags: r.Dword(), Winner: r.Dword(), Tick: r.Dword(), Map: r.String()}
+	n := r.Dword()
+	if n > 20 {
+		return m, fmt.Errorf("%d players", n)
+	}
+	for i := uint32(0); i < n; i++ {
+		m.Players = append(m.Players, GamePlayerStatus{r.Dword(), r.Dword(), r.Dword(), r.Dword(), r.Dword(), r.Dword()})
+	}
+	return m, r.End()
+}
+
+// ResultGameStatusStored answers a GameStatus ("Game status stored at the
+// Lobby server.", text 0x90148).
+const ResultGameStatusStored uint32 = 108
+
 // JoinGroup is the client's AddPlayerToGroup (id 12, CLMAddPlayerToGroup
 // 0x5e4e10, sent by CLobbySession::JoinGroup 0x5ca430): group, own player
 // id, own address (its socket's getsockname: 0.0.0.0:port), own name, the

@@ -472,8 +472,10 @@ def wstring_null_count(rng, pool, args):
 
 
 SPECS += [
-    # The catch handler (0x428a38..0x428a5f) only runs if operator new
-    # throws; the code after the try block is the Ghidra function 0x428a62.
+    # The catch handler (0x428a38..0x428a5f) only runs when the copy into a
+    # null block (operator new failed) faults: covered in-process
+    # (WString_CopyOutOfMemory_*); the code after the try block is the
+    # Ghidra function 0x428a62.
     Spec("WString_Copy", 0x004289e0, "thiscall", [copy_count], eax_mask=0, presets=wide_string_world,
          cover_until=0x00428af0, exempt_blocks=(0x00428a38, 0x00428a45, 0x00428a47, 0x00428a5c)),
     # Dead: 0x428905 and 0x42896a decrement a count that the inlined _Tidy

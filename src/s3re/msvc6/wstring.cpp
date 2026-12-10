@@ -23,9 +23,13 @@
 //   min(len, capacity) characters to block + 2; releases the old buffer
 //   (shared: one reference less, else operator delete(ptr - 2)); ptr =
 //   block + 2, count byte 0, res = capacity, len = min(old len, capacity),
-//   terminating zero. The catch handler retries operator new with n + 2,
-//   but the game's operator new returns null instead of throwing, so it
-//   never runs (ours has none). Byte 0 of the block stays unwritten.
+//   terminating zero. The game's operator new returns null instead of
+//   throwing; the copy into a null block (a string with text) then faults
+//   before anything is released, and the catch (...) (0x428a38) allocates
+//   again with "n + 2" words, where n's argument slot already holds the
+//   failed block (0x428a33): capacity 0, the string cut to an empty one
+//   (as std::string::_Copy 0x402270; ours: __try/__except, 2026-12-10).
+//   Byte 0 of the block stays unwritten.
 // WString_Grow (0x004288a0; _Grow(n, trim) ret 8, bool in AL): as
 //   std::string::_Grow 0x401f80: std::_Xlen 0x61e4fa above 0x7ffffffd; a
 //   shared buffer loses a reference and the string is emptied (n 0, false)
@@ -117,6 +121,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
+#include "test/scene.h"
 
 #include <cstdint>
 #include <cstring>
@@ -315,18 +320,18 @@ S3RE_HOOK(0x00486920, Allocator_Deallocate, DeallocateFn, Original_Allocator_Dea
 
 S3RE_HOOK(0x004289e0, WString_Copy, WStringCopyFn, Original_WString_Copy, WString_Copy);
 
-// Purpose: Standard wide-string helper: moves the text into a new buffer of
-// its own with room for n characters (rounded up to 31).
-void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
-    std::uint32_t capacity = n | kMinSize;
-    if (capacity > kMaxSize) {
-        capacity = n;
-    }
+namespace {
+
+std::uint32_t CopyBytes(std::uint32_t capacity) {
     std::int32_t words = static_cast<std::int32_t>(capacity + 2);
     if (words < 0) {
         words = 0;  // the allocator's "negative count" check
     }
-    auto* block = static_cast<std::uint16_t*>(GameOperatorNew(static_cast<std::uint32_t>(words) * 2));
+    return static_cast<std::uint32_t>(words) * 2;
+}
+
+// 0x428a62..: the text moved into `block`, the old buffer released.
+void MoveInto(WString* self, std::uint16_t* block, std::uint32_t capacity) {
     const std::uint32_t oldLength = self->len;
     if (oldLength > 0) {
         CopyWords(block + 1, self->ptr, oldLength > capacity ? capacity : oldLength);
@@ -338,6 +343,36 @@ void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
     const std::uint32_t length = oldLength > capacity ? capacity : oldLength;
     self->len = length;
     self->ptr[length] = 0;
+}
+
+constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
+
+// The try block's part after the allocation; false: the catch (...) ran.
+bool MoveIntoCatching(WString* self, std::uint16_t* block, std::uint32_t capacity) {
+    __try {
+        MoveInto(self, block, capacity);
+    } __except (kCatchAll) {
+        return false;
+    }
+    return true;
+}
+
+}  // namespace
+
+// Purpose: Standard wide-string helper: moves the text into a new buffer of
+// its own with room for n characters (rounded up to 31).
+void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
+    std::uint32_t capacity = n | kMinSize;
+    if (capacity > kMaxSize) {
+        capacity = n;
+    }
+    auto* block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
+    while (!MoveIntoCatching(self, block, capacity)) {
+        // The catch (...): the failed block's address (0) is the new
+        // capacity (header comment).
+        capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+        block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
+    }
 }
 
 S3RE_HOOK(0x004288a0, WString_Grow, WStringGrowFn, Original_WString_Grow, WString_Grow);
@@ -1397,6 +1432,80 @@ S3RE_TEST(WString_LogicMembers_ComparisonDetectsWrongImplementation) {
         CompareWStringOperations(probe, wrong, 100);
         S3RE_EXPECT(probe.failures() > 0);
     }
+}
+
+// _Copy when operator new returns null (the scene heap fails the first
+// allocation): the copy into the null block faults, the catch (...)
+// allocates again and the string ends up empty with capacity 0. Only
+// strings with text (as for std::string: an empty one faults after the old
+// buffer is released, and the retry faults again outside the try block, in
+// the original too).
+namespace {
+
+// A wide string at `offset` with its buffer at `bufferOffset`: byte 0 of
+// the block unused, byte 1 the reference count, then the characters.
+void PutWString(test::Rng& rng, std::size_t offset, std::size_t bufferOffset, std::uint32_t length,
+                std::uint8_t count) {
+    namespace scene = test::scene;
+    std::uint8_t* bytes = scene::Current().scene;
+    bytes[offset] = static_cast<std::uint8_t>(rng.Next32());
+    bytes[bufferOffset + 1] = count;
+    auto* text = reinterpret_cast<std::uint16_t*>(bytes + bufferOffset + 2);
+    for (std::uint32_t i = 0; i < length; ++i) {
+        text[i] = static_cast<std::uint16_t>(1 + rng.Below(0xfffe));
+    }
+    text[length] = 0;
+    scene::Put32(offset + 4, scene::SceneAt(bufferOffset + 2));
+    scene::Put32(offset + 8, length);
+    scene::Put32(offset + 12, length | 31);
+}
+
+void CompareCopyOutOfMemory(test::Context& ctx, WStringCopyFn candidate, int cases) {
+    namespace scene = test::scene;
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(scene::Current().scene, 0, scene::kSceneBytes);
+        const std::uint32_t length = 1 + rng.Below(60);
+        const auto count = static_cast<std::uint8_t>(rng.Chance(3, 4) ? 0 : 1 + rng.Below(4));
+        PutWString(rng, 0, 0x100, length, count);
+        std::memcpy(initial, scene::Current().scene, scene::kSceneBytes);
+        const std::uint32_t n = rng.Chance(1, 4) ? rng.Below(length + 1) : rng.Below(200);
+        scene::RunOptions options;
+        options.failAllocation = rng.Chance(3, 4) ? 0 : -1;
+        const auto run = [&](WStringCopyFn fn) {
+            return scene::Run(initial, options, [&] {
+                fn(reinterpret_cast<WString*>(scene::ScenePtr(0)), nullptr, n);
+                return 0u;
+            });
+        };
+        const scene::Result a = run(Original_WString_Copy);
+        const scene::Result b = run(candidate);
+        if (!scene::Same(ctx, a, b, 0, "wstring _Copy", i)) {
+            return;
+        }
+    }
+}
+
+// Wrong: no catch (the code before 2026-12-10): the fault goes on.
+void __fastcall CopyWithoutCatch(WString* self, void* /*edx*/, std::uint32_t n) {
+    std::uint32_t capacity = n | kMinSize;
+    if (capacity > kMaxSize) {
+        capacity = n;
+    }
+    MoveInto(self, static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity))), capacity);
+}
+
+}  // namespace
+
+S3RE_TEST(WString_CopyOutOfMemory_MatchOriginal) {
+    CompareCopyOutOfMemory(ctx, &WString_Copy, 300);
+}
+
+S3RE_TEST(WString_CopyOutOfMemory_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareCopyOutOfMemory(probe, &CopyWithoutCatch, 100);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 
 }  // namespace s3re::msvc6

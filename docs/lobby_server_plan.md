@@ -293,6 +293,17 @@ build run the same script.
 6. **Lobby games:** create group/game, join, start through the lobby (the
    unknowns above get answered here, by trying and by reading the client
    code again); game results back to the server.
+   **Progress (2026-12-10): a two-player lobby game works, ours = the
+   original.** The server creates game groups (AddGroupToGroup2 32 ->
+   Result(12, id), the game shown to the channel), unlinks them (16) and
+   answers GameStatus (31) with Result(108) (re/lobby_protocol.md 3.5).
+   Tooling `--lobby-host` / `--lobby-join` (lobby_start.cpp, then the LAN
+   setup and waiting-room tooling), check `check_multiplayer.py --lobby
+   --against-original`: PASS (host = guest for both pairs, our host = the
+   original's over 1,500 ticks; the two server logs identical). Open:
+   game updates in the waiting room (25), the end-of-game status (winner,
+   final tick: needs a game that ends), more than two players, the lobby
+   ids being 0 in the game (CLAN-Create, GameStatus).
 7. **Evidence and docs:** new check script(s) (`tools/check_lobby.py`,
    `tools/check_multiplayer.py`), whole-game-style records, the roadmap
    milestone done.
