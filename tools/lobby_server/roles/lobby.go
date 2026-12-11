@@ -120,9 +120,15 @@ type Lobby struct {
 	// MessageBoard adds a theme with texts to the message board (group 4)
 	// of the default tree (server option -features; features.go).
 	MessageBoard bool
+	// Banners, when not empty, are the FTP URLs of the lobby banner: the
+	// server page (group 1) asks for its image list (flag 0x4000000) and
+	// each GetImageList (29) is answered with the next banner as the last
+	// image (server option -banner; banner.go).
+	Banners []string
 
 	nextID     uint32
 	nextGameID uint32
+	banners    int // GetImageList answers so far
 	players    map[netip.AddrPort]*Player
 	groups     map[uint32]*Group
 	server     *Player
@@ -152,6 +158,11 @@ func (lb *Lobby) init() {
 	lb.groups = map[uint32]*Group{}
 	for _, g := range lb.Groups {
 		lb.groups[g.ID] = g
+	}
+	if len(lb.Banners) > 0 {
+		if g := lb.groups[GroupServerPage]; g != nil {
+			g.Flags |= messages.GroupFlagImageList
+		}
 	}
 	if lb.ServerAddr.IsValid() {
 		lb.server = &Player{ID: ServerMemberID, Name: lb.ServerName,
@@ -216,6 +227,8 @@ func (lb *Lobby) Deliver(p *protocol.Peer, m protocol.Message) {
 		lb.gameStatus(p, m)
 	case messages.IDGetTextMessage:
 		lb.textMessage(p, m)
+	case messages.IDGetImageList:
+		lb.imageList(p, m)
 	case messages.IDChatCommand:
 		lb.chatCommand(p, m)
 	case messages.IDAddGroupToGroup:

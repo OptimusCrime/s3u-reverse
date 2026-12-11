@@ -88,6 +88,42 @@ Resolve failures: `GetPatchInfos` resolves every index server first;
 **A replacement server must never announce patches** (it would make
 clients download and later execute files): answer `CLMCheckFileVersion`
 with result code 9, or with message 18 whose dword at abs 4 is 0. [I]
+(Our server's `-patch` does announce them, for the FTP check only, which
+runs the game with `--ftp-dir`: the download is redirected and its
+registration refused; docs/tools/runtime_checks.md "FTP runs".)
+
+Seen in the FTP runs (2026-12-11, `tools/check_lobby.py --patch` /
+`--banner`, our server's FTP role; the original and ours identical) [V]:
+
+- WinINet's FTP client (`InternetOpenA("Siedler3", PRECONFIG)`,
+  `InternetConnectA(host, 21, null user)`) logs on as `anonymous` and per
+  file sends `TYPE I`, `PORT` (active mode: the game's flags have no
+  INTERNET_FLAG_PASSIVE), `SIZE <path>`, `RETR <path>`; the session ends
+  when the thread closes the handles. Remote path = the URL's path +
+  the file name (`/patches/s3re-test-patch.txt`).
+- Patch download: the logon status dialog asks (two-button box), yes
+  starts the CDownloadDialog; CFTPThread::Main checks the folder with
+  SetCurrentDirectoryA (fails: CreateDirectoryA), downloads the first
+  file, then opens `Software\BlueByte\Siedler3\1.0\Patches` under
+  HKLM for the registration. Refused there (the check's tooling), the
+  CHResult ends the loop (the second file is never fetched), the dialog
+  shows its error box and the logon status dialog closes with Close(1):
+  the logon dialog again.
+- Banner: the server page group (1) with flag 0x4000000 makes the client
+  send `GetImageList(1)` at the join; the last image of the answer is the
+  banner. The lobby dialog downloads it (FtpGetFileA to
+  `<game>\Banner\Banner.png`, flags 0x4000002) and loads it once the
+  thread has ended without error (CloseDownloadDialog 0x448960). Each
+  later visit of the server page with a new image id downloads and loads
+  again, into the same file (PaintLib's CFileSource::Close 0x5a9de0
+  passes the read cursor, not the view's base, to UnmapViewOfFile, which
+  still unmaps the view that contains it, so the file is free again). A
+  download that fails (e.g. FTP 550 for a missing file) leaves the
+  dialog's thread (+0x5e6c) in place with its error (seen: done 1, error
+  0x80072ee3 = ERROR_INTERNET_EXTENDED_ERROR, status the server's "550"
+  lines), so no later banner is downloaded in that run; FtpGetFileA then
+  also deletes the local file it had created, so the old Banner.png is
+  gone (the decoded surface stays).
 
 ---
 

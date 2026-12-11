@@ -26,6 +26,11 @@ func main() {
 	seed := flag.Uint64("seed", 0, "seed for our open nonces (0: random)")
 	features := flag.Bool("features", false, "drive the client's other lobby features: patch info, clan logon, a bot member (README.md)")
 	peer := flag.String("peer", "127.0.0.1:0", "UDP address of the bot member (with -features)")
+	ftpAddr := flag.String("ftp", "", "TCP address of the FTP role, e.g. 127.0.0.1:21 (README.md \"FTP\")")
+	ftpRoot := flag.String("ftp-root", "testdata/ftp", "folder the FTP role serves")
+	var banners, patches listFlag
+	flag.Var(&banners, "banner", "a file below -ftp-root offered as the lobby banner (repeatable: one per server page visit, in turn)")
+	flag.Var(&patches, "patch", "a file below -ftp-root offered as a patch download (repeatable; one folder)")
 	flag.Parse()
 
 	var outs []io.Writer
@@ -44,7 +49,8 @@ func main() {
 	log := serverlog.New(*diff, outs...)
 
 	s, err := server.Start(server.Config{IndexAddr: *index, LobbyAddr: *lobby, Advertise: *advertise,
-		ServerName: *name, Seed: *seed, Log: log, Features: *features, PeerAddr: *peer})
+		ServerName: *name, Seed: *seed, Log: log, Features: *features, PeerAddr: *peer,
+		FTPAddr: *ftpAddr, FTPRoot: *ftpRoot, Banners: banners, Patches: patches})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "lobbyserver: %v\n", err)
 		os.Exit(1)
@@ -55,3 +61,9 @@ func main() {
 	log.Notef("server", "stopping")
 	s.Close()
 }
+
+// listFlag is a repeatable string flag.
+type listFlag []string
+
+func (l *listFlag) String() string     { return fmt.Sprint([]string(*l)) }
+func (l *listFlag) Set(v string) error { *l = append(*l, v); return nil }

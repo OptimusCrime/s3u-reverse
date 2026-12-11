@@ -254,6 +254,35 @@ format code is in 0x5a8f20..0x5b50ad.
   a file downloaded at runtime. It is not in the GOG install (no `*.png`
   under Settlers3Ultimate/) and the credits don't use it. It's network/lobby
   only, so it doesn't matter for the simulation work.
+- Whole-run evidence (2026-12-11): `tools/check_lobby.py --banner FILE`
+  has our lobby server's FTP role serve a banner that the game downloads
+  and decodes (docs/tools/runtime_checks.md "FTP runs"); the test
+  pictures are ours (`tools/lobby_server/testdata/make_banners.py`),
+  one server page visit each in one run (`--all-banners`).
+- What the game's decoder can reach: CPNGDecoder::DoDecode 0x5a4680 asks
+  for 32 bits and only sets expand, gray_to_rgb, strip_16, packing, bgr
+  and filler. Never set: PNG_GAMMA (png_set_gamma), PNG_BACKGROUND
+  (png_set_background), PNG_DITHER, so png_build_gamma_table, png_do_gamma,
+  png_do_background, png_do_dither and the gamma / background parts of
+  png_init_read_transformations are unreachable in the game (a gAMA or
+  bKGD chunk is only stored); likewise invert, shift, swap and the user
+  transform. Reachable with the right files: every chunk handler, the
+  interlace (Adam7) row combining, png_do_expand (palette, low-depth grey,
+  tRNS), the five unfilter cases and zlib's stored / fixed / dynamic
+  blocks (inflate_fast for long runs).
+- **A heap overflow in the original (libpng 1.0.2), seen 2026-12-11:** a
+  16-bit grey PNG without tRNS. PaintLib asks for gray_to_rgb and a
+  filler; png_read_start_row 0x5b01c0 then sizes the row buffer for 32
+  bits per pixel (the filler makes grey 32, and gray_to_rgb only widens
+  when there is tRNS or alpha, so 32 stays), but png_do_gray_to_rgb
+  0x5a77b0 writes 48 bits per pixel before the strip to 8 bits: 2 bytes
+  per pixel past the buffer. The original crashed there (write access
+  violation at 0x5a7823 in a 468-pixel banner); ours runs the same code
+  (it must, to behave like the original): there the overflow showed as a
+  display mode change and menus that stopped (no crash line in s3re.log).
+  Later libpng versions count the filler in that test. The picture is
+  kept as `tools/lobby_server/testdata/crashes/crash-grey16.png` and never
+  served by the checks.
 
 ### Corrections of existing names
 

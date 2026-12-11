@@ -1,0 +1,2 @@
+s3re test patch file: plain text, never run.
+The lobby server offers it with -patch so that the download dialog has something to fetch.

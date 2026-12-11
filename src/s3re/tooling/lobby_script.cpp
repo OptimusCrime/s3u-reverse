@@ -53,6 +53,15 @@
 //   box? [N]        the same when a box comes within 4 s (else skipped)
 //   box [N]         (waits for a message box) Click on its button N: 1 OK
 //                   (+0xc8), 2 the second (+0xcc); without N the first it has
+//   banner [LABEL]  logs the lobby banner ("lobby-script: banner ..."): the
+//                   shown banner's image description (+0x5e54 id, +0x5e58,
+//                   +0x5e5c the URL), the banner download's CFTPThread
+//                   (+0x5e6c: its done flag +0x8c, error +0x90, status
+//                   +0x94) and a hash of the banner surface (the
+//                   CStaticSurface +0x550: CStaticSurface::GetSurface
+//                   0x41df30, the CSurface's IDirectDrawSurface +8; what
+//                   CLobbyDialog::LoadBanner 0x4489d0 decoded into it),
+//                   with S3RE_SCREEN_DUMP also as <dir>\banner-LABEL.bmp
 //   wait            nothing (one more kStepMillis)
 //   pause MS        the next step comes MS later, without a dump before it
 //                   (for answers whose arrival time varies)
@@ -64,6 +73,8 @@
 // and "lobby-script: done" at the end.
 
 #include "tooling/lobby_script.h"
+
+#include "tooling/screen_hash.h"
 
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/menus_layout.h"
@@ -144,6 +155,16 @@ constexpr std::uint32_t kPrivateEdit = 0x4204;    // + 0x90 per slot
 constexpr std::uint32_t kPrivateEditStep = 0x90;
 constexpr std::uint32_t kPrivateSend = 0x43b4;    // + 0x80 per slot
 constexpr std::uint32_t kPrivateSendStep = 0x80;
+constexpr std::uint32_t kBannerSurface = 0x550;   // CStaticSurface
+constexpr std::uint32_t kBannerId = 0x5e54;        // CImageDescription {id, second, String name}
+constexpr std::uint32_t kBannerSecond = 0x5e58;
+constexpr std::uint32_t kBannerName = 0x5e5c;
+constexpr std::uint32_t kBannerDownload = 0x5e6c;  // Menus::priv::CFTPThread* (0: none)
+constexpr std::uint32_t kFtpDone = 0x8c;           // byte
+constexpr std::uint32_t kFtpError = 0x90;
+constexpr std::uint32_t kFtpStatus = 0x94;         // String
+constexpr std::uint32_t kSurfaceDirectDraw = 0x8;  // DirectX::CSurface's IDirectDrawSurface*
+constexpr std::uintptr_t kGetStaticSurface = 0x0041df30;  // CStaticSurface::GetSurface
 constexpr std::uint32_t kButtonVbPtr = 4;         // a button's vbptr: its element is the virtual base
 constexpr std::uint32_t kMessageBoxButtons[] = {0xc8, 0xcc};
 
@@ -486,6 +507,38 @@ void OpenPrivateChat(std::uintptr_t dialog, const std::string& name) {
     reinterpret_cast<Thiscall2>(kOpenPrivateChatSlot)(dialog, nullptr, id, 0);
 }
 
+// "banner [LABEL]": the lobby banner's state (header comment).
+void LogBanner(std::uintptr_t dialog, const std::string& label) {
+    const auto& name = *reinterpret_cast<const String*>(dialog + kBannerName);
+    std::string thread = "none";
+    if (const std::uintptr_t ftp = At(dialog + kBannerDownload); ftp != 0) {
+        char buf[64];
+        std::snprintf(buf, sizeof(buf), "done %u error 0x%x status ", *reinterpret_cast<const std::uint8_t*>(ftp + kFtpDone),
+                      At(ftp + kFtpError));
+        thread = buf + Quote(*reinterpret_cast<const String*>(ftp + kFtpStatus));
+    }
+    const std::uintptr_t surface = reinterpret_cast<Thiscall0>(kGetStaticSurface)(dialog + kBannerSurface, nullptr);
+    void* direct = surface != 0 ? reinterpret_cast<void*>(static_cast<std::uintptr_t>(At(surface + kSurfaceDirectDraw)))
+                                : nullptr;
+    char dir[MAX_PATH] = {};
+    char path[MAX_PATH * 2] = {};
+    const char* dump = nullptr;
+    const DWORD length = GetEnvironmentVariableA("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    if (length > 0 && length < sizeof(dir)) {
+        std::snprintf(path, sizeof(path), "%s\\banner-%s.bmp", dir, label.empty() ? "shown" : label.c_str());
+        dump = path;
+    }
+    ScreenHash hash;
+    char surfaceText[96] = "unavailable";
+    if (HashDirectDrawSurface(direct, &hash, dump)) {
+        std::snprintf(surfaceText, sizeof(surfaceText), "%016llx %lux%lux%lu", static_cast<unsigned long long>(hash.hash),
+                      static_cast<unsigned long>(hash.width), static_cast<unsigned long>(hash.height),
+                      static_cast<unsigned long>(hash.bits));
+    }
+    S3RE_LOG("lobby-script: banner %s: image %u %u %s; download %s; surface %s", label.c_str(), At(dialog + kBannerId),
+             At(dialog + kBannerSecond), Quote(name).c_str(), thread.c_str(), surfaceText);
+}
+
 // Runs one step (the dialog is the current screen; a message box only for
 // "box").
 void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std::string& step) {
@@ -564,6 +617,8 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
             return;
         }
         reinterpret_cast<Thiscall0>(kButtonClick)(button, nullptr);
+    } else if (word == "banner") {
+        LogBanner(dialog, rest);
     } else if (word != "wait") {
         S3RE_LOG("lobby-script: unknown step '%s'", step.c_str());
     }

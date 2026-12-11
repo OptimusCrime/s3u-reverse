@@ -42,6 +42,10 @@ unknown messages and socket errors are logged and the server goes on.
 | `-seed N` | 0 (random) | seed for our open nonces |
 | `-features` | off | drive the client's other lobby features (below) |
 | `-peer` | `127.0.0.1:0` | UDP address of the bot member (with `-features`; any free port) |
+| `-ftp` | off | TCP address of the FTP role, e.g. `127.0.0.1:21` (below, "FTP") |
+| `-ftp-root DIR` | `testdata/ftp` | folder the FTP role serves (read only) |
+| `-banner FILE` | none | a file below `-ftp-root` offered as the lobby banner (repeatable: one per server page visit, in turn; needs `-ftp`) |
+| `-patch FILE` | none | a file below `-ftp-root` offered as a patch download by the index server (repeatable, one folder; needs `-ftp`) |
 
 Two clients on one machine: the game binds UDP 3343 and moves up when a
 port is taken, so start the server first (it takes 3344 and 3345) and the
@@ -190,6 +194,45 @@ player's game would) and logs the answer (`Result` 100 / 101); it accepts
 the client's requests (`Result(100, 999998)`) and echoes every private
 line ("Echo: ...").
 
+## FTP: the lobby banner and patch downloads (`ftp/`, `roles/banner.go`)
+
+The client downloads two kinds of files with WinINet's FTP client
+(`Menus::priv::CFTPThread`, re/lobby_protocol.md 1.3): the update files
+the index server offers, and the lobby banner. `-ftp ADDR` runs a small
+read-only FTP server (package `ftp`: USER/PASS (anything; logged as
+`<masked>`), SYST, PWD, CWD, TYPE, MODE, STRU, NOOP, REST, PORT, EPRT,
+PASV, EPSV, SIZE, RETR, QUIT; writes are refused) serving `-ftp-root`.
+The game always connects to **port 21** (and anonymously, unless the
+host is the hard-coded Blue Byte patch server), so use
+`-ftp 127.0.0.1:21`; on Windows no rights are needed for that. Its log
+lines are notes of the role `ftp`, one per command and answer
+(`s1 <- RETR /banners/x.png`, `s1 -> 226 Transfer complete`), without
+data addresses and ports, so two runs compare with `-diff`.
+
+- `-banner FILE`: the server page (group 1) gets the flag 0x4000000, so
+  the client asks for its image list (`GetImageList` 29) when it joins
+  it; each request is answered with `ImageList` (28): a first image and,
+  last, the banner `ftp://<ftp host>/FILE` with image id 7000, 7001, ...
+  (a new id each time, so the client downloads again; files in turn).
+  The client's lobby dialog (CLobbyDialog::ShowServerInfo 0x448d20) then
+  downloads it to `<game>\Banner\Banner.png` and decodes it (PaintLib,
+  libpng 1.0.2) into the banner surface.
+- `-patch FILE`: the index server answers `CheckFileVersion` with a
+  `PatchInfo` (18) that offers the files (dword 1, the folder's URL, the
+  files with versions 1, 2, ...): the logon dialog asks whether to
+  download the update, and the download dialog fetches the files to
+  `<game>\Patches\` and registers them under `HKLM\...\Patches`, from
+  where the game **runs** them at its next start or exit (Update.exe).
+  Test equipment only: run the game against it only with the launcher's
+  `--ftp-dir` (tools/check_lobby.py --patch does), which redirects the
+  download and refuses the registration.
+
+`testdata/ftp/` holds what the checks serve: `banners/*.png` (our own
+pictures, made by `testdata/make_banners.py`: every colour type, Adam7,
+tRNS, all ancillary chunks libpng 1.0.2 reads, mixed deflate block
+kinds, and four broken files; `--check` verifies them) and `patches/*.txt` (two text files,
+never anything runnable).
+
 ## Tests
 
 `go test ./...`:
@@ -213,6 +256,9 @@ line ("Echo: ...").
   channel, leave echoes, chat noted and not relayed, logout, refusals
   (before logon, unknown group, other player id, leave of an unjoined
   group), byte layouts of 15 / 12 / 30;
+- the FTP role (`ftp/ftp_test.go`): passive and active retrieval over
+  real TCP, refused paths and writes, no password in the log; the banner
+  image lists (`roles/banner_test.go`);
 - loopback (`server/loopback_test.go`): two test clients run index ->
   lobby over real UDP and must end in Result 102 + OwnPlayer (ids 1, 2); no
   secret in the log; two runs give the same `-diff` log per role.

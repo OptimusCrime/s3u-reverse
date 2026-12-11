@@ -11,9 +11,12 @@ import (
 	"net"
 	"net/netip"
 	"os"
+	"path"
+	"strings"
 	"sync"
 	"time"
 
+	"s3re/lobbyserver/ftp"
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
 	"s3re/lobbyserver/roles"
@@ -38,7 +41,17 @@ type Config struct {
 	// and the peer role (a bot member of every chat channel on PeerAddr).
 	Features bool
 	PeerAddr string // default 127.0.0.1:0 (any free port)
-	Log      *serverlog.Logger
+	// FTPAddr, when set, starts the FTP role (package ftp) on that TCP
+	// address, serving FTPRoot. The client always connects to port 21.
+	FTPAddr string
+	FTPRoot string
+	// Banners are files below FTPRoot (slash paths) offered as the lobby
+	// banner, one per GetImageList, in turn (roles/banner.go).
+	Banners []string
+	// Patches are files below FTPRoot (slash paths, one folder) offered by
+	// the index server's PatchInfo (roles/roles.go).
+	Patches []string
+	Log     *serverlog.Logger
 }
 
 // Server is a running server.
@@ -48,6 +61,7 @@ type Server struct {
 	Lobby     *roles.Lobby
 	Index     *roles.Index
 
+	FTP   *ftp.Server
 	conns []*net.UDPConn
 	stop  chan struct{}
 	wg    sync.WaitGroup
@@ -142,6 +156,13 @@ func Start(cfg Config) (*Server, error) {
 		cfg.Log.Notef("peer", "listening on udp %s (the bot member)", addr)
 	}
 
+	if err := s.startFTP(cfg); err != nil {
+		for _, c := range s.conns {
+			c.Close()
+		}
+		return nil, err
+	}
+
 	cfg.Log.Notef("index", "listening on udp %s; lobby server list: %s %s", indexAddr, advertise, messages.Text(cfg.ServerName))
 	cfg.Log.Notef("lobby", "listening on udp %s", lobbyAddr)
 	s.serve("index", indexConn, s.Index, cfg.Log, nonce, nil)
@@ -214,8 +235,52 @@ func (s *Server) serve(role string, conn *net.UDPConn, h protocol.Handler, log *
 	}()
 }
 
+// startFTP starts the FTP role and hands the banner and patch URLs to the
+// lobby and index roles.
+func (s *Server) startFTP(cfg Config) error {
+	if cfg.FTPAddr == "" {
+		if len(cfg.Banners) > 0 || len(cfg.Patches) > 0 {
+			return fmt.Errorf("-banner and -patch need -ftp")
+		}
+		return nil
+	}
+	f, err := ftp.Start(cfg.FTPAddr, cfg.FTPRoot, func(format string, args ...any) { cfg.Log.Notef("ftp", format, args...) })
+	if err != nil {
+		return fmt.Errorf("ftp %s: %w", cfg.FTPAddr, err)
+	}
+	s.FTP = f
+	host, port, _ := net.SplitHostPort(cfg.FTPAddr)
+	if port != "21" {
+		cfg.Log.Notef("ftp", "listening on tcp port %s, but the game always connects to port 21", port)
+	}
+	if host == "" || host == "0.0.0.0" {
+		host = "127.0.0.1"
+	}
+	base := "ftp://" + host
+	for _, b := range cfg.Banners {
+		s.Lobby.Banners = append(s.Lobby.Banners, base+"/"+strings.TrimPrefix(b, "/"))
+	}
+	if len(cfg.Patches) > 0 {
+		dir := path.Dir("/" + strings.TrimPrefix(cfg.Patches[0], "/"))
+		s.Index.PatchURL = base + strings.TrimSuffix(dir, "/") + "/"
+		for i, p := range cfg.Patches {
+			p = "/" + strings.TrimPrefix(p, "/")
+			if path.Dir(p) != dir {
+				f.Close()
+				return fmt.Errorf("-patch files must be in one folder (%s, %s)", cfg.Patches[0], p)
+			}
+			s.Index.Patches = append(s.Index.Patches, messages.PatchFile{File: path.Base(p), Version: uint32(i + 1)})
+		}
+	}
+	cfg.Log.Notef("ftp", "listening; %d banner(s), %d patch file(s)", len(cfg.Banners), len(cfg.Patches))
+	return nil
+}
+
 // Close stops the server.
 func (s *Server) Close() {
+	if s.FTP != nil {
+		s.FTP.Close()
+	}
 	close(s.stop)
 	for _, c := range s.conns {
 		c.Close()

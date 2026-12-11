@@ -85,6 +85,23 @@
 //      asks the net thread to join the host's DirectPlay session, then
 //      opens the waiting room); the waiting room is the LAN joiner's
 //      tooling (role "lobbyjoin", tooling/lan_start.cpp).
+// --lobby-patch (S3RE_LOBBY_PATCH=1; with --lobby-logon, for an index
+// server that offers patches, tools/check_lobby.py --patch): after the
+// log-on click, in the logon status dialog (still menu state 6):
+//   3. the question whether to download the update (text 0x90064, a yes/no
+//      box of CLogonStatusDialog::OnPoll 0x43adb0) is answered yes (the
+//      box's first button, +0xc8): CLogonStatusDialog::RunDownloadDialog
+//      0x43bed0 runs the CDownloadDialog and its CFTPThread;
+//   4. every later message box (the download dialog's error report,
+//      CDownloadDialog::OnPoll 0x43d1e0) is confirmed with its first
+//      button, as a person would; the download dialog and the logon
+//      status dialog close (RunDownloadDialog: Close(1) after an error,
+//      Close(11) after success, which quits the menus), and the steps end
+//      when the logon dialog is idle again (or the main menu is shown).
+//   Each box's text (its CStaticText +0xc4, the text +0x28) is logged
+//   ("lobby-patch:"). The
+//   download is kept out of the game folder and never registered (and so
+//   never run) by --ftp-dir (ftp_redirect.cpp).
 // --lobby-script FILE (S3RE_LOBBY_SCRIPT): after step 6 (or without a chat
 // line, once in the channel), the script's steps (lobby_script.cpp), then
 // --lobby-host / --lobby-join if given.
@@ -141,6 +158,9 @@ constexpr std::uint32_t kLogonNameEdit = 0x1bc;
 constexpr std::uint32_t kLogonPasswordEdit = 0x24c;
 constexpr std::uint32_t kLogonButton = 0x370;
 constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;  // pointer; command 2
+constexpr std::uint32_t kMessageBoxFirstButton = 0xc8;   // pointer; OK / yes (command 1)
+constexpr std::uint32_t kMessageBoxText = 0xc4;          // CStaticText* (the shown text)
+constexpr std::uint32_t kStaticTextString = 0x28;        // its std::string
 
 // The lobby dialog (CLobbyDialog constructor 0x43e800, lobby_dialog_construct.cpp) and
 // its handlers.
@@ -231,7 +251,7 @@ std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* se
 // --- --lobby-logon -----------------------------------------------------------
 
 enum class Step {
-    Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyScript, LobbyNewGame, LobbyJoinGame, Done
+    Off, MainMenu, LogonDialog, Patch, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyScript, LobbyNewGame, LobbyJoinGame, Done
 };
 
 struct LogonState {
@@ -242,6 +262,8 @@ struct LogonState {
     std::string chat;
     bool host = false;  // --lobby-host
     bool join = false;  // --lobby-join
+    bool patch = false;  // --lobby-patch
+    int boxes = 0;       // message boxes answered in the patch steps
     int frames = 0;  // frames waited on the current screen
     std::uint32_t lastState = 0xffffffffu;
 };
@@ -337,6 +359,54 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     }
 }
 
+std::string MessageBoxText(std::uintptr_t box) {
+    const std::uint32_t control = At(box + kMessageBoxText);
+    if (control == 0) {
+        return {};
+    }
+    const auto* text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(control) + kStaticTextString);
+    if (text->ptr == nullptr) {
+        return {};
+    }
+    std::string out(text->ptr, text->len);
+    for (char& c : out) {
+        if (c == '\n' || c == '\r') {
+            c = ' ';
+        }
+    }
+    return out;
+}
+
+// --lobby-patch: steps 3 and 4 (header comment), from the logon click on.
+void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool messageBox, bool idle) {
+    if (thread->menuState == kStateMainMenu || (thread->menuState == kStateLogon && idle && s.boxes > 0)) {
+        if (++s.frames < kSettleFrames) {
+            return;
+        }
+        S3RE_LOG("lobby-patch: %s after %d message box(es); done",
+                 thread->menuState == kStateMainMenu ? "in the main menu" : "back in the logon dialog", s.boxes);
+        s.step = Step::Done;
+        return;
+    }
+    if (!messageBox) {
+        s.frames = 0;
+        return;
+    }
+    if (++s.frames < kSettleFrames) {
+        return;
+    }
+    s.frames = 0;
+    const std::uintptr_t box = thread->message_box;
+    const std::uint32_t first = At(box + kMessageBoxFirstButton);
+    const std::uint32_t second = At(box + kMessageBoxSecondButton);
+    ++s.boxes;
+    S3RE_LOG("lobby-patch: message box %d in menu state %u (%s): '%s'; clicking its first button", s.boxes,
+             thread->menuState, second != 0 ? "two buttons" : "one button", MessageBoxText(box).c_str());
+    if (first != 0) {
+        Click(first);
+    }
+}
+
 }  // namespace
 
 void DriveLobbyLogon(game::menus::CDrawThread* thread) {
@@ -348,6 +418,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         s.chat = EnvironmentText("S3RE_LOBBY_CHAT");
         s.host = EnvironmentText("S3RE_LOBBY_HOST") == "1";
         s.join = EnvironmentText("S3RE_LOBBY_JOIN") == "1";
+        s.patch = EnvironmentText("S3RE_LOBBY_PATCH") == "1";
         s.step = s.name.empty() ? Step::Off : Step::MainMenu;
     }
     if (s.step == Step::Off) {
@@ -376,6 +447,10 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         if (!DriveLobbyScript(thread)) {
             s.step = s.host ? Step::LobbyNewGame : s.join ? Step::LobbyJoinGame : Step::Done;
         }
+        return;
+    }
+    if (s.step == Step::Patch) {
+        DrivePatchDownload(s, thread, messageBox, idle);
         return;
     }
     if (s.step >= Step::LobbyZones) {
@@ -426,7 +501,9 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
              s.name.c_str(), static_cast<unsigned>(s.password.size()));
-    s.step = s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done : Step::LobbyZones;
+    s.step = s.patch ? Step::Patch
+             : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
+                                                                             : Step::LobbyZones;
     s.frames = 0;
     const std::uintptr_t dialog = thread->current_screen;
     SetEditText(dialog + kLogonNameEdit, s.name);
