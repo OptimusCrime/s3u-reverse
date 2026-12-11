@@ -60,6 +60,16 @@
 // --spell-test <tick> gives every player with a castle mana and two priests
 // at that game tick and has it cast each spell of its race
 // (src/s3re/tooling/spell_test.cpp; tools/check_spells.py).
+// --trade-test <tick> makes every player place a marketplace at that tick
+// and, once it is built, set its trade route and orders with the commands
+// of the trade pages (src/s3re/tooling/trade_test.cpp).
+// --tutorial-walk <ticks> ends a tutorial step the player has not reached
+// within that many ticks with the game's own AdvanceTutorialStep, so every
+// step's goal check runs (src/s3re/tooling/tutorial_walk.cpp).
+// --ngo <minutes> starts a -map game with the "new game objectives" on
+// (NewGame arguments 12 and 13, as the game setup's checkbox and time),
+// --computer-race <race> gives every computer player of a -map or random-map
+// game that race (src/s3re/tooling/random_map_start.cpp).
 // --save-at <tick> --save-dir <folder> makes the game save itself at that
 // tick through its own save code, into <folder> instead of the game's Save
 // folder (src/s3re/tooling/save_at.cpp; tools/check_save_during_run.py).
@@ -592,6 +602,11 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring exitAfterTicks;
     std::wstring giveUpAt;
     std::wstring spellTest;
+    std::wstring tutorialWalk;  // --tutorial-walk
+    std::wstring tradeTest;     // --trade-test
+    std::wstring ngo;           // --ngo
+    std::wstring computerRace;  // --computer-race
+    std::wstring menuMission;   // --menu-mission
     std::wstring saveAt;
     std::wstring saveDir;
     std::wstring dumpTick;
@@ -741,6 +756,40 @@ int wmain(int argc, wchar_t** argv) {
             }
         } else if (arg == L"--menu-script" && i + 1 < argc) {
             menuScript = argv[++i];
+        } else if (arg == L"--menu-mission" && i + 1 < argc) {
+            menuMission = argv[++i];
+            const unsigned long mission = wcstoul(menuMission.c_str(), nullptr, 10);
+            if (mission < 1 || mission > 72) {
+                return Fail(L"--menu-mission expects a campaign mission 1..72, got '%s'", menuMission);
+            }
+        } else if (arg == L"--trade-test" && i + 1 < argc) {
+            tradeTest = argv[++i];
+            if (wcstoul(tradeTest.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--trade-test expects a positive tick, got '%s'", tradeTest);
+            }
+        } else if (arg == L"--tutorial-walk" && i + 1 < argc) {
+            tutorialWalk = argv[++i];
+            if (wcstoul(tutorialWalk.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--tutorial-walk expects a positive number of ticks, got '%s'", tutorialWalk);
+            }
+        } else if (arg == L"--ngo" && i + 1 < argc) {
+            ngo = argv[++i];
+            const unsigned long minutes = wcstoul(ngo.c_str(), nullptr, 10);
+            if (minutes == 0 || minutes > 1000) {
+                return Fail(L"--ngo expects minutes 1..1000, got '%s'", ngo);
+            }
+        } else if (arg == L"--computer-race" && i + 1 < argc) {
+            computerRace = argv[++i];
+            bool known = false;
+            for (std::uint32_t r = 0; r < 4; ++r) {
+                if (_wcsicmp(computerRace.c_str(), kRaceNames[r]) == 0) {
+                    computerRace = std::to_wstring(r);
+                    known = true;
+                }
+            }
+            if (!known) {
+                return Fail(L"--computer-race expects roman, egyptian, asian or amazon, got '%s'", computerRace);
+            }
         } else if (arg == L"--menu-map" && i + 1 < argc) {
             menuMap = argv[++i];
         } else if (arg == L"--menu-save" && i + 1 < argc) {
@@ -833,8 +882,8 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1036,6 +1085,11 @@ int wmain(int argc, wchar_t** argv) {
         }
     }
     SetEnvironmentVariableW(L"S3RE_SPELL_TEST", spellTest.empty() ? nullptr : spellTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_TRADE_TEST", tradeTest.empty() ? nullptr : tradeTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_TUTORIAL_WALK", tutorialWalk.empty() ? nullptr : tutorialWalk.c_str());
+    SetEnvironmentVariableW(L"S3RE_NGO", ngo.empty() ? nullptr : ngo.c_str());
+    SetEnvironmentVariableW(L"S3RE_COMPUTER_RACE", computerRace.empty() ? nullptr : computerRace.c_str());
+    SetEnvironmentVariableW(L"S3RE_MENU_MISSION", menuMission.empty() ? nullptr : menuMission.c_str());
     SetEnvironmentVariableW(L"S3RE_SAVE_AT", saveAt.empty() ? nullptr : saveAt.c_str());
     SetEnvironmentVariableW(L"S3RE_SAVE_DIR", saveDir.empty() ? nullptr : saveDir.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_TICKS",

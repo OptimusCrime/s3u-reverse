@@ -225,9 +225,11 @@ U MakeCatapult(game::CGameData* world, U player, U x, U y, std::int32_t minDista
     return settler;
 }
 
+}  // namespace
+
 // The player's home: its castle, else its first military building, else
 // its start position (Player +0x10 / +0x14) if that is on the map.
-bool FindHome(const game::CGameData* world, U player, U& x, U& y) {
+bool FindPlayerHome(const game::CGameData* world, std::uint32_t player, std::uint32_t& x, std::uint32_t& y) {
     bool military = false;
     for (U n = 1; n <= world->building_high_water; ++n) {
         const game::layout::Building& building = world->buildings[n];
@@ -258,6 +260,8 @@ bool FindHome(const game::CGameData* world, U player, U& x, U& y) {
     return false;
 }
 
+namespace {
+
 void SetUp(game::CGameData* world) {
     S3RE_LOG("spell-test: set-up at tick %lu", static_cast<unsigned long>(game::g_gameTick));
     for (U n = 1; n <= world->building_high_water; ++n) {
@@ -268,7 +272,7 @@ void SetUp(game::CGameData* world) {
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
         caster.active =
-            world->players[p].active != 0 && FindHome(world, p, caster.castleX, caster.castleY);
+            world->players[p].active != 0 && FindPlayerHome(world, p, caster.castleX, caster.castleY);
     }
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];

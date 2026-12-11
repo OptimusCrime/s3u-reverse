@@ -153,6 +153,8 @@ def main():
     parser.add_argument("--ticks", type=int, default=1200)
     parser.add_argument("--spell-tick", type=int, default=300)
     parser.add_argument("--computers", type=int, default=1)
+    parser.add_argument("--computer-race", choices=RACES,
+                        help="the computer players' race (launcher --computer-race; default: drawn by the game)")
     parser.add_argument("--map", help="play this map file (-map, its own players and races) "
                                       "instead of random maps; --races is then ignored")
     parser.add_argument("--build", default="Debug")
@@ -178,6 +180,8 @@ def main():
             stem = f"spells-{map_stem}-seed{args.seed}"
         else:
             stem = f"spells-{race}-{args.map_size}-seed{args.seed}"
+            if args.computer_race:
+                stem += f"-vs-{args.computer_race}"
         traces, logs, recordings = [], [], []
         for label, mode in (("original", ["--original"]), ("ours", [])):
             recording = os.path.join(work, f"{stem}-{label}.s3rec")
@@ -193,6 +197,8 @@ def main():
                                         f"{map_stem} {label}")
             else:
                 extra += ["--computers", str(args.computers), "--race", race, "--goods", "high"]
+                if args.computer_race:
+                    extra += ["--computer-race", args.computer_race]
                 trace, log = check_random_map.run_game(launcher, bin_dir, random_map, args.seed,
                                                        args.ticks, None, extra, f"{race} {label}")
             if trace is None:
@@ -238,9 +244,10 @@ def main():
                 name = f"spells_{map_stem}-seed{args.seed}.log"
                 who = f"the map's own players on {args.map}"
             else:
-                source = f"spells:{race} random {random_map} seed {args.seed}"
-                name = f"spells_{race}-{args.map_size}-seed{args.seed}.log"
-                who = f"you {race}, {args.computers} computer(s), high goods"
+                vs = f" vs {args.computer_race}" if args.computer_race else ""
+                source = f"spells:{race}{vs} random {random_map} seed {args.seed}"
+                name = f"spells_{stem[len('spells-'):]}.log"
+                who = f"you {race}, {args.computers} computer(s){vs}, high goods"
             path = write_coverage_log(
                 logs[1], name, source, args.seed, last - first + 1,
                 f"--spell-test {args.spell_tick}: every player ({who}) gets mana and two priests "

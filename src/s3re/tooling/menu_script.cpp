@@ -36,6 +36,11 @@
 //   campaign   campaign -> the Romans -> campaign dialog -> start mission
 //              (+0x9a4, OnStartMission) -> the first Roman mission runs
 //              (use --exit-after-ticks).
+//   mission    campaign -> the Romans -> campaign dialog, then the campaign
+//              dialog of mission S3RE_MENU_MISSION (--menu-mission N, N =
+//              g_campaignMission 1..72: +0x144 = N - 1 and SetActualScreen
+//              0x494550 with state 16, what the menus do when a campaign
+//              goes on with its next mission, 0x495426) -> start mission.
 //   tutorial   the tutorial button -> the first tutorial map runs.
 //   load-save  load-game dialog -> OnEntryChosen for S3RE_MENU_SAVE (default
 //              "slot 1.sav"; LoadSaveGame reads Save\ itself, read-only) ->
@@ -87,6 +92,7 @@
 #include <detours.h>
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -101,6 +107,8 @@ using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std
 constexpr std::uintptr_t kButtonClick = 0x0041a9b0;     // CButton::Click
 constexpr std::uintptr_t kVideoFinished = 0x00497c40;   // Menus::CDrawThread::OnVideoFinished
 constexpr std::uintptr_t kOnEntryChosen = 0x0047a860;   // CLoadGameDialog::OnEntryChosen(sender, index)
+constexpr std::uintptr_t kSetActualScreen = 0x00494550; // Menus::CDrawThread::SetActualScreen(state, screen)
+constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateVideo = 10;
@@ -184,6 +192,7 @@ enum class Op {
     BoxOk,       // Click on the message box's OK button
     ChooseSave,  // OnEntryChosen for the savegame S3RE_MENU_SAVE
     ChooseMap,   // the map selection's OnMapSelected for the map S3RE_MENU_MAP
+    ChooseMission,  // the campaign dialog of mission S3RE_MENU_MISSION
     // Real input (window messages to the game window, input_inject.cpp); the
     // control is the screen (or modal dialog) + arg:
     MouseClick,     // a left click in the middle of the control (+ arg2: a member control's offset in it)
@@ -266,6 +275,17 @@ const std::vector<Step> kCampaignScript = {
     {"nation-select", kNation, kCNationSelectDialog, kIdle, Op::Screen, 0},
     {"the Romans", kNation, kCNationSelectDialog, kIdle, Op::Click, kNationRomans},
     {"campaign-roman", kCampaign, kCCampaignDialog, kIdle, Op::Screen, 0},
+    {"start mission", kCampaign, kCCampaignDialog, kIdle, Op::Click, kCampaignStart},
+};
+
+const std::vector<Step> kMissionScript = {
+    {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"open campaign", kMain, kCMainMenu, kIdle, Op::Click, kMainCampaign},
+    {"nation-select", kNation, kCNationSelectDialog, kIdle, Op::Screen, 0},
+    {"the Romans", kNation, kCNationSelectDialog, kIdle, Op::Click, kNationRomans},
+    {"campaign-roman", kCampaign, kCCampaignDialog, kIdle, Op::Screen, 0},
+    {"choose the mission", kCampaign, kCCampaignDialog, kIdle, Op::ChooseMission, 0},
+    {"campaign-mission", kCampaign, kCCampaignDialog, kIdle, Op::Screen, 0},
     {"start mission", kCampaign, kCCampaignDialog, kIdle, Op::Click, kCampaignStart},
 };
 
@@ -455,6 +475,7 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     if (name == "menus") return &kMenusScript;
     if (name == "campaign") return &kCampaignScript;
     if (name == "tutorial") return &kTutorialScript;
+    if (name == "mission") return &kMissionScript;
     if (name == "load-save") return &kLoadSaveScript;
     if (name == "game-end") return &kGameEndScript;
     if (name == "single-player") return &kSinglePlayerScript;
@@ -624,6 +645,24 @@ void TypeText(const char* text) {
     }
 }
 
+// The campaign dialog of mission S3RE_MENU_MISSION (g_campaignMission
+// numbering, 1..72): the menu thread's mission index +0x144 = N - 1 and
+// SetActualScreen(16, 0), as the menus do when a campaign goes on with its
+// next mission (0x495426); the new CCampaignDialog takes the index.
+void ChooseMission(game::menus::CDrawThread* thread) {
+    const std::string text = EnvironmentText("S3RE_MENU_MISSION");
+    const unsigned long mission = std::strtoul(text.c_str(), nullptr, 10);
+    if (mission < 1 || mission > kLastCampaignMission) {
+        S3RE_LOG("menu-script: no mission (S3RE_MENU_MISSION '%s'); the dialog stays", text.c_str());
+        return;
+    }
+    thread->unk144 = static_cast<std::int32_t>(mission - 1);
+    using SetActualScreenFn = std::uint32_t(__fastcall*)(game::menus::CDrawThread*, void*, std::uint32_t, std::uint32_t);
+    reinterpret_cast<SetActualScreenFn>(kSetActualScreen)(thread, nullptr, kStateCampaign, 0);
+    S3RE_LOG("menu-script: mission %lu: campaign dialog of index %lu (menu state %u)", mission, mission - 1,
+             thread->menuState);
+}
+
 void Act(game::menus::CDrawThread* thread, const Step& step) {
     const std::uintptr_t screen = step.wait == Wait::Modal ? ModalMapSelect(thread) : thread->current_screen;
     switch (step.op) {
@@ -648,6 +687,9 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         break;
     case Op::ChooseMap:
         ChooseMap(screen);
+        break;
+    case Op::ChooseMission:
+        ChooseMission(thread);
         break;
     case Op::MouseClick:
     case Op::MouseRight:

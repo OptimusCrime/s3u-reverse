@@ -533,7 +533,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   tick seen), actions `move`, `click`, `dclick`, `ldown`/`lup`,
   `rclick`, `rdown`/`rup`, `drag P1 P2` (box selection), `key K...`
   (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`;
-  points `X,Y`, `panel:C,R` (sidebar grid cell) or `map:DX,DY` (from the
+  points `X,Y`, `panel:C,R` (sidebar grid cell), `minimap:C,R` (grid cell from the
+  minimap's origin: the buttons left of it, `minimap:3,3` the players menu) or `map:DX,DY` (from the
   map view's centre). The logic step hook sends the due lines before the
   step; since the console queue is the logic thread's ui_events, that
   step's ProcessEvents handles them, so the tick is fixed. A click into
@@ -831,6 +832,98 @@ so that the original and our code can be compared on it.
   setup line 1, then 0). In the single-player setup the same clicks do
   nothing (menu:input-single-player): there the drop list's line click
   never reaches CDropdown::OnListSelect.
+- **`--tutorial-walk TICKS`** (S3RE_TUTORIAL_WALK,
+  `src/s3re/tooling/tutorial_walk.cpp`, tooling version 30; also
+  `--original`): in the tutorial (g_campaignMission 99) a step whose goal
+  the game has not reached within TICKS ticks is ended with the game's own
+  CLogicThread::AdvanceTutorialStep 0x53f950 (the call UpdateTutorial makes
+  when a goal is reached), so every step's goal check (CountBuildings*,
+  CountSettlers*, IsUiSelection*, IsGameOutcome1, ...) runs; the walk stops
+  at step 600 (its next step 610 is not in the table). Once per game tick: a
+  logic step that does not advance the tick (timing) is skipped (the first
+  version acted twice in such a tick in one run and diverged by a tick).
+  `tools/input_scripts/tutorial_walk.txt` keeps the build menu's first page
+  open meanwhile (key Q), so steps 40..55 are reached by the game itself
+  and IsUiSelectionParam2 runs. Check: `check_scripted.py
+  mission:tutorial-walk --compare tutorial-walk: --compare "menu-script:
+  step" --compare "input: tick" --min-ticks 1900 -- --menu-script tutorial
+  --tutorial-walk 30 --input-script tools/input_scripts/tutorial_walk.txt
+  --fast --seed 4321 --trace-skip-local-view --exit-after-ticks 2000`.
+- **Campaign missions: `--menu-script mission --menu-mission N`**
+  (menu_script.cpp, S3RE_MENU_MISSION; N = g_campaignMission 1..72: 1..24
+  the three campaigns of 8, 25..48 the Mission CD's, 49..72 the Amazons'
+  two of 12): the campaign button, the Romans, then the menu thread's
+  mission index +0x144 = N - 1 and SetActualScreen 0x494550 with state 16,
+  what the menus do when a campaign goes on with its next mission
+  (0x495426): a new CCampaignDialog for that mission (screen
+  "campaign-mission"), whose start button runs it. Which mission calls
+  which goal helper: CheckGameEnd (game_end_check.cpp). Check per mission:
+  `check_scripted.py mission:N --compare "menu-script: step" --compare
+  "menu-script: mission" --require "menu-script: script 'mission' done"
+  --min-ticks T-10 -- --menu-script mission --menu-mission N --fast --seed
+  4321 --trace-skip-local-view --exit-after-ticks T`. In these unattended
+  missions the first goal check (one call of the mission's helpers) already
+  decides the game (no more checks follow), the same in both runs.
+- **`--trade-test TICK`** (S3RE_TRADE_TEST, `src/s3re/tooling/trade_test.cpp`,
+  tooling version 30; also `--original`): at TICK every active player with
+  a home places a marketplace and a harbour (CheckBuildingSite mode 0 finds
+  the place, a PlaceBuilding command places it, as the build menu does);
+  once built, a harbour gets its dock (SetHarbourDock 23 towards the
+  nearest open water: BlockBuildingLine, BlockTileAndMoveSettler,
+  PlaceDockLine), both get mode 1, an end point (and a marketplace two
+  route points) and full orders of the first eight trade-menu lines
+  (SetTradeRoute 0x12, as the trade pages send them); 2,000 ticks later
+  they are torn down (DestroyBuilding 6: CrushBuilding -> DropInputPile).
+  Once per game tick; "trade-test:" lines (places, routes as the commands
+  left them). With `tools/input_scripts/trade_overlays.txt` the local
+  player's harbour and marketplace are selected after their routes are set
+  (view-building / click-building: DrawBuildingRouteOverlay,
+  DrawOverlayLine). Check: `check_scripted.py trade:test --compare
+  trade-test: --compare "input: tick" --min-ticks 5990 -- --trade-test 100
+  --input-script tools/input_scripts/trade_overlays.txt --random-map 384,0
+  --computers 1 --race roman --goods high --fast --seed 1234
+  --trace-skip-local-view --exit-after-ticks 6000`.
+- **`--ngo MINUTES`** and **`--computer-race R`** (random_map_start.cpp,
+  S3RE_NGO / S3RE_COMPUTER_RACE, tooling version 30; also `--original`; at
+  the -map start's NewGame call, also on a plain -map game): `--ngo` passes
+  NewGame arguments 12 and 13 = 1 and MINUTES (the game setup's "new game
+  objectives" checkbox and time, re/game_setup.md): OnStart chooses the
+  objectives (ChooseNewGameObjectives, IsNgoObjectiveChosen) and
+  CheckGameEnd decides the game by them when the time is up
+  (DecideNgoOutcome; 1 minute = 937 ticks). `--computer-race` gives every
+  computer player's record (type 2) that race, as a chunk 2 race would
+  ("computer-race:" lines). `check_spells.py --computer-race R` uses it:
+  the AI's battle spells (AI::CastBattleSpells, the casters by the mage's
+  race) need a computer player of that race with the spell test's mana and
+  priests. `tools/input_scripts/ngo.txt` opens the objectives menu (G).
+- **`tools/input_scripts/statistics.txt`**: menu 2's four pages (keys A S D
+  F: goods counts, statistics bars, conditions with percentages, the
+  transport order's goods map, whose clicks call GoodsPriorityPosition),
+  menu 3 page 4's goods history chart (key V and grid clicks:
+  BuildStatisticsChart), the other menu pages and the objectives menu.
+- **`check_multiplayer.py --host-input-script FILE`**: `--input-script` for
+  the host (in-game input in a LAN game), e.g.
+  `tools/input_scripts/chat.txt`: Enter / F5 / F6 open the chat line, typed
+  characters and keys go to ChatInputChar / ChatInputKey.
+- 2026-12-11 results of the coverage checks above (wip/cov-sim, Debug,
+  original against ours, traces identical): `mission:tutorial-walk`
+  (2,000 ticks), `mission:5` / `7` / `23` / `38` / `41` (600 ticks),
+  `mission:34` / `58` (4,000), `mission:56` (83,000: the final assault from
+  tick 81000), `trade:test` (6,000, with the route overlays and the destroy
+  page), `scripted:ngo` (the game ends by the objectives at tick 928, both
+  sides), `scripted:statistics-slot1` (400 ticks from "slot 1.sav"),
+  `scripted:asian-ai-448` (`--random-map 448,0 --computers 3
+  --computer-race asian --race roman --goods high --seed 777`, 20,000
+  ticks), `check_spells.py --races roman --computer-race roman` and
+  `--races egyptian --computer-race egyptian` (spell checks OK).
+  `lan:chat` (`check_multiplayer.py --against-original
+  --host-input-script tools/input_scripts/chat.txt --ticks 400`) first
+  FAILED: our ProcessEvents crashed when Enter opened the chat (ChatEnter
+  passed the result string to PlayerSetupById, ret 4, instead of to the
+  name getter 0x5db260: an unbalanced stack); fixed, with
+  CLogicThread_ProcessEvents_ChatEnterMatchesOriginal, which crashes with
+  the old code (0xc0000096 like the game); after the fix `lan:chat`
+  PASS (400 ticks, ours = original, host = guest).
 - 2026-12-11 results of the checks above (original against ours): all
   PASS: `fault-mci-open`, `fault-dsound-create` (300 ticks, traces
   identical), `fault-mm-timer` (exit -1 for both, the same box text),

@@ -1,0 +1,6 @@
+# With --ngo: the objectives menu (key G) open, so the panel shows the new
+# game objectives; format: src/s3re/tooling/input_script.cpp.
++10 key g
++300 key a
++310 key g
++900 key g

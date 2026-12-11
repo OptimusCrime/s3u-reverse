@@ -85,8 +85,8 @@ constexpr std::uint32_t kWholeString = 0xffffffff;
 constexpr std::uintptr_t kSettlerStartHealth = 0x00510470;  // CGameData (settler) ret 4
 constexpr std::uintptr_t kSetDisplayMode = 0x0049ded0;       // Net_sub_49ded0 on g_config (mode - 1) ret 4
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
-constexpr std::uintptr_t kPlayerNameString = 0x00435390;     // GameSetup_sub_435390 (slot, out) on g_gameSettings
-constexpr std::uintptr_t kLobbyName = 0x005db260;            // Lobby_sub_5db260, ECX = that string
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;      // GameSettings::PlayerSetupById(id) ret 4 -> Dirk::CPlayer*
+constexpr std::uintptr_t kPlayerGetText = 0x005db260;        // (string* result) ret 4 on that player: its name
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;         // (ECX = out wstring, EDX = text)
 constexpr std::uintptr_t kConcatWcs = 0x00534e50;            // cdecl (out, wstring, wchar text)
 constexpr std::uintptr_t kWStringAssignSubstr = 0x00428400;  // (src, pos, n)
@@ -164,8 +164,11 @@ void ChatEnter(Run& run) {
         // Open: the prompt is "<player name>: ".
         thread->chat_open = 1;
         String name{};
-        const std::uint32_t nameString = CallOn<kPlayerNameString>(&g_gameSettings, thread->setup_3b8, U(&name));
-        const std::uint32_t lobbyName = CallOn<kLobbyName>(reinterpret_cast<void*>(nameString));
+        // 0x5254dd: the original pushes &name first, as the argument of
+        // the second call (its result string); PlayerSetupById takes only
+        // the slot (ret 4).
+        const std::uint32_t player = CallOn<kPlayerSetupById>(&g_gameSettings, thread->setup_3b8);
+        const std::uint32_t lobbyName = CallOn<kPlayerGetText>(reinterpret_cast<void*>(player), U(&name));
         WString wide{};
         using WidenFn = WString*(__fastcall*)(WString* out, std::uint32_t text);
         WString* widened = reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, lobbyName);

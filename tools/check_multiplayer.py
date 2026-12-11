@@ -183,6 +183,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         host += ["--lan-cells"]
     if args.warp:
         host += ["--lan-warp"]
+    if args.host_input_script:
+        host += ["--input-script", os.path.abspath(args.host_input_script)]
     if args.players > 2:
         host += ["--lan-humans", str(args.players)]
     roles = guest_roles(args)
@@ -342,6 +344,8 @@ def main():
     parser.add_argument("--name", default=None,
                         help="source name lan:NAME for the call counts (default tcpip-2p, tcpip-2p-Nc with --computers N)")
     parser.add_argument("--no-record", action="store_true", help="don't write call counts")
+    parser.add_argument("--host-input-script", metavar="FILE",
+                        help="--input-script FILE for the host (in-game input, e.g. a chat line)")
     parser.add_argument("--warp", action="store_true",
                         help="with --lobby: the host clicks the waiting room's warp button once "
                              "(launcher --lan-warp; CLobbyManager::StartGame)")

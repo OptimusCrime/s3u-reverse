@@ -1,0 +1,48 @@
+# The statistics and area menus (menu 2, keys A S D F; menu 3 page 4, key V)
+# with their buttons, for check_scripted.py (s3re_launcher --input-script;
+# format: src/s3re/tooling/input_script.cpp). Panel cells as ProcessEvents
+# counts them (events_statistics.cpp, events_settler_menus.cpp). Pages 2..4
+# of menu 2 need an area in view (the camera on the player's land: Home).
+# Never opens the save/load menu.
++5 key home
++10 note menu 2 page 1: the goods counts
++12 key a
++30 note menu 2 page 2: tools and weapons (statistics bars)
++32 key s
++60 note menu 2 page 3: the conditions (shares, percentages)
++62 key d
++70 click panel:3,30
++80 click panel:9,30
++90 click panel:15,30
++100 note menu 2 page 4: the transport order (GoodsPriorityPosition)
++102 key f
++110 click panel:4,30
++115 click panel:10,31
++120 click panel:34,35
++125 click panel:22,43
++130 click panel:4,52
++135 click panel:34,57
++140 click panel:16,66
++145 click panel:4,74
++150 click panel:34,79
++160 note menu 3 page 4: the goods history chart (BuildStatisticsChart)
++162 key v
++170 click panel:4,60
++190 click panel:10,60
++210 click panel:16,66
++230 click panel:28,72
++250 note menu 3 pages 1..3, menu 1 pages 1..4
++252 key y
++262 key x
++272 key c
++282 key q
++292 key w
++302 key e
++312 key r
++322 note the objectives menu (G)
++324 key g
++340 key a
++360 note the players menu (the button left of the minimap)
++362 click minimap:3,3
++390 key a
++395 note end

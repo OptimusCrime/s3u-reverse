@@ -145,6 +145,10 @@ add_library(s3re SHARED
     tooling/save_at.h
     tooling/spell_test.cpp
     tooling/spell_test.h
+    tooling/trade_test.cpp
+    tooling/trade_test.h
+    tooling/tutorial_walk.cpp
+    tooling/tutorial_walk.h
     tooling/random_map_start.cpp
     tooling/registry_guard.cpp
     tooling/registry_guard.h
