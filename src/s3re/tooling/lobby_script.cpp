@@ -48,6 +48,8 @@
 //                   S3.EXE: its functor +0x6070 is never attached)
 //   modal-group NAME  (waits for a modal dialog) the CCreateGroupDialog's
 //                   name, then its OK functor 0x43e510
+//   gcell N         the group page's (message board) list cell functor
+//                   OnGroupListCell 0x445d30 for its entry N
 //   box? [N]        the same when a box comes within 4 s (else skipped)
 //   box [N]         (waits for a message box) Click on its button N: 1 OK
 //                   (+0xc8), 2 the second (+0xcc); without N the first it has
@@ -125,6 +127,9 @@ constexpr std::uint32_t kClientSession = 0x4;   // LobbyClient::priv::CLobbySess
 constexpr std::uint32_t kRooms = 0x5d8c;
 constexpr std::uint32_t kChannels = 0x5da8;
 constexpr std::uint32_t kGames = 0x5dc4;
+constexpr std::uint32_t kThemes = 0x5de0;          // the group page's groups (message board themes)
+constexpr std::uint32_t kSelectionAllowed = 0x5e34; // the move buttons' allowed mask
+constexpr std::uintptr_t kOnGroupListCell = 0x00445d30;  // CLobbyDialog::OnGroupListCell (a, index)
 constexpr std::uint32_t kPlayers = 0x5dfc;    // the channel's members (CPlayer, 0x54 bytes)
 constexpr std::uint32_t kDialogChats = 0x5e18;  // its copy of the private chats
 constexpr std::uint32_t kGroupName = 0x5e38;  // String
@@ -381,6 +386,11 @@ void DumpDialog(std::uintptr_t dialog) {
     for (std::uint32_t i = 0; i < games.length; ++i) {
         DumpGroup("list ", Element<game::lobby::Group>(games, i, kGroupBytes), false);
     }
+    const VectorBase& themes = Vector(dialog + kThemes);
+    S3RE_LOG("lobby-dump: group page: %u group(s), move mask %u", themes.length, At(dialog + kSelectionAllowed));
+    for (std::uint32_t i = 0; i < themes.length; ++i) {
+        DumpGroup("page ", Element<game::lobby::Group>(themes, i, kGroupBytes), false);
+    }
 }
 
 void Dump(std::uintptr_t dialog, const char* when) {
@@ -522,6 +532,14 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
         const std::uint32_t slot = SlotArgument(&rest);
         const std::uintptr_t element = ButtonElement(dialog + kPrivateSend + slot * kPrivateSendStep);
         reinterpret_cast<Thiscall1>(kOnClosePrivateChat)(dialog, nullptr, static_cast<std::uint32_t>(element));
+    } else if (word == "gcell") {
+        // The group page's list cell functor for entry N (only when shown).
+        const std::uint32_t n = static_cast<std::uint32_t>(std::atoi(rest.c_str()));
+        if (n >= Vector(dialog + kThemes).length) {
+            S3RE_LOG("lobby-script: the group page has no entry %u", n);
+            return;
+        }
+        reinterpret_cast<Thiscall2>(kOnGroupListCell)(dialog, nullptr, 0, n);
     } else if (word == "modal-group") {
         // (A modal CCreateGroupDialog shown) its name, then its OK functor.
         const std::uintptr_t element = At(dialog + kScreenCaptured);

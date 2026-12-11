@@ -1,6 +1,7 @@
 package roles
 
 import (
+	"fmt"
 	"strings"
 
 	"s3re/lobbyserver/messages"
@@ -36,6 +37,8 @@ const (
 	// CommandInvite: the bot (the peer role) asks the client for a
 	// private chat (needs the server option -features).
 	CommandInvite = "invite"
+	// CommandBad: the bot sends a message id the client never accepts.
+	CommandBad = "bad"
 	// CommandPrivate: the server's member answers to a private chat it was
 	// asked for: a private chat line (ChatMessage2 with group 0).
 	CommandPrivate = "private"
@@ -154,6 +157,21 @@ func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
 			return
 		}
 		lb.Bot.Invite(p.Addr, g.ID)
+	case CommandBad:
+		// "/s3re bad N": the bot sends message id N (one the client never
+		// accepts: a data error, the bot's connection closed).
+		if lb.Bot == nil || len(args) != 2 {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"bad needs a bot and an id"}}.Pack())
+			lb.note(p, "player %d: test command bad not run", pl.ID)
+			return
+		}
+		var id int
+		if _, err := fmt.Sscanf(args[1], "%d", &id); err != nil || id <= 0 || id > 255 {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"bad: no id"}}.Pack())
+			lb.note(p, "player %d: test command bad without an id", pl.ID)
+			return
+		}
+		lb.Bot.Bad(p.Addr, uint8(id))
 	case CommandPrivate:
 		// The partner's line in the private chat the client opened with our
 		// member (privateChat); the client requires the sender to be the
@@ -198,3 +216,40 @@ const (
 	ResultPrivateChatAccepted uint32 = 100
 	ResultPrivateChatRefused  uint32 = 101
 )
+
+// The message board's test theme (MessageBoard): a visible subgroup of the
+// message board with three text ids.
+const (
+	GroupTestTheme uint32 = 4001
+	FirstThemeText uint32 = 7001
+)
+
+// MessageBoardGroups adds the test theme below the message board of
+// groups (the default tree) and returns the new groups.
+func MessageBoardGroups(groups []*Group) []*Group {
+	for _, g := range groups {
+		if g.ID == GroupMessageBoard {
+			g.Children = append(g.Children, GroupTestTheme)
+		}
+	}
+	return []*Group{{ID: GroupTestTheme, Name: "Theme", Text: "Test theme",
+		IDs: []uint32{FirstThemeText, FirstThemeText + 1, FirstThemeText + 2}}}
+}
+
+// textMessage answers GetTextMessage (22: a text id) with TextMessage
+// (21: the id, a text, its arguments); the client stores it when the id is
+// the one it asked for (OnTextMessage 0x5d8270).
+func (lb *Lobby) textMessage(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "GetTextMessage")
+	if pl == nil {
+		return
+	}
+	r := messages.NewReader(m.Payload)
+	id := r.Dword()
+	if r.Err() != nil {
+		lb.note(p, "GetTextMessage not understood (%v); not answered", r.Err())
+		return
+	}
+	p.Send(messages.TextMessage{ID: id, Text: fmt.Sprintf("Message %d", id), Args: []string{"first line", "second line"}}.Pack())
+	lb.note(p, "player %d: text %d sent", pl.ID, id)
+}

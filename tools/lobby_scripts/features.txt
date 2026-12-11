@@ -91,6 +91,26 @@ wait
 click invite
 wait
 
+# Message ids the client never accepts, from the bot (each a data error
+# in the base handler, CLMMessageHandler::OnMessageNN: the bot's
+# connection closed).
+say /s3re bad 10
+wait
+say /s3re bad 17
+wait
+say /s3re bad 22
+wait
+say /s3re bad 23
+wait
+say /s3re bad 24
+wait
+say /s3re bad 29
+wait
+say /s3re bad 31
+wait
+say /s3re bad 34
+wait
+
 # The games page's move-selection buttons (a box when the move is not
 # allowed).
 click move1
@@ -108,8 +128,8 @@ modal-group s3re group
 wait
 
 # The side menu's pages (leaves the channel): the server page, the games
-# page (its option groups; the move buttons there), the message page, the
-# zones.
+# page (its option groups; the move buttons there), the message board
+# (its test theme: the texts, the move buttons), the zones.
 click menu3
 wait
 wait
@@ -117,6 +137,16 @@ click move1
 box?
 click menu4
 wait
+wait
+gcell 0
+wait
+wait
+click move1
+box?
+click move2
+box?
+click move4
+box?
 wait
 click menu1
 wait

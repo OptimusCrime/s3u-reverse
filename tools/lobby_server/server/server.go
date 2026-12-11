@@ -136,6 +136,7 @@ func Start(cfg Config) (*Server, error) {
 		bot.Note = noter(cfg.Log, "peer")
 		s.Index.PatchInfo = true
 		s.Lobby.ClanLogon = true
+		s.Lobby.MessageBoard = true
 		s.Lobby.Bot = bot
 		s.Lobby.BotAddr = addr
 		cfg.Log.Notef("peer", "listening on udp %s (the bot member)", addr)

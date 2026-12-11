@@ -164,6 +164,7 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re players` | `AddPlayerToGroup37` (37, player 777 "Rich37") and `38` (778 "Rich38") at the server's address |
 | `/s3re unplayers` | both removed (13) |
 | `/s3re invite` | the bot asks for a private chat (needs `-features`) |
+| `/s3re bad N` | the bot sends a message with id N (one the client never accepts: a data error closes the bot's connection) |
 
 Each ends with `ChatCommandResponse` "done: ...". A private chat request
 to the server's member (an `AddGroupToGroup` with group 0) is accepted
@@ -176,7 +177,11 @@ connection is reopened and the server forgets the logon (seen
 With `-features`: the index answers `CheckFileVersion` with a
 `PatchInfo` (18) that offers nothing (dword 0, two URLs, two files)
 instead of `Result(9)`; the logon is answered with `ClanLogon` (36:
-player, clan 42, "BB") instead of `OwnPlayer` (14); and the peer role
+player, clan 42, "BB") instead of `OwnPlayer` (14); the message board
+(group 4) has a theme (4001, "Theme") whose join is followed by its
+`IdList` (20: 7001..7003) (`GetTextMessage` (22) is always answered
+with a `TextMessage` (21: the id, "Message ID", two argument lines)); and
+the peer role
 (log role `peer`) is a second member "Bot" (999998) of every chat channel
 on its own UDP socket. On `/s3re invite` it opens a connection to the
 client (`Endpoint.Open`: our open in block 1 with the request, an

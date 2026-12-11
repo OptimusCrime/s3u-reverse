@@ -33,6 +33,7 @@ const BotMemberID uint32 = 999998
 type botRequest struct {
 	client netip.AddrPort
 	group  uint32
+	bad    uint8 // non-zero: send a message of this id instead (Bad)
 }
 
 // NewBot creates the peer role.
@@ -50,7 +51,17 @@ func (b *Bot) note(p *protocol.Peer, format string, args ...any) {
 // group (safe from another goroutine; Poll carries it out).
 func (b *Bot) Invite(client netip.AddrPort, group uint32) {
 	select {
-	case b.requests <- botRequest{client, group}:
+	case b.requests <- botRequest{client: client, group: group}:
+	default:
+	}
+}
+
+// Bad makes the bot open a connection to the client at addr and send a
+// message the client never accepts (id: its handler is the base class's
+// ASSERT(false), a data error that closes the connection).
+func (b *Bot) Bad(client netip.AddrPort, id uint8) {
+	select {
+	case b.requests <- botRequest{client: client, bad: id}:
 	default:
 	}
 }
@@ -61,6 +72,11 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 		select {
 		case r := <-b.requests:
 			p := ep.Open(r.client, now)
+			if r.bad != 0 {
+				p.Send(protocol.Message{ID: r.bad, Payload: make([]byte, 8)})
+				b.note(p, "bot %d sends message id %d", b.ID, r.bad)
+				continue
+			}
 			p.Send(messages.AddGroupToGroup{Parent: r.group, Group: 0}.Pack())
 			b.note(p, "bot %d asks for a private chat in group %d", b.ID, r.group)
 		default:
