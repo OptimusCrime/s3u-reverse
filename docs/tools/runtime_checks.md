@@ -220,6 +220,47 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   SOURCE` copies our s3re.log to `build/coverage-logs/SOURCE.log`
   (`:` -> `_`) for recording the call counts later. Two runs of ~6
   minutes.
+- **FTP runs: the lobby banner and patch downloads** (2026-12-11):
+  `python tools/check_lobby.py --all-banners
+  --coverage-log lobby:banner-<name>` and `python tools/check_lobby.py
+  --patch patches/s3re-test-patch.txt --patch patches/s3re-test-patch2.txt
+  --coverage-log lobby:patch`. The Go server also runs its FTP role on
+  127.0.0.1:21 (the game always connects to port 21; the lock is taken
+  before the server starts) serving `tools/lobby_server/testdata/ftp`
+  (`--ftp-root`). Launcher options (tooling, also with `--original`):
+  `--ftp-dir DIR` (env `S3RE_FTP_DIR`, `src/s3re/tooling/ftp_redirect.cpp`)
+  wraps S3.EXE's imports CreateFileA, CreateDirectoryA,
+  SetCurrentDirectoryA, RegCreateKeyExA and GetProcAddress (which hands
+  out a wrapper for wininet's FtpGetFileA): every path that starts with
+  `<game folder>Banner` or `<game folder>Patches` goes to `DIR\Banner` /
+  `DIR\Patches`, and on a thread that downloaded into Patches the
+  creation of the patch registry key (`g_ftpPatchesKeyPath`) is refused
+  with ERROR_ACCESS_DENIED, so a downloaded patch is never registered and
+  the game never runs it (CConsoleThread::RunPatches 0x407c30 would start
+  Update.exe with it). The launcher refuses a `--ftp-dir` inside the game
+  folder. Each redirected call is logged as "ftp-redirect: ..." (paths
+  relative to DIR). `--lobby-patch` (env `S3RE_LOBBY_PATCH`, needs
+  `--lobby-logon` and `--ftp-dir`): after the log-on click it answers the
+  update question (text 0x90064) with yes and confirms every later
+  message box with its first button, logging each box's text
+  ("lobby-patch:"), until the logon dialog is idle again (the download dialog closes the logon status dialog with Close(1) after the error). The check gives each
+  mode its own empty `<out>/ftp-<mode>` and compares, besides the server
+  logs (now also the role `ftp`: every FTP command and answer), the
+  "ftp-redirect:" / "lobby-patch:" / "lobby-script:" lines and the files
+  that arrived (names and SHA-256; each must be a file the server
+  served). `--banner FILE` (repeatable; `--all-banners`: every picture
+  of `tools/lobby_server/testdata/make_banners.py` in its order, then a
+  file the server does not have) generates the lobby script
+  `<out>/banner-script.txt`: one server page visit per banner (`click
+  menu1`, `pause 3000`, `banner NN-name`, `click menu2`, `pause 2000`).
+  The lobby script step `banner [LABEL]` logs the dialog's banner (image
+  id, value, URL), its download thread (done, error, status) and a hash
+  of the banner surface (with `--screen-dump` also a BMP in
+  `screens-<mode>/`). The server answers each visit's `GetImageList`
+  with the next banner (a new image id), so the dialog downloads and
+  decodes each in turn into the same `Banner.png`; the broken pictures
+  end in LoadBanner's catch; the missing file ends the banner downloads
+  of the run (the failed download thread is kept, so no new one starts).
 - **`python tools/check_multiplayer.py --against-original`** (2026-12-10:
   PASS, all three comparisons identical over 1,500 ticks; about 12
   minutes):

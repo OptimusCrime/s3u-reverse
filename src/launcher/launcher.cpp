@@ -82,6 +82,13 @@
 // room are then driven as with --lan-host (S3RE_LAN_ROLE=lobbyhost).
 // --lobby-join joins the first game shown in that channel and goes on in
 // the waiting room as --lan-join does (S3RE_LAN_ROLE=lobbyjoin).
+// --ftp-dir <dir> keeps the lobby's FTP downloads (the lobby banner,
+// patches) out of the game folder: <game>\Banner and <game>\Patches become
+// <dir>\Banner and <dir>\Patches, and a downloaded patch is never
+// registered, so the game never runs it (src/s3re/tooling/ftp_redirect.cpp).
+// --lobby-patch (with --lobby-logon and --ftp-dir) answers the logon
+// dialog's "download the update?" with yes and confirms the download
+// dialog's report (tools/check_lobby.py --patch). Both also with --original.
 // --net-fixed-delay <steps> (network games, every instance): commands
 // execute at the step they were issued at plus <steps> instead of a step
 // that depends on network timing (src/s3re/tooling/net_schedule.cpp).
@@ -569,6 +576,8 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring screenDump;  // --screen-dump
     bool lobbyHost = false;
     bool lobbyJoin = false;
+    bool lobbyPatch = false;  // --lobby-patch
+    std::wstring ftpDir;      // --ftp-dir
     std::wstring netFixedDelay;
     std::wstring lanRole;
     std::wstring lanName;
@@ -680,6 +689,13 @@ int wmain(int argc, wchar_t** argv) {
             lobbyHost = true;
         } else if (arg == L"--lobby-join") {
             lobbyJoin = true;
+        } else if (arg == L"--lobby-patch") {
+            lobbyPatch = true;
+        } else if (arg == L"--ftp-dir" && i + 1 < argc) {
+            ftpDir = FullPath(argv[++i]);
+            if (GetFileAttributesW(ftpDir.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                return Fail(L"--ftp-dir: no folder '%s'", ftpDir);
+            }
         } else if (arg == L"--net-fixed-delay" && i + 1 < argc) {
             netFixedDelay = argv[++i];
             const int value = _wtoi(netFixedDelay.c_str());
@@ -744,7 +760,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--ftp-dir <dir>] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -940,6 +956,19 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_SCRIPT", lobbyScript.empty() ? nullptr : lobbyScript.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_HOST", lobbyHost ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LOBBY_JOIN", lobbyJoin ? L"1" : nullptr);
+    if (lobbyPatch && (ftpDir.empty() || lobbyLogon.empty())) {
+        // Without the redirect a patch would land in the game folder and be
+        // registered to run at the next start.
+        return Fail(L"--lobby-patch needs --lobby-logon and --ftp-dir");
+    }
+    if (!ftpDir.empty()) {
+        const std::wstring finalFtp = FinalPath(ftpDir);
+        if (_wcsnicmp(finalFtp.c_str(), gameDir.c_str(), gameDir.size()) == 0) {
+            return Fail(L"--ftp-dir must not be in the game folder: '%s'", ftpDir);
+        }
+    }
+    SetEnvironmentVariableW(L"S3RE_LOBBY_PATCH", lobbyPatch ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_FTP_DIR", ftpDir.empty() ? nullptr : ftpDir.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_SCRIPT", menuScript.empty() ? nullptr : menuScript.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_MAP", menuMap.empty() ? nullptr : menuMap.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_SAVE", menuSave.empty() ? nullptr : menuSave.c_str());

@@ -23,6 +23,15 @@ type Index struct {
 	// client reads its lists (vf29_sub48 0x5ccc50) and logs on as after
 	// Result(9).
 	PatchInfo bool
+	// Patches, when not empty, makes the PatchInfo offer them (dword 1):
+	// the logon dialog asks whether to download them and the download
+	// dialog fetches them by FTP from PatchURL (server option -patch;
+	// re/lobby_protocol.md 1.3). Test equipment only: the clients run
+	// registered patches at their next start, so the check's tooling
+	// (--ftp-dir) keeps the download out of the game folder and refuses
+	// the registration.
+	Patches  []messages.PatchFile
+	PatchURL string
 }
 
 func (ix *Index) note(p *protocol.Peer, format string, args ...any) {
@@ -42,6 +51,13 @@ func (ix *Index) Deliver(p *protocol.Peer, m protocol.Message) {
 		}
 		// Never announce patches (clients would download and later run
 		// files): always "up to date".
+		if len(ix.Patches) > 0 {
+			p.Send(messages.PatchInfo{Offer: 1, URLs: []string{ix.PatchURL, "ftp://127.0.0.1/unused/"},
+				Files: ix.Patches}.Pack())
+			ix.note(p, "version %d edition %d language %d: patch info offering %d file(s) at %s", v.Version, v.Edition,
+				v.Language, len(ix.Patches), ix.PatchURL)
+			return
+		}
 		if ix.PatchInfo {
 			p.Send(messages.PatchInfo{Offer: 0, URLs: []string{"ftp://127.0.0.1/s3re/", "ftp://127.0.0.1/second/"},
 				Files: []messages.PatchFile{{File: "none.exe", Version: 1}, {File: "other.dat", Version: 2}}}.Pack())

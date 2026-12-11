@@ -6,6 +6,7 @@ Usage: python tools/check_lobby.py [--name NAME] [--chat TEXT | --no-chat]
                                    [--seconds N] [--build B] [--only original|ours]
                                    [--out DIR] [--no-go-build] [--no-record]
                                    [--coverage-log SOURCE]
+                                   [--banner FILE ... | --patch FILE ...] [--ftp-root DIR]
 
 Builds the Go lobby server (tools/lobby_server, `go build`, unless
 --no-go-build), picks two free UDP ports for its index and lobby roles, and
@@ -50,6 +51,27 @@ recorded there; --coverage-log SOURCE copies our run's s3re.log to
 build/coverage-logs/<SOURCE>.log instead (':' becomes '_'), for whoever
 records the call counts.
 
+FTP runs (--banner / --patch): the server also runs its FTP role on
+127.0.0.1:21 (the game always uses port 21), serving --ftp-root (default
+tools/lobby_server/testdata/ftp, the banners made by
+tools/lobby_server/testdata/make_banners.py). The launcher gets
+--ftp-dir <out>/ftp-<mode> (emptied first), so the game's Banner and
+Patches folders are redirected there and nothing is written to the game
+folder; a downloaded patch is never registered (never run). --banner FILE
+(below the root; repeatable, one per server page visit, in order;
+--all-banners: every picture of make_banners.py in its order, then a file
+the server does not have): the server page offers them as the lobby
+banner one after the other, and a generated lobby script
+(<out>/banner-script.txt) logs the banner's state before the first visit
+and after each ("lobby-script: banner" lines: image id, URL, the download
+thread's done flag / error / status, a hash of the banner surface). --patch FILE (repeatable, one folder): the index server offers the
+files as an update; --lobby-patch answers yes, the download dialog fetches
+the first file, the registration is refused, the dialog's report is
+confirmed and the logon dialog is shown again (no lobby, no chat). Compared in
+addition: the server's FTP log (role ftp), the "ftp-redirect:" and
+"lobby-patch:" lines of s3re.log, and the files that arrived in
+ftp-<mode> (names and bytes; each must equal the file the server served).
+
 Each run opens the game window for about N seconds (default 75); don't
 touch mouse or keyboard. Default output folder:
 build/x86/bin/<build>/lobby-check/. Details: docs/tools/runtime_checks.md
@@ -58,6 +80,7 @@ build/x86/bin/<build>/lobby-check/. Details: docs/tools/runtime_checks.md
 
 import argparse
 import difflib
+import hashlib
 import os
 import re
 import shutil
@@ -126,7 +149,7 @@ def free_udp_port():
 
 def normalize(path):
     """Per role, the server's -diff lines without block numbers."""
-    roles = {"index": [], "lobby": [], "peer": []}
+    roles = {"index": [], "lobby": [], "peer": [], "ftp": []}
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
             line = line.rstrip("\n")
@@ -165,10 +188,28 @@ def take_chatlog(before, out, mode):
     return [TIME_STAMP.sub("<time>", line) for line in added.decode("latin-1").splitlines()]
 
 
+def ftp_files(folder):
+    """{relative path: sha256} of the files below folder."""
+    files = {}
+    for base, _, names in os.walk(folder):
+        for name in names:
+            path = os.path.join(base, name)
+            with open(path, "rb") as f:
+                files[os.path.relpath(path, folder).replace(os.sep, "/")] = hashlib.sha256(f.read()).hexdigest()
+    return files
+
+
 def run_mode(mode, args, out, index_port, lobby_port):
+    """One side's run (the caller holds the game lock: the server's FTP role
+    needs port 21, so the lock is taken before the server starts)."""
     log = os.path.join(out, f"server-{mode}.log")
     if os.path.exists(log):
         os.remove(log)
+    ftp_dir = os.path.join(out, f"ftp-{mode}")
+    if args.ftp:
+        if os.path.isdir(ftp_dir):
+            shutil.rmtree(ftp_dir)
+        os.makedirs(ftp_dir)
     server = subprocess.Popen([SERVER_EXE, "-index", f"127.0.0.1:{index_port}",
                                "-lobby", f"127.0.0.1:{lobby_port}", "-diff", "-quiet",
                                "-seed", "1", "-log", log] + list(args.server_option))
@@ -190,13 +231,19 @@ def run_mode(mode, args, out, index_port, lobby_port):
             launcher += ["--lobby-script", args.script, "--stay-active"]
         if args.host_game:
             launcher += ["--lobby-host", "--windowed"]
+        if args.ftp:
+            launcher += ["--ftp-dir", ftp_dir]
+            if args.screen_dump:
+                launcher += ["--screen-dump", os.path.join(out, f"screens-{mode}")]
+                os.makedirs(os.path.join(out, f"screens-{mode}"), exist_ok=True)
+        if args.patch:
+            launcher.append("--lobby-patch")
         print(f"check_lobby: {mode}: {' '.join(launcher[1:])}", flush=True)
-        with game_lock.held(f"check_lobby-{mode}"):
-            before = chatlog_size()
-            try:
-                result = subprocess.run(launcher, timeout=args.seconds + 240)
-            finally:
-                chatlog = take_chatlog(before, out, mode)
+        before = chatlog_size()
+        try:
+            result = subprocess.run(launcher, timeout=args.seconds + 240)
+        finally:
+            chatlog = take_chatlog(before, out, mode)
         print(f"check_lobby: {mode}: launcher exit code {result.returncode}", flush=True)
         dll_log = os.path.join(bindir, "s3re.log")
         if os.path.exists(dll_log):
@@ -208,6 +255,7 @@ def run_mode(mode, args, out, index_port, lobby_port):
     roles = normalize(log)
     roles["chatlog"] = chatlog or []
     roles["dumps"] = dll_dumps(os.path.join(out, f"s3re-{mode}.log"))
+    roles["files"] = ([f"{k} {v}" for k, v in sorted(ftp_files(ftp_dir).items())] if args.ftp else [])
     return roles
 
 
@@ -218,7 +266,7 @@ def dll_dumps(path):
     lines = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
-            m = re.search(r"\] (lobby-(?:dump|script): .*)$", line.rstrip("\n"))
+            m = re.search(r"\] ((?:lobby-(?:dump|script|patch)|ftp-redirect): .*)$", line.rstrip("\n"))
             if m:
                 lines.append(m.group(1))
     return lines
@@ -231,11 +279,21 @@ def check_expected(mode, roles, args):
         lobby_expect = [r"-> send ClanLogon\(36\) player=1 " if "OwnPlayer" in e else e for e in lobby_expect]
     if args.chat:
         lobby_expect.append(r"-- note chat: player 1 in group 1000 \(flags 0\): " + re.escape('"' + args.chat + '"'))
-    for role, patterns in (("index", EXPECT_INDEX), ("lobby", lobby_expect)):
+    index_expect = list(EXPECT_INDEX)
+    ftp_expect = []
+    if args.patch:
+        # The logon dialog closes before the lobby logon.
+        lobby_expect = []
+        index_expect = [EXPECT_INDEX[0], r"-> send PatchInfo\(18\) "]
+        ftp_expect = [r"RETR /.*: \d+ bytes sent"]
+    if args.banner:
+        lobby_expect.append(r"-- note player 1: banner 1 for group 1: ")
+        ftp_expect = [r"RETR /.*: \d+ bytes sent"]
+    for role, patterns in (("index", index_expect), ("lobby", lobby_expect), ("ftp", ftp_expect)):
         for pattern in patterns:
             if not any(re.search(pattern, line) for line in roles[role]):
                 problems.append(f"{mode}: {role} log has no line matching {pattern!r}")
-    for line in roles["index"] + roles["lobby"]:
+    for line in roles["index"] + roles["lobby"] + roles["ftp"]:
         if " !! error" in line:
             problems.append(f"{mode}: server error: {line}")
     return problems
@@ -247,12 +305,49 @@ def check_dll_log(mode, out, args):
         return [f"{mode}: no s3re.log"]
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
-    want = ("lobby-host: the New Game click returned" if args.host_game
+    want = ("lobby-patch: back in the logon dialog after 2 message box(es); done" if args.patch
+            else "lobby-host: the New Game click returned" if args.host_game
             else "lobby-chat: sent" if args.chat else "lobby-logon: menu state 7")
     problems = [] if want in text else [f"{mode}: s3re.log has no '{want}'"]
     if args.script and "lobby-script: done" not in text:
         problems.append(f"{mode}: s3re.log has no 'lobby-script: done' (the script did not finish)")
     return problems
+
+
+def check_files(mode, roles, args):
+    """Every file that arrived must be one the server served, byte for byte."""
+    if not args.ftp:
+        return []
+    served = {}
+    for base, _, names in os.walk(args.ftp_root):
+        for name in names:
+            with open(os.path.join(base, name), "rb") as f:
+                served.setdefault(hashlib.sha256(f.read()).hexdigest(), []).append(name)
+    problems = []
+    if not roles["files"]:
+        problems.append(f"{mode}: no file arrived in ftp-{mode}")
+    for line in roles["files"]:
+        path, digest = line.rsplit(" ", 1)
+        if digest not in served:
+            problems.append(f"{mode}: {path} is not a file the server served")
+    return problems
+
+
+def write_banner_script(args):
+    """The lobby script of a banner run: one server page visit per banner."""
+    out = args.out or os.path.join(ROOT, "build", "x86", "bin", args.build, "lobby-check")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, "banner-script.txt")
+    lines = ["# Generated by tools/check_lobby.py (--banner): the server page (group 1)",
+             "# once per banner; its image list ends with the next banner, which the",
+             "# lobby dialog downloads (CFTPThread) and decodes (LoadBanner).",
+             "banner opened"]
+    for i, banner in enumerate(args.banner, 1):
+        label = f"{i:02d}-" + os.path.splitext(os.path.basename(banner))[0]
+        lines += ["click menu1", "pause 3000", f"banner {label}", "click menu2", "pause 2000"]
+    with open(path, "w", encoding="utf-8", newline="\n") as f:
+        f.write("\n".join(lines) + "\n")
+    return path
 
 
 def record_calls(out, args):
@@ -294,7 +389,40 @@ def main():
                              "tools/lobby_server/README.md)")
     parser.add_argument("--coverage-log", metavar="SOURCE",
                         help="when the check passes, copy our s3re.log to build/coverage-logs/SOURCE.log")
+    parser.add_argument("--banner", action="append", default=[],
+                        help="a file below --ftp-root offered as the lobby banner (repeatable)")
+    parser.add_argument("--all-banners", action="store_true",
+                        help="--banner for every picture of tools/lobby_server/testdata/make_banners.py, "
+                             "then one the server does not have")
+    parser.add_argument("--patch", action="append", default=[],
+                        help="a file below --ftp-root offered as a patch download (repeatable, one folder)")
+    parser.add_argument("--ftp-root", default=os.path.join(SERVER_DIR, "testdata", "ftp"),
+                        help="folder the server's FTP role serves")
+    parser.add_argument("--screen-dump", action="store_true",
+                        help="FTP runs: also write the banner surface as BMP files (screens-<mode>/)")
     args = parser.parse_args()
+    if args.all_banners:
+        sys.path.insert(0, os.path.join(SERVER_DIR, "testdata"))
+        import make_banners  # noqa: E402
+        args.banner += [f"banners/{name}" for name in make_banners.BANNERS] + ["banners/missing.png"]
+    args.ftp = bool(args.banner or args.patch)
+    if args.banner and args.patch:
+        sys.exit("check_lobby: --banner or --patch, not both")
+    if args.ftp:
+        args.ftp_root = os.path.abspath(args.ftp_root)
+        args.server_option += ["-ftp", "127.0.0.1:21", "-ftp-root", args.ftp_root]
+        for b in args.banner:
+            args.server_option += ["-banner", b]
+        for p in args.patch:
+            args.server_option += ["-patch", p]
+    if args.patch:
+        args.chat = ""
+        args.no_chat = True
+        args.no_record = True
+    if args.banner and not args.script:
+        args.script = write_banner_script(args)
+    if args.ftp:
+        args.no_record = True
     if args.no_chat:
         args.chat = ""
     if args.features:
@@ -323,13 +451,17 @@ def main():
     modes = [args.only] if args.only else ["original", "ours"]
     results = {}
     problems = []
+    # One lock for both sides, so that no other run comes in between.
+    with game_lock.held("check_lobby"):
+        for mode in modes:
+            results[mode] = run_mode(mode, args, out, index_port, lobby_port)
     for mode in modes:
-        results[mode] = run_mode(mode, args, out, index_port, lobby_port)
         problems += check_expected(mode, results[mode], args)
         problems += check_dll_log(mode, out, args)
+        problems += check_files(mode, results[mode], args)
 
     if len(modes) == 2:
-        for role in ("index", "lobby", "peer", "dumps", "chatlog"):
+        for role in ("index", "lobby", "peer", "ftp", "dumps", "chatlog", "files"):
             a, b = results["original"][role], results["ours"][role]
             if a == b:
                 print(f"check_lobby: {role}: identical ({len(a)} lines)")
