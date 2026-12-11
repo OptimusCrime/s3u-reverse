@@ -548,6 +548,14 @@ client's state dumps) [V]:
   `AddGroupToGroup2` (32) with parent 0, group -1, flags 0x300073, d = -1
   and the name as the first text (a new top-level group). Our server
   refuses it with `Result(10)`.
+- A message id the client never accepts (10, 17, 22, 23, 24, 29, 31, 34)
+  from a peer is a data error ("Got an data error from ADDR. Message
+  parsed to N" in the debug log): the connection to that peer is closed,
+  the lobby connection stays.
+- Open: a visible subgroup of the message board (group 4: a theme
+  "Theme" 4001, with an `IdList` after its join) does not show on the
+  dialog's group page (+0x5de0 stays empty); what the page expects (flags, data,
+  `UpdateMessageThemes`' "english" group) is not known.
 - A visible subgroup of the chat channel must be a game (a record and the
   game data, as a host's client describes it): a plain `AddGroupToGroup`
   subgroup without them ends the menu thread with an exception (the

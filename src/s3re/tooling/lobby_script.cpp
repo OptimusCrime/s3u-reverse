@@ -54,6 +54,8 @@
 //   box [N]         (waits for a message box) Click on its button N: 1 OK
 //                   (+0xc8), 2 the second (+0xcc); without N the first it has
 //   wait            nothing (one more kStepMillis)
+//   pause MS        the next step comes MS later, without a dump before it
+//                   (for answers whose arrival time varies)
 // Before each step and once more kStepMillis after the last, a dump goes
 // to s3re.log as "lobby-dump: ..." lines (the session's chat lines since
 // the last dump, its groups with their players and visible subgroups, the
@@ -72,6 +74,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -604,7 +607,13 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
         s.frames = 0;
         return true;
     }
-    if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < kStepMillis) {
+    // "pause MS": the next step waits MS (at least kStepMillis), without a
+    // dump in between (the state while an answer is on its way depends on
+    // the timing; the dump before the following step is after it).
+    const bool pause = !lastDone && s.steps[s.next].rfind("pause", 0) == 0;
+    const DWORD wanted = pause ? std::max<DWORD>(kStepMillis, static_cast<DWORD>(std::atoi(s.steps[s.next].c_str() + 5)))
+                               : kStepMillis;
+    if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < wanted) {
         return true;
     }
     s.frames = 0;
@@ -624,6 +633,11 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     }
     const std::size_t index = s.next++;
     const std::string step = s.steps[index];
+    if (pause) {
+        S3RE_LOG("lobby-script: step %u: %s", static_cast<unsigned>(index + 1), step.c_str());
+        s.lastStep = GetTickCount() - kStepMillis;  // the next step may follow right away
+        return true;
+    }
     char when[64];
     std::snprintf(when, sizeof(when), "before step %u", static_cast<unsigned>(index + 1));
     Dump(dialog, when);

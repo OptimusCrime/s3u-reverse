@@ -199,8 +199,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   selected player +0x5e48, which S3.EXE never sets), `private-open NAME`
   (what the private chat button does once its checks pass),
   `private-say K TEXT`, `private-close K`, `modal-group NAME` (the
-  create-group dialog's name and OK), `box [N]` / `box? [N]`
-  (click a message box's button), `wait`. Before each step it dumps the
+  create-group dialog's name and OK), `gcell N` (the group page's list
+  cell), `box [N]` / `box? [N]` (click a message box's button; `?`: if
+  one comes), `wait`, `pause MS` (no dump before the next step: for
+  answers whose arrival time varies). Before each step it dumps the
   client's lobby state to s3re.log (`lobby-dump:` lines: the dialog's
   lists, slots and requests; under the session's lock the new chat log
   lines (backlog), every joined group with its fields, ids, images,

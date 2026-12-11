@@ -69,47 +69,47 @@ click private
 # chat opens a connection to the member's address, which for it is the
 # lobby connection: reopened, the server forgets the logon.)
 private-open Bot
-wait
+pause 3000
 private-say 0 Hello in private
-wait
+pause 3000
 private-close 0
-wait
+pause 3000
 
 # The bot asks for private chats: the dialog answers a request by itself
 # (its poll clicks the invite button: OnPrivateChatInvite 0x4453d0) with a
 # yes/no box. Yes: a chat in the first slot; no: Result 101.
 say /s3re invite
 box 1
-wait
+pause 3000
 private-say 0 Hello bot
-wait
+pause 3000
 private-close 0
-wait
+pause 3000
 say /s3re invite
 box 2
-wait
+pause 3000
 click invite
-wait
+pause 3000
 
 # Message ids the client never accepts, from the bot (each a data error
 # in the base handler, CLMMessageHandler::OnMessageNN: the bot's
 # connection closed).
 say /s3re bad 10
-wait
+pause 3000
 say /s3re bad 17
-wait
+pause 3000
 say /s3re bad 22
-wait
+pause 3000
 say /s3re bad 23
-wait
+pause 3000
 say /s3re bad 24
-wait
+pause 3000
 say /s3re bad 29
-wait
+pause 3000
 say /s3re bad 31
-wait
+pause 3000
 say /s3re bad 34
-wait
+pause 3000
 
 # The games page's move-selection buttons (a box when the move is not
 # allowed).
@@ -125,22 +125,22 @@ box?
 click create
 box?
 modal-group s3re group
-wait
+pause 3000
 
 # The side menu's pages (leaves the channel): the server page, the games
 # page (its option groups; the move buttons there), the message board
 # (its test theme does not show on the group page: open), the zones.
 click menu3
-wait
-wait
+pause 3000
+pause 3000
 click move1
 box?
 click menu4
-wait
-wait
+pause 3000
+pause 3000
 click menu1
-wait
-wait
+pause 3000
+pause 3000
 click menu2
-wait
-wait
+pause 3000
+pause 3000
