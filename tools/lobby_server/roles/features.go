@@ -42,6 +42,12 @@ const (
 	// CommandPrivate: the server's member answers to a private chat it was
 	// asked for: a private chat line (ChatMessage2 with group 0).
 	CommandPrivate = "private"
+	// CommandVanish: after the answer the server closes the lobby role's
+	// socket (Lobby.Vanish): the client's next datagram to it finds the
+	// port closed (on Windows its next receive fails with WSAECONNRESET:
+	// the client's lost-connection path, CLobbySession::
+	// ReportConnectionError 0x5c4fe0).
+	CommandVanish = "vanish"
 )
 
 // The test game (the record and data of a game a host's client created,
@@ -177,6 +183,13 @@ func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
 		// member (privateChat); the client requires the sender to be the
 		// chat's address and the player its partner.
 		p.Send(messages.ChatMessage2{Group: 0, Player: from, Text: "Private line from the server"}.Pack())
+	case CommandVanish:
+		if lb.Vanish == nil {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"vanish: not available"}}.Pack())
+			lb.note(p, "player %d: test command vanish not available", pl.ID)
+			return
+		}
+		lb.Vanish()
 	default:
 		p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"Unknown test command " + word}}.Pack())
 		lb.note(p, "player %d: unknown test command %s", pl.ID, messages.Text(word))
@@ -217,23 +230,39 @@ const (
 	ResultPrivateChatRefused  uint32 = 101
 )
 
-// The message board's test theme (MessageBoard): a visible subgroup of the
-// message board with three text ids.
+// The message board's test themes (MessageBoard). The board page
+// (CLobbyManager state 6) lists the visible subgroups of the theme group
+// it switches to: CLobbyManager::Update 0x4532f0 looks among the board's
+// (group 4) subgroups for the one named "MessageThemes<language>" (seven
+// names, fallback "MessageThemesEnglish") and joins it; the dialog's group
+// page then lists that group's subgroups (the topics, +0x5de0), and a
+// topic chosen there (CLobbyDialog::OnGroupListCell 0x445d30) is joined
+// too: its id list (IdList 20) gives the texts the page shows, each asked
+// for with GetTextMessage (22) (2026-12-11; re/lobby_protocol.md 3.4).
 const (
-	GroupTestTheme uint32 = 4001
-	FirstThemeText uint32 = 7001
+	GroupThemesEnglish uint32 = 4001 // "MessageThemesEnglish"
+	GroupThemesGerman  uint32 = 4002 // "MessageThemesGerman"
+	GroupFirstTopic    uint32 = 4101 // the English themes' topics: 4101, 4102; the German one 4201
+	FirstThemeText     uint32 = 7001
 )
 
-// MessageBoardGroups adds the test theme below the message board of
+// MessageBoardGroups adds the test themes below the message board of
 // groups (the default tree) and returns the new groups.
 func MessageBoardGroups(groups []*Group) []*Group {
 	for _, g := range groups {
 		if g.ID == GroupMessageBoard {
-			g.Children = append(g.Children, GroupTestTheme)
+			g.Children = append(g.Children, GroupThemesEnglish, GroupThemesGerman)
 		}
 	}
-	return []*Group{{ID: GroupTestTheme, Name: "Theme", Text: "Test theme",
-		IDs: []uint32{FirstThemeText, FirstThemeText + 1, FirstThemeText + 2}}}
+	texts := []uint32{FirstThemeText, FirstThemeText + 1, FirstThemeText + 2}
+	return []*Group{
+		{ID: GroupThemesEnglish, Name: "MessageThemesEnglish", Text: "English themes",
+			Children: []uint32{GroupFirstTopic, GroupFirstTopic + 1}},
+		{ID: GroupThemesGerman, Name: "MessageThemesGerman", Text: "German themes", Children: []uint32{GroupFirstTopic + 100}},
+		{ID: GroupFirstTopic, Name: "Topic one", Text: "First topic", IDs: texts},
+		{ID: GroupFirstTopic + 1, Name: "Topic two", Text: "Second topic", IDs: []uint32{FirstThemeText + 10}},
+		{ID: GroupFirstTopic + 100, Name: "Thema", Text: "Deutsches Thema", IDs: texts},
+	}
 }
 
 // textMessage answers GetTextMessage (22: a text id) with TextMessage

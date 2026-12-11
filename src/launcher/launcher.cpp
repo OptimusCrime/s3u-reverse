@@ -104,6 +104,13 @@
 // window gets WM_ACTIVATEAPP 0, <ms> (default 1500) later WM_ACTIVATEAPP 1,
 // and then every DirectDraw surface and DirectSound buffer reports itself
 // lost until the game restores it (src/s3re/tooling/windowed.cpp).
+// --lobby-logon-plan <list> (with --lobby-logon) makes the comma-separated
+// attempts reject-char, cancel, status-cancel, error, create on the logon
+// dialog before the log-on (tools/check_lobby.py --logon-plan,
+// src/s3re/tooling/lobby_start.cpp). --registry-guard refuses the game's
+// registry writes (RegSetValueExA, RegDeleteKeyA, RegCreateKeyExA of a
+// missing key; src/s3re/tooling/registry_guard.cpp). Both also with
+// --original.
 // --net-fixed-delay <steps> (network games, every instance): commands
 // execute at the step they were issued at plus <steps> instead of a step
 // that depends on network timing (src/s3re/tooling/net_schedule.cpp).
@@ -116,6 +123,9 @@
 // --lan-computers <n> (host): team 0 of the game setup gets n computer
 // players. --lan-humans <n> (host, 2..8): n human players in all (team 1
 // gets the ones beyond the first guest), for games with more guests.
+// --lan-warp (host, lobby games): in the waiting room, once, the warp
+// button (CGameLaunchDialog::OnWarp: the game goes into its lobby option
+// group).
 // --lan-cells (host): in the waiting room, once, the Romans' race button and
 // the close-slot and remove-player cells of an open slot, each twice (so
 // the slot is open again). With --lan-join: the guest clicks its own team
@@ -602,6 +612,9 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring menuSave;    // --menu-save
     std::wstring menuMap;     // --menu-map
     bool lanCells = false;    // --lan-cells
+    bool lanWarp = false;     // --lan-warp
+    bool registryGuard = false;  // --registry-guard
+    std::wstring lobbyLogonPlan;  // --lobby-logon-plan
     std::wstring screenDump;  // --screen-dump
     bool lobbyHost = false;
     bool lobbyJoin = false;
@@ -740,6 +753,12 @@ int wmain(int argc, wchar_t** argv) {
             lobbyJoin = true;
         } else if (arg == L"--lobby-patch") {
             lobbyPatch = true;
+        } else if (arg == L"--lobby-logon-plan" && i + 1 < argc) {
+            lobbyLogonPlan = argv[++i];
+        } else if (arg == L"--registry-guard") {
+            registryGuard = true;
+        } else if (arg == L"--lan-warp") {
+            lanWarp = true;
         } else if (arg == L"--ftp-dir" && i + 1 < argc) {
             ftpDir = FullPath(argv[++i]);
             if (GetFileAttributesW(ftpDir.c_str()) == INVALID_FILE_ATTRIBUTES) {
@@ -815,7 +834,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1044,6 +1063,11 @@ int wmain(int argc, wchar_t** argv) {
         }
     }
     SetEnvironmentVariableW(L"S3RE_LOBBY_PATCH", lobbyPatch ? L"1" : nullptr);
+    if (!lobbyLogonPlan.empty() && lobbyLogon.empty()) {
+        return Fail(L"--lobby-logon-plan needs --lobby-logon");
+    }
+    SetEnvironmentVariableW(L"S3RE_LOBBY_LOGON_PLAN", lobbyLogonPlan.empty() ? nullptr : lobbyLogonPlan.c_str());
+    SetEnvironmentVariableW(L"S3RE_REGISTRY_GUARD", registryGuard ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_FTP_DIR", ftpDir.empty() ? nullptr : ftpDir.c_str());
     SetEnvironmentVariableW(L"S3RE_FAULT", fault.empty() ? nullptr : fault.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_SETUP_TEAMS", lanSetupTeams ? L"1" : nullptr);
@@ -1068,6 +1092,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_COMPUTERS", lanComputers.empty() ? nullptr : lanComputers.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_CELLS", lanCells ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LAN_WARP", lanWarp ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_HUMANS", lanHumans.empty() ? nullptr : lanHumans.c_str());
 
     STARTUPINFOW startup = {};

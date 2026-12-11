@@ -28,6 +28,7 @@ func main() {
 	peer := flag.String("peer", "127.0.0.1:0", "UDP address of the bot member (with -features)")
 	ftpAddr := flag.String("ftp", "", "TCP address of the FTP role, e.g. 127.0.0.1:21 (README.md \"FTP\")")
 	ftpRoot := flag.String("ftp-root", "testdata/ftp", "folder the FTP role serves")
+	logonPlan := flag.String("logon-plan", "", "comma-separated planned failures of the first logon attempts: hold, version, no-servers, refuse:N, ok (README.md)")
 	var banners, patches listFlag
 	flag.Var(&banners, "banner", "a file below -ftp-root offered as the lobby banner (repeatable: one per server page visit, in turn)")
 	flag.Var(&patches, "patch", "a file below -ftp-root offered as a patch download (repeatable; one folder)")
@@ -50,7 +51,7 @@ func main() {
 
 	s, err := server.Start(server.Config{IndexAddr: *index, LobbyAddr: *lobby, Advertise: *advertise,
 		ServerName: *name, Seed: *seed, Log: log, Features: *features, PeerAddr: *peer,
-		FTPAddr: *ftpAddr, FTPRoot: *ftpRoot, Banners: banners, Patches: patches})
+		FTPAddr: *ftpAddr, FTPRoot: *ftpRoot, Banners: banners, Patches: patches, LogonPlan: *logonPlan})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "lobbyserver: %v\n", err)
 		os.Exit(1)

@@ -32,6 +32,9 @@ type Index struct {
 	// the registration.
 	Patches  []messages.PatchFile
 	PatchURL string
+	// Plan makes the first logon attempts fail in planned ways (server
+	// option -logon-plan; logon_plan.go); shared with the lobby role.
+	Plan *LogonPlan
 }
 
 func (ix *Index) note(p *protocol.Peer, format string, args ...any) {
@@ -48,6 +51,18 @@ func (ix *Index) Deliver(p *protocol.Peer, m protocol.Message) {
 		v, err := messages.UnpackCheckFileVersion(m.Payload)
 		if err != nil {
 			ix.note(p, "CheckFileVersion not understood (%v); answering anyway", err)
+		}
+		switch step := ix.Plan.Start(); step {
+		case LogonHold:
+			ix.note(p, "logon plan: %s: version check not answered", step)
+			return
+		case LogonVersion:
+			p.Send(messages.Result{Code: messages.ResultRefusedVersion}.Pack())
+			ix.note(p, "logon plan: %s: version %d refused", step, v.Version)
+			return
+		case LogonOK:
+		default:
+			ix.note(p, "logon plan: %s", step)
 		}
 		// Never announce patches (clients would download and later run
 		// files): always "up to date".
@@ -67,6 +82,11 @@ func (ix *Index) Deliver(p *protocol.Peer, m protocol.Message) {
 		p.Send(messages.Result{Code: messages.ResultUpToDate}.Pack())
 		ix.note(p, "version %d edition %d language %d: up to date (no patch)", v.Version, v.Edition, v.Language)
 	case messages.IDGetLobbyServerList:
+		if step := ix.Plan.Current(); step == LogonNoServers {
+			p.Send(messages.LobbyServerList{}.Pack())
+			ix.note(p, "logon plan: %s: an empty lobby server list", step)
+			return
+		}
 		p.Send(messages.LobbyServerList{Servers: ix.Servers}.Pack())
 	default:
 		ix.note(p, "no answer for %s at the index server", messages.Name(m.ID))

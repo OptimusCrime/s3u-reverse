@@ -588,10 +588,49 @@ client's state dumps) [V]:
   from a peer is a data error ("Got an data error from ADDR. Message
   parsed to N" in the debug log): the connection to that peer is closed,
   the lobby connection stays.
-- Open: a visible subgroup of the message board (group 4: a theme
-  "Theme" 4001, with an `IdList` after its join) does not show on the
-  dialog's group page (+0x5de0 stays empty); what the page expects (flags, data,
-  `UpdateMessageThemes`' "english" group) is not known.
+- The message board (answered 2026-12-11, check_lobby.py
+  `--script tools/lobby_scripts/coverage.txt`): after the join of group 4,
+  `CLobbyManager::Update` 0x4532f0 looks among group 4's subgroups for
+  the one named `MessageThemes<language>` (German, English, Italian,
+  French, Polish, Spanish, Korean; fallback `MessageThemesEnglish`) and
+  joins it (`SwitchGroup`, +0x940). The dialog's group page (+0x5de0)
+  lists that theme group's subgroups, the topics; the earlier theme
+  "Theme" matched no name, so the page stayed empty. A click on a topic
+  (`OnGroupListCell` 0x445d30 -> `JoinStateGroup`) joins it; its `IdList`
+  (20) sets the selection to the last id, which asks for that text
+  (`GetTextMessage` 22); the move buttons (move1 +0x5c20, move2 +0x5b8c,
+  move4 +0x5cb4; `OnMoveSelectionButton` 0x445f90 -> `MoveSelection`
+  0x457330) step through the ids, each asking for its text.
+- Message ids the client's session leaves to its base class
+  (`Lobby::CLMMessageHandler`, vtable 0x65d108; its only derived class is
+  `LobbyClient::priv::CLobbySession`, vtables 0x65d01c / 0x65d0c4):
+  `Dispatch` 0x5eec50 maps ids 4..38 to handler slots (id 19: none);
+  CLobbySession overrides every slot but 5, 6, 12, 13, 14, 17, 19, 20,
+  23, 24, 25, 26, 38 and 40. Of the base handlers only those of ids 4, 5,
+  7, 8 (slots 26, 19, 23, 24: `OnMessage04/05/07/08`, each an ASSERT: a
+  data error) and ids 10, 17, 22, 23, 24, 29, 31, 34 can run (from a
+  peer: the bot's `/s3re bad N`); ids outside 4..38 and 19 go to
+  `OnInvalidMessage` 0x603c20 ("Invalid message %u", a data error). The
+  other 22 base handlers (`OnMessage06, 09, 11, 12, 13, 14, 15, 16, 18,
+  20, 21, 25, 26, 27, 28, 30, 32, 33, 35, 36, 37, 38`) and `vf05`
+  0x5eef60 cannot run: their slots are overridden in 0x65d01c, nothing
+  in S3.EXE refers to their addresses except vtable 0x65d108, and that
+  vtable is stored only by the CLobbySession constructor (0x5c4962),
+  which overwrites it (0x5c4b4b) before anything can call through it.
+- `LobbyDialog_OnLeaveButton` 0x4427e0 (one manager state back) is
+  stored as the functor +0x5ef0 by the dialog's constructor
+  (0x44019e / 0x4401a8) but attached to no button: no `SetAction` and no
+  other reference uses +0x5ef0, so no S3.EXE path calls it (the lobby
+  script's `leave` calls it directly).
+- Logon failures (server `-logon-plan`, launcher `--lobby-logon-plan`,
+  2026-12-11): an unanswered `CheckFileVersion` leaves the logon status
+  dialog waiting (Cancel +0x158: `OnCancel` 0x43ada0 -> `Close(1)`);
+  `Result(8)` to it is the client's `CLobbyClientError` 10 (text
+  0x90065); an empty lobby server list error 30 (0x90062); `Result(2/3)`
+  to the logon 0x9009f / 0x90069, 5 / 6 0x9006a / 0x9009d. `Result(7)`
+  (0x90017) also clears the stored serial (`Lobby_ClearSerial` 0x43abc0 ->
+  `GameConfig::SetSerial` -> `WriteSettings`: a registry write), so no
+  check uses it.
 - A visible subgroup of the chat channel must be a game (a record and the
   game data, as a host's client describes it): a plain `AddGroupToGroup`
   subgroup without them ends the menu thread with an exception (the

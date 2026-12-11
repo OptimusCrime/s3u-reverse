@@ -48,6 +48,22 @@
 //                   S3.EXE: its functor +0x6070 is never attached)
 //   modal-group NAME  (waits for a modal dialog) the CCreateGroupDialog's
 //                   name, then its OK functor 0x43e510
+//   modal-third     (waits for a modal dialog) Click on the
+//                   CCreateGroupDialog's third button (+0x46c, text 0x90023;
+//                   its functor CCreateGroupDialog::OnThirdButton 0x43e770)
+//   char C          the chat edit's CEditControl::OnChar 0x419280 (this =
+//                   the edit + 0x70) with the character C (one byte, or
+//                   \xNN), as a typed key: an accepted one runs the edit's
+//                   change functor (CLobbyDialog::OnEditActivated 0x443d10)
+//   option K        Click on the games page's option check box K (0..8,
+//                   +0x4d28 + 0x80 K), "option none" (+0x51a8) / "option
+//                   all" (+0x5228); their functor LobbyDialog_OnOptionBox
+//                   0x444b40 (the manager's SetOptionMask, the game
+//                   configuration's +0x68 in memory)
+//   leave           LobbyDialog_OnLeaveButton 0x4427e0 (the manager one
+//                   state back). No button calls it in S3.EXE: its functor
+//                   (+0x5ef0) is built by the constructor but never
+//                   attached (no SetAction to it, no other reference)
 //   gcell N         the group page's (message board) list cell functor
 //                   OnGroupListCell 0x445d30 for its entry N
 //   box? [N]        the same when a box comes within 4 s (else skipped)
@@ -63,6 +79,11 @@
 //                   CLobbyDialog::LoadBanner 0x4489d0 decoded into it),
 //                   with S3RE_SCREEN_DUMP also as <dir>\banner-LABEL.bmp
 //   wait            nothing (one more kStepMillis)
+// After "click exit" (the side menu's fifth button +0x1200:
+// CLobbyDialog::OnExitButton 0x4427c0) or "say /s3re vanish" (the server
+// closes the lobby socket: a lost connection) the script's end is when the
+// menus have left the lobby, without the last dump ("lobby-script: done
+// (left the lobby ...)").
 //   pause MS        the next step comes MS later, without a dump before it
 //                   (for answers whose arrival time varies)
 // Before each step and once more kStepMillis after the last, a dump goes
@@ -167,6 +188,8 @@ constexpr std::uint32_t kSurfaceDirectDraw = 0x8;  // DirectX::CSurface's IDirec
 constexpr std::uintptr_t kGetStaticSurface = 0x0041df30;  // CStaticSurface::GetSurface
 constexpr std::uint32_t kButtonVbPtr = 4;         // a button's vbptr: its element is the virtual base
 constexpr std::uint32_t kMessageBoxButtons[] = {0xc8, 0xcc};
+constexpr std::uint32_t kMessageBoxText = 0xc4;    // CStaticText* (the shown text)
+constexpr std::uint32_t kStaticTextString = 0x28;  // its std::string
 
 struct ButtonName {
     const char* name;
@@ -180,7 +203,34 @@ constexpr ButtonName kButtons[] = {
     // the side menu (LobbyDialog_OnZoneButton 0x4424a0: the manager's
     // states) and the room page's create button (LobbyDialog_CreateGroup)
     {"menu1", 0xfb0}, {"menu2", 0x1044}, {"menu3", 0x10d8}, {"menu4", 0x116c}, {"create", 0x1e34},
+    // the side menu's fifth button (OnExitButton: leaves the lobby)
+    {"exit", 0x1200},
 };
+
+constexpr std::uintptr_t kEditOnChar = 0x00419280;      // CEditControl::OnChar (this = the edit + 0x70)
+constexpr std::uint32_t kEditCharThis = 0x70;
+constexpr std::uint32_t kCharMessageType = 3;           // the screen message type of a character
+constexpr std::uintptr_t kOnLeaveButton = 0x004427e0;   // LobbyDialog_OnLeaveButton(element)
+constexpr std::uint32_t kOptionBoxes = 0x4d28;          // + 0x80 per box (9)
+constexpr std::uint32_t kOptionBoxStep = 0x80;
+constexpr std::uint32_t kOptionBoxCount = 9;
+constexpr std::uint32_t kOptionNone = 0x51a8;
+constexpr std::uint32_t kOptionAll = 0x5228;
+constexpr std::uint32_t kCreateGroupThird = 0x46c;      // CCreateGroupDialog's third button
+
+// A character message as the screen hands it to OnChar (0x14 bytes, by
+// value): the type, the byte +4 (8 = backspace), the character at +6.
+#pragma pack(push, 1)
+struct CharMessage {
+    std::uint32_t type;
+    std::uint8_t key;
+    std::uint8_t pad05;
+    std::uint32_t character;
+    std::uint8_t rest[10];
+};
+#pragma pack(pop)
+static_assert(sizeof(CharMessage) == 0x14);
+using OnCharFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, CharMessage message);
 
 constexpr DWORD kStepMillis = 1500;
 constexpr DWORD kOptionalBoxMillis = 4000;
@@ -303,6 +353,7 @@ struct Script {
     std::uint32_t backlogDumped = 0;  // backlog lines already dumped
     int dumps = 0;
     bool done = false;
+    bool leaving = false;  // "click exit" ran: the end is when the lobby is left
 };
 
 Script g_script;  // only touched by the menu thread
@@ -539,6 +590,26 @@ void LogBanner(std::uintptr_t dialog, const std::string& label) {
              At(dialog + kBannerSecond), Quote(name).c_str(), thread.c_str(), surfaceText);
 }
 
+// "char C": C typed into an edit control (its OnChar).
+void TypeChar(std::uintptr_t edit, unsigned char c) {
+    CharMessage message{};
+    message.type = kCharMessageType;
+    message.key = c;
+    message.character = c;
+    const std::uint32_t handled = reinterpret_cast<OnCharFn>(kEditOnChar)(edit + kEditCharThis, nullptr, message);
+    S3RE_LOG("lobby-script: char 0x%02x: OnChar returned %u", c, handled & 0xff);
+}
+
+// The created-group dialog shown modally over the lobby dialog (0: none).
+std::uintptr_t ModalCreateGroupDialog(std::uintptr_t dialog) {
+    const std::uintptr_t element = At(dialog + kScreenCaptured);
+    if (element == 0) {
+        return 0;
+    }
+    const std::uintptr_t created = element - 4 - At(game::vbtables::kCCreateGroupDialog + 4);
+    return At(created + 4) == game::vbtables::kCCreateGroupDialog ? created : 0;
+}
+
 // Runs one step (the dialog is the current screen; a message box only for
 // "box").
 void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std::string& step) {
@@ -596,16 +667,43 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
             return;
         }
         reinterpret_cast<Thiscall2>(kOnGroupListCell)(dialog, nullptr, 0, n);
-    } else if (word == "modal-group") {
-        // (A modal CCreateGroupDialog shown) its name, then its OK functor.
-        const std::uintptr_t element = At(dialog + kScreenCaptured);
-        const std::uintptr_t created = element - 4 - At(game::vbtables::kCCreateGroupDialog + 4);
-        if (element == 0 || At(created + 4) != game::vbtables::kCCreateGroupDialog) {
-            S3RE_LOG("lobby-script: no create-group dialog is shown (captured 0x%x)", static_cast<unsigned>(element));
+    } else if (word == "modal-group" || word == "modal-third") {
+        // (A modal CCreateGroupDialog shown) its name, then its OK functor;
+        // or its third button.
+        const std::uintptr_t created = ModalCreateGroupDialog(dialog);
+        if (created == 0) {
+            S3RE_LOG("lobby-script: no create-group dialog is shown (captured 0x%x)",
+                     static_cast<unsigned>(At(dialog + kScreenCaptured)));
+            return;
+        }
+        if (word == "modal-third") {
+            reinterpret_cast<Thiscall0>(kButtonClick)(created + kCreateGroupThird, nullptr);
             return;
         }
         SetEditText(created + kCreateGroupName, rest);
         reinterpret_cast<Thiscall1>(kCreateGroupConfirm)(created, nullptr, 0);
+    } else if (word == "char") {
+        unsigned char c = rest.empty() ? ' ' : static_cast<unsigned char>(rest[0]);
+        if (rest.size() == 4 && rest[0] == '\\' && rest[1] == 'x') {
+            c = static_cast<unsigned char>(std::strtoul(rest.c_str() + 2, nullptr, 16));
+        }
+        TypeChar(dialog + kChatEdit, c);
+    } else if (word == "option") {
+        std::uint32_t button = 0;
+        if (rest == "none") {
+            button = kOptionNone;
+        } else if (rest == "all") {
+            button = kOptionAll;
+        } else if (const int k = std::atoi(rest.c_str()); !rest.empty() && k >= 0 && k < static_cast<int>(kOptionBoxCount)) {
+            button = kOptionBoxes + static_cast<std::uint32_t>(k) * kOptionBoxStep;
+        }
+        if (button == 0) {
+            S3RE_LOG("lobby-script: no option box '%s'", rest.c_str());
+            return;
+        }
+        reinterpret_cast<Thiscall0>(kButtonClick)(dialog + button, nullptr);
+    } else if (word == "leave") {
+        reinterpret_cast<Thiscall1>(kOnLeaveButton)(dialog, nullptr, 0);
     } else if (word == "box" || word == "box?") {
         // N 1 / 2: that button; none: the first the box has.
         const int n = std::atoi(rest.c_str());
@@ -658,6 +756,37 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
         ++s.next;
         return true;
     }
+    if (lastDone && s.leaving) {
+        if (messageBox) {
+            // A box on the way out (the lost connection's): logged and
+            // confirmed with its first button, as a person would.
+            if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < kStepMillis) {
+                return true;
+            }
+            s.frames = 0;
+            const std::uint32_t first = At(thread->message_box + kMessageBoxButtons[0]);
+            const std::uint32_t second = At(thread->message_box + kMessageBoxButtons[1]);
+            const std::uint32_t text = At(thread->message_box + kMessageBoxText);
+            S3RE_LOG("lobby-script: leaving: a message box in menu state %u: %s; clicking its first button",
+                     thread->menuState,
+                     text != 0 ? Quote(*reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text) + kStaticTextString)).c_str()
+                               : "(no text)");
+            s.lastStep = GetTickCount();
+            reinterpret_cast<Thiscall0>(kButtonClick)(first != 0 ? first : second, nullptr);
+            return true;
+        }
+        if (thread->menuState == kStateLobby || !idle) {
+            s.frames = 0;
+            return true;
+        }
+        // The last step left the lobby (the exit button, a lost connection).
+        if (++s.frames < kSettleFrames || GetTickCount() - s.lastStep < kStepMillis) {
+            return true;
+        }
+        S3RE_LOG("lobby-script: done (left the lobby; menu state %u)", thread->menuState);
+        s.done = true;
+        return false;
+    }
     if (thread->menuState != kStateLobby || (wantsBox ? !messageBox : wantsModal ? !modal : !idle)) {
         s.frames = 0;
         return true;
@@ -698,6 +827,7 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     Dump(dialog, when);
     S3RE_LOG("lobby-script: step %u: %s", static_cast<unsigned>(index + 1), step.c_str());
     s.lastStep = GetTickCount();
+    s.leaving = s.leaving || step == "click exit" || step == "say /s3re vanish";
     RunStep(thread, dialog, step);  // may run a message box (this function runs again inside)
     S3RE_LOG("lobby-script: step %u returned", static_cast<unsigned>(index + 1));
     s.lastStep = GetTickCount();

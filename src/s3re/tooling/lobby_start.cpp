@@ -102,6 +102,40 @@
 //   ("lobby-patch:"). The
 //   download is kept out of the game folder and never registered (and so
 //   never run) by --ftp-dir (ftp_redirect.cpp).
+// --lobby-logon-plan LIST (S3RE_LOBBY_LOGON_PLAN; with --lobby-logon, for a
+// server with the matching -logon-plan, tools/check_lobby.py --logon-plan):
+// before the log-on of step 2, the comma-separated attempts of the list,
+// each on the idle logon dialog (from the main menu: Internet again):
+//   reject-char   CEditControl::OnChar 0x419280 on the name edit with 0xE4
+//                 (a non-ASCII character the edit refuses: its rejected
+//                 functor Lobby_ShowMessage90159 0x439f40 shows text
+//                 0x90159); the box confirmed;
+//   cancel        Click on the dialog's third button (+0x404, its functor
+//                 CLogonDialog::OnCancel 0x439f30: Lobby_ForgetLogin(1),
+//                 the main menu);
+//   status-cancel name and password, the log-on click; in the logon status
+//                 dialog (for a server that holds the attempt), after
+//                 kStatusCancelMillis Click on its Cancel button (+0x158;
+//                 CLogonStatusDialog::OnCancel 0x43ada0 -> Close(1));
+//   error         name and password, the log-on click (for a server that
+//                 refuses the attempt); every message box confirmed;
+//   create        the dialog's first button (+0x2dc, LogOn with the
+//                 create-player dialog first): in the modal
+//                 CCreatePlayerDialog (constructor 0x43bf90) OK (+0x344,
+//                 OnConfirm 0x43c670) with the edits as shown (the name
+//                 is the logon dialog's, SetNameText 0x43c440; no
+//                 password: text 0x90071), with the name set again, with
+//                 a repetition that differs (0x90072), each box
+//                 confirmed, then with the password repeated; the logon
+//                 goes on as a new player (logon flag bit 1). Last in the
+//                 list: the logon it makes is the run's.
+// The steps log as "lobby-plan: ..." (with each box's text). The
+// configuration changes in memory only (Lobby_ForgetLogin's and the new
+// player's SetLobbyLogin, FirstLogon); nothing calls WriteSettings on
+// these paths (its callers: SetSerial, the console's exit), the runs end
+// by --exit-after-seconds (TerminateProcess), and check_lobby.py runs them
+// with --registry-guard (registry_guard.cpp) and compares the registry
+// before and after.
 // --lobby-script FILE (S3RE_LOBBY_SCRIPT): after step 6 (or without a chat
 // line, once in the channel), the script's steps (lobby_script.cpp), then
 // --lobby-host / --lobby-join if given.
@@ -128,6 +162,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <vector>
 
 namespace s3re::tooling {
 
@@ -182,6 +217,35 @@ constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
 constexpr int kSettleFrames = 20;
+
+// --lobby-logon-plan: the logon dialog's other buttons and edits, the
+// logon status dialog and the create-player dialog.
+constexpr std::uint32_t kLogonCreateButton = 0x2dc;  // LogOn with the create-player dialog first
+constexpr std::uint32_t kLogonCancelButton = 0x404;  // CLogonDialog::OnCancel
+constexpr std::uint32_t kScreenCaptured = 0x38 + 0x30;  // the screen's group: the captured (modal) child element
+constexpr std::uint32_t kStatusCancelButton = 0x158;  // CLogonStatusDialog's Cancel
+constexpr std::uint32_t kStatusElement = 0x224;       // its virtual base (CScreenElement)
+constexpr std::uint32_t kCreateNameEdit = 0xc8;       // CCreatePlayerDialog's edits
+constexpr std::uint32_t kCreatePasswordEdit = 0x158;
+constexpr std::uint32_t kCreateRepeatEdit = 0x1e8;
+constexpr std::uint32_t kCreateOkButton = 0x344;
+constexpr std::uintptr_t kEditOnChar = 0x00419280;    // CEditControl::OnChar (this = the edit + 0x70)
+constexpr std::uint32_t kEditCharThis = 0x70;
+constexpr std::uint32_t kCharMessageType = 3;
+constexpr unsigned char kRejectedChar = 0xe4;         // a non-ASCII letter: the logon edits refuse it
+constexpr DWORD kStatusCancelMillis = 3000;
+
+#pragma pack(push, 1)
+struct CharMessage {  // as lobby_script.cpp: the type, +4 the key byte, +6 the character
+    std::uint32_t type;
+    std::uint8_t key;
+    std::uint8_t pad05;
+    std::uint32_t character;
+    std::uint8_t rest[10];
+};
+#pragma pack(pop)
+static_assert(sizeof(CharMessage) == 0x14);
+using OnCharFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, CharMessage message);
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
@@ -264,6 +328,14 @@ struct LogonState {
     bool join = false;  // --lobby-join
     bool patch = false;  // --lobby-patch
     int boxes = 0;       // message boxes answered in the patch steps
+    // --lobby-logon-plan
+    std::vector<std::string> plan;
+    std::size_t planNext = 0;
+    std::string action;   // the plan step under way (empty: none)
+    DWORD actionStart = 0;
+    bool statusCancelled = false;
+    int createStage = 0;  // the create-player dialog's OK clicks so far
+    int planFrames = 0;
     int frames = 0;  // frames waited on the current screen
     std::uint32_t lastState = 0xffffffffu;
 };
@@ -407,6 +479,158 @@ void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool me
     }
 }
 
+// The dialog shown modally over `screen` whose virtual base is `offset`
+// bytes into it and whose first vbptr (+4) is `vbtable` (0: none).
+std::uintptr_t ModalDialog(std::uintptr_t screen, std::uint32_t vbtable, std::uint32_t offset) {
+    const std::uintptr_t element = screen != 0 ? At(screen + kScreenCaptured) : 0;
+    if (element == 0) {
+        return 0;
+    }
+    const std::uintptr_t dialog = element - offset;
+    return At(dialog + 4) == vbtable ? dialog : 0;
+}
+
+std::uintptr_t CreatePlayerDialog(std::uintptr_t screen) {
+    return ModalDialog(screen, game::vbtables::kCCreatePlayerDialog,
+                       4 + At(game::vbtables::kCCreatePlayerDialog + 4));
+}
+
+std::uintptr_t LogonStatusDialog(std::uintptr_t screen) {
+    return ModalDialog(screen, game::vbtables::kCLogonStatusDialog, kStatusElement);
+}
+
+std::vector<std::string> SplitList(const std::string& text) {
+    std::vector<std::string> items;
+    std::size_t start = 0;
+    while (start <= text.size()) {
+        const std::size_t comma = text.find(',', start);
+        const std::string item = text.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+        if (!item.empty()) {
+            items.push_back(item);
+        }
+        if (comma == std::string::npos) {
+            break;
+        }
+        start = comma + 1;
+    }
+    return items;
+}
+
+// The create-player dialog's next OK click (stages 0..3; see the header).
+void CreatePlayerStage(LogonState& s, std::uintptr_t created) {
+    const int stage = s.createStage++;
+    switch (stage) {
+    case 0:
+        S3RE_LOG("lobby-plan: create: OK with every edit empty");
+        break;
+    case 1:
+        S3RE_LOG("lobby-plan: create: OK with the name only");
+        SetEditText(created + kCreateNameEdit, s.name);
+        break;
+    case 2:
+        S3RE_LOG("lobby-plan: create: OK with a repetition that differs");
+        SetEditText(created + kCreatePasswordEdit, s.password.empty() ? "secret" : s.password);
+        SetEditText(created + kCreateRepeatEdit, "different");
+        break;
+    default:
+        S3RE_LOG("lobby-plan: create: OK with the password repeated");
+        SetEditText(created + kCreateRepeatEdit, s.password.empty() ? "secret" : s.password);
+        break;
+    }
+    Click(created + kCreateOkButton);
+    S3RE_LOG("lobby-plan: create: the OK click returned");
+}
+
+// Inside a plan step (nested in its modal dialogs and boxes): the boxes
+// confirmed, the status dialog cancelled, the create-player dialog filled.
+void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messageBox) {
+    if (messageBox) {
+        if (++s.planFrames < kSettleFrames) {
+            return;
+        }
+        s.planFrames = 0;
+        const std::uintptr_t box = thread->message_box;
+        const std::uint32_t first = At(box + kMessageBoxFirstButton);
+        const std::uint32_t second = At(box + kMessageBoxSecondButton);
+        // A question is answered with its second button, as the logon
+        // does (lobby-logon), a report confirmed.
+        S3RE_LOG("lobby-plan: %s: message box in menu state %u (%s): '%s'; clicking its %s button", s.action.c_str(),
+                 thread->menuState, second != 0 ? "two buttons" : "one button", MessageBoxText(box).c_str(),
+                 second != 0 ? "second" : "first");
+        Click(second != 0 ? second : first);
+        return;
+    }
+    const std::uintptr_t screen = thread->current_screen;
+    if (s.action == "status-cancel" && !s.statusCancelled) {
+        const std::uintptr_t status = LogonStatusDialog(screen);
+        if (status != 0 && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
+            s.statusCancelled = true;
+            S3RE_LOG("lobby-plan: status-cancel: clicking the logon status dialog's Cancel");
+            Click(status + kStatusCancelButton);
+            S3RE_LOG("lobby-plan: status-cancel: the Cancel click returned");
+        }
+        return;
+    }
+    if (s.action == "create" && s.createStage < 4) {
+        const std::uintptr_t created = CreatePlayerDialog(screen);
+        if (created == 0 || thread->modal_depth == 0) {
+            s.planFrames = 0;
+            return;
+        }
+        if (++s.planFrames < kSettleFrames) {
+            return;
+        }
+        s.planFrames = 0;
+        CreatePlayerStage(s, created);
+    }
+}
+
+// --lobby-logon-plan on the idle logon dialog: the next step. False when
+// the plan is done (the normal log-on follows).
+bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
+    if (s.planNext >= s.plan.size()) {
+        return false;
+    }
+    const std::uintptr_t dialog = thread->current_screen;
+    const std::string step = s.plan[s.planNext++];
+    s.action = step;
+    s.actionStart = GetTickCount();
+    s.statusCancelled = false;
+    s.createStage = 0;
+    s.planFrames = 0;
+    S3RE_LOG("lobby-plan: step %u: %s", static_cast<unsigned>(s.planNext), step.c_str());
+    if (step == "reject-char") {
+        CharMessage message{};
+        message.type = kCharMessageType;
+        message.key = kRejectedChar;
+        message.character = kRejectedChar;
+        const std::uint32_t handled =
+            reinterpret_cast<OnCharFn>(kEditOnChar)(dialog + kLogonNameEdit + kEditCharThis, nullptr, message);
+        S3RE_LOG("lobby-plan: reject-char: OnChar returned %u", handled & 0xff);
+    } else if (step == "cancel") {
+        Click(dialog + kLogonCancelButton);
+        S3RE_LOG("lobby-plan: cancel: the click returned (menu state %u)", thread->menuState);
+    } else if (step == "status-cancel" || step == "error") {
+        SetEditText(dialog + kLogonNameEdit, s.name);
+        SetEditText(dialog + kLogonPasswordEdit, s.password);
+        Click(dialog + kLogonButton);
+        S3RE_LOG("lobby-plan: %s: the log-on click returned (menu state %u)", step.c_str(), thread->menuState);
+    } else if (step == "create") {
+        // The logon the create-player dialog leads to is the run's own.
+        s.step = s.patch ? Step::Patch
+                 : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
+                                                                                 : Step::LobbyZones;
+        Click(dialog + kLogonCreateButton);
+        S3RE_LOG("lobby-plan: create: the click returned (menu state %u, %d OK clicks)", thread->menuState,
+                 s.createStage);
+    } else {
+        S3RE_LOG("lobby-plan: unknown step '%s'", step.c_str());
+    }
+    s.action.clear();
+    s.frames = 0;
+    return true;
+}
+
 }  // namespace
 
 void DriveLobbyLogon(game::menus::CDrawThread* thread) {
@@ -419,6 +643,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         s.host = EnvironmentText("S3RE_LOBBY_HOST") == "1";
         s.join = EnvironmentText("S3RE_LOBBY_JOIN") == "1";
         s.patch = EnvironmentText("S3RE_LOBBY_PATCH") == "1";
+        s.plan = SplitList(EnvironmentText("S3RE_LOBBY_LOGON_PLAN"));
         s.step = s.name.empty() ? Step::Off : Step::MainMenu;
     }
     if (s.step == Step::Off) {
@@ -443,6 +668,10 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         return;
     }
 
+    if (!s.action.empty()) {
+        DrivePlanAction(s, thread, messageBox);
+        return;
+    }
     if (s.step == Step::LobbyScript) {
         if (!DriveLobbyScript(thread)) {
             s.step = s.host ? Step::LobbyNewGame : s.join ? Step::LobbyJoinGame : Step::Done;
@@ -462,6 +691,18 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         if (thread->menuState != kStateMainMenu) {
             return;
         }
+        if (messageBox && s.planNext > 0) {
+            // A plan step's report, shown over the main menu: confirmed.
+            if (++s.frames >= kSettleFrames) {
+                const std::uintptr_t box = thread->message_box;
+                S3RE_LOG("lobby-plan: message box in the main menu: '%s'; clicking its first button",
+                         MessageBoxText(box).c_str());
+                s.frames = 0;
+                const std::uint32_t first = At(box + kMessageBoxFirstButton);
+                Click(first != 0 ? first : At(box + kMessageBoxSecondButton));
+            }
+            return;
+        }
         if (messageBox) {
             S3RE_LOG("lobby-logon: a message box on the main menu; left for a person, logon stopped");
             s.step = Step::Done;
@@ -478,6 +719,20 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
 
     // Step::LogonDialog
+    if (thread->menuState == kStateMainMenu && s.planNext > 0) {
+        // A plan step ended in the main menu: Internet again (once the menu
+        // is idle; right after the Internet click it is still shown).
+        if (!idle || ++s.frames < kSettleFrames) {
+            if (!idle) {
+                s.frames = 0;
+            }
+            return;
+        }
+        S3RE_LOG("lobby-plan: back in the main menu");
+        s.step = Step::MainMenu;
+        s.frames = 0;
+        return;
+    }
     if (thread->menuState != kStateLogon) {
         return;
     }
@@ -489,6 +744,13 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
                      "second button");
             s.frames = 0;
             Click(second);
+        } else if (s.planNext > 0 && ++s.frames >= kSettleFrames) {
+            // A box a plan step left (shown after its call returned).
+            const std::uintptr_t box = thread->message_box;
+            S3RE_LOG("lobby-plan: message box in menu state %u (one button): '%s'; clicking it", thread->menuState,
+                     MessageBoxText(box).c_str());
+            s.frames = 0;
+            Click(At(box + kMessageBoxFirstButton));
         }
         return;
     }
@@ -497,6 +759,9 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         return;
     }
     if (++s.frames < kSettleFrames) {
+        return;
+    }
+    if (StartPlanStep(s, thread)) {
         return;
     }
     S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",

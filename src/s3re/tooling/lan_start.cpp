@@ -53,6 +53,17 @@
 //      itself is not called: it shows a message box when a check fails.
 //      The tooling never closes open slots (that asks with a message box);
 //      the per-player states are logged while the start waits.
+//   A message box with one button shown while the host's --lan-cells
+//      clicks run (a lobby game is a ladder game: closing or filling a slot
+//      is refused with text 0x90138) is confirmed ("lan: host: cells:
+//      message box ...").
+//   --lan-warp (host, S3RE_LAN_WARP=1; in a lobby game): in the waiting
+//      room, once and first, Click on the "warp" button (+0x9a0, text
+//      0x90052; its functor CGameLaunchDialog::OnWarp 0x48c820: as the
+//      host, CLobbyManager::StartGame 0x455340 with the game's
+//      GameSettings::TeamLayoutKind mask: the game goes into the option
+//      group 30 + k on the lobby server, CLobbySession::CreateGroup
+//      0x5cab50, and is updated, UpdateGroup 0x5caa90).
 // Every menu state change, every screen (its vtable) and every step is
 // logged as "lan: ...". A message box is logged with the dialog's state and
 // left alone (the tooling never answers a serial prompt).
@@ -192,6 +203,7 @@ constexpr std::uint32_t kMapSelectOkButton = 0x440;
 // different in every run; a fixed one gives ours and the original the same map).
 constexpr const char* kRandomMapSeed = "4321";
 constexpr std::uint32_t kLaunchStartButton = 0xa34;  // embedded CTextButton (CGameLaunchDialog 0x48b8d0)
+constexpr std::uint32_t kLaunchWarpButton = 0x9a0;   // its "warp" button (OnWarp 0x48c820)
 constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -215,6 +227,10 @@ struct LanState {
     bool setupTeams = false;  // --lan-setup-teams (host): the setup's team controls with real input before OK
     int setupTeamsStage = 0;
     bool cellsDone = false;
+    bool warp = false;        // --lan-warp (host): the waiting room's warp button once
+    bool warpDone = false;
+    bool inCells = false;     // ClickCells is running (its reports are confirmed)
+    int cellBoxFrames = 0;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -245,6 +261,8 @@ std::uint32_t Word(const void* p) {
 // The text of the menus' CMessageBox (constructor 0x4927e0: its CStaticText*
 // +0xc4, whose std::string is at +0x28), or "" when there is none.
 constexpr std::uint32_t kMessageBoxText = 0xc4;
+constexpr std::uint32_t kMessageBoxFirstButton = 0xc8;   // the CMessageBox's buttons
+constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;
 constexpr std::uint32_t kStaticTextString = 0x28;
 
 std::string MessageBoxText(std::uintptr_t box) {
@@ -495,9 +513,18 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
         s.loggedSettings = true;
         LogSettings(role);
     }
+    if (s.warp && !s.warpDone && s.role == Role::Host) {
+        s.warpDone = true;
+        S3RE_LOG("lan: host: clicking the warp button");
+        Click(dialog + kLaunchWarpButton);
+        S3RE_LOG("lan: host: the warp click returned");
+        return;
+    }
     if (s.cells && !s.cellsDone && s.role == Role::Host) {
         s.cellsDone = true;
+        s.inCells = true;
         ClickCells(dialog);
+        s.inCells = false;
         return;
     }
     if (s.cells && s.role != Role::Host && !s.ready && GuestCells(s, dialog)) {
@@ -745,6 +772,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         }
         s.cells = EnvironmentText("S3RE_LAN_CELLS") == "1";
         s.setupTeams = EnvironmentText("S3RE_LAN_SETUP_TEAMS") == "1";
+        s.warp = EnvironmentText("S3RE_LAN_WARP") == "1";
     }
     if (s.role == Role::Off) {
         return;
@@ -764,6 +792,21 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
+    if (messageBox && s.inCells) {
+        // A report of a cell (a lobby ladder game refuses to close or fill
+        // slots: text 0x90138, one OK button): confirmed, as a person
+        // would; the cell's code goes on (OnRemovePlayerCell then still
+        // tells the lobby, UpdateGameGroup). A question (two buttons) is
+        // left alone.
+        const std::uintptr_t box = thread->message_box;
+        if (At(box + kMessageBoxSecondButton) == 0 && At(box + kMessageBoxFirstButton) != 0 &&
+            ++s.cellBoxFrames >= kSettleFrames) {
+            s.cellBoxFrames = 0;
+            S3RE_LOG("lan: host: cells: message box \"%s\"; clicking its button", MessageBoxText(box).c_str());
+            Click(At(box + kMessageBoxFirstButton));
+        }
+        return;
+    }
     if (messageBox) {
         if (!s.loggedBox) {
             const std::uintptr_t screen0 = thread->current_screen;
