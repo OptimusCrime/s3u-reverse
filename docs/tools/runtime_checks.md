@@ -313,7 +313,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   (`CButton::Click` 0x41a9b0 on a dialog's button runs its functor and
   posts its result as a click does) and list functions. Each step waits
   for a menu state and screen (the current screen's vtable), idle (no
-  message box, no modal dialog) or with a message box, for 20 frames,
+  message box, no modal dialog), with a message box or with a modal
+  dialog, for 3 frames and 1.5 s (the menus update about twice a second),
   then acts; videos are skipped; every step is logged ("menu-script:"
   lines, a heartbeat every 10 s). Scripts: `menus` (load-game dialog with
   both tabs, campaign -> nation selection -> the Romans -> campaign
@@ -322,7 +323,14 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   no browser opens), quit), `campaign` (the first Roman mission starts),
   `tutorial`, `load-save` (the load-game dialog's OnEntryChosen for
   `--menu-save NAME`, default "slot 1.sav"; LoadSaveGame only reads
-  `Save\`), `game-end` (for a `-map` game with `--give-up-at` and
+  `Save\`), `single-player` (the single-player button, the modal map
+  selection: Single tab, `--menu-map NAME` chosen with
+  CMapSelectDialog::OnMapSelected, default "Beginner I", OK; the setup
+  dialog's OK; the launch dialog's Romans race button and start; the
+  briefing's start), `campaign-end` / `tutorial-end` /
+  `single-player-end` (the same, finished with `--give-up-at` and
+  `--finish-at`: the statistics, then the campaign dialog again or the
+  main menu, quit), `game-end` (for a `-map` game with `--give-up-at` and
   `--finish-at`: the statistics dialog after the game, the main menu,
   quit). The script parks the mouse cursor in the bottom right corner of
   the screen first. `--exit-after-ticks` counts from the first tick with a
@@ -340,7 +348,7 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `DIR\LABEL.bmp`. `tools/screen_lines.py` parses and compares the screen
   lines of two logs (usable from any check).
   **`python tools/check_menus.py [--scripts a,b] [--ticks N]`** runs each
-  script with the original and with ours (each under the game lock,
+  script with the original and with ours (both under one game lock,
   `--windowed` at 0,0) and compares the screen lines (same labels, same
   hashes) and, for scripts that run a game, the determinism traces
   (`--trace-determinism --fast --seed 4321`). Both runs must reach the
@@ -350,6 +358,12 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   copied to `build/coverage-logs/menu-<script>.log` (source `menu:<script>`;
   the script does not write re/whole_game_calls.csv). Logs and traces:
   `build/x86/bin/<build>/menu-check/`.
+  **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
+  `check_multiplayer.py --cells`): once, in the waiting room, the host
+  clicks the Romans race button and, on the first open slot, the
+  close-slot cell twice and the remove-player cell twice
+  (CGameLaunchDialog 0x48cfd0 / 0x48c8b0), logging the slot types before
+  and after.
 
 ## Determinism, recording and replay
 
