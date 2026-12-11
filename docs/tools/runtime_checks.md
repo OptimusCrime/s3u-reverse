@@ -96,6 +96,12 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   tools/check_random_map.py --maps "384,0;448,3" --ticks N
   [--against-original] [--map FILE]` runs it unattended (twice original, or
   original vs ours) and records call counts as source `random:SIZE,SYM seed N`.
+- **The host (no S3.EXE code runs):** `s3re_launcher --host` starts
+  `s3re_host.exe` instead of S3.EXE, with the same options (not
+  `--original`, `--test`); `check_replay.py --host` runs the replay step
+  there (docs/standalone_plan.md). s3re.log says "host: S3.EXE code
+  reached at 0x..." when the game reaches a C runtime function the host
+  doesn't provide yet.
 - **Leaving out single replacements:** `--skip-hooks NAME[,NAME...]` (hook
   names as in the "hooked NAME" lines of s3re.log) installs everything
   except those, so the original runs there: to find which replacement makes

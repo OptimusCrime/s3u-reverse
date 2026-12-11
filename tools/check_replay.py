@@ -183,6 +183,9 @@ def main():
                              "about 22 MB per dump")
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast")
+    parser.add_argument("--host", action="store_true",
+                        help="replay with our code in s3re_host.exe (s3re_launcher --host: none of "
+                             "S3.EXE's code runs; docs/standalone_plan.md)")
     parser.add_argument("--build", default="Debug")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
@@ -258,8 +261,11 @@ def main():
         shutil.copyfile(trace, reference)
         record_trace = trace
 
-    print("replay" + (" with our code" if args.against_original else ""), flush=True)
-    trace = run_game(launcher, bin_dir, args, ["--replay-commands", recording, *input_args, *dump_args])
+    print("replay" + (" with our code" if args.against_original else "")
+          + (" in s3re_host.exe" if args.host else ""), flush=True)
+    host_args = ["--host"] if args.host else []
+    trace = run_game(launcher, bin_dir, args,
+                     ["--replay-commands", recording, *host_args, *input_args, *dump_args])
     if trace is None:
         return 2
     if cached is not None:
