@@ -152,8 +152,23 @@ def history(sizes, baseline):
         ["git", "log", "--reverse", "--format=%H %cs", "--", "re/functions.csv",
          "re/whole_game_calls.csv"],
         cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
+    # A commit's point only depends on its files and today's sizes: cached in
+    # build/ (not committed), keyed by the sizes.
+    import hashlib
+    key = hashlib.sha256(json.dumps(sorted(sizes.items())).encode()).hexdigest()
+    cache_path = ROOT / "build" / "progress-history-cache.json"
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+        cached = cache["points"] if cache.get("key") == key else {}
+    except (OSError, ValueError, KeyError):
+        cached = {}
     points = []
     for commit, date in zip(log[::2], log[1::2]):
+        if commit in cached:
+            if cached[commit] is not None:
+                points.append(tuple(cached[commit]))
+            continue
+        cached[commit] = None
         text = subprocess.run(["git", "show", f"{commit}:re/functions.csv"],
                               cwd=ROOT, capture_output=True, text=True,
                               encoding="utf-8").stdout
@@ -176,6 +191,12 @@ def history(sizes, baseline):
         points.append((date, commit[:7], len(verified),
                        sum(sizes[a] for a in verified), sum(sizes[a] for a in understood),
                        sum(sizes[a] for a in seen), len(seen)))
+        cached[commit] = points[-1]
+    try:
+        cache_path.parent.mkdir(exist_ok=True)
+        cache_path.write_text(json.dumps({"key": key, "points": cached}), encoding="utf-8")
+    except OSError:
+        pass
     return points
 
 
