@@ -185,8 +185,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
   `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
 - **`python tools/check_lobby.py --script tools/lobby_scripts/features.txt
-  --features --coverage-log lobby:features`** (2026-12-11): the lobby
-  features check. After the chat line the launcher's `--lobby-script FILE`
+  --features --coverage-log lobby:features`** (2026-12-11: PASS, server
+  logs (index 13, lobby 244, peer 79 lines), 1,600 dump lines and the
+  chat log identical; 292 replaced functions seen that no check reached
+  before): the lobby features check. After the chat line the launcher's `--lobby-script FILE`
   (`src/s3re/tooling/lobby_script.cpp`, env `S3RE_LOBBY_SCRIPT`) runs the
   script's steps in the channel, one every ~1.5 s once the menu is idle:
   `say TEXT` (the chat edit, then the send button: chat lines and the
@@ -216,7 +218,7 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `-features` (patch info, clan logon, the bot member). With `--script`
   nothing is written to `re/whole_game_calls.csv`; `--coverage-log
   SOURCE` copies our s3re.log to `build/coverage-logs/SOURCE.log`
-  (`:` -> `_`) for recording the call counts later. Two runs of ~4
+  (`:` -> `_`) for recording the call counts later. Two runs of ~6
   minutes.
 - **`python tools/check_multiplayer.py --against-original`** (2026-12-10:
   PASS, all three comparisons identical over 1,500 ticks; about 12
