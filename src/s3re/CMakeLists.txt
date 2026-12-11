@@ -63,6 +63,9 @@ add_library(s3re SHARED
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_iostream_tests.cpp
     msvc6/host_crt_streambuf.cpp
+    msvc6/host_crt_eh.cpp
+    msvc6/host_crt_eh_safeseh.asm
+    msvc6/host_crt_float.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
     msvc6/stl_helpers.cpp
@@ -919,6 +922,7 @@ target_compile_definitions(s3re PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_LANGUAGE:CXX>:/utf-8>)
 # The assembler file only registers a safe exception handler (SafeSEH table).
 set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
+set_source_files_properties(msvc6/host_crt_eh_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
 # Symbol map next to the DLL (s3re.map), for the emulator tests in
 # tools/emutest, which call our functions by name.
 target_link_options(s3re PRIVATE /MAP)

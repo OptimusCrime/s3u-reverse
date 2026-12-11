@@ -403,6 +403,7 @@ inline constexpr std::uint32_t kCrtException = 0x65de1c;  // the C runtime's exc
 inline constexpr std::uint32_t kNonRttiObject = 0x65dbf4;  // __non_rtti_object (libs-r11)
 inline constexpr std::uint32_t kBadCast = 0x65dc80;        // bad_cast (libs-r11)
 inline constexpr std::uint32_t kBadTypeid = 0x65dc00;      // bad_typeid (libs-r12)
+inline constexpr std::uint32_t kTypeInfo = 0x65db8c;       // type_info (host: msvc6/host_crt_eh.cpp)
 // ---- wip/ddraw-render: DirectDraw wrappers (Ddraw.cpp). The classes with
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
