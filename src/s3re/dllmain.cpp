@@ -29,7 +29,13 @@ constexpr DWORD kExpectedTimeDateStamp = 0x38E4B1B0;  // 2000-03-31 14:09:52 UTC
 constexpr DWORD kExpectedSizeOfImage = 0x003ED000;  // raw-ok: PE header value, not a world offset
 
 bool IsExpectedGameBuild() {
-    const auto* base = reinterpret_cast<const BYTE*>(GetModuleHandleW(nullptr));
+    // S3.EXE's image: the process's own module, or in s3re_host.exe the copy
+    // the host made at the same address.
+    const auto* base = reinterpret_cast<const BYTE*>(0x00400000);
+    MEMORY_BASIC_INFORMATION region{};
+    if (VirtualQuery(base, &region, sizeof(region)) == 0 || region.State != MEM_COMMIT) {
+        return false;
+    }
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     if (dos->e_magic != IMAGE_DOS_SIGNATURE) {
         return false;

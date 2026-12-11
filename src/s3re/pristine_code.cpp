@@ -23,7 +23,9 @@ std::uint8_t* g_copy = nullptr;
 }  // namespace
 
 void SnapshotGameCode() {
-    const auto* base = reinterpret_cast<const std::uint8_t*>(GetModuleHandleW(nullptr));
+    // S3.EXE's image (in s3re_host.exe the host's copy, still with the
+    // original code: the host fills it with int 3 after this snapshot).
+    const auto* base = reinterpret_cast<const std::uint8_t*>(0x00400000);
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
     const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);

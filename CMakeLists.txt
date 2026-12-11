@@ -27,3 +27,4 @@ include(cmake/Detours.cmake)
 
 add_subdirectory(src/launcher)
 add_subdirectory(src/s3re)
+add_subdirectory(src/host)

@@ -8,6 +8,11 @@ add_library(s3re SHARED
     pristine_code.cpp
     s3re.def
 
+    # host/: s3re.dll inside s3re_host.exe (no S3.EXE code runs;
+    # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
+    # host's C runtime functions
+    host/host_mode.cpp
+
     # test/: the differential test harness
     test/difftest.cpp
     test/fake_ddraw.cpp

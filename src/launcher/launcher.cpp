@@ -30,6 +30,10 @@
 // not installed (tooling hooks are). Replay one recording with and without it
 // and compare the traces to check our code on whole games.
 //
+// --host starts the game in s3re_host.exe (next to the launcher) instead of
+// S3.EXE: S3.EXE's image is read as data and none of its code runs
+// (docs/standalone_plan.md, stage 1). Not with --original or --test.
+//
 // --unverified also installs the reimplementations that have no verification
 // evidence yet (S3RE_HOOK_UNVERIFIED, inventory status `reimplemented`). By
 // default only verified ones are installed. Ignored with --original.
@@ -588,6 +592,7 @@ int wmain(int argc, wchar_t** argv) {
     bool logCommands = false;
     bool dumpHeaders = false;
     bool originalMode = false;
+    bool hostMode = false;
     bool unverifiedMode = false;
     bool fastMode = false;
     bool stayActive = false;
@@ -667,6 +672,8 @@ int wmain(int argc, wchar_t** argv) {
             }
         } else if (arg == L"--original") {
             originalMode = true;
+        } else if (arg == L"--host") {
+            hostMode = true;
         } else if (arg == L"--fast") {
             fastMode = true;
         } else if (arg == L"--stay-active") {
@@ -883,7 +890,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1153,20 +1160,46 @@ int wmain(int argc, wchar_t** argv) {
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process = {};
 
-    wprintf(L"Launching %s%s\n  with %s\n", commandLine.c_str(),
-            testMode ? L" (test mode)" : L"", dllPath.c_str());
-
-    if (!DetourCreateProcessWithDllExW(exePath.c_str(), commandLine.data(), nullptr, nullptr,
-                                       FALSE, CREATE_DEFAULT_ERROR_MODE, nullptr,
-                                       gameDir.c_str(), &startup, &process, dllPathAnsi,
-                                       nullptr)) {
-        const DWORD error = GetLastError();
-        if (error == ERROR_ELEVATION_REQUIRED) {
-            return Fail(L"S3.EXE requires administrator rights; run the launcher from an "
-                        L"elevated terminal.%s");
+    if (hostMode) {
+        if (originalMode || testMode) {
+            return Fail(L"--host runs our code only: not with --original or --test%s");
         }
-        fwprintf(stderr, L"s3re_launcher: failed to start the game (error %lu)\n", error);
-        return 1;
+        const std::wstring hostPath = DirectoryOf(dllPath) + L"\\s3re_host.exe";
+        if (!FileExists(hostPath)) {
+            return Fail(L"s3re_host.exe not found next to the launcher: %s", hostPath);
+        }
+        SetEnvironmentVariableW(L"S3RE_HOST_IMAGE", exePath.c_str());
+        // The compatibility layer Windows applies to S3.EXE by its path (set
+        // at install); without it DirectDraw fails (docs/tools/game_lock.md).
+        SetEnvironmentVariableW(L"__COMPAT_LAYER", L"DWM8And16BitMitigation");
+        SetEnvironmentVariableW(L"S3RE_HOST_SHA256", std::wstring(kExpectedExeSha256,
+                                kExpectedExeSha256 + std::strlen(kExpectedExeSha256)).c_str());
+        std::wstring hostLine = QuoteArgument(hostPath);
+        for (const std::wstring& arg : gameArgs) {
+            hostLine += L" " + QuoteArgument(arg);
+        }
+        wprintf(L"Launching %s (host)\n", hostLine.c_str());
+        if (!CreateProcessW(hostPath.c_str(), hostLine.data(), nullptr, nullptr, FALSE,
+                            CREATE_DEFAULT_ERROR_MODE, nullptr, gameDir.c_str(), &startup, &process)) {
+            fwprintf(stderr, L"s3re_launcher: failed to start s3re_host.exe (error %lu)\n", GetLastError());
+            return 1;
+        }
+    } else {
+        wprintf(L"Launching %s%s\n  with %s\n", commandLine.c_str(),
+                testMode ? L" (test mode)" : L"", dllPath.c_str());
+
+        if (!DetourCreateProcessWithDllExW(exePath.c_str(), commandLine.data(), nullptr, nullptr,
+                                           FALSE, CREATE_DEFAULT_ERROR_MODE, nullptr,
+                                           gameDir.c_str(), &startup, &process, dllPathAnsi,
+                                           nullptr)) {
+            const DWORD error = GetLastError();
+            if (error == ERROR_ELEVATION_REQUIRED) {
+                return Fail(L"S3.EXE requires administrator rights; run the launcher from an "
+                            L"elevated terminal.%s");
+            }
+            fwprintf(stderr, L"s3re_launcher: failed to start the game (error %lu)\n", error);
+            return 1;
+        }
     }
 
     if (WaitForSingleObject(process.hProcess, timeoutMs) == WAIT_TIMEOUT) {

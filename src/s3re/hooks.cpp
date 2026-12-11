@@ -1,5 +1,6 @@
 #include "hooks.h"
 
+#include "host/host_mode.h"
 #include "log.h"
 
 #include <windows.h>
@@ -406,6 +407,20 @@ bool InstallAll() {
                  unverifiedLeftOut);
     }
 
+    if (host::Active()) {
+        // s3re_host.exe: no original code to keep; plain jumps over int 3.
+        std::vector<host::Jump> jumps;
+        for (const Hook& hook : hooks) {
+            jumps.push_back({hook.name, hook.address, hook.replacement});
+        }
+        if (!host::InstallJumps(std::move(jumps))) {
+            return false;
+        }
+        S3RE_LOG("%u hook(s) installed as jumps (host)", static_cast<unsigned>(hooks.size()));
+        g_installed = true;
+        CountDirectCalls(hooks);
+        return true;
+    }
     if (!InstallIndirectJumpHooks(hooks)) {
         return false;
     }
@@ -445,7 +460,7 @@ bool InstallAll() {
 }
 
 void UninstallAll() {
-    if (!g_installed) {
+    if (!g_installed || host::Active()) {
         return;
     }
     DetourTransactionBegin();

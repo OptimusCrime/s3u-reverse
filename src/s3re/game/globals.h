@@ -1347,4 +1347,14 @@ inline constexpr GameGlobal<DuplicateHandleImport> g_importDuplicateHandle{0x655
 inline constexpr GameGlobal<std::uint8_t> g_caughtStructuredGuard{0x7e8e28};
 inline constexpr GameGlobal<framework::CStructuredException> g_caughtStructuredException{0x7e8e30};
 
+// host (host/host_mode.cpp): the C runtime's start-up and exit tables,
+// which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm
+// 0x61f170 (s3re_host.exe walks them itself).
+using CrtInitFn = void(__cdecl*)();
+inline constexpr GameGlobal<CrtInitFn> g_crtFpInit{0x7a5778};                 // _FPinit 0x61ef6a
+inline constexpr GameGlobal<CrtInitFn[5]> g_crtCInitializers{0x695974};      // __xi_a..__xi_z
+inline constexpr GameGlobal<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  // __xc_a..__xc_z
+inline constexpr GameGlobal<CrtInitFn[2]> g_crtPreTerminators{0x69598c};     // __xp_a..__xp_z
+inline constexpr GameGlobal<CrtInitFn[2]> g_crtTerminators{0x695998};        // __xt_a..__xt_z
+
 }  // namespace s3re::game

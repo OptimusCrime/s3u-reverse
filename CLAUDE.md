@@ -234,6 +234,9 @@ C++ code.
     layout) goes under `src/s3re/msvc6/`, Watcom container code under
     `src/s3re/watcom/`, the statically linked libpng 1.0.2 / zlib 1.1.3 /
     PaintLib (the PNG decoder, re/picture_code.md) under `src/s3re/thirdparty/`.
+  - `src/s3re/host/` and `src/host/`: host mode, `s3re_host.exe` running
+    the game from S3.EXE's image as data, none of its code
+    (`s3re_launcher --host`; `docs/standalone_plan.md`).
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and

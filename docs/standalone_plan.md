@@ -56,10 +56,11 @@ by us:
 
 1. **Reserve 0x400000..0x7ED000.** By the time `main` runs, Windows has
    put heaps and stacks there, so the range must belong to our own
-   image: `s3re.exe` is linked `/BASE:0x300000 /FIXED` with a 5 MB
-   uninitialized section that covers 0x304000..0x804000 (tried
+   image: `s3re.exe` is linked `/BASE:0x100000 /FIXED` with a 6 MB
+   uninitialized section that covers 0x400000..0x7ed000 (tried
    2026-12-11: works every time; with the base at 0x400000 the linker
-   puts `.text` first, where S3.EXE's code goes).
+   puts `.text` first, where S3.EXE's code goes; at 0x300000 the Debug
+   C runtime's 1.2 MB of code pushed the section past 0x400000).
 2. **Copy S3.EXE's data** (`.rdata` 0x655000, `.data` 0x692000 with its
    zero-filled tail, `.rsrc`) from the user's file into place. Every
    `GameGlobal`, vtable and pointer table then works unchanged.
@@ -86,6 +87,42 @@ by us:
 Result: the game runs from `s3re.exe`, 32-bit, fixed addresses, every
 instruction ours. Check: the replays and the determinism traces against
 the original.
+
+**State (2026-12-11):** `s3re_launcher --host` starts
+`build/x86/bin/<config>/s3re_host.exe` (src/host/host_main.cpp; base
+0x100000, the compatibility layer `DWM8And16BitMitigation` through
+`__COMPAT_LAYER`); s3re.dll's host mode (src/s3re/host/) fills the code
+section with `int 3`, writes 16,781 jumps, runs `_FPinit`, the C and C++
+initializers and WinMain, and logs any `int 3` reached ("host: S3.EXE code
+reached at ..." in s3re.log, then the process ends with code 0xC3). The
+first run reached `iostream::InitCout` 0x61ca14 in the C++ initializers.
+
+### The host's C runtime
+
+The `platform` functions the game reaches (88 called directly by our
+code, about 47 more through S3.EXE's data: iostream vtables, `_purecall`,
+the exception classes, the float conversion pointers; lists from
+`tools/standalone_deps.py --tsv` and a scan of `.rdata`/`.data`) get host
+versions:
+
+- registered with `S3RE_HOST_CRT(address, name, function)`
+  (`host/host_mode.h`), installed only in host mode; the injected build
+  keeps running the original, so these rows stay `platform` (their notes
+  say where the host version is);
+- same calling convention, return values, output buffers and MSVC 6
+  struct layouts as the original (`struct tm`, `_finddata_t` with 32-bit
+  times, `FILE` for the string streams of sprintf/sscanf, the per-thread
+  data `_getptd` returns, the iostream classes), built on today's C
+  runtime and Win32 without the original C runtime's state (its heap,
+  TLS slot, file handle table and locale tables are never set up);
+- families whose objects never leave the host versions (heap blocks,
+  `FILE*` of fopen, file descriptors of the iostream `filebuf`) may use
+  today's objects inside;
+- checked in the injected build: `S3RE_TEST` cases call the original at
+  its address (not hooked there) and the host version with the same
+  inputs and compare (plus a deliberately wrong version that must be
+  caught); pure computations also get emulator specs;
+- files: `src/s3re/msvc6/host_crt_<family>.cpp`.
 
 ### Stage 2: the data file
 

@@ -1,0 +1,252 @@
+// s3re_host.exe: runs the game without executing S3.EXE's code (stage 1 of
+// docs/standalone_plan.md, "an image host").
+//
+// S3.EXE's code expects its image at 0x400000: our code reads its data at
+// fixed addresses (GameGlobal), builds objects with its vtables and calls
+// functions by their original address. This executable provides that
+// address range itself:
+//
+//   1. The range 0x400000..0x7ed000 belongs to our own image: we are linked
+//      at 0x100000 (fixed) with a 6 MB uninitialized section `.s3img` that
+//      covers it (by the time main runs, Windows has put heaps and stacks
+//      at low addresses, so a VirtualAlloc there fails).
+//   2. The user's own S3.EXE (its SHA-256 checked) is copied into place as
+//      the loader would: headers and every section, the zero-filled tail of
+//      .data included. Its import address table is filled from the system
+//      DLLs (and GOG's _INMM.dll from the game folder).
+//   3. s3re.dll is loaded in host mode (S3RE_HOST=1). It takes its snapshot
+//      of the code section (the game checksums its own code), fills the
+//      code section with `int 3`, and writes a jump to our replacement at
+//      every hooked address; an `int 3` reached anyway is logged with its
+//      address and ends the process. Then its HostRun does the C runtime's
+//      startup our way and calls WinMain.
+//
+// Started by `s3re_launcher --host` (same options as for S3.EXE); the
+// environment variable S3RE_HOST_IMAGE names the S3.EXE to read.
+
+#include <windows.h>
+#include <bcrypt.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace {
+
+constexpr std::uintptr_t kImageBase = 0x00400000;
+constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
+
+// The reserved range (see 1. above). Uninitialized, so it costs nothing in
+// the file.
+#pragma bss_seg(".s3img")
+unsigned char g_imageRange[0x00600000];
+#pragma bss_seg()
+
+FILE* g_log = nullptr;
+
+void Log(const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    vfprintf(stderr, format, args);
+    va_end(args);
+    fputc('\n', stderr);
+    if (g_log != nullptr) {
+        va_start(args, format);
+        vfprintf(g_log, format, args);
+        va_end(args);
+        fputc('\n', g_log);
+        fflush(g_log);
+    }
+}
+
+int Fail(const char* what) {
+    Log("s3re_host: %s (error %lu)", what, GetLastError());
+    return 1;
+}
+
+std::vector<std::uint8_t> ReadFileBytes(const std::wstring& path) {
+    std::vector<std::uint8_t> bytes;
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return bytes;
+    }
+    LARGE_INTEGER size{};
+    if (GetFileSizeEx(file, &size) && size.QuadPart < 64 * 1024 * 1024) {
+        bytes.resize(static_cast<std::size_t>(size.QuadPart));
+        DWORD read = 0;
+        if (!ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) ||
+            read != bytes.size()) {
+            bytes.clear();
+        }
+    }
+    CloseHandle(file);
+    return bytes;
+}
+
+std::string Sha256(const std::vector<std::uint8_t>& bytes) {
+    BCRYPT_ALG_HANDLE algorithm = nullptr;
+    BCRYPT_HASH_HANDLE hash = nullptr;
+    unsigned char digest[32] = {};
+    std::string hex;
+    if (BCryptOpenAlgorithmProvider(&algorithm, BCRYPT_SHA256_ALGORITHM, nullptr, 0) == 0 &&
+        BCryptCreateHash(algorithm, &hash, nullptr, 0, nullptr, 0, 0) == 0 &&
+        BCryptHashData(hash, const_cast<PUCHAR>(bytes.data()), static_cast<ULONG>(bytes.size()), 0) == 0 &&
+        BCryptFinishHash(hash, digest, sizeof(digest), 0) == 0) {
+        static const char kDigits[] = "0123456789abcdef";
+        for (unsigned char b : digest) {
+            hex += kDigits[b >> 4];
+            hex += kDigits[b & 15];
+        }
+    }
+    if (hash != nullptr) {
+        BCryptDestroyHash(hash);
+    }
+    if (algorithm != nullptr) {
+        BCryptCloseAlgorithmProvider(algorithm, 0);
+    }
+    return hex;
+}
+
+std::wstring Environment(const wchar_t* name) {
+    wchar_t value[4096] = {};
+    const DWORD length = GetEnvironmentVariableW(name, value, 4096);
+    return length > 0 && length < 4096 ? std::wstring(value, length) : std::wstring();
+}
+
+std::wstring DirectoryOf(const std::wstring& path) {
+    const std::size_t slash = path.find_last_of(L"\\/");
+    return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
+}
+
+// Copies S3.EXE's headers and sections to their addresses.
+bool MapImage(const std::vector<std::uint8_t>& file) {
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(file.data());
+    if (file.size() < 0x1000 || dos->e_magic != IMAGE_DOS_SIGNATURE) {
+        return false;
+    }
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(file.data() + dos->e_lfanew);
+    if (nt->Signature != IMAGE_NT_SIGNATURE || nt->OptionalHeader.ImageBase != kImageBase ||
+        kImageBase + nt->OptionalHeader.SizeOfImage != kImageEnd) {
+        return false;
+    }
+    auto* image = reinterpret_cast<std::uint8_t*>(kImageBase);
+    std::memcpy(image, file.data(), nt->OptionalHeader.SizeOfHeaders);
+    const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
+        const std::size_t raw = (std::min)(section->SizeOfRawData, section->Misc.VirtualSize);
+        if (section->PointerToRawData + raw > file.size()) {
+            return false;
+        }
+        std::memcpy(image + section->VirtualAddress, file.data() + section->PointerToRawData, raw);
+    }
+    return true;
+}
+
+// Fills S3.EXE's import address table, as the loader would.
+bool ResolveImports(const std::wstring& gameDir) {
+    const auto* base = reinterpret_cast<const std::uint8_t*>(kImageBase);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(
+        base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
+    const IMAGE_DATA_DIRECTORY& directory = nt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
+    for (auto* entry = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>(base + directory.VirtualAddress);
+         entry->Name != 0; ++entry) {
+        const char* dllName = reinterpret_cast<const char*>(base + entry->Name);
+        HMODULE module = nullptr;
+        if (_stricmp(dllName, "_INMM.dll") == 0) {
+            // GOG's CD-audio emulation, shipped in the game folder.
+            module = LoadLibraryW((gameDir + L"\\_INMM.dll").c_str());
+        } else {
+            module = LoadLibraryA(dllName);
+        }
+        if (module == nullptr) {
+            Log("s3re_host: cannot load %s", dllName);
+            return false;
+        }
+        const auto* names = reinterpret_cast<const IMAGE_THUNK_DATA32*>(
+            base + (entry->OriginalFirstThunk != 0 ? entry->OriginalFirstThunk : entry->FirstThunk));
+        auto* slots = reinterpret_cast<IMAGE_THUNK_DATA32*>(kImageBase + entry->FirstThunk);
+        for (; names->u1.AddressOfData != 0; ++names, ++slots) {
+            FARPROC function = nullptr;
+            if (IMAGE_SNAP_BY_ORDINAL32(names->u1.Ordinal)) {
+                function = GetProcAddress(module, MAKEINTRESOURCEA(IMAGE_ORDINAL32(names->u1.Ordinal)));
+            } else {
+                const auto* byName = reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData);
+                function = GetProcAddress(module, byName->Name);
+                if (function == nullptr) {
+                    Log("s3re_host: %s has no %s", dllName, byName->Name);
+                    return false;
+                }
+            }
+            slots->u1.Function = reinterpret_cast<DWORD>(function);
+        }
+    }
+    return true;
+}
+
+}  // namespace
+
+int main() {
+    const auto rangeStart = reinterpret_cast<std::uintptr_t>(g_imageRange);
+    if (rangeStart > kImageBase || rangeStart + sizeof(g_imageRange) < kImageEnd) {
+        std::fprintf(stderr, "s3re_host: the reserved range %p..%p does not cover S3.EXE's image\n",
+                     g_imageRange, g_imageRange + sizeof(g_imageRange));
+        return 1;
+    }
+    wchar_t selfPath[MAX_PATH] = {};
+    GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
+    const std::wstring selfDir = DirectoryOf(selfPath);
+    _wfopen_s(&g_log, (selfDir + L"\\s3re_host.log").c_str(), L"w");
+
+    const std::wstring imagePath = Environment(L"S3RE_HOST_IMAGE");
+    if (imagePath.empty()) {
+        Log("s3re_host: S3RE_HOST_IMAGE is not set (start the host with s3re_launcher --host)");
+        return 1;
+    }
+    const std::vector<std::uint8_t> file = ReadFileBytes(imagePath);
+    if (file.empty()) {
+        return Fail("cannot read S3.EXE");
+    }
+    const std::string expected = [] {
+        std::string value;
+        wchar_t text[80] = {};
+        const DWORD length = GetEnvironmentVariableW(L"S3RE_HOST_SHA256", text, 80);
+        for (DWORD k = 0; k < length; ++k) {
+            value += static_cast<char>(text[k]);
+        }
+        return value;
+    }();
+    if (expected.empty() || Sha256(file) != expected) {
+        Log("s3re_host: S3.EXE is not the expected build");
+        return 1;
+    }
+
+    DWORD old = 0;
+    if (!VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
+                        &old)) {
+        return Fail("VirtualProtect of the image range failed");
+    }
+    if (!MapImage(file)) {
+        Log("s3re_host: S3.EXE's headers are not as expected");
+        return 1;
+    }
+    if (!ResolveImports(DirectoryOf(imagePath))) {
+        return 1;
+    }
+    Log("s3re_host: S3.EXE's image is in place at 0x%08x", static_cast<unsigned>(kImageBase));
+
+    SetEnvironmentVariableW(L"S3RE_HOST", L"1");
+    HMODULE dll = LoadLibraryW((selfDir + L"\\s3re.dll").c_str());
+    if (dll == nullptr) {
+        return Fail("cannot load s3re.dll");
+    }
+    using HostRunFn = int(__cdecl*)();
+    const auto run = reinterpret_cast<HostRunFn>(GetProcAddress(dll, "HostRun"));
+    if (run == nullptr) {
+        return Fail("s3re.dll has no HostRun");
+    }
+    const int code = run();
+    Log("s3re_host: HostRun returned %d", code);
+    return code;
+}

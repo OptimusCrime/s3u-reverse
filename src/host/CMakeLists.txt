@@ -1,0 +1,11 @@
+# s3re_host.exe: runs the game from S3.EXE's image as data, with none of
+# its code (docs/standalone_plan.md, stage 1). Linked at 0x100000, fixed,
+# so that its section .s3img covers S3.EXE's range 0x400000..0x7ed000;
+# without SafeSEH, because exception handlers registered by our code at
+# original addresses (jumps in that range) must be accepted.
+add_executable(s3re_host host_main.cpp)
+target_link_libraries(s3re_host PRIVATE bcrypt)
+target_compile_definitions(s3re_host PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_options(s3re_host PRIVATE /W4 /utf-8)
+target_link_options(s3re_host PRIVATE /BASE:0x00100000 /FIXED /DYNAMICBASE:NO /SAFESEH:NO)
+add_dependencies(s3re_host s3re)
