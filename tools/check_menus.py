@@ -197,7 +197,7 @@ def main():
     parser.add_argument("--give-up-at", type=int, default=300, help="game-end: the tick of the demolition")
     parser.add_argument("--finish-at", type=int, default=600,
                         help="game-end: the tick the game is finished (the quit confirmation's yes)")
-    parser.add_argument("--seconds", type=int, default=300, help="time-out per run (--exit-after-seconds)")
+    parser.add_argument("--seconds", type=int, default=420, help="time-out per run (--exit-after-seconds)")
     parser.add_argument("--save", default="slot 1.sav", help="load-save: the savegame (a name in Save\\)")
     parser.add_argument("--map", default="Beginner I", help="single-player: the map (Map\\SINGLE)")
     parser.add_argument("--only", choices=["original", "ours"])

@@ -176,6 +176,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         "--exit-after-seconds", str(args.seconds)]
     if args.computers:
         host += ["--lan-computers", str(args.computers)]
+    if args.cells:
+        host += ["--lan-cells"]
     if args.players > 2:
         host += ["--lan-humans", str(args.players)]
     roles = guest_roles(args)
@@ -321,6 +323,9 @@ def main():
                                             "(compare with tools/diff_world_dumps.py)")
     parser.add_argument("--guest-x", type=int, default=960, help="the guest window's left edge (default 960)")
     parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
+    parser.add_argument("--cells", action="store_true",
+                        help="the host clicks the waiting room's race button and an open slot's close-slot "
+                             "and remove-player cells (twice each) first (launcher --lan-cells)")
     parser.add_argument("--computers", type=int, default=0,
                         help="computer players the host adds in the waiting room (--lan-computers; default none)")
     parser.add_argument("--name", default=None,

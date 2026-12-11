@@ -90,6 +90,9 @@
 // --lan-computers <n> (host): team 0 of the game setup gets n computer
 // players. --lan-humans <n> (host, 2..8): n human players in all (team 1
 // gets the ones beyond the first guest), for games with more guests.
+// --lan-cells (host): in the waiting room, once, the Romans' race button and
+// the close-slot and remove-player cells of an open slot, each twice (so
+// the slot is open again).
 //
 // --stay-active keeps the menus running while the game is in the
 // background (inactive): two fullscreen instances on one machine, only the
@@ -557,6 +560,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring finishAt;    // --finish-at
     std::wstring menuSave;    // --menu-save
     std::wstring menuMap;     // --menu-map
+    bool lanCells = false;    // --lan-cells
     std::wstring screenDump;  // --screen-dump
     bool lobbyHost = false;
     bool lobbyJoin = false;
@@ -678,6 +682,8 @@ int wmain(int argc, wchar_t** argv) {
             if (lanName.empty() || lanName.size() > 32) {  // the name edit takes 32 characters
                 return Fail(L"--lan-host / --lan-join: 1 to 32 characters, got '%s'", lanName);
             }
+        } else if (arg == L"--lan-cells") {
+            lanCells = true;
         } else if (arg == L"--lan-address" && i + 1 < argc) {
             lanAddress = argv[++i];
             if (lanAddress.empty() || lanAddress.size() > 100) {
@@ -728,7 +734,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -939,6 +945,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_NAME", lanName.empty() ? nullptr : lanName.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_COMPUTERS", lanComputers.empty() ? nullptr : lanComputers.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_CELLS", lanCells ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_HUMANS", lanHumans.empty() ? nullptr : lanHumans.c_str());
 
     STARTUPINFOW startup = {};

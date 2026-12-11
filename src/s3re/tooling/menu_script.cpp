@@ -150,7 +150,11 @@ constexpr std::uint32_t kStateGameSetup = 9;
 constexpr std::uint32_t kStateGameLaunch = 3;
 constexpr std::uint32_t kStateBriefing = 21;
 
-constexpr int kSettleFrames = 20;
+// A step acts once its screen has been there for kSettleFrames frames and
+// kSettleMs milliseconds (the menus update about twice a second when idle,
+// much faster while something moves).
+constexpr int kSettleFrames = 3;
+constexpr DWORD kSettleMs = 1500;
 constexpr DWORD kHeartbeatMs = 10000;
 
 enum class Op {
@@ -282,6 +286,7 @@ struct ScriptState {
     std::string name;
     std::size_t next = 0;
     int frames = 0;
+    DWORD readySince = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0xffffffffu;
     bool lastBox = false;
@@ -504,7 +509,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
                  box ? ", a message box" : "", thread->modal_depth);
     }
     if (thread->menuState == kStateVideo && !StateMatches(step.state, kStateVideo)) {
-        if (++s.frames == kSettleFrames) {
+        if (++s.frames == 2 * kSettleFrames) {
             S3RE_LOG("menu-script: skipping the video (as a key press does)");
             reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
         }
@@ -519,7 +524,10 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         s.frames = 0;
         return;
     }
-    if (++s.frames < kSettleFrames) {
+    if (s.frames++ == 0) {
+        s.readySince = now;
+    }
+    if (s.frames < kSettleFrames || now - s.readySince < kSettleMs) {
         return;
     }
     s.frames = 0;
