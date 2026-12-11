@@ -501,6 +501,37 @@ accepted; the server's side is our choice where the client leaves room]:
 
 ---
 
+### 3.6 Chat, chat commands and private chats as observed (2026-12-11)
+
+Seen with the original client against our server (`check_lobby.py
+--script tools/lobby_scripts/features.txt`, the server logs and the
+client's state dumps) [V]:
+
+- A chat line goes peer to peer to every member of the channel as an
+  unguaranteed `ChatMessage2` (30, flags 0; `blk=0` in our log), the text
+  as typed (runs of spaces kept).
+- The client handles some commands itself (`RunChatCommand` 0x5c67a0,
+  case-insensitive, extra spaces allowed): `/chatlog` toggles the chat log
+  (the backlog of up to 100 lines is written to `Chatlog.txt` in the
+  game folder, later lines are appended while it is on); `/ignore NAME` /
+  `/unignore NAME` change the ignore list (player ids; a second ignore or
+  an unknown name changes nothing); `/whisper NAME: text`, `/w`, `/msg`
+  (with or without the colon) send `ChatMessage2` flags 1 to that member
+  only, the text after the name as it stands (after a colon the leading
+  space stays: " text"); without a known name or without text nothing is
+  sent. Every other line starting with `/` (also `/help`, the help
+  button's) goes to the server as `ChatCommand` (34: group, 0, text); the
+  ignore button with no name sends "/ignore".
+- The server's `ChatCommandResponse` (35) lines appear as chat lines of
+  "[Server]".
+- The private chat button (`OnPrivateChatButton` 0x444f50) never opens
+  a chat in S3.EXE: the selected player (+0x5e48) is only ever set to -1,
+  and the open path also needs the third chat slot to be in use.
+  Incoming requests (an `AddGroupToGroup` with group 0 from another
+  member's address) are queued (+0x5e80); the invite button answers the
+  oldest with a yes/no box (`AnswerPrivateChat`: `Result` 100 / 101 to the
+  requester).
+
 ## 4. The game itself, and the server's role after the start
 
 | Fact | Where | Conf. |

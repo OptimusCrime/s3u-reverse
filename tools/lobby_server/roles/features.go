@@ -41,6 +41,15 @@ const (
 	CommandPrivate = "private"
 )
 
+// The test game (the record and data of a game a host's client created,
+// build/x86/multiplayer/original-server.log 2026-12-10: 2 players, map
+// "\\Random").
+var (
+	testGameGUID  = [16]byte{0xc9, 0xea, 0xfa, 0x38, 0xdc, 0xe1, 0x79, 0x43, 0xa6, 0xc7, 0x8f, 0xc0, 0xa8, 0x3b, 0x69, 0x8d}
+	testGameData  = []byte{0, 0, 0x18, 0, 2, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0x5c, 'R', 'a', 'n', 'd', 'o', 'm', 0}
+	testGameFlags = uint32(0x840401)
+)
+
 // Ids and names the test commands use (outside the default tree's ids).
 const (
 	TestClanID           = 42
@@ -94,16 +103,22 @@ func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
 	case CommandGroups:
 		addr := messages.SockAddr{Family: 2, Addr: lb.ServerAddr}
 		if want("15") {
-			p.Send(describeGroup(g.ID, &Group{ID: ExtraGroupID, Name: "Extra", Text: "Test group"}))
+			// The channel's subgroups are its games (the dialog's game list
+			// reads their record and data: a plain AddGroupToGroup subgroup
+			// without them ends the menu thread with an exception, seen
+			// 2026-12-11): a game as a host's client describes one.
+			p.Send(messages.AddGroupToGroup2{Parent: g.ID, Group: ExtraGroupID, Flags: testGameFlags, D: 2,
+				Text1: "Extra", Entry: messages.GroupEntry{Addr: addr, GUID: testGameGUID, Version: 160,
+					Build1: 0x3c44fe57, Build2: 0x3d439f21, Value40: 1, Value44: 1}, Data: testGameData}.Pack())
 		}
 		if want("25") {
 			p.Send(messages.UpdateGroup{Group: ExtraGroupID, B: 1, C: 2, D: 3, Text1: "Extra (25)", Text2: "updated", Text3: "t3",
-				Info: messages.GroupInfo{Addr: addr, A: 160, B: 0x11, C: 0x22}, Data: []byte{1, 2, 3, 4}}.Pack())
+				Info: messages.GroupInfo{Addr: addr, GUID: testGameGUID, A: 160, B: 0x11, C: 0x22}, Data: testGameData}.Pack())
 		}
 		if want("33") {
 			p.Send(messages.GroupUpdate2{Group: ExtraGroupID, B: 4, C: 5, D: 6, Text1: "Extra (33)", Text2: "updated again", Text3: "",
-				Entry: messages.GroupEntry{Addr: addr, Version: 160, Build1: 0x33, Build2: 0x44, Value40: 1, Value44: 2},
-				Data:  []byte{9, 8, 7}}.Pack())
+				Entry: messages.GroupEntry{Addr: addr, GUID: testGameGUID, Version: 160, Build1: 0x33, Build2: 0x44, Value40: 1, Value44: 2},
+				Data:  testGameData}.Pack())
 		}
 		if want("26") {
 			p.Send(messages.GroupSettings{Group: ExtraGroupID, A: 7, B: 8, C: 1}.Pack())

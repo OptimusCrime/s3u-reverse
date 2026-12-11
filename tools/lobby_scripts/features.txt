@@ -86,8 +86,18 @@ click invite
 box 2
 wait
 
+# The games page's move-selection buttons (a box when the move is not
+# allowed).
+click move1
+box?
+click move2
+box?
+click move4
+box?
+
 # The create-group functor (no button reaches it in S3.EXE): its dialog,
 # a name, OK.
 create-group
+box?
 modal-group s3re group
 wait

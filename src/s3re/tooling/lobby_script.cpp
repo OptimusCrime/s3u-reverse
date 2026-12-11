@@ -50,6 +50,7 @@
 //                   button reaches it): a modal CCreateGroupDialog
 //   modal-group NAME  (waits for a modal dialog) the CCreateGroupDialog's
 //                   name, then its OK functor 0x43e510
+//   box? [N]        the same when a box comes within 4 s (else skipped)
 //   box [N]         (waits for a message box) Click on its button N: 1 OK
 //                   (+0xc8), 2 the second (+0xcc); without N the first it has
 //   wait            nothing (one more kStepMillis)
@@ -148,9 +149,12 @@ struct ButtonName {
 constexpr ButtonName kButtons[] = {
     {"help", 0x3340}, {"whisper", 0x33d4}, {"ignore", 0x3468}, {"send", 0x2aec},
     {"private", 0x31ac}, {"invite", 0x322c},
+    // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
+    {"move1", 0x5c20}, {"move2", 0x5b8c}, {"move4", 0x5cb4},
 };
 
 constexpr DWORD kStepMillis = 1500;
+constexpr DWORD kOptionalBoxMillis = 4000;
 constexpr int kSettleFrames = 3;  // the lobby's menu frames come about twice a second
 
 // Record sizes.
@@ -529,7 +533,7 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
         }
         SetEditText(created + kCreateGroupName, rest);
         reinterpret_cast<Thiscall1>(kCreateGroupConfirm)(created, nullptr, 0);
-    } else if (word == "box") {
+    } else if (word == "box" || word == "box?") {
         // N 1 / 2: that button; none: the first the box has.
         const int n = std::atoi(rest.c_str());
         const std::uint32_t first = At(thread->message_box + kMessageBoxButtons[0]);
@@ -569,6 +573,16 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     const bool wantsBox = !lastDone && s.steps[s.next].rfind("box", 0) == 0;
     const bool wantsModal = !lastDone && s.steps[s.next].rfind("modal", 0) == 0;
     const bool modal = !messageBox && thread->modal_depth != 0 && thread->current_screen != 0;
+    // "box?" and the modal steps wait at most kOptionalBoxMillis for their
+    // box or dialog (a box that may not come; a dialog S3.EXE may refuse
+    // with a box instead), then are skipped.
+    const bool optional = (wantsBox && s.steps[s.next].rfind("box?", 0) == 0) || wantsModal;
+    if (optional && !messageBox && (idle || (wantsBox && modal)) && GetTickCount() - s.lastStep >= kOptionalBoxMillis) {
+        S3RE_LOG("lobby-script: step %u: %s: skipped (nothing shown)", static_cast<unsigned>(s.next + 1),
+                 s.steps[s.next].c_str());
+        ++s.next;
+        return true;
+    }
     if (thread->menuState != kStateLobby || (wantsBox ? !messageBox : wantsModal ? !modal : !idle)) {
         s.frames = 0;
         return true;

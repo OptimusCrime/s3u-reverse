@@ -2,6 +2,7 @@ package roles
 
 import (
 	"net/netip"
+	"strings"
 	"testing"
 	"time"
 
@@ -34,7 +35,7 @@ func TestLobbyChatCommands(t *testing.T) {
 
 	x.send(a, command(GroupFirstChannel, "/s3re groups"))
 	got := x.take(a)
-	if len(got) != 9 || got[0] != `AddGroupToGroup(15) parent=1000 group=1999 flags=0x0 d=0 texts=["Extra" "Test group" ""]` {
+	if len(got) != 9 || !strings.HasPrefix(got[0], `AddGroupToGroup2(32) parent=1000 group=1999 flags=0x840401`) {
 		t.Errorf("groups: %q", got)
 	}
 	x.send(a, command(GroupFirstChannel, "/s3re ungroup"))
