@@ -29,6 +29,9 @@
 //   again with "n + 2" words, where n's argument slot already holds the
 //   failed block (0x428a33): capacity 0, the string cut to an empty one
 //   (as std::string::_Copy 0x402270; ours: __try/__except, 2026-12-10).
+//   The code after the catch runs outside the try (MSVC 6's CatchIt moves
+//   the EH state past it): one retry, a second fault goes on (seen at
+//   runtime, session 72; ours retried for ever before).
 //   Byte 0 of the block stays unwritten.
 // WString_Grow (0x004288a0; _Grow(n, trim) ret 8, bool in AL): as
 //   std::string::_Grow 0x401f80: std::_Xlen 0x61e4fa above 0x7ffffffd; a
@@ -367,11 +370,13 @@ void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
         capacity = n;
     }
     auto* block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
-    while (!MoveIntoCatching(self, block, capacity)) {
+    if (!MoveIntoCatching(self, block, capacity)) {
         // The catch (...): the failed block's address (0) is the new
-        // capacity (header comment).
+        // capacity (header comment). Then the code after the try block,
+        // outside it: a second fault goes on to the caller.
         capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
         block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
+        MoveInto(self, block, capacity);
     }
 }
 
@@ -1505,6 +1510,52 @@ S3RE_TEST(WString_CopyOutOfMemory_MatchOriginal) {
 S3RE_TEST(WString_CopyOutOfMemory_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareCopyOutOfMemory(probe, &CopyWithoutCatch, 100);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+
+// A wide string whose text can't be read (session 72): the copy faults whatever
+// block it gets, so the catch (...) runs, retries once and the retry's
+// fault goes on outside the try block, in the original as in ours (before
+// session 72 ours retried for ever).
+namespace {
+
+void CompareCopyFaultingText(test::Context& ctx, WStringCopyFn candidate, int cases) {
+    namespace scene = test::scene;
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(initial, 0, sizeof(initial));
+        auto* fields = reinterpret_cast<std::uint32_t*>(initial);
+        fields[1] = 16 + rng.Below(0x1000);  // the text pointer: unmapped low memory
+        fields[2] = 1 + rng.Below(60);       // length
+        fields[3] = fields[2] | 31;          // capacity
+        const std::uint32_t n = rng.Below(200);
+        scene::RunOptions options;
+        options.failAllocation = rng.Chance(1, 2) ? static_cast<int>(rng.Below(2)) : -1;
+        const auto run = [&](WStringCopyFn fn) {
+            return scene::Run(initial, options, [&] {
+                fn(reinterpret_cast<WString*>(scene::ScenePtr(0)), nullptr, n);
+                return 0u;
+            });
+        };
+        const scene::Result a = run(Original_WString_Copy);
+        const scene::Result b = run(candidate);
+        if (!scene::Same(ctx, a, b, 0, "wide string _Copy, faulting text", i)) {
+            return;
+        }
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(WString_CopyFaultingText_MatchOriginal) {
+    CompareCopyFaultingText(ctx, &WString_Copy, 300);
+}
+
+S3RE_TEST(WString_CopyFaultingText_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareCopyFaultingText(probe, &CopyWithoutCatch, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

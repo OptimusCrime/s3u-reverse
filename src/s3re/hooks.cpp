@@ -231,7 +231,8 @@ bool MakeCountingStubs() {
 // out: replacements shared by several hooks (one body, so the flag couldn't
 // tell them apart) and bodies Detours can't patch. Release builds inline
 // direct calls anyway, and identical-code folding there would merge
-// bodies, so they keep the thunk counts only.
+// bodies, so they keep the thunk counts only. The environment variable
+// S3RE_NO_DIRECT_COUNT turns them off (for diagnosing).
 constexpr std::size_t kDirectStubSpacing = 32;
 constexpr std::size_t kDirectSlotOffset = 16;
 constexpr std::uint8_t kModrmJumpIndirect = 0x25;  // FF /4 with a disp32 operand
@@ -245,6 +246,10 @@ void CountDirectCalls(const std::vector<Hook>& hooks) {
         return;
     }
     done = true;
+    if (GetEnvironmentVariableA("S3RE_NO_DIRECT_COUNT", nullptr, 0) > 0) {
+        S3RE_LOG("direct-call stubs: off (S3RE_NO_DIRECT_COUNT)");
+        return;
+    }
     std::vector<std::pair<void*, const Hook*>> bodies;
     for (const Hook& hook : hooks) {
         if (hook.counted == Counted::Thunk && hook.stats != nullptr && hook.target != nullptr) {

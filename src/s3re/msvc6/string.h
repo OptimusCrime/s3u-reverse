@@ -247,13 +247,6 @@ std::uint32_t Length(const char* s);
 // decremented count when shared, otherwise what operator delete returned.
 // Callers that pass that EAX on (CStaticText::SetText) return it.
 std::uint32_t TidyFreeReturningEax(String* s);
-// In-process tests only (set by the test runner): _Copy's catch (...)
-// takes only the faults of an out-of-memory block (null). The original
-// also catches every other fault in its copy (e.g. _Tidy freeing a garbage
-// pointer in a random test scene) and then retries for ever; the tests'
-// random scenes would hang, so there the fault goes on as before (both runs
-// of a test call our _Copy through its hook).
-void SetCopyCatchOnlyNullBlock(bool on);
 }  // namespace detail
 
 }  // namespace s3re::msvc6

@@ -465,9 +465,6 @@ int RunAll() {
     const std::uint64_t baseSeed = BaseSeed();
 
     S3RE_LOG("[test] running tests (filter \"%s\", seed %llu)", filter, baseSeed);
-    // _Copy's catch (...) retries for ever on faults that are not an
-    // out-of-memory block, as in the original; random test scenes would hang.
-    msvc6::detail::SetCopyCatchOnlyNullBlock(true);
 
     int run = 0;
     int failed = 0;

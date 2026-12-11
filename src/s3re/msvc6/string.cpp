@@ -210,14 +210,18 @@ std::uint32_t __fastcall String_MaxSize(const String* /*self*/, void* /*edx*/) {
 //
 // Allocation is `try { new(ns + 2) ... } catch (...) { ns = n; new(n + 2) }`,
 // and the try block stays open to the end of the function (its EH state is
-// never reset). The game's operator new returns null instead of throwing,
-// but MSVC 6's catch (...) also catches structured exceptions: when the
-// block is null, the copy (or the write of the reference count) faults, the
-// catch allocates again and the code after the try block runs again, as
-// often as it faults. The compiler keeps the block in n's argument slot, so
-// the catch's n is the failed block (0): the retry asks for 2 bytes and the
-// string ends up empty with capacity 0. Ours does the same with an SEH
-// handler around that code (String_CopyInto). Only on out of memory.
+// never reset in the code). The game's operator new returns null instead of
+// throwing, but MSVC 6's catch (...) also catches structured exceptions:
+// when the block is null, the copy (or the write of the reference count)
+// faults and the catch allocates again. The runtime (CatchIt) sets the
+// frame's EH state past the try block before it runs the catch, so the code
+// after the try block then runs outside it: a second fault goes on to the
+// caller (seen at runtime, session 72: the original allocates twice and the
+// fault escapes; ours looped until then). The compiler keeps the block in
+// n's argument slot, so the catch's n is the failed block (0): the retry
+// asks for 2 bytes and the string ends up empty with capacity 0. Ours: an
+// SEH handler around that code (String_CopyInto), then the retry without
+// one. Only on out of memory (or a broken string).
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -240,31 +244,19 @@ void MoveInto(String* self, char* block, std::uint32_t capacity) {
     String_Eos(self, nullptr, oldLength > capacity ? capacity : oldLength);
 }
 
-constexpr int kCatchAll = 1;        // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
-constexpr int kContinueSearch = 0;  // EXCEPTION_CONTINUE_SEARCH
-bool g_copyCatchOnlyNullBlock = false;  // tests only (detail::SetCopyCatchOnlyNullBlock)
-
-int CopyCatchFilter(const char* block) {
-    return g_copyCatchOnlyNullBlock && block != nullptr ? kContinueSearch : kCatchAll;
-}
+constexpr int kCatchAll = 1;  // EXCEPTION_EXECUTE_HANDLER: MSVC 6's catch (...)
 
 // The try block's part after the allocation; false: the catch (...) ran.
 bool String_CopyInto(String* self, char* block, std::uint32_t capacity) {
     __try {
         MoveInto(self, block, capacity);
-    } __except (CopyCatchFilter(block)) {
+    } __except (kCatchAll) {
         return false;
     }
     return true;
 }
 
 }  // namespace
-
-namespace detail {
-void SetCopyCatchOnlyNullBlock(bool on) {
-    g_copyCatchOnlyNullBlock = on;
-}
-}  // namespace detail
 
 S3RE_HOOK(0x00402270, String_Copy, StringCopyFn, Original_String_Copy, String_Copy);
 
@@ -276,13 +268,15 @@ void __fastcall String_Copy(String* self, void* /*edx*/, std::uint32_t n) {
         capacity = n;
     }
     char* block = static_cast<char*>(GameNew(CopyBytes(capacity)));
-    while (!String_CopyInto(self, block, capacity)) {
+    if (!String_CopyInto(self, block, capacity)) {
         // The catch (...): "ns = n; new(n + 2)", but the original keeps the
         // block in n's argument slot (0x4022c4), so n is the failed block's
         // address: 0 after a failed allocation, and the string is cut to
-        // an empty one of capacity 0.
+        // an empty one of capacity 0. Then the code after the try block,
+        // outside it (header comment): a second fault goes on.
         capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
         block = static_cast<char*>(GameNew(CopyBytes(capacity)));
+        MoveInto(self, block, capacity);
     }
 }
 
@@ -1469,6 +1463,51 @@ S3RE_TEST(String_Operations_ComparisonDetectsWrongImplementation) {
     StringOps wrong = OurOps();
     wrong.assignSubstr = &WrongAssignSubstr;
     CompareStringOperations(probe, wrong, 300);
+    S3RE_EXPECT(probe.failures() > 0);
+}
+
+// A string whose text can't be read (session 72): the copy faults whatever
+// block it gets, so the catch (...) runs, retries once and the retry's
+// fault goes on outside the try block, in the original as in ours (before
+// session 72 ours retried for ever).
+namespace {
+
+void CompareCopyFaultingText(test::Context& ctx, StringCopyFn candidate, int cases) {
+    namespace scene = test::scene;
+    static std::uint8_t initial[scene::kSceneBytes];
+    for (int i = 0; i < cases; ++i) {
+        test::Rng& rng = ctx.rng();
+        std::memset(initial, 0, sizeof(initial));
+        auto* fields = reinterpret_cast<std::uint32_t*>(initial);
+        fields[1] = 16 + rng.Below(0x1000);  // the text pointer: unmapped low memory
+        fields[2] = 1 + rng.Below(60);       // length
+        fields[3] = fields[2] | 31;          // capacity
+        const std::uint32_t n = rng.Below(200);
+        scene::RunOptions options;
+        options.failAllocation = rng.Chance(1, 2) ? static_cast<int>(rng.Below(2)) : -1;
+        const auto run = [&](StringCopyFn fn) {
+            return scene::Run(initial, options, [&] {
+                fn(reinterpret_cast<String*>(scene::ScenePtr(0)), nullptr, n);
+                return 0u;
+            });
+        };
+        const scene::Result a = run(Original_String_Copy);
+        const scene::Result b = run(candidate);
+        if (!scene::Same(ctx, a, b, 0, "string _Copy, faulting text", i)) {
+            return;
+        }
+    }
+}
+
+}  // namespace
+
+S3RE_TEST(String_CopyFaultingText_MatchOriginal) {
+    CompareCopyFaultingText(ctx, &String_Copy, 300);
+}
+
+S3RE_TEST(String_CopyFaultingText_ComparisonDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareCopyFaultingText(probe, &CopyWithoutCatch, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 
