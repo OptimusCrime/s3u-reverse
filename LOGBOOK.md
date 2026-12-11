@@ -48,8 +48,8 @@ ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
 `check_random_map.py --against-original --host`), Debug and Release;
 menus and a menu-started game run. **Next:** stage 3 (our own classes and
 calls: direct calls instead of original addresses, our vtables and
-globals; measure with `tools/standalone_deps.py`); lobby/LAN games in the
-host; the plan's open questions are still for the user. Coverage leftovers in the game code are
+globals; measure with `tools/standalone_deps.py`); a lobby game in the
+host (LAN works); the plan's open questions are still for the user. Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).
@@ -149,6 +149,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   (`s3re/host/image_data.h`), import run and data run both identical.
 - 75 C runtime / iostream inventory names from their host versions;
   0x622543 is `_mbsnbcnt` (was `_mbstrlen`).
+- A LAN game of two host instances (`check_multiplayer.py --standalone`,
+  800 ticks): host and guest identical.
+- Full `--test` on main: 2277/2278; the one failure was a flaky
+  comparison in the HostIos test (fixed, bcbdb133).
 
 ### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
 
