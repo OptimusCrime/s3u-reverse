@@ -29,6 +29,7 @@
 #include <algorithm>
 #include <cstring>
 #include <mutex>
+#include <string>
 
 namespace s3re::host {
 namespace {
@@ -81,6 +82,79 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
+// ---------------------------------------------------------------------------
+// S3.EXE's module in the host. Code that reads the image (the code
+// checksum, the PE headers) gets 0x400000 from GetModuleHandleA(NULL) as in
+// the original; the program's path is S3.EXE's (CConsoleThread::OnStart
+// takes the game folder from it); resources asked of 0x400000 come from
+// S3.EXE loaded as a resource-only module. These replace S3.EXE's import
+// slots, which our code calls through.
+
+constexpr std::uintptr_t kImageBase = 0x00400000;  // raw-ok: S3.EXE's image base, not a world offset
+
+std::string& ImagePath() {
+    static std::string path;
+    return path;
+}
+
+void* ResourceModule() {
+    static void* const module = LoadLibraryExA(ImagePath().c_str(), nullptr,
+                                               LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
+    return module;
+}
+
+bool IsImage(const void* module) {
+    return module == nullptr || reinterpret_cast<std::uintptr_t>(module) == kImageBase;
+}
+
+void* __stdcall HostGetModuleHandleA(const char* name) {
+    return name == nullptr ? reinterpret_cast<void*>(kImageBase) : GetModuleHandleA(name);
+}
+
+// GetModuleFileNameA's contract: the path truncated to size - 1 characters
+// and terminated, size and ERROR_INSUFFICIENT_BUFFER when it didn't fit,
+// otherwise its length.
+std::uint32_t __stdcall HostGetModuleFileNameA(const void* module, char* buffer, std::uint32_t size) {
+    if (!IsImage(module)) {
+        return GetModuleFileNameA(static_cast<HMODULE>(const_cast<void*>(module)), buffer, size);
+    }
+    const std::string& path = ImagePath();
+    if (size == 0) {
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return 0;
+    }
+    if (path.size() >= size) {
+        std::memcpy(buffer, path.data(), size - 1);
+        buffer[size - 1] = '\0';
+        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        return size;
+    }
+    std::memcpy(buffer, path.c_str(), path.size() + 1);
+    return static_cast<std::uint32_t>(path.size());
+}
+
+void* __stdcall HostLoadIconA(void* instance, std::uintptr_t name) {
+    const bool image = instance != nullptr && IsImage(instance);
+    return LoadIconA(static_cast<HINSTANCE>(image ? ResourceModule() : instance), reinterpret_cast<LPCSTR>(name));
+}
+
+void* __stdcall HostLoadCursorA(void* instance, const char* name) {
+    const bool image = instance != nullptr && IsImage(instance);
+    return LoadCursorA(static_cast<HINSTANCE>(image ? ResourceModule() : instance), name);
+}
+
+void PatchImports() {
+    char path[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableA("S3RE_HOST_IMAGE", path, MAX_PATH);
+    ImagePath().assign(path, length < MAX_PATH ? length : 0);
+    game::g_importGetModuleHandleA = &HostGetModuleHandleA;
+    game::g_importGetModuleFileNameA = &HostGetModuleFileNameA;
+    game::g_importLoadIconA = &HostLoadIconA;
+    game::g_importLoadCursorA = &HostLoadCursorA;
+    S3RE_LOG("host: S3.EXE is %s; its resources %s", ImagePath().c_str(),
+             ResourceModule() != nullptr ? "loaded" : "NOT loaded");
+}
+
 }  // namespace
 
 bool Active() {
@@ -130,6 +204,7 @@ bool InstallJumps(std::vector<Jump> jumps) {
     }
     FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
     AddVectoredExceptionHandler(1, OnBreakpoint);
+    PatchImports();
     S3RE_LOG("host: code section filled with int 3; %u jumps, %u starts sent on by the breakpoint handler "
              "(%u host C runtime functions)",
              written, static_cast<unsigned>(g_dispatch.size()), static_cast<unsigned>(CrtRegistry().size()));
@@ -267,7 +342,8 @@ extern "C" int __cdecl HostRun() {
     const int show = (startup.dwFlags & STARTF_USESHOWWINDOW) != 0 ? startup.wShowWindow : SW_SHOWDEFAULT;
     char* commandLine = CommandLineAfterProgram();
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
-    const int code = reinterpret_cast<WinMainFn>(kWinMain)(GetModuleHandleA(nullptr), nullptr, commandLine, show);
+    const int code = reinterpret_cast<WinMainFn>(kWinMain)(
+        reinterpret_cast<HINSTANCE>(s3re::game::g_importGetModuleHandleA.get()(nullptr)), nullptr, commandLine, show);
     HostExit(code);
     return code;
 }
