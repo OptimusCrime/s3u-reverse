@@ -97,6 +97,19 @@ initializers and WinMain, and logs any `int 3` reached ("host: S3.EXE code
 reached at ..." in s3re.log, then the process ends with code 0xC3). The
 first run reached `iostream::InitCout` 0x61ca14 in the C++ initializers.
 
+**2026-12-11, evening: the first standalone game.** With the host's C
+runtime (iostream, heap/stdio/time/files/locale/threads, float
+internals and the exception runtime: 167 host versions with differential
+tests, msvc6/host_crt_*.cpp) and four host fixes (registry
+virtualization like S3.EXE's: the host is linked /MANIFESTUAC:NO;
+DirectInputCreateA gets the host's own module; dinput.lib's mouse data
+format, which lives in S3.EXE's code section, survives the int 3 fill;
+the bare `ret` 0x61e6e2 the C runtime registers with atexit),
+`check_replay.py --recording recordings/fullgame-20261124-0055-seed10779.s3rec
+--ticks 1000 --against-original --host` says REPLAY OK: the game ran
+1,000 ticks of a recorded game with none of S3.EXE's code, trace
+identical to the original's.
+
 ### The host's C runtime
 
 The `platform` functions the game reaches (88 called directly by our

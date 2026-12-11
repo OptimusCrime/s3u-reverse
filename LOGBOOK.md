@@ -42,13 +42,12 @@ one line per function, one column per source, 2.7 MB) and
 `docs/standalone_plan.md` (stage 1, an image host: `s3re.exe` holds
 S3.EXE's data at its addresses and jumps to our code where the original's
 code was; then a data file; then delinking). Its open questions are for
-the user. Measure: `python tools/standalone_deps.py`. **State:**
-`s3re_launcher --host` runs `s3re_host.exe` (no S3.EXE code runs; it
-stops at the first C runtime function not provided: iostream::InitCout in
-the C++ initializers). Three agents write the host's C runtime
-(wt-c1 wip/host-ios: iostream; wt-c2 wip/host-crt: heap, stdio, time,
-files, locale, threads; wt-c3 wip/host-eh: float internals, exception
-runtime); then merge, and iterate host runs to the menu and a replay. Coverage leftovers in the game code are
+the user. Measure: `python tools/standalone_deps.py`. **State (2026-12-11 evening):** the first standalone game: `check_replay.py
+--recording recordings/fullgame-20261124-0055-seed10779.s3rec --ticks
+1000 --against-original --host` is REPLAY OK (s3re_host.exe, none of
+S3.EXE's code ran). Next: the other recordings, savegames, random maps,
+menus and lobby in the host; the host's own executable name (s3re.exe)
+and start without the launcher; then stage 2 (data file). Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).

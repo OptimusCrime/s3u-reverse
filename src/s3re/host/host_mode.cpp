@@ -88,8 +88,11 @@ void LogException(const EXCEPTION_RECORD* record) {
             const auto* pointee = reinterpret_cast<const std::uint32_t*>(object[0]);
             S3RE_LOG("host:   *pointer %08x %08x %08x %08x %08x %08x %08x %08x", pointee[0], pointee[1], pointee[2],
                      pointee[3], pointee[4], pointee[5], pointee[6], pointee[7]);
+            constexpr std::uint32_t kDataStart = 0x00655000;  // raw-ok: S3.EXE's .rdata, where its texts begin
+            constexpr std::uint32_t kDataEnd = 0x007ed000;    // raw-ok: the end of its image
             for (int k = 0; k < 8; ++k) {
-                if (pointee[k] >= 0x00655000 && pointee[k] < 0x007ed000 && !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
+                if (pointee[k] >= kDataStart && pointee[k] < kDataEnd &&
+                    !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
                     S3RE_LOG("host:   +%02x -> \"%.60s\"", k * 4, reinterpret_cast<const char*>(pointee[k]));
                 }
             }
@@ -105,6 +108,10 @@ void LogException(const EXCEPTION_RECORD* record) {
 
 LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
+    constexpr DWORD kDebugPrint = 0x40010006;  // DBG_PRINTEXCEPTION_C: OutputDebugString, not an error
+    if (record->ExceptionCode == kDebugPrint) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
     if (record->ExceptionCode != EXCEPTION_BREAKPOINT) {
         LogException(record);
         const auto* stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
@@ -400,7 +407,13 @@ void __cdecl HostExit(int code) {
     ExitProcess(code);
 }
 
+// The bare `ret` at 0x61e6e2 (no inventory row: it sits right after
+// AtexitReg_61e6d6, which registers it with atexit as the destructor of a
+// function-local static of the C runtime); exit calls it.
+void __cdecl HostEmptyDestructor() {}
+
 S3RE_HOST_CRT(0x0061e794, _onexit, HostOnexit);
+S3RE_HOST_CRT(0x0061e6e2, EmptyDestructor_61e6e2, HostEmptyDestructor);
 S3RE_HOST_CRT(0x0061f097, exit, HostExit);
 S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
 
