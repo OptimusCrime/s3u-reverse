@@ -96,6 +96,7 @@
 #include "log.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "tooling/input_inject.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -208,6 +209,8 @@ struct LanState {
     int computersWanted = 0;  // --lan-computers (host)
     int humansWanted = 2;     // --lan-humans (host): human players in all, the host included
     bool cells = false;       // --lan-cells (host): the waiting room's cells and race button once
+                              // (guest: its team and chat cells with real input, guestCellsStage)
+    int guestCellsStage = 0;
     bool cellsDone = false;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
@@ -437,6 +440,51 @@ void ClickCells(std::uintptr_t dialog) {
     LogSlotTypes(dialog, "after");
 }
 
+// --lan-cells (a guest, S3RE_LAN_CELLS=1): before it is ready, the guest
+// uses its own row of the player list (CGameLaunchDialog +0xd0, a CListView)
+// with real input (input_inject.cpp: window messages to the game window),
+// one action per call: a left click on its team cell (column 3, the
+// list's cell functor OnTeamCell 0x48d9e0: RequestParty for the team of
+// that row, its own, so the teams stay), a left click into its chat cell
+// (column 5, a CEditControl), then "hi s3re!" and a backspace typed there
+// (CEditControl::OnChar; the cell functor OnChatCell 0x48d620 sends each
+// change with Dirk::CPlayer::TypeChatKey 0x49f750). True while it acts.
+constexpr std::uint32_t kLaunchPlayerList = 0xd0;  // CListView (CGameLaunchDialog 0x48b8d0)
+constexpr std::uint32_t kColumnTeam = 3;
+constexpr std::uint32_t kColumnChat = 5;
+
+bool GuestCells(LanState& s, std::uintptr_t dialog) {
+    const int row = LocalPlayerRow(dialog);
+    if (row < 0 || s.guestCellsStage >= 3) {
+        return false;
+    }
+    const std::uint32_t column = s.guestCellsStage == 0 ? kColumnTeam : kColumnChat;
+    int x = 0;
+    int y = 0;
+    if (!ListViewCellCenter(dialog + kLaunchPlayerList, static_cast<std::uint32_t>(row), column, &x, &y)) {
+        S3RE_LOG("lan: join: cells: no cell (%d, %u)", row, column);
+        s.guestCellsStage = 3;
+        return false;
+    }
+    switch (s.guestCellsStage++) {
+    case 0:
+        S3RE_LOG("lan: join: cells: click on the team cell of row %d at %d,%d", row, x, y);
+        InjectClick(x, y, false);
+        break;
+    case 1:
+        S3RE_LOG("lan: join: cells: click into the chat cell of row %d at %d,%d", row, x, y);
+        InjectClick(x, y, false);
+        break;
+    default:
+        S3RE_LOG("lan: join: cells: typing into the chat cell");
+        for (const char c : std::string("hi s3re!\b")) {
+            InjectChar(static_cast<unsigned char>(c));
+        }
+        break;
+    }
+    return true;
+}
+
 // Steps 4 and 5 in the waiting room.
 void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     const char* role = s.role == Role::Host ? "host" : "join";
@@ -447,6 +495,9 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     if (s.cells && !s.cellsDone && s.role == Role::Host) {
         s.cellsDone = true;
         ClickCells(dialog);
+        return;
+    }
+    if (s.cells && s.role != Role::Host && !s.ready && GuestCells(s, dialog)) {
         return;
     }
     if (!s.ready) {

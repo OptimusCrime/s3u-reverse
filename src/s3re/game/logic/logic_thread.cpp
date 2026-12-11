@@ -22,6 +22,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "tooling/give_up.h"
+#include "tooling/input_script.h"
 #include "tooling/save_at.h"
 #include "tooling/spell_test.h"
 #include "tooling/replay/command_log.h"
@@ -129,6 +130,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     LogX87ControlWord(first);
     const std::uint32_t base =
         ExitTickBase(g_gameTick);
+    tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
     if (hooks::OriginalMode()) {
         Original_CLogicThread_Step(self, edx);
     } else {

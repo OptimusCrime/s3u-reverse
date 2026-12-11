@@ -1,0 +1,423 @@
+// --input-script FILE (S3RE_INPUT_SCRIPT): scripted mouse and keyboard input
+// in a running game, as real window messages to the game's window
+// procedure (input_inject.cpp), at fixed game ticks.
+//
+// Called by the logic step hook (logic_thread.cpp) before each step, on the
+// logic thread: every script line whose tick has come is sent then. The
+// sends are synchronous, and the main window's handlers push the input
+// messages on the console queue, which in a game is the logic thread's
+// ui_events: so ProcessEvents 0x524fa0 handles them in this very step, and
+// a run with --fast handles every line at the same tick each time. (A
+// right button down ends ProcessEvents' loop; the events after it wait for
+// the next step, as with a real mouse.) What the handlers do with them can
+// still depend on the draw thread (the hit areas of PickHitArea are the
+// draw thread's), so a check that compares traces should replay a
+// recording (live commands are then dropped) or compare runs that only
+// use positions where that does not matter.
+//
+// The file: one action per line, `#` comments, empty lines ignored:
+//   TICK ACTION ARGS
+// TICK is a game tick (g_gameTick), or +N: N ticks after the first tick
+// the script saw (a game started from the menus or a savegame).
+// Actions (P is a point: X,Y screen pixels | panel:C,R the centre of cell
+// (C, R) of the sidebar's grid (g_drawOriginX/Y + g_uiCellSize * C/R) |
+// map:DX,DY from the centre of the map view):
+//   move P          WM_MOUSEMOVE
+//   click P         move, WM_LBUTTONDOWN, WM_LBUTTONUP
+//   dclick P        click, then WM_LBUTTONDBLCLK and WM_LBUTTONUP
+//   ldown P, lup P  one left button message (after a move to P)
+//   rclick P        move, WM_RBUTTONDOWN, WM_RBUTTONUP
+//   rdown P, rup P  one right button message (after a move to P)
+//   drag P1 P2      move to P1, left down, moves to P2 in 4 steps (with
+//                   MK_LBUTTON), left up: a box selection on the map
+//   key K...        WM_KEYDOWN + WM_KEYUP for each key; K is a letter or
+//                   digit, a name (enter esc tab space back delete home end
+//                   left right up down f1..f12 add subtract), 0xNN, or with
+//                   a prefix ctrl+ / shift+ / alt+ (the modifier's down
+//                   before, up after)
+//                   (alt+ sends VK_MENU as WM_KEYDOWN, not WM_SYSKEYDOWN, whose
+//                   default handling would open the window menu; OnKey and
+//                   OnSysKey set the same modifier bit. Note: OnKey sets bit
+//                   4 for Ctrl and 2 for Alt, and ProcessEvents stores a
+//                   settler group on bit 2 (kModCtrl in process_events.h):
+//                   the game stores groups with Alt+digit.)
+//   keydown K, keyup K
+//   type TEXT       WM_CHAR for each character of the rest of the line
+//   note TEXT       a line in s3re.log
+// Mouse actions on the map are matched against the draw thread's hit areas
+// (g_hitAreas, filled while it draws a frame). Before the first mouse
+// action of a tick the script syncs with the draw thread: the logic thread
+// hands it the world as it is now (PrepareDrawData 0x51f110 with force, as
+// Step does), waits until the draw thread has taken that draw data and
+// until its next frame is done (g_hitAreaReadHalf flips when a frame's hit
+// areas become readable), at most 2 s. So the hit areas show this tick's
+// world, not whatever frame the draw thread last finished.
+// Safety: a click into the sidebar while the save/load menu (menu 7) is
+// open is skipped (logged), so a script can never save a game into Save\.
+// Every action is logged ("input: tick T: ..."), with the UI state before
+// it (open menu, special page, selected building).
+// Tooling, not a reimplementation: runs in --original mode too.
+
+#include "tooling/input_script.h"
+
+#include "game/globals.h"
+#include "game/layout.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/world.h"
+#include "log.h"
+#include "tooling/input_inject.h"
+
+#include <windows.h>
+
+#include <cctype>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+namespace s3re::tooling {
+
+namespace {
+
+constexpr std::int32_t kMenuSaveLoad = 7;  // world ui_selection_mode of the save/load menu
+
+struct Line {
+    std::uint32_t tick = 0;
+    bool relative = false;
+    std::string action;
+    std::vector<std::string> args;
+    std::string rest;  // the text after the action (type, note)
+    int number = 0;    // line number in the file
+};
+
+struct ScriptState {
+    bool initialized = false;
+    std::vector<Line> lines;
+    std::size_t next = 0;
+    bool haveBase = false;
+    std::uint32_t base = 0;
+    bool loggedGeometry = false;
+};
+
+ScriptState g_script;  // only touched by the logic thread
+
+std::string Trim(const std::string& s) {
+    std::size_t a = 0;
+    std::size_t b = s.size();
+    while (a < b && std::isspace(static_cast<unsigned char>(s[a]))) ++a;
+    while (b > a && std::isspace(static_cast<unsigned char>(s[b - 1]))) --b;
+    return s.substr(a, b - a);
+}
+
+std::string Lower(std::string s) {
+    for (char& c : s) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+    return s;
+}
+
+void Load(ScriptState& s) {
+    s.initialized = true;
+    char path[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableA("S3RE_INPUT_SCRIPT", path, sizeof(path));
+    if (length == 0 || length >= sizeof(path)) {
+        return;
+    }
+    FILE* file = nullptr;
+    if (fopen_s(&file, path, "r") != 0 || file == nullptr) {
+        S3RE_LOG("input-script: cannot open '%s'", path);
+        return;
+    }
+    char buffer[1024];
+    int number = 0;
+    while (std::fgets(buffer, sizeof(buffer), file) != nullptr) {
+        ++number;
+        std::string text = Trim(buffer);
+        if (text.empty() || text[0] == '#') {
+            continue;
+        }
+        Line line;
+        line.number = number;
+        std::size_t pos = text.find_first_of(" \t");
+        const std::string tick = text.substr(0, pos);
+        line.relative = !tick.empty() && tick[0] == '+';
+        line.tick = static_cast<std::uint32_t>(std::strtoul(tick.c_str() + (line.relative ? 1 : 0), nullptr, 10));
+        text = pos == std::string::npos ? std::string() : Trim(text.substr(pos));
+        pos = text.find_first_of(" \t");
+        line.action = Lower(text.substr(0, pos));
+        line.rest = pos == std::string::npos ? std::string() : text.substr(pos + 1);
+        std::string word;
+        for (char c : line.rest + " ") {
+            if (std::isspace(static_cast<unsigned char>(c))) {
+                if (!word.empty()) line.args.push_back(word);
+                word.clear();
+            } else {
+                word += c;
+            }
+        }
+        s.lines.push_back(line);
+    }
+    std::fclose(file);
+    S3RE_LOG("input-script: '%s', %u actions", path, static_cast<unsigned>(s.lines.size()));
+}
+
+bool ParsePair(const std::string& text, int* a, int* b) {
+    const std::size_t comma = text.find(',');
+    if (comma == std::string::npos) {
+        return false;
+    }
+    *a = std::atoi(text.substr(0, comma).c_str());
+    *b = std::atoi(text.substr(comma + 1).c_str());
+    return true;
+}
+
+// A point of the script in screen pixels.
+bool ParsePoint(const std::string& text, int* x, int* y) {
+    int a = 0;
+    int b = 0;
+    if (text.rfind("panel:", 0) == 0) {
+        if (!ParsePair(text.substr(6), &a, &b)) return false;
+        const int cell = game::g_uiCellSize;
+        *x = static_cast<int>(game::g_drawOriginX.get()) + a * cell + cell / 2;
+        *y = static_cast<int>(game::g_drawOriginY.get()) + b * cell + cell / 2;
+        return true;
+    }
+    if (text.rfind("map:", 0) == 0) {
+        if (!ParsePair(text.substr(4), &a, &b)) return false;
+        *x = (game::g_sidebarWidth + game::g_displayWidth) / 2 + a;
+        *y = game::g_displayHeight / 2 + b;
+        return true;
+    }
+    if (!ParsePair(text, &a, &b)) return false;
+    *x = a;
+    *y = b;
+    return true;
+}
+
+struct Key {
+    unsigned vk = 0;
+    unsigned modifier = 0;  // VK_CONTROL, VK_SHIFT, VK_MENU or 0
+};
+
+bool ParseKey(const std::string& text, Key* key) {
+    std::string name = Lower(text);
+    key->modifier = 0;
+    if (name.rfind("ctrl+", 0) == 0) {
+        key->modifier = VK_CONTROL;
+        name = name.substr(5);
+    } else if (name.rfind("shift+", 0) == 0) {
+        key->modifier = VK_SHIFT;
+        name = name.substr(6);
+    } else if (name.rfind("alt+", 0) == 0) {
+        key->modifier = VK_MENU;
+        name = name.substr(4);
+    }
+    struct Named {
+        const char* name;
+        unsigned vk;
+    };
+    static const Named kNames[] = {
+        {"enter", VK_RETURN}, {"esc", VK_ESCAPE},   {"tab", VK_TAB},      {"space", VK_SPACE},
+        {"back", VK_BACK},    {"delete", VK_DELETE}, {"home", VK_HOME},    {"end", VK_END},
+        {"left", VK_LEFT},    {"right", VK_RIGHT},   {"up", VK_UP},        {"down", VK_DOWN},
+        {"add", VK_ADD},      {"subtract", VK_SUBTRACT}, {"shift", VK_SHIFT}, {"ctrl", VK_CONTROL},
+        {"alt", VK_MENU},
+    };
+    for (const Named& n : kNames) {
+        if (name == n.name) {
+            key->vk = n.vk;
+            return true;
+        }
+    }
+    if (name.size() >= 2 && name[0] == 'f' && std::isdigit(static_cast<unsigned char>(name[1]))) {
+        const int number = std::atoi(name.c_str() + 1);
+        if (number >= 1 && number <= 12) {
+            key->vk = VK_F1 + static_cast<unsigned>(number - 1);
+            return true;
+        }
+    }
+    if (name.rfind("0x", 0) == 0) {
+        key->vk = static_cast<unsigned>(std::strtoul(name.c_str() + 2, nullptr, 16));
+        return key->vk != 0;
+    }
+    if (name.size() == 1 && std::isalnum(static_cast<unsigned char>(name[0]))) {
+        key->vk = static_cast<unsigned>(std::toupper(static_cast<unsigned char>(name[0])));
+        return true;
+    }
+    return false;
+}
+
+void PressKey(const Key& key) {
+    if (key.modifier != 0) InjectKey(key.modifier, true);
+    InjectKey(key.vk, true);
+    InjectKey(key.vk, false);
+    if (key.modifier != 0) InjectKey(key.modifier, false);
+}
+
+bool InSidebar(int x) {
+    return x < game::g_sidebarWidth;
+}
+
+void LogGeometry() {
+    S3RE_LOG("input-script: display %dx%d, sidebar %d, cell %d, draw origin %u,%u, minimap bottom %d",
+             game::g_displayWidth.get(), game::g_displayHeight.get(), game::g_sidebarWidth.get(),
+             game::g_uiCellSize.get(), game::g_drawOriginX.get(), game::g_drawOriginY.get(),
+             game::g_minimapBottom.get());
+}
+
+constexpr std::uintptr_t kPrepareDrawData = 0x0051f110;  // CLogicThread::PrepareDrawData(bool force)
+constexpr DWORD kSyncTimeoutMs = 2000;
+
+void SyncDrawThread(game::CLogicThread* thread) {
+    using PrepareFn = void(__fastcall*)(game::CLogicThread* self, void* edx, std::uint32_t force);
+    auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
+    reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 1);
+    void* const published = slot != nullptr ? *slot : nullptr;
+    const DWORD start = GetTickCount();
+    while (slot != nullptr && *slot == published && GetTickCount() - start < kSyncTimeoutMs) {
+        Sleep(1);
+    }
+    const bool taken = slot != nullptr && *slot != published;
+    const std::int32_t half = game::g_hitAreaReadHalf;
+    while (taken && game::g_hitAreaReadHalf == half && GetTickCount() - start < kSyncTimeoutMs) {
+        Sleep(1);
+    }
+    const bool drawn = taken && game::g_hitAreaReadHalf != half;
+    if (!drawn) {
+        S3RE_LOG("input-script: sync with the draw thread timed out (draw data %s)", taken ? "taken" : "not taken");
+    }
+}
+
+void Bad(const Line& line, const char* why) {
+    S3RE_LOG("input-script: line %d (%s): %s; skipped", line.number, line.action.c_str(), why);
+}
+
+void Perform(game::CLogicThread* thread, const Line& line) {
+    game::CGameData* world = thread->world;
+    const std::int32_t menu = world != nullptr ? world->ui_selection_mode : -1;
+    S3RE_LOG("input: tick %lu: %s %s (menu %d, special %d, building %d, mouse %d,%d)",
+             static_cast<unsigned long>(game::g_gameTick), line.action.c_str(), line.rest.c_str(), menu,
+             world != nullptr ? world->ui_special_menu : -1, game::g_selectedBuilding.get(), thread->mouse_x,
+             thread->mouse_y);
+    const std::string& a = line.action;
+    int x = 0;
+    int y = 0;
+    auto point = [&](std::size_t index) {
+        if (index >= line.args.size() || !ParsePoint(line.args[index], &x, &y)) {
+            Bad(line, "expected a point");
+            return false;
+        }
+        if (InSidebar(x) && menu == kMenuSaveLoad &&
+            (a == "click" || a == "dclick" || a == "ldown" || a == "lup")) {
+            Bad(line, "a click into the sidebar while the save/load menu is open (never saves)");
+            return false;
+        }
+        return true;
+    };
+    if (a == "note") {
+        return;
+    }
+    if (a == "move") {
+        if (point(0)) InjectMouse(WM_MOUSEMOVE, 0, x, y);
+    } else if (a == "click" || a == "dclick") {
+        if (!point(0)) return;
+        InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
+        InjectMouse(WM_LBUTTONUP, 0, x, y);
+        if (a == "dclick") {
+            InjectMouse(WM_LBUTTONDBLCLK, MK_LBUTTON, x, y);
+            InjectMouse(WM_LBUTTONUP, 0, x, y);
+        }
+    } else if (a == "ldown" || a == "lup" || a == "rdown" || a == "rup") {
+        if (!point(0)) return;
+        InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        const unsigned message = a == "ldown"   ? WM_LBUTTONDOWN
+                                 : a == "lup"   ? WM_LBUTTONUP
+                                 : a == "rdown" ? WM_RBUTTONDOWN
+                                                : WM_RBUTTONUP;
+        const std::uint32_t keys = a == "ldown" ? MK_LBUTTON : a == "rdown" ? MK_RBUTTON : 0;
+        InjectMouse(message, keys, x, y);
+    } else if (a == "rclick") {
+        if (!point(0)) return;
+        InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        InjectMouse(WM_RBUTTONDOWN, MK_RBUTTON, x, y);
+        InjectMouse(WM_RBUTTONUP, 0, x, y);
+    } else if (a == "drag") {
+        if (!point(0)) return;
+        const int x1 = x;
+        const int y1 = y;
+        if (!point(1)) return;
+        InjectMouse(WM_MOUSEMOVE, 0, x1, y1);
+        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x1, y1);
+        for (int i = 1; i <= 4; ++i) {
+            InjectMouse(WM_MOUSEMOVE, MK_LBUTTON, x1 + (x - x1) * i / 4, y1 + (y - y1) * i / 4);
+        }
+        InjectMouse(WM_LBUTTONUP, 0, x, y);
+    } else if (a == "key" || a == "keydown" || a == "keyup") {
+        if (line.args.empty()) {
+            Bad(line, "expected a key");
+            return;
+        }
+        for (const std::string& name : line.args) {
+            Key key;
+            if (!ParseKey(name, &key)) {
+                Bad(line, "unknown key");
+                return;
+            }
+            if (a == "key") {
+                PressKey(key);
+            } else {
+                InjectKey(key.vk, a == "keydown");
+            }
+        }
+    } else if (a == "type") {
+        for (char c : line.rest) {
+            InjectChar(static_cast<unsigned char>(c));
+        }
+    } else {
+        Bad(line, "unknown action");
+    }
+}
+
+}  // namespace
+
+void InjectScriptedInput(game::CLogicThread* self) {
+    ScriptState& s = g_script;
+    if (!s.initialized) {
+        Load(s);
+    }
+    if (s.next >= s.lines.size() || self == nullptr || self->world == nullptr) {
+        return;
+    }
+    const std::uint32_t tick = game::g_gameTick;
+    if (!s.haveBase) {
+        s.haveBase = true;
+        s.base = tick;
+        S3RE_LOG("input-script: first tick %lu", static_cast<unsigned long>(tick));
+    }
+    bool synced = false;
+    while (s.next < s.lines.size()) {
+        const Line& line = s.lines[s.next];
+        const std::uint32_t due = line.relative ? s.base + line.tick : line.tick;
+        if (tick < due) {
+            break;
+        }
+        if (!s.loggedGeometry) {
+            s.loggedGeometry = true;
+            LogGeometry();
+        }
+        ++s.next;
+        const bool mouse = line.action != "note" && line.action != "type" && line.action.rfind("key", 0) != 0;
+        if (mouse && !synced) {
+            synced = true;
+            SyncDrawThread(self);
+        }
+        Perform(self, line);
+    }
+    if (s.next == s.lines.size()) {
+        S3RE_LOG("input-script: done at tick %lu", static_cast<unsigned long>(tick));
+        ++s.next;  // log once
+    }
+}
+
+}  // namespace s3re::tooling

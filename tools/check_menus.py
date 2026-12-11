@@ -21,6 +21,10 @@ game's own button and list functions, in a window (--windowed):
   campaign-end, tutorial-end, single-player-end  the same, the game
              finished at --finish-at (after --give-up-at): the statistics,
              the campaign dialog again / the main menu, quit
+  input-single-player  single-player with real input: mouse clicks,
+             keys and typing as window messages to the game window (no
+             desktop input), then the game with an --input-script
+             (tools/input_scripts/single_player.txt), N ticks
   game-end   a `-map` game against one computer player in which the
              player demolishes its military buildings (--give-up-at) and
              later quits (--finish-at: FinishGame, as the quit
@@ -78,6 +82,17 @@ SCRIPTS = {
                           ["map-select-chosen", "game-launch", "briefing", "game-stats", "main-menu-after-game"]),
     "game-end": (["--menu-script", "game-end", "--seed", "4321", "--computers", "1"], True,
                  ["game-stats", "main-menu-after-game"]),
+    # single-player with real input (window messages, src/s3re/tooling/input_inject.cpp): mouse
+    # clicks on the buttons, keys and characters in the edits, list box / list view / up-down /
+    # dropdown clicks; then the game with tools/input_scripts/single_player.txt (clicks,
+    # box selections, right-click orders, keys).
+    "input-single-player": (["--menu-script", "input-single-player", "--seed", "4321",
+                             "--input-script", os.path.join(ROOT, "tools", "input_scripts", "single_player.txt")],
+                            True,
+                            ["main-menu", "map-select", "map-select-single", "map-select-chosen",
+                             "game-setup", "game-setup-dropdown", "game-setup-teams", "game-setup-teams-up",
+                             "game-setup-after",
+                             "game-launch", "game-launch-romans", "briefing"]),
 }
 
 
@@ -102,7 +117,7 @@ def command(launcher, name, mode, args, screen_dir):
     cmd += extra
     if name == "load-save":
         cmd += ["--menu-save", args.save]
-    if name.startswith("single-player"):
+    if name.startswith("single-player") or name == "input-single-player":
         cmd += ["--menu-map", args.map]
     if screen_dir:
         cmd += ["--screen-dump", screen_dir]

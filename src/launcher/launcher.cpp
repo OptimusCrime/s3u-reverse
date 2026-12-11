@@ -102,7 +102,9 @@
 // gets the ones beyond the first guest), for games with more guests.
 // --lan-cells (host): in the waiting room, once, the Romans' race button and
 // the close-slot and remove-player cells of an open slot, each twice (so
-// the slot is open again).
+// the slot is open again). With --lan-join: the guest clicks its own team
+// and chat cells and types a chat line there, with real input (window
+// messages to the game window, src/s3re/tooling/input_inject.cpp).
 //
 // --stay-active keeps the menus running while the game is in the
 // background (inactive): two fullscreen instances on one machine, only the
@@ -118,6 +120,13 @@
 // points (src/s3re/tooling/menu_script.cpp, tools/check_menus.py).
 // --screen-dump <dir> also writes those screens as BMP files. Also with
 // --original.
+//
+// --input-script <file> delivers scripted mouse and keyboard input as
+// window messages to the game's own window procedure at given game ticks
+// (sent from the logic thread before its step, so deterministic), and
+// from then on drops real mouse and keyboard input to the game window
+// (src/s3re/tooling/input_script.cpp, input_inject.cpp). Also with
+// --original. Nothing is sent to the desktop.
 //
 // --windowed runs the game in a window instead of exclusive full screen
 // (DirectDraw in normal cooperative mode, the primary surface emulated and
@@ -571,6 +580,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyPassword;
     std::wstring lobbyChat;
     std::wstring lobbyScript;
+    std::wstring inputScript;  // --input-script
     std::wstring menuScript;  // --menu-script
     std::wstring finishAt;    // --finish-at
     std::wstring menuSave;    // --menu-save
@@ -685,6 +695,11 @@ int wmain(int argc, wchar_t** argv) {
             if (lobbyChat.empty() || lobbyChat.size() > 100) {
                 return Fail(L"--lobby-chat: 1 to 100 characters, got '%s'", lobbyChat);
             }
+        } else if (arg == L"--input-script" && i + 1 < argc) {
+            inputScript = FullPath(argv[++i]);
+            if (GetFileAttributesW(inputScript.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                return Fail(L"--input-script: no file '%s'", inputScript);
+            }
         } else if (arg == L"--lobby-script" && i + 1 < argc) {
             lobbyScript = FullPath(argv[++i]);
             if (GetFileAttributesW(lobbyScript.c_str()) == INVALID_FILE_ATTRIBUTES) {
@@ -766,7 +781,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -980,6 +995,7 @@ int wmain(int argc, wchar_t** argv) {
                             lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_CHAT", lobbyChat.empty() ? nullptr : lobbyChat.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_SCRIPT", lobbyScript.empty() ? nullptr : lobbyScript.c_str());
+    SetEnvironmentVariableW(L"S3RE_INPUT_SCRIPT", inputScript.empty() ? nullptr : inputScript.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_HOST", lobbyHost ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LOBBY_JOIN", lobbyJoin ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_MENU_SCRIPT", menuScript.empty() ? nullptr : menuScript.c_str());

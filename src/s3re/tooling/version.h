@@ -4,7 +4,7 @@
 // (`s3re_launcher --original`): every S3RE_PASSTHROUGH and S3RE_HOOK_ALWAYS
 // hook and what it calls (determinism trace, command recorder and replay,
 // --seed, --load-save, --exit-after-ticks, --fast, --lobby-server,
-// --lobby-logon, --lan-host / --lan-join, --stay-active, --windowed, --menu-script, --exit-after-seconds, DebugLog and crash
+// --lobby-logon, --lan-host / --lan-join, --stay-active, --windowed, --menu-script, --input-script, --exit-after-seconds, DebugLog and crash
 // logging...).
 //
 // tools/trace_cache.py reads this string from s3re.dll and makes it part of
@@ -14,4 +14,4 @@
 // comparing against stale cached references. (The trace format has its own
 // version, "s3re determinism trace vN" in tooling/trace/determinism.cpp, which is
 // part of the key as well.)
-#define S3RE_ORIGINAL_TOOLING_VERSION "s3re original-mode tooling version 25"
+#define S3RE_ORIGINAL_TOOLING_VERSION "s3re original-mode tooling version 26"

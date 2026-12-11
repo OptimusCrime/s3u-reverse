@@ -133,6 +133,10 @@ add_library(s3re SHARED
     tooling/net_schedule.cpp
     tooling/give_up.cpp
     tooling/give_up.h
+    tooling/input_inject.cpp
+    tooling/input_inject.h
+    tooling/input_script.cpp
+    tooling/input_script.h
     tooling/save_at.cpp
     tooling/save_at.h
     tooling/spell_test.cpp

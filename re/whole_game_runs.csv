@@ -1,5 +1,7 @@
 source,ticks,commit,date,note
 lan:cells,400,8ee2fa9,2026-12-11,"LAN host waiting-room cells (race, close slot, remove player), seed 127; host, guest and original identical"
+lan:cells-guest,1500,05b92f1,2026-12-11,"LAN guest clicking its own team cell and chat cell and typing with real window messages; host, guest and original identical"
+lan:cells-host,1500,05b92f1,2026-12-11,"host side of the LAN cells run with real input on the guest; host, guest and original identical"
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-4p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -11,6 +13,7 @@ lobby:tcpip-3p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host an
 menu:campaign,1000,8ee2fa9,2026-12-11,"first Roman campaign mission from the campaign dialog, seed 4321; screens and trace identical to the original"
 menu:campaign-end,601,8ee2fa9,2026-12-11,"Roman mission 1 finished at 600, statistics, campaign dialog; identical to the original"
 menu:game-end,601,8ee2fa9,2026-12-11,"384-2-Lakes with 1 computer, give-up 300, finish 600, statistics; identical to the original"
+menu:input-single-player,400,05b92f1,2026-12-11,"single-player menus and game driven by real window messages (input_inject, tools/input_scripts/single_player.txt), seed 4321, Beginner I; 12 screen hashes and trace identical to the original"
 menu:load-save,1000,8ee2fa9,2026-12-11,slot 1.sav chosen in the load-game dialog; screens and trace identical to the original
 menu:menus,0,8ee2fa9,2026-12-11,"menu script: load-game dialog, campaign, nation select, credits, option boxes, help; 10 screen hashes and trace identical to the original"
 menu:single-player-end,601,8ee2fa9,2026-12-11,"Beginner I via map select, setup, launch dialog, briefing; give-up 300, finish 600, statistics; identical to the original"
@@ -22,6 +25,7 @@ menu:tutorial-end,600,8ee2fa9,2026-12-11,"tutorial finished at 600, statistics; 
 "random:512,1 seed 1234",2000,e164ce1,2026-12-11,
 "random:640,2 seed 1234",2000,e164ce1,2026-12-11,
 replay:fullgame-20261124-0055-seed10779,138402,33b864e,2026-12-11,seed 10779
+replay:fullgame-20261124-0055-seed10779 with input,20700,05b92f1,2026-12-11,"the user's full game replayed for 20,700 ticks with scripted window input at ticks 20000..20640 (tools/input_scripts/fullgame.txt); identical to the original"
 replay:fun8-seed2024-input31,5000,e164ce1,2026-12-11,seed 2024
 replay:random768-seed4321-input7,1500,e164ce1,2026-12-11,seed 4321
 replay:scripted-seed127,3000,0f91b3a,2026-12-11,seed 1234

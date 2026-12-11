@@ -189,6 +189,9 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
         if args.give_up and k == 1:
             guests[-1] += ["--give-up-at", str(args.give_up)]
+        if args.cells and k == 1:
+            # The guest's own team and chat cells with real input (window messages).
+            guests[-1] += ["--lan-cells"]
     folders = {"host": host_dir, **dict(zip(roles, guest_dirs))}
     before = {role: traces(folder) for role, folder in folders.items()}
     host_log = os.path.join(host_dir, "s3re.log")
@@ -325,7 +328,8 @@ def main():
     parser.add_argument("--min-ticks", type=int, default=200, help="common ticks needed (default 200)")
     parser.add_argument("--cells", action="store_true",
                         help="the host clicks the waiting room's race button and an open slot's close-slot "
-                             "and remove-player cells (twice each) first (launcher --lan-cells)")
+                             "and remove-player cells (twice each) first, the first guest clicks its team and "
+                             "chat cells and types a chat line with real input (launcher --lan-cells)")
     parser.add_argument("--computers", type=int, default=0,
                         help="computer players the host adds in the waiting room (--lan-computers; default none)")
     parser.add_argument("--name", default=None,
