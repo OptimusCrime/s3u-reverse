@@ -1357,4 +1357,38 @@ inline constexpr GameGlobal<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  //
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtPreTerminators{0x69598c};     // __xp_a..__xp_z
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtTerminators{0x695998};        // __xt_a..__xt_z
 
+// host-crt (msvc6/host_crt_float.cpp, host_crt_eh.cpp): the C runtime data
+// the host versions of its floating point and exception code read or set.
+// _cfltcvt_tab[4] (_positive 0x624684) and [5] (_cldcvt, also _cfltcvt);
+// _adjust_fdiv (1 when the Pentium FDIV bug needs the slow divide).
+using CrtPositiveFn = std::int32_t(__cdecl*)(const double* value);
+inline constexpr GameGlobal<CrtPositiveFn> g_crtPositive{0x7a5d34};
+inline constexpr GameGlobal<CrtFloatConvertFn> g_crtLongDoubleConvert{0x7a5d38};
+inline constexpr GameGlobal<std::int32_t> g_crtAdjustFdiv{0x7e9348};
+// __lc_codepage: the C locale's ANSI code page (__crtCompareStringA).
+inline constexpr GameGlobal<std::uint32_t> g_crtCodePage{0x7e9574};
+// The 12-byte long doubles of __multtenpow12 0x62e952: 10^1..10^7,
+// 10^8..10^56, 10^64..10^448, 10^512..10^3584, 10^4096 (_pow10pos) and the
+// same negative powers (_pow10neg).
+struct CrtLongDouble12 {
+    std::uint8_t bytes[12];
+};
+inline constexpr GameGlobal<const CrtLongDouble12[29]> g_crtPowersOfTen{0x7a6ff8};
+inline constexpr GameGlobal<const CrtLongDouble12[29]> g_crtNegativePowersOfTen{0x7a7158};
+// _ld12cvt 0x62b441's format descriptors (FpFormatDescriptor) for double
+// (_ld12tod) and float (_ld12tof).
+struct CrtFloatFormat {
+    std::int32_t maxExponent;
+    std::int32_t minExponent;
+    std::int32_t precision;
+    std::int32_t exponentWidth;
+    std::int32_t formatWidth;
+    std::int32_t bias;
+};
+inline constexpr GameGlobal<const CrtFloatFormat> g_crtDoubleFormat{0x7a6c90};
+inline constexpr GameGlobal<const CrtFloatFormat> g_crtFloatFormat{0x7a6ca8};
+// _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
+// (magic 0x19930520, the target, the frame, the code).
+inline constexpr GameGlobal<std::uint32_t[4]> g_crtNlgDestination{0x7a5760};
+
 }  // namespace s3re::game

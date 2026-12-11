@@ -1436,6 +1436,9 @@ inline constexpr GameText kThreadUnknownException{0x7a4408};  // "CThread::Handl
 inline constexpr GameText kErrorTitle{0x7a43dc};             // "Error!" (MessageBoxA's caption)
 inline constexpr GameText kNoMemoryForExceptionHandling{0x7a43b0};  // "Not enough memory for exception handling"
 inline constexpr GameText kUnknownExceptionShouldnt{0x7a437c};  // "Got an unknown exception. This shouldn't happen!"
+// The C runtime's exception::what 0x621660 for an exception without a text
+// (host: msvc6/host_crt_eh.cpp).
+inline constexpr GameText kCrtUnknownException{0x65de24};  // "Unknown exception"
 inline constexpr GameText kStlExceptionOccurred{0x7a435c};  // "BASE: STL Exception occurred %s" (CThread::Execute)
 // "CApplication::HandleUnhandledException: Terminating the process. No destructors called"
 inline constexpr GameText kApplicationTerminating{0x7a44e8};
