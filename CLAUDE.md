@@ -62,6 +62,17 @@ it.
   add`), never removed with `--force`; read `docs/tools/game_lock.md`
   first (game lock, the `Settlers3Ultimate` junction). Only one agent at
   a time runs the full emulator suite.
+- **Background work (2026-12-11, after 14 shells were left running for
+  up to 13 hours):** never poll in the background with `until`/`while`
+  sleep loops; run the command itself with `run_in_background` and wait
+  for its notification. If a wait loop can't be avoided, bound it
+  (`timeout 1800 bash -c 'until ...; do sleep 10; done'`). Before handing
+  back (agents) or saying work is finished or nothing is running (main
+  session): stop every background task you started, then run `python
+  tools/leftover_processes.py` and report from its output, never from
+  memory. After TaskStop, check that the process is really gone (on
+  Windows the shell inside a task can survive). When an agent hands back
+  "waiting on its own background work", stop that work before going on.
 
 ## Ground rules
 
