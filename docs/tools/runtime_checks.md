@@ -445,7 +445,14 @@ so that the original and our code can be compared on it.
   the trace too: 7 tiles differed on the random map), chunk 0x14 byte +0xb of each player record and the records past the
   count (the original's stack bytes), chunk 0x1a +0x22..+0x23 and, for a
   new game, the GUID (re/file_formats.md "Verified savegame writer").
-  `--original-twice` compares two runs of the original instead. The
+  `--original-twice` compares two runs of the original instead.
+  2026-12-11: **PASS** from "slot 1.sav" and "slot 2.sav" (704 x 704,
+  save 100 ticks after the start, 300 ticks) and on random map 384 seed
+  1234 with 2 computers (save at tick 400, 700 ticks): traces, results and
+  both files (`slot 3.sav`, `Multi\<GUID>.mps`; `temp.mps` gone after the
+  discard) equal outside the masks, the loaded-back games identical over
+  300 ticks; SaveGame 3 calls, SaveGameToSlot 3, ReadSaveSlotInfo 8,
+  CommitMultiplayerSave 1, DiscardMultiplayerTempSave 1 per run. The
   check also guards the game's Save folder (hash and backup as
   check_save.py, plus every file's size and time). Coverage logs as
   check_spells.py: `save-during-run_<game>.log`, `save-load-back_<game>.log`.
