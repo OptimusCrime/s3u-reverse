@@ -243,7 +243,7 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--lobby-logon` and `--ftp-dir`): after the log-on click it answers the
   update question (text 0x90064) with yes and confirms every later
   message box with its first button, logging each box's text
-  ("lobby-patch:"), until the logon dialog is idle again (the download dialog closes the logon status dialog with Close(1) after the error). The check gives each
+  ("lobby-patch:"), through the game's error box for the refused patch key (Windows error 0x80070005, Registry.cpp line 48); after its button the menus stop in the original and in ours alike (seen 2026-12-11, not analysed), so the check expects that box and the run ends by `--exit-after-seconds`. The check gives each
   mode its own empty `<out>/ftp-<mode>` and compares, besides the server
   logs (now also the role `ftp`: every FTP command and answer), the
   "ftp-redirect:" / "lobby-patch:" / "lobby-script:" lines and the files

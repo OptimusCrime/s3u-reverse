@@ -305,7 +305,11 @@ def check_dll_log(mode, out, args):
         return [f"{mode}: no s3re.log"]
     with open(path, encoding="utf-8", errors="replace") as f:
         text = f.read()
-    want = ("lobby-patch: back in the logon dialog after 2 message box(es); done" if args.patch
+    # Patch runs: the refused registry key ends in the game's error box
+    # (Registry.cpp, line 48); after its button the menus stop in both the
+    # original and ours (seen 2026-12-11, cause not analysed), so the box is
+    # the end point.
+    want = ("lobby-patch: message box 2 in menu state 6 (one button): 'Windows error #80070005" if args.patch
             else "lobby-host: the New Game click returned" if args.host_game
             else "lobby-chat: sent" if args.chat else "lobby-logon: menu state 7")
     problems = [] if want in text else [f"{mode}: s3re.log has no '{want}'"]
@@ -324,7 +328,10 @@ def check_files(mode, roles, args):
             with open(os.path.join(base, name), "rb") as f:
                 served.setdefault(hashlib.sha256(f.read()).hexdigest(), []).append(name)
     problems = []
-    if not roles["files"]:
+    # A failed download (FTP 550) deletes the local file WinINet had made:
+    # a banner run that ends with a missing file keeps nothing.
+    ends_missing = bool(args.banner) and args.banner[-1].endswith("missing.png")
+    if not roles["files"] and not ends_missing:
         problems.append(f"{mode}: no file arrived in ftp-{mode}")
     for line in roles["files"]:
         path, digest = line.rsplit(" ", 1)

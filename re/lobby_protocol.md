@@ -119,8 +119,11 @@ Seen in the FTP runs (2026-12-11, `tools/check_lobby.py --patch` /
   passes the read cursor, not the view's base, to UnmapViewOfFile, which
   still unmaps the view that contains it, so the file is free again). A
   download that fails (e.g. FTP 550 for a missing file) leaves the
-  dialog's thread (+0x5e6c) in place with its error, so no later banner
-  is downloaded in that run.
+  dialog's thread (+0x5e6c) in place with its error (seen: done 1, error
+  0x80072ee3 = ERROR_INTERNET_EXTENDED_ERROR, status the server's "550"
+  lines), so no later banner is downloaded in that run; FtpGetFileA then
+  also deletes the local file it had created, so the old Banner.png is
+  gone (the decoded surface stays).
 
 ---
 
