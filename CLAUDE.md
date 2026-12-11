@@ -363,8 +363,7 @@ Game threads (CLogicThread, CDrawThread, CNetThread, CNetBounceThread)
   **Whenever a name turns out to be misleading or wrong, rename it** (also
   for verified functions, and for structs, fields and globals): update
   `re/functions.csv` (keep the old name in the notes: "Was X"), the hook and
-  code names in `src/` (test names too), `python tools/whole_game.py
-  fix-names`, `re/structs.md` / `re/world_layout.md` / `re/globals.csv`
+  code names in `src/` (test names too), `re/structs.md` / `re/world_layout.md` / `re/globals.csv`
   where relevant, then `python tools/inventory.py check`. If a rename is
   large or collides with work in progress, add it to the backlog instead of
   skipping it. Prefer the original's real names where the binary gives

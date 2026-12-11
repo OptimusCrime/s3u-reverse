@@ -1,0 +1,31 @@
+source,ticks,commit,date,note
+lan:cells,400,8ee2fa9,2026-12-11,"LAN host waiting-room cells (race, close slot, remove player), seed 127; host, guest and original identical"
+lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lan:tcpip-4p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lobby:features,0,b369067,2026-12-11,"lobby features check (tools/lobby_scripts/features.txt, server -features): server logs (index, lobby, peer), 1,600 client state dump lines and the chat log identical to the original"
+lobby:logon-chat,0,9032aad,2026-12-11,"75 s lobby run, server logs identical to the original"
+lobby:tcpip-2p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lobby:tcpip-2p-giveup,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+lobby:tcpip-3p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
+menu:campaign,1000,8ee2fa9,2026-12-11,"first Roman campaign mission from the campaign dialog, seed 4321; screens and trace identical to the original"
+menu:campaign-end,601,8ee2fa9,2026-12-11,"Roman mission 1 finished at 600, statistics, campaign dialog; identical to the original"
+menu:game-end,601,8ee2fa9,2026-12-11,"384-2-Lakes with 1 computer, give-up 300, finish 600, statistics; identical to the original"
+menu:load-save,1000,8ee2fa9,2026-12-11,slot 1.sav chosen in the load-game dialog; screens and trace identical to the original
+menu:menus,0,8ee2fa9,2026-12-11,"menu script: load-game dialog, campaign, nation select, credits, option boxes, help; 10 screen hashes and trace identical to the original"
+menu:single-player-end,601,8ee2fa9,2026-12-11,"Beginner I via map select, setup, launch dialog, briefing; give-up 300, finish 600, statistics; identical to the original"
+menu:tutorial,1000,8ee2fa9,2026-12-11,"tutorial from the main menu, seed 4321; screens and trace identical to the original"
+menu:tutorial-end,600,8ee2fa9,2026-12-11,"tutorial finished at 600, statistics; identical to the original"
+"random:384,0 seed 1234",2000,e164ce1,2026-12-11,
+"random:448,3 seed 1234",2000,e164ce1,2026-12-11,
+"random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,5536f09,2026-11-10,
+"random:512,1 seed 1234",2000,e164ce1,2026-12-11,
+"random:640,2 seed 1234",2000,e164ce1,2026-12-11,
+replay:fullgame-20261124-0055-seed10779,138402,33b864e,2026-12-11,seed 10779
+replay:fun8-seed2024-input31,5000,e164ce1,2026-12-11,seed 2024
+replay:random768-seed4321-input7,1500,e164ce1,2026-12-11,seed 4321
+replay:scripted-seed127,3000,0f91b3a,2026-12-11,seed 1234
+replay:vulcan8-seed555-ai,20000,9032aad,2026-12-11,seed 555
+save:slot 1.sav,2000,e164ce1,2026-12-11,
+save:slot 2.sav,2000,e164ce1,2026-12-11,
+save:slot 3.sav,2000,e164ce1,2026-12-11,

@@ -10,9 +10,10 @@ game (tools/check_random_map.py --against-original). The counting thunk
 behind every S3RE_HOOK logs "calls <name> <n>" at exit; this module keeps
 those counts in re/whole_game_calls.csv.
 
-Columns of re/whole_game_calls.csv (one row per function and source):
-  address  0x-prefixed, 8 lowercase hex digits (as in re/functions.csv)
-  name     the inventory name at that address
+Two files (since 2026-12-11; before, one file repeated name, ticks,
+commit, date and note on every row and grew past 60 MB):
+
+re/whole_game_runs.csv, one row per source, its defaults:
   source   replay:<recording name> (the file name in recordings/ without its
            extension; older rows said NAME.bin, which load() still reads as
            NAME), save:<savegame file name> or
@@ -24,13 +25,26 @@ Columns of re/whole_game_calls.csv (one row per function and source):
            campaign/tutorial missions, session 72; tools/record_log.py
            records a run's s3re.log under any of these sources)
   ticks    how many ticks the check ran
-  calls    the largest call count measured for this source; 0 = the hook
-           was installed and counted, but the game never called it
   commit   the commit the result was recorded with (HEAD when recorded; for
            backfilled rows the commit that wrote the result into the
            inventory notes or re/savegame_checks.md)
   date     date of that commit / recording
-  note     free text, e.g. why a count is special
+  note     free text
+
+re/whole_game_calls.csv, one row per function and source:
+  address  0x-prefixed, 8 lowercase hex digits (as in re/functions.csv)
+  source   as above
+  calls    the largest call count measured for this source; 0 = the hook
+           was installed and counted, but the game never called it
+  ticks, commit, date, note
+           empty = the source's value in re/whole_game_runs.csv; filled
+           where this function's result differs (an older run with a larger
+           count, a special note)
+
+load() returns the full rows (address, name, source, ticks, calls, commit,
+date, note; the name from re/functions.csv) and save() writes both files,
+taking each source's most common values as its defaults. load(text) also
+reads the old one-file format (tools/progress.py reads old commits).
 
 A verified function without any row was never measured (e.g. verified after
 the last whole-game check). Since session 72 (2026-12-11) Debug builds also
@@ -62,9 +76,13 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CALLS_CSV = ROOT / "re" / "whole_game_calls.csv"
+RUNS_CSV = ROOT / "re" / "whole_game_runs.csv"
 INVENTORY = ROOT / "re" / "functions.csv"
 SOURCE_DIR = ROOT / "src"
-COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "note"]
+COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "note"]  # load()'s rows
+META = ["ticks", "commit", "date", "note"]  # per source, overridable per row
+FILE_COLUMNS = ["address", "source", "calls"] + META
+RUN_COLUMNS = ["source"] + META
 SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission):\S.*")
 
 # S3RE_HOOK(address, name, FnType, original, replacement) and variants.
@@ -87,23 +105,64 @@ def normalize_source(source: str) -> str:
     return source
 
 
+def load_runs(text: str | None = None) -> dict[str, dict[str, str]]:
+    """source -> its default ticks, commit, date and note."""
+    if text is None:
+        if not RUNS_CSV.exists():
+            return {}
+        text = RUNS_CSV.read_text(encoding="utf-8")
+    return {normalize_source(r["source"]): r for r in csv.DictReader(io.StringIO(text))}
+
+
 def load(text: str | None = None) -> list[dict[str, str]]:
+    """The full rows (COLUMNS). With text (an old commit's calls file, either
+    format) the names and, in the two-file format, the source defaults are
+    left empty."""
     if text is None:
         if not CALLS_CSV.exists():
             return []
         text = CALLS_CSV.read_text(encoding="utf-8")
+        runs, names = load_runs(), inventory_names()
+    else:
+        runs, names = {}, {}
     rows = list(csv.DictReader(io.StringIO(text)))
+    if rows and "name" in rows[0]:  # the old one-file format
+        for row in rows:
+            row["source"] = normalize_source(row["source"])
+        return rows
     for row in rows:
         row["source"] = normalize_source(row["source"])
+        defaults = runs.get(row["source"], {})
+        for column in META:
+            if not row[column]:
+                row[column] = defaults.get(column, "")
+        row["name"] = names.get(int(row["address"], 16), "")
     return rows
 
 
 def save(rows: list[dict[str, str]]) -> None:
     rows = sorted(rows, key=lambda r: (int(r["address"], 16), r["source"]))
-    with CALLS_CSV.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=COLUMNS, lineterminator="\n")
+    tally = collections.defaultdict(collections.Counter)
+    for r in rows:
+        tally[r["source"]][tuple(r.get(c, "") for c in META)] += 1
+    defaults = {source: dict(zip(META, counts.most_common(1)[0][0])) for source, counts in tally.items()}
+    with RUNS_CSV.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=RUN_COLUMNS, lineterminator="\n")
         writer.writeheader()
-        writer.writerows({c: r.get(c, "") for c in COLUMNS} for r in rows)
+        writer.writerows({"source": source, **defaults[source]} for source in sorted(defaults))
+    with CALLS_CSV.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=FILE_COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        for r in rows:
+            own = defaults[r["source"]]
+            out = {"address": r["address"], "source": r["source"], "calls": r["calls"]}
+            for c in META:
+                value = r.get(c, "")
+                if not value and own[c]:
+                    raise ValueError(f"{r['address']} {r['source']}: empty {c} would read back as "
+                                     f"the source's {own[c]!r}")
+                out[c] = value if value != own[c] else ""
+            writer.writerow(out)
 
 
 def head_commit() -> str:
@@ -453,32 +512,37 @@ def summary() -> int:
 
 
 def fix_names() -> int:
-    names = inventory_names()
-    rows = load()
-    changed = 0
-    for r in rows:
-        name = names.get(int(r["address"], 16))
-        if name and name != r["name"]:
-            r["name"] = name
-            changed += 1
-    save(rows)
-    print(f"{changed} name(s) updated")
+    """Kept for the rename routine: the files no longer store names (load()
+    takes them from re/functions.csv), so there is nothing to update."""
+    print("0 name(s) updated (re/whole_game_calls.csv stores no names since 2026-12-11)")
     return 0
 
 
 def check_errors() -> list[str]:
-    """Problems in re/whole_game_calls.csv (used by inventory.py check)."""
+    """Problems in re/whole_game_calls.csv and re/whole_game_runs.csv (used by
+    inventory.py check)."""
     if not CALLS_CSV.exists():
         return []
     errors = []
+    if not RUNS_CSV.exists():
+        return ["whole_game_runs.csv is missing"]
+    runs_text = RUNS_CSV.read_text(encoding="utf-8")
+    if runs_text.split("\n", 1)[0].strip() != ",".join(RUN_COLUMNS):
+        return [f"whole_game_runs.csv: header must be {','.join(RUN_COLUMNS)}"]
+    runs = load_runs(runs_text)
+    for source, r in runs.items():
+        if not SOURCE_RE.fullmatch(source):
+            errors.append(f"whole_game_runs.csv: bad source '{source}'")
+        if not (r["ticks"] or "").isdigit():
+            errors.append(f"whole_game_runs.csv: {source}: ticks must be a non-negative integer")
     text = CALLS_CSV.read_text(encoding="utf-8")
     header = text.split("\n", 1)[0].strip()
-    if header != ",".join(COLUMNS):
-        return [f"whole_game_calls.csv: header must be {','.join(COLUMNS)}"]
+    if header != ",".join(FILE_COLUMNS):
+        return errors + [f"whole_game_calls.csv: header must be {','.join(FILE_COLUMNS)}"]
     rows = inventory_rows()
     seen = set()
     previous = None
-    for line, r in enumerate(load(text), start=2):
+    for line, r in enumerate(csv.DictReader(io.StringIO(text)), start=2):
         where = f"whole_game_calls.csv:{line}"
         if not re.fullmatch(r"0x[0-9a-f]{8}", r["address"] or ""):
             errors.append(f"{where}: bad address '{r['address']}'")
@@ -491,17 +555,14 @@ def check_errors() -> list[str]:
             errors.append(f"{where}: rows must be sorted by address and source")
         seen.add(key)
         previous = key
-        row = rows.get(address)
-        if row is None:
+        if address not in rows:
             errors.append(f"{where}: {r['address']} has no row in functions.csv")
-        elif row["name"] != r["name"]:
-            errors.append(f"{where}: name '{r['name']}' but functions.csv says '{row['name']}' "
-                          "(python tools/whole_game.py fix-names)")
-        if not SOURCE_RE.fullmatch(r["source"] or ""):
-            errors.append(f"{where}: source must be replay:NAME, save:NAME, random:NAME, lobby:NAME or lan:NAME")
-        for column in ("ticks", "calls"):
-            if not (r[column] or "").isdigit():
-                errors.append(f"{where}: {column} must be a non-negative integer")
+        if r["source"] not in runs:
+            errors.append(f"{where}: source '{r['source']}' has no row in whole_game_runs.csv")
+        if not (r["calls"] or "").isdigit():
+            errors.append(f"{where}: calls must be a non-negative integer")
+        if r["ticks"] and not r["ticks"].isdigit():
+            errors.append(f"{where}: ticks must be empty or a non-negative integer")
     return errors
 
 

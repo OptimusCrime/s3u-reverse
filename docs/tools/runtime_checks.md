@@ -491,8 +491,12 @@ recording is `replay-check/recording.s3rec` next to the DLL).
 
 - **Whole-game evidence** is kept in `re/whole_game_calls.csv`: one row per
   function and whole-game check source (`replay:<recording>`,
-  `save:<savegame>`, `random:<size>,<symmetry> seed <n>`) with the largest call count, ticks, commit and date
-  (columns in `tools/whole_game.py`). `tools/record_call_counts.py` (after
+  `save:<savegame>`, `random:<size>,<symmetry> seed <n>`, `lobby:`, `lan:`,
+  `menu:`, `mission:`) with the largest call count; each source's ticks,
+  commit, date and note are in `re/whole_game_runs.csv`, and a row repeats
+  them only where it differs (two files since 2026-12-11, when the single
+  file passed 60 MB; columns in `tools/whole_game.py`, always read and
+  write through its `load`/`record`). `tools/record_call_counts.py` (after
   check_replay), `tools/check_save.py --against-original` and
   `tools/check_random_map.py --against-original` (when identical) write it. A verified function is then "seen in a whole game"
   (some count > 0), "tests only" (counted 0 in every check) or "no

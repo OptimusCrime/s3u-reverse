@@ -18,7 +18,6 @@ Rows that are verified or hooked keep their status. A new name starting
 with StaticInit_/StaticDtorReg_ moves an unhooked row to category compiler. Old names are then
 replaced as whole words in src/, re/*.md and TODO.md (survey names such
 as AI_sub_550a30 are unique, so this is safe). Run afterwards:
-  python tools/whole_game.py fix-names
   python tools/inventory.py check
 """
 

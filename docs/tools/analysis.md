@@ -136,8 +136,9 @@ Moved out of `CLAUDE.md` on 2026-11-24.
   with `set_addresses_names`.
 - `python tools/inventory.py check` must pass before committing. It checks
   every hook in `src/` against its inventory row, that the tests named in
-  `verified_by` exist, and that `re/whole_game_calls.csv` matches the
-  inventory (after a rename: `python tools/whole_game.py fix-names`).
+  `verified_by` exist, and that `re/whole_game_calls.csv` / `re/whole_game_runs.csv`
+  match the inventory (they store addresses, not names, so a rename needs
+  nothing there).
 
 ## Original source files
 
