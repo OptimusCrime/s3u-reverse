@@ -3,21 +3,21 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">100.0%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="1106.7" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 78.7%</title></rect>
-<text x="723.4" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">78.7%</text>
-<rect x="1276.7" y="100" width="299.3" height="40" fill="#4f8fc0"><title>Verified by tests only: 21.3%</title></rect>
-<text x="1426.4" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">21.3%</text>
+<rect x="170" y="100" width="1191" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 84.7%</title></rect>
+<text x="765.5" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">84.7%</text>
+<rect x="1361" y="100" width="215" height="40" fill="#4f8fc0"><title>Verified by tests only: 15.3%</title></rect>
+<text x="1468.5" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">15.3%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="1082.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 77.0%</title></rect>
-<text x="711.3" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">77.0%</text>
-<rect x="1252.6" y="154" width="283" height="40" fill="#4f8fc0"><title>Verified by tests only: 20.1%</title></rect>
-<text x="1394.1" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">20.1%</text>
+<rect x="170" y="154" width="1146.4" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 81.5%</title></rect>
+<text x="743.2" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">81.5%</text>
+<rect x="1316.4" y="154" width="219.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 15.6%</title></rect>
+<text x="1426" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">15.6%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="1114.6" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 79.3%</title></rect>
-<text x="727.3" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">79.3%</text>
-<rect x="1284.6" y="208" width="291.4" height="40" fill="#4f8fc0"><title>Verified by tests only: 20.7%</title></rect>
-<text x="1430.3" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">20.7%</text>
+<rect x="170" y="208" width="1180.3" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 83.9%</title></rect>
+<text x="760.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">83.9%</text>
+<rect x="1350.3" y="208" width="225.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 16.1%</title></rect>
+<text x="1463.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">16.1%</text>
 <rect x="170" y="270" width="16" height="16" fill="#3d9a50"/><text x="194" y="284" font-size="19" fill="#1e2924">Verified, identical in a whole-game check</text>
 <rect x="607.2" y="270" width="16" height="16" fill="#4f8fc0"/><text x="631.2" y="284" font-size="19" fill="#1e2924">Verified by tests only</text>
 <rect x="869.6" y="270" width="16" height="16" fill="#f2c86b"/><text x="893.6" y="284" font-size="19" fill="#1e2924">Understood, not reimplemented yet</text>
@@ -25,7 +25,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1167.3" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (78.7% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (84.7% in a whole game)</text>
 <g><title>CGameData: 280 functions</title><rect x="2" y="19" width="397.4" height="402.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">CGameData</text>
 <rect x="2.5" y="30.5" width="143.8" height="309.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateSettlers @ 0x004e9670
@@ -815,66 +815,66 @@
 <text x="401.4" y="27.5" font-size="8.5" fill="#ffffff">LobbyClient::priv::CLobbySession</text>
 <rect x="399.9" y="30.5" width="65.6" height="117.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnResult @ 0x005cd820
 11888 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="399.9" y="148" width="65.6" height="77.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::RunChatCommand @ 0x005c67a0
-7824 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="399.9" y="148" width="65.6" height="77.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::RunChatCommand @ 0x005c67a0
+7824 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="465.5" y="30.5" width="58.4" height="56.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnAddGroupToGroup @ 0x005d2790
 5056 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="465.5" y="86.6" width="58.4" height="54" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnAddGroupToGroup2 @ 0x005d3b50
 4864 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="465.5" y="140.6" width="58.4" height="44.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::ToggleChatLog @ 0x005c8e50
-4032 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="465.5" y="185.4" width="58.4" height="40" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnChatMessage @ 0x005d0800
-3600 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="524" y="30.5" width="52.2" height="44.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnChatMessage2 @ 0x005d1610
-3600 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="465.5" y="140.6" width="58.4" height="44.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::ToggleChatLog @ 0x005c8e50
+4032 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="465.5" y="185.4" width="58.4" height="40" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnChatMessage @ 0x005d0800
+3600 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="524" y="30.5" width="52.2" height="44.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnChatMessage2 @ 0x005d1610
+3600 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="576.2" y="30.5" width="41.8" height="44.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::AddChatMessage @ 0x005cbd00
 2880 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="618" y="30.5" width="30.2" height="44.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::IgnorePlayer @ 0x005c8630
-2080 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="618" y="30.5" width="30.2" height="44.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::IgnorePlayer @ 0x005c8630
+2080 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="648.1" y="30.5" width="29.9" height="44.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnRemovePlayerFromGroup @ 0x005d6af0
 2064 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="524" y="75.2" width="34.4" height="32.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf29_sub48 @ 0x005ccc50
-1728 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="524" y="107.8" width="34.4" height="30.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf36_sub48 @ 0x005d8a50
-1600 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="524" y="137.9" width="34.4" height="29.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf27_sub48 @ 0x005d5360
-1584 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="524" y="167.8" width="34.4" height="29.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf37_sub48 @ 0x005d9090
-1568 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="524" y="75.2" width="34.4" height="32.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf29_sub48 @ 0x005ccc50
+1728 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="524" y="107.8" width="34.4" height="30.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf36_sub48 @ 0x005d8a50
+1600 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="524" y="137.9" width="34.4" height="29.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf27_sub48 @ 0x005d5360
+1584 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="524" y="167.8" width="34.4" height="29.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf37_sub48 @ 0x005d9090
+1568 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="524" y="197.3" width="34.4" height="28" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnAddPlayerToGroup @ 0x005d5990
 1488 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="558.4" y="75.2" width="31.7" height="30.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnMessage38 @ 0x005d6520
-1488 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="590.1" y="75.2" width="31.4" height="30.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnMessage37 @ 0x005d5f60
-1472 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="558.4" y="75.2" width="31.7" height="30.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnMessage38 @ 0x005d6520
+1488 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="590.1" y="75.2" width="31.4" height="30.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnMessage37 @ 0x005d5f60
+1472 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="621.5" y="75.2" width="28.3" height="30.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnMessage14 @ 0x005d7300
 1328 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="649.8" y="75.2" width="28.3" height="30.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnClanLogon @ 0x005d7830
-1328 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="558.4" y="105.7" width="27.9" height="30.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf39_sub48 @ 0x005d4e50
-1296 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="558.4" y="135.8" width="27.9" height="30.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf35_sub48 @ 0x005d7d60
-1296 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="649.8" y="75.2" width="28.3" height="30.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnClanLogon @ 0x005d7830
+1328 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="558.4" y="105.7" width="27.9" height="30.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf39_sub48 @ 0x005d4e50
+1296 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="558.4" y="135.8" width="27.9" height="30.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf35_sub48 @ 0x005d7d60
+1296 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="558.4" y="165.9" width="27.9" height="30.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf22_sub48 @ 0x005cd310
 1296 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="558.4" y="196" width="27.9" height="29.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::SendChatMessage @ 0x005c62b0
 1264 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="586.3" y="105.7" width="26" height="30.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf21_sub48 @ 0x005d8580
-1232 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="586.3" y="105.7" width="26" height="30.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf21_sub48 @ 0x005d8580
+1232 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="612.4" y="105.7" width="22" height="30.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::CreateGroup @ 0x005cab50
 1040 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="634.3" y="105.7" width="22" height="30.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OnConnectionClosed @ 0x005cc840
 1040 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="656.3" y="105.7" width="21.8" height="30.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OpenPrivateChat @ 0x005cb0b0
-1033 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="586.3" y="136.4" width="24.6" height="23.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf31_sub48 @ 0x005d96b0
-896 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="586.3" y="160" width="24.6" height="23.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf18_sub48 @ 0x005d2420
-880 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="656.3" y="105.7" width="21.8" height="30.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::OpenPrivateChat @ 0x005cb0b0
+1033 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="586.3" y="136.4" width="24.6" height="23.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf31_sub48 @ 0x005d96b0
+896 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="586.3" y="160" width="24.6" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf18_sub48 @ 0x005d2420
+880 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="586.3" y="183.3" width="24.6" height="21.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::GetLobbyServer @ 0x005c5730
 808 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="586.3" y="204.6" width="24.6" height="20.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf34_sub48 @ 0x005d8270
-784 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="586.3" y="204.6" width="24.6" height="20.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::vf34_sub48 @ 0x005d8270
+784 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="610.9" y="136.4" width="23.9" height="19.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::GetTextMessage @ 0x005cb4d0
 734 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="634.8" y="136.4" width="22.1" height="19.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::CreateGameGroup @ 0x005ca7d0
@@ -887,8 +887,8 @@
 630 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="657.9" y="156.3" width="20.2" height="17.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::Logon @ 0x005c5c10
 547 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="610.9" y="173.9" width="19.3" height="18.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::AnswerPrivateChat @ 0x005ca210
-544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="610.9" y="173.9" width="19.3" height="18.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::AnswerPrivateChat @ 0x005ca210
+544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="610.9" y="192.2" width="19.3" height="17.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::~CLobbySession @ 0x005c4d30
 512 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="610.9" y="209.4" width="19.3" height="15.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::LeaveGroup @ 0x005ca5e0
@@ -899,14 +899,14 @@
 416 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="662.6" y="173.9" width="15.5" height="17" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::JoinGroup @ 0x005ca430
 407 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="630.1" y="190.9" width="13.3" height="18.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::SendPrivateChatMessage @ 0x005c9f60
-387 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="630.1" y="190.9" width="13.3" height="18.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::SendPrivateChatMessage @ 0x005c9f60
+387 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="630.1" y="209.7" width="13.3" height="15.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::GetPrivateChats @ 0x005c9e20
 320 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="643.5" y="190.9" width="11" height="18.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::TakeChatMessages @ 0x005c6160
 312 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="643.5" y="209.3" width="11" height="16.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::ClosePrivateChat @ 0x005ca100
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="643.5" y="209.3" width="11" height="16.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::ClosePrivateChat @ 0x005ca100
+272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="654.4" y="190.9" width="12.3" height="10.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::UpdateGroup @ 0x005caa90
 192 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="666.8" y="190.9" width="11.3" height="10.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::priv::CLobbySession::SendGameStatus @ 0x005cb000
@@ -950,8 +950,8 @@
 1088 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="679.1" y="161.3" width="28.6" height="23.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_OnOptionBox @ 0x00444b40
 1040 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="679.1" y="184.8" width="28.6" height="20.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_CreateGroup @ 0x00442fb0
-912 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="679.1" y="184.8" width="28.6" height="20.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_CreateGroup @ 0x00442fb0
+912 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="679.1" y="205.4" width="28.6" height="19.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BlitRle16_ClipRight @ 0x005fbdf0
 880 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="707.7" y="79.5" width="20.7" height="27.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BlitRle16_ClipLeft @ 0x005fb4f0
@@ -960,10 +960,10 @@
 800 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="707.7" y="131.6" width="20.7" height="25.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_JoinGroupAt @ 0x00442c90
 800 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="707.7" y="156.7" width="20.7" height="24.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_OpenPrivateChat @ 0x0044aba0
-784 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="707.7" y="181.2" width="20.7" height="22.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby_HideGroup @ 0x005dbb60
-720 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="707.7" y="156.7" width="20.7" height="24.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_OpenPrivateChat @ 0x0044aba0
+784 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="707.7" y="181.2" width="20.7" height="22.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_HideGroup @ 0x005dbb60
+720 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="707.7" y="203.8" width="20.7" height="21.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyDialog_ShowLobbyMessage @ 0x00443340
 688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="728.4" y="79.5" width="21.7" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BlitShadow_ClipRight @ 0x005fd310
@@ -976,8 +976,8 @@
 592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="813.9" y="79.5" width="21.1" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_ForgetLogin @ 0x004399d0
 592 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="835" y="79.5" width="19.4" height="18.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby_SetSessionFields @ 0x005dbf80
-544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="835" y="79.5" width="19.4" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_SetSessionFields @ 0x005dbf80
+544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="728.4" y="97.7" width="18.9" height="17" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby_ShowMessage90159 @ 0x00439f40
 496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="747.3" y="97.7" width="18.9" height="17" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>BlitRle16_Shaded @ 0x005fc160
@@ -1034,8 +1034,8 @@
 272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="744.2" y="212.4" width="13.6" height="13" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DestroyStringMember08_441740 @ 0x00441740
 272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="757.8" y="128.5" width="13.8" height="12.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DestroyStringMember14_411980 @ 0x00411980
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="757.8" y="128.5" width="13.8" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DestroyStringMember14_411980 @ 0x00411980
+272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="771.6" y="128.5" width="13.8" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMP_EmergencyPowersActStone @ 0x00573560
 272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="785.4" y="128.5" width="13.8" height="12.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DestroyStringMember14_455170 @ 0x00455170
@@ -1066,8 +1066,8 @@
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="770.2" y="152.9" width="11.6" height="11.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WinMain @ 0x0045a120
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="770.2" y="164.5" width="11.6" height="11.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DwordVector_AssignFull_5de1a0 @ 0x005de1a0
-208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="770.2" y="164.5" width="11.6" height="11.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DwordVector_AssignFull_5de1a0 @ 0x005de1a0
+208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="770.2" y="176.1" width="11.6" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ShadeSpan16_Level14 @ 0x005f4fc0
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="770.2" y="186" width="11.6" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ShadeSpan16_Level22 @ 0x005f5400
@@ -1268,8 +1268,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="831.1" y="202.2" width="4.5" height="4.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menu_FtpCloseHandle @ 0x004653d0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="831.1" y="206.8" width="4.5" height="4.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ostream_ApplyManipulator @ 0x004063f0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="831.1" y="206.8" width="4.5" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ostream_ApplyManipulator @ 0x004063f0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="831.1" y="211.5" width="4.5" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_RemoveKey_609c10 @ 0x00609c10
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="831.1" y="216.1" width="4.5" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby_MessageBlockNode_Construct @ 0x00609f00
@@ -1312,8 +1312,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="838.9" y="216.1" width="3.4" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AdjustorThunk_4a5b40 @ 0x004a5b40
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="838.9" y="219.2" width="3.4" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ostream_Flush @ 0x00406410
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="838.9" y="219.2" width="3.4" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ostream_Flush @ 0x00406410
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="838.9" y="222.3" width="3.4" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>ReturnThis @ 0x005b6c20
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="842.3" y="210" width="3" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>SetMemberByte7CToOne @ 0x005b7160
@@ -1373,40 +1373,40 @@
 1680 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="905.6" y="136.3" width="29.4" height="34.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::UpdatePrivateChatSlots @ 0x0044a590
 1552 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="905.6" y="170.4" width="29.4" height="27.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatSend @ 0x00445700
-1264 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="905.6" y="170.4" width="29.4" height="27.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatSend @ 0x00445700
+1264 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="905.6" y="198.2" width="29.4" height="27.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::LayoutChatZone @ 0x0044bb50
 1232 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="935" y="136.3" width="29.1" height="26.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatPlayerCell @ 0x004440d0
 1200 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="964.1" y="136.3" width="28" height="26.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatButton @ 0x00444f50
-1152 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="964.1" y="136.3" width="28" height="26.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatButton @ 0x00444f50
+1152 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="992.1" y="136.3" width="26" height="26.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::LayoutColumns @ 0x0044c020
 1072 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="935" y="162.9" width="27.7" height="22.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::SetZone @ 0x00447f00
 976 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="935" y="185.7" width="27.7" height="20.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatCommandButton @ 0x00446270
-880 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="935" y="206.3" width="27.7" height="19.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatInvite @ 0x004453d0
-816 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="935" y="185.7" width="27.7" height="20.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatCommandButton @ 0x00446270
+880 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="935" y="206.3" width="27.7" height="19.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnPrivateChatInvite @ 0x004453d0
+816 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="962.7" y="162.9" width="19.9" height="24.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnSendChat @ 0x00443de0
 752 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="982.6" y="162.9" width="19.5" height="24.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnMoveSelectionButton @ 0x00445f90
-736 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="982.6" y="162.9" width="19.5" height="24.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnMoveSelectionButton @ 0x00445f90
+736 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1002" y="162.9" width="16.1" height="24.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnRoomListCell @ 0x00442a30
 608 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="962.7" y="187.4" width="20.2" height="19.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnGroupListCell @ 0x00445d30
 608 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="962.7" y="206.9" width="20.2" height="18.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::FillGroupList @ 0x00447c80
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="982.9" y="187.4" width="18.5" height="17.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatPlayerSelected @ 0x004447a0
-512 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="962.7" y="206.9" width="20.2" height="18.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::FillGroupList @ 0x00447c80
+576 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="982.9" y="187.4" width="18.5" height="17.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatPlayerSelected @ 0x004447a0
+512 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1001.4" y="187.4" width="16.7" height="17.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::LoadBanner @ 0x004489d0
 462 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="982.9" y="205.3" width="11.4" height="20" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnChatPlayerSelection @ 0x004449a0
 352 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="994.3" y="205.3" width="10.3" height="20" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnClosePrivateChat @ 0x00445bf0
-320 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="994.3" y="205.3" width="10.3" height="20" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnClosePrivateChat @ 0x00445bf0
+320 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1004.6" y="205.3" width="13.5" height="10" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::OnEditActivated @ 0x00443d10
 208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1004.6" y="215.3" width="7.2" height="10" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyDialog::CloseDownloadDialog @ 0x00448960
@@ -1748,10 +1748,10 @@
 3664 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="551.3" y="325" width="57.9" height="36.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::EnterState @ 0x00451160
 3408 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="609.2" y="237.3" width="49.2" height="37.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::SetOption @ 0x004564a0
-2960 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="658.4" y="237.3" width="20.2" height="37.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::CreateGame @ 0x004542c0
-1216 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="609.2" y="237.3" width="49.2" height="37.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::SetOption @ 0x004564a0
+2960 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="658.4" y="237.3" width="20.2" height="37.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::CreateGame @ 0x004542c0
+1216 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="609.2" y="275" width="25.7" height="28.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::HostGame @ 0x00454780
 1184 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="634.9" y="275" width="22.9" height="28.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::CLobbyManager @ 0x004506c0
@@ -1762,8 +1762,8 @@
 672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="609.2" y="325" width="19.8" height="18.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::~CLobbyManager @ 0x00450c10
 592 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="609.2" y="343.6" width="19.8" height="18.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::MergeGroupLists @ 0x004570f0
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="609.2" y="343.6" width="19.8" height="18.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::MergeGroupLists @ 0x004570f0
+576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="629.1" y="303.8" width="17.3" height="20.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::MoveSelection @ 0x00457330
 576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="646.4" y="303.8" width="16.8" height="20.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::JoinStateGroup @ 0x00452160
@@ -1786,8 +1786,8 @@
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="668.9" y="336.7" width="9.7" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::CanStartGame @ 0x004552c0
 128 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="655.4" y="344.9" width="7.1" height="11.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::GetSelectionPosition @ 0x00457570
-128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="655.4" y="344.9" width="7.1" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::GetSelectionPosition @ 0x00457570
+128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="655.4" y="356.2" width="7.1" height="5.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::SetGroup @ 0x00451120
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="662.6" y="344.9" width="5.3" height="7.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::ChangeState @ 0x004520e0
@@ -1804,8 +1804,8 @@
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="669" y="358.1" width="5.3" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::scalar_deleting_destructor @ 0x00450bf0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="674.3" y="352.4" width="4.3" height="4.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::GetSelection @ 0x004579f0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="674.3" y="352.4" width="4.3" height="4.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::GetSelection @ 0x004579f0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="674.3" y="357.1" width="4.3" height="2.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::ClearSuspended @ 0x00451110
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="674.3" y="359.5" width="4.3" height="2.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLobbyManager::TakeSelectionChanged @ 0x00457930
@@ -2179,8 +2179,8 @@
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="399.9" y="432.3" width="21.7" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage30 @ 0x005f0310
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="399.9" y="448.2" width="21.7" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage34 @ 0x005f0540
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="399.9" y="448.2" width="21.7" height="15.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage34 @ 0x005f0540
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="399.9" y="464.1" width="21.7" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage35 @ 0x005f0770
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="421.6" y="373.8" width="20.2" height="17.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage12 @ 0x005f09a0
@@ -2201,20 +2201,20 @@
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="421.6" y="444.3" width="19.4" height="17.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage16 @ 0x005f1b20
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="421.6" y="462.1" width="19.4" height="17.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage17 @ 0x005f1d50
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="421.6" y="462.1" width="19.4" height="17.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage17 @ 0x005f1d50
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="441" y="390.9" width="20.4" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage18 @ 0x005f1f80
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="461.4" y="390.9" width="20.4" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage20 @ 0x005f21b0
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="481.8" y="390.9" width="20.4" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage21 @ 0x005f23e0
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="502.2" y="390.9" width="20.4" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage22 @ 0x005f2610
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="441" y="407.8" width="19.1" height="18" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage23 @ 0x005f2840
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="441" y="425.8" width="19.1" height="18" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage24 @ 0x005f2a70
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="502.2" y="390.9" width="20.4" height="16.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage22 @ 0x005f2610
+560 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="441" y="407.8" width="19.1" height="18" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage23 @ 0x005f2840
+560 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="441" y="425.8" width="19.1" height="18" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage24 @ 0x005f2a70
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="441" y="443.9" width="19.1" height="18" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage25 @ 0x005f2ca0
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="441" y="461.9" width="19.1" height="18" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage33 @ 0x005f2ed0
@@ -2223,12 +2223,12 @@
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="480.9" y="407.8" width="20.8" height="16.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage27 @ 0x005f3330
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="501.7" y="407.8" width="20.8" height="16.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage29 @ 0x005f3560
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="501.7" y="407.8" width="20.8" height="16.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage29 @ 0x005f3560
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="460.1" y="424.4" width="18.6" height="18.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage28 @ 0x005f3790
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="460.1" y="442.9" width="18.6" height="18.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage31 @ 0x005f39c0
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="460.1" y="442.9" width="18.6" height="18.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage31 @ 0x005f39c0
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="460.1" y="461.4" width="18.6" height="18.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::vf05 @ 0x005eef60
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="478.7" y="424.4" width="21.9" height="15.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage04 @ 0x005ef190
@@ -2243,8 +2243,8 @@
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="509.3" y="440.1" width="13.2" height="26.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage09 @ 0x005efc80
 560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="496.1" y="466.2" width="25" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage10 @ 0x005efeb0
-560 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="496.1" y="466.2" width="25" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageHandler::OnMessage10 @ 0x005efeb0
+560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="521.1" y="466.2" width="1.4" height="6.9" fill="#3d9a50"><title>Lobby::CLMMessageHandler::vf01 @ 0x005eec30
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="521.1" y="473.1" width="1.4" height="6.9" fill="#3d9a50"><title>Lobby::CLMMessageHandler::vf02 @ 0x005eec40
@@ -2541,8 +2541,8 @@
 416 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="565.4" y="437.7" width="13.9" height="16.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::LayoutColumns @ 0x00425150
 368 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="565.4" y="454" width="13.9" height="15.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CListView::SetCellTextColor @ 0x00424780
-352 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="565.4" y="454" width="13.9" height="15.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::SetCellTextColor @ 0x00424780
+352 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="565.4" y="469.6" width="13.9" height="14.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::UpdateScrollBar @ 0x00425b50
 336 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="579.3" y="437.7" width="11.8" height="14.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CListView::SetColumnTooltip @ 0x00423fe0
@@ -2907,8 +2907,8 @@
 544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="857.9" y="393.9" width="15.5" height="19.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::OpenPlayer @ 0x00608a80
 528 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="824.1" y="413.8" width="17.6" height="17.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::AnswerPlayer @ 0x00608c90
-528 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="824.1" y="413.8" width="17.6" height="17.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::AnswerPlayer @ 0x00608c90
+528 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="824.1" y="431.4" width="17.6" height="14.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::GetPlayer @ 0x00609010
 432 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="841.7" y="413.8" width="16" height="14.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::AcknowledgeMessageIds @ 0x00609420
@@ -2956,8 +2956,8 @@
 496 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="899.8" y="429.6" width="16.2" height="16.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::~CPlayerProtocol @ 0x00604120
 448 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="915.9" y="393.1" width="19.5" height="13.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::Answer @ 0x006045c0
-448 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="915.9" y="393.1" width="19.5" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::Answer @ 0x006045c0
+448 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="935.5" y="393.1" width="19.5" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::ReceivedOpenConnection @ 0x00605e90
 448 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="915.9" y="406.5" width="14.1" height="18" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::SendQueuedMessages @ 0x00604ff0
@@ -2988,10 +2988,10 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="948.6" y="440" width="3.2" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::IsIdle_606550 @ 0x00606550
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="951.8" y="440" width="3.2" height="2.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::SetClosed @ 0x00604780
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="951.8" y="442.9" width="3.2" height="2.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::GetState @ 0x00606570
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="951.8" y="440" width="3.2" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::SetClosed @ 0x00604780
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="951.8" y="442.9" width="3.2" height="2.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerProtocol::GetState @ 0x00606570
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>AI::Army: 19 functions</title><rect x="955.5" y="362.3" width="75.6" height="84" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="957.5" y="370.8" font-size="8.5" fill="#ffffff">AI::Army</text>
@@ -3369,8 +3369,8 @@
 592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1142.5" y="481.6" width="22.3" height="15.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGeneric::GetDwordPayload @ 0x006038f0
 592 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1142.5" y="496.7" width="22.3" height="11" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGeneric::ReadTextList @ 0x00602e40
-432 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1142.5" y="496.7" width="22.3" height="11" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGeneric::ReadTextList @ 0x00602e40
+432 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1142.5" y="507.7" width="5.6" height="11.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGeneric::CLMGeneric_id @ 0x00601e80
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1148" y="507.7" width="6.4" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMGeneric::Write @ 0x006027f0
@@ -3498,14 +3498,14 @@
 </g>
 <g><title>Lobby::CLMMessage18: 4 functions</title><rect x="614.6" y="643.2" width="67.2" height="61.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="616.6" y="651.7" font-size="8.5" fill="#ffffff">Lobby::CLMM…</text>
-<rect x="615.1" y="654.7" width="26.1" height="49.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetEntryIds @ 0x005e9220
-2368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="641.2" y="654.7" width="40.1" height="27.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetEntryTexts @ 0x005e8a40
-2016 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="641.2" y="682.3" width="25.4" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetSortedTexts @ 0x005e8640
-1024 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="666.6" y="682.3" width="14.7" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetDword4 @ 0x005e83f0
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="615.1" y="654.7" width="26.1" height="49.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetEntryIds @ 0x005e9220
+2368 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="641.2" y="654.7" width="40.1" height="27.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetEntryTexts @ 0x005e8a40
+2016 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="641.2" y="682.3" width="25.4" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetSortedTexts @ 0x005e8640
+1024 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="666.6" y="682.3" width="14.7" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage18::GetDword4 @ 0x005e83f0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CGameNetSession: 26 functions</title><rect x="614.6" y="705" width="67.2" height="61.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="616.6" y="713.5" font-size="8.5" fill="#ffffff">DirectX::CG…</text>
@@ -3659,12 +3659,12 @@
 304 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="714.7" y="553" width="13.5" height="15" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetAddressText @ 0x005db390
 304 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="728.2" y="553" width="9.2" height="15" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::AssignVectorD4 @ 0x005dbe30
-208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="728.2" y="553" width="9.2" height="15" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::AssignVectorD4 @ 0x005dbe30
+208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="714.7" y="568" width="9.1" height="11.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::RemovePlayer @ 0x005db7e0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="714.7" y="579.8" width="9.1" height="7.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::SetVector100 @ 0x005dbf00
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="714.7" y="579.8" width="9.1" height="7.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::SetVector100 @ 0x005dbf00
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="723.8" y="568" width="8.5" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::InsertVector9c @ 0x005db790
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="732.4" y="568" width="5.1" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetBlock54 @ 0x005db4c0
@@ -3675,8 +3675,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="723.8" y="582.7" width="5.1" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::operator_less @ 0x005db570
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="729" y="574.3" width="4.3" height="5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::SetSettings78 @ 0x005dbf60
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="729" y="574.3" width="4.3" height="5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::SetSettings78 @ 0x005dbf60
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="733.2" y="574.3" width="4.3" height="5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::SetBlock84 @ 0x005dc1c0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="729" y="579.3" width="2.8" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetCountOr78 @ 0x005db4f0
@@ -3687,8 +3687,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="734.6" y="579.3" width="2.8" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetVectorB8 @ 0x005db540
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="731.8" y="583.1" width="2.8" height="3.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetVectorD4 @ 0x005db550
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="731.8" y="583.1" width="2.8" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetVectorD4 @ 0x005db550
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="734.6" y="583.1" width="2.8" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::GetVector100 @ 0x005db560
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -3743,8 +3743,8 @@
 48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="727.9" y="707.7" width="5.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticText::scalar_deleting_destructor @ 0x0041c560
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="727.9" y="711.6" width="5.5" height="3.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CStaticText::SetColor @ 0x0041ca30
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="727.9" y="711.6" width="5.5" height="3.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticText::SetColor @ 0x0041ca30
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="733.4" y="707.7" width="4.1" height="2.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticText::SetHighlight @ 0x0041ca20
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="733.4" y="710.3" width="4.1" height="2.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CStaticText::SetFormat @ 0x0041ca50
@@ -3835,22 +3835,22 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage38: 8 functions</title><rect x="681.8" y="830.6" width="56.2" height="56.1" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="682.3" y="831.1" width="25.2" height="22.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText1 @ 0x005e7040
-848 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="682.3" y="853.5" width="25.2" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetAddress @ 0x005e6dc0
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="682.3" y="870.5" width="25.2" height="15.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetDword4 @ 0x005e6920
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="707.5" y="831.1" width="16.3" height="24.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetDword8 @ 0x005e6b70
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="723.8" y="831.1" width="13.7" height="24.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetCount @ 0x005e7530
-496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="707.5" y="855.2" width="15.3" height="21.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetCount2 @ 0x005e7900
-496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="722.7" y="855.2" width="14.8" height="21.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText3 @ 0x005e7720
-480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="707.5" y="876.9" width="30" height="9.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText2 @ 0x005e7390
-416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="682.3" y="831.1" width="25.2" height="22.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText1 @ 0x005e7040
+848 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="682.3" y="853.5" width="25.2" height="16.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetAddress @ 0x005e6dc0
+640 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="682.3" y="870.5" width="25.2" height="15.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetDword4 @ 0x005e6920
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="707.5" y="831.1" width="16.3" height="24.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetDword8 @ 0x005e6b70
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="723.8" y="831.1" width="13.7" height="24.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetCount @ 0x005e7530
+496 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="707.5" y="855.2" width="15.3" height="21.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetCount2 @ 0x005e7900
+496 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="722.7" y="855.2" width="14.8" height="21.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText3 @ 0x005e7720
+480 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="707.5" y="876.9" width="30" height="9.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage38::GetText2 @ 0x005e7390
+416 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Menus::priv::CLogonDialog: 6 functions</title><rect x="681.8" y="886.6" width="56.2" height="55.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="682.3" y="887.1" width="37.7" height="34.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CLogonDialog::CLogonDialog @ 0x00438d70
@@ -3933,18 +3933,18 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Menus::priv::CCreateGroupDialog: 6 functions</title><rect x="794.1" y="519.7" width="55.3" height="53.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="794.6" y="520.2" width="29.7" height="52.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::CCreateGroupDialog @ 0x0043d9a0
-2336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="824.3" y="520.2" width="24.6" height="16.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::OnConfirm @ 0x0043e510
-608 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="824.3" y="536.6" width="24.6" height="16" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::GetTexts @ 0x0043e2c0
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="824.3" y="552.6" width="17.7" height="19.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::~CCreateGroupDialog @ 0x0044efc0
-528 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="794.6" y="520.2" width="29.7" height="52.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::CCreateGroupDialog @ 0x0043d9a0
+2336 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="824.3" y="520.2" width="24.6" height="16.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::OnConfirm @ 0x0043e510
+608 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="824.3" y="536.6" width="24.6" height="16" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::GetTexts @ 0x0043e2c0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="824.3" y="552.6" width="17.7" height="19.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::~CCreateGroupDialog @ 0x0044efc0
+528 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="842" y="552.6" width="7" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::OnThirdButton @ 0x0043e770
 144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="842" y="566.4" width="7" height="6.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::scalar_deleting_destructor @ 0x0044ef80
-64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="842" y="566.4" width="7" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::scalar_deleting_destructor @ 0x0044ef80
+64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CTextButton: 8 functions</title><rect x="849.5" y="519.7" width="54.9" height="53.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="850" y="520.2" width="33.4" height="52.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CTextButton::Draw @ 0x0041b980
@@ -3999,20 +3999,20 @@
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Lobby::CLMMessage37: 7 functions</title><rect x="958.9" y="519.7" width="52.6" height="53.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="959.4" y="520.2" width="29.4" height="19.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText1 @ 0x005e6060
-848 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="988.8" y="520.2" width="22.2" height="19.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetAddress @ 0x005e5de0
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="959.4" y="539.3" width="23.7" height="16.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetDword4 @ 0x005e5940
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="959.4" y="555.9" width="23.7" height="16.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetDword8 @ 0x005e5b90
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="983.1" y="539.3" width="14.2" height="23.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetCount @ 0x005e6550
-496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="997.3" y="539.3" width="13.7" height="23.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText3 @ 0x005e6740
-480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="983.1" y="562.6" width="27.9" height="9.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText2 @ 0x005e63b0
-416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="959.4" y="520.2" width="29.4" height="19.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText1 @ 0x005e6060
+848 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="988.8" y="520.2" width="22.2" height="19.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetAddress @ 0x005e5de0
+640 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="959.4" y="539.3" width="23.7" height="16.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetDword4 @ 0x005e5940
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="959.4" y="555.9" width="23.7" height="16.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetDword8 @ 0x005e5b90
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="983.1" y="539.3" width="14.2" height="23.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetCount @ 0x005e6550
+496 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="997.3" y="539.3" width="13.7" height="23.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText3 @ 0x005e6740
+480 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="983.1" y="562.6" width="27.9" height="9.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage37::GetText2 @ 0x005e63b0
+416 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Dirk::CMapFile: 15 functions</title><rect x="1011.5" y="519.7" width="52.2" height="53.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1012" y="520.2" width="27.1" height="17.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::Open @ 0x004a5c80
@@ -4129,22 +4129,22 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="774.9" y="614.1" width="4.9" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::RemoveGroup @ 0x005dd630
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="774.9" y="618.5" width="4.9" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::OpenPrivateChat @ 0x005dd650
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="779.8" y="609.8" width="4.9" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::AnswerPrivateChat @ 0x005dd670
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="774.9" y="618.5" width="4.9" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::OpenPrivateChat @ 0x005dd650
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="779.8" y="609.8" width="4.9" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::AnswerPrivateChat @ 0x005dd670
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="784.6" y="609.8" width="4.9" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::GetPrivateChats @ 0x005dd690
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="779.8" y="614.1" width="4.9" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::SendPrivateChatMessage @ 0x005dd6b0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="779.8" y="614.1" width="4.9" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::SendPrivateChatMessage @ 0x005dd6b0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="779.8" y="618.5" width="4.9" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::GetTextMessage @ 0x005dd6e0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="784.6" y="614.1" width="2.4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::IsLoggedIn @ 0x005dd3a0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="787.1" y="614.1" width="2.4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::LeaveGroup @ 0x005dd520
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="784.6" y="618.5" width="2.4" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::ClosePrivateChat @ 0x005dd6d0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="784.6" y="618.5" width="2.4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::ClosePrivateChat @ 0x005dd6d0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="787.1" y="618.5" width="2.4" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CLobbyClient::Forward_5cba60 @ 0x005dd730
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -4161,20 +4161,20 @@
 64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Lobby::CLMUpdateGroup: 7 functions</title><rect x="738" y="672.1" width="52" height="48.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="738.5" y="672.6" width="23" height="24.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetUserDescriptionData @ 0x005eae00
-864 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="738.5" y="697.5" width="23" height="22.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetGroup @ 0x005ea900
-784 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="761.5" y="672.6" width="14.2" height="23.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetCount @ 0x005eac10
-496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="775.7" y="672.6" width="13.8" height="23.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText3 @ 0x005ea720
-480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="761.5" y="695.8" width="19.7" height="14" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText2 @ 0x005ea580
-416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="738.5" y="672.6" width="23" height="24.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetUserDescriptionData @ 0x005eae00
+864 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="738.5" y="697.5" width="23" height="22.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetGroup @ 0x005ea900
+784 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="761.5" y="672.6" width="14.2" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetCount @ 0x005eac10
+496 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="775.7" y="672.6" width="13.8" height="23.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText3 @ 0x005ea720
+480 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="761.5" y="695.8" width="19.7" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText2 @ 0x005ea580
+416 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="761.5" y="709.8" width="19.7" height="10.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::CLMUpdateGroup @ 0x005ea320
 304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="781.2" y="695.8" width="8.3" height="24.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText1 @ 0x005ea450
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="781.2" y="695.8" width="8.3" height="24.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMUpdateGroup::GetText1 @ 0x005ea450
+304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CLobbyManager: 1 functions</title><rect x="738" y="720.6" width="52" height="47.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="738.5" y="721.1" width="51" height="46.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLobbyManager::TakeStatusMessage @ 0x00452510
@@ -4259,18 +4259,18 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Lobby::CLMMessage33: 6 functions</title><rect x="738" y="952.7" width="52" height="45.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="738.5" y="953.2" width="25.6" height="22.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetUserDescriptionData @ 0x005ebbb0
-864 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="738.5" y="975.6" width="25.6" height="21.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetGroup @ 0x005eb670
-848 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="764.1" y="953.2" width="25.4" height="13" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetCount @ 0x005eb9c0
-496 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="764.1" y="966.2" width="13.6" height="23.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText3 @ 0x005eb490
-480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="777.7" y="966.2" width="11.8" height="23.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText2 @ 0x005eb2f0
-416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="764.1" y="989.6" width="25.4" height="7.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText1 @ 0x005eb1c0
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="738.5" y="953.2" width="25.6" height="22.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetUserDescriptionData @ 0x005ebbb0
+864 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="738.5" y="975.6" width="25.6" height="21.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetGroup @ 0x005eb670
+848 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="764.1" y="953.2" width="25.4" height="13" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetCount @ 0x005eb9c0
+496 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="764.1" y="966.2" width="13.6" height="23.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText3 @ 0x005eb490
+480 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="777.7" y="966.2" width="11.8" height="23.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText2 @ 0x005eb2f0
+416 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="764.1" y="989.6" width="25.4" height="7.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetText1 @ 0x005eb1c0
+304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMAddGroupToGroup: 7 functions</title><rect x="790" y="573" width="51.8" height="45.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="790.5" y="573.5" width="20.1" height="26.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAddGroupToGroup::GetGroup @ 0x005e3340
@@ -4283,8 +4283,8 @@
 480 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="810.6" y="595.6" width="12.5" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAddGroupToGroup::GetText2 @ 0x005e2fc0
 416 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="823.1" y="595.6" width="18.2" height="11.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAddGroupToGroup::CLMAddGroupToGroup @ 0x005e2d60
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="823.1" y="595.6" width="18.2" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAddGroupToGroup::CLMAddGroupToGroup @ 0x005e2d60
+304 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="823.1" y="606.7" width="18.2" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMAddGroupToGroup::GetText1 @ 0x005e2e90
 304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -4327,8 +4327,8 @@
 240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="912.3" y="607.2" width="13.1" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CUDPSession::Wait @ 0x005eeb60
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="925.4" y="595" width="13.5" height="7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CUDPSession::RemoveSender @ 0x005eea60
-144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="925.4" y="595" width="13.5" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CUDPSession::RemoveSender @ 0x005eea60
+144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="925.4" y="602.1" width="7.3" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CUDPSession::IsReadable @ 0x005eeaf0
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="932.6" y="602.1" width="6.2" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CUDPSession::Close @ 0x005ee520
@@ -4501,8 +4501,8 @@
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CVScrollBar: 13 functions</title><rect x="790" y="618.3" width="43.8" height="44.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="790.5" y="618.8" width="24.1" height="23.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::Draw @ 0x0041e580
-866 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="790.5" y="618.8" width="24.1" height="23.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::Draw @ 0x0041e580
+866 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="814.6" y="618.8" width="18.7" height="23.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::CVScrollBar @ 0x0041df70
 672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="790.5" y="642.5" width="16.4" height="11" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::OnLButtonDown @ 0x0041e470
@@ -4535,14 +4535,14 @@
 1328 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby: 17 functions</title><rect x="876.9" y="618.3" width="42.8" height="44.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="877.4" y="618.8" width="21.4" height="19.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowDataErrorFormatted @ 0x005fff00
-624 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="877.4" y="618.8" width="21.4" height="19.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowDataErrorFormatted @ 0x005fff00
+624 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="898.8" y="618.8" width="20.3" height="19.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowSocketError @ 0x005edd80
 592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="877.4" y="637.9" width="15.5" height="24.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowSyncError @ 0x00600170
 576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="892.9" y="637.9" width="15.5" height="24.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowDataError @ 0x005ffcc0
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="892.9" y="637.9" width="15.5" height="24.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ThrowDataError @ 0x005ffcc0
+576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="908.4" y="637.9" width="7.2" height="5.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ReadGamePlayerStatus @ 0x005ebf10
 64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="915.6" y="637.9" width="3.6" height="5.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::FreeBlock_601250 @ 0x00601250
@@ -4565,8 +4565,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="914.5" y="655.6" width="2.3" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ReadMessageDword @ 0x005e9b60
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="916.9" y="655.6" width="2.3" height="4.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::GetVirtualBaseMember4_5c9e10 @ 0x005c9e10
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="916.9" y="655.6" width="2.3" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::GetVirtualBaseMember4_5c9e10 @ 0x005c9e10
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="914.5" y="660.2" width="4.6" height="2.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::ZeroThreeDwords_5dc810 @ 0x005dc810
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -4961,8 +4961,8 @@
 800 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="829.5" y="799.2" width="29.2" height="18" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerIndex::operator_assign @ 0x00606ae0
 800 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="858.7" y="781.2" width="7.9" height="14.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerIndex::Answer @ 0x00606a10
-176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="858.7" y="781.2" width="7.9" height="14.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerIndex::Answer @ 0x00606a10
+176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="858.7" y="795.9" width="7.9" height="13.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerIndex::Open @ 0x00606970
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="858.7" y="809.2" width="3.9" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CPlayerIndex::CPlayerIndex @ 0x006065f0
@@ -4973,12 +4973,12 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage11: 3 functions</title><rect x="829" y="817.6" width="38" height="36.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="829.5" y="818.1" width="26.2" height="20.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetTextC @ 0x005e2790
-832 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="829.5" y="839" width="26.2" height="14.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetDword4 @ 0x005e22f0
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="855.7" y="818.1" width="10.9" height="35.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetDword8 @ 0x005e2540
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="829.5" y="818.1" width="26.2" height="20.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetTextC @ 0x005e2790
+832 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="829.5" y="839" width="26.2" height="14.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetDword4 @ 0x005e22f0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="855.7" y="818.1" width="10.9" height="35.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage11::GetDword8 @ 0x005e2540
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CDirectDrawDevice: 7 functions</title><rect x="829" y="854.3" width="38" height="36.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="829.5" y="854.8" width="20.9" height="18.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectDrawDevice::Assign @ 0x005b69e0
@@ -5011,8 +5011,8 @@
 <g><title>Menus::priv::CMessageBox: 4 functions</title><rect x="829" y="927" width="38" height="35.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="829.5" y="927.5" width="21.4" height="34.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CMessageBox::CMessageBox @ 0x004927e0
 1136 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="850.9" y="927.5" width="15.7" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CMessageBox::OnOk @ 0x00492d40
-528 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="850.9" y="927.5" width="15.7" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CMessageBox::OnOk @ 0x00492d40
+528 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="850.9" y="949.6" width="12.4" height="12.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CMessageBox::~CMessageBox @ 0x00492c50
 240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="863.2" y="949.6" width="3.3" height="12.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CMessageBox::scalar_deleting_destructor @ 0x0049a630
@@ -5451,10 +5451,10 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMRemoveGroupFromGroup: 3 functions</title><rect x="930.4" y="730.2" width="29.9" height="30" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="930.9" y="730.7" width="14.4" height="26.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMRemoveGroupFromGroup::GetDword4 @ 0x005e4970
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="945.4" y="730.7" width="14.4" height="26.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMRemoveGroupFromGroup::GetDword8 @ 0x005e4bc0
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="930.9" y="730.7" width="14.4" height="26.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMRemoveGroupFromGroup::GetDword4 @ 0x005e4970
+592 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="945.4" y="730.7" width="14.4" height="26.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMRemoveGroupFromGroup::GetDword8 @ 0x005e4bc0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="930.9" y="757.2" width="28.9" height="2.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMRemoveGroupFromGroup::CLMRemoveGroupFromGroup @ 0x005e4900
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -5497,8 +5497,8 @@
 592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1034.7" y="730.7" width="14.3" height="26.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMResult::GetDword8 @ 0x005e2080
 592 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1020.4" y="757.5" width="28.5" height="2.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMResult::CLMResult @ 0x005e1dd0
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1020.4" y="757.5" width="28.5" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMResult::CLMResult @ 0x005e1dd0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Win32::CRunTimeError: 5 functions</title><rect x="1049.4" y="730.2" width="29.1" height="30" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1049.9" y="730.7" width="16.5" height="21.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CRunTimeError::Describe @ 0x00614c90
@@ -5713,8 +5713,8 @@
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>std::string: 8 functions</title><rect x="927" y="815.3" width="28.7" height="26.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="927.5" y="815.8" width="14.8" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::string::find_cstr @ 0x005d0690
-368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="927.5" y="815.8" width="14.8" height="15.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::find_cstr @ 0x005d0690
+368 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="927.5" y="831.8" width="14.8" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::append_substr @ 0x0042f920
 224 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="942.3" y="815.8" width="12.8" height="7.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::not_equal_cstr @ 0x00413ad0
@@ -5731,8 +5731,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMIdList: 1 functions</title><rect x="927" y="842" width="28.7" height="26.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="927.5" y="842.5" width="27.7" height="25.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMIdList::GetIds @ 0x005e9b70
-1104 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="927.5" y="842.5" width="27.7" height="25.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMIdList::GetIds @ 0x005e9b70
+1104 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CGroupControl: 10 functions</title><rect x="927" y="868.6" width="28.7" height="26.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="927.5" y="869.1" width="16.4" height="16.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::SetEnabled @ 0x0041a680
@@ -5931,8 +5931,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_CPrivateChat: 3 functions</title><rect x="1037.3" y="786.2" width="26" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1037.8" y="786.7" width="16.5" height="22.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CPrivateChat::InsertAt @ 0x005df950
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1037.8" y="786.7" width="16.5" height="22.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CPrivateChat::InsertAt @ 0x005df950
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1054.3" y="786.7" width="8.5" height="13.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CPrivateChat::RemoveAtChecked @ 0x005dfce0
 176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1054.3" y="799.9" width="8.5" height="9.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_CPrivateChat::RemoveAt @ 0x005e0a30
@@ -5941,12 +5941,12 @@
 <g><title>Lobby::priv::CDataError: 4 functions</title><rect x="1063.2" y="786.2" width="25.5" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1063.7" y="786.7" width="15.1" height="22.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::Describe @ 0x00600500
 544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1078.9" y="786.7" width="9.4" height="17.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::~CDataError @ 0x00600400
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1078.9" y="804.1" width="5.6" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::CDataError @ 0x006003b0
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1084.5" y="804.1" width="3.7" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::scalar_deleting_destructor @ 0x006003e0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1078.9" y="786.7" width="9.4" height="17.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::~CDataError @ 0x00600400
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1078.9" y="804.1" width="5.6" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::CDataError @ 0x006003b0
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1084.5" y="804.1" width="3.7" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CDataError::scalar_deleting_destructor @ 0x006003e0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>CEventQueueOverflow: 4 functions</title><rect x="1088.7" y="786.2" width="25.5" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1089.2" y="786.7" width="15.1" height="22.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CEventQueueOverflow::Describe @ 0x00430560
@@ -5971,12 +5971,12 @@
 <g><title>Lobby::priv::CReparseError: 4 functions</title><rect x="1139.8" y="786.2" width="25.5" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1140.3" y="786.7" width="15.1" height="22.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::Describe @ 0x00600be0
 544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1155.4" y="786.7" width="9.4" height="17.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::~CReparseError @ 0x00600ae0
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1155.4" y="804.1" width="5.6" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::CReparseError @ 0x00600a90
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1161" y="804.1" width="3.7" height="5.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::scalar_deleting_destructor @ 0x00600ac0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1155.4" y="786.7" width="9.4" height="17.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::~CReparseError @ 0x00600ae0
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1155.4" y="804.1" width="5.6" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::CReparseError @ 0x00600a90
+48 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1161" y="804.1" width="3.7" height="5.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::priv::CReparseError::scalar_deleting_destructor @ 0x00600ac0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CLocalPlayer: 11 functions</title><rect x="955.7" y="810" width="25.6" height="23.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="956.2" y="810.5" width="9.4" height="13" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CLocalPlayer::CLocalPlayer @ 0x005c1140
@@ -6085,30 +6085,30 @@
 160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>LobbyClient::CPrivateChat: 12 functions</title><rect x="981.2" y="810" width="24" height="23.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="981.7" y="810.5" width="7.7" height="11.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat_5dc660 @ 0x005dc660
-144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="981.7" y="822.4" width="7.7" height="10.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat_5dc570 @ 0x005dc570
-128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="989.4" y="810.5" width="7.7" height="9.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat @ 0x005dc4e0
-112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="981.7" y="810.5" width="7.7" height="11.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat_5dc660 @ 0x005dc660
+144 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="981.7" y="822.4" width="7.7" height="10.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat_5dc570 @ 0x005dc570
+128 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="989.4" y="810.5" width="7.7" height="9.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat @ 0x005dc4e0
+112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="997.1" y="810.5" width="7.7" height="9.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::CPrivateChat_5dc5f0 @ 0x005dc5f0
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="989.4" y="819.8" width="9.2" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::~CPrivateChat @ 0x005dc6f0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="989.4" y="826.4" width="9.2" height="6.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::operator_assign @ 0x005dc7a0
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="998.6" y="819.8" width="6.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::scalar_deleting_destructor @ 0x005dc550
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="998.6" y="823.1" width="6.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::operator_eq @ 0x005dc780
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="998.6" y="826.4" width="3.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::IsFlag174 @ 0x005dc750
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1001.7" y="826.4" width="3.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetPartner @ 0x005dc760
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="998.6" y="829.7" width="3.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetUnk178Address @ 0x005dc770
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1001.7" y="829.7" width="3.1" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::SetFlag174 @ 0x005dc800
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="989.4" y="826.4" width="9.2" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::operator_assign @ 0x005dc7a0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="998.6" y="819.8" width="6.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::scalar_deleting_destructor @ 0x005dc550
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="998.6" y="823.1" width="6.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::operator_eq @ 0x005dc780
+32 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="998.6" y="826.4" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::IsFlag174 @ 0x005dc750
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1001.7" y="826.4" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetPartner @ 0x005dc760
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="998.6" y="829.7" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::GetUnk178Address @ 0x005dc770
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1001.7" y="829.7" width="3.1" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CPrivateChat::SetFlag174 @ 0x005dc800
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>MessageQueue: 2 functions</title><rect x="1005.2" y="810" width="23.5" height="23.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1005.7" y="810.5" width="20.7" height="22.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MessageQueue::Push @ 0x004309c0
@@ -6611,8 +6611,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMImageList: 1 functions</title><rect x="1023.9" y="910.8" width="18.4" height="18" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1024.4" y="911.3" width="17.4" height="17" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMImageList::GetImageList @ 0x005ec000
-480 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1024.4" y="911.3" width="17.4" height="17" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMImageList::GetImageList @ 0x005ec000
+480 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_LobbyRecord20: 1 functions</title><rect x="1023.9" y="928.8" width="18.4" height="17.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1024.4" y="929.3" width="17.4" height="16.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyRecord20::removeAt @ 0x005e0ab0
@@ -6687,8 +6687,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMChatMessage2: 2 functions</title><rect x="1080" y="874.7" width="18.4" height="16.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1080.5" y="875.2" width="12.2" height="15.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatMessage2::GetText @ 0x005e2b50
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1080.5" y="875.2" width="12.2" height="15.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatMessage2::GetText @ 0x005e2b50
+304 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1092.7" y="875.2" width="5.1" height="15.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatMessage2::CLMChatMessage2 @ 0x005e2ad0
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -6885,8 +6885,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage36: 1 functions</title><rect x="1058.8" y="982.7" width="13.7" height="15.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1059.3" y="983.2" width="12.7" height="14.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage36::GetText @ 0x005e8250
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1059.3" y="983.2" width="12.7" height="14.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage36::GetText @ 0x005e8250
+304 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage21: 1 functions</title><rect x="1072.5" y="905.7" width="14.1" height="14.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1073" y="906.2" width="13.1" height="13.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage21::GetText @ 0x005e9fc0
@@ -7049,8 +7049,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_CPrivateChat: 1 functions</title><rect x="1154.4" y="917.4" width="10.8" height="12.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1154.9" y="917.9" width="9.8" height="11.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_CPrivateChat::Find @ 0x005dfbe0
-192 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1154.9" y="917.9" width="9.8" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_CPrivateChat::Find @ 0x005dfbe0
+192 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_Dirk_CPlayer: 2 functions</title><rect x="1086.6" y="929.6" width="10.7" height="11.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1087.1" y="930.1" width="9.7" height="8.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Dirk_CPlayer::IndexCheck @ 0x00437950
@@ -7243,8 +7243,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMChatCommand: 1 functions</title><rect x="1124.8" y="948.4" width="8.6" height="9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1125.3" y="948.9" width="7.6" height="8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatCommand::CLMChatCommand @ 0x005e2c80
-112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1125.3" y="948.9" width="7.6" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMChatCommand::CLMChatCommand @ 0x005e2c80
+112 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>COMPUTER_PLAYER_AGENT: 2 functions</title><rect x="1133.4" y="948.4" width="8.6" height="9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1133.9" y="948.9" width="7.6" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>COMPUTER_PLAYER_AGENT::Run @ 0x005846a0
@@ -7371,8 +7371,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage35: 1 functions</title><rect x="1131.8" y="970.9" width="6.1" height="5.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1132.3" y="971.4" width="5.1" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage35::GetTexts @ 0x005e2cf0
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1132.3" y="971.4" width="5.1" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage35::GetTexts @ 0x005e2cf0
+48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCPtrListBase: 1 functions</title><rect x="1131.8" y="976.4" width="6.1" height="5.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1132.3" y="976.9" width="5.1" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCPtrListBase::base_new_link @ 0x00463b50
@@ -7469,8 +7469,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCBareVectorBase: 1 functions</title><rect x="1148.1" y="987.2" width="4.1" height="5.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1148.6" y="987.7" width="3.1" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase::base_init_upto @ 0x00428e50
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1148.6" y="987.7" width="3.1" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase::base_init_upto @ 0x00428e50
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCSkipListBase_WCSkipListDictKeyVal_int_String: 1 functions</title><rect x="1148.1" y="992.6" width="4.1" height="5.4" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1148.6" y="993.1" width="3.1" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSkipListBase_WCSkipListDictKeyVal_int_String::insert @ 0x00499270
@@ -7530,7 +7530,7 @@
 </g>
 </g>
 <g><rect x="1167.3" y="0" width="432.7" height="647" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1172.3" y="13" font-size="12" font-weight="600" fill="#ffffff">Compiler-generated — 100.0% verified (98.0% in a whole game)</text>
+<text x="1172.3" y="13" font-size="12" font-weight="600" fill="#ffffff">Compiler-generated — 100.0% verified (98.1% in a whole game)</text>
 <g><title>(free functions): 11961 functions</title><rect x="1169.3" y="19" width="428.7" height="609.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="1171.3" y="27.5" font-size="8.5" fill="#ffffff">(free functions)</text>
 <rect x="1169.8" y="30.5" width="14.3" height="14.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>StaticInit_7e8758 @ 0x005a0010
@@ -32099,42 +32099,42 @@
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Menus::priv::CCreateGroupDialog: 19 functions</title><rect x="1372.3" y="628.7" width="12.6" height="16.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1372.8" y="629.2" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf00_sub534_thunk @ 0x0044ef70
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1375.7" y="629.2" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf01_sub534_thunk @ 0x0044f1d0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1378.6" y="629.2" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf03_sub534_thunk @ 0x0044f1e0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1381.6" y="629.2" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf04_sub534_thunk @ 0x0044f1f0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1372.8" y="629.2" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf00_sub534_thunk @ 0x0044ef70
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1375.7" y="629.2" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf01_sub534_thunk @ 0x0044f1d0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1378.6" y="629.2" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf03_sub534_thunk @ 0x0044f1e0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1381.6" y="629.2" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf04_sub534_thunk @ 0x0044f1f0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1372.8" y="632.4" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf05_sub534_thunk @ 0x0044f200
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1375.7" y="632.4" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf06_sub534_thunk @ 0x0044f210
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1378.6" y="632.4" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf08_sub534_thunk @ 0x0044f220
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1381.6" y="632.4" width="2.9" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf09_sub534_thunk @ 0x0044f230
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1372.8" y="635.6" width="3.2" height="3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf10_sub534_thunk @ 0x0044f240
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1372.8" y="638.6" width="3.2" height="3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf11_sub534_thunk @ 0x0044f250
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1378.6" y="632.4" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf08_sub534_thunk @ 0x0044f220
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1381.6" y="632.4" width="2.9" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf09_sub534_thunk @ 0x0044f230
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1372.8" y="635.6" width="3.2" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf10_sub534_thunk @ 0x0044f240
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1372.8" y="638.6" width="3.2" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf11_sub534_thunk @ 0x0044f250
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1372.8" y="641.5" width="3.2" height="3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf12_sub534_thunk @ 0x0044f260
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1376" y="635.6" width="2.8" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf16_sub534_thunk @ 0x0044f270
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1378.8" y="635.6" width="2.8" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf17_sub534_thunk @ 0x0044f280
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1381.6" y="635.6" width="2.8" height="3.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf21_sub534_thunk @ 0x0044f290
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1381.6" y="635.6" width="2.8" height="3.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf21_sub534_thunk @ 0x0044f290
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1376" y="639" width="3.4" height="2.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf23_sub534_thunk @ 0x0044f2a0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1376" y="641.7" width="3.4" height="2.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf24_sub534_thunk @ 0x0044f2b0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1379.4" y="639" width="2.5" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf26_sub534_thunk @ 0x0044f2c0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1381.9" y="639" width="2.5" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf27_sub534_thunk @ 0x0044f2d0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1379.4" y="639" width="2.5" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf26_sub534_thunk @ 0x0044f2c0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1381.9" y="639" width="2.5" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CCreateGroupDialog::vf27_sub534_thunk @ 0x0044f2d0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1379.4" y="642.7" width="5.1" height="1.8" fill="#4f8fc0"><title>Menus::priv::CCreateGroupDialog::vf28_sub534_thunk @ 0x0044f2e0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
@@ -32307,26 +32307,26 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1437.5" y="632.6" width="2.7" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf08_sub2f4_thunk @ 0x0042b7f0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1440.2" y="632.6" width="2.7" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf09_sub2f4_thunk @ 0x0042b800
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1443" y="632.6" width="2.7" height="3.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf10_sub2f4_thunk @ 0x0042b810
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1434.7" y="636" width="3.3" height="2.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf11_sub2f4_thunk @ 0x0042b820
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1440.2" y="632.6" width="2.7" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf09_sub2f4_thunk @ 0x0042b800
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1443" y="632.6" width="2.7" height="3.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf10_sub2f4_thunk @ 0x0042b810
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1434.7" y="636" width="3.3" height="2.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf11_sub2f4_thunk @ 0x0042b820
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1434.7" y="638.8" width="3.3" height="2.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf12_sub2f4_thunk @ 0x0042b830
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1434.7" y="641.7" width="3.3" height="2.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf16_sub2f4_thunk @ 0x0042b840
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1438" y="636" width="2.6" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf21_sub2f4_thunk @ 0x0042b850
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1438" y="636" width="2.6" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf21_sub2f4_thunk @ 0x0042b850
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1440.6" y="636" width="2.6" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf23_sub2f4_thunk @ 0x0042b860
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1443.1" y="636" width="2.6" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf24_sub2f4_thunk @ 0x0042b870
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1438" y="639.6" width="3.8" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf26_sub2f4_thunk @ 0x0042b880
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1438" y="642.1" width="3.8" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf27_sub2f4_thunk @ 0x0042b890
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1438" y="639.6" width="3.8" height="2.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf26_sub2f4_thunk @ 0x0042b880
+16 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1438" y="642.1" width="3.8" height="2.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf27_sub2f4_thunk @ 0x0042b890
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1441.9" y="639.6" width="3.8" height="2.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf28_sub2f4_thunk @ 0x0042b8a0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1441.9" y="642.1" width="3.8" height="2.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CVScrollBar::vf29_sub2f4_thunk @ 0x0042b8b0
@@ -34237,16 +34237,16 @@
 </g>
 </g>
 <g><rect x="1446.8" y="647" width="153.2" height="292" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (58.8% in a whole game)</text>
+<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (64.1% in a whole game)</text>
 <g><title>WCValOrderedVector_Lobby_CImageDescription: 7 functions</title><rect x="1448.8" y="666" width="44.9" height="30.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1449.3" y="666.5" width="24" height="16.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::insertAt @ 0x005f4390
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1449.3" y="666.5" width="24" height="16.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::insertAt @ 0x005f4390
+640 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1449.3" y="682.6" width="24" height="13.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::base_copy @ 0x005e07b0
 544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1473.4" y="666.5" width="19.8" height="16.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::bare_resize @ 0x005de720
 528 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1473.4" y="682.6" width="12.7" height="13.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::~WCValOrderedVector_Lobby_CImageDescription @ 0x005dd760
-288 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1473.4" y="682.6" width="12.7" height="13.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::~WCValOrderedVector_Lobby_CImageDescription @ 0x005dd760
+288 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1486.1" y="682.6" width="7.1" height="8.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::base_find @ 0x005de970
 96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1486.1" y="690.9" width="3.5" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::base_equivalent @ 0x005dd740
@@ -34407,18 +34407,18 @@
 256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1553.7" y="737.7" width="7.7" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::WCValOrderedVector_String_5fda00 @ 0x005fda00
 128 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1561.5" y="737.7" width="6.8" height="9.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::Equals @ 0x00409bd0
-112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1568.2" y="737.7" width="7.7" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::operator_assign @ 0x005df2b0
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1561.5" y="737.7" width="6.8" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::Equals @ 0x00409bd0
+112 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1568.2" y="737.7" width="7.7" height="7.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::operator_assign @ 0x005df2b0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1568.2" y="745" width="7.7" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_String::scalar_deleting_destructor @ 0x0040a1b0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCValOrderedVector_Record12: 3 functions</title><rect x="1576.5" y="723.2" width="21.5" height="24.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1577" y="723.7" width="20.5" height="12.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Record12::insertAt @ 0x0044e080
-448 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1577" y="736.5" width="15.4" height="10.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Record12::base_index_check @ 0x0044df60
-288 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1577" y="723.7" width="20.5" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Record12::insertAt @ 0x0044e080
+448 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1577" y="736.5" width="15.4" height="10.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Record12::base_index_check @ 0x0044df60
+288 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1592.4" y="736.5" width="5.1" height="10.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Record12::base_find @ 0x0044e2a0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
@@ -34551,12 +34551,12 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_unsigned_int: 4 functions</title><rect x="1558.6" y="771" width="19.7" height="19.2" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1559.1" y="771.5" width="14.7" height="9.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::insert @ 0x005f3fc0
-240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1559.1" y="771.5" width="14.7" height="9.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::insert @ 0x005f3fc0
+240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1559.1" y="780.9" width="14.7" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::WCValSortedVector_unsigned_int_copy_5f3cc0 @ 0x005f3cc0
 224 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1573.7" y="771.5" width="4" height="13.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::~WCValSortedVector_unsigned_int @ 0x00457a10
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1573.7" y="771.5" width="4" height="13.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::~WCValSortedVector_unsigned_int @ 0x00457a10
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1573.7" y="785.2" width="4" height="4.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_unsigned_int::scalar_deleting_destructor @ 0x00457d10
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
@@ -34671,8 +34671,8 @@
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1520.1" y="790.7" width="5.3" height="10.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_unsigned_int::~WCBareVectorBase_unsigned_int_5de270 @ 0x005de270
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1514.8" y="801" width="10.6" height="5.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_unsigned_int::~WCBareVectorBase_unsigned_int_5de2d0 @ 0x005de2d0
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1514.8" y="801" width="10.6" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCBareVectorBase_unsigned_int::~WCBareVectorBase_unsigned_int_5de2d0 @ 0x005de2d0
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_LobbyClient_CGroup: 5 functions</title><rect x="1525.9" y="790.2" width="18.6" height="16.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1526.4" y="790.7" width="12.9" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_LobbyClient_CGroup::find @ 0x00458810
@@ -34757,26 +34757,26 @@
 128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCSortedVectorBase_String: 2 functions</title><rect x="1551" y="806.7" width="15.7" height="16.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1551.5" y="807.2" width="14.7" height="10.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCSortedVectorBase_String::base_find_with_index @ 0x0044d850
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1551.5" y="807.2" width="14.7" height="10.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSortedVectorBase_String::base_find_with_index @ 0x0044d850
+272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1551.5" y="817.6" width="14.7" height="4.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCSortedVectorBase_String::WCSortedVectorBase_String_4993f0 @ 0x004993f0
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_String: 3 functions</title><rect x="1566.6" y="806.7" width="15.7" height="16.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1567.1" y="807.2" width="14.7" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_String::~WCValSortedVector_String @ 0x0044c980
 256 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1567.1" y="817" width="11.4" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_String::base_less_than @ 0x0044c910
-112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1567.1" y="817" width="11.4" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_String::base_less_than @ 0x0044c910
+112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1578.6" y="817" width="3.3" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_String::scalar_deleting_destructor @ 0x0044cd70
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCValOrderedVector_LobbyClient_CPrivateChat: 5 functions</title><rect x="1582.3" y="806.7" width="15.7" height="16.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1582.8" y="807.2" width="7.7" height="11.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::~WCValOrderedVector_LobbyClient_CPrivateChat @ 0x0044cb20
 160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1590.5" y="807.2" width="7" height="11.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::base_index_check @ 0x0044db00
-144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1582.8" y="818.9" width="4.9" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::base_equivalent @ 0x0044cb00
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1590.5" y="807.2" width="7" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::base_index_check @ 0x0044db00
+144 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1582.8" y="818.9" width="4.9" height="3.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::base_equivalent @ 0x0044cb00
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1587.7" y="818.9" width="4.9" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::equivalent @ 0x0044cc80
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1592.6" y="818.9" width="4.9" height="3.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_LobbyClient_CPrivateChat::scalar_deleting_destructor @ 0x0044cdb0
@@ -34833,8 +34833,8 @@
 368 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_unsigned_int: 3 functions</title><rect x="1468.1" y="921.7" width="14.7" height="15.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1468.6" y="922.2" width="13.7" height="9.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_unsigned_int::WCValOrderedVector_unsigned_int_copy_5f3e40 @ 0x005f3e40
-224 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1468.6" y="922.2" width="13.7" height="9.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_unsigned_int::WCValOrderedVector_unsigned_int_copy_5f3e40 @ 0x005f3e40
+224 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1468.6" y="931.3" width="10.3" height="5.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_unsigned_int::~WCValOrderedVector_unsigned_int @ 0x0044caa0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1479" y="931.3" width="3.4" height="5.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_unsigned_int::scalar_deleting_destructor @ 0x0044cd90
@@ -35489,8 +35489,8 @@
 96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>WCOrderedVectorBase_LobbyClient_CPrivateChat: 1 functions</title><rect x="1556.8" y="903.7" width="7.4" height="8.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1557.3" y="904.2" width="6.4" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase_LobbyClient_CPrivateChat::base_find @ 0x0044dc30
-96 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1557.3" y="904.2" width="6.4" height="7.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCOrderedVectorBase_LobbyClient_CPrivateChat::base_find @ 0x0044dc30
+96 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValOrderedVector_5df140: 1 functions</title><rect x="1556.8" y="912" width="7.4" height="8.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1557.3" y="912.5" width="6.4" height="7.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_5df140::base_find @ 0x005df140
@@ -35537,20 +35537,20 @@
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_5dfba0: 1 functions</title><rect x="1591.1" y="903.7" width="6.9" height="5.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1591.6" y="904.2" width="5.9" height="4.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_5dfba0::contains @ 0x005dfba0
-64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1591.6" y="904.2" width="5.9" height="4.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_5dfba0::contains @ 0x005dfba0
+64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValSortedVector_5dfca0: 1 functions</title><rect x="1570.4" y="909.6" width="6.3" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1570.9" y="910.1" width="5.3" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_5dfca0::index @ 0x005dfca0
-64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1570.9" y="910.1" width="5.3" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValSortedVector_5dfca0::index @ 0x005dfca0
+64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage: 1 functions</title><rect x="1570.4" y="916.1" width="6.3" height="6.5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1570.9" y="916.6" width="5.3" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValListBase_LobbyClient_CStatusMessage_WCIsvSListBase_WCNIsvSLink_LobbyClient_CStatusMessage_WCNIsvSLink_LobbyClient_CStatusMessage::vf01 @ 0x005dfe40
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCNIsvSLink_LobbyClient_CStatusMessage: 1 functions</title><rect x="1570.4" y="922.5" width="6.3" height="4.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1570.9" y="923" width="5.3" height="3.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>WCNIsvSLink_LobbyClient_CStatusMessage::WCNIsvSLink @ 0x005e1190
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1570.9" y="923" width="5.3" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCNIsvSLink_LobbyClient_CStatusMessage::WCNIsvSLink @ 0x005e1190
+48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable: 2 functions</title><rect x="1570.4" y="927.3" width="6.3" height="4.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1570.9" y="927.8" width="3.6" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable::WCIsvSListBase_WCNIsvSLink_Win32_CWin32Waitable @ 0x0053ea60
@@ -35680,7 +35680,7 @@
 </g>
 </g>
 <g><rect x="1446.8" y="939" width="153.2" height="61" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1451.8" y="952" font-size="12" font-weight="600" fill="#ffffff">C++ standard library — 100.0% verified (69.3% in a whole game)</text>
+<text x="1451.8" y="952" font-size="12" font-weight="600" fill="#ffffff">C++ standard library — 100.0% verified (70.0% in a whole game)</text>
 <g><title>std::string: 35 functions</title><rect x="1448.8" y="958" width="82.6" height="40" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="1450.8" y="966.5" font-size="8.5" fill="#ffffff">std::string</text>
 <rect x="1449.3" y="969.5" width="10.5" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::assign_substr @ 0x00401d60
@@ -35741,8 +35741,8 @@
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1522" y="983.5" width="4.9" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::compare_cstr @ 0x0040a0e0
 96 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1526.9" y="983.5" width="4.1" height="6.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>std::string::compare_string @ 0x00441690
-80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1526.9" y="983.5" width="4.1" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::compare_string @ 0x00441690
+80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1522" y="989.7" width="5.8" height="4.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::_Tidy @ 0x00402170
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1522" y="994" width="5.8" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>std::string::_Tidy_free @ 0x00401d20
