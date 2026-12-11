@@ -2041,4 +2041,9 @@ inline constexpr GameText kUser32DllUpper{0x735b3c};       // "USER32.DLL"
 inline constexpr GameText kShell32DllUpper{0x735b30};      // "SHELL32.DLL"
 inline constexpr GameText kGdi32DllUpper{0x735b24};        // "GDI32.DLL"
 inline constexpr GameText kProtectCdTempPrefix{0x735b20};  // "swp" (GetTempFileNameA's prefix)
+// host-ios: the old iostream's number formats and leaders (MSVCIRT).
+inline constexpr GameText kIosNoLeader{0x65da38};          // "" (3 zero bytes: an ostream's empty leader)
+inline constexpr GameText kFormatUnsignedLong{0x65daec};   // "%lu"
+inline constexpr GameText kPointerLeader{0x65daf0};        // "0x"
+inline constexpr GameText kFormatPointer{0x65daf4};        // "%p"
 }  // namespace s3re::game::texts

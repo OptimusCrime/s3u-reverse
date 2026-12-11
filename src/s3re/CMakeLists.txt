@@ -60,6 +60,9 @@ add_library(s3re SHARED
     msvc6/eh_vector_elements.cpp
     msvc6/exception_classes.cpp
     msvc6/exceptions.cpp
+    msvc6/host_crt_iostream.cpp
+    msvc6/host_crt_iostream_tests.cpp
+    msvc6/host_crt_streambuf.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
     msvc6/stl_helpers.cpp
