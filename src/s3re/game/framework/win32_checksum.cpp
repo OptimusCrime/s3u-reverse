@@ -97,6 +97,10 @@ S3RE_HOOK_ALWAYS(0x0061b6a0, Win32_ChecksumBlock, ChecksumBlockFn, Original_Win3
 // counts bytes; ChecksumBlock reads one dword more than it holds.
 std::uint64_t __fastcall Win32_ChecksumBlockOfPristineCode(const std::uint32_t* data, std::uint32_t size,
                                                             std::uint32_t seedXor, std::uint32_t seedSum) {
+    std::uint64_t stored = 0;
+    if (pristine::StoredChecksum(data, size, seedXor, seedSum, &stored)) {
+        return stored;  // the host from its image data file: no code, its checksum
+    }
     const auto* pristine = static_cast<const std::uint32_t*>(pristine::CodeView(data, (size & ~3u) + 4));
     if (hooks::OriginalMode()) {
         return Original_Win32_ChecksumBlock(pristine, size, seedXor, seedSum);

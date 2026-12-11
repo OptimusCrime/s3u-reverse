@@ -20,6 +20,7 @@
 // today's C runtime.
 
 #include "host/host_mode.h"
+#include "host/image_data.h"
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -29,9 +30,16 @@
 #include <windows.h>
 
 #include <algorithm>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <string>
+
+namespace s3re::game {
+// game/framework/win32_checksum.cpp: one block of the code checksum.
+std::uint64_t __fastcall Win32_ChecksumBlock(const std::uint32_t* data, std::uint32_t size, std::uint32_t seedXor,
+                                             std::uint32_t seedSum);
+}  // namespace s3re::game
 
 namespace s3re::host {
 namespace {
@@ -241,6 +249,91 @@ void PatchImports() {
 
 }  // namespace
 
+// Data of S3.EXE that lives in its code section (dinput.lib's mouse data
+// format): kept when the code is filled with int 3, and in the image data
+// file.
+struct KeptRange {
+    std::uintptr_t address;
+    std::size_t bytes;
+};
+
+std::vector<KeptRange> KeptCodeRanges() {
+    return {
+        {game::g_mouseObjectFormats.address(), sizeof(game::g_mouseObjectFormats.get())},
+        {game::g_mouseDataFormat.address(), sizeof(game::g_mouseDataFormat.get())},
+    };
+}
+
+void AppendRange(std::vector<std::uint8_t>& out, std::uintptr_t address, std::size_t bytes) {
+    const auto* data = reinterpret_cast<const std::uint8_t*>(address);
+    while (bytes > 0 && data[bytes - 1] == 0) {
+        --bytes;  // the host zero-fills the range first
+    }
+    if (bytes == 0) {
+        return;
+    }
+    ImageDataRange range{static_cast<std::uint32_t>(address), static_cast<std::uint32_t>(bytes)};
+    const auto* header = reinterpret_cast<const std::uint8_t*>(&range);
+    out.insert(out.end(), header, header + sizeof(range));
+    out.insert(out.end(), data, data + bytes);
+}
+
+// The import run (S3RE_HOST_DATA_OUT names the file; the host has mapped
+// the whole S3.EXE): writes the image data file (host/image_data.h) while
+// the original code is still in place for its checksum.
+void WriteImageDataIfAsked() {
+    char path[MAX_PATH] = {};
+    const DWORD length = GetEnvironmentVariableA("S3RE_HOST_DATA_OUT", path, MAX_PATH);
+    if (length == 0 || length >= MAX_PATH) {
+        return;
+    }
+    char sha[80] = {};
+    const DWORD shaLength = GetEnvironmentVariableA("S3RE_HOST_SHA256", sha, sizeof(sha));
+    const auto* base = reinterpret_cast<const std::uint8_t*>(kImageBase);
+    const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+    const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(base + dos->e_lfanew);
+    ImageDataHeader header = {};
+    std::memcpy(header.magic, kImageDataMagic, sizeof(header.magic));
+    header.version = kImageDataVersion;
+    if (shaLength == sizeof(header.sha256)) {
+        std::memcpy(header.sha256, sha, sizeof(header.sha256));
+    }
+    std::vector<std::uint8_t> ranges;
+    AppendRange(ranges, reinterpret_cast<std::uintptr_t>(base), nt->OptionalHeader.SizeOfHeaders);
+    const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(nt);
+    for (unsigned i = 0; i < nt->FileHeader.NumberOfSections; ++i, ++section) {
+        const std::uintptr_t start = reinterpret_cast<std::uintptr_t>(base) + section->VirtualAddress;
+        if (start == kCodeStart) {
+            header.codeStart = static_cast<std::uint32_t>(start);
+            header.codeSize = section->Misc.VirtualSize;
+            header.codeChecksum = game::Win32_ChecksumBlock(reinterpret_cast<const std::uint32_t*>(start),
+                                                            section->Misc.VirtualSize, 0, 0);
+            continue;
+        }
+        AppendRange(ranges, start, section->Misc.VirtualSize);
+    }
+    for (const KeptRange& k : KeptCodeRanges()) {
+        AppendRange(ranges, k.address, k.bytes);
+    }
+    for (std::size_t at = 0; at < ranges.size();) {
+        ImageDataRange range;
+        std::memcpy(&range, ranges.data() + at, sizeof(range));
+        at += sizeof(range) + range.bytes;
+        ++header.ranges;
+    }
+    FILE* file = nullptr;
+    if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
+        S3RE_LOG("host: cannot write the image data file %s", path);
+        return;
+    }
+    const bool ok = std::fwrite(&header, sizeof(header), 1, file) == 1 &&
+                    std::fwrite(ranges.data(), 1, ranges.size(), file) == ranges.size();
+    std::fclose(file);
+    S3RE_LOG("host: image data file %s %s: %u ranges, %u bytes, code checksum %016llx", path,
+             ok ? "written" : "NOT written", header.ranges, static_cast<unsigned>(sizeof(header) + ranges.size()),
+             static_cast<unsigned long long>(header.codeChecksum));
+}
+
 bool Active() {
     static const bool value = GetEnvironmentVariableA("S3RE_HOST", nullptr, 0) > 0;
     return value;
@@ -265,18 +358,12 @@ bool InstallJumps(std::vector<Jump> jumps) {
     auto* code = reinterpret_cast<std::uint8_t*>(kCodeStart);
     DWORD old = 0;
     VirtualProtect(code, kCodeEnd - kCodeStart, PAGE_EXECUTE_READWRITE, &old);
+    WriteImageDataIfAsked();
     // Data that lives in the code section (dinput.lib's mouse format)
     // survives the fill.
-    struct Kept {
-        std::uintptr_t address;
-        std::size_t bytes;
-    };
-    const Kept kept[] = {
-        {game::g_mouseObjectFormats.address(), sizeof(game::g_mouseObjectFormats.get())},
-        {game::g_mouseDataFormat.address(), sizeof(game::g_mouseDataFormat.get())},
-    };
+    const std::vector<KeptRange> kept = KeptCodeRanges();
     std::vector<std::vector<std::uint8_t>> saved;
-    for (const Kept& k : kept) {
+    for (const KeptRange& k : kept) {
         const auto* bytes = reinterpret_cast<const std::uint8_t*>(k.address);
         saved.emplace_back(bytes, bytes + k.bytes);
     }

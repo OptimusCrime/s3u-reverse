@@ -10,6 +10,7 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <cstdio>
 #include <cstring>
 
 namespace s3re::pristine {
@@ -20,9 +21,46 @@ std::uintptr_t g_textStart = 0;
 std::size_t g_textBytes = 0;
 std::uint8_t* g_copy = nullptr;
 
+std::uint32_t g_storedStart = 0;
+std::uint32_t g_storedSize = 0;
+std::uint64_t g_storedChecksum = 0;
+bool g_stored = false;
+
+// "start size checksum" in hex, from the host (image data file).
+bool ReadStoredChecksum() {
+    char text[64] = {};
+    const DWORD length = GetEnvironmentVariableA("S3RE_HOST_CODE_CHECKSUM", text, sizeof(text));
+    if (length == 0 || length >= sizeof(text)) {
+        return false;
+    }
+    unsigned long long checksum = 0;
+    if (sscanf_s(text, "%x %x %llx", &g_storedStart, &g_storedSize, &checksum) != 3) {
+        S3RE_LOG("pristine code: S3RE_HOST_CODE_CHECKSUM '%s' not understood", text);
+        return false;
+    }
+    g_storedChecksum = checksum;
+    return true;
+}
+
 }  // namespace
 
+bool StoredChecksum(const void* data, std::uint32_t size, std::uint32_t seedXor, std::uint32_t seedSum,
+                    std::uint64_t* checksum) {
+    if (!g_stored || reinterpret_cast<std::uintptr_t>(data) != g_storedStart || size != g_storedSize ||
+        seedXor != 0 || seedSum != 0) {
+        return false;
+    }
+    *checksum = g_storedChecksum;
+    return true;
+}
+
 void SnapshotGameCode() {
+    if (ReadStoredChecksum()) {
+        g_stored = true;
+        S3RE_LOG("pristine code: from the image data file (checksum of .text %08x..+%x)", g_storedStart,
+                 g_storedSize);
+        return;
+    }
     // S3.EXE's image (in s3re_host.exe the host's copy, still with the
     // original code: the host fills it with int 3 after this snapshot).
     const auto* base = reinterpret_cast<const std::uint8_t*>(0x00400000);

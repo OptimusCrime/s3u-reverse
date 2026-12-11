@@ -36,6 +36,7 @@
 #include <vector>
 
 #include "launcher/game_build.h"
+#include "s3re/host/image_data.h"
 
 namespace {
 
@@ -165,6 +166,57 @@ int StartFromGameFolder(const std::wstring& selfPath) {
     return static_cast<int>(code);
 }
 
+// Maps the image data file (s3re/host/image_data.h) made from the expected
+// S3.EXE and hands its code checksum to s3re.dll. False when there is no
+// such file (or it is from another build or version): then S3.EXE is read.
+bool LoadImageData(const std::wstring& path, const std::string& expectedSha256) {
+    const std::vector<std::uint8_t> file = ReadFileBytes(path);
+    using s3re::host::ImageDataHeader;
+    using s3re::host::ImageDataRange;
+    if (file.size() < sizeof(ImageDataHeader)) {
+        return false;
+    }
+    ImageDataHeader header;
+    std::memcpy(&header, file.data(), sizeof(header));
+    if (std::memcmp(header.magic, s3re::host::kImageDataMagic, sizeof(header.magic)) != 0 ||
+        header.version != s3re::host::kImageDataVersion || expectedSha256.size() != sizeof(header.sha256) ||
+        std::memcmp(header.sha256, expectedSha256.data(), sizeof(header.sha256)) != 0) {
+        Log("s3re_host: %ls is not image data of the expected S3.EXE; made again", path.c_str());
+        return false;
+    }
+    // Check every range before writing any.
+    std::size_t at = sizeof(header);
+    for (std::uint32_t k = 0; k < header.ranges; ++k) {
+        ImageDataRange range;
+        if (file.size() - at < sizeof(range)) {
+            return false;
+        }
+        std::memcpy(&range, file.data() + at, sizeof(range));
+        at += sizeof(range);
+        if (range.address < kImageBase || range.address > kImageEnd || range.bytes > kImageEnd - range.address ||
+            file.size() - at < range.bytes) {
+            Log("s3re_host: %ls is damaged; made again", path.c_str());
+            return false;
+        }
+        at += range.bytes;
+    }
+    std::memset(reinterpret_cast<void*>(kImageBase), 0, kImageEnd - kImageBase);
+    at = sizeof(header);
+    for (std::uint32_t k = 0; k < header.ranges; ++k) {
+        ImageDataRange range;
+        std::memcpy(&range, file.data() + at, sizeof(range));
+        at += sizeof(range);
+        std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(range.address)), file.data() + at,
+                    range.bytes);
+        at += range.bytes;
+    }
+    wchar_t checksum[64];
+    std::swprintf(checksum, 64, L"%x %x %llx", header.codeStart, header.codeSize,
+                  static_cast<unsigned long long>(header.codeChecksum));
+    SetEnvironmentVariableW(L"S3RE_HOST_CODE_CHECKSUM", checksum);
+    return true;
+}
+
 // Copies S3.EXE's headers and sections to their addresses.
 bool MapImage(const std::vector<std::uint8_t>& file) {
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(file.data());
@@ -248,10 +300,6 @@ int main() {
     }
     _wfopen_s(&g_log, (selfDir + L"\\s3re_host.log").c_str(), L"w");
 
-    const std::vector<std::uint8_t> file = ReadFileBytes(imagePath);
-    if (file.empty()) {
-        return Fail("cannot read S3.EXE");
-    }
     const std::string expected = [] {
         std::string value;
         wchar_t text[80] = {};
@@ -261,19 +309,33 @@ int main() {
         }
         return value.empty() ? std::string(s3re::kExpectedExeSha256) : value;
     }();
-    if (expected.empty() || Sha256(file) != expected) {
-        Log("s3re_host: S3.EXE is not the expected build");
-        return 1;
-    }
+    SetEnvironmentVariableW(L"S3RE_HOST_SHA256", std::wstring(expected.begin(), expected.end()).c_str());
 
     DWORD old = 0;
     if (!VirtualProtect(reinterpret_cast<void*>(kImageBase), kImageEnd - kImageBase, PAGE_EXECUTE_READWRITE,
                         &old)) {
         return Fail("VirtualProtect of the image range failed");
     }
-    if (!MapImage(file)) {
-        Log("s3re_host: S3.EXE's headers are not as expected");
-        return 1;
+    const std::wstring dataPath = selfDir + L"\\" + s3re::host::kImageDataFileName;
+    if (LoadImageData(dataPath, expected)) {
+        Log("s3re_host: S3.EXE's image data from %ls", dataPath.c_str());
+    } else {
+        // The import run: S3.EXE itself; s3re.dll writes the data file for
+        // the next start (S3RE_HOST_DATA_OUT).
+        const std::vector<std::uint8_t> file = ReadFileBytes(imagePath);
+        if (file.empty()) {
+            return Fail("cannot read S3.EXE");
+        }
+        if (Sha256(file) != expected) {
+            Log("s3re_host: S3.EXE is not the expected build");
+            return 1;
+        }
+        if (!MapImage(file)) {
+            Log("s3re_host: S3.EXE's headers are not as expected");
+            return 1;
+        }
+        SetEnvironmentVariableW(L"S3RE_HOST_DATA_OUT", dataPath.c_str());
+        Log("s3re_host: S3.EXE read; the image data file is made from it");
     }
     if (!ResolveImports(DirectoryOf(imagePath))) {
         return 1;

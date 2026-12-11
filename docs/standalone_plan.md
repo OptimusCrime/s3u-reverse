@@ -153,6 +153,21 @@ S3.EXE, write the needed sections to a data file next to `s3re.exe`
 (or in the user's profile), and load that instead of S3.EXE. Small
 once stage 1 works.
 
+**Done (2026-12-11):** `s3re_image.dat` next to `s3re_host.exe`
+(format: `src/s3re/host/image_data.h`). When it is missing or made from
+another build, the host reads S3.EXE (SHA-256 checked) and s3re.dll
+writes the file before it fills the code with int 3: the headers, every
+section but `.text` (trailing zeros left out), the two pieces of
+dinput.lib data inside `.text`, and the code checksum the game computes at
+start (`ChecksumBlock` over `.text` with seed 0, which our
+`Win32_ChecksumBlock` returns from the file afterwards:
+`pristine::StoredChecksum`). 1.39 MB, none of S3.EXE's code. Every later
+start maps only the file. Both the import run and a run from the file
+replay `fullgame-20261124-0055-seed10779.s3rec` identical to the original
+(1,000 ticks), with the same version checksum (3c44fe57,3d439f21). Left:
+the host still needs the game folder (GFX, SND, maps and GOG's
+`_INMM.dll`), as every later stage will.
+
 ### Stage 3: delinking (needed for Phase 2)
 
 Remove the fixed addresses one kind at a time, each with a lint in
