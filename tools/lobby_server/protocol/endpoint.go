@@ -77,6 +77,25 @@ func NewEndpoint(h Handler, transmit func(netip.AddrPort, []byte), observe func(
 		peers: map[netip.AddrPort]*Peer{}, contacts: map[netip.AddrPort]int{}}
 }
 
+// Open starts a connection to addr as the client's CPlayerProtocol::Open
+// 0x604420 does: the connection reset, our OpenConnection queued (it goes
+// out first in our block 1, with what the caller sends next), state
+// opening; the peer's block 1 with its own open makes it open. (The lobby
+// roles only answer; the peer role opens private chats.)
+func (e *Endpoint) Open(addr netip.AddrPort, now time.Time) *Peer {
+	p := e.peers[addr]
+	if p == nil {
+		p = newPeer(addr, now, e.contact(addr))
+		e.peers[addr] = p
+	}
+	p.reset(now)
+	p.ourNonce = e.Nonce()
+	p.queue = []Message{DwordMessage(IDOpen, p.ourNonce)}
+	p.State = StateOpening
+	e.notef(p, "connection opening")
+	return p
+}
+
 // Peer returns the connection to addr, or nil.
 func (e *Endpoint) Peer(addr netip.AddrPort) *Peer { return e.peers[addr] }
 
@@ -153,6 +172,12 @@ func (e *Endpoint) Receive(addr netip.AddrPort, data []byte, now time.Time) {
 			p = newPeer(addr, now, e.contact(addr))
 			e.peers[addr] = p
 			e.answer(p, nonce, now)
+		case p.State == StateOpening:
+			// Our Open's answer (CPlayerProtocol::ReceiveBlock 0x605970 in
+			// state 1: the peer's block 1 with its open makes it open).
+			p.peerNonce = nonce
+			p.State = StateOpen
+			e.notef(p, "connection opened (answered)")
 		case p.State == StateClosed || p.closedOrIdle():
 			e.notef(p, "new open after %s: connection restarted", p.State)
 			e.answer(p, nonce, now)

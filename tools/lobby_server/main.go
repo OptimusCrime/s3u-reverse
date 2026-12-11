@@ -24,6 +24,8 @@ func main() {
 	diff := flag.Bool("diff", false, "diffable log: no times, peers as c1, c2..., nonces masked, no timing-dependent lines")
 	quiet := flag.Bool("quiet", false, "no log on stdout (only -log)")
 	seed := flag.Uint64("seed", 0, "seed for our open nonces (0: random)")
+	features := flag.Bool("features", false, "drive the client's other lobby features: patch info, clan logon, a bot member (README.md)")
+	peer := flag.String("peer", "127.0.0.1:0", "UDP address of the bot member (with -features)")
 	flag.Parse()
 
 	var outs []io.Writer
@@ -42,7 +44,7 @@ func main() {
 	log := serverlog.New(*diff, outs...)
 
 	s, err := server.Start(server.Config{IndexAddr: *index, LobbyAddr: *lobby, Advertise: *advertise,
-		ServerName: *name, Seed: *seed, Log: log})
+		ServerName: *name, Seed: *seed, Log: log, Features: *features, PeerAddr: *peer})
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "lobbyserver: %v\n", err)
 		os.Exit(1)

@@ -258,6 +258,9 @@ void CountDirectCalls(const std::vector<Hook>& hooks) {
     }
     std::sort(bodies.begin(), bodies.end(),
               [](const auto& a, const auto& b) { return a.first < b.first; });
+    if (bodies.empty()) {
+        return;  // original mode: nothing to count (VirtualAlloc(0) would fail)
+    }
     auto* stub = static_cast<std::uint8_t*>(VirtualAlloc(
         nullptr, bodies.size() * kDirectStubSpacing, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
     if (stub == nullptr) {

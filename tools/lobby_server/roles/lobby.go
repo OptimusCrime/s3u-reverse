@@ -41,6 +41,10 @@ type Group struct {
 	// record and description are sent along whenever it is described.
 	Game *messages.AddGroupToGroup2
 	Host *Player // the game's creator
+	// IDs: the group's text ids, sent as IdList (20) after a join (the
+	// message board's themes; the client asks for the texts,
+	// GetTextMessage 22).
+	IDs []uint32
 }
 
 // Group ids of the default tree. Top level: hard-coded in the client
@@ -106,12 +110,23 @@ type Lobby struct {
 	ServerAddr netip.AddrPort
 	// Groups is the group tree (default DefaultGroups(ServerName)).
 	Groups []*Group
+	// Bot, when set, is a second member of every chat channel (the peer
+	// role, its own address BotAddr; server option -features).
+	Bot     *Bot
+	BotAddr netip.AddrPort
+	// ClanLogon answers a logon with ClanLogon (36) instead of OwnPlayer
+	// (14) (server option -features).
+	ClanLogon bool
+	// MessageBoard adds a theme with texts to the message board (group 4)
+	// of the default tree (server option -features; features.go).
+	MessageBoard bool
 
 	nextID     uint32
 	nextGameID uint32
 	players    map[netip.AddrPort]*Player
 	groups     map[uint32]*Group
 	server     *Player
+	bot        *Player
 }
 
 func (lb *Lobby) note(p *protocol.Peer, format string, args ...any) {
@@ -130,6 +145,9 @@ func (lb *Lobby) init() {
 	}
 	if lb.Groups == nil {
 		lb.Groups = DefaultGroups(lb.ServerName)
+		if lb.MessageBoard {
+			lb.Groups = append(lb.Groups, MessageBoardGroups(lb.Groups)...)
+		}
 	}
 	lb.groups = map[uint32]*Group{}
 	for _, g := range lb.Groups {
@@ -138,6 +156,9 @@ func (lb *Lobby) init() {
 	if lb.ServerAddr.IsValid() {
 		lb.server = &Player{ID: ServerMemberID, Name: lb.ServerName,
 			Addr: messages.SockAddr{Family: 2, Addr: lb.ServerAddr}}
+	}
+	if lb.Bot != nil && lb.BotAddr.IsValid() {
+		lb.bot = &Player{ID: lb.Bot.ID, Name: lb.Bot.Name, Addr: messages.SockAddr{Family: 2, Addr: lb.BotAddr}}
 	}
 }
 
@@ -193,6 +214,12 @@ func (lb *Lobby) Deliver(p *protocol.Peer, m protocol.Message) {
 		lb.unlinkGroup(p, m)
 	case messages.IDGameStatus:
 		lb.gameStatus(p, m)
+	case messages.IDGetTextMessage:
+		lb.textMessage(p, m)
+	case messages.IDChatCommand:
+		lb.chatCommand(p, m)
+	case messages.IDAddGroupToGroup:
+		lb.privateChat(p, m)
 	default:
 		lb.note(p, "no answer yet for %s", messages.Name(m.ID))
 	}
@@ -224,7 +251,12 @@ func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	// The result must come first: it makes us the client's server, which
 	// OwnPlayer requires.
 	p.Send(messages.Result{Code: messages.ResultLogonOK}.Pack())
-	p.Send(messages.OwnPlayer{PlayerID: player.ID}.Pack())
+	if lb.ClanLogon {
+		// OnClanLogon 0x5d7830: the own player with a clan id and text.
+		p.Send(messages.ClanLogon{Player: player.ID, Clan: TestClanID, Text: TestClanText}.Pack())
+	} else {
+		p.Send(messages.OwnPlayer{PlayerID: player.ID}.Pack())
+	}
 	lb.note(p, "logon %s accepted as player %d", messages.Text(logon.Name), player.ID)
 }
 
@@ -303,6 +335,9 @@ func (lb *Lobby) join(p *protocol.Peer, m protocol.Message) {
 		if lb.server != nil {
 			p.Send(addPlayer(g.ID, lb.server))
 		}
+		if lb.bot != nil {
+			p.Send(addPlayer(g.ID, lb.bot))
+		}
 		for _, o := range others {
 			p.Send(addPlayer(g.ID, o))
 		}
@@ -310,6 +345,9 @@ func (lb *Lobby) join(p *protocol.Peer, m protocol.Message) {
 		for _, o := range others {
 			o.peer.Send(addPlayer(g.ID, pl))
 		}
+	}
+	if len(g.IDs) > 0 {
+		p.Send(messages.IDList{Group: g.ID, IDs: g.IDs}.Pack())
 	}
 	lb.note(p, "player %d joins group %d %s (address %s; %d members)", pl.ID, g.ID, messages.Text(g.Name), pl.Addr.Addr, len(g.members))
 }

@@ -501,6 +501,66 @@ accepted; the server's side is our choice where the client leaves room]:
 
 ---
 
+### 3.6 Chat, chat commands and private chats as observed (2026-12-11)
+
+Seen with the original client against our server (`check_lobby.py
+--script tools/lobby_scripts/features.txt`, the server logs and the
+client's state dumps) [V]:
+
+- A chat line goes peer to peer to every member of the channel as an
+  unguaranteed `ChatMessage2` (30, flags 0; `blk=0` in our log), the text
+  as typed (runs of spaces kept).
+- The client handles some commands itself (`RunChatCommand` 0x5c67a0,
+  case-insensitive, extra spaces allowed): `/chatlog` toggles the chat log
+  (the backlog of up to 100 lines is written to `Chatlog.txt` in the
+  game folder, later lines are appended while it is on); `/ignore NAME` /
+  `/unignore NAME` change the ignore list (player ids; a second ignore or
+  an unknown name changes nothing); `/whisper NAME: text`, `/w`, `/msg`
+  (with or without the colon) send `ChatMessage2` flags 1 to that member
+  only, the text after the name as it stands (after a colon the leading
+  space stays: " text"); without a known name or without text nothing is
+  sent. Every other line starting with `/` (also `/help`, the help
+  button's) goes to the server as `ChatCommand` (34: group, 0, text); the
+  ignore button with no name sends "/ignore".
+- The server's `ChatCommandResponse` (35) lines appear as chat lines of
+  "[Server]".
+- The private chat button (`OnPrivateChatButton` 0x444f50) never opens
+  a chat in S3.EXE: the selected player (+0x5e48) is only ever set to -1,
+  and the open path also needs the third chat slot to be in use.
+  The chat itself (seen with tooling that does what the button would,
+  and with our bot member): the client opens a connection to the
+  partner's address and sends `AddGroupToGroup` (15: the channel as
+  parent, group 0, flags 0, d = -1, empty texts, no record) in its block
+  1; the partner answers `Result(100, its id)` (accepted). Lines are
+  guaranteed `ChatMessage2` with group 0 both ways; closing the chat
+  closes that connection (`CloseConnection`). Because the connection is
+  per address, a private chat with a member at the lobby server's own
+  address reopens the lobby connection (the server then has lost the
+  logon).
+- Incoming requests (the same `AddGroupToGroup` from another member's
+  address, in the block with its open) are queued (+0x5e80); the dialog
+  answers them by itself (its poll clicks the invite button: a yes/no box
+  "NAME will mit Dir reden. Ok?"); `AnswerPrivateChat` sends `Result`
+  100 (and the chat opens in the first slot) or 101 (value: the own
+  player id).
+- The room page's create button (+0x1e34, `LobbyDialog_CreateGroup`
+  0x442fb0) opens `CCreateGroupDialog`; its OK sends
+  `AddGroupToGroup2` (32) with parent 0, group -1, flags 0x300073, d = -1
+  and the name as the first text (a new top-level group). Our server
+  refuses it with `Result(10)`.
+- A message id the client never accepts (10, 17, 22, 23, 24, 29, 31, 34)
+  from a peer is a data error ("Got an data error from ADDR. Message
+  parsed to N" in the debug log): the connection to that peer is closed,
+  the lobby connection stays.
+- Open: a visible subgroup of the message board (group 4: a theme
+  "Theme" 4001, with an `IdList` after its join) does not show on the
+  dialog's group page (+0x5de0 stays empty); what the page expects (flags, data,
+  `UpdateMessageThemes`' "english" group) is not known.
+- A visible subgroup of the chat channel must be a game (a record and the
+  game data, as a host's client describes it): a plain `AddGroupToGroup`
+  subgroup without them ends the menu thread with an exception (the
+  dialog's game list).
+
 ## 4. The game itself, and the server's role after the start
 
 | Fact | Where | Conf. |

@@ -306,7 +306,18 @@ build run the same script.
    final tick: needs a game that ends) (more than
    two players work since: `--players N`). The "lobby id" 0 in the game is
    probably a clan id (re/lobby_protocol.md 6, item 3).
-7. **Evidence and docs:** new check script(s) (`tools/check_lobby.py`,
+7. **The other lobby features (2026-12-11, coverage):** the lobby script
+   (`--lobby-script`, `src/s3re/tooling/lobby_script.cpp`, scripts in
+   `tools/lobby_scripts/`) drives chat lines, the client's chat commands
+   (`/chatlog`, `/ignore`, `/whisper`, ...), the dialog's buttons and
+   member list, private chats (with the server's member and with the bot
+   member, the server's peer role) and the create-group dialog; the
+   server's test commands (`/s3re ...`) send the messages nothing else
+   sends (11, 18, 20, 21, 25, 26, 27, 28, 33, 35, 36, 37, 38). Check:
+   `check_lobby.py --script tools/lobby_scripts/features.txt --features`,
+   which also compares the client's lobby state dumped before every step
+   and the chat log file (docs/tools/runtime_checks.md).
+8. **Evidence and docs:** new check script(s) (`tools/check_lobby.py`,
    `tools/check_multiplayer.py`), whole-game-style records, the roadmap
    milestone done.
 

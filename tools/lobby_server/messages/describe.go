@@ -154,6 +154,10 @@ func describeFields(m protocol.Message, opt DescribeOptions) (string, error) {
 	case IDChatCommand:
 		s = fmt.Sprintf("group=%d c=%d text=%s", r.Dword(), r.Dword(), Text(r.String()))
 	default:
+		if f, ok := describeFeature(m, r); ok {
+			s = f
+			break
+		}
 		return fmt.Sprintf("size=%d hex=%s", m.Size(), hexBytes(m.Payload)), nil
 	}
 	if err := r.End(); err != nil {

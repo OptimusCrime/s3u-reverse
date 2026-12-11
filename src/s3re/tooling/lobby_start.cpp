@@ -85,10 +85,15 @@
 //      asks the net thread to join the host's DirectPlay session, then
 //      opens the waiting room); the waiting room is the LAN joiner's
 //      tooling (role "lobbyjoin", tooling/lan_start.cpp).
+// --lobby-script FILE (S3RE_LOBBY_SCRIPT): after step 6 (or without a chat
+// line, once in the channel), the script's steps (lobby_script.cpp), then
+// --lobby-host / --lobby-join if given.
 // The steps log as "lobby-chat: ...". A screen that is not the lobby
 // dialog, or a manager error, stops them.
 
 #include "tooling/lobby_start.h"
+
+#include "tooling/lobby_script.h"
 
 #include "game/framework/game_config_registry.h"
 #include "game/globals.h"
@@ -225,7 +230,9 @@ std::uint32_t __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* se
 
 // --- --lobby-logon -----------------------------------------------------------
 
-enum class Step { Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyNewGame, LobbyJoinGame, Done };
+enum class Step {
+    Off, MainMenu, LogonDialog, LobbyZones, LobbyZone, LobbyChannel, LobbyChat, LobbyScript, LobbyNewGame, LobbyJoinGame, Done
+};
 
 struct LogonState {
     bool initialized = false;
@@ -298,7 +305,10 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         reinterpret_cast<Thiscall2>(kJoinGroupAt)(dialog, nullptr, 0, 0);
         break;
     case Step::LobbyChat:
-        s.step = s.host ? Step::LobbyNewGame : s.join ? Step::LobbyJoinGame : Step::Done;
+        s.step = LobbyScriptGiven() ? Step::LobbyScript
+                 : s.host           ? Step::LobbyNewGame
+                 : s.join           ? Step::LobbyJoinGame
+                                    : Step::Done;
         if (s.chat.empty()) {
             S3RE_LOG("lobby-chat: in the channel with %u member(s)", players);
             break;
@@ -362,6 +372,12 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         return;
     }
 
+    if (s.step == Step::LobbyScript) {
+        if (!DriveLobbyScript(thread)) {
+            s.step = s.host ? Step::LobbyNewGame : s.join ? Step::LobbyJoinGame : Step::Done;
+        }
+        return;
+    }
     if (s.step >= Step::LobbyZones) {
         DriveLobbyChat(s, thread, idle);
         return;
@@ -410,7 +426,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     }
     S3RE_LOG("lobby-logon: logon dialog: name '%s', password of %u characters; clicking log on",
              s.name.c_str(), static_cast<unsigned>(s.password.size()));
-    s.step = s.chat.empty() && !s.host && !s.join ? Step::Done : Step::LobbyZones;
+    s.step = s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done : Step::LobbyZones;
     s.frames = 0;
     const std::uintptr_t dialog = thread->current_screen;
     SetEditText(dialog + kLogonNameEdit, s.name);

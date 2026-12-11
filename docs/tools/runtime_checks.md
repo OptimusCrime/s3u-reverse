@@ -184,6 +184,42 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   no comparison), `--build`, `--out` (default
   `build/x86/bin/<build>/lobby-check/`: `server-<mode>.log`,
   `s3re-<mode>.log`). Two game runs of ~1.5 minutes each.
+- **`python tools/check_lobby.py --script tools/lobby_scripts/features.txt
+  --features --coverage-log lobby:features`** (2026-12-11: PASS, server
+  logs (index 13, lobby 244, peer 79 lines), 1,600 dump lines and the
+  chat log identical; 292 replaced functions seen that no check reached
+  before): the lobby features check. After the chat line the launcher's `--lobby-script FILE`
+  (`src/s3re/tooling/lobby_script.cpp`, env `S3RE_LOBBY_SCRIPT`) runs the
+  script's steps in the channel, one every ~1.5 s once the menu is idle:
+  `say TEXT` (the chat edit, then the send button: chat lines and the
+  client's chat commands `/help`, `/chatlog`, `/ignore`, `/unignore`,
+  `/whisper`, `/w`, `/msg`, and the server's test commands `/s3re ...`,
+  tools/lobby_server/README.md "Features"), `type` / `append`, `click
+  help|whisper|ignore|send|private|invite|move1|move2|move4|menu1..4|create`
+  (the dialog's buttons, also those of pages not shown), the member list's functors
+  (`cell|selected|selection NAME`), `pick NAME` (writes the dialog's
+  selected player +0x5e48, which S3.EXE never sets), `private-open NAME`
+  (what the private chat button does once its checks pass),
+  `private-say K TEXT`, `private-close K`, `modal-group NAME` (the
+  create-group dialog's name and OK), `gcell N` (the group page's list
+  cell), `box [N]` / `box? [N]` (click a message box's button; `?`: if
+  one comes), `wait`, `pause MS` (no dump before the next step: for
+  answers whose arrival time varies). Before each step it dumps the
+  client's lobby state to s3re.log (`lobby-dump:` lines: the dialog's
+  lists, slots and requests; under the session's lock the new chat log
+  lines (backlog), every joined group with its fields, ids, images,
+  players and subgroups, the ignore list, the private chats, the asked
+  text). The check compares, besides the server logs (roles index, lobby
+  and with `--features` peer), the `lobby-dump:` / `lobby-script:` lines
+  and the chat log file the game writes for `/chatlog`
+  (`Settlers3Ultimate/Chatlog.txt`, kept as `chatlog-<mode>.txt` without
+  time stamps; the file is removed again, an older one restored), and
+  requires "lobby-script: done". `--features` starts the server with
+  `-features` (patch info, clan logon, the bot member). With `--script`
+  nothing is written to `re/whole_game_calls.csv`; `--coverage-log
+  SOURCE` copies our s3re.log to `build/coverage-logs/SOURCE.log`
+  (`:` -> `_`) for recording the call counts later. Two runs of ~6
+  minutes.
 - **`python tools/check_multiplayer.py --against-original`** (2026-12-10:
   PASS, all three comparisons identical over 1,500 ticks; about 12
   minutes):
