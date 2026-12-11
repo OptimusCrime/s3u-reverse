@@ -76,9 +76,33 @@ def run_on_map(launcher, bin_dir, game_map, seed, ticks, extra, label):
     return new[0], log
 
 
+# Bytes of command messages left out of the comparison: byte 3 and bytes
+# 9..11 are uninitialized stack memory in many of the original's messages
+# (they vary between runs; ours write 0), except where a command uses them:
+# PlaceBuilding (1) bytes 9..10 (type, player), CastSpell (21) bytes 9..11.
+USED_TAIL = {0x01: (9, 10), 0x15: (9, 10, 11)}
+# Known difference (docs/todo/known-differences.md, AI::SendPrioritizeSite
+# 0x58e510): PrioritizeSite (0xf5) bytes 6..7 are stack leftovers of the
+# callers' frames, which are ours; seen 00 00 in the original, 0xcc 0xcc
+# (Debug fill) in ours. Reported, not counted as a failure.
+KNOWN_DIFFERENCES = {0xF5: (6, 7)}
+
+
 def commands(path):
-    """(step, dwords) of every command of a recording."""
-    return [(c.step, tuple(c.dwords)) for c in command_log.read(path).commands]
+    """(step, message bytes with the unused ones zeroed) of every command."""
+    result = []
+    for step, dwords in command_log.read(path).commands:
+        raw = bytearray(b"".join(d.to_bytes(4, "little") for d in dwords))
+        raw[3] = 0
+        keep = USED_TAIL.get(raw[1], ())
+        for i in (9, 10, 11):
+            if i < len(raw) and i not in keep:
+                raw[i] = 0
+        for i in KNOWN_DIFFERENCES.get(raw[1], ()):
+            if i < len(raw):
+                raw[i] = 0
+        result.append((step, bytes(raw)))
+    return result
 
 
 def compare_recordings(a, b):
@@ -88,8 +112,7 @@ def compare_recordings(a, b):
     for i, (x, y) in enumerate(zip(ca, cb)):
         if x != y:
             return False, (f"{len(ca)} vs {len(cb)} commands; first difference at command {i}: "
-                           f"{x[0]} {' '.join(f'{d:08x}' for d in x[1])} vs "
-                           f"{y[0]} {' '.join(f'{d:08x}' for d in y[1])}")
+                           f"{x[0]} {x[1].hex()} vs {y[0]} {y[1].hex()}")
     return False, f"{len(ca)} vs {len(cb)} commands (one is a prefix of the other)"
 
 
@@ -148,7 +171,11 @@ def main():
             recording = os.path.join(work, f"{stem}-{label}.s3rec")
             if os.path.exists(recording):
                 os.remove(recording)
-            extra = mode + ["--fast", "--spell-test", str(args.spell_tick), "--record-commands", recording]
+            # --trace-skip-local-view: the map-effect table depends on drawing (MapEffect::
+            # MakeDrawRecord 0x544100 sets an endless effect's duration to 0 when it is drawn,
+            # trace v6), and the spells spawn many effects: two runs of ours differed there.
+            extra = mode + ["--fast", "--trace-skip-local-view", "--spell-test", str(args.spell_tick),
+                            "--record-commands", recording]
             if args.map:
                 trace, log = run_on_map(launcher, bin_dir, args.map, args.seed, args.ticks, extra,
                                         f"{map_stem} {label}")

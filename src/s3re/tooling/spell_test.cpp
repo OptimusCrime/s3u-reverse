@@ -17,7 +17,9 @@
 //     tiles from the castle of the next player with a castle (cyclic; a
 //     tile is free when it is on the map, has no settler, no object, none of
 //     the tile flags 0x0f and land terrain, class != water).
-// Then, at <tick> + 10 + 30 * slot for slot 0..7, every such player sends
+// A spell that needs the forward priest gets a new one made the same way
+// just before its cast (the first one is often dead by then: it stands in
+// enemy land). Then, at <tick> + 10 + 30 * slot for slot 0..7, every such player sends
 // CastSpell for that slot (message [0x21, 21, 12, 0, player, slot, x, y,
 // priest], words high byte first, as AI::SendCastSpell 0x590990), pushed on
 // the logic thread's queue to the network thread (+0x3c4) like the UI's
@@ -151,23 +153,50 @@ U MakePriest(game::CGameData* world, U player, U x, U y) {
     return settler;
 }
 
-bool FindCastle(const game::CGameData* world, U player, U& x, U& y) {
+// The player's home: its castle, else its first military building, else
+// its start position (Player +0x10 / +0x14) if that is on the map.
+bool FindHome(const game::CGameData* world, U player, U& x, U& y) {
+    bool military = false;
     for (U n = 1; n <= world->building_high_water; ++n) {
         const game::layout::Building& building = world->buildings[n];
-        if (building.owner == player && building.owner != kNoOwner &&
-            game::TypeOf(building) == game::BuildingType::Castle) {
+        if (building.owner != player || building.owner == kNoOwner) {
+            continue;
+        }
+        const game::BuildingType type = game::TypeOf(building);
+        if (type == game::BuildingType::Castle) {
             x = building.x;
             y = building.y;
             return true;
         }
+        if (!military && (type == game::BuildingType::SmallTower || type == game::BuildingType::LargeTower)) {
+            military = true;
+            x = building.x;
+            y = building.y;
+        }
+    }
+    if (military) {
+        return true;
+    }
+    const game::layout::Player& record = world->players[player];
+    if (OnMap(world, record.start_x, record.start_y)) {
+        x = static_cast<U>(record.start_x);
+        y = static_cast<U>(record.start_y);
+        return true;
     }
     return false;
 }
 
 void SetUp(game::CGameData* world) {
+    S3RE_LOG("spell-test: set-up at tick %lu", static_cast<unsigned long>(game::g_gameTick));
+    for (U n = 1; n <= world->building_high_water; ++n) {
+        const game::layout::Building& building = world->buildings[n];
+        S3RE_LOG("spell-test: building %u: owner %u, type %u at %u,%u", n, building.owner, building.art, building.x,
+                 building.y);
+    }
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
-        caster.active = world->players[p].active != 0 && FindCastle(world, p, caster.castleX, caster.castleY);
+        caster.active =
+            world->players[p].active != 0 && FindHome(world, p, caster.castleX, caster.castleY);
     }
     for (U p = 0; p < game::layout::kPlayers; ++p) {
         Caster& caster = g_casters[p];
@@ -210,11 +239,13 @@ void PushCast(game::CLogicThread* self, U player, U slot, U x, U y, U priest) {
 }
 
 // Where to cast `spell` for `caster`, and with which priest.
-void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spell, U& x, U& y, U& priest) {
+void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spell, U& x, U& y, U& priest,
+                  bool& forward) {
     const Caster& enemy = g_casters[caster.enemy];
     x = caster.castleX;
     y = caster.castleY;
     priest = caster.homePriest;
+    forward = false;
     switch (spell) {
     case Spell::Spell10:
     case Spell::Spell11:
@@ -223,10 +254,12 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
         x = enemy.castleX;
         y = enemy.castleY;
         priest = caster.forwardPriest;
+        forward = true;
         return;
     case Spell::Spell13:
     case Spell::GoodsBan:
         priest = caster.forwardPriest;
+        forward = true;
         return;
     case Spell::AddFish:
         FindNear(world, caster.castleX, caster.castleY, kTargetSearchOffsets,
@@ -255,16 +288,24 @@ void ChooseTarget(const game::CGameData* world, const Caster& caster, Spell spel
 }
 
 void CastSlot(game::CLogicThread* self, U slot) {
-    const game::CGameData* world = self->world;
+    game::CGameData* world = self->world;
     for (U p = 0; p < game::layout::kPlayers; ++p) {
-        const Caster& caster = g_casters[p];
+        Caster& caster = g_casters[p];
         if (!caster.active) {
             continue;
         }
         const auto race = static_cast<U>(world->players[p].race);
         const Spell spell = static_cast<Spell>(game::g_raceSpells[race][slot]);
         U x = 0, y = 0, priest = 0;
-        ChooseTarget(world, caster, spell, x, y, priest);
+        bool forward = false;
+        ChooseTarget(world, caster, spell, x, y, priest, forward);
+        if (forward) {
+            // A priest in enemy land doesn't live long (soldiers, the enemy's
+            // spells): a new one for each cast that needs it.
+            const Caster& enemy = g_casters[caster.enemy];
+            caster.forwardPriest = MakePriest(world, p, enemy.castleX, enemy.castleY);
+            priest = caster.forwardPriest;
+        }
         PushCast(self, p, slot, x, y, priest);
         S3RE_LOG("spell-test: tick %lu: player %u casts slot %u (spell %u) at %u,%u with priest %u (mana %d)",
                  static_cast<unsigned long>(game::g_gameTick), p, slot, Value(spell), x, y, priest,
