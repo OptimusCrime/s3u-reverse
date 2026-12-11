@@ -543,8 +543,8 @@ client's state dumps) [V]:
   "NAME will mit Dir reden. Ok?"); `AnswerPrivateChat` sends `Result`
   100 (and the chat opens in the first slot) or 101 (value: the own
   player id).
-- The create-group functor (`LobbyDialog_CreateGroup` 0x442fb0; no button
-  of S3.EXE reaches it) opens `CCreateGroupDialog`; its OK sends
+- The room page's create button (+0x1e34, `LobbyDialog_CreateGroup`
+  0x442fb0) opens `CCreateGroupDialog`; its OK sends
   `AddGroupToGroup2` (32) with parent 0, group -1, flags 0x300073, d = -1
   and the name as the first text (a new top-level group). Our server
   refuses it with `Result(10)`.

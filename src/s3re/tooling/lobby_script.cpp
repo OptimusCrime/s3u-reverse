@@ -46,8 +46,6 @@
 //   private-close K CLobbyDialog::OnClosePrivateChat 0x445bf0 with slot K's
 //                   button element as the sender (no button calls it in
 //                   S3.EXE: its functor +0x6070 is never attached)
-//   create-group    the lobby dialog's create-group functor 0x442fb0 (no
-//                   button reaches it): a modal CCreateGroupDialog
 //   modal-group NAME  (waits for a modal dialog) the CCreateGroupDialog's
 //                   name, then its OK functor 0x43e510
 //   box? [N]        the same when a box comes within 4 s (else skipped)
@@ -110,7 +108,6 @@ constexpr std::uintptr_t kGroupDestroy = 0x005dac50;     // ~CGroup
 constexpr std::uintptr_t kGetStateGroup = 0x00452390;    // CLobbyManager::GetStateGroup(result, index)
 constexpr std::uintptr_t kClientOpenPrivateChat = 0x005dd650;  // CLobbyClient::OpenPrivateChat(group, player, a3)
 constexpr std::uintptr_t kOpenPrivateChatSlot = 0x0044aba0;    // LobbyDialog_OpenPrivateChat(player, waiting)
-constexpr std::uintptr_t kCreateGroup = 0x00442fb0;      // LobbyDialog_CreateGroup (the functor at +0x5f08)
 constexpr std::uintptr_t kCreateGroupConfirm = 0x0043e510;  // CCreateGroupDialog::OnConfirm
 constexpr std::uint32_t kCreateGroupName = 0xc8;           // its name edit
 constexpr std::uint32_t kScreenCaptured = 0x38 + 0x30;      // the screen's group (+0x38): captured child (PushModal 0x417920)
@@ -151,6 +148,9 @@ constexpr ButtonName kButtons[] = {
     {"private", 0x31ac}, {"invite", 0x322c},
     // OnMoveSelectionButton 0x445f90's three senders (masks 1, 2, 4)
     {"move1", 0x5c20}, {"move2", 0x5b8c}, {"move4", 0x5cb4},
+    // the side menu (LobbyDialog_OnZoneButton 0x4424a0: the manager's
+    // states) and the room page's create button (LobbyDialog_CreateGroup)
+    {"menu1", 0xfb0}, {"menu2", 0x1044}, {"menu3", 0x10d8}, {"menu4", 0x116c}, {"create", 0x1e34},
 };
 
 constexpr DWORD kStepMillis = 1500;
@@ -522,10 +522,6 @@ void RunStep(game::menus::CDrawThread* thread, std::uintptr_t dialog, const std:
         const std::uint32_t slot = SlotArgument(&rest);
         const std::uintptr_t element = ButtonElement(dialog + kPrivateSend + slot * kPrivateSendStep);
         reinterpret_cast<Thiscall1>(kOnClosePrivateChat)(dialog, nullptr, static_cast<std::uint32_t>(element));
-    } else if (word == "create-group") {
-        // The lobby dialog's create-group functor (no button of S3.EXE
-        // reaches it): a CCreateGroupDialog run modally, or a message box.
-        reinterpret_cast<Thiscall1>(kCreateGroup)(dialog, nullptr, 0);
     } else if (word == "modal-group") {
         // (A modal CCreateGroupDialog shown) its name, then its OK functor.
         const std::uintptr_t element = At(dialog + kScreenCaptured);

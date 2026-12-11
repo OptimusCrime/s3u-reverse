@@ -100,9 +100,27 @@ box?
 click move4
 box?
 
-# The create-group functor (no button reaches it in S3.EXE): its dialog,
-# a name, OK.
-create-group
+# The room page's create button (LobbyDialog_CreateGroup 0x442fb0): its
+# dialog, a name, OK (an AddGroupToGroup2 for a new top-level group).
+click create
 box?
 modal-group s3re group
+wait
+
+# The side menu's pages (leaves the channel): the server page, the games
+# page (its option groups; the move buttons there), the message page, the
+# zones.
+click menu3
+wait
+wait
+click move1
+box?
+click menu4
+wait
+wait
+click menu1
+wait
+wait
+click menu2
+wait
 wait

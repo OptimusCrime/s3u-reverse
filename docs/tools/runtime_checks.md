@@ -193,12 +193,13 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   client's chat commands `/help`, `/chatlog`, `/ignore`, `/unignore`,
   `/whisper`, `/w`, `/msg`, and the server's test commands `/s3re ...`,
   tools/lobby_server/README.md "Features"), `type` / `append`, `click
-  help|whisper|ignore|send|private|invite`, the member list's functors
+  help|whisper|ignore|send|private|invite|move1|move2|move4|menu1..4|create`
+  (the dialog's buttons, also those of pages not shown), the member list's functors
   (`cell|selected|selection NAME`), `pick NAME` (writes the dialog's
   selected player +0x5e48, which S3.EXE never sets), `private-open NAME`
   (what the private chat button does once its checks pass),
-  `private-say K TEXT`, `private-close K`, `create-group` /
-  `modal-group NAME` (the create-group functor and its dialog), `box [N]`
+  `private-say K TEXT`, `private-close K`, `modal-group NAME` (the
+  create-group dialog's name and OK), `box [N]` / `box? [N]`
   (click a message box's button), `wait`. Before each step it dumps the
   client's lobby state to s3re.log (`lobby-dump:` lines: the dialog's
   lists, slots and requests; under the session's lock the new chat log
