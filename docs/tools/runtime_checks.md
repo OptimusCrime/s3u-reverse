@@ -389,8 +389,25 @@ so that the original and our code can be compared on it.
   spells on enemies around the target (10, 11, 15, 24, with the forward
   priest); the own castle with the forward priest for 13 (TeleportEnemies)
   and 28 (GoodsBan); the nearest water / tree / crop tile for AddFish /
-  BurnTrees / GrowCrops; the own castle otherwise. "spell-test:" lines in
-  s3re.log (priests, targets, mana).
+  BurnTrees / GrowCrops; the own castle otherwise. Then (tooling version
+  24) a catapult battle at TICK + 250, for the catapults' shots
+  (SoldierShoot, MapEffects::SpawnProjectile0/1/2 by the shooter's race):
+  each such player gets a "defender" catapult (made with the game's
+  CGameData::CreateSevenTileUnit 0x50dd20, on the first place 6..12 tiles
+  from its home where all seven tiles are free) and an "attacker" 12..16
+  tiles from the enemy's defender (SoldierShoot only shoots at targets at
+  least 10 tiles away, Amazons 3, and the attack stops walking within the
+  race's range, S3.EXE 0x659db0: 28, 32, 36, 17), which gets
+  SetSettlerGroup (3) + MoveUnits (9) to the enemy's defender (Amazons,
+  whose gongs only attack buildings: to the enemy's home) at the first
+  step after it left job 0 (MoveUnits skips a settler in job 0, which a
+  new settler keeps for tens of ticks). "spell-test:" lines in s3re.log
+  (priests, targets, mana, catapults, every 50 ticks the attackers' state).
+  The tooling runs before the determinism trace's row of the step (the
+  CLogicThread::Step hook calls the tooling, then the trace): with the trace
+  first, the priests' random numbers showed up in an extra row for the same
+  tick whenever the next step did not advance the tick, which depends on
+  timing (one original run had it, the other runs not).
   **`python tools/check_spells.py`** runs, per race (`--races`, default all
   four: you that race on a random map `--map-size` 384 with `--computers` 1,
   high goods, `--seed` 1234, `--spell-tick` 300, `--ticks` 1200), the
@@ -404,7 +421,20 @@ so that the original and our code can be compared on it.
   AI::SendPrioritizeSite: 00 00 in the original, 0xcc 0xcc in our Debug
   build) and every player cast 8 spells. 2026-12-11: **PASS for all four
   races** (you that race vs one Asian computer, 1,200 ticks); together the
-  four runs call every spell handler and helper of GodlyEvents.cpp. It prints the spell functions
+  four runs call every spell handler and helper of GodlyEvents.cpp.
+  With the catapult battle (tooling version 24) all four races PASS again
+  (same seed and ticks): CreateSevenTileUnit 4 calls per run, the shots
+  call MapEffects::SpawnProjectile with the shooter's race as the kind
+  (Roman run: SpawnProjectile0 and 2, Egyptian run: 1 and 2, Asian run: 2;
+  the Amazons' kind 3 goes to 0x545860), FindNearbyOwnCatapult once. The
+  Amazon run sends RevealMap (0xf1) when its RevealMap spell ends; its
+  bytes 4..7, which nothing reads and the original never writes, are left
+  out like the other unwritten bytes (the original had cc fc ea 07).
+  `--map FILE` runs a map file's own players instead: Map\SINGLE\Goldrush.map
+  (3 players, races 3, 2, 2; tooling version 23, before the catapults)
+  PASSES too, and its map load calls CreateSevenTileUnit 2 and
+  SpawnSettlersOnWater 1 (its catapults and ship); coverage log
+  `spells_Goldrush-seed1234.log`. It prints the spell functions
   our run called and copies our s3re.log to
   `build/coverage-logs/spells_<race>-<size>-seed<N>.log` (listed in
   `build/coverage-logs/index.tsv` with the source name

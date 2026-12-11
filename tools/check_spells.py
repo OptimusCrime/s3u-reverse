@@ -9,8 +9,11 @@ Usage: python tools/check_spells.py [--races roman,egyptian,asian,amazon]
 No recorded game reaches the spells (players get priests and mana only late
 in a game), so the launcher's --spell-test TICK (src/s3re/tooling/spell_test.cpp)
 gives every player with a castle mana and two priests at that tick and then
-has it cast each of its race's eight spells with CastSpell commands, in
-original mode exactly as in ours.
+has it cast each of its race's eight spells with CastSpell commands, then
+gives each a defender and an attacker catapult and sends the attacker at the
+next player's defender (the catapults' shots, MapEffects::SpawnProjectile*),
+in original mode exactly as in ours. --map FILE plays a map file's own
+players instead of random maps.
 
 Per race: a random map (s3re_launcher --random-map SIZE,0 --seed N
 --race RACE --computers C --goods high --spell-test TICK, the determinism
@@ -55,7 +58,9 @@ SPELL_FUNCTIONS = (
     "CGameData_SpellTeleportEnemies", "CGameData_SpellGatherUnits",
     "CGameData_SpellDisarmBowmen", "CGameData_SpellConvertGoods", "CGameData_SpellGodlyGoods",
     "CGameData_SpellGoodsBan", "CGameData_SpellGoodsSummon", "CGameData_SpellTreeCurse",
-    "CGameData_IsSpellTarget", "CGameData_ReleaseSpellTarget")
+    "CGameData_IsSpellTarget", "CGameData_ReleaseSpellTarget",
+    "CGameData_CreateSevenTileUnit", "MapEffects_SpawnProjectile", "MapEffects_SpawnProjectile0",
+    "MapEffects_SpawnProjectile1", "MapEffects_SpawnProjectile2", "CGameData_FindNearbyOwnCatapult")
 
 
 def run_on_map(launcher, bin_dir, game_map, seed, ticks, extra, label):
@@ -79,13 +84,20 @@ def run_on_map(launcher, bin_dir, game_map, seed, ticks, extra, label):
 # Bytes of command messages left out of the comparison: byte 3 and bytes
 # 9..11 are uninitialized stack memory in many of the original's messages
 # (they vary between runs; ours write 0), except where a command uses them:
-# PlaceBuilding (1) bytes 9..10 (type, player), CastSpell (21) bytes 9..11.
-USED_TAIL = {0x01: (9, 10), 0x15: (9, 10, 11)}
+# PlaceBuilding (1) bytes 9..10 (type, player), CastSpell (21) bytes 9..11,
+# SetSettlerGroup (3) with one settler and MoveUnits (9) byte 9.
+USED_TAIL = {0x01: (9, 10), 0x03: (9,), 0x09: (9,), 0x15: (9, 10, 11)}
 # Known difference (docs/todo/known-differences.md, AI::SendPrioritizeSite
 # 0x58e510): PrioritizeSite (0xf5) bytes 6..7 are stack leftovers of the
 # callers' frames, which are ours; seen 00 00 in the original, 0xcc 0xcc
 # (Debug fill) in ours. Reported, not counted as a failure.
 KNOWN_DIFFERENCES = {0xF5: (6, 7)}
+# Messages without a payload whose bytes the original never writes
+# (docs/todo/known-differences.md, "Message and packet bytes the original
+# never writes"): CLogicThread::Step's RevealMap (0xf1, sent when the
+# Amazons' RevealMap spell runs out; ExecuteCommands reads no byte of it):
+# bytes 4..7 seen as cc fc ea 07 in the original, zeros in ours.
+UNWRITTEN = {0xF1: (4, 5, 6, 7)}
 
 
 def commands(path):
@@ -98,7 +110,7 @@ def commands(path):
         for i in (9, 10, 11):
             if i < len(raw) and i not in keep:
                 raw[i] = 0
-        for i in KNOWN_DIFFERENCES.get(raw[1], ()):
+        for i in UNWRITTEN.get(raw[1], ()) + KNOWN_DIFFERENCES.get(raw[1], ()):
             if i < len(raw):
                 raw[i] = 0
         result.append((step, bytes(raw)))
@@ -232,7 +244,7 @@ def main():
             path = write_coverage_log(
                 logs[1], name, source, args.seed, last - first + 1,
                 f"--spell-test {args.spell_tick}: every player ({who}) gets mana and two priests "
-                f"and casts its race's 8 spells; original = ours (trace and commands)")
+                f"and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)")
             print(f"    coverage log: {path} (source {source})")
 
     print("SPELL CHECK OK" if all_ok else "SPELL CHECK FAILED")

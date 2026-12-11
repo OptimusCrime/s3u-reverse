@@ -130,10 +130,15 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     } else {
         CLogicThread_Step_Impl(self, edx);
     }
-    trace::OnLogicStep(self);
+    // The tooling first, then the trace: a tooling step that changes the
+    // world (the spell test's priests and catapults draw random numbers)
+    // belongs to this step's trace row. With the trace first, its changes
+    // showed up in an extra row for the same tick whenever the next step
+    // did not advance the tick (it depends on timing), and not otherwise.
     tooling::GiveUpIfDue(self);
     tooling::SpellTestIfDue(self);
     tooling::SaveIfDue(self);
+    trace::OnLogicStep(self);
 
     const unsigned long exitAfter = ExitAfterTicks();
     const std::uint32_t tick = g_gameTick;
