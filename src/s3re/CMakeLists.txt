@@ -126,11 +126,15 @@ add_library(s3re SHARED
     tooling/fast.cpp
     tooling/lan_start.cpp
     tooling/lobby_start.cpp
+    tooling/menu_script.cpp
+    tooling/menu_script.h
     tooling/net_schedule.cpp
     tooling/give_up.cpp
     tooling/give_up.h
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
+    tooling/screen_hash.cpp
+    tooling/screen_hash.h
     tooling/windowed.cpp
 
     # tooling/trace/: the determinism trace
