@@ -108,6 +108,8 @@ def command(launcher, name, mode, args, screen_dir):
         cmd += ["--screen-dump", screen_dir]
     if game:
         cmd += ["--trace-determinism", "--fast"]
+        if args.dump_tick:
+            cmd += ["--dump-tick", args.dump_tick]
     if name.endswith("-end"):
         cmd += ["--give-up-at", str(args.give_up_at), "--finish-at", str(args.finish_at),
                 "--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60)]
@@ -142,6 +144,9 @@ def run(launcher, bin_dir, work, name, mode, label, args):
     if new:
         trace = os.path.join(work, f"{name}-{label}.tsv")
         shutil.move(new[-1], trace)
+        for dump in glob.glob(new[-1][:-4] + "-world-*.bin"):
+            tick = dump[len(new[-1]) - 4 + len("-world-"):-4]
+            shutil.move(dump, os.path.join(work, f"{name}-{label}-world-{tick}.bin"))
     done = f"menu-script: script '{name}' done" in log
     calls = "] calls " in log
     print(f"    {elapsed:.0f} s, exit code {result.returncode}, script {'done' if done else 'NOT DONE'}, "
@@ -215,6 +220,9 @@ def main():
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--screen-dump", action="store_true", help="also write the screens as BMP files")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for the game runs; the world dumps go to "
+                                            "<script>-<label>-world-<tick>.bin next to the logs "
+                                            "(compare with tools/diff_world_dumps.py)")
     parser.add_argument("--no-coverage-log", action="store_true")
     args = parser.parse_args()
 
