@@ -402,12 +402,68 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   copied to `build/coverage-logs/menu-<script>.log` (source `menu:<script>`;
   the script does not write re/whole_game_calls.csv). Logs and traces:
   `build/x86/bin/<build>/menu-check/`.
+  **Real input (2026-12-11):** `--synthetic-input` (check_replay.py)
+  never gave whole-game evidence for the input handlers: it moves the
+  desktop mouse with SendInput while a *recording* is made with the
+  original code, and the comparisons replay that recording, in which
+  nobody clicks (the window's button handlers, the dialogs' controls and
+  ProcessEvents' click paths never ran under our code). Instead,
+  `src/s3re/tooling/input_inject.cpp` delivers real window messages
+  inside the process: the game window is subclassed, and an injected
+  message is sent (SendMessageTimeout, a registered private message
+  carrying WM_MOUSEMOVE / WM_LBUTTONDOWN / ... / WM_KEYDOWN / WM_CHAR)
+  to it and handed to the game's own window procedure on the console
+  thread, as Windows dispatches it, so CSiedlerMainWindow's handlers
+  (OnLButtonDown 0x45b630, OnKey, OnChar, ...) run and push the input on
+  the console queue. Mouse points are game screen coordinates (the
+  client point sent is the point minus the client origin, so
+  ClientToScreen gives the point back; with `--windowed` too); while an
+  injected message is handled GetMessagePos (a detour) answers the last
+  injected point. From the first injection on, real mouse and keyboard
+  messages to the game window are dropped and counted ("input: real
+  input message ... dropped"), so the user's mouse cannot reach the
+  game. Nothing is sent to the desktop. Also with `--original`.
+  **Menu steps with real input** (menu_script.cpp): `MouseClick` (the
+  middle of a control's rect, also a member control of it: an up-down's
+  button, a dropdown's arrow), `MouseRight`, `ListBoxLine` (a visible
+  line of a CListBox), `ListViewLine` (left, then right click on a line
+  of a CListView), `Keys` (names), `Type` (WM_CHAR). Script
+  `input-single-player`: single-player with every button clicked by the
+  mouse, Tab / Shift+Tab in the map selection, its map list and player
+  list, the setup's game name edit (keys, typing), team setup dropdown
+  ("Teams", then "Map Defaults" again), team count up-down and team list,
+  the launch dialog and briefing by mouse; then the game with
+  `tools/input_scripts/single_player.txt` (2026-12-11: PASS, screens and
+  traces over 400 ticks identical).
+  **`--input-script FILE`** (launcher, `S3RE_INPUT_SCRIPT`;
+  `src/s3re/tooling/input_script.cpp`): input in a running game at fixed
+  ticks: lines `TICK ACTION ARGS` (TICK absolute or `+N` from the first
+  tick seen), actions `move`, `click`, `dclick`, `ldown`/`lup`,
+  `rclick`, `rdown`/`rup`, `drag P1 P2` (box selection), `key K...`
+  (`ctrl+1`, `shift+x`, names), `keydown`/`keyup`, `type TEXT`, `note`;
+  points `X,Y`, `panel:C,R` (sidebar grid cell) or `map:DX,DY` (from the
+  map view's centre). The logic step hook sends the due lines before the
+  step; since the console queue is the logic thread's ui_events, that
+  step's ProcessEvents handles them, so the tick is fixed. A click into
+  the sidebar while the save/load menu is open is skipped (a script never
+  saves). Every action is logged ("input: tick T: ...", with the open
+  menu, the selected building and the mouse position). Hit tests on the
+  map use the draw thread's hit areas (PickHitArea), so what a click
+  selects can depend on draw timing: compare with check_menus.py (traces)
+  or replay a recording (`check_replay.py --input-script FILE`: live
+  commands are dropped in a replay).
   **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
   `check_multiplayer.py --cells`): once, in the waiting room, the host
   clicks the Romans race button and, on the first open slot, the
   close-slot cell twice and the remove-player cell twice
   (CGameLaunchDialog 0x48cfd0 / 0x48c8b0), logging the slot types before
-  and after.
+  and after. A guest with `--lan-cells` (check_multiplayer.py `--cells`
+  passes it to the first guest) uses its own row with real input
+  (window messages, "Real input" above) before it is ready: a click on its
+  team cell (OnTeamCell 0x48d9e0: RequestParty for its own team), a click
+  into its chat cell, "hi s3re!" and a backspace typed there (OnChatCell
+  0x48d620 -> Dirk::CPlayer::TypeChatKey 0x49f750); "lan: join: cells:"
+  lines.
 
 ## Determinism, recording and replay
 

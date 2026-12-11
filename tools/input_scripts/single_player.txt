@@ -1,0 +1,114 @@
+# In-game input for tools/check_menus.py --scripts input-single-player
+# (s3re_launcher --input-script; format: src/s3re/tooling/input_script.cpp).
+# Ticks are relative (+N) to the game's first tick. Panel cells: see
+# re/process_events.md (menu 4's work area button: columns 17..22, rows
+# 23..28; menu 3 page 2's geologist / pioneer buttons: columns 1..3 /
+# 21..23, rows 62..73). Never clicks the save/load menu.
++10 move map:0,0
++12 note the start position: castle and settlers around the screen centre
++14 click map:0,0
++16 click panel:19,25
++18 click map:0,-40
++20 click panel:19,25
++22 note box selections and right-click orders
++24 drag map:-200,-150 map:200,150
++26 rclick map:80,60
++28 drag map:-100,-80 map:100,80
++30 key alt+1
++32 rclick map:-60,40
++34 key 2
++36 key 1
++38 key 1
++40 key home
++42 note menu 3 page 2: select specialists around the screen centre
++44 key x
++46 click panel:2,64
++48 click panel:2,68
++50 click panel:2,72
++52 click panel:22,64
++54 click panel:22,72
++56 click panel:2,78
++58 rclick map:40,-40
++60 key y
++62 key c
++64 key v
++66 key q
++68 key a
++70 key home
++72 note a grid of clicks over the map view, each followed by the work area button
++74 click map:-240,-160
++76 click panel:19,25
++78 click map:-160,-160
++80 click panel:19,25
++82 click map:-80,-160
++84 click panel:19,25
++86 click map:0,-160
++88 click panel:19,25
++90 click map:80,-160
++92 click panel:19,25
++94 click map:160,-160
++96 click panel:19,25
++98 click map:240,-160
++100 click panel:19,25
++102 click map:-240,-80
++104 click panel:19,25
++106 click map:-160,-80
++108 click panel:19,25
++110 click map:-80,-80
++112 click panel:19,25
++114 click map:0,-80
++116 click panel:19,25
++118 click map:80,-80
++120 click panel:19,25
++122 click map:160,-80
++124 click panel:19,25
++126 click map:240,-80
++128 click panel:19,25
++130 click map:-240,0
++132 click panel:19,25
++134 click map:-160,0
++136 click panel:19,25
++138 click map:-80,0
++140 click panel:19,25
++142 click map:0,0
++144 click panel:19,25
++146 click map:80,0
++148 click panel:19,25
++150 click map:160,0
++152 click panel:19,25
++154 click map:240,0
++156 click panel:19,25
++158 click map:-240,80
++160 click panel:19,25
++162 click map:-160,80
++164 click panel:19,25
++166 click map:-80,80
++168 click panel:19,25
++170 click map:0,80
++172 click panel:19,25
++174 click map:80,80
++176 click panel:19,25
++178 click map:160,80
++180 click panel:19,25
++182 click map:240,80
++184 click panel:19,25
++186 click map:-240,160
++188 click panel:19,25
++190 click map:-160,160
++192 click panel:19,25
++194 click map:-80,160
++196 click panel:19,25
++198 click map:0,160
++200 click panel:19,25
++202 click map:80,160
++204 click panel:19,25
++206 click map:160,160
++208 click panel:19,25
++210 click map:240,160
++212 click panel:19,25
++214 key home
++216 key tab
++218 key p p
++224 key space
++226 dclick map:0,0
++228 key home

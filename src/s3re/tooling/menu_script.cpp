@@ -56,6 +56,18 @@
 //              game is over the menus open with the statistics
 //              (CGameStatsDialog, state 14 or 15): screen, its button +0x6c4
 //              (result 2 -> OnGameEnded), then the main menu: screen, quit.
+//   input-single-player  single-player with real input (input_inject.cpp:
+//              window messages to the game window, so CSiedlerMainWindow's
+//              handlers and the controls' mouse and key handlers run): the
+//              buttons clicked with the mouse (CButton::OnLButtonDown/Up),
+//              in the map selection Tab and Shift+Tab (CDialog::OnKeyDown),
+//              its map list (CListBox) and player list (CListView, left and
+//              right click), the setup's game name edit (keys and typing:
+//              CEditControl::OnKeyDown / OnChar), the team setup dropdown
+//              ("Teams", so the team count up-down works: up, down; then
+//              "Map Defaults" again) and the team list,
+//              the launch dialog and the briefing; then the map runs (an
+//              --input-script can go on in the game).
 // Before the first step the mouse cursor is put in the bottom right corner
 // of the screen (SetCursorPos), away from the window, so no button is
 // highlighted under it.
@@ -66,6 +78,7 @@
 #include "game/vtables.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
 
@@ -171,6 +184,14 @@ enum class Op {
     BoxOk,       // Click on the message box's OK button
     ChooseSave,  // OnEntryChosen for the savegame S3RE_MENU_SAVE
     ChooseMap,   // the map selection's OnMapSelected for the map S3RE_MENU_MAP
+    // Real input (window messages to the game window, input_inject.cpp); the
+    // control is the screen (or modal dialog) + arg:
+    MouseClick,     // a left click in the middle of the control (+ arg2: a member control's offset in it)
+    MouseRight,     // a right click in the middle of the control
+    ListBoxLine,    // a left click on visible line arg2 of the CListBox
+    ListViewLine,   // a left click on line arg2 of the CListView (first column), then a right click there
+    Keys,           // the keys of `text` (input_script.cpp's names, separated by spaces)
+    Type,           // WM_CHAR for each character of `text`
 };
 
 enum class Wait {
@@ -186,6 +207,8 @@ struct Step {
     Wait wait;
     Op op;
     std::uint32_t arg;
+    std::uint32_t arg2 = 0;
+    const char* text = nullptr;
 };
 
 constexpr Wait kIdle = Wait::Idle;
@@ -279,6 +302,61 @@ const std::vector<Step> kSinglePlayerScript = {
     {"start", kLaunch, kCGameLaunchDialog, kIdle, Op::Click, kLaunchStart},
     {"briefing", kBriefing, kCBriefingDialog, kIdle, Op::Screen, 0},
     {"briefing: start", kBriefing, kCBriefingDialog, kIdle, Op::Click, kBriefingStart},
+};
+
+// CGameSetupDialog members (game_setup_dialog_construct.cpp): the game name
+// edit, the team setup dropdown, the team count up-down, the team list.
+constexpr std::uint32_t kSetupNameEdit = 0x154;
+constexpr std::uint32_t kSetupTeamSetup = 0x14c8;
+constexpr std::uint32_t kSetupTeamCount = 0x2270;
+constexpr std::uint32_t kSetupTeamList = 0x2a08;
+// CMapSelectDialog's player list (a CListView).
+constexpr std::uint32_t kMapSelectPlayerList = 0x2118;
+// CUpDown's buttons, CDropdown's arrow button and drop list.
+constexpr std::uint32_t kUpDownUp = 0xfc;
+constexpr std::uint32_t kUpDownDown = 0x17c;
+constexpr std::uint32_t kDropdownArrow = 0x148;
+constexpr std::uint32_t kDropdownList = 0x1c8;
+
+// single-player with real mouse clicks and keys instead of the button
+// functions (CButton::OnLButtonDown / OnLButtonUp, the edit, list box,
+// list view, up-down and dropdown handlers), in the menus; the game then
+// runs (an --input-script can go on in it).
+const std::vector<Step> kInputSinglePlayerScript = {
+    {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"single player (mouse)", kMain, kCMainMenu, kIdle, Op::MouseClick, kMainSinglePlayer},
+    {"map-select", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"tab key", kSetup, kCGameSetupDialog, kModal, Op::Keys, 0, 0, "tab shift+tab tab"},
+    {"single maps tab (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectSingleTab},
+    {"map-select-single", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list line 1 (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListBoxLine, kMapSelectList, 1},
+    {"player list (mouse)", kSetup, kCGameSetupDialog, kModal, Op::ListViewLine, kMapSelectPlayerList, 0},
+    {"choose the map", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
+    {"map-select-chosen", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map selection: OK (mouse)", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapSelectOk},
+    {"game-setup", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"name edit (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupNameEdit},
+    {"name edit keys", kSetup, kCGameSetupDialog, kIdle, Op::Keys, 0, 0, "end back home delete right left"},
+    {"name edit typing", kSetup, kCGameSetupDialog, kIdle, Op::Type, 0, 0, "s3re \b!"},
+    {"name edit tab", kSetup, kCGameSetupDialog, kIdle, Op::Keys, 0, 0, "tab"},
+    {"team setup arrow (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamSetup, kDropdownArrow},
+    {"game-setup-dropdown", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"team setup line 2 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList, 2},
+    {"game-setup-teams", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"team count up (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamCount, kUpDownUp},
+    {"game-setup-teams-up", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"team count down (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamCount, kUpDownDown},
+    {"team setup arrow again (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupTeamSetup, kDropdownArrow},
+    {"team setup line 0 (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListBoxLine, kSetupTeamSetup + kDropdownList, 0},
+    {"team list (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::ListViewLine, kSetupTeamList, 0},
+    {"game-setup-after", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"game setup: OK (mouse)", kSetup, kCGameSetupDialog, kIdle, Op::MouseClick, kSetupOk},
+    {"game-launch", kLaunch, kCGameLaunchDialog, kIdle, Op::Screen, 0},
+    {"the Romans (mouse)", kLaunch, kCGameLaunchDialog, kIdle, Op::MouseClick, kLaunchRaceRomans},
+    {"game-launch-romans", kLaunch, kCGameLaunchDialog, kIdle, Op::Screen, 0},
+    {"start (mouse)", kLaunch, kCGameLaunchDialog, kIdle, Op::MouseClick, kLaunchStart},
+    {"briefing", kBriefing, kCBriefingDialog, kIdle, Op::Screen, 0},
+    {"briefing: start (mouse)", kBriefing, kCBriefingDialog, kIdle, Op::MouseClick, kBriefingStart},
 };
 
 const std::vector<Step> kGameEndScript = {
@@ -383,6 +461,7 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     if (name == "campaign-end") return &kCampaignEndScript;
     if (name == "tutorial-end") return &kTutorialEndScript;
     if (name == "single-player-end") return &kSinglePlayerEndScript;
+    if (name == "input-single-player") return &kInputSinglePlayerScript;
     return nullptr;
 }
 
@@ -458,6 +537,93 @@ void ChooseMap(std::uintptr_t dialog) {
     S3RE_LOG("menu-script: the map choice returned");
 }
 
+// --- real input ------------------------------------------------------------
+
+void MouseClickControl(std::uintptr_t control, bool right) {
+    const RECT r = ControlRect(control);
+    const int x = (r.left + r.right) / 2;
+    const int y = (r.top + r.bottom) / 2;
+    S3RE_LOG("menu-script: %s click at %d,%d (rect %ld,%ld,%ld,%ld)", right ? "right" : "left", x, y, r.left, r.top,
+             r.right, r.bottom);
+    InjectClick(x, y, right);
+}
+
+void ClickListBoxLine(std::uintptr_t listBox, std::uint32_t line) {
+    int x = 0;
+    int y = 0;
+    ListBoxLineCenter(listBox, line, &x, &y);
+    S3RE_LOG("menu-script: list box line %u at %d,%d", line, x, y);
+    InjectClick(x, y, false);
+}
+
+// A left, then a right click on the first column of a CListView's line (the
+// middle of the list when it has no such line).
+void ClickListViewLine(std::uintptr_t view, std::uint32_t line) {
+    int x = 0;
+    int y = 0;
+    if (!ListViewCellCenter(view, line, 0, &x, &y)) {
+        const RECT r = ControlRect(view);
+        x = (r.left + r.right) / 2;
+        y = (r.top + r.bottom) / 2;
+        S3RE_LOG("menu-script: list view has no line %u; its middle %d,%d", line, x, y);
+    } else {
+        S3RE_LOG("menu-script: list view line %u at %d,%d", line, x, y);
+    }
+    InjectClick(x, y, false);
+    InjectClick(x, y, true);
+}
+
+// Keys by name, separated by spaces (as in an --input-script).
+void PressKeys(const char* text) {
+    std::string all(text);
+    all += ' ';
+    std::string word;
+    for (char c : all) {
+        if (c != ' ') {
+            word += c;
+            continue;
+        }
+        if (word.empty()) continue;
+        unsigned modifier = 0;
+        std::string name = word;
+        if (name.rfind("shift+", 0) == 0) {
+            modifier = VK_SHIFT;
+            name = name.substr(6);
+        } else if (name.rfind("ctrl+", 0) == 0) {
+            modifier = VK_CONTROL;
+            name = name.substr(5);
+        }
+        struct Named {
+            const char* name;
+            unsigned vk;
+        };
+        static const Named kNames[] = {{"end", VK_END},     {"home", VK_HOME},   {"left", VK_LEFT},
+                                       {"right", VK_RIGHT}, {"back", VK_BACK},   {"delete", VK_DELETE},
+                                       {"tab", VK_TAB},     {"up", VK_UP},       {"down", VK_DOWN}};
+        unsigned vk = 0;
+        for (const Named& n : kNames) {
+            if (name == n.name) vk = n.vk;
+        }
+        if (vk == 0 && name.size() == 1) vk = static_cast<unsigned char>(name[0]);
+        if (vk == 0) {
+            S3RE_LOG("menu-script: unknown key '%s'", word.c_str());
+        } else {
+            if (modifier != 0) InjectKey(modifier, true);
+            InjectKey(vk, true);
+            InjectKey(vk, false);
+            if (modifier != 0) InjectKey(modifier, false);
+        }
+        word.clear();
+    }
+}
+
+// WM_CHAR for each character of `text` (a '\b' in it is a backspace).
+void TypeText(const char* text) {
+    for (const char* p = text; *p != 0; ++p) {
+        InjectChar(static_cast<unsigned char>(*p));
+    }
+}
+
 void Act(game::menus::CDrawThread* thread, const Step& step) {
     const std::uintptr_t screen = step.wait == Wait::Modal ? ModalMapSelect(thread) : thread->current_screen;
     switch (step.op) {
@@ -482,6 +648,27 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         break;
     case Op::ChooseMap:
         ChooseMap(screen);
+        break;
+    case Op::MouseClick:
+    case Op::MouseRight:
+        if (step.arg2 != 0) {
+            // A member of a member (an up-down's button, a dropdown's arrow).
+            MouseClickControl(screen + step.arg + step.arg2, step.op == Op::MouseRight);
+        } else {
+            MouseClickControl(screen + step.arg, step.op == Op::MouseRight);
+        }
+        break;
+    case Op::ListBoxLine:
+        ClickListBoxLine(screen + step.arg, step.arg2);
+        break;
+    case Op::ListViewLine:
+        ClickListViewLine(screen + step.arg, step.arg2);
+        break;
+    case Op::Keys:
+        PressKeys(step.text);
+        break;
+    case Op::Type:
+        TypeText(step.text);
         break;
     }
 }

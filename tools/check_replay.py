@@ -5,6 +5,7 @@ Usage: python tools/check_replay.py [--ticks N] [--seed N] [--map PATH]
                                     [--random-map SPEC [--goods G]
                                      [--computers N] [--race R]]
                                     [--synthetic-input SEED]
+                                    [--input-script FILE] [--windowed]
                                     [--recording FILE] [--no-mutation]
                                     [--build Debug|Release]
 
@@ -16,6 +17,13 @@ Usage: python tools/check_replay.py [--ticks N] [--seed N] [--map PATH]
    the traces: they must be identical.
 3. Mutation check: replay the recording with one command removed. The trace
    must now differ, which proves the replay really drives the game.
+
+--synthetic-input moves the desktop mouse (tools/synthetic_input.py) while
+the recording is made; the replays then have no input at all. --input-script
+FILE instead sends scripted window messages to the game's own window
+procedure at fixed ticks in every run (s3re_launcher --input-script,
+docs/tools/runtime_checks.md "Real input"), so the input handlers run in the
+compared replays too (their live commands are dropped; the recorded ones run).
 
 With --recording FILE (e.g. a game a human played with --record-commands;
 a path, or a name in recordings/ such as `scripted-seed127`), step 1 is
@@ -162,6 +170,12 @@ def main():
     parser.add_argument("--synthetic-input", type=int, metavar="SEED",
                         help="play the recorded game with random mouse input "
                              "(tools/synthetic_input.py) using this seed")
+    parser.add_argument("--input-script", metavar="FILE",
+                        help="scripted input in the game (s3re_launcher --input-script: window messages at "
+                             "fixed ticks) in every run: the recording and the replays (whose live commands "
+                             "are dropped), so the input handlers run under both codes; implies --windowed")
+    parser.add_argument("--windowed", action="store_true",
+                        help="run the game in a window (s3re_launcher --windowed --window-pos 0,0)")
     parser.add_argument("--dump-every", type=int, metavar="N",
                         help="dump the world every N ticks (and the header at every hashed "
                              "tick) in the recording and the replay and, if they differ, "
@@ -188,6 +202,10 @@ def main():
         ticks = list(range(args.dump_every, args.ticks + 1, args.dump_every))[:16]
         dump_args = ["--dump-tick", ",".join(map(str, ticks)), "--dump-headers"]
 
+    # Scripted input runs windowed: the right button's cursor clip (mouse mode 1,
+    # CSiedlerMainWindow::ClipCursorToPoint) is a no-op there, and the user keeps the screen.
+    input_args = (["--input-script", os.path.abspath(args.input_script)] if args.input_script else [])
+    input_args += ["--windowed", "--window-pos", "0,0"] if args.windowed or args.input_script else []
     if args.recording:
         recording = os.path.abspath(command_log.resolve(args.recording))
         reference = recording + ".tsv"
@@ -198,7 +216,7 @@ def main():
         recording = os.path.join(work, "recording" + command_log.EXTENSION)
         print(f"record: {args.ticks} ticks, seed {args.seed or DEFAULT_SEED}, "
               f"{args.map or DEFAULT_MAP}", flush=True)
-        trace = run_game(launcher, bin_dir, args, ["--record-commands", recording, *dump_args],
+        trace = run_game(launcher, bin_dir, args, ["--record-commands", recording, *input_args, *dump_args],
                          input_seed=args.synthetic_input, new_game=True)
         record_trace = trace
         if trace is None:
@@ -218,7 +236,7 @@ def main():
     if args.against_original:
         args.no_mutation = True
         print("replay with the original code (reference)", flush=True)
-        original_extra = ["--replay-commands", recording, "--original", *dump_args]
+        original_extra = ["--replay-commands", recording, "--original", *input_args, *dump_args]
 
         def run_original():
             trace = run_game(launcher, bin_dir, args, original_extra)
@@ -241,7 +259,7 @@ def main():
         record_trace = trace
 
     print("replay" + (" with our code" if args.against_original else ""), flush=True)
-    trace = run_game(launcher, bin_dir, args, ["--replay-commands", recording, *dump_args])
+    trace = run_game(launcher, bin_dir, args, ["--replay-commands", recording, *input_args, *dump_args])
     if trace is None:
         return 2
     if cached is not None:
@@ -306,7 +324,7 @@ def main():
                 loaded, commands=commands[:index] + commands[index + 1:]))
             print(f"mutation: replay without command {index} (slot {commands[index][0]})",
                   flush=True)
-            trace = run_game(launcher, bin_dir, args, ["--replay-commands", mutated])
+            trace = run_game(launcher, bin_dir, args, ["--replay-commands", mutated, *input_args])
             if trace is None:
                 return 2
             mutation_same, _ = same_traces(reference, trace)

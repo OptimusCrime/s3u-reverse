@@ -21,6 +21,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "tooling/give_up.h"
+#include "tooling/input_script.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 
@@ -126,6 +127,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     LogX87ControlWord(first);
     const std::uint32_t base =
         ExitTickBase(g_gameTick);
+    tooling::InjectScriptedInput(self);  // --input-script: before the step, which handles it
     if (hooks::OriginalMode()) {
         Original_CLogicThread_Step(self, edx);
     } else {
