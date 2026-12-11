@@ -46,6 +46,7 @@ unknown messages and socket errors are logged and the server goes on.
 | `-ftp-root DIR` | `testdata/ftp` | folder the FTP role serves (read only) |
 | `-banner FILE` | none | a file below `-ftp-root` offered as the lobby banner (repeatable: one per server page visit, in turn; needs `-ftp`) |
 | `-patch FILE` | none | a file below `-ftp-root` offered as a patch download by the index server (repeatable, one folder; needs `-ftp`) |
+| `-logon-plan LIST` | none | planned failures of the first logon attempts (below, "Logon plan") |
 
 Two clients on one machine: the game binds UDP 3343 and moves up when a
 port is taken, so start the server first (it takes 3344 and 3345) and the
@@ -169,6 +170,7 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re unplayers` | both removed (13) |
 | `/s3re invite` | the bot asks for a private chat (needs `-features`) |
 | `/s3re bad N` | the bot sends a message with id N (one the client never accepts: a data error closes the bot's connection) |
+| `/s3re vanish` | the server closes its lobby socket 2 s later (`server.VanishDelay`): the client's next datagram gets an ICMP port unreachable, its receive fails, and the lobby session reports the lost connection |
 
 Each ends with `ChatCommandResponse` "done: ...". A private chat request
 to the server's member (an `AddGroupToGroup` with group 0) is accepted
@@ -182,9 +184,13 @@ With `-features`: the index answers `CheckFileVersion` with a
 `PatchInfo` (18) that offers nothing (dword 0, two URLs, two files)
 instead of `Result(9)`; the logon is answered with `ClanLogon` (36:
 player, clan 42, "BB") instead of `OwnPlayer` (14); the message board
-(group 4) has a theme (4001, "Theme") whose join is followed by its
-`IdList` (20: 7001..7003) (`GetTextMessage` (22) is always answered
-with a `TextMessage` (21: the id, "Message ID", two argument lines)); and
+(group 4) has the theme groups the client looks for, "MessageThemesEnglish"
+(4001; topics 4101 "Topic one" and 4102 "Topic two") and
+"MessageThemesGerman" (4002; topic 4201 "Thema"): the client joins the
+one of its language (CLobbyManager::Update 0x4532f0), its group page lists
+the topics, and a topic's join is followed by its `IdList` (20: 7001..7003
+or 7011) (`GetTextMessage` (22) is always answered with a `TextMessage`
+(21: the id, "Message ID", two argument lines)); and
 the peer role
 (log role `peer`) is a second member "Bot" (999998) of every chat channel
 on its own UDP socket. On `/s3re invite` it opens a connection to the
@@ -193,6 +199,23 @@ client (`Endpoint.Open`: our open in block 1 with the request, an
 player's game would) and logs the answer (`Result` 100 / 101); it accepts
 the client's requests (`Result(100, 999998)`) and echoes every private
 line ("Echo: ...").
+
+## Logon plan (`roles/logon_plan.go`)
+
+`-logon-plan hold,version,no-servers,refuse:3` makes the first logon
+attempts fail, one step per attempt (an attempt starts with the client's
+`CheckFileVersion`); after the list every attempt is normal (`ok`):
+
+| Step | What the server does |
+|---|---|
+| `hold` | `CheckFileVersion` is not answered (the client's logon status dialog waits; the client cancels it or times out) |
+| `version` | `CheckFileVersion` is answered with `Result(8)` (the client's patch-info error, text 0x90065) |
+| `no-servers` | the lobby server list is empty (the client's error 30) |
+| `refuse:N` | the logon is answered with `Result(N)` (2, 3, 5, 6 have texts of their own); 7 (wrong serial: the client clears its stored serial, a registry write), 8, 9 and 102 are refused by the parser |
+| `ok` | normal |
+
+Each planned step is noted in the log. The client side is
+`s3re_launcher --lobby-logon-plan` (`tools/check_lobby.py --logon-plan`).
 
 ## FTP: the lobby banner and patch downloads (`ftp/`, `roles/banner.go`)
 

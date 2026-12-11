@@ -144,6 +144,8 @@ add_library(s3re SHARED
     tooling/spell_test.cpp
     tooling/spell_test.h
     tooling/random_map_start.cpp
+    tooling/registry_guard.cpp
+    tooling/registry_guard.h
     tooling/savegame_start.cpp
     tooling/screen_hash.cpp
     tooling/screen_hash.h

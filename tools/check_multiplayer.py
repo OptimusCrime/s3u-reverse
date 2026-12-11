@@ -48,7 +48,10 @@ With --lobby the same game is set up through our lobby server
 the host creates the game in the first channel (--lobby-host: New Game
 there, then the same setup and waiting room as a LAN host) and the guest
 joins it from the channel's game list (--lobby-join); the call counts go
-in as lobby:<name>.
+in as lobby:<name>. --warp (with --lobby): the host clicks the waiting
+room's warp button once first (CLobbyManager::StartGame: the game goes into
+its option group on the server). --coverage-log SOURCE: on a pass, our
+instances' logs are copied to build/coverage-logs/SOURCE-<role>.log.
 
 With --players N (up to 4) the host gets --lan-humans N and N - 1 guests
 join (from <build>-guest, <build>-guest2, ...); each guest's trace is
@@ -57,7 +60,7 @@ compared with the host's.
 Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
-       [--min-ticks N] [--name NAME] [--no-record] [--build Debug|Release]
+       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release]
 """
 
 import argparse
@@ -178,6 +181,8 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         host += ["--lan-computers", str(args.computers)]
     if args.cells:
         host += ["--lan-cells"]
+    if args.warp:
+        host += ["--lan-warp"]
     if args.players > 2:
         host += ["--lan-humans", str(args.players)]
     roles = guest_roles(args)
@@ -335,6 +340,12 @@ def main():
     parser.add_argument("--name", default=None,
                         help="source name lan:NAME for the call counts (default tcpip-2p, tcpip-2p-Nc with --computers N)")
     parser.add_argument("--no-record", action="store_true", help="don't write call counts")
+    parser.add_argument("--warp", action="store_true",
+                        help="with --lobby: the host clicks the waiting room's warp button once "
+                             "(launcher --lan-warp; CLobbyManager::StartGame)")
+    parser.add_argument("--coverage-log", metavar="SOURCE",
+                        help="when the check passes, copy our instances' s3re.log files to "
+                             "build/coverage-logs/SOURCE-<role>.log")
     parser.add_argument("--lobby", action="store_true",
                         help="a lobby game instead of a LAN game: our lobby server (tools/lobby_server) runs "
                              "on free ports, the host logs on and creates the game in the first channel "
@@ -392,6 +403,14 @@ def main():
     print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
     if ok and "ours" in results and not args.no_record:
         record_calls([results["ours"][role][0] for role in ["host"] + guest_roles(args)], args)
+    if ok and "ours" in results and args.coverage_log:
+        logs = os.path.join(ROOT, "build", "coverage-logs")
+        os.makedirs(logs, exist_ok=True)
+        for role in ["host"] + guest_roles(args):
+            target = os.path.join(logs, f"{args.coverage_log.replace(':', '_')}-{role}.log")
+            shutil.copyfile(results["ours"][role][0], target)
+            print(f"check_multiplayer: our {role}'s s3re.log copied to {target} "
+                  f"(source {args.coverage_log}, ticks {args.ticks})")
     return 0 if ok else 1
 
 

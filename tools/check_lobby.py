@@ -199,6 +199,25 @@ def ftp_files(folder):
     return files
 
 
+# The game's settings key as Windows shows it to the 32-bit game: the
+# machine key and the user's VirtualStore copy (registry virtualization).
+# Only hashes of `reg query /s` are compared and printed: the values
+# include the user's serial.
+REGISTRY_KEYS = [
+    r"HKLM\SOFTWARE\WOW6432Node\BlueByte",
+    r"HKCU\Software\Classes\VirtualStore\MACHINE\SOFTWARE\WOW6432Node\BlueByte",
+]
+
+
+def registry_snapshot():
+    """sha256 of the game's registry keys (reg query /s); never their text."""
+    digest = hashlib.sha256()
+    for key in REGISTRY_KEYS:
+        result = subprocess.run(["reg", "query", key, "/s"], capture_output=True)
+        digest.update(key.encode() + b"\0" + str(result.returncode).encode() + b"\0" + result.stdout)
+    return digest.hexdigest()
+
+
 def run_mode(mode, args, out, index_port, lobby_port):
     """One side's run (the caller holds the game lock: the server's FTP role
     needs port 21, so the lock is taken before the server starts)."""
@@ -221,8 +240,14 @@ def run_mode(mode, args, out, index_port, lobby_port):
         launcher = [os.path.join(bindir, "s3re_launcher.exe")]
         if mode == "original":
             launcher.append("--original")
-        launcher += ["--lobby-server", f"127.0.0.1:{index_port}", "--lobby-logon", args.name,
+        launcher += ["--lobby-server", f"{args.server_host}:{index_port}", "--lobby-logon", args.name,
                      "--exit-after-seconds", str(args.seconds)]
+        if args.password:
+            launcher += ["--lobby-password", args.password]
+        if args.logon_plan:
+            launcher += ["--lobby-logon-plan", args.logon_plan]
+        if args.registry_guard:
+            launcher.append("--registry-guard")
         if args.chat:
             launcher += ["--lobby-chat", args.chat]
         if args.script:
@@ -240,10 +265,15 @@ def run_mode(mode, args, out, index_port, lobby_port):
             launcher.append("--lobby-patch")
         print(f"check_lobby: {mode}: {' '.join(launcher[1:])}", flush=True)
         before = chatlog_size()
+        registry_before = registry_snapshot()
         try:
             result = subprocess.run(launcher, timeout=args.seconds + 240)
         finally:
             chatlog = take_chatlog(before, out, mode)
+        registry_after = registry_snapshot()
+        registry_same = registry_before == registry_after
+        print(f"check_lobby: {mode}: the game's registry keys {'unchanged' if registry_same else 'CHANGED'}",
+              flush=True)
         print(f"check_lobby: {mode}: launcher exit code {result.returncode}", flush=True)
         dll_log = os.path.join(bindir, "s3re.log")
         if os.path.exists(dll_log):
@@ -256,6 +286,7 @@ def run_mode(mode, args, out, index_port, lobby_port):
     roles["chatlog"] = chatlog or []
     roles["dumps"] = dll_dumps(os.path.join(out, f"s3re-{mode}.log"))
     roles["files"] = ([f"{k} {v}" for k, v in sorted(ftp_files(ftp_dir).items())] if args.ftp else [])
+    roles["registry"] = ["unchanged" if registry_same else "changed"]
     return roles
 
 
@@ -266,7 +297,8 @@ def dll_dumps(path):
     lines = []
     with open(path, encoding="utf-8", errors="replace") as f:
         for line in f:
-            m = re.search(r"\] ((?:lobby-(?:dump|script|patch)|ftp-redirect): .*)$", line.rstrip("\n"))
+            m = re.search(r"\] ((?:lobby-(?:dump|script|patch|plan)|ftp-redirect|registry-guard): .*)$",
+                          line.rstrip("\n"))
             if m:
                 lines.append(m.group(1))
     return lines
@@ -296,6 +328,8 @@ def check_expected(mode, roles, args):
     for line in roles["index"] + roles["lobby"] + roles["ftp"]:
         if " !! error" in line:
             problems.append(f"{mode}: server error: {line}")
+    if roles["registry"] != ["unchanged"]:
+        problems.append(f"{mode}: the game's registry keys changed during the run")
     return problems
 
 
@@ -342,6 +376,9 @@ def check_files(mode, roles, args):
 
 def write_banner_script(args):
     """The lobby script of a banner run: one server page visit per banner."""
+    if args.logon_plan:
+        # Each planned attempt: up to ~20 s (the status dialog, the boxes, Internet again).
+        args.seconds += 20 * len([p for p in args.logon_plan.split(",") if p])
     out = args.out or os.path.join(ROOT, "build", "x86", "bin", args.build, "lobby-check")
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "banner-script.txt")
@@ -405,9 +442,20 @@ def main():
                         help="a file below --ftp-root offered as a patch download (repeatable, one folder)")
     parser.add_argument("--ftp-root", default=os.path.join(SERVER_DIR, "testdata", "ftp"),
                         help="folder the server's FTP role serves")
+    parser.add_argument("--logon-plan", default="",
+                        help="launcher --lobby-logon-plan: logon attempts before the log-on (reject-char, cancel, "
+                             "status-cancel, error, create; pair with --server-option=-logon-plan=...)")
+    parser.add_argument("--registry-guard", action="store_true",
+                        help="launcher --registry-guard: the game's registry writes are refused "
+                             "(always on with --logon-plan)")
+    parser.add_argument("--server-host", default="127.0.0.1",
+                        help="host part of --lobby-server (e.g. localhost: the client resolves it)")
+    parser.add_argument("--password", default="", help="launcher --lobby-password")
     parser.add_argument("--screen-dump", action="store_true",
                         help="FTP runs: also write the banner surface as BMP files (screens-<mode>/)")
     args = parser.parse_args()
+    if args.logon_plan:
+        args.registry_guard = True
     if args.all_banners:
         sys.path.insert(0, os.path.join(SERVER_DIR, "testdata"))
         import make_banners  # noqa: E402
@@ -468,7 +516,7 @@ def main():
         problems += check_files(mode, results[mode], args)
 
     if len(modes) == 2:
-        for role in ("index", "lobby", "peer", "ftp", "dumps", "chatlog", "files"):
+        for role in ("index", "lobby", "peer", "ftp", "dumps", "chatlog", "files", "registry"):
             a, b = results["original"][role], results["ours"][role]
             if a == b:
                 print(f"check_lobby: {role}: identical ({len(a)} lines)")

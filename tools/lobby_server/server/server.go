@@ -26,6 +26,10 @@ import (
 // TickInterval is how often the timers run when no datagram arrives.
 const TickInterval = 50 * time.Millisecond
 
+// VanishDelay is how long "/s3re vanish" waits before it closes the lobby
+// socket (its answer and the acknowledgements go out first).
+const VanishDelay = 2 * time.Second
+
 // Config is the server's configuration.
 type Config struct {
 	IndexAddr string // e.g. "127.0.0.1:3344"
@@ -51,7 +55,10 @@ type Config struct {
 	// Patches are files below FTPRoot (slash paths, one folder) offered by
 	// the index server's PatchInfo (roles/roles.go).
 	Patches []string
-	Log     *serverlog.Logger
+	// LogonPlan makes the first logon attempts fail in planned ways
+	// (roles/logon_plan.go; comma-separated steps).
+	LogonPlan string
+	Log       *serverlog.Logger
 }
 
 // Server is a running server.
@@ -87,6 +94,10 @@ func Start(cfg Config) (*Server, error) {
 	}
 	if cfg.ServerName == "" {
 		cfg.ServerName = "s3re"
+	}
+	plan, err := roles.ParseLogonPlan(cfg.LogonPlan)
+	if err != nil {
+		return nil, err
 	}
 	s := &Server{stop: make(chan struct{})}
 	indexConn, indexAddr, err := listen(cfg.IndexAddr)
@@ -128,7 +139,20 @@ func Start(cfg Config) (*Server, error) {
 		serverAddr = netip.AddrPort{}
 		cfg.Log.Notef("lobby", "advertised address %s is not ip:port; no server member in the chat channels", advertise)
 	}
-	s.Lobby = &roles.Lobby{ServerName: cfg.ServerName, ServerAddr: serverAddr}
+	s.Index.Plan = plan
+	s.Lobby = &roles.Lobby{ServerName: cfg.ServerName, ServerAddr: serverAddr, Plan: plan}
+	// "/s3re vanish": the lobby socket closed a moment after the answer
+	// went out (its role's goroutine ends with it).
+	var vanish sync.Once
+	s.Lobby.Vanish = func() {
+		vanish.Do(func() {
+			go func() {
+				time.Sleep(VanishDelay)
+				cfg.Log.Notef("lobby", "vanish: the lobby socket is closed")
+				lobbyConn.Close()
+			}()
+		})
+	}
 	s.Index.Note = noter(cfg.Log, "index")
 	s.Lobby.Note = noter(cfg.Log, "lobby")
 	var bot *roles.Bot

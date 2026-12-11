@@ -125,6 +125,13 @@ type Lobby struct {
 	// each GetImageList (29) is answered with the next banner as the last
 	// image (server option -banner; banner.go).
 	Banners []string
+	// Plan is the index role's logon plan (a "refuse:N" step refuses the
+	// attempt's Logon; logon_plan.go).
+	Plan *LogonPlan
+	// Vanish, when set, is what the test command "/s3re vanish" calls after
+	// its answer went out: the server closes the lobby role's socket, so
+	// the client's next datagram finds the port closed (features.go).
+	Vanish func()
 
 	nextID     uint32
 	nextGameID uint32
@@ -247,6 +254,11 @@ func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	if _, ok := p.Data.(*Player); ok {
 		// The client accepts one OwnPlayer per logon (ASSERT(lpPlayer == NULL)).
 		lb.note(p, "second Logon on one connection; not answered")
+		return
+	}
+	if code := RefuseCode(lb.Plan.Current()); code != 0 {
+		p.Send(messages.Result{Code: code}.Pack())
+		lb.note(p, "logon plan: logon %s refused with result %d", messages.Text(logon.Name), code)
 		return
 	}
 	if lb.nextID == 0 {

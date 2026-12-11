@@ -53,6 +53,13 @@
 //      itself is not called: it shows a message box when a check fails.
 //      The tooling never closes open slots (that asks with a message box);
 //      the per-player states are logged while the start waits.
+//   --lan-warp (host, S3RE_LAN_WARP=1; in a lobby game): in the waiting
+//      room, once and first, Click on the "warp" button (+0x9a0, text
+//      0x90052; its functor CGameLaunchDialog::OnWarp 0x48c820: as the
+//      host, CLobbyManager::StartGame 0x455340 with the game's
+//      GameSettings::TeamLayoutKind mask: the game goes into the option
+//      group 30 + k on the lobby server, CLobbySession::CreateGroup
+//      0x5cab50, and is updated, UpdateGroup 0x5caa90).
 // Every menu state change, every screen (its vtable) and every step is
 // logged as "lan: ...". A message box is logged with the dialog's state and
 // left alone (the tooling never answers a serial prompt).
@@ -191,6 +198,7 @@ constexpr std::uint32_t kMapSelectOkButton = 0x440;
 // different in every run; a fixed one gives ours and the original the same map).
 constexpr const char* kRandomMapSeed = "4321";
 constexpr std::uint32_t kLaunchStartButton = 0xa34;  // embedded CTextButton (CGameLaunchDialog 0x48b8d0)
+constexpr std::uint32_t kLaunchWarpButton = 0x9a0;   // its "warp" button (OnWarp 0x48c820)
 constexpr std::uint32_t kLaunchRows = 20;            // rows searched for the local player (at most 20 players)
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
@@ -212,6 +220,8 @@ struct LanState {
                               // (guest: its team and chat cells with real input, guestCellsStage)
     int guestCellsStage = 0;
     bool cellsDone = false;
+    bool warp = false;        // --lan-warp (host): the waiting room's warp button once
+    bool warpDone = false;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -492,6 +502,13 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
         s.loggedSettings = true;
         LogSettings(role);
     }
+    if (s.warp && !s.warpDone && s.role == Role::Host) {
+        s.warpDone = true;
+        S3RE_LOG("lan: host: clicking the warp button");
+        Click(dialog + kLaunchWarpButton);
+        S3RE_LOG("lan: host: the warp click returned");
+        return;
+    }
     if (s.cells && !s.cellsDone && s.role == Role::Host) {
         s.cellsDone = true;
         ClickCells(dialog);
@@ -663,6 +680,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
             s.humansWanted = humans;
         }
         s.cells = EnvironmentText("S3RE_LAN_CELLS") == "1";
+        s.warp = EnvironmentText("S3RE_LAN_WARP") == "1";
     }
     if (s.role == Role::Off) {
         return;

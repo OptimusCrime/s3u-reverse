@@ -9,6 +9,7 @@
 #include "tooling/exit_timer.h"
 #include "tooling/input_inject.h"
 #include "tooling/ftp_redirect.h"
+#include "tooling/registry_guard.h"
 #include "tooling/version.h"
 #include "tooling/windowed.h"
 #include "tooling/trace/determinism.h"
@@ -64,6 +65,7 @@ void Startup(HMODULE self) {
     s3re::tooling::InstallWindowedMode();
     s3re::tooling::InstallInputInjection();
     s3re::tooling::InstallFtpRedirect();
+    s3re::tooling::InstallRegistryGuard();
 }
 
 void Shutdown() {

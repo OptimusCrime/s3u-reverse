@@ -1,0 +1,86 @@
+# The lobby coverage check (tools/check_lobby.py --script; steps:
+# src/s3re/tooling/lobby_script.cpp; the server's test commands:
+# tools/lobby_server/roles/features.go). Runs in channel 1000 after the
+# chat line, with the server option -features (the bot member "Bot").
+# What features.txt leaves out (2026-12-11).
+
+# Message ids that CLobbySession (the only class derived from
+# CLMMessageHandler) leaves to its base class: 4, 5, 7 and 8 reach the base
+# handlers OnMessage04/05/07/08 (each an ASSERT: a data error, the bot's
+# connection closed); 19 and 40 are no handler's (Dispatch 0x5eec50 hands
+# them to OnInvalidMessage 0x603c20).
+say /s3re bad 4
+pause 3000
+say /s3re bad 5
+pause 3000
+say /s3re bad 7
+pause 3000
+say /s3re bad 8
+pause 3000
+say /s3re bad 19
+pause 3000
+say /s3re bad 40
+pause 3000
+
+# Typed characters in the chat edit: each accepted one runs the edit's
+# change functor (CLobbyDialog::OnEditActivated 0x443d10), a backspace too.
+char h
+char i
+char \x08
+type
+
+# The room page's create dialog: its third button (OnThirdButton
+# 0x43e770), then a name and OK.
+click create
+box?
+modal-third
+modal-group s3re group 2
+pause 3000
+
+# The leave handler (no button calls it in S3.EXE): one state back.
+leave
+pause 3000
+
+# The games page and its option boxes (LobbyDialog_OnOptionBox: the
+# manager joins / leaves the option groups 30..38).
+click menu3
+pause 3000
+option 0
+pause 2000
+option 1
+pause 2000
+option 1
+pause 2000
+option none
+pause 2000
+option all
+pause 3000
+
+# The message board: the theme group MessageThemes<language>, its topics
+# on the group page, a topic chosen (OnGroupListCell 0x445d30: its id list,
+# the texts asked for with GetTextMessage 22), the move buttons
+# (MoveSelection 0x457330) through its texts, then the second topic.
+click menu4
+pause 3000
+pause 3000
+gcell 0
+pause 3000
+pause 3000
+click move1
+box?
+pause 2000
+click move1
+box?
+pause 2000
+click move2
+box?
+pause 2000
+click move4
+box?
+pause 2000
+gcell 1
+pause 3000
+pause 3000
+
+# Out of the lobby (the side menu's exit button, OnExitButton 0x4427c0).
+click exit

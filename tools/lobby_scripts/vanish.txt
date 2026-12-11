@@ -1,0 +1,9 @@
+# The end of tools/check_lobby.py --logon-plan runs (steps:
+# src/s3re/tooling/lobby_script.cpp): a chat line, then the server closes
+# its lobby socket ("/s3re vanish", tools/lobby_server/roles/features.go):
+# the client's next datagram finds the port closed, its receive fails
+# (WSAECONNRESET), the lobby session reports the lost connection
+# (CLobbySession::ReportConnectionError 0x5c4fe0) and the menus leave the
+# lobby; the script confirms the boxes on the way out.
+say one more line before the server goes
+say /s3re vanish

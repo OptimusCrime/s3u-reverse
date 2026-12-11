@@ -220,6 +220,55 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   SOURCE` copies our s3re.log to `build/coverage-logs/SOURCE.log`
   (`:` -> `_`) for recording the call counts later. Two runs of ~6
   minutes.
+- **`python tools/check_lobby.py --script tools/lobby_scripts/coverage.txt
+  --features --registry-guard --coverage-log lobby:coverage`**
+  (2026-12-11): what features.txt leaves out. Script steps added for it
+  (lobby_script.cpp): `char C` (the chat edit's `CEditControl::OnChar`
+  with one character, `\xNN` allowed: OnEditActivated), `option
+  K|none|all` (the games page's option boxes: LobbyDialog_OnOptionBox),
+  `leave` (LobbyDialog_OnLeaveButton, which no button calls), `click exit`
+  (the side menu's exit button: the script ends when the menus have left
+  the lobby, "lobby-script: done (left the lobby ...)"), `modal-third`
+  (the create-group dialog's third button). The script: the bot's bad
+  messages 4, 5, 7, 8 (the base handlers CLMMessageHandler::OnMessage04/
+  05/07/08) and 19, 40 (OnInvalidMessage), typed characters, the create
+  dialog, leave, the option boxes, the message board (theme group
+  `MessageThemesEnglish`, its topics, the move buttons: MoveSelection,
+  GetTextMessage, CLMTextList), exit.
+- **`--registry-guard`** (launcher; env `S3RE_REGISTRY_GUARD`,
+  `src/s3re/tooling/registry_guard.cpp`; tooling, also with
+  `--original`): S3.EXE's RegSetValueExA and RegDeleteKeyA imports are
+  refused (ERROR_ACCESS_DENIED) and RegCreateKeyExA passes only for a key
+  that exists; each refusal is logged ("registry-guard: ...", the value
+  name, never the data). check_lobby.py `--registry-guard` (always on with
+  `--logon-plan`) and in every check_lobby run a comparison of the game's
+  registry keys before and after (sha256 of `reg query /s` of
+  HKLM\SOFTWARE\WOW6432Node\BlueByte and the user's VirtualStore copy;
+  only "unchanged"/"CHANGED" is printed; a change fails the check).
+- **Logon failures: `python tools/check_lobby.py --logon-plan
+  reject-char,cancel,status-cancel,error,error,error,create
+  --server-option=-logon-plan=hold,version,no-servers,refuse:3
+  --server-host localhost --password s3re --script
+  tools/lobby_scripts/vanish.txt --coverage-log lobby:logon-errors`**
+  (2026-12-11). The server's `-logon-plan` (tools/lobby_server/README.md,
+  "Logon plan") fails the first attempts; the launcher's
+  `--lobby-logon-plan LIST` (env `S3RE_LOBBY_LOGON_PLAN`,
+  lobby_start.cpp) makes the attempts on the logon dialog: `reject-char`
+  (a non-ASCII character into the name edit: Lobby_ShowMessage90159),
+  `cancel` (the dialog's cancel: CLogonDialog::OnCancel, the main menu,
+  then Internet again), `status-cancel` (log on; after 3 s the logon
+  status dialog's Cancel: CLogonStatusDialog::OnCancel / Close), `error`
+  (log on; the error box confirmed: CLobbyClientError), `create` (the
+  create-player dialog: OK with empty edits, with the name only, with a
+  different repetition, each box confirmed, then the matching one: the
+  run's logon as a new player). Lines "lobby-plan: ..." (compared).
+  `--server-host localhost` makes the client resolve the server's name
+  (gethostbyname). The script vanish.txt ends with `/s3re vanish`: the
+  server closes its lobby socket, the client's receive fails and its
+  session reports the lost connection (ReportConnectionError); the
+  script confirms the boxes on the way out. The configuration changes on
+  these paths are in memory only (Lobby_ForgetLogin, SetLobbyLogin);
+  `Result(7)` (Lobby_ClearSerial, a registry write) is never used.
 - **FTP runs: the lobby banner and patch downloads** (2026-12-11):
   `python tools/check_lobby.py --all-banners
   --coverage-log lobby:banner-<name>` and `python tools/check_lobby.py
@@ -493,6 +542,13 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   selects can depend on draw timing: compare with check_menus.py (traces)
   or replay a recording (`check_replay.py --input-script FILE`: live
   commands are dropped in a replay).
+  **`--lan-warp`** (host of a lobby game, tooling/lan_start.cpp;
+  `check_multiplayer.py --lobby --warp`): once, first in the waiting
+  room, the host clicks the warp button (+0x9a0, CGameLaunchDialog::OnWarp
+  0x48c820 -> CLobbyManager::StartGame 0x455340: the game goes into its
+  lobby option group, CreateGroup / UpdateGroup).
+  `check_multiplayer.py --coverage-log SOURCE` copies our instances' logs
+  to `build/coverage-logs/SOURCE-<role>.log` on a pass.
   **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
   `check_multiplayer.py --cells`): once, in the waiting room, the host
   clicks the Romans race button and, on the first open slot, the
