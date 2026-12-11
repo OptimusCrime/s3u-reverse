@@ -203,6 +203,20 @@ from `s3re.exe` identical to the original's traces). Stage 3's steps can
 overlap; calls and compiler stubs first, since vtables and globals are
 easier once no original address is called.
 
+## 64-bit (user wish, 2026-12-11)
+
+The user wants the whole code converted to 64-bit (easier to ship; macOS
+has no 32-bit programs at all since 10.15, Linux distributions are
+dropping 32-bit). Plan: stay 32-bit through stage 3, because every check
+against the original (injected DLL, emulator, replays) needs our code in
+a 32-bit process; make "builds and replays identical as 64-bit" the last
+step of stage 3, once no original address, vtable or S3.EXE data is
+used. The work then: pointers stored in game structs (layout.h, world and
+savegame layouts are 32-bit and byte-compatible with the original) become
+32-bit indices or handles, pointer/int casts, the host-only 32-bit
+assembly goes, and the x87 code (CLAUDE.md "Floating point") runs as SSE2
+doubles (same results at 53-bit precision; the traces confirm it).
+
 ## Open questions for the user
 
 - Stage 1 keeps 32-bit fixed addresses; fine as the first standalone
