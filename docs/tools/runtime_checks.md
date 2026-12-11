@@ -361,7 +361,8 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   first draws it (MapEffect::MakeDrawRecord 0x544100), so with the building
   in view (tutorial, campaign) the map-effect table depends on timing
   (2026-12-11: ours vs original differed at tick 320 only, the dumps only
-  in that table; three more runs of each were identical). On PASS the ours log is
+  in that table; two runs of the original and four of ours of
+  campaign-end with dumps were identical). On PASS the ours log is
   copied to `build/coverage-logs/menu-<script>.log` (source `menu:<script>`;
   the script does not write re/whole_game_calls.csv). Logs and traces:
   `build/x86/bin/<build>/menu-check/`.
