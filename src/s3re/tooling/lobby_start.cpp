@@ -122,8 +122,10 @@
 //   create        the dialog's first button (+0x2dc, LogOn with the
 //                 create-player dialog first): in the modal
 //                 CCreatePlayerDialog (constructor 0x43bf90) OK (+0x344,
-//                 OnConfirm 0x43c670) with the edits empty, with the name
-//                 only, with a repetition that differs, each box
+//                 OnConfirm 0x43c670) with the edits as shown (the name
+//                 is the logon dialog's, SetNameText 0x43c440; no
+//                 password: text 0x90071), with the name set again, with
+//                 a repetition that differs (0x90072), each box
 //                 confirmed, then with the password repeated; the logon
 //                 goes on as a new player (logon flag bit 1). Last in the
 //                 list: the logon it makes is the run's.

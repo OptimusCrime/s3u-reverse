@@ -376,9 +376,6 @@ def check_files(mode, roles, args):
 
 def write_banner_script(args):
     """The lobby script of a banner run: one server page visit per banner."""
-    if args.logon_plan:
-        # Each planned attempt: up to ~20 s (the status dialog, the boxes, Internet again).
-        args.seconds += 20 * len([p for p in args.logon_plan.split(",") if p])
     out = args.out or os.path.join(ROOT, "build", "x86", "bin", args.build, "lobby-check")
     os.makedirs(out, exist_ok=True)
     path = os.path.join(out, "banner-script.txt")
@@ -488,6 +485,9 @@ def main():
             steps = [l for l in f if l.strip() and not l.lstrip().startswith("#")]
         # The steps take about 2 s each; the logon and channel about 60 s.
         args.seconds = max(args.seconds, 90 + 3 * len(steps))
+    if args.logon_plan:
+        # Each planned attempt: up to ~30 s (the status dialog, the boxes, Internet again).
+        args.seconds += 30 * len([p for p in args.logon_plan.split(",") if p])
     out = args.out or os.path.join(ROOT, "build", "x86", "bin", args.build, "lobby-check")
     os.makedirs(out, exist_ok=True)
     if not args.no_go_build:

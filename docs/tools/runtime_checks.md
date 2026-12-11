@@ -259,9 +259,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   then Internet again), `status-cancel` (log on; after 3 s the logon
   status dialog's Cancel: CLogonStatusDialog::OnCancel / Close), `error`
   (log on; the error box confirmed: CLobbyClientError), `create` (the
-  create-player dialog: OK with empty edits, with the name only, with a
-  different repetition, each box confirmed, then the matching one: the
-  run's logon as a new player). Lines "lobby-plan: ..." (compared).
+  create-player dialog: OK as shown (the name comes from the logon
+  dialog, no password: "Please Enter a Password"), with the name set
+  again (the same box), with a different repetition ("Password
+  verification does not match."), each box confirmed, then the matching
+  one: the run's logon as a new player). Lines "lobby-plan: ..." (compared).
   `--server-host localhost` makes the client resolve the server's name
   (gethostbyname). The script vanish.txt ends with `/s3re vanish`: the
   server closes its lobby socket, the client's receive fails and its
