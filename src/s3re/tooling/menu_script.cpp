@@ -142,6 +142,10 @@ constexpr std::uint32_t kMapSelectSingleTab = 0x15c;
 constexpr std::uint32_t kMapSelectOk = 0x440;
 constexpr std::uint32_t kMapSelectNames = 0x257c;
 constexpr std::uintptr_t kOnMapSelected = 0x004833a0;  // CMapSelectDialog::OnMapSelected(a, index)
+// The map list (CListBox +0x4d8): a click sets its selection, then calls the
+// functor; OnOk 0x482c30 needs the selection.
+constexpr std::uint32_t kMapSelectList = 0x4d8;
+constexpr std::uintptr_t kListBoxSetSelection = 0x0041f3b0;  // CListBox::SetSelection(index, ensureVisible)
 // CGameSetupDialog 0x484410: OK +0x3058 (result 2: CGameLaunchDialog).
 constexpr std::uint32_t kSetupOk = 0x3058;
 // CGameLaunchDialog 0x48b8d0: the race buttons (+0x70c the Romans; their
@@ -448,6 +452,8 @@ void ChooseMap(std::uintptr_t dialog) {
         return;
     }
     S3RE_LOG("menu-script: choosing map %d ('%s')", index, wanted.c_str());
+    reinterpret_cast<Thiscall2>(kListBoxSetSelection)(dialog + kMapSelectList, nullptr,
+                                                      static_cast<std::uint32_t>(index), 1u);
     reinterpret_cast<Thiscall2>(kOnMapSelected)(dialog, nullptr, 0, static_cast<std::uint32_t>(index));
     S3RE_LOG("menu-script: the map choice returned");
 }
