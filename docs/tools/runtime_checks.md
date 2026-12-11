@@ -100,9 +100,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   names as in the "hooked NAME" lines of s3re.log) installs everything
   except those, so the original runs there: to find which replacement makes
   a whole game diverge, or to count our callees of an original function
-  (calls from our own replacements bypass the counting thunk; e.g.
-  `check_random_map.py --against-original --skip-hooks CGameData_GenerateRandomMap`
-  counts ExpandTerrain and MarkTerrainEdge). A name ending in `*` leaves
+  (before session 72 calls from our own replacements bypassed the counting
+  thunk; e.g. `check_random_map.py --against-original --skip-hooks
+  CGameData_GenerateRandomMap` counted ExpandTerrain and MarkTerrainEdge;
+  Debug builds now mark direct calls too). A name ending in `*` leaves
   out every hook starting with it (session 57; e.g. `"StaticInit_*,StaticDtor_*"`
   for the static-initializer stubs; the list is limited to 4 KB).
 - **Diagnostics in `s3re.log`:** the game's own `DebugLog` messages (688
@@ -392,9 +393,17 @@ recording is `replay-check/recording.s3rec` next to the DLL).
   check_replay), `tools/check_save.py --against-original` and
   `tools/check_random_map.py --against-original` (when identical) write it. A verified function is then "seen in a whole game"
   (some count > 0), "tests only" (counted 0 in every check) or "no
-  whole-game check yet" (no row). A 0 can hide real runs: calls from our
-  own replacements bypass the counting thunk (e.g. PlanSiteLevelling inside
-  our CheckBuildingSite), and `S3RE_HOOK_ALWAYS` hooks aren't counted;
+  whole-game check yet" (no row). **How calls are counted (session 72,
+  2026-12-11):** `S3RE_HOOK` replacements run behind the counting thunk
+  (exact count of calls from the original code, and the first tick); in
+  Debug builds each of them also gets a stub on its own entry in s3re.dll
+  that marks it as run, so a direct call from another of our replacements
+  (e.g. PlanSiteLevelling inside our CheckBuildingSite) turns a thunk count
+  of 0 into 1; `S3RE_HOOK_NAKED` and `S3RE_HOOK_ALWAYS` hooks get a stub
+  in front (`mov byte [flag], 1; jmp`, no register, flag or stack change)
+  and log 1 or 0, not a count (`src/s3re/hooks.h`, `Counted`). Release
+  builds keep only the thunk counts (inlining). Counts recorded before
+  session 72 lacked all three, so older 0s can hide runs;
   `python tools/whole_game.py summary` lists the tests-only functions and
   flags those reachable from seen replacements in our code. The progress
   page and `inventory.py stats` show this split.

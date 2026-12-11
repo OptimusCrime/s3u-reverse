@@ -31,12 +31,13 @@ Columns of re/whole_game_calls.csv (one row per function and source):
   note     free text, e.g. why a count is special
 
 A verified function without any row was never measured (e.g. verified after
-the last whole-game check). A 0 count can still hide real runs: the thunk
-only counts calls that come from the original code, so a function that is
-only called directly by another of our replacements (e.g. PlanSiteLevelling,
-called by our CheckBuildingSite) shows 0. `classify` flags such functions
-("via") instead of counting them as seen. S3RE_HOOK_ALWAYS hooks are
-not counted at all.
+the last whole-game check). Since session 72 (2026-12-11) Debug builds also
+mark replacements that ran by a direct call from our own code (a thunk count
+of 0 is logged as 1), and S3RE_HOOK_NAKED / S3RE_HOOK_ALWAYS hooks log 1 if
+called (a flag, not a count; hooks.h `Counted`). Older 0 counts can still
+hide real runs (a function only called directly by another of our
+replacements, e.g. PlanSiteLevelling inside our CheckBuildingSite);
+`classify` flags such functions ("via") instead of counting them as seen.
 
 Commands:
   backfill   rebuild the CSV from the inventory notes (written by

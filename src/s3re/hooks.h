@@ -50,16 +50,34 @@ struct CallStats {
     static constexpr std::uint32_t kNotCalled = 0xFFFFFFFFu;
     std::atomic<unsigned long> calls{0};
     std::atomic<std::uint32_t> firstTick{kNotCalled};
+    // Set to 1 by the entry stub on our replacement itself (Debug builds,
+    // hooks.cpp CountDirectCalls): the replacement ran, also when our own
+    // code called it directly, past the counting thunk.
+    volatile std::uint8_t ran = 0;
 };
+
+// How a hook's calls are counted. Thunk: the C++ counting thunk
+// detail::Counting sits in front of the replacement (exact count and first
+// tick). Stub: hooks that a thunk would break (S3RE_HOOK_NAKED: register
+// calling conventions and exact register/flag/stack behaviour;
+// S3RE_HOOK_ALWAYS: tooling that reads _ReturnAddress()) get a stub made at
+// install time, `mov byte ptr [called], 1; jmp replacement`, which changes
+// no register, no flag and no stack byte. It only records whether the hook
+// was called: LogCallCounts writes "calls <name> 1" for a called one (not
+// a count) and "calls <name> 0" otherwise.
+enum class Counted { Thunk, Stub };
 
 struct HookRegistrar {
     HookRegistrar(const char* name, std::uintptr_t address, HookKind kind, void** original,
-                  void* replacement, CallStats* stats);
+                  void* replacement, CallStats* stats, Counted counted = Counted::Thunk,
+                  void* target = nullptr);
 };
 
 // Writes how often each installed hook was called to s3re.log ("calls
 // <name> <count>"), so a whole-game check can tell which replacements the
-// game actually exercised, and for each called one the tick of its first
+// game actually exercised (a count of 0 from the thunk becomes 1 when the
+// replacement ran by a direct call from our own code; stub-counted hooks
+// log 1 or 0), and for each called one the tick of its first
 // call ("first-call <name> <tick>"), which shows how long a run must be.
 void LogCallCounts();
 
@@ -168,49 +186,65 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), stats}
 
+// Same, behind the counting thunk: `replacement` is registered too, for the
+// entry stub that also counts direct calls (CallStats::ran).
+#define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
+    FnType original = reinterpret_cast<FnType>(address);                             \
+    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                  \
+        #name, address, kind, reinterpret_cast<void**>(&original),                   \
+        reinterpret_cast<void*>(&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
+        &::s3re::hooks::detail::Counting<FnType, &replacement>::stats,               \
+        ::s3re::hooks::Counted::Thunk, reinterpret_cast<void*>(&replacement)}
+
+// Same, for a hook counted by a stub (Counted::Stub: whether it was called).
+#define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, installed)    \
+    static ::s3re::hooks::CallStats s3re_hook_stats_##name;                         \
+    FnType original = reinterpret_cast<FnType>(address);                            \
+    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                 \
+        #name, address, kind, reinterpret_cast<void**>(&original),                  \
+        reinterpret_cast<void*>(installed), &s3re_hook_stats_##name,                \
+        ::s3re::hooks::Counted::Stub}
+
 // Declares `original` as a pointer to the original function at `address` and
 // registers our `replacement` to run instead of it, behind a counting thunk
 // (detail::Counting).
 //   S3RE_HOOK(0x00401f60, String_Eos, EosFn, Original_String_Eos, String_Eos);
 #define S3RE_HOOK(address, name, FnType, original, replacement)                    \
-    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::Replaced, FnType,      \
-                     original,                                                      \
-                     (&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
-                     (&::s3re::hooks::detail::Counting<FnType, &replacement>::stats))
+    S3RE_DETAIL_HOOK_THUNK(address, name, ::s3re::hooks::HookKind::Replaced, FnType, \
+                           original, replacement)
 
 // A reimplementation that has no verification evidence yet: same as
 // S3RE_HOOK, but only installed with --unverified. Switch it to S3RE_HOOK
 // (and the inventory row to verified) once its tests exist and pass.
 #define S3RE_HOOK_UNVERIFIED(address, name, FnType, original, replacement)         \
-    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::Unverified, FnType,    \
-                     original,                                                      \
-                     (&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
-                     (&::s3re::hooks::detail::Counting<FnType, &replacement>::stats))
+    S3RE_DETAIL_HOOK_THUNK(address, name, ::s3re::hooks::HookKind::Unverified, FnType, \
+                           original, replacement)
 
 // A replacement that also provides tooling and therefore stays installed in
 // original mode; it must call `original` itself when OriginalMode() is true.
-// Not counted: tooling hooks may log their caller with _ReturnAddress(),
-// which a thunk would change.
+// Counted by a stub (Counted::Stub: called or not): tooling hooks may log
+// their caller with _ReturnAddress(), which a thunk would change.
 #define S3RE_HOOK_ALWAYS(address, name, FnType, original, replacement)             \
-    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::ReplacedAlways, FnType, \
-                     original, &replacement, nullptr)
+    S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::ReplacedAlways, \
+                          FnType, original, &replacement)
 
 // An unverified reimplementation whose hook also provides tooling (c4:
 // Menus::CDrawThread::Update and --load-save): installed in every mode like
 // S3RE_HOOK_ALWAYS, so the tooling works with and without --unverified; the
 // wrapper runs the tooling, then our version only when RunUnverified() is
 // true and the original otherwise. Inventory: status reimplemented, hook
-// unverified. Not counted.
+// unverified. Counted by a stub, like S3RE_HOOK_ALWAYS.
 #define S3RE_HOOK_UNVERIFIED_ALWAYS(address, name, FnType, original, replacement)  \
-    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::ReplacedAlways, FnType, \
-                     original, &replacement, nullptr)
+    S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::ReplacedAlways, \
+                          FnType, original, &replacement)
 
 // A replacement with a register calling convention (a __declspec(naked)
 // thunk: _allshl takes EDX:EAX and CL, _ftol ST(0)), which a counting thunk
-// would break. Installed like S3RE_HOOK, not counted (libs-r11).
+// would break. Installed like S3RE_HOOK; counted by a stub (Counted::Stub:
+// called or not), which leaves registers, flags and stack alone.
 #define S3RE_HOOK_NAKED(address, name, FnType, original, replacement)              \
-    S3RE_DETAIL_HOOK(address, name, ::s3re::hooks::HookKind::Replaced, FnType,      \
-                     original, &replacement, nullptr)
+    S3RE_DETAIL_HOOK_STUB(address, name, ::s3re::hooks::HookKind::Replaced, FnType, \
+                          original, &replacement)
 
 // Same, for a wrapper that observes the original (for example logs its
 // arguments) and then calls it. Not a reimplementation. Not counted.

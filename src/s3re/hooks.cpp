@@ -5,7 +5,9 @@
 #include <windows.h>
 #include <detours.h>
 
+#include <algorithm>
 #include <cstring>
+#include <utility>
 #include <string>
 #include <vector>
 
@@ -17,8 +19,11 @@ struct Hook {
     std::uintptr_t address;
     HookKind kind;
     void** original;
-    void* replacement;
+    void* replacement;  // the function Detours redirects to (a counting stub once made)
     CallStats* stats;
+    Counted counted;
+    bool stubMade;
+    void* target;  // Counted::Thunk: our replacement behind the thunk (or nullptr)
 };
 
 // Function-local static so registration from other translation units' static
@@ -173,12 +178,135 @@ bool InstallIndirectJumpHooks(const std::vector<Hook>& hooks) {
     return true;
 }
 
+// Counting stubs (Counted::Stub): `mov byte ptr [&stats->calls], 1`
+// (C6 05 imm32 01, 7 bytes) and `jmp replacement` (E9 rel32), 16 bytes
+// apart. A plain byte store: no register, flag or stack byte changes, and
+// it is safe from any thread (every writer stores the same value).
+constexpr std::size_t kStubSpacing = 16;
+constexpr std::uint8_t kMoveByteOpcode = 0xC6;     // C6 /0: mov r/m8, imm8
+constexpr std::uint8_t kModrmAbsolute = 0x05;      // /0 with a disp32 operand
+
+bool MakeCountingStubs() {
+    std::size_t count = 0;
+    for (const Hook& hook : Registry()) {
+        count += (hook.counted == Counted::Stub && hook.stats != nullptr && !hook.stubMade) ? 1 : 0;
+    }
+    if (count == 0) {
+        return true;
+    }
+    // Kept for the process's lifetime.
+    auto* stub = static_cast<std::uint8_t*>(
+        VirtualAlloc(nullptr, count * kStubSpacing, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (stub == nullptr) {
+        S3RE_LOG("counting stubs: VirtualAlloc failed (error %lu)", GetLastError());
+        return false;
+    }
+    for (Hook& hook : Registry()) {
+        if (hook.counted != Counted::Stub || hook.stats == nullptr || hook.stubMade) {
+            continue;
+        }
+        std::memset(stub, 0xCC, kStubSpacing);
+        stub[0] = kMoveByteOpcode;
+        stub[1] = kModrmAbsolute;
+        const std::uint32_t flag = reinterpret_cast<std::uint32_t>(&hook.stats->calls);  // low byte
+        std::memcpy(stub + 2, &flag, 4);
+        stub[6] = 1;
+        stub[7] = kJumpRel32Opcode;
+        const std::uint32_t rel = reinterpret_cast<std::uint32_t>(hook.replacement) -
+                                  reinterpret_cast<std::uint32_t>(stub + 12);
+        std::memcpy(stub + 8, &rel, 4);
+        hook.replacement = stub;
+        hook.stubMade = true;
+        stub += kStubSpacing;
+    }
+    FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
+    return true;
+}
+
+// Direct calls (Debug builds only): our replacements also call each other
+// directly, past the counting thunk, so a thunk count of 0 can hide real
+// runs. Each thunk-counted replacement gets a stub on its own entry
+// (Detours on s3re.dll's code): `mov byte ptr [&stats->ran], 1` and
+// `jmp dword ptr [slot]`, the slot holding the Detours trampoline. Left
+// out: replacements shared by several hooks (one body, so the flag couldn't
+// tell them apart) and bodies Detours can't patch. Release builds inline
+// direct calls anyway, and identical-code folding there would merge
+// bodies, so they keep the thunk counts only.
+constexpr std::size_t kDirectStubSpacing = 32;
+constexpr std::size_t kDirectSlotOffset = 16;
+constexpr std::uint8_t kModrmJumpIndirect = 0x25;  // FF /4 with a disp32 operand
+
+void CountDirectCalls(const std::vector<Hook>& hooks) {
+#ifdef NDEBUG
+    (void)hooks;
+#else
+    static bool done = false;
+    if (done) {
+        return;
+    }
+    done = true;
+    std::vector<std::pair<void*, const Hook*>> bodies;
+    for (const Hook& hook : hooks) {
+        if (hook.counted == Counted::Thunk && hook.stats != nullptr && hook.target != nullptr) {
+            bodies.emplace_back(DetourCodeFromPointer(hook.target, nullptr), &hook);
+        }
+    }
+    std::sort(bodies.begin(), bodies.end(),
+              [](const auto& a, const auto& b) { return a.first < b.first; });
+    auto* stub = static_cast<std::uint8_t*>(VirtualAlloc(
+        nullptr, bodies.size() * kDirectStubSpacing, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE));
+    if (stub == nullptr) {
+        S3RE_LOG("direct-call stubs: VirtualAlloc failed (error %lu)", GetLastError());
+        return;
+    }
+    unsigned made = 0, shared = 0, failed = 0;
+    for (std::size_t k = 0; k < bodies.size(); ++k) {
+        const bool sameAsPrevious = k > 0 && bodies[k - 1].first == bodies[k].first;
+        const bool sameAsNext = k + 1 < bodies.size() && bodies[k + 1].first == bodies[k].first;
+        if (sameAsPrevious || sameAsNext) {
+            ++shared;
+            continue;
+        }
+        const Hook& hook = *bodies[k].second;
+        void** slot = reinterpret_cast<void**>(stub + kDirectSlotOffset);
+        *slot = bodies[k].first;
+        std::memset(stub, 0xCC, kDirectSlotOffset);
+        stub[0] = kMoveByteOpcode;
+        stub[1] = kModrmAbsolute;
+        const std::uint32_t flag = reinterpret_cast<std::uint32_t>(&hook.stats->ran);
+        std::memcpy(stub + 2, &flag, 4);
+        stub[6] = 1;
+        stub[7] = kGroup5Opcode;
+        stub[8] = kModrmJumpIndirect;
+        const std::uint32_t slotAddress = reinterpret_cast<std::uint32_t>(slot);
+        std::memcpy(stub + 9, &slotAddress, 4);
+        DetourTransactionBegin();
+        DetourUpdateThread(GetCurrentThread());
+        if (DetourAttach(slot, stub) != NO_ERROR) {
+            DetourTransactionAbort();
+            ++failed;
+            S3RE_LOG("direct-call stub for %s: DetourAttach failed", hook.name);
+            continue;
+        }
+        if (DetourTransactionCommit() != NO_ERROR) {
+            ++failed;
+            S3RE_LOG("direct-call stub for %s: commit failed", hook.name);
+            continue;
+        }
+        ++made;
+        stub += kDirectStubSpacing;
+    }
+    FlushInstructionCache(GetCurrentProcess(), nullptr, 0);
+    S3RE_LOG("direct-call stubs: %u made, %u left out (shared bodies), %u failed", made, shared, failed);
+#endif
+}
+
 }  // namespace
 
 HookRegistrar::HookRegistrar(const char* name, std::uintptr_t address, HookKind kind,
                              void** original, void* replacement,
-                             CallStats* stats) {
-    Registry().push_back({name, address, kind, original, replacement, stats});
+                             CallStats* stats, Counted counted, void* target) {
+    Registry().push_back({name, address, kind, original, replacement, stats, counted, false, target});
 }
 
 bool FindHook(const char* name, std::uintptr_t* address, const void** original) {
@@ -192,18 +320,30 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original) 
     return false;
 }
 
+// Whether the hook's count says something about our code: counted,
+// installed, and not an S3RE_HOOK_ALWAYS hook running the original in
+// original mode.
+static bool Counts(const Hook& hook) {
+    return hook.stats != nullptr && Installed(hook) &&
+           !(hook.kind == HookKind::ReplacedAlways && OriginalMode());
+}
+
 void LogCallCounts() {
     if (!g_installed) {
         return;
     }
     for (const Hook& hook : Registry()) {
-        if (hook.stats == nullptr || !Installed(hook)) {
+        if (!Counts(hook)) {
             continue;  // not counted, or not installed
         }
-        S3RE_LOG("calls %s %lu", hook.name, hook.stats->calls.load(std::memory_order_relaxed));
+        unsigned long calls = hook.stats->calls.load(std::memory_order_relaxed);
+        if (calls == 0 && hook.stats->ran != 0) {
+            calls = 1;  // ran by a direct call from our own code (CountDirectCalls)
+        }
+        S3RE_LOG("calls %s %lu", hook.name, calls);
     }
     for (const Hook& hook : Registry()) {
-        if (hook.stats == nullptr || !Installed(hook)) {
+        if (!Counts(hook)) {
             continue;
         }
         const std::uint32_t tick = hook.stats->firstTick.load(std::memory_order_relaxed);
@@ -235,6 +375,9 @@ bool IsInstalled(HookKind kind) {
 }
 
 bool InstallAll() {
+    if (!MakeCountingStubs()) {
+        return false;
+    }
     std::vector<Hook> hooks;
     unsigned unverifiedLeftOut = 0;
     for (const Hook& hook : Registry()) {
@@ -289,6 +432,7 @@ bool InstallAll() {
     }
     S3RE_LOG("%u hook(s) installed", static_cast<unsigned>(hooks.size()));
     g_installed = true;
+    CountDirectCalls(hooks);
     return true;
 }
 
