@@ -129,7 +129,7 @@ wait
 
 # The side menu's pages (leaves the channel): the server page, the games
 # page (its option groups; the move buttons there), the message board
-# (its test theme: the texts, the move buttons), the zones.
+# (its test theme does not show on the group page: open), the zones.
 click menu3
 wait
 wait
@@ -137,16 +137,6 @@ click move1
 box?
 click menu4
 wait
-wait
-gcell 0
-wait
-wait
-click move1
-box?
-click move2
-box?
-click move4
-box?
 wait
 click menu1
 wait

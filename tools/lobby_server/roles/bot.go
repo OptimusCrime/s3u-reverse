@@ -73,7 +73,7 @@ func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
 		case r := <-b.requests:
 			p := ep.Open(r.client, now)
 			if r.bad != 0 {
-				p.Send(protocol.Message{ID: r.bad, Payload: make([]byte, 8)})
+				p.Send(protocol.Message{ID: r.bad, Payload: badPayload(r.bad)})
 				b.note(p, "bot %d sends message id %d", b.ID, r.bad)
 				continue
 			}
@@ -136,4 +136,25 @@ func (b *Bot) Unconnected(from netip.AddrPort, m protocol.Message) {
 
 func (b *Bot) Closed(p *protocol.Peer, kind protocol.CloseKind) {
 	b.note(p, "private chat connection closed (%s)", kind)
+}
+
+// badPayload is a well-formed payload for the client-to-server messages
+// the client never accepts (re/lobby_protocol.md 3.1), so that it reaches
+// the handler (the base class's ASSERT(false)) instead of failing to parse.
+func badPayload(id uint8) []byte {
+	var w messages.Writer
+	switch id {
+	case messages.IDLogout:
+	case messages.IDCheckFileVersion:
+		w.Dword(160).Dword(4).Dword(1)
+	case messages.IDGetTextMessage, messages.IDGetImageList:
+		w.Dword(1000)
+	case messages.IDGameStatus:
+		w.Dword(1000).Dword(0).Dword(0).Dword(0).String("map").Dword(0)
+	case messages.IDChatCommand:
+		w.Dword(1000).Dword(0).String("/bad")
+	default:
+		w.Dword(0)
+	}
+	return w.Bytes()
 }
