@@ -1357,4 +1357,17 @@ inline constexpr GameGlobal<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  //
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtPreTerminators{0x69598c};     // __xp_a..__xp_z
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtTerminators{0x695998};        // __xt_a..__xt_z
 
+// host-ios: the old iostream library's statics (MSVCIRT; msvc6/host_crt_iostream.cpp).
+struct CrtCriticalSection {
+    std::uint8_t opaque[0x18];  // a 32-bit CRITICAL_SECTION
+};
+inline constexpr GameGlobal<CrtFile> g_crtStdout{0x7a5a70};                 // &_iob[1]
+inline constexpr GameGlobal<std::uint8_t> g_coutIostreamInit{0x7e9228};     // cout's Iostream_init object
+inline constexpr GameGlobal<CrtCriticalSection> g_iosStaticLock{0x7e9288};  // ios::x_lockc
+inline constexpr GameGlobal<std::int32_t> g_iosStaticLockUsers{0x7e92c0};   // ios::fLockcInit
+inline constexpr GameGlobal<std::uint8_t> g_cerrIostreamInit{0x7e92c8};     // cerr's Iostream_init object
+inline constexpr GameGlobal<std::int32_t> g_filebufShNone{0x65da50};        // filebuf::sh_none (0x800)
+inline constexpr GameGlobal<std::int32_t> g_filebufShRead{0x65da54};        // filebuf::sh_read (0xa00)
+inline constexpr GameGlobal<std::int32_t> g_filebufShWrite{0x65da58};       // filebuf::sh_write (0xc00)
+
 }  // namespace s3re::game

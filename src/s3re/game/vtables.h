@@ -678,6 +678,20 @@ inline constexpr std::uint32_t kCConsoleThread_queue = 0x6553b8;   // its Win32:
 inline constexpr std::uint32_t kGameSetupSelectFunctor = 0x658100;    // CFunctor2<..., CGameSetupDialog> (slot 0 0x4281a0)
 inline constexpr std::uint32_t kGameSetupDefaultFunctor = 0x6580f8;   // CFunctor1<..., CGameSetupDialog> (slot 0 0x44cd00)
 inline constexpr std::uint32_t kGameSetupListViewFunctor = 0x6580f0;  // CListViewFunctor<CGameSetupDialog> (slot 0 0x499120)
+// host-ios: the old iostream library (MSVCIRT; msvc6/host_crt_iostream.cpp).
+// The stream classes' vtables sit in their ios part (slot 0: the deleting
+// destructor).
+inline constexpr std::uint32_t kOldOstream = 0x65da08;            // ostream
+inline constexpr std::uint32_t kOldOstreamWithassign = 0x65da18;  // ostream_withassign
+inline constexpr std::uint32_t kOldIos = 0x65da34;                // ios
+inline constexpr std::uint32_t kOldOfstream = 0x65da40;           // ofstream
+inline constexpr std::uint32_t kOldFilebuf = 0x65da68;            // filebuf
+inline constexpr std::uint32_t kOldFstream = 0x65da98;            // fstream
+inline constexpr std::uint32_t kOldStrstreambuf = 0x65dab0;       // strstreambuf
+inline constexpr std::uint32_t kOldOstrstream = 0x65dae0;         // ostrstream
+inline constexpr std::uint32_t kOldStreambuf = 0x65dafc;          // streambuf
+inline constexpr std::uint32_t kOldIostream = 0x65db2c;           // iostream
+inline constexpr std::uint32_t kOldIstream = 0x65db44;            // istream
 }  // namespace vtables
 
 // Virtual-base tables (vbptr targets) of the exception classes with a
@@ -799,6 +813,17 @@ inline constexpr std::uint32_t kCConsoleThread = 0x655428;           // CConsole
 inline constexpr std::uint32_t kCConsoleThread_messaged = 0x65541c;  // its CMessagedThread part (+0xc)
 inline constexpr std::uint32_t kCGameSetupDialog = 0x65810c;        // Menus::priv::CGameSetupDialog (+4; c3)
 inline constexpr std::uint32_t kCGameSetupDialog_group = 0x658104;  // its group part (+0x3c)
+// host-ios: the old iostream classes (msvc6/host_crt_iostream.cpp);
+// entry 1 is the offset of the virtual base ios.
+inline constexpr std::uint32_t kOldOstream = 0x65da0c;            // ostream {0, 8}
+inline constexpr std::uint32_t kOldOstreamWithassign = 0x65da1c;  // ostream_withassign {0, 8}
+inline constexpr std::uint32_t kOldOfstream = 0x65da44;           // ofstream {0, 8}
+inline constexpr std::uint32_t kOldFstream_ostream = 0x65da9c;    // fstream's ostream part (+0xc) {0, 8}
+inline constexpr std::uint32_t kOldFstream = 0x65daa4;            // fstream {0, 0x14}
+inline constexpr std::uint32_t kOldOstrstream = 0x65dae4;         // ostrstream {0, 8}
+inline constexpr std::uint32_t kOldIostream_ostream = 0x65db30;   // iostream's ostream part (+0xc) {0, 8}
+inline constexpr std::uint32_t kOldIostream = 0x65db38;           // iostream {0, 0x14}
+inline constexpr std::uint32_t kOldIstream = 0x65db48;            // istream {0, 0xc}
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.
