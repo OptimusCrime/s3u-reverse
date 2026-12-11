@@ -26,6 +26,17 @@ replay:fun8-seed2024-input31,5000,e164ce1,2026-12-11,seed 2024
 replay:random768-seed4321-input7,1500,e164ce1,2026-12-11,seed 4321
 replay:scripted-seed127,3000,0f91b3a,2026-12-11,seed 1234
 replay:vulcan8-seed555-ai,20000,9032aad,2026-12-11,seed 555
+"save-during-run:random 384,0 seed 1234",700,155f0e9,2026-12-11,"--save-at 400: slot 3 saved, 8 slot captions read, multiplayer save committed and a second one discarded (into a build folder); original = ours (trace, results, saved bytes outside the masks)"
+save-during-run:slot 1.sav,300,155f0e9,2026-12-11,"--save-at 100: slot 3 saved, 8 slot captions read, multiplayer save committed and a second one discarded (into a build folder); original = ours (trace, results, saved bytes outside the masks)"
+save-during-run:slot 2.sav,300,155f0e9,2026-12-11,"--save-at 100: slot 3 saved, 8 slot captions read, multiplayer save committed and a second one discarded (into a build folder); original = ours (trace, results, saved bytes outside the masks)"
+"save-load-back:random 384,0 seed 1234",300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
+save-load-back:slot 1.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
+save-load-back:slot 2.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code saved during the run, loaded back (--load-save) with the same code; original = ours"
 save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
+spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
+"spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
+"spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
+"spells:egyptian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you egyptian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
+"spells:roman random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you roman, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"

@@ -3,21 +3,21 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">100.0%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="1242.8" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 88.4%</title></rect>
-<text x="791.4" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">88.4%</text>
-<rect x="1412.8" y="100" width="163.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 11.6%</title></rect>
-<text x="1494.4" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">11.6%</text>
+<rect x="170" y="100" width="1267.7" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 90.2%</title></rect>
+<text x="803.8" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">90.2%</text>
+<rect x="1437.7" y="100" width="138.3" height="40" fill="#4f8fc0"><title>Verified by tests only: 9.8%</title></rect>
+<text x="1506.8" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">9.8%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="1185.4" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 84.3%</title></rect>
-<text x="762.7" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">84.3%</text>
-<rect x="1355.4" y="154" width="180.3" height="40" fill="#4f8fc0"><title>Verified by tests only: 12.8%</title></rect>
-<text x="1445.5" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">12.8%</text>
+<rect x="170" y="154" width="1203.5" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 85.6%</title></rect>
+<text x="771.7" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">85.6%</text>
+<rect x="1373.5" y="154" width="162.2" height="40" fill="#4f8fc0"><title>Verified by tests only: 11.5%</title></rect>
+<text x="1454.6" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">11.5%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="1220.4" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 86.8%</title></rect>
-<text x="780.2" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">86.8%</text>
-<rect x="1390.4" y="208" width="185.6" height="40" fill="#4f8fc0"><title>Verified by tests only: 13.2%</title></rect>
-<text x="1483.2" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">13.2%</text>
+<rect x="170" y="208" width="1239" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 88.1%</title></rect>
+<text x="789.5" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">88.1%</text>
+<rect x="1409" y="208" width="167" height="40" fill="#4f8fc0"><title>Verified by tests only: 11.9%</title></rect>
+<text x="1492.5" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">11.9%</text>
 <rect x="170" y="270" width="16" height="16" fill="#3d9a50"/><text x="194" y="284" font-size="19" fill="#1e2924">Verified, identical in a whole-game check</text>
 <rect x="607.2" y="270" width="16" height="16" fill="#4f8fc0"/><text x="631.2" y="284" font-size="19" fill="#1e2924">Verified by tests only</text>
 <rect x="869.6" y="270" width="16" height="16" fill="#f2c86b"/><text x="893.6" y="284" font-size="19" fill="#1e2924">Understood, not reimplemented yet</text>
@@ -25,7 +25,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1167.3" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (88.4% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (90.2% in a whole game)</text>
 <g><title>CGameData: 280 functions</title><rect x="2" y="19" width="397.4" height="402.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">CGameData</text>
 <rect x="2.5" y="30.5" width="143.8" height="309.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateSettlers @ 0x004e9670
@@ -100,8 +100,8 @@
 912 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="181.1" y="349" width="24.7" height="24.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::DumpTableToFile @ 0x004ff6d0
 896 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="181.1" y="373.3" width="24.7" height="23.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellConvertGoods @ 0x00549bd0
-880 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="181.1" y="373.3" width="24.7" height="23.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellConvertGoods @ 0x00549bd0
+880 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="181.1" y="397.2" width="24.7" height="23.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SplitTileWord16Region @ 0x0051c1f0
 880 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="205.8" y="223.6" width="24.5" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SplitTileByte10Region @ 0x0051caf0
@@ -112,44 +112,44 @@
 816 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="277.4" y="223.6" width="22.7" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::TakeBuildingExtraTiles @ 0x004dd6f0
 800 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="300.1" y="223.6" width="21.3" height="23.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellCreateStones @ 0x00548fb0
-752 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="300.1" y="223.6" width="21.3" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellCreateStones @ 0x00548fb0
+752 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="321.4" y="223.6" width="19.5" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::DropStoragePile @ 0x00504b70
 688 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="340.9" y="223.6" width="19.5" height="23.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpreadTerrainTransform @ 0x00548760
-688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="340.9" y="223.6" width="19.5" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpreadTerrainTransform @ 0x00548760
+688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="360.4" y="223.6" width="19.5" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::QueueMarkedTileWithRoom @ 0x0051d000
 688 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="379.9" y="223.6" width="19" height="23.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellMarkSoldiers @ 0x00549f40
-672 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="379.9" y="223.6" width="19" height="23.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellMarkSoldiers @ 0x00549f40
+672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="205.8" y="247.2" width="19.8" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ExecuteSpell @ 0x005480b0
 656 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="205.8" y="269.4" width="19.8" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellTreeCurse @ 0x005492a0
-656 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="205.8" y="291.5" width="19.8" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGoodsBan @ 0x0054aa40
-656 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="205.8" y="313.6" width="19.8" height="22.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGoodsSummon @ 0x0054acd0
-656 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="205.8" y="269.4" width="19.8" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellTreeCurse @ 0x005492a0
+656 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="205.8" y="291.5" width="19.8" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGoodsBan @ 0x0054aa40
+656 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="205.8" y="313.6" width="19.8" height="22.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGoodsSummon @ 0x0054acd0
+656 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="205.8" y="335.8" width="19.8" height="21.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsGoodStartPosition @ 0x005081a0
 640 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="205.8" y="357.4" width="19.8" height="21.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGatherUnits @ 0x0054a540
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="205.8" y="379" width="19.8" height="21.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellTeleportEnemies @ 0x0054a7c0
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="205.8" y="400.5" width="19.8" height="20.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CanTerrainsBorder @ 0x00548d50
-608 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="205.8" y="357.4" width="19.8" height="21.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGatherUnits @ 0x0054a540
+640 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="205.8" y="379" width="19.8" height="21.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellTeleportEnemies @ 0x0054a7c0
+640 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="205.8" y="400.5" width="19.8" height="20.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CanTerrainsBorder @ 0x00548d50
+608 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="225.6" y="247.2" width="20.8" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ClearBuildingFootprint @ 0x0051aae0
 608 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="246.5" y="247.2" width="19.7" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::LosePileOnTile @ 0x00504f70
 576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="266.2" y="247.2" width="19.7" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::LogPlayerLandResources @ 0x00507f60
 576 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="285.9" y="247.2" width="19.7" height="19.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ReleaseSpellTarget @ 0x0054b000
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="285.9" y="247.2" width="19.7" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ReleaseSpellTarget @ 0x0054b000
+576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="305.7" y="247.2" width="19.2" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CreatePile @ 0x00504420
 560 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="324.9" y="247.2" width="18.6" height="19.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGodlyGoods @ 0x005499b0
-544 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="324.9" y="247.2" width="18.6" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGodlyGoods @ 0x005499b0
+544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="343.5" y="247.2" width="18.6" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ScatterObjectGroups @ 0x0051b1a0
 544 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="362.2" y="247.2" width="18.6" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::MakeFieldTile @ 0x0051ba00
@@ -166,8 +166,8 @@
 496 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="225.6" y="339.9" width="18.7" height="16.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::AddGoodsToPile @ 0x00505650
 464 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="225.6" y="356.5" width="18.7" height="16.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellConvertSettlers @ 0x0054a370
-464 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="225.6" y="356.5" width="18.7" height="16.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellConvertSettlers @ 0x0054a370
+464 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="225.6" y="373" width="18.7" height="16" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsStationaryJob @ 0x004fa880
 448 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="225.6" y="389.1" width="18.7" height="16" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ReleaseBuildingExtraTiles @ 0x004dda10
@@ -184,8 +184,8 @@
 416 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="244.3" y="337" width="16.3" height="17.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsTransformableTerrain @ 0x00548a10
 416 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="244.3" y="354.1" width="16.3" height="17.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::NextTransformTerrain @ 0x00548bb0
-416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="244.3" y="354.1" width="16.3" height="17.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::NextTransformTerrain @ 0x00548bb0
+416 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="244.3" y="371.2" width="16.3" height="17.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SendNearestSettlerToPile @ 0x004ddbd0
 416 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="244.3" y="388.2" width="16.3" height="16.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::RecountPlayerPopulation @ 0x005104c0
@@ -194,8 +194,8 @@
 400 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="260.6" y="266.8" width="17.6" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::MarkSettlerSight @ 0x0051a150
 400 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="278.3" y="266.8" width="17.6" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellDisarmBowmen @ 0x0054a1e0
-400 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="278.3" y="266.8" width="17.6" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellDisarmBowmen @ 0x0054a1e0
+400 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="295.9" y="266.8" width="17.6" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ScatterTileByte11 @ 0x0051ad40
 400 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="313.6" y="266.8" width="17.6" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ScatterObjects @ 0x0051b010
@@ -212,8 +212,8 @@
 368 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="276.8" y="281.9" width="16.1" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::FloodMoveArea @ 0x004e62c0
 368 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="292.9" y="281.9" width="16.1" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CreateSevenTileUnit @ 0x0050dd20
-368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="292.9" y="281.9" width="16.1" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CreateSevenTileUnit @ 0x0050dd20
+368 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="309.1" y="281.9" width="15.4" height="15.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::FloodFillTileWord16 @ 0x0051c6c0
 352 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="324.5" y="281.9" width="15.4" height="15.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::FloodFillTileByte10 @ 0x0051c8a0
@@ -260,10 +260,10 @@
 272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="372.5" y="297.2" width="13.2" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpreadTerrainRandomly @ 0x00519330
 272 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="385.7" y="297.2" width="13.2" height="13.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGrowCrops @ 0x005498a0
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="275.5" y="311" width="13.6" height="13.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpawnSettlersOnWater @ 0x0050dc10
-272 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="385.7" y="297.2" width="13.2" height="13.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellGrowCrops @ 0x005498a0
+272 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="275.5" y="311" width="13.6" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpawnSettlersOnWater @ 0x0050dc10
+272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="275.5" y="324.3" width="13.6" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::PileDecAmountLeaving @ 0x00505ac0
 256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="275.5" y="336.9" width="13.6" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::AssignWord16RegionsAround @ 0x0051c0f0
@@ -274,8 +274,8 @@
 240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="275.5" y="373.9" width="13.6" height="11.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::MarkRevealPointsSight @ 0x00518f20
 240 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="275.5" y="385.7" width="13.6" height="11.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellAddFish @ 0x00549700
-240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="275.5" y="385.7" width="13.6" height="11.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellAddFish @ 0x00549700
+240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="275.5" y="397.5" width="13.6" height="11.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::MergeTileByte10Regions @ 0x0051ca00
 240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="275.5" y="409.3" width="13.6" height="11.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpawnSettlersAround @ 0x0050cb20
@@ -292,8 +292,8 @@
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="351.3" y="311" width="11.9" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::BuildMinimap @ 0x004fb650
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="363.2" y="311" width="11.9" height="11.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::FindNearbyOwnCatapult @ 0x0050cdb0
-208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="363.2" y="311" width="11.9" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::FindNearbyOwnCatapult @ 0x0050cdb0
+208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="375.1" y="311" width="11.9" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::PlaceSettlerNear @ 0x0050ce80
 208 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="387" y="311" width="11.9" height="11.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::CountAreaSettlersOfClass0 @ 0x0050e750
@@ -334,12 +334,12 @@
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="311.9" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ClearDiagonalTileByteB @ 0x00518dc0
 176 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="322.8" y="322.6" width="10.9" height="10.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellBurnTrees @ 0x00549650
-176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="322.8" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellBurnTrees @ 0x00549650
+176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="333.7" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateShadeAround @ 0x00519670
 176 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="344.6" y="322.6" width="10.9" height="10.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellHalveResources @ 0x005497f0
-176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="344.6" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellHalveResources @ 0x005497f0
+176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="355.4" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsFreeOfCatapultsNearby @ 0x005199e0
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="366.3" y="322.6" width="10.9" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::InitAfterMapLoad @ 0x004fd020
@@ -366,8 +366,8 @@
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="311.9" y="343.8" width="9.6" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::TileSlope @ 0x004faa70
 160 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="311.9" y="355" width="9.6" height="11.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsSpellTarget @ 0x0054af60
-160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="311.9" y="355" width="9.6" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsSpellTarget @ 0x0054af60
+160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="311.9" y="366.2" width="9.6" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::LeaveBuildingSlot @ 0x0050cc10
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="311.9" y="377.4" width="9.6" height="11.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::RecallSiteCarriers @ 0x004dee20
@@ -404,8 +404,8 @@
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="371.3" y="343.8" width="10" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::ChangePileGood @ 0x004dfb40
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="381.2" y="343.8" width="8.8" height="9.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellRevealMap @ 0x005495d0
-128 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="381.2" y="343.8" width="8.8" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::SpellRevealMap @ 0x005495d0
+128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="390.1" y="343.8" width="8.8" height="9.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsClearOfType70Nearby @ 0x00519960
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="331.5" y="353.5" width="9.6" height="8.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::IsNeighbourhoodTerrain @ 0x0051b450
@@ -708,32 +708,32 @@
 16384 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="171.5" y="863.8" width="75.8" height="92.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::CheckGameEnd @ 0x00511c50
 10608 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="171.5" y="955.8" width="75.8" height="41.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SaveGame @ 0x00509980
-4800 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="171.5" y="955.8" width="75.8" height="41.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SaveGame @ 0x00509980
+4800 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="247.3" y="863.8" width="48.7" height="58.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::OnStart @ 0x0053c9e0
 4304 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="247.3" y="922" width="48.7" height="41.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::Step @ 0x0053db30
 3056 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="247.3" y="963.3" width="48.7" height="34.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::LoadSaveGame @ 0x00508fa0
 2528 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="296" y="863.8" width="40.8" height="38.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::ReadSaveSlotInfo @ 0x0050b670
-2368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="296" y="863.8" width="40.8" height="38.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::ReadSaveSlotInfo @ 0x0050b670
+2368 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="336.8" y="863.8" width="36.7" height="38.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::UpdateTutorial @ 0x0053fbb0
 2128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="373.5" y="863.8" width="25.4" height="38.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::PollLobbyStatus @ 0x00540980
 1472 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="296" y="901.9" width="23" height="32.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SendGameStatusToLobby @ 0x00540500
 1152 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="296" y="934.9" width="23" height="31.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::CommitMultiplayerSave @ 0x0050af70
-1104 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="296" y="934.9" width="23" height="31.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::CommitMultiplayerSave @ 0x0050af70
+1104 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="296" y="966.4" width="23" height="31.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::CheckVictoryConditions @ 0x005145c0
 1088 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="319" y="901.9" width="29.1" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::PlayNextMusicTrack @ 0x0053f5f0
 864 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="348.2" y="901.9" width="27.5" height="19.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SaveGameToSlot @ 0x0050ac40
-816 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="375.7" y="901.9" width="23.2" height="19.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::DiscardMultiplayerTempSave @ 0x0050b3c0
-688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="348.2" y="901.9" width="27.5" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SaveGameToSlot @ 0x0050ac40
+816 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="375.7" y="901.9" width="23.2" height="19.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::DiscardMultiplayerTempSave @ 0x0050b3c0
+688 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="319" y="921.4" width="19.9" height="20.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::CheckLobbyConnections @ 0x005411b0
 608 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="319" y="941.5" width="19.9" height="20.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::AdvanceTutorialStep @ 0x0053f950
@@ -1106,8 +1106,8 @@
 160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="844.9" y="151.3" width="9.5" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyVector_CheckIndex_5e00e0 @ 0x005e00e0
 144 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="781.8" y="161.1" width="9.5" height="9.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectionFromDelta @ 0x005037f0
-144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="781.8" y="161.1" width="9.5" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectionFromDelta @ 0x005037f0
+144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="781.8" y="170.9" width="9.5" height="9.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MaskedSpan16_Level6 @ 0x005fb1d0
 144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="781.8" y="180.7" width="9.5" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyVector_CheckIndex_5df6b0 @ 0x005df6b0
@@ -1486,10 +1486,10 @@
 336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1073.9" y="119.9" width="15.6" height="13.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::CastEgyptianSpell12 @ 0x00595a60
 336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1089.6" y="119.9" width="15.6" height="13.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell16 @ 0x00595d30
-336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1105.2" y="119.9" width="15.6" height="13.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell17 @ 0x00595e80
-336 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1089.6" y="119.9" width="15.6" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell16 @ 0x00595d30
+336 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1105.2" y="119.9" width="15.6" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell17 @ 0x00595e80
+336 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1120.8" y="119.9" width="14.9" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAmazonSpell24 @ 0x005960d0
 320 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1135.7" y="119.9" width="14.9" height="13.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::FindResourceCellAround @ 0x0059a120
@@ -1516,8 +1516,8 @@
 272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1073.9" y="175.3" width="12.8" height="12.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::SendThieves @ 0x00594e70
 256 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1073.9" y="188.2" width="12.8" height="12.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell14 @ 0x00595fd0
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1073.9" y="188.2" width="12.8" height="12.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::CastAsianSpell14 @ 0x00595fd0
+256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1073.9" y="201.1" width="12.8" height="12.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::ClearToolGoodsSettings @ 0x0058e930
 256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1073.9" y="214" width="12.8" height="11.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::CheckBasicEconomy @ 0x005720c0
@@ -1546,10 +1546,10 @@
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1143" y="147.9" width="10.9" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::ArmyState_Reset @ 0x00593f50
 176 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1153.9" y="147.9" width="10.9" height="10.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::SendPrioritizeSite @ 0x0058e510
-176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1098.6" y="158.4" width="11" height="9.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::SendCastSpell @ 0x00590990
-160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1153.9" y="147.9" width="10.9" height="10.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::SendPrioritizeSite @ 0x0058e510
+176 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1098.6" y="158.4" width="11" height="9.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::SendCastSpell @ 0x00590990
+160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1109.7" y="158.4" width="11" height="9.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::HasBuildingNear @ 0x00571d90
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1120.7" y="158.4" width="11" height="9.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaAlongRow @ 0x005996c0
@@ -1628,8 +1628,8 @@
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1125.2" y="193.5" width="6.5" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::ResetUnitGroup @ 0x005930f0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1125.2" y="201.4" width="6.5" height="8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::SaveState @ 0x00596330
-80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1125.2" y="201.4" width="6.5" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::SaveState @ 0x00596330
+80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1125.2" y="209.4" width="6.5" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::TileOwner @ 0x00599570
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1125.2" y="217.4" width="6.5" height="8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::AreaAt @ 0x005995c0
@@ -1694,8 +1694,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1158.4" y="218.8" width="3.2" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::LoadGlobals @ 0x00551210
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1161.6" y="218.8" width="3.2" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::SaveGlobals @ 0x00551220
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1161.6" y="218.8" width="3.2" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::SaveGlobals @ 0x00551220
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1158.4" y="222.1" width="3.2" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>AI::HasBasicEconomy @ 0x005720b0
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1161.6" y="222.1" width="3.2" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>AI::BlackBoardEmptyVirtual @ 0x0055ec00
@@ -1999,8 +1999,8 @@
 992 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="964" y="273.2" width="24.7" height="25.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::TeamLayoutKind @ 0x00436b90
 992 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="964" y="298.3" width="24.7" height="22.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::SaveSetup @ 0x00433490
-896 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="964" y="298.3" width="24.7" height="22.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::SaveSetup @ 0x00433490
+896 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="964" y="320.9" width="24.7" height="20.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::ApplySlotInfo @ 0x00437080
 816 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="964" y="341.6" width="24.7" height="20.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>GameSettings::NetIdOfPlayer @ 0x00434ec0
@@ -3236,20 +3236,20 @@
 976 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="905.2" y="479.5" width="25.7" height="21.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_544630 @ 0x00544630
 960 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="905.2" y="500.7" width="25.7" height="18.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile1 @ 0x005453f0
-832 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="930.9" y="457.8" width="21.4" height="18.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile0 @ 0x005458d0
-704 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="905.2" y="500.7" width="25.7" height="18.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile1 @ 0x005453f0
+832 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="930.9" y="457.8" width="21.4" height="18.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile0 @ 0x005458d0
+704 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="952.3" y="457.8" width="20.5" height="18.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnArrow @ 0x00545150
 672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="930.9" y="476.5" width="21.8" height="15.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::CollectVisible @ 0x00544390
 592 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="952.7" y="476.5" width="11.2" height="15.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile2 @ 0x00545730
-304 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="963.9" y="476.5" width="8.9" height="15.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_544f80 @ 0x00544f80
-240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="930.9" y="492" width="12.7" height="10.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile @ 0x00545b90
-240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="952.7" y="476.5" width="11.2" height="15.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile2 @ 0x00545730
+304 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="963.9" y="476.5" width="8.9" height="15.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_544f80 @ 0x00544f80
+240 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="930.9" y="492" width="12.7" height="10.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SpawnProjectile @ 0x00545b90
+240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="930.9" y="502.7" width="12.7" height="8.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::RemoveMatching @ 0x00545c80
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="930.9" y="511.3" width="12.7" height="7.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_544dc0 @ 0x00544dc0
@@ -3260,8 +3260,8 @@
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="943.6" y="512.6" width="9.7" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::SetMapSize @ 0x00544320
 112 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="953.4" y="492" width="9.7" height="6.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_545860 @ 0x00545860
-112 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="953.4" y="492" width="9.7" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Spawn_545860 @ 0x00545860
+112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="963.1" y="492" width="9.7" height="6.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::Unlink @ 0x00545e40
 112 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="953.4" y="498.5" width="6.5" height="8.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffects::MapEffects @ 0x005442c0
@@ -4027,14 +4027,14 @@
 336 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1047.3" y="537.4" width="16" height="12.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::~CMapFile @ 0x004a5b50
 304 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1029.6" y="550.1" width="13.7" height="11.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunkData @ 0x004a66d0
-240 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1029.6" y="550.1" width="13.7" height="11.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunkData @ 0x004a66d0
+240 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1029.6" y="561.7" width="13.7" height="10.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::ReleaseChunk @ 0x004a6310
 224 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1043.4" y="550.1" width="10.3" height="13.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunkWithTail @ 0x004a6600
-208 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1053.7" y="550.1" width="9.6" height="13.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunk @ 0x004a6540
-192 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1043.4" y="550.1" width="10.3" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunkWithTail @ 0x004a6600
+208 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1053.7" y="550.1" width="9.6" height="13.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::WriteChunk @ 0x004a6540
+192 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1043.4" y="563.4" width="12.9" height="9.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::CMapFile @ 0x004a5a70
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1056.2" y="563.4" width="3.5" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMapFile::scalar_deleting_destructor @ 0x004a5b20
@@ -4189,8 +4189,8 @@
 704 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="761.8" y="785.1" width="13.8" height="27.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFile::Read @ 0x006198d0
 576 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="775.7" y="785.1" width="13.8" height="27.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFile::Write @ 0x00619b10
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="775.7" y="785.1" width="13.8" height="27.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFile::Write @ 0x00619b10
+576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="761.8" y="812.7" width="13.8" height="1.5" fill="#3d9a50"><title>Win32::CFile::CFile @ 0x006195c0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="775.7" y="812.7" width="13.8" height="1.5" fill="#3d9a50"><title>Win32::CFile::scalar_deleting_destructor @ 0x006195e0
@@ -4631,8 +4631,8 @@
 176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1027.6" y="618.8" width="9.5" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffect::Make_543aa0 @ 0x00543aa0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1037.1" y="618.8" width="9.5" height="11.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>MapEffect::Make_543c40 @ 0x00543c40
-160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1037.1" y="618.8" width="9.5" height="11.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffect::Make_543c40 @ 0x00543c40
+160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1005.8" y="629.9" width="8.7" height="10.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffect::Make_543a10 @ 0x00543a10
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1005.8" y="640.7" width="8.7" height="10.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>MapEffect::Make_543d60 @ 0x00543d60
@@ -5121,14 +5121,14 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CFileNotFound: 4 functions</title><rect x="1093.2" y="662.9" width="36.2" height="33.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1093.7" y="663.4" width="26.6" height="16.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::Describe @ 0x006121f0
-688 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1093.7" y="680.3" width="26.6" height="16.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::CFileNotFound @ 0x00611db0
-656 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1120.4" y="663.4" width="8.6" height="30.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::~CFileNotFound @ 0x00612060
-400 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1120.4" y="693.9" width="8.6" height="2.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::scalar_deleting_destructor @ 0x00612040
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1093.7" y="663.4" width="26.6" height="16.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::Describe @ 0x006121f0
+688 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1093.7" y="680.3" width="26.6" height="16.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::CFileNotFound @ 0x00611db0
+656 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1120.4" y="663.4" width="8.6" height="30.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::~CFileNotFound @ 0x00612060
+400 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1120.4" y="693.9" width="8.6" height="2.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CFileNotFound::scalar_deleting_destructor @ 0x00612040
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Win32::CHResult: 4 functions</title><rect x="1129.4" y="662.9" width="35.9" height="33.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1129.9" y="663.4" width="21.2" height="32.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CHResult::Describe @ 0x006134d0
@@ -6261,8 +6261,8 @@
 163 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="981.7" y="929.1" width="8.6" height="7.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CMapFileStream::Read @ 0x004a57b0
 103 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="990.3" y="917.2" width="7" height="9.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CMapFileStream::Write @ 0x004a5870
-103 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="990.3" y="917.2" width="7" height="9.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CMapFileStream::Write @ 0x004a5870
+103 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="997.3" y="917.2" width="6.7" height="9.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CMapFileStream::GetSize @ 0x004a59d0
 98 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="990.3" y="926.5" width="5.7" height="10.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CMapFileStream::Close @ 0x004a5710

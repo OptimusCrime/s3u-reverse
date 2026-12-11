@@ -469,6 +469,128 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   Single-player saving is not a command (ProcessEvents) and doesn't affect
   the recording.
 
+## Scripted checks of rare game paths (2026-12-11)
+
+Tooling that makes a running game do what no recorded game reached, in
+original mode exactly as in ours (it runs on the logic thread after a step,
+from the CLogicThread::Step hook, and reads only the deterministic world),
+so that the original and our code can be compared on it.
+
+- **`--spell-test TICK`** (S3RE_SPELL_TEST; `src/s3re/tooling/spell_test.cpp`,
+  tooling version 23). **It changes the game:** at the first step that ends
+  with g_gameTick >= TICK every active player gets mana 1,000,000 (Player
+  +0x8c) and two priests (SettlerType::Mage, made with the game's
+  CGameData::CreateSettler 0x50c9e0 on the first free land tile 4..14 tiles
+  from its home, and from the next player's home; "home" is the castle,
+  else the first tower, else the start position: random maps start
+  without a castle); a spell that needs the forward priest gets a fresh one
+  made the same way just before its cast (the first one rarely survives in
+  enemy land); then at
+  TICK + 10 + 30 * slot each such player sends CastSpell (21) for spell slot
+  0..7 of its race, pushed on the logic thread's queue like the UI's
+  commands (so the recorder records them). Targets: the enemy castle for the
+  spells on enemies around the target (10, 11, 15, 24, with the forward
+  priest); the own castle with the forward priest for 13 (TeleportEnemies)
+  and 28 (GoodsBan); the nearest water / tree / crop tile for AddFish /
+  BurnTrees / GrowCrops; the own castle otherwise. Then (tooling version
+  24) a catapult battle at TICK + 250, for the catapults' shots
+  (SoldierShoot, MapEffects::SpawnProjectile0/1/2 by the shooter's race):
+  each such player gets a "defender" catapult (made with the game's
+  CGameData::CreateSevenTileUnit 0x50dd20, on the first place 6..12 tiles
+  from its home where all seven tiles are free) and an "attacker" 12..16
+  tiles from the enemy's defender (SoldierShoot only shoots at targets at
+  least 10 tiles away, Amazons 3, and the attack stops walking within the
+  race's range, S3.EXE 0x659db0: 28, 32, 36, 17), which gets
+  SetSettlerGroup (3) + MoveUnits (9) to the enemy's defender (Amazons,
+  whose gongs only attack buildings: to the enemy's home) at the first
+  step after it left job 0 (MoveUnits skips a settler in job 0, which a
+  new settler keeps for tens of ticks). "spell-test:" lines in s3re.log
+  (priests, targets, mana, catapults, every 50 ticks the attackers' state).
+  The tooling runs before the determinism trace's row of the step (the
+  CLogicThread::Step hook calls the tooling, then the trace): with the trace
+  first, the priests' random numbers showed up in an extra row for the same
+  tick whenever the next step did not advance the tick, which depends on
+  timing (one original run had it, the other runs not).
+  **`python tools/check_spells.py`** runs, per race (`--races`, default all
+  four: you that race on a random map `--map-size` 384 with `--computers` 1,
+  high goods, `--seed` 1234, `--spell-tick` 300, `--ticks` 1200), the
+  original and ours with `--spell-test` and `--record-commands`; PASS when
+  the traces are identical (with `--trace-skip-local-view`: the map-effect
+  table depends on drawing, MakeDrawRecord, and two runs of ours differed
+  there once the spells' effects existed), both recordings hold the same
+  commands at the same steps (bytes 3 and 9..11 left out where they are
+  uninitialized stack bytes, i.e. except PlaceBuilding 9..10 and CastSpell;
+  also PrioritizeSite's bytes 6..7, the known difference of
+  AI::SendPrioritizeSite: 00 00 in the original, 0xcc 0xcc in our Debug
+  build) and every player cast 8 spells. 2026-12-11: **PASS for all four
+  races** (you that race vs one Asian computer, 1,200 ticks); together the
+  four runs call every spell handler and helper of GodlyEvents.cpp.
+  With the catapult battle (tooling version 24) all four races PASS again
+  (same seed and ticks): CreateSevenTileUnit 4 calls per run, the shots
+  call MapEffects::SpawnProjectile with the shooter's race as the kind
+  (Roman run: SpawnProjectile0 and 2, Egyptian run: 1 and 2, Asian run: 2;
+  the Amazons' kind 3 goes to 0x545860), FindNearbyOwnCatapult once. The
+  Amazon run sends RevealMap (0xf1) when its RevealMap spell ends; its
+  bytes 4..7, which nothing reads and the original never writes, are left
+  out like the other unwritten bytes (the original had cc fc ea 07).
+  `--map FILE` runs a map file's own players instead: Map\SINGLE\Goldrush.map
+  (3 players, races 3, 2, 2; tooling version 23, before the catapults)
+  PASSES too, and its map load calls CreateSevenTileUnit 2 and
+  SpawnSettlersOnWater 1 (its catapults and ship); coverage log
+  `spells_Goldrush-seed1234.log`. It prints the spell functions
+  our run called and copies our s3re.log to
+  `build/coverage-logs/spells_<race>-<size>-seed<N>.log` (listed in
+  `build/coverage-logs/index.tsv` with the source name
+  `spells:<race> random <size>,0 seed <N>`); it never writes
+  re/whole_game_calls.csv.
+- **`--save-at TICK --save-dir FOLDER`** (S3RE_SAVE_AT / S3RE_SAVE_DIR;
+  `src/s3re/tooling/save_at.cpp`, tooling version 23): at the first step
+  that ends with the tick >= TICK (counted from the savegame's start tick
+  with `--load-save`) the game saves itself through its own functions at
+  their S3.EXE addresses, as the save menu and the multiplayer save
+  commands do: SaveGameToSlot (single player, slot 3), ReadSaveSlotInfo
+  for the eight slots (the captions, logged), SaveGameToSlot (multiplayer)
+  + CommitMultiplayerSave, SaveGameToSlot (multiplayer) +
+  DiscardMultiplayerTempSave. For the time of these calls g_gameFolder
+  (0x7a7c80, the prefix of every path they build) holds FOLDER\, so the
+  files go to FOLDER\Save\ (`slot 3.sav`, `Multi\<GUID>.mps`) and the game's
+  Save folder is never touched. The launcher refuses `--save-at` without
+  `--save-dir` and a folder under the game folder. Nothing in the
+  simulation changes; ReadSaveSlotInfo's chunk cache draws CRT rand()
+  numbers on the logic thread (as the save menu does), the same in both
+  modes. "save-at:" lines in s3re.log.
+  **`python tools/check_save_during_run.py`** (`--from "slot 1.sav"`
+  default, or `--random-map SIZE,SYM --seed N --computers N`; `--save-at`
+  100, `--ticks` 300, `--load-ticks` 300): the original and ours play the
+  same game and save at the tick into `build/x86/bin/<build>/save-during-run/`;
+  PASS when the traces are identical, the "save-at:" results are equal (the
+  captions' dates left out) and the saved files are equal chunk by chunk
+  outside the masked bytes, and both saved `slot 3.sav` loaded back
+  (`--load-save`, each with its own code) give identical traces too.
+  `tools/savegame_diff.py A B` is the file comparison: checksums, chunk
+  list, decoded bytes; masked are only bytes the game never writes or that
+  differ by nature: chunk 0 the save time and the bytes after the map
+  name's zero, chunk 1 +0x22..+0x23, +0x30 (g_lastDrawnTick 0x7dfd4c, the
+  tick of the last PrepareDrawData fill, which the draw thread's timing
+  decides: it was the only difference in the first run from "slot 1.sav")
+  and the player names' bytes after their zero, bit 0x80 of each tile's
+  draw_flags in the tile rows (the "redraw" bit drawing clears, skipped by
+  the trace too: 7 tiles differed on the random map), chunk 0x14 byte +0xb of each player record and the records past the
+  count (the original's stack bytes), chunk 0x1a +0x22..+0x23 and, for a
+  new game, the GUID (re/file_formats.md "Verified savegame writer").
+  `--original-twice` compares two runs of the original instead.
+  2026-12-11: **PASS** from "slot 1.sav" and "slot 2.sav" (704 x 704,
+  save 100 ticks after the start, 300 ticks) and on random map 384 seed
+  1234 with 2 computers (save at tick 400, 700 ticks): traces, results and
+  both files (`slot 3.sav`, `Multi\<GUID>.mps`; `temp.mps` gone after the
+  discard) equal outside the masks, the loaded-back games identical over
+  300 ticks; SaveGame 3 calls, SaveGameToSlot 3, ReadSaveSlotInfo 8,
+  CommitMultiplayerSave 1, DiscardMultiplayerTempSave 1 per run. The
+  check also guards the game's Save folder (hash and backup as
+  check_save.py, plus every file's size and time). Coverage logs as
+  check_spells.py: `save-during-run_<game>.log`, `save-load-back_<game>.log`.
+- `check_save.py --no-record` skips the merge into re/whole_game_calls.csv.
+
 ## Whole-game check (workflow step 6)
 
 Whole-game check (at milestones, not per batch; it's slow):
