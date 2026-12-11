@@ -1,0 +1,279 @@
+#!/usr/bin/env python3
+"""Menu check: scripted menu runs, the original against ours.
+
+Usage: python tools/check_menus.py [--scripts menus,campaign,...] [--ticks N]
+                                   [--only original|ours] [--original-twice]
+                                   [--build B] [--screen-dump] [--keep-going]
+
+Each script (src/s3re/tooling/menu_script.cpp, `s3re_launcher --menu-script
+NAME`) clicks through the game's menus the way a player would, with the
+game's own button and list functions, in a window (--windowed):
+
+  menus      load-game dialog (both tabs), campaign -> nation selection ->
+             campaign dialog, credits, the option button (twice, message
+             boxes), the online help (ShellExecute intercepted), quit
+  campaign   campaign -> the Romans -> first mission, N ticks
+  tutorial   the tutorial button -> the first tutorial, N ticks
+  load-save  load-game dialog -> "slot 1.sav" (--save), N ticks
+  single-player  single player -> game setup -> map selection ("Single"
+             tab, --map, default "Beginner I") -> launch dialog (race
+             button, start) -> briefing -> the map, N ticks
+  campaign-end, tutorial-end, single-player-end  the same, the game
+             finished at --finish-at (after --give-up-at): the statistics,
+             the campaign dialog again / the main menu, quit
+  game-end   a `-map` game against one computer player in which the
+             player demolishes its military buildings (--give-up-at) and
+             later quits (--finish-at: FinishGame, as the quit
+             confirmation's "yes"): the statistics dialog, the main menu,
+             quit
+
+Each script runs once with the original code (--original) and once with
+ours, both under one game lock. The comparison: the screen hashes logged at
+the script's screen steps (tools/screen_lines.py: the menus' back surface,
+src/s3re/tooling/screen_hash.cpp) must be the same, and for scripts that
+run a game the determinism traces must be identical (tools/compare_traces.py).
+Both runs must reach the script's end. `--original-twice` runs the original
+twice instead (are the screens stable?). The savegames in Save\\ are hashed
+before and after (they must not change).
+
+On PASS, the ours run's s3re.log (its "calls" lines) is copied to
+build/coverage-logs/menu-<script>.log (source name menu:<script>); this
+script does not write re/whole_game_calls.csv. Exit code 0 = every script
+passed. Logs: build/x86/bin/<build>/menu-check/<script>-<mode>.log/.tsv.
+"""
+
+import argparse
+import glob
+import hashlib
+import os
+import shutil
+import subprocess
+import sys
+import time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.join(ROOT, "tools"))
+import game_lock  # noqa: E402
+import screen_lines  # noqa: E402
+
+GAME_MAP = "Map\\MULTI\\384-2-Lakes.map"
+
+# name: (launcher arguments, runs a game, screens that must be there)
+SCRIPTS = {
+    "menus": (["--menu-script", "menus"], False,
+              ["main-menu", "load-game-saves", "load-game-campaigns", "nation-select",
+               "campaign-roman", "option-box", "main-menu-last"]),
+    "campaign": (["--menu-script", "campaign", "--seed", "4321"], True,
+                 ["main-menu", "nation-select", "campaign-roman"]),
+    "tutorial": (["--menu-script", "tutorial", "--seed", "4321"], True, ["main-menu"]),
+    "load-save": (["--menu-script", "load-save"], True, ["main-menu", "load-game-saves"]),
+    "single-player": (["--menu-script", "single-player", "--seed", "4321"], True,
+                      ["main-menu", "map-select-single", "map-select-chosen", "game-setup", "game-launch",
+                       "briefing"]),
+    "campaign-end": (["--menu-script", "campaign-end", "--seed", "4321"], True,
+                     ["campaign-roman", "game-stats", "campaign-after-game", "main-menu-after-game"]),
+    "tutorial-end": (["--menu-script", "tutorial-end", "--seed", "4321"], True,
+                     ["main-menu", "game-stats", "main-menu-after-game"]),
+    "single-player-end": (["--menu-script", "single-player-end", "--seed", "4321"], True,
+                          ["map-select-chosen", "game-launch", "briefing", "game-stats", "main-menu-after-game"]),
+    "game-end": (["--menu-script", "game-end", "--seed", "4321", "--computers", "1"], True,
+                 ["game-stats", "main-menu-after-game"]),
+}
+
+
+def sha256(path):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return h.hexdigest()
+
+
+def save_hashes():
+    return {p: sha256(p) for p in sorted(glob.glob(os.path.join(game_lock.game_dir(), "Save", "**", "*"),
+                                                   recursive=True)) if os.path.isfile(p)}
+
+
+def command(launcher, name, mode, args, screen_dir):
+    extra, game, _ = SCRIPTS[name]
+    cmd = [launcher, "--windowed", "--window-pos", "0,0", "--window-title", f"s3re menu check {name} {mode}"]
+    if mode == "original":
+        cmd.append("--original")
+    cmd += extra
+    if name == "load-save":
+        cmd += ["--menu-save", args.save]
+    if name.startswith("single-player"):
+        cmd += ["--menu-map", args.map]
+    if screen_dir:
+        cmd += ["--screen-dump", screen_dir]
+    if game:
+        cmd += ["--trace-determinism", "--fast"]
+        if args.dump_tick:
+            cmd += ["--dump-tick", args.dump_tick]
+    if name.endswith("-end"):
+        # The give-up's demolition makes an endless map effect; the draw
+        # thread ends it when it first draws it (MapEffect::MakeDrawRecord
+        # 0x544100 sets the duration to 0 in the world), so the map-effect
+        # table depends on timing when the building is in view (tutorial,
+        # campaign: two runs differed at tick 320 only, the dumps in that
+        # table only). --trace-skip-local-view leaves it out of the hash.
+        if game:
+            cmd += ["--trace-skip-local-view"]
+        cmd += ["--give-up-at", str(args.give_up_at), "--finish-at", str(args.finish_at),
+                "--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60)]
+        if name == "game-end":
+            cmd += ["--", "-map", GAME_MAP]
+    elif game:
+        cmd += ["--exit-after-ticks", str(args.ticks), "--exit-after-seconds", str(args.seconds),
+                "--timeout", str(args.seconds + 60)]
+    else:
+        cmd += ["--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60)]
+    return cmd
+
+
+def run(launcher, bin_dir, work, name, mode, label, args):
+    screen_dir = None
+    if args.screen_dump:
+        screen_dir = os.path.join(work, f"{name}-{label}-screens")
+        shutil.rmtree(screen_dir, ignore_errors=True)
+        os.makedirs(screen_dir)
+    cmd = command(launcher, name, mode, args, screen_dir)
+    before = set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv")))
+    print(f"  {label}: {' '.join(cmd[1:])}", flush=True)
+    started = time.time()
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    elapsed = time.time() - started
+    time.sleep(2)  # trace file names have one-second resolution
+    log_path = os.path.join(work, f"{name}-{label}.log")
+    shutil.copyfile(os.path.join(bin_dir, "s3re.log"), log_path)
+    log = open(log_path, encoding="utf-8", errors="replace").read()
+    new = sorted(set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv"))) - before)
+    trace = None
+    if new:
+        trace = os.path.join(work, f"{name}-{label}.tsv")
+        shutil.move(new[-1], trace)
+        for dump in glob.glob(new[-1][:-4] + "-world-*.bin"):
+            tick = dump[len(new[-1]) - 4 + len("-world-"):-4]
+            shutil.move(dump, os.path.join(work, f"{name}-{label}-world-{tick}.bin"))
+    done = f"menu-script: script '{name}' done" in log
+    calls = "] calls " in log
+    print(f"    {elapsed:.0f} s, exit code {result.returncode}, script {'done' if done else 'NOT DONE'}, "
+          f"{'call counts logged' if calls else 'no call counts'}, trace {'yes' if trace else 'no'}",
+          flush=True)
+    if not done:
+        for line in log.splitlines():
+            if "menu-script:" in line:
+                last = line
+        print("    last script line:", last.split("] ", 1)[-1] if "last" in locals() else "(none)")
+    return {"log": log, "log_path": log_path, "trace": trace, "done": done, "calls": calls}
+
+
+def trace_ticks(path):
+    ticks = [int(line.split("\t")[1]) for line in open(path, encoding="utf-8", errors="replace")
+             if line.startswith("T\t")]
+    return (ticks[0], ticks[-1]) if ticks else (None, None)
+
+
+def check(launcher, bin_dir, work, name, args):
+    _, game, required = SCRIPTS[name]
+    modes = ([("original", "original"), ("original", "original2")] if args.original_twice
+             else [("original", "original"), ("ours", "ours")])
+    if args.only:
+        modes = [(args.only, args.only)]
+    print(f"{name}:", flush=True)
+    # One lock for the script's runs (two short runs), not one per run.
+    with game_lock.held(f"check_menus {name}"):
+        runs = [run(launcher, bin_dir, work, name, mode, label, args) for mode, label in modes]
+    for r, (_, label) in zip(runs, modes):
+        for screen, value in screen_lines.parse(r["log"]):
+            print(f"    {label} screen {screen}: {value}")
+    if len(runs) == 1:
+        return runs[0]["done"], runs
+    a, b = runs
+    ok = a["done"] and b["done"]
+    same, report = screen_lines.compare(screen_lines.parse(a["log"]), screen_lines.parse(b["log"]), required)
+    print("    screens: " + ("same" if same else "DIFFERENT"))
+    for line in report:
+        if "same" not in line:
+            print("    " + line)
+    ok = ok and same
+    if game:
+        if not (a["trace"] and b["trace"]):
+            print("    a trace is missing")
+            ok = False
+        else:
+            result = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "compare_traces.py"),
+                                     a["trace"], b["trace"]], capture_output=True, text=True)
+            first, last = trace_ticks(b["trace"])
+            print(f"    traces ({first}..{last}): {'identical' if result.returncode == 0 else 'DIFFERENT'}")
+            if result.returncode != 0:
+                print(result.stdout[-3000:])
+                ok = False
+            if first is None:
+                ok = False
+    return ok, runs
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--scripts", default=",".join(SCRIPTS))
+    parser.add_argument("--ticks", type=int, default=1000, help="game ticks for scripts that run a game")
+    parser.add_argument("--give-up-at", type=int, default=300, help="game-end: the tick of the demolition")
+    parser.add_argument("--finish-at", type=int, default=600,
+                        help="game-end: the tick the game is finished (the quit confirmation's yes)")
+    parser.add_argument("--seconds", type=int, default=420, help="time-out per run (--exit-after-seconds)")
+    parser.add_argument("--save", default="slot 1.sav", help="load-save: the savegame (a name in Save\\)")
+    parser.add_argument("--map", default="Beginner I", help="single-player: the map (Map\\SINGLE)")
+    parser.add_argument("--only", choices=["original", "ours"])
+    parser.add_argument("--original-twice", action="store_true")
+    parser.add_argument("--screen-dump", action="store_true", help="also write the screens as BMP files")
+    parser.add_argument("--build", default="Debug")
+    parser.add_argument("--dump-tick", help="--dump-tick N[,N...] for the game runs; the world dumps go to "
+                                            "<script>-<label>-world-<tick>.bin next to the logs "
+                                            "(compare with tools/diff_world_dumps.py)")
+    parser.add_argument("--no-coverage-log", action="store_true")
+    args = parser.parse_args()
+
+    bin_dir = os.path.join(ROOT, "build", "x86", "bin", args.build)
+    launcher = os.path.join(bin_dir, "s3re_launcher.exe")
+    if not os.path.exists(launcher):
+        print(f"launcher not found: {launcher} (build first)")
+        return 2
+    work = os.path.join(bin_dir, "menu-check")
+    os.makedirs(work, exist_ok=True)
+    names = [n.strip() for n in args.scripts.split(",") if n.strip()]
+    for n in names:
+        if n not in SCRIPTS:
+            print(f"unknown script {n}; known: {', '.join(SCRIPTS)}")
+            return 2
+
+    before = save_hashes()
+    results = {}
+    try:
+        for name in names:
+            ok, runs = check(launcher, bin_dir, work, name, args)
+            results[name] = ok
+            if ok and not args.only and not args.original_twice and not args.no_coverage_log:
+                out_dir = os.path.join(ROOT, "build", "coverage-logs")
+                os.makedirs(out_dir, exist_ok=True)
+                out = os.path.join(out_dir, f"menu-{name}.log")
+                shutil.copyfile(runs[1]["log_path"], out)
+                print(f"    coverage log (source menu:{name}): {out}")
+    finally:
+        after = save_hashes()
+        saves_ok = before == after
+        if not saves_ok:
+            print("WARNING: files under Save\\ changed during the runs:")
+            for p in sorted(set(before) | set(after)):
+                if before.get(p) != after.get(p):
+                    print("   ", p)
+    print()
+    for name, ok in results.items():
+        print(f"  {name}: {'PASS' if ok else 'FAIL'}")
+    all_ok = all(results.values()) and saves_ok and len(results) == len(names)
+    print("MENU CHECK " + ("PASS" if all_ok else "FAILED"))
+    return 0 if all_ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

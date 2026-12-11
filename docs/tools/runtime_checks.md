@@ -342,6 +342,73 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   a Debug-build stack mismatch in CDrawer::PlayAmbientSounds made the
   game lose activation and StopThreads wait forever.
 
+- **Menu runs (session 72, 2026-12-11):** `--menu-script NAME` (launcher;
+  `src/s3re/tooling/menu_script.cpp`, also `--original`) clicks through
+  the menus by a fixed script from the menu thread's Update hook
+  (`savegame_start.cpp`), with the game's own button code
+  (`CButton::Click` 0x41a9b0 on a dialog's button runs its functor and
+  posts its result as a click does) and list functions. Each step waits
+  for a menu state and screen (the current screen's vtable), idle (no
+  message box, no modal dialog), with a message box or with a modal
+  dialog, for 3 frames and 1.5 s (the menus update about twice a second),
+  then acts; videos are skipped; every step is logged ("menu-script:"
+  lines, a heartbeat every 10 s). Scripts: `menus` (load-game dialog with
+  both tabs, campaign -> nation selection -> the Romans -> campaign
+  dialog and back, credits, the option button twice with its message
+  boxes, the online help with ShellExecuteExA intercepted (logged, fails:
+  no browser opens), quit), `campaign` (the first Roman mission starts),
+  `tutorial`, `load-save` (the load-game dialog's OnEntryChosen for
+  `--menu-save NAME`, default "slot 1.sav"; LoadSaveGame only reads
+  `Save\`), `single-player` (the single-player button, the modal map
+  selection: Single tab, `--menu-map NAME` chosen with
+  CMapSelectDialog::OnMapSelected, default "Beginner I", OK; the setup
+  dialog's OK; the launch dialog's Romans race button and start; the
+  briefing's start), `campaign-end` / `tutorial-end` /
+  `single-player-end` (the same, finished with `--give-up-at` and
+  `--finish-at`: the statistics, then the campaign dialog again or the
+  main menu, quit), `game-end` (for a `-map` game with `--give-up-at` and
+  `--finish-at`: the statistics dialog after the game, the main menu,
+  quit). The script parks the mouse cursor in the bottom right corner of
+  the screen first. `--exit-after-ticks` counts from the first tick with a
+  menu script (as with `--load-save`).
+  **`--finish-at TICK`** (tooling/give_up.cpp, also `--original`): at that
+  tick the logic thread calls CLogicThread::FinishGame 0x53e720, as the
+  "yes" of the in-game quit confirmation does: the game ends and the menus
+  open with the statistics (CGameStatsDialog).
+  **Screen hashes** (`src/s3re/tooling/screen_hash.cpp`, reusable):
+  `HashDirectDrawSurface(surface, &hash, bmpPath)` hashes any DirectDraw
+  surface (FNV-1a 64 over the visible pixel bytes, locked read-only through
+  IDirectDrawSurface7), `LogMenuScreen(thread, label)` the menus' back
+  surface (Menus::priv::CDrawer +0x90; the cursor is not in it) as
+  "screen: LABEL HASH WxHxBITS"; `--screen-dump DIR` also writes each as
+  `DIR\LABEL.bmp`. `tools/screen_lines.py` parses and compares the screen
+  lines of two logs (usable from any check).
+  **`python tools/check_menus.py [--scripts a,b] [--ticks N]`** runs each
+  script with the original and with ours (both under one game lock,
+  `--windowed` at 0,0) and compares the screen lines (same labels, same
+  hashes) and, for scripts that run a game, the determinism traces
+  (`--trace-determinism --fast --seed 4321`). Both runs must reach the
+  script's end; the files under `Save\` are hashed before and after.
+  `--original-twice` checks the screens' stability, `--screen-dump` keeps
+  the BMPs, `--only original|ours` runs one side, `--dump-tick N[,N]`
+  writes world dumps next to the logs (`tools/diff_world_dumps.py`).
+  The `-end` scripts hash with `--trace-skip-local-view`: the give-up's
+  demolition makes an endless map effect that the draw thread ends when it
+  first draws it (MapEffect::MakeDrawRecord 0x544100), so with the building
+  in view (tutorial, campaign) the map-effect table depends on timing
+  (2026-12-11: ours vs original differed at tick 320 only, the dumps only
+  in that table; two runs of the original and four of ours of
+  campaign-end with dumps were identical). On PASS the ours log is
+  copied to `build/coverage-logs/menu-<script>.log` (source `menu:<script>`;
+  the script does not write re/whole_game_calls.csv). Logs and traces:
+  `build/x86/bin/<build>/menu-check/`.
+  **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
+  `check_multiplayer.py --cells`): once, in the waiting room, the host
+  clicks the Romans race button and, on the first open slot, the
+  close-slot cell twice and the remove-player cell twice
+  (CGameLaunchDialog 0x48cfd0 / 0x48c8b0), logging the slot types before
+  and after.
+
 ## Determinism, recording and replay
 
 - **Unattended determinism check:** `python tools/check_determinism.py

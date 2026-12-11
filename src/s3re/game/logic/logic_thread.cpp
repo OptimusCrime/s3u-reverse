@@ -9,7 +9,7 @@
 // registers the logic thread object) and S3RE_EXIT_AFTER_TICKS
 // (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
 // game tick reaches N (when the game was loaded from a savegame with
-// `--load-save`, N ticks after the tick the savegame starts at), and
+// `--load-save` or started by `--menu-script`, N ticks after the first tick), and
 // --give-up-at (tooling/give_up.cpp). It runs the
 // original Step in original mode and ours (CLogicThread_Step_Impl,
 // logic_step.cpp, wip/logic-r8) otherwise.
@@ -58,10 +58,14 @@ unsigned long ExitAfterTicks() {
 bool g_exitRequested = false;  // only touched by the logic thread
 
 // The tick --exit-after-ticks counts from: 0 for a new game, the first tick
-// seen for a game loaded from a savegame (S3RE_LOAD_SAVE).
+// seen for a game loaded from a savegame (S3RE_LOAD_SAVE) or started by a
+// menu script (S3RE_MENU_SCRIPT; e.g. a savegame loaded through the
+// load-game dialog).
 std::uint32_t ExitTickBase(std::uint32_t tick) {
-    static const std::uint32_t base =
-        GetEnvironmentVariableA("S3RE_LOAD_SAVE", nullptr, 0) > 0 ? tick : 0;
+    static const std::uint32_t base = GetEnvironmentVariableA("S3RE_LOAD_SAVE", nullptr, 0) > 0 ||
+                                              GetEnvironmentVariableA("S3RE_MENU_SCRIPT", nullptr, 0) > 0
+                                          ? tick
+                                          : 0;
     return base;
 }
 

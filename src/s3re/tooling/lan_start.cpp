@@ -207,6 +207,8 @@ struct LanState {
     std::string address;
     int computersWanted = 0;  // --lan-computers (host)
     int humansWanted = 2;     // --lan-humans (host): human players in all, the host included
+    bool cells = false;       // --lan-cells (host): the waiting room's cells and race button once
+    bool cellsDone = false;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -389,12 +391,63 @@ void AddHumanPlayers(LanState& s, std::uintptr_t dialog) {
     LogTeams(dialog);
 }
 
+// --lan-cells (host, S3RE_LAN_CELLS=1): once, when the waiting room
+// opens, before anyone is ready, what a host can click without a message
+// box, each undone again so the game stays the same: the race button of the
+// Romans (+0x70c, its functor OnRaceButton 0x48ddf0; the host's requested
+// race becomes the Romans), and on the first open slot (setup type +0x5c 0)
+// the close-slot cell twice (OnCloseSlotCell 0x48cfd0: open -> closed ->
+// open) and the remove-player cell twice (OnRemovePlayerCell 0x48c8b0:
+// open -> computer -> open). The player types are logged before and after.
+constexpr std::uintptr_t kOnCloseSlotCell = 0x0048cfd0;     // CGameLaunchDialog::OnCloseSlotCell(column, row, c)
+constexpr std::uintptr_t kOnRemovePlayerCell = 0x0048c8b0;  // CGameLaunchDialog::OnRemovePlayerCell(column, row, c)
+constexpr std::uint32_t kLaunchRaceRomans = 0x70c;          // embedded race button (CGameLaunchDialog 0x48b8d0)
+
+void LogSlotTypes(std::uintptr_t dialog, const char* when) {
+    for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+        const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
+        if (player == kNoPlayer) {
+            continue;
+        }
+        S3RE_LOG("lan: host: cells %s: row %u player %u type %u", when, row, player,
+                 Call0(kPlayerFilled, Call1(kPlayerSetup, Settings(), player)));
+    }
+}
+
+void ClickCells(std::uintptr_t dialog) {
+    LogSlotTypes(dialog, "before");
+    S3RE_LOG("lan: host: cells: the Romans' race button");
+    Click(dialog + kLaunchRaceRomans);
+    int open = -1;
+    for (std::uint32_t row = 0; row < kLaunchRows && open < 0; ++row) {
+        const std::uint32_t player = Call1(kPlayerIdForRow, dialog, row);
+        if (player != kNoPlayer && Call0(kPlayerFilled, Call1(kPlayerSetup, Settings(), player)) == 0) {
+            open = static_cast<int>(row);
+        }
+    }
+    if (open < 0) {
+        S3RE_LOG("lan: host: cells: no open slot");
+        return;
+    }
+    using Thiscall3Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, std::uint32_t, std::uint32_t, std::uint32_t);
+    for (const std::uintptr_t cell : {kOnCloseSlotCell, kOnCloseSlotCell, kOnRemovePlayerCell, kOnRemovePlayerCell}) {
+        S3RE_LOG("lan: host: cells: %s on row %d", cell == kOnCloseSlotCell ? "close slot" : "remove player", open);
+        reinterpret_cast<Thiscall3Fn>(cell)(dialog, nullptr, 0, static_cast<std::uint32_t>(open), 0);
+    }
+    LogSlotTypes(dialog, "after");
+}
+
 // Steps 4 and 5 in the waiting room.
 void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     const char* role = s.role == Role::Host ? "host" : "join";
     if (!s.loggedSettings) {
         s.loggedSettings = true;
         LogSettings(role);
+    }
+    if (s.cells && !s.cellsDone && s.role == Role::Host) {
+        s.cellsDone = true;
+        ClickCells(dialog);
+        return;
     }
     if (!s.ready) {
         if (LocalPlayerReady()) {
@@ -558,6 +611,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         if (const int humans = std::atoi(EnvironmentText("S3RE_LAN_HUMANS").c_str()); humans >= 2) {
             s.humansWanted = humans;
         }
+        s.cells = EnvironmentText("S3RE_LAN_CELLS") == "1";
     }
     if (s.role == Role::Off) {
         return;

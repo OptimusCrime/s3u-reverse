@@ -21,9 +21,15 @@ LOGBOOK session entry).
   image byte 0x1e8 had bit 0x10 set after the original's run only.
   DestroyMembers only calls stubs there, so something else wrote into
   the freshly allocated image (probably a thread or a stale pointer left
-  by an earlier test writing into a reused heap block). Passed 3 times
-  alone and 3 times with `Framework|GameConfig|ConsoleThread`. If it
-  shows up again, find the writer (a hardware breakpoint on that byte).
+  by an earlier test writing into a reused heap block). Seen 3 times on
+  2026-12-11, each time one byte of the image (original/ours): 0x1e8
+  0x93/0x83 (DestroyMembers), 0x74 0x00/0xf0 (EnterMenus), 0x15c
+  0xdd/0xad (LeaveGame; 0xdd is the Debug CRT's freed-memory fill); 2 of 5
+  runs of `--test "Hook|ConsoleThread"` while other game checks loaded
+  the machine, 0 of 16 when idle (with and without the direct-call
+  stubs, `S3RE_NO_DIRECT_COUNT`). Timing-dependent, so probably another
+  thread writing through a stale pointer. Find the writer (a hardware
+  breakpoint on the image, or check which threads run in `--test`).
 - **ConnectionDialog_Destroy fails in the emulator with `--build Debug`
   only (2026-12-10):** case 0, ours reads 0x401ed4 (S3.EXE code, unmapped
   there) inside a string split; Release passes (2000 cases, 46/46

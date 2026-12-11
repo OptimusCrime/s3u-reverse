@@ -12,6 +12,13 @@
 // AI::SendDestroyBuilding 0x58e5c0, pushed on the logic thread's queue to the
 // network thread (+0x3c4) like the commands of the game's own UI. Runs after
 // the logic step, on the logic thread, in original mode too.
+//
+// --finish-at <tick> (S3RE_FINISH_AT): at that game tick the game is
+// finished as the "yes" of the quit confirmation (menu 7, page 1) does:
+// CLogicThread::FinishGame 0x53e720 on the logic thread (final scores and
+// ranks, message 0x801 to the application: the game ends and the menus
+// open with the statistics). With --give-up-at before it, a single-player
+// game ends lost (tools/check_menus.py, script game-end).
 
 #include "tooling/give_up.h"
 
@@ -34,20 +41,30 @@ namespace s3re::tooling {
 namespace {
 
 constexpr std::uintptr_t kPush = 0x004309c0;  // MessageQueue::Push
+constexpr std::uintptr_t kFinishGame = 0x0053e720;  // CLogicThread::FinishGame
 constexpr std::uint8_t kNoOwner = 0xff;       // Building::owner of a free record
 constexpr std::uint8_t kCommandBytes = 8;
 constexpr std::uint32_t kSignal = 1;
 
+std::uint32_t TickFromEnvironment(const char* name) {
+    char text[32] = {};
+    const DWORD length = GetEnvironmentVariableA(name, text, sizeof(text));
+    return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10)) : 0U;
+}
+
 // S3RE_GIVE_UP_AT, or 0 if unset.
 std::uint32_t GiveUpTick() {
-    static const std::uint32_t value = [] {
-        char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_GIVE_UP_AT", text, sizeof(text));
-        return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10))
-                                                     : 0U;
-    }();
+    static const std::uint32_t value = TickFromEnvironment("S3RE_GIVE_UP_AT");
     return value;
 }
+
+// S3RE_FINISH_AT, or 0 if unset.
+std::uint32_t FinishTick() {
+    static const std::uint32_t value = TickFromEnvironment("S3RE_FINISH_AT");
+    return value;
+}
+
+bool g_finished = false;  // only touched by the logic thread
 
 bool g_done = false;  // only touched by the logic thread
 
@@ -73,6 +90,15 @@ void PushDestroy(game::CLogicThread* self, std::uint32_t building, std::uint8_t 
 }  // namespace
 
 void GiveUpIfDue(game::CLogicThread* self) {
+    const std::uint32_t finishAt = FinishTick();
+    if (finishAt != 0 && !g_finished && game::g_gameTick >= finishAt && self->world != nullptr) {
+        g_finished = true;
+        S3RE_LOG("finish: tick %lu: FinishGame (--finish-at %lu; game outcome %ld)",
+                 static_cast<unsigned long>(game::g_gameTick), static_cast<unsigned long>(finishAt),
+                 static_cast<long>(game::g_gameOutcome));
+        using Fn = void(__fastcall*)(game::CLogicThread* thread, void* edx);
+        reinterpret_cast<Fn>(kFinishGame)(self, nullptr);
+    }
     const std::uint32_t at = GiveUpTick();
     if (at == 0 || g_done || game::g_gameTick < at || self->world == nullptr) {
         return;

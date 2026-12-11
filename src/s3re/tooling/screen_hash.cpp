@@ -1,0 +1,150 @@
+// Screen hashes: what a DirectDraw surface shows, as one 64-bit number, so
+// that a check can compare the original's screen with ours at defined
+// points (tools/check_menus.py). Tooling; runs in original mode too and
+// only reads the game's surfaces (a read-only Lock / Unlock through
+// IDirectDrawSurface7, which the windowed mode does not patch, so no
+// presentation happens either).
+//
+// The hash is FNV-1a 64 over each row's visible bytes (width * bytes per
+// pixel; the pitch padding is left out). The menus draw into their
+// drawer's back surface (Menus::priv::CDrawer +0x90, a COffscreenSurface,
+// menu_drawer_surfaces.cpp) and copy it to the primary; the mouse cursor is
+// not in it (a CMouseSurface overlay, or the Windows cursor without overlay
+// support, as in a window), so the hash does not depend on where the mouse
+// is. Button highlights under the mouse do: the check scripts park the
+// cursor outside the window.
+
+#include "tooling/screen_hash.h"
+
+#include "game/framework/framework_layout.h"
+#include "game/ui/menus_layout.h"
+#include "log.h"
+
+#include <windows.h>
+#include <ddraw.h>
+
+#include <cstdint>
+#include <cstdio>
+#include <cstring>
+#include <vector>
+
+namespace s3re::tooling {
+
+namespace {
+
+constexpr GUID kIidSurface7 = {0x06675a80, 0x3b9b, 0x11d2, {0xb9, 0x2f, 0x00, 0x60, 0x97, 0x97, 0xea, 0x5b}};
+constexpr std::uint64_t kFnvOffset = 0xcbf29ce484222325ull;
+constexpr std::uint64_t kFnvPrime = 0x100000001b3ull;
+
+void WriteBmp(const char* path, const std::uint8_t* pixels, LONG pitch, DWORD width, DWORD height, DWORD bits) {
+    FILE* file = nullptr;
+    if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
+        return;
+    }
+    const DWORD rowBytes = (width * 3 + 3) & ~3u;
+    BITMAPFILEHEADER fileHeader{};
+    BITMAPINFOHEADER info{};
+    fileHeader.bfType = 0x4d42;  // "BM"
+    fileHeader.bfOffBits = sizeof(fileHeader) + sizeof(info);
+    fileHeader.bfSize = fileHeader.bfOffBits + rowBytes * height;
+    info.biSize = sizeof(info);
+    info.biWidth = static_cast<LONG>(width);
+    info.biHeight = static_cast<LONG>(height);  // bottom-up
+    info.biPlanes = 1;
+    info.biBitCount = 24;
+    std::fwrite(&fileHeader, sizeof(fileHeader), 1, file);
+    std::fwrite(&info, sizeof(info), 1, file);
+    std::vector<std::uint8_t> row(rowBytes, 0);
+    for (DWORD y = height; y-- > 0;) {
+        const std::uint8_t* source = pixels + static_cast<std::ptrdiff_t>(y) * pitch;
+        for (DWORD x = 0; x < width; ++x) {
+            std::uint8_t r = 0;
+            std::uint8_t g = 0;
+            std::uint8_t b = 0;
+            if (bits == 16) {
+                const unsigned v = source[2 * x] | (source[2 * x + 1] << 8);
+                r = static_cast<std::uint8_t>(((v >> 11) & 31) * 255 / 31);
+                g = static_cast<std::uint8_t>(((v >> 5) & 63) * 255 / 63);
+                b = static_cast<std::uint8_t>((v & 31) * 255 / 31);
+            } else if (bits == 32 || bits == 24) {
+                const DWORD step = bits / 8;
+                b = source[step * x];
+                g = source[step * x + 1];
+                r = source[step * x + 2];
+            }
+            row[3 * x] = b;
+            row[3 * x + 1] = g;
+            row[3 * x + 2] = r;
+        }
+        std::fwrite(row.data(), 1, rowBytes, file);
+    }
+    std::fclose(file);
+}
+
+}  // namespace
+
+bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath) {
+    if (surface == nullptr) {
+        return false;
+    }
+    IDirectDrawSurface7* surface7 = nullptr;
+    auto* unknown = static_cast<IUnknown*>(surface);
+    if (FAILED(unknown->QueryInterface(kIidSurface7, reinterpret_cast<void**>(&surface7))) || surface7 == nullptr) {
+        return false;
+    }
+    DDSURFACEDESC2 desc{};
+    desc.dwSize = sizeof(desc);
+    HRESULT hr = surface7->Lock(nullptr, &desc, DDLOCK_WAIT | DDLOCK_READONLY | DDLOCK_SURFACEMEMORYPTR, nullptr);
+    if (FAILED(hr)) {
+        surface7->Release();
+        return false;
+    }
+    const DWORD bits = desc.ddpfPixelFormat.dwRGBBitCount;
+    const DWORD rowBytes = desc.dwWidth * (bits / 8);
+    const auto* pixels = static_cast<const std::uint8_t*>(desc.lpSurface);
+    std::uint64_t hash = kFnvOffset;
+    for (DWORD y = 0; y < desc.dwHeight; ++y) {
+        const std::uint8_t* row = pixels + static_cast<std::ptrdiff_t>(y) * desc.lPitch;
+        for (DWORD i = 0; i < rowBytes; ++i) {
+            hash = (hash ^ row[i]) * kFnvPrime;
+        }
+    }
+    if (dumpPath != nullptr) {
+        WriteBmp(dumpPath, pixels, desc.lPitch, desc.dwWidth, desc.dwHeight, bits);
+    }
+    surface7->Unlock(nullptr);
+    surface7->Release();
+    out->hash = hash;
+    out->width = desc.dwWidth;
+    out->height = desc.dwHeight;
+    out->bits = bits;
+    return true;
+}
+
+void LogMenuScreen(const void* thread, const char* label) {
+    const auto* menus = static_cast<const game::menus::CDrawThread*>(thread);
+    const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(static_cast<std::uintptr_t>(menus->drawer));
+    void* surface = nullptr;
+    if (drawer != nullptr && drawer->back != 0) {
+        surface = reinterpret_cast<const game::framework::CSimpleSurface*>(static_cast<std::uintptr_t>(drawer->back))
+                      ->surface;
+    }
+    char dir[MAX_PATH] = {};
+    char path[MAX_PATH * 2] = {};
+    const char* dump = nullptr;
+    const DWORD length = GetEnvironmentVariableA("S3RE_SCREEN_DUMP", dir, sizeof(dir));
+    if (length > 0 && length < sizeof(dir)) {
+        std::snprintf(path, sizeof(path), "%s\\%s.bmp", dir, label);
+        dump = path;
+    }
+    ScreenHash hash;
+    if (!HashDirectDrawSurface(surface, &hash, dump)) {
+        S3RE_LOG("screen: %s unavailable", label);
+        return;
+    }
+    S3RE_LOG("screen: %s %016llx %lux%lux%lu", label, static_cast<unsigned long long>(hash.hash),
+             static_cast<unsigned long>(hash.width), static_cast<unsigned long>(hash.height),
+             static_cast<unsigned long>(hash.bits));
+}
+
+}  // namespace s3re::tooling

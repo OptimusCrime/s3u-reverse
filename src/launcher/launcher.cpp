@@ -54,7 +54,9 @@
 // the game's normal shutdown (so `-record` files are completed).
 // --give-up-at <tick> makes the local player demolish all of its military
 // buildings at that game tick (src/s3re/tooling/give_up.cpp): the player
-// loses and a network game ends the normal way.
+// loses and a network game ends the normal way. --finish-at <tick> finishes
+// the game at that tick as the quit confirmation's "yes" does
+// (CLogicThread::FinishGame; the menus then show the statistics).
 // --timeout <seconds> kills the game if it is still running after that time
 // (a safety net for unattended runs; exit code 1).
 // --exit-after-seconds <n> ends the game n seconds after it started, exit
@@ -92,12 +94,23 @@
 // --lan-computers <n> (host): team 0 of the game setup gets n computer
 // players. --lan-humans <n> (host, 2..8): n human players in all (team 1
 // gets the ones beyond the first guest), for games with more guests.
+// --lan-cells (host): in the waiting room, once, the Romans' race button and
+// the close-slot and remove-player cells of an open slot, each twice (so
+// the slot is open again).
 //
 // --stay-active keeps the menus running while the game is in the
 // background (inactive): two fullscreen instances on one machine, only the
 // one in front is active. The logic and network threads never pause on a
 // deactivation; the menus' draw thread does, and this clears its "wait
 // while inactive" flag (src/s3re/tooling/lan_start.cpp). Also with
+// --original.
+//
+// --menu-script <name> clicks through the menus by a fixed script (menus,
+// campaign, tutorial, load-save, single-player, game-end; --menu-save
+// <name> picks the savegame of load-save, --menu-map <name> the map of
+// single-player) and logs screen hashes of the menus at defined
+// points (src/s3re/tooling/menu_script.cpp, tools/check_menus.py).
+// --screen-dump <dir> also writes those screens as BMP files. Also with
 // --original.
 //
 // --windowed runs the game in a window instead of exclusive full screen
@@ -548,6 +561,12 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyPassword;
     std::wstring lobbyChat;
     std::wstring lobbyScript;
+    std::wstring menuScript;  // --menu-script
+    std::wstring finishAt;    // --finish-at
+    std::wstring menuSave;    // --menu-save
+    std::wstring menuMap;     // --menu-map
+    bool lanCells = false;    // --lan-cells
+    std::wstring screenDump;  // --screen-dump
     bool lobbyHost = false;
     bool lobbyJoin = false;
     std::wstring netFixedDelay;
@@ -602,6 +621,11 @@ int wmain(int argc, wchar_t** argv) {
             if (wcstoul(giveUpAt.c_str(), nullptr, 10) == 0) {
                 return Fail(L"--give-up-at expects a positive tick, got '%s'", giveUpAt);
             }
+        } else if (arg == L"--finish-at" && i + 1 < argc) {
+            finishAt = argv[++i];
+            if (wcstoul(finishAt.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--finish-at expects a positive tick, got '%s'", finishAt);
+            }
         } else if (arg == L"--exit-after-ticks" && i + 1 < argc) {
             exitAfterTicks = argv[++i];
             if (wcstoul(exitAfterTicks.c_str(), nullptr, 10) == 0) {
@@ -644,6 +668,14 @@ int wmain(int argc, wchar_t** argv) {
             if (GetFileAttributesW(lobbyScript.c_str()) == INVALID_FILE_ATTRIBUTES) {
                 return Fail(L"--lobby-script: no file '%s'", lobbyScript);
             }
+        } else if (arg == L"--menu-script" && i + 1 < argc) {
+            menuScript = argv[++i];
+        } else if (arg == L"--menu-map" && i + 1 < argc) {
+            menuMap = argv[++i];
+        } else if (arg == L"--menu-save" && i + 1 < argc) {
+            menuSave = argv[++i];
+        } else if (arg == L"--screen-dump" && i + 1 < argc) {
+            screenDump = FullPath(argv[++i]);
         } else if (arg == L"--lobby-host") {
             lobbyHost = true;
         } else if (arg == L"--lobby-join") {
@@ -660,6 +692,8 @@ int wmain(int argc, wchar_t** argv) {
             if (lanName.empty() || lanName.size() > 32) {  // the name edit takes 32 characters
                 return Fail(L"--lan-host / --lan-join: 1 to 32 characters, got '%s'", lanName);
             }
+        } else if (arg == L"--lan-cells") {
+            lanCells = true;
         } else if (arg == L"--lan-address" && i + 1 < argc) {
             lanAddress = argv[++i];
             if (lanAddress.empty() || lanAddress.size() > 100) {
@@ -709,8 +743,8 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] "
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -893,6 +927,7 @@ int wmain(int argc, wchar_t** argv) {
                             randomMapParams.empty() ? nullptr : randomMapParams.c_str());
     SetEnvironmentVariableW(L"S3RE_DUMP_TICK", dumpTick.empty() ? nullptr : dumpTick.c_str());
     SetEnvironmentVariableW(L"S3RE_GIVE_UP_AT", giveUpAt.empty() ? nullptr : giveUpAt.c_str());
+    SetEnvironmentVariableW(L"S3RE_FINISH_AT", finishAt.empty() ? nullptr : finishAt.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_TICKS",
                             exitAfterTicks.empty() ? nullptr : exitAfterTicks.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_SECONDS",
@@ -905,6 +940,10 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_SCRIPT", lobbyScript.empty() ? nullptr : lobbyScript.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_HOST", lobbyHost ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LOBBY_JOIN", lobbyJoin ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_MENU_SCRIPT", menuScript.empty() ? nullptr : menuScript.c_str());
+    SetEnvironmentVariableW(L"S3RE_MENU_MAP", menuMap.empty() ? nullptr : menuMap.c_str());
+    SetEnvironmentVariableW(L"S3RE_MENU_SAVE", menuSave.empty() ? nullptr : menuSave.c_str());
+    SetEnvironmentVariableW(L"S3RE_SCREEN_DUMP", screenDump.empty() ? nullptr : screenDump.c_str());
     SetEnvironmentVariableW(L"S3RE_NET_FIXED_DELAY", netFixedDelay.empty() ? nullptr : netFixedDelay.c_str());
     if (lobbyHost || lobbyJoin) {
         if (!lanRole.empty() || lobbyLogon.empty() || (lobbyHost && lobbyJoin)) {
@@ -917,6 +956,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_NAME", lanName.empty() ? nullptr : lanName.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_ADDRESS", lanAddress.empty() ? nullptr : lanAddress.c_str());
     SetEnvironmentVariableW(L"S3RE_LAN_COMPUTERS", lanComputers.empty() ? nullptr : lanComputers.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_CELLS", lanCells ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_HUMANS", lanHumans.empty() ? nullptr : lanHumans.c_str());
 
     STARTUPINFOW startup = {};
