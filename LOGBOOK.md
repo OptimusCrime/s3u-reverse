@@ -32,14 +32,13 @@ players' spells (`--menu-mission`, `--tutorial-walk`, `--trade-test`,
 `--ngo`, `--computer-race`); a 20,000-tick 8-player AI recording. Two
 real bugs found and fixed: std::string/wstring::_Copy (endless retry)
 and ChatEnter in ProcessEvents (Enter in a LAN game crashed ours: an
-argument passed to the wrong callee). Full `--test` 2250/2250 on
-cf8cc088 (before the ChatEnter fix; its tests pass). Evidence:
+argument passed to the wrong callee). Full `--test` 2252/2252 on
+1f805504 (with the ChatEnter fix). Evidence:
 `re/whole_game_runs.csv` (per source), `re/whole_game_calls.csv` (wide:
 one line per function, one column per source, 2.7 MB) and
 `re/whole_game_overrides.csv`.
 
-**Next:** a full `--test` on the current main (the ChatEnter fix came
-after the last full run), then pick the next milestone with the user
+**Next:** pick the next milestone with the user
 (standalone exe plan, Phase 2). Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
