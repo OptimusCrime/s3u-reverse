@@ -1,0 +1,140 @@
+# Plan: a standalone executable (Phase 1b)
+
+Started 2026-12-11 (session 73), after 100% of the game's functions were
+verified (16,779; the other 418 are C runtime functions with status
+`platform`) and whole-game coverage reached 91.3%.
+
+## Goal and rules
+
+- `s3re.exe` starts and runs the game **without executing a single
+  instruction of S3.EXE**. The user's own S3.EXE (checked by SHA-256)
+  is only read as data: its tables, texts, vtables and the initial
+  contents of its globals are Blue Byte's like the code, so they are
+  never committed or compiled into our files (ground rule; user request
+  2026-12-08, `docs/todo/known-differences.md`).
+- The injected build (`s3re_launcher` + `s3re.dll` inside the original)
+  stays: it is how we compare against the original (tests, emulator,
+  replays). Both builds compile the same game code.
+- Evidence for the standalone build: the recorded games, savegames and
+  random maps replay with the same determinism trace as the original
+  (`check_replay.py` and friends get a `--standalone` side).
+
+## Where we are (measured)
+
+`python tools/standalone_deps.py --folder --top 40` disassembles the
+Release `s3re.dll` and lists every address inside S3.EXE's image that our
+code uses. On 2026-12-11, game code (not tests, tooling, hooks, or the
+table-driven compiler stubs) referred to:
+
+| target | distinct | uses |
+|---|---:|---:|
+| original functions (all hooked: the call lands in our code) | 3,891 | 45,118 |
+| addresses inside original functions | 780 | 1,930 |
+| vtables | 475 | 1,693 |
+| constant tables (`.rdata`) | 518 | 2,968 |
+| globals (`.data`) | 2,536 | 9,286 |
+| import slots | 130 | 839 |
+
+The most used are `__CxxThrowException_8`, operator new/delete, DebugLog,
+the `std::string` members, `CLock`, `ThrowOutOfMemory`, `sprintf`. Of
+the 418 `platform` CRT functions, 88 are called directly by game code
+(heap, `_beginthreadex`, `_findfirst`, the statically linked iostream,
+SEH unwinding, `_mkdir`, `_spawnl`, ...); more are reached through them.
+
+So the game code is ours, but it is woven into S3.EXE's address space:
+it calls functions by their original address (the hook sends the call to
+our code), reads data at fixed addresses (`GameGlobal`), builds objects
+with the original's vtables (whose slots point at original addresses),
+and relies on the original's statically linked C runtime.
+
+## The stages
+
+### Stage 1: an image host (no original code runs)
+
+Our executable provides the address space S3.EXE's code expects, filled
+by us:
+
+1. **Reserve 0x400000..0x7ED000.** By the time `main` runs, Windows has
+   put heaps and stacks there, so the range must belong to our own
+   image: `s3re.exe` is linked `/BASE:0x300000 /FIXED` with a 5 MB
+   uninitialized section that covers 0x304000..0x804000 (tried
+   2026-12-11: works every time; with the base at 0x400000 the linker
+   puts `.text` first, where S3.EXE's code goes).
+2. **Copy S3.EXE's data** (`.rdata` 0x655000, `.data` 0x692000 with its
+   zero-filled tail, `.rsrc`) from the user's file into place. Every
+   `GameGlobal`, vtable and pointer table then works unchanged.
+3. **Fill the code range** 0x401000..0x6547f6 with `int 3`, then write a
+   `jmp` to our replacement at every hooked function (the hook table
+   already maps each address to our function; naked and tiny functions
+   too). Calls by original address, vtable slots and function-pointer
+   tables land in our code; anything we missed stops at an `int 3` with
+   its address, which names the function.
+4. **Resolve S3.EXE's imports** into its import address table (KERNEL32,
+   USER32, GDI32, ADVAPI32, ole32, SHELL32, RPCRT4, and GOG's
+   `_INMM.dll`, loaded from the user's install for now).
+5. **The C runtime:** our own startup instead of 0x621bc6 (heap, TLS,
+   command line, the initializer tables `_initterm` walks: they hold the
+   addresses of our replaced static initializers, then WinMain with our
+   module's handle), and our implementations of the `platform` functions
+   the game reaches (on top of today's CRT: malloc/free, threads, file
+   search, iostream, unwinding). Their exact behaviour where it matters
+   is listed in `re/crt_dependencies.md`.
+6. **Resources:** S3.EXE's `.rsrc` (icon, cursors, dialogs) are loaded
+   from the user's S3.EXE as a data module where the code passes its
+   instance handle.
+
+Result: the game runs from `s3re.exe`, 32-bit, fixed addresses, every
+instruction ours. Check: the replays and the determinism traces against
+the original.
+
+### Stage 2: the data file
+
+The one-time import step of the user request: check the SHA-256 of
+S3.EXE, write the needed sections to a data file next to `s3re.exe`
+(or in the user's profile), and load that instead of S3.EXE. Small
+once stage 1 works.
+
+### Stage 3: delinking (needed for Phase 2)
+
+Remove the fixed addresses one kind at a time, each with a lint in
+`standalone_deps.py` counting what is left:
+
+1. **Calls:** every call by original address becomes a direct call of
+   our function (3,891 functions). Mechanical, by folder, in parallel
+   rounds; behaviour cannot change (the call lands in the same code).
+2. **Compiler stubs:** the table-driven static initializers, atexit
+   registrations, thunks and deleting destructors become ordinary C++
+   (static objects, virtual functions); they exist only because the
+   original's compiler made them.
+3. **Vtables:** our own vtable objects (475) with our functions in the
+   original's slot order, then real C++ classes where that is practical.
+4. **Globals:** our own variables (2,536), initialized from the data file
+   where the original had initial values.
+5. **Constant tables and texts:** loaded from the data file into memory
+   at any address, with the pointers inside them relocated (S3.EXE has
+   no relocations: we find them, as for vtables, from the code that
+   reads them).
+
+After this the fixed-address range is no longer needed and the game is
+an ordinary program; Phase 2 (64-bit, a portable layer instead of
+DirectX, macOS) starts from there.
+
+## Order and checks
+
+Stage 1 first, because it gives a running standalone game early and
+every later stage keeps it running (each stage's evidence: the replays
+from `s3re.exe` identical to the original's traces). Stage 3's steps can
+overlap; calls and compiler stubs first, since vtables and globals are
+easier once no original address is called.
+
+## Open questions for the user
+
+- Stage 1 keeps 32-bit fixed addresses; fine as the first standalone
+  build? (It is the quickest way to a game that runs without S3.EXE's
+  code; stage 3 removes the addresses.)
+- Data file vs. reading the installed S3.EXE at every start (stage 2):
+  the user request says a separate file; is reading the install's
+  S3.EXE acceptable meanwhile?
+- `_INMM.dll` is GOG's CD-audio emulation, shipped with the user's
+  install. Load it from the install (stage 1), or replace it with plain
+  `winmm` calls plus our own music playback later?

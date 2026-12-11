@@ -38,8 +38,11 @@ argument passed to the wrong callee). Full `--test` 2252/2252 on
 one line per function, one column per source, 2.7 MB) and
 `re/whole_game_overrides.csv`.
 
-**Next:** pick the next milestone with the user
-(standalone exe plan, Phase 2). Coverage leftovers in the game code are
+**Next (user, 2026-12-11): the standalone exe.** Plan:
+`docs/standalone_plan.md` (stage 1, an image host: `s3re.exe` holds
+S3.EXE's data at its addresses and jumps to our code where the original's
+code was; then a data file; then delinking). Its open questions are for
+the user. Measure: `python tools/standalone_deps.py`. Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).

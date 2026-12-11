@@ -31,6 +31,7 @@ it.
 | `docs/tools/analysis.md` | disassembly and `asm_tools.py`, `frontier.py`, `trivial.py`, the function inventory, original source files, RTTI and naming conventions |
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
+| `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 
 ## Session routine

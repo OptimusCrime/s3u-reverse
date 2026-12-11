@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-09",
+  "updated": "2026-12-11",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -27,8 +27,8 @@
         },
         {
           "title": "Lobby and multiplayer checks",
-          "status": "current",
-          "summary": "A lobby server of ours (Go) and scripted two-instance games, to check lobby and network play against the original (plan: docs/lobby_server_plan.md)."
+          "status": "done",
+          "summary": "A lobby server of ours (Go) and scripted two- to eight-player games check lobby and network play against the original; whole-game coverage 91.3% (December 2026)."
         },
         {
           "title": "Library and compiler leftovers",
@@ -41,19 +41,19 @@
       "title": "Phase 1b: a standalone executable",
       "milestones": [
         {
+          "title": "An image host: no original code runs",
+          "status": "current",
+          "summary": "s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/standalone_plan.md)."
+        },
+        {
           "title": "Game data from the user's own copy",
           "status": "planned",
-          "summary": "A script extracts the tables, texts and constants our code reads from the user's S3.EXE into a separate data file; our code stops reading the original's memory."
+          "summary": "A one-time import step checks the user's S3.EXE and writes the data our code needs into a separate file; S3.EXE is not needed at run time."
         },
         {
           "title": "Our own classes and calls",
           "status": "planned",
-          "summary": "Our own virtual tables and class layouts; no calls into original addresses left."
-        },
-        {
-          "title": "Standalone executable",
-          "status": "planned",
-          "summary": "Our executable runs the game without S3.EXE (own startup and C runtime); replays against the original keep proving it behaves the same."
+          "summary": "Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: no fixed addresses left, ready for Phase 2."
         }
       ]
     },
