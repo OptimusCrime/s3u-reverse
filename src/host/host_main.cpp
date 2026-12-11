@@ -22,7 +22,9 @@
 //      startup our way and calls WinMain.
 //
 // Started by `s3re_launcher --host` (same options as for S3.EXE); the
-// environment variable S3RE_HOST_IMAGE names the S3.EXE to read.
+// environment variable S3RE_HOST_IMAGE names the S3.EXE to read. Started by
+// hand (s3re_host.exe [S3.EXE arguments]), it finds the game folder itself
+// (StartFromGameFolder).
 
 #include <windows.h>
 #include <bcrypt.h>
@@ -32,6 +34,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+#include "launcher/game_build.h"
 
 namespace {
 
@@ -123,6 +127,44 @@ std::wstring DirectoryOf(const std::wstring& path) {
     return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
 }
 
+// Started by hand (no S3RE_HOST_IMAGE from s3re_launcher --host): the game
+// folder is S3RE_GAME_DIR or the one the build was configured with (as for
+// the launcher); the host starts itself again with the launcher's setup,
+// the game folder as its working directory and the compatibility layer
+// Windows applies to S3.EXE by its path (it only takes effect when set at
+// process start; without it DirectDraw fails, docs/tools/game_lock.md),
+// and returns that run's exit code.
+int StartFromGameFolder(const std::wstring& selfPath) {
+    std::wstring gameDir = Environment(L"S3RE_GAME_DIR");
+    if (gameDir.empty()) {
+        gameDir = S3RE_DEFAULT_GAME_DIR;
+    }
+    const std::wstring imagePath = gameDir + L"\\S3.EXE";
+    if (GetFileAttributesW(imagePath.c_str()) == INVALID_FILE_ATTRIBUTES) {
+        std::fwprintf(stderr, L"s3re_host: no S3.EXE in %ls (set S3RE_GAME_DIR to the game folder)\n",
+                      gameDir.c_str());
+        return 1;
+    }
+    SetEnvironmentVariableW(L"S3RE_HOST_IMAGE", imagePath.c_str());
+    SetEnvironmentVariableW(L"__COMPAT_LAYER", L"DWM8And16BitMitigation");
+    std::wstring commandLine = GetCommandLineW();
+    STARTUPINFOW startup = {};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process = {};
+    if (!CreateProcessW(selfPath.c_str(), commandLine.data(), nullptr, nullptr, FALSE, CREATE_DEFAULT_ERROR_MODE,
+                        nullptr, gameDir.c_str(), &startup, &process)) {
+        std::fwprintf(stderr, L"s3re_host: cannot start itself in %ls (error %lu)\n", gameDir.c_str(),
+                      GetLastError());
+        return 1;
+    }
+    WaitForSingleObject(process.hProcess, INFINITE);
+    DWORD code = 1;
+    GetExitCodeProcess(process.hProcess, &code);
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    return static_cast<int>(code);
+}
+
 // Copies S3.EXE's headers and sections to their addresses.
 bool MapImage(const std::vector<std::uint8_t>& file) {
     const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(file.data());
@@ -200,13 +242,12 @@ int main() {
     wchar_t selfPath[MAX_PATH] = {};
     GetModuleFileNameW(nullptr, selfPath, MAX_PATH);
     const std::wstring selfDir = DirectoryOf(selfPath);
-    _wfopen_s(&g_log, (selfDir + L"\\s3re_host.log").c_str(), L"w");
-
     const std::wstring imagePath = Environment(L"S3RE_HOST_IMAGE");
     if (imagePath.empty()) {
-        Log("s3re_host: S3RE_HOST_IMAGE is not set (start the host with s3re_launcher --host)");
-        return 1;
+        return StartFromGameFolder(selfPath);
     }
+    _wfopen_s(&g_log, (selfDir + L"\\s3re_host.log").c_str(), L"w");
+
     const std::vector<std::uint8_t> file = ReadFileBytes(imagePath);
     if (file.empty()) {
         return Fail("cannot read S3.EXE");
@@ -218,7 +259,7 @@ int main() {
         for (DWORD k = 0; k < length; ++k) {
             value += static_cast<char>(text[k]);
         }
-        return value;
+        return value.empty() ? std::string(s3re::kExpectedExeSha256) : value;
     }();
     if (expected.empty() || Sha256(file) != expected) {
         Log("s3re_host: S3.EXE is not the expected build");

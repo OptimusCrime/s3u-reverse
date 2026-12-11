@@ -112,7 +112,12 @@ identical to the original's. The same evening, also identical to the original:
 `check_replay.py --recording recordings/vulcan8-seed555-ai.s3rec --ticks
 3000 --host` (eight computer players), `check_save.py "slot 1.sav"
 --ticks 1000 --host` and `check_random_map.py --maps 384,0 --ticks 1000
---host` (all with `--against-original`).
+--host` (all with `--against-original`). The menus (`--menu-script menus`, all 24 steps) and a single-player
+game started from them (`--menu-script single-player`, 500 ticks) run in
+the Release host, which also replays identically. `s3re_host.exe` started
+by hand (no launcher) finds the game folder (`S3RE_GAME_DIR` or the
+configured one), sets the launcher's environment (image path,
+compatibility layer) and starts itself again there.
 
 ### The host's C runtime
 

@@ -9,7 +9,9 @@
 # game's RegCreateKeyEx in Win32/Registry.cpp fails).
 add_executable(s3re_host host_main.cpp)
 target_link_libraries(s3re_host PRIVATE bcrypt)
-target_compile_definitions(s3re_host PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX)
+target_compile_definitions(s3re_host PRIVATE UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX
+    S3RE_DEFAULT_GAME_DIR=L"${S3RE_GAME_DIR}")
+target_include_directories(s3re_host PRIVATE ${CMAKE_SOURCE_DIR}/src)
 target_compile_options(s3re_host PRIVATE /W4 /utf-8)
 target_link_options(s3re_host PRIVATE /BASE:0x00100000 /FIXED /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
 add_dependencies(s3re_host s3re)
