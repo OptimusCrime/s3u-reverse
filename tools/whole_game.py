@@ -25,7 +25,9 @@ re/whole_game_runs.csv, one row per source, its defaults:
            campaign/tutorial missions, session 72) or spells:<setup>
            (tools/check_spells.py) or save-during-run:<start> /
            save-load-back:<start> (tools/check_save_during_run.py: a save
-           made during the run, and that save loaded back);
+           made during the run, and that save loaded back) or
+           scripted:<name> (tools/check_scripted.py: fault injection,
+           focus loss, building overlays);
            tools/record_log.py records a run's s3re.log under any of these
   ticks    how many ticks the check ran
   commit   the commit the result was recorded with (HEAD when recorded; for
@@ -86,7 +88,7 @@ COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "not
 META = ["ticks", "commit", "date", "note"]  # per source, overridable per row
 FILE_COLUMNS = ["address", "source", "calls"] + META
 RUN_COLUMNS = ["source"] + META
-SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission|spells|save-during-run|save-load-back):\S.*")
+SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission|spells|save-during-run|save-load-back|scripted):\S.*")
 
 # S3RE_HOOK(address, name, FnType, original, replacement) and variants.
 HOOK_RE = re.compile(r"S3RE_(HOOK|HOOK_ALWAYS|HOOK_NAKED|HOOK_UNVERIFIED|HOOK_UNVERIFIED_ALWAYS)\(\s*(0x[0-9a-fA-F]+)\s*,\s*(\w+)\s*,"
@@ -182,7 +184,7 @@ def record(source: str, ticks: int, counts: dict[int, int], note: str = "") -> t
     the new count is at least as large. Returns (new rows, changed rows)."""
     source = normalize_source(source)
     if not SOURCE_RE.fullmatch(source):
-        raise ValueError(f"source must look like replay:, save:, random:, lobby:, lan:, menu:, mission:, spells:, save-during-run: or save-load-back:NAME, not {source!r}")
+        raise ValueError(f"source must look like replay:, save:, random:, lobby:, lan:, menu:, mission:, spells:, save-during-run:, save-load-back: or scripted:NAME, not {source!r}")
     names = inventory_names()
     rows = load()
     index = {(int(r["address"], 16), r["source"]): r for r in rows}

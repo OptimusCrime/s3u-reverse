@@ -2,6 +2,7 @@ source,ticks,commit,date,note
 lan:cells,400,8ee2fa9,2026-12-11,"LAN host waiting-room cells (race, close slot, remove player), seed 127; host, guest and original identical"
 lan:cells-guest,1500,05b92f1,2026-12-11,"LAN guest clicking its own team cell and chat cell and typing with real window messages; host, guest and original identical"
 lan:cells-host,1500,05b92f1,2026-12-11,"host side of the LAN cells run with real input on the guest; host, guest and original identical"
+lan:setup-teams,0,9b8e9dc,2026-12-11,"LAN host setup dialog team controls clicked with real input (team count 2-3-4-3, team setup); 8 screen hashes identical to the original"
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-4p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -41,6 +42,11 @@ save-load-back:slot 2.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code sav
 save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
+scripted:fault-dsound-create,300,9b8e9dc,2026-12-11,"--fault dsound-create:1 (no sound), 384-2-Lakes seed 4321; traces identical to the original"
+scripted:fault-mci-open,300,9b8e9dc,2026-12-11,"--fault mci-open (CD-audio open fails, the game goes on without music), 384-2-Lakes seed 4321; traces identical to the original"
+scripted:fault-mm-timer,0,9b8e9dc,2026-12-11,"--fault mm-timer: the logic thread's timer fails, the game's Error! box (same text) and exit -1, as the original"
+scripted:focus-loss-2,3000,9b8e9dc,2026-12-11,--focus-loss at tick 1000 (WM_ACTIVATEAPP from inside the DLL): surfaces and sound buffers restored; traces identical to the original
+scripted:overlays-slot2,400,9b8e9dc,2026-12-11,"from slot 2.sav, input script building_overlays.txt: work-area overlay of a selected building; traces and input lines identical to the original"
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
 "spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"

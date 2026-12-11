@@ -3,21 +3,21 @@
 <text x="24" y="66" font-size="56" font-weight="600" fill="#1e2924">100.0%</text>
 <text x="214" y="62" font-size="28" fill="#1e2924">of the game code is reimplemented and verified against the original</text>
 <text x="24" y="127" font-size="20" font-weight="600" fill="#1e2924">Game code</text>
-<rect x="170" y="100" width="1295.4" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 92.1%</title></rect>
-<text x="817.7" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">92.1%</text>
-<rect x="1465.4" y="100" width="110.6" height="40" fill="#4f8fc0"><title>Verified by tests only: 7.9%</title></rect>
-<text x="1520.7" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7.9%</text>
+<rect x="170" y="100" width="1305.4" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 92.8%</title></rect>
+<text x="822.7" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">92.8%</text>
+<rect x="1475.4" y="100" width="100.6" height="40" fill="#4f8fc0"><title>Verified by tests only: 7.2%</title></rect>
+<text x="1525.7" y="127" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7.2%</text>
 <text x="24" y="181" font-size="20" font-weight="600" fill="#1e2924">All code</text>
-<rect x="170" y="154" width="1255.2" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 89.3%</title></rect>
-<text x="797.6" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">89.3%</text>
-<rect x="1425.2" y="154" width="110.4" height="40" fill="#4f8fc0"><title>Verified by tests only: 7.9%</title></rect>
-<text x="1480.4" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7.9%</text>
+<rect x="170" y="154" width="1263" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 89.8%</title></rect>
+<text x="801.5" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">89.8%</text>
+<rect x="1433" y="154" width="102.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 7.3%</title></rect>
+<text x="1484.3" y="181" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7.3%</text>
 <rect x="1535.7" y="154" width="40.3" height="40" fill="#7d8590"><title>C runtime, provided by the platform library: 2.9%</title></rect>
 <text x="24" y="235" font-size="20" font-weight="600" fill="#1e2924">Excl. platform</text>
-<rect x="170" y="208" width="1292.3" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 91.9%</title></rect>
-<text x="816.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">91.9%</text>
-<rect x="1462.3" y="208" width="113.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 8.1%</title></rect>
-<text x="1519.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">8.1%</text>
+<rect x="170" y="208" width="1300.3" height="40" fill="#3d9a50"><title>Verified, identical in a whole-game check: 92.5%</title></rect>
+<text x="820.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">92.5%</text>
+<rect x="1470.3" y="208" width="105.7" height="40" fill="#4f8fc0"><title>Verified by tests only: 7.5%</title></rect>
+<text x="1523.1" y="235" font-size="18" font-weight="600" text-anchor="middle" fill="#ffffff">7.5%</text>
 <rect x="170" y="270" width="16" height="16" fill="#3d9a50"/><text x="194" y="284" font-size="19" fill="#1e2924">Verified, identical in a whole-game check</text>
 <rect x="607.2" y="270" width="16" height="16" fill="#4f8fc0"/><text x="631.2" y="284" font-size="19" fill="#1e2924">Verified by tests only</text>
 <rect x="869.6" y="270" width="16" height="16" fill="#f2c86b"/><text x="893.6" y="284" font-size="19" fill="#1e2924">Understood, not reimplemented yet</text>
@@ -25,7 +25,7 @@
 <rect x="170" y="298" width="16" height="16" fill="#7d8590"/><text x="194" y="312" font-size="19" fill="#1e2924">C runtime, provided by the platform library</text>
 <g transform="translate(0 340)">
 <g><rect x="0" y="0" width="1167.3" height="1000" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (92.1% in a whole game)</text>
+<text x="5" y="13" font-size="12" font-weight="600" fill="#ffffff">Game code (Blue Byte) — 100.0% verified (92.8% in a whole game)</text>
 <g><title>CGameData: 280 functions</title><rect x="2" y="19" width="397.4" height="402.6" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <text x="4" y="27.5" font-size="8.5" fill="#ffffff">CGameData</text>
 <rect x="2.5" y="30.5" width="143.8" height="309.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGameData::UpdateSettlers @ 0x004e9670
@@ -689,8 +689,8 @@
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="387.9" y="722.1" width="6" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawer::ApplyScreenLayout @ 0x004c6d40
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="387.9" y="727.5" width="6" height="5.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDrawer::RestoreSurfaces @ 0x0042cb30
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="387.9" y="727.5" width="6" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawer::RestoreSurfaces @ 0x0042cb30
+48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="393.9" y="722.1" width="5" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawer::scalar_deleting_destructor @ 0x0042c9b0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="393.9" y="726.4" width="5" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDrawer::SetConfiguredDisplayMode @ 0x0042ca70
@@ -742,8 +742,8 @@
 560 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="319" y="980.1" width="19.9" height="17.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::ShowMessage @ 0x0051e440
 528 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="339" y="921.4" width="21.1" height="16" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::DrawWorkAreaOverlay @ 0x00523840
-512 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="339" y="921.4" width="21.1" height="16" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::DrawWorkAreaOverlay @ 0x00523840
+512 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="360.1" y="921.4" width="19.8" height="16" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::SelectSettlersOfType @ 0x00542b60
 480 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="379.8" y="921.4" width="19.1" height="16" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLogicThread::UpdateGroupMenu @ 0x00542990
@@ -1725,10 +1725,10 @@
 768 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="509.1" y="342.6" width="24.1" height="19.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::UpdateGameTypeOptions @ 0x004887d0
 736 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="533.2" y="322.6" width="17.1" height="16.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::OnTeamCountChanged @ 0x00487030
-448 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="533.2" y="339" width="17.1" height="14.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::OnTeamSetupSelected @ 0x00486ea0
-400 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="533.2" y="322.6" width="17.1" height="16.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::OnTeamCountChanged @ 0x00487030
+448 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="533.2" y="339" width="17.1" height="14.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::OnTeamSetupSelected @ 0x00486ea0
+400 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="533.2" y="353.6" width="4.9" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::OnParentChanged @ 0x00486e60
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="538.1" y="353.6" width="4.9" height="8.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Menus::priv::CGameSetupDialog::scalar_deleting_destructor @ 0x0049ab60
@@ -2424,8 +2424,8 @@
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="509.8" y="794.8" width="7.6" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf07 @ 0x00405b10
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="517.5" y="791" width="5.1" height="3.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::ForwardUnhandledException @ 0x0040a7f0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="517.5" y="791" width="5.1" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::ForwardUnhandledException @ 0x0040a7f0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="517.5" y="794.8" width="2.5" height="3.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf06 @ 0x00405b00
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="520" y="794.8" width="2.5" height="3.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf00_subdc @ 0x0040a810
@@ -3104,16 +3104,16 @@
 1488 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="615.1" y="490.6" width="25.9" height="28.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::DetachModule @ 0x0061b190
 1296 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="641" y="457.8" width="30.7" height="22.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowMCIError @ 0x006114f0
-1216 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="641" y="457.8" width="30.7" height="22.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowMCIError @ 0x006114f0
+1216 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="671.7" y="457.8" width="16.2" height="22.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ChecksumModuleCode @ 0x0061b6e0
 640 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="641" y="480.4" width="17.9" height="19.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowWin32Error @ 0x00610de0
 624 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="641" y="500.3" width="17.9" height="18.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowHResult @ 0x00611050
 592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="658.9" y="480.4" width="14.7" height="23" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowMMError @ 0x006112a0
-592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="658.9" y="480.4" width="14.7" height="23" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowMMError @ 0x006112a0
+592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="673.6" y="480.4" width="14.3" height="23" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowOutOfMemory @ 0x00610960
 576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="658.9" y="503.4" width="20.9" height="15.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::ThrowTimeout @ 0x00610ba0
@@ -3635,8 +3635,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="675.9" y="994.3" width="2.7" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLandscapeSurface::SetBlitFunction @ 0x0054c930
 16 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="678.6" y="994.3" width="2.7" height="3.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CLandscapeSurface::RestoreIfLost @ 0x0054cbc0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="678.6" y="994.3" width="2.7" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CLandscapeSurface::RestoreIfLost @ 0x0054cbc0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>LobbyClient::CGroup: 26 functions</title><rect x="681.8" y="519.7" width="56.2" height="67.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="682.3" y="520.2" width="29.3" height="19" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>LobbyClient::CGroup::Clear @ 0x005dadf0
@@ -4255,8 +4255,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="785.9" y="940.5" width="3.6" height="5.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::AddWaitingPlayer @ 0x004a0ad0
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="785.9" y="946.4" width="3.6" height="5.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::scalar_deleting_destructor @ 0x00414b90
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="785.9" y="946.4" width="3.6" height="5.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CTeam::scalar_deleting_destructor @ 0x00414b90
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessage33: 6 functions</title><rect x="738" y="952.7" width="52" height="45.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="738.5" y="953.2" width="25.6" height="22.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessage33::GetUserDescriptionData @ 0x005ebbb0
@@ -4467,8 +4467,8 @@
 656 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1077.5" y="593.7" width="16.3" height="13.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::~CDropdown @ 0x0042b380
 336 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1077.5" y="607.3" width="16.3" height="10.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnListSelect @ 0x00422670
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1077.5" y="607.3" width="16.3" height="10.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnListSelect @ 0x00422670
+256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1093.8" y="593.7" width="11.9" height="12.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnArrowClicked @ 0x00422590
 224 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1093.8" y="606.2" width="11.9" height="11.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CDropdown::OnResized @ 0x004224c0
@@ -4601,8 +4601,8 @@
 288 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="976.8" y="633.4" width="10.7" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameDrawer::CGameDrawer @ 0x005b6c80
 208 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="987.5" y="633.4" width="9.1" height="12.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameDrawer::RestoreSurfaces @ 0x005b72e0
-176 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="987.5" y="633.4" width="9.1" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameDrawer::RestoreSurfaces @ 0x005b72e0
+176 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="996.5" y="633.4" width="8.2" height="12.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameDrawer::RemoveSurface @ 0x005b70c0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="976.8" y="646.2" width="11.7" height="9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CGameDrawer::ReleasePalettes @ 0x005b7390
@@ -4671,8 +4671,8 @@
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Win32::CThread: 11 functions</title><rect x="1047.1" y="618.3" width="41.1" height="44.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1047.6" y="618.8" width="24.7" height="26.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::HandleUnhandledException @ 0x0060e5e0
-1008 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1047.6" y="618.8" width="24.7" height="26.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::HandleUnhandledException @ 0x0060e5e0
+1008 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1072.3" y="618.8" width="15.3" height="26.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::Start @ 0x0060e060
 624 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1047.6" y="645.6" width="21.9" height="16.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CThread::SetPriority @ 0x0060e9d0
@@ -4709,8 +4709,8 @@
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1118.3" y="657.4" width="6.3" height="5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CTimer::scalar_deleting_destructor @ 0x0060cf70
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1124.6" y="657.4" width="2.1" height="5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CTimer::TimeProc @ 0x0060d640
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1124.6" y="657.4" width="2.1" height="5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CTimer::TimeProc @ 0x0060d640
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CLMMessageBlock: 15 functions</title><rect x="1127.2" y="618.3" width="38.1" height="44.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1127.7" y="618.8" width="23.2" height="28.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLMMessageBlock::GetMessages @ 0x00601810
@@ -4943,8 +4943,8 @@
 288 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="841.4" y="764.4" width="7.9" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CUpDown::OnResized @ 0x00422d90
 192 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="849.4" y="764.4" width="10.6" height="9.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CUpDown::OnButtonClicked @ 0x00422e50
-160 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="849.4" y="764.4" width="10.6" height="9.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CUpDown::OnButtonClicked @ 0x00422e50
+160 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="849.4" y="774.3" width="10.6" height="5.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CUpDown::SetValue @ 0x00422b90
 96 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="859.9" y="764.4" width="6.6" height="6.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CUpDown::scalar_deleting_destructor @ 0x0042b0c0
@@ -5151,8 +5151,8 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CApplication: 8 functions</title><rect x="902.9" y="696.9" width="34.2" height="33.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="903.4" y="697.4" width="24.5" height="17" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::HandleUnhandledException @ 0x0060f010
-640 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="903.4" y="697.4" width="24.5" height="17" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::HandleUnhandledException @ 0x0060f010
+640 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="903.4" y="714.4" width="24.5" height="15.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::DetachFromMedium @ 0x0060edb0
 576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="927.9" y="697.4" width="8.7" height="19.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CApplication::CApplication @ 0x0060ec50
@@ -5189,24 +5189,24 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CMCIException: 4 functions</title><rect x="1004.4" y="696.9" width="33.5" height="33.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1004.9" y="697.4" width="19.3" height="32.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::Describe @ 0x00614250
-960 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1024.3" y="697.4" width="13.2" height="18.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::CMCIException @ 0x00613fc0
-368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1024.3" y="715.5" width="13.2" height="12.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::~CMCIException @ 0x00614150
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1024.3" y="728.1" width="13.2" height="1.6" fill="#4f8fc0"><title>Win32::CMCIException::scalar_deleting_destructor @ 0x00614130
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1004.9" y="697.4" width="19.3" height="32.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::Describe @ 0x00614250
+960 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1024.3" y="697.4" width="13.2" height="18.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::CMCIException @ 0x00613fc0
+368 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1024.3" y="715.5" width="13.2" height="12.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMCIException::~CMCIException @ 0x00614150
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1024.3" y="728.1" width="13.2" height="1.6" fill="#3d9a50"><title>Win32::CMCIException::scalar_deleting_destructor @ 0x00614130
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CDirectSoundException: 4 functions</title><rect x="1038" y="696.9" width="33.2" height="33.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1038.5" y="697.4" width="18.1" height="26.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::Describe @ 0x005c1930
-736 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1056.5" y="697.4" width="14.1" height="26.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::CDirectSoundException @ 0x005c15d0
-576 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1038.5" y="723.9" width="28.6" height="5.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::~CDirectSoundException @ 0x005c1830
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1067.1" y="723.9" width="3.6" height="5.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::scalar_deleting_destructor @ 0x005c1810
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1038.5" y="697.4" width="18.1" height="26.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::Describe @ 0x005c1930
+736 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1056.5" y="697.4" width="14.1" height="26.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::CDirectSoundException @ 0x005c15d0
+576 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1038.5" y="723.9" width="28.6" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::~CDirectSoundException @ 0x005c1830
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="1067.1" y="723.9" width="3.6" height="5.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundException::scalar_deleting_destructor @ 0x005c1810
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Dirk::CMouseSurface: 10 functions</title><rect x="1071.2" y="696.9" width="31.8" height="33.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1071.7" y="697.4" width="16" height="15.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Dirk::CMouseSurface::IsOverlaySupported @ 0x00469470
@@ -5281,8 +5281,8 @@
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>DirectX::CSurface: 17 functions</title><rect x="867" y="730.2" width="32.5" height="31.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="867.5" y="730.7" width="12.3" height="23.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::DDRestore @ 0x005bf400
-448 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="867.5" y="730.7" width="12.3" height="23.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::DDRestore @ 0x005bf400
+448 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="867.5" y="754.2" width="12.3" height="6.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::DDGetSurfaceDesc @ 0x005bf310
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="879.9" y="730.7" width="9.6" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::Lock @ 0x005bf050
@@ -5297,8 +5297,8 @@
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="879.9" y="754" width="6" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::DDLock @ 0x005bf010
 64 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="885.8" y="745.3" width="7.6" height="5.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::RestoreIfLost @ 0x005bf390
-64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="885.8" y="745.3" width="7.6" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::RestoreIfLost @ 0x005bf390
+64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="893.4" y="745.3" width="5.7" height="5.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::DDGetDC @ 0x00419ae0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="885.8" y="750.8" width="5.1" height="6.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSurface::CheckResult @ 0x005bf2e0
@@ -5351,14 +5351,14 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Win32::CMMException: 4 functions</title><rect x="867" y="822.4" width="32.5" height="29.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="867.5" y="822.9" width="16.8" height="28.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::Describe @ 0x00613cd0
-752 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="884.4" y="822.9" width="14.7" height="16.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::CMMException @ 0x00613a40
-368 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="884.4" y="839.1" width="13.1" height="12.7" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::~CMMException @ 0x00613bd0
-256 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="897.4" y="839.1" width="1.6" height="12.7" fill="#4f8fc0"><title>Win32::CMMException::scalar_deleting_destructor @ 0x00613bb0
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="867.5" y="822.9" width="16.8" height="28.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::Describe @ 0x00613cd0
+752 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="884.4" y="822.9" width="14.7" height="16.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::CMMException @ 0x00613a40
+368 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="884.4" y="839.1" width="13.1" height="12.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMMException::~CMMException @ 0x00613bd0
+256 bytes — Verified, and identical in a whole-game check</title></rect>
+<rect x="897.4" y="839.1" width="1.6" height="12.7" fill="#3d9a50"><title>Win32::CMMException::scalar_deleting_destructor @ 0x00613bb0
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Lobby::CSocketError: 4 functions</title><rect x="867" y="852.3" width="32.5" height="29.9" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="867.5" y="852.8" width="16.8" height="28.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CSocketError::Describe @ 0x005eda90
@@ -5541,8 +5541,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CDirectDraw: 13 functions</title><rect x="1136.5" y="730.2" width="28.8" height="30" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1137" y="730.7" width="20.2" height="12.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectDraw::RestoreSurfaces @ 0x005bee30
-384 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1137" y="730.7" width="20.2" height="12.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectDraw::RestoreSurfaces @ 0x005bee30
+384 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1157.2" y="730.7" width="7.6" height="12.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectDraw::DDCreateSurface @ 0x005bec80
 144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1137" y="742.9" width="8" height="9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectDraw::DDDirectDrawEnumerate @ 0x005beb90
@@ -5669,8 +5669,8 @@
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="921.6" y="933.1" width="2.4" height="4.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::vf00_sub10 @ 0x00610200
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="924" y="933.1" width="2.4" height="4.2" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::IsMessagedThread @ 0x00466200
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="924" y="933.1" width="2.4" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::IsMessagedThread @ 0x00466200
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="921.6" y="937.3" width="4.9" height="2.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CMessagedThread::Main @ 0x0060f470
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
@@ -6155,8 +6155,8 @@
 272 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1089.5" y="810.5" width="8" height="12.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowedApp::~CWindowedApp @ 0x0060f7c0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1075.9" y="823.2" width="9.3" height="9.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowedApp::OnException @ 0x0060f8b0
-144 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1075.9" y="823.2" width="9.3" height="9.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowedApp::OnException @ 0x0060f8b0
+144 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1085.1" y="823.2" width="7.2" height="5.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowedApp::scalar_deleting_destructor @ 0x006102b0
 64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1085.1" y="828.8" width="7.2" height="4.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowedApp::OnStart @ 0x0060f880
@@ -6527,8 +6527,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1057.3" y="862.2" width="3.3" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundBuffer::Release @ 0x005c2030
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1054" y="868.2" width="3.3" height="6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundBuffer::DSRestore @ 0x005c2100
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1054" y="868.2" width="3.3" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundBuffer::DSRestore @ 0x005c2100
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1057.3" y="868.2" width="3.3" height="3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundBuffer::SetCreateFlags @ 0x005c2050
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1057.3" y="871.2" width="3.3" height="3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CDirectSoundBuffer::RestoreAll @ 0x005c20f0
@@ -6581,16 +6581,16 @@
 128 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1149.1" y="865.4" width="8.9" height="8.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::ThrowIfDPFailed @ 0x005bb890
 128 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1158.1" y="865.4" width="6.7" height="4.4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::DSErrorText @ 0x005c1c10
-48 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1158.1" y="865.4" width="6.7" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::DSErrorText @ 0x005c1c10
+48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1158.1" y="869.8" width="4.5" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::GetTimeout @ 0x005b8c10
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1162.5" y="869.8" width="2.2" height="4.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::GetApplication @ 0x005b8c00
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>DirectX::CSoundEffectBuffer: 3 functions</title><rect x="1023.9" y="874.7" width="18.4" height="18" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1024.4" y="875.2" width="13.9" height="17" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffectBuffer::Restore @ 0x005c28e0
-384 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1024.4" y="875.2" width="13.9" height="17" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffectBuffer::Restore @ 0x005c28e0
+384 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1038.3" y="875.2" width="3.5" height="11.4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffectBuffer::DuplicateInto @ 0x005c2a60
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1038.3" y="886.6" width="3.5" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffectBuffer::CSoundEffectBuffer @ 0x005c28b0
@@ -6951,8 +6951,8 @@
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1109.3" y="909.8" width="5.3" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::scalar_deleting_destructor @ 0x005bfad0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1109.3" y="913.3" width="5.3" height="3.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::RestoreIfLost @ 0x005bfb80
-32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1109.3" y="913.3" width="5.3" height="3.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::COffscreenSurface::RestoreIfLost @ 0x005bfb80
+32 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
 <g><title>Credits::FontCache: 3 functions</title><rect x="1115.1" y="905.7" width="13.3" height="11.7" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1115.6" y="906.2" width="7.9" height="10.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Credits::FontCache::Add @ 0x005a1df0
@@ -32659,8 +32659,8 @@
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>CConsoleThread: 8 functions</title><rect x="1556.1" y="628.7" width="9.3" height="9.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1556.6" y="629.2" width="2.8" height="3.1" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf03_subd8_thunk @ 0x0040a780
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1556.6" y="629.2" width="2.8" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf03_subd8_thunk @ 0x0040a780
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1559.3" y="629.2" width="2.8" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf04_subd8_thunk @ 0x0040a790
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1562.1" y="629.2" width="2.8" height="3.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf05_subd8_thunk @ 0x0040a7a0
@@ -32669,8 +32669,8 @@
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1556.6" y="634.9" width="3.3" height="2.6" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf07_subd8_thunk @ 0x0040a7c0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1559.9" y="632.3" width="2.5" height="3.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf08_subd8_thunk @ 0x0040a7e0
-16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1559.9" y="632.3" width="2.5" height="3.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf08_subd8_thunk @ 0x0040a7e0
+16 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1562.4" y="632.3" width="2.5" height="3.5" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CConsoleThread::vf00_sub104_thunk @ 0x0040a8d0
 16 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 <rect x="1559.9" y="635.8" width="5" height="1.7" fill="#3d9a50"><title>CConsoleThread::vf02_sub104_thunk @ 0x0040a8e0
@@ -34237,7 +34237,7 @@
 </g>
 </g>
 <g><rect x="1446.8" y="647" width="153.2" height="292" fill="#2b2f36" stroke="#ffffff" stroke-width="2"/>
-<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (65.1% in a whole game)</text>
+<text x="1451.8" y="660" font-size="12" font-weight="600" fill="#ffffff">Watcom container library — 100.0% verified (66.2% in a whole game)</text>
 <g><title>WCValOrderedVector_Lobby_CImageDescription: 7 functions</title><rect x="1448.8" y="666" width="44.9" height="30.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1449.3" y="666.5" width="24" height="16.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>WCValOrderedVector_Lobby_CImageDescription::insertAt @ 0x005f4390
 640 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -34273,8 +34273,8 @@
 80 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>DirectX::CSoundEffect: 3 functions</title><rect x="1536.5" y="666" width="34.6" height="30.8" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1537" y="666.5" width="25.5" height="15.9" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffect::Restore @ 0x005c2d20
-672 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
+<rect x="1537" y="666.5" width="25.5" height="15.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffect::Restore @ 0x005c2d20
+672 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1537" y="682.4" width="25.5" height="14" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffect::Play @ 0x005c2fc0
 592 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1562.5" y="666.5" width="8.1" height="29.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>DirectX::CSoundEffect::PurgeStoppedDuplicates @ 0x005c3210
