@@ -1,0 +1,185 @@
+package roles
+
+import (
+	"strings"
+
+	"s3re/lobbyserver/messages"
+	"s3re/lobbyserver/protocol"
+)
+
+// The lobby's answers to chat commands, and the test commands that make the
+// server send what the client's other lobby features handle (chat from
+// other users, group updates, server page data, rich player records,
+// private chats). Test equipment: the original servers' commands are not
+// known; ours exist so tools/check_lobby.py can drive the client's
+// handlers in a fixed order (the client's action triggers the server's
+// messages). re/lobby_protocol.md 3.4 "Features".
+
+// Test command words (after "/s3re ", case-insensitive).
+const (
+	// CommandChat: chat lines to the command's group from the server's
+	// member: Message11, ChatMessage2, ChatMessage2 whispered.
+	CommandChat = "chat"
+	// CommandGroups: a visible subgroup (ExtraGroupID) in the command's
+	// group, then its updates (25, 33, 26), the group's id list (20) and
+	// image list (28), the server numbers (27) and an unrequested text
+	// message (21).
+	CommandGroups = "groups"
+	// CommandUngroup: the subgroup removed again (16).
+	CommandUngroup = "ungroup"
+	// CommandPlayers: two players added to the command's group with the
+	// rich records 37 and 38 (at the server's address, so chat to them
+	// reaches us and never a closed port).
+	CommandPlayers = "players"
+	// CommandUnplayers: both removed again (13).
+	CommandUnplayers = "unplayers"
+	// CommandInvite: the bot (the peer role) asks the client for a
+	// private chat (needs the server option -features).
+	CommandInvite = "invite"
+	// CommandPrivate: the server's member answers to a private chat it was
+	// asked for: a private chat line (ChatMessage2 with group 0).
+	CommandPrivate = "private"
+)
+
+// Ids and names the test commands use (outside the default tree's ids).
+const (
+	TestClanID           = 42
+	TestClanText         = "BB"
+	ExtraGroupID  uint32 = 1999
+	RichPlayer37  uint32 = 777
+	RichPlayer38  uint32 = 778
+	TestTextID    uint32 = 4711
+	CommandPrefix        = "/s3re "
+)
+
+// chatCommand answers a ChatCommand (34): "/s3re <word>" runs a test
+// command; any other command is answered with a ChatCommandResponse (35)
+// echoing it (the client shows each text as a "[Server]" line).
+func (lb *Lobby) chatCommand(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "ChatCommand")
+	if pl == nil {
+		return
+	}
+	c, err := messages.UnpackChatCommand(m.Payload)
+	if err != nil {
+		lb.note(p, "ChatCommand not understood (%v)", err)
+		return
+	}
+	g := lb.groups[c.Group]
+	if g == nil || !g.has(pl) {
+		lb.note(p, "player %d: command in group %d, not a member; not answered", pl.ID, c.Group)
+		return
+	}
+	word := strings.ToLower(strings.TrimSpace(c.Text))
+	if !strings.HasPrefix(word, CommandPrefix) {
+		p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"Unknown command " + c.Text, "Try /s3re chat"}}.Pack())
+		lb.note(p, "player %d: command %s answered", pl.ID, messages.Text(c.Text))
+		return
+	}
+	word = strings.TrimSpace(strings.TrimPrefix(word, CommandPrefix))
+	from := ServerMemberID
+	// "groups" takes the message ids to send (default: all).
+	args := strings.Fields(word)
+	word = args[0]
+	parts := map[string]bool{}
+	for _, a := range args[1:] {
+		parts[a] = true
+	}
+	want := func(id string) bool { return len(parts) == 0 || parts[id] }
+	switch word {
+	case CommandChat:
+		p.Send(messages.ChatMessage11{Group: g.ID, Player: from, Text: "Line through message 11"}.Pack())
+		p.Send(messages.ChatMessage2{Group: g.ID, Player: from, Text: "Line through message 30"}.Pack())
+		p.Send(messages.ChatMessage2{Group: g.ID, Player: from, Flags: 1, Text: "Whispered through message 30"}.Pack())
+	case CommandGroups:
+		addr := messages.SockAddr{Family: 2, Addr: lb.ServerAddr}
+		if want("15") {
+			p.Send(describeGroup(g.ID, &Group{ID: ExtraGroupID, Name: "Extra", Text: "Test group"}))
+		}
+		if want("25") {
+			p.Send(messages.UpdateGroup{Group: ExtraGroupID, B: 1, C: 2, D: 3, Text1: "Extra (25)", Text2: "updated", Text3: "t3",
+				Info: messages.GroupInfo{Addr: addr, A: 160, B: 0x11, C: 0x22}, Data: []byte{1, 2, 3, 4}}.Pack())
+		}
+		if want("33") {
+			p.Send(messages.GroupUpdate2{Group: ExtraGroupID, B: 4, C: 5, D: 6, Text1: "Extra (33)", Text2: "updated again", Text3: "",
+				Entry: messages.GroupEntry{Addr: addr, Version: 160, Build1: 0x33, Build2: 0x44, Value40: 1, Value44: 2},
+				Data:  []byte{9, 8, 7}}.Pack())
+		}
+		if want("26") {
+			p.Send(messages.GroupSettings{Group: ExtraGroupID, A: 7, B: 8, C: 1}.Pack())
+		}
+		if want("20") {
+			p.Send(messages.IDList{Group: g.ID, IDs: []uint32{30, 10, 20}}.Pack())
+		}
+		if want("28") {
+			p.Send(messages.ImageList{Group: g.ID, Images: []messages.Image{{ID: 1, Value: 2, Name: "first.png"},
+				{ID: 3, Value: 4, Name: "second.png"}}}.Pack())
+		}
+		if want("27") {
+			p.Send(messages.ServerNumbers{Values: [6]uint32{11, 12, 13, 14, 15, 16}}.Pack())
+		}
+		if want("21") {
+			p.Send(messages.TextMessage{ID: TestTextID, Text: "Not asked for", Args: []string{"a", "b"}}.Pack())
+		}
+	case CommandUngroup:
+		p.Send(messages.RemoveGroupFromGroup{Parent: g.ID, Group: ExtraGroupID}.Pack())
+	case CommandPlayers:
+		addr := messages.SockAddr{Family: 2, Addr: lb.ServerAddr}
+		p.Send(messages.AddPlayerToGroupRich{Group: g.ID, Player: RichPlayer37, Addr: addr, Name: "Rich37", TextB: "b37",
+			Count: 3, TextC: "BB"}.Pack())
+		p.Send(messages.AddPlayerToGroupRich{Group: g.ID, Player: RichPlayer38, Addr: addr, Name: "Rich38", TextB: "b38",
+			Count: 4, TextC: "c38", Count2: 1, With38: true}.Pack())
+	case CommandUnplayers:
+		p.Send(messages.RemovePlayerFromGroup{Group: g.ID, Player: RichPlayer37}.Pack())
+		p.Send(messages.RemovePlayerFromGroup{Group: g.ID, Player: RichPlayer38}.Pack())
+	case CommandInvite:
+		if lb.Bot == nil {
+			p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"no bot (server option -features)"}}.Pack())
+			lb.note(p, "player %d: test command invite without a bot", pl.ID)
+			return
+		}
+		lb.Bot.Invite(p.Addr, g.ID)
+	case CommandPrivate:
+		// The partner's line in the private chat the client opened with our
+		// member (privateChat); the client requires the sender to be the
+		// chat's address and the player its partner.
+		p.Send(messages.ChatMessage2{Group: 0, Player: from, Text: "Private line from the server"}.Pack())
+	default:
+		p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"Unknown test command " + word}}.Pack())
+		lb.note(p, "player %d: unknown test command %s", pl.ID, messages.Text(word))
+		return
+	}
+	p.Send(messages.ChatCommandResponse{Group: g.ID, Texts: []string{"done: " + strings.Join(args, " ")}}.Pack())
+	lb.note(p, "player %d: test command %s in group %d", pl.ID, messages.Text(word), g.ID)
+}
+
+// privateChat answers a client's AddGroupToGroup (15) to the server's
+// address: CLobbySession::OpenPrivateChat 0x5cb0b0 sends it to the chosen
+// partner's address (here our chat member's), parent = the group, group 0.
+// Our member accepts: Result(100, member id) (OnResult 0x5cd820: the
+// private chat with that partner, whose address must be the sender, is
+// accepted).
+func (lb *Lobby) privateChat(p *protocol.Peer, m protocol.Message) {
+	pl := lb.player(p, "AddGroupToGroup")
+	if pl == nil {
+		return
+	}
+	r, err := messages.UnpackAddGroupToGroupAny(m.Payload)
+	if err != nil {
+		lb.note(p, "AddGroupToGroup not understood (%v)", err)
+		return
+	}
+	if r.Group != 0 || lb.server == nil {
+		lb.note(p, "player %d: AddGroupToGroup %d in %d (not a private chat request); not answered", pl.ID, r.Group, r.Parent)
+		return
+	}
+	p.Send(messages.Result{Code: ResultPrivateChatAccepted, Value: ServerMemberID}.Pack())
+	lb.note(p, "player %d asks member %d for a private chat in group %d: accepted", pl.ID, ServerMemberID, r.Parent)
+}
+
+// ResultPrivateChatAccepted / Refused answer a private chat request
+// (CLobbySession::AnswerPrivateChat 0x5ca210 sends them peer to peer).
+const (
+	ResultPrivateChatAccepted uint32 = 100
+	ResultPrivateChatRefused  uint32 = 101
+)

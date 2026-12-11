@@ -106,12 +106,20 @@ type Lobby struct {
 	ServerAddr netip.AddrPort
 	// Groups is the group tree (default DefaultGroups(ServerName)).
 	Groups []*Group
+	// Bot, when set, is a second member of every chat channel (the peer
+	// role, its own address BotAddr; server option -features).
+	Bot     *Bot
+	BotAddr netip.AddrPort
+	// ClanLogon answers a logon with ClanLogon (36) instead of OwnPlayer
+	// (14) (server option -features).
+	ClanLogon bool
 
 	nextID     uint32
 	nextGameID uint32
 	players    map[netip.AddrPort]*Player
 	groups     map[uint32]*Group
 	server     *Player
+	bot        *Player
 }
 
 func (lb *Lobby) note(p *protocol.Peer, format string, args ...any) {
@@ -138,6 +146,9 @@ func (lb *Lobby) init() {
 	if lb.ServerAddr.IsValid() {
 		lb.server = &Player{ID: ServerMemberID, Name: lb.ServerName,
 			Addr: messages.SockAddr{Family: 2, Addr: lb.ServerAddr}}
+	}
+	if lb.Bot != nil && lb.BotAddr.IsValid() {
+		lb.bot = &Player{ID: lb.Bot.ID, Name: lb.Bot.Name, Addr: messages.SockAddr{Family: 2, Addr: lb.BotAddr}}
 	}
 }
 
@@ -193,6 +204,10 @@ func (lb *Lobby) Deliver(p *protocol.Peer, m protocol.Message) {
 		lb.unlinkGroup(p, m)
 	case messages.IDGameStatus:
 		lb.gameStatus(p, m)
+	case messages.IDChatCommand:
+		lb.chatCommand(p, m)
+	case messages.IDAddGroupToGroup:
+		lb.privateChat(p, m)
 	default:
 		lb.note(p, "no answer yet for %s", messages.Name(m.ID))
 	}
@@ -224,7 +239,12 @@ func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	// The result must come first: it makes us the client's server, which
 	// OwnPlayer requires.
 	p.Send(messages.Result{Code: messages.ResultLogonOK}.Pack())
-	p.Send(messages.OwnPlayer{PlayerID: player.ID}.Pack())
+	if lb.ClanLogon {
+		// OnClanLogon 0x5d7830: the own player with a clan id and text.
+		p.Send(messages.ClanLogon{Player: player.ID, Clan: TestClanID, Text: TestClanText}.Pack())
+	} else {
+		p.Send(messages.OwnPlayer{PlayerID: player.ID}.Pack())
+	}
 	lb.note(p, "logon %s accepted as player %d", messages.Text(logon.Name), player.ID)
 }
 
@@ -302,6 +322,9 @@ func (lb *Lobby) join(p *protocol.Peer, m protocol.Message) {
 	if g.Chat {
 		if lb.server != nil {
 			p.Send(addPlayer(g.ID, lb.server))
+		}
+		if lb.bot != nil {
+			p.Send(addPlayer(g.ID, lb.bot))
 		}
 		for _, o := range others {
 			p.Send(addPlayer(g.ID, o))

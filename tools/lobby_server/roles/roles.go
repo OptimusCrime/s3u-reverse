@@ -18,6 +18,11 @@ type Index struct {
 	// Servers is the lobby server list (message 6) it hands out.
 	Servers []messages.ServerEntry
 	Note    Notef
+	// PatchInfo answers CheckFileVersion with a PatchInfo (18) that offers
+	// nothing (dword 0) instead of Result(9) (server option -features): the
+	// client reads its lists (vf29_sub48 0x5ccc50) and logs on as after
+	// Result(9).
+	PatchInfo bool
 }
 
 func (ix *Index) note(p *protocol.Peer, format string, args ...any) {
@@ -37,6 +42,12 @@ func (ix *Index) Deliver(p *protocol.Peer, m protocol.Message) {
 		}
 		// Never announce patches (clients would download and later run
 		// files): always "up to date".
+		if ix.PatchInfo {
+			p.Send(messages.PatchInfo{Offer: 0, URLs: []string{"ftp://127.0.0.1/s3re/", "ftp://127.0.0.1/second/"},
+				Files: []messages.PatchFile{{File: "none.exe", Version: 1}, {File: "other.dat", Version: 2}}}.Pack())
+			ix.note(p, "version %d edition %d language %d: patch info offering nothing", v.Version, v.Edition, v.Language)
+			return
+		}
 		p.Send(messages.Result{Code: messages.ResultUpToDate}.Pack())
 		ix.note(p, "version %d edition %d language %d: up to date (no patch)", v.Version, v.Edition, v.Language)
 	case messages.IDGetLobbyServerList:

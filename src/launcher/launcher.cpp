@@ -71,6 +71,10 @@
 // (src/s3re/tooling/lobby_start.cpp). --lobby-chat <text> then goes on in
 // the lobby: the zones page, the first zone, its first chat channel, and
 // sends <text> there once. All of them work with --original as well.
+// --lobby-script <file> (with --lobby-logon) then runs the file's lobby
+// steps in the channel (chat lines and commands, the dialog's chat and
+// private chat buttons, message box answers) and dumps the client's lobby
+// state to s3re.log before each step (src/s3re/tooling/lobby_script.cpp).
 // --lobby-host (with --lobby-logon) goes on to the first channel and
 // clicks New Game there; the game setup, its map selection and the waiting
 // room are then driven as with --lan-host (S3RE_LAN_ROLE=lobbyhost).
@@ -543,6 +547,7 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring lobbyLogon;
     std::wstring lobbyPassword;
     std::wstring lobbyChat;
+    std::wstring lobbyScript;
     bool lobbyHost = false;
     bool lobbyJoin = false;
     std::wstring netFixedDelay;
@@ -634,6 +639,11 @@ int wmain(int argc, wchar_t** argv) {
             if (lobbyChat.empty() || lobbyChat.size() > 100) {
                 return Fail(L"--lobby-chat: 1 to 100 characters, got '%s'", lobbyChat);
             }
+        } else if (arg == L"--lobby-script" && i + 1 < argc) {
+            lobbyScript = FullPath(argv[++i]);
+            if (GetFileAttributesW(lobbyScript.c_str()) == INVALID_FILE_ATTRIBUTES) {
+                return Fail(L"--lobby-script: no file '%s'", lobbyScript);
+            }
         } else if (arg == L"--lobby-host") {
             lobbyHost = true;
         } else if (arg == L"--lobby-join") {
@@ -700,7 +710,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -892,6 +902,7 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LOBBY_PASSWORD",
                             lobbyPassword.empty() ? nullptr : lobbyPassword.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_CHAT", lobbyChat.empty() ? nullptr : lobbyChat.c_str());
+    SetEnvironmentVariableW(L"S3RE_LOBBY_SCRIPT", lobbyScript.empty() ? nullptr : lobbyScript.c_str());
     SetEnvironmentVariableW(L"S3RE_LOBBY_HOST", lobbyHost ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LOBBY_JOIN", lobbyJoin ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_NET_FIXED_DELAY", netFixedDelay.empty() ? nullptr : netFixedDelay.c_str());

@@ -126,6 +126,8 @@ add_library(s3re SHARED
     tooling/fast.cpp
     tooling/lan_start.cpp
     tooling/lobby_start.cpp
+    tooling/lobby_script.cpp
+    tooling/lobby_script.h
     tooling/net_schedule.cpp
     tooling/give_up.cpp
     tooling/give_up.h

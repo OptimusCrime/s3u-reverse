@@ -1,0 +1,93 @@
+# The lobby features check (tools/check_lobby.py --script; steps:
+# src/s3re/tooling/lobby_script.cpp; the server's test commands "/s3re ...":
+# tools/lobby_server/roles/features.go). Runs in channel 1000 after the
+# chat line; the server's member is "s3re" (player 999999).
+
+# Chat commands the client handles itself (CLobbySession::RunChatCommand
+# 0x5c67a0) and the server's answers (35).
+say /help
+click help
+say /s3re chat
+say /chatlog
+say /s3re chat
+say /chatlog
+say /ignore s3re
+say /s3re chat
+say /IGNORE  s3re
+say /unignore s3re
+say /unignore s3re
+say /ignore nobody
+say /whisper s3re: whispered with /whisper
+say /W s3re whispered with /w
+say /msg s3re: whispered with /msg
+say /MSG s3re whispered without a colon
+say /w nobody: hello
+say /whisper
+say /msg s3re
+say /w s3re:
+click whisper
+cell s3re
+append hello through the cell
+click send
+click ignore
+click send
+selected s3re
+append through selected
+click send
+selection s3re
+say four     spaces     and     more
+
+# Server data: a visible subgroup and its updates (15, 25, 33, 26), the
+# channel's ids (20) and images (28), server numbers (27), an unasked text
+# (21); players with rich records (37, 38); both removed again (16, 13).
+say /s3re groups 15
+say /s3re groups 25
+say /s3re groups 33
+say /s3re groups 26
+say /s3re groups 21
+say /s3re groups 27
+say /s3re groups 20
+say /s3re groups 28
+say /s3re players
+say rich players get this line too
+say /s3re ungroup
+say /s3re unplayers
+
+# The private chat button: no player selected, the own player, the server's
+# member (the third slot is free: nothing happens, as in S3.EXE).
+click private
+box
+pick s3retest
+click private
+box
+pick s3re
+click private
+
+# A private chat with the server's member (what the button does once its
+# checks pass), its lines both ways.
+private-open s3re
+private-say 0 Hello in private
+say /s3re private
+wait
+
+# The bot member (server option -features) asks for private chats: the
+# invite button answers the oldest request with a yes/no box.
+say /s3re invite
+wait
+click invite
+box 1
+private-say 1 Hello bot
+wait
+private-close 1
+wait
+say /s3re invite
+wait
+click invite
+box 2
+wait
+
+# The create-group functor (no button reaches it in S3.EXE): its dialog,
+# a name, OK.
+create-group
+modal-group s3re group
+wait

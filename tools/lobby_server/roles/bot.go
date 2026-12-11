@@ -1,0 +1,112 @@
+package roles
+
+import (
+	"net/netip"
+	"time"
+
+	"s3re/lobbyserver/messages"
+	"s3re/lobbyserver/protocol"
+)
+
+// Bot is the peer role (server option -features): a second member of every
+// chat channel ("Bot", BotMemberID) on its own UDP port, which talks to the
+// clients peer to peer as another player's game would. The game opens
+// private chats directly between players: a request is an AddGroupToGroup
+// (15) with group 0 from the other player's address in a block 1 with the
+// open (OnAddGroupToGroup 0x5d2790, "from a player"; the sender must be a
+// member of the group at that address), the answer a Result (100 / 101)
+// from the client (AnswerPrivateChat 0x5ca210), the lines ChatMessage2 (30)
+// with group 0 both ways. The bot asks when the lobby role's test command
+// "/s3re invite" tells it to (Invite), and echoes every private line.
+type Bot struct {
+	ID   uint32
+	Name string
+	Note Notef
+
+	requests chan botRequest
+}
+
+// BotMemberID is the bot's player id (our choice, next to ServerMemberID).
+const BotMemberID uint32 = 999998
+
+type botRequest struct {
+	client netip.AddrPort
+	group  uint32
+}
+
+// NewBot creates the peer role.
+func NewBot(name string) *Bot {
+	return &Bot{ID: BotMemberID, Name: name, requests: make(chan botRequest, 16)}
+}
+
+func (b *Bot) note(p *protocol.Peer, format string, args ...any) {
+	if b.Note != nil {
+		b.Note(p, format, args...)
+	}
+}
+
+// Invite asks the bot to open a private chat with the client at addr in
+// group (safe from another goroutine; Poll carries it out).
+func (b *Bot) Invite(client netip.AddrPort, group uint32) {
+	select {
+	case b.requests <- botRequest{client, group}:
+	default:
+	}
+}
+
+// Poll runs the pending requests on the bot's endpoint (from its goroutine).
+func (b *Bot) Poll(ep *protocol.Endpoint, now time.Time) {
+	for {
+		select {
+		case r := <-b.requests:
+			p := ep.Open(r.client, now)
+			p.Send(messages.AddGroupToGroup{Parent: r.group, Group: 0}.Pack())
+			b.note(p, "bot %d asks for a private chat in group %d", b.ID, r.group)
+		default:
+			return
+		}
+	}
+}
+
+func (b *Bot) Opened(p *protocol.Peer) {}
+
+func (b *Bot) Deliver(p *protocol.Peer, m protocol.Message) {
+	switch m.ID {
+	case messages.IDResult:
+		r, err := messages.UnpackResult(m.Payload)
+		if err != nil {
+			b.note(p, "Result not understood (%v)", err)
+			return
+		}
+		b.note(p, "private chat answer %d from player %d", r.Code, r.Value)
+	case messages.IDChatMessage2:
+		c, err := messages.UnpackChatMessage2(m.Payload)
+		if err != nil {
+			b.note(p, "ChatMessage2 not understood (%v)", err)
+			return
+		}
+		if c.Group != 0 {
+			b.note(p, "chat: player %d in group %d (flags %d): %s", c.Player, c.Group, c.Flags, messages.Text(c.Text))
+			return
+		}
+		b.note(p, "private chat: player %d: %s", c.Player, messages.Text(c.Text))
+		p.Send(messages.ChatMessage2{Group: 0, Player: b.ID, Text: "Echo: " + c.Text}.Pack())
+	default:
+		b.note(p, "no answer for %s at the bot", messages.Name(m.ID))
+	}
+}
+
+// Unconnected logs the group chat lines clients send the bot as a channel
+// member before any connection exists (unguaranteed blocks).
+func (b *Bot) Unconnected(from netip.AddrPort, m protocol.Message) {
+	if m.ID != messages.IDChatMessage2 {
+		return
+	}
+	if c, err := messages.UnpackChatMessage2(m.Payload); err == nil {
+		b.note(nil, "chat: player %d in group %d (flags %d): %s", c.Player, c.Group, c.Flags, messages.Text(c.Text))
+	}
+}
+
+func (b *Bot) Closed(p *protocol.Peer, kind protocol.CloseKind) {
+	b.note(p, "private chat connection closed (%s)", kind)
+}

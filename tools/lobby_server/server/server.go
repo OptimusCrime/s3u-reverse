@@ -33,7 +33,12 @@ type Config struct {
 	ServerName string // the lobby server's name in the list
 	// Seed, when non-zero, makes our open nonces reproducible.
 	Seed uint64
-	Log  *serverlog.Logger
+	// Features turns on what drives the client's other lobby features
+	// (README.md "Features"): the index's PatchInfo answer, the clan logon,
+	// and the peer role (a bot member of every chat channel on PeerAddr).
+	Features bool
+	PeerAddr string // default 127.0.0.1:0 (any free port)
+	Log      *serverlog.Logger
 }
 
 // Server is a running server.
@@ -112,11 +117,37 @@ func Start(cfg Config) (*Server, error) {
 	s.Lobby = &roles.Lobby{ServerName: cfg.ServerName, ServerAddr: serverAddr}
 	s.Index.Note = noter(cfg.Log, "index")
 	s.Lobby.Note = noter(cfg.Log, "lobby")
+	var bot *roles.Bot
+	var botConn *net.UDPConn
+	if cfg.Features {
+		peerAddr := cfg.PeerAddr
+		if peerAddr == "" {
+			peerAddr = "127.0.0.1:0"
+		}
+		c, addr, err := listen(peerAddr)
+		if err != nil {
+			indexConn.Close()
+			lobbyConn.Close()
+			return nil, fmt.Errorf("peer socket %s: %w", peerAddr, err)
+		}
+		botConn = c
+		s.conns = append(s.conns, c)
+		bot = roles.NewBot("Bot")
+		bot.Note = noter(cfg.Log, "peer")
+		s.Index.PatchInfo = true
+		s.Lobby.ClanLogon = true
+		s.Lobby.Bot = bot
+		s.Lobby.BotAddr = addr
+		cfg.Log.Notef("peer", "listening on udp %s (the bot member)", addr)
+	}
 
 	cfg.Log.Notef("index", "listening on udp %s; lobby server list: %s %s", indexAddr, advertise, messages.Text(cfg.ServerName))
 	cfg.Log.Notef("lobby", "listening on udp %s", lobbyAddr)
-	s.serve("index", indexConn, s.Index, cfg.Log, nonce)
-	s.serve("lobby", lobbyConn, s.Lobby, cfg.Log, nonce)
+	s.serve("index", indexConn, s.Index, cfg.Log, nonce, nil)
+	s.serve("lobby", lobbyConn, s.Lobby, cfg.Log, nonce, nil)
+	if bot != nil {
+		s.serve("peer", botConn, bot, cfg.Log, nonce, bot.Poll)
+	}
 	return s, nil
 }
 
@@ -130,7 +161,10 @@ func noter(log *serverlog.Logger, role string) roles.Notef {
 	}
 }
 
-func (s *Server) serve(role string, conn *net.UDPConn, h protocol.Handler, log *serverlog.Logger, nonce func() uint32) {
+// serve runs one role; poll (may be nil) runs in the role's goroutine
+// before each round of timers (the peer role's requests from the lobby).
+func (s *Server) serve(role string, conn *net.UDPConn, h protocol.Handler, log *serverlog.Logger, nonce func() uint32,
+	poll func(*protocol.Endpoint, time.Time)) {
 	ep := protocol.NewEndpoint(h,
 		func(to netip.AddrPort, data []byte) {
 			if _, err := conn.WriteToUDPAddrPort(data, to); err != nil {
@@ -170,6 +204,9 @@ func (s *Server) serve(role string, conn *net.UDPConn, h protocol.Handler, log *
 					log.Errorf(role, "receive: %v", err)
 					time.Sleep(TickInterval)
 				}
+			}
+			if poll != nil {
+				poll(ep, time.Now())
 			}
 			ep.Tick(time.Now())
 		}

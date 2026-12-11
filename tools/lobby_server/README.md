@@ -40,6 +40,8 @@ unknown messages and socket errors are logged and the server goes on.
 | `-quiet` | off | nothing on stdout |
 | `-diff` | off | diffable log (below) |
 | `-seed N` | 0 (random) | seed for our open nonces |
+| `-features` | off | drive the client's other lobby features (below) |
+| `-peer` | `127.0.0.1:0` | UDP address of the bot member (with `-features`; any free port) |
 
 Two clients on one machine: the game binds UDP 3343 and moves up when a
 port is taken, so start the server first (it takes 3344 and 3345) and the
@@ -146,6 +148,40 @@ groups), one zone (100 "s3re") with two chat channels (1000 "Chat", 1001
 - `testclient/`: a minimal client (one UDP socket, the client's block and
   ack layout, block 1 with the trailing MinMissingAck(1) as captured) that
   runs the minimal logon sequence; used by the loopback test.
+
+## Features: test commands, the bot member (`roles/features.go`, `roles/bot.go`)
+
+For `tools/check_lobby.py --script` (2026-12-11), which drives the
+client's chat, chat commands and private chats. Always on: chat commands
+(`ChatCommand`, 34) in a group the player is in are answered:
+
+| Command | Answer |
+|---|---|
+| anything not starting with `/s3re ` | `ChatCommandResponse` (35): "Unknown command TEXT", "Try /s3re chat" |
+| `/s3re chat` | from the server's member (999999): `ChatMessage` (11), `ChatMessage2` (30) flags 0 and flags 1 (whispered) |
+| `/s3re groups [ids]` | the subgroup 1999 "Extra" in the group (15), its updates `UpdateGroup` (25), `GroupUpdate2` (33), `GroupSettings` (26), the group's `IdList` (20), `ImageList` (28), `ServerNumbers` (27), an unasked `TextMessage` (21) id 4711; `ids` limits it to those message ids |
+| `/s3re ungroup` | `RemoveGroupFromGroup` (16) of 1999 |
+| `/s3re players` | `AddPlayerToGroup37` (37, player 777 "Rich37") and `38` (778 "Rich38") at the server's address |
+| `/s3re unplayers` | both removed (13) |
+| `/s3re private` | the server's member's line in a private chat (`ChatMessage2` group 0) |
+| `/s3re invite` | the bot asks for a private chat (needs `-features`) |
+
+Each ends with `ChatCommandResponse` "done: ...". A private chat request
+to the server's member (an `AddGroupToGroup` with group 0 from the
+client) is accepted with `Result(100, 999999)`; the server never closes
+it (closing one closes the client's connection to that address, here the
+lobby connection).
+
+With `-features`: the index answers `CheckFileVersion` with a
+`PatchInfo` (18) that offers nothing (dword 0, two URLs, two files)
+instead of `Result(9)`; the logon is answered with `ClanLogon` (36:
+player, clan 42, "BB") instead of `OwnPlayer` (14); and the peer role
+(log role `peer`) is a second member "Bot" (999998) of every chat channel
+on its own UDP socket. On `/s3re invite` it opens a connection to the
+client (`Endpoint.Open`: our open in block 1 with the request, an
+`AddGroupToGroup` with group 0 and the channel as parent, as another
+player's game would) and logs the answer (`Result` 100 / 101); it echoes
+every private line ("Echo: ...").
 
 ## Tests
 
