@@ -18,6 +18,9 @@ game's own button and list functions, in a window (--windowed):
   single-player  single player -> game setup -> map selection ("Single"
              tab, --map, default "Beginner I") -> launch dialog (race
              button, start) -> briefing -> the map, N ticks
+  campaign-end, tutorial-end, single-player-end  the same, the game
+             finished at --finish-at (after --give-up-at): the statistics,
+             the campaign dialog again / the main menu, quit
   game-end   a `-map` game against one computer player in which the
              player demolishes its military buildings (--give-up-at) and
              later quits (--finish-at: FinishGame, as the quit
@@ -25,7 +28,7 @@ game's own button and list functions, in a window (--windowed):
              quit
 
 Each script runs once with the original code (--original) and once with
-ours, each under the game lock. The comparison: the screen hashes logged at
+ours, both under one game lock. The comparison: the screen hashes logged at
 the script's screen steps (tools/screen_lines.py: the menus' back surface,
 src/s3re/tooling/screen_hash.cpp) must be the same, and for scripts that
 run a game the determinism traces must be identical (tools/compare_traces.py).
@@ -67,6 +70,12 @@ SCRIPTS = {
     "single-player": (["--menu-script", "single-player", "--seed", "4321"], True,
                       ["main-menu", "map-select-single", "map-select-chosen", "game-setup", "game-launch",
                        "briefing"]),
+    "campaign-end": (["--menu-script", "campaign-end", "--seed", "4321"], True,
+                     ["campaign-roman", "game-stats", "campaign-after-game", "main-menu-after-game"]),
+    "tutorial-end": (["--menu-script", "tutorial-end", "--seed", "4321"], True,
+                     ["main-menu", "game-stats", "main-menu-after-game"]),
+    "single-player-end": (["--menu-script", "single-player-end", "--seed", "4321"], True,
+                          ["map-select-chosen", "game-launch", "briefing", "game-stats", "main-menu-after-game"]),
     "game-end": (["--menu-script", "game-end", "--seed", "4321", "--computers", "1"], True,
                  ["game-stats", "main-menu-after-game"]),
 }
@@ -93,16 +102,17 @@ def command(launcher, name, mode, args, screen_dir):
     cmd += extra
     if name == "load-save":
         cmd += ["--menu-save", args.save]
-    if name == "single-player":
+    if name.startswith("single-player"):
         cmd += ["--menu-map", args.map]
     if screen_dir:
         cmd += ["--screen-dump", screen_dir]
     if game:
         cmd += ["--trace-determinism", "--fast"]
-    if name == "game-end":
+    if name.endswith("-end"):
         cmd += ["--give-up-at", str(args.give_up_at), "--finish-at", str(args.finish_at),
-                "--exit-after-seconds", str(args.seconds),
-                "--timeout", str(args.seconds + 60), "--", "-map", GAME_MAP]
+                "--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60)]
+        if name == "game-end":
+            cmd += ["--", "-map", GAME_MAP]
     elif game:
         cmd += ["--exit-after-ticks", str(args.ticks), "--exit-after-seconds", str(args.seconds),
                 "--timeout", str(args.seconds + 60)]
@@ -120,10 +130,9 @@ def run(launcher, bin_dir, work, name, mode, label, args):
     cmd = command(launcher, name, mode, args, screen_dir)
     before = set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv")))
     print(f"  {label}: {' '.join(cmd[1:])}", flush=True)
-    with game_lock.held(f"check_menus {name}"):
-        started = time.time()
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        elapsed = time.time() - started
+    started = time.time()
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    elapsed = time.time() - started
     time.sleep(2)  # trace file names have one-second resolution
     log_path = os.path.join(work, f"{name}-{label}.log")
     shutil.copyfile(os.path.join(bin_dir, "s3re.log"), log_path)
@@ -159,7 +168,9 @@ def check(launcher, bin_dir, work, name, args):
     if args.only:
         modes = [(args.only, args.only)]
     print(f"{name}:", flush=True)
-    runs = [run(launcher, bin_dir, work, name, mode, label, args) for mode, label in modes]
+    # One lock for the script's runs (two short runs), not one per run.
+    with game_lock.held(f"check_menus {name}"):
+        runs = [run(launcher, bin_dir, work, name, mode, label, args) for mode, label in modes]
     for r, (_, label) in zip(runs, modes):
         for screen, value in screen_lines.parse(r["log"]):
             print(f"    {label} screen {screen}: {value}")

@@ -48,6 +48,10 @@
 //              OnRaceButton), start (+0xa34) -> the briefing
 //              (CBriefingDialog, state 21; OnGameLaunchResult) -> its start
 //              button (+0x974) -> the map runs.
+//   campaign-end, tutorial-end, single-player-end  the same with the game
+//              finished (--give-up-at, --finish-at): the statistics, then
+//              the campaign dialog again (a mission not won) or the main
+//              menu, quit.
 //   game-end   for a game started with `-map` and --give-up-at: when the
 //              game is over the menus open with the statistics
 //              (CGameStatsDialog, state 14 or 15): screen, its button +0x6c4
@@ -280,6 +284,27 @@ const std::vector<Step> kGameEndScript = {
     {"quit", kMain, kCMainMenu, kIdle, Op::Click, kMainQuit},
 };
 
+std::vector<Step> Concat(const std::vector<Step>& a, const std::vector<Step>& b) {
+    std::vector<Step> all(a);
+    all.insert(all.end(), b.begin(), b.end());
+    return all;
+}
+
+// After a campaign game: the statistics, then OnGameEnded's campaign path
+// (a mission not won: the campaign dialog again).
+const std::vector<Step> kCampaignEndSteps = {
+    {"game-stats", kGameEndedStates, kCGameStatsDialog, kIdle, Op::Screen, 0},
+    {"statistics: close", kGameEndedStates, kCGameStatsDialog, kIdle, Op::Click, kStatsButton},
+    {"campaign-after-game", kCampaign, kCCampaignDialog, kIdle, Op::Screen, 0},
+    {"campaign: back", kCampaign, kCCampaignDialog, kIdle, Op::Click, kCampaignBack},
+    {"main-menu-after-game", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"quit", kMain, kCMainMenu, kIdle, Op::Click, kMainQuit},
+};
+
+const std::vector<Step> kCampaignEndScript = Concat(kCampaignScript, kCampaignEndSteps);
+const std::vector<Step> kTutorialEndScript = Concat(kTutorialScript, kGameEndScript);
+const std::vector<Step> kSinglePlayerEndScript = Concat(kSinglePlayerScript, kGameEndScript);
+
 struct ScriptState {
     bool initialized = false;
     const std::vector<Step>* steps = nullptr;
@@ -351,6 +376,9 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     if (name == "load-save") return &kLoadSaveScript;
     if (name == "game-end") return &kGameEndScript;
     if (name == "single-player") return &kSinglePlayerScript;
+    if (name == "campaign-end") return &kCampaignEndScript;
+    if (name == "tutorial-end") return &kTutorialEndScript;
+    if (name == "single-player-end") return &kSinglePlayerEndScript;
     return nullptr;
 }
 
