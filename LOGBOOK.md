@@ -38,16 +38,18 @@ argument passed to the wrong callee). Full `--test` 2252/2252 on
 one line per function, one column per source, 2.7 MB) and
 `re/whole_game_overrides.csv`.
 
-**Next (user, 2026-12-11): the standalone exe.** Plan:
-`docs/standalone_plan.md` (stage 1, an image host: `s3re.exe` holds
-S3.EXE's data at its addresses and jumps to our code where the original's
-code was; then a data file; then delinking). Its open questions are for
-the user. Measure: `python tools/standalone_deps.py`. **State (2026-12-11 evening):** the first standalone game: `check_replay.py
---recording recordings/fullgame-20261124-0055-seed10779.s3rec --ticks
-1000 --against-original --host` is REPLAY OK (s3re_host.exe, none of
-S3.EXE's code ran). Next: the other recordings, savegames, random maps,
-menus and lobby in the host; the host's own executable name (s3re.exe)
-and start without the launcher; then stage 2 (data file). Coverage leftovers in the game code are
+**Standalone exe (user, 2026-12-11): stages 1 and 2 done.** Plan and
+state: `docs/standalone_plan.md`. `s3re_host.exe` runs the game with none
+of S3.EXE's code (C runtime: host versions, `msvc6/host_crt_*.cpp`) from
+`s3re_image.dat` (made once from the user's S3.EXE, no code in it);
+started by hand it finds the game folder itself. Identical to the
+original in the host: recorded games (incl. the 8-player AI one, 3,000
+ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
+`check_random_map.py --against-original --host`), Debug and Release;
+menus and a menu-started game run. **Next:** stage 3 (our own classes and
+calls: direct calls instead of original addresses, our vtables and
+globals; measure with `tools/standalone_deps.py`); lobby/LAN games in the
+host; the plan's open questions are still for the user. Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).
@@ -129,6 +131,25 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-11 (73): standalone exe, stages 1 and 2
+
+- Host C runtime by three parallel agents (iostream, heap/stdio/time/
+  files/locale/threads, float internals and exception runtime; 167 host
+  versions with differential tests), merged.
+- Host fixes found by running it: registry virtualization like S3.EXE
+  (`/MANIFESTUAC:NO`), DirectInputCreateA with the host's module,
+  dinput.lib's mouse data format inside `.text` kept, the C runtime's
+  empty atexit destructor 0x61e6e2, a 7 MB reservation (Release puts it
+  lower). Exceptions are logged with C++ type and message.
+- First standalone game: REPLAY OK in the host; then the AI recording,
+  savegame and random map checks (`--host` for check_save /
+  check_random_map; host runs merge no call counts), the menus script and
+  a single-player game from the menus.
+- The host starts without the launcher; stage 2: the image data file
+  (`s3re/host/image_data.h`), import run and data run both identical.
+- 75 C runtime / iostream inventory names from their host versions;
+  0x622543 is `_mbsnbcnt` (was `_mbstrlen`).
+
 ### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
 
 - Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
@@ -185,52 +206,4 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   simulation (every spawn's result is dropped), so the whole map-effect
   table is now local view (`--trace-skip-local-view`, trace v6,
   diff_world_dumps.py too).
-
-### 2026-12-10 (70): lobby games through our server; full --test clean
-
-- LAN with computer players: `--computers 2`, our pair host = guest over
-  3000 ticks, call counts `lan:tcpip-2p-2c` (13,715 called). Committed
-  with the timing note (ours vs original is informational with commands).
-- Full `--test` after session 69's fixes: 2241/2241 passed.
-- **Lobby games.** Capture first (`check_lobby.py --host-game`): New Game
-  in the channel (`OnNewGame` 0x443340 = PostCommand(12): the setup in
-  lobby mode, then the LAN host tooling) sends `AddGroupToGroup2`
-  (32, 118 bytes: decoded in re/lobby_protocol.md 3.5) and needs no
-  answer to reach the waiting room. Server (Go): game groups (Result(12,
-  id), the game to the channel and later joiners), RemoveGroupFromGroup
-  (16) unlinks, GameStatus (31) -> Result(108); message types with
-  captured reference bytes in the unit tests. Tooling `--lobby-host`,
-  `--lobby-join` (lobby_start.cpp, then lan_start.cpp roles lobbyhost /
-  lobbyjoin); tooling version 19. `check_multiplayer.py --lobby
-  --against-original`: **PASS** (ours and original: host = guest, our
-  host = original host over 1,500 ticks; server logs identical but for
-  ports, GUID and the logout order); call counts `lobby:tcpip-2p`
-  (13,890 called). The "lobby id" 0 in the game (CLAN-Create, GameStatus)
-  is the own player's +8, set to 0 by OnMessage14: probably a clan id.
-- std::wstring::_Copy 0x4289e0: the `catch (...)` 0x428a38 (retry after
-  a failed allocation), as std::string::_Copy; tests
-  WString_CopyOutOfMemory_* (the catch-less version is caught); emulator
-  spec still passes.
-- DirectX::CGameThread::CGameThread 0x5b5f60: its EH states (the
-  CThread part's destructor 0x60dff0 on this + 4, freeing a throwing
-  constructor's memory) and the catch (...) 0x5b6053 (delete the event,
-  rethrow) via msvc6::CatchAllCleanUpRethrow; tests
-  GameThreadConstructorThrows_* (stubs throw at each callee; the test
-  requires every path to be reached). Both catches of the EH audit done.
-- **3-4 player games:** `check_multiplayer.py --players N` (guests from
-  `<build>-guest`, `-guest2`, ...; host `--lan-humans N`: team 1's
-  players up-down; tooling version 21). 3 players PASS (ours); 4 players
-  `--against-original` **PASS** (all guests = host, ours = original),
-  call counts `lan:tcpip-4p`. Full emulator suite (`--full`, Release,
-  after this session's changes): 16,620 functions, 0 mismatches, 3
-  incomplete (the bounded DrawPanel, RenderTerrain, ProcessEvents). A 3-player lobby game (`--lobby --players
-  3`, ours): PASS; the server answered every client message.
-- **Timing-independent command schedule** (`--net-fixed-delay D`,
-  tooling/net_schedule.cpp, S3RE_HOOK_ALWAYS on OnLogicRequest 0x46c3d0
-  and OnNetRequest 0x46c8d0; tooling version 20): the issuer stamps its
-  step into the request's unused bytes 6..7, the host schedules at that
-  step + D (re/commands_lockstep.md). `check_multiplayer.py
-  --against-original --computers 2 --fixed-delay 40 --ticks 2000`:
-  **PASS** (ours = original with computer players; before, even two
-  original runs differed from tick 46); no misses.
 

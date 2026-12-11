@@ -3,6 +3,54 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-10 (70): lobby games through our server; full --test clean
+
+- LAN with computer players: `--computers 2`, our pair host = guest over
+  3000 ticks, call counts `lan:tcpip-2p-2c` (13,715 called). Committed
+  with the timing note (ours vs original is informational with commands).
+- Full `--test` after session 69's fixes: 2241/2241 passed.
+- **Lobby games.** Capture first (`check_lobby.py --host-game`): New Game
+  in the channel (`OnNewGame` 0x443340 = PostCommand(12): the setup in
+  lobby mode, then the LAN host tooling) sends `AddGroupToGroup2`
+  (32, 118 bytes: decoded in re/lobby_protocol.md 3.5) and needs no
+  answer to reach the waiting room. Server (Go): game groups (Result(12,
+  id), the game to the channel and later joiners), RemoveGroupFromGroup
+  (16) unlinks, GameStatus (31) -> Result(108); message types with
+  captured reference bytes in the unit tests. Tooling `--lobby-host`,
+  `--lobby-join` (lobby_start.cpp, then lan_start.cpp roles lobbyhost /
+  lobbyjoin); tooling version 19. `check_multiplayer.py --lobby
+  --against-original`: **PASS** (ours and original: host = guest, our
+  host = original host over 1,500 ticks; server logs identical but for
+  ports, GUID and the logout order); call counts `lobby:tcpip-2p`
+  (13,890 called). The "lobby id" 0 in the game (CLAN-Create, GameStatus)
+  is the own player's +8, set to 0 by OnMessage14: probably a clan id.
+- std::wstring::_Copy 0x4289e0: the `catch (...)` 0x428a38 (retry after
+  a failed allocation), as std::string::_Copy; tests
+  WString_CopyOutOfMemory_* (the catch-less version is caught); emulator
+  spec still passes.
+- DirectX::CGameThread::CGameThread 0x5b5f60: its EH states (the
+  CThread part's destructor 0x60dff0 on this + 4, freeing a throwing
+  constructor's memory) and the catch (...) 0x5b6053 (delete the event,
+  rethrow) via msvc6::CatchAllCleanUpRethrow; tests
+  GameThreadConstructorThrows_* (stubs throw at each callee; the test
+  requires every path to be reached). Both catches of the EH audit done.
+- **3-4 player games:** `check_multiplayer.py --players N` (guests from
+  `<build>-guest`, `-guest2`, ...; host `--lan-humans N`: team 1's
+  players up-down; tooling version 21). 3 players PASS (ours); 4 players
+  `--against-original` **PASS** (all guests = host, ours = original),
+  call counts `lan:tcpip-4p`. Full emulator suite (`--full`, Release,
+  after this session's changes): 16,620 functions, 0 mismatches, 3
+  incomplete (the bounded DrawPanel, RenderTerrain, ProcessEvents). A 3-player lobby game (`--lobby --players
+  3`, ours): PASS; the server answered every client message.
+- **Timing-independent command schedule** (`--net-fixed-delay D`,
+  tooling/net_schedule.cpp, S3RE_HOOK_ALWAYS on OnLogicRequest 0x46c3d0
+  and OnNetRequest 0x46c8d0; tooling version 20): the issuer stamps its
+  step into the request's unused bytes 6..7, the host schedules at that
+  step + D (re/commands_lockstep.md). `check_multiplayer.py
+  --against-original --computers 2 --fixed-delay 40 --ticks 2000`:
+  **PASS** (ours = original with computer players; before, even two
+  original runs differed from tick 46); no misses.
+
 ### 2026-12-10 (69): two-instance LAN check passes
 
 - The first LAN run failed because the background full-screen instance
