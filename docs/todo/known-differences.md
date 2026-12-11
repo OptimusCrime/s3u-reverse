@@ -42,6 +42,13 @@ needs a decision.
   if it is stable (e.g. always some other player number), reproduce that
   value. Until then a computer player's site prioritization may work in
   ours where it doesn't in the original, or the other way round.
+  **Observed (2026-12-11, tools/check_spells.py):** in four runs of the
+  original (random map 384, seed 1234, the Asian computer player 1, its
+  stone emergency at step 458) the message was `21 f5 08 00 00 05 00 00`:
+  bytes 3, 6 and 7 were 0, so byte 6 named player 0 and the command did
+  nothing for player 1's site. Ours (Debug) sent 0xcc 0xcc there (also a
+  no-op; the traces stayed identical). One game only: not yet enough to
+  call the 0 stable.
 
 - **CLogicThread::Step 0x53db30 in the game's own F12 fast-forward
   (wip/logic-r8, logic_step.cpp):** at the step where the countdown reaches

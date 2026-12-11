@@ -375,10 +375,14 @@ so that the original and our code can be compared on it.
 
 - **`--spell-test TICK`** (S3RE_SPELL_TEST; `src/s3re/tooling/spell_test.cpp`,
   tooling version 23). **It changes the game:** at the first step that ends
-  with g_gameTick >= TICK every active player with a castle gets mana
-  1,000,000 (Player +0x8c) and two priests (SettlerType::Mage, made with the
-  game's CGameData::CreateSettler 0x50c9e0 on the first free land tile 4..14
-  tiles from its own castle, and from the next player's castle); then at
+  with g_gameTick >= TICK every active player gets mana 1,000,000 (Player
+  +0x8c) and two priests (SettlerType::Mage, made with the game's
+  CGameData::CreateSettler 0x50c9e0 on the first free land tile 4..14 tiles
+  from its home, and from the next player's home; "home" is the castle,
+  else the first tower, else the start position: random maps start
+  without a castle); a spell that needs the forward priest gets a fresh one
+  made the same way just before its cast (the first one rarely survives in
+  enemy land); then at
   TICK + 10 + 30 * slot each such player sends CastSpell (21) for spell slot
   0..7 of its race, pushed on the logic thread's queue like the UI's
   commands (so the recorder records them). Targets: the enemy castle for the
@@ -391,8 +395,16 @@ so that the original and our code can be compared on it.
   four: you that race on a random map `--map-size` 384 with `--computers` 1,
   high goods, `--seed` 1234, `--spell-tick` 300, `--ticks` 1200), the
   original and ours with `--spell-test` and `--record-commands`; PASS when
-  the traces are identical, both recordings hold the same commands at the
-  same steps and every player cast 8 spells. It prints the spell functions
+  the traces are identical (with `--trace-skip-local-view`: the map-effect
+  table depends on drawing, MakeDrawRecord, and two runs of ours differed
+  there once the spells' effects existed), both recordings hold the same
+  commands at the same steps (bytes 3 and 9..11 left out where they are
+  uninitialized stack bytes, i.e. except PlaceBuilding 9..10 and CastSpell;
+  also PrioritizeSite's bytes 6..7, the known difference of
+  AI::SendPrioritizeSite: 00 00 in the original, 0xcc 0xcc in our Debug
+  build) and every player cast 8 spells. 2026-12-11: **PASS for all four
+  races** (you that race vs one Asian computer, 1,200 ticks); together the
+  four runs call every spell handler and helper of GodlyEvents.cpp. It prints the spell functions
   our run called and copies our s3re.log to
   `build/coverage-logs/spells_<race>-<size>-seed<N>.log` (listed in
   `build/coverage-logs/index.tsv` with the source name

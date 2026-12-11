@@ -13,7 +13,10 @@ writer"):
 
   chunk 0     +0x1c..+0x1f the save time (time()); the bytes after the map
               name's zero (+0x20..+0x11f): heap leftovers
-  chunk 1     +0x22..+0x23 (after the RNG state); each player-info record
+  chunk 1     +0x22..+0x23 (after the RNG state); +0x30 g_lastDrawnTick
+              (0x7dfd4c: the tick of the last PrepareDrawData fill, which runs
+              when the draw thread asks: timing, like world +0x2d301 that the
+              determinism trace skips); each player-info record
               (20 x 0x134 from +0x38): the name's bytes (+8, 0x100) after its
               zero
   chunk 0x14  byte +0xb of each saved player record (20 x 0x18 from +0xc)
@@ -79,7 +82,7 @@ def masked_offsets(key, a, b, keep_guid):
         mask |= set(range(0x1C, 0x20))
         mask |= _after_zero(a, 0x20, 0x100) | _after_zero(b, 0x20, 0x100)
     elif kind == 1:
-        mask |= {0x22, 0x23}
+        mask |= {0x22, 0x23} | set(range(0x30, 0x34))
         for i in range(20):
             name = 0x38 + i * 0x134 + 8
             mask |= _after_zero(a, name, 0x100) | _after_zero(b, name, 0x100)
