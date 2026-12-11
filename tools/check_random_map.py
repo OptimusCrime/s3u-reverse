@@ -119,6 +119,9 @@ def main():
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
+    parser.add_argument("--host", action="store_true",
+                        help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
+                             "of S3.EXE's code runs; docs/standalone_plan.md)")
     parser.add_argument("--build", default="Debug")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
@@ -132,7 +135,7 @@ def main():
     os.makedirs(work, exist_ok=True)
 
     skip = ["--skip-hooks", args.skip_hooks] if args.skip_hooks else []
-    runs = ([("original", ["--original"]), ("ours", skip)] if args.against_original
+    runs = ([("original", ["--original"]), ("ours", skip + (["--host"] if args.host else []))] if args.against_original
             else [("original run 1", ["--original"]), ("original run 2", ["--original"])])
     all_ok = True
     for random_map in [m.strip() for m in args.maps.split(";") if m.strip()]:
@@ -198,7 +201,7 @@ def main():
                 for name in sorted(calls):
                     f.write(f"{name}\t{calls[name]}\n")
             print(f"  call counts: {out}")
-            if ok and first is not None:
+            if ok and first is not None and not args.host:  # host runs are not evidence runs
                 added, updated = whole_game.record_named(
                     f"random:{size},{symmetry} seed {args.seed}"
                     + (f" skip {args.skip_hooks}" if args.skip_hooks else ""),

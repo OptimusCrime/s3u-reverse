@@ -145,6 +145,9 @@ def main():
     parser.add_argument("--no-fast", dest="fast", action="store_false",
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
+    parser.add_argument("--host", action="store_true",
+                        help="with --against-original: our run in s3re_host.exe (s3re_launcher --host: none "
+                             "of S3.EXE's code runs; docs/standalone_plan.md)")
     parser.add_argument("--build", default="Debug")
     parser.add_argument("--no-record", action="store_true",
                         help="don't merge the call counts into re/whole_game_calls.csv")
@@ -171,7 +174,7 @@ def main():
     hashes = back_up_saves(backup_dir)
     print(f"savegames protected by hash/backup: {len(hashes)}")
 
-    runs = ([("original", ["--original"]), ("ours", [])] if args.against_original
+    runs = ([("original", ["--original"]), ("ours", ["--host"] if args.host else [])] if args.against_original
             else [("original run 1", ["--original"]), ("original run 2", ["--original"])])
     dump = ["--dump-tick", args.dump_tick] if args.dump_tick else []
     fast = ["--fast"] if args.fast else []
@@ -240,7 +243,7 @@ def main():
                 for name in sorted(calls):
                     f.write(f"{name}\t{calls[name]}\n")
             print(f"  call counts: {out}")
-            if ok and saves_ok and first is not None and not args.no_record:
+            if ok and saves_ok and first is not None and not args.no_record and not args.host:
                 added, updated = whole_game.record_named(
                     f"save:{os.path.basename(save)}", last - first + 1, calls)
                 print(f"  re/whole_game_calls.csv: {added} rows added, {updated} updated")

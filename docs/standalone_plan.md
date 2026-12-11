@@ -108,7 +108,11 @@ the bare `ret` 0x61e6e2 the C runtime registers with atexit),
 `check_replay.py --recording recordings/fullgame-20261124-0055-seed10779.s3rec
 --ticks 1000 --against-original --host` says REPLAY OK: the game ran
 1,000 ticks of a recorded game with none of S3.EXE's code, trace
-identical to the original's.
+identical to the original's. The same evening, also identical to the original:
+`check_replay.py --recording recordings/vulcan8-seed555-ai.s3rec --ticks
+3000 --host` (eight computer players), `check_save.py "slot 1.sav"
+--ticks 1000 --host` and `check_random_map.py --maps 384,0 --ticks 1000
+--host` (all with `--against-original`).
 
 ### The host's C runtime
 
