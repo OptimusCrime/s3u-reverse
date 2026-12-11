@@ -2,6 +2,7 @@ source,ticks,commit,date,note
 lan:cells,400,8ee2fa9,2026-12-11,"LAN host waiting-room cells (race, close slot, remove player), seed 127; host, guest and original identical"
 lan:cells-guest,1500,05b92f1,2026-12-11,"LAN guest clicking its own team cell and chat cell and typing with real window messages; host, guest and original identical"
 lan:cells-host,1500,05b92f1,2026-12-11,"host side of the LAN cells run with real input on the guest; host, guest and original identical"
+lan:chat,400,f286287,2026-12-11,"LAN game with in-game chat typed by input script on the host (after the ChatEnter fix); host = guest, ours = original"
 lan:setup-teams,0,9b8e9dc,2026-12-11,"LAN host setup dialog team controls clicked with real input (team count 2-3-4-3, team setup); 8 screen hashes identical to the original"
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -25,6 +26,15 @@ menu:menus,0,8ee2fa9,2026-12-11,"menu script: load-game dialog, campaign, nation
 menu:single-player-end,601,8ee2fa9,2026-12-11,"Beginner I via map select, setup, launch dialog, briefing; give-up 300, finish 600, statistics; identical to the original"
 menu:tutorial,1000,8ee2fa9,2026-12-11,"tutorial from the main menu, seed 4321; screens and trace identical to the original"
 menu:tutorial-end,600,8ee2fa9,2026-12-11,"tutorial finished at 600, statistics; identical to the original"
+mission:23,600,f286287,2026-12-11,campaign mission 23 started from the menus (--menu-script mission --menu-mission 23); its goal conditions; traces identical to the original
+mission:34,4000,f286287,2026-12-11,campaign mission 34 (allied marketplace trading); traces identical to the original
+mission:38,600,f286287,2026-12-11,campaign mission 38 started from the menus (--menu-script mission --menu-mission 38); its goal conditions; traces identical to the original
+mission:41,600,f286287,2026-12-11,campaign mission 41 started from the menus (--menu-script mission --menu-mission 41); its goal conditions; traces identical to the original
+mission:5,600,f286287,2026-12-11,campaign mission 5 started from the menus (--menu-script mission --menu-mission 5); its goal conditions; traces identical to the original
+mission:56,83000,f286287,2026-12-11,"campaign mission 56 for 83,000 ticks: the AI's final assault; traces identical to the original"
+mission:58,4000,f286287,2026-12-11,campaign mission 58 (allied marketplace trading); traces identical to the original
+mission:7,600,f286287,2026-12-11,campaign mission 7 started from the menus (--menu-script mission --menu-mission 7); its goal conditions; traces identical to the original
+mission:tutorial-walk,2000,f286287,2026-12-11,"tutorial walked through (--tutorial-walk 30, tutorial_walk.txt): its building/settler/selection conditions; traces identical to the original"
 "random:384,0 seed 1234",2000,e164ce1,2026-12-11,
 "random:448,3 seed 1234",2000,e164ce1,2026-12-11,
 "random:448,3 seed 1234 skip CGameData_GenerateRandomMap",300,5536f09,2026-11-10,
@@ -45,13 +55,19 @@ save-load-back:slot 2.sav,300,155f0e9,2026-12-11,"the 'slot 3.sav' each code sav
 save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
+scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
 scripted:fault-dsound-create,300,9b8e9dc,2026-12-11,"--fault dsound-create:1 (no sound), 384-2-Lakes seed 4321; traces identical to the original"
 scripted:fault-mci-open,300,9b8e9dc,2026-12-11,"--fault mci-open (CD-audio open fails, the game goes on without music), 384-2-Lakes seed 4321; traces identical to the original"
 scripted:fault-mm-timer,0,9b8e9dc,2026-12-11,"--fault mm-timer: the logic thread's timer fails, the game's Error! box (same text) and exit -1, as the original"
 scripted:focus-loss-2,3000,9b8e9dc,2026-12-11,--focus-loss at tick 1000 (WM_ACTIVATEAPP from inside the DLL): surfaces and sound buffers restored; traces identical to the original
+scripted:ngo,928,f286287,2026-12-11,"--ngo 1 on 384-2-Lakes: objectives chosen and decided, the game ends the same way; traces identical to the original"
 scripted:overlays-slot2,400,9b8e9dc,2026-12-11,"from slot 2.sav, input script building_overlays.txt: work-area overlay of a selected building; traces and input lines identical to the original"
+scripted:statistics-slot1,400,f286287,2026-12-11,slot 1.sav with the in-game statistics window driven by input script; traces identical to the original
+scripted:trade-test,6000,f286287,2026-12-11,"--trade-test 100 on random 384,0 seed 1234 (marketplace and trade route built through the game's own code), route overlay by input script; traces identical to the original"
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
 "spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:egyptian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you egyptian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
+"spells:egyptian vs egyptian random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Egyptian vs an Egyptian computer: the computer's own spell casts; trace and commands identical to the original"
 "spells:roman random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you roman, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
+"spells:roman vs roman random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Roman vs a Roman computer: the computer's own spell casts; trace and commands identical to the original"

@@ -10,7 +10,7 @@ game (tools/check_random_map.py --against-original). The counting thunk
 behind every S3RE_HOOK logs "calls <name> <n>" at exit; this module keeps
 those counts in re/whole_game_calls.csv.
 
-Two files (since 2026-12-11; before, one file repeated name, ticks,
+Three files (since 2026-12-11; before, one file repeated name, ticks,
 commit, date and note on every row and grew past 60 MB):
 
 re/whole_game_runs.csv, one row per source, its defaults:
@@ -36,20 +36,21 @@ re/whole_game_runs.csv, one row per source, its defaults:
   date     date of that commit / recording
   note     free text
 
-re/whole_game_calls.csv, one row per function and source:
+re/whole_game_calls.csv, one line per function (since 2026-12-11, when
+the one-row-per-source layout passed 45 MB):
   address  0x-prefixed, 8 lowercase hex digits (as in re/functions.csv)
-  source   as above
-  calls    the largest call count measured for this source; 0 = the hook
-           was installed and counted, but the game never called it
-  ticks, commit, date, note
-           empty = the source's value in re/whole_game_runs.csv; filled
-           where this function's result differs (an older run with a larger
-           count, a special note)
+  then one column per source (header = the source): the largest call
+           count measured for this source; 0 = the hook was installed and
+           counted, but the game never called it; empty = not measured
+
+re/whole_game_overrides.csv: address, source, ticks, commit, date, note
+  for the few results whose values differ from their source's (an older
+  run with a larger count, a special note).
 
 load() returns the full rows (address, name, source, ticks, calls, commit,
-date, note; the name from re/functions.csv) and save() writes both files,
+date, note; the name from re/functions.csv) and save() writes the three files,
 taking each source's most common values as its defaults. load(text) also
-reads the old one-file format (tools/progress.py reads old commits).
+reads the older long formats (tools/progress.py reads old commits).
 
 A verified function without any row was never measured (e.g. verified after
 the last whole-game check). Since session 72 (2026-12-11) Debug builds also
@@ -82,11 +83,12 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CALLS_CSV = ROOT / "re" / "whole_game_calls.csv"
 RUNS_CSV = ROOT / "re" / "whole_game_runs.csv"
+OVERRIDES_CSV = ROOT / "re" / "whole_game_overrides.csv"
 INVENTORY = ROOT / "re" / "functions.csv"
 SOURCE_DIR = ROOT / "src"
 COLUMNS = ["address", "name", "source", "ticks", "calls", "commit", "date", "note"]  # load()'s rows
 META = ["ticks", "commit", "date", "note"]  # per source, overridable per row
-FILE_COLUMNS = ["address", "source", "calls"] + META
+OVERRIDE_COLUMNS = ["address", "source"] + META
 RUN_COLUMNS = ["source"] + META
 SOURCE_RE = re.compile(r"(replay|save|random|lobby|lan|menu|mission|spells|save-during-run|save-load-back|scripted):\S.*")
 
@@ -119,55 +121,98 @@ def load_runs(text: str | None = None) -> dict[str, dict[str, str]]:
     return {normalize_source(r["source"]): r for r in csv.DictReader(io.StringIO(text))}
 
 
+def _long_rows(text: str) -> list[dict[str, str]] | None:
+    """The rows of an old long-format calls file (one row per function and
+    source; with or without a name column), or None for the wide format."""
+    header = next(csv.reader(io.StringIO(text)), [])
+    if header[:2] != ["address", "name"] and header[:2] != ["address", "source"]:
+        return None
+    rows = list(csv.DictReader(io.StringIO(text)))
+    for row in rows:
+        row["source"] = normalize_source(row["source"])
+        row.setdefault("name", "")
+    return rows
+
+
 def load(text: str | None = None) -> list[dict[str, str]]:
-    """The full rows (COLUMNS). With text (an old commit's calls file, either
-    format) the names and, in the two-file format, the source defaults are
-    left empty."""
+    """The full rows (COLUMNS), one per function and source. With text (an
+    old commit's calls file, any format) the names, source defaults and
+    overrides are left empty."""
     if text is None:
         if not CALLS_CSV.exists():
             return []
         text = CALLS_CSV.read_text(encoding="utf-8")
         runs, names = load_runs(), inventory_names()
+        overrides = {}
+        if OVERRIDES_CSV.exists():
+            for r in csv.DictReader(io.StringIO(OVERRIDES_CSV.read_text(encoding="utf-8"))):
+                overrides[(r["address"], normalize_source(r["source"]))] = r
     else:
-        runs, names = {}, {}
-    rows = list(csv.DictReader(io.StringIO(text)))
-    if rows and "name" in rows[0]:  # the old one-file format
-        for row in rows:
-            row["source"] = normalize_source(row["source"])
+        runs, names, overrides = {}, {}, {}
+    rows = _long_rows(text)
+    if rows is not None:
+        if runs:  # the long two-file format (2026-12-11): empty = the source's value
+            for row in rows:
+                defaults = runs.get(row["source"], {})
+                for column in META:
+                    if not row.get(column):
+                        row[column] = defaults.get(column, "")
+                row["name"] = names.get(int(row["address"], 16), "")
         return rows
-    for row in rows:
-        row["source"] = normalize_source(row["source"])
-        defaults = runs.get(row["source"], {})
-        for column in META:
-            if not row[column]:
-                row[column] = defaults.get(column, "")
-        row["name"] = names.get(int(row["address"], 16), "")
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader)
+    sources = [normalize_source(s) for s in header[1:]]
+    rows = []
+    for line in reader:
+        if not line:
+            continue
+        address = line[0]
+        name = names.get(int(address, 16), "")
+        for source, calls in zip(sources, line[1:]):
+            if calls == "":
+                continue
+            row = {"address": address, "name": name, "source": source, "calls": calls}
+            own = overrides.get((address, source), {})
+            defaults = runs.get(source, {})
+            for column in META:
+                row[column] = own.get(column) or defaults.get(column, "")
+            rows.append(row)
     return rows
 
 
 def save(rows: list[dict[str, str]]) -> None:
-    rows = sorted(rows, key=lambda r: (int(r["address"], 16), r["source"]))
+    """Writes re/whole_game_runs.csv (each source's most common ticks,
+    commit, date, note), re/whole_game_calls.csv (wide: one line per
+    function, one column per source, empty = not measured) and
+    re/whole_game_overrides.csv (the rows whose ticks/commit/date/note
+    differ from their source's)."""
     tally = collections.defaultdict(collections.Counter)
     for r in rows:
         tally[r["source"]][tuple(r.get(c, "") for c in META)] += 1
     defaults = {source: dict(zip(META, counts.most_common(1)[0][0])) for source, counts in tally.items()}
+    sources = sorted(defaults)
     with RUNS_CSV.open("w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=RUN_COLUMNS, lineterminator="\n")
         writer.writeheader()
-        writer.writerows({"source": source, **defaults[source]} for source in sorted(defaults))
+        writer.writerows({"source": source, **defaults[source]} for source in sources)
+    table = collections.defaultdict(dict)
+    overrides = []
+    for r in rows:
+        table[r["address"]][r["source"]] = r["calls"]
+        own = defaults[r["source"]]
+        if any(r.get(c, "") != own[c] for c in META):
+            overrides.append({"address": r["address"], "source": r["source"],
+                              **{c: r.get(c, "") for c in META}})
     with CALLS_CSV.open("w", encoding="utf-8", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=FILE_COLUMNS, lineterminator="\n")
+        writer = csv.writer(f, lineterminator="\n")
+        writer.writerow(["address"] + sources)
+        for address in sorted(table, key=lambda a: int(a, 16)):
+            writer.writerow([address] + [table[address].get(s, "") for s in sources])
+    overrides.sort(key=lambda r: (int(r["address"], 16), r["source"]))
+    with OVERRIDES_CSV.open("w", encoding="utf-8", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=OVERRIDE_COLUMNS, lineterminator="\n")
         writer.writeheader()
-        for r in rows:
-            own = defaults[r["source"]]
-            out = {"address": r["address"], "source": r["source"], "calls": r["calls"]}
-            for c in META:
-                value = r.get(c, "")
-                if not value and own[c]:
-                    raise ValueError(f"{r['address']} {r['source']}: empty {c} would read back as "
-                                     f"the source's {own[c]!r}")
-                out[c] = value if value != own[c] else ""
-            writer.writerow(out)
+        writer.writerows(overrides)
 
 
 def head_commit() -> str:
@@ -541,33 +586,49 @@ def check_errors() -> list[str]:
         if not (r["ticks"] or "").isdigit():
             errors.append(f"whole_game_runs.csv: {source}: ticks must be a non-negative integer")
     text = CALLS_CSV.read_text(encoding="utf-8")
-    header = text.split("\n", 1)[0].strip()
-    if header != ",".join(FILE_COLUMNS):
-        return errors + [f"whole_game_calls.csv: header must be {','.join(FILE_COLUMNS)}"]
+    reader = csv.reader(io.StringIO(text))
+    header = next(reader, [])
+    if not header or header[0] != "address" or header[1:2] in (["name"], ["source"]):
+        return errors + ["whole_game_calls.csv: header must be address followed by one column per source"]
+    sources = header[1:]
+    for source in sources:
+        if source not in runs:
+            errors.append(f"whole_game_calls.csv: source column '{source}' has no row in whole_game_runs.csv")
+    if len(set(sources)) != len(sources) or sources != sorted(sources):
+        errors.append("whole_game_calls.csv: source columns must be unique and sorted")
     rows = inventory_rows()
-    seen = set()
     previous = None
-    for line, r in enumerate(csv.DictReader(io.StringIO(text)), start=2):
+    seen = set()
+    for line, values in enumerate(reader, start=2):
         where = f"whole_game_calls.csv:{line}"
-        if not re.fullmatch(r"0x[0-9a-f]{8}", r["address"] or ""):
-            errors.append(f"{where}: bad address '{r['address']}'")
+        if len(values) != len(header):
+            errors.append(f"{where}: {len(values)} cells, the header has {len(header)}")
             continue
-        address = int(r["address"], 16)
-        key = (address, r["source"])
-        if key in seen:
-            errors.append(f"{where}: duplicate row for {r['address']} {r['source']}")
-        if previous is not None and key < previous:
-            errors.append(f"{where}: rows must be sorted by address and source")
-        seen.add(key)
-        previous = key
+        address_text = values[0]
+        if not re.fullmatch(r"0x[0-9a-f]{8}", address_text):
+            errors.append(f"{where}: bad address '{address_text}'")
+            continue
+        address = int(address_text, 16)
+        if previous is not None and address <= previous:
+            errors.append(f"{where}: rows must be sorted by address, without duplicates")
+        previous = address
+        seen.add(address_text)
         if address not in rows:
-            errors.append(f"{where}: {r['address']} has no row in functions.csv")
-        if r["source"] not in runs:
-            errors.append(f"{where}: source '{r['source']}' has no row in whole_game_runs.csv")
-        if not (r["calls"] or "").isdigit():
-            errors.append(f"{where}: calls must be a non-negative integer")
-        if r["ticks"] and not r["ticks"].isdigit():
-            errors.append(f"{where}: ticks must be empty or a non-negative integer")
+            errors.append(f"{where}: {address_text} has no row in functions.csv")
+        for cell in values[1:]:
+            if cell and not cell.isdigit():
+                errors.append(f"{where}: calls must be empty or a non-negative integer, not '{cell}'")
+    if OVERRIDES_CSV.exists():
+        over = OVERRIDES_CSV.read_text(encoding="utf-8")
+        if over.split("\n", 1)[0].strip() != ",".join(OVERRIDE_COLUMNS):
+            errors.append(f"whole_game_overrides.csv: header must be {','.join(OVERRIDE_COLUMNS)}")
+        else:
+            for line, r in enumerate(csv.DictReader(io.StringIO(over)), start=2):
+                if r["address"] not in seen or r["source"] not in runs:
+                    errors.append(f"whole_game_overrides.csv:{line}: {r['address']} {r['source']} "
+                                  "is not in whole_game_calls.csv")
+                if r["ticks"] and not r["ticks"].isdigit():
+                    errors.append(f"whole_game_overrides.csv:{line}: ticks must be a non-negative integer")
     return errors
 
 

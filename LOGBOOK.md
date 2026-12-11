@@ -13,7 +13,7 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 72 (2026-12-11): whole-game coverage 74.5% -> 90.8%** of the
+**Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
 target 90-93% reached; 100% verified without the C runtime). Every
 replacement that runs is now counted (stubs for naked/ALWAYS hooks,
@@ -26,19 +26,24 @@ missions and game ends (`check_menus.py`); real window input from inside
 the DLL (`--input-script`); spells of all races and a catapult battle
 (`check_spells.py`); saving during a run (`check_save_during_run.py`);
 injected faults, focus loss, building overlays (`check_scripted.py`,
-`--fault`, `--focus-loss`); a 20,000-tick 8-player AI recording. One real
-bug found and fixed (std::string/wstring::_Copy). Full `--test`
-2250/2250 on cf8cc088. Evidence: `re/whole_game_runs.csv` (per source)
-and `re/whole_game_calls.csv` (35 MB, about 0.6 MB per new source;
-GitHub refuses files over 100 MB: switch to a more compact layout
-before ~100 more sources).
+`--fault`, `--focus-loss`); campaign missions and their conditions,
+trade buildings, the NGO objectives, the statistics window, computer
+players' spells (`--menu-mission`, `--tutorial-walk`, `--trade-test`,
+`--ngo`, `--computer-race`); a 20,000-tick 8-player AI recording. Two
+real bugs found and fixed: std::string/wstring::_Copy (endless retry)
+and ChatEnter in ProcessEvents (Enter in a LAN game crashed ours: an
+argument passed to the wrong callee). Full `--test` 2250/2250 on
+cf8cc088 (before the ChatEnter fix; its tests pass). Evidence:
+`re/whole_game_runs.csv` (per source), `re/whole_game_calls.csv` (wide:
+one line per function, one column per source, 2.7 MB) and
+`re/whole_game_overrides.csv`.
 
-**Running at the end of session 72:** `wip/cov-sim` (worktree wt-c3):
-simulation leftovers (AI spell casts, rice farms, trade buildings and
-the route overlay, mission conditions, in-game chat and statistics
-panels). Merge it, record its `build/coverage-logs/*.log` with
-`tools/record_log.py` (source, ticks, note from the report),
-`inventory.py check`, build, commit, push.
+**Next:** a full `--test` on the current main (the ChatEnter fix came
+after the last full run), then pick the next milestone with the user
+(standalone exe plan, Phase 2). Coverage leftovers in the game code are
+small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
+byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
+summary` lists all).
 
 **Left without whole-game evidence, on purpose or unreachable:** the C
 runtime (`platform`, 2.9%); libpng paths PaintLib never requests (gamma,
@@ -117,7 +122,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-11 (72): whole-game coverage 74.5% -> 90.8%
+### 2026-12-11 (72): whole-game coverage 74.5% -> 91.3%
 
 - Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
   stub on each replacement's own entry (direct calls from our code mark
@@ -145,6 +150,12 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   rare paths (`--fault`, `--focus-loss`, overlays, setup team controls),
   lobby leftovers (StartGame via warp; 22 base handlers proven
   unreachable). Tooling version 29. Full `--test` 2250/2250 twice.
+- Simulation leftovers (wip/cov-sim): campaign missions 5/7/23/34/38/
+  41/56/58, tutorial walk, trade test, NGO, statistics, Asian computers,
+  computer spell casts, in-game chat; all identical to the original
+  after fixing ChatEnter (tests `CLogicThread_ProcessEvents_ChatEnter*`).
+  Tooling version 31. Evidence files switched to the wide layout (47 MB
+  -> 2.7 MB, lossless).
 
 ### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
 
