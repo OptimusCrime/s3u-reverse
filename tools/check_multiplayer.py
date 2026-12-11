@@ -81,7 +81,7 @@ import compare_traces  # noqa: E402
 import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
-COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map")
+COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe")  # the host for --standalone
 LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
 
 
@@ -147,7 +147,7 @@ def guest_roles(args):
 
 def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     """Runs the host and its guests once; returns {role: (log copy, trace copy or None)}."""
-    flags = ["--original"] if mode == "original" else []
+    flags = ["--original"] if mode == "original" else ["--host"] if args.standalone else []
     common = ["--stay-active", "--seed", str(args.seed), "--trace-determinism", "--trace-skip-local-view",
               "--exit-after-ticks", str(args.ticks)]
     if not args.fullscreen:
@@ -370,6 +370,9 @@ def main():
                              "issued, independent of timing (tooling/net_schedule.cpp), so ours vs original "
                              "counts with --computers too")
     parser.add_argument("--no-go-build", action="store_true", help="with --lobby: don't rebuild the server")
+    parser.add_argument("--standalone", action="store_true",
+                        help="our instances in s3re_host.exe (s3re_launcher --host: none of S3.EXE's code; "
+                             "docs/standalone_plan.md); no call counts are merged")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
     if args.lobby and not args.no_go_build:
@@ -383,7 +386,8 @@ def main():
     os.makedirs(out_dir, exist_ok=True)
     for name in COPIED:
         for folder in guest_dirs:
-            shutil.copy2(os.path.join(host_dir, name), folder)
+            if os.path.exists(os.path.join(host_dir, name)):
+                shutil.copy2(os.path.join(host_dir, name), folder)
     modes = ["original"] if args.original else ["ours", "original"] if args.against_original else ["ours"]
 
     results = {}
@@ -407,7 +411,7 @@ def main():
         else:
             ok &= same
     print(f"check_multiplayer: {'PASS' if ok else 'FAIL'}")
-    if ok and "ours" in results and not args.no_record:
+    if ok and "ours" in results and not args.no_record and not args.standalone:
         record_calls([results["ours"][role][0] for role in ["host"] + guest_roles(args)], args)
     if ok and "ours" in results and args.coverage_log:
         logs = os.path.join(ROOT, "build", "coverage-logs")

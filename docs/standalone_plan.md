@@ -117,7 +117,9 @@ game started from them (`--menu-script single-player`, 500 ticks) run in
 the Release host, which also replays identically. `s3re_host.exe` started
 by hand (no launcher) finds the game folder (`S3RE_GAME_DIR` or the
 configured one), sets the launcher's environment (image path,
-compatibility layer) and starts itself again there.
+compatibility layer) and starts itself again there. A LAN game of two host instances (`check_multiplayer.py --build Release
+--standalone --ticks 800`): host and guest traces identical on all 800
+ticks.
 
 ### The host's C runtime
 
