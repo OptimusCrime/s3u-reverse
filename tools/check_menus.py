@@ -111,6 +111,14 @@ def command(launcher, name, mode, args, screen_dir):
         if args.dump_tick:
             cmd += ["--dump-tick", args.dump_tick]
     if name.endswith("-end"):
+        # The give-up's demolition makes an endless map effect; the draw
+        # thread ends it when it first draws it (MapEffect::MakeDrawRecord
+        # 0x544100 sets the duration to 0 in the world), so the map-effect
+        # table depends on timing when the building is in view (tutorial,
+        # campaign: two runs differed at tick 320 only, the dumps in that
+        # table only). --trace-skip-local-view leaves it out of the hash.
+        if game:
+            cmd += ["--trace-skip-local-view"]
         cmd += ["--give-up-at", str(args.give_up_at), "--finish-at", str(args.finish_at),
                 "--exit-after-seconds", str(args.seconds), "--timeout", str(args.seconds + 60)]
         if name == "game-end":

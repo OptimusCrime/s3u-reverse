@@ -354,7 +354,14 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   (`--trace-determinism --fast --seed 4321`). Both runs must reach the
   script's end; the files under `Save\` are hashed before and after.
   `--original-twice` checks the screens' stability, `--screen-dump` keeps
-  the BMPs, `--only original|ours` runs one side. On PASS the ours log is
+  the BMPs, `--only original|ours` runs one side, `--dump-tick N[,N]`
+  writes world dumps next to the logs (`tools/diff_world_dumps.py`).
+  The `-end` scripts hash with `--trace-skip-local-view`: the give-up's
+  demolition makes an endless map effect that the draw thread ends when it
+  first draws it (MapEffect::MakeDrawRecord 0x544100), so with the building
+  in view (tutorial, campaign) the map-effect table depends on timing
+  (2026-12-11: ours vs original differed at tick 320 only, the dumps only
+  in that table; three more runs of each were identical). On PASS the ours log is
   copied to `build/coverage-logs/menu-<script>.log` (source `menu:<script>`;
   the script does not write re/whole_game_calls.csv). Logs and traces:
   `build/x86/bin/<build>/menu-check/`.
