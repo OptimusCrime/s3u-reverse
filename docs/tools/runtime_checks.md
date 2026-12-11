@@ -366,6 +366,75 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   Single-player saving is not a command (ProcessEvents) and doesn't affect
   the recording.
 
+## Scripted checks of rare game paths (2026-12-11)
+
+Tooling that makes a running game do what no recorded game reached, in
+original mode exactly as in ours (it runs on the logic thread after a step,
+from the CLogicThread::Step hook, and reads only the deterministic world),
+so that the original and our code can be compared on it.
+
+- **`--spell-test TICK`** (S3RE_SPELL_TEST; `src/s3re/tooling/spell_test.cpp`,
+  tooling version 23). **It changes the game:** at the first step that ends
+  with g_gameTick >= TICK every active player with a castle gets mana
+  1,000,000 (Player +0x8c) and two priests (SettlerType::Mage, made with the
+  game's CGameData::CreateSettler 0x50c9e0 on the first free land tile 4..14
+  tiles from its own castle, and from the next player's castle); then at
+  TICK + 10 + 30 * slot each such player sends CastSpell (21) for spell slot
+  0..7 of its race, pushed on the logic thread's queue like the UI's
+  commands (so the recorder records them). Targets: the enemy castle for the
+  spells on enemies around the target (10, 11, 15, 24, with the forward
+  priest); the own castle with the forward priest for 13 (TeleportEnemies)
+  and 28 (GoodsBan); the nearest water / tree / crop tile for AddFish /
+  BurnTrees / GrowCrops; the own castle otherwise. "spell-test:" lines in
+  s3re.log (priests, targets, mana).
+  **`python tools/check_spells.py`** runs, per race (`--races`, default all
+  four: you that race on a random map `--map-size` 384 with `--computers` 1,
+  high goods, `--seed` 1234, `--spell-tick` 300, `--ticks` 1200), the
+  original and ours with `--spell-test` and `--record-commands`; PASS when
+  the traces are identical, both recordings hold the same commands at the
+  same steps and every player cast 8 spells. It prints the spell functions
+  our run called and copies our s3re.log to
+  `build/coverage-logs/spells_<race>-<size>-seed<N>.log` (listed in
+  `build/coverage-logs/index.tsv` with the source name
+  `spells:<race> random <size>,0 seed <N>`); it never writes
+  re/whole_game_calls.csv.
+- **`--save-at TICK --save-dir FOLDER`** (S3RE_SAVE_AT / S3RE_SAVE_DIR;
+  `src/s3re/tooling/save_at.cpp`, tooling version 23): at the first step
+  that ends with the tick >= TICK (counted from the savegame's start tick
+  with `--load-save`) the game saves itself through its own functions at
+  their S3.EXE addresses, as the save menu and the multiplayer save
+  commands do: SaveGameToSlot (single player, slot 3), ReadSaveSlotInfo
+  for the eight slots (the captions, logged), SaveGameToSlot (multiplayer)
+  + CommitMultiplayerSave, SaveGameToSlot (multiplayer) +
+  DiscardMultiplayerTempSave. For the time of these calls g_gameFolder
+  (0x7a7c80, the prefix of every path they build) holds FOLDER\, so the
+  files go to FOLDER\Save\ (`slot 3.sav`, `Multi\<GUID>.mps`) and the game's
+  Save folder is never touched. The launcher refuses `--save-at` without
+  `--save-dir` and a folder under the game folder. Nothing in the
+  simulation changes; ReadSaveSlotInfo's chunk cache draws CRT rand()
+  numbers on the logic thread (as the save menu does), the same in both
+  modes. "save-at:" lines in s3re.log.
+  **`python tools/check_save_during_run.py`** (`--from "slot 1.sav"`
+  default, or `--random-map SIZE,SYM --seed N --computers N`; `--save-at`
+  100, `--ticks` 300, `--load-ticks` 300): the original and ours play the
+  same game and save at the tick into `build/x86/bin/<build>/save-during-run/`;
+  PASS when the traces are identical, the "save-at:" results are equal (the
+  captions' dates left out) and the saved files are equal chunk by chunk
+  outside the masked bytes, and both saved `slot 3.sav` loaded back
+  (`--load-save`, each with its own code) give identical traces too.
+  `tools/savegame_diff.py A B` is the file comparison: checksums, chunk
+  list, decoded bytes; masked are only bytes the game never writes or that
+  differ by nature: chunk 0 the save time and the bytes after the map
+  name's zero, chunk 1 +0x22..+0x23 and the player names' bytes after their
+  zero, chunk 0x14 byte +0xb of each player record and the records past the
+  count (the original's stack bytes), chunk 0x1a +0x22..+0x23 and, for a
+  new game, the GUID (re/file_formats.md "Verified savegame writer").
+  `--original-twice` compares two runs of the original instead. The
+  check also guards the game's Save folder (hash and backup as
+  check_save.py, plus every file's size and time). Coverage logs as
+  check_spells.py: `save-during-run_<game>.log`, `save-load-back_<game>.log`.
+- `check_save.py --no-record` skips the merge into re/whole_game_calls.csv.
+
 ## Whole-game check (workflow step 6)
 
 Whole-game check (at milestones, not per batch; it's slow):

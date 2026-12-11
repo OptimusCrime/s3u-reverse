@@ -22,7 +22,7 @@ runs. Runs use --fast (src/s3re/tooling/fast.cpp) unless --no-fast. Prints
 which replacements were called and writes the call counts to
 build/x86/bin/<build>/save-check/<save>-calls.tsv; if the traces are
 identical, it also merges them into re/whole_game_calls.csv (source
-save:<savegame file name>, see tools/whole_game.py).
+save:<savegame file name>, see tools/whole_game.py) unless --no-record.
 
 The user's savegames are never written: the launcher loads a copy. As a
 safety net, this script also checks the SHA-256 of every *.sav under
@@ -146,6 +146,8 @@ def main():
                         help="run in real time instead of with --fast "
                              "(src/s3re/tooling/fast.cpp)")
     parser.add_argument("--build", default="Debug")
+    parser.add_argument("--no-record", action="store_true",
+                        help="don't merge the call counts into re/whole_game_calls.csv")
     trace_cache.add_arguments(parser)
     args = parser.parse_args()
 
@@ -238,7 +240,7 @@ def main():
                 for name in sorted(calls):
                     f.write(f"{name}\t{calls[name]}\n")
             print(f"  call counts: {out}")
-            if ok and saves_ok and first is not None:
+            if ok and saves_ok and first is not None and not args.no_record:
                 added, updated = whole_game.record_named(
                     f"save:{os.path.basename(save)}", last - first + 1, calls)
                 print(f"  re/whole_game_calls.csv: {added} rows added, {updated} updated")

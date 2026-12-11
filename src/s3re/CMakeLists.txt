@@ -129,6 +129,10 @@ add_library(s3re SHARED
     tooling/net_schedule.cpp
     tooling/give_up.cpp
     tooling/give_up.h
+    tooling/save_at.cpp
+    tooling/save_at.h
+    tooling/spell_test.cpp
+    tooling/spell_test.h
     tooling/random_map_start.cpp
     tooling/savegame_start.cpp
     tooling/windowed.cpp

@@ -55,6 +55,12 @@
 // --give-up-at <tick> makes the local player demolish all of its military
 // buildings at that game tick (src/s3re/tooling/give_up.cpp): the player
 // loses and a network game ends the normal way.
+// --spell-test <tick> gives every player with a castle mana and two priests
+// at that game tick and has it cast each spell of its race
+// (src/s3re/tooling/spell_test.cpp; tools/check_spells.py).
+// --save-at <tick> --save-dir <folder> makes the game save itself at that
+// tick through its own save code, into <folder> instead of the game's Save
+// folder (src/s3re/tooling/save_at.cpp; tools/check_save_during_run.py).
 // --timeout <seconds> kills the game if it is still running after that time
 // (a safety net for unattended runs; exit code 1).
 // --exit-after-seconds <n> ends the game n seconds after it started, exit
@@ -176,6 +182,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include <cwctype>
 #include <string>
 #include <vector>
 
@@ -532,6 +539,9 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring seed;
     std::wstring exitAfterTicks;
     std::wstring giveUpAt;
+    std::wstring spellTest;
+    std::wstring saveAt;
+    std::wstring saveDir;
     std::wstring dumpTick;
     std::wstring loadSave;
     std::wstring randomMap;
@@ -597,6 +607,18 @@ int wmain(int argc, wchar_t** argv) {
             if (wcstoul(giveUpAt.c_str(), nullptr, 10) == 0) {
                 return Fail(L"--give-up-at expects a positive tick, got '%s'", giveUpAt);
             }
+        } else if (arg == L"--spell-test" && i + 1 < argc) {
+            spellTest = argv[++i];
+            if (wcstoul(spellTest.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--spell-test expects a positive tick, got '%s'", spellTest);
+            }
+        } else if (arg == L"--save-at" && i + 1 < argc) {
+            saveAt = argv[++i];
+            if (wcstoul(saveAt.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--save-at expects a positive tick, got '%s'", saveAt);
+            }
+        } else if (arg == L"--save-dir" && i + 1 < argc) {
+            saveDir = argv[++i];
         } else if (arg == L"--exit-after-ticks" && i + 1 < argc) {
             exitAfterTicks = argv[++i];
             if (wcstoul(exitAfterTicks.c_str(), nullptr, 10) == 0) {
@@ -699,7 +721,7 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] "
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--spell-test <tick>] [--save-at <tick> --save-dir <folder>] "
                     L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-host | --lobby-join] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] | --lan-join <name> [--lan-address <ip>]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
@@ -883,6 +905,26 @@ int wmain(int argc, wchar_t** argv) {
                             randomMapParams.empty() ? nullptr : randomMapParams.c_str());
     SetEnvironmentVariableW(L"S3RE_DUMP_TICK", dumpTick.empty() ? nullptr : dumpTick.c_str());
     SetEnvironmentVariableW(L"S3RE_GIVE_UP_AT", giveUpAt.empty() ? nullptr : giveUpAt.c_str());
+    if (!saveAt.empty() && saveDir.empty()) {
+        return Fail(L"--save-at needs --save-dir <folder> (the game's Save folder is never written)");
+    }
+    if (!saveDir.empty()) {
+        wchar_t full[MAX_PATH] = {};
+        if (GetFullPathNameW(saveDir.c_str(), MAX_PATH, full, nullptr) == 0) {
+            return Fail(L"--save-dir: bad folder '%s'", saveDir);
+        }
+        saveDir = full;
+        std::wstring lower = saveDir;
+        for (wchar_t& c : lower) {
+            c = static_cast<wchar_t>(towlower(c));
+        }
+        if (lower.find(L"settlers3ultimate") != std::wstring::npos) {
+            return Fail(L"--save-dir must lie outside the game folder, got '%s'", saveDir);
+        }
+    }
+    SetEnvironmentVariableW(L"S3RE_SPELL_TEST", spellTest.empty() ? nullptr : spellTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_SAVE_AT", saveAt.empty() ? nullptr : saveAt.c_str());
+    SetEnvironmentVariableW(L"S3RE_SAVE_DIR", saveDir.empty() ? nullptr : saveDir.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_TICKS",
                             exitAfterTicks.empty() ? nullptr : exitAfterTicks.c_str());
     SetEnvironmentVariableW(L"S3RE_EXIT_AFTER_SECONDS",

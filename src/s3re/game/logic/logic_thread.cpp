@@ -10,7 +10,8 @@
 // (`s3re_launcher --exit-after-ticks N`), which shuts the game down once the
 // game tick reaches N (when the game was loaded from a savegame with
 // `--load-save`, N ticks after the tick the savegame starts at), and
-// --give-up-at (tooling/give_up.cpp). It runs the
+// --give-up-at (tooling/give_up.cpp), --spell-test (tooling/spell_test.cpp)
+// and --save-at (tooling/save_at.cpp). It runs the
 // original Step in original mode and ours (CLogicThread_Step_Impl,
 // logic_step.cpp, wip/logic-r8) otherwise.
 
@@ -21,6 +22,8 @@
 #include "hooks.h"
 #include "log.h"
 #include "tooling/give_up.h"
+#include "tooling/save_at.h"
+#include "tooling/spell_test.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 
@@ -129,6 +132,8 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     }
     trace::OnLogicStep(self);
     tooling::GiveUpIfDue(self);
+    tooling::SpellTestIfDue(self);
+    tooling::SaveIfDue(self);
 
     const unsigned long exitAfter = ExitAfterTicks();
     const std::uint32_t tick = g_gameTick;
