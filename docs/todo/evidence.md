@@ -16,6 +16,14 @@ LOGBOOK session entry).
   on timing), 3-4 human instances, comparing the packets. Done
   2026-12-10: lobby games (`--lobby`), and ours vs original with
   commands through `--net-fixed-delay` (re/commands_lockstep.md).
+- **ConsoleThreadState_MatchOriginal failed once in a full `--test`
+  (2026-12-11, session 72):** case 586 (function 9, DestroyMembers):
+  image byte 0x1e8 had bit 0x10 set after the original's run only.
+  DestroyMembers only calls stubs there, so something else wrote into
+  the freshly allocated image (probably a thread or a stale pointer left
+  by an earlier test writing into a reused heap block). Passed 3 times
+  alone and 3 times with `Framework|GameConfig|ConsoleThread`. If it
+  shows up again, find the writer (a hardware breakpoint on that byte).
 - **ConnectionDialog_Destroy fails in the emulator with `--build Debug`
   only (2026-12-10):** case 0, ours reads 0x401ed4 (S3.EXE code, unmapped
   there) inside a string split; Release passes (2000 cases, 46/46
