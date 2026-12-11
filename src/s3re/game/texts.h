@@ -2041,4 +2041,12 @@ inline constexpr GameText kUser32DllUpper{0x735b3c};       // "USER32.DLL"
 inline constexpr GameText kShell32DllUpper{0x735b30};      // "SHELL32.DLL"
 inline constexpr GameText kGdi32DllUpper{0x735b24};        // "GDI32.DLL"
 inline constexpr GameText kProtectCdTempPrefix{0x735b20};  // "swp" (GetTempFileNameA's prefix)
+// wip/host-crt: the C runtime's texts (msvc6/host_crt_*.cpp).
+inline constexpr GameText kCrtRuntimeLibrary{0x65e938};   // "Microsoft Visual C++ Runtime Library"
+inline constexpr GameText kCrtRuntimeError{0x65e964};     // "Runtime Error!\n\nProgram: "
+inline constexpr GameText kCrtBlankLine{0x65e960};        // "\n\n"
+inline constexpr GameText kCrtEllipsis{0x65e980};         // "..."
+inline constexpr GameText kCrtUnknownProgram{0x65e984};   // "<program name unknown>"
+inline constexpr GameText kCrtAmPm{0x65de10};             // "am/pm" (_store_winword 0x620e0f)
+inline constexpr GameText kCrtAP{0x65de0c};               // "a/p"
 }  // namespace s3re::game::texts

@@ -1357,4 +1357,59 @@ inline constexpr GameGlobal<CrtInitFn[3676]> g_crtCppInitializers{0x692000};  //
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtPreTerminators{0x69598c};     // __xp_a..__xp_z
 inline constexpr GameGlobal<CrtInitFn[2]> g_crtTerminators{0x695998};        // __xt_a..__xt_z
 
+
+// wip/host-crt: static data of the MSVC 6 C runtime that the host versions
+// of its functions (msvc6/host_crt_*.cpp) read and write the way the
+// original does: the new handler, the locale state setlocale 0x620001
+// sets (read by verified code: _pctype, __mb_cur_max, __decimal_point,
+// and by the host's own mbtowc, _isctype, _Strftime ...), the multi-byte
+// tables _setmbcp 0x625ed2 fills, and the error-report settings.
+using CrtNewHandler = std::int32_t(__cdecl*)(std::uint32_t size);
+inline constexpr GameGlobal<CrtNewHandler> g_crtNewHandler{0x7e95d0};  // _pnhHeap (never set by the game)
+// __lc_handle: per category (LC_ALL, LC_COLLATE, LC_CTYPE, LC_MONETARY,
+// LC_NUMERIC, LC_TIME) the locale's language id, 0 in the C locale.
+inline constexpr GameGlobal<std::uint32_t[6]> g_crtLcHandle{0x7e955c};
+inline constexpr GameGlobal<std::uint32_t> g_crtLcCodePage{0x7e9574};         // __lc_codepage (LC_CTYPE)
+inline constexpr GameGlobal<std::uint32_t> g_crtLcCollateCodePage{0x7e9578};  // __lc_collate_cp
+struct CrtLocaleId {  // LC_ID
+    std::uint16_t language;
+    std::uint16_t country;
+    std::uint16_t codePage;
+};
+static_assert(sizeof(CrtLocaleId) == 6);
+inline constexpr GameGlobal<CrtLocaleId[6]> g_crtLcId{0x7e957c};              // __lc_id
+inline constexpr GameGlobal<const std::uint16_t*> g_crtPwctype{0x7a5f84};     // _pwctype
+inline constexpr GameGlobal<std::int32_t> g_crtDecimalPointLength{0x7a5810};  // __decimal_point_length
+inline constexpr GameGlobal<void*> g_crtLcTimeCurrent{0x7a5978};  // __lc_time_curr (initially the C names 0x7a5980)
+inline constexpr GameGlobal<std::uint8_t[0xac]> g_crtLcTimeC{0x7a5980};  // __lc_time_c: the C locale's names
+inline constexpr GameGlobal<std::uint8_t[257]> g_crtMbCtype{0x7e9860};     // _mbctype (entry 0 for EOF)
+inline constexpr GameGlobal<std::uint8_t[256]> g_crtMbCaseMap{0x7e9760};   // _mbcasemap
+inline constexpr GameGlobal<std::int32_t> g_crtIsMbCodePage{0x7e975c};     // __ismbcodepage
+inline constexpr GameGlobal<std::uint32_t[3]> g_crtMbUlInfo{0x7e9750};     // __mbulinfo
+inline constexpr GameGlobal<std::int32_t> g_crtAppType{0x7e93dc};          // __app_type (0: unknown)
+inline constexpr GameGlobal<std::int32_t> g_crtErrorMode{0x7a5a34};        // __error_mode (2: message box)
+// __lc_category: per category its name ("LC_ALL", "LC_COLLATE", ...), the
+// current locale name and its init function (0x61d9b2, __init_ctype
+// 0x627065, __init_monetary 0x626e2a, __init_numeric 0x626c1e,
+// __init_time 0x6266af). The host keeps its own names; only the
+// category names are read.
+struct CrtLocaleCategory {
+    const char* name;
+    char* locale;
+    void* init;
+};
+static_assert(sizeof(CrtLocaleCategory) == 12);
+inline constexpr GameGlobal<CrtLocaleCategory[6]> g_crtLcCategories{0x7a5930};
+using CrtExitFn = void(__cdecl*)(std::int32_t code);
+inline constexpr GameGlobal<CrtExitFn> g_crtExitRoutine{0x7a5a30};  // _aexit_rtn: _exit 0x61f0a8
+// &_iob[1] (stdout): libpng's fprintf targets besides stderr; the host
+// writes both to today's stdout / stderr.
+inline constexpr GameGlobal<CrtFile> g_crtStdout{0x7a5a70};
+// The time zone __tzset 0x625744 sets (read by %Z / %z of _Strftime; the
+// host fills them from today's _tzset): _tzname (pointers to two 64-byte
+// static buffers), _timezone (seconds west of UTC), _daylight, _dstbias.
+inline constexpr GameGlobal<char* [2]> g_crtTzName{0x7a6218};
+inline constexpr GameGlobal<std::int32_t> g_crtTimezone{0x7a618c};
+inline constexpr GameGlobal<std::int32_t> g_crtDaylight{0x7a6190};
+inline constexpr GameGlobal<std::int32_t> g_crtDstBias{0x7a6194};
 }  // namespace s3re::game

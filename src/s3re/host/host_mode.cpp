@@ -22,6 +22,7 @@
 #include "host/host_mode.h"
 
 #include "game/globals.h"
+#include "msvc6/host_crt.h"
 #include "log.h"
 
 #include <windows.h>
@@ -222,8 +223,17 @@ void __cdecl HostExit(int code) {
     ExitProcess(code);
 }
 
+// __exit 0x61f0a8 (doexit(code, 1, 0)): no _onexit table and no
+// pre-terminators, only the terminators, then ExitProcess.
+[[noreturn]] void __cdecl HostQuickExit(int code) {
+    S3RE_LOG("host: _exit(%d)", code);
+    InitTerm(g_crtTerminators.get(), "terminators");
+    ExitProcess(code);
+}
+
 S3RE_HOST_CRT(0x0061e794, _onexit, HostOnexit);
 S3RE_HOST_CRT(0x0061f097, exit, HostExit);
+S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
 
 // _wincmdln 0x629c3a: the command line after the program name.
 char* CommandLineAfterProgram() {
@@ -248,6 +258,14 @@ char* CommandLineAfterProgram() {
 }
 
 }  // namespace
+
+namespace s3re::msvc6::host_crt {
+
+void QuickExit(std::int32_t code) {
+    HostQuickExit(code);
+}
+
+}  // namespace s3re::msvc6::host_crt
 
 extern "C" int __cdecl HostRun() {
     const auto fpInit = reinterpret_cast<std::uintptr_t>(g_crtFpInit.get());

@@ -53,6 +53,13 @@ add_library(s3re SHARED
     msvc6/crt_output.cpp
     msvc6/crt_random.cpp
     msvc6/crt_rtti.cpp
+    msvc6/host_crt_files.cpp
+    msvc6/host_crt_heap.cpp
+    msvc6/host_crt_locale.cpp
+    msvc6/host_crt_misc.cpp
+    msvc6/host_crt_stdio.cpp
+    msvc6/host_crt_threads.cpp
+    msvc6/host_crt_time.cpp
     msvc6/crt_setjmp.cpp
     msvc6/crt_strings.cpp
     msvc6/crt_support.cpp

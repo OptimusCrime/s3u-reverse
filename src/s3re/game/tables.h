@@ -592,4 +592,41 @@ inline constexpr GameGlobal<const KnownMapEntry[kKnownMapCount]> g_knownMaps{0x6
 // The text ids of the random map symmetries (0x90090..0x90093), indexed by
 // GameSettings::RandomMapSymmetry (CGameLaunchDialog::OnIdle 0x48e180).
 inline constexpr GameGlobal<const std::uint32_t[4]> g_randomMapSymmetryTexts{0x657a58};
+
+// wip/host-crt: constant tables of the MSVC 6 C runtime (msvc6/host_crt_*.cpp).
+// _dosmaperr 0x6254ba: Win32 error -> errno, 45 entries.
+struct CrtOsErrorEntry {
+    std::uint32_t osError;
+    std::int32_t errnoValue;
+};
+static_assert(sizeof(CrtOsErrorEntry) == 8);
+inline constexpr GameGlobal<const CrtOsErrorEntry[45]> g_crtOsErrors{0x7a5e08};
+// _NMSG_WRITE 0x62a103: the runtime error texts ("R6025\r\n- pure virtual
+// function call\r\n", ...), 18 entries.
+struct CrtRuntimeErrorText {
+    std::int32_t code;
+    const char* text;
+};
+static_assert(sizeof(CrtRuntimeErrorText) == 8);
+inline constexpr GameGlobal<const CrtRuntimeErrorText[18]> g_crtRuntimeErrorTexts{0x7a6b70};
+// _setmbcp 0x625ed2: the code pages with built-in multi-byte ranges (932,
+// 936, 949, 950, 1361): __mbulinfo, then four zero-terminated lists of
+// [first, last] ranges whose bytes get g_crtMbRangeFlags[list].
+struct CrtMbCodePage {
+    std::uint32_t codePage;
+    std::uint32_t ulInfo[3];
+    std::uint8_t ranges[4][8];
+};
+static_assert(sizeof(CrtMbCodePage) == 0x30);
+inline constexpr GameGlobal<const CrtMbCodePage[5]> g_crtMbCodePages{0x7a6248};
+inline constexpr GameGlobal<const std::uint8_t[4]> g_crtMbRangeFlags{0x7a6240};
+// _ctype: the C locale's character classes (entry 0 for EOF); _pctype and
+// _pwctype point at entry 1 in the C locale.
+inline constexpr GameGlobal<const std::uint16_t[257]> g_crtCtypeC{0x7a5f88};
+// _XcptActTab: the exception-to-signal table every thread's data points at
+// (_initptd 0x622927 stores its address at +0x50).
+inline constexpr GameGlobal<const std::uint8_t[0x78]> g_crtExceptionActions{0x7a6ae8};
+// asctime 0x61f455: "SunMonTueWedThuFriSat" and "JanFeb...Dec".
+inline constexpr GameGlobal<const char[21]> g_crtDayAbbreviations{0x65dfb0};
+inline constexpr GameGlobal<const char[36]> g_crtMonthAbbreviations{0x65dfc8};
 }  // namespace s3re::game
