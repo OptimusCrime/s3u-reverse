@@ -533,6 +533,10 @@ inline constexpr GameGlobal<const DSErrorName[96]> g_ddErrorNames{0x79f498};
 // first), both statically linked from dinput.lib.
 // (GUID_SysMouse: g_guidSysMouse above.)
 inline constexpr GameGlobal<const std::uint32_t[6]> g_mouseDataFormat{0x62ef60};
+// Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
+// Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
+// data); the host keeps both when it fills the code with int 3.
+inline constexpr GameGlobal<const std::uint32_t[7][4]> g_mouseObjectFormats{0x62eef0};
 // --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the

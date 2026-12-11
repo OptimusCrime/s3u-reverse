@@ -22,6 +22,7 @@
 #include "host/host_mode.h"
 
 #include "game/globals.h"
+#include "game/tables.h"
 #include "msvc6/host_crt.h"
 #include "log.h"
 
@@ -60,9 +61,58 @@ bool InCode(std::uintptr_t address) {
     return address >= kCodeStart && address < kCodeEnd;
 }
 
+// Logs an exception as it is raised (before any handler runs): its code and
+// address, and for a C++ exception of the game (0xe06d7363, MSVC 6 magic
+// 0x19930520) the type name of the thrown object, so a host run that ends
+// in CApplication::HandleUnhandledException says what was thrown.
+void LogException(const EXCEPTION_RECORD* record) {
+    constexpr DWORD kCppException = 0xE06D7363;
+    constexpr std::size_t kThrowInfoTypes = 12;     // ThrowInfo: attributes, unwind, forward compat, types
+    constexpr std::size_t kCatchableTypeDescriptor = 4;  // CatchableType: properties, type descriptor
+    constexpr std::size_t kTypeDescriptorName = 8;  // TypeDescriptor: vtable, spare, name
+    const char* type = "";
+    if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 && record->ExceptionInformation[2] != 0) {
+        const auto throwInfo = static_cast<std::uintptr_t>(record->ExceptionInformation[2]);
+        const auto types = *reinterpret_cast<const std::uintptr_t*>(throwInfo + kThrowInfoTypes);
+        const auto first = *reinterpret_cast<const std::uintptr_t*>(types + 4);  // after the count
+        const auto descriptor = *reinterpret_cast<const std::uintptr_t*>(first + kCatchableTypeDescriptor);
+        type = reinterpret_cast<const char*>(descriptor + kTypeDescriptorName);
+    }
+    S3RE_LOG("host: exception 0x%08lx at %p %s (thread %lu)", record->ExceptionCode, record->ExceptionAddress, type,
+             GetCurrentThreadId());
+    if (*type != '\0') {
+        const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
+        S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
+                 object[3], GetModuleHandleA("s3re.dll"));
+        if (type[0] == '.' && type[1] == 'P') {  // a pointer: what it points at
+            const auto* pointee = reinterpret_cast<const std::uint32_t*>(object[0]);
+            S3RE_LOG("host:   *pointer %08x %08x %08x %08x %08x %08x %08x %08x", pointee[0], pointee[1], pointee[2],
+                     pointee[3], pointee[4], pointee[5], pointee[6], pointee[7]);
+            for (int k = 0; k < 8; ++k) {
+                if (pointee[k] >= 0x00655000 && pointee[k] < 0x007ed000 && !IsBadStringPtrA(reinterpret_cast<const char*>(pointee[k]), 64)) {
+                    S3RE_LOG("host:   +%02x -> \"%.60s\"", k * 4, reinterpret_cast<const char*>(pointee[k]));
+                }
+            }
+            // Win32 exceptions (CHResult, CWin32Error, ...) hold an MSVC 6
+            // std::string message at +0x08: allocator, text, length, capacity.
+            if (pointee[3] != 0 && pointee[4] < 1024) {
+                S3RE_LOG("host:   message \"%.*s\"", static_cast<int>(pointee[4]),
+                         reinterpret_cast<const char*>(pointee[3]));
+            }
+        }
+    }
+}
+
 LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
     if (record->ExceptionCode != EXCEPTION_BREAKPOINT) {
+        LogException(record);
+        const auto* stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
+        for (int k = 0; k < 64; ++k) {
+            if (InCode(stack[k]) || (stack[k] >= 0x10000000 && stack[k] < 0x70000000)) {
+                S3RE_LOG("host:   esp+%03x %08x", k * 4, stack[k]);
+            }
+        }
         return EXCEPTION_CONTINUE_SEARCH;
     }
     const auto address = reinterpret_cast<std::uintptr_t>(record->ExceptionAddress);
@@ -144,6 +194,31 @@ void* __stdcall HostLoadCursorA(void* instance, const char* name) {
     return LoadCursorA(static_cast<HINSTANCE>(image ? ResourceModule() : instance), name);
 }
 
+// DirectInputCreateA checks that its instance is a loaded module, which
+// 0x400000 isn't in the host: the game's DirectInput start (CDirectInput,
+// framework/directx_input.cpp, through GetProcAddress) gets this wrapper,
+// which passes the host's own module instead.
+using DirectInputCreateFn = std::int32_t(__stdcall*)(void* instance, std::uint32_t version, void** out,
+                                                     void* outer);
+DirectInputCreateFn g_directInputCreate = nullptr;
+
+std::int32_t __stdcall HostDirectInputCreateA(void* instance, std::uint32_t version, void** out, void* outer) {
+    if (IsImage(instance)) {
+        instance = GetModuleHandleA(nullptr);
+    }
+    return g_directInputCreate(instance, version, out, outer);
+}
+
+void* __stdcall HostGetProcAddress(void* module, const char* name) {
+    void* const function = reinterpret_cast<void*>(GetProcAddress(static_cast<HMODULE>(module), name));
+    if (function != nullptr && reinterpret_cast<std::uintptr_t>(name) > 0xFFFF &&
+        std::strcmp(name, "DirectInputCreateA") == 0) {
+        g_directInputCreate = reinterpret_cast<DirectInputCreateFn>(function);
+        return reinterpret_cast<void*>(&HostDirectInputCreateA);
+    }
+    return function;
+}
+
 void PatchImports() {
     char path[MAX_PATH] = {};
     const DWORD length = GetEnvironmentVariableA("S3RE_HOST_IMAGE", path, MAX_PATH);
@@ -152,6 +227,7 @@ void PatchImports() {
     game::g_importGetModuleFileNameA = &HostGetModuleFileNameA;
     game::g_importLoadIconA = &HostLoadIconA;
     game::g_importLoadCursorA = &HostLoadCursorA;
+    game::g_importGetProcAddress = &HostGetProcAddress;
     S3RE_LOG("host: S3.EXE is %s; its resources %s", ImagePath().c_str(),
              ResourceModule() != nullptr ? "loaded" : "NOT loaded");
 }
@@ -182,7 +258,25 @@ bool InstallJumps(std::vector<Jump> jumps) {
     auto* code = reinterpret_cast<std::uint8_t*>(kCodeStart);
     DWORD old = 0;
     VirtualProtect(code, kCodeEnd - kCodeStart, PAGE_EXECUTE_READWRITE, &old);
+    // Data that lives in the code section (dinput.lib's mouse format)
+    // survives the fill.
+    struct Kept {
+        std::uintptr_t address;
+        std::size_t bytes;
+    };
+    const Kept kept[] = {
+        {game::g_mouseObjectFormats.address(), sizeof(game::g_mouseObjectFormats.get())},
+        {game::g_mouseDataFormat.address(), sizeof(game::g_mouseDataFormat.get())},
+    };
+    std::vector<std::vector<std::uint8_t>> saved;
+    for (const Kept& k : kept) {
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(k.address);
+        saved.emplace_back(bytes, bytes + k.bytes);
+    }
     std::memset(code, kBreakpointOpcode, kCodeEnd - kCodeStart);
+    for (std::size_t k = 0; k < saved.size(); ++k) {
+        std::memcpy(reinterpret_cast<void*>(kept[k].address), saved[k].data(), saved[k].size());
+    }
     unsigned written = 0;
     g_dispatch.clear();
     for (std::size_t k = 0; k < jumps.size(); ++k) {

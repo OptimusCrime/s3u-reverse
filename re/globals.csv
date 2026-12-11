@@ -2327,3 +2327,4 @@ address,name,type,status,notes
 0x0065e984,texts::kCrtUnknownProgram,char[],identified,"String ""<program name unknown>"" (_NMSG_WRITE). Declared in src/s3re/game/texts.h; used by host_crt_misc.cpp."
 0x0065de10,texts::kCrtAmPm,char[],identified,"String ""am/pm"" (_store_winword 0x620e0f). Declared in src/s3re/game/texts.h; used by host_crt_time.cpp."
 0x0065de0c,texts::kCrtAP,char[],identified,"String ""a/p"" (_store_winword 0x620e0f). Declared in src/s3re/game/texts.h; used by host_crt_time.cpp."
+0x0062eef0,g_mouseObjectFormats,const uint32_t[7][4],identified,"c_dfDIMouse's object formats (DIOBJECTDATAFORMAT x 7: X, Y, Z axes and four buttons; dinput.lib data in the code section, pointed to by g_mouseDataFormat). Declared in src/s3re/game/tables.h; used by host/host_mode.cpp (kept when the host fills the code with int 3)."
