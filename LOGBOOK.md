@@ -13,150 +13,51 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 68 (2026-12-09): 100% verified; lobby milestone started.**
-Every function is verified (or `platform`); 70 non-function starts in
-re/not_functions.csv. The regression found by the final full `--test`
-(round s3's tiny C++ replacements changed registers the original leaves:
-callers saw them) is fixed with exact naked copies and full-register
-tiny tests (wip/l3); full suite 2236/2236 before the l6 merge.
-**Lobby / multiplayer milestone** (`docs/lobby_server_plan.md`, protocol
-`re/lobby_protocol.md`; user decisions: Go, DirectPlay OK, simple test
-equipment first, an online server we host later). Done: Go 1.27.5
-(no admin, `%LOCALAPPDATA%\Programs\go`); the Go server
-`tools/lobby_server/` (protocol, index, lobby: logon, zones, channels,
-chat note); launcher `--lobby-server`, `--lobby-logon`, `--lobby-chat`,
-`--exit-after-seconds`; `tools/check_lobby.py` **PASS** (original vs ours
-identical server logs: logon, zone, channel, one chat line); LAN tooling
-`--lan-host/--lan-join`, `tools/check_multiplayer.py`. **Two-instance LAN
-check works (session 69, 2026-12-10):** both instances windowed
-(`--windowed`: full-screen DirectDraw can't be shared), the build checksum
-taken from the unhooked code (hooks gave the guest "different version"),
-map selection / join driving, `--trace-skip-local-view` (host and guest
-differ only in local view: local player, command_attempts, fog, sight,
-minimap). Original pair: host vs guest identical over 1,500 ticks. Our
-pair: identical too after fixing CNetSession::CloseSession (missing catch
-of CDirectPlayException* around DPClose: the menus' net thread died at the
-host's New Game and kept the settings' lock). Ours host vs original host:
-see the session entry. The unwind-safe CLock (41 sites) is merged. Two
-more missing catches (out of memory only) are in the backlog.
-`--computers N` adds computer players; with commands, only host = guest
-per pair is evidence (timing).
-**4-player LAN games pass against the original (session 70).**
-**Session 71:** 3-player lobby game = original; a lobby game that ends
-(`--give-up 600 --fixed-delay 40`: the guest demolishes its castle) =
-original, end-of-game GameStatus identical (winner 0, tick 690).
-The full `--test` after session 71's changes was still running at the
-end of the session (1,064 ok, 0 failed so far): **rerun it first**
-(it takes over 25 min: use a long timeout, and never run it while a
-check uses the same build folder, they share s3re.log).
+**Session 72 (2026-12-11): whole-game coverage 74.5% -> 85.6%** of the
+bytes identical in a whole-game check (`python tools/progress.py`;
+100% verified without the C runtime). Done (plan items 1-3 and most of
+4): every replacement that runs is counted (stubs for naked/ALWAYS hooks,
+direct-call stubs in Debug); recounts of all older checks; lobby
+features (`--lobby-script`, `check_lobby.py --script ... --features`);
+menu scripts (`--menu-script`, `check_menus.py`: load-game, campaign,
+tutorial, nation select, briefing, statistics after a game end; LAN
+waiting-room cells); spells of all races and a catapult battle
+(`--spell-test`, `check_spells.py`); saving during a run into a build
+folder (`--save-at --save-dir`, `check_save_during_run.py`); a
+20,000-tick 8-player AI recording (`vulcan8-seed555-ai`). Every one
+identical to the original; one real bug found and fixed
+(std::string/wstring::_Copy's catch retried for ever).
+Evidence is now two files: `re/whole_game_runs.csv` (per source) and
+`re/whole_game_calls.csv` (address, source, calls; 18 MB, was 63 MB).
 
-**NEXT (user decision 2026-12-10): raise whole-game coverage.** Verified
-97.1% (100% without the C runtime); identical in a whole-game check
-74.5% of the bytes (`python tools/progress.py`). The unchecked 510 KB,
-by area (session 71 estimate): other game/menu code 9.3%, lobby features
-5.6%, libpng/zlib paths the game never uses 2.6%, runs-but-uncounted
-2.2% (S3RE_HOOK_ALWAYS hooks like CLogicThread::Step, compiler code),
-error/crash handling 0.9%, save/load 0.8%, campaign/tutorial 0.7%, FTP
-patch download 0.6%, copy protection 0.45%, CRT 0.2%. Plan, in order:
-(1) count the uncounted ones (bookkeeping); (2) lobby features through
-our server (chat commands, ignore, clans, ladder, UpdateGroup 25, game
-stats): the comparison is our client vs the original client, so the
-server only has to trigger the paths; (3) scripted menu runs (load-game
-dialog, campaign selection, nation select, statistics after a game end:
---give-up gives one) and a save during a run; (4) campaign / tutorial
-missions; (5) longer recorded games with human input (spells, rare AI and
-pathing cases). Target about 90-93%; the rest (unused libpng/zlib paths,
-crash handling, copy protection, FTP, CRT) keeps function-level evidence
-only. Note: whole-game checks hash the world, not the screen; a
-screenshot comparison would be the step for drawing / menu output.
-**Commands in network games are comparable (session 70):**
-`--net-fixed-delay` makes the execute step independent of timing; with
-two computer players ours = original over 2,000 ticks. **Lobby games work (session 70):** `check_multiplayer.py --lobby
---against-original` PASS (both log on to our server, the host creates
-the game in a channel, the guest joins it from the game list; ours =
-original, and identical server logs). Full `--test` 2241/2241 (on
-6678fe77 + this session's code). **Next:** (1) human player input in a
-LAN/lobby game (the recorder is single-player; a command schedule that
-doesn't depend on timing exists now: `--net-fixed-delay`; record
-human commands per instance and replay them in a network game);
-(2) the lobby's open parts: game updates (25), the server page /
-message board texts. Done in session 71: 3-player lobby game and a game
-that ends (`--give-up`), both against the original. Audit older tiny C++
-replacements (e.g. String_MaxSize 0x402260) for the register pattern:
-backlog.
+**Running at the end of session 72 (check their branches):**
+`wip/cov-ftp` (worktree wt-c1: FTP server in the Go lobby server, test
+PNG banners made by a script, patch download; libpng/zlib ~2.7% + FTP
+~0.5%) and `wip/cov-input` (wt-c2: window messages delivered from inside
+the DLL: main-window mouse buttons, edit controls/list views, chat keys,
+settler selection, LAN team/chat cells). Merge each, record its
+`build/coverage-logs/*.log` with `tools/record_log.py` (source, ticks,
+note from the agent's report), `inventory.py check`, build, commit, push.
 
-**Next (updated in session 65).** The user's priority: function batches;
-each round followed by the next right away. The **network/lobby code**
-is being finished in rounds up to 100 % coverage. **Evidence (user,
-2026-12-03): minimal** per round: the agents' own filtered tests and
-their specs run by name (`run.py <filter> --build Debug`; `--changed` in a
-fresh worktree selects the whole suite), after the merge the build and
-one `--test`. The second `--test`, the full emulator suite, `--self-test`
-and the whole-game checks wait for the cleanup phase after all code is
-reversed.
-
-**Budget (user, 2026-12-04): tokens no longer limited; as many parallel
-agents as reasonable.** Rounds 17-19 (seven agents each) are merged.
-Left: 110 classified game functions (`python tools/round_groups.py` or
-the inventory), all large: dialog constructors with many EH states, the
-CLobbySession vfNN_sub48 handlers (shared ASSERT helper in
-net/lobby_text_reply.cpp), lobby readers with uninitialized allocator
-bytes, the FTP thread, console startup, CMenuSharedData requests,
-CNetThread / CNetSession correction loops. Left original on purpose:
-CNetBounceThread::Step 0x46f6f0 (unverified, needs a whole-game replay).
-**Round 21 merged (session 66): every game function has a hook.** Left
-unverified on purpose: CNetBounceThread::Step 0x46f6f0 (needs a
-whole-game replay). The network/lobby rounds are done. Next: the cleanup
-phase (user, 2026-12-03): the full evidence set on the round-20/21 code
-is done and clean (session 66, part 4). **Decided (user, 2026-12-06):
-first the backlog in parallel rounds (backlog round b1: five agents,
-one per area; b1 and b2 merged in session 66; **stopped there by the
-user, 2026-12-07**), then the 2,045 `identified`
-compiler rows and 150 trivial game rows as verified reimplementations,
-so nothing original remains.** Phase 2 planning comes after that.
-**Where to pick up (2026-12-07):** the backlog left after b2 (about 830 lines,
-`TODO.md`): CLobbyDialog::OnIdle 0x4465e0 and the large menu/dialog
-functions still `identified` (ui.md), CNetThread::OnStart 0x46a710,
-~37 large CLobbySession handlers without emulator specs (evidence.md),
-CLogicThread::OnStart / CConsoleThread::OnStart / EnterMenus unwinding
-(known-differences.md), 186 provisional game names and ~200 `unk`
-fields (naming.md), the whole-game evidence items (need game runs: ask
-the user first). Then plan step 2 (compiler/trivial rows). **The user
-asked (2026-12-07) how far a standalone exe is:** answered that besides
-the 2,045 compiler + 162 trivial rows our code still depends on
-S3.EXE's data (globals/tables/texts/vtables at fixed addresses, ~1.6 MB
-.data/.rdata, which can't be committed: load from the user's install),
-~100 direct calls to original addresses (CallAt, GameFunction<>), the
-original's vtables, the `platform` CRT, startup and resources. Proposed
-path: finish step 2 -> an intermediate exe that runs only our code but
-maps S3.EXE's data/resources from the install -> own data and classes ->
-Phase 2 (SDL, macOS). Offered to write that plan in `docs/`; no answer
-yet.
-Agents tend to stop early on large functions: tell them
-to use the whole time and register S3RE_HOOK_UNVERIFIED rather than
-skip.
-
-**Decided 2026-12-04 (user):** uninitialized stack data may be replaced by
-a fixed value under documented conditions, and the scene kit
-(`test/scene.h`) is the test heap for code that allocates
-(`docs/reimplementation_notes.md`).
-
-Backlog of the rest: `TODO.md` and `docs/todo/*.md`.
+**Then:** the rest is mostly error paths (Win32/DirectX exception
+Describe functions, unhandled-exception handling), focus-loss restore
+(DDRestore, sound Restore), registry enumeration, copy protection
+(ProtectCD_RunEmbeddedCheck 9 KB, never called by S3.EXE), CRT; they keep
+function-level evidence. Possible: AI code via other maps/races
+(CompMapWorkerAgent), longer games with real human input. A full
+`--test` before the next milestone (flaky ConsoleThreadState: backlog
+evidence.md).
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
-core gameplay first, no network/lobby code (2026-11-09); reimplementation
-coverage may run ahead of verification (`S3RE_HOOK_UNVERIFIED`,
-2026-11-09); new code follows `docs/coding_style.md`; x87 floating point is written
-as `double` in the original's order with `_ftol` truncation (decided
-2026-11-24, CLAUDE.md "Floating point").
-
-**Simulation state (2026-11-22):** CLogicThread::Step's three world
-updates (`UpdateEnvironment` 0x4e7810, `UpdateEconomy` 0x4e05e0,
-`UpdateSettlers` 0x4e9670) and all their callees are ours and verified;
-so are ExecuteCommands 0x535990, CheckGameEnd 0x511c50 and all 32 spells.
-Since round 8 CLogicThread::Step 0x53db30 and ProcessEvents 0x524fa0
-are ours too; left in the step: PrepareDrawData 0x51f110. Jobs and spells with tests only: backlog "Evidence and
-testing".
+reimplementation coverage may run ahead of verification
+(`S3RE_HOOK_UNVERIFIED`, 2026-11-09); new code follows
+`docs/coding_style.md`; x87 floating point as `double` in the original's
+order (CLAUDE.md "Floating point"); uninitialized stack data may be
+replaced by a fixed value under documented conditions, the scene kit
+(`test/scene.h`) is the test heap (2026-12-04,
+`docs/reimplementation_notes.md`). The user asked (2026-12-07) how far a
+standalone exe is; a plan in `docs/` was offered, no answer yet.
+Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends
 
@@ -213,6 +114,28 @@ testing".
   classes by default; they might be library code.
 
 ## Session log (recent sessions; older ones in docs/history/)
+
+### 2026-12-11 (72): whole-game coverage 74.5% -> 85.6%
+
+- Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
+  stub on each replacement's own entry (direct calls from our code mark
+  it as run, `S3RE_NO_DIRECT_COUNT` turns them off); NAKED/ALWAYS hooks
+  get a flag stub (hooks.h `Counted`). Recounted: scripted-seed127, fun8,
+  random768, the user's full game (138,402 ticks), 3 savegames, 4 random
+  maps, LAN 2p/2p+2c/4p, lobby 2p/3p/give-up/chat: all identical.
+- Full `--test` found a real bug: std::string/std::wstring::_Copy
+  (0x402270/0x4289e0) retried a faulting copy for ever; the original's
+  catch (...) retries once and lets a second fault through. Fixed with
+  tests (`*_CopyFaultingText_*`). Second full run: 2249/2250, the one
+  failure the flaky ConsoleThreadState (backlog).
+- Agents (wt-c1..c3), all merged, all checks identical to the original:
+  lobby features (chat commands, private chats via a bot peer, groups,
+  messages 18/25/33/36/37/38; findings in re/lobby_protocol.md 3.6),
+  menus (9 scripts incl. campaign/tutorial missions and game ends; screen
+  hashes), spells/saving (`--spell-test`, `--save-at`). Tooling version 25.
+- New recording `vulcan8-seed555-ai` (20,000 ticks, 7 computers).
+- `re/whole_game_calls.csv` split (whole_game_runs.csv; no names);
+  progress.py caches its history in build/ (5.5 min -> 4 s).
 
 ### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
 
@@ -283,50 +206,4 @@ testing".
   --against-original --computers 2 --fixed-delay 40 --ticks 2000`:
   **PASS** (ours = original with computer players; before, even two
   original runs differed from tick 46); no misses.
-
-### 2026-12-10 (69): two-instance LAN check passes
-
-- The first LAN run failed because the background full-screen instance
-  lost its DirectDraw surfaces (the other one held exclusive mode), so
-  its menus' dialogs threw in their constructors. New `--windowed` mode
-  (tooling, COM level, also `--original`; src/s3re/tooling/windowed.cpp).
-- The guest refused the host with "different version": g_buildInfo is
-  the checksum of S3.EXE's code in memory, and the hooks changed it.
-  ChecksumBlock now reads a copy of .text made before the hooks
-  (pristine_code.h), giving (3c44fe57, 3d439f21) in both modes.
-- LAN tooling: map selection (random map 384, seed 4321) and its OK,
-  join once the selection is done, heartbeat, hang stacks, message-box
-  text. `--trace-skip-local-view`: host and guest dumps differ only in
-  the local player, command_attempts, tile fog/sight and the minimap.
-- Ours: the menus hung after the host's New Game. CloseSession lacked
-  the original's `catch (CDirectPlayException*)` around DPClose; its
-  spec had exempted the catch block as an "unwind funclet". The net
-  thread died and kept the settings' lock. Fixed, with tests that throw
-  in DPClose. DebugLog's per-site limit now also keys replacement calls
-  by format (it hid NET: lines).
-- **`check_multiplayer.py --against-original`: PASS.** Each pair (host
-  vs guest) and ours vs original (host) are identical over 1,500 ticks.
-  Call counts are recorded as `lan:tcpip-2p`. The menu-hang watchdog now
-  stops once a game runs.
-- Computer players in LAN games: `check_multiplayer.py --computers N`
-  (launcher `--lan-computers`). The host raises team 0's
-  players/computers up-downs in the setup dialog. With 2 computers the
-  original's host and guest also differed in tile seen_object and the
-  players' net_slot (computer players: -1 on the host, 0xff on the
-  guest; only compared with DirectPlay ids), so both are now local view
-  too. Both pairs: host = guest over 3,000 ticks. Ours vs original isn't
-  comparable with commands: they're announced with a timing-dependent
-  execute step, and two runs of the original differ from tick 46 (the
-  check reports it as informational).
-- wip/clock-unwind merged: CLock is released on the unwind at 41 sites,
-  as in the original's EH states (95 related tests pass). The emulator
-  spec ConnectionDialog_Destroy fails with `--build Debug` only; it
-  predates the merge, and Release passes (backlog: evidence.md).
-- Audits by agents:
-  - 36 replacements leak a raw CLock on an exception; the fix is in
-    progress on wip/clock-unwind.
-  - S3.EXE has 104 functions with try blocks (148 catches). Only two
-    more catches are missing, both reached only on out of memory
-    (backlog: docs/todo/known-differences.md). The table is in the
-    agent's scratch file.
 
