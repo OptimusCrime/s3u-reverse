@@ -549,6 +549,9 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   room, the host clicks the warp button (+0x9a0, CGameLaunchDialog::OnWarp
   0x48c820 -> CLobbyManager::StartGame 0x455340: the game goes into its
   lobby option group, CreateGroup / UpdateGroup).
+  (2026-12-11: `check_multiplayer.py --against-original --lobby --cells
+  --warp --ticks 300 --no-record --coverage-log lobby:warp` PASS: host =
+  guest and ours = original over 300 ticks.)
   `check_multiplayer.py --coverage-log SOURCE` copies our instances' logs
   to `build/coverage-logs/SOURCE-<role>.log` on a pass.
   **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
@@ -556,7 +559,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   clicks the Romans race button and, on the first open slot, the
   close-slot cell twice and the remove-player cell twice
   (CGameLaunchDialog 0x48cfd0 / 0x48c8b0), logging the slot types before
-  and after. A guest with `--lan-cells` (check_multiplayer.py `--cells`
+  and after. A one-button report box shown meanwhile is confirmed (a
+  lobby game set up with the defaults is a ladder game: closing or filling a slot is refused with
+  text 0x90138; OnRemovePlayerCell still calls
+  CLobbyManager::UpdateGameGroup after it). With `--lobby` the guest gets
+  no `--lan-cells` (its team cell only shows the ladder refusal). A guest with `--lan-cells` (check_multiplayer.py `--cells`
   passes it to the first guest) uses its own row with real input
   (window messages, "Real input" above) before it is ready: a click on its
   team cell (OnTeamCell 0x48d9e0: RequestParty for its own team), a click

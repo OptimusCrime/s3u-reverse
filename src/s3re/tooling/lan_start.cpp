@@ -53,6 +53,10 @@
 //      itself is not called: it shows a message box when a check fails.
 //      The tooling never closes open slots (that asks with a message box);
 //      the per-player states are logged while the start waits.
+//   A message box with one button shown while the host's --lan-cells
+//      clicks run (a lobby game is a ladder game: closing or filling a slot
+//      is refused with text 0x90138) is confirmed ("lan: host: cells:
+//      message box ...").
 //   --lan-warp (host, S3RE_LAN_WARP=1; in a lobby game): in the waiting
 //      room, once and first, Click on the "warp" button (+0x9a0, text
 //      0x90052; its functor CGameLaunchDialog::OnWarp 0x48c820: as the
@@ -222,6 +226,8 @@ struct LanState {
     bool cellsDone = false;
     bool warp = false;        // --lan-warp (host): the waiting room's warp button once
     bool warpDone = false;
+    bool inCells = false;     // ClickCells is running (its reports are confirmed)
+    int cellBoxFrames = 0;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
     std::uint32_t lastScreen = 0;
@@ -252,6 +258,8 @@ std::uint32_t Word(const void* p) {
 // The text of the menus' CMessageBox (constructor 0x4927e0: its CStaticText*
 // +0xc4, whose std::string is at +0x28), or "" when there is none.
 constexpr std::uint32_t kMessageBoxText = 0xc4;
+constexpr std::uint32_t kMessageBoxFirstButton = 0xc8;   // the CMessageBox's buttons
+constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;
 constexpr std::uint32_t kStaticTextString = 0x28;
 
 std::string MessageBoxText(std::uintptr_t box) {
@@ -511,7 +519,9 @@ void DriveWaitingRoom(LanState& s, std::uintptr_t dialog) {
     }
     if (s.cells && !s.cellsDone && s.role == Role::Host) {
         s.cellsDone = true;
+        s.inCells = true;
         ClickCells(dialog);
+        s.inCells = false;
         return;
     }
     if (s.cells && s.role != Role::Host && !s.ready && GuestCells(s, dialog)) {
@@ -700,6 +710,21 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
+    if (messageBox && s.inCells) {
+        // A report of a cell (a lobby ladder game refuses to close or fill
+        // slots: text 0x90138, one OK button): confirmed, as a person
+        // would; the cell's code goes on (OnRemovePlayerCell then still
+        // tells the lobby, UpdateGameGroup). A question (two buttons) is
+        // left alone.
+        const std::uintptr_t box = thread->message_box;
+        if (At(box + kMessageBoxSecondButton) == 0 && At(box + kMessageBoxFirstButton) != 0 &&
+            ++s.cellBoxFrames >= kSettleFrames) {
+            s.cellBoxFrames = 0;
+            S3RE_LOG("lan: host: cells: message box \"%s\"; clicking its button", MessageBoxText(box).c_str());
+            Click(At(box + kMessageBoxFirstButton));
+        }
+        return;
+    }
     if (messageBox) {
         if (!s.loggedBox) {
             const std::uintptr_t screen0 = thread->current_screen;

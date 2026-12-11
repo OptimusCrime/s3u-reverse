@@ -194,8 +194,10 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
             "--window-pos", f"{x},{40 * (k - 1)}", "--window-title", f"S3 {role} ({mode})"] + guest_role(name))
         if args.give_up and k == 1:
             guests[-1] += ["--give-up-at", str(args.give_up)]
-        if args.cells and k == 1:
+        if args.cells and k == 1 and not args.lobby:
             # The guest's own team and chat cells with real input (window messages).
+            # Not in a lobby game: it is a ladder game, whose team cell only says
+            # so with a message box ("not possible to switch Teams").
             guests[-1] += ["--lan-cells"]
     folders = {"host": host_dir, **dict(zip(roles, guest_dirs))}
     before = {role: traces(folder) for role, folder in folders.items()}
