@@ -22,6 +22,9 @@ writer"):
   chunk 0x14  byte +0xb of each saved player record (20 x 0x18 from +0xc)
               and every record past the count (+8): stack bytes in the
               original's GameSettings::SaveSetup, 0 in ours
+  chunk 3/row bit 0x80 of each tile's byte +9 (draw_flags: "redraw this
+              tile", set by the simulation and the UI and cleared by drawing,
+              so timing; the determinism trace skips it too)
   chunk 0x1a  +0x22..+0x23 (stack bytes); with a new game (not --keep-guid)
               also the game GUID +0xc..+0x1b, made by CoCreateGuid at
               NewGame, different in every run
@@ -34,6 +37,10 @@ import struct
 import sys
 
 SAVEGAME_TYPE = 11
+TILE_ROW_CHUNK = 3
+TILE_BYTES = 24
+TILE_DRAW_FLAGS = 9
+TILE_REDRAW_BIT = 0x80
 
 
 def checksum(data):
@@ -131,6 +138,11 @@ def compare(path_a, path_b, keep_guid=False, max_lines=40):
             continue
         da = raw_a[:8] + decode(raw_a[8:], key)
         db = raw_b[:8] + decode(raw_b[8:], key)
+        if key & 0xFFFF == TILE_ROW_CHUNK:
+            da, db = bytearray(da), bytearray(db)
+            for i in range(8 + TILE_DRAW_FLAGS, size, TILE_BYTES):
+                da[i] &= ~TILE_REDRAW_BIT & 0xFF
+                db[i] &= ~TILE_REDRAW_BIT & 0xFF
         mask = masked_offsets(key, da, db, keep_guid)
         diffs = [i for i in range(size) if da[i] != db[i]]
         masked_diffs += sum(1 for i in diffs if i in mask)

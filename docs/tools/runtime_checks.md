@@ -437,8 +437,12 @@ so that the original and our code can be compared on it.
   `tools/savegame_diff.py A B` is the file comparison: checksums, chunk
   list, decoded bytes; masked are only bytes the game never writes or that
   differ by nature: chunk 0 the save time and the bytes after the map
-  name's zero, chunk 1 +0x22..+0x23 and the player names' bytes after their
-  zero, chunk 0x14 byte +0xb of each player record and the records past the
+  name's zero, chunk 1 +0x22..+0x23, +0x30 (g_lastDrawnTick 0x7dfd4c, the
+  tick of the last PrepareDrawData fill, which the draw thread's timing
+  decides: it was the only difference in the first run from "slot 1.sav")
+  and the player names' bytes after their zero, bit 0x80 of each tile's
+  draw_flags in the tile rows (the "redraw" bit drawing clears, skipped by
+  the trace too: 7 tiles differed on the random map), chunk 0x14 byte +0xb of each player record and the records past the
   count (the original's stack bytes), chunk 0x1a +0x22..+0x23 and, for a
   new game, the GUID (re/file_formats.md "Verified savegame writer").
   `--original-twice` compares two runs of the original instead. The
