@@ -162,13 +162,13 @@ S3RE_TEST(WideToNarrowString_ComparisonDetectsWrongImplementation) {
 // from operator new; when there is one and the source isn't empty, a loop
 // from position 0: the CRT's mbstowcs 0x622587(buffer, characters +
 // position, length + 1) (the static empty string for a source without
-// buffer), position += _mbstrlen 0x622543(characters + position) (pushed
+// buffer), position += _mbsnbcnt 0x622543(characters + position) (pushed
 // with a second argument, length + 1, which it ignores), n = wcslen(buffer)
 // 0x61fe1b, and when the local's _Grow(n, true) 0x4288a0 says it holds
 // characters, the n characters copied into it and its length set to n
 // (with the terminating zero); while position < length (re-read). So the
 // local ends as the conversion of the last piece; a zero character inside
-// the source makes _mbstrlen 0 and loops for ever (kept as in the
+// the source makes _mbsnbcnt 0 and loops for ever (kept as in the
 // original). Then operator delete (buffer) (also when null), the result =
 // assign(local, 0, npos 0x655dcc), and the local's destructor inlined
 // (a count byte 0 or 0xFF: operator delete of the block, else one
@@ -184,7 +184,7 @@ constexpr std::uintptr_t kWStringTidy = 0x004286d0;  // std::wstring::_Tidy(buil
 constexpr std::uintptr_t kWStringGrow = 0x004288a0;  // std::wstring::_Grow(n, trim)
 constexpr std::uintptr_t kWStringAssign = 0x00428400;  // std::wstring::assign(x, pos, n)
 constexpr std::uintptr_t kMbstowcs = 0x00622587;  // the CRT's mbstowcs
-constexpr std::uintptr_t kMbstrlen = 0x00622543;  // the CRT's _mbstrlen
+constexpr std::uintptr_t kMbstrlen = 0x00622543;  // the CRT's _mbsnbcnt
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;    // the CRT's wcslen
 constexpr std::uint8_t kSharedCountUnshared = 0;
 constexpr std::uint8_t kSharedCountFrozen = 0xFF;

@@ -7,7 +7,7 @@
 // address range itself:
 //
 //   1. The range 0x400000..0x7ed000 belongs to our own image: we are linked
-//      at 0x100000 (fixed) with a 6 MB uninitialized section `.s3img` that
+//      at 0x100000 (fixed) with a 7 MB uninitialized section `.s3img` that
 //      covers it (by the time main runs, Windows has put heaps and stacks
 //      at low addresses, so a VirtualAlloc there fails).
 //   2. The user's own S3.EXE (its SHA-256 checked) is copied into place as
@@ -39,9 +39,12 @@ constexpr std::uintptr_t kImageBase = 0x00400000;
 constexpr std::uintptr_t kImageEnd = 0x007ed000;  // SizeOfImage 0x3ed000
 
 // The reserved range (see 1. above). Uninitialized, so it costs nothing in
-// the file.
+// the file. The linker puts it after our code and data, which start at
+// 0x101000: 7 MB cover 0x400000..0x7ed000 for any start between 0xed000
+// and 0x400000 (Release: 0x119000; Debug, with its 1.2 MB static C runtime,
+// about 0x229000).
 #pragma bss_seg(".s3img")
-unsigned char g_imageRange[0x00600000];
+unsigned char g_imageRange[0x00700000];
 #pragma bss_seg()
 
 FILE* g_log = nullptr;

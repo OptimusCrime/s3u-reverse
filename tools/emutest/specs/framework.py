@@ -2038,9 +2038,9 @@ SELF_TEST += [
 # The same shape: ECX = the result (scratch slot 1), EDX = the source at
 # world 0x100 (a std::string), its buffer in scratch slot 2 (count byte 0):
 # no zero characters (a zero piece loops for ever in both). The CRT's
-# mbstowcs 0x622587 and _mbstrlen 0x622543 can't run here (locale lock):
+# mbstowcs 0x622587 and _mbsnbcnt 0x622543 can't run here (locale lock):
 # probes modelling the C locale (bytes widened, the zero included, at most
-# `count` characters; _mbstrlen = strlen). The result's allocator byte is
+# `count` characters; _mbsnbcnt = strlen). The result's allocator byte is
 # the original's stack garbage: ignored.
 def n2w_source(rng, pool, args):
     length = rng.choice([0, 0, 1, 2, rng.randrange(30), rng.randrange(30)])
@@ -2067,14 +2067,14 @@ def n2w_mbstowcs(machine, ecx, args, h):
     return written
 
 
-def n2w_mbstrlen(machine, ecx, args, h):
+def n2w_mbsnbcnt(machine, ecx, args, h):
     n = 0
     while machine.guest_read(args[0] + n, 1)[0] != 0:
         n += 1
     return n
 
 
-N2W_CALLEES = {0x00622587: (3, "cdecl", "probe", n2w_mbstowcs), 0x00622543: (2, "cdecl", "probe", n2w_mbstrlen)}
+N2W_CALLEES = {0x00622587: (3, "cdecl", "probe", n2w_mbstowcs), 0x00622543: (2, "cdecl", "probe", n2w_mbsnbcnt)}
 
 SPECS += [
     Spec("NarrowToWideString", 0x0060b840, "fastcall", [one_of(WORLD_BASE + W2N_RESULT), one_of(WORLD_BASE + 0x100)],

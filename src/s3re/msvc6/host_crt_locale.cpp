@@ -35,9 +35,9 @@
 //              wcstombs, 0x00622587 mbstowcs: through
 //              MultiByteToWideChar / WideCharToMultiByte with
 //              __lc_codepage (byte <-> wchar_t 0..255 in the C locale).
-//   0x00622543 "_mbstrlen"(text, characters): the bytes of the first
+//   0x00622543 _mbsnbcnt(text, characters): the bytes of the first
 //              `characters` characters (lead bytes from _mbctype); it is
-//              _mbsnbcnt, not _mbstrlen.
+//              _mbsnbcnt (named _mbstrlen in the inventory until 2026-12-11).
 //   0x0061f783 _mbsrchr, 0x0061febf _mbsupr (in place: _mbcasemap for
 //              single bytes marked lower case, __crtLCMapStringA for
 //              double-byte characters).
@@ -1141,7 +1141,7 @@ std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text, std::uint
 }
 
 // Purpose: The bytes of the first `characters` characters of a text
-// (_mbsnbcnt; the inventory's name is _mbstrlen): CWString's conversion.
+// (_mbsnbcnt): CWString's conversion.
 std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text, std::uint32_t characters) {
     const unsigned char* p = text;
     for (std::uint32_t left = characters; left != 0 && *p != 0; --left) {
@@ -1268,7 +1268,7 @@ S3RE_HOST_CRT(0x00620677, mbtowc, HostCrt_Mbtowc);
 S3RE_HOST_CRT(0x0062b832, wctomb, HostCrt_Wctomb);
 S3RE_HOST_CRT(0x00622308, wcstombs, HostCrt_Wcstombs);
 S3RE_HOST_CRT(0x00622587, mbstowcs, HostCrt_Mbstowcs);
-S3RE_HOST_CRT(0x00622543, _mbstrlen, HostCrt_MbsCharacterBytes);
+S3RE_HOST_CRT(0x00622543, _mbsnbcnt, HostCrt_MbsCharacterBytes);
 S3RE_HOST_CRT(0x0061f783, _mbsrchr, HostCrt_Mbsrchr);
 S3RE_HOST_CRT(0x0061febf, _mbsupr, HostCrt_Mbsupr);
 S3RE_HOST_CRT(0x0061fe38, iswascii, HostCrt_Iswascii);
@@ -1694,7 +1694,7 @@ void CompareMultiByte(test::Context& ctx, const MbFunctions& host, const char* l
         }
 
         const std::uint32_t characters = rng.Below(30);
-        if (!check(kOriginalMb.mbsnbcnt(text, characters) == host.mbsnbcnt(text, characters), "_mbstrlen",
+        if (!check(kOriginalMb.mbsnbcnt(text, characters) == host.mbsnbcnt(text, characters), "_mbsnbcnt",
                    __LINE__)) {
             return;
         }

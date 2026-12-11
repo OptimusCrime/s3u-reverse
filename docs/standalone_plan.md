@@ -56,7 +56,7 @@ by us:
 
 1. **Reserve 0x400000..0x7ED000.** By the time `main` runs, Windows has
    put heaps and stacks there, so the range must belong to our own
-   image: `s3re.exe` is linked `/BASE:0x100000 /FIXED` with a 6 MB
+   image: `s3re.exe` is linked `/BASE:0x100000 /FIXED` with a 7 MB
    uninitialized section that covers 0x400000..0x7ed000 (tried
    2026-12-11: works every time; with the base at 0x400000 the linker
    puts `.text` first, where S3.EXE's code goes; at 0x300000 the Debug

@@ -61,7 +61,7 @@ walk stops at them, so CRT internals only they reach became platform too
 | iostream | the IOS_sub_ rows game code calls, ios::~ios | old iostream (MSVCIRT) used as a standard stream library: config reader App_sub_405e50 / 0x410da0, CEventFile (-record/-play), CStructuredException::Describe's text |
 | stdio | fopen, _fsopen, fclose, fread, fseek, ftell, fprintf and their `_lk` / buffer internals, _read/_write/_lseek | file contents are the files'; the standalone build uses the platform's stdio |
 | system | rename, _access, _mkdir, _findfirst/_findnext/_findclose, _execl/_spawnl and their internals, exit, _beginthreadex, setlocale, terminate, abort, raise, std::_Lockit, _errno | the operating system through the CRT |
-| locale | mbtowc / wctomb style conversions, wcstombs, mbstowcs, _mbstrlen, _mbsrchr, _mbschr, _isctype, iswctype, iswascii | depend on the system's ANSI code page |
+| locale | mbtowc / wctomb style conversions, wcstombs, mbstowcs, _mbsnbcnt, _mbsrchr, _mbschr, _isctype, iswctype, iswascii | depend on the system's ANSI code page |
 | time | time, localtime, gmtime, asctime, the tz set-up, ___timet_from_ft | values from the system clock and time zone |
 | math | pow and its x87 error handling | only libpng's gamma code calls pow, never reached in the game |
 
