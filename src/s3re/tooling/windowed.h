@@ -10,4 +10,8 @@ namespace s3re::tooling {
 // when the DLL loads, after the hooks).
 void InstallWindowedMode();
 
+// --focus-loss (S3RE_FOCUS_LOSS): starts the deactivation / reactivation
+// once the game tick has come (called by the logic step hook after a step).
+void FocusLossIfDue();
+
 }  // namespace s3re::tooling

@@ -687,6 +687,77 @@ so that the original and our code can be compared on it.
   check_save.py, plus every file's size and time). Coverage logs as
   check_spells.py: `save-during-run_<game>.log`, `save-load-back_<game>.log`.
 - `check_save.py --no-record` skips the merge into re/whole_game_calls.csv.
+- **`python tools/check_scripted.py NAME [--compare PREFIX] [--require
+  TEXT] [--expect-exit N] [--no-trace] [--min-ticks N] [--only
+  original|ours] -- <launcher arguments>`** (2026-12-11): the generic
+  original-against-ours check for one launcher command: both runs under
+  one game lock, `--windowed` at 0,0 (`--fullscreen` drops it), with
+  `--trace-determinism` (unless `--no-trace`) and `--exit-after-seconds`
+  (`--seconds`, 300); PASS when the traces are identical, the s3re.log
+  lines starting with each `--compare` prefix are identical in order
+  (long hex numbers masked), the exit codes are equal (or `--expect-exit`)
+  and Save\ is unchanged. On PASS our log goes to
+  `build/coverage-logs/NAME.log` (`:` -> `_`); it never writes
+  re/whole_game_calls.csv. Logs: `build/x86/bin/<build>/scripted-check/`.
+- **`--fault KIND[,KIND...]`** (launcher, also `--original`; S3RE_FAULT,
+  `src/s3re/tooling/fault_inject.cpp`): a system call of the game fails
+  so its own error paths run; only S3.EXE's import slots change. Kinds:
+  `mci-open` (MCI_OPEN answers MCIERR_INVALID_DEVICE_NAME: ThrowMCIError,
+  CMCIException, caught by CCDAudio::Init; the game goes on without CD
+  music), `dsound-create[:N]` (the N-th and later DirectSoundCreate answer
+  DSERR_NODRIVER: CDirectSoundException, caught by DetectDirectX /
+  CSoundData::Open, no sound), `mm-timer[:DELAY]` (no waitable timers, so
+  every CTimer uses timeSetEvent; the first one with DELAY ms, default 64
+  = the logic thread's tick timer, answers 0: ThrowMMError in
+  CLogicThread::OnStart, nobody catches it, CThread::
+  HandleUnhandledException -> CWindowedApp::OnException -> CApplication::
+  HandleUnhandledException shows the "Error!" box ("Multimedia Error #0 at
+  iTimerId != NULL, file ...Synchronize.cpp, line 389") and exit(-1)).
+  With any kind the MessageBoxA import is wrapped: each box is logged
+  ("fault: box 'CAPTION': 'TEXT' (style ...)") and answered IDOK unseen.
+  Checks: `check_scripted.py fault-mci-open --compare "fault:" -- --fault
+  mci-open --fast --seed 4321 --exit-after-ticks 300 -- -map
+  Map\MULTI\384-2-Lakes.map` (likewise `dsound-create:1`), and
+  `check_scripted.py fault-mm-timer --compare "fault:" --no-trace
+  --expect-exit -1 -- --fault mm-timer -- -map Map\MULTI\384-2-Lakes.map`.
+- **`--focus-loss TICK[,MS]`** (launcher, needs `--windowed`, also
+  `--original`; S3RE_FOCUS_LOSS, `src/s3re/tooling/windowed.cpp`): at the
+  first logic step ending at tick >= TICK a helper thread posts
+  WM_ACTIVATEAPP 0 to the game window (let through once), MS ms later
+  (1500) WM_ACTIVATEAPP 1; once the game handled that, every DirectDraw
+  surface and DirectSound buffer counts as lost: IsLost answers
+  DDERR_SURFACELOST until Restore; Lock / Blt / BltFast / Flip answer it
+  once; sound buffers' Play / Lock / SetVolume answer DSERR_BUFFERLOST
+  once, Restore clears (DirectSoundCreate wrapped through the
+  GetProcAddress import). The game's CheckResult then restores
+  (CDirectDraw::RestoreSurfaces -> CDrawer / CGameDrawer::RestoreSurfaces
+  -> RestoreIfLost -> DDRestore; CSoundEffectBuffer::Restore ->
+  CSoundEffect::Restore). Nothing of the desktop's focus changes.
+  "focus-loss:" lines. Check: `check_scripted.py focus-loss --require
+  "focus-loss: every surface" -- --focus-loss 100,1500 --fast --seed 4321
+  --exit-after-ticks 3000 -- -map Map\MULTI\384-2-Lakes.map` (which
+  surface is lost first depends on the draw threads, so the "focus-loss:"
+  lines are not compared; the traces are).
+- **Building overlays** (input-script actions, `input_script.cpp`):
+  `buildings` (logs the local player's buildings per type),
+  `view-building T[,T...] [N]` / `view-site ...` (the camera on the N-th
+  finished building / site of those types via the game's
+  CenterCameraOnTile 0x51b560; it becomes the target) and
+  `click-building` (a click whose 20 x 37 click box holds the target's hit
+  area and no settler or other building, so LeftUp selects the building).
+  `tools/input_scripts/building_overlays.txt` selects one building of each
+  work-area type, clicks the work area button (DrawWorkAreaOverlay) and
+  sets the work area by a map click (SetWorkArea; ExecuteCommands draws
+  the overlay again), then tries trade buildings (none in the three
+  savegames). Check: `check_scripted.py overlays-slot2 --compare
+  input-script: -- --load-save "slot 2.sav" --input-script
+  tools/input_scripts/building_overlays.txt --fast --exit-after-ticks 400`.
+- **`--lan-setup-teams`** (launcher, with `--lan-host`; S3RE_LAN_SETUP_TEAMS,
+  `lan_start.cpp`): before the host's setup OK, the team setup dropdown's
+  arrow, its drop list's line 1, the team count up-down (up, up, down),
+  the dropdown back to line 0, all with real input, each stage after the
+  settle frames with a screen hash ("screen: lan-setup-*") and the
+  dropdown's state ("lan: host: setup teams: ...").
 
 ## Whole-game check (workflow step 6)
 

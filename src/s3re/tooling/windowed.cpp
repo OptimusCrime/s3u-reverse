@@ -45,9 +45,38 @@
 // Not covered: overlay surfaces (pass through; DirectDraw has no overlays
 // in a window), palettes (the game uses 16 bits), video playback's window.
 // Activation changes and the patched vtables are logged ("windowed:").
+//
+// --focus-loss TICK[,MS] (S3RE_FOCUS_LOSS; needs --windowed): what the game
+// sees when the player switches to another program and back, without
+// touching the desktop's focus. At the first logic step that ends with
+// g_gameTick >= TICK (FocusLossIfDue, from the CLogicThread::Step hook) a
+// helper thread posts WM_ACTIVATEAPP 0 to the game window (let through this
+// once), MS ms later (default 1500) WM_ACTIVATEAPP 1, and once the game's
+// window procedure has handled that (the application is active again: its
+// SetActive sets the threads' flags before its own) every surface and every
+// DirectSound buffer counts as lost, as after a real switch from a
+// full-screen game:
+//   - surfaces (the patched vtables, also slots IsLost, Lock and Restore):
+//     IsLost answers DDERR_SURFACELOST until the surface's Restore is
+//     called; Lock, Blt, BltFast and Flip answer DDERR_SURFACELOST once
+//     (then the surface counts as restored, so a surface the game does not
+//     keep in its drawer's list cannot fail for ever). The game's
+//     CSurface::CheckResult then runs CDirectDraw::RestoreSurfaces ->
+//     CGameDrawer::RestoreSurfaces -> RestoreIfLost -> DDRestore on its
+//     surfaces. Which surface is first is up to the draw threads' timing.
+//   - DirectSound (GetProcAddress("DirectSoundCreate") through the game's
+//     import hands out a wrapper; IDirectSound::CreateSoundBuffer and
+//     DuplicateSoundBuffer patch the buffers' vtable): Play and Lock of a
+//     buffer (and SetVolume: the primary buffer, when the volume keys
+//     change it) answer DSERR_BUFFERLOST once, Restore clears it; the game's
+//     CheckResult then restores (CSoundEffectBuffer::Restore,
+//     CDirectSoundBuffer::RestoreAll -> CDirectSound::RestoreIfActive ->
+//     CSoundData::Restore).
+// Logged as "focus-loss:" lines (the first events of each kind, counts).
 
 #include "tooling/windowed.h"
 
+#include "game/globals.h"
 #include "log.h"
 
 #include <windows.h>
@@ -59,6 +88,7 @@
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 
 namespace s3re::tooling {
 
@@ -72,6 +102,8 @@ constexpr GUID kIidSurface3 = {0xda044e00, 0x69b2, 0x11d0, {0xa1, 0xd5, 0x00, 0x
 constexpr GUID kIidSurface7 = {0x06675a80, 0x3b9b, 0x11d2, {0xb9, 0x2f, 0x00, 0x60, 0x97, 0x97, 0xea, 0x5b}};
 // Our private-data tag on a front surface: its back buffer.
 constexpr GUID kBackBufferTag = {0x5c3e0001, 0x7a1d, 0x4b8e, {0x9e, 0x31, 0x53, 0x33, 0x52, 0x45, 0x77, 0x64}};
+// --focus-loss: the loss generation a surface was last restored in (a DWORD).
+constexpr GUID kRestoredTag = {0x5c3e0002, 0x7a1d, 0x4b8e, {0x9e, 0x31, 0x53, 0x33, 0x52, 0x45, 0x77, 0x64}};
 
 // IDirectDraw2 vtable slots.
 constexpr int kDDCreateSurface = 6;
@@ -89,6 +121,9 @@ constexpr int kSurfBltFast = 7;
 constexpr int kSurfFlip = 11;
 constexpr int kSurfGetAttachedSurface = 12;
 constexpr int kSurfGetDC = 17;
+constexpr int kSurfIsLost = 24;
+constexpr int kSurfLock = 25;
+constexpr int kSurfRestore = 27;
 constexpr int kSurfReleaseDC = 26;
 constexpr int kSurfUnlock = 32;
 constexpr int kSurfSlots = 36;  // version 1 (UpdateOverlayZOrder is the last)
@@ -118,6 +153,32 @@ HWND g_window = nullptr;
 WNDPROC g_gameWindowProc = nullptr;
 std::atomic<LONG> g_width{640};
 std::atomic<LONG> g_height{480};
+
+// --focus-loss
+std::uint32_t g_focusTick = 0;
+DWORD g_focusMs = 1500;
+bool g_focusConfigured = false;
+std::atomic<bool> g_focusStarted{false};
+std::atomic<bool> g_letDeactivateThrough{false};
+std::atomic<bool> g_reactivating{false};
+std::atomic<DWORD> g_lostGeneration{0};  // 0: nothing was ever lost
+std::atomic<long> g_lostEvents{0};
+std::atomic<long> g_restoreEvents{0};
+constexpr long kLoggedEvents = 12;
+
+void LogLostEvent(const char* what, const void* object) {
+    const long n = ++g_lostEvents;
+    if (n <= kLoggedEvents) {
+        S3RE_LOG("focus-loss: %s %p -> lost (event %ld)", what, object, n);
+    }
+}
+
+void LogRestoreEvent(const char* what, const void* object) {
+    const long n = ++g_restoreEvents;
+    if (n <= kLoggedEvents) {
+        S3RE_LOG("focus-loss: %s %p restored (restore %ld)", what, object, n);
+    }
+}
 
 using QueryFn = HRESULT(__stdcall*)(void* self, const GUID& iid, void** out);
 using ReleaseFn = ULONG(__stdcall*)(void* self);
@@ -167,8 +228,18 @@ void FillMode(DDSURFACEDESC* desc) {
 
 LRESULT CALLBACK WindowedProc(HWND window, UINT message, WPARAM wParam, LPARAM lParam) {
     if (message == WM_ACTIVATEAPP && wParam == FALSE) {
-        S3RE_LOG("windowed: WM_ACTIVATEAPP 0 swallowed (the game stays active)");
-        return 0;
+        if (!g_letDeactivateThrough.exchange(false)) {
+            S3RE_LOG("windowed: WM_ACTIVATEAPP 0 swallowed (the game stays active)");
+            return 0;
+        }
+        S3RE_LOG("focus-loss: WM_ACTIVATEAPP 0 delivered");
+    }
+    if (message == WM_ACTIVATEAPP && wParam != FALSE && g_reactivating.exchange(false)) {
+        S3RE_LOG("focus-loss: WM_ACTIVATEAPP 1 delivered");
+        const LRESULT result = CallWindowProcA(g_gameWindowProc, window, message, wParam, lParam);
+        const DWORD generation = ++g_lostGeneration;
+        S3RE_LOG("focus-loss: every surface and sound buffer is lost now (generation %lu)", generation);
+        return result;
     }
     return CallWindowProcA(g_gameWindowProc, window, message, wParam, lParam);
 }
@@ -266,6 +337,52 @@ void* BackInVersionOf(void* front, IUnknown* back) {
 }
 
 // ---------------------------------------------------------------------------
+// --focus-loss: lost surfaces
+// ---------------------------------------------------------------------------
+
+DWORD RestoredGeneration(void* surface) {
+    IDirectDrawSurface7* surface7 = nullptr;
+    if (FAILED(Original<QueryFn>(surface, kSurfQueryInterface)(surface, kIidSurface7,
+                                                               reinterpret_cast<void**>(&surface7)))) {
+        return g_lostGeneration.load();  // cannot tell: never lost
+    }
+    DWORD generation = 0;
+    DWORD size = sizeof(generation);
+    if (FAILED(surface7->GetPrivateData(kRestoredTag, &generation, &size))) {
+        generation = 0;
+    }
+    surface7->Release();
+    return generation;
+}
+
+void MarkRestored(void* surface) {
+    IDirectDrawSurface7* surface7 = nullptr;
+    if (FAILED(Original<QueryFn>(surface, kSurfQueryInterface)(surface, kIidSurface7,
+                                                               reinterpret_cast<void**>(&surface7)))) {
+        return;
+    }
+    DWORD generation = g_lostGeneration.load();
+    surface7->SetPrivateData(kRestoredTag, &generation, sizeof(generation), 0);
+    surface7->Release();
+}
+
+bool IsSurfaceLost(void* surface) {
+    const DWORD generation = g_lostGeneration.load();
+    return generation != 0 && RestoredGeneration(surface) < generation;
+}
+
+// Lock, Blt, BltFast, Flip on a lost surface: fails once, then the surface
+// counts as restored.
+bool FailOnceIfLost(void* surface, const char* what) {
+    if (!IsSurfaceLost(surface)) {
+        return false;
+    }
+    MarkRestored(surface);
+    LogLostEvent(what, surface);
+    return true;
+}
+
+// ---------------------------------------------------------------------------
 // IDirectDrawSurface (1..3) replacements
 // ---------------------------------------------------------------------------
 
@@ -279,6 +396,9 @@ HRESULT __stdcall SurfQueryInterface(void* self, const GUID& iid, void** out) {
 }
 
 HRESULT __stdcall SurfBlt(void* self, RECT* dst, void* src, RECT* srcRect, DWORD flags, DDBLTFX* fx) {
+    if (FailOnceIfLost(self, "Blt")) {
+        return DDERR_SURFACELOST;
+    }
     using Fn = HRESULT(__stdcall*)(void*, RECT*, void*, RECT*, DWORD, DDBLTFX*);
     const HRESULT hr = Original<Fn>(self, kSurfBlt)(self, dst, src, srcRect, flags, fx);
     if (SUCCEEDED(hr) && IsFront(self)) {
@@ -288,6 +408,9 @@ HRESULT __stdcall SurfBlt(void* self, RECT* dst, void* src, RECT* srcRect, DWORD
 }
 
 HRESULT __stdcall SurfBltFast(void* self, DWORD x, DWORD y, void* src, RECT* srcRect, DWORD flags) {
+    if (FailOnceIfLost(self, "BltFast")) {
+        return DDERR_SURFACELOST;
+    }
     using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, void*, RECT*, DWORD);
     const HRESULT hr = Original<Fn>(self, kSurfBltFast)(self, x, y, src, srcRect, flags);
     if (SUCCEEDED(hr) && IsFront(self)) {
@@ -297,6 +420,9 @@ HRESULT __stdcall SurfBltFast(void* self, DWORD x, DWORD y, void* src, RECT* src
 }
 
 HRESULT __stdcall SurfFlip(void* self, void* target, DWORD flags) {
+    if (FailOnceIfLost(self, "Flip")) {
+        return DDERR_SURFACELOST;
+    }
     IUnknown* const back = BackOf(self);
     if (back == nullptr) {
         using Fn = HRESULT(__stdcall*)(void*, void*, DWORD);
@@ -327,6 +453,34 @@ HRESULT __stdcall SurfGetAttachedSurface(void* self, DDSCAPS* caps, void** out) 
     const VtablePatch* patch = FindPatch(self);
     if (SUCCEEDED(hr) && patch != nullptr && *out != nullptr) {
         EnsurePatched(*out, Kind::Surface, patch->iid);
+    }
+    return hr;
+}
+
+HRESULT __stdcall SurfIsLost(void* self) {
+    if (IsSurfaceLost(self)) {
+        return DDERR_SURFACELOST;
+    }
+    using Fn = HRESULT(__stdcall*)(void*);
+    return Original<Fn>(self, kSurfIsLost)(self);
+}
+
+HRESULT __stdcall SurfLock(void* self, RECT* rect, DDSURFACEDESC* desc, DWORD flags, HANDLE event) {
+    if (FailOnceIfLost(self, "Lock")) {
+        return DDERR_SURFACELOST;
+    }
+    using Fn = HRESULT(__stdcall*)(void*, RECT*, DDSURFACEDESC*, DWORD, HANDLE);
+    return Original<Fn>(self, kSurfLock)(self, rect, desc, flags, event);
+}
+
+HRESULT __stdcall SurfRestore(void* self) {
+    const bool wasLost = IsSurfaceLost(self);
+    using Fn = HRESULT(__stdcall*)(void*);
+    const HRESULT hr = Original<Fn>(self, kSurfRestore)(self);
+    if (wasLost) {
+        MarkRestored(self);
+        LogRestoreEvent("surface", self);
+        return DD_OK;
     }
     return hr;
 }
@@ -413,6 +567,9 @@ HRESULT __stdcall DDCreateSurface(void* self, DDSURFACEDESC* desc, void** out, I
     }
     if (SUCCEEDED(hr) && out != nullptr && *out != nullptr) {
         EnsurePatched(*out, Kind::Surface, kIidSurface1);
+        if (g_lostGeneration.load() != 0) {
+            MarkRestored(*out);
+        }
     }
     return hr;
 }
@@ -479,6 +636,9 @@ const SlotReplacement kSurfaceReplacements[] = {
     {kSurfFlip, reinterpret_cast<void*>(&SurfFlip)},
     {kSurfGetAttachedSurface, reinterpret_cast<void*>(&SurfGetAttachedSurface)},
     {kSurfUnlock, reinterpret_cast<void*>(&SurfUnlock)},
+    {kSurfIsLost, reinterpret_cast<void*>(&SurfIsLost)},
+    {kSurfLock, reinterpret_cast<void*>(&SurfLock)},
+    {kSurfRestore, reinterpret_cast<void*>(&SurfRestore)},
 };
 
 template <std::size_t N>
@@ -550,6 +710,207 @@ void EnsurePatched(void* object, Kind kind, const GUID& iid) {
 }
 
 // ---------------------------------------------------------------------------
+// --focus-loss: lost DirectSound buffers
+// ---------------------------------------------------------------------------
+
+// IDirectSound / IDirectSoundBuffer vtable slots (dsound.h).
+constexpr int kDSCreateSoundBuffer = 3;
+constexpr int kDSDuplicateSoundBuffer = 5;
+constexpr int kDSSlots = 11;
+constexpr int kBufLock = 11;
+constexpr int kBufPlay = 12;
+constexpr int kBufSetVolume = 15;
+constexpr int kBufRestore = 20;
+constexpr int kBufSlots = 21;
+
+constexpr HRESULT kDsErrBufferLost = static_cast<HRESULT>(0x88780096);  // DSERR_BUFFERLOST
+
+struct SoundPatch {
+    void** vtable = nullptr;
+    void* original[kBufSlots] = {};
+};
+constexpr int kMaxSoundPatches = 8;
+SoundPatch g_soundPatches[kMaxSoundPatches];
+int g_soundPatchCount = 0;
+CRITICAL_SECTION g_soundLock;
+std::map<void*, DWORD>* g_bufferRestored = nullptr;  // buffer -> the generation it was restored in
+
+using GetProcAddressFn = void*(__stdcall*)(void* module, const char* name);
+GetProcAddressFn g_soundRealGetProcAddress = nullptr;
+using DirectSoundCreateFn = HRESULT(__stdcall*)(const GUID* device, void** sound, IUnknown* outer);
+DirectSoundCreateFn g_realDirectSoundCreate = nullptr;
+
+void* SoundOriginal(void* object, int slot) {
+    void** const vtable = *static_cast<void***>(object);
+    EnterCriticalSection(&g_soundLock);
+    void* result = vtable[slot];
+    for (int i = 0; i < g_soundPatchCount; ++i) {
+        if (g_soundPatches[i].vtable == vtable) {
+            result = g_soundPatches[i].original[slot];
+            break;
+        }
+    }
+    LeaveCriticalSection(&g_soundLock);
+    return result;
+}
+
+void PatchSoundVtable(void* object, const int* slots, void* const* functions, int count, int size) {
+    void** const vtable = *static_cast<void***>(object);
+    EnterCriticalSection(&g_soundLock);
+    SoundPatch* patch = nullptr;
+    for (int i = 0; i < g_soundPatchCount; ++i) {
+        if (g_soundPatches[i].vtable == vtable) patch = &g_soundPatches[i];
+    }
+    if (patch == nullptr && g_soundPatchCount < kMaxSoundPatches) {
+        patch = &g_soundPatches[g_soundPatchCount++];
+        patch->vtable = vtable;
+        std::memcpy(patch->original, vtable, static_cast<std::size_t>(size) * sizeof(void*));
+    }
+    if (patch != nullptr) {
+        DWORD oldProtect = 0;
+        if (VirtualProtect(vtable, static_cast<SIZE_T>(size) * sizeof(void*), PAGE_READWRITE, &oldProtect)) {
+            for (int i = 0; i < count; ++i) {
+                if (vtable[slots[i]] != functions[i]) {
+                    patch->original[slots[i]] = vtable[slots[i]];
+                    vtable[slots[i]] = functions[i];
+                }
+            }
+            VirtualProtect(vtable, static_cast<SIZE_T>(size) * sizeof(void*), oldProtect, &oldProtect);
+        }
+    }
+    LeaveCriticalSection(&g_soundLock);
+}
+
+void NoteNewBuffer(void* buffer);
+
+bool BufferFailOnceIfLost(void* buffer, const char* what) {
+    const DWORD generation = g_lostGeneration.load();
+    if (generation == 0) {
+        return false;
+    }
+    EnterCriticalSection(&g_soundLock);
+    DWORD& restored = (*g_bufferRestored)[buffer];
+    const bool lost = restored < generation;
+    if (lost) restored = generation;
+    LeaveCriticalSection(&g_soundLock);
+    if (lost) LogLostEvent(what, buffer);
+    return lost;
+}
+
+HRESULT __stdcall BufLock(void* self, DWORD offset, DWORD bytes, void** p1, DWORD* n1, void** p2, DWORD* n2,
+                          DWORD flags) {
+    if (BufferFailOnceIfLost(self, "sound buffer Lock")) {
+        return kDsErrBufferLost;
+    }
+    using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, void**, DWORD*, void**, DWORD*, DWORD);
+    return reinterpret_cast<Fn>(SoundOriginal(self, kBufLock))(self, offset, bytes, p1, n1, p2, n2, flags);
+}
+
+HRESULT __stdcall BufPlay(void* self, DWORD reserved, DWORD priority, DWORD flags) {
+    if (BufferFailOnceIfLost(self, "sound buffer Play")) {
+        return kDsErrBufferLost;
+    }
+    using Fn = HRESULT(__stdcall*)(void*, DWORD, DWORD, DWORD);
+    return reinterpret_cast<Fn>(SoundOriginal(self, kBufPlay))(self, reserved, priority, flags);
+}
+
+HRESULT __stdcall BufSetVolume(void* self, LONG volume) {
+    if (BufferFailOnceIfLost(self, "sound buffer SetVolume")) {
+        return kDsErrBufferLost;
+    }
+    using Fn = HRESULT(__stdcall*)(void*, LONG);
+    return reinterpret_cast<Fn>(SoundOriginal(self, kBufSetVolume))(self, volume);
+}
+
+HRESULT __stdcall BufRestore(void* self) {
+    const DWORD generation = g_lostGeneration.load();
+    bool wasLost = false;
+    if (generation != 0) {
+        EnterCriticalSection(&g_soundLock);
+        DWORD& restored = (*g_bufferRestored)[self];
+        wasLost = restored < generation;
+        restored = generation;
+        LeaveCriticalSection(&g_soundLock);
+    }
+    using Fn = HRESULT(__stdcall*)(void*);
+    const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kBufRestore))(self);
+    if (wasLost) {
+        LogRestoreEvent("sound buffer", self);
+        return S_OK;  // DS_OK
+    }
+    return hr;
+}
+
+void NoteNewBuffer(void* buffer) {
+    static const int kSlots[] = {kBufLock, kBufPlay, kBufSetVolume, kBufRestore};
+    static void* const kFunctions[] = {reinterpret_cast<void*>(&BufLock), reinterpret_cast<void*>(&BufPlay),
+                                       reinterpret_cast<void*>(&BufSetVolume), reinterpret_cast<void*>(&BufRestore)};
+    PatchSoundVtable(buffer, kSlots, kFunctions, 4, kBufSlots);
+    EnterCriticalSection(&g_soundLock);
+    (*g_bufferRestored)[buffer] = g_lostGeneration.load();
+    LeaveCriticalSection(&g_soundLock);
+}
+
+HRESULT __stdcall DSCreateSoundBuffer(void* self, const void* desc, void** out, IUnknown* outer) {
+    using Fn = HRESULT(__stdcall*)(void*, const void*, void**, IUnknown*);
+    const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kDSCreateSoundBuffer))(self, desc, out, outer);
+    if (SUCCEEDED(hr) && out != nullptr && *out != nullptr) {
+        NoteNewBuffer(*out);
+    }
+    return hr;
+}
+
+HRESULT __stdcall DSDuplicateSoundBuffer(void* self, void* original, void** out) {
+    using Fn = HRESULT(__stdcall*)(void*, void*, void**);
+    const HRESULT hr = reinterpret_cast<Fn>(SoundOriginal(self, kDSDuplicateSoundBuffer))(self, original, out);
+    if (SUCCEEDED(hr) && out != nullptr && *out != nullptr) {
+        NoteNewBuffer(*out);
+    }
+    return hr;
+}
+
+HRESULT __stdcall FocusDirectSoundCreate(const GUID* device, void** sound, IUnknown* outer) {
+    const HRESULT hr = g_realDirectSoundCreate(device, sound, outer);
+    if (SUCCEEDED(hr) && sound != nullptr && *sound != nullptr) {
+        static const int kSlots[] = {kDSCreateSoundBuffer, kDSDuplicateSoundBuffer};
+        static void* const kFunctions[] = {reinterpret_cast<void*>(&DSCreateSoundBuffer),
+                                           reinterpret_cast<void*>(&DSDuplicateSoundBuffer)};
+        PatchSoundVtable(*sound, kSlots, kFunctions, 2, kDSSlots);
+        S3RE_LOG("focus-loss: IDirectSound %p patched (lost buffers)", *sound);
+    }
+    return hr;
+}
+
+void* __stdcall FocusGetProcAddress(void* module, const char* name) {
+    void* const result = g_soundRealGetProcAddress(module, name);
+    if (result != nullptr && (reinterpret_cast<std::uintptr_t>(name) >> 16) != 0 &&
+        std::strcmp(name, "DirectSoundCreate") == 0) {
+        g_realDirectSoundCreate = reinterpret_cast<DirectSoundCreateFn>(result);
+        return reinterpret_cast<void*>(&FocusDirectSoundCreate);
+    }
+    return result;
+}
+
+DWORD WINAPI FocusLossThread(void*) {
+    HWND window = g_window;
+    if (window == nullptr) {
+        S3RE_LOG("focus-loss: no game window");
+        return 0;
+    }
+    g_letDeactivateThrough = true;
+    S3RE_LOG("focus-loss: posting WM_ACTIVATEAPP 0");
+    PostMessageA(window, WM_ACTIVATEAPP, FALSE, 0);
+    Sleep(g_focusMs);
+    g_reactivating = true;
+    S3RE_LOG("focus-loss: posting WM_ACTIVATEAPP 1 after %lu ms", g_focusMs);
+    PostMessageA(window, WM_ACTIVATEAPP, TRUE, 0);
+    Sleep(10000);
+    S3RE_LOG("focus-loss: 10 s after the activation: %ld lost events, %ld restores", g_lostEvents.load(),
+             g_restoreEvents.load());
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
 // API detours
 // ---------------------------------------------------------------------------
 
@@ -571,6 +932,16 @@ HRESULT STDAPICALLTYPE WindowedCoCreateInstance(REFCLSID clsid, LPUNKNOWN outer,
 BOOL WINAPI WindowedClipCursor(const RECT* /*rect*/) { return TRUE; }
 
 }  // namespace
+
+void FocusLossIfDue() {
+    if (!g_focusConfigured || g_focusStarted.load() || game::g_gameTick < g_focusTick) {
+        return;
+    }
+    g_focusStarted = true;
+    S3RE_LOG("focus-loss: tick %lu", static_cast<unsigned long>(game::g_gameTick));
+    HANDLE thread = CreateThread(nullptr, 0, &FocusLossThread, nullptr, 0, nullptr);
+    if (thread != nullptr) CloseHandle(thread);
+}
 
 void InstallWindowedMode() {
     char value[160] = {};
@@ -602,6 +973,24 @@ void InstallWindowedMode() {
     DetourAttach(reinterpret_cast<void**>(&g_trueClipCursor), reinterpret_cast<void*>(&WindowedClipCursor));
     const LONG error = DetourTransactionCommit();
     S3RE_LOG("windowed: the game runs in a window at %d,%d (detours: %ld)", g_windowX, g_windowY, error);
+
+    if (GetEnvironmentVariableA("S3RE_FOCUS_LOSS", value, sizeof(value)) > 0) {
+        char* end = nullptr;
+        g_focusTick = static_cast<std::uint32_t>(std::strtoul(value, &end, 10));
+        if (end != nullptr && *end == ',') {
+            g_focusMs = static_cast<DWORD>(std::strtoul(end + 1, nullptr, 10));
+        }
+        g_focusConfigured = true;
+        InitializeCriticalSection(&g_soundLock);
+        g_bufferRestored = new std::map<void*, DWORD>();
+        DWORD old = 0;
+        auto& slot = game::g_importGetProcAddress.get();
+        VirtualProtect(&slot, sizeof(slot), PAGE_READWRITE, &old);
+        g_soundRealGetProcAddress = slot;
+        slot = &FocusGetProcAddress;
+        VirtualProtect(&slot, sizeof(slot), old, &old);
+        S3RE_LOG("focus-loss: at tick %lu for %lu ms", static_cast<unsigned long>(g_focusTick), g_focusMs);
+    }
 }
 
 }  // namespace s3re::tooling

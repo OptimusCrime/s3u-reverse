@@ -44,6 +44,20 @@
 //   keydown K, keyup K
 //   type TEXT       WM_CHAR for each character of the rest of the line
 //   note TEXT       a line in s3re.log
+//   buildings       logs the local player's buildings: per type the count
+//                   (finished / under construction)
+//   view-building T[,T...] [N]  the camera on the N-th (default 0)
+//                   finished building of the local player whose type is
+//                   one of T (decimal or 0x..; tried in that order), by the
+//                   game's CenterCameraOnTile 0x51b560, as Home or a
+//                   notification jump does; the building becomes the target
+//   view-site T[,T...] [N]  the same for a building under construction
+//   click-building  a left click that selects the target building: a
+//                   point whose click box (LeftUp 0x5339d1: 20 x 37
+//                   pixels) holds the target's hit area (kind 100) and no
+//                   settler or other building area (the click selects
+//                   settlers first), searched around the hit area; logged
+//                   with the point, skipped when there is none
 // Mouse actions on the map are matched against the draw thread's hit areas
 // (g_hitAreas, filled while it draws a frame). Before the first mouse
 // action of a tick the script syncs with the draw thread: the logic thread
@@ -99,6 +113,7 @@ struct ScriptState {
     bool haveBase = false;
     std::uint32_t base = 0;
     bool loggedGeometry = false;
+    std::uint32_t target = 0;  // view-building: the building click-building selects
 };
 
 ScriptState g_script;  // only touched by the logic thread
@@ -292,6 +307,117 @@ void Bad(const Line& line, const char* why) {
     S3RE_LOG("input-script: line %d (%s): %s; skipped", line.number, line.action.c_str(), why);
 }
 
+// ---- buildings: view-building, view-site, click-building, buildings
+
+constexpr std::uint32_t kBuildingSlots = 4000;          // CGameData::buildings
+constexpr std::uintptr_t kCenterCameraOnTile = 0x0051b560;  // CGameData, thiscall (x, y) ret 8
+constexpr std::uint16_t kHitBuilding = 100;             // HitArea::kind of a building
+
+bool OwnBuilding(const game::CGameData* world, std::uint32_t n) {
+    const game::layout::Building& b = world->buildings[n];
+    return b.owner != 0xff && b.owner == static_cast<std::uint32_t>(world->local_player);
+}
+
+void LogBuildings(const game::CGameData* world) {
+    int finished[256] = {};
+    int sites[256] = {};
+    for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
+        if (!OwnBuilding(world, n)) continue;
+        const game::layout::Building& b = world->buildings[n];
+        (b.buildup == 0 ? finished : sites)[b.art]++;
+    }
+    std::string text;
+    for (int type = 0; type < 256; ++type) {
+        if (finished[type] == 0 && sites[type] == 0) continue;
+        char item[48];
+        std::snprintf(item, sizeof(item), " 0x%02x:%d/%d", type, finished[type], sites[type]);
+        text += item;
+    }
+    S3RE_LOG("input-script: buildings of player %d (type:finished/sites):%s", world->local_player, text.c_str());
+}
+
+// view-building / view-site: the camera on the building, which becomes the target.
+void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
+    if (line.args.empty()) {
+        Bad(line, "expected building types");
+        return;
+    }
+    const int wanted = line.args.size() > 1 ? std::atoi(line.args[1].c_str()) : 0;
+    std::string list = line.args[0];
+    std::size_t start = 0;
+    while (start <= list.size()) {
+        const std::size_t comma = list.find(',', start);
+        const std::string item = list.substr(start, comma == std::string::npos ? std::string::npos : comma - start);
+        const auto type = static_cast<std::uint32_t>(std::strtoul(item.c_str(), nullptr, 0));
+        int seen = 0;
+        for (std::uint32_t n = 1; n < kBuildingSlots; ++n) {
+            if (!OwnBuilding(world, n)) continue;
+            const game::layout::Building& b = world->buildings[n];
+            if (b.art != type || (b.buildup != 0) != site || seen++ != wanted) continue;
+            using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
+            reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, b.x, b.y);
+            g_script.target = n;
+            S3RE_LOG("input-script: view building %u (type 0x%02x, %s) at %u,%u; camera %d,%d", n, type,
+                     site ? "site" : "finished", b.x, b.y, world->camera_x, world->camera_y);
+            return;
+        }
+        if (comma == std::string::npos) break;
+        start = comma + 1;
+    }
+    g_script.target = 0;
+    S3RE_LOG("input-script: line %d: no %s building of the types %s (#%d)", line.number, site ? "site" : "finished",
+             list.c_str(), wanted);
+}
+
+bool InClickBox(const game::HitArea& area, int px, int py) {
+    // LeftUp's box for a click (0x5339d1) away from the screen edges.
+    return area.x >= px - 10 && area.x <= px + 10 && area.y >= py - 5 && area.y <= py + 32;
+}
+
+bool Selectable(std::uint16_t kind) {
+    return (kind >= 1 && kind <= 29) || kind == 40 || kind == 50 || kind == 51 || kind == kHitBuilding;
+}
+
+// click-building: a click point that selects the target building.
+bool FindBuildingClick(std::uint32_t building, int* x, int* y) {
+    const std::int32_t half = game::g_hitAreaReadHalf;
+    const std::int32_t count = game::g_hitAreaReadCount;
+    const game::HitArea* areas = game::g_hitAreas.get();
+    auto at = [&](std::int32_t k) -> const game::HitArea& { return areas[half + 2 * k]; };
+    for (std::int32_t k = 0; k < count; ++k) {
+        const game::HitArea& target = at(k);
+        if (target.kind != kHitBuilding || target.value1 != building) continue;
+        // Nearest points first: the hit area's own point, then rings around it.
+        for (int ring = 0; ring <= 32; ++ring) {
+            for (int dy = -ring; dy <= ring; ++dy) {
+                for (int dx = -ring; dx <= ring; ++dx) {
+                    if (std::abs(dx) != ring && std::abs(dy) != ring) continue;
+                    const int px = target.x + dx;
+                    const int py = target.y + dy;
+                    if (px < game::g_sidebarWidth + 10 || px >= game::g_displayWidth - 10 || py < 5 ||
+                        py >= game::g_displayHeight - 32 || !InClickBox(target, px, py)) {
+                        continue;
+                    }
+                    bool clean = true;
+                    for (std::int32_t j = 0; j < count && clean; ++j) {
+                        if (j != k && Selectable(at(j).kind) && InClickBox(at(j), px, py)) clean = false;
+                    }
+                    if (clean) {
+                        *x = px;
+                        *y = py;
+                        return true;
+                    }
+                }
+            }
+        }
+        S3RE_LOG("input-script: building %u: hit area at %d,%d, but no click point without other objects", building,
+                 target.x, target.y);
+        return false;
+    }
+    S3RE_LOG("input-script: building %u has no hit area (%d areas)", building, count);
+    return false;
+}
+
 void Perform(game::CLogicThread* thread, const Line& line) {
     game::CGameData* world = thread->world;
     const std::int32_t menu = world != nullptr ? world->ui_selection_mode : -1;
@@ -315,6 +441,28 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return true;
     };
     if (a == "note") {
+        return;
+    }
+    if (a == "buildings") {
+        if (world != nullptr) LogBuildings(world);
+        return;
+    }
+    if (a == "view-building" || a == "view-site") {
+        if (world != nullptr) ViewBuilding(world, line, a == "view-site");
+        return;
+    }
+    if (a == "click-building") {
+        if (g_script.target == 0) {
+            Bad(line, "no target building (view-building)");
+            return;
+        }
+        if (!FindBuildingClick(g_script.target, &x, &y)) {
+            return;
+        }
+        S3RE_LOG("input-script: click building %u at %d,%d", g_script.target, x, y);
+        InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
+        InjectMouse(WM_LBUTTONUP, 0, x, y);
         return;
     }
     if (a == "move") {
@@ -407,7 +555,8 @@ void InjectScriptedInput(game::CLogicThread* self) {
             LogGeometry();
         }
         ++s.next;
-        const bool mouse = line.action != "note" && line.action != "type" && line.action.rfind("key", 0) != 0;
+        const bool mouse = line.action != "note" && line.action != "type" && line.action.rfind("key", 0) != 0 &&
+                           line.action != "buildings" && line.action.rfind("view-", 0) != 0;
         if (mouse && !synced) {
             synced = true;
             SyncDrawThread(self);

@@ -124,6 +124,8 @@ add_library(s3re SHARED
     # tooling/: launcher features: --fast, --random-map, --load-save, --lobby-*, --exit-after-seconds, --windowed
     tooling/exit_timer.cpp
     tooling/fast.cpp
+    tooling/fault_inject.cpp
+    tooling/fault_inject.h
     tooling/ftp_redirect.cpp
     tooling/ftp_redirect.h
     tooling/lan_start.cpp

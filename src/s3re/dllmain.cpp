@@ -7,6 +7,7 @@
 #include "log.h"
 #include "pristine_code.h"
 #include "tooling/exit_timer.h"
+#include "tooling/fault_inject.h"
 #include "tooling/input_inject.h"
 #include "tooling/ftp_redirect.h"
 #include "tooling/version.h"
@@ -64,6 +65,7 @@ void Startup(HMODULE self) {
     s3re::tooling::InstallWindowedMode();
     s3re::tooling::InstallInputInjection();
     s3re::tooling::InstallFtpRedirect();
+    s3re::tooling::InstallFaultInjection();  // after the FTP redirect: it wraps GetProcAddress too
 }
 
 void Shutdown() {

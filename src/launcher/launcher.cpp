@@ -95,6 +95,15 @@
 // --lobby-patch (with --lobby-logon and --ftp-dir) answers the logon
 // dialog's "download the update?" with yes and confirms the download
 // dialog's report (tools/check_lobby.py --patch). Both also with --original.
+// --lan-setup-teams (with --lan-host) clicks the game setup's team
+// controls with real input before its OK (src/s3re/tooling/lan_start.cpp).
+// --fault <kinds> makes system calls of the game fail so that its own error
+// paths run (mci-open, dsound-create[:N], mm-timer[:DELAY]; message boxes
+// are logged and answered OK; src/s3re/tooling/fault_inject.cpp).
+// --focus-loss <tick>[,<ms>] (with --windowed): at that game tick the
+// window gets WM_ACTIVATEAPP 0, <ms> (default 1500) later WM_ACTIVATEAPP 1,
+// and then every DirectDraw surface and DirectSound buffer reports itself
+// lost until the game restores it (src/s3re/tooling/windowed.cpp).
 // --net-fixed-delay <steps> (network games, every instance): commands
 // execute at the step they were issued at plus <steps> instead of a step
 // that depends on network timing (src/s3re/tooling/net_schedule.cpp).
@@ -598,6 +607,9 @@ int wmain(int argc, wchar_t** argv) {
     bool lobbyJoin = false;
     bool lobbyPatch = false;  // --lobby-patch
     std::wstring ftpDir;      // --ftp-dir
+    std::wstring fault;       // --fault
+    bool lanSetupTeams = false;  // --lan-setup-teams
+    std::wstring focusLoss;   // --focus-loss
     std::wstring netFixedDelay;
     std::wstring lanRole;
     std::wstring lanName;
@@ -733,6 +745,12 @@ int wmain(int argc, wchar_t** argv) {
             if (GetFileAttributesW(ftpDir.c_str()) == INVALID_FILE_ATTRIBUTES) {
                 return Fail(L"--ftp-dir: no folder '%s'", ftpDir);
             }
+        } else if (arg == L"--lan-setup-teams") {
+            lanSetupTeams = true;
+        } else if (arg == L"--fault" && i + 1 < argc) {
+            fault = argv[++i];
+        } else if (arg == L"--focus-loss" && i + 1 < argc) {
+            focusLoss = argv[++i];
         } else if (arg == L"--net-fixed-delay" && i + 1 < argc) {
             netFixedDelay = argv[++i];
             const int value = _wtoi(netFixedDelay.c_str());
@@ -797,7 +815,7 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
                     L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--ftp-dir <dir>] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] | --lan-join <name> [--lan-address <ip>] [--lan-cells]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1027,6 +1045,12 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetEnvironmentVariableW(L"S3RE_LOBBY_PATCH", lobbyPatch ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_FTP_DIR", ftpDir.empty() ? nullptr : ftpDir.c_str());
+    SetEnvironmentVariableW(L"S3RE_FAULT", fault.empty() ? nullptr : fault.c_str());
+    SetEnvironmentVariableW(L"S3RE_LAN_SETUP_TEAMS", lanSetupTeams ? L"1" : nullptr);
+    if (!focusLoss.empty() && !windowed) {
+        return Fail(L"--focus-loss needs --windowed");
+    }
+    SetEnvironmentVariableW(L"S3RE_FOCUS_LOSS", focusLoss.empty() ? nullptr : focusLoss.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_SCRIPT", menuScript.empty() ? nullptr : menuScript.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_MAP", menuMap.empty() ? nullptr : menuMap.c_str());
     SetEnvironmentVariableW(L"S3RE_MENU_SAVE", menuSave.empty() ? nullptr : menuSave.c_str());

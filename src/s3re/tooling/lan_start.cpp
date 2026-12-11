@@ -97,6 +97,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "tooling/input_inject.h"
+#include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -211,6 +212,8 @@ struct LanState {
     bool cells = false;       // --lan-cells (host): the waiting room's cells and race button once
                               // (guest: its team and chat cells with real input, guestCellsStage)
     int guestCellsStage = 0;
+    bool setupTeams = false;  // --lan-setup-teams (host): the setup's team controls with real input before OK
+    int setupTeamsStage = 0;
     bool cellsDone = false;
     int frames = 0;
     std::uint32_t lastState = 0xffffffffu;
@@ -638,6 +641,84 @@ void DriveConnectionDialog(LanState& s, std::uintptr_t dialog) {
 
 }  // namespace
 
+// --lan-setup-teams (host): before the setup's OK, its team controls with
+// real input (window messages, input_inject.cpp), one stage per call:
+// the team setup dropdown's arrow, a line of its drop list (CListBox::
+// OnLButtonDown -> CDropdown::OnListSelect -> CGameSetupDialog::
+// OnTeamSetupSelected), the team count up-down's up and down buttons
+// (CUpDown::OnButtonClicked -> OnTeamCountChanged), and the dropdown back to
+// its first line. Each stage logs the screen first ("screen: lan-setup-*",
+// screen_hash.cpp) and the dropdown's state. True when done.
+constexpr std::uint32_t kSetupTeamSetupDropdown = 0x14c8;  // CDropdown (game_setup_dialog_construct.cpp)
+constexpr std::uint32_t kSetupTeamCountUpDown = 0x2270;    // CUpDown
+constexpr std::uint32_t kDropdownArrowButton = 0x148;
+constexpr std::uint32_t kDropdownListBox = 0x1c8;
+constexpr std::uint32_t kUpDownUpButton = 0xfc;
+constexpr std::uint32_t kUpDownDownButton = 0x17c;
+
+void ClickControlMiddle(const char* what, std::uintptr_t control) {
+    const RECT r = ControlRect(control);
+    const int x = (r.left + r.right) / 2;
+    const int y = (r.top + r.bottom) / 2;
+    S3RE_LOG("lan: host: setup teams: %s at %d,%d", what, x, y);
+    InjectClick(x, y, false);
+}
+
+void LogSetupTeams(std::uintptr_t dialog) {
+    const std::uintptr_t list = dialog + kSetupTeamSetupDropdown + kDropdownListBox;
+    const auto* vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(At(list + 4)));
+    const std::uintptr_t element = list + 4 + vbtable[1];
+    S3RE_LOG("lan: host: setup teams: team count %u, list items %u, selection %d, list disabled %u",
+             At(dialog + kSetupTeamCount), At(element - 0x10), static_cast<std::int32_t>(At(element - 0x2c)),
+             *reinterpret_cast<const std::uint8_t*>(element - 0x438));
+}
+
+bool DriveSetupTeams(LanState& s, game::menus::CDrawThread* thread, std::uintptr_t dialog) {
+    const std::uintptr_t dropdown = dialog + kSetupTeamSetupDropdown;
+    const std::uintptr_t list = dropdown + kDropdownListBox;
+    const std::uintptr_t updown = dialog + kSetupTeamCountUpDown;
+    int x = 0;
+    int y = 0;
+    LogSetupTeams(dialog);
+    switch (s.setupTeamsStage++) {
+        case 0:
+            LogMenuScreen(thread, "lan-setup");
+            ClickControlMiddle("team setup arrow", dropdown + kDropdownArrowButton);
+            return false;
+        case 1:
+            LogMenuScreen(thread, "lan-setup-dropdown");
+            ListBoxLineCenter(list, 1, &x, &y);
+            S3RE_LOG("lan: host: setup teams: drop list line 1 at %d,%d", x, y);
+            InjectClick(x, y, false);
+            return false;
+        case 2:
+            LogMenuScreen(thread, "lan-setup-teams");
+            ClickControlMiddle("team count up", updown + kUpDownUpButton);
+            return false;
+        case 3:
+            LogMenuScreen(thread, "lan-setup-teams-up");
+            ClickControlMiddle("team count up", updown + kUpDownUpButton);
+            return false;
+        case 4:
+            LogMenuScreen(thread, "lan-setup-teams-up2");
+            ClickControlMiddle("team count down", updown + kUpDownDownButton);
+            return false;
+        case 5:
+            LogMenuScreen(thread, "lan-setup-teams-down");
+            ClickControlMiddle("team setup arrow", dropdown + kDropdownArrowButton);
+            return false;
+        case 6:
+            LogMenuScreen(thread, "lan-setup-dropdown-again");
+            ListBoxLineCenter(list, 0, &x, &y);
+            S3RE_LOG("lan: host: setup teams: drop list line 0 at %d,%d", x, y);
+            InjectClick(x, y, false);
+            return false;
+        default:
+            LogMenuScreen(thread, "lan-setup-after");
+            return true;
+    }
+}
+
 void DriveLanGame(game::menus::CDrawThread* thread) {
     LanState& s = g_lan;
     if (!s.initialized) {
@@ -663,6 +744,7 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
             s.humansWanted = humans;
         }
         s.cells = EnvironmentText("S3RE_LAN_CELLS") == "1";
+        s.setupTeams = EnvironmentText("S3RE_LAN_SETUP_TEAMS") == "1";
     }
     if (s.role == Role::Off) {
         return;
@@ -740,6 +822,9 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     if (s.step == Step::HostSetupOk && vtable == game::vtables::kCGameSetupDialog) {
+        if (s.setupTeams && !DriveSetupTeams(s, thread, screen)) {
+            return;  // one stage per settled frame batch
+        }
         if (s.computersWanted > 0) {
             AddComputerPlayers(s, screen);
         }

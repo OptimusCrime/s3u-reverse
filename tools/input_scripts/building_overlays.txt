@@ -1,0 +1,68 @@
+# In-game input for the building overlay check (tools/check_scripted.py
+# overlays:<save> ... --load-save <save> --input-script this file): the
+# camera on the local player's buildings (view-building: the game's
+# CenterCameraOnTile), a click that selects one (click-building), then:
+#  - a building with a work area (types 2, 3, 5, 0x0e, 0x18, 0x19, 0x1e, 0x24,
+#    0x33): the work area button (menu 4: panel cells 17..22 x 23..28), which
+#    draws the work area overlay (CLogicThread::DrawWorkAreaOverlay
+#    0x523840, ProcessEvents 0x5320ee), then a click on the map that sets the
+#    work area (SetWorkArea command; ExecuteCommands draws the overlay again
+#    for the selected building, 0x537282);
+#  - a trade building (marketplace 0x21, harbour 0x22): selecting it draws
+#    its route overlay (DrawBuildingRouteOverlay 0x5236b0, 0x5341e5 /
+#    0x534223).
+# Format: src/s3re/tooling/input_script.cpp. Never clicks the save/load menu.
++5 buildings
++10 note work-area buildings: the first of each type
++12 view-building 2
++16 click-building
++18 click panel:19,25
++20 click map:40,30
++22 key home
++24 view-building 3
++28 click-building
++30 click panel:19,25
++32 click map:-40,30
++34 view-building 5
++38 click-building
++40 click panel:19,25
++42 click map:30,-30
++44 view-building 0x0e
++48 click-building
++50 click panel:19,25
++52 click map:-30,-30
++54 view-building 0x18
++58 click-building
++60 click panel:19,25
++62 click map:40,30
++64 view-building 0x19
++68 click-building
++70 click panel:19,25
++72 click map:40,30
++74 view-building 0x1e
++78 click-building
++80 click panel:19,25
++82 click map:40,30
++84 view-building 0x24
++88 click-building
++90 click panel:19,25
++92 click map:40,30
++94 view-building 0x33
++98 click-building
++100 click panel:19,25
++102 click map:40,30
++104 note the second building of each work-area type
++106 view-building 2,3,5,0x0e,0x18,0x19,0x1e,0x24,0x33 1
++110 click-building
++112 click panel:19,25
++114 click map:-40,-30
++116 note trade buildings
++118 view-building 0x21
++122 click-building
++124 view-building 0x22
++128 click-building
++130 view-building 0x21 1
++134 click-building
++136 view-building 0x22 1
++140 click-building
++142 key home
