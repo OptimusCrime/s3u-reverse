@@ -63,27 +63,32 @@ box
 pick s3re
 click private
 
-# A private chat with the server's member (what the button does once its
-# checks pass), its lines both ways.
-private-open s3re
+# A private chat with the bot (server option -features): what the button
+# does once its checks pass (the client asks, the bot accepts), lines both
+# ways (the bot echoes), closed. (Not with the server's member: a private
+# chat opens a connection to the member's address, which for it is the
+# lobby connection: reopened, the server forgets the logon.)
+private-open Bot
+wait
 private-say 0 Hello in private
-say /s3re private
+wait
+private-close 0
 wait
 
-# The bot member (server option -features) asks for private chats: the
-# invite button answers the oldest request with a yes/no box.
+# The bot asks for private chats: the dialog answers a request by itself
+# (its poll clicks the invite button: OnPrivateChatInvite 0x4453d0) with a
+# yes/no box. Yes: a chat in the first slot; no: Result 101.
 say /s3re invite
-wait
-click invite
 box 1
-private-say 1 Hello bot
 wait
-private-close 1
+private-say 0 Hello bot
+wait
+private-close 0
 wait
 say /s3re invite
+box 2
 wait
 click invite
-box 2
 wait
 
 # The games page's move-selection buttons (a box when the move is not

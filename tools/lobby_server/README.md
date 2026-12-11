@@ -163,14 +163,15 @@ client's chat, chat commands and private chats. Always on: chat commands
 | `/s3re ungroup` | `RemoveGroupFromGroup` (16) of 1999 |
 | `/s3re players` | `AddPlayerToGroup37` (37, player 777 "Rich37") and `38` (778 "Rich38") at the server's address |
 | `/s3re unplayers` | both removed (13) |
-| `/s3re private` | the server's member's line in a private chat (`ChatMessage2` group 0) |
 | `/s3re invite` | the bot asks for a private chat (needs `-features`) |
 
 Each ends with `ChatCommandResponse` "done: ...". A private chat request
-to the server's member (an `AddGroupToGroup` with group 0 from the
-client) is accepted with `Result(100, 999999)`; the server never closes
-it (closing one closes the client's connection to that address, here the
-lobby connection).
+to the server's member (an `AddGroupToGroup` with group 0) is accepted
+with `Result(100, 999999)`, but the client never gets that far with the
+original either: it opens a private chat's connection to the member's
+address, which for the server's member is the lobby connection, so the
+connection is reopened and the server forgets the logon (seen
+2026-12-11); private chats go to the bot.
 
 With `-features`: the index answers `CheckFileVersion` with a
 `PatchInfo` (18) that offers nothing (dword 0, two URLs, two files)
@@ -180,8 +181,9 @@ player, clan 42, "BB") instead of `OwnPlayer` (14); and the peer role
 on its own UDP socket. On `/s3re invite` it opens a connection to the
 client (`Endpoint.Open`: our open in block 1 with the request, an
 `AddGroupToGroup` with group 0 and the channel as parent, as another
-player's game would) and logs the answer (`Result` 100 / 101); it echoes
-every private line ("Echo: ...").
+player's game would) and logs the answer (`Result` 100 / 101); it accepts
+the client's requests (`Result(100, 999998)`) and echoes every private
+line ("Echo: ...").
 
 ## Tests
 

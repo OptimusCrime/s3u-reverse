@@ -174,7 +174,8 @@ const T& Element(const VectorBase& v, std::uint32_t i, std::uint32_t size) {
 
 constexpr unsigned char kFirstPrintable = 32;  // ' '
 constexpr unsigned char kLastPrintable = 126;  // '~'
-constexpr std::uint32_t kMaxDataDump = 4096;   // longer data blocks are not dumped
+constexpr std::uint32_t kMaxDataDump = 4096;
+constexpr std::uint32_t kGroupHasRecord = 1u << 10;  // CGroup flags: the message carried a group record   // longer data blocks are not dumped
 
 // A game string for the log: quoted, other than printable ASCII as \xNN.
 std::string Quote(const String& s) {
@@ -287,7 +288,9 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
     S3RE_LOG("lobby-dump: %sgroup %u %s %s b28=%u flags=0x%x at %s guid=%s record=%s settings=%s numbers=%s", indent,
              g.id, Quote(g.name).c_str(), Quote(g.text18).c_str(), g.unk28, g.unk2c,
              AddressText(g.record30 + 4).c_str(), Hex(reinterpret_cast<const std::uint8_t*>(g.block54), 16).c_str(),
-             Dwords(record, 5).c_str(), Dwords(g.settings78, 3).c_str(), Dwords(g.block84, 6).c_str());
+             // without a record (flag 0x400) its dwords are what the heap held
+             (g.unk2c & kGroupHasRecord) != 0 ? Dwords(record, 5).c_str() : "-", Dwords(g.settings78, 3).c_str(),
+             Dwords(g.block84, 6).c_str());
     const auto* block = reinterpret_cast<const std::uint32_t*>(g.blockF0);  // Lobby::CMemoryBlock {vtable, data, reserved, used}
     if (block[1] != 0 && block[3] != 0 && block[3] < kMaxDataDump) {
         S3RE_LOG("lobby-dump: %s  data=%s", indent,

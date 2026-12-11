@@ -17,7 +17,8 @@ import (
 // member of the group at that address), the answer a Result (100 / 101)
 // from the client (AnswerPrivateChat 0x5ca210), the lines ChatMessage2 (30)
 // with group 0 both ways. The bot asks when the lobby role's test command
-// "/s3re invite" tells it to (Invite), and echoes every private line.
+// "/s3re invite" tells it to (Invite), accepts the client's requests, and
+// echoes every private line.
 type Bot struct {
 	ID   uint32
 	Name string
@@ -72,6 +73,16 @@ func (b *Bot) Opened(p *protocol.Peer) {}
 
 func (b *Bot) Deliver(p *protocol.Peer, m protocol.Message) {
 	switch m.ID {
+	case messages.IDAddGroupToGroup:
+		// The client asks us for a private chat (OpenPrivateChat 0x5cb0b0:
+		// group 0, the channel as parent): accepted (OnResult 100 there).
+		r, err := messages.UnpackAddGroupToGroupAny(m.Payload)
+		if err != nil || r.Group != 0 {
+			b.note(p, "AddGroupToGroup not a private chat request; not answered")
+			return
+		}
+		p.Send(messages.Result{Code: ResultPrivateChatAccepted, Value: b.ID}.Pack())
+		b.note(p, "private chat request in group %d accepted", r.Parent)
 	case messages.IDResult:
 		r, err := messages.UnpackResult(m.Payload)
 		if err != nil {

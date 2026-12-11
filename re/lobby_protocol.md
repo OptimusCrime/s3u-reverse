@@ -527,10 +527,31 @@ client's state dumps) [V]:
 - The private chat button (`OnPrivateChatButton` 0x444f50) never opens
   a chat in S3.EXE: the selected player (+0x5e48) is only ever set to -1,
   and the open path also needs the third chat slot to be in use.
-  Incoming requests (an `AddGroupToGroup` with group 0 from another
-  member's address) are queued (+0x5e80); the invite button answers the
-  oldest with a yes/no box (`AnswerPrivateChat`: `Result` 100 / 101 to the
-  requester).
+  The chat itself (seen with tooling that does what the button would,
+  and with our bot member): the client opens a connection to the
+  partner's address and sends `AddGroupToGroup` (15: the channel as
+  parent, group 0, flags 0, d = -1, empty texts, no record) in its block
+  1; the partner answers `Result(100, its id)` (accepted). Lines are
+  guaranteed `ChatMessage2` with group 0 both ways; closing the chat
+  closes that connection (`CloseConnection`). Because the connection is
+  per address, a private chat with a member at the lobby server's own
+  address reopens the lobby connection (the server then has lost the
+  logon).
+- Incoming requests (the same `AddGroupToGroup` from another member's
+  address, in the block with its open) are queued (+0x5e80); the dialog
+  answers them by itself (its poll clicks the invite button: a yes/no box
+  "NAME will mit Dir reden. Ok?"); `AnswerPrivateChat` sends `Result`
+  100 (and the chat opens in the first slot) or 101 (value: the own
+  player id).
+- The create-group functor (`LobbyDialog_CreateGroup` 0x442fb0; no button
+  of S3.EXE reaches it) opens `CCreateGroupDialog`; its OK sends
+  `AddGroupToGroup2` (32) with parent 0, group -1, flags 0x300073, d = -1
+  and the name as the first text (a new top-level group). Our server
+  refuses it with `Result(10)`.
+- A visible subgroup of the chat channel must be a game (a record and the
+  game data, as a host's client describes it): a plain `AddGroupToGroup`
+  subgroup without them ends the menu thread with an exception (the
+  dialog's game list).
 
 ## 4. The game itself, and the server's role after the start
 

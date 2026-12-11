@@ -185,7 +185,9 @@ def run_mode(mode, args, out, index_port, lobby_port):
         if args.chat:
             launcher += ["--lobby-chat", args.chat]
         if args.script:
-            launcher += ["--lobby-script", args.script]
+            # --stay-active: a run that loses the focus goes on (the menu
+            # thread would wait for the activation, inside a message box too).
+            launcher += ["--lobby-script", args.script, "--stay-active"]
         if args.host_game:
             launcher += ["--lobby-host", "--windowed"]
         print(f"check_lobby: {mode}: {' '.join(launcher[1:])}", flush=True)
