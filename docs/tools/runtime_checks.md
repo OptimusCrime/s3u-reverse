@@ -757,7 +757,22 @@ so that the original and our code can be compared on it.
   arrow, its drop list's line 1, the team count up-down (up, up, down),
   the dropdown back to line 0, all with real input, each stage after the
   settle frames with a screen hash ("screen: lan-setup-*") and the
-  dropdown's state ("lan: host: setup teams: ...").
+  dropdown's state ("lan: host: setup teams: ..."). Check (host alone, no
+  guest, ~3 minutes per side): `check_scripted.py lan-setup-teams
+  --no-trace --seconds 180 --compare screen: --compare "lan: host: setup
+  teams" --require lan-setup-after -- --lan-host Host --lan-setup-teams
+  --stay-active`. 2026-12-11: PASS (8 screens, each different where the
+  dialog changed, identical to the original; team count 2 -> 3 -> 4 -> 3,
+  setup line 1, then 0). In the single-player setup the same clicks do
+  nothing (menu:input-single-player): there the drop list's line click
+  never reaches CDropdown::OnListSelect.
+- 2026-12-11 results of the checks above (original against ours): all
+  PASS: `fault-mci-open`, `fault-dsound-create` (300 ticks, traces
+  identical), `fault-mm-timer` (exit -1 for both, the same box text),
+  `focus-loss` / `focus-loss-2` (3,000 ticks, traces identical; the second,
+  at tick 1000, also restored sound buffers), `overlays-slot2` (400 ticks
+  from "slot 2.sav", 87 input lines identical, DrawWorkAreaOverlay 20
+  calls), `lan-setup-teams`.
 
 ## Whole-game check (workflow step 6)
 

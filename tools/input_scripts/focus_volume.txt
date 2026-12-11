@@ -1,0 +1,4 @@
+# Volume keys after the --focus-loss reactivation (tools/check_scripted.py focus-loss):
+# the primary sound buffer's SetVolume then answers DSERR_BUFFERLOST once.
+2500 key subtract
+2510 key add

@@ -176,7 +176,7 @@ bool EnvironmentSet(const char* name) {
 
 void InstallInputInjection() {
     if (!EnvironmentSet("S3RE_INPUT_SCRIPT") && !EnvironmentSet("S3RE_MENU_SCRIPT") &&
-        !EnvironmentSet("S3RE_LAN_CELLS")) {
+        !EnvironmentSet("S3RE_LAN_CELLS") && !EnvironmentSet("S3RE_LAN_SETUP_TEAMS")) {
         return;
     }
     InitializeCriticalSection(&g_lock);
