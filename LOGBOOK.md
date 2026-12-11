@@ -13,40 +13,42 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Session 72 (2026-12-11): whole-game coverage 74.5% -> 85.6%** of the
+**Session 72 (2026-12-11): whole-game coverage 74.5% -> 90.8%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
-100% verified without the C runtime). Done (plan items 1-3 and most of
-4): every replacement that runs is counted (stubs for naked/ALWAYS hooks,
-direct-call stubs in Debug); recounts of all older checks; lobby
-features (`--lobby-script`, `check_lobby.py --script ... --features`);
-menu scripts (`--menu-script`, `check_menus.py`: load-game, campaign,
-tutorial, nation select, briefing, statistics after a game end; LAN
-waiting-room cells); spells of all races and a catapult battle
-(`--spell-test`, `check_spells.py`); saving during a run into a build
-folder (`--save-at --save-dir`, `check_save_during_run.py`); a
-20,000-tick 8-player AI recording (`vulcan8-seed555-ai`). Every one
-identical to the original; one real bug found and fixed
-(std::string/wstring::_Copy's catch retried for ever).
-Evidence is now two files: `re/whole_game_runs.csv` (per source) and
-`re/whole_game_calls.csv` (address, source, calls; 18 MB, was 63 MB).
+target 90-93% reached; 100% verified without the C runtime). Every
+replacement that runs is now counted (stubs for naked/ALWAYS hooks,
+direct-call stubs in Debug). New checks, all identical to the original
+(details: `docs/tools/runtime_checks.md`): lobby features, banners and
+patch download over FTP, message board, logon errors, create-player
+dialog, lobby game by warp (`check_lobby.py`, `--lobby-script`,
+`--registry-guard`, `--ftp-dir`); menu scripts incl. campaign/tutorial
+missions and game ends (`check_menus.py`); real window input from inside
+the DLL (`--input-script`); spells of all races and a catapult battle
+(`check_spells.py`); saving during a run (`check_save_during_run.py`);
+injected faults, focus loss, building overlays (`check_scripted.py`,
+`--fault`, `--focus-loss`); a 20,000-tick 8-player AI recording. One real
+bug found and fixed (std::string/wstring::_Copy). Full `--test`
+2250/2250 on cf8cc088. Evidence: `re/whole_game_runs.csv` (per source)
+and `re/whole_game_calls.csv` (35 MB, about 0.6 MB per new source;
+GitHub refuses files over 100 MB: switch to a more compact layout
+before ~100 more sources).
 
-**Running at the end of session 72 (check their branches):**
-`wip/cov-ftp` (worktree wt-c1: FTP server in the Go lobby server, test
-PNG banners made by a script, patch download; libpng/zlib ~2.7% + FTP
-~0.5%) and `wip/cov-input` (wt-c2: window messages delivered from inside
-the DLL: main-window mouse buttons, edit controls/list views, chat keys,
-settler selection, LAN team/chat cells). Merge each, record its
-`build/coverage-logs/*.log` with `tools/record_log.py` (source, ticks,
-note from the agent's report), `inventory.py check`, build, commit, push.
+**Running at the end of session 72:** `wip/cov-sim` (worktree wt-c3):
+simulation leftovers (AI spell casts, rice farms, trade buildings and
+the route overlay, mission conditions, in-game chat and statistics
+panels). Merge it, record its `build/coverage-logs/*.log` with
+`tools/record_log.py` (source, ticks, note from the report),
+`inventory.py check`, build, commit, push.
 
-**Then:** the rest is mostly error paths (Win32/DirectX exception
-Describe functions, unhandled-exception handling), focus-loss restore
-(DDRestore, sound Restore), registry enumeration, copy protection
-(ProtectCD_RunEmbeddedCheck 9 KB, never called by S3.EXE), CRT; they keep
-function-level evidence. Possible: AI code via other maps/races
-(CompMapWorkerAgent), longer games with real human input. A full
-`--test` before the next milestone (flaky ConsoleThreadState: backlog
-evidence.md).
+**Left without whole-game evidence, on purpose or unreachable:** the C
+runtime (`platform`, 2.9%); libpng paths PaintLib never requests (gamma,
+background, dither, swaps); 22 CLMMessageHandler base handlers (every
+slot overridden by CLobbySession: re/lobby_protocol.md);
+ProtectCD_RunEmbeddedCheck (S3.EXE never calls it); error paths that end
+the game (CStructuredException writes errorlog.txt into the game folder,
+CDirectDrawException, ThrowHResult); multi-monitor/overlay code;
+Lobby_ClearSerial (writes the serial). Possible later: the libpng
+grey-16 overflow in the original (re/picture_code.md) is copied on purpose.
 
 **Standing decisions** (details in `CLAUDE.md` and the archive):
 reimplementation coverage may run ahead of verification
@@ -115,7 +117,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
-### 2026-12-11 (72): whole-game coverage 74.5% -> 85.6%
+### 2026-12-11 (72): whole-game coverage 74.5% -> 90.8%
 
 - Counting: `S3RE_HOOK` keeps its counting thunk; Debug builds add a
   stub on each replacement's own entry (direct calls from our code mark
@@ -136,6 +138,13 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - New recording `vulcan8-seed555-ai` (20,000 ticks, 7 computers).
 - `re/whole_game_calls.csv` split (whole_game_runs.csv; no names);
   progress.py caches its history in build/ (5.5 min -> 4 s).
+- Second round of agents, all merged, all identical to the original:
+  FTP/banners (Go FTP role, generated test PNGs; found a heap overflow
+  in the original's libpng on 16-bit grey PNGs, copied on purpose),
+  real input (`--input-script`; Alt+digit stores groups, not Ctrl),
+  rare paths (`--fault`, `--focus-loss`, overlays, setup team controls),
+  lobby leftovers (StartGame via warp; 22 base handlers proven
+  unreachable). Tooling version 29. Full `--test` 2250/2250 twice.
 
 ### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
 
