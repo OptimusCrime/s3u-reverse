@@ -868,7 +868,11 @@ Scenario FstreamScenario() {
     };
     auto read = [](Env& e, std::size_t out, std::int32_t count) {
         const std::uint32_t result = U(CallThis<void*>(addr::kIstreamRead, e.Mem(kStream), e.Text(out), count));
-        return result ^ U(e.Mem<Istream>(kStream)->gcount);
+        // The returned stream relative to the stream (0 when it returns
+        // *this), so the value doesn't depend on where the arena lies: an
+        // xor of the pointer itself with gcount can carry into the offset
+        // bits and made the comparison fail now and then.
+        return (result - U(e.Mem(kStream))) ^ U(e.Mem<Istream>(kStream)->gcount);
     };
     auto ipfx = [](Env& e, std::int32_t need) {
         const std::uint32_t result = CallThis<std::uint32_t>(addr::kIstreamIpfx, e.Mem(kStream), need);
