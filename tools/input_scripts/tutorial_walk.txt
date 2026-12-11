@@ -1,0 +1,26 @@
+# For the tutorial walk (--menu-script tutorial --tutorial-walk 30): the build
+# menu's first page (key Q) open while the steps 40..55 run, so their goals
+# (IsUiSelectionMode 1, IsUiSelectionParam1/2 1) are reached by the game itself.
++200 key q
++210 key q
++220 key q
++230 key q
++240 key q
++250 key q
++260 key q
++270 key q
++280 key q
++290 key q
++300 key q
++310 key q
++320 key q
++330 key q
++340 key q
++350 key q
++360 key q
++370 key q
++380 key q
++390 key q
++400 key q
++410 key q
++420 key q

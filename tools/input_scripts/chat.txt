@@ -1,0 +1,25 @@
+# In-game chat in a multiplayer game (check_multiplayer.py --host-input-script):
+# Enter opens the chat line (CLogicThread +0x408), typed characters go to
+# ChatInputChar 0x51e2e0, keys to ChatInputKey 0x51e160 (Backspace, Enter
+# sends the line); F5 / F6 open it for everybody / the team
+# (re/process_events.md "Keys"). Format: src/s3re/tooling/input_script.cpp.
++40 note chat: Enter, a line with a backspace, Enter
++40 key enter
++42 type hello s3re
++44 key back
++46 type E!
++48 key enter
++70 note chat: F5, a line, Enter
++70 key f5
++72 type to all
++74 key left
++76 key back
++78 key enter
++100 note chat: F6, a line, Escape
++100 key f6
++102 type team
++104 key esc
++106 key enter
++108 type x
++110 key enter
++130 note end

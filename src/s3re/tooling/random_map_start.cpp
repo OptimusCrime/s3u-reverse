@@ -56,6 +56,16 @@
 //   original mode too) calls ApplyHumanRaceOverride, which only during this
 //   NewGame call replaces race and race-given flag of the human player's
 //   record, as a chunk 2 race would.
+// Two more options act at that call, also on a plain -map game (no
+// --random-map / --goods / --computers / --race needed):
+// - --ngo MINUTES (S3RE_NGO): NewGame's arguments 12 and 13 = 1 and MINUTES,
+//   what the game setup's "new game objectives" checkbox and time give
+//   (re/game_setup.md): CLogicThread::OnStart then chooses the objectives
+//   (ChooseNewGameObjectives) and CheckGameEnd decides the game by them
+//   when the time is up (DecideNgoOutcome);
+// - --computer-race R (S3RE_COMPUTER_RACE): ApplyHumanRaceOverride also
+//   gives every computer player's record (type 2) race R, as a chunk 2
+//   race would.
 // The menu thread doesn't read the setup afterwards; the -map file (default
 // Map\MULTI\384-2-Lakes.map) only supplies what the -map start reads besides.
 // The game has no computer-player difficulty (re/game_setup.md).
@@ -140,7 +150,16 @@ const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(0x004a63f0);
 // -map start).
 constexpr std::uintptr_t kStartupMapCallReturn = 0x00493a56;
 constexpr std::uint32_t kMapFileSize = 0x134;
-constexpr std::uint32_t kHumanType = 0;  // DirkPlayer type of a human player
+constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
+constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
+
+// A number from the environment variable `name`, or `fallback` if unset.
+std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
+    char text[32] = {};
+    const DWORD length = GetEnvironmentVariableA(name, text, sizeof(text));
+    return (length > 0 && length < sizeof(text)) ? static_cast<std::uint32_t>(std::strtoul(text, nullptr, 10))
+                                                 : fallback;
+}
 constexpr std::uint32_t kMaxStartPositions = 20;
 
 #pragma pack(push, 1)
@@ -272,6 +291,8 @@ bool g_handled = false;  // only touched by the menu thread
 // The race to give the human player while NewGame runs (menu thread only);
 // kRandomRace: leave the records alone.
 std::uint32_t g_humanRaceDuringNewGame = recording::kRandomRace;
+// --computer-race: the race to give computer players while NewGame runs.
+std::uint32_t g_computerRaceDuringNewGame = recording::kRandomRace;
 // What was applied, published to the logic thread (the recorder).
 recording::GameSetup g_applied;
 std::atomic<bool> g_appliedReady{false};
@@ -290,6 +311,14 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
          game::IsStartupMapNewGameCall())) {
         g_handled = true;
         params = ReadParams();
+        const std::uint32_t ngoMinutes = EnvironmentNumber("S3RE_NGO", 0);
+        if (ngoMinutes != 0) {
+            S3RE_LOG("ngo: new game objectives on, %u minutes (NewGame arguments 12, 13 were %u, %u)",
+                     ngoMinutes, a12, a13);
+            a12 = 1;
+            a13 = ngoMinutes;
+        }
+        g_computerRaceDuringNewGame = EnvironmentNumber("S3RE_COMPUTER_RACE", recording::kRandomRace);
         if (params.Applies()) {
             if (params.IsRandomMap()) {
                 CMapFile* random = MakeRandomMapFile(params);
@@ -339,6 +368,7 @@ void __fastcall Hooked_GameSettings_NewGame(CGameSettings* self, void* edx, std:
                                    startGoods, a10, a11, a12, a13);
     }
     g_humanRaceDuringNewGame = recording::kRandomRace;
+    g_computerRaceDuringNewGame = recording::kRandomRace;
     if (applied) {
         g_applied = params;
         g_appliedReady.store(true, std::memory_order_release);
@@ -360,6 +390,12 @@ void ApplyHumanRaceOverride(std::uint32_t type, std::uint32_t party, std::uint32
                  g_humanRaceDuringNewGame, race);
         race = g_humanRaceDuringNewGame;
         raceGiven = 1;  // as NewGame passes (race != 0xff) for a chunk 2 race
+    }
+    if (g_computerRaceDuringNewGame != recording::kRandomRace && type == kComputerType) {
+        S3RE_LOG("computer-race: computer player (party %u) gets race %u instead of %u", party,
+                 g_computerRaceDuringNewGame, race);
+        race = g_computerRaceDuringNewGame;
+        raceGiven = 1;
     }
 }
 
