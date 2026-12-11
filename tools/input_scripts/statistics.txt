@@ -42,4 +42,7 @@
 +322 note the objectives menu (G)
 +324 key g
 +340 key a
-+350 note end
++360 note the players menu (the button left of the minimap)
++362 click minimap:3,3
++390 key a
++395 note end

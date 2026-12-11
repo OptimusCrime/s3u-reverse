@@ -21,6 +21,8 @@
 // the script saw (a game started from the menus or a savegame).
 // Actions (P is a point: X,Y screen pixels | panel:C,R the centre of cell
 // (C, R) of the sidebar's grid (g_drawOriginX/Y + g_uiCellSize * C/R) |
+// minimap:C,R the same from the minimap's origin (g_minimapLeft/Top: the
+// buttons left of the minimap, e.g. minimap:3,3 the players menu) |
 // map:DX,DY from the centre of the map view):
 //   move P          WM_MOUSEMOVE
 //   click P         move, WM_LBUTTONDOWN, WM_LBUTTONUP
@@ -195,6 +197,13 @@ bool ParsePoint(const std::string& text, int* x, int* y) {
         const int cell = game::g_uiCellSize;
         *x = static_cast<int>(game::g_drawOriginX.get()) + a * cell + cell / 2;
         *y = static_cast<int>(game::g_drawOriginY.get()) + b * cell + cell / 2;
+        return true;
+    }
+    if (text.rfind("minimap:", 0) == 0) {
+        if (!ParsePair(text.substr(8), &a, &b)) return false;
+        const int cell = game::g_uiCellSize;
+        *x = static_cast<int>(game::g_minimapLeft.get()) + a * cell + cell / 2;
+        *y = static_cast<int>(game::g_minimapTop.get()) + b * cell + cell / 2;
         return true;
     }
     if (text.rfind("map:", 0) == 0) {

@@ -3,7 +3,8 @@
 # trade:test): the local player's harbour (built at tick 2049) and
 # marketplace (2345) selected once their routes are set, so the building
 # menu draws their routes (CLogicThread::DrawBuildingRouteOverlay ->
-# DrawOverlayLine). Format: src/s3re/tooling/input_script.cpp.
+# DrawOverlayLine), and the marketplace's destroy button pressed (its
+# confirmation page, not answered). Format: src/s3re/tooling/input_script.cpp.
 2100 buildings
 2102 view-building 33
 2104 click-building
@@ -13,4 +14,6 @@
 2404 click-building
 2420 view-building 34
 2422 click-building
+2424 note the destroy button: the confirmation page (yes / no), not answered
+2426 click panel:36,25
 2440 key home

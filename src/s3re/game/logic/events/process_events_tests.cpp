@@ -22,6 +22,7 @@
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
 #include "hooks.h"
+#include "msvc6/wstring.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -510,6 +511,93 @@ void CompareProcessEvents(test::Context& ctx, ProcessEventsFn candidate, int cas
     RestoreGlobals(saved);
 }
 
+// Enter in multiplayer with the chat closed (0x5254c0): the prompt is the
+// player's name, GameSettings::PlayerSetupById(slot) (ret 4) and its
+// GetText(&result) (ret 4). The general cases leave out Enter and
+// multiplayer; a version that passed &result to PlayerSetupById unbalanced
+// the stack (a run-time check failure here, a crash in a LAN game,
+// 2026-12-11). The stubs pop what the original's callees pop; the prompt
+// (a fresh wstring on each side) is compared by its characters.
+constexpr std::uintptr_t kPlayerSetupById = 0x00435390;
+constexpr std::uintptr_t kPlayerGetText = 0x005db260;
+constexpr std::uint32_t kVkReturn = 0x0d;
+
+std::vector<std::uint16_t> ChatText(CGameData* w) {
+    const auto* chat = reinterpret_cast<const msvc6::WString*>(ThreadOf(w)->chat_text);
+    if (chat->ptr == nullptr) {
+        return {};
+    }
+    return std::vector<std::uint16_t>(chat->ptr, chat->ptr + chat->len);
+}
+
+void CompareChatEnter(test::Context& ctx, ProcessEventsFn candidate, int cases) {
+    test::WorldPair worlds(ctx, kBufferBytes);
+    test::Rng& rng = ctx.rng();
+    std::uint8_t multiplayer = 1;
+    test::CalleeStubs stubs;
+    InstallStubs(stubs, &multiplayer);
+    static std::uint8_t player[64];
+    stubs.Install<1, kPlayerSetupById>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player));
+    });
+    // The result: an empty std::string (null pointer), EAX = the result.
+    stubs.Install<1, kPlayerGetText>([](CGameData*, std::uint32_t, const std::uint32_t* a) {
+        std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(a[0])), 0, 16);
+        return a[0];
+    });
+    const std::vector<std::uint8_t> saved = SaveGlobals();
+    int opened = 0;
+    for (int i = 0; i < cases; ++i) {
+        const std::uint32_t worldSeed = rng.Next32();
+        worlds.Both([&](CGameData* w) { PrepareWorld(rng, w, worldSeed); });
+        PrepareGlobals(rng);
+        Case c;
+        c.idle = Pick(rng, {0, 3, 10, 11});
+        std::vector<std::uint32_t> e = MakeEvent(rng, Value(UiEventType::KeyDown), g_sidebarWidth);
+        e[0] &= 0xffff00ffu;                // no modifiers
+        e[1] = (e[1] & ~0xffu) | kVkReturn;  // the key: Enter
+        c.events = e;
+        c.mouseX = static_cast<std::int32_t>(rng.Below(600));
+        c.mouseY = static_cast<std::int32_t>(rng.Below(600));
+        const auto slot = static_cast<std::uint8_t>(rng.Below(8));
+        worlds.Both([&](CGameData* w) {
+            PrepareThread(w, c);
+            ThreadOf(w)->setup_3b8 = slot;
+        });
+        const std::vector<std::uint8_t> before = SaveGlobals();
+        const Outcome expected = RunSide(stubs, worlds.original(), Original_CLogicThread_ProcessEvents);
+        RestoreGlobals(before);
+        const Outcome actual = RunSide(stubs, worlds.ours(), candidate);
+        const CLogicThread* x = ThreadOf(worlds.original());
+        const CLogicThread* y = ThreadOf(worlds.ours());
+        bool same = ctx.Expect(expected.globals == actual.globals, "globals", __FILE__, __LINE__);
+        same &= ctx.Expect(expected.calls == actual.calls, "stub calls", __FILE__, __LINE__);
+        same &= ctx.Expect(expected.logs == actual.logs, "DebugLog calls", __FILE__, __LINE__);
+        same &= ctx.Expect(x->chat_open == y->chat_open, "chat open", __FILE__, __LINE__);
+        opened += x->chat_open;
+        same &= ctx.Expect(x->chat_prompt_length == y->chat_prompt_length && x->chat_dirty == y->chat_dirty,
+                           "chat prompt length / dirty", __FILE__, __LINE__);
+        same &= ctx.Expect(ChatText(worlds.original()) == ChatText(worlds.ours()), "chat prompt", __FILE__, __LINE__);
+        if (!same) {
+            ctx.Fail(__FILE__, __LINE__, "  case %d", i);
+            break;
+        }
+    }
+    // Most cases open the chat (the others are paused or the like).
+    ctx.Expect(opened > cases / 2, "the chat opened in most cases", __FILE__, __LINE__);
+    RestoreGlobals(saved);
+}
+
+// A deliberately wrong version: opens the chat with a prompt one character
+// shorter.
+void __fastcall WrongChatEnter(CLogicThread* self, void* edx) {
+    CLogicThread_ProcessEvents(self, edx);
+    auto* chat = reinterpret_cast<msvc6::WString*>(self->chat_text);
+    if (chat->len > 0) {
+        --chat->len;
+    }
+}
+
 // A deliberately wrong version: forgets the tooltip of the hover event.
 void __fastcall WrongProcessEvents(CLogicThread* self, void* edx) {
     CLogicThread_ProcessEvents(self, edx);
@@ -520,6 +608,14 @@ void __fastcall WrongProcessEvents(CLogicThread* self, void* edx) {
 
 S3RE_TEST(CLogicThread_ProcessEvents_MatchesOriginal) {
     CompareProcessEvents(ctx, &CLogicThread_ProcessEvents, 3000);
+}
+S3RE_TEST(CLogicThread_ProcessEvents_ChatEnterMatchesOriginal) {
+    CompareChatEnter(ctx, &CLogicThread_ProcessEvents, 200);
+}
+S3RE_TEST(CLogicThread_ProcessEvents_ChatEnterDetectsWrongImplementation) {
+    test::Context probe(ctx.name(), 1, /*quiet=*/true);
+    CompareChatEnter(probe, &WrongChatEnter, 20);
+    S3RE_EXPECT(probe.failures() > 0);
 }
 S3RE_TEST(CLogicThread_ProcessEvents_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
