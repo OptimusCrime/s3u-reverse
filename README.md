@@ -123,9 +123,9 @@ Where the project stands and what comes next (updated 2026-12-11).
 
 | # | Milestone | Status | What it means |
 |---|---|---|---|
-| 7 | An image host: no original code runs | **in progress** | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/standalone_plan.md). |
-| 8 | Game data from the user's own copy | planned | A one-time import step checks the user's S3.EXE and writes the data our code needs into a separate file; S3.EXE is not needed at run time. |
-| 9 | Our own classes and calls | planned | Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: no fixed addresses left, ready for Phase 2. |
+| 7 | An image host: no original code runs | done | s3re.exe holds S3.EXE's data at its original addresses, read from the user's own copy, and jumps to our functions wherever the original's code was; our own C runtime startup (plan: docs/standalone_plan.md). |
+| 8 | Game data from the user's own copy | done | A one-time import step checks the user's S3.EXE and writes the data our code needs into a separate file (s3re_image.dat, no original code in it); later starts read only that file. |
+| 9 | Our own classes and calls | **in progress** | Direct calls instead of original addresses, our own vtables and globals, the compiler stubs as ordinary C++: no fixed addresses left, ready for Phase 2. |
 
 **Phase 2: other platforms**
 
