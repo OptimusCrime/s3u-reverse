@@ -54,6 +54,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -62,7 +63,23 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void* __cdecl Crt_set_se_translator(void* translator);  // ../msvc6/crt_misc.cpp
+void __cdecl JmpThunk_60e5d0();                         // ../msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CEvent_Set(void* self, void* /*edx*/);   // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*);    // framework/win32_timer_queue.cpp
+std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
 
 namespace {
 
@@ -115,7 +132,8 @@ std::uint32_t CreateMessageQueue() {
 
 [[noreturn]] void Throw(void* object, std::uintptr_t info) {
     using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<CxxThrowFn>(kCxxThrowException)(object, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, CxxThrowFn)(object,
+                                                                               reinterpret_cast<const void*>(info));
     __assume(0);
 }
 
@@ -163,32 +181,33 @@ S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original
 // exception, so the thread's error handling sees them.
 std::uint32_t __fastcall Win32_CThread_OnStart(void* /*self*/, void* /*edx*/) {
     using SetTranslatorFn = std::uint32_t(__cdecl*)(std::uintptr_t translator);
-    return CallAt<SetTranslatorFn>(kSetSeTranslator)(kSeTranslator);
+    return S3RE_CALL_AS(kSetSeTranslator, msvc6::Crt_set_se_translator, SetTranslatorFn)(kSeTranslator);
 }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,
 // then its Windows message queue is created, then whoever started the
 // thread is told that it runs.
 std::uint32_t __fastcall Win32_CMessagedThread_OnStart(void* self, void* /*edx*/) {
-    CallAt<ThisFn>(kThreadOnStartThunk)(VirtualBasePart(self, 1), nullptr);
+    S3RE_CALL_AS(kThreadOnStartThunk, msvc6::JmpThunk_60e5d0, ThisFn)(VirtualBasePart(self, 1), nullptr);
     const std::uint32_t peeked = CreateMessageQueue();
     void* const started = *reinterpret_cast<void**>(Bytes(self) - kMessagedThreadSubobject + 4);
     if (started == nullptr) {
         return peeked;
     }
-    return CallAt<ThisFn>(kEventSet)(started, nullptr);
+    return S3RE_CALL_AS(kEventSet, Win32_CEvent_Set, ThisFn)(started, nullptr);
 }
 
 // Purpose: the body of a thread with a message queue: its message loop.
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* /*edx*/) {
-    return CallAt<ThisFn>(kMessageQueueRun)(VirtualBasePart(self, 2), nullptr);
+    return S3RE_CALL_AS(kMessageQueueRun, Win32_CMessageQueue_Run, ThisFn)(VirtualBasePart(self, 2), nullptr);
 }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
 std::uint32_t __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/) {
     CreateMessageQueue();
-    return CallAt<ThisFn>(kThreadOnStartThunk)(Bytes(self) - kWindowedAppThreadPart, nullptr);
+    return S3RE_CALL_AS(kThreadOnStartThunk, msvc6::JmpThunk_60e5d0, ThisFn)(Bytes(self) - kWindowedAppThreadPart,
+                                                                             nullptr);
 }
 
 // Purpose: an exception that another thread caught and posted to the
@@ -251,7 +270,8 @@ std::uint32_t __stdcall Win32_CThread_ThreadProcedure(void* thread) {
 // CConsoleThread::OnStart keeps it).
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/) {
     void* const module = *reinterpret_cast<void**>(Bytes(self) + 8);
-    return CallAt<std::uint64_t(__fastcall*)(void*, void*)>(kChecksumModuleCode)(module, nullptr);
+    return S3RE_CALL_AS(kChecksumModuleCode, Win32_ChecksumModuleCode, std::uint64_t(__fastcall*)(void*, void*))(
+        module, nullptr);
 }
 
 // ---------------------------------------------------------------------------

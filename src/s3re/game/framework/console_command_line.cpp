@@ -32,12 +32,38 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/framework/exception_strings.h"
+#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
+                                     std::uint32_t n);  // ../msvc6/string_search.cpp
+}  // namespace s3re::msvc6
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::old_ios {
+Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
+Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
+
+namespace s3re::host {
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall ostream_ApplyManipulator(
+    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
+std::uint32_t __fastcall GameConfig_SetDword2C(GameConfig* self, void*,
+                                               std::uint32_t value);  // framework/game_config_fields.cpp
 
 namespace {
 
@@ -74,14 +100,15 @@ struct ConsoleThreadFields {
 static_assert(offsetof(ConsoleThreadFields, commandLine) == 0x14);
 static_assert(offsetof(ConsoleThreadFields, demo) == 0x44);
 
-template <typename R, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename R, typename Target, typename... Args>
+R CallThis(Target address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, Args...);
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
 bool Has(const String* line, const char* option) {
-    return CallThis<std::uint32_t>(kFindText, line, option, 0u, msvc6::detail::Length(option)) != kNotFound;
+    return CallThis<std::uint32_t>(S3RE_CALL(kFindText, msvc6::String_Find), line, option, 0u,
+                                   msvc6::detail::Length(option)) != kNotFound;
 }
 
 void PrintHelp() {
@@ -91,11 +118,14 @@ void PrintHelp() {
                                              &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
     const void* cout = &g_cout.get();
     for (const GameText* line : kLines) {
-        const auto stream = CallThis<std::uintptr_t>(kStreamPutText, cout, line->c_str());
-        const auto afterNewline = CallThis<std::uintptr_t>(kStreamPut, reinterpret_cast<const void*>(stream), kNewline);
-        CallThis<std::uintptr_t>(kApplyManipulator, reinterpret_cast<const void*>(afterNewline), kFlushManipulator);
+        const auto stream = CallThis<std::uintptr_t>(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText),
+                                                     cout, line->c_str());
+        const auto afterNewline = CallThis<std::uintptr_t>(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar),
+                                                           reinterpret_cast<const void*>(stream), kNewline);
+        CallThis<std::uintptr_t>(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator),
+                                 reinterpret_cast<const void*>(afterNewline), kFlushManipulator);
     }
-    reinterpret_cast<void(__cdecl*)(int)>(kExit)(0);
+    S3RE_CALL(kExit, host::HostExit)(0);
 }
 
 }  // namespace
@@ -107,15 +137,17 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
     auto* thread = reinterpret_cast<ConsoleThreadFields*>(self);
     const char* commandLine = thread->commandLine;
     String line;
-    CallThis<String*>(kConstructEmpty, &line, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kConstructEmpty, msvc6::String_Default), &line, &kAllocatorByte);
     if (commandLine != nullptr) {
         String first;
-        CallThis<String*>(kConstructText, &first, commandLine, &kAllocatorByte);
+        CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &first, commandLine, &kAllocatorByte);
         String second;
-        CallThis<String*>(kConstructSubstr, &second, static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-        CallThis<String*>(kAssignSubstr, &line, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
-        CallThis<void>(kTidy, &second, 1u);
-        CallThis<void>(kTidy, &first, 1u);
+        CallThis<String*>(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &second,
+                          static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+        CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &line,
+                          static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+        CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
+        CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), &first, 1u);
     }
     if (Has(&line, texts::kOptionDebug.c_str())) {
         g_debugSwitch = 1;
@@ -134,10 +166,10 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
         thread->demo = 1;
     }
     if (Has(&line, texts::kOptionDetach.c_str())) {
-        CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachAlways);
+        CallThis<std::uint32_t>(S3RE_CALL(kSetDword2C, GameConfig_SetDword2C), &g_config.get(), kDetachAlways);
     }
     if (Has(&line, texts::kOptionNoDetach.c_str())) {
-        CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachNever);
+        CallThis<std::uint32_t>(S3RE_CALL(kSetDword2C, GameConfig_SetDword2C), &g_config.get(), kDetachNever);
     }
     if (Has(&line, texts::kOptionNoPatch.c_str())) {
         g_optionNoPatch = 1;
@@ -146,7 +178,7 @@ std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self, vo
         PrintHelp();
     }
     msvc6::detail::Erase(&line, 0, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(kTidy, &line, 1u);
+    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &line, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

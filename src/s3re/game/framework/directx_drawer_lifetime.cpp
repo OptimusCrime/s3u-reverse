@@ -29,13 +29,37 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/framework/directx_draw.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SLink;
+struct IsvSList;
+struct AllocatingSList;
+AllocatingSList* __fastcall SListConstructor_5b7d40(AllocatingSList* self, void*, std::uint32_t allocate,
+                                                    std::uint32_t deallocate);  // ../watcom/list_iterators.cpp
+AllocatingSList* __fastcall SListConstructor_5b7e00(AllocatingSList* self, void*, std::uint32_t allocate,
+                                                    std::uint32_t deallocate);  // ../watcom/list_iterators.cpp
+VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity,
+                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity,
+                                                std::uint32_t grow);                      // ../watcom/bare_vectors.cpp
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(void* self, void* /*edx*/,
+                                                                     std::uint32_t n);  // framework/directx_devices.cpp
 
 namespace {
 
@@ -101,15 +125,18 @@ std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, voi
 // lists, the device and display-mode lists, and registration as g_drawer.
 void* __fastcall DirectX_CGameDrawer_Construct(void* self, void* /*edx*/, void* directDraw) {
     auto* const drawer = static_cast<CGameDrawer*>(self);
-    reinterpret_cast<Member1Fn>(kDirectDrawConstruct)(self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
+    S3RE_CALL_AS(kDirectDrawConstruct, DirectX_CDirectDraw_Construct, Member1Fn)(
+        self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
     drawer->window = nullptr;
-    reinterpret_cast<Member2Fn>(kSurfaceListConstruct)(&drawer->surfaces, nullptr, 0, 0);
+    S3RE_CALL_AS(kSurfaceListConstruct, watcom::SListConstructor_5b7d40, Member2Fn)(&drawer->surfaces, nullptr, 0, 0);
     drawer->surfaces.vtable = vtables::kWCPtrSList_CSurface;
-    reinterpret_cast<Member2Fn>(kPaletteListConstruct)(&drawer->palettes, nullptr, 0, 0);
+    S3RE_CALL_AS(kPaletteListConstruct, watcom::SListConstructor_5b7e00, Member2Fn)(&drawer->palettes, nullptr, 0, 0);
     drawer->palettes.vtable = vtables::kWCPtrSList_CPalette;
-    reinterpret_cast<Member2Fn>(kDeviceVectorConstruct)(&drawer->devices, nullptr, kVectorCapacity, kVectorGrow);
+    S3RE_CALL_AS(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0, Member2Fn)(&drawer->devices, nullptr,
+                                                                                      kVectorCapacity, kVectorGrow);
     drawer->devices.vtable = vtables::kWCValOrderedVector_CDirectDrawDevice;
-    reinterpret_cast<Member2Fn>(kModeVectorConstruct)(&drawer->modes, nullptr, kVectorCapacity, kVectorGrow);
+    S3RE_CALL_AS(kModeVectorConstruct, watcom::VectorConstructor_5b7f40, Member2Fn)(&drawer->modes, nullptr,
+                                                                                    kVectorCapacity, kVectorGrow);
     drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
     drawer->primary = nullptr;
     drawer->surfacesMade = 0;
@@ -129,7 +156,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self, void* /*edx*/)
     PtrSList* const list = &drawer->palettes;
     while (list->last != nullptr) {
         auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Member1Fn>(kListGet)(list, nullptr, 0)));
+            S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Member1Fn)(list, nullptr, 0)));
         if (link == nullptr) {
             continue;
         }
@@ -139,8 +166,9 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self, void* /*edx*/)
             CallSlot(palette, kSlotDelete, 1);
         }
     }
-    reinterpret_cast<MemberFn>(kListClearAndDestroy)(list, nullptr);
-    const std::uint32_t result = reinterpret_cast<Member1Fn>(kDeviceVectorResize)(&drawer->devices, nullptr, 0);
+    S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, MemberFn)(list, nullptr);
+    const std::uint32_t result = S3RE_CALL_AS(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize,
+                                              Member1Fn)(&drawer->devices, nullptr, 0);
     drawer->devices.entries = 0;
     return result;
 }

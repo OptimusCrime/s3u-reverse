@@ -69,11 +69,17 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::String* __fastcall DirectX_CDirectSoundException_Describe(
+    void* self, void* /*edx*/, msvc6::String* result);             // framework/directx_sound_files.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
@@ -251,7 +257,7 @@ void* __fastcall DirectX_CMemorySoundFile_Construct(void* self, void* /*edx*/, c
     name.allocator = allocator;
     msvc6::String_Tidy(&name, nullptr, 0);
     AssignThroughTemporaries(&name, texts::kMemoryMappedFile.c_str(), allocator);
-    reinterpret_cast<SoundFileConstructFn>(kSoundFileConstruct)(self, nullptr, &name);
+    S3RE_CALL_AS(kSoundFileConstruct, DirectX_CSoundFile_Construct, SoundFileConstructFn)(self, nullptr, &name);
     EraseAndFree(&name);
 
     CMemorySoundFile* const file = AsMemoryFile(self);
@@ -342,7 +348,8 @@ void* __fastcall DirectX_CDirectSoundException_Construct(void* self, void* /*edx
     exception->base.vtable = vtables::kCDirectSoundException;
     // The description is made and thrown away (a removed log call).
     String description;
-    reinterpret_cast<DSExceptionDescribeFn>(kExceptionDescribe)(self, nullptr, &description);
+    S3RE_CALL_AS(kExceptionDescribe, DirectX_CDirectSoundException_Describe, DSExceptionDescribeFn)(self, nullptr,
+                                                                                                    &description);
     EraseAndFree(&description);
     return self;
 }
@@ -364,7 +371,7 @@ String* __fastcall DirectX_CDirectSoundException_Describe(void* self, void* /*ed
     msvc6::String_Tidy(&head, nullptr, 0);
     AssignThroughConstructors(&head, texts::kDirectSoundError.c_str());
 
-    const char* const name = reinterpret_cast<DSErrorTextFn>(kDSErrorText)(exception->result);
+    const char* const name = S3RE_CALL_AS(kDSErrorText, DirectX_DSErrorText, DSErrorTextFn)(exception->result);
     String withName, withAt, whole;
     msvc6::String_ConcatChars(&withName, &head, name);
     msvc6::String_ConcatString(&withAt, &withName, &at);
@@ -383,7 +390,7 @@ namespace {
 // message at +8 destroyed, then ~CObject.
 std::uint32_t DestroyMessageException(void* self) {
     EraseAndFree(&static_cast<CException*>(self)->message);
-    reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
     return 0;  // callers ignore EAX
 }
 

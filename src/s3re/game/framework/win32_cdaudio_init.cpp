@@ -43,6 +43,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/unwind_marker.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -52,6 +53,11 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CCDAudio_Open(void* self, void* /*edx*/);               // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Close(void* self, void* /*edx*/);              // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(void* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
 
 namespace {
 
@@ -82,7 +88,8 @@ using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* out);
 using ConcatTextLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
 
-std::uint32_t CallMember(std::uintptr_t address, void* self) {
+template <typename Target>
+std::uint32_t CallMember(Target address, void* self) {
     return reinterpret_cast<MemberFn>(address)(self, nullptr);
 }
 
@@ -90,7 +97,8 @@ std::uint32_t CallMember(std::uintptr_t address, void* self) {
 void BuildMessage(void* caught, String* described, String* message) {
     const auto describe = reinterpret_cast<DescribeFn>((*static_cast<void* const* const*>(caught))[kSlotDescribe]);
     const String* s = describe(caught, nullptr, described);
-    reinterpret_cast<ConcatTextLeftFn>(kConcatTextLeft)(message, texts::kCDOpenError.c_str(), s);
+    S3RE_CALL_AS(kConcatTextLeft, msvc6::String_ConcatCharsLeft, ConcatTextLeftFn)(message, texts::kCDOpenError.c_str(),
+                                                                                   s);
 }
 
 // The first try's clause: CMCIException* only.
@@ -109,7 +117,7 @@ void CreateAndOpen(CCDAudioInit* self) {
     void* caught = nullptr;
     __try {
         CallMember(kCreateCallbackWindow, self);
-        CallMember(kOpen, self);
+        CallMember(S3RE_CALL(kOpen, Win32_CCDAudio_Open), self);
     } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         String described{};
         String message{};
@@ -137,7 +145,7 @@ int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudioInit* self, void
     if (msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_EXECUTE_HANDLER;
     }
-    CallMember(kClose, self);
+    CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -162,10 +170,10 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
     saved.saved = false;
     std::uint32_t eax = 0;
     __try {
-        eax = CallMember(kSetTimeFormatTMSF, self);
+        eax = CallMember(S3RE_CALL(kSetTimeFormatTMSF, Win32_CCDAudio_SetTimeFormatTMSF), self);
     } __except (SetTimeFormatFilter(GetExceptionInformation(), self, &caught, &saved)) {
         if (saved.saved) {  // catch (...)
-            CallMember(kClose, self);
+            CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
             msvc6::Rethrow(&saved);
         }
         String described{};
@@ -175,7 +183,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instanc
         msvc6::String_Tidy(&message, nullptr, 1);
         msvc6::detail::Erase(&described, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&described, nullptr, 1);
-        CallMember(kClose, self);
+        CallMember(S3RE_CALL(kClose, Win32_CCDAudio_Close), self);
         return kAfterSecondCatch;
     }
     return eax;

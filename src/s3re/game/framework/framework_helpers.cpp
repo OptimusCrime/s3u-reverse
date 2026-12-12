@@ -44,6 +44,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -53,6 +54,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
 void* __fastcall Win32_CWin32Handle_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
@@ -568,7 +572,7 @@ void __fastcall DirkPlayer_Destruct(void* self, void* /*edx*/) {
     record->vector38.vtable = vtables::kWCBareVectorBase_ushort;
     if (record->vector38.data != nullptr) {
         using NoOpFn = void(__fastcall*)(void* self, void* edx);
-        reinterpret_cast<NoOpFn>(0x0059f200)(&record->vector38, nullptr);
+        S3RE_CALL_AS(0x0059f200, NoOp, NoOpFn)(&record->vector38, nullptr);
         msvc6::GameOperatorDelete(record->vector38.data);
     }
     record->vector38.vtable = vtables::kWCExcept;

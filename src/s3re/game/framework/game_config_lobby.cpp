@@ -24,6 +24,8 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/framework/game_config_registry.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,7 +49,7 @@ void AssignWhole(msvc6::String* target, const msvc6::String* source) {
 std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial) {
     AssignWhole(&self->serial, serial);
     self->serial_unencoded = 1;
-    return reinterpret_cast<std::uint32_t(__fastcall*)(GameConfig*, void*)>(kWriteSettings)(self, nullptr);
+    return S3RE_CALL(kWriteSettings, config_registry::GameConfig_WriteSettings)(self, nullptr);
 }
 
 // Purpose: Remembers the online lobby's login (probably the account name and

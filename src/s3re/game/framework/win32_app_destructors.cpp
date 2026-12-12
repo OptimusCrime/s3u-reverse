@@ -66,13 +66,37 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/debug_log.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SLink;
+struct IsvSList;
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
+}  // namespace s3re::watcom
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_5befd0();  // ../msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void NoOp();                                                                // ai/ai_constant_slots.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/);  // framework/framework_small.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);           // framework/win32_classes.cpp
+std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);          // framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self,
+                                                       void* /*edx*/);           // framework/win32_app_destructors.cpp
+std::uint32_t __fastcall Win32_CApplication_Destroy(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
 
 namespace {
 
@@ -182,7 +206,7 @@ std::uint32_t DestroyThreadBag(std::uint8_t* bag, bool ediIsList, const BagVtabl
     Store(list, bagVtables.list);
     while (Load(list + 8) != 0) {
         auto* const link = reinterpret_cast<Link*>(
-            static_cast<std::uintptr_t>(CallAt<Arg1Fn>(kListGet)(list, nullptr, 0)));
+            static_cast<std::uintptr_t>(S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Arg1Fn)(list, nullptr, 0)));
         if (link == nullptr) {
             continue;
         }
@@ -197,17 +221,17 @@ std::uint32_t DestroyThreadBag(std::uint8_t* bag, bool ediIsList, const BagVtabl
             deleting(handlePart, nullptr, 1);
         }
     }
-    CallAt<ThisFn>(kListClearAndDestroy)(list, nullptr);
+    S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, ThisFn)(list, nullptr);
     // (the compiler's null check: the list of a null bag would be null)
     std::uint8_t* const base = bag != nullptr ? list : nullptr;
     Store(base, bagVtables.val_list);
     if (Load(base + 8) != 0) {
-        CallAt<ThisFn>(kErrorHook)(base, nullptr);
-        CallAt<ThisFn>(kListClearAndDestroy)(base, nullptr);
+        S3RE_CALL_AS(kErrorHook, NoOp, ThisFn)(base, nullptr);
+        S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, ThisFn)(base, nullptr);
     }
     Store(base, bagVtables.isv_list);
-    const std::uint32_t eax = CallAt<ThisFn>(kListBaseDestroy)(base, nullptr);
-    CallAt<ThisFn>(kObjectDestroy)(bag, nullptr);
+    const std::uint32_t eax = S3RE_CALL_AS(kListBaseDestroy, WCIsvListBase_Destroy, ThisFn)(base, nullptr);
+    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(bag, nullptr);
     return eax;
 }
 
@@ -216,9 +240,9 @@ std::uintptr_t VirtualBaseDeletingDestructor(void* self, std::uint32_t flags, st
     std::uint8_t* const object = Bytes(self) - objectOffset;
     CallAt<ThisFn>(destructor)(self, nullptr);
     if (queuePart != 0) {
-        CallAt<ThisFn>(kObjectDestroyThunk)(object + queuePart, nullptr);
+        S3RE_CALL_AS(kObjectDestroyThunk, msvc6::JmpThunk_5befd0, ThisFn)(object + queuePart, nullptr);
     }
-    CallAt<ThisFn>(kThreadDestroy)(self, nullptr);
+    S3RE_CALL_AS(kThreadDestroy, Win32_CThread_Destroy, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -282,7 +306,7 @@ std::uint32_t __fastcall DirectX_CGameApp_Destructor(void* self, void* /*edx*/) 
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0x3c));
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x68));
     DestroyThreadBag(object + 0x20, /*ediIsList=*/true);
-    return CallAt<ThisFn>(kWindowedAppDestroy)(object + 0x24, nullptr);
+    return S3RE_CALL_AS(kWindowedAppDestroy, Win32_CWindowedApp_Destructor, ThisFn)(object + 0x24, nullptr);
 }
 
 // Purpose: destructor of the game application's thread list: deletes the
@@ -307,7 +331,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Destructor(void* self, void* /*edx
                                     vtables::kCGameAppDraw_queue});
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0x44));
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x70));
-    return CallAt<ThisFn>(kGameAppDestroy)(object + 0x44, nullptr);
+    return S3RE_CALL_AS(kGameAppDestroy, DirectX_CGameApp_Destructor, ThisFn)(object + 0x44, nullptr);
 }
 
 // Purpose: destructor of a thread with a message queue (deletes its
@@ -340,8 +364,8 @@ std::uint32_t __fastcall Win32_CWindowedApp_Destructor(void* self, void* /*edx*/
     Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - 0x48));
     // (the compiler's null check of the CMessagedThread base at +0xc)
     std::uint8_t* const messaged = object != nullptr ? object + 0xc : nullptr;
-    CallAt<ThisFn>(kMessagedThreadDestroy)(messaged + 0x10, nullptr);
-    return CallAt<ThisFn>(kApplicationDestroy)(object + 0x14, nullptr);
+    S3RE_CALL_AS(kMessagedThreadDestroy, Win32_CMessagedThread_Destructor, ThisFn)(messaged + 0x10, nullptr);
+    return S3RE_CALL_AS(kApplicationDestroy, Win32_CApplication_Destroy, ThisFn)(object + 0x14, nullptr);
 }
 
 // Purpose: frees a link of the game-thread list (the list's own
@@ -350,14 +374,15 @@ std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(void* self, void*
     if (link == nullptr) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    CallAt<ThisFn>(kElementDestroy)(link, nullptr);
+    S3RE_CALL_AS(kElementDestroy, Hooked_DebugLog, ThisFn)(link, nullptr);
     using DeallocatorFn = std::uint32_t(__fastcall*)(void* link, std::uint32_t size);
     const auto deallocator = reinterpret_cast<DeallocatorFn>(static_cast<std::uintptr_t>(Load(Bytes(self) + 0x14)));
     if (deallocator != nullptr) {
         return deallocator(link, kLinkBytes);
     }
     using DeleteFn = std::uint32_t(__cdecl*)(void* block);
-    return CallAt<DeleteFn>(0x0061e4ef)(link);  // the game's operator delete (EAX: its)
+    return S3RE_CALL_AS(0x0061e4ef, msvc6::Crt_OperatorDelete,
+                        DeleteFn)(link);  // the game's operator delete (EAX: its)
 }
 
 // Purpose: deleting destructor of the game application.

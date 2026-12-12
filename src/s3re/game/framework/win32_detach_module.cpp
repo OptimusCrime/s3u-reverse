@@ -34,6 +34,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
+#include "game/debug_log.h"
 
 #include <windows.h>
 
@@ -43,6 +45,15 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
+void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                                   const msvc6::String* location);  // framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
+                                                    const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 
@@ -107,12 +118,13 @@ void MakeLocation(String* location) {
 
 // DetachMemory, with a negative result reported as ThrowHResult.
 std::int32_t Detach(std::uintptr_t start, std::uint32_t size, std::uint32_t line) {
-    const std::int32_t result = reinterpret_cast<DetachMemoryFn>(kDetachMemory)(start, size);
+    const std::int32_t result = S3RE_CALL_AS(kDetachMemory, Win32_DetachMemory, DetachMemoryFn)(start, size);
     if (result < 0) {
         String location;
         MakeLocation(&location);
-        reinterpret_cast<ThrowLocationFn>(kThrowHResult)(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), line,
-                                                         static_cast<std::uint32_t>(result), &location);
+        S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowLocationFn)(texts::kErrorCheck.c_str(),
+                                                                         texts::kDetachFile.c_str(), line,
+                                                                         static_cast<std::uint32_t>(result), &location);
         framework::CallEraseAndFree(&location);  // not reached
     }
     return result;
@@ -147,8 +159,8 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         MakeLocation(&location);
         const std::uint32_t error = g_importGetLastError.get()();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            reinterpret_cast<ThrowLocationFn>(kThrowWin32Error)(texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(),
-                                                                kLineFileName, error, &location);
+            S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowLocationFn)(
+                texts::kVerifyRetval.c_str(), texts::kDetachFile.c_str(), kLineFileName, error, &location);
         });
         framework::CallEraseAndFree(&location);  // not reached
     }
@@ -162,16 +174,17 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
     if ((flags & kDetachHeader) != 0) {
         result = Detach(reinterpret_cast<std::uintptr_t>(base), Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
     } else {
-        reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kNotDetachingHeader.c_str());
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kNotDetachingHeader.c_str());
     }
     const std::uint32_t sections = Read<std::uint16_t>(nt, kSectionCount);
     for (std::uint32_t i = 0; i < sections; ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((flags & reinterpret_cast<SectionFlagFn>(kGetSectionDetachFlag)(section, nt)) != 0) {
+        if ((flags & S3RE_CALL_AS(kGetSectionDetachFlag, Win32_GetSectionDetachFlag, SectionFlagFn)(section, nt)) !=
+            0) {
             result = Detach(reinterpret_cast<std::uintptr_t>(base) + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);
         } else {
-            reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kNotDetachingSection.c_str());
+            S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kNotDetachingSection.c_str());
         }
     }
     return static_cast<std::uint32_t>(result);

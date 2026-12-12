@@ -9,18 +9,23 @@
 // game's other threads see the same locking.
 
 #include <cstdint>
+#include "game/call.h"
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall Win32_CLock_Construct(void* self, void* /*edx*/, void* section);  // framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void* /*edx*/);           // framework/win32_locks.cpp
 
 class GameLock {
 public:
     explicit GameLock(void* criticalSection) {
         using ConstructFn = GameLock*(__fastcall*)(GameLock* self, void* edx, void* cs);
-        reinterpret_cast<ConstructFn>(kConstruct)(this, nullptr, criticalSection);
+        S3RE_CALL_AS(kConstruct, Win32_CLock_Construct, ConstructFn)(this, nullptr, criticalSection);
     }
     ~GameLock() {
         using DestructFn = void(__fastcall*)(GameLock* self, void* edx);
-        reinterpret_cast<DestructFn>(kDestruct)(this, nullptr);
+        S3RE_CALL_AS(kDestruct, Win32_CLock_Destroy, DestructFn)(this, nullptr);
     }
     GameLock(const GameLock&) = delete;
     GameLock& operator=(const GameLock&) = delete;

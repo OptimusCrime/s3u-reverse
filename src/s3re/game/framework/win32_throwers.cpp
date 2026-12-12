@@ -94,10 +94,19 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp, win32_errors.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
@@ -165,7 +174,7 @@ void DescribeAndDiscard(void* self, std::uintptr_t describe) {
 // The message destructors: the inlined ~string of the member, then ~CObject.
 std::uint32_t DestroyMessage(void* self) {
     framework::EraseAndFree(&AsException(self)->message);
-    reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
     return 0;  // callers ignore EAX
 }
 
@@ -340,7 +349,10 @@ void ThrowHResultObject(const char* text, const char* file, std::int32_t line, s
     Win32_BuildPlaceMessage(&message, text, file, line);
     framework::ThrowWithMessage(
         &message, kHResultBytes,
-        [&](void* block) { return reinterpret_cast<HResultCtorFn>(0x00613220)(block, nullptr, &message, hr, location, 1); },
+        [&](void* block) {
+            return S3RE_CALL_AS(0x00613220, Win32_CHResult_Construct, HResultCtorFn)(block, nullptr, &message, hr,
+                                                                                     location, 1);
+        },
         throw_info::kCHResultPointer);
 }
 
@@ -390,7 +402,10 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
     String message;  // destroyed while the exception unwinds
     Win32_BuildPlaceMessage(&message, text, file, line);
     framework::ThrowWithMessage(
-        &message, kTimeoutBytes, [&](void* block) { return reinterpret_cast<MessageCtorFn>(0x00615120)(block, nullptr, &message, 1); },
+        &message, kTimeoutBytes,
+        [&](void* block) {
+            return S3RE_CALL_AS(0x00615120, Win32_CTimeout_Construct, MessageCtorFn)(block, nullptr, &message, 1);
+        },
         throw_info::kCTimeoutPointer);
 }
 
@@ -461,7 +476,10 @@ void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int3
     Win32_BuildPlaceMessage(&message, text, file, line);
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
-        [&](void* block) { return reinterpret_cast<CodeCtorFn>(0x00613a40)(block, nullptr, &message, code, 1); },
+        [&](void* block) {
+            return S3RE_CALL_AS(0x00613a40, Win32_CMMException_Construct, CodeCtorFn)(block, nullptr, &message, code,
+                                                                                      1);
+        },
         throw_info::kCMMExceptionPointer);
 }
 
@@ -524,8 +542,7 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
         framework::AssignThroughConstructors(&message, text, &allocator);
     }
     char digits[16];
-    const char* const number =
-        reinterpret_cast<char*(__cdecl*)(std::int32_t, char*, std::int32_t)>(kItoa)(line, digits, kDecimal);
+    const char* const number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
     String lineNumber, lineText, fileName, fileText;
     msvc6::String_Default(&lineNumber, nullptr, &allocator);
     if (number != nullptr) {
@@ -550,7 +567,10 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
     }
     framework::ThrowWithMessage(
         &message, kCodeExceptionBytes,
-        [&](void* block) { return reinterpret_cast<CodeCtorFn>(0x00613fc0)(block, nullptr, &message, code, 1); },
+        [&](void* block) {
+            return S3RE_CALL_AS(0x00613fc0, Win32_CMCIException_Construct, CodeCtorFn)(block, nullptr, &message, code,
+                                                                                       1);
+        },
         throw_info::kCMCIExceptionPointer);
 }
 

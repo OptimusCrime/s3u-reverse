@@ -26,6 +26,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -34,7 +35,25 @@
 #include <string>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* /*edx*/,
+                                                    std::uint32_t key);  // ../watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/,
+                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
+std::uint32_t __fastcall SkipDictInsert_6160b0(std::uint32_t self, void*, const std::uint32_t* key,
+                                               const std::uint32_t* value);  // ../watcom/skiplist_base.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void* /*edx*/,
+                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CCDAudio_DoPlay(void* self, void* /*edx*/, std::uint32_t from,
+                                               std::uint32_t to);                  // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_DoStop(void* self, void* /*edx*/);         // framework/win32_cdaudio.cpp
+std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(void* self, void* /*edx*/);  // framework/win32_cdaudio.cpp
 
 namespace {
 
@@ -67,9 +86,11 @@ using DictFn = std::uintptr_t(__fastcall*)(std::uintptr_t self, void* edx, const
 // find nor insert gives one).
 std::uintptr_t* EntryOf(std::uint32_t hwnd) {
     g_cdAudioWindowKey = hwnd;
-    std::uintptr_t node = reinterpret_cast<DictFn>(kDictFind)(kWindowDict, nullptr, &g_cdAudioWindowKey);
+    std::uintptr_t node =
+        S3RE_CALL_AS(kDictFind, watcom::WCSkipNonTempBase_BaseFind, DictFn)(kWindowDict, nullptr, &g_cdAudioWindowKey);
     if (node == 0) {
-        node = reinterpret_cast<DictFn>(kDictInsertDefault)(kWindowDict, nullptr, &g_cdAudioWindowKey);
+        node = S3RE_CALL_AS(kDictInsertDefault, watcom::WCSkipNonTempBase_BaseInsert, DictFn)(kWindowDict, nullptr,
+                                                                                              &g_cdAudioWindowKey);
         if (node == 0) {
             return nullptr;
         }
@@ -94,12 +115,13 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
         const std::uint32_t audio = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(lParam));
         using InsertFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const std::uint32_t* key,
                                                     const std::uint32_t* value);
-        reinterpret_cast<InsertFn>(kDictInsert)(kWindowDict, nullptr, &key, &audio);
+        S3RE_CALL_AS(kDictInsert, watcom::SkipDictInsert_6160b0, InsertFn)(kWindowDict, nullptr, &key, &audio);
         return 0;
     }
     case WM_DESTROY:
         g_cdAudioWindowKey = hwnd;
-        reinterpret_cast<DictFn>(kDictRemove)(kWindowDict, nullptr, &g_cdAudioWindowKey);
+        S3RE_CALL_AS(kDictRemove, watcom::WCSkipNonTempBase_BaseRemove, DictFn)(kWindowDict, nullptr,
+                                                                                &g_cdAudioWindowKey);
         return 0;
     case kMciNotify:
         AudioOf(hwnd)->notified = wParam;
@@ -110,14 +132,14 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
         return 0;
     case kPlayMessage: {
         using PlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from, std::uint32_t to);
-        reinterpret_cast<PlayFn>(kDoPlay)(AudioOf(hwnd), nullptr, lParam & 0xFFFF, lParam >> 16);
+        S3RE_CALL_AS(kDoPlay, Win32_CCDAudio_DoPlay, PlayFn)(AudioOf(hwnd), nullptr, lParam & 0xFFFF, lParam >> 16);
         return 0;
     }
     case kStopMessage:
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kDoStop)(AudioOf(hwnd), nullptr);
+        S3RE_CALL(kDoStop, Win32_CCDAudio_DoStop)(AudioOf(hwnd), nullptr);
         return 0;
     case kTrackCountMessage:
-        return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kGetTrackCount)(AudioOf(hwnd), nullptr);
+        return S3RE_CALL(kGetTrackCount, Win32_CCDAudio_GetTrackCount)(AudioOf(hwnd), nullptr);
     default:
         return static_cast<std::uint32_t>(g_importDefWindowProcA.get()(
             reinterpret_cast<HWND>(static_cast<std::uintptr_t>(hwnd)), message, wParam, lParam));

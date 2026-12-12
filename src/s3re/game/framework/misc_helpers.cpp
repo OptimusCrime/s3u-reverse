@@ -22,10 +22,16 @@
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void HostCrt_Free();  // ../msvc6/host_crt_heap.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -86,7 +92,7 @@ std::uint32_t __cdecl png_free(const void* a, void* b) {
     if (a == nullptr || b == nullptr) {
         return 0;
     }
-    return reinterpret_cast<std::uint32_t(__cdecl*)(void*)>(kCrtFree)(b);
+    return S3RE_CALL_AS(kCrtFree, msvc6::HostCrt_Free, std::uint32_t(__cdecl*)(void*))(b);
 }
 
 // ---------------------------------------------------------------------------

@@ -15,6 +15,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
@@ -64,13 +65,13 @@ std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void* /*edx*/)
 // Purpose: a scoped lock: remembers the section and enters it.
 void* __fastcall Win32_CLock_Construct(void* self, void* /*edx*/, void* section) {
     static_cast<CLock*>(self)->section = section;
-    reinterpret_cast<MemberFn>(kEnter)(section, nullptr);
+    S3RE_CALL_AS(kEnter, Win32_CCriticalSection_Enter, MemberFn)(section, nullptr);
     return self;
 }
 
 // Purpose: the scoped lock's end: leaves its section.
 std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void* /*edx*/) {
-    return reinterpret_cast<MemberFn>(kLeave)(static_cast<CLock*>(self)->section, nullptr);
+    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, MemberFn)(static_cast<CLock*>(self)->section, nullptr);
 }
 
 // ---------------------------------------------------------------------------

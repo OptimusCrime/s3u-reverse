@@ -100,11 +100,37 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // ../msvc6/crt_convert.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
+                                                                     const char* where);  // framework/directx_input.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);                      // framework/win32_classes.cpp
+void* __fastcall Win32_CWaitable_Construct(void* self, void* /*edx*/, std::uint32_t handle,
+                                           std::uint32_t b);                             // framework/win32_classes.cpp
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(void* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall Win32_CWin32Waitable_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);            // framework/win32_classes.cpp
+std::uint8_t* __cdecl DirectX_GetApplication();                              // framework/directx_gamebase.cpp
+std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
+                                             std::uint32_t manualReset, std::uint32_t initialState,
+                                             std::uint32_t name);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
+                                                std::uint32_t owned);  // framework/framework_small.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
@@ -229,7 +255,7 @@ CDIMouse* AsMouse(void* self) { return static_cast<CDIMouse*>(self); }
 
 std::int32_t CheckResult(void* self, std::int32_t hr, const char* where) {
     using Fn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
-    return CallAt<Fn>(kCheckResult)(self, nullptr, hr, where);
+    return S3RE_CALL_AS(kCheckResult, DirectX_CDirectInputErrorHandler_CheckResult, Fn)(self, nullptr, hr, where);
 }
 
 String* ErrorCodeToString(String* result, std::int32_t code, std::uintptr_t function = kErrorCodeToString) {
@@ -457,7 +483,7 @@ String* NameOfCode(String* result, std::int32_t code, const DSErrorName (&table)
     }
     char digits[kItoaBufferBytes];
     using ItoaFn = char*(__cdecl*)(std::int32_t value, char* buffer, std::int32_t radix);
-    const char* const hex = CallAt<ItoaFn>(kItoa)(code, digits, kHexRadix);
+    const char* const hex = S3RE_CALL_AS(kItoa, msvc6::Crt_ultoa, ItoaFn)(code, digits, kHexRadix);
     String whole;
     msvc6::String_ConcatChars(&whole, &unknown, hex);
     MakeEmpty(result, allocator);
@@ -518,11 +544,12 @@ std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*sel
     if (hr < 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            exception = CallAt<DIExceptionConstructFn>(kExceptionConstruct)(exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL_AS(kExceptionConstruct, DirectX_CDirectInputException_Construct,
+                                     DIExceptionConstructFn)(exception, nullptr, hr, where, 1);
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        CallAt<ThrowFn>(kCxxThrowException)(&exception,
-                                            reinterpret_cast<const void*>(throw_info::kDirectInputException));
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
+            &exception, reinterpret_cast<const void*>(throw_info::kDirectInputException));
         return hr;  // not reached
     }
     // A message is built and thrown away (a removed log call).
@@ -551,9 +578,9 @@ S3RE_HOOK(0x005b9d80, DirectX_CDirectInputDevice_Construct, DIThisFn, Original_D
 // it).
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Construct(void* self, void* /*edx*/) {
     CDirectInputDevice* const device = AsDevice(self);
-    CallAt<ThisFn>(kObjectConstruct)(self, nullptr);
+    S3RE_CALL_AS(kObjectConstruct, Win32_CObject_Construct, ThisFn)(self, nullptr);
     device->vtable = vtables::kCDirectInputDevice_construct;
-    CallAt<Member2Fn>(kWaitableConstruct)(&device->waitable, nullptr, 0, 0);
+    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Member2Fn)(&device->waitable, nullptr, 0, 0);
     device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
     device->directInput = nullptr;
     device->device = nullptr;
@@ -573,10 +600,10 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Destroy(void* self, void* /*
     device->waitable.handle.vtable = vtables::kCDirectInputDevice_handle;
     device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
     if (device->device != nullptr) {
-        CallAt<ThisFn>(kDeviceRelease)(self, nullptr);
+        S3RE_CALL_AS(kDeviceRelease, DirectX_CDirectInputDevice_Release, ThisFn)(self, nullptr);
     }
-    CallAt<ThisFn>(kWaitableDestroy)(&device->waitable.handle, nullptr);
-    return CallAt<ThisFn>(kObjectDestroy)(self, nullptr);  // (callers ignore EAX)
+    S3RE_CALL_AS(kWaitableDestroy, Win32_CWin32Waitable_Destroy, ThisFn)(&device->waitable.handle, nullptr);
+    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);  // (callers ignore EAX)
 }
 
 S3RE_HOOK(0x005b9ec0, DirectX_CDirectInputDevice_Create, DICreateFn, Original_DirectX_CDirectInputDevice_Create,
@@ -595,7 +622,7 @@ std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(void* self, void* /*e
         CheckResult(self, kNoInterface, texts::kDICreate2.c_str());
     }
     using GetApplicationFn = std::uint8_t*(__cdecl*)();
-    const std::uint8_t* const application = CallAt<GetApplicationFn>(kGetApplication)();
+    const std::uint8_t* const application = S3RE_CALL_AS(kGetApplication, DirectX_GetApplication, GetApplicationFn)();
     const std::uint32_t instance = *reinterpret_cast<const std::uint32_t*>(application + 8);  // raw-ok: DirectX::CApplication +8 (its HINSTANCE)
     using CreateFn = std::int32_t(__stdcall*)(std::uint32_t instance, std::uint32_t version, void** out,
                                               void* outer);
@@ -704,23 +731,25 @@ S3RE_HOOK(0x005ba0d0, DirectX_CDIMouse_Construct, DIThisFn, Original_DirectX_CDI
 // DirectInput signals for new mouse input.
 std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/) {
     CDIMouse* const mouse = AsMouse(self);
-    CallAt<ThisFn>(kDeviceConstruct)(self, nullptr);
+    S3RE_CALL_AS(kDeviceConstruct, DirectX_CDirectInputDevice_Construct, ThisFn)(self, nullptr);
     mouse->event = nullptr;
     mouse->base.vtable = vtables::kCDIMouse;
     mouse->base.waitable.vtable = vtables::kCDIMouse_waitable;
     mouse->base.waitable.handle.vtable = vtables::kCDIMouse_handle;
     void* event = msvc6::GameOperatorNew(kEventBytes);
     if (event != nullptr) {
-        event = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallAt<ThisFn>(kEventConstruct)(event, nullptr)));
+        event = reinterpret_cast<void*>(
+            static_cast<std::uintptr_t>(S3RE_CALL_AS(kEventConstruct, Win32_CEvent_Construct, ThisFn)(event, nullptr)));
     }
     mouse->event = static_cast<std::uint8_t*>(event);
     if (event == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpEvent.c_str(), texts::kDInputCpp.c_str(), kEventLine);
+        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpEvent.c_str(),
+                                                                         texts::kDInputCpp.c_str(), kEventLine);
     }
-    CallAt<Member4Fn>(kEventCreate)(mouse->event, nullptr, 0, 0, 0, 0);
-    const std::uint32_t handle = CallAt<ThisFn>(kGetMember4)(mouse->event + 4, nullptr);
-    CallAt<Member2Fn>(kHandleSet)(&mouse->base.waitable.handle, nullptr, handle, 0);
+    S3RE_CALL_AS(kEventCreate, Win32_CEvent_Create, Member4Fn)(mouse->event, nullptr, 0, 0, 0, 0);
+    const std::uint32_t handle = S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(mouse->event + 4, nullptr);
+    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, Member2Fn)(&mouse->base.waitable.handle, nullptr, handle, 0);
     return Value(self);
 }
 
@@ -737,7 +766,8 @@ std::uint32_t __fastcall DirectX_CDIMouse_Destroy(void* self, void* /*edx*/) {
         void* const handlePart = mouse->event + 4;  // the event's CWin32Handle part
         Method<Member1Fn>(handlePart, kSlotDelete)(handlePart, nullptr, 1);
     }
-    return CallAt<ThisFn>(kDeviceDestroy)(self, nullptr);  // (callers ignore EAX)
+    return S3RE_CALL_AS(kDeviceDestroy, DirectX_CDirectInputDevice_Destroy, ThisFn)(self,
+                                                                                    nullptr);  // (callers ignore EAX)
 }
 
 S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, DIThisFn, Original_DirectX_CDIMouse_Initialize,
@@ -747,10 +777,13 @@ S3RE_HOOK(0x005ba230, DirectX_CDIMouse_Initialize, DIThisFn, Original_DirectX_CD
 // connects it to the event.
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(void* self, void* /*edx*/) {
     CDIMouse* const mouse = AsMouse(self);
-    CallAt<Member1Fn>(kDeviceCreate)(self, nullptr, Value(&g_guidSysMouse.get()));
-    CallAt<Member1Fn>(kSetDataFormat)(self, nullptr, Value(&g_mouseDataFormat.get()));
-    const std::uint32_t handle = CallAt<ThisFn>(kGetMember4)(mouse->event + 4, nullptr);
-    return CallAt<Member1Fn>(kSetEventNotification)(self, nullptr, handle);
+    S3RE_CALL_AS(kDeviceCreate, DirectX_CDirectInputDevice_Create, Member1Fn)(self, nullptr,
+                                                                              Value(&g_guidSysMouse.get()));
+    S3RE_CALL_AS(kSetDataFormat, DirectX_CDirectInputFormat_DISetDataFormat, Member1Fn)(
+        self, nullptr, Value(&g_mouseDataFormat.get()));
+    const std::uint32_t handle = S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(mouse->event + 4, nullptr);
+    return S3RE_CALL_AS(kSetEventNotification, DirectX_CDirectInputDevice_DISetEventNotification, Member1Fn)(
+        self, nullptr, handle);
 }
 
 S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_DirectX_CDIMouse_HasBufferedData,
@@ -759,7 +792,8 @@ S3RE_HOOK(0x005ba260, DirectX_CDIMouse_HasBufferedData, DIThisFn, Original_Direc
 // Purpose: whether mouse input is waiting in DirectInput's buffer.
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* /*edx*/) {
     std::uint32_t count = kAllItems;
-    CallAt<DIGetDeviceDataFn>(kGetDeviceData)(self, nullptr, kObjectDataBytes, nullptr, &count, kPeek);
+    S3RE_CALL_AS(kGetDeviceData, DirectX_CDirectInputDevice_DIGetDeviceData, DIGetDeviceDataFn)(
+        self, nullptr, kObjectDataBytes, nullptr, &count, kPeek);
     return count != 0 ? 1 : 0;
 }
 
@@ -770,7 +804,8 @@ S3RE_HOOK(0x005ba290, DirectX_CDIMouse_ReadBufferedData, DIReadFn, Original_Dire
 // read.
 std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* /*edx*/, void* data, std::uint32_t count,
                                                            std::uint32_t flags) {
-    CallAt<DIGetDeviceDataFn>(kGetDeviceData)(self, nullptr, kObjectDataBytes, data, &count, flags);
+    S3RE_CALL_AS(kGetDeviceData, DirectX_CDirectInputDevice_DIGetDeviceData, DIGetDeviceDataFn)(
+        self, nullptr, kObjectDataBytes, data, &count, flags);
     return count;
 }
 
