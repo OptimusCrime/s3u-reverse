@@ -18,6 +18,7 @@
 // stack byte of the original's frame; ours is 0 (the allocator is empty;
 // docs/reimplementation_notes.md, case b). The emulator specs ignore it.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/static_stubs.h"
@@ -43,17 +44,15 @@ constexpr std::uintptr_t kDestroy = 0x00401b60;       // ~string
 // static_stub_concat.cpp, stubs-r5).
 void ConcatInit(std::uintptr_t destination, std::uintptr_t left, std::uintptr_t text) {
     String temp;
-    using PlusFn = String*(__fastcall*)(String* result, const String* left, const char* text);
-    reinterpret_cast<PlusFn>(kPlusChars)(&temp, reinterpret_cast<const String*>(left),
-                                         reinterpret_cast<const char*>(text));
+    S3RE_CALL(kPlusChars, String_ConcatChars)(&temp, reinterpret_cast<const String*>(left),
+                                              reinterpret_cast<const char*>(text));
     auto* const dest = reinterpret_cast<String*>(destination);
     dest->allocator = 0;  // (an uninitialized stack byte in the original)
     dest->ptr = nullptr;
     dest->len = 0;
     dest->res = 0;
-    using AssignFn = String*(__fastcall*)(String*, void*, const String*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<AssignFn>(kAssignSubstr)(dest, nullptr, &temp, 0, game::g_stringNpos);
-    reinterpret_cast<void(__fastcall*)(String*, void*)>(kDestroy)(&temp, nullptr);
+    S3RE_CALL(kAssignSubstr, String_AssignSubstr)(dest, nullptr, &temp, 0, game::g_stringNpos);
+    S3RE_CALL(kDestroy, String_Destroy)(&temp, nullptr);
 }
 
 using StaticInitFn = void(__cdecl*)();

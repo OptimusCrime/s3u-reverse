@@ -62,6 +62,7 @@
 // 0x6244ac (called by our eh vector iterators) belongs to the system
 // group (the runtime's terminate handler and abort).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -131,6 +132,10 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
 // ---------------------------------------------------------------------------
 // The exception classes.
 
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_heap.cpp,
+// the host's free, a naked function).
+void HostCrt_Free();
+
 namespace {
 
 #pragma pack(push, 1)
@@ -169,7 +174,7 @@ void __fastcall HostTypeInfoDestroy(void* self, void* /*edx*/) {
     info->vtable = game::vtables::kTypeInfo;
     std::lock_guard<std::mutex> lock(TypeInfoLock());
     if (info->undecoratedName != nullptr) {
-        reinterpret_cast<void(__cdecl*)(void*)>(kFree)(info->undecoratedName);
+        S3RE_CALL_AS(kFree, HostCrt_Free, void(__cdecl*)(void*))(info->undecoratedName);
     }
 }
 

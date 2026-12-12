@@ -35,6 +35,7 @@
 //              EAX keeps the high half of the advanced pointer (AX is the
 //              value), as the original's `mov ax, [eax-4]`.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -47,8 +48,13 @@
 
 namespace s3re::msvc6 {
 
-namespace {
+// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_stdio.cpp
+// and msvc6/host_crt_locale.cpp, the host's _flsbuf and wctomb).
+struct Msvc6File;
+std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file);
+std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
 
+// Outside the anonymous namespace: other files call Crt_Output (S3RE_CALL).
 // The CRT's FILE (_iobuf).
 #pragma pack(push, 1)
 struct OutputFile {
@@ -70,6 +76,8 @@ struct CountedString {
 #pragma pack(pop)
 static_assert(sizeof(OutputFile) == 0x20);
 static_assert(sizeof(CountedString) == 8);
+
+namespace {
 
 // Conversion flags (output.c FL_*).
 constexpr std::uint32_t kSign = 0x0001;        // '+'
@@ -104,9 +112,8 @@ constexpr std::int32_t kIntMax = 0x7FFFFFFF;
 constexpr std::int32_t kHexPrefixBase = 'X' - 7;  // + hexAdd: 'X' for 7, 'x' for 39
 
 using FlsbufFn = std::int32_t(__cdecl*)(std::int32_t ch, OutputFile* stream);
-const auto CrtFlsbuf = reinterpret_cast<FlsbufFn>(0x00624b98);  // _flsbuf
-using WctombFn = std::int32_t(__cdecl*)(char* out, std::uint32_t wideChar);
-const auto CrtWctomb = reinterpret_cast<WctombFn>(0x0062b832);  // wctomb (wchar_t in the low half)
+const auto CrtFlsbuf = S3RE_CALL_AS(0x00624b98, HostCrt_Flsbuf, FlsbufFn);  // _flsbuf
+const auto CrtWctomb = S3RE_CALL(0x0062b832, HostCrt_Wctomb);               // wctomb (wchar_t in the low half)
 
 }  // namespace
 

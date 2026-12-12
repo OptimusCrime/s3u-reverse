@@ -63,6 +63,7 @@
 // differ. The in-process tests zero the stack below their frame first, so
 // that the original reads zeros too, and then compare everything.
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 
 #include "game/debug_log.h"
@@ -76,7 +77,40 @@
 
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct SkipNonTempBase;
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);  // watcom/skiplist_ops.cpp
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
+                                                        std::uint32_t levels,
+                                                        std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos,
+                                       std::uint32_t n);  // msvc6/string.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CMapFileStream_Close(fileformats::CMapFileStream* self, void*);  // map_file_stream.cpp
+fileformats::CMapFileStream* __fastcall CMapFileStream_Construct(fileformats::CMapFileStream* self, void*,
+                                                                 std::uint32_t rethrow);    // map_file_stream.cpp
+std::uint32_t __fastcall CMapFileStream_GetSize(fileformats::CMapFileStream* self, void*);  // map_file_stream.cpp
+std::uint32_t __fastcall CMapFileStream_Open(fileformats::CMapFileStream* self, void*, const msvc6::String* path,
+                                             std::uint32_t mode);  // map_file_stream.cpp
+std::int32_t __fastcall CMapFileStream_Read(fileformats::CMapFileStream* self, void*, void* buffer,
+                                            std::uint32_t size);  // map_file_stream.cpp
+std::uint32_t __fastcall CMapFileStream_Seek(fileformats::CMapFileStream* self, void*, std::int32_t offset,
+                                             std::uint32_t origin);  // map_file_stream.cpp
+std::int32_t __fastcall CMapFileStream_Write(fileformats::CMapFileStream* self, void*, const void* buffer,
+                                             std::uint32_t size);        // map_file_stream.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);           // framework/win32_errors.cpp
+void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // below
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
@@ -102,23 +136,8 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 namespace {
 
 // The members called at their S3.EXE addresses.
-using StreamConstructFn = CMapFileStream*(__fastcall*)(CMapFileStream* self, void* edx, std::uint32_t rethrow);
-using StreamOpenFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx, const msvc6::String* path,
-                                                std::uint32_t mode);
-using StreamVoidFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx);
-using StreamReadFn = std::int32_t(__fastcall*)(CMapFileStream* self, void* edx, void* buffer, std::uint32_t size);
-using StreamWriteFn = std::int32_t(__fastcall*)(CMapFileStream* self, void* edx, const void* buffer,
-                                                std::uint32_t size);
-using StreamSeekFn = std::uint32_t(__fastcall*)(CMapFileStream* self, void* edx, std::int32_t offset,
-                                                std::uint32_t origin);
-using StringAssignSubstrFn = msvc6::String*(__fastcall*)(msvc6::String* self, void* edx, const msvc6::String* x,
-                                                         std::uint32_t pos, std::uint32_t n);
 using DictConstructFn = SkipListDict*(__fastcall*)(SkipListDict* self, void* edx, std::uint32_t maxLevels,
                                                    std::uint32_t probability, std::uint32_t allowDuplicates);
-using DictClearFn = void(__fastcall*)(SkipListDict* self, void* edx);
-using HandleDestructFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
-using MapFileCloseFn = void(__fastcall*)(CMapFile* self, void* edx);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
 constexpr std::uintptr_t kStreamOpen = 0x004a5600;
@@ -148,23 +167,23 @@ constexpr std::uint32_t kEncodeCounter = 0x628;      // as GetChunk's decoding
 constexpr std::uint32_t kDataEncodeCounter = 0x18a;  // WriteChunkData: counted from the payload
 
 std::int32_t StreamRead(CMapFileStream* stream, void* buffer, std::uint32_t size) {
-    return reinterpret_cast<StreamReadFn>(kStreamRead)(stream, nullptr, buffer, size);
+    return S3RE_CALL(kStreamRead, CMapFileStream_Read)(stream, nullptr, buffer, size);
 }
 
 void StreamWrite(CMapFileStream* stream, const void* buffer, std::uint32_t size) {
-    reinterpret_cast<StreamWriteFn>(kStreamWrite)(stream, nullptr, buffer, size);
+    S3RE_CALL(kStreamWrite, CMapFileStream_Write)(stream, nullptr, buffer, size);
 }
 
 void StreamSeek(CMapFileStream* stream, std::int32_t offset, std::uint32_t origin) {
-    reinterpret_cast<StreamSeekFn>(kStreamSeek)(stream, nullptr, offset, origin);
+    S3RE_CALL(kStreamSeek, CMapFileStream_Seek)(stream, nullptr, offset, origin);
 }
 
 void StreamClose(CMapFileStream* stream) {
-    reinterpret_cast<StreamVoidFn>(kStreamClose)(stream, nullptr);
+    S3RE_CALL(kStreamClose, CMapFileStream_Close)(stream, nullptr);
 }
 
 std::int32_t StreamGetSize(CMapFileStream* stream) {
-    return static_cast<std::int32_t>(reinterpret_cast<StreamVoidFn>(kStreamGetSize)(stream, nullptr));
+    return static_cast<std::int32_t>(S3RE_CALL(kStreamGetSize, CMapFileStream_GetSize)(stream, nullptr));
 }
 
 // The folded setter 0x4276a0 (`mov [ecx+10h], arg`) on the stream.
@@ -198,8 +217,8 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
 std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
     auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (buffer == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kTempName.c_str(),
-                                                                texts::kSaveGamesFile.c_str(), line);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTempName.c_str(), texts::kSaveGamesFile.c_str(),
+                                                             line);
     }
     return buffer;
 }
@@ -211,15 +230,16 @@ std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
 CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* /*edx*/, std::uint32_t rethrow) {
     self->memory_only = 0;
     self->open = 0;
-    reinterpret_cast<StreamConstructFn>(kStreamConstruct)(&self->stream, nullptr, rethrow);
+    S3RE_CALL(kStreamConstruct, CMapFileStream_Construct)(&self->stream, nullptr, rethrow);
     self->path.allocator = static_cast<std::uint8_t>(rethrow);  // the argument's stack slot
     self->path.ptr = nullptr;
     self->path.len = 0;
     self->path.res = 0;
-    reinterpret_cast<DictConstructFn>(kDictConstruct)(&self->chunks, nullptr, kDictMaxLevels, kDictProbability, 0);
+    S3RE_CALL_AS(kDictConstruct, watcom::WCSkipNonTempBase_Construct, DictConstructFn)(
+        &self->chunks, nullptr, kDictMaxLevels, kDictProbability, 0);
     self->chunks.vtable = vtables::kChunkDict;
-    reinterpret_cast<DictConstructFn>(kDictConstruct)(&self->references, nullptr, kDictMaxLevels, kDictProbability,
-                                                      0);
+    S3RE_CALL_AS(kDictConstruct, watcom::WCSkipNonTempBase_Construct, DictConstructFn)(
+        &self->references, nullptr, kDictMaxLevels, kDictProbability, 0);
     self->references.vtable = vtables::kReferenceDict;
     self->checksum = 0;
     self->vtable = vtables::kCMapFile;
@@ -233,7 +253,7 @@ void DestroyDict(SkipListDict* dict, std::uint32_t baseVtable) {
     dict->vtable = baseVtable;
     // With entries left the original calls 0x59f200, a bare `ret` (an
     // inlined member that compiled to nothing); there is nothing to do.
-    reinterpret_cast<DictClearFn>(kDictClear)(dict, nullptr);
+    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(dict, nullptr);
     dict->vtable = vtables::kWCExcept;
 }
 
@@ -245,23 +265,23 @@ void __fastcall CMapFile_Destruct(CMapFile* self, void* /*edx*/) {
     self->vtable = vtables::kCMapFile;
     if (self->open != 0) {
         // Through its S3.EXE address (our Close, hooked there).
-        reinterpret_cast<MapFileCloseFn>(kClose)(self, nullptr);
+        S3RE_CALL(kClose, CMapFile_Close)(self, nullptr);
     }
     DestroyDict(&self->references, vtables::kReferenceSkipListBase);
     DestroyDict(&self->chunks, vtables::kChunkSkipListBase);
     msvc6::String_Destroy(&self->path, nullptr);
-    reinterpret_cast<HandleDestructFn>(kHandleDestruct)(&self->stream.file, nullptr);
+    S3RE_CALL(kHandleDestruct, Win32_CWin32Handle_Destroy)(&self->stream.file, nullptr);
 }
 
 // Purpose: opens a map or savegame for reading (checking its file type and
 // checksum) or creates a savegame for writing.
 void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String* path, std::uint32_t mode) {
-    reinterpret_cast<StringAssignSubstrFn>(kStringAssignSubstr)(&self->path, nullptr, path, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&self->path, nullptr, path, 0, msvc6::detail::Npos());
     self->open = 1;
     self->mode = mode;
     CMapFileStream* stream = &self->stream;
     if ((mode & fileformats::kOpenRead) != 0) {
-        reinterpret_cast<StreamOpenFn>(kStreamOpen)(stream, nullptr, path, mode);
+        S3RE_CALL(kStreamOpen, CMapFileStream_Open)(stream, nullptr, path, mode);
         StreamRead(stream, &self->checksum, 4);
         std::uint32_t fileType = 0;  // the original's is uninitialized (see the file header)
         StreamRead(stream, &fileType, 4);
@@ -282,7 +302,7 @@ void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String
         return;
     }
     if ((mode & fileformats::kOpenWrite) != 0) {
-        reinterpret_cast<StreamOpenFn>(kStreamOpen)(stream, nullptr, path, kStreamModeReadWrite);
+        S3RE_CALL(kStreamOpen, CMapFileStream_Open)(stream, nullptr, path, kStreamModeReadWrite);
         const std::uint32_t fileType = fileformats::kFileTypeSaveGame;
         StreamWrite(stream, &self->checksum, 4);
         StreamWrite(stream, &fileType, 4);
@@ -299,8 +319,8 @@ void __fastcall CMapFile_Close(CMapFile* self, void* /*edx*/) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(fields[-1])));
         next = fields[0];
     }
-    reinterpret_cast<DictClearFn>(kDictClear)(&self->chunks, nullptr);
-    reinterpret_cast<DictClearFn>(kDictClear)(&self->references, nullptr);
+    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(&self->chunks, nullptr);
+    S3RE_CALL(kDictClear, watcom::WCSkipNonTempBase_Clear)(&self->references, nullptr);
     if (self->mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
         const std::uint32_t checksum = ChecksumFile(&self->stream, buffer);

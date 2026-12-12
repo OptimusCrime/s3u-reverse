@@ -32,6 +32,7 @@
 // emulator's per-byte write tracking can't hold; every game start runs it,
 // so the whole-game checks cover it.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -50,6 +51,16 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*);          // world/offset_table.cpp
+std::uint32_t __fastcall CGameData_InitReciprocals(CGameData* world, void*);  // pathing/reciprocals.cpp
+void __fastcall CGameData_InitStatisticsKernel(CGameData* world, void*);      // world/statistics.cpp
+// logic/commands/command_helpers.cpp
+std::int32_t __fastcall CGameData_SetPromotionCost(CGameData* world, void*, std::uint32_t player);
+// environment/map_effect_queries.cpp
+layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
+void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -99,12 +110,6 @@ void ResetTable(CGameData* world, const Table& t) {
     RawAt<std::uint32_t>(world, t.mark) = 0;
     std::memset(Bytes(world) + t.offset, 0, t.dwords * 4);
     Mark(world, t.offset, t.stride, t.records, t.marker);
-}
-
-template <typename... Args>
-std::uint32_t CallWorld(std::uintptr_t address, void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
 // 0x4fca7e..0x4fcbdb: the record tables (raw-ok: offsets and sizes as the
@@ -167,7 +172,7 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
         RawAt<std::int32_t>(bytes, at) = 0;
     }
     RawAt<std::int32_t>(bytes, 0x84) = 0xffff;
-    CallWorld(kSetPromotionCost, world, p);
+    S3RE_CALL(kSetPromotionCost, CGameData_SetPromotionCost)(world, nullptr, p);
     std::memset(bytes + 0x20, 0, 0x18 * 4);
     for (std::size_t at = 0x94; at < 0xb4; at += 4) {  // noqa-style: offsets
         RawAt<std::int32_t>(bytes, at) = 1;
@@ -184,8 +189,9 @@ using GameDataConstructFn = CGameData*(__fastcall*)(CGameData* self, void* edx);
 // marked free, the player records set to their starting values, the
 // offset, reciprocal and statistics tables computed.
 CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
-    CallWorld(kObjectConstruct, self);
-    CallWorld(kMapEffectsConstruct, Bytes(self) + kMapEffects);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
+    S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
+        reinterpret_cast<layout::MapEffectTable*>(Bytes(self) + kMapEffects), nullptr);
     RawAt<std::uint32_t>(self, 0) = vtables::kCGameData;
     GameDebugLog(texts::kInitialisingGlobals);
     RawAt<std::uint32_t>(self, 0x32870) = 0;  // (raw-ok: the AI event ring's indexes)
@@ -209,8 +215,8 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     g_unk7dfd78 = 0;
     g_unk7dfd7c = 0;
     g_unk730f50 = 3;
-    CallWorld(kBuildOffsetTable, self);
-    CallWorld(kInitReciprocals, self);
+    S3RE_CALL(kBuildOffsetTable, CGameData_BuildOffsetTable)(self, nullptr);
+    S3RE_CALL(kInitReciprocals, CGameData_InitReciprocals)(self, nullptr);
     ResetRecordTables(self);
     for (const Block& block : kBlocks) {
         Zero(self, block);
@@ -232,7 +238,7 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     RawAt<std::uint8_t>(self, 0x15394b0) = 0;
     std::memset(Bytes(self) + 0x38, 0, 0xb400 * 4);  // statistics history (raw-ok)
     RawAt<std::int32_t>(self, 0x2d244) = 0;
-    CallWorld(kInitStatisticsKernel, self);
+    S3RE_CALL(kInitStatisticsKernel, CGameData_InitStatisticsKernel)(self, nullptr);
     g_unk7deb4c = 0;
     std::memset(&g_syncChecksums.get(), 0, kSyncBlockBytes);
     return self;

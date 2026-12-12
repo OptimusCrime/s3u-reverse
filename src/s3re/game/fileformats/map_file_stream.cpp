@@ -38,6 +38,7 @@
 // block returned (_JumpToContinuation 0x61eb95 jumps through EAX),
 // 0x4a59a8. No caller uses Seek's result.
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 
 #include "game/tables.h"
@@ -50,6 +51,16 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);       // framework/win32_exception_copies.cpp
+std::uint32_t __fastcall Win32_CFile_Construct(void* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_GetSize(void* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_Open(void* self, void*, const char* name, std::uint32_t access,
+                                          std::uint32_t share, void* security, std::uint32_t disposition,
+                                          std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_Seek(void* self, void*, std::int32_t low, std::int32_t* high,
+                                          std::uint32_t method);  // framework/win32_mapping.cpp
 
 using fileformats::CMapFileStream;
 
@@ -92,8 +103,7 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
 
 // Win32::CHResult's code (the folded getter 0x613900: +0x18).
 std::uint32_t HResultCode(void* exception) {
-    using GetCodeFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-    return reinterpret_cast<GetCodeFn>(0x00613900)(exception, nullptr);
+    return S3RE_CALL(0x00613900, GetMemberDword18)(exception, nullptr);
 }
 
 // The part of the catch block before `throw;` / delete.
@@ -132,14 +142,8 @@ void FinishCatch(CMapFileStream* stream, const Caught& caught) {
 // The CFile calls (Win32\Mapping.cpp, at their S3.EXE addresses).
 // ---------------------------------------------------------------------------
 
-using FileOpenFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx, const char* name, std::uint32_t access,
-                                     std::uint32_t share, void* security, std::uint32_t creation,
-                                     std::uint32_t attributes, void* templateFile);
 using FileTransferFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx, void* buffer, std::uint32_t size,
                                          std::uint32_t* transferred, void* overlapped);
-using FileSeekFn = std::uint32_t(__fastcall*)(framework::CWin32Handle* self, void* edx, std::int32_t offset,
-                                              std::int32_t* high, std::uint32_t origin);
-using FileGetSizeFn = std::uint32_t(__fastcall*)(framework::CWin32Handle* self, void* edx, std::uint32_t* high);
 using FileCloseFn = void(__fastcall*)(framework::CWin32Handle* self, void* edx);
 constexpr std::uintptr_t kFileOpen = 0x00619610;
 constexpr std::uintptr_t kFileRead = 0x006198d0;
@@ -157,8 +161,8 @@ constexpr std::uint32_t kSeekCatchContinuation = 0x004a59a8;
 bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std::uint32_t share,
                  std::uint32_t creation) {
     __try {
-        reinterpret_cast<FileOpenFn>(kFileOpen)(&state->stream->file, nullptr, name, access, share, nullptr,
-                                                creation, FILE_ATTRIBUTE_NORMAL, nullptr);
+        S3RE_CALL(kFileOpen, Win32_CFile_Open)(&state->stream->file, nullptr, name, access, share, nullptr, creation,
+                                               FILE_ATTRIBUTE_NORMAL, nullptr);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -177,7 +181,7 @@ bool GuardedTransfer(FilterState* state, std::uintptr_t function, void* buffer, 
 
 bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, std::uint32_t* position) {
     __try {
-        *position = reinterpret_cast<FileSeekFn>(kFileSeek)(&state->stream->file, nullptr, offset, nullptr, origin);
+        *position = S3RE_CALL(kFileSeek, Win32_CFile_Seek)(&state->stream->file, nullptr, offset, nullptr, origin);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -186,7 +190,7 @@ bool GuardedSeek(FilterState* state, std::int32_t offset, std::uint32_t origin, 
 
 bool GuardedGetSize(FilterState* state, std::uint32_t* size) {
     __try {
-        *size = reinterpret_cast<FileGetSizeFn>(kFileGetSize)(&state->stream->file, nullptr, nullptr);
+        *size = S3RE_CALL(kFileGetSize, Win32_CFile_GetSize)(&state->stream->file, nullptr, nullptr);
         return true;
     } __except (StreamFilter(GetExceptionInformation(), state)) {
         return false;
@@ -225,9 +229,8 @@ using namespace fileformats;
 
 // Purpose: sets up the file stream of a map or savegame file object.
 CMapFileStream* __fastcall CMapFileStream_Construct(CMapFileStream* self, void* /*edx*/, std::uint32_t rethrow) {
-    using FileConstructFn = void*(__fastcall*)(framework::CWin32Handle* self, void* edx);
     self->rethrow = static_cast<std::uint8_t>(rethrow);
-    reinterpret_cast<FileConstructFn>(0x006195c0)(&self->file, nullptr);
+    S3RE_CALL(0x006195c0, Win32_CFile_Construct)(&self->file, nullptr);
     self->error = 0;
     return self;
 }

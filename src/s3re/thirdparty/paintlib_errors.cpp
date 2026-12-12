@@ -12,6 +12,7 @@
 // (png_create_read_struct's error_fn): raiseError(2, message). Never
 // returns.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -25,7 +26,20 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+void __cdecl Crt_sprintf();                                                 // msvc6/crt_format.cpp, a naked function
+struct Msvc6File;
+Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);            // msvc6/host_crt_stdio.cpp
+std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);  // msvc6/host_crt_stdio.cpp
+std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                            // msvc6/host_crt_stdio.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall CTextException_Construct(void* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 
 namespace {
 
@@ -40,9 +54,6 @@ using ExceptionConstructFn = void*(__fastcall*)(void* self, void* edx, std::int3
 using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
 
 const auto CrtSprintf = reinterpret_cast<SprintfFn>(0x0061f27e);
-const auto CrtFopen = reinterpret_cast<FopenFn>(0x00621543);
-const auto CrtFprintf = reinterpret_cast<FprintfFn>(0x006214d6);
-const auto CrtFclose = reinterpret_cast<FcloseFn>(0x00621459);
 const auto CTextExceptionConstruct = reinterpret_cast<ExceptionConstructFn>(0x005a4230);
 const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
 
@@ -58,12 +69,13 @@ void TraceMessage(const char* message) {
     if (g_paintlibTraceLevel < 0 || g_paintlibTraceFile == nullptr) {
         return;
     }
-    void* file = CrtFopen(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
+    void* file =
+        S3RE_CALL_AS(0x00621543, msvc6::HostCrt_Fopen, FopenFn)(g_paintlibTraceFile, game::texts::kPaintlibTraceMode);
     if (file == nullptr) {
         return;
     }
-    CrtFprintf(file, message);
-    CrtFclose(file);
+    S3RE_CALL_AS(0x006214d6, msvc6::HostCrt_Fprintf, FprintfFn)(file, message);
+    S3RE_CALL_AS(0x00621459, msvc6::HostCrt_Fclose, FcloseFn)(file);
 }
 
 }  // namespace
@@ -75,11 +87,12 @@ using RaiseErrorFn = void(__cdecl*)(std::int32_t code, const char* text);
 // CTextException.
 void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     char message[256];
-    CrtSprintf(message, game::texts::kPaintlibDecoderError, text);
+    S3RE_CALL_AS(0x0061f27e, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
     CTextExceptionObject exception;
-    CTextExceptionConstruct(&exception, nullptr, code, message);
-    CxxThrowException(&exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
+    S3RE_CALL(0x005a4230, CTextException_Construct)(&exception, nullptr, code, message);
+    S3RE_CALL(0x0061f027, msvc6::Crt_CxxThrowException)(
+        &exception, reinterpret_cast<const void*>(game::throw_info::kCTextException));
 }
 
 S3RE_HOOK(0x005a4c40, CPicDecoder_raiseError, RaiseErrorFn, Original_CPicDecoder_raiseError, CPicDecoder_raiseError);
@@ -94,7 +107,7 @@ using PngErrorFn = void(__cdecl*)(void* png, const char* message);
 // Purpose: libpng's error function for the PNG decoder: reports a broken
 // PNG (e.g. the lobby's banner) as a PaintLib exception.
 void __cdecl CPNGDecoder_PngError(void*, const char* message) {
-    reinterpret_cast<RaiseErrorFn>(kRaiseError)(kPngErrorCode, message);
+    S3RE_CALL(kRaiseError, CPicDecoder_raiseError)(kPngErrorCode, message);
 }
 
 S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_PngError, CPNGDecoder_PngError);

@@ -118,6 +118,7 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 
+#include "game/call.h"
 #include "game/tables.h"
 
 #include "hooks.h"
@@ -130,7 +131,22 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall std_wstring_Eos(void* self, void* edx, std::uint32_t n);  // framework/framework_small.cpp
+std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* from,
+                                       std::uint32_t count);  // ui/ui_control_members.cpp
+std::uint32_t __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from,
+                                             std::uint32_t count);  // framework/framework_small.cpp
+}  // namespace s3re::game
+
 namespace s3re::msvc6 {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Std_Xlen();                                                      // msvc6/std_xthrow.cpp
+void __cdecl Std_Xran();                                                      // msvc6/std_xthrow.cpp
+std::size_t __cdecl Crt_wcslen(const wchar_t* text);                          // msvc6/crt_misc.cpp
+void __fastcall WString_Tidy(WString* self, void* edx, std::uint32_t built);  // below
 
 namespace {
 
@@ -144,11 +160,11 @@ std::uint8_t& RefCount(std::uint16_t* ptr) {
 }
 
 void GameXran() {
-    reinterpret_cast<void(__cdecl*)()>(0x0061e646)();
+    S3RE_CALL(0x0061e646, Std_Xran)();
 }
 
 void GameXlen() {
-    reinterpret_cast<void(__cdecl*)()>(0x0061e4fa)();
+    S3RE_CALL(0x0061e4fa, Std_Xlen)();
 }
 
 bool IsShared(std::uint16_t* ptr) {
@@ -192,24 +208,23 @@ void ReleaseAndClear(WString* s) {
 // Calls of the other members through their S3.EXE addresses (ours in the
 // game).
 void CallTidy(WString* s, std::uint32_t built) {
-    reinterpret_cast<void(__fastcall*)(WString*, void*, std::uint32_t)>(0x004286d0)(s, nullptr, built);
+    S3RE_CALL(0x004286d0, WString_Tidy)(s, nullptr, built);
 }
 void CallCopy(WString* s, std::uint32_t n) {
-    reinterpret_cast<WStringCopyFn>(0x004289e0)(s, nullptr, n);
+    S3RE_CALL(0x004289e0, WString_Copy)(s, nullptr, n);
 }
 bool CallGrow(WString* s, std::uint32_t n, std::uint32_t trim) {
-    return reinterpret_cast<WStringGrowFn>(0x004288a0)(s, nullptr, n, trim);
+    return S3RE_CALL(0x004288a0, WString_Grow)(s, nullptr, n, trim);
 }
 void CallSplit(WString* s) {
-    reinterpret_cast<WStringSplitFn>(0x00428af0)(s, nullptr);
+    S3RE_CALL(0x00428af0, WString_Split)(s, nullptr);
 }
 void CallEos(WString* s, std::uint32_t n) {
-    reinterpret_cast<void(__fastcall*)(WString*, void*, std::uint32_t)>(0x00428880)(s, nullptr, n);
+    S3RE_CALL(0x00428880, game::std_wstring_Eos)(s, nullptr, n);
 }
 // UI_MoveWords 0x418cf0 (fastcall: to, from; count on the stack).
 void CallMoveWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {
-    using MoveWordsFn = void(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
-    reinterpret_cast<MoveWordsFn>(0x00418cf0)(to, from, count);
+    S3RE_CALL(0x00418cf0, game::UI_MoveWords)(to, from, count);
 }
 
 // The inlined erase(p0, m) of assign's self-assignment (0x428433..0x428490
@@ -461,7 +476,7 @@ WString* __fastcall WString_CopyConstruct(WString* self, void* /*edx*/, const WS
     self->ptr = nullptr;
     self->len = 0;
     self->res = 0;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(self, nullptr, x, 0, game::g_wstringNpos);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(self, nullptr, x, 0, game::g_wstringNpos);
     return self;
 }
 
@@ -471,12 +486,11 @@ S3RE_HOOK(0x005418a0, WString_ConcatWcsLeft, WStringConcatWcsLeftFn, Original_WS
 // Purpose: Standard wide string: text + string as a new string (the chat
 // prompt in front of the input).
 WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* text, const WString* right) {
-    using WordsFn = void(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
-    const auto copyWords = reinterpret_cast<WordsFn>(0x00418fb0);
+    const auto copyWords = S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0);
     WString local{};
     local.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(text));
-    using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t*);
-    const std::uint32_t textLength = reinterpret_cast<WcslenFn>(0x0061fe1b)(text);
+    const auto textLength =
+        static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
     if (CallGrow(&local, textLength, 1)) {
         copyWords(local.ptr, text, textLength);
         CallEos(&local, textLength);
@@ -497,7 +511,7 @@ WString* __cdecl WString_ConcatWcsLeft(WString* result, const std::uint16_t* tex
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(result, nullptr, &local, 0, 0xFFFFFFFFu);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(result, nullptr, &local, 0, 0xFFFFFFFFu);
     if (local.ptr != nullptr) {
         if (IsShared(local.ptr)) {
             --RefCount(local.ptr);
@@ -522,7 +536,7 @@ WString* __fastcall WString_SubstrConstruct(WString* self, void* /*edx*/, const 
     if (x->len < pos) {
         GameXran();
     }
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(self, nullptr, x, pos, n);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(self, nullptr, x, pos, n);
     return self;
 }
 
@@ -540,11 +554,10 @@ WString* __fastcall WString_Erase(WString* self, void* /*edx*/, std::uint32_t po
         self->ptr = nullptr;
         self->len = 0;
         self->res = 0;
-        using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t*);
-        const std::uint32_t length = reinterpret_cast<WcslenFn>(0x0061fe1b)(shared);
+        const auto length =
+            static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(shared)));
         if (CallGrow(self, length, 1)) {
-            using CopyWordsFn = void(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
-            reinterpret_cast<CopyWordsFn>(0x00418fb0)(self->ptr, shared, length);
+            S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0)(self->ptr, shared, length);
             CallEos(self, length);
         }
     }
@@ -651,8 +664,7 @@ namespace {
 
 // wcslen through the CRT's 0x61fe1b, as the original calls it.
 std::uint32_t GameWcslen(const std::uint16_t* text) {
-    using WcslenFn = std::uint32_t(__cdecl*)(const std::uint16_t*);
-    return reinterpret_cast<WcslenFn>(0x0061fe1b)(text);
+    return static_cast<std::uint32_t>(S3RE_CALL(0x0061fe1b, Crt_wcslen)(reinterpret_cast<const wchar_t*>(text)));
 }
 
 }  // namespace
@@ -691,7 +703,7 @@ S3RE_HOOK(0x00534e50, WString_ConcatWcs, WStringConcatWcsFn, Original_WString_Co
 WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const std::uint16_t* text) {
     WString local{};
     local.allocator = left->allocator;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(&local, nullptr, left, 0, game::g_wstringNpos);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(&local, nullptr, left, 0, game::g_wstringNpos);
     // The inlined append(text).
     const std::uint32_t n = GameWcslen(text);
     if (0xFFFFFFFFu - local.len <= n) {
@@ -709,7 +721,7 @@ WString* __cdecl WString_ConcatWcs(WString* result, const WString* left, const s
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(result, nullptr, &local, 0, game::g_wstringNpos);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(result, nullptr, &local, 0, game::g_wstringNpos);
     if (local.ptr != nullptr) {
         if (IsShared(local.ptr)) {
             --RefCount(local.ptr);
@@ -793,11 +805,10 @@ S3RE_HOOK(0x00429600, WString_Concat, WStringConcatFn, Original_WString_Concat, 
 
 // Purpose: Standard wide string: string + string as a new string.
 WString* __cdecl WString_Concat(WString* result, const WString* left, const WString* right) {
-    using WordsFn = void(__fastcall*)(std::uint16_t*, const std::uint16_t*, std::uint32_t);
-    const auto copyWords = reinterpret_cast<WordsFn>(0x00418fb0);  // UI_CopyWords
+    const auto copyWords = S3RE_CALL(0x00418fb0, game::UI_CopyWords_418fb0);  // UI_CopyWords
     WString local{};
     local.allocator = left->allocator;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(&local, nullptr, left, 0, game::g_wstringNpos);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(&local, nullptr, left, 0, game::g_wstringNpos);
     // The inlined append(right): n = min(right.len, npos) with the literal -1.
     const std::uint32_t n = right->len;
     if (0xFFFFFFFFu - local.len <= n) {
@@ -815,7 +826,7 @@ WString* __cdecl WString_Concat(WString* result, const WString* left, const WStr
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    reinterpret_cast<WStringAssignSubstrFn>(0x00428400)(result, nullptr, &local, 0, game::g_wstringNpos);
+    S3RE_CALL(0x00428400, WString_AssignSubstr)(result, nullptr, &local, 0, game::g_wstringNpos);
     if (local.ptr != nullptr) {
         if (IsShared(local.ptr)) {
             --RefCount(local.ptr);

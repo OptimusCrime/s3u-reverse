@@ -28,6 +28,7 @@
 //              the original (sprintf's end of buffer, sscanf's end of
 //              text); for a HostFile one character through today's stream.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
@@ -50,8 +51,7 @@
 
 namespace s3re::msvc6 {
 
-namespace {
-
+// Outside the anonymous namespace: other files call the host's stdio functions (S3RE_CALL).
 // The MSVC 6 FILE.
 struct Msvc6File {
     char* ptr;            // +0x00 _ptr
@@ -64,6 +64,8 @@ struct Msvc6File {
     char* tmpfname;       // +0x1c _tmpfname
 };
 static_assert(sizeof(Msvc6File) == 0x20);
+
+namespace {
 
 constexpr std::int32_t kRead = 0x0001;         // _IOREAD
 constexpr std::int32_t kWrite = 0x0002;        // _IOWRT
@@ -284,10 +286,16 @@ std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
     return position;
 }
 
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_output.cpp).
+// Its FILE struct is this file's Msvc6File, so it is called with this
+// file's function type.
+struct OutputFile;
+std::int32_t __cdecl Crt_Output(OutputFile* stream, const char* format, char* argptr);
+
 namespace {
 
 using OutputFn = std::int32_t(__cdecl*)(Msvc6File* stream, const char* format, va_list arguments);
-const auto CrtOutput = reinterpret_cast<OutputFn>(0x00624cb0);  // _output (verified, crt_output.cpp)
+const auto CrtOutput = S3RE_CALL_AS(0x00624cb0, Crt_Output, OutputFn);  // _output (verified, crt_output.cpp)
 
 constexpr std::int32_t kStringWrite = kWrite | kString;
 constexpr std::uint32_t kFirstFormatSize = 512;

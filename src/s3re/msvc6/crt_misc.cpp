@@ -18,6 +18,7 @@
 //   both in the per-thread data (+0x68), read and written through two
 //   _getptd calls as in the original.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/crt_thread_data.h"
@@ -28,6 +29,10 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);  // msvc6/host_crt_locale.cpp (_isctype)
+int __cdecl Crt_strcmp(const char* a, const char* b);                     // msvc6/crt_strings.cpp
 
 using CharClassFn = std::int32_t(__cdecl*)(std::int32_t c);
 using AtolFn = std::int32_t(__cdecl*)(const char* text);
@@ -63,10 +68,8 @@ namespace {
 constexpr std::int32_t kDigit = 4;  // _DIGIT
 constexpr std::int32_t kSpace = 8;  // _SPACE
 
-using IsCtypeFn = std::int32_t(__cdecl*)(std::int32_t c, std::int32_t mask);
-const auto CrtIsCtype = reinterpret_cast<IsCtypeFn>(0x006256cf);  // _isctype
-using StrcmpFn = std::int32_t(__cdecl*)(const char* a, const char* b);
-const auto CrtStrcmp = reinterpret_cast<StrcmpFn>(0x00624ab0);  // strcmp
+const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
+const auto CrtStrcmp = S3RE_CALL(0x00624ab0, Crt_strcmp);        // strcmp
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {

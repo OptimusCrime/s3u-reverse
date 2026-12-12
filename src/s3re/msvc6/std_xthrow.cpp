@@ -13,6 +13,7 @@
 // destroyed by the unwinding (the original's unwind action 0x6547a8:
 // _Tidy(true) 0x401d20); ours does that with a destructor.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -26,18 +27,19 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::size_t __cdecl Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
+void* __fastcall LogicError_FromString(void* self, void* edx, const String* message);  // msvc6/exception_classes.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);             // msvc6/crt_support.cpp
+
 namespace {
 
-using StrlenFn = std::size_t(__cdecl*)(const char* text);
-using FromStringFn = void*(__fastcall*)(void* self, void* edx, const String* message);
-using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-
-const auto CrtStrlen = reinterpret_cast<StrlenFn>(0x00622c50);
-const auto StringTidy = reinterpret_cast<StringTidyFn>(0x00402170);
-const auto StringTidyFree = reinterpret_cast<StringTidyFreeFn>(0x00401d20);
-const auto StringAssignChars = reinterpret_cast<StringAssignCharsFn>(0x004021c0);
-const auto LogicErrorFromString = reinterpret_cast<FromStringFn>(0x0061e554);
-const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
+const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
+const auto StringTidy = S3RE_CALL(0x00402170, String_Tidy);
+const auto StringTidyFree = S3RE_CALL(0x00401d20, String_TidyFree);
+const auto StringAssignChars = S3RE_CALL(0x004021c0, String_AssignChars);
+const auto LogicErrorFromString = S3RE_CALL(0x0061e554, LogicError_FromString);
+const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
 
 constexpr std::size_t kStdErrorBytes = 0x1c;  // logic_error and its derived classes
 
@@ -55,7 +57,7 @@ struct MessageString {
     alignas(4) std::uint8_t error[kStdErrorBytes];
     LogicErrorFromString(error, nullptr, &message.s);
     *reinterpret_cast<std::uint32_t*>(error) = vtable;
-    CxxThrowException(error, info);
+    CxxThrowException(error, reinterpret_cast<const void*>(info));
     __assume(0);
 }
 

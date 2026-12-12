@@ -23,6 +23,7 @@
 //   effect; the determinism trace and the emulator spec leave them out).
 // thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/enums/spells.h"
 #include "game/globals.h"
 #include "game/world.h"
@@ -36,6 +37,22 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenX(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// map/map.cpp
+std::uint32_t __fastcall CGameData_TileScreenY(CGameData* world, void*, std::uint32_t x, std::uint32_t y);
+// environment/map_effects.cpp
+void* __fastcall MapEffect_Make_543930(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
+void* __fastcall MapEffect_Make_543e80(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                       std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5,
+                                       std::uint32_t a6);  // environment/map_effects.cpp
+void* __fastcall MapEffect_Make_543f70(layout::MapEffect* self, void*, std::uint32_t a0, std::uint32_t a1,
+                                       std::uint32_t a2);  // environment/map_effects.cpp
+// environment/map_effects.cpp
+std::uint32_t __fastcall MapEffects_Add(layout::MapEffectTable* self, void*, const layout::MapEffect* effect);
+
 namespace {
 
 using layout::MapEffect;
@@ -48,12 +65,6 @@ constexpr std::uintptr_t kMake7 = 0x00543e80;
 constexpr std::uintptr_t kAdd = 0x005445e0;
 constexpr std::uintptr_t kTileScreenX = 0x00519610;
 constexpr std::uintptr_t kTileScreenY = 0x00519640;
-
-using Make3Fn = void*(__fastcall*)(MapEffect* self, void* edx, U, U, U);
-using Make6Fn = void*(__fastcall*)(MapEffect* self, void* edx, U, U, U, U, U, U);
-using Make7Fn = void*(__fastcall*)(MapEffect* self, void* edx, U, U, U, U, U, U, U);
-using AddFn = U(__fastcall*)(MapEffectTable* self, void* edx, const MapEffect* effect);
-using ScreenFn = U(__fastcall*)(CGameData* world, void* edx, U x, U y);
 
 enum class Make : std::uint8_t { Stationary, Moving, Moving7 };
 
@@ -149,9 +160,9 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
     if (spell >= kSpellCount) {
         return;
     }
-    const auto screenX = reinterpret_cast<ScreenFn>(kTileScreenX);
-    const auto screenY = reinterpret_cast<ScreenFn>(kTileScreenY);
-    const auto add = reinterpret_cast<AddFn>(kAdd);
+    const auto screenX = S3RE_CALL(kTileScreenX, CGameData_TileScreenX);
+    const auto screenY = S3RE_CALL(kTileScreenY, CGameData_TileScreenY);
+    const auto add = S3RE_CALL(kAdd, MapEffects_Add);
     MapEffectTable* table = &world->map_effects;
     const Steps& steps = kSpells[spell];
     for (std::uint32_t i = 0; i < steps.count; ++i) {
@@ -163,14 +174,12 @@ void __fastcall CGameData_SpawnSpellEffects(CGameData* world, void*, U, std::int
         const U tx = static_cast<U>(x + s.dx);
         const U ty = static_cast<U>(y + s.dy);
         switch (s.make) {
-        case Make::Stationary:
-            reinterpret_cast<Make3Fn>(kMake3)(&effect, tick, sx, sy, s.value);
-            break;
+        case Make::Stationary: S3RE_CALL(kMake3, MapEffect_Make_543f70)(&effect, tick, sx, sy, s.value); break;
         case Make::Moving:
-            reinterpret_cast<Make6Fn>(kMake6)(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
+            S3RE_CALL(kMake6, MapEffect_Make_543930)(&effect, tick, s.a0, sx, sy, tx, ty, s.value);
             break;
         case Make::Moving7:
-            reinterpret_cast<Make7Fn>(kMake7)(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
+            S3RE_CALL(kMake7, MapEffect_Make_543e80)(&effect, tick, s.a0, sx, sy, tx, ty, s.value, 0xff);
             break;
         }
         add(table, nullptr, &effect);

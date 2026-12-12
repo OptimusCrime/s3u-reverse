@@ -40,6 +40,7 @@
 
 #include "watcom/vector_base.h"
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -48,6 +49,10 @@
 #include <vector>
 
 namespace s3re::watcom {
+
+// Our replacement called here (S3RE_CALL, game/call.h; watcom/ptr_vector.cpp).
+struct PtrVector;
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* edx, std::uint32_t n);
 
 namespace {
 
@@ -211,7 +216,7 @@ std::uint32_t __fastcall DwordSortedVectorInsert(VectorBase* self, void*, const 
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<ResizeFn>(kPtrVectorResize)(self, nullptr, capacity) == 0) {
+        if (S3RE_CALL(kPtrVectorResize, PtrVector_Resize)(reinterpret_cast<PtrVector*>(self), nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {

@@ -31,6 +31,7 @@
 //   the base copy 0x5e1280 (called), then +0x18 from `from` and length =
 //   from's when there is a block, else 0. EAX = data (+8).
 
+#include "game/call.h"
 #include "watcom/vector_base.h"
 
 #include "hooks.h"
@@ -42,7 +43,20 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game::framework {
+struct CConnectionShortcut;
+}  // namespace s3re::game::framework
+
+namespace s3re::game {
+// Our replacement called here (S3RE_CALL, game/call.h; framework/directx_netsession.cpp).
+void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(void* self, void* edx,
+                                                           const framework::CConnectionShortcut* other);
+}  // namespace s3re::game
+
 namespace s3re::watcom {
+
+// Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
+std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, std::uint32_t from);
 
 namespace {
 
@@ -59,8 +73,9 @@ void CopyRaw(std::uint32_t to, std::uint32_t from, std::uint32_t size) {
 }
 
 void CopyShortcut(std::uint32_t to, std::uint32_t from, std::uint32_t) {
-    reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t)>(kShortcutCopy)(to, nullptr,
-                                                                                                     from);
+    S3RE_CALL(kShortcutCopy, game::DirectX_CConnectionShortcut_CopyConstruct)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(to)), nullptr,
+        reinterpret_cast<const game::framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(from)));
 }
 
 template <typename CopyElement>
@@ -149,7 +164,8 @@ std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, v
 // Purpose: Assignment of the lobby server list's vector of server records
 // (GetServers 0x5e1710 returns one).
 std::uint32_t __fastcall ServerDataVector_Assign(VectorBase* self, void*, const VectorBase* from) {
-    reinterpret_cast<CopyFn>(kServerDataBaseCopy)(self, nullptr, from);
+    S3RE_CALL(kServerDataBaseCopy, LobbyPairVector_CopyPart)(
+        self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(from)));
     self->grow = from->grow;
     self->length = self->data != 0 ? from->length : 0;
     return self->data;

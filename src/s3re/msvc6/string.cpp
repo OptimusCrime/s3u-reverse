@@ -13,6 +13,7 @@
 
 #include "msvc6/string.h"
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -25,6 +26,13 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __cdecl Crt_OperatorNew(std::uint32_t size);                     // msvc6/crt_heap.cpp
+void Crt_OperatorDelete();                                             // msvc6/crt_heap.cpp (naked)
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+void __cdecl Std_Xlen();                                               // msvc6/std_xthrow.cpp
+void __cdecl Std_Xran();                                               // msvc6/std_xthrow.cpp
+
 namespace {
 
 constexpr std::uint32_t kMaxSize = 0xFFFFFFFDu;
@@ -32,28 +40,25 @@ constexpr std::uint32_t kMinSize = 31;
 constexpr std::uint8_t kFrozen = 0xFF;
 
 void* GameNew(std::int32_t size) {
-    using Fn = void*(__cdecl*)(std::int32_t);
-    return reinterpret_cast<Fn>(0x0061efb9)(size);
+    return S3RE_CALL(0x0061efb9, Crt_OperatorNew)(static_cast<std::uint32_t>(size));
 }
 
 void GameDelete(void* block) {
-    using Fn = void(__cdecl*)(void*);
-    reinterpret_cast<Fn>(0x0061e4ef)(block);
+    S3RE_CALL_AS(0x0061e4ef, Crt_OperatorDelete, void(__cdecl*)(void*))(block);
 }
 
 void GameMemmove(void* to, const void* from, std::uint32_t count) {
-    using Fn = void*(__cdecl*)(void*, const void*, std::uint32_t);
-    reinterpret_cast<Fn>(0x0061e860)(to, from, count);
+    S3RE_CALL(0x0061e860, Crt_memmove)(to, from, count);
 }
 
 // Throw the game's length_error / out_of_range (they don't return in the
 // game; the code after them is what the original does as well).
 void GameXlen() {
-    reinterpret_cast<void(__cdecl*)()>(0x0061e4fa)();
+    S3RE_CALL(0x0061e4fa, Std_Xlen)();
 }
 
 void GameXran() {
-    reinterpret_cast<void(__cdecl*)()>(0x0061e646)();
+    S3RE_CALL(0x0061e646, Std_Xran)();
 }
 
 std::uint32_t Npos() {
@@ -144,8 +149,7 @@ std::uint32_t TidyFreeReturningEax(String* s) {
     if (char* ptr = s->ptr; ptr != nullptr) {
         const std::uint8_t count = RefCount(ptr);
         if (count == 0 || count == kFrozen) {
-            using Fn = std::uint32_t(__cdecl*)(void*);
-            eax = reinterpret_cast<Fn>(0x0061e4ef)(ptr - 1);
+            eax = S3RE_CALL_AS(0x0061e4ef, Crt_OperatorDelete, std::uint32_t(__cdecl*)(void*))(ptr - 1);
         } else {
             RefCount(ptr) = static_cast<std::uint8_t>(count - 1);
             eax = (reinterpret_cast<std::uintptr_t>(ptr) & 0xFFFFFF00u) | RefCount(ptr);

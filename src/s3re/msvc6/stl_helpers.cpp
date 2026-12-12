@@ -8,6 +8,7 @@
 //              growth code of 0x5935b0 (the AI's 8-byte element vectors).
 // The callers don't use EAX of _Construct (asm_tools eax-use).
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -17,10 +18,12 @@
 
 namespace s3re::msvc6 {
 
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
+
 namespace {
 
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::size_t n);
-const auto GameMemmove = reinterpret_cast<MemmoveFn>(0x0061e860);
+const auto GameMemmove = S3RE_CALL(0x0061e860, Crt_memmove);
 
 }  // namespace
 

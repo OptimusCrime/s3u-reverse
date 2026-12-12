@@ -67,6 +67,7 @@
 // the placement delete of the element under construction: nothing is
 // undone.)
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -80,7 +81,33 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h); the lobby records'
+// members in net/ and the CSocketAddress record's in framework/.
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPlayer_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void* edx);
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void* edx, const void* other);
+void* __fastcall LobbyRecord_Assign_5ed590(void* self, void* edx, const void* x);
+void NoOp();  // ai/ai_constant_slots.cpp (naked)
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; deleting_destructors.cpp).
+std::uintptr_t __fastcall ScalarDeletingDestructor_5e04c0(std::uintptr_t self, void* edx, std::uint32_t flags);
+}  // namespace s3re::msvc6
+
 namespace s3re::watcom {
+
+// Our replacements called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
+// The element members and the bare resizes take their own types; the
+// helpers below call them with This1Fn (S3RE_CALL_AS).
+std::uint32_t __fastcall SocketAddressVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 using LobbyVector1Fn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
 
@@ -129,7 +156,9 @@ constexpr int kSlotClear = 1;               // the vector's vtable slot 1 (+4), 
 using This0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t ErrorHook(VectorBase* self) { return reinterpret_cast<This0Fn>(kErrorHook)(self, nullptr); }
+std::uint32_t ErrorHook(VectorBase* self) {
+    return S3RE_CALL_AS(kErrorHook, game::NoOp, This0Fn)(self, nullptr);
+}
 
 std::uint32_t Element(const VectorBase* self, std::int32_t index, std::uint32_t size) {
     return self->data + static_cast<std::uint32_t>(index) * size;
@@ -143,10 +172,10 @@ std::uint32_t CallVirtual(std::uint32_t object, int slot, std::uint32_t argument
 
 // The shift and the destruction of the last element; EAX of the original:
 // the new filled.
-std::uint32_t RemoveElement(VectorBase* self, std::int32_t index, std::uint32_t size, std::uintptr_t assign) {
+std::uint32_t RemoveElement(VectorBase* self, std::int32_t index, std::uint32_t size, This1Fn assign) {
     for (std::int32_t i = index; i < static_cast<std::int32_t>(self->length) - 1; ++i) {
-        reinterpret_cast<This1Fn>(assign)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Element(self, i, size))),
-                                          nullptr, Element(self, i + 1, size));
+        assign(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Element(self, i, size))), nullptr,
+               Element(self, i + 1, size));
     }
     CallVirtual(Element(self, static_cast<std::int32_t>(self->length) - 1, size), kSlotDeletingDestructor, 0);
     self->length -= 1;
@@ -154,7 +183,7 @@ std::uint32_t RemoveElement(VectorBase* self, std::int32_t index, std::uint32_t 
     return static_cast<std::uint32_t>(self->filled);
 }
 
-std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, std::uintptr_t bareResize) {
+std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, This1Fn bareResize) {
     const std::int32_t last = static_cast<std::int32_t>(self->length) - 1;
     if (index >= 0 && index <= last) {
         return static_cast<std::uint32_t>(index);
@@ -166,7 +195,7 @@ std::uint32_t CheckIndex(VectorBase* self, std::int32_t index, std::uintptr_t ba
     ErrorHook(self);
     ErrorHook(self);
     if (self->capacity == 0) {
-        if (reinterpret_cast<This1Fn>(bareResize)(self, nullptr, 1) == 0) {
+        if (bareResize(self, nullptr, 1) == 0) {
             return 0;
         }
         if (self->length > 1) {
@@ -184,7 +213,9 @@ void CopyDword(std::uint32_t to, std::uint32_t from) {
 }
 
 void CopyAddress(std::uint32_t to, std::uint32_t from) {
-    reinterpret_cast<This1Fn>(kAddressCopy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(to)), nullptr, from);
+    S3RE_CALL(kAddressCopy, game::Lobby_CSocketAddress_Copy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(to)), nullptr,
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(from)));
 }
 
 // The copy part (no vtable, the old block not freed).
@@ -217,17 +248,22 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, std::uint32_t s
 // and its deleting destructor (0: through the vtable slot 0).
 struct ElementType {
     std::uint32_t size;
-    std::uintptr_t copy;
-    std::uintptr_t assign;
-    std::uintptr_t deleting;
+    This1Fn copy;
+    This1Fn assign;
+    This1Fn deleting;
 };
 
-constexpr ElementType kPlayerElement{kPlayerSize, kPlayerCopy, kPlayerAssign, 0};
-constexpr ElementType kPrivateChatElement{kPrivateChatSize, kPrivateChatCopy, kPrivateChatAssign, 0};
-constexpr ElementType kAddressElement{kAddressSize, kAddressCopy, kAddressAssign, kAddressDeleting};
+const ElementType kPlayerElement{kPlayerSize, S3RE_CALL_AS(kPlayerCopy, game::LobbyClient_CPlayer_Copy, This1Fn),
+                                 S3RE_CALL_AS(kPlayerAssign, game::LobbyClient_CPlayer_Assign, This1Fn), nullptr};
+const ElementType kPrivateChatElement{
+    kPrivateChatSize, S3RE_CALL_AS(kPrivateChatCopy, game::LobbyClient_CPrivateChat_Copy, This1Fn),
+    S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), nullptr};
+const ElementType kAddressElement{kAddressSize, S3RE_CALL_AS(kAddressCopy, game::Lobby_CSocketAddress_Copy, This1Fn),
+                                  S3RE_CALL_AS(kAddressAssign, game::LobbyRecord_Assign_5ed590, This1Fn),
+                                  S3RE_CALL_AS(kAddressDeleting, msvc6::ScalarDeletingDestructor_5e04c0, This1Fn)};
 
-void CallOn(std::uintptr_t fn, std::uint32_t object, std::uint32_t argument) {
-    reinterpret_cast<This1Fn>(fn)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)), nullptr, argument);
+void CallOn(This1Fn fn, std::uint32_t object, std::uint32_t argument) {
+    fn(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)), nullptr, argument);
 }
 
 // The growth of a full vector; false: EAX = 0.
@@ -254,7 +290,7 @@ bool GrowForInsert(VectorBase* self, const ElementType& type) {
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        if (type.deleting != 0) {
+        if (type.deleting != nullptr) {
             CallOn(type.deleting, Element(self, i, type.size), 0);
         } else {
             CallVirtual(Element(self, i, type.size), kSlotDeletingDestructor, 0);
@@ -306,11 +342,11 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value
 void AssignDefaultChat(std::uint32_t result) {
     std::uint8_t local[kPrivateChatSize];
     const auto localAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(local));
-    reinterpret_cast<This0Fn>(kPrivateChatConstruct)(local, nullptr);
+    S3RE_CALL(kPrivateChatConstruct, game::LobbyClient_CPrivateChat_Construct)(local, nullptr);
     __try {
-        CallOn(kPrivateChatAssign, result, localAddress);
+        CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result, localAddress);
     } __finally {
-        reinterpret_cast<This0Fn>(kPrivateChatDestroy)(local, nullptr);
+        S3RE_CALL(kPrivateChatDestroy, game::LobbyClient_CPrivateChat_Destroy)(local, nullptr);
     }
 }
 
@@ -324,7 +360,8 @@ S3RE_HOOK(0x005e0730, GroupVector_RemoveAt, LobbyVector1Fn, Original_GroupVector
 
 // Purpose: removes a group from a vector of lobby groups.
 std::uint32_t __fastcall GroupVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return RemoveElement(self, static_cast<std::int32_t>(index), kGroupSize, kGroupAssign);
+    return RemoveElement(self, static_cast<std::int32_t>(index), kGroupSize,
+                         S3RE_CALL_AS(kGroupAssign, game::LobbyClient_CGroup_Assign, This1Fn));
 }
 
 S3RE_HOOK(0x005e0a30, PrivateChatVector_RemoveAt, LobbyVector1Fn, Original_PrivateChatVector_RemoveAt,
@@ -333,7 +370,8 @@ S3RE_HOOK(0x005e0a30, PrivateChatVector_RemoveAt, LobbyVector1Fn, Original_Priva
 // Purpose: removes a private chat from the session's vector of private
 // chats.
 std::uint32_t __fastcall PrivateChatVector_RemoveAt(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return RemoveElement(self, static_cast<std::int32_t>(index), kPrivateChatSize, kPrivateChatAssign);
+    return RemoveElement(self, static_cast<std::int32_t>(index), kPrivateChatSize,
+                         S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn));
 }
 
 S3RE_HOOK(0x005dfce0, PrivateChatVector_RemoveAtChecked, LobbyVector1Fn, Original_PrivateChatVector_RemoveAtChecked,
@@ -352,7 +390,8 @@ std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(VectorBase* self, voi
         at = at < 0 ? 0 : last;
         ErrorHook(self);
     }
-    RemoveElement(self, at, kPrivateChatSize, kPrivateChatAssign);
+    RemoveElement(self, at, kPrivateChatSize,
+                  S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn));
     return 1;
 }
 
@@ -362,7 +401,8 @@ S3RE_HOOK(0x005dee90, SocketAddressVector_CheckIndex, LobbyVector1Fn, Original_S
 // Purpose: the library's index check of a vector of socket addresses (an
 // empty vector gets a first element).
 std::uint32_t __fastcall SocketAddressVector_CheckIndex(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return CheckIndex(self, static_cast<std::int32_t>(index), kResizeAddresses);
+    return CheckIndex(self, static_cast<std::int32_t>(index),
+                      S3RE_CALL_AS(kResizeAddresses, SocketAddressVector_BareResize, This1Fn));
 }
 
 S3RE_HOOK(0x005df6b0, LobbyVector_CheckIndex_5df6b0, LobbyVector1Fn, Original_LobbyVector_CheckIndex_5df6b0,
@@ -371,7 +411,8 @@ S3RE_HOOK(0x005df6b0, LobbyVector_CheckIndex_5df6b0, LobbyVector1Fn, Original_Lo
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
 std::uint32_t __fastcall LobbyVector_CheckIndex_5df6b0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return CheckIndex(self, static_cast<std::int32_t>(index), kResize5df470);
+    return CheckIndex(self, static_cast<std::int32_t>(index),
+                      S3RE_CALL_AS(kResize5df470, LobbyPairVector_BareResize, This1Fn));
 }
 
 S3RE_HOOK(0x005e00e0, LobbyVector_CheckIndex_5e00e0, LobbyVector1Fn, Original_LobbyVector_CheckIndex_5e00e0,
@@ -380,7 +421,8 @@ S3RE_HOOK(0x005e00e0, LobbyVector_CheckIndex_5e00e0, LobbyVector1Fn, Original_Lo
 // Purpose: the library's index check of a lobby vector (element type not
 // identified).
 std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(VectorBase* self, void* /*edx*/, std::uint32_t index) {
-    return CheckIndex(self, static_cast<std::int32_t>(index), kResize5e1460);
+    return CheckIndex(self, static_cast<std::int32_t>(index),
+                      S3RE_CALL_AS(kResize5e1460, LobbyPairVector_BareResize, This1Fn));
 }
 
 S3RE_HOOK(0x005de1a0, DwordVector_AssignFull_5de1a0, LobbyVector1Fn, Original_DwordVector_AssignFull_5de1a0,
@@ -458,7 +500,8 @@ std::uint32_t __fastcall PrivateChatVector_Find(VectorBase* self, void* /*edx*/,
                                                   std::int32_t* index);
         const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
         if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
-            CallOn(kPrivateChatAssign, result, Element(self, index, kPrivateChatSize));
+            CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result,
+                   Element(self, index, kPrivateChatSize));
             return 1;
         }
     }
@@ -914,13 +957,17 @@ std::uint32_t __fastcall WrongInsert(VectorBase* self, void* /*edx*/, std::uint3
         return InsertAt(self, at, value, kPlayerElement);
     }
     if (at == length) {
-        CallOn(kPlayerCopy, Element(self, at, kPlayerSize), value);
+        CallOn(S3RE_CALL_AS(kPlayerCopy, game::LobbyClient_CPlayer_Copy, This1Fn), Element(self, at, kPlayerSize),
+               value);
     } else {
-        CallOn(kPlayerCopy, Element(self, length, kPlayerSize), Element(self, length - 1, kPlayerSize));
+        CallOn(S3RE_CALL_AS(kPlayerCopy, game::LobbyClient_CPlayer_Copy, This1Fn), Element(self, length, kPlayerSize),
+               Element(self, length - 1, kPlayerSize));
         for (std::int32_t j = at; j <= length - 2; ++j) {
-            CallOn(kPlayerAssign, Element(self, j + 1, kPlayerSize), Element(self, j, kPlayerSize));
+            CallOn(S3RE_CALL_AS(kPlayerAssign, game::LobbyClient_CPlayer_Assign, This1Fn),
+                   Element(self, j + 1, kPlayerSize), Element(self, j, kPlayerSize));
         }
-        CallOn(kPlayerAssign, Element(self, at, kPlayerSize), value);
+        CallOn(S3RE_CALL_AS(kPlayerAssign, game::LobbyClient_CPlayer_Assign, This1Fn), Element(self, at, kPlayerSize),
+               value);
     }
     self->length += 1;
     self->filled += 1;
@@ -1056,7 +1103,8 @@ std::uint32_t __fastcall WrongFind(VectorBase* self, void* /*edx*/, std::uint32_
         using FindFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::int32_t*);
         const auto* const vtable = *reinterpret_cast<const std::uintptr_t* const*>(self);
         if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(self, nullptr, value, kFindModeIndex, &index) != 0) {
-            CallOn(kPrivateChatAssign, result, self->data);
+            CallOn(S3RE_CALL_AS(kPrivateChatAssign, game::LobbyClient_CPrivateChat_Assign, This1Fn), result,
+                   self->data);
             return 1;
         }
     }

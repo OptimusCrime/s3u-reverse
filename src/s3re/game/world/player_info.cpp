@@ -35,6 +35,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
@@ -51,6 +52,16 @@ String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const 
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// world/player_queries.cpp
+std::uint32_t __fastcall CGameData_LogPlayerLandResources(CGameData* world, void*, std::uint32_t player);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);  // ui/game_settings_load.cpp
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+std::uint32_t __fastcall LobbyClient_CGroup_GetText(void* self, void*, std::uint32_t result);  // net/lobby_group.cpp
 
 namespace {
 
@@ -76,12 +87,6 @@ constexpr std::uintptr_t kLobbyPlayerName = 0x005db260;  // (std::string* out) -
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress
 constexpr std::uintptr_t kLogPlayerLand = 0x00507f60;    // CGameData::LogPlayerLandResources
 
-template <typename R = std::uint32_t, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 template <typename T>
 std::uint32_t AddressOf(const T* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -92,47 +97,51 @@ std::uint32_t Npos() {
 }
 
 void AssignString(String* name, const String* from) {
-    CallThis(kStringAssignSubstr, name, AddressOf(from), 0, Npos());
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(name, nullptr, from, 0, Npos());
 }
 
 // std::string::operator=(const char*) as inlined here: a null text assigns
 // "" directly, any other through a local copy.
 void AssignText(String* name, const char* text) {
     if (text == nullptr) {
-        CallThis(kStringAssignChars, name, AddressOf(texts::kEmpty.c_str()),
-                 static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
+        S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(
+            name, nullptr, texts::kEmpty.c_str(), static_cast<std::uint32_t>(std::strlen(texts::kEmpty)));
         return;
     }
     String local{};
-    CallThis<void>(kStringTidy, &local, 0);
-    CallThis(kStringAssignChars, &local, AddressOf(text), static_cast<std::uint32_t>(std::strlen(text)));
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&local, nullptr, 0);
+    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(&local, nullptr, text,
+                                                             static_cast<std::uint32_t>(std::strlen(text)));
     AssignString(name, &local);
-    CallThis<void>(kStringTidy, &local, 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(&local, nullptr, 1);
 }
 
 // ~std::string as compiled here: erase(0, npos), then _Tidy(true).
 void DestroyString(String* s) {
-    CallThis(kStringErase, s, 0, Npos());
-    CallThis<void>(kStringTidy, s, 1);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(s, nullptr, 0, Npos());
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(s, nullptr, 1);
 }
 
 const DirkPlayer* SetupOf(std::uint32_t player) {
-    return CallThis<const DirkPlayer*>(kPlayerSetup, &g_gameSettings.get(), player);
+    return S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)(&g_gameSettings.get(), nullptr, player);
 }
 
 const char* Text(std::uint32_t id) {
-    return CallThis<const char*>(kTextAddress, g_gfxData.get(), id, kCurrentLanguage);
+    return reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
+        S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(g_gfxData.get(), nullptr, id, kCurrentLanguage)));
 }
 
 // The lobby's name of setup `player` into `out`; the returned string.
 String* LobbyName(std::uint32_t player, String* out) {
-    return CallThis<String*>(kLobbyPlayerName, SetupOf(player), AddressOf(out));
+    return reinterpret_cast<String*>(
+        static_cast<std::uintptr_t>(S3RE_CALL(kLobbyPlayerName, LobbyClient_CGroup_GetText)(
+            const_cast<DirkPlayer*>(SetupOf(player)), nullptr, AddressOf(out))));
 }
 
 void SetName(String* name, std::uint32_t player) {
     const std::uint32_t type = SetupOf(player)->type;  // (the getter 0x49f350)
     if (type == kTypeLocalPlayer) {
-        if ((CallThis(kIsMultiplayer, &g_gameSettings.get()) & 0xff) != 0) {
+        if ((S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(&g_gameSettings.get(), nullptr) & 0xff) != 0) {
             String lobby;
             AssignString(name, LobbyName(player, &lobby));
             DestroyString(&lobby);
@@ -181,7 +190,7 @@ void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*) {
             *counter = 0;
         }
         if (player.active != 0) {
-            CallThis(kLogPlayerLand, world, p);
+            S3RE_CALL(kLogPlayerLand, CGameData_LogPlayerLandResources)(world, nullptr, p);
             player.chat_recipient = 1;
             g_activePlayerCount = g_activePlayerCount + 1;
         } else {

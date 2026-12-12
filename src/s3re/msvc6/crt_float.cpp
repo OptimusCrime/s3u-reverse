@@ -31,6 +31,7 @@
 //              b, n, __mbcodepage) - 2 (CSTR_LESS_THAN .. CSTR_GREATER_THAN
 //              to -1 .. 1), or 0x7fffffff (_NLSCMPERROR) when it fails.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -41,22 +42,27 @@
 
 namespace s3re::msvc6 {
 
+// Our replacements called here (S3RE_CALL, game/call.h; msvc6/host_crt_float.cpp,
+// the host's C runtime functions).
+char* __cdecl HostCftoe(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
+char* __cdecl HostCftof(const double* value, char* buffer, std::int32_t precision);
+char* __cdecl HostCftog(const double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
+std::int32_t __cdecl HostAtodbl(void* result, const char* text);
+std::int32_t __cdecl HostAtoflt(void* result, const char* text);
+std::int32_t __cdecl HostAddLong(std::uint32_t a, std::uint32_t b, std::uint32_t* sum);
+std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
+                                           std::int32_t lengthA, const char* b, std::int32_t lengthB,
+                                           std::uint32_t codePage);
+
 namespace {
 
-using FloatToTextFn = char*(__cdecl*)(double* value, char* buffer, std::int32_t precision, std::int32_t capitals);
-using FixedToTextFn = char*(__cdecl*)(double* value, char* buffer, std::int32_t precision);
-const auto CrtCftoe = reinterpret_cast<FloatToTextFn>(0x006246da);  // _cftoe
-const auto CrtCftof = reinterpret_cast<FixedToTextFn>(0x006247fd);  // _cftof
-const auto CrtCftog = reinterpret_cast<FloatToTextFn>(0x006248f9);  // _cftog
-using TextToNumberFn = std::int32_t(__cdecl*)(void* result, const char* text);
-const auto CrtAtodbl = reinterpret_cast<TextToNumberFn>(0x0062b5d9);  // _atodbl
-const auto CrtAtoflt = reinterpret_cast<TextToNumberFn>(0x0062b606);  // _atoflt
-using AddLongFn = std::int32_t(__cdecl*)(std::uint32_t a, std::uint32_t b, std::uint32_t* sum);
-const auto CrtAddl = reinterpret_cast<AddLongFn>(0x0062d4f2);  // ___addl: carry out
-using CompareStringFn = std::int32_t(__cdecl*)(std::uint32_t locale, std::uint32_t flags, const char* a,
-                                               std::int32_t lengthA, const char* b, std::int32_t lengthB,
-                                               std::uint32_t codePage);
-const auto CrtCompareStringA = reinterpret_cast<CompareStringFn>(0x0062e9ce);  // __crtCompareStringA
+const auto CrtCftoe = S3RE_CALL(0x006246da, HostCftoe);                       // _cftoe
+const auto CrtCftof = S3RE_CALL(0x006247fd, HostCftof);                       // _cftof
+const auto CrtCftog = S3RE_CALL(0x006248f9, HostCftog);                       // _cftog
+const auto CrtAtodbl = S3RE_CALL(0x0062b5d9, HostAtodbl);                     // _atodbl
+const auto CrtAtoflt = S3RE_CALL(0x0062b606, HostAtoflt);                     // _atoflt
+const auto CrtAddl = S3RE_CALL(0x0062d4f2, HostAddLong);                      // ___addl: carry out
+const auto CrtCompareStringA = S3RE_CALL(0x0062e9ce, HostCrtCompareStringA);  // __crtCompareStringA
 
 constexpr std::uint32_t kIgnoreCase = 1;           // NORM_IGNORECASE
 constexpr std::int32_t kCompareError = 0x7FFFFFFF;  // _NLSCMPERROR

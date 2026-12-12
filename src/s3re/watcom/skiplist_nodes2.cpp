@@ -46,6 +46,7 @@
 //   vector (10, 5), the result made by WCSortedVectorBase<void*>(0, 0)
 //   instead, the temporary destroyed afterwards. EAX = result.
 
+#include "game/call.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -61,7 +62,29 @@
 #include <string>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h); the lobby message
+// block's members (framework/framework_small.cpp, net/protocol_messages.cpp).
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Copy(void* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(void* self, void* edx, std::uint32_t key,
+                                                         std::uint32_t messageId);
+}  // namespace s3re::game
+
 namespace s3re::watcom {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct SkipNonTempBase;
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void* edx, std::uint32_t probability,
+                                                        std::uint32_t levels,
+                                                        std::uint32_t allocatorArg);  // skiplist_base.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(void* self, void* edx,
+                                                      std::uint32_t otherAddress);  // skiplist_ops.cpp
+VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void* edx, std::uint32_t capacity,
+                                                std::uint32_t grow);  // bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void* edx, std::uint32_t capacity,
+                                                std::uint32_t grow);                         // bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void* edx);               // bare_vectors.cpp
+void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
 
 namespace vt = game::vtables;
 
@@ -124,6 +147,10 @@ using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size, void* edx);
 using ThisArgFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t arg);
 using BaseConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c);
+
+void* Pointer(std::uint32_t address) {
+    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(address));
+}
 
 std::uint32_t& Dword(std::uint32_t address) {
     return *reinterpret_cast<std::uint32_t*>(address);
@@ -194,7 +221,7 @@ std::uint32_t __fastcall SkipNewNode_60a6d0(std::uint32_t self, void* edx, std::
         return 0;
     }
     Dword(node) = Dword(pair);
-    reinterpret_cast<ThisArgFn>(kMessageBlockCopy)(node + 4, nullptr, pair + 4);
+    S3RE_CALL(kMessageBlockCopy, game::Lobby_CLMMessageBlock_Copy)(Pointer(node + 4), nullptr, pair + 4);
     return node + kPair;
 }
 
@@ -224,7 +251,8 @@ std::uint32_t __fastcall SkipNewNode_459030(std::uint32_t self, void*, std::uint
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
 // empty list as the default value).
 std::uint32_t __fastcall SkipDictConstructor_457c10(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b) {
-    reinterpret_cast<BaseConstructFn>(kSkipBaseConstruct)(self, nullptr, a, b, 0);
+    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(static_cast<SkipNonTempBase*>(Pointer(self)), nullptr, a,
+                                                               b, 0);
     Dword(self) = vt::kWCSkipListBase_UIntStringVector;
     ConstructVector(reinterpret_cast<VectorBase*>(self + kDictVector), kDictVectorCapacity, kDictVectorGrow,
                     kStringSize, vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
@@ -260,12 +288,13 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 // Purpose: Copy constructor of the lobby protocol's message-block
 // dictionary (its parameters, an empty default block, then every entry).
 std::uint32_t __fastcall SkipDictCopy_609a20(std::uint32_t self, void*, std::uint32_t from) {
-    reinterpret_cast<BaseConstructFn>(kSkipBaseConstruct)(self, nullptr, Dword(from + kSkipProbability),
-                                                          Dword(from + kSkipLevels), 0);
+    S3RE_CALL(kSkipBaseConstruct, WCSkipNonTempBase_Construct)(static_cast<SkipNonTempBase*>(Pointer(self)), nullptr,
+                                                               Dword(from + kSkipProbability),
+                                                               Dword(from + kSkipLevels), 0);
     Dword(self) = vt::kWCSkipListBase_UIntMessageBlock;
-    reinterpret_cast<TwoArgFn>(kMessageBlockConstruct)(self + kDictValue, nullptr, 0, 0);
+    S3RE_CALL(kMessageBlockConstruct, game::Lobby_CLMMessageBlock_Construct)(Pointer(self + kDictValue), nullptr, 0, 0);
     Dword(self) = vt::kWCValSkipListDict_UIntMessageBlock;
-    reinterpret_cast<ThisArgFn>(kSkipBaseAssign)(self, nullptr, from);
+    S3RE_CALL(kSkipBaseAssign, WCSkipNonTempBase_BaseAssign)(Pointer(self), nullptr, from);
     return self;
 }
 
@@ -279,21 +308,21 @@ std::uint32_t __fastcall SkipIterValue_472ef0(std::uint32_t self, void*, std::ui
         // (The library's error hook 0x59f200 here.) A default value: an empty
         // WCVectorBase<void*>(10, 5), copied.
         VectorBase empty;
-        reinterpret_cast<VectorConstructFn>(kVoidVectorConstruct)(&empty, nullptr, kDefaultCapacity, kDefaultGrow);
+        S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(&empty, nullptr, kDefaultCapacity, kDefaultGrow);
         empty.vtable = vt::kWCPtrSortedVector_CExecuteType;
-        reinterpret_cast<VectorConstructFn>(kSortedVoidVectorConstruct)(out, nullptr, 0, 0);
+        S3RE_CALL(kSortedVoidVectorConstruct, VectorConstructor_462c70)(out, nullptr, 0, 0);
         out->vtable = vt::kWCPtrSortedVector_CExecuteType;
-        reinterpret_cast<ThisArgFn>(kPtrVectorAssign)(result, nullptr, reinterpret_cast<std::uint32_t>(&empty));
+        S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, &empty);
         out->grow = empty.grow;
         out->length = out->data != 0 ? empty.length : 0;
         empty.vtable = vt::kWCVectorBase_voidp;
-        reinterpret_cast<VectorDestroyFn>(kVoidVectorDestroy)(&empty, nullptr);
+        S3RE_CALL(kVoidVectorDestroy, VectorDestructor_462eb0)(&empty, nullptr);
         return result;
     }
     const auto* const value = reinterpret_cast<const VectorBase*>(node - kRequestPairValue);
-    reinterpret_cast<VectorConstructFn>(kVoidVectorConstruct)(out, nullptr, 0, 0);
+    S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(out, nullptr, 0, 0);
     out->vtable = vt::kWCPtrSortedVector_CExecuteType;
-    reinterpret_cast<ThisArgFn>(kPtrVectorAssign)(result, nullptr, reinterpret_cast<std::uint32_t>(value));
+    S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, value);
     out->grow = value->grow;
     out->length = out->data != 0 ? value->length : 0;
     return result;

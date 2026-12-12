@@ -29,6 +29,7 @@
 //   0x0061fb07 bad_cast(const char* const& what) ret 4 (__RTDynamicCast):
 //              exception(what), vtable 0x65dc80; EAX = this.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -42,6 +43,12 @@
 #include <cstring>
 
 namespace s3re::msvc6 {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::size_t __cdecl Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
+char* __cdecl Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
+void* __fastcall LogicError_Copy(void* self, void* edx, const void* x);     // msvc6/exceptions.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 
 namespace {
 
@@ -59,14 +66,11 @@ struct StdError {
 static_assert(sizeof(Exception) == 0xc);
 static_assert(sizeof(StdError) == 0x1c);
 
-using StrlenFn = std::size_t(__cdecl*)(const char* text);
-using StrcpyFn = char*(__cdecl*)(char* to, const char* from);
 using CopyFn = void*(__fastcall*)(void* self, void* edx, const void* x);
 using DestroyFn = void(__fastcall*)(void* self, void* edx);
-using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
 
-const auto CrtStrlen = reinterpret_cast<StrlenFn>(0x00622c50);
-const auto CrtStrcpy = reinterpret_cast<StrcpyFn>(0x00627330);
+const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
+const auto CrtStrcpy = S3RE_CALL(0x00627330, Crt_strcpy);
 constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
 constexpr std::uintptr_t kExceptionDestroy = 0x0062164a;
 constexpr std::uintptr_t kLogicErrorCopy = 0x00559640;
@@ -154,7 +158,7 @@ void __fastcall Exception_Destroy(void* self, void* /*edx*/) {
 void* __fastcall LogicError_FromString(void* self, void* /*edx*/, const String* message) {
     StdError* const error = static_cast<StdError*>(self);
     const char* empty = game::texts::kEmpty.c_str();
-    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, &empty);
+    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &empty);
     error->message.allocator = message->allocator;
     String_Tidy(&error->message, nullptr, 0);
     String_AssignSubstr(&error->message, nullptr, message, 0, detail::Npos());
@@ -164,7 +168,7 @@ void* __fastcall LogicError_FromString(void* self, void* /*edx*/, const String* 
 
 // Purpose: Copy constructor of std::length_error.
 void* __fastcall LengthError_Copy(void* self, void* /*edx*/, const void* x) {
-    reinterpret_cast<CopyFn>(kLogicErrorCopy)(self, nullptr, x);
+    S3RE_CALL(kLogicErrorCopy, LogicError_Copy)(self, nullptr, x);
     static_cast<StdError*>(self)->base.vtable = game::vtables::kStdLengthError;
     return self;
 }
@@ -175,12 +179,12 @@ void __fastcall LengthError_Destroy(void* self, void* /*edx*/) {
     StdError* const error = static_cast<StdError*>(self);
     error->base.vtable = game::vtables::kStdLogicError;
     String_Tidy(&error->message, nullptr, 1);
-    reinterpret_cast<DestroyFn>(kExceptionDestroy)(self, nullptr);
+    S3RE_CALL(kExceptionDestroy, Exception_Destroy)(self, nullptr);
 }
 
 // Purpose: The compiler's deleting destructor of std::length_error.
 void* __fastcall LengthError_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    reinterpret_cast<DestroyFn>(kLengthErrorDestroy)(self, nullptr);
+    S3RE_CALL(kLengthErrorDestroy, LengthError_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         GameOperatorDelete(self);
     }
@@ -190,15 +194,16 @@ void* __fastcall LengthError_DeletingDestructor(void* self, void* /*edx*/, std::
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
 void __fastcall LengthError_Doraise(void* self, void* /*edx*/) {
     alignas(4) std::uint8_t copy[sizeof(StdError)];
-    reinterpret_cast<CopyFn>(kLengthErrorCopy)(copy, nullptr, self);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(copy, game::throw_info::kStdLengthError);
+    S3RE_CALL(kLengthErrorCopy, LengthError_Copy)(copy, nullptr, self);
+    S3RE_CALL(kCxxThrowException, Crt_CxxThrowException)(
+        copy, reinterpret_cast<const void*>(game::throw_info::kStdLengthError));
     __assume(0);
 }
 
 // Purpose: Constructor of the error __RTtypeid throws for an object
 // without run-time type information.
 void* __fastcall NonRttiObject_Construct(void* self, void* /*edx*/, const char* what) {
-    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, &what);
+    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &what);
     static_cast<Exception*>(self)->vtable = game::vtables::kNonRttiObject;
     return self;
 }
@@ -206,7 +211,7 @@ void* __fastcall NonRttiObject_Construct(void* self, void* /*edx*/, const char* 
 // Purpose: Constructor of the error a failed dynamic_cast to a reference
 // throws (bad_cast).
 void* __fastcall BadCast_Construct(void* self, void* /*edx*/, const char* const* what) {
-    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, what);
+    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, what);
     static_cast<Exception*>(self)->vtable = game::vtables::kBadCast;
     return self;
 }

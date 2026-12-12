@@ -49,6 +49,7 @@
 //   defined (both callers store AX). ret 8.
 // All thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
@@ -64,6 +65,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGameData_ClearSightSlice(CGameData* world, void*, std::uint32_t first);  // map/map_marks.cpp
 
 namespace {
 
@@ -265,7 +269,7 @@ std::uint32_t __fastcall CGameData_SeenObjectAt(CGameData* world, void*, std::ui
 // Purpose: Fog of war: turns the local team's current sight of a sixteenth of the map into the fog level that
 // is drawn, remembering what was last seen on tiles that fall back into the fog.
 void __fastcall CGameData_UpdateFogSlice(CGameData* world, void*, std::uint32_t slice) {
-    const auto seenObjectAt = reinterpret_cast<SeenFn>(kSeenObjectAt);
+    const auto seenObjectAt = S3RE_CALL(kSeenObjectAt, CGameData_SeenObjectAt);
     const bool revealed = g_revealMap != 0;
     auto rows = [world]() { return static_cast<std::uint32_t>(static_cast<std::int32_t>(world->map_size) / kFogSlices); };
     for (std::uint32_t x = 0; x < world->map_size; ++x) {
@@ -664,17 +668,17 @@ void CallSlice(std::uintptr_t address, CGameData* world, std::uint32_t slice) {
 // loaded), instead of spread over 56 game steps.
 void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*) {
     for (std::uint32_t slice = 0; slice < kSightSlices; ++slice) {
-        CallSlice(fog_callee::kClearSightSlice, world, slice);
+        S3RE_CALL(fog_callee::kClearSightSlice, CGameData_ClearSightSlice)(world, nullptr, slice);
     }
-    reinterpret_cast<VoidFn>(fog_callee::kMarkRevealPointsSight)(world, nullptr);
+    S3RE_CALL(fog_callee::kMarkRevealPointsSight, CGameData_MarkRevealPointsSight)(world, nullptr);
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        CallSlice(fog_callee::kMarkBuildingSight, world, first);
+        S3RE_CALL(fog_callee::kMarkBuildingSight, CGameData_MarkBuildingSight)(world, nullptr, first);
     }
     for (std::uint32_t first = 0; first < kFogSteps; ++first) {
-        CallSlice(fog_callee::kMarkSettlerSight, world, first);
+        S3RE_CALL(fog_callee::kMarkSettlerSight, CGameData_MarkSettlerSight)(world, nullptr, first);
     }
     for (std::uint32_t slice = 0; slice < kFogSteps; ++slice) {
-        CallSlice(fog_callee::kUpdateFogSlice, world, slice);
+        S3RE_CALL(fog_callee::kUpdateFogSlice, CGameData_UpdateFogSlice)(world, nullptr, slice);
     }
 }
 

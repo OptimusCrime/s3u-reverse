@@ -15,6 +15,8 @@
 // is not part of the behaviour. The emulator spec records these calls
 // without arguments (Spec.debug_log_bare).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -39,13 +41,15 @@ struct ValListObject {
 static_assert(sizeof(ValListObject) == 0x18);
 
 using DeallocatorFn = void(__fastcall*)(void* link, std::uint32_t size);
+// The empty destructor is DebugLog's bare `ret` (folded), so ours is
+// called with the destructor's type.
 using LinkDestructorFn = void(__fastcall*)(void* link, void* edx);
 
 void DeleteLink(const ValListObject* list, void* link, std::uint32_t linkSize) {
     if (link == nullptr) {
         return;
     }
-    reinterpret_cast<LinkDestructorFn>(kLinkDestructor)(link, nullptr);
+    S3RE_CALL_AS(kLinkDestructor, game::Hooked_DebugLog, LinkDestructorFn)(link, nullptr);
     if (list->deallocate != 0) {
         reinterpret_cast<DeallocatorFn>(list->deallocate)(link, linkSize);
         return;

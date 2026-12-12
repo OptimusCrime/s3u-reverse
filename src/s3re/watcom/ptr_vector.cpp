@@ -4,6 +4,7 @@
 #include "watcom/ptr_vector.h"
 
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
 #include <cstring>
@@ -14,11 +15,11 @@ namespace s3re::watcom {
 namespace {
 
 void* GameNew(std::uint32_t size) {
-    return reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(0x0061efb9)(size);
+    return msvc6::GameOperatorNew(size);
 }
 
 void GameDelete(void* block) {
-    reinterpret_cast<void(__cdecl*)(void*)>(0x0061e4ef)(block);
+    msvc6::GameOperatorDelete(block);
 }
 
 // The common part of both resize instantiations.

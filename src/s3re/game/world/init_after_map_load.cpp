@@ -9,6 +9,7 @@
 // cleared and spell_mana[i] = g_spellInitialMana[g_raceSpells[race][i]]
 // for its eight spells (the race unchecked, as the original). EAX unused.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/world.h"
 #include "hooks.h"
@@ -23,6 +24,14 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGameData_BuildMinimap(CGameData* world, void*);               // map/minimap.cpp
+std::uint32_t __fastcall CGameData_CenterCameraOnLocalPlayer(CGameData* world, void*);  // logic/ui_state.cpp
+std::uint32_t __fastcall CGameData_ClearPlayerListLengths(CGameData* world, void*);     // world/players.cpp
+void __fastcall CGameData_InitPlayerInfo(CGameData* world, void*);                      // world/player_info.cpp
+std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, void*);   // map/map_terrain.cpp
+void __fastcall CGameData_RebuildFogOfWar(CGameData* world, void*);                     // map/fog_of_war.cpp
+
 namespace {
 
 constexpr std::uintptr_t kInitTileShadesAndMapEdge = 0x00519e80;
@@ -36,10 +45,6 @@ constexpr std::int32_t kCameraNotDrawn = 10000000;
 constexpr std::uint32_t kMinimapCycleStart = 63;
 constexpr std::uint32_t kSpellsPerRace = 8;
 
-void Call(std::uintptr_t address, CGameData* world) {
-    reinterpret_cast<void(__fastcall*)(CGameData*, void*)>(address)(world, nullptr);
-}
-
 }  // namespace
 
 using InitAfterMapLoadFn = void(__fastcall*)(CGameData* world, void* edx);
@@ -50,16 +55,16 @@ S3RE_HOOK(0x004fd020, CGameData_InitAfterMapLoad, InitAfterMapLoadFn, Original_C
 // Purpose: Finishes a world built from a map: shades, fog of war, minimap,
 // the players' info and start mana, the camera on the local player.
 void __fastcall CGameData_InitAfterMapLoad(CGameData* world, void*) {
-    Call(kInitTileShadesAndMapEdge, world);
-    Call(kRebuildFogOfWar, world);
-    Call(kRebuildFogOfWar, world);
-    Call(kBuildMinimap, world);
-    Call(kClearPlayerListLengths, world);
-    Call(kInitPlayerInfo, world);
+    S3RE_CALL(kInitTileShadesAndMapEdge, CGameData_InitTileShadesAndMapEdge)(world, nullptr);
+    S3RE_CALL(kRebuildFogOfWar, CGameData_RebuildFogOfWar)(world, nullptr);
+    S3RE_CALL(kRebuildFogOfWar, CGameData_RebuildFogOfWar)(world, nullptr);
+    S3RE_CALL(kBuildMinimap, CGameData_BuildMinimap)(world, nullptr);
+    S3RE_CALL(kClearPlayerListLengths, CGameData_ClearPlayerListLengths)(world, nullptr);
+    S3RE_CALL(kInitPlayerInfo, CGameData_InitPlayerInfo)(world, nullptr);
     world->counter_110a57c = 0;
     world->camera_drawn_x = kCameraNotDrawn;
     world->camera_drawn_y = kCameraNotDrawn;
-    Call(kCenterCameraOnLocalPlayer, world);
+    S3RE_CALL(kCenterCameraOnLocalPlayer, CGameData_CenterCameraOnLocalPlayer)(world, nullptr);
     world->fog_cycle = 0;
     world->minimap_cycle = kMinimapCycleStart;
     for (layout::Player& player : world->players) {

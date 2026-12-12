@@ -43,6 +43,7 @@
 // The errors are thrown by value (_CxxThrowException 0x61f027) from the
 // thrower's frame, as in the original.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -149,23 +150,25 @@ S3RE_HOOK(0x0061f9f0, Rtti_DynamicCast, DynamicCastFn, Original_Rtti_DynamicCast
 S3RE_HOOK(0x0061f911, Rtti_Typeid, TypeidFn, Original_Rtti_Typeid, Rtti_Typeid);
 S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Construct, BadTypeid_Construct);
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+int __cdecl Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
+void* __fastcall NonRttiObject_Construct(void* self, void* edx, const char* what);    // msvc6/exception_classes.cpp
+void* __fastcall BadCast_Construct(void* self, void* edx, const char* const* what);   // msvc6/exception_classes.cpp
+void* __fastcall Exception_FromText(void* self, void* edx, const char* const* what);  // msvc6/exception_classes.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);            // msvc6/crt_support.cpp
+
 namespace {
 
-using StrcmpFn = int(__cdecl*)(const char* a, const char* b);
-using FromTextFn = void*(__fastcall*)(void* self, void* edx, const char* const* what);
-using FromTextValueFn = void*(__fastcall*)(void* self, void* edx, const char* what);
-using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-
-const auto CrtStrcmp = reinterpret_cast<StrcmpFn>(0x00624ab0);
-const auto FindCompleteObject = reinterpret_cast<FindCompleteObjectFn>(0x0061fb53);
-const auto PmdToOffset = reinterpret_cast<PmdToOffsetFn>(0x0061fdf8);
-const auto FindSITargetTypeInstance = reinterpret_cast<FindTargetFn>(0x0061fb6d);
-const auto FindMITargetTypeInstance = reinterpret_cast<FindTargetFn>(0x0061fbc7);
-const auto FindVITargetTypeInstance = reinterpret_cast<FindTargetFn>(0x0061fcc0);
-const auto NonRttiObjectConstruct = reinterpret_cast<FromTextValueFn>(0x0061f8ba);
-const auto BadCastConstruct = reinterpret_cast<FromTextFn>(0x0061fb07);
-const auto BadTypeidConstruct = reinterpret_cast<FromTextValueFn>(0x0061f9d7);
-const auto CxxThrowException = reinterpret_cast<ThrowFn>(0x0061f027);
+const auto CrtStrcmp = S3RE_CALL(0x00624ab0, Crt_strcmp);
+const auto FindCompleteObject = S3RE_CALL(0x0061fb53, Rtti_FindCompleteObject);
+const auto PmdToOffset = S3RE_CALL(0x0061fdf8, Rtti_PmdToOffset);
+const auto FindSITargetTypeInstance = S3RE_CALL(0x0061fb6d, Rtti_FindSITargetTypeInstance);
+const auto FindMITargetTypeInstance = S3RE_CALL(0x0061fbc7, Rtti_FindMITargetTypeInstance);
+const auto FindVITargetTypeInstance = S3RE_CALL(0x0061fcc0, Rtti_FindVITargetTypeInstance);
+const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construct);
+const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
+const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
+const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
 constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
 
 constexpr std::size_t kExceptionBytes = 0xc;  // exception, bad_cast, bad_typeid, __non_rtti_object
@@ -209,7 +212,7 @@ bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locato
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
     alignas(4) std::uint8_t error[kExceptionBytes];
     NonRttiObjectConstruct(error, nullptr, what);
-    CxxThrowException(error, game::throw_info::kNonRttiObject);
+    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kNonRttiObject));
     __assume(0);
 }
 
@@ -217,14 +220,14 @@ bool ContainsSource(std::uintptr_t complete, const CompleteObjectLocator* locato
     alignas(4) std::uint8_t error[kExceptionBytes];
     const char* what = game::texts::kBadDynamicCast.c_str();
     BadCastConstruct(error, nullptr, &what);
-    CxxThrowException(error, game::throw_info::kBadCast);
+    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kBadCast));
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadTypeid() {
     alignas(4) std::uint8_t error[kExceptionBytes];
     BadTypeidConstruct(error, nullptr, game::texts::kTypeidOfNull.c_str());
-    CxxThrowException(error, game::throw_info::kBadTypeid);
+    CxxThrowException(error, reinterpret_cast<const void*>(game::throw_info::kBadTypeid));
     __assume(0);
 }
 
@@ -390,7 +393,7 @@ const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
 // Purpose: Constructor of the error typeid of a null pointer throws
 // (bad_typeid).
 void* __fastcall BadTypeid_Construct(void* self, void* /*edx*/, const char* what) {
-    reinterpret_cast<FromTextFn>(kExceptionFromText)(self, nullptr, &what);
+    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &what);
     *static_cast<std::uint32_t*>(self) = game::vtables::kBadTypeid;
     return self;
 }

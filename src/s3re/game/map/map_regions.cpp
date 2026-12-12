@@ -32,6 +32,7 @@
 //      read even for x or y near 0 (two tiles before the map: other world
 //      fields), like the original.
 
+#include "game/call.h"
 #include "game/enums/terrain.h"
 #include "game/replacements.h"
 #include "game/world.h"
@@ -43,6 +44,9 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CGameData_BuildOffsetTable(CGameData* world, void*);  // world/offset_table.cpp
 
 namespace {
 
@@ -212,8 +216,7 @@ constexpr std::uint32_t kAreaCount = 4096;
 // Builds the offset table with the game's own builder (0x516530, run by the
 // world constructor).
 void BuildOffsetTable(CGameData* world) {
-    using BuildFn = void(__fastcall*)(CGameData* world, void* edx);
-    reinterpret_cast<BuildFn>(0x00516530)(world, nullptr);
+    S3RE_CALL(0x00516530, CGameData_BuildOffsetTable)(world, nullptr);
 }
 
 void Zero(test::WorldPair& worlds, std::size_t offset, std::size_t size) {

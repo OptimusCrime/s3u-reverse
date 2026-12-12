@@ -32,6 +32,11 @@
 #include <memory>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp, a naked function
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
 
 using PngRowFn = void(__cdecl*)(PngStruct* png);
@@ -49,22 +54,6 @@ S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_rea
 
 namespace {
 
-using RowFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row);
-using RowFlagsFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, std::uint32_t flags);
-using UnshiftFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const PngColor8* sigBits);
-using ReadFillerFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, std::uint32_t filler, std::uint32_t flags);
-using ExpandFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const PngColor16* trans);
-using DitherFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const std::uint8_t* paletteLookup,
-                                const std::uint8_t* ditherIndex);
-using ExpandPaletteFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const void* palette,
-                                       const std::uint8_t* trans, std::uint32_t numTrans);
-using GammaFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gammaTable,
-                               std::uint16_t** gamma16Table, std::int32_t gammaShift);
-using BackgroundFn = void(__cdecl*)(PngRowInfo* info, std::uint8_t* row, const PngColor16* transValues,
-                                    const PngColor16* background, const PngColor16* backgroundGamma,
-                                    std::uint8_t* gammaTable, std::uint8_t* gammaFrom1, std::uint8_t* gammaTo1,
-                                    std::uint16_t** gamma16, std::uint16_t** gamma16From1,
-                                    std::uint16_t** gamma16To1, std::int32_t gammaShift);
 using UserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
@@ -100,11 +89,6 @@ constexpr std::uint32_t kPngUserTransform = 0x100000;  // raw-ok
 constexpr std::uint32_t kPngFlagBackgroundIsGray = 0x20000;  // gray to RGB after the background
 constexpr std::uint32_t kStripFillerAfter = 0x80;            // png_do_strip_filler's flags argument
 constexpr std::uint8_t kSixteenBits = 16;
-
-template <typename Fn, typename... Args>
-void Call(std::uintptr_t address, Args... args) {
-    calls::At<Fn>(address)(args...);
-}
 
 // png_do_chop: 16-bit samples to their high byte.
 void Chop(PngRowInfo& info, std::uint8_t* row) {
@@ -227,9 +211,9 @@ void __cdecl png_do_gamma(PngRowInfo* info, std::uint8_t* row, std::uint8_t* gam
 void __cdecl png_do_read_transformations(PngStruct* png) {
     if (png->row_buf == nullptr) {
         char message[52];
-        calls::At<SprintfFn>(kSprintf)(message, game::texts::kPngNullRowBuffer, png->row_number,
-                                       static_cast<std::int32_t>(png->pass));
-        calls::At<calls::PngMessageFn>(calls::kPngError)(png, message);
+        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(message, game::texts::kPngNullRowBuffer, png->row_number,
+                                                              static_cast<std::int32_t>(png->pass));
+        S3RE_CALL(calls::kPngError, png_error)(png, message);
     }
     PngRowInfo* const info = &png->row_info;
     const auto row = [png] { return png->row_buf + 1; };
@@ -238,72 +222,72 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
     // changes them.)
     if ((t & kPngExpand) != 0) {
         if (info->color_type == kPngColorTypePalette) {
-            Call<ExpandPaletteFn>(kDoExpandPalette, info, row(), static_cast<const void*>(png->palette),
-                                  static_cast<const std::uint8_t*>(png->trans),
-                                  static_cast<std::uint32_t>(png->num_trans));
+            S3RE_CALL(kDoExpandPalette, png_do_expand_palette)(info, row(), static_cast<const void*>(png->palette),
+                                                               static_cast<const std::uint8_t*>(png->trans),
+                                                               static_cast<std::uint32_t>(png->num_trans));
         } else {
-            Call<ExpandFn>(kDoExpand, info, row(),
-                           static_cast<const PngColor16*>(png->num_trans != 0 ? &png->trans_values : nullptr));
+            S3RE_CALL(kDoExpand, png_do_expand)(
+                info, row(), static_cast<const PngColor16*>(png->num_trans != 0 ? &png->trans_values : nullptr));
         }
     }
     if ((t & kPngStripAlpha) != 0) {
-        Call<RowFlagsFn>(kDoStripFiller, info, row(), kStripFillerAfter);
+        S3RE_CALL(kDoStripFiller, png_do_strip_filler)(info, row(), kStripFillerAfter);
     }
     const bool grayFirst = (png->flags & kPngFlagBackgroundIsGray) == 0;
     if ((t & kPngGrayToRgb) != 0 && grayFirst) {
-        Call<RowFn>(kDoGrayToRgb, info, row());
+        S3RE_CALL(kDoGrayToRgb, png_do_gray_to_rgb)(info, row());
     }
     const bool transparency = png->num_trans != 0 || (png->color_type & kPngColorMaskAlpha) != 0;
     if ((t & kPngBackground) != 0 && transparency) {
-        Call<BackgroundFn>(kDoBackground, info, row(), static_cast<const PngColor16*>(&png->trans_values),
-                           static_cast<const PngColor16*>(&png->background),
-                           static_cast<const PngColor16*>(&png->background_1), png->gamma_table, png->gamma_from_1,
-                           png->gamma_to_1, png->gamma_16_table, png->gamma_16_from_1, png->gamma_16_to_1,
-                           png->gamma_shift);
+        S3RE_CALL(kDoBackground, png_do_background)(
+            info, row(), static_cast<const PngColor16*>(&png->trans_values),
+            static_cast<const PngColor16*>(&png->background), static_cast<const PngColor16*>(&png->background_1),
+            png->gamma_table, png->gamma_from_1, png->gamma_to_1, png->gamma_16_table, png->gamma_16_from_1,
+            png->gamma_16_to_1, png->gamma_shift);
     }
     if ((t & kPngGamma) != 0 && ((t & kPngBackground) == 0 || !transparency) &&
         png->color_type != kPngColorTypePalette) {
-        Call<GammaFn>(kDoGamma, info, row(), png->gamma_table, png->gamma_16_table, png->gamma_shift);
+        S3RE_CALL(kDoGamma, png_do_gamma)(info, row(), png->gamma_table, png->gamma_16_table, png->gamma_shift);
     }
     if ((t & kPngStrip16) != 0) {
         Chop(*info, row());
     }
     if ((t & kPngDither) != 0) {
-        Call<DitherFn>(kDoDither, info, row(), static_cast<const std::uint8_t*>(png->palette_lookup),
-                       static_cast<const std::uint8_t*>(png->dither_index));
+        S3RE_CALL(kDoDither, png_do_dither)(info, row(), static_cast<const std::uint8_t*>(png->palette_lookup),
+                                            static_cast<const std::uint8_t*>(png->dither_index));
         if (info->rowbytes == 0) {
-            calls::At<calls::PngMessageFn>(calls::kPngError)(png, game::texts::kPngDitherRowbytesZero);
+            S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngDitherRowbytesZero);
         }
     }
     if ((t & kPngInvertMono) != 0) {
-        Call<RowFn>(kDoInvert, info, row());
+        S3RE_CALL(kDoInvert, png_do_invert)(info, row());
     }
     if ((t & kPngShift) != 0) {
-        Call<UnshiftFn>(kDoUnshift, info, row(), static_cast<const PngColor8*>(&png->shift));
+        S3RE_CALL(kDoUnshift, png_do_unshift)(info, row(), static_cast<const PngColor8*>(&png->shift));
     }
     if ((t & kPngPack) != 0) {
-        Call<RowFn>(kDoUnpack, info, row());
+        S3RE_CALL(kDoUnpack, png_do_unpack)(info, row());
     }
     if ((t & kPngBgr) != 0) {
-        Call<RowFn>(kDoBgr, info, row());
+        S3RE_CALL(kDoBgr, png_do_bgr)(info, row());
     }
     if ((t & kPngPackswap) != 0) {
-        Call<RowFn>(kDoPackswap, info, row());
+        S3RE_CALL(kDoPackswap, png_do_packswap)(info, row());
     }
     if ((t & kPngGrayToRgb) != 0 && !grayFirst) {
-        Call<RowFn>(kDoGrayToRgb, info, row());
+        S3RE_CALL(kDoGrayToRgb, png_do_gray_to_rgb)(info, row());
     }
     if ((t & kPngFiller) != 0) {
-        Call<ReadFillerFn>(kDoReadFiller, info, row(), static_cast<std::uint32_t>(png->filler), png->flags);
+        S3RE_CALL(kDoReadFiller, png_do_read_filler)(info, row(), static_cast<std::uint32_t>(png->filler), png->flags);
     }
     if ((t & kPngInvertAlpha) != 0) {
-        Call<RowFn>(kDoInvertAlpha, info, row());
+        S3RE_CALL(kDoInvertAlpha, png_do_read_invert_alpha)(info, row());
     }
     if ((t & kPngSwapAlpha) != 0) {
-        Call<RowFn>(kDoSwapAlpha, info, row());
+        S3RE_CALL(kDoSwapAlpha, png_do_read_swap_alpha)(info, row());
     }
     if ((t & kPngSwapBytes) != 0) {
-        Call<RowFn>(kDoSwap, info, row());
+        S3RE_CALL(kDoSwap, png_do_swap)(info, row());
     }
     if ((t & kPngUserTransform) != 0 && png->read_user_transform_fn != nullptr) {
         reinterpret_cast<UserTransformFn>(png->read_user_transform_fn)(png, info, row());

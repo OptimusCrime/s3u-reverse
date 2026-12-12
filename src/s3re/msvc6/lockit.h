@@ -12,9 +12,16 @@
 // running in other threads. The emulator records the two calls as callee
 // probes (specs/common.py LOCKIT_PROBES) and compares their order.
 
+#include "game/call.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
+
+// Our replacements (S3RE_CALL, game/call.h; msvc6/host_crt_threads.cpp, the
+// host's _Lockit).
+void* __fastcall HostCrt_LockitEnter(void* self, void* edx);
+void __fastcall HostCrt_LockitLeave(void* self, void* edx);
 
 inline constexpr std::uintptr_t kLockitEnter = 0x0061e6e3;  // std::_Lockit::_Lockit (thiscall)
 inline constexpr std::uintptr_t kLockitLeave = 0x0061e77f;  // std::_Lockit::~_Lockit (thiscall)
@@ -22,8 +29,8 @@ inline constexpr std::uintptr_t kLockitLeave = 0x0061e77f;  // std::_Lockit::~_L
 // RAII like the original's local `_Lockit _Lk;`.
 class GameLockit {
 public:
-    GameLockit() { reinterpret_cast<void(__fastcall*)(void*, void*)>(kLockitEnter)(this, nullptr); }
-    ~GameLockit() { reinterpret_cast<void(__fastcall*)(void*, void*)>(kLockitLeave)(this, nullptr); }
+    GameLockit() { S3RE_CALL(kLockitEnter, HostCrt_LockitEnter)(this, nullptr); }
+    ~GameLockit() { S3RE_CALL(kLockitLeave, HostCrt_LockitLeave)(this, nullptr); }
     GameLockit(const GameLockit&) = delete;
     GameLockit& operator=(const GameLockit&) = delete;
 

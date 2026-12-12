@@ -29,6 +29,7 @@
 // bytes as 0x5df470; lobby_pair_vectors.cpp), the same uninitialized byte
 // and the unwinding 0x64c33b.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -42,6 +43,9 @@
 #include <vector>
 
 namespace s3re::watcom {
+
+// Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).
+std::uint32_t __fastcall LobbyPairVector_BareResize(VectorBase* self, void* edx, std::uint32_t n);
 
 using msvc6::String;
 
@@ -95,7 +99,7 @@ namespace {
 
 constexpr std::uintptr_t kPairBareResize2 = 0x005e1460;  // the second pair vector's bare resize
 
-std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t value, std::uintptr_t bareResize) {
+std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t value, ResizeFn bareResize) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -106,7 +110,7 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
             return 0;
         }
         const std::uint32_t capacity = self->capacity + self->grow;
-        if (reinterpret_cast<ResizeFn>(bareResize)(self, nullptr, capacity) == 0) {
+        if (bareResize(self, nullptr, capacity) == 0) {
             return 0;
         }
         if (self->length > capacity) {
@@ -149,13 +153,13 @@ std::uint32_t InsertPair(VectorBase* self, std::int32_t index, std::uint32_t val
 // server list's vector at a position, growing it when full.
 std::uint32_t __fastcall ServerDataVector_InsertAt(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    std::uint32_t value) {
-    return InsertPair(self, index, value, kServerDataBareResize);
+    return InsertPair(self, index, value, S3RE_CALL_AS(kServerDataBareResize, LobbyPairVector_BareResize, ResizeFn));
 }
 
 // Purpose: the same for the second vector of string pairs (0x5e0ea0).
 std::uint32_t __fastcall LobbyPairVector_InsertAt2(VectorBase* self, void* /*edx*/, std::int32_t index,
                                                    std::uint32_t value) {
-    return InsertPair(self, index, value, kPairBareResize2);
+    return InsertPair(self, index, value, S3RE_CALL_AS(kPairBareResize2, LobbyPairVector_BareResize, ResizeFn));
 }
 
 // ---------------------------------------------------------------------------

@@ -31,6 +31,7 @@
 // loop starts at length - 1 and stops at 0, so it is written as a plain
 // read (each read with the original's 32-bit address wrap).
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -42,10 +43,24 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);  // watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);    // watcom/ptr_vector.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 using fileformats::CMapFile;
 using watcom::VectorBase;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);  // map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);  // map_file.cpp
 
 namespace {
 
@@ -62,9 +77,6 @@ constexpr std::uint32_t kSlotsOffset = 0x29;    // two bytes per slot: party, ty
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
-using GetChunkFn = std::uint8_t*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
-using ReleaseChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type,
-                                                  std::uint32_t subIndex);
 using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 using VectorInsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t index,
                                                     const std::int32_t* value);
@@ -76,7 +88,7 @@ std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
 
 // operator[] with the library's index check (0x428ee0), then the entry.
 std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
-    const std::uint32_t at = reinterpret_cast<VectorIndexFn>(kVectorIndex)(vector, nullptr, index);
+    const std::uint32_t at = S3RE_CALL_AS(kVectorIndex, watcom::PtrVector_Index, VectorIndexFn)(vector, nullptr, index);
     return Entry(*vector, at);
 }
 
@@ -126,8 +138,8 @@ S3RE_HOOK(0x004a67c0, CMapFile_ReadPartySetup, ReadPartySetupFn, Original_CMapFi
 std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, std::uint32_t subIndex,
                                                  VectorBase* parties, VectorBase* computers,
                                                  std::uint8_t* hasComputer) {
-    const auto getChunk = reinterpret_cast<GetChunkFn>(kGetChunk);
-    const auto releaseChunk = reinterpret_cast<ReleaseChunkFn>(kReleaseChunk);
+    const auto getChunk = S3RE_CALL(kGetChunk, CMapFile_GetChunk);
+    const auto releaseChunk = S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk);
     const std::uint8_t* header = getChunk(self, nullptr, kHeaderChunk, 0);
     std::int32_t slotCount = 0;
     std::memcpy(&slotCount, header + kSlotCountOffset, 4);
@@ -135,11 +147,11 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
     const std::uint8_t* setup = getChunk(self, nullptr, kPartySetupChunk, subIndex);
 
     // Step 3: one zero per slot in both vectors.
-    reinterpret_cast<VectorResizeFn>(kVectorResize)(parties, nullptr, 0);
+    S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, VectorResizeFn)(parties, nullptr, 0);
     parties->length = 0;
-    reinterpret_cast<VectorResizeFn>(kVectorResize)(computers, nullptr, 0);
+    S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, VectorResizeFn)(computers, nullptr, 0);
     computers->length = 0;
-    const auto insertAt = reinterpret_cast<VectorInsertAtFn>(kVectorInsertAt);
+    const auto insertAt = S3RE_CALL_AS(kVectorInsertAt, watcom::WordVectorInsertAt, VectorInsertAtFn);
     for (std::int32_t k = 0; k < slotCount; ++k) {
         const std::int32_t zero = 0;
         insertAt(parties, nullptr, parties->length, &zero);

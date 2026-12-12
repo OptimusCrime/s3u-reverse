@@ -34,6 +34,7 @@
 //   ret 0x10. The full EAX is reproduced (the caller stores AX).
 // thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/typed_fields.h"
@@ -254,7 +255,7 @@ U __fastcall CGameData_MinimapPixel(CGameData* world, void*, std::int32_t x0, st
 
 // Purpose: Redraws one sixty-fourth of the minimap (spread evenly over it) from the current map state.
 void __fastcall CGameData_UpdateMinimapSlice(CGameData* world, void*, U slice) {
-    const auto pixel = reinterpret_cast<PixelFn>(kMinimapPixel);
+    const auto pixel = S3RE_CALL(kMinimapPixel, CGameData_MinimapPixel);
     auto width = [] { return static_cast<U>(g_minimapWidth); };
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / static_cast<std::int32_t>(width()));
     g_minimapSliceDirty[slice] = 1;
@@ -467,7 +468,7 @@ using BuildMinimapFn = U(__fastcall*)(CGameData* world, void* edx);
 
 // Purpose: Draws the whole minimap from the map, e.g. after loading a game or when the minimap mode changes.
 U __fastcall CGameData_BuildMinimap(CGameData* world, void*) {
-    const auto pixel = reinterpret_cast<PixelFn>(kMinimapPixel);
+    const auto pixel = S3RE_CALL(kMinimapPixel, CGameData_MinimapPixel);
     const auto rows = static_cast<std::int32_t>(g_minimapWidth);
     const U scale = static_cast<U>(static_cast<std::int32_t>(world->map_size << 8) / rows);
     if (rows <= 0) {

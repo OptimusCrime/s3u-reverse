@@ -59,8 +59,9 @@ void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
         reinterpret_cast<UserMessageFn>(png->error_fn)(png, message);
     }
-    calls::At<calls::FprintfFn>(calls::kFprintf)(&g_crtStderr, game::texts::kPngErrorFormat, message);
-    calls::At<calls::LongjmpFn>(calls::kLongjmp)(png->jmpbuf, 1);
+    S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(&g_crtStderr, game::texts::kPngErrorFormat,
+                                                                            message);
+    S3RE_CALL_AS(calls::kLongjmp, msvc6::Crt_longjmp, calls::LongjmpFn)(png->jmpbuf, 1);
 }
 
 // png_warning's body (0x5a9e64..).
@@ -70,7 +71,8 @@ void RaiseWarning(PngStruct* png, const char* message) {
         return;
     }
     if (png != nullptr) {
-        calls::At<calls::FprintfFn>(calls::kFprintf)(&g_crtStderr, game::texts::kPngWarningFormat, message);
+        S3RE_CALL_AS(calls::kFprintf, msvc6::HostCrt_Fprintf, calls::FprintfFn)(
+            &g_crtStderr, game::texts::kPngWarningFormat, message);
     }
 }
 
@@ -134,14 +136,14 @@ void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message
 // Purpose: A fatal error about the current chunk.
 void __cdecl png_chunk_error(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    calls::At<calls::PngFormatBufferFn>(calls::kPngFormatBuffer)(png, buffer, message);
+    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
     RaiseError(png, buffer);
 }
 
 // Purpose: A warning about the current chunk.
 void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
     char buffer[kChunkMessageBytes];
-    calls::At<calls::PngFormatBufferFn>(calls::kPngFormatBuffer)(png, buffer, message);
+    S3RE_CALL(calls::kPngFormatBuffer, png_format_buffer)(png, buffer, message);
     RaiseWarning(png, buffer);
 }
 

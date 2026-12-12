@@ -51,6 +51,7 @@
 // WCValSkipListDictIter<unsigned int, CSoundEffect*>'s current key/value
 //   pair (0x005ffc80): the node (+0xc) - 8, or 0 without a node.
 
+#include "game/call.h"
 #include "watcom/vector_base.h"
 
 #include "game/vtables.h"
@@ -63,7 +64,17 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Destroy(void* self, void* edx);  // framework/directx_sound.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void* edx);       // net/protocol_messages.cpp
+void NoOp();                                                                         // ai/ai_constant_slots.cpp (naked)
+}  // namespace s3re::game
+
 namespace s3re::watcom {
+
+// Our replacement called here (S3RE_CALL, game/call.h; skiplist_ops.cpp).
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void* edx);
 
 namespace vt = game::vtables;
 
@@ -87,9 +98,10 @@ std::uint32_t& Field(std::uint32_t self, std::uint32_t offset) {
 std::uint32_t DestroySkipList(std::uint32_t self, std::uint32_t vtable) {
     Field(self, 0) = vtable;
     if (Field(self, kCount) != 0) {
-        reinterpret_cast<ThisFn>(kNoOp)(self, nullptr);
+        S3RE_CALL_AS(kNoOp, game::NoOp, ThisFn)(self, nullptr);
     }
-    const std::uint32_t result = reinterpret_cast<ThisFn>(kDictClear)(self, nullptr);
+    const std::uint32_t result = S3RE_CALL(kDictClear, WCSkipNonTempBase_Clear)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
     Field(self, 0) = vt::kWCExcept;
     return result;
 }
@@ -119,7 +131,8 @@ std::uint32_t __fastcall SkipListDestructor_5ffc00(std::uint32_t self, void*) {
 // Purpose: destructor of an effect's dictionary of duplicate buffers.
 std::uint32_t __fastcall SkipListDestructor_5c33e0(std::uint32_t self, void*) {
     Field(self, 0) = vt::kEffectBufferDict;
-    reinterpret_cast<ThisFn>(kBufferDestroy)(self + kPairBuffer, nullptr);
+    S3RE_CALL(kBufferDestroy, game::DirectX_CDirectSoundBuffer_Destroy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kPairBuffer)), nullptr);
     return DestroySkipList(self, vt::kEffectBufferSkipListBase);
 }
 
@@ -182,7 +195,8 @@ std::uint32_t __fastcall SkipListDestructor_616150(std::uint32_t self, void*) { 
 }
 std::uint32_t __fastcall SkipListDestructor_609aa0(std::uint32_t self, void*) {
     Field(self, 0) = vt::kWCValSkipListDict_UIntMessageBlock;
-    reinterpret_cast<ThisFn>(kMessageBlockDestroy)(self + kPairBuffer, nullptr);
+    S3RE_CALL(kMessageBlockDestroy, game::Lobby_CLMMessageBlock_Destroy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kPairBuffer)), nullptr);
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 

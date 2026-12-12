@@ -32,6 +32,7 @@
 //              frames); no emulator spec: the emulator can't set EBP for a
 //              call.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -48,11 +49,17 @@ namespace s3re::msvc6 {
 namespace {
 
 using ElementFn = void(__fastcall*)(void* self, void* edx);  // thiscall, no arguments
-using ArrayUnwindFn = void(__stdcall*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
-using TerminateFn = void(__cdecl*)();
+
+}  // namespace
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);  // below
+void __cdecl HostCrt_Terminate();  // msvc6/host_crt_misc.cpp (terminate; the host's)
+
+namespace {
 
 constexpr std::uintptr_t kArrayUnwind = 0x0061f20a;
-const auto CrtTerminate = reinterpret_cast<TerminateFn>(0x006244ac);  // terminate
+const auto CrtTerminate = S3RE_CALL(0x006244ac, HostCrt_Terminate);  // terminate
 constexpr DWORD kCppException = 0xE06D7363;
 
 int UnwindFilter(const EXCEPTION_POINTERS* pointers) {
@@ -63,7 +70,7 @@ int UnwindFilter(const EXCEPTION_POINTERS* pointers) {
 }
 
 void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
-    reinterpret_cast<ArrayUnwindFn>(kArrayUnwind)(ptr, size, count, dtor);
+    S3RE_CALL(kArrayUnwind, EhVector_ArrayUnwind)(ptr, size, count, dtor);
 }
 
 }  // namespace

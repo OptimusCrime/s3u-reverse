@@ -41,9 +41,6 @@ S3RE_HOOK(0x005a5b00, png_destroy_read_struct, DestroyReadStructFn, Original_png
 
 namespace {
 
-using DestroyStructFn = void(__cdecl*)(void* block);
-using StreamFn = std::int32_t(__cdecl*)(ZStream* z);
-
 constexpr std::uintptr_t kPngInfoDestroy = 0x005a4f60;
 constexpr std::uintptr_t kPngReadDestroy = 0x005a5b90;
 constexpr std::uintptr_t kPngDestroyStruct = 0x005aa050;
@@ -52,7 +49,7 @@ constexpr std::uintptr_t kInflateEnd = 0x005aa2c0;
 constexpr std::uint32_t kPngFlagFreePalette = 0x1000;
 
 void Free(PngStruct* png, void* block) {
-    calls::At<calls::PngFreeFn>(calls::kPngFree)(png, block);
+    S3RE_CALL_AS(calls::kPngFree, game::png_free, calls::PngFreeFn)(png, block);
 }
 
 // The fields png_read_destroy frees that png_struct.h doesn't name yet.
@@ -91,7 +88,7 @@ void __cdecl png_info_destroy(PngStruct* png, PngInfo* info) {
 // Purpose: Frees everything a read struct owns and clears it (keeping the
 // error handling).
 void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
-    const auto infoDestroy = calls::At<InfoDestroyFn>(kPngInfoDestroy);
+    const auto infoDestroy = S3RE_CALL(kPngInfoDestroy, png_info_destroy);
     if (info != nullptr) {
         infoDestroy(png, info);
     }
@@ -107,7 +104,7 @@ void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
     Free(png, png->gamma_from_1);
     Free(png, png->gamma_to_1);
     if ((png->flags & kPngFlagFreePalette) != 0) {
-        calls::At<calls::PngFreeFn>(kPngZfree)(png, png->palette);
+        S3RE_CALL(kPngZfree, png_zfree)(png, png->palette);
     }
     if ((png->flags & kPngFlagFreeTrans) != 0) {
         Free(png, png->trans);
@@ -126,7 +123,7 @@ void __cdecl png_read_destroy(PngStruct* png, PngInfo* info, PngInfo* endInfo) {
         Free(png, table);
     }
     Free(png, Field(png, kTimeBuffer));
-    calls::At<StreamFn>(kInflateEnd)(&png->zstream);
+    S3RE_CALL(kInflateEnd, zlib_inflateEnd)(&png->zstream);
     Free(png, Field(png, kSaveBuffer));
 
     // Clear the struct but its jmp_buf, callbacks and error pointer.
@@ -148,8 +145,8 @@ void __cdecl png_destroy_read_struct(PngStruct** pngPtr, PngInfo** infoPtr, PngI
     PngStruct* const png = pngPtr != nullptr ? *pngPtr : nullptr;
     PngInfo* const info = infoPtr != nullptr ? *infoPtr : nullptr;
     PngInfo* const endInfo = endInfoPtr != nullptr ? *endInfoPtr : nullptr;
-    calls::At<ReadDestroyFn>(kPngReadDestroy)(png, info, endInfo);
-    const auto destroy = calls::At<DestroyStructFn>(kPngDestroyStruct);
+    S3RE_CALL(kPngReadDestroy, png_read_destroy)(png, info, endInfo);
+    const auto destroy = S3RE_CALL(kPngDestroyStruct, png_destroy_struct);
     if (info != nullptr) {
         Free(png, info->text);
         destroy(info);

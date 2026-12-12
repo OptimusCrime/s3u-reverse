@@ -65,6 +65,7 @@
 //   0x00609ce0 WCValOrderedVector<Lobby::CLMMessageBlock> base_equivalent:
 //              key(a) == key(b), key = 0x601500 (thiscall; a forwarder to 0x618250)
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -76,14 +77,78 @@
 #include <utility>
 #include <vector>
 
+namespace s3re::game::framework {
+struct CConnectionShortcut;
+struct SessionDesc;
+}  // namespace s3re::game::framework
+
+namespace s3re::game {
+struct CTeam;
+struct DirkPlayer;
+using framework::CConnectionShortcut;
+using framework::SessionDesc;
+
+// Our replacements called here (S3RE_CALL, game/call.h). The comparisons
+// take their own record types; CompareThrough/ComparePointees call them as
+// MemberCompareFn (S3RE_CALL_AS).
+std::uint32_t __fastcall CTeam_Less(const CTeam* self, void*, const CTeam* other);                  // ui/game_teams.cpp
+std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const DirkPlayer* other);  // ui/game_teams.cpp
+bool __fastcall DirectX_CConnectionShortcut_SameConnection(
+    void* self, void*,
+    const CConnectionShortcut* other);  // framework/directx_netsession.cpp
+std::uint32_t __fastcall DirectX_CDirectDrawDevice_IsEqual(const void* self, void*,
+                                                           const void* other);  // framework/directx_drawer_lifetime.cpp
+std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void*,
+                                                      const void* other);  // framework/directx_drawer.cpp
+bool __fastcall DirectX_CRunningSession_Equals(void* self, void*,
+                                               const SessionDesc* other);  // framework/directx_netsession.cpp
+bool __fastcall DirectX_CRunningSession_Less(void* self, void*,
+                                             const SessionDesc* other);  // framework/directx_netsession.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(void* self, void*,
+                                                        std::uint32_t other);  // net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(void* self, void*, const void* other);  // net/lobby_server.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(void* self, void*,
+                                                        std::uint32_t other);  // net/lobby_client_records.cpp
+std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const void* self, void*,
+                                                       const void* other);  // net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*,
+                                                      const void* other);  // net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*,
+                                                       const void* other);              // net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Equal(void* self, void*, const void* other);  // net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
+                                                    const void* other);  // net/lobby_address_compare.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_Less(const void* self, void*,
+                                                   const void* other);                  // net/lobby_address_compare.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Equals(void* self, void*, const void* other);  // framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Less(void* self, void*, const void* other);    // framework/directx_play.cpp
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*, const void* other);  // framework/misc_helpers.cpp
+std::uint32_t __fastcall CAcknowledgeType_Equal(std::uintptr_t self, void*,
+                                                std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CAnnounceType_Equal(std::uintptr_t self, void*,
+                                             std::uint32_t other);                             // net/net_help_types.cpp
+std::uint32_t __fastcall CAnnounceType_Less(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CExecuteType_Equal(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall CExecuteType_Less(std::uintptr_t self, void*, std::uint32_t other);   // net/net_help_types.cpp
+std::uint32_t __fastcall CRequestType_Equal(std::uintptr_t self, void*, std::uint32_t other);  // net/net_help_types.cpp
+std::uint32_t __fastcall Win32_CThread_Equal(void* self, void*, const void* other);  // framework/win32_app_start.cpp
+// (framework/forwarding_thunks.cpp, a naked thunk)
+void __cdecl Lobby_GetMemberOfPartAt4();
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
+int __cdecl Crt_strncmp(const char* a, const char* b, std::size_t n);
+}  // namespace s3re::msvc6
+
 namespace s3re::watcom {
 
 namespace {
 
 using MemberCompareFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t other);
 
-std::uint32_t CompareThrough(std::uintptr_t member, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<MemberCompareFn>(member)(a, nullptr, b) & 0xFF;
+std::uint32_t CompareThrough(MemberCompareFn member, std::uint32_t a, std::uint32_t b) {
+    return member(a, nullptr, b) & 0xFF;
 }
 
 std::uint32_t Pointee(std::uint32_t address) {
@@ -91,8 +156,8 @@ std::uint32_t Pointee(std::uint32_t address) {
 }
 
 // The pointer vectors' form: the member on the pointed-to elements.
-std::uint32_t ComparePointees(std::uintptr_t member, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<MemberCompareFn>(member)(Pointee(a), nullptr, Pointee(b));
+std::uint32_t ComparePointees(MemberCompareFn member, std::uint32_t a, std::uint32_t b) {
+    return member(Pointee(a), nullptr, Pointee(b));
 }
 
 constexpr std::uintptr_t kPlayerEqual = 0x0049f100;  // Dirk::CPlayer::operator== (ours)
@@ -105,98 +170,100 @@ using VectorCallbackFn = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_
 
 // Purpose: Equality callback of the vector of player setups.
 std::uint32_t __stdcall PlayerVectorEquivalent(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(kPlayerEqual, a, b);
+    return CompareThrough(S3RE_CALL_AS(kPlayerEqual, game::DirkPlayer_Equal, MemberCompareFn), a, b);
 }
 
 // Purpose: Ordering callback of the sorted vector of teams.
 std::uint32_t __stdcall TeamVectorLessThan(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(kTeamLess, a, b);
+    return CompareThrough(S3RE_CALL_AS(kTeamLess, game::CTeam_Less, MemberCompareFn), a, b);
 }
 
 // Purpose: Equality callback of a lobby vector.
 std::uint32_t __stdcall LobbyVectorEquivalent(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(kLobbyEqual, a, b);
+    return CompareThrough(S3RE_CALL_AS(kLobbyEqual, game::Lobby_EqualField4, MemberCompareFn), a, b);
 }
 
 // Purpose: Equality and ordering callbacks of the network's, the lobby's
 // and the display code's value vectors.
 std::uint32_t __stdcall VectorCallback_44cb00(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005dc780, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005dc780, game::LobbyClient_CPrivateChat_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_44cbc0(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005dc460, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005dc460, game::LobbyClient_CChatMessage_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_462960(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005bb340, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005bb340, game::DirectX_CRunningSession_Equals, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_462980(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005bb3a0, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005bb3a0, game::DirectX_CRunningSession_Less, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_4682f0(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005ba970, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005ba970, game::DirectX_CConnectionShortcut_SameConnection, MemberCompareFn),
+                          a, b);
 }
 std::uint32_t __stdcall VectorCallback_541650(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005ec200, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005ec200, game::Lobby_CGamePlayerStatus_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_541670(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005ec250, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005ec250, game::Lobby_CGamePlayerStatus_Less, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5b7aa0(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005b69c0, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005b69c0, game::DirectX_CDirectDrawDevice_IsEqual, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5b7bf0(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005b6c60, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005b6c60, game::DirectX_CDisplayMode_IsEqual, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5bdbb0(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005bd260, a, b);
+    // DirectX_CPlayerIndex_Less (not S3RE_CALL: its PlayerIndex type is file-local).
+    return CompareThrough(reinterpret_cast<MemberCompareFn>(0x005bd260), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5dd740(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005ebfd0, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005ebfd0, game::Lobby_CImageDescription_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5dd880(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005ed220, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005ed220, game::Lobby_CSocketAddress_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5ddb80(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x005c4830, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x005c4830, game::LobbyClient_CLobbyServer_Less, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_609920(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(0x006027d0, a, b);
+    return CompareThrough(S3RE_CALL_AS(0x006027d0, game::Lobby_CLMGeneric_Equal, MemberCompareFn), a, b);
 }
 
 // Purpose: Equality and ordering callbacks of the network's and the
 // lobby's pointer vectors and the game-thread list.
 std::uint32_t __stdcall VectorCallback_472180(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d990, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d990, game::CExecuteType_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_4721a0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d9c0, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d9c0, game::CExecuteType_Less, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_472220(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d7f0, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d7f0, game::CRequestType_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_4722a0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d940, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d940, game::CAnnounceType_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_4722c0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d900, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d900, game::CAnnounceType_Less, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_472340(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0049d9f0, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0049d9f0, game::CAcknowledgeType_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_5b7930(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x0060ec00, a, b);
+    return ComparePointees(S3RE_CALL_AS(0x0060ec00, game::Win32_CThread_Equal, MemberCompareFn), a, b);
 }
 std::uint32_t __stdcall VectorCallback_462ac0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x005c0f80, a, b) & 0xFF;
+    return ComparePointees(S3RE_CALL_AS(0x005c0f80, game::DirectX_CPlayer_Equals, MemberCompareFn), a, b) & 0xFF;
 }
 std::uint32_t __stdcall VectorCallback_462ae0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x005c0fa0, a, b) & 0xFF;
+    return ComparePointees(S3RE_CALL_AS(0x005c0fa0, game::DirectX_CPlayer_Less, MemberCompareFn), a, b) & 0xFF;
 }
 std::uint32_t __stdcall VectorCallback_5f3da0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x005ed220, a, b) & 0xFF;
+    return ComparePointees(S3RE_CALL_AS(0x005ed220, game::Lobby_CSocketAddress_Equal, MemberCompareFn), a, b) & 0xFF;
 }
 std::uint32_t __stdcall VectorCallback_5f3dc0(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x005ed3e0, a, b) & 0xFF;
+    return ComparePointees(S3RE_CALL_AS(0x005ed3e0, game::Lobby_CSocketAddress_Less, MemberCompareFn), a, b) & 0xFF;
 }
 
 namespace {
@@ -254,9 +321,8 @@ std::uint32_t __stdcall ChunkDescriptionEquivalent(std::uint32_t a, std::uint32_
     const auto* left = reinterpret_cast<const GameChunkDescription*>(a);
     const auto* right = reinterpret_cast<const GameChunkDescription*>(b);
     const bool same = left->dword14 == right->dword14 && left->dword1c == right->dword1c &&
-                      reinterpret_cast<StrncmpFn>(kStrncmp)(left->name, right->name, sizeof(left->name)) == 0 &&
-                      left->word00 == right->word00 && left->word02 == right->word02 &&
-                      left->dword04 == right->dword04;
+                      S3RE_CALL(kStrncmp, msvc6::Crt_strncmp)(left->name, right->name, sizeof(left->name)) == 0 &&
+                      left->word00 == right->word00 && left->word02 == right->word02 && left->dword04 == right->dword04;
     return same ? 1 : 0;
 }
 
@@ -315,8 +381,8 @@ using KeyFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 
 // Purpose: Equality callback of the lobby's vector of message blocks.
 std::uint32_t __stdcall MessageBlockVectorEquivalent(std::uint32_t a, std::uint32_t b) {
-    const std::uint32_t keyA = reinterpret_cast<KeyFn>(kMessageBlockKey)(a, nullptr);
-    return keyA == reinterpret_cast<KeyFn>(kMessageBlockKey)(b, nullptr) ? 1 : 0;
+    const std::uint32_t keyA = S3RE_CALL_AS(kMessageBlockKey, game::Lobby_GetMemberOfPartAt4, KeyFn)(a, nullptr);
+    return keyA == S3RE_CALL_AS(kMessageBlockKey, game::Lobby_GetMemberOfPartAt4, KeyFn)(b, nullptr) ? 1 : 0;
 }
 
 S3RE_HOOK(0x00462850, UShortVectorEquivalent, VectorCallbackFn, Original_UShortVectorEquivalent,
@@ -435,7 +501,7 @@ bool CompareCallback(test::Context& ctx, VectorCallbackFn original, VectorCallba
 
 // Wrong: the operands swapped.
 std::uint32_t __stdcall WrongTeamLessThan(std::uint32_t a, std::uint32_t b) {
-    return CompareThrough(kTeamLess, b, a);
+    return CompareThrough(reinterpret_cast<MemberCompareFn>(kTeamLess), b, a);
 }
 
 // The inline callbacks on two random 0x140-byte buffers (often alike):
@@ -602,7 +668,7 @@ std::uint32_t __stdcall WrongPointerCallback(std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<MemberCompareFn>(0x0049d990)(a, nullptr, b);
 }
 std::uint32_t __stdcall WrongByteCallback(std::uint32_t a, std::uint32_t b) {
-    return ComparePointees(0x005c0f80, a, b);
+    return ComparePointees(reinterpret_cast<MemberCompareFn>(0x005c0f80), a, b);
 }
 
 }  // namespace

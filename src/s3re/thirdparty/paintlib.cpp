@@ -133,18 +133,11 @@ constexpr std::uintptr_t kCPicDecoderDestroy = 0x005a49d0;
 constexpr std::uintptr_t kCTextExceptionDestroy = 0x005a4330;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using InitLocalsFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t width, std::int32_t height,
-                                                std::uint32_t bpp, std::uint32_t alpha);
 
 template <typename Fn>
 Fn Virtual(const void* object, int slot) {
     const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(*static_cast<const std::uint32_t*>(object)));
     return reinterpret_cast<Fn>(vtable[slot]);
-}
-
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
 }
 
 // The copy of a C string on the game's heap (strlen + 1 bytes; the
@@ -337,11 +330,11 @@ void __fastcall CBmp_initLocals(void* self, void* /*edx*/, std::int32_t width, s
 // Purpose: Constructs an in-memory bitmap: a 16 x 16, 8-bit default.
 void* __fastcall CAnyBmp_Construct(void* self, void* /*edx*/) {
     auto* bmp = static_cast<CBmp*>(self);
-    CallAt<ThisFn>(kCBmpConstruct)(self, nullptr);
+    S3RE_CALL(kCBmpConstruct, CBmp_Construct)(self, nullptr);
     bmp->vtable = game::vtables::kCAnyBmp;
     bmp->bits = static_cast<std::uint8_t*>(GameOperatorNew(kDefaultBitsBytes));
     bmp->palette = static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes));
-    CallAt<InitLocalsFn>(kCBmpInitLocals)(self, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
+    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(self, nullptr, kDefaultSize, kDefaultSize, kDefaultBpp, 0);
     return self;
 }
 
@@ -362,12 +355,12 @@ void __fastcall CAnyBmp_freeMembers(void* self, void* /*edx*/) {
 void __fastcall CAnyBmp_Destroy(void* self, void* edx) {
     static_cast<CBmp*>(self)->vtable = game::vtables::kCAnyBmp;
     CAnyBmp_freeMembers(self, edx);  // inlined in the original
-    CallAt<VoidThisFn>(kCBmpDestroy)(self, nullptr);
+    S3RE_CALL(kCBmpDestroy, CBmp_Destroy)(self, nullptr);
 }
 
 // Purpose: Destroys an in-memory bitmap and frees it if asked to.
 void* __fastcall CAnyBmp_DeletingDestructor(void* self, void* /*edx*/, std::uint32_t flags) {
-    CallAt<VoidThisFn>(kCAnyBmpDestroy)(self, nullptr);
+    S3RE_CALL(kCAnyBmpDestroy, CAnyBmp_Destroy)(self, nullptr);
     if ((flags & kDeleteSelf) != 0) {
         GameOperatorDelete(self);
     }
@@ -400,7 +393,7 @@ void __fastcall CAnyBmp_internalCreate(void* self, void* /*edx*/, std::int32_t w
     bmp->bits = static_cast<std::uint8_t*>(GameOperatorNew(
         (static_cast<std::uint32_t>(depth) >> 3) * static_cast<std::uint32_t>(width) * static_cast<std::uint32_t>(height)));
     bmp->palette = depth == 8 ? static_cast<std::uint8_t*>(GameOperatorNew(kPaletteBytes)) : nullptr;
-    CallAt<InitLocalsFn>(kCBmpInitLocals)(self, nullptr, width, height, bpp, alpha);
+    S3RE_CALL(kCBmpInitLocals, CBmp_initLocals)(self, nullptr, width, height, bpp, alpha);
 }
 
 // Purpose: Builds the array of row pointers into the pixels.

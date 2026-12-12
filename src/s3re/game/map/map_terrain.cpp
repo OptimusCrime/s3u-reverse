@@ -512,7 +512,7 @@ Tile& TileAtXY(CGameData* world, std::uint32_t x, std::uint32_t y) {
 std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, void*) {
     for (std::uint32_t y = 1; y < world->map_size - 1; ++y) {
         for (std::uint32_t x = 1; x < world->map_size - 1; ++x) {
-            const std::uint32_t shade = reinterpret_cast<TileShadeFn>(kTileShade)(world, nullptr, x, y);
+            const std::uint32_t shade = S3RE_CALL(kTileShade, CGameData_TileShade)(world, nullptr, x, y);
             TileAtXY(world, x, y).shade = static_cast<std::uint8_t>(shade);
         }
     }
@@ -528,7 +528,7 @@ std::uint32_t __fastcall CGameData_InitTileShadesAndMapEdge(CGameData* world, vo
         TileAtXY(world, last, i).terrain = kEdgeTerrain;
     }
     GameDebugLog(texts::kSectorsDone);
-    reinterpret_cast<NoArgsFn>(kUpdateAllBorderFlags)(world, nullptr);
+    S3RE_CALL(kUpdateAllBorderFlags, CGameData_UpdateAllBorderFlags)(world, nullptr);
     return 0;
 }
 

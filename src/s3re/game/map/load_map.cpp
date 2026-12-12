@@ -39,6 +39,7 @@
 //   has one).
 // All thiscall (ECX = world).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -62,6 +63,32 @@
 #include <iterator>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// buildings/building_sites.cpp
+std::uint32_t __fastcall CGameData_AddBuildingSite(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
+                                                   std::uint32_t player, std::uint32_t type);
+std::uint32_t __fastcall CGameData_AddPlayerTowns(CGameData* world, void*);  // map/player_towns.cpp
+// buildings/building_done.cpp
+void __fastcall CGameData_BuildingDone(CGameData* world, void*, std::uint32_t buildingId);
+// settlers/settler_spawn.cpp
+std::uint32_t __fastcall CGameData_CreateSevenTileUnit(CGameData* world, void*, std::uint32_t type,
+                                                       std::uint32_t player, std::uint32_t x, std::uint32_t y);
+// settlers/settler_spawn.cpp
+std::uint32_t __fastcall CGameData_EnterBuildingSlot(CGameData* world, void*, std::uint32_t settler);
+std::uint32_t __fastcall CGameData_SpawnSettlersOnWater(CGameData* world, void*, std::uint32_t count,
+                                                        std::uint32_t type, std::uint32_t player, std::uint32_t x,
+                                                        std::uint32_t y);        // settlers/settler_spawn.cpp
+std::uint32_t __fastcall CGameData_UnblockCastleTiles(CGameData* world, void*);  // map/area_split.cpp
+// fileformats/map_file.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint32_t __fastcall DirkPlayer_Colour(const DirkPlayer* self, void*);  // ui/game_settings.cpp
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 
 namespace {
 
@@ -132,13 +159,6 @@ constexpr std::uintptr_t kCreateSevenTileUnit = 0x0050dd20;  // (type, player, x
 constexpr std::uintptr_t kPrepareLoadedTerrain = 0x00519540; // ()
 constexpr std::uintptr_t kBuildRegionsAndAreas = 0x0051a580; // ()
 
-// thiscall with dword arguments.
-template <std::uintptr_t Address, typename Self, typename... Args>
-std::uint32_t Call(Self* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(Self*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 // The map chunks LoadMap reads (re/file_formats.md "Map chunks").
 enum class MapChunk : std::uint32_t {
     Landscape = 6,
@@ -159,11 +179,12 @@ constexpr std::uint32_t kSettlerRecordBytes = 6;
 constexpr std::uint32_t kPileRecordBytes = 8;
 
 const std::uint8_t* GetChunk(CMapFile* file, MapChunk type) {
-    return reinterpret_cast<const std::uint8_t*>(Call<kGetChunk>(file, Value(type), 0));
+    return reinterpret_cast<const std::uint8_t*>(
+        S3RE_CALL(kGetChunk, CMapFile_GetChunk)(file, nullptr, Value(type), 0));
 }
 
 void ReleaseChunk(CMapFile* file, MapChunk type) {
-    Call<kReleaseChunk>(file, Value(type), 0);
+    S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(file, nullptr, Value(type), 0);
 }
 
 std::uint32_t Word16(const std::uint8_t* bytes) {
@@ -344,8 +365,8 @@ constexpr std::uint32_t kPikemenCount = 7;
 std::uint32_t CreateTowerSoldier(CGameData* world, std::uint32_t buildingNumber, SettlerType type,
                                  std::uint32_t player, SettlerJob job, bool chain) {
     Building& building = BuildingAt(world, buildingNumber);
-    const std::uint32_t soldierNumber =
-        Call<kCreateSettler>(world, building.door_x, building.door_y, Value(type), player);
+    const std::uint32_t soldierNumber = S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
+        world, nullptr, building.door_x, building.door_y, Value(type), player);
     Settler& soldier = SettlerAt(world, soldierNumber);
     if (chain) {
         soldier.next = building.garrison;
@@ -389,7 +410,7 @@ void ManTower(CGameData* world, std::uint32_t buildingNumber, const std::uint8_t
             case GarrisonKind::Bowmen: {
                 const std::uint32_t bowman =
                     CreateTowerSoldier(world, buildingNumber, group.type, player, SettlerJob::BowmanInTower, true);
-                Call<kEnterBuildingSlot>(world, bowman);
+                S3RE_CALL(kEnterBuildingSlot, CGameData_EnterBuildingSlot)(world, nullptr, bowman);
                 ++building.kind_bytes[kBowmenCount];
                 break;
             }
@@ -425,9 +446,10 @@ void LoadBuildings(CGameData* world, const std::uint8_t* chunk, const std::uint3
         if (player == kNoPlayer) {
             continue;
         }
-        const std::uint32_t buildingNumber = Call<kAddBuildingSite>(world, x, y, player, type);
+        const std::uint32_t buildingNumber =
+            S3RE_CALL(kAddBuildingSite, CGameData_AddBuildingSite)(world, nullptr, x, y, player, type);
         BuildingAt(world, buildingNumber).buildup = 0;
-        Call<kBuildingDone>(world, buildingNumber);
+        S3RE_CALL(kBuildingDone, CGameData_BuildingDone)(world, nullptr, buildingNumber);
         if (IsTower(type)) {
             ManTower(world, buildingNumber, record, player);
         }
@@ -459,11 +481,12 @@ void LoadSettlers(CGameData* world, const std::uint8_t* chunk, const std::uint32
             continue;
         }
         if (type == Value(SettlerType::Catapult)) {
-            Call<kCreateSevenTileUnit>(world, type, slot, x, y);
+            S3RE_CALL(kCreateSevenTileUnit, CGameData_CreateSevenTileUnit)(world, nullptr, type, slot, x, y);
         } else if (type == Value(SettlerType::TradeShip) || type == Value(SettlerType::Ferry)) {
-            Call<kSpawnSettlersOnWater>(world, 1, type, slot, x, y);
+            S3RE_CALL(kSpawnSettlersOnWater, CGameData_SpawnSettlersOnWater)(world, nullptr, 1, type, slot, x, y);
         } else {
-            const std::uint32_t settlerNumber = Call<kCreateSettler>(world, x, y, type, player);
+            const std::uint32_t settlerNumber =
+                S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(world, nullptr, x, y, type, player);
             Settler& settler = SettlerAt(world, settlerNumber);
             settler.counter = 0;
             if (settlerNumber == 0) {
@@ -531,7 +554,7 @@ void LoadPiles(CGameData* world, const std::uint8_t* chunk) {
             continue;
         }
         if (kind != 0) {
-            Call<kCreatePile>(world, x, y, good, amount, kind);
+            S3RE_CALL(kCreatePile, CGameData_CreatePile)(world, nullptr, x, y, good, amount, kind);
         } else {
             RetypeTilePile(world, x, y, good, amount);
         }
@@ -557,8 +580,10 @@ constexpr std::uint32_t kColourEntries = 20;
 void TakePlayerColours() {
     GameSettings* settings = &g_gameSettings.get();
     for (std::uint32_t i = 0; i < kColourEntries; ++i) {
-        auto* setup = reinterpret_cast<DirkPlayer*>(Call<kPlayerSetup>(settings, i));
-        g_playerColourIndex[i] = static_cast<std::uint16_t>(Call<kPlayerColour>(setup));
+        auto* setup =
+            reinterpret_cast<DirkPlayer*>(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup)(settings, nullptr, i));
+        g_playerColourIndex[i] =
+            static_cast<std::uint16_t>(S3RE_CALL(kPlayerColour, DirkPlayer_Colour)(setup, nullptr));
     }
 }
 
@@ -611,8 +636,8 @@ constexpr std::uint32_t kFerryDirection = 3;
 void LoadFerries(CGameData* world) {
     std::uint16_t ferries[4];
     for (std::uint32_t k = 0; k < 4; ++k) {
-        ferries[k] = static_cast<std::uint16_t>(
-            Call<kCreateSettler>(world, kFerries[k].x, kFerries[k].y, Value(SettlerType::Ferry), kMissionPlayer));
+        ferries[k] = static_cast<std::uint16_t>(S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
+            world, nullptr, kFerries[k].x, kFerries[k].y, Value(SettlerType::Ferry), kMissionPlayer));
     }
     for (std::uint32_t k = 0; k < 4; ++k) {
         Settler& ferry = SettlerAt(world, ferries[k]);
@@ -626,12 +651,14 @@ void LoadFerries(CGameData* world) {
         for (std::uint32_t n = 0; n < kPassengersPerFerry; ++n) {
             std::uint32_t passengerNumber;
             if (k < kPioneerFerries) {
-                passengerNumber = Call<kCreateSettler>(world, kPassengersCreatedAt.x, kPassengersCreatedAt.y,
-                                                       Value(SettlerType::Pioneer), kMissionPlayer);
+                passengerNumber = S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
+                    world, nullptr, kPassengersCreatedAt.x, kPassengersCreatedAt.y, Value(SettlerType::Pioneer),
+                    kMissionPlayer);
                 ++PlayerAt(world, SettlerAt(world, passengerNumber).owner).population_limit_base;
             } else {
-                passengerNumber = Call<kCreateSettler>(world, kPassengersCreatedAt.x, kPassengersCreatedAt.y,
-                                                       Value(SettlerType::Swordsman1), kMissionPlayer);
+                passengerNumber = S3RE_CALL(kCreateSettler, CGameData_CreateSettler)(
+                    world, nullptr, kPassengersCreatedAt.x, kPassengersCreatedAt.y, Value(SettlerType::Swordsman1),
+                    kMissionPlayer);
             }
             ++ferry.passengers;
             Settler& passenger = SettlerAt(world, passengerNumber);
@@ -747,8 +774,8 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
             ReleaseChunk(file, MapChunk::Buildings);
         }
         GameDebugLog(texts::kSettingAllSectors);
-        Call<kPrepareLoadedTerrain>(world);
-        Call<kBuildRegionsAndAreas>(world);
+        S3RE_CALL(kPrepareLoadedTerrain, CGameData_PrepareLoadedTerrain)(world, nullptr);
+        S3RE_CALL(kBuildRegionsAndAreas, CGameData_BuildRegionsAndAreas)(world, nullptr);
     }
 
     // 0x4fd8a1..0x4fe294: buildings and settlers, or the start towns.
@@ -760,7 +787,7 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
             ReleaseChunk(file, MapChunk::Settlers);
         }
     } else {
-        Call<kAddPlayerTowns>(world);
+        S3RE_CALL(kAddPlayerTowns, CGameData_AddPlayerTowns)(world, nullptr);
     }
 
     if (const std::uint8_t* piles = GetChunk(file, MapChunk::Piles)) {
@@ -779,13 +806,12 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
 
     TakePlayerColours();
     ClearSearchMarks(world);
-    Call<kUnblockCastleTiles>(world);
+    S3RE_CALL(kUnblockCastleTiles, CGameData_UnblockCastleTiles)(world, nullptr);
     ApplyMissionFixUps(world);
 }
 
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 S3RE_HOOK(0x004fd540, CGameData_LoadMap, LoadMapFn, Original_CGameData_LoadMap, CGameData_LoadMap);
-
 
 // ---------------------------------------------------------------------------
 // Tests

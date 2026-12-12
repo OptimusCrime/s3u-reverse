@@ -10,6 +10,7 @@
 //   one of 24 exception codes (a table the original builds on its stack),
 //   else "Unknown exception type".
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -17,6 +18,11 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+char* __cdecl Crt_strrchr(const char* s, int c);  // msvc6/crt_strings.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
 
@@ -44,8 +50,7 @@ struct ExceptionName {
 
 // Purpose: The file name part of a module's path for the crash report.
 const char* __fastcall Win32_GetFilePart(const char* path, void* /*edx*/) {
-    using StrrchrFn = const char*(__cdecl*)(const char* text, int character);
-    const char* const last = reinterpret_cast<StrrchrFn>(kStrrchr)(path, kBackslash);
+    const char* const last = S3RE_CALL(kStrrchr, msvc6::Crt_strrchr)(path, kBackslash);
     return last != nullptr ? last + 1 : path;
 }
 
