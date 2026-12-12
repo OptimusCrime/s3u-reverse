@@ -24,6 +24,7 @@ set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
     "Default location of the original game installation (contains S3.EXE)")
 
 include(cmake/Detours.cmake)
+include(cmake/StbVorbis.cmake)
 
 add_subdirectory(src/launcher)
 add_subdirectory(src/s3re)

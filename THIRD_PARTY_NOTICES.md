@@ -14,6 +14,17 @@ configure time and it is linked into the launcher and `s3re.dll`.
 - Copyright (c) Microsoft Corporation.
 - MIT License.
 
+## stb_vorbis
+
+Not included in this repository: `cmake/StbVorbis.cmake` downloads it at
+configure time and it is linked into the standalone host
+(`s3re_host.exe`), which plays the GOG release's CD music
+(`MUSIC/TrackNN.ogg`) with it.
+
+- <https://github.com/nothings/stb>
+- Sean Barrett and contributors.
+- Public domain (Unlicense) or MIT License, at the user's choice.
+
 ## libpng 1.0.2, zlib 1.1.3 and PaintLib
 
 `S3.EXE` statically links these libraries. `src/s3re/thirdparty/`

@@ -35,6 +35,7 @@
 #include <string>
 #include <vector>
 
+#include "host/cd_audio.h"
 #include "launcher/game_build.h"
 #include "s3re/host/image_data.h"
 
@@ -266,6 +267,9 @@ bool MapImage(const std::vector<std::uint8_t>& file) {
 
 // Fills S3.EXE's import address table, as the loader would.
 bool ResolveImports(const std::wstring& gameDir) {
+    const bool gogInmm = Environment(L"S3RE_GOG_INMM") == L"1";
+    s3re::host_exe::CdAudioSetup(gameDir, &Log);
+    Log("s3re_host: CD music from %s", gogInmm ? "GOG's _INMM.dll" : "MUSIC\\TrackNN.ogg (our cdaudio device)");
     const auto* base = reinterpret_cast<const std::uint8_t*>(kImageBase);
     const auto* nt = reinterpret_cast<const IMAGE_NT_HEADERS32*>(
         base + reinterpret_cast<const IMAGE_DOS_HEADER*>(base)->e_lfanew);
@@ -274,9 +278,14 @@ bool ResolveImports(const std::wstring& gameDir) {
          entry->Name != 0; ++entry) {
         const char* dllName = reinterpret_cast<const char*>(base + entry->Name);
         HMODULE module = nullptr;
-        if (_stricmp(dllName, "_INMM.dll") == 0) {
-            // GOG's CD-audio emulation, shipped in the game folder.
+        const bool inmm = _stricmp(dllName, "_INMM.dll") == 0;
+        if (inmm && gogInmm) {
+            // GOG's CD-audio emulation, shipped in the game folder: only for
+            // comparisons (S3RE_GOG_INMM=1).
             module = LoadLibraryW((gameDir + L"\\_INMM.dll").c_str());
+        } else if (inmm) {
+            // Plain winmm; mciSendCommandA is ours (cd_audio.cpp).
+            module = LoadLibraryW(L"winmm.dll");
         } else {
             module = LoadLibraryA(dllName);
         }
@@ -294,6 +303,13 @@ bool ResolveImports(const std::wstring& gameDir) {
             } else {
                 const auto* byName = reinterpret_cast<const IMAGE_IMPORT_BY_NAME*>(base + names->u1.AddressOfData);
                 function = GetProcAddress(module, byName->Name);
+                if (inmm && std::strcmp(byName->Name, "mciSendCommandA") == 0) {
+                    // Every call logged ("mci: ..."), to ours or GOG's.
+                    s3re::host_exe::CdAudioSetLoggedTarget(
+                        gogInmm ? reinterpret_cast<s3re::host_exe::SendCommandFn>(function)
+                                : &s3re::host_exe::CdAudioSendCommand);
+                    function = reinterpret_cast<FARPROC>(&s3re::host_exe::CdAudioLoggedSendCommand);
+                }
                 if (function == nullptr) {
                     Log("s3re_host: %s has no %s", dllName, byName->Name);
                     return false;

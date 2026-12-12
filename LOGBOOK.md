@@ -50,7 +50,7 @@ menus and a menu-started game run. A lobby game in the host is identical to the 
 **Next:** stage 3 (our own classes and calls: direct calls instead of
 original addresses, our vtables and globals; measure with
 `tools/standalone_deps.py`), plus `_INMM.dll` replaced by our own
-winmm/CD-music playback. **User decisions 2026-12-12** (`docs/standalone_plan.md`
+winmm/CD-music playback (done 2026-12-12). **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -151,6 +151,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   libraries+simulation) started 13:50, to hand back by 16:15; then merge,
   build both presets, `--test`, replays with `--build x86-direct/Release
   --host`, measure with `standalone_deps.py --build x86-direct/Release`.
+- `_INMM.dll` replaced in the host (src/host/cd_audio.cpp, stb_vorbis):
+  same MCI calls as GOG's DLL in a menu-started game, probe output
+  identical (`s3re_cdaudio_probe`). Found: the game reads MM_MCINOTIFY's
+  device id as its flags (wParam/lParam swapped in CCDAudio's window
+  procedure), so the id must be 257 like GOG's.
 
 ### 2026-12-11 (73): standalone exe, stages 1 and 2
 

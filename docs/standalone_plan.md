@@ -252,6 +252,19 @@ Decided on 2026-12-12:
   the install but data files (GFX, SND, MUSIC, maps). Its behaviour (the
   MCI commands the game sends, the tracks it plays) must be checked
   against the original with GOG's DLL.
+  **Done 2026-12-12:** the host resolves seven of the eight `_INMM.dll`
+  imports to winmm and `mciSendCommandA` to our cdaudio device
+  (`src/host/cd_audio.cpp`: `MUSIC\TrackNN.ogg` decoded by stb_vorbis,
+  `cmake/StbVorbis.cmake`, played through waveOut). Device id 257 as
+  GOG's (the game reads the id's low byte as the notify flags, see the
+  file), and GOG's notification rules (a stop sends "successful", a new
+  play or close drops a pending one silently). Evidence:
+  `s3re_cdaudio_probe gog|ours <game folder>` prints the same results,
+  modes and notifications for both; a menu-started game in the host sends
+  the same MCI commands with GOG's DLL and ours (`mci:` lines in
+  `s3re_host.log`), the second track starting 156.4 s / 156.6 s after the
+  first. `S3RE_GOG_INMM=1` makes the host load GOG's DLL instead (for
+  such comparisons).
 - **Order:** first a lobby game in the host (`check_multiplayer.py
   --lobby --standalone`), then stage 3 in parallel agent rounds by
   folder, calls and compiler stubs first.
