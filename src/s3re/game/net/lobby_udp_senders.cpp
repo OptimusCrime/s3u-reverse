@@ -21,11 +21,13 @@
 //   original.) The lookup: index = 0, find(&address, 0, &index) when the
 //   list is not empty; found: EAX = the entry at the index, else 0.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -33,6 +35,14 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall Lobby_CSocketAddress_Copy(void* self, void*,
+                                           const void* other);  // game/net/lobby_socket_address.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -52,7 +62,6 @@ constexpr std::uint32_t kLineAddSender = 2508;
 
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* key, std::uint32_t mode,
                                           std::int32_t* index);
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
 
 VectorBase* Senders(void* session) {
     return reinterpret_cast<VectorBase*>(static_cast<std::uint8_t*>(session) + kSendersAt);
@@ -76,8 +85,9 @@ std::uint32_t NewCopy(std::uint32_t address) {
     }
     std::uint32_t copy = 0;
     __try {
-        using CopyFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t from);
-        copy = reinterpret_cast<CopyFn>(kAddressCopy)(block, nullptr, address);
+        copy = static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kAddressCopy, Lobby_CSocketAddress_Copy)(
+                block, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(address)))));
     } __finally {
         if (AbnormalTermination()) {
             FreeAndPass(block);
@@ -101,7 +111,8 @@ void Insert(VectorBase* senders, std::uint32_t entry) {
         if (senders->grow == 0) {
             return;
         }
-        if (reinterpret_cast<ResizeFn>(kSendersResize)(senders, nullptr, senders->capacity + senders->grow) == 0) {
+        if (S3RE_CALL(kSendersResize, watcom::PtrVector_ResizeClampLength)(
+                reinterpret_cast<watcom::PtrVector*>(senders), nullptr, senders->capacity + senders->grow) == 0) {
             return;
         }
     }
@@ -141,9 +152,8 @@ std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void* /*edx*/, 
     if (senders->length == 0 || Find(senders, &key, kFindExact, &index) == 0) {
         const std::uint32_t copy = NewCopy(address);
         if (copy == 0) {
-            using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
-                                                         kLineAddSender);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpAddr.c_str(), texts::kLobbyFile.c_str(),
+                                                                 kLineAddSender);
         }
         Insert(senders, copy);
     }

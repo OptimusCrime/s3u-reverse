@@ -24,17 +24,30 @@
 // Known difference: the failed check leaks its two strings (as the other
 // protocol checks); the test does not generate it.
 
+#include "game/call.h"
 #include "game/net/protocol.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*,
+                                                           std::uint32_t index);  // game/net/protocol_lists.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -69,8 +82,6 @@ constexpr std::uintptr_t kInsertAt = 0x00428d10;     // insertAt(index, &value)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;    // the library's empty error hook
 
 using Fn0 = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t a, std::uint32_t b);
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::uint32_t mode, std::int32_t* at);
 
@@ -89,7 +100,7 @@ void InsertSorted(VectorBase* v, const std::uint32_t* value) {
     if (v->length != 0) {
         Find(v, value, kFindInsertAt, &at);
     }
-    reinterpret_cast<Fn2>(kInsertAt)(v, nullptr, static_cast<std::uint32_t>(at), Word(value));
+    S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(v, nullptr, static_cast<std::uint32_t>(at), Word(value));
 }
 
 }  // namespace
@@ -112,16 +123,18 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(void* selfPtr, voi
         self->nextReceived = id;
         taken = true;
         while (early->length != 0) {
-            const std::uint32_t first = reinterpret_cast<Fn1>(kIndexCheck)(early, nullptr, 0);
+            const std::uint32_t first = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                reinterpret_cast<watcom::PtrVector*>(early), nullptr, 0);
             const auto* data = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(early->data));
             if (data[first] != self->nextReceived + 1) {
                 break;
             }
             if (early->length == 0) {
-                reinterpret_cast<Fn0>(kErrorHook)(early, nullptr);
+                S3RE_CALL_AS(kErrorHook, NoOp, Fn0)(early, nullptr);
             } else {
-                const std::uint32_t at = reinterpret_cast<Fn1>(kIndexCheck)(early, nullptr, 0);
-                reinterpret_cast<Fn1>(kRemoveAt)(early, nullptr, at);
+                const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                    reinterpret_cast<watcom::PtrVector*>(early), nullptr, 0);
+                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early, nullptr, at);
             }
             ++self->nextReceived;
         }

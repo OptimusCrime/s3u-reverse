@@ -56,17 +56,69 @@
 // 0x5dc7a0, the virtual destructor (slot 0, 0) of the last one, length
 // and filled - 1), otherwise i + 1. The section left; EAX: Leave's.
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Construct(void* self, void*);  // game/net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Assign(void* self, void*,
+                                                         std::uint32_t other);  // game/net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);   // game/net/lobby_private_chat.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);       // game/framework/win32_locks.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetUnk178Address(void* self,
+                                                                   void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void*,
+                                                            std::uint32_t index);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // game/framework/win32_locks.cpp
+void* __fastcall Lobby_CLMChatMessage2_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                 const ::s3re::msvc6::String* text,
+                                                 std::uint32_t d);  // game/net/lobby_messages.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);      // game/framework/folded_getters.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+    void* self, void*, std::uint32_t key, void* message,
+    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
+                                                             void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_ConstructFull(
+    void* self, void*, std::uint32_t unk04, std::uint32_t unk08, const ::s3re::msvc6::String* text,
+    std::uint32_t unk1c);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(
+    ::s3re::game::lobby::LobbySession* self, void*, std::uint32_t message);    // game/net/lobby_chat_log.cpp
+std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void*);  // game/net/lobby_chat_message.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+                                                                    void*);  // game/net/lobby_client_records.cpp
+void NoOp();                                                                 // game/ai/ai_constant_slots.cpp
+void* __fastcall Lobby_CLMResult_Construct(void* self, void*, std::uint32_t a,
+                                           std::uint32_t b);             // game/net/lobby_messages.cpp
+void __fastcall LobbyClient_CPrivateChat_SetFlag174(void* self, void*);  // game/net/lobby_client_records.cpp
+void* __fastcall Lobby_CLMRemovePlayerFromGroup_Construct(void* self, void*, std::uint32_t a,
+                                                          std::uint32_t b);  // game/net/lobby_messages.cpp
+::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
+    void* self, void*);  // game/framework/directx_netsession.cpp
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
+                                           const void* other);  // game/framework/misc_helpers.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -143,10 +195,6 @@ std::uint32_t Call2(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_
 std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     return reinterpret_cast<This3Fn>(fn)(self, nullptr, a, b, c);
 }
-std::uint32_t Call4(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                    std::uint32_t d) {
-    return reinterpret_cast<This4Fn>(fn)(self, nullptr, a, b, c, d);
-}
 
 // A Watcom vector's fields (watcom/vector_base.h).
 struct ChatVector {
@@ -162,11 +210,11 @@ static_assert(sizeof(ChatVector) == sizeof(LobbySession::privateChats));
 
 void AssignDefaultChat(void* chat) {
     std::uint8_t local[kChatBytes];
-    Call0(kChatConstruct, local);
+    S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_Construct)(local, nullptr);
     __try {
-        Call1(kChatAssign, chat, Word(local));
+        S3RE_CALL(kChatAssign, LobbyClient_CPrivateChat_Assign)(chat, nullptr, Word(local));
     } __finally {
-        Call0(kChatDestroy, local);
+        S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(local, nullptr);
     }
 }
 
@@ -178,7 +226,8 @@ void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
                                                   std::int32_t* index);
         const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(chats->vtable));
         if (reinterpret_cast<FindFn>(vtable[kSlotFindWithIndex])(chats, nullptr, key, kFindModeIndex, &index) != 0) {
-            Call1(kChatAssign, chat, chats->data + static_cast<std::uint32_t>(index) * kChatBytes);
+            S3RE_CALL(kChatAssign, LobbyClient_CPrivateChat_Assign)(
+                chat, nullptr, chats->data + static_cast<std::uint32_t>(index) * kChatBytes);
             return;
         }
     }
@@ -186,11 +235,12 @@ void FindChat(ChatVector* chats, std::uint32_t key, void* chat) {
 }
 
 void CloseUnderSection(LobbySession* session, std::uint32_t key, void* chat) {
-    Call0(kSectionEnter, AsPointer(session->lock));
+    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
     FindChat(reinterpret_cast<ChatVector*>(session->privateChats), key, chat);
-    const auto* const id = static_cast<const std::uint32_t*>(AsPointer(Call0(kChatIdAddress, chat)));
-    Call1(kProtocolClose, AsPointer(session->connection), *id);
-    Call0(kSectionLeave, AsPointer(session->lock));
+    const auto* const id = static_cast<const std::uint32_t*>(
+        AsPointer(S3RE_CALL(kChatIdAddress, LobbyClient_CPrivateChat_GetUnk178Address)(chat, nullptr)));
+    S3RE_CALL(kProtocolClose, Lobby_CLobbyProtocol_Update_608ea0)(AsPointer(session->connection), nullptr, *id);
+    S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
 }
 
 }  // namespace
@@ -202,15 +252,15 @@ S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat, Session1Fn,
 // server through the protocol).
 std::uint32_t __fastcall LobbyClient_CLobbySession_ClosePrivateChat(void* self, void* /*edx*/, std::uint32_t key) {
     std::uint8_t chat[kChatBytes];
-    Call0(kChatConstruct, chat);
+    S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_Construct)(chat, nullptr);
     __try {
         CloseUnderSection(static_cast<LobbySession*>(self), key, chat);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kChatDestroy, chat);
+            S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(chat, nullptr);
         }
     }
-    return Call0(kChatDestroy, chat);
+    return S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(chat, nullptr);
 }
 
 namespace {
@@ -218,44 +268,52 @@ namespace {
 // The lobby message to the server, sent to the chat's id.
 void SendToServer(LobbySession* session, void* chat, std::uint32_t text) {
     std::uint8_t message[kGenericBytes];
-    const std::uint32_t built = Call4(kChatMessage2Construct, message, kChatMessage2First,
-                                      Call0(kGetId, AsPointer(session->ownPlayer)), text, kChatMessage2Last);
+    const std::uint32_t built = Word(S3RE_CALL(kChatMessage2Construct, Lobby_CLMChatMessage2_Construct)(
+        message, nullptr, kChatMessage2First,
+        S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr),
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)), kChatMessage2Last));
     __try {
-        const auto* const id = static_cast<const std::uint32_t*>(AsPointer(Call0(kChatIdAddress, chat)));
-        Call3(kConnectionSend, AsPointer(session->connection), *id, built, kSendLast);
+        const auto* const id = static_cast<const std::uint32_t*>(
+            AsPointer(S3RE_CALL(kChatIdAddress, LobbyClient_CPrivateChat_GetUnk178Address)(chat, nullptr)));
+        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr, *id,
+                                                                     AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kGenericDestroyThunk, message);
+            reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
         }
     }
-    Call0(kGenericDestroy, message);
+    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
 }
 
 // The session's own copy of the message (from the own player to the partner).
 void AddOwnCopy(LobbySession* session, void* chat, std::uint32_t text) {
-    const std::uint32_t own = Call0(kGetId, AsPointer(session->ownPlayer));
-    const std::uint32_t partner = Call0(kGetId, AsPointer(Call0(kChatPartner, chat)));
+    const std::uint32_t own = S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr);
+    const std::uint32_t partner = S3RE_CALL(kGetId, Folded_GetMember4)(
+        AsPointer(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner)(chat, nullptr)), nullptr);
     std::uint8_t message[kChatMessageBytes];
-    const std::uint32_t built = Call4(kChatMessageConstruct, message, partner, own, text, kPrivateMessage);
+    const std::uint32_t built = S3RE_CALL(kChatMessageConstruct, LobbyClient_CChatMessage_ConstructFull)(
+        message, nullptr, partner, own, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)),
+        kPrivateMessage);
     __try {
-        Call1(kAddChatMessage, session, built);
+        S3RE_CALL(kAddChatMessage, LobbyClient_CLobbySession_AddChatMessage)(
+            reinterpret_cast<lobby::LobbySession*>(session), nullptr, built);
     } __finally {
-        Call0(kChatMessageDestroy, message);
+        S3RE_CALL(kChatMessageDestroy, LobbyClient_CChatMessage_Destroy)(message, nullptr);
     }
 }
 
 void SendUnderSection(LobbySession* session, std::uint32_t key, std::uint32_t text, void* chat) {
-    Call0(kSectionEnter, AsPointer(session->lock));
+    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
     __try {
         FindChat(reinterpret_cast<ChatVector*>(session->privateChats), key, chat);
         SendToServer(session, chat, text);
         AddOwnCopy(session, chat, text);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kSectionLeave, AsPointer(session->lock));
+            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
         }
     }
-    Call0(kSectionLeave, AsPointer(session->lock));
+    S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
 }
 
 }  // namespace
@@ -269,17 +327,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(void* 
                                                                          std::uint32_t text) {
     auto* const session = static_cast<LobbySession*>(self);
     std::uint8_t chat[kChatBytes];
-    Call0(kChatConstruct, chat);
+    S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_Construct)(chat, nullptr);
     __try {
-        if ((Call0(kIsConnectionLost, session) & 0xFF) == 0) {
+        if ((S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr) & 0xFF) ==
+            0) {
             SendUnderSection(session, key, text, chat);
         }
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kChatDestroy, chat);
+            S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(chat, nullptr);
         }
     }
-    return Call0(kChatDestroy, chat);
+    return S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy)(chat, nullptr);
 }
 
 namespace {
@@ -292,14 +351,15 @@ std::int32_t CheckedIndexInline(ChatVector* chats, std::int32_t index) {
     }
     if (chats->length != 0) {
         index = index < 0 ? 0 : last;
-        Call0(kErrorHook, chats);
+        S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
         return index;
     }
-    Call0(kErrorHook, chats);
-    Call0(kErrorHook, chats);
+    S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
+    S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
     constexpr std::uint32_t kOne = 1;
     if (chats->capacity == 0) {
-        if (Call1(kChatsBareResize, chats, kOne) == 0) {
+        if (S3RE_CALL(kChatsBareResize, watcom::LobbyPrivateChatVector_BareResize)(
+                reinterpret_cast<watcom::VectorBase*>(chats), nullptr, kOne) == 0) {
             return 0;
         }
         if (chats->length > kOne) {
@@ -320,18 +380,20 @@ void* ChatAt(const ChatVector* chats, std::int32_t index) {
 template <typename Pick>
 void SendResult(LobbySession* session, std::uint32_t code, Pick pick) {
     std::uint8_t message[kGenericBytes];
-    const std::uint32_t built =
-        Call2(kResultConstruct, message, code, Call0(kGetId, AsPointer(session->ownPlayer)));
+    const std::uint32_t built = Word(S3RE_CALL(kResultConstruct, Lobby_CLMResult_Construct)(
+        message, nullptr, code, S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr)));
     __try {
         void* const chat = pick();
-        const auto* const id = static_cast<const std::uint32_t*>(AsPointer(Call0(kChatIdAddress, chat)));
-        Call3(kConnectionSend, AsPointer(session->connection), *id, built, kSendLast);
+        const auto* const id = static_cast<const std::uint32_t*>(
+            AsPointer(S3RE_CALL(kChatIdAddress, LobbyClient_CPrivateChat_GetUnk178Address)(chat, nullptr)));
+        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(AsPointer(session->connection), nullptr, *id,
+                                                                     AsPointer(built), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kGenericDestroyThunk, message);
+            reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
         }
     }
-    Call0(kGenericDestroy, message);
+    S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
 }
 
 }  // namespace
@@ -346,7 +408,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(void* self,
                                                                     std::uint32_t accept) {
     auto* const session = static_cast<LobbySession*>(self);
     auto* const chats = reinterpret_cast<ChatVector*>(session->privateChats);
-    Call0(kSectionEnter, AsPointer(session->lock));
+    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (chats->length != 0) {
@@ -359,14 +421,16 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AnswerPrivateChat(void* self,
     }
     if ((accept & 0xFF) != 0) {
         SendResult(session, kResultAccepted, [&] {
-            const std::uint32_t at = Call1(kChatsIndexCheck, chats, static_cast<std::uint32_t>(found));
+            const std::uint32_t at = S3RE_CALL(kChatsIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(
+                reinterpret_cast<watcom::VectorBase*>(chats), nullptr, static_cast<std::uint32_t>(found));
             return AsPointer(chats->data + at * kChatBytes);
         });
-        Call0(kChatSetFlag, ChatAt(chats, CheckedIndexInline(chats, found)));
+        S3RE_CALL(kChatSetFlag, LobbyClient_CPrivateChat_SetFlag174)(
+            ChatAt(chats, CheckedIndexInline(chats, found)), nullptr);
     } else {
         SendResult(session, kResultDeclined, [&] { return ChatAt(chats, CheckedIndexInline(chats, found)); });
     }
-    return Call0(kSectionLeave, AsPointer(session->lock));
+    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
 }
 
 namespace {
@@ -374,17 +438,18 @@ namespace {
 // WCValOrderedVector<CPrivateChat>::removeAt inlined.
 void RemoveChatAt(ChatVector* chats, std::int32_t index) {
     if (chats->length == 0) {
-        Call0(kErrorHook, chats);
+        S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
         return;
     }
     const std::int32_t last = static_cast<std::int32_t>(chats->length - 1);
     std::int32_t at = index;
     if (index < 0 || index > last) {
         at = index < 0 ? 0 : last;
-        Call0(kErrorHook, chats);
+        S3RE_CALL_AS(kErrorHook, NoOp, This0Fn)(chats, nullptr);
     }
     for (; at < static_cast<std::int32_t>(chats->length - 1); ++at) {
-        Call1(kChatAssign, ChatAt(chats, at), Word(ChatAt(chats, at + 1)));
+        S3RE_CALL(kChatAssign, LobbyClient_CPrivateChat_Assign)(ChatAt(chats, at), nullptr,
+                                                                Word(ChatAt(chats, at + 1)));
     }
     void* const lastChat = ChatAt(chats, static_cast<std::int32_t>(chats->length - 1));
     const auto* const vtable = static_cast<const std::uintptr_t*>(AsPointer(*static_cast<std::uint32_t*>(lastChat)));
@@ -394,26 +459,30 @@ void RemoveChatAt(ChatVector* chats, std::int32_t index) {
 }
 
 void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
-    Call0(kSectionEnter, AsPointer(session->lock));
+    S3RE_CALL(kSectionEnter, Win32_CCriticalSection_Enter)(AsPointer(session->lock), nullptr);
     __try {
-        const std::uint32_t own = Call0(kGetId, AsPointer(session->ownPlayer));
-        const std::uint32_t groupId = Call0(kGetId, AsPointer(group));
+        const std::uint32_t own = S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(session->ownPlayer), nullptr);
+        const std::uint32_t groupId = S3RE_CALL(kGetId, Folded_GetMember4)(AsPointer(group), nullptr);
         std::uint8_t message[kGenericBytes];
-        const std::uint32_t built = Call2(kRemovePlayerConstruct, message, groupId, own);
+        const std::uint32_t built = Word(S3RE_CALL(
+            kRemovePlayerConstruct, Lobby_CLMRemovePlayerFromGroup_Construct)(message, nullptr, groupId, own));
         __try {
-            Call3(kConnectionSend, AsPointer(session->connection), session->connectionArg, built, kSendLast);
+            S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(
+                AsPointer(session->connection), nullptr, session->connectionArg, AsPointer(built), kSendLast);
         } __finally {
             if (AbnormalTermination()) {
-                Call0(kGenericDestroyThunk, message);
+                reinterpret_cast<This0Fn>(kGenericDestroyThunk)(message, nullptr);
             }
         }
-        Call0(kGenericDestroy, message);
+        S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
         auto* const chats = reinterpret_cast<ChatVector*>(session->privateChats);
         std::int32_t i = 0;
         while (static_cast<std::uint32_t>(i) < chats->length) {
             void* const chat = ChatAt(chats, CheckedIndexInline(chats, i));
-            const std::uint32_t field = Call0(kChatGroupField, chat);
-            if ((Call1(kEqualField4, AsPointer(field), group) & 0xFF) != 0) {
+            const std::uint32_t field =
+                Word(S3RE_CALL(kChatGroupField, DirectX_CConnectionShortcut_GetServiceProvider)(chat, nullptr));
+            if ((S3RE_CALL(kEqualField4, Lobby_EqualField4)(AsPointer(field), nullptr, AsPointer(group)) & 0xFF) !=
+                0) {
                 RemoveChatAt(chats, i);
             } else {
                 ++i;
@@ -421,7 +490,7 @@ void LeaveUnderSection(LobbySession* session, std::uint32_t group) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kSectionLeave, AsPointer(session->lock));
+            S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
         }
     }
 }
@@ -435,12 +504,13 @@ S3RE_HOOK(0x005ca5e0, LobbyClient_CLobbySession_LeaveGroup, Session1Fn, Original
 // chats that belong to it.
 std::uint32_t __fastcall LobbyClient_CLobbySession_LeaveGroup(void* self, void* /*edx*/, std::uint32_t group) {
     auto* const session = static_cast<LobbySession*>(self);
-    const std::uint32_t lost = Call0(kIsConnectionLost, session);
+    const std::uint32_t lost =
+        S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr);
     if ((lost & 0xFF) != 0) {
         return lost;
     }
     LeaveUnderSection(session, group);
-    return Call0(kSectionLeave, AsPointer(session->lock));
+    return S3RE_CALL(kSectionLeave, Win32_CCriticalSection_Leave)(AsPointer(session->lock), nullptr);
 }
 
 // ---------------------------------------------------------------------------

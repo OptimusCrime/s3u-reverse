@@ -52,6 +52,7 @@
 // lines), so ToggleChatLog reads those two (+0x15, +0x12) from its mirrored
 // frame (S3RE_FRAME_THUNK); everywhere else ours use 0.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -69,6 +70,13 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __cdecl Crt_sprintf();                                            // msvc6/crt_format.cpp
+std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);                // msvc6/host_crt_time.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -120,10 +128,8 @@ constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kFindPlayerMode = 1;
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using TimeFn = std::uint32_t(__cdecl*)(std::uint32_t* now);
 using LocaltimeFn = std::uint32_t(__cdecl*)(const std::uint32_t* now);
 using AsctimeFn = const char*(__cdecl*)(std::uint32_t calendar);
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t n);
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -255,7 +261,8 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
         AssignFromTemporary(c, sender, kTextGetName, list->data + checked * kPlayerBytes);
     } else if (pidFallback) {
         char buffer[0x800];
-        reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kPidName.c_str(), Call(kGetSender, message()));
+        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kPidName.c_str(),
+                                                              Call(kGetSender, message()));
         AssignFromText(c, sender, buffer);
     }
 }
@@ -349,7 +356,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* 
             const std::uint32_t stream = StreamOf(session);
             OpenIfClosed(stream);
             std::uint32_t now = 0;
-            reinterpret_cast<TimeFn>(kTime)(&now);
+            S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
             const bool whispered = (Call(kIsWhispered, message) & 1) != 0;
             WriteLine(c, stream, theMessage, &now, StampStart::Default, &groupName, &sender, whispered);
         } else {
@@ -405,7 +412,7 @@ std::uint32_t BacklogAt(LobbySession* session, std::uint32_t i) {
 void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
     const std::uint32_t stream = StreamOf(session);
     std::uint32_t now = 0;
-    reinterpret_cast<TimeFn>(kTime)(&now);
+    S3RE_CALL(kTime, msvc6::HostCrt_Time)(reinterpret_cast<std::int32_t*>(&now));
     EndLine(Put(stream, texts::kBacklogStart.c_str()));
     VectorBase* const backlog = BacklogOf(session);
     for (std::uint32_t i = 0; i < (backlog->length > kBacklogLines ? kBacklogLines : backlog->length); ++i) {
@@ -477,7 +484,7 @@ std::uint32_t __fastcall ToggleChatLogBody(std::uint32_t self, std::uint8_t* fra
         Call(kStringSplit, &groupName);
         const std::uint32_t erased = groupName.len < npos ? groupName.len : npos;
         if (erased != 0) {
-            reinterpret_cast<MemmoveFn>(kMemmove)(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
+            S3RE_CALL(kMemmove, msvc6::Crt_memmove)(groupName.ptr, groupName.ptr + erased, groupName.len - erased);
             const std::uint32_t left = groupName.len - erased;
             if (static_cast<std::uint8_t>(Call(kStringGrow, &groupName, left, 0)) != 0) {
                 Call(kStringEos, &groupName, left);

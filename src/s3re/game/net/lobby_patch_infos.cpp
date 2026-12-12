@@ -46,6 +46,7 @@
 // the original's [ebp-18h]) while a constructor runs, the temporaries, the
 // message (0x434680), and the catch (...)'s Leave.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -54,6 +55,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -66,6 +68,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -146,7 +153,8 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     c.PushIf(kStringDestroy, Address(text), &flags, built);
     std::uint32_t thrown = error;
     using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    reinterpret_cast<CxxThrowFn>(kCxxThrow)(&thrown, reinterpret_cast<const void*>(throw_info::kCLobbyClientErrorPointer));
+    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(
+        &thrown, reinterpret_cast<const void*>(throw_info::kCLobbyClientErrorPointer));
 }
 
 std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
@@ -198,8 +206,9 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         const std::uint32_t hostMade = Call(kAddressGetText, AddressAt(session, i), Address(&host), kWithPort);
         c.Push(kStringDestroy, &host);
         String line{};
-        using ConcatFn = std::uint32_t(__fastcall*)(String* result, const char* left, std::uint32_t right);
-        reinterpret_cast<ConcatFn>(kConcatTextString)(&line, texts::kSearchingIndexServer.c_str(), hostMade);
+        S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(
+            &line, texts::kSearchingIndexServer.c_str(),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(hostMade)));
         c.Push(kStringTidyFree, &line);
         Call(kStringErase, &line, 0, Npos());
         c.Pop();

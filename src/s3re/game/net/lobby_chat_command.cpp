@@ -38,6 +38,7 @@
 // match flag), +0x12 (also the "found" flag), +0x13, +0x27 and +0x6b.
 // Unwinding (EH map 0x683a00, 140 states) mirrored with Cleanups.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -47,6 +48,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -129,9 +131,6 @@ constexpr std::size_t kLobbyMessageAt = 0xc4;
 constexpr std::size_t kGroupAt = 0xd8;
 constexpr std::size_t kEmptyGroupAt = 0x1f4;
 
-using ConcatTextStringFn = std::uint32_t(__fastcall*)(String* result, const char* left, std::uint32_t right);
-using ConcatStringTextFn = std::uint32_t(__fastcall*)(String* result, std::uint32_t left, const char* right);
-using ConcatStringsFn = std::uint32_t(__fastcall*)(String* result, std::uint32_t left, const String* right);
 
 // How one of the three inlined whispers is compiled.
 struct Whisper {
@@ -359,12 +358,19 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
     String* const first = At(w.lineFirst);
     String* const second = At(w.lineSecond);
     String* const third = At(w.lineThird);
-    const std::uint32_t a =
-        reinterpret_cast<ConcatTextStringFn>(kConcatTextString)(first, texts::kWhisperingTo.c_str(), Address(Name()));
+    const std::uint32_t a = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(
+            first, texts::kWhisperingTo.c_str(),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(Address(Name()))))));
     c_.Push(kStringDestroy, first);
-    const std::uint32_t b = reinterpret_cast<ConcatStringTextFn>(kConcatStringText)(second, a, texts::kColonSpace.c_str());
+    const std::uint32_t b = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatStringText, msvc6::String_ConcatChars)(
+            second, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a)),
+            texts::kColonSpace.c_str())));
     c_.Push(kStringDestroy, second);
-    const std::uint32_t line = reinterpret_cast<ConcatStringsFn>(kConcatStrings)(third, b, Message());
+    const std::uint32_t line = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatStrings, msvc6::String_ConcatString)(
+            third, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(b)), Message())));
     c_.Push(kStringDestroy, third);
     AddLine(line);
     Free(w, third);
@@ -376,10 +382,15 @@ void Command::WhisperTo(const Whisper& w, std::uint32_t i) {
 void Command::NotFound(const Whisper& w) {
     String* const first = At(kSlot58);
     String* const second = At(kSlot38);
-    const std::uint32_t a =
-        reinterpret_cast<ConcatTextStringFn>(kConcatTextString)(first, texts::kWhisperPlayer.c_str(), Address(Name()));
+    const std::uint32_t a = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(
+            first, texts::kWhisperPlayer.c_str(),
+            reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(Address(Name()))))));
     c_.Push(kStringDestroy, first);
-    const std::uint32_t line = reinterpret_cast<ConcatStringTextFn>(kConcatStringText)(second, a, texts::kNotFound.c_str());
+    const std::uint32_t line = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatStringText, msvc6::String_ConcatChars)(
+            second, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(a)),
+            texts::kNotFound.c_str())));
     c_.Push(kStringDestroy, second);
     AddLine(line);
     Free(w, second);

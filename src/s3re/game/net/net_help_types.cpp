@@ -76,6 +76,7 @@
 // constructor throws; the original's frame destroys the half-built message
 // while unwinding, ours leaks it (as protocol_messages.cpp).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -83,12 +84,37 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
+                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Construct(void* self, void*,
+                                                    std::uint32_t id);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
+    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(
+    void* self, void*, const void* data, std::uint32_t size,
+    std::int32_t maxSize);  // game/net/protocol_messages.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
+    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void*);                  // game/framework/win32_classes.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void*);                     // game/framework/win32_classes.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6::old_ios {
+void* __fastcall Host_Fstream_Ctor(void* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Fstream_Dtor(void* self, void*);                             // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);          // msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::game {
 
@@ -181,26 +207,15 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b,
-                    std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
-}
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
-    return Call1(kReadDword, message, Address(&offset));
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr,
+        reinterpret_cast<std::int32_t*>(&offset));
 }
 
 }  // namespace
@@ -214,12 +229,16 @@ std::uint32_t ReadDwordAt(std::uintptr_t message, std::int32_t offset) {
 std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
-    Call1(kGenericConstructId, self, kPlayerdataMessageId);
+    S3RE_CALL(kGenericConstructId, Lobby_CLMGeneric_Construct)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, kPlayerdataMessageId);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
-        Call1(kWriteDword, self, value);
+        S3RE_CALL(kWriteDword, Lobby_CLMGeneric_WriteDword)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, value);
     }
-    Call1(kWriteString, self, text);
+    S3RE_CALL(kWriteString, Lobby_CLMGeneric_WriteString)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
     const char* chars = As<String>(text)->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
     return static_cast<std::uint32_t>(self);
@@ -228,7 +247,9 @@ std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std
 // Purpose: Builds a player-data message from received bytes.
 std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
-    Call3(kGenericConstructData, self, data, size, 0);
+    S3RE_CALL(kGenericConstructData, Lobby_CLMGeneric_ConstructFromData)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
+        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
     *As<std::uint32_t>(self) = vtables::kCLMPlayerdata;
     return static_cast<std::uint32_t>(self);
 }
@@ -256,12 +277,16 @@ std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uin
     String* const result = As<String>(resultAddress);
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
-    Call2(kReadString, self, Address(&text), Address(&offset));
+    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)),
+                                                        nullptr, reinterpret_cast<msvc6::String*>(&text),
+                                                        reinterpret_cast<std::int32_t*>(&offset));
     result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    Call3(kStringAssignSubstr, resultAddress, Address(&text), 0, 0xffffffffu);
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
+        reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)), nullptr,
+        reinterpret_cast<const msvc6::String*>(&text), 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {
@@ -306,7 +331,7 @@ std::uint32_t __fastcall CRequestType_Destroy(std::uintptr_t self, void*) {
 }
 
 std::uint32_t __fastcall CRequestType_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags) {
-    Call0(0x0049d7d0, self);  // ~CRequestType
+    S3RE_CALL(0x0049d7d0, CRequestType_Destroy)(self, nullptr);  // ~CRequestType
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
     }
@@ -436,8 +461,10 @@ std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*) {
 
 // Purpose: Constructor of the `-record` / `-play` event file.
 std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
-    Call0(kObjectConstruct, self);
-    Call1(kFstreamConstruct, self + kFstreamPart, kConstructVirtualBase);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kFstreamPart)), nullptr, kConstructVirtualBase);
     CEventFile* const file = As<CEventFile>(self);
     file->unk74 = 0;
     file->vtable = vtables::kCEventFile;
@@ -449,9 +476,11 @@ std::uint32_t __fastcall CEventFile_Construct(std::uintptr_t self, void*) {
 // Purpose: Destructor of the event file (closes the stream).
 std::uint32_t __fastcall CEventFile_Destroy(std::uintptr_t self, void*) {
     As<CEventFile>(self)->vtable = vtables::kCEventFile;
-    Call0(kFstreamDestroy, self + kIosPart);
-    Call0(kIosDestroy, self + kIosPart);
-    return Call0(kObjectDestroy, self);
+    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
+        reinterpret_cast<msvc6::old_ios::Ios*>(static_cast<std::uintptr_t>(self + kIosPart)), nullptr);
+    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, Member0)(self, nullptr);
 }
 
 S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, Member8, Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);

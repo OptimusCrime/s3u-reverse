@@ -34,6 +34,7 @@
 // texts (operator+ and the CChatMessage copy keep them), so they are read
 // from the mirrored frame.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -42,6 +43,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -98,8 +100,6 @@ constexpr std::size_t kPlayerNameAt = 0x80;
 constexpr std::size_t kNoLongerChatAt = 0x90;    // also the "not found" chat line
 constexpr std::size_t kIgnoringChatAt = 0xb0;
 
-using ConcatTextStringFn = std::uint32_t(__fastcall*)(String* result, const char* left, const String* right);
-using ConcatStringTextFn = std::uint32_t(__fastcall*)(String* result, std::uint32_t left, const char* right);
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -176,12 +176,15 @@ bool NameMatches(Cleanups& c, std::uint8_t* frame, LobbySession* session, String
 void AddLine(Cleanups& c, std::uint8_t* frame, LobbySession* session, std::uint32_t group, const char* prefix,
              String* copy, std::size_t textAt, const char* suffix, std::size_t suffixTextAt, std::size_t chatAt) {
     String* const text = FrameAt<String>(frame, textAt);
-    std::uint32_t made = reinterpret_cast<ConcatTextStringFn>(kConcatTextString)(text, prefix, copy);
+    std::uint32_t made = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
+        S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(text, prefix, copy)));
     c.Push(kStringDestroy, text);
     String* whole = text;
     if (suffix != nullptr) {
         whole = FrameAt<String>(frame, suffixTextAt);
-        made = reinterpret_cast<ConcatStringTextFn>(kConcatStringText)(whole, made, suffix);
+        made = static_cast<std::uint32_t>(
+            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kConcatStringText, msvc6::String_ConcatChars)(
+                whole, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(made)), suffix)));
         c.Push(kStringDestroy, whole);
     }
     std::uint8_t* const chat = frame + chatAt;

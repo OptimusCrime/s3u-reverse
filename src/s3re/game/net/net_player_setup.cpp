@@ -57,17 +57,45 @@
 //   750, 600, 450, 300 ms: 7 minus the number of limits above it (0..7); 0
 //   without pings.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/host_crt_iostream.h"
 #include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::old_ios {
+::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_SeekpPos(
+    ::s3re::msvc6::old_ios::Ostream* self, void*, std::int32_t position);  // msvc6/host_crt_iostream.cpp
+::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_Write(::s3re::msvc6::old_ios::Ostream* self, void*,
+                                                               const char* data,
+                                                               std::int32_t count);  // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Fstream_Close(void* self, void*);                               // msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);                  // game/framework/win32_errors.cpp
+std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*);  // game/net/net_player_setup_chat.cpp
+std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*);    // game/net/net_player_setup.cpp
+std::uint32_t __fastcall GameSettings_IsMultiplayer(::s3re::game::GameSettings* self,
+                                                    void*);  // game/ui/game_settings_load.cpp
+void __fastcall GameSettings_RequestSlotInfos(::s3re::game::GameSettings* self,
+                                              void*);  // game/ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
+                                             void*);  // game/ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_NextRequestStamp(::s3re::game::GameSettings* self,
+                                                       void*);  // game/ui/game_settings_request_stamp.cpp
+std::uint32_t __fastcall GameSettings_ResolveTeamRequests(::s3re::game::GameSettings* self,
+                                                          void*);  // game/ui/game_settings_team_requests.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -123,12 +151,6 @@ T* As(std::uintptr_t self) {
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -160,9 +182,13 @@ std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*) {
     EventFile* const file = As<EventFile>(self);
     if (file->mode == kWriteMode) {
         const std::uintptr_t stream = reinterpret_cast<std::uintptr_t>(file->stream);
-        Call1(kStreamSeekp, stream, 0);
-        Call2(kStreamWrite, stream, Address(file->header), kHeaderBytes);
-        return Call0(kFileClose, reinterpret_cast<std::uintptr_t>(file->file));
+        S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(
+            reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr, 0);
+        S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
+            reinterpret_cast<msvc6::old_ios::Ostream*>(static_cast<std::uintptr_t>(stream)), nullptr,
+            reinterpret_cast<const char*>(file->header), kHeaderBytes);
+        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, Member0)(
+            reinterpret_cast<std::uintptr_t>(file->file), nullptr);
     }
     const std::uint32_t result = msvc6::GameOperatorDelete(reinterpret_cast<void*>(file->buffer));
     file->buffer = 0;
@@ -172,7 +198,10 @@ std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*) {
 // Purpose: Appends one packet to the recording.
 std::uint32_t __fastcall CEventFile_WriteEvent(std::uintptr_t self, void*, std::uint32_t packet) {
     const std::uint32_t size = As<std::uint8_t>(packet)[2];
-    return Call2(kStreamWrite, reinterpret_cast<std::uintptr_t>(As<EventFile>(self)->stream), packet, size);
+    return Address(S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
+        reinterpret_cast<msvc6::old_ios::Ostream*>(
+            static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(As<EventFile>(self)->stream))),
+        nullptr, reinterpret_cast<const char*>(static_cast<std::uintptr_t>(packet)), size));
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller
@@ -188,9 +217,8 @@ std::uint32_t __fastcall CEventFile_ReadEvent(std::uintptr_t self, void*) {
     const std::uint32_t size = (first >> 16) & 0xff;  // the packet's byte 2
     auto* const packet = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
     if (packet == nullptr) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(),
-                                                     kReadOutOfMemoryLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            texts::kLpMsg.c_str(), texts::kNetHelpSourceFile.c_str(), kReadOutOfMemoryLine);
     }
     std::memcpy(packet, &first, 4);
     const std::uint32_t position = static_cast<std::uint32_t>(file->position);
@@ -241,7 +269,7 @@ std::uint32_t __fastcall DirkPlayer_Flag54(std::uintptr_t self, void*) {
 // Purpose: Sets the flag +0x54 and sends the setup to the others.
 std::uint32_t __fastcall DirkPlayer_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag) {
     Setup(self)->flag54 = static_cast<std::uint8_t>(flag);
-    return Call0(kSendSetup, self);
+    return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
 }
 
 // Purpose: Changes the value +0x58 and sends the setup to the others.
@@ -251,7 +279,7 @@ std::uint32_t __fastcall DirkPlayer_SetValue58(std::uintptr_t self, void*, std::
         return value;
     }
     setup->value58 = value;
-    return Call0(kSendSetup, self);
+    return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
 }
 
 // Purpose: Changes the player's race (unless a race request blocks it) and
@@ -262,16 +290,17 @@ std::uint32_t __fastcall DirkPlayer_SetRace(std::uintptr_t self, void*, std::uin
         return race;
     }
     setup->race = race;
-    return Call0(kRefreshSlots, self);
+    return S3RE_CALL(kRefreshSlots, DirkPlayer_RefreshSlots)(self, nullptr);
 }
 
 // Purpose: In a network game, asks for fresh slot infos.
 std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*) {
-    const std::uint32_t multiplayer = Call0(kIsMultiplayer, Settings());
+    const std::uint32_t multiplayer = S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer)(
+        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
     if ((multiplayer & 0xff) == 0) {
         return multiplayer;
     }
-    return Call0(kRequestSlotInfos, Settings());
+    return S3RE_CALL_AS(kRequestSlotInfos, GameSettings_RequestSlotInfos, Member0)(Settings(), nullptr);
 }
 
 // Purpose: Records the race the player asks for; the host applies it at
@@ -279,10 +308,12 @@ std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*) {
 std::uint32_t __fastcall DirkPlayer_SetRequestedRace(std::uintptr_t self, void*, std::uint32_t race) {
     DirkPlayer* const setup = Setup(self);
     setup->race6c = race;
-    if ((Call0(kIsHost, Settings()) & 0xff) != 0) {
-        Call1(kSetRace, self, setup->race6c);
+    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
+             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr) &
+         0xff) != 0) {
+        S3RE_CALL(kSetRace, DirkPlayer_SetRace)(self, nullptr, setup->race6c);
     }
-    return Call0(kSendSetup, self);
+    return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
 }
 
 // Purpose: Records the party (team) the player asks for, or drops the
@@ -294,12 +325,16 @@ std::uint32_t __fastcall DirkPlayer_RequestParty(std::uintptr_t self, void*, std
         setup->request74 = 0;
         return static_cast<std::uint32_t>(self);  // the caller's EAX, which is `this` at the one call
     }
-    setup->request74 = Call0(kRequestStamp, Settings());
+    setup->request74 = S3RE_CALL(kRequestStamp, GameSettings_NextRequestStamp)(
+        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
     setup->party70 = party;
-    if ((Call0(kIsHost, Settings()) & 0xff) != 0) {
-        Call0(kResolveTeamRequests, Settings());
+    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
+             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr) &
+         0xff) != 0) {
+        S3RE_CALL(kResolveTeamRequests, GameSettings_ResolveTeamRequests)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr);
     }
-    return Call0(kSendSetup, self);
+    return S3RE_CALL(kSendSetup, DirkPlayer_SendSetup)(self, nullptr);
 }
 
 // Purpose: Records the round-trip time of a ping (sent at `sent`).

@@ -25,12 +25,15 @@
 // _Tidy. The original's unwinding (FuncInfo 0x68a1d0) destroys a live
 // temporary's string; ours does the same in __finally blocks.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -41,6 +44,24 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(
+    void* self, void*, const void* sockaddr);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
+                                                std::uint32_t flags, std::uint32_t from,
+                                                std::uint32_t fromLength);  // game/net/lobby_winsock.cpp
+std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp
+void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
+                                       std::int32_t code);  // game/net/lobby_socket_error.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // watcom/vector_insert.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -81,14 +102,7 @@ constexpr std::uint32_t kFindIndex = 1;
 constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
 
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using RecvFromFn = std::uint32_t(__fastcall*)(std::uint32_t s, std::uint32_t buffer, std::uint32_t length,
-                                              std::uint32_t flags, std::uint32_t from, std::uint32_t fromLength);
-using ThrowSocketErrorFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line,
-                                             std::uint32_t error);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -101,8 +115,9 @@ void* Ptr(std::uint32_t p) {
 constexpr std::uint32_t kNpos = 0xffffffffu;
 
 void DestroyText(SocketAddressTemp* address) {
-    reinterpret_cast<Fn2>(kStringErase)(address->text, nullptr, 0, kNpos);
-    reinterpret_cast<Fn1>(kStringTidy)(address->text, nullptr, 1);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(address->text), nullptr, 0,
+                                                 kNpos);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(address->text), nullptr, 1);
 }
 
 std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, std::uint32_t* index) {
@@ -114,7 +129,7 @@ std::uint32_t Find(VectorBase* senders, std::uint32_t* key, std::uint32_t mode, 
 // temporary CSocketAddress).
 bool IsKnownSender(VectorBase* senders, const std::uint8_t* from) {
     SocketAddressTemp temporary;
-    reinterpret_cast<Fn1>(kAddressConstruct)(&temporary, nullptr, Word(from));
+    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(&temporary, nullptr, from);
     bool found = false;
     __try {
         std::uint32_t key = Word(&temporary);
@@ -128,7 +143,7 @@ bool IsKnownSender(VectorBase* senders, const std::uint8_t* from) {
 
 std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
     SocketAddressTemp temporary;
-    reinterpret_cast<Fn1>(kAddressConstruct)(&temporary, nullptr, Word(from));
+    S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(&temporary, nullptr, from);
     std::uint32_t result = 0;
     __try {
         std::uint32_t key = Word(&temporary);
@@ -138,7 +153,8 @@ std::uint32_t SenderIndex(VectorBase* senders, const std::uint8_t* from) {
             found = static_cast<std::int32_t>(index);
         }
         result = watcom::CheckedIndex(senders, found, [senders] {
-            return reinterpret_cast<Fn1>(kPtrVectorResize)(senders, nullptr, 1);
+            return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
+                reinterpret_cast<watcom::PtrVector*>(senders), nullptr, 1);
         });
     } __finally {
         DestroyText(&temporary);
@@ -167,31 +183,33 @@ std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void* /*edx*/, ch
         ++from;
     }
     std::uint32_t fromLength = kSockAddrBytes;
-    const std::uint32_t n = reinterpret_cast<RecvFromFn>(kRecvFrom)(p->socket, Word(buffer), length, 0, Word(from),
-                                                                     Word(&fromLength));
+    const std::uint32_t n = S3RE_CALL(kRecvFrom, Lobby_Winsock_recvfrom)(p->socket, Word(buffer), length, 0,
+                                                                         Word(from), Word(&fromLength));
     if (n == kSocketError) {
-        const std::uint32_t error = reinterpret_cast<std::uint32_t(__cdecl*)()>(kLastError)();
-        reinterpret_cast<ThrowSocketErrorFn>(kThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,
-                                                                kLineSocketError, error);
+        const std::uint32_t error = S3RE_CALL(kLastError, Lobby_Winsock_WSAGetLastError)();
+        S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kRetvalNotSocketError, texts::kLobbyFile,
+                                                             kLineSocketError, error);
     }
     VectorBase* const senders = &p->senders;
     if (!IsKnownSender(senders, from)) {
         void* const block = msvc6::GameOperatorNew(sizeof(SocketAddressTemp));
         std::uint32_t address = 0;
         if (block != nullptr) {
-            address = reinterpret_cast<Fn1>(kAddressConstruct)(block, nullptr, Word(from));
+            address = Word(
+                S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_ConstructFromSockAddr)(block, nullptr, from));
         }
         *lplpFrom = address;
         if (address == 0) {
-            reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLplpFrom, texts::kLobbyFile,
-                                                                    kLineOutOfMemory);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLplpFrom, texts::kLobbyFile,
+                                                                 kLineOutOfMemory);
         }
         std::uint32_t index = 0;
         std::uint32_t value = *lplpFrom;
         if (senders->length != 0) {
             Find(senders, &value, kFindInsertPosition, &index);
         }
-        reinterpret_cast<Fn2>(kInsertAt)(senders, nullptr, index, Word(&value));
+        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(senders), nullptr,
+                                                         index, Word(&value));
     }
     const std::uint32_t index = SenderIndex(senders, from);
     *lplpFrom = static_cast<const std::uint32_t*>(Ptr(senders->data))[index];

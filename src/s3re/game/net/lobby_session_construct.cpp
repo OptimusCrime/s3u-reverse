@@ -37,6 +37,8 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -55,6 +57,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -181,8 +189,7 @@ std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
 }
 
 void ThrowOutOfMemory(const char* what, std::int32_t line) {
-    using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-    reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(what, texts::kLobbyClientSourceFile.c_str(), line);
+    S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what, texts::kLobbyClientSourceFile.c_str(), line);
 }
 
 // new + constructor, the block freed if the constructor throws; 0 without a
@@ -237,7 +244,8 @@ void* OpenLoop(std::uint32_t self) {
 
 void OnSocketInitFailed(std::uint32_t self, void* error) {
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kLogSocketInitFailed.c_str(), Call(kErrorCode, error));
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogSocketInitFailed.c_str(),
+                                                         Call(kErrorCode, error));
     Field<std::uint8_t>(self, kConnectionLost) = 1;
     msvc6::DeleteCaughtException(error);
 }

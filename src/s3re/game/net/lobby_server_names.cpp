@@ -26,6 +26,7 @@
 // the local is destroyed, the finished result (state 0, 0x44c980); ours:
 // framework::UndoOnUnwind per state (c5).
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -33,6 +34,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <intrin.h>
@@ -41,6 +43,37 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyVector_CheckIndex_5e00e0(::s3re::watcom::VectorBase* self, void*,
+                                                       std::uint32_t index);  // watcom/lobby_vector_members.cpp
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorResize_5e1140(void* self, void*, std::uint32_t n);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall VectorAssign_5e00a0(void* self, void*,
+                                             std::uint32_t other);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5ddba0(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_44c980(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CLobbyServer_GetSecond(void* self, void*);  // game/net/lobby_server.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -82,9 +115,7 @@ struct LobbyClientServers {
 #pragma pack(pop)
 static_assert(offsetof(LobbyClientServers, servers) == 0x24);
 
-using Fn0 = std::uint32_t(__fastcall*)(const void* self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(const void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using FindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t value, std::uint32_t mode,
                                           std::int32_t* at);
 
@@ -98,9 +129,10 @@ std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::
 }
 
 std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
-    const std::uint32_t index = reinterpret_cast<Fn1>(kServersIndex)(servers, nullptr, i);
-    return reinterpret_cast<Fn0>(kServerName)(
-        reinterpret_cast<const void*>(static_cast<std::uintptr_t>(servers->data + index * kServerSize)), nullptr);
+    const std::uint32_t index = S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(
+        reinterpret_cast<watcom::VectorBase*>(servers), nullptr, i);
+    return S3RE_CALL(kServerName, LobbyClient_CLobbyServer_GetSecond)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(servers->data + index * kServerSize)), nullptr);
 }
 
 }  // namespace
@@ -113,7 +145,8 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                                                      std::uint32_t /*unused*/) {
     auto* self = static_cast<LobbyClientServers*>(selfPtr);
     VectorBase list;
-    reinterpret_cast<Fn2>(kStringVectorConstruct)(&list, nullptr, kListCapacity, kListGrow);
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
+        reinterpret_cast<watcom::VectorBase*>(&list), nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValSortedVector_String;
     framework::UndoOnUnwind(  // state 1
         [&] {
@@ -125,13 +158,19 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     if (servers != fresh) {
-                        reinterpret_cast<Fn1>(kServersResize)(servers, nullptr, 0);
-                        reinterpret_cast<Fn1>(kServersAssign)(servers, nullptr, Word(fresh));
+                        S3RE_CALL(kServersResize, watcom::VectorResize_5e1140)(servers, nullptr,
+                                                                               0);
+                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers, nullptr,
+                                                                               Word(fresh));
                     }
                 },
-                [&] { reinterpret_cast<Fn0>(kServersSortedDestroy)(&temp, nullptr); });
+                [&] {
+                    S3RE_CALL(kServersSortedDestroy, watcom::ElementVectorDestructor_5ddba0)(
+                        reinterpret_cast<watcom::VectorBase*>(&temp), nullptr);
+                });
             temp.vtable = vtables::kWCVectorBase_CLobbyServer;
-            reinterpret_cast<Fn0>(kServersDestroy)(&temp, nullptr);
+            S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dff70)(
+                reinterpret_cast<watcom::VectorBase*>(&temp), nullptr);
             for (std::uint32_t i = 0; i < servers->length; ++i) {
                 std::int32_t found = 0;
                 const std::uint32_t name = ServerName(servers, i);
@@ -143,21 +182,32 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
                 if (list.length != 0) {
                     Find(&list, again, kFindInsertAt, &at);
                 }
-                reinterpret_cast<Fn2>(kStringVectorInsertAt)(&list, nullptr, static_cast<std::uint32_t>(at), again);
+                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+                    reinterpret_cast<watcom::PtrVector*>(&list), nullptr, static_cast<std::uint32_t>(at),
+                    reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(again)));
             }
-            reinterpret_cast<Fn1>(kBareStringVector)(result, nullptr, 0);
+            S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(
+                reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0);
             result->length = 0;
             result->grow = 0;
             framework::UndoOnUnwind(  // state 3
                 [&] {
                     result->vtable = vtables::kWCValSortedVector_String;
-                    reinterpret_cast<Fn1>(kStringVectorCopy)(result, nullptr, Word(&list));
+                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
+                        reinterpret_cast<watcom::VectorBase*>(result), nullptr,
+                        reinterpret_cast<const watcom::VectorBase*>(&list));
                 },
-                [&] { reinterpret_cast<Fn0>(kBareStringVectorDestroy)(result, nullptr); });
+                [&] {
+                    S3RE_CALL(kBareStringVectorDestroy, watcom::StringVectorDestructor_5df310)(
+                        reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+                });
             result->grow = list.grow;
             result->length = result->data != 0 ? list.length : 0;
         },
-        [&] { reinterpret_cast<Fn0>(kSortedStringVectorDestroy)(&list, nullptr); });
+        [&] {
+            S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
+                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
+        });
     const auto allocator =
         static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
     for (std::int32_t k = 0; result->data != 0 && k < result->filled; ++k) {
@@ -167,9 +217,13 @@ VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*ed
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
             list.vtable = vtables::kWCVectorBase_String;
-            reinterpret_cast<Fn0>(kStringVectorDestroy)(&list, nullptr);
+            S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
+                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
         },
-        [&] { reinterpret_cast<Fn0>(kSortedStringVectorDestroy)(result, nullptr); });
+        [&] {
+            S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
+                reinterpret_cast<watcom::VectorBase*>(result), nullptr);
+        });
     return result;
 }
 

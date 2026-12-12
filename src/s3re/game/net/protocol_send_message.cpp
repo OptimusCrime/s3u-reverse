@@ -26,6 +26,7 @@
 // does the same in __finally blocks. The library's empty error-hook calls
 // (0x59f200) are left out.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
 #include "game/vtables.h"
@@ -41,6 +42,25 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(void* self, void*,
+                                                    std::uint32_t message);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CPlayerIndex_Construct(void* self, void*,
+                                                      std::uint32_t a);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_CPlayerIndex_Destroy(void* self, void*);  // game/net/protocol_players.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_AppendMessage(
+    void* self, void*, const void* message);                                    // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
+    void* self, void*, std::uint32_t key, std::uint32_t messageId);         // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Destroy(void* self, void*);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPlayerIndexVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                           std::uint32_t n);  // watcom/protocol_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -93,7 +113,6 @@ constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
@@ -123,14 +142,14 @@ void CountMessage(LobbyProtocolSend* self, void* message) {
 
 void SendToEntry(LobbyProtocolSend* self, std::uint32_t index, void* message) {
     const auto* entry = static_cast<const SendEntry*>(Ptr(self->players.data + index * sizeof(SendEntry)));
-    reinterpret_cast<Fn1>(kPlayerSend)(Ptr(entry->protocol), nullptr, Word(message));
+    S3RE_CALL(kPlayerSend, Lobby_CPlayerProtocol_Send)(Ptr(entry->protocol), nullptr, Word(message));
 }
 
 // The index of the player `key` in the index (-1: none).
 std::int32_t FindPlayer(LobbyProtocolSend* self, std::uint32_t key) {
     SendEntry probe;
     std::int32_t found = -1;
-    reinterpret_cast<Fn1>(kPlayerIndexConstruct)(&probe, nullptr, key);
+    S3RE_CALL(kPlayerIndexConstruct, Lobby_CPlayerIndex_Construct)(&probe, nullptr, key);
     __try {
         std::uint32_t index = 0;
         if (self->players.length != 0) {
@@ -140,7 +159,7 @@ std::int32_t FindPlayer(LobbyProtocolSend* self, std::uint32_t key) {
             }
         }
     } __finally {
-        reinterpret_cast<Fn0>(kPlayerIndexDestroy)(&probe, nullptr);
+        S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(&probe, nullptr);
     }
     return found;
 }
@@ -150,9 +169,9 @@ void SendMessage(LobbyProtocolSend* self, std::uint32_t key, void* message, bool
     if (key != 0) {
         CountMessage(self, message);
         if (direct) {
-            reinterpret_cast<Fn1>(kAppendMessage)(block, nullptr, Word(message));
-            self->bytesSent += reinterpret_cast<Fn0>(kMessageBlockSize)(block, nullptr);
-            self->directBytes += reinterpret_cast<Fn0>(kMessageBlockSize)(block, nullptr);
+            S3RE_CALL(kAppendMessage, Lobby_CLMMessageBlock_AppendMessage)(block, nullptr, message);
+            self->bytesSent += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
+            self->directBytes += S3RE_CALL(kMessageBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr);
             self->directCount += 1;
             const auto* vtable = static_cast<const Fn1*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(self->listener))));
             vtable[kSlotListenerSend](Ptr(self->listener), nullptr, Word(block));
@@ -162,7 +181,8 @@ void SendMessage(LobbyProtocolSend* self, std::uint32_t key, void* message, bool
         const std::int32_t found = FindPlayer(self, key);
         VectorBase* const players = &self->players;
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
-            return reinterpret_cast<Fn1>(kPlayerIndexResize)(players, nullptr, 1);
+            return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
+                reinterpret_cast<watcom::VectorBase*>(players), nullptr, 1);
         });
         SendToEntry(self, index, message);
         return;
@@ -185,12 +205,12 @@ using SendMessageFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uin
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(void* self, void* /*edx*/, std::uint32_t key, void* message,
                                                           std::uint32_t direct) {
     framework::CLMMessageBlock block;
-    reinterpret_cast<Fn2>(kMessageBlockConstruct)(&block, nullptr, key, 0);
+    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(&block, nullptr, key, 0);
     __try {
         SendMessage(static_cast<LobbyProtocolSend*>(self), key, message, static_cast<std::uint8_t>(direct) != 0,
                     &block);
     } __finally {
-        reinterpret_cast<Fn0>(kMessageBlockDestroy)(&block, nullptr);
+        S3RE_CALL(kMessageBlockDestroy, Lobby_CLMMessageBlock_Destroy)(&block, nullptr);
     }
     return 0;
 }

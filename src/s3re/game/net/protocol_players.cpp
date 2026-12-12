@@ -51,6 +51,7 @@
 // WCIsvSListBase::find (0x0060b4e0): (index) EAX = the first dword of
 //   base_bfind(index) (0x60b4b0), or 0 when that is null.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/protocol.h"
@@ -59,6 +60,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -66,6 +68,37 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_MemoryBlock_Copy(void* self, void*,
+                                                const void* other);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMAdjustConnectionTimeout_Construct(
+    void* self, void*, std::uint32_t value);                           // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void*,
+                                                        std::uint32_t key);  // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_Close(void* self, void*);     // game/net/protocol_player_state.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_CheckIdle(void* self, void* edx);  // game/net/protocol_lifetime.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedCloseConnection(
+    void* self, void*);  // game/net/protocol_player_state.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
+                                                        std::uint32_t key);    // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_GetDwordPayload(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(
+    void* self, void*, std::uint32_t value);  // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CLMMessageBlock_Construct(
+    void* self, void*, std::uint32_t key, std::uint32_t messageId);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct IsvSList;
+struct SLink;
+std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                                     std::uint32_t value);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
+                                                      std::uint32_t key);                // watcom/skiplist_ops.cpp
+SLink* __fastcall WCIsvSListBase_BeforeFind(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -250,7 +283,8 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, This1Fn, Original_Lobby_CL
 // Purpose: Copy constructor of a protocol message.
 std::uint32_t __fastcall Lobby_CLMGeneric_CopyConstruct(void* self, void* /*edx*/, std::uint32_t other) {
     CLMGeneric* const message = static_cast<CLMGeneric*>(self);
-    Call(kMemoryBlockCopy, &message->block, Address(&static_cast<CLMGeneric*>(Pointer(other))->block));
+    S3RE_CALL(kMemoryBlockCopy, Lobby_MemoryBlock_Copy)(&message->block, nullptr,
+                                                        &static_cast<CLMGeneric*>(Pointer(other))->block);
     message->vtable = vtables::kCLMGeneric;
     return Address(self);
 }
@@ -303,7 +337,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(void* self, void* /*edx*/, s
         state > static_cast<std::int32_t>(ConnectionState::LastSending)) {
         return static_cast<std::uint32_t>(state);
     }
-    return Call(kSendQueueSend, Player(self)->sendQueue, Player(self)->connection, message);
+    return S3RE_CALL(kSendQueueSend, watcom::LobbyMessageVector_InsertAt)(
+        reinterpret_cast<watcom::VectorBase*>(Player(self)->sendQueue), nullptr, Player(self)->connection,
+        message);
 }
 
 S3RE_HOOK(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0, This1Fn, Original_Lobby_CPlayerProtocol_SetTimer_6062f0,
@@ -342,9 +378,9 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(void* sel
                                                                       std::uint32_t value) {
     Player(self)->timeout = value;
     CLMGeneric message;
-    Call(kAdjustTimeoutConstruct, &message, value);
-    Call(kPlayerSend, self, Address(&message));
-    return Call(kGenericDestroy, &message);
+    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(&message, nullptr, value);
+    S3RE_CALL(kPlayerSend, Lobby_CPlayerProtocol_Send)(self, nullptr, Address(&message));
+    return S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&message, nullptr);
 }
 
 // --- CPlayerIndex -------------------------------------------------------------
@@ -370,7 +406,7 @@ S3RE_HOOK(0x00606610, Lobby_CPlayerIndex_ScalarDeletingDestructor, This1Fn,
 // Purpose: Destroys a player index entry and frees it when asked.
 std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(void* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
-    Call(kPlayerIndexDestroy, self);
+    S3RE_CALL(kPlayerIndexDestroy, Lobby_CPlayerIndex_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -382,7 +418,7 @@ std::uint32_t __fastcall Lobby_CPlayerIndex_ScalarDeletingDestructor(void* self,
 namespace {
 
 void* PlayerAt(void* self, std::uint32_t index) {
-    return Pointer(Call(kGetPlayer, self, index));
+    return Pointer(S3RE_CALL(kGetPlayer, Lobby_CLobbyProtocol_GetPlayer)(self, nullptr, index));
 }
 
 }  // namespace
@@ -392,7 +428,7 @@ S3RE_HOOK(0x00608ea0, Lobby_CLobbyProtocol_Update_608ea0, This1Fn, Original_Lobb
 
 // Purpose: Runs a step of one player's protocol (0x604790) by index.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ea0(void* self, void* /*edx*/, std::uint32_t index) {
-    return Call(kPlayerUpdate_604790, PlayerAt(self, index));
+    return S3RE_CALL(kPlayerUpdate_604790, Lobby_CPlayerProtocol_Close)(PlayerAt(self, index), nullptr);
 }
 
 S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0, This1Fn, Original_Lobby_CLobbyProtocol_Update_608ec0,
@@ -400,7 +436,7 @@ S3RE_HOOK(0x00608ec0, Lobby_CLobbyProtocol_Update_608ec0, This1Fn, Original_Lobb
 
 // Purpose: Runs a step of one player's protocol (0x606310) by index.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_Update_608ec0(void* self, void* /*edx*/, std::uint32_t index) {
-    return Call(kPlayerUpdate_606310, PlayerAt(self, index));
+    return S3RE_CALL(kPlayerUpdate_606310, Lobby_CPlayerProtocol_CheckIdle)(PlayerAt(self, index), nullptr);
 }
 
 S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection, This2Fn, Original_Lobby_CLobbyProtocol_OnCloseConnection,
@@ -410,7 +446,8 @@ S3RE_HOOK(0x006095e0, Lobby_CLobbyProtocol_OnCloseConnection, This2Fn, Original_
 // second argument is not used).
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnCloseConnection(void* self, void* /*edx*/, std::uint32_t index,
                                                            std::uint32_t /*unused*/) {
-    return Call(kPlayerUpdate_606050, PlayerAt(self, index));
+    return S3RE_CALL(kPlayerUpdate_606050, Lobby_CPlayerProtocol_ReceivedCloseConnection)(PlayerAt(self, index),
+                                                                                          nullptr);
 }
 
 S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge, This2Fn, Original_Lobby_CLobbyProtocol_OnMinMissingAcknowledge,
@@ -420,12 +457,14 @@ S3RE_HOOK(0x006095b0, Lobby_CLobbyProtocol_OnMinMissingAcknowledge, This2Fn, Ori
 // protocol (0x605d90), if the player exists.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_OnMinMissingAcknowledge(void* self, void* /*edx*/, std::uint32_t index,
                                                             std::uint32_t message) {
-    const std::uint32_t found = Call(kHasPlayer, self, index);
+    const std::uint32_t found = S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, index);
     if ((found & 0xFF) == 0) {
         return found;
     }
-    const std::uint32_t value = Call(kGetDwordPayload, Pointer(message));
-    return Call(kPlayerReceive_605d90, PlayerAt(self, index), value);
+    const std::uint32_t value =
+        S3RE_CALL(kGetDwordPayload, Lobby_CLMGeneric_GetDwordPayload)(Pointer(message), nullptr);
+    return S3RE_CALL(kPlayerReceive_605d90, Lobby_CPlayerProtocol_AcknowledgeUpTo)(PlayerAt(self, index), nullptr,
+                                                                                   value);
 }
 
 S3RE_HOOK(0x00608f70, Lobby_CLobbyProtocol_GetPlayerCount, ThisFn, Original_Lobby_CLobbyProtocol_GetPlayerCount,
@@ -445,7 +484,8 @@ S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, This1Fn, Original_Lobby_RemoveKey_
 std::uint32_t __fastcall Lobby_RemoveKey_609c10(void* self, void* /*edx*/, std::uint32_t key) {
     KeyedList* const list = static_cast<KeyedList*>(self);
     list->removeKey = *static_cast<const std::uint32_t*>(Pointer(key));
-    return Call(kSkipListRemove, self, Address(&list->removeKey));
+    return S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(self, nullptr,
+                                                                            Address(&list->removeKey));
 }
 
 S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, ThisFn, Original_Lobby_MessageBlockNode_Construct,
@@ -454,7 +494,8 @@ S3RE_HOOK(0x00609f00, Lobby_MessageBlockNode_Construct, ThisFn, Original_Lobby_M
 // Purpose: Constructor of a skip-list node holding a message block (the
 // key at +0 is left as it is).
 std::uint32_t __fastcall Lobby_MessageBlockNode_Construct(void* self, void* /*edx*/) {
-    Call(kMessageBlockConstruct, static_cast<std::uint8_t*>(self) + 4, 0, 0);
+    S3RE_CALL(kMessageBlockConstruct, Lobby_CLMMessageBlock_Construct)(static_cast<std::uint8_t*>(self) + 4,
+                                                                       nullptr, 0, 0);
     return Address(self);
 }
 
@@ -493,7 +534,8 @@ S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, This1Fn, Original_WCIsvSListBase_Find
 
 // Purpose: The element at an index of a Watcom intrusive list (0 if none).
 std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* /*edx*/, std::uint32_t index) {
-    const std::uint32_t node = Call(kIsvListBaseBfind, self, index);
+    const std::uint32_t node = Address(S3RE_CALL(kIsvListBaseBfind, watcom::WCIsvSListBase_BeforeFind)(
+        reinterpret_cast<watcom::IsvSList*>(self), nullptr, index));
     if (node == 0) {
         return 0;
     }

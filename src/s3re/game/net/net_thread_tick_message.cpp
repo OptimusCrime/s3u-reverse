@@ -16,17 +16,33 @@
 //   dword, 0); finally a local message {2, 0, 8, 1, +0x224} pushed (2
 //   dwords, 1). EAX: the last Push's.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
+                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall Net_DeletePointee_49d980(void* self, void*);  // game/framework/framework_helpers.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -75,16 +91,12 @@ struct TickMessage {
 static_assert(offsetof(NetThreadTickView, map_key) == 0x140);
 static_assert(offsetof(NetThreadTickView, limit) == 0x224);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
     return reinterpret_cast<Member3>(kQueuePush)(queue, nullptr, data, dwords, flag);
@@ -93,9 +105,11 @@ std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords
 // The map entry of `key` (find, else insert); null when both fail.
 watcom::VectorBase* Entry(NetThreadTickView* thread, std::uint32_t key) {
     thread->map_key = key;
-    std::uint32_t node = Call1(kMapFind, Word(thread->map), Word(&thread->map_key));
+    std::uint32_t node =
+        S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->map, nullptr, Word(&thread->map_key));
     if (node == 0) {
-        node = Call1(kMapInsert, Word(thread->map), Word(&thread->map_key));
+        node = S3RE_CALL(kMapInsert, watcom::WCSkipNonTempBase_BaseInsert)(thread->map, nullptr,
+                                                                           Word(&thread->map_key));
         if (node == 0) {
             return nullptr;
         }
@@ -105,7 +119,8 @@ watcom::VectorBase* Entry(NetThreadTickView* thread, std::uint32_t key) {
 
 // &vector[index] through the bounds check.
 std::uint32_t* Element(watcom::VectorBase* v, std::uint32_t index) {
-    const std::uint32_t at = Call1(kIndexCheck, Word(v), index);
+    const std::uint32_t at =
+        S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(reinterpret_cast<watcom::PtrVector*>(v), nullptr, index);
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(v->data)) + at;
 }
 
@@ -130,12 +145,13 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*
     reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(thread) + kHistory)[thread->history_slot] =
         tick;  // raw-ok: the tick history array
     if (thread->log_ticks != 0) {
-        reinterpret_cast<void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t)>(kDebugLog)(kTickLogFormat, tick,
-                                                                                               thread->limit);
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t))(
+            kTickLogFormat, tick, thread->limit);
     }
     if (tick < thread->limit) {
         thread->map_key = tick + 1;
-        if (Call1(kMapFind, Word(thread->map), Word(&thread->map_key)) != 0) {
+        if (S3RE_CALL(kMapFind, watcom::WCSkipNonTempBase_BaseFind)(thread->map, nullptr,
+                                                                    Word(&thread->map_key)) != 0) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
                 watcom::VectorBase* const v = Entry(thread, tick + 1);
@@ -154,14 +170,17 @@ std::uint32_t __fastcall CNetThread_OnLogicCurrentStep(std::uint32_t self, void*
             for (std::uint32_t k = 0; k < v->length; ++k) {
                 const std::uint32_t object = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v->data))[k];
                 if (object != 0) {
-                    reinterpret_cast<Member0>(kDeletePointee)(object, nullptr);
+                    S3RE_CALL(kDeletePointee, Net_DeletePointee_49d980)(
+                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)), nullptr);
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(object)));
                 }
             }
-            Call1(kPtrVectorResize, Word(v), 0);
+            S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(v), nullptr,
+                                                                  0);
             v->length = 0;
             thread->map_key = tick + 1;
-            Call1(kMapRemove, Word(thread->map), Word(&thread->map_key));
+            S3RE_CALL(kMapRemove, watcom::WCSkipNonTempBase_BaseRemove)(thread->map, nullptr,
+                                                                        Word(&thread->map_key));
         }
     }
     if (tick >= thread->limit) {

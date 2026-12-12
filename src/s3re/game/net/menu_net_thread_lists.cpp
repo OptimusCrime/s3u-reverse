@@ -61,18 +61,60 @@
 // throws, the original's EH frames destroy the local vectors; ours don't
 // (their blocks stay allocated). Only on fatal-error paths.
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct UShortVectorBase;
+std::uint32_t __fastcall ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                             std::uint32_t n);  // watcom/vector_copies.cpp
+UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*,
+                                                               std::uint32_t n);  // watcom/ushort_vector.cpp
+std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
+                                                std::uint32_t n);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall UShortVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t __fastcall RunningSessionVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                         std::uint32_t n);  // watcom/running_session_vector.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+void* __fastcall DirectX_CConnectionShortcut_CopyConstruct(
+    void* self, void*,
+    const ::s3re::game::framework::CConnectionShortcut* other);            // game/framework/directx_netsession.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
+void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
+::s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(
+    std::uint32_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_session_connections.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);     // game/framework/win32_locks.cpp
+std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
+                                              void*);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall GameSettings_LocalPlayerId(::s3re::game::GameSettings* self,
+                                                    void*);  // game/ui/game_settings_access.cpp
+std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
+                                                void*);  // game/net/menu_shared_data.cpp
+::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
+    ::s3re::game::GameSettings* self, void*, std::uint32_t id);  // game/ui/game_settings_players.cpp
+::s3re::watcom::VectorBase* __fastcall DirkPlayer_TakeTypedKeys(
+    std::uintptr_t self, void*, ::s3re::watcom::VectorBase* result);  // game/net/net_player_setup_chat.cpp
+std::uint32_t __fastcall CNetSession_SendTypedKeys(
+    std::uintptr_t self, void*, const ::s3re::watcom::VectorBase* keys);  // game/net/net_session_send_keys.cpp
+std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);       // game/framework/framework_helpers.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -146,7 +188,9 @@ MenuSharedData* Shared(const MenuNetThreadView* thread) {
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).
 void AssignShortcuts(VectorBase* to, const VectorBase* from) {
-    if (Call1(kShortcutResize, Word(to), 0) != 0 && to->length != 0) {
+    if (S3RE_CALL(kShortcutResize, watcom::ConnectionShortcutVector_BareResize)(
+            reinterpret_cast<watcom::VectorBase*>(to), nullptr, 0) != 0 &&
+        to->length != 0) {
         to->length = 0;
     }
     to->unk04 = from->unk04;
@@ -158,7 +202,10 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
                 const std::uint32_t offset = static_cast<std::uint32_t>(i) * kShortcutBytes;
                 if (to->data + offset != 0) {
-                    Call1(kShortcutCopy, to->data + offset, from->data + offset);
+                    S3RE_CALL(kShortcutCopy, DirectX_CConnectionShortcut_CopyConstruct)(
+                        reinterpret_cast<void*>(static_cast<std::uintptr_t>(to->data + offset)), nullptr,
+                        reinterpret_cast<const framework::CConnectionShortcut*>(
+                            static_cast<std::uintptr_t>(from->data + offset)));
                 }
             }
         } else {
@@ -240,12 +287,16 @@ S3RE_HOOK(0x004653f0, Menu_FtpResponseText, TextFn, Original_Menu_FtpResponseTex
 std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        &lock, nullptr,
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
         VectorBase list;  // filled by the callee
-        const auto* const from =
-            reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, thread->session, Word(&list))));
+        const auto* const from = reinterpret_cast<const VectorBase*>(
+            static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetConnections, CNetSession_GetUsableConnections)(
+                thread->session, nullptr, reinterpret_cast<watcom::VectorBase*>(&list)))));
         VectorBase* const to = &Shared(thread)->shortcuts;
         if (to != from) {
             AssignShortcuts(to, from);
@@ -255,10 +306,10 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
         Shared(thread)->status_text = kStatusConnectionsRefreshed;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            Call0(kLockDestroy, Word(&lock));
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    return Call0(kLockDestroy, Word(&lock));
+    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
 // Purpose: While joining or hosting a network game, sends the keys the
@@ -266,29 +317,46 @@ std::uint32_t __fastcall MenuCNetThread_RefreshConnectionShortcuts(std::uint32_t
 std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     VectorBase keys;
-    Call1(kKeysConstruct, Word(&keys), kKeysCapacity);
+    S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
+        reinterpret_cast<watcom::UShortVectorBase*>(&keys), nullptr, kKeysCapacity);
     keys.grow = kKeysGrow;
     keys.length = 0;
     keys.vtable = kKeysVtable;
-    Call0(kSharedLock, thread->shared);
+    S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
     const auto state = static_cast<MenuNetState>(Shared(thread)->net_state);
-    const auto player = static_cast<std::int32_t>(Call0(kLocalPlayerId, static_cast<std::uint32_t>(g_gameSettings.address())));
-    Call0(kSharedUnlock, thread->shared);
+    const auto player = static_cast<std::int32_t>(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId)(
+        reinterpret_cast<GameSettings*>(
+            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
+        nullptr));
+    S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
-        Call0(kSharedLock, thread->shared);
+        S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
         VectorBase typed;  // filled by TakeTypedKeys
-        const std::uint32_t setup = Call1(kPlayerSetupById, static_cast<std::uint32_t>(g_gameSettings.address()), static_cast<std::uint32_t>(player));
-        const std::uint32_t from = Call1(kTakeTypedKeys, setup, Word(&typed));
+        const std::uint32_t setup = Word(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
+            reinterpret_cast<GameSettings*>(
+                static_cast<std::uintptr_t>(static_cast<std::uint32_t>(g_gameSettings.address()))),
+            nullptr, static_cast<std::uint32_t>(player)));
+        const std::uint32_t from = Word(S3RE_CALL(kTakeTypedKeys, DirkPlayer_TakeTypedKeys)(
+            setup, nullptr, reinterpret_cast<watcom::VectorBase*>(&typed)));
         if (Word(&keys) != from) {
-            if (Call1(kKeysResize, Word(&keys), 0) != 0 && keys.length != 0) {
+            if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
+                    reinterpret_cast<watcom::VectorBase*>(&keys), nullptr, 0) != 0 &&
+                keys.length != 0) {
                 keys.length = 0;
             }
-            Call1(kKeysAssign, Word(&keys), from);
+            S3RE_CALL(kKeysAssign, watcom::UShortVector_Assign)(
+                reinterpret_cast<watcom::VectorBase*>(&keys), nullptr,
+                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
         }
         DestroyKeys(&typed);
-        Call0(kSharedUnlock, thread->shared);
+        S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
         if (keys.length != 0) {
-            Call1(kSendKeys, thread->session, Word(&keys));
+            S3RE_CALL(kSendKeys, CNetSession_SendTypedKeys)(thread->session, nullptr,
+                                                            reinterpret_cast<const watcom::VectorBase*>(&keys));
         }
     }
     return DestroyKeys(&keys);
@@ -300,31 +368,34 @@ std::uint32_t __fastcall MenuCNetThread_SendTypedKeys(std::uint32_t self, void*)
 std::uint32_t __fastcall MenuCNetThread_ResetSessions(std::uint32_t self, void*, std::uint32_t state) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        &lock, nullptr,
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
         Shared(thread)->net_state = static_cast<std::int32_t>(state);
-        Call1(kSessionsResize, Word(&Shared(thread)->sessions), 0);
+        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
+            reinterpret_cast<watcom::VectorBase*>(&Shared(thread)->sessions), nullptr, 0);
         Shared(thread)->sessions.length = 0;
         ClearPointers(&Shared(thread)->players);
         Shared(thread)->unk074 = 0;
         Shared(thread)->last_error = 0;
         Shared(thread)->status_text = kStatusSessionsReset;
         RunningSession empty{};  // the bytes Init leaves alone: 0 (see the header)
-        Call0(kSessionInit, Word(&empty));
+        S3RE_CALL(kSessionInit, NetSession_Init_5bb040)(&empty, nullptr);
         MenuSharedData* const shared = Shared(thread);
         std::memcpy(shared->session, empty.bytes, kSessionCopyBytes);
-        using AssignFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t x, std::uint32_t pos,
-                                                    std::uint32_t n);
-        reinterpret_cast<AssignFn>(kStringAssign)(Word(&shared->session_name), nullptr, Word(&empty.name), 0,
-                                                  msvc6::detail::Npos());
+        S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(
+            reinterpret_cast<msvc6::String*>(&shared->session_name), nullptr,
+            reinterpret_cast<const msvc6::String*>(&empty.name), 0, msvc6::detail::Npos());
         // 0x461b12..0x461bd3: the local's string destroyed inline; Init left it
         // without a buffer, so only its fields are zeroed (a local).
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            Call0(kLockDestroy, Word(&lock));
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    return Call0(kLockDestroy, Word(&lock));
+    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
 // Purpose: A copy of the FTP transfer's text, probably the server's last

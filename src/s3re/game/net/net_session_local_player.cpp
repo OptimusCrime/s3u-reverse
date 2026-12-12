@@ -15,18 +15,49 @@
 //   IsHost 0x4318a0 (AL): GameSettings::SetupLocalPlayer(player, clan)
 //   0x433e50. ~CLMGeneric 0x602190 on the local. EAX: the player (+0xf8).
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CLMPlayerdata_Construct(std::uintptr_t self, void*, std::uint32_t flag, std::uint32_t v1,
+                                                 std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
+                                                 std::uint32_t v5, std::uint32_t clanPack,
+                                                 std::uint32_t text);  // game/net/net_help_types.cpp
+void* __fastcall DirectX_CGameLocalPlayer_Construct(void* self,
+                                                    void*);  // game/framework/directx_netsession_game.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t __fastcall DirectX_CPlayer_SetDirectPlay(
+    void* self, void*, std::uint32_t directPlay);                      // game/framework/directx_play.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_GetSize(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/framework/folded_getters.cpp
+::s3re::game::framework::CMemoryBlock* __fastcall Lobby_CLMGeneric_GetData(
+    void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
+    void* self, void*, std::uint32_t name, std::uint32_t data,
+    std::uint32_t size);  // game/framework/directx_play_players.cpp
+std::uint32_t __fastcall GameSettings_IsHost(::s3re::game::GameSettings* self,
+                                             void*);  // game/ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_SetupLocalPlayer(
+    ::s3re::game::GameSettings* self, void*, std::uint32_t netPlayer,
+    std::uint32_t clan);                                               // game/ui/game_settings_local_player.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -87,19 +118,7 @@ static_assert(offsetof(NetSessionNames, short_text) == 0x128);
 static_assert(offsetof(NetSessionNames, long_text) == 0x528);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member8 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
-                                           std::uint32_t g, std::uint32_t h);
-using NewFn = std::uint32_t(__cdecl*)(std::uint32_t bytes);
-using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -129,7 +148,8 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void
     auto* const session = reinterpret_cast<NetSessionNames*>(self);
     PlayerdataLocal playerdata;
     const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(&playerdata);
-    reinterpret_cast<Member8>(kPlayerdataConstruct)(data, nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan, text);
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(data, nullptr, 0, 0, kNoParty, kNoParty, 0, 0, clan,
+                                                             text);
     DpName dpname{};
     dpname.size = kDpNameBytes;
     const char* longText = nullptr;
@@ -145,24 +165,40 @@ std::uint32_t __fastcall CNetSession_CreateLocalPlayer(std::uintptr_t self, void
     dpname.short_name = Address(session->short_text);
     dpname.long_name = Address(session->long_text);
     GameDebugLog(texts::kNetNames, session->short_text, session->long_text);
-    std::uint32_t player = reinterpret_cast<NewFn>(kOperatorNew)(kLocalPlayerBytes);
+    std::uint32_t player = Address(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLocalPlayerBytes));
     if (player != 0) {
-        player = Call0(kLocalPlayerConstruct, player);
+        player = Address(S3RE_CALL(kLocalPlayerConstruct, DirectX_CGameLocalPlayer_Construct)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr));
     }
     session->local_player = player;
     if (player == 0) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile, kLineLocalPlayer);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpPlayer, texts::kNetCppFile,
+                                                             kLineLocalPlayer);
     }
-    reinterpret_cast<Member1>(kSetDirectPlay)(session->local_player, nullptr, static_cast<std::uint32_t>(self));
-    const std::uint32_t size = Call0(kGenericGetSize, data);
-    const std::uint32_t bytes = Call0(kGetMember4, Call0(kGenericGetData, data));
-    reinterpret_cast<Member3>(kCreatePlayer)(session->local_player, nullptr, Address(&dpname), bytes, size);
+    S3RE_CALL(kSetDirectPlay, DirectX_CPlayer_SetDirectPlay)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->local_player)), nullptr,
+        static_cast<std::uint32_t>(self));
+    const std::uint32_t size = S3RE_CALL(kGenericGetSize, Lobby_CLMGeneric_GetSize)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), nullptr);
+    const std::uint32_t bytes = S3RE_CALL(kGetMember4, Folded_GetMember4)(
+        reinterpret_cast<void*>(
+            static_cast<std::uintptr_t>(Address(S3RE_CALL(kGenericGetData, Lobby_CLMGeneric_GetData)(
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), nullptr)))),
+        nullptr);
+    S3RE_CALL(kCreatePlayer, DirectX_CLocalPlayer_CreateWithDefaultFlags)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(session->local_player)), nullptr, Address(&dpname),
+        bytes, size);
     const std::uintptr_t settings = g_gameSettings.address();
-    if ((Call0(kIsHost, settings) & 0xff) != 0) {
-        reinterpret_cast<Member2>(kSetupLocalPlayer)(settings, nullptr, session->local_player, clan);
+    if ((S3RE_CALL(kIsHost, GameSettings_IsHost)(
+             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr) &
+         0xff) != 0) {
+        S3RE_CALL(kSetupLocalPlayer, GameSettings_SetupLocalPlayer)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, session->local_player,
+            clan);
     }
     const std::uint32_t result = session->local_player;
-    Call0(kGenericDestruct, data);
+    S3RE_CALL(kGenericDestruct, Lobby_CLMGeneric_Destroy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(data)), nullptr);
     return result;
 }
 

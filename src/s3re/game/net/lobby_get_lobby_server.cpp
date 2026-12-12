@@ -30,6 +30,7 @@
 // copies into the vectors take allocator bytes from the addresses of
 // their sources.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -46,6 +47,11 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -159,8 +165,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, std::uint32_t result, volat
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, kTextBuilt);
     std::uint32_t thrown = error;
-    using CxxThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
-    reinterpret_cast<CxxThrowFn>(kCxxThrow)(&thrown, reinterpret_cast<const void*>(kErrorThrowInfo));
+    S3RE_CALL(kCxxThrow, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(kErrorThrowInfo));
 }
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,

@@ -64,6 +64,7 @@
 // allocator byte of SetString's by-value argument (the original builds it
 // over stack garbage); all are destroyed without being read.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -86,6 +87,18 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const ::s3re::msvc6::String* location);  // game/framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_CRegistryKey_SetString(void* self, void*, std::uint32_t name,
+                                                      ::s3re::msvc6::String value,
+                                                      std::uint32_t expand);  // game/framework/win32_registry.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -333,8 +346,8 @@ void UnwindBody(Frame& f) {
     f.state = first + 3;
     const std::uint32_t error = g_importGetLastError.get()();
     using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-    reinterpret_cast<ThrowFn>(kThrowWin32Error)(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line, error,
-                                                &f.location);
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression.c_str(), texts::kMenuPrivToolsFile.c_str(), line,
+                                                       error, &f.location);
     __assume(0);
 }
 
@@ -456,8 +469,8 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     }
     CallThis(kSetDword, &f.patches, Word(&g_ftpPatchIdValueName.get()), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
-    reinterpret_cast<int(__cdecl*)(char*, const char*, std::int32_t)>(kSprintf)(name, texts::kIntFormat.c_str(),
-                                                                                 id);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, std::int32_t))(
+        name, texts::kIntFormat.c_str(), id);
     GameDebugLog(texts::kPatchInstalledLog, id, name);
     CallThis(kKeyCreate, &f.patch, CallThis(kKeyHandle, &f.patches), Word(name), 0, 0, kKeyAllAccess, 0, 0);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
@@ -466,8 +479,8 @@ void RegisterPatch(Frame& f, std::uint32_t index) {
     String value;
     value.allocator = 0;  // the original's: stack garbage
     CallThis(kFromCharsN, &value, Word(text), kAll);
-    using SetStringFn = std::uint32_t(__fastcall*)(const void*, void*, const String*, String, std::uint32_t);
-    reinterpret_cast<SetStringFn>(kSetString)(&f.patch, nullptr, &g_ftpFileNameValueName.get(), value, 0);
+    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(&f.patch, nullptr,
+                                                        Word(&g_ftpFileNameValueName.get()), value, 0);
     CallThis(kSetDword, &f.patch, Word(&g_ftpInstalledValueName.get()), 0);
     FtpThreadView* const t = f.thread;
     const std::uint32_t at = CallThis(kDwordIndex, &t->versions, index);

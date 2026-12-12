@@ -22,12 +22,14 @@
 // whose construction had begun (0x40a280) and the local vector (0x409d50);
 // ours does the same in a __finally block (compared by the test).
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <intrin.h>
@@ -36,6 +38,31 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
+                                               const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
+void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,
+                                      const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(::s3re::watcom::VectorBase* self,
+                                                       void*);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
+                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
+    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+std::uintptr_t __fastcall ScalarDeletingDestructor_44e300(std::uintptr_t self, void*,
+                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -59,8 +86,6 @@ constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -68,7 +93,8 @@ std::uint32_t Word(const void* p) {
 
 // WCBareVectorBase<String>(capacity), length and grow, the vtable.
 void ConstructList(VectorBase* v, std::uint32_t capacity, std::uint32_t grow) {
-    reinterpret_cast<Fn1>(kBareStringVector)(v, nullptr, capacity);
+    S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(reinterpret_cast<watcom::VectorBase*>(v),
+                                                                       nullptr, capacity);
     v->length = 0;
     v->grow = grow;
     v->vtable = vtables::kWCValOrderedVector_String;
@@ -80,10 +106,11 @@ void DestroyListInline(VectorBase* v) {
     if (v->data == 0) {
         return;
     }
-    reinterpret_cast<Fn0>(kNoOp)(v, nullptr);
+    S3RE_CALL_AS(kNoOp, NoOp, Fn0)(v, nullptr);
     for (std::int32_t i = 0; i < v->filled; ++i) {
-        reinterpret_cast<Fn1>(kStringDeletingDestructor)(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(v->data + static_cast<std::uint32_t>(i) * 16)),
+        S3RE_CALL(kStringDeletingDestructor, msvc6::ScalarDeletingDestructor_44e300)(
+            static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*>(
+                static_cast<std::uintptr_t>(v->data + static_cast<std::uint32_t>(i) * 16)))),
             nullptr, 0);
     }
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(v->data)));
@@ -104,18 +131,24 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
     bool done = false;
     ConstructList(&list, kListCapacity, kListGrow);
     __try {
-        const auto count = static_cast<std::int32_t>(reinterpret_cast<Fn1>(kReadDword)(self, nullptr, Word(cursor)));
+        const auto count = static_cast<std::int32_t>(S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(
+            self, nullptr, reinterpret_cast<std::int32_t*>(cursor)));
         for (std::int32_t i = count; i > 0; --i) {
-            const std::uint32_t read = reinterpret_cast<Fn2>(kReadString)(self, nullptr, Word(&temp), Word(cursor));
+            const std::uint32_t read = Word(S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(
+                self, nullptr, reinterpret_cast<msvc6::String*>(&temp), reinterpret_cast<std::int32_t*>(cursor)));
             tempLive = true;
-            reinterpret_cast<Fn2>(kStringVectorInsertAt)(&list, nullptr, list.length, read);
+            S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+                reinterpret_cast<watcom::PtrVector*>(&list), nullptr, list.length,
+                reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(read)));
             tempLive = false;
             msvc6::detail::Erase(&temp, 0, msvc6::detail::Npos());
             msvc6::String_Tidy(&temp, nullptr, 1);
         }
         resultBegun = true;
         ConstructList(result, 0, 0);
-        reinterpret_cast<Fn1>(kStringVectorCopy)(result, nullptr, Word(&list));
+        S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
+            reinterpret_cast<watcom::VectorBase*>(result), nullptr,
+            reinterpret_cast<const watcom::VectorBase*>(&list));
         result->grow = list.grow;
         result->length = result->data != 0 ? list.length : 0;
         const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) -
@@ -134,9 +167,11 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(void* self, void* /*edx*/, 
                 msvc6::String_Destroy(&temp, nullptr);
             }
             if (resultBegun) {
-                reinterpret_cast<Fn0>(kResultUnwind)(result, nullptr);
+                S3RE_CALL(kResultUnwind, watcom::StringVectorDestructor_40a280)(
+                    reinterpret_cast<watcom::VectorBase*>(result), nullptr);
             }
-            reinterpret_cast<Fn0>(kListUnwind)(&list, nullptr);
+            S3RE_CALL(kListUnwind, watcom::StringVectorDestructor_409d50)(
+                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
         }
     }
     return result;

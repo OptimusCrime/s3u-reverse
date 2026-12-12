@@ -61,9 +61,12 @@
 // throwing constructor leaves (operator new blocks, the parts built so far);
 // ours don't. Only on the way to a fatal error.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -75,6 +78,46 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
+                                          std::uint32_t node);       // game/framework/framework_small.cpp
+void* __fastcall DirectX_CGameThread_Construct(void* self, void*);   // game/framework/win32_thread_members.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void*);         // game/framework/win32_classes.cpp
+std::uint32_t __fastcall NetSession_Init_5bb040(void* self, void*);  // game/framework/framework_helpers.cpp
+::s3re::game::framework::CTimer* __fastcall Win32_CTimer_Construct(
+    ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+std::uint32_t __fastcall Menu_RemoveWaitable(std::uintptr_t self, void*,
+                                             std::uint32_t key);  // game/net/net_small.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void*);         // game/framework/win32_classes.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self,
+                                                     void*);  // game/framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void*);   // game/framework/directx_com_start.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
+void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
+std::uint32_t __fastcall MenuCNetThread_EnterSession(std::uint32_t self,
+                                                     void*);  // game/net/menu_net_thread_enter.cpp
+std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
+                                              void*);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
+                                                void*);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall CNetSession_SendAliveToPlayers(std::uintptr_t self,
+                                                        void*);  // game/net/net_session_send_alive.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct AllocatingSList;
+struct IsvSList;
+struct SListObject;
+AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
+                                                    std::uint32_t deallocate);   // watcom/list_iterators.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
+std::uint32_t __fastcall SListDestructor_462f80(SListObject* self, void*);       // watcom/slist_destructors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -164,9 +207,7 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
-using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
 using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size);
-using StringEraseFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t pos, std::uint32_t n);
 
 MenuNetThread* AsThread(std::uintptr_t self) {
     return reinterpret_cast<MenuNetThread*>(self);
@@ -179,13 +220,6 @@ std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
 }
 std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
-std::uint32_t Call3(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b,
-                    std::uint32_t c) {
-    return reinterpret_cast<Member3>(function)(self, nullptr, a, b, c);
 }
 // A deleting destructor through a part's vtable (slot 0 with 1).
 void DeleteThroughPart(std::uint32_t part) {
@@ -207,19 +241,21 @@ void AppendToList(MenuNetThread* thread, std::uint32_t element) {
         link = Address(msvc6::GameOperatorNew(kLinkBytes));
     }
     if (link == 0) {
-        Call0(kErrorHook, list);
+        S3RE_CALL_AS(kErrorHook, NoOp, Member0)(list, nullptr);
         return;
     }
     auto* const fields = reinterpret_cast<std::uint32_t*>(link);
     fields[0] = 0;
     fields[1] = element;
-    Call1(kListInsert, list, link);
+    S3RE_CALL(kListInsert, WCIsvList_Insert)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(list)), nullptr,
+                                             link);
     thread->list_last = link;
 }
 
 // erase() and the inlined _Tidy(true) (CFTPThread's string at - 0x6c).
 void EraseAndTidyInline(String* s) {
-    reinterpret_cast<StringEraseFn>(kStringErase)(Address(s), nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
+                                                 msvc6::detail::Npos());
     if (s->ptr != nullptr) {
         msvc6::detail::Release(s->ptr);
     }
@@ -230,8 +266,9 @@ void EraseAndTidyInline(String* s) {
 
 // erase() and _Tidy(true) through their out-of-line members.
 void EraseAndTidy(String* s) {
-    reinterpret_cast<StringEraseFn>(kStringErase)(Address(s), nullptr, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, Address(s), 1);
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(s), nullptr, 0,
+                                                 msvc6::detail::Npos());
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(s), nullptr, 1);
 }
 
 }  // namespace
@@ -242,18 +279,20 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, st
                                                   std::uint32_t shared, std::uint32_t flag) {
     MenuNetThread* const thread = AsThread(self);
     const auto flagByte = static_cast<std::uint8_t>(flag);
-    Call0(kGameThreadConstruct, self);
+    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
     thread->session = session;
     thread->shared = shared;
     thread->unk04c = 0;
-    Call0(kObjectConstruct, Address(&thread->bag_vtable));
-    Call2(kWaitableListConstruct, Address(&thread->list_vtable), 0, 0);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(&thread->bag_vtable, nullptr);
+    S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
+        reinterpret_cast<watcom::AllocatingSList*>(&thread->list_vtable), nullptr, 0, 0);
     thread->list_vtable = vtables::kWaitablePtrSListBase;
     thread->bag_vtable = vtables::kCWin32WaitableBag;
     thread->list_vtable = vtables::kWaitablePtrSList;
     thread->list_04 = kListInitial;
     thread->timer = 0;
-    Call0(kRunningSessionInit, Address(thread->running_session));
+    S3RE_CALL(kRunningSessionInit, NetSession_Init_5bb040)(thread->running_session, nullptr);
     thread->text_d0.ptr = nullptr;
     thread->text_d0.allocator = flagByte;
     thread->text_d0.len = 0;
@@ -266,10 +305,13 @@ std::uint32_t __fastcall MenuCNetThread_Construct(std::uintptr_t self, void*, st
     thread->vtable = vtables::kMenuCNetThread;
     thread->handle_vtable = vtables::kMenuCNetThread_sub4;
     void* const block = msvc6::GameOperatorNew(kTimerBytes);
-    const std::uint32_t timer = block != nullptr ? Call1(kTimerConstruct, Address(block), 0) : 0;
+    const std::uint32_t timer = block != nullptr ? Address(S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(
+                                                       reinterpret_cast<framework::CTimer*>(block), nullptr, 0))
+                                                 : 0;
     thread->timer = timer;
     if (timer == 0) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile, kLineTimer);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
+                                                             kLineTimer);
     }
     return static_cast<std::uint32_t>(self);
 }
@@ -291,39 +333,47 @@ std::uint32_t __fastcall MenuCNetThread_Destroy(std::uintptr_t part, void*) {
     thread->bag_vtable = vtables::kCWin32WaitableBag;
     thread->list_vtable = vtables::kWaitablePtrSList;
     while (thread->list_last != 0) {
-        const std::uint32_t waitable = Call1(kRemoveWaitable, list, 0);
+        const std::uint32_t waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
         if (waitable != 0) {
             DeleteThroughPart(waitable + 4);
         }
     }
-    Call0(kListClearAndDestroy, list);
+    S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(
+        reinterpret_cast<watcom::IsvSList*>(static_cast<std::uintptr_t>(list)), nullptr);
     const std::uint32_t base = bag != 0 ? list : 0;  // (the compiler's null-checked adjustment)
     *reinterpret_cast<std::uint32_t*>(base) = vtables::kWaitableValListBase_Menu;
-    Call0(kWaitableListBaseDestroy, base);
-    Call0(kObjectDestroy, bag);
-    return Call0(kGameThreadDestroy, part);
+    S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(
+        reinterpret_cast<watcom::SListObject*>(static_cast<std::uintptr_t>(base)), nullptr);
+    S3RE_CALL(kObjectDestroy, Win32_CObject_Destroy)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(bag)),
+                                                     nullptr);
+    return S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(part)), nullptr);
 }
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
 // it waits for (the shared data's event and the timer).
 std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
     MenuNetThread* const thread = AsThread(self);
-    Call0(kGameThreadOnStart, self);
-    Call3(kTimerCreate, thread->timer, 0, 0, 0);
-    Call1(kTimerStartPeriodic, thread->timer, kTimerPeriodMs);
+    S3RE_CALL(kGameThreadOnStart, DirectX_CGameThread_OnStart)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
+    reinterpret_cast<Member3>(kTimerCreate)(thread->timer, nullptr, 0, 0, 0);
+    reinterpret_cast<Member1>(kTimerStartPeriodic)(thread->timer, nullptr, kTimerPeriodMs);
     std::uint32_t lock = 0;  // a Win32::CLock on the stack
-    Call1(kLockConstruct, Address(&lock), Call0(kGetLock, thread->shared));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        &lock, nullptr,
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Address(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
         AppendToList(thread, *reinterpret_cast<const std::uint32_t*>(thread->shared));  // raw-ok: CMenuSharedData +0
         AppendToList(thread, thread->timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
-            Call0(kLockDestroy, Address(&lock));
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    Call0(kLockDestroy, Address(&lock));
+    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
     if (thread->start_flag != 0) {
-        Call0(kMenu460e80, self);
+        S3RE_CALL(kMenu460e80, MenuCNetThread_EnterSession)(self, nullptr);
     }
     GameDebugLog(texts::kMenuNetThreadInitDone);
     return 0;
@@ -333,9 +383,11 @@ std::uint32_t __fastcall MenuCNetThread_OnStart(std::uintptr_t self, void*) {
 // polled (at once while the countdown lasts, then every 2.5 seconds).
 std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*) {
     MenuNetThread* const thread = AsThread(self);
-    Call0(kSharedLock, thread->shared);
+    S3RE_CALL(kSharedLock, CMenuSharedData_Lock)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
     const std::uint32_t state = *reinterpret_cast<const std::uint32_t*>(thread->shared + 8);  // raw-ok: CMenuSharedData +8
-    Call0(kSharedUnlock, thread->shared);
+    S3RE_CALL(kSharedUnlock, CMenuSharedData_Unlock)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr);
     if (state != kStateJoin && state != kStateCreate) {
         return 0;
     }
@@ -345,7 +397,7 @@ std::uint32_t __fastcall MenuCNetThread_PollSession(std::uintptr_t self, void*) 
     thread->poll_time = Now();
     const std::int32_t left = thread->poll_countdown - 1;
     thread->poll_countdown = left < 0 ? 0 : left;
-    return Call0(kSessionPoll, thread->session);
+    return S3RE_CALL(kSessionPoll, CNetSession_SendAliveToPlayers)(thread->session, nullptr);
 }
 
 // Purpose: Copies a running-session record (a session found in the

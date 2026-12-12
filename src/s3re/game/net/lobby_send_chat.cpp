@@ -26,12 +26,14 @@
 // frame offsets (S3RE_FRAME_THUNK); the copies' allocator bytes are its
 // uninitialized frame bytes (+0x09..+0x0b), read from the mirrored frame.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -89,7 +91,6 @@ constexpr std::size_t kEmptyAt = 0x44;
 constexpr std::size_t kObjectAt = 0x54;  // the joined text / the messages
 constexpr std::size_t kGroupAt = 0x74;
 
-using ConcatFn = std::uint32_t(__fastcall*)(String* result, const String* left, const String* right);
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
@@ -123,7 +124,7 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
         c.Push(kStringDestroy, tail);
         Call(kStringSubstr, head, Address(copy), 0, at, Address(frame + kHeadAllocatorAt));
         c.Push(kStringDestroy, head);
-        reinterpret_cast<ConcatFn>(kConcat)(joined, head, tail);
+        S3RE_CALL(kConcat, msvc6::String_ConcatString)(joined, head, tail);
         c.Push(kStringDestroy, joined);
         Call(kStringAssignSubstr, copy, Address(joined), 0, Npos());
         EraseAndFree(c, joined);

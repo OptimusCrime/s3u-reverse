@@ -19,19 +19,35 @@
 //   stores now in +0xe70. The local destroyed (vtable 0x6559f8, 0x414590).
 //   EAX: the result in AL, the upper bytes from 0x414590 (compared as AL).
 
+#include "game/call.h"
 #include "game/globals.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -75,15 +91,10 @@ static_assert(offsetof(NetThreadOverdueView, active) == 0x23d);
 static_assert(offsetof(NetThreadOverdueView, last_heard) == 0x268);
 static_assert(offsetof(NetThreadOverdueView, last_overdue) == 0xe70);
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 std::uint32_t IdAt(const watcom::VectorBase& v, std::uint32_t index) {
     return reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(v.data))[index];
@@ -104,23 +115,30 @@ S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, CheckPlayersOverdueFn, Ori
 std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void*) {
     auto* const thread = reinterpret_cast<NetThreadOverdueView*>(static_cast<std::uintptr_t>(self));
     watcom::VectorBase ids{};
-    reinterpret_cast<Member2>(kIntVectorConstruct)(Word(&ids), nullptr, kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     bool overdue = false;
     const std::uint32_t now = thread->now;
     if (thread->host != 0) {
         watcom::VectorBase found;
-        const std::uint32_t result = Call1(kSortedIds, g_gameSettings.address(), Word(&found));
+        const std::uint32_t result = Word(S3RE_CALL(kSortedIds, GameSettings_SortedPlayerIdsOfType1)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr,
+            reinterpret_cast<watcom::VectorBase*>(&found)));
         if (result != Word(&ids)) {
-            if (Call1(kPtrVectorResize, Word(&ids), 0) != 0 && ids.length > 0) {
+            if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&ids),
+                                                                      nullptr, 0) != 0 &&
+                ids.length > 0) {
                 ids.length = 0;
             }
-            Call1(kDwordVectorAssign, Word(&ids), result);
+            S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
+                reinterpret_cast<watcom::VectorBase*>(&ids), nullptr,
+                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
         }
         found.vtable = vtables::kWCVectorBase_int;
-        reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&found), nullptr);
+        S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&found, nullptr);
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = IdAt(ids, Call1(kIndexCheck, Word(&ids), i));
+            const std::uint32_t id = IdAt(ids, S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                                                   reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, i));
             if (thread->active[id] == 0) {
                 continue;
             }
@@ -148,7 +166,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(std::uint32_t self, void
         thread->last_overdue = at;
     }
     ids.vtable = vtables::kWCVectorBase_int;
-    const std::uint32_t eax = reinterpret_cast<Member0>(kIntVectorDestroy)(Word(&ids), nullptr);
+    const std::uint32_t eax = S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(&ids, nullptr);
     return (eax & 0xffffff00u) | (overdue ? 1u : 0u);
 }
 

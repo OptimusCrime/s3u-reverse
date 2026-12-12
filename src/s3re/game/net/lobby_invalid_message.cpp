@@ -14,6 +14,7 @@
 // file (~string 0x401b60). The code after the throw (copies of the two
 // arguments handed to 0x60abf0 / 0x60ac70) is never reached.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -29,6 +30,13 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void*);  // game/net/protocol_messages.cpp
+void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
+                                     std::int32_t line);  // game/framework/win32_exceptions.cpp
+}  // namespace s3re::game
+
 namespace s3re::game {
 
 namespace {
@@ -41,9 +49,6 @@ constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError
 constexpr std::int32_t kLineInvalid = 821;
 
 using Fn0 = std::uint32_t(__fastcall*)(const void* self, void* edx);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using ThrowFn = void(__fastcall*)(const String* text, const String* file, std::int32_t line);
 
 void FromText(String* s, const char* text, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -59,7 +64,7 @@ using InvalidMessageFn = void(__fastcall*)(void* self, void* edx, const void* bl
 // kind: logs its id and throws the lobby's data error.
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
                                                          const void* message) {
-    const std::uint32_t id = reinterpret_cast<Fn0>(kGetId)(message, nullptr) & 0xFF;
+    const std::uint32_t id = S3RE_CALL(kGetId, Lobby_CLMGeneric_GetId)(const_cast<void*>(message), nullptr) & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
     std::uint8_t allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(message));
@@ -84,14 +89,14 @@ void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /
         String fromText{};
         FromText(&fromText, texts::kFalse.c_str(), allocator);
         String copy{};
-        const String* made =
-            reinterpret_cast<FromSubstrFn>(kFromSubstr)(&copy, nullptr, &fromText, 0, 0xFFFFFFFFu, &allocator);
+        const String* made = S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &fromText, 0,
+                                                                              0xFFFFFFFFu, &allocator);
         msvc6::String_AssignSubstr(&expression, nullptr, made, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
     }
     __try {
-        reinterpret_cast<ThrowFn>(kThrowDataError)(&expression, &file, kLineInvalid);
+        S3RE_CALL(kThrowDataError, Lobby_ThrowDataError)(&expression, &file, kLineInvalid);
     } __finally {
         msvc6::String_Destroy(&expression, nullptr);
         msvc6::String_Destroy(&file, nullptr);

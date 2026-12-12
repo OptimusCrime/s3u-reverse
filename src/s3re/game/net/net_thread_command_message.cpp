@@ -23,17 +23,35 @@
 //   or the tail moved up one; length and filled counted up.
 //   EAX: unused by the caller (not compared).
 
+#include "game/call.h"
+#include "game/debug_log.h"
+#include "game/net/net_thread_layout.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall CRequestType_Construct(std::uintptr_t self, void*, std::uint32_t packet,
+                                                std::uint32_t value);  // game/net/net_help_types.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
+namespace s3re::tooling {
+std::uint32_t __fastcall OnNetRequestWithTooling(::s3re::game::net::NetThread* self, void* edx,
+                                                 const std::uint8_t* message,
+                                                 std::uint32_t player);  // tooling/net_schedule.cpp
+}  // namespace s3re::tooling
 
 namespace s3re::game {
 
@@ -78,8 +96,6 @@ static_assert(offsetof(NetThreadOwnView, queued) == 0x17c);
 static_assert(offsetof(NetThreadOwnView, packet_owner) == 0x378);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using LogFn = void(__cdecl*)(std::uint32_t, ...);
 
 std::uint32_t Word(const void* p) {
@@ -93,16 +109,17 @@ std::uint32_t* Data(const watcom::VectorBase& v) {
 void Append(watcom::VectorBase& v, std::uint32_t value) {
     std::int32_t index = static_cast<std::int32_t>(v.length);
     if (index < 0) {
-        reinterpret_cast<Member0>(kEmptyHook)(Word(&v), nullptr);
+        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
         index = 0;
     }
     if (v.length == v.capacity) {
-        reinterpret_cast<Member0>(kEmptyHook)(Word(&v), nullptr);
+        S3RE_CALL_AS(kEmptyHook, NoOp, Member0)(Word(&v), nullptr);
         if (v.grow == 0) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (reinterpret_cast<Member1>(kPtrVectorResize)(Word(&v), nullptr, size) == 0) {
+        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(&v),
+                                                                  nullptr, size) == 0) {
             return;
         }
         if (v.length > size) {
@@ -134,7 +151,8 @@ std::uint32_t NewPacket(const NetThreadOwnView* thread, std::uint8_t* copy) {
     if (block == nullptr) {
         return 0;
     }
-    return reinterpret_cast<Member2>(kPacketConstruct)(Word(block), nullptr, Word(copy), thread->packet_owner);
+    return S3RE_CALL(kPacketConstruct, CRequestType_Construct)(Word(block), nullptr, Word(copy),
+                                                               thread->packet_owner);
 }
 
 }  // namespace
@@ -153,13 +171,14 @@ extern OnLogicRequestFn Original_CNetThread_OnLogicRequest;
 std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void*, const std::uint8_t* message) {
     auto* const thread = reinterpret_cast<NetThreadOwnView*>(static_cast<std::uintptr_t>(self));
     if (thread->log_ticks != 0) {
-        reinterpret_cast<LogFn>(kDebugLog)(kLogOwnMessage, static_cast<std::uint32_t>(message[1]),
-                                           static_cast<std::uint32_t>(message[2]));
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogOwnMessage, static_cast<std::uint32_t>(message[1]),
+                                                        static_cast<std::uint32_t>(message[2]));
     }
     auto* const copy = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(message[2] + 4u));
     if (copy == nullptr) {
-        reinterpret_cast<void(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t)>(kThrowOutOfMemory)(
-            kOutOfMemoryText, kOutOfMemoryFile, kOutOfMemoryLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kOutOfMemoryText)),
+            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(kOutOfMemoryFile)), kOutOfMemoryLine);
     }
     std::memcpy(copy, message, 4);
     copy[2] = static_cast<std::uint8_t>(copy[2] + 4);
@@ -174,11 +193,13 @@ std::uint32_t __fastcall CNetThread_OnLogicRequest(std::uint32_t self, void*, co
         return 0;
     }
     if (thread->queue_mode != 0) {
-        reinterpret_cast<LogFn>(kDebugLog)(kLogQueued);
+        S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, LogFn)(kLogQueued);
         Append(thread->queued, NewPacket(thread, copy));
         return 0;
     }
-    reinterpret_cast<Member2>(kSendDirect)(self, nullptr, Word(copy), thread->slot);
+    S3RE_CALL(kSendDirect, tooling::OnNetRequestWithTooling)(
+        reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
+        reinterpret_cast<const std::uint8_t*>(copy), thread->slot);
     return msvc6::GameOperatorDelete(copy);
 }
 

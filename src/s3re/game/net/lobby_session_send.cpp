@@ -18,6 +18,7 @@
 // SendGameStatus (0x005cb000) (group, a2..a6) ret 0x18: Lobby::CLMGameStatus
 //   (0x5ec280) (id of group, a2..a6).
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -30,15 +31,24 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+    void* self, void*, std::uint32_t key, void* message,
+    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+                                                                    void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);             // game/framework/win32_locks.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);    // game/framework/win32_locks.cpp
+}  // namespace s3re::game
+
 namespace s3re::game {
 
 using lobby::LobbySession;
 
-using Send0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Send1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Send2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Send3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 using Send6Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
                                            std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
 using Send10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a1, std::uint32_t a2,
@@ -72,7 +82,9 @@ constexpr std::uint32_t kMessageBytes = 0x14;
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
-std::uint32_t GetId(std::uint32_t object) { return reinterpret_cast<Send0Fn>(kGetId)(Pointer(object), nullptr); }
+std::uint32_t GetId(std::uint32_t object) {
+    return S3RE_CALL(kGetId, Folded_GetMember4)(Pointer(object), nullptr);
+}
 
 // The message's constructor arguments (at most ten) and its constructor.
 struct MessageArgs {
@@ -97,14 +109,14 @@ std::uint32_t ConstructMessage(void* message, const MessageArgs& m) {
 // The message handed to the connection; destroyed when that throws.
 void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
     __try {
-        reinterpret_cast<Send3Fn>(kConnectionSend)(Pointer(session->connection), nullptr, session->connectionArg,
-                                                   built, 0);
+        S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_SendMessage)(Pointer(session->connection), nullptr,
+                                                                     session->connectionArg, Pointer(built), 0);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Send0Fn>(kMessageDestroy)(message, nullptr);
+            S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
         }
     }
-    reinterpret_cast<Send0Fn>(kMessageDestroy)(message, nullptr);
+    S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy)(message, nullptr);
 }
 
 // `build` fills the message's arguments (its id reads happen there, after
@@ -112,7 +124,8 @@ void SendBuilt(LobbySession* session, void* message, std::uint32_t built) {
 template <typename Build>
 void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
     __try {
-        if (static_cast<std::uint8_t>(reinterpret_cast<Send0Fn>(kIsConnectionLost)(session, nullptr)) == 0) {
+        if (static_cast<std::uint8_t>(
+                S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost)(session, nullptr)) == 0) {
             std::uint32_t message[kMessageBytes / 4];
             const MessageArgs args = build();
             const std::uint32_t built = ConstructMessage(message, args);
@@ -120,7 +133,7 @@ void SendIfConnected(LobbySession* session, std::uint32_t* lock, Build build) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<Send0Fn>(kLockDestroy)(lock, nullptr);
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(lock, nullptr);
         }
     }
 }
@@ -129,9 +142,9 @@ template <typename Build>
 std::uint32_t SendLocked(void* self, Build build) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    reinterpret_cast<Send1Fn>(kLockConstruct)(&lock, nullptr, session->lock);
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(session->lock));
     SendIfConnected(session, &lock, build);
-    return reinterpret_cast<Send0Fn>(kLockDestroy)(&lock, nullptr);
+    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
 }  // namespace

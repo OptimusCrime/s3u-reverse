@@ -42,6 +42,7 @@
 // Unwinding (EH map 0x68cee8) by stage; the copies of the first and third
 // block are not in it (not destroyed when their callees throw).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
@@ -58,6 +59,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void Crt_OperatorDelete();  // msvc6/crt_heap.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -293,7 +299,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Update(PlayerState* p, void* /*ed
                     static_cast<const std::uintptr_t*>(Pointer(*static_cast<const std::uint32_t*>(Pointer(element))));
                 Call(vtable[0], element, 0);
             }
-            eax = reinterpret_cast<DeleteFn>(kOperatorDelete)(resend.data);
+            eax = S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(resend.data);
         }
         c.PopTo(0);
     });

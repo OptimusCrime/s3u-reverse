@@ -22,8 +22,11 @@
 // was a __finally, which logged only after the outer filters had run).
 // GetPlayer throws only on a DirectPlay error.
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
@@ -33,6 +36,27 @@
 
 #include <cstddef>
 #include <cstdint>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall DirectX_CGameNetSession_GetPlayer(
+    void* self, void*, std::uint32_t id);  // game/framework/directx_netsession_game.cpp
+std::uint32_t __fastcall GameSettings_NetIdOfPlayer(::s3re::game::GameSettings* self, void*,
+                                                    std::uint32_t id);  // game/ui/game_settings_player_update.cpp
+std::uint32_t __fastcall GameSettings_HasPlayerId(::s3re::game::GameSettings* self, void*,
+                                                  std::uint32_t id);  // game/ui/game_settings_players.cpp
+std::uint32_t __fastcall GameSettings_DestroyPlayer(
+    ::s3re::game::GameSettings* self, void*, std::uint32_t id,
+    std::uint32_t flag);  // game/ui/game_settings_player_update.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_OnDestroyPlayer(
+    void* self, void*, const std::uint32_t* message);  // game/framework/directx_netsession_game.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*,
+                                                    std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseRemove(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -77,21 +101,19 @@ using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using DebugLog1Fn = std::uint32_t(__cdecl*)(const char* format, std::uint32_t a);
 using DebugLog0Fn = std::uint32_t(__cdecl*)(const char* format);
 
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(function)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
-}
 std::uint32_t Log(const GameText& format, std::uint32_t value) {
-    return reinterpret_cast<DebugLog1Fn>(kDebugLog)(format.c_str(), value);
+    return S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog1Fn)(format.c_str(), value);
 }
 
 // The catch (...) around GetPlayer: log, then the exception goes on.
 std::uint32_t GetPlayerGuarded(std::uintptr_t self, std::uint32_t id) {
     std::uint32_t player = 0;
-    msvc6::CatchAllCleanUpRethrow([&] { player = Call1(kGetPlayer, self, id); },
-                                  [] { reinterpret_cast<DebugLog0Fn>(kDebugLog)(texts::kLobGetPlayerFromId5.c_str()); });
+    msvc6::CatchAllCleanUpRethrow(
+        [&] {
+            player = S3RE_CALL(kGetPlayer, DirectX_CGameNetSession_GetPlayer)(
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, id);
+        },
+        [] { S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLog0Fn)(texts::kLobGetPlayerFromId5.c_str()); });
     return player;
 }
 
@@ -110,7 +132,8 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
     const auto* const leaving = reinterpret_cast<const DirectPlayPlayerView*>(player);
     Log(texts::kNetOnDeletePlayer, leaving->id);
     const std::uintptr_t settings = g_gameSettings.address();
-    const std::uint32_t index = Call1(kSettingsPlayerIndex, settings, leaving->id);
+    const std::uint32_t index = S3RE_CALL(kSettingsPlayerIndex, GameSettings_NetIdOfPlayer)(
+        reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, leaving->id);
     if (GetPlayerGuarded(self, leaving->id) == session->pending_player) {
         session->pending_player = 0;
         if (session->closed == 0) {
@@ -118,21 +141,28 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(std::uintptr_t self, void*, 
         }
     }
     if (index != kNoIndex) {
-        const std::uint32_t has = Call1(kHasPlayerId, settings, index);
+        const std::uint32_t has = S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, index);
         if ((has & 0xff) != 0) {
-            Call2(kSettings434a00, settings, index, (has & 0xffffff00u) | session->closed);
+            S3RE_CALL(kSettings434a00, GameSettings_DestroyPlayer)(
+                reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(settings)), nullptr, index,
+                (has & 0xffffff00u) | session->closed);
         }
     }
-    Call1(kBaseOnDeletePlayer, self, static_cast<std::uint32_t>(player));
+    S3RE_CALL(kBaseOnDeletePlayer, DirectX_CGameNetSession_OnDestroyPlayer)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr,
+        reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(player))));
     const std::uintptr_t sync = reinterpret_cast<std::uintptr_t>(&session->sync_list);
     const std::uint32_t key = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&session->sync_list.key));
     session->sync_list.key = leaving->id;
-    const std::uint32_t found = Call1(kSkipListFind, sync, key);
+    const std::uint32_t found = S3RE_CALL(kSkipListFind, watcom::WCSkipNonTempBase_BaseFind)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(sync)), nullptr, key);
     if (found == 0) {
         return found;
     }
     session->sync_list.key = leaving->id;
-    Call1(kSkipListRemove, sync, key);
+    S3RE_CALL(kSkipListRemove, watcom::WCSkipNonTempBase_BaseRemove)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(sync)), nullptr, key);
     Log(texts::kNetDeletingDelSyncEntry, leaving->id);
     return leaving->id;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }

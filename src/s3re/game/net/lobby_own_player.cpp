@@ -34,6 +34,8 @@
 // the new CPlayer's string by CPlayer_full (no behavioural effect: the
 // allocator is empty).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/tables.h"
@@ -47,6 +49,12 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // game/framework/win32_errors.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -107,7 +115,7 @@ void LogClanLogon(Cleanups& c, std::uint32_t message) {
     const char* const chars = read->ptr != nullptr ? read->ptr : g_stringNullBuffer.get();
     const std::uint32_t id = Call(kReadDword4, message);
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kLogClanLogon.c_str(), id, chars);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogClanLogon.c_str(), id, chars);
     EraseAndFree(c, &text);
 }
 
@@ -184,9 +192,8 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
             }
         }
         if (session->ownPlayer == 0) {
-            using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpPlayer.c_str(),
-                                                         texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+                texts::kLpPlayer.c_str(), texts::kLobbyClientSourceFile.c_str(), h.outOfMemoryLine);
         }
         result = session->ownPlayer;
     });

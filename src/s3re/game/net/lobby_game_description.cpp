@@ -17,6 +17,7 @@
 //     e.g. CLMChatMessage2::GetText 0x5e2b50). EAX = result.
 // (Argument names a, b, c: what the lobby manager passes is not yet known.)
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -25,6 +26,16 @@
 #include <windows.h>
 
 #include <cstdint>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteString(
+    void* self, void*, const ::s3re::msvc6::String* s);  // game/net/protocol_messages.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMGeneric_ReadString(
+    void* self, void*, ::s3re::msvc6::String* result, std::int32_t* offset);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -45,11 +56,11 @@ constexpr std::int32_t kNameCursor = 12;            // behind the three dwords
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;    // the -1 the copy passes as length
 
 void AppendDword(void* self, std::uint32_t value) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, std::uint32_t)>(kAppendDword)(self, nullptr, value);
+    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, value);
 }
 
 void AppendString(void* self, const String* text) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, const String*)>(kAppendString)(self, nullptr, text);
+    S3RE_CALL(kAppendString, Lobby_CLMGeneric_WriteString)(self, nullptr, text);
 }
 
 int DestroyAndPass(void* self) {
@@ -94,8 +105,7 @@ void* __fastcall CLMGameDescription_ConstructFromData(void* self, void*, const v
 String* __fastcall CLMGameDescription_GetName(void* self, void*, String* result) {
     String text;
     std::int32_t cursor = kNameCursor;
-    reinterpret_cast<String*(__fastcall*)(void*, void*, String*, std::int32_t*)>(kReadString)(self, nullptr, &text,
-                                                                                            &cursor);
+    S3RE_CALL(kReadString, Lobby_CLMGeneric_ReadString)(self, nullptr, &text, &cursor);
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kStringAll);

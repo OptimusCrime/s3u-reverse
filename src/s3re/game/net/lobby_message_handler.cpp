@@ -18,6 +18,7 @@
 //   only the original's unwinding would free them (known difference of the
 //   throwers, see framework/win32_exceptions.cpp).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -31,6 +32,14 @@
 #include <cstring>
 #include <utility>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall GetMemberDword14(void* self, void*);        // game/framework/folded_getters.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_GetId(void* self, void*);  // game/net/protocol_messages.cpp
+void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
+    void*, void*, const void*, const void* message);  // game/net/lobby_invalid_message.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -187,14 +196,15 @@ using DispatchFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* sende
 // id (the lobby client's handler class overrides them); ids the class
 // doesn't know go to the base class's dispatcher.
 std::uint32_t __fastcall Lobby_CLMMessageHandler_Dispatch(void* self, void* /*edx*/, void* sender, void* message) {
-    const auto key = reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*)>(kGetMemberDword14)(sender, nullptr);
+    const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
     const std::uint32_t id =
-        reinterpret_cast<std::uint8_t(__fastcall*)(void*, void*)>(kMessageId)(message, nullptr);
+        static_cast<std::uint8_t>(S3RE_CALL(kMessageId, Lobby_CLMGeneric_GetId)(message, nullptr));
     if (id >= kFirstId && id <= kLastId && kHandlerSlots[id - kFirstId] != kNoSlot) {
         const auto* vtable = *static_cast<HandlerFn* const*>(self);
         return vtable[kHandlerSlots[id - kFirstId]](self, nullptr, key, message);
     }
-    return reinterpret_cast<DispatchFn>(kBaseDispatch)(self, nullptr, sender, message);
+    return S3RE_CALL_AS(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage, DispatchFn)(self, nullptr, sender,
+                                                                                             message);
 }
 
 S3RE_HOOK(0x005eec50, Lobby_CLMMessageHandler_Dispatch, DispatchFn, Original_Lobby_CLMMessageHandler_Dispatch,

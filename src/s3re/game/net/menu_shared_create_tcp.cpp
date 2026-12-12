@@ -23,6 +23,9 @@
 // uninitialized stack bytes in the original; ours are 0. The constructor
 // never reads them (the allocator is empty). The test masks them.
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -35,6 +38,24 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CMenuSharedData_Lock(::s3re::game::MenuSharedData*,
+                                              void*);  // game/net/menu_shared_data.cpp
+void* __fastcall DirectX_CTCPConnectionShortcut_Construct(
+    void* self, void*, msvc6::String host);  // game/framework/directx_netsession_game.cpp
+void* __fastcall DirectX_CConnectionShortcut_Assign(
+    void* self, void*,
+    const ::s3re::game::framework::CConnectionShortcut* other);  // game/framework/directx_netsession.cpp
+std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
+                                                             void*);  // game/framework/directx_netsession.cpp
+std::uint32_t __fastcall CMenuSharedData_RequestCreateSession(
+    std::uintptr_t self, void*, const ::s3re::msvc6::String* gameName,
+    const ::s3re::msvc6::String* password);  // game/net/menu_shared_requests.cpp
+std::uint32_t __fastcall CMenuSharedData_Unlock(::s3re::game::MenuSharedData*,
+                                                void*);  // game/net/menu_shared_data.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -57,8 +78,6 @@ constexpr std::uint8_t kSharedRefMax = 0xff;      // reference count byte: share
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -108,29 +127,40 @@ namespace {
 
 std::uint32_t RequestCreateSessionTcp(std::uint32_t self, std::uint32_t gameName, std::uint32_t playerName,
                                       std::uint8_t allocator) {
-    Call0(kLock, self);
+    S3RE_CALL(kLock, CMenuSharedData_Lock)(reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)),
+                                           nullptr);
     // 0x467ca2: string(""), built into the by-value argument.
     msvc6::String name = NewString(allocator);
-    Call1(kStringTidy, Word(&name), 0);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&name), nullptr, 0);
     msvc6::String chars = NewString(allocator);
-    Call1(kStringTidy, Word(&chars), 0);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&chars), nullptr, 0);
     const char* const empty = texts::kEmpty.c_str();
-    reinterpret_cast<Member2>(kStringAssignChars)(Word(&chars), nullptr, Word(empty),
-                                                  static_cast<std::uint32_t>(std::strlen(empty)));
+    S3RE_CALL(kStringAssignChars, msvc6::String_AssignChars)(reinterpret_cast<msvc6::String*>(&chars), nullptr,
+                                                             reinterpret_cast<const char*>(empty),
+                                                             static_cast<std::uint32_t>(std::strlen(empty)));
     msvc6::String copy = NewString(allocator);
-    Call1(kStringTidy, Word(&copy), 0);
-    reinterpret_cast<Member3>(kStringAssign)(Word(&copy), nullptr, Word(&chars), 0, 0xffffffffu);
-    reinterpret_cast<Member3>(kStringAssign)(Word(&name), nullptr, Word(&copy), 0, g_stringNpos.get());
-    Call1(kStringTidy, Word(&copy), 1);
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&copy), nullptr, 0);
+    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(&copy), nullptr,
+                                                         reinterpret_cast<const msvc6::String*>(&chars), 0,
+                                                         0xffffffffu);
+    S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(&name), nullptr,
+                                                         reinterpret_cast<const msvc6::String*>(&copy), 0,
+                                                         g_stringNpos.get());
+    S3RE_CALL(kStringTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&copy), nullptr, 1);
     DestroyInline(chars);
     // 0x467d9d: the shortcut made current.
     alignas(4) std::uint8_t shortcut[kShortcutBytes] = {};
     const std::uint32_t made =
-        reinterpret_cast<TcpShortcutConstructFn>(kTcpShortcutConstruct)(Word(shortcut), nullptr, name);
-    Call1(kShortcutAssign, self + kCurrentShortcut, made);
-    Call0(kShortcutDestroy, Word(shortcut));
-    reinterpret_cast<Member2>(kRequestCreateSession)(self, nullptr, gameName, playerName);
-    return Call0(kUnlock, self);
+        Word(S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(shortcut, nullptr, name));
+    S3RE_CALL(kShortcutAssign, DirectX_CConnectionShortcut_Assign)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self + kCurrentShortcut)), nullptr,
+        reinterpret_cast<const framework::CConnectionShortcut*>(static_cast<std::uintptr_t>(made)));
+    S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(shortcut, nullptr);
+    S3RE_CALL(kRequestCreateSession, CMenuSharedData_RequestCreateSession)(
+        self, nullptr, reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(gameName)),
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(playerName)));
+    return S3RE_CALL(kUnlock, CMenuSharedData_Unlock)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self)), nullptr);
 }
 
 }  // namespace

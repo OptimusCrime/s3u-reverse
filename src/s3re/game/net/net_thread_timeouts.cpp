@@ -38,20 +38,44 @@
 // while it is destroyed inline (2, 0x423a10); ours: framework::UndoOnUnwind
 // per state (c5).
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity,
+                                               std::uint32_t b);  // game/framework/framework_small.cpp
+watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    ::s3re::game::GameSettings* self, void*, watcom::VectorBase* result);  // game/ui/game_settings_ids.cpp
+std::uint32_t __fastcall NetPendingPacket_IsAcknowledged(std::uintptr_t self, void*,
+                                                         std::uint32_t player);  // game/net/net_help_types.cpp
+std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // game/net/net_help_types.cpp
+void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+std::uint32_t __fastcall VectorDestructor_4143b0(::s3re::watcom::VectorBase* self,
+                                                 void*);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_4145f0(::s3re::watcom::VectorBase* self,
+                                                 void*);                // watcom/bare_vectors.cpp
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -124,25 +148,14 @@ using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
-    return reinterpret_cast<Member0>(fn)(self, nullptr);
-}
-std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Member1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call2(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Member2>(fn)(self, nullptr, a, b);
-}
-std::uint32_t Call3(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Member3>(fn)(self, nullptr, a, b, c);
-}
 std::uint32_t* Words(std::uint32_t address) {
     return reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(address));
 }
 
 // The element's address through the checked operator[].
 std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
-    return Words(vector->data) + Call1(kIndexCheck, Word(vector), i);
+    return Words(vector->data) + S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                                     reinterpret_cast<watcom::PtrVector*>(vector), nullptr, i);
 }
 
 }  // namespace
@@ -162,24 +175,33 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
     auto* const thread = reinterpret_cast<SilentPlayersView*>(static_cast<std::uintptr_t>(self));
     VectorBase players;
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
-    Call2(kIntVectorConstruct, Word(&players), kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&players, nullptr, kLocalCapacity, kLocalGrow);
     players.vtable = kSortedIntVectorVtable;
     framework::UndoOnUnwind(  // state 0
         [&] {
             if (thread->status_zero != 0 && thread->ttp_refused == 0) {
                 const std::uint32_t now = thread->now;
                 VectorBase ids;
-                const std::uint32_t from = Call1(kSortedPlayerIds, g_gameSettings.address(), Word(&ids));
+                const std::uint32_t from = Word(S3RE_CALL(kSortedPlayerIds, GameSettings_SortedPlayerIdsOfType1)(
+                    reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())),
+                    nullptr, reinterpret_cast<watcom::VectorBase*>(&ids)));
                 framework::UndoOnUnwind(  // state 1
                     [&] {
                         if (Word(&players) != from) {
-                            Call1(kIntVectorResize, Word(&players), 0);
-                            Call1(kIntVectorAssign, Word(&players), from);
+                            S3RE_CALL(kIntVectorResize, watcom::PtrVector_ResizeClampLength)(
+                                reinterpret_cast<watcom::PtrVector*>(&players), nullptr, 0);
+                            S3RE_CALL(kIntVectorAssign, watcom::DwordVector_Assign)(
+                                reinterpret_cast<watcom::VectorBase*>(&players), nullptr,
+                                reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(from)));
                         }
                     },
-                    [&] { Call0(kIntSortedDestroy, Word(&ids)); });
+                    [&] {
+                        S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
+                            reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
+                    });
                 ids.vtable = kSortedIntBaseVtable;
-                Call0(kIntVectorDestroy, Word(&ids));
+                S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_4145f0)(
+                    reinterpret_cast<watcom::VectorBase*>(&ids), nullptr);
                 for (std::uint32_t i = 0; i < players.length; ++i) {
                     if (thread->player_active[*At(&players, i)] == 0 || *At(&players, i) == thread->local_index) {
                         continue;
@@ -190,12 +212,14 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                     for (std::uint32_t k = 0; k < thread->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
                         const std::uint32_t packet = *At(&thread->pending, k);
-                        if ((Call1(kIsAcknowledged, packet, *player) & 0xff) != 0) {
+                        if ((S3RE_CALL(kIsAcknowledged, NetPendingPacket_IsAcknowledged)(packet, nullptr,
+                                                                                         *player) &
+                             0xff) != 0) {
                             continue;
                         }
-                        if (static_cast<std::int32_t>(Call0(kSendTime, *At(&thread->pending, k))) <
-                            static_cast<std::int32_t>(oldest)) {
-                            oldest = Call0(kSendTime, *At(&thread->pending, k));
+                        if (static_cast<std::int32_t>(S3RE_CALL(kSendTime, GetMemberDword2C)(
+                                *At(&thread->pending, k), nullptr)) < static_cast<std::int32_t>(oldest)) {
+                            oldest = S3RE_CALL(kSendTime, GetMemberDword2C)(*At(&thread->pending, k), nullptr);
                         }
                     }
                     if (now - oldest <= thread->timeout + kPendingGraceMs && !late) {
@@ -210,23 +234,30 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                     message[1] = static_cast<std::uint8_t>(list[i]);
                     const std::uint32_t elapsed = now - thread->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
-                    Call3(kQueuePush, thread->from_net_queue, Word(message), kMessageDwords, 0);
+                    reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Word(message),
+                                                          kMessageDwords, 0);
                     thread->reported[list[i]] = now;
                 }
             }
         },
-        [&] { Call0(kIntSortedDestroy, Word(&players)); });
+        [&] {
+            S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
+                reinterpret_cast<watcom::VectorBase*>(&players), nullptr);
+        });
     // 0x46e24a: the local destroyed.
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 2
         [&] {
             players.vtable = kIntBareVtable;
             if (players.data != 0) {
-                Call0(kEmptyErrorHook, Word(&players));
+                S3RE_CALL_AS(kEmptyErrorHook, NoOp, Member0)(Word(&players), nullptr);
                 eax = msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(players.data)));
             }
         },
-        [&] { Call0(kVectorBaseDestroy, Word(&players)); });
+        [&] {
+            S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
+                reinterpret_cast<std::uint32_t*>(&players), nullptr);
+        });
     return eax;
 }
 

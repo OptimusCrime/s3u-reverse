@@ -12,6 +12,7 @@
 //   _Tidy's (msvc6::detail::TidyFreeReturningEax). Unwinding (0x64b988,
 //   state 0): _Tidy(true) 0x401d20 on the text.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -84,7 +85,8 @@ std::uint32_t __fastcall LobbyClient_CChatMessage_Destroy(void* self, void* /*ed
         eax = DestroyText(&message->text);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<ChatDestroyFn>(kTidyFree)(&message->text, nullptr);
+            S3RE_CALL(kTidyFree, msvc6::String_TidyFree)(reinterpret_cast<msvc6::String*>(&message->text),
+                                                         nullptr);
         }
     }
     return eax;

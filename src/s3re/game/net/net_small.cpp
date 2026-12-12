@@ -120,10 +120,13 @@
 //   ~CThread on the part, operator delete of the object with bit 0. EAX =
 //   the object.
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/directx_drawer.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -133,6 +136,33 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
+                                                   std::uint32_t value);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall CEventFile_Close(std::uintptr_t self, void*);    // game/net/net_player_setup.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);   // game/framework/win32_synchronize.cpp
+std::uint32_t __fastcall CNetThread_UpdatePlayerPresence(std::uint32_t self,
+                                                         void*);           // game/net/net_thread_left_players.cpp
+std::uint32_t __fastcall CNetSession_Destroy(std::uintptr_t self, void*);  // game/net/net_session_lifetime.cpp
+std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
+::s3re::game::DirkPlayer* __fastcall GameSettings_PlayerSetupById(
+    ::s3re::game::GameSettings* self, void*, std::uint32_t id);             // game/ui/game_settings_players.cpp
+std::uint32_t __fastcall DirkPlayer_NetPlayer(std::uintptr_t self, void*);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall GameSettings_HasPlayerId(::s3re::game::GameSettings* self, void*,
+                                                  std::uint32_t id);  // game/ui/game_settings_players.cpp
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_OpenFromLobby(
+    void* self, void*, std::uint32_t value);  // game/framework/directx_netsession_game.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*,
+                                                      std::uint32_t key);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
 
 namespace s3re::game {
 
@@ -303,10 +333,10 @@ std::uintptr_t DeleteThreadAtPart(std::uintptr_t part, std::uint32_t flags, std:
 // The shared OnExit of the two in-game network threads.
 void FinishEventFile(std::uint8_t recording, std::uint8_t playing, std::uint32_t file, std::uint32_t headerValue) {
     if (recording != 0) {
-        Call1(kEventFileSetHeader, file, headerValue);
-        Call0(kEventFileClose, file);
+        S3RE_CALL(kEventFileSetHeader, CEventFile_SetHeaderValue)(file, nullptr, headerValue);
+        S3RE_CALL(kEventFileClose, CEventFile_Close)(file, nullptr);
     } else if (playing != 0) {
-        Call0(kEventFileClose, file);
+        S3RE_CALL(kEventFileClose, CEventFile_Close)(file, nullptr);
     }
 }
 
@@ -353,7 +383,8 @@ std::uint32_t __fastcall MenuCNetThread_ScalarDeletingDestructor(std::uintptr_t 
 // Purpose: The in-game network thread's shutdown: finishes the `-record`
 // event file (its header gets the last step) or closes the `-play` one.
 std::uint32_t __fastcall CNetThread_OnExit(std::uintptr_t self, void*) {
-    const std::uint32_t result = Call0(kGameThreadOnExit, self);
+    const std::uint32_t result = S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
     const NetThread* const thread = As<NetThread>(self);
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->last_step);
     return result;
@@ -362,7 +393,8 @@ std::uint32_t __fastcall CNetThread_OnExit(std::uintptr_t self, void*) {
 // Purpose: The echo thread's shutdown: finishes or closes the event file
 // like CNetThread::OnExit.
 std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
-    const std::uint32_t result = Call0(kGameThreadOnExit, self);
+    const std::uint32_t result = S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr);
     const BounceThread* const thread = As<BounceThread>(self);
     FinishEventFile(thread->recording, thread->playing, thread->event_file, thread->step + kBounceHeaderExtra);
     return result;
@@ -373,13 +405,14 @@ std::uint32_t __fastcall CNetBounceThread_OnExit(std::uintptr_t self, void*) {
 std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, void*, std::uint32_t packet) {
     const std::uint8_t player = As<std::uint8_t>(packet)[1];
     As<NetThread>(self)->player_marks[player] = 1;
-    return Call0(kNetUpdate46e290, self);
+    return S3RE_CALL(kNetUpdate46e290, CNetThread_UpdatePlayerPresence)(self, nullptr);
 }
 
 // Purpose: Hands a packet to the logic thread's message queue.
 std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet, std::uint32_t) {
     const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
-    return Call3(kMessageQueuePush, As<NetThread>(self)->from_net_queue, packet, dwords, 1);
+    return reinterpret_cast<Member3>(kMessageQueuePush)(As<NetThread>(self)->from_net_queue, nullptr, packet,
+                                                        dwords, 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.
@@ -413,7 +446,7 @@ std::uint32_t __fastcall CNetThread_Crc32(std::uintptr_t self, void*, std::uint3
 
 // Purpose: Deletes a network session.
 std::uint32_t __fastcall CNetSession_ScalarDeletingDestructor(std::uintptr_t self, void*, std::uint32_t flags) {
-    Call0(kNetSessionDestroy, self);
+    S3RE_CALL(kNetSessionDestroy, CNetSession_Destroy)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(self));
     }
@@ -434,7 +467,8 @@ std::uint32_t __fastcall CNetSession_vf11(std::uintptr_t self, void*, std::uint3
     if (flag == 0) {
         session->byte101 = 1;
     } else {
-        Call1(kSetMemberByte7CToOne, Settings(), 1);  // keeps EAX
+        S3RE_CALL(kSetMemberByte7CToOne, SetMemberByte7CToOne)(
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(Settings())), nullptr, 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }
@@ -470,29 +504,39 @@ std::uint32_t __fastcall CNetSession_SendKillPlayer(std::uintptr_t self, void*, 
 // Purpose: Throws a player out of the network game.
 std::uint32_t __fastcall CNetSession_KillPlayer(std::uintptr_t self, void*, std::uint32_t target,
                                                 std::uint32_t reason) {
-    const std::uint32_t to = reinterpret_cast<Std1>(kNetPlayerOfId)(target);
-    return Call3(kSendKillPlayer, self, to, target, reason);
+    const std::uint32_t to = S3RE_CALL(kNetPlayerOfId, NetPlayerOfId)(target);
+    return S3RE_CALL(kSendKillPlayer, CNetSession_SendKillPlayer)(self, nullptr, to, target, reason);
 }
 
 // Purpose: The network player object of the game setup with this id.
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id) {
-    const std::uint32_t setup = Call1(kPlayerSetupById, Settings(), id);
-    return Call0(kSetupNetPlayer, setup);
+    const std::uint32_t setup = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, id)));
+    return S3RE_CALL(kSetupNetPlayer, DirkPlayer_NetPlayer)(setup, nullptr);
 }
 
 // Purpose: Tells whether a network player id belongs to the local player.
 std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id) {
     const std::uint32_t player = id & 0xff;
-    if ((Call1(kHasPlayerId, Settings(), player) & 0xff) == 0) {
+    if ((S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
+             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, player) &
+         0xff) == 0) {
         return 0;
     }
-    const std::uint32_t setup = Call1(kPlayerSetupById, Settings(), player);
-    return Call0(kSetupType, setup) == kLocalPlayerType ? 1 : 0;
+    const std::uint32_t setup = static_cast<std::uint32_t>(
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById)(
+            reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(Settings())), nullptr, player)));
+    return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup)),
+                                                   nullptr) == kLocalPlayerType
+               ? 1
+               : 0;
 }
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t __fastcall Net_CallSession5bb910(std::uintptr_t self, void*) {
-    return Call1(kSession5bb910, self, 0);
+    return S3RE_CALL(kSession5bb910, DirectX_CGameNetSession_OpenFromLobby)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, 0);
 }
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
@@ -531,7 +575,10 @@ std::uint32_t __stdcall Net_LessKey(std::uint32_t a, std::uint32_t b) {
 
 // Purpose: Inserts the record of a link (0x20 before it); 1 on success.
 std::uint32_t __fastcall Net_InsertRecord20(std::uintptr_t self, void*, std::uint32_t link) {
-    return Call1(kSkipBaseInsert, self, link - 0x20) != 0 ? 1 : 0;
+    return S3RE_CALL(kSkipBaseInsert, watcom::WCSkipNonTempBase_BaseInsert)(
+               reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, link - 0x20) != 0
+               ? 1
+               : 0;
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).

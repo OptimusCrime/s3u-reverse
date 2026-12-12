@@ -37,6 +37,7 @@
 // since a message never extends past the block: the constructor's check
 // line 411 throws first).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol.h"
@@ -55,6 +56,35 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_MemoryBlock_Size(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructFromData(
+    void* self, void*, const void* data, std::uint32_t size,
+    std::int32_t maxSize);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_MemoryBlock_Assign(void* self, void*,
+                                                  std::uint32_t other);       // game/framework/framework_small.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);         // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ConstructEmpty(void* self, void*);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
+    void* self, void*, std::uint32_t other);  // game/net/protocol_lists.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
+                                                       std::int32_t index);  // watcom/protocol_vectors.cpp
+std::uint32_t __fastcall LobbyMessageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
+                                                     std::uint32_t value);  // watcom/protocol_vectors.cpp
+::s3re::watcom::VectorBase* __fastcall VectorConstructor_60a070(::s3re::watcom::VectorBase* self, void*,
+                                                                std::uint32_t capacity,
+                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
+                                                        void*);  // watcom/element_vectors.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -87,7 +117,6 @@ constexpr std::int32_t kLineWithinBlock = 323;
 using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -98,7 +127,7 @@ void* Ptr(std::uint32_t p) {
 }
 
 std::uint32_t BlockSize(void* block) {
-    return reinterpret_cast<Fn0>(kBlockSize)(block, nullptr);
+    return S3RE_CALL(kBlockSize, Lobby_MemoryBlock_Size)(block, nullptr);
 }
 
 std::uint32_t BlockCheckedAt(void* block, std::uint32_t index) {
@@ -110,9 +139,11 @@ std::uint32_t BlockCheckedAt(void* block, std::uint32_t index) {
 void DumpMessages(void* block, VectorBase* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
-        const std::uint32_t sizeIndex = reinterpret_cast<Fn1>(kVectorIndexCheck)(list, nullptr, i);
+        const std::uint32_t sizeIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
+            reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
         void* const forSize = Ptr(list->data + sizeIndex * sizeof(CLMGeneric));
-        const std::uint32_t idIndex = reinterpret_cast<Fn1>(kVectorIndexCheck)(list, nullptr, i);
+        const std::uint32_t idIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
+            reinterpret_cast<watcom::VectorBase*>(list), nullptr, i);
         void* const forId = Ptr(list->data + idIndex * sizeof(CLMGeneric));
         const std::uint32_t size = reinterpret_cast<Fn0>(protocol::kGetSize)(forSize, nullptr);
         const std::uint32_t id = reinterpret_cast<Fn0>(protocol::kGetId)(forId, nullptr) & 0xff;
@@ -135,14 +166,16 @@ std::uint32_t TakeMessage(void* block, CLMGeneric* message, VectorBase* list, st
     }
     const std::uint32_t at = BlockCheckedAt(block, pos);
     CLMGeneric temporary;
-    reinterpret_cast<Fn3>(kGenericFromData)(&temporary, nullptr, at, 0, BlockSize(block) - pos);
+    S3RE_CALL(kGenericFromData, Lobby_CLMGeneric_ConstructFromData)(&temporary, nullptr, Ptr(at), 0,
+                                                                    BlockSize(block) - pos);
     __try {
-        reinterpret_cast<Fn1>(kBlockAssign)(&message->block, nullptr, Word(&temporary.block));
+        S3RE_CALL(kBlockAssign, Lobby_MemoryBlock_Assign)(&message->block, nullptr, Word(&temporary.block));
     } __finally {
-        reinterpret_cast<Fn0>(kGenericDestroy)(&temporary, nullptr);
+        S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&temporary, nullptr);
     }
     if (static_cast<std::uint8_t>(reinterpret_cast<Fn0>(protocol::kGetId)(message, nullptr)) != kMessageIdMessage) {
-        reinterpret_cast<Fn2>(kVectorInsertAt)(list, nullptr, list->length, Word(message));
+        S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
+            reinterpret_cast<watcom::VectorBase*>(list), nullptr, list->length, Word(message));
     }
     pos += reinterpret_cast<Fn0>(protocol::kGetSize)(message, nullptr);
     if (pos > BlockSize(block)) {
@@ -176,27 +209,32 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(void* self, void* /*edx
     CLMGeneric message;
     bool resultBegun = false;
     bool done = false;
-    reinterpret_cast<Fn2>(kVectorConstruct)(&list, nullptr, kListCapacity, kListGrow);
+    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(reinterpret_cast<watcom::VectorBase*>(&list),
+                                                                  nullptr, kListCapacity, kListGrow);
     list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
-    reinterpret_cast<Fn0>(kGenericEmpty)(&message, nullptr);
+    S3RE_CALL(kGenericEmpty, Lobby_CLMGeneric_ConstructEmpty)(&message, nullptr);
     list.unk04 = kOrderedTag;
     __try {
         TakeMessages(block, &message, &list);
         resultBegun = true;
-        reinterpret_cast<Fn2>(kVectorConstruct)(result, nullptr, 0, 0);
+        S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(
+            reinterpret_cast<watcom::VectorBase*>(result), nullptr, 0, 0);
         result->vtable = vtables::kWCValOrderedVector_CLMGeneric;
-        reinterpret_cast<Fn1>(kVectorAssign)(result, nullptr, Word(&list));
+        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, Word(&list));
         done = true;
     } __finally {
         if (!done && resultBegun) {
-            reinterpret_cast<Fn0>(kResultUnwind)(result, nullptr);
+            S3RE_CALL(kResultUnwind, watcom::ElementVectorDestructor_60a630)(
+                reinterpret_cast<watcom::VectorBase*>(result), nullptr);
         }
-        reinterpret_cast<Fn0>(kGenericDestroy)(&message, nullptr);
+        S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy)(&message, nullptr);
         if (done) {
             list.vtable = vtables::kWCOrderedVectorBase_CLMGeneric;
-            reinterpret_cast<Fn0>(kVectorDestroy)(&list, nullptr);
+            S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_60a590)(
+                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
         } else {
-            reinterpret_cast<Fn0>(kListUnwind)(&list, nullptr);
+            S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(
+                reinterpret_cast<watcom::VectorBase*>(&list), nullptr);
         }
     }
     return result;

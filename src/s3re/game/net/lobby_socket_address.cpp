@@ -50,6 +50,7 @@
 //   upper bytes of EAX are those of this->+0 (EAX was loaded with it), on
 //   the second they are 0.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
@@ -64,6 +65,22 @@
 #include <cstring>
 #include <iterator>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+void __fastcall Lobby_CSocketAddress_Resolve(void* self, void*);  // game/net/lobby_socket_error.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_Equal(const void* self, void*,
+                                                    const void* other);  // game/net/lobby_address_compare.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_ReadDword(void* self, void*,
+                                                    std::int32_t* offset);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_WriteDword(void* self, void*,
+                                                     std::uint32_t value);  // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Write(void* self, void*, const void* p,
+                                                std::uint32_t n);        // game/net/protocol_messages.cpp
+std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Read(void* self, void*, void* out, std::uint32_t n,
+                                               std::int32_t* offset);  // game/net/protocol_messages.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -188,22 +205,22 @@ std::uint32_t __fastcall Lobby_CSocketAddress_SetPort(void* self, void*, std::ui
 // Purpose: The address as a WinSock sockaddr, after resolving a pending
 // host name.
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(void* self, void*) {
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(self, nullptr);
+    S3RE_CALL(kResolve, Lobby_CSocketAddress_Resolve)(self, nullptr);
     return &Address(self)->family;
 }
 
 // Purpose: A copy of the address as a WinSock sockaddr, after resolving a
 // pending host name (the lobby messages that carry an address).
 void* __fastcall Lobby_CSocketAddress_CopySockAddr(void* self, void*, void* result) {
-    reinterpret_cast<void(__fastcall*)(void*, void*)>(kResolve)(self, nullptr);
+    S3RE_CALL(kResolve, Lobby_CSocketAddress_Resolve)(self, nullptr);
     std::memcpy(result, &Address(self)->family, 16);
     return result;
 }
 
 // Purpose: The socket address's virtual slot 0 (forwards to 0x5ed220).
 std::uint32_t __fastcall Lobby_CSocketAddress_vf00(void* self, void*, std::uint32_t a) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t)>(kSocketAddressVf00)(self, nullptr,
-                                                                                                       a);
+    return S3RE_CALL(kSocketAddressVf00, Lobby_CSocketAddress_Equal)(
+        self, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(a)));
 }
 
 // Purpose: Constructor of a lobby group description (an empty address,
@@ -246,8 +263,8 @@ void* __fastcall Lobby_CGroupEntry_Copy(void* self, void*, const void* other) {
 namespace {
 
 std::uint32_t ReadDwordAt(void* self, std::uint32_t* cursor) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, std::uint32_t*)>(kReadDword)(self, nullptr,
-                                                                                                  cursor);
+    return S3RE_CALL(kReadDword, Lobby_CLMGeneric_ReadDword)(self, nullptr,
+                                                             reinterpret_cast<std::int32_t*>(cursor));
 }
 
 constexpr std::uint32_t kFirstField = 4;   // after the message header
@@ -276,18 +293,17 @@ std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*) {
 // Purpose: Appends a block of bytes with its size in front to a lobby
 // message.
 std::uint32_t __fastcall Lobby_AppendSizedBlock(void* self, void*, const void* bytes, std::uint32_t size) {
-    reinterpret_cast<void(__fastcall*)(void*, void*, std::uint32_t)>(kAppendDword)(self, nullptr, size);
-    return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, const void*, std::uint32_t)>(kAppendField)(
-        self, nullptr, bytes, size);
+    S3RE_CALL(kAppendDword, Lobby_CLMGeneric_WriteDword)(self, nullptr, size);
+    return S3RE_CALL(kAppendField, Lobby_CLMGeneric_Write)(self, nullptr, bytes, size);
 }
 
 // Purpose: Reads a game player's status record (0x18 bytes) from a lobby
 // message.
 void* __fastcall Lobby_ReadGamePlayerStatus(void* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
-    reinterpret_cast<void*(__fastcall*)(void*, void*)>(kZeroSixDwords)(status, nullptr);
-    reinterpret_cast<void(__fastcall*)(void*, void*, void*, std::uint32_t, std::uint32_t*)>(kReadField)(
-        self, nullptr, status, kGamePlayerStatusBytes, nullptr);  // ret 0xc
+    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(status, nullptr);
+    S3RE_CALL(kReadField, Lobby_CLMGeneric_Read)(self, nullptr, status, kGamePlayerStatusBytes,
+                                                 nullptr);  // ret 0xc
     std::memcpy(result, status, kGamePlayerStatusBytes);
     return result;
 }

@@ -22,6 +22,7 @@
 //   upper EAX bytes those of `message`. With no entries: an empty message,
 //   EAX = 0.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -30,6 +31,27 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
+    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+void NoOp();                                                                // game/ai/ai_constant_slots.cpp
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void*,
+                                          std::uint32_t node);  // game/framework/framework_small.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Copy(void* self, void*,
+                                                  std::uint32_t other);     // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
+std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+struct IsvSList;
+struct SLink;
+std::uint32_t __fastcall StatusList_NewLink(void* self, void*,
+                                            std::uint32_t value);                 // watcom/lobby_containers.cpp
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -82,17 +104,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(void* s
                                                                         std::uint32_t error) {
     LobbySession* const session = static_cast<LobbySession*>(self);
     session->connectionLost = 1;
-    const std::uint32_t code = reinterpret_cast<This0Fn>(kGetErrorCode)(Pointer(error), nullptr);
+    const std::uint32_t code = S3RE_CALL(kGetErrorCode, GetMemberDword18)(Pointer(error), nullptr);
     Triple message;
-    reinterpret_cast<This3Fn>(kStatusMessageConstruct)(&message, nullptr, kStatusConnectionError, kStatusDetailError,
-                                                       code);
+    S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
+        &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
     void* const list = session->statusList;
-    const std::uint32_t link = reinterpret_cast<Session1Fn>(kStatusListNewLink)(list, nullptr, Word(&message));
+    const std::uint32_t link =
+        S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, Word(&message));
     if (link == 0) {
-        reinterpret_cast<This0Fn>(kListErrorHook)(list, nullptr);
+        S3RE_CALL_AS(kListErrorHook, NoOp, This0Fn)(list, nullptr);
         return 0;  // the null link (the hook is a bare `ret`)
     }
-    const std::uint32_t result = reinterpret_cast<Session1Fn>(kIsvListInsert)(list, nullptr, link);
+    const std::uint32_t result = S3RE_CALL(kIsvListInsert, WCIsvList_Insert)(list, nullptr, link);
     ListWord(session, kStatusListLast) = link;
     return result;
 }
@@ -105,9 +128,9 @@ S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, Session1Fn,
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetOwnPlayer(void* self, void* /*edx*/, std::uint32_t result) {
     const std::uint32_t own = static_cast<LobbySession*>(self)->ownPlayer;
     if (own != 0) {
-        reinterpret_cast<Session1Fn>(kPlayerCopy)(Pointer(result), nullptr, own);
+        S3RE_CALL(kPlayerCopy, LobbyClient_CPlayer_Copy)(Pointer(result), nullptr, own);
     } else {
-        reinterpret_cast<This0Fn>(kPlayerConstruct)(Pointer(result), nullptr);
+        S3RE_CALL(kPlayerConstruct, LobbyClient_CPlayer_Construct)(Pointer(result), nullptr);
     }
     return result;
 }
@@ -123,14 +146,15 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(void* self,
     Triple* const out = static_cast<Triple*>(Pointer(message));
     Triple value;
     if (ListWord(session, kStatusListCount) == 0) {
-        reinterpret_cast<This0Fn>(kStatusMessageEmpty)(&value, nullptr);
+        S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
         *out = value;
         return 0;
     }
     void* const list = session->statusList;
-    const std::uint32_t link = reinterpret_cast<Session1Fn>(kIsvListGet)(list, nullptr, 0);
+    const std::uint32_t link = Word(
+        S3RE_CALL(kIsvListGet, watcom::WCIsvSListBase_Get)(reinterpret_cast<watcom::IsvSList*>(list), nullptr, 0));
     if (link == 0) {
-        reinterpret_cast<This0Fn>(kStatusMessageEmpty)(&value, nullptr);
+        S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
         value = static_cast<const lobby::TripleNode*>(Pointer(link))->value;
         const auto* const vtable = *static_cast<const std::uintptr_t* const*>(list);

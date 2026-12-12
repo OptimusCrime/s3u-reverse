@@ -43,6 +43,7 @@
 //   msvc6::MatchPointerCatch), which runs them after the unwinding as
 //   MSVC's do.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -60,6 +61,38 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Win32_CThread_Destroy(void* self, void*);  // game/framework/win32_thread_destructors.cpp
+void* __fastcall Win32_CMessageQueue_Construct(void* self, void*,
+                                               std::uint32_t window);  // game/framework/win32_classes.cpp
+void* __fastcall Win32_CMessagedThread_Construct(
+    void* self, void*, std::uint32_t a, std::uint32_t b,
+    std::uint32_t mostDerived);  // game/framework/win32_app_constructors.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_ReportConnectionError(
+    void* self, void*, std::uint32_t error);  // game/net/lobby_session.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+    void* self, void*, std::uint32_t message, std::uint32_t wParam,
+    std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);  // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);           // game/framework/win32_locks.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_IsReadable(void* self, void*);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_Receive(void* self, void*, char* buffer, std::uint32_t length,
+                                                   std::uint32_t* lplpFrom);  // game/net/lobby_udp_receive.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_ReceiveData(void* self, void*, std::uint32_t key, std::uint32_t data,
+                                                          std::uint32_t size);  // game/net/protocol_receive.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
+                                                        std::uint32_t key);  // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_RemoveSender(void* self, void*,
+                                                        void* address);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_UpdatePlayers(void* selfPtr,
+                                                            void*);  // game/net/protocol_lobby_tick.cpp
+std::uint32_t __fastcall Win32_CThread_Construct(void* self, void*, std::uint32_t a,
+                                                 std::uint32_t b);  // game/framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_Destructor(void* self,
+                                                          void*);  // game/framework/win32_app_destructors.cpp
+}  // namespace s3re::game
+
 namespace s3re::game {
 
 using lobby::HelperThread;
@@ -67,8 +100,6 @@ using lobby::HelperThread;
 using Thread0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Thread1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Thread2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thread3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
 using Thread4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c, std::uint32_t d);
 
@@ -120,10 +151,6 @@ void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Thread0Fn>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
-    return reinterpret_cast<Thread1Fn>(fn)(self, nullptr, a);
-}
 
 // The virtual bases' vtables and vtordisps, read through the vbtable (the
 // constructor's and the destructor's common tail).
@@ -139,16 +166,16 @@ void SetBaseVtables(std::uint8_t* object) {
 // The constructor's unwind actions for the bases built so far.
 void DestroyBuiltBases(std::uint8_t* object, std::uint32_t built) {
     if ((built & kQueueBuilt) != 0) {
-        Call0(kQueueMemberDestroy, object + kQueueBaseOffset);
+        reinterpret_cast<Thread0Fn>(kQueueMemberDestroy)(object + kQueueBaseOffset, nullptr);
     }
     if ((built & kThreadBuilt) != 0) {
-        Call0(kThreadDestroy, object + kThreadDestroyAt);
+        S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(object + kThreadDestroyAt, nullptr);
     }
 }
 
 void BuildQueueBase(std::uint8_t* object) {
     __try {
-        Call1(kQueueConstruct, object + kQueueBaseOffset, 0);
+        S3RE_CALL(kQueueConstruct, Win32_CMessageQueue_Construct)(object + kQueueBaseOffset, nullptr, 0);
     } __finally {
         if (AbnormalTermination()) {
             DestroyBuiltBases(object, kThreadBuilt);
@@ -158,7 +185,7 @@ void BuildQueueBase(std::uint8_t* object) {
 
 void BuildMessagedThread(std::uint8_t* object, std::uint32_t built) {
     __try {
-        reinterpret_cast<Thread3Fn>(kMessagedConstruct)(object, nullptr, 0, 0, 0);
+        S3RE_CALL(kMessagedConstruct, Win32_CMessagedThread_Construct)(object, nullptr, 0, 0, 0);
     } __finally {
         if (AbnormalTermination()) {
             DestroyBuiltBases(object, built);
@@ -180,21 +207,22 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(HelperThread* thread, void* error) {
-    Call1(kReportConnectionError, Pointer(thread->session), Word(error));
+    S3RE_CALL(kReportConnectionError, LobbyClient_CLobbySession_ReportConnectionError)(Pointer(thread->session),
+                                                                                       nullptr, Word(error));
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
-    reinterpret_cast<Thread3Fn>(kPostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
+    S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage)(thread, nullptr, kWmQuit, 0, 0);
 }
 
 // The first catch block: the report under the session's lock.
 void ReportSocketErrorLocked(HelperThread* thread, void* error) {
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(kLockConstruct, &lock, thread->lock);
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(thread->lock));
     __try {
         ReportSocketError(thread, error);
     } __finally {
-        Call0(kLockDestroy, &lock);
+        S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
     }
 }
 
@@ -217,13 +245,15 @@ void ReceiveFrames(HelperThread* thread, std::uint8_t* buffer) {
     void* const session = Pointer(thread->session);
     void* const protocol = Pointer(thread->protocol);
     std::uint32_t capacity = kFrameBytes;
-    while (static_cast<std::uint8_t>(Call0(kSessionHasData, session)) != 0) {
+    while (static_cast<std::uint8_t>(S3RE_CALL(kSessionHasData, Lobby_CUDPSession_IsReadable)(session, nullptr)) !=
+           0) {
         std::uint32_t id;  // written by the receive
-        const std::uint32_t length =
-            reinterpret_cast<Thread3Fn>(kSessionReceive)(session, nullptr, Word(buffer), capacity, Word(&id));
-        reinterpret_cast<Thread3Fn>(kProtocolTake)(protocol, nullptr, id, Word(buffer), length);
-        if (static_cast<std::uint8_t>(Call1(kProtocolKeeps, protocol, id)) == 0) {
-            Call1(kSessionRelease, session, id);
+        const std::uint32_t length = S3RE_CALL(kSessionReceive, Lobby_CUDPSession_Receive)(
+            session, nullptr, reinterpret_cast<char*>(buffer), capacity, reinterpret_cast<std::uint32_t*>(&id));
+        S3RE_CALL(kProtocolTake, Lobby_CLobbyProtocol_ReceiveData)(protocol, nullptr, id, Word(buffer), length);
+        if (static_cast<std::uint8_t>(
+                S3RE_CALL(kProtocolKeeps, Lobby_CLobbyProtocol_HasPlayer)(protocol, nullptr, id)) == 0) {
+            S3RE_CALL(kSessionRelease, Lobby_CUDPSession_RemoveSender)(session, nullptr, Pointer(id));
         }
     }
 }
@@ -233,13 +263,13 @@ void ReceiveFramesLocked(HelperThread* thread, std::uint32_t* lock, std::uint8_t
         void* error = nullptr;
         __try {
             ReceiveFrames(thread, buffer);
-            Call0(kProtocolIdle, Pointer(thread->protocol));
+            S3RE_CALL(kProtocolIdle, Lobby_CLobbyProtocol_UpdatePlayers)(Pointer(thread->protocol), nullptr);
         } __except (CatchSocketError(GetExceptionInformation(), &error)) {
             ReportSocketError(thread, error);
         }
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kLockDestroy, lock);
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(lock, nullptr);
         }
     }
 }
@@ -258,7 +288,7 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_Construct(void* self, void* /
     std::uint32_t built = 0;
     if (mostDerived != 0) {
         At(object, 0) = vbtables::kCHelperThread;
-        reinterpret_cast<Thread2Fn>(kThreadConstruct)(object + kThreadBaseOffset, nullptr, 0, 0);
+        S3RE_CALL(kThreadConstruct, Win32_CThread_Construct)(object + kThreadBaseOffset, nullptr, 0, 0);
         built = kThreadBuilt;
         BuildQueueBase(object);
         built = kThreadBuilt | kQueueBuilt;
@@ -279,7 +309,7 @@ S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, Thread0Fn, Original_Lob
 std::uint32_t __fastcall LobbyClient_CHelperThread_Destroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self) - kDestroyEntry;
     SetBaseVtables(object);
-    return Call0(kMessagedDestroy, object + kMessagedDestroyAt);
+    return S3RE_CALL(kMessagedDestroy, Win32_CMessagedThread_Destructor)(object + kMessagedDestroyAt, nullptr);
 }
 
 S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, Thread0Fn, Original_LobbyClient_CHelperThread_OnIdle,
@@ -298,9 +328,9 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_OnIdle(void* self, void* /*ed
         ReportSocketErrorLocked(thread, error);
     }
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(kLockConstruct, &lock, thread->lock);
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(&lock, nullptr, Pointer(thread->lock));
     ReceiveFramesLocked(thread, &lock, buffer);
-    return Call0(kLockDestroy, &lock);
+    return S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
 }
 
 // ---------------------------------------------------------------------------

@@ -32,16 +32,40 @@
 // original's EH frame destroys the argument; ours doesn't (its string's
 // block stays allocated).
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/string.h"
 #include "test/difftest.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall CMenuSharedData_BeginNetOperation(::s3re::game::MenuSharedData* self, void*,
+                                                           std::uint32_t keep);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall DirectX_CGameNetSession_Connect(
+    void* self, void*,
+    const ::s3re::game::framework::CConnectionShortcut* shortcut);  // game/framework/directx_netsession_game.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);        // game/framework/win32_locks.cpp
+void* __fastcall CMenuSharedData_GetLock(::s3re::game::MenuSharedData*, void*);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);                 // game/framework/win32_locks.cpp
+std::uint32_t __fastcall CMenuSharedData_EndNetOperation(::s3re::game::MenuSharedData* self, void*,
+                                                         std::uint32_t keep);  // game/net/menu_shared_data.cpp
+std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self,
+                                                             void*);  // game/framework/directx_netsession.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+std::uintptr_t __fastcall ScalarDeletingDestructor_4639c0(std::uintptr_t self, void*,
+                                                          std::uint32_t flags);  // msvc6/deleting_destructors.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);            // msvc6/crt_strings.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -93,8 +117,6 @@ namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -167,25 +189,36 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession, SelectSessionFn, Original_Me
 // multiplayer menus and forgets the sessions listed so far.
 std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*, ConnectionShortcutArg shortcut) {
     const auto* const thread = reinterpret_cast<const MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
-    Call1(kBeginNetOperation, thread->shared, 0);
-    Call1(kConnect, thread->session, Word(&shortcut));
+    S3RE_CALL(kBeginNetOperation, CMenuSharedData_BeginNetOperation)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr, 0);
+    S3RE_CALL(kConnect, DirectX_CGameNetSession_Connect)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread->session)), nullptr,
+        reinterpret_cast<const framework::CConnectionShortcut*>(&shortcut));
     std::uint32_t lock = 0;  // Win32::CLock (one dword)
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        &lock, nullptr,
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
         MenuSharedData* const shared = Shared(thread);
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
-        ClearSessions(shared, [](std::uint32_t entry) { Call0(kStringDestroy, entry + kSessionStringOffset); });
+        ClearSessions(shared, [](std::uint32_t entry) {
+            S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(
+                reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(entry + kSessionStringOffset)),
+                nullptr);
+        });
         ClearPointers(shared);
         Shared(thread)->last_error = 0;
         Shared(thread)->status_text = kStatusConnectionOpen;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            Call0(kLockDestroy, Word(&lock));
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    Call0(kLockDestroy, Word(&lock));
-    Call1(kEndNetOperation, thread->shared, 0);
-    return Call0(kShortcutDestroy, Word(&shortcut));
+    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
+    S3RE_CALL(kEndNetOperation, CMenuSharedData_EndNetOperation)(
+        reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr, 0);
+    return S3RE_CALL(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy)(&shortcut, nullptr);
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
@@ -193,38 +226,44 @@ std::uint32_t __fastcall MenuCNetThread_OpenConnection(std::uint32_t self, void*
 std::uint32_t __fastcall MenuCNetThread_SelectSession(std::uint32_t self, void*, RunningSessionArg session) {
     auto* const thread = reinterpret_cast<MenuNetThreadView*>(static_cast<std::uintptr_t>(self));
     std::uint32_t lock = 0;
-    Call1(kLockConstruct, Word(&lock), Call0(kGetLock, thread->shared));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        &lock, nullptr,
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(Word(S3RE_CALL(kGetLock, CMenuSharedData_GetLock)(
+            reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(thread->shared)), nullptr)))));
     __try {
         std::memcpy(thread->chosen, session.bytes, kSessionCopyBytes);
-        reinterpret_cast<Member3>(kStringAssign)(Word(thread->chosen + kSessionStringOffset), nullptr, Word(&session.name),
-                                                 0, g_stringNpos.get());
+        S3RE_CALL(kStringAssign, msvc6::String_AssignSubstr)(
+            reinterpret_cast<msvc6::String*>(thread->chosen + kSessionStringOffset), nullptr,
+            reinterpret_cast<const msvc6::String*>(&session.name), 0, g_stringNpos.get());
         MenuSharedData* const shared = Shared(thread);
         shared->net_state = static_cast<std::int32_t>(MenuNetState::kSessionSelected);
-        ClearSessions(shared, [](std::uint32_t entry) { Call1(kRunningSessionDestroy, entry, 0); });
+        ClearSessions(shared, [](std::uint32_t entry) {
+            S3RE_CALL(kRunningSessionDestroy, msvc6::ScalarDeletingDestructor_4639c0)(entry, nullptr, 0);
+        });
         ClearPointers(shared);
         Shared(thread)->last_error = 0;
         Shared(thread)->status_text = kStatusSessionSelected;
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 1
-            Call0(kLockDestroy, Word(&lock));
+            S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
         }
     }
-    Call0(kLockDestroy, Word(&lock));
+    S3RE_CALL(kLockDestroy, Win32_CLock_Destroy)(&lock, nullptr);
     // 0x460547..0x4605cb: the argument's string destroyed (inlined ~string).
     msvc6::String& name = session.name;
-    Call0(kStringSplit, Word(&name));
+    S3RE_CALL(kStringSplit, msvc6::String_Split)(reinterpret_cast<msvc6::String*>(&name), nullptr);
     const std::uint32_t npos = g_stringNpos.get();
     const std::uint32_t n = name.len < npos ? name.len : npos;
     if (n > 0) {
-        using MemmoveFn = void*(__cdecl*)(void*, const void*, std::uint32_t);
-        reinterpret_cast<MemmoveFn>(kMemmove)(name.ptr, name.ptr + n, name.len - n);
+        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(name.ptr, name.ptr + n, name.len - n);
         const std::uint32_t rest = name.len - n;
-        using GrowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t n, std::uint32_t trim);
-        if (reinterpret_cast<GrowFn>(kStringGrow)(Word(&name), nullptr, rest, 0) & 0xff) {
-            Call1(kStringEos, Word(&name), rest);
+        if (static_cast<std::uint32_t>(S3RE_CALL(kStringGrow, msvc6::String_Grow)(
+                reinterpret_cast<msvc6::String*>(&name), nullptr, rest, 0)) &
+            0xff) {
+            S3RE_CALL(kStringEos, msvc6::String_Eos)(reinterpret_cast<msvc6::String*>(&name), nullptr, rest);
         }
     }
-    return Call1(kStringTidy, Word(&name), 1);
+    return S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, Member1)(Word(&name), nullptr, 1);
 }
 
 // ---------------------------------------------------------------------------
