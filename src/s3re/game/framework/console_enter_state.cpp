@@ -72,6 +72,13 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/vector_base.h"
+#include "game/call.h"
+#include "game/replacements.h"
+#include "game/framework/directx_draw.h"
+#include "game/framework/main_window_layout.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/ui/game_settings_layout.h"
+#include "watcom/ptr_vector.h"
 
 #include <windows.h>
 
@@ -79,7 +86,76 @@
 #include <cstdint>
 #include <cstring>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/,
+                                             std::uint32_t n);  // ../watcom/string_vector.cpp
+void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
+                                      const VectorBase* from);  // ../watcom/string_vector.cpp
+VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
+                                                  const VectorBase* from);        // ../watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // ../watcom/string_vector.cpp
+}  // namespace s3re::watcom
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game::ui {
+std::uintptr_t __fastcall CLobbyManager_Construct(std::uintptr_t self, void*,
+                                                  std::uint32_t client);  // ui/lobby_manager_constructor.cpp
+}  // namespace s3re::game::ui
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // ../msvc6/crt_strings.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::host {
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*);                  // framework/game_config_directx.cpp
+std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*);   // framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_HasDirectPlay(const GameConfig* self, void*);   // framework/game_config_fields.cpp
+void __fastcall CConsoleThread_CheckWinsock(void* self, void*);             // framework/console_winsock_check.cpp
+std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
+                                               std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
+CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
+    CSiedlerMainWindowFields* self, void*, std::uint32_t consoleThread,
+    std::uint32_t consoleQueue);                                // framework/main_window_members.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CCDAudio_Init(void* selfPtr, void*, void* instance,
+                                             void* notifyWindow);            // framework/win32_cdaudio_init.cpp
+std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
+std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(void* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_Construct(void* self, void* /*edx*/);           // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_Initialize(void* self, void* /*edx*/);          // framework/directx_input.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(
+    void* self, void* /*edx*/, std::uint32_t window, std::uint32_t flags);  // framework/directx_input.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(void* self, void* /*edx*/, std::uint32_t property,
+                                                                 std::uint32_t header);  // framework/directx_input.cpp
+std::uint32_t __fastcall CColumn_SetTooltipTextId(std::uintptr_t self, void*,
+                                                  std::uint32_t textId);         // ui/ui_dialog_setters.cpp
+std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
+void NoOp();                                                                     // ai/ai_constant_slots.cpp
+std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*);     // framework/game_config_fields.cpp
+std::uint32_t __fastcall CNetSession_Construct(std::uintptr_t self, void*);      // net/net_session_lifetime.cpp
+bool __fastcall DirectX_CGameNetSession_Startup(void* self, void*);  // framework/directx_netsession_game.cpp
+std::uint8_t __fastcall DirectX_CGameNetSession_IsLobbyConnected(void* self,
+                                                                 void*);  // framework/directx_netsession.cpp
+void __fastcall GameSettings_SetValue80(GameSettings* self, void*, std::uint32_t value);  // ui/game_settings_access.cpp
+void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,
+                                          std::uint32_t flag);               // framework/console_thread_small.cpp
+void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);                            // framework/win32_errors.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 
 namespace {
 
@@ -190,8 +266,8 @@ static_assert(sizeof(VectorByValue) == sizeof(VectorBase));
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -216,7 +292,7 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 void ThrowOutOfMemory(const GameText& name, std::uint32_t line) {
     using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-    reinterpret_cast<Fn>(kThrowOutOfMemory)(name.c_str(), texts::kConsoleFile.c_str(), line);
+    S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, Fn)(name.c_str(), texts::kConsoleFile.c_str(), line);
 }
 
 // new(size) and a constructor; a constructor that throws frees the block
@@ -242,21 +318,24 @@ std::uint32_t NewObject(std::uint32_t size, Construct construct) {
 [[noreturn]] void FailWithoutDirectX() {
     GameDebugLog(texts::kNoDirectX3);
     g_importMessageBoxA.get()(nullptr, texts::kNeedsDirectX3, texts::kTheSettlers3, kBoxError);
-    reinterpret_cast<void(__cdecl*)(int)>(kExit)(-1);
+    S3RE_CALL(kExit, host::HostExit)(-1);
     __assume(0);
 }
 
 void CheckDevices(ConsoleThreadFields* self) {
-    CallThis(kDetectDirectX, ConfigAddress());
-    if (!AlOf(CallThis(kHasDirectDraw, ConfigAddress())) || !AlOf(CallThis(kHasDirectInput, ConfigAddress()))) {
+    CallThis(S3RE_CALL(kDetectDirectX, GameConfig_DetectDirectX), ConfigAddress());
+    if (!AlOf(CallThis(S3RE_CALL(kHasDirectDraw, GameConfig_HasDirectDraw), ConfigAddress())) ||
+        !AlOf(CallThis(S3RE_CALL(kHasDirectInput, GameConfig_HasDirectInput), ConfigAddress()))) {
         FailWithoutDirectX();
     }
-    self->network_b2 = static_cast<std::uint8_t>(CallThis(kHasDirectPlay, ConfigAddress()));
+    self->network_b2 =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kHasDirectPlay, GameConfig_HasDirectPlay), ConfigAddress()));
     if (self->network_b2 == 0) {
         GameDebugLog(texts::kNoDirectPlay6);
     }
-    CallThis(kCheckWinsock, ConfigAddress());
-    self->winsock_b3 = static_cast<std::uint8_t>(CallThis(kWinsockWorks, ConfigAddress()));
+    CallThis(S3RE_CALL(kCheckWinsock, CConsoleThread_CheckWinsock), ConfigAddress());
+    self->winsock_b3 =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kWinsockWorks, GameConfig_Byte39), ConfigAddress()));
 }
 
 // 0x404bf3..0x404c43.
@@ -265,7 +344,7 @@ void CreateConsoleQueue(ConsoleThreadFields* self) {
         return;
     }
     self->console_queue = NewObject(kConsoleQueueBytes, [](std::uint32_t block) {
-        return CallThis(kEventQueue, block, kConsoleQueueSize);
+        return CallThis(S3RE_CALL(kEventQueue, CEventQueue_Construct), block, kConsoleQueueSize);
     });
     if (self->console_queue == 0) {
         ThrowOutOfMemory(texts::kLpConsoleQueue, kLineConsoleQueue);
@@ -300,20 +379,20 @@ void CreateMainWindow(ConsoleThreadFields* self) {
         return;
     }
     self->main_window = NewObject(kMainWindowBytes, [self](std::uint32_t block) {
-        return CallThis(kMainWindow, block, Word(self), self->console_queue);
+        return CallThis(S3RE_CALL(kMainWindow, CSiedlerMainWindow_Construct), block, Word(self), self->console_queue);
     });
     if (self->main_window == 0) {
         ThrowOutOfMemory(texts::kLpMainWindow, kLineMainWindow);
     }
     CreateWindowWithTitle(self);
     const std::uint32_t cdArgument = self->value08;
-    const std::uint32_t window = CallThis(kWindowHandle, self->main_window);
-    CallThis(kCDAudioInit, Word(&g_cdAudio.get()), cdArgument, window);
+    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
+    CallThis(S3RE_CALL(kCDAudioInit, Win32_CCDAudio_Init), Word(&g_cdAudio.get()), cdArgument, window);
 }
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t, const char*);
-    reinterpret_cast<Fn>(kThrowIfDDFailed)(hr, where.c_str());
+    S3RE_CALL_AS(kThrowIfDDFailed, DirectX_ThrowIfDDFailed, Fn)(hr, where.c_str());
 }
 
 // 0x404dd7..0x404f04.
@@ -322,19 +401,20 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
         return;
     }
     self->direct_draw = NewObject(kDirectDrawBytes, [](std::uint32_t block) {
-        return CallThis(kDirectDraw, block, 0);
+        return CallThis(S3RE_CALL(kDirectDraw, DirectX_CDirectDraw_Construct), block, 0);
     });
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
     CallVirtual(self->direct_draw, kSlotCreate, 0);
-    const std::uint32_t window = CallThis(kWindowHandle, self->main_window);
+    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
     const auto directDraw = [self] { return static_cast<const DirectDrawObject*>(Ptr(self->direct_draw))->direct_draw; };
     ThrowIfDDFailed(CallCom(directDraw(), kComSetCooperativeLevel, window, kDDSCLFullscreenExclusive),
                     texts::kDDSetCooperativeLevel);
-    const std::uint32_t bits = CallThis(kDisplayBits, ConfigAddress());  // called in this order
-    const std::uint32_t height = CallThis(kDisplayHeight, ConfigAddress());
-    const std::uint32_t width = CallThis(kDisplayWidth, ConfigAddress());
+    const std::uint32_t bits =
+        CallThis(S3RE_CALL(kDisplayBits, GameConfig_Dword94), ConfigAddress());  // called in this order
+    const std::uint32_t height = CallThis(S3RE_CALL(kDisplayHeight, GetMemberDword90), ConfigAddress());
+    const std::uint32_t width = CallThis(S3RE_CALL(kDisplayWidth, GetMemberDword8C), ConfigAddress());
     ThrowIfDDFailed(CallCom(directDraw(), kComSetDisplayMode, width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
@@ -351,7 +431,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
 void TryAcquire(ConsoleThreadFields* self) {
     void* caught = nullptr;
     __try {
-        CallThis(kDIAcquire, self->mouse);
+        CallThis(S3RE_CALL(kDIAcquire, DirectX_CDirectInputDevice_DIAcquire), self->mouse);
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -363,16 +443,20 @@ void CreateMouse(ConsoleThreadFields* self) {
         return;
     }
     DIPropDword bufferSize{sizeof(DIPropDword), 0x10, 0, 0, kMouseBufferEvents};  // header 0x10, DIPH_DEVICE
-    self->mouse = NewObject(kMouseBytes, [](std::uint32_t block) { return CallThis(kMouse, block); });
+    self->mouse = NewObject(kMouseBytes, [](std::uint32_t block) {
+        return CallThis(S3RE_CALL(kMouse, DirectX_CDIMouse_Construct), block);
+    });
     if (self->mouse == 0) {
         ThrowOutOfMemory(texts::kLpMouse, kLineMouse);
     }
-    CallThis(kMouseInitialize, self->mouse);
-    const std::uint32_t window = CallThis(kWindowHandle, self->main_window);
-    CallThis(kSetCooperativeLevel, self->mouse, window, kDISCLExclusiveForeground);
-    CallThis(kSetProperty, self->mouse, kDIPropBufferSize, Word(&bufferSize));
+    CallThis(S3RE_CALL(kMouseInitialize, DirectX_CDIMouse_Initialize), self->mouse);
+    const std::uint32_t window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
+    CallThis(S3RE_CALL(kSetCooperativeLevel, DirectX_CDirectInputDevice_DISetCooperativeLevel), self->mouse, window,
+             kDISCLExclusiveForeground);
+    CallThis(S3RE_CALL(kSetProperty, DirectX_CDirectInputDevice_DISetProperty), self->mouse, kDIPropBufferSize,
+             Word(&bufferSize));
     TryAcquire(self);
-    CallThis(kWindowSetMouse, self->main_window, self->mouse);
+    CallThis(S3RE_CALL(kWindowSetMouse, CColumn_SetTooltipTextId), self->main_window, self->mouse);
 }
 
 // 0x404fe5..0x405021: WCValOrderedVector<String>(10, 5).
@@ -386,10 +470,10 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     if (list == source) {
         return;
     }
-    if (CallThis(kVectorResize, Word(list), 0) != 0 && list->length > 0) {
+    if (CallThis(S3RE_CALL(kVectorResize, watcom::StringVector_Resize), Word(list), 0) != 0 && list->length > 0) {
         list->length = 0;
     }
-    CallThis(kVectorBaseCopy, Word(list), Word(source));
+    CallThis(S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy), Word(list), Word(source));
     list->grow = source->grow;
     list->length = list->data != 0 ? source->length : 0;
 }
@@ -401,30 +485,30 @@ void DestroyListString(String* s) {
     // The count byte (just before the buffer) is fetched twice through
     // 0x409e50, as the original does.
     const auto countByte = [s] {
-        return *static_cast<const std::uint8_t*>(Ptr(CallThis(kDecrementIndex, Word(s), Word(s->ptr))));
+        return *static_cast<const std::uint8_t*>(
+            Ptr(CallThis(S3RE_CALL(kDecrementIndex, App_DecrementIndex), Word(s), Word(s->ptr))));
     };
     if (s->ptr != nullptr && countByte() != 0 && countByte() != kSharedFrozen) {
         char* const old = s->ptr;  // a shared buffer: the string gets its own copy
-        CallThis(kTidy, Word(s), 1);
-        CallThis(kAssignText, Word(s), Word(old));
+        CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), Word(s), 1);
+        CallThis(S3RE_CALL(kAssignText, msvc6::String_AssignText), Word(s), Word(old));
     }
     const std::uint32_t erased = s->len < npos ? s->len : npos;
     if (erased > 0) {
-        reinterpret_cast<void*(__cdecl*)(void*, const void*, std::uint32_t)>(kMemmove)(s->ptr, s->ptr + erased,
-                                                                                        s->len - erased);
+        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + erased, s->len - erased);
         const std::uint32_t length = s->len - erased;
-        if (AlOf(CallThis(kGrow, Word(s), length, 0))) {
-            CallThis(kEos, Word(s), length);
+        if (AlOf(CallThis(S3RE_CALL(kGrow, msvc6::String_Grow), Word(s), length, 0))) {
+            CallThis(S3RE_CALL(kEos, msvc6::String_Eos), Word(s), length);
         }
     }
-    CallThis(kTidy, Word(s), 1);
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), Word(s), 1);
 }
 
 // 0x405144..0x40523f: ~WCValOrderedVector<String> inlined.
 void DestroyServerList(VectorBase* list) {
     list->vtable = vtables::kWCBareVectorBase_String;
     if (list->data != 0) {
-        CallThis(kEmptyErrorHook, Word(list));
+        CallThis(S3RE_CALL(kEmptyErrorHook, NoOp), Word(list));
         for (std::int32_t i = 0; i < list->filled; ++i) {
             DestroyListString(static_cast<String*>(Ptr(list->data)) + i);
         }
@@ -435,7 +519,7 @@ void DestroyServerList(VectorBase* list) {
 
 std::uint32_t ConstructLobby(std::uint32_t block, const VectorBase* list) {
     VectorByValue copy;
-    CallThis(kVectorCopy, Word(&copy), Word(list));
+    CallThis(S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct), Word(&copy), Word(list));
     // The callee owns (and destroys) its by-value argument.
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, VectorByValue, const void*);
     return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());
@@ -446,7 +530,8 @@ void CreateLobby(ConsoleThreadFields* self) {
     VectorBase list;
     ConstructServerList(&list);
     __try {
-        AssignServerList(&list, static_cast<const VectorBase*>(Ptr(CallThis(kServerList, ConfigAddress()))));
+        AssignServerList(&list, static_cast<const VectorBase*>(
+                                    Ptr(CallThis(S3RE_CALL(kServerList, GameConfig_Object3C), ConfigAddress()))));
         if (self->lobby == 0) {
             self->lobby = NewObject(kLobbyBytes, [&list](std::uint32_t block) { return ConstructLobby(block, &list); });
             if (self->lobby == 0) {
@@ -455,7 +540,7 @@ void CreateLobby(ConsoleThreadFields* self) {
         }
         if (self->lobby_manager == 0) {
             self->lobby_manager = NewObject(kLobbyManagerBytes, [self](std::uint32_t block) {
-                return CallThis(kLobbyManager, block, self->lobby);
+                return CallThis(S3RE_CALL(kLobbyManager, ui::CLobbyManager_Construct), block, self->lobby);
             });
             if (self->lobby_manager == 0) {
                 ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
@@ -463,7 +548,8 @@ void CreateLobby(ConsoleThreadFields* self) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kVectorDestroy, Word(&list));  // the unwind action
+            CallThis(S3RE_CALL(kVectorDestroy, watcom::StringVectorDestructor_409d50),
+                     Word(&list));  // the unwind action
         }
     }
     DestroyServerList(&list);
@@ -471,13 +557,16 @@ void CreateLobby(ConsoleThreadFields* self) {
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
 std::uint8_t CreateNetSession(ConsoleThreadFields* self) {
-    self->net_session = NewObject(kNetSessionBytes, [](std::uint32_t block) { return CallThis(kNetSession, block); });
+    self->net_session = NewObject(kNetSessionBytes, [](std::uint32_t block) {
+        return CallThis(S3RE_CALL(kNetSession, CNetSession_Construct), block);
+    });
     if (self->net_session == 0) {
         ThrowOutOfMemory(texts::kLpNetSession, kLineNetSession);
     }
-    CallThis(kNetStartup, self->net_session);
-    const auto connected = static_cast<std::uint8_t>(CallThis(kIsLobbyConnected, self->net_session));
-    CallThis(kSetValue80, Word(&g_gameSettings.get()), self->net_session);
+    CallThis(S3RE_CALL(kNetStartup, DirectX_CGameNetSession_Startup), self->net_session);
+    const auto connected = static_cast<std::uint8_t>(
+        CallThis(S3RE_CALL(kIsLobbyConnected, DirectX_CGameNetSession_IsLobbyConnected), self->net_session));
+    CallThis(S3RE_CALL(kSetValue80, GameSettings_SetValue80), Word(&g_gameSettings.get()), self->net_session);
     return connected;
 }
 
@@ -504,12 +593,13 @@ std::uint32_t __fastcall CConsoleThread_EnterState(ConsoleThreadFields* self, vo
         }
     }
     switch (self->game_state) {
-    case kStateMenus: return CallThis(kEnterMenus, Word(self), lobbyConnected);  // upper bytes: see the file comment
-    case kStateGame: return CallThis(kEnterGame, Word(self));
+    case kStateMenus:  // upper bytes of lobbyConnected: see the file comment
+        return CallThis(S3RE_CALL(kEnterMenus, CConsoleThread_EnterMenus), Word(self), lobbyConnected);
+    case kStateGame: return CallThis(S3RE_CALL(kEnterGame, CConsoleThread_EnterGame), Word(self));
     default: {
         using Fn = std::uint32_t(__fastcall*)(const char*, const char*, std::uint32_t);
-        return reinterpret_cast<Fn>(kThrowAssertmentFailed)(texts::kInvalidGameState, texts::kConsoleFile,
-                                                            kLineInvalidState);
+        return S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, Fn)(
+            texts::kInvalidGameState, texts::kConsoleFile, kLineInvalidState);
     }
     }
 }

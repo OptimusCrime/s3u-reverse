@@ -38,6 +38,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -45,6 +46,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                                   const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -67,13 +74,14 @@ using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* fil
 void ThrowWin32Error(std::uint32_t line) {
     const msvc6::String message{};
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kFalse, texts::kDetachFile, line, error, &message);
+    S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(texts::kFalse, texts::kDetachFile, line,
+                                                                             error, &message);
 }
 
 void ThrowUnexpected(std::uint32_t line) {
     const msvc6::String message{};
-    reinterpret_cast<ThrowHResultFn>(kThrowHResult)(texts::kErrorCheck, texts::kDetachFile, line, kUnexpected,
-                                                    &message);
+    S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowHResultFn)(texts::kErrorCheck, texts::kDetachFile, line,
+                                                                    kUnexpected, &message);
 }
 
 // One read and write per page: a copy-on-write page becomes private.

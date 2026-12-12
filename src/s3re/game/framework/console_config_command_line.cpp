@@ -33,6 +33,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/framework/exception_strings.h"
+#include "msvc6/host_crt_iostream.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -40,7 +43,33 @@
 #include <string>
 #include <type_traits>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos,
+                                     std::uint32_t n);  // ../msvc6/string_search.cpp
+}  // namespace s3re::msvc6
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::old_ios {
+Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);   // ../msvc6/host_crt_iostream.cpp
+Ostream* __fastcall Host_Ostream_PutInt(Ostream* self, void*, std::int32_t value);  // ../msvc6/host_crt_iostream.cpp
+Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);    // ../msvc6/host_crt_iostream.cpp
+Ostream* __fastcall Host_Ofstream_Ctor(Ostream* self, void*,
+                                       std::int32_t mostDerived);  // ../msvc6/host_crt_iostream.cpp
+void __fastcall Host_Ofstream_Open(Ostream* self, void*, const char* name, std::int32_t mode,
+                                   std::int32_t prot);  // ../msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::host {
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall ostream_ApplyManipulator(
+    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
@@ -98,13 +127,13 @@ std::uint32_t ArgWord(T value) {
 template <typename T>
 using WordOf = std::uint32_t;
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
 }
-template <typename... Args>
-std::uint32_t CallCdecl(std::uintptr_t address, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallCdecl(Target address, Args... args) {
     using Fn = std::uint32_t(__cdecl*)(WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(ArgWord(args)...);
 }
@@ -112,10 +141,10 @@ void* AsPointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cas
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
-    return CallThis(kFindText, line, s, from, msvc6::detail::Length(s));
+    return CallThis(S3RE_CALL(kFindText, msvc6::String_Find), line, s, from, msvc6::detail::Length(s));
 }
 char CharAt(const String* line, std::uint32_t pos) {
-    return *static_cast<const char*>(AsPointer(CallThis(kCharAt, line, pos)));
+    return *static_cast<const char*>(AsPointer(CallThis(S3RE_CALL(kCharAt, msvc6::String_IndexConst), line, pos)));
 }
 
 // 0x410f4b..0x41109e (-map) and 0x4110fb..0x41124b (-version): the switch's
@@ -141,18 +170,24 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
         return false;
     }
     String argument;
-    CallThis(kConstructSubstr, &argument, line, begin, last - begin + 1, &kAllocatorByte);
-    CallThis(kAssignSubstr, target, &argument, 0u, msvc6::detail::Npos());
-    CallThis(kErase, &argument, 0u, msvc6::detail::Npos());
-    CallThis(kTidy, &argument, 1u);
+    CallThis(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &argument, line, begin, last - begin + 1,
+             &kAllocatorByte);
+    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), target, &argument, 0u, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), &argument, 0u, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &argument, 1u);
     return true;
 }
 
-void* PutText(void* stream, const GameText& text) { return AsPointer(CallThis(kStreamPutText, stream, text.c_str())); }
-void* PutInt(void* stream, std::int32_t value) { return AsPointer(CallThis(kStreamPutInt, stream, value)); }
+void* PutText(void* stream, const GameText& text) {
+    return AsPointer(CallThis(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText), stream, text.c_str()));
+}
+void* PutInt(void* stream, std::int32_t value) {
+    return AsPointer(CallThis(S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt), stream, value));
+}
 void EndLine(void* stream) {
-    const std::uint32_t afterNewline = CallThis(kStreamPut, stream, kNewline);
-    CallThis(kApplyManipulator, AsPointer(afterNewline), kFlushManipulator);
+    const std::uint32_t afterNewline =
+        CallThis(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar), stream, kNewline);
+    CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), AsPointer(afterNewline), kFlushManipulator);
 }
 
 // The ios virtual base of a stream (its vbtable's second entry); null for a
@@ -177,8 +212,9 @@ void SetHex(void* stream) {
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
     alignas(4) std::uint8_t file[kOfstreamBytes];
-    CallThis(kOfstreamConstruct, file, 1u);
-    CallThis(kOfstreamOpen, file, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
+    CallThis(S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), file, 1u);
+    CallThis(S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open), file, msvc6::detail::CStr(fileName),
+             kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
 
     const std::int32_t version = g_versionNumber;
@@ -194,7 +230,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
     CallThis(kIosSetf, IosOf(stream), kIosDec, g_iosBasefield.get());
     EndLine(stream);
-    CallCdecl(kExit, 0);
+    CallCdecl(S3RE_CALL(kExit, host::HostExit), 0);
 }
 
 }  // namespace
@@ -205,7 +241,7 @@ void WriteVersionFile(const String* fileName) {
 std::uint32_t __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, const String* line) {
     String fileName;
     fileName.allocator = kAllocator;
-    CallThis(kTidy, &fileName, 0u);
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 0u);
     if (Find(line, texts::kOptionMesse, 0) != kNotFound) {
         self->dwords74[6] = kMesseWidth;   // +0x8c
         self->dwords74[7] = kMesseHeight;  // +0x90
@@ -233,7 +269,7 @@ std::uint32_t __fastcall GameConfig_ParseCommandLine(GameConfig* self, void*, co
         GameDebugLog(texts::kCfgVersionFilename, msvc6::detail::CStr(&fileName));
     }
     msvc6::detail::Erase(&fileName, 0, msvc6::detail::Npos());
-    return CallThis(kTidy, &fileName, 1u);
+    return CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &fileName, 1u);
 }
 
 using ParseFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const String* line);

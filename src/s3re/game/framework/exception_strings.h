@@ -9,10 +9,16 @@
 
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <windows.h>
 
 #include <cstdint>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game::framework {
 
@@ -129,7 +135,7 @@ void UndoOnUnwind(Body body, Undo undo) {
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
 [[noreturn]] inline void ThrowPointer(void* object, std::uintptr_t info) {
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&object, reinterpret_cast<const void*>(info));
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&object, reinterpret_cast<const void*>(info));
     __assume(0);
 }
 

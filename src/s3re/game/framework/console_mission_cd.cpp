@@ -63,6 +63,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/fileformats/map_file_test_support.h"
 
 #include <windows.h>
 
@@ -73,7 +75,29 @@
 #include <cstring>
 #include <string>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::host {
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);     // ../msvc6/crt_support.cpp
+void __cdecl Crt_sprintf();                                                    // ../msvc6/crt_format.cpp
+std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  // ../msvc6/host_crt_files.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*,
+                                                  std::int32_t which);  // framework/game_config_fields.cpp
+msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
+                                                std::uint32_t index);  // framework/game_config.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framework/win32_exception_copies.cpp
+std::uint32_t __fastcall GameConfig_HasMissionCD(const GameConfig* self, void*);  // framework/game_config.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -115,29 +139,29 @@ constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
 // The compiler's __fastcall helpers: ECX = result, EDX = left, right on the stack.
-template <typename Left, typename Right>
-void CallConcat(std::uintptr_t address, String* result, Left left, Right right) {
+template <typename Target, typename Left, typename Right>
+void CallConcat(Target address, String* result, Left left, Right right) {
     using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
     reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
 }
 
 const char* CStr(const String* s) { return msvc6::detail::CStr(s); }
-void Destroy(String* s) { CallThis(kDestroy, s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
 void EraseAndFree(String* s) {
-    CallThis(kErase, s, 0, msvc6::detail::Npos());
-    CallThis(kTidy, s, 1);
+    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1);
 }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 
 [[noreturn]] void Exit(int code) {
-    reinterpret_cast<void(__cdecl*)(int)>(kExit)(code);
+    S3RE_CALL(kExit, host::HostExit)(code);
     __assume(0);
 }
 
@@ -150,7 +174,8 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
     __try {
         const std::uint32_t error = g_importGetLastError.get()();
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t, std::uint32_t, const String*);
-        reinterpret_cast<ThrowFn>(kThrowWin32Error)(expression, texts::kConsoleFile, line, error, &location);
+        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowFn)(expression, texts::kConsoleFile, line, error,
+                                                                       &location);
     } __finally {
         Destroy(&location);
     }
@@ -160,7 +185,8 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 // 0x4092ab..0x4093a9: true when the file exists.
 bool MissionFileExists() {
     String path{};
-    CallConcat(kConcatChars, &path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &path, &g_gameFolder.get(),
+               texts::kMissionGfxFile.c_str());
     std::uint8_t data[kFindDataBytes];
     void* const find = g_importFindFirstFileA.get()(CStr(&path), data);
     EraseAndFree(&path);
@@ -179,7 +205,7 @@ void AskForMissionCD() {
     if (box(nullptr, texts::kMissionFilesMissing, texts::kTheSettlers3, kBoxQuestion) == kIdCancel) {
         Exit(kExitFailure);
     }
-    while (!AlOf(CallThis(kFindCDByValue, &g_config.get(), kCDDrive))) {
+    while (!AlOf(CallThis(S3RE_CALL(kFindCDByValue, GameConfig_FindCDByValue), &g_config.get(), kCDDrive))) {
         if (box(nullptr, texts::kInsertMissionCD, texts::kTheSettlers3, kBoxQuestion) != kIdOk) {
             Exit(kExitFailure);
         }
@@ -189,14 +215,16 @@ void AskForMissionCD() {
 // 0x40942d..0x4095d2: the try block (states 6..17).
 void CopyMissionFile() {
     String target{};
-    CallConcat(kConcatChars, &target, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &target, &g_gameFolder.get(),
+               texts::kMissionGfxFile.c_str());
     __try {
         const char* const targetText = CStr(&target);
         String drive{};
-        CallThis(kPathString, &g_config.get(), Word(&drive), kCDDrive);
+        CallThis(S3RE_CALL(kPathString, GameConfig_PathString), &g_config.get(), Word(&drive), kCDDrive);
         __try {
             String source{};
-            CallConcat(kConcatChars, &source, &drive, texts::kMissionCDUpdateFile.c_str());
+            CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &source, &drive,
+                       texts::kMissionCDUpdateFile.c_str());
             __try {
                 if (g_importCopyFileA.get()(CStr(&source), targetText, FALSE) == 0) {
                     ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
@@ -241,14 +269,15 @@ int CatchCHResult(const EXCEPTION_RECORD* record, CaughtHResult* caught) {
 
 // The catch block 0x409a0e.
 void HandleCopyError(const CaughtHResult& caught) {
-    if (CallThis(kExceptionCode, caught.object) == kPathNotFound) {
+    if (CallThis(S3RE_CALL(kExceptionCode, GetMemberDword18), caught.object) == kPathNotFound) {
         g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, MB_OK);
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);
     }
     using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(caught.info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown,
+                                                                            reinterpret_cast<const void*>(caught.info));
 }
 
 void TryCopyMissionFile() {
@@ -263,7 +292,8 @@ void TryCopyMissionFile() {
 // 0x4095da..0x4096fa.
 void MakeMissionFileWritable() {
     String path{};
-    CallConcat(kConcatChars, &path, &g_gameFolder.get(), texts::kMissionGfxFile.c_str());
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &path, &g_gameFolder.get(),
+               texts::kMissionGfxFile.c_str());
     __try {
         if (g_importSetFileAttributesA.get()(CStr(&path), kFileAttributeNormal) == 0) {
             ThrowVerifyFailed(texts::kVerifySetMissionFileAttributes, kLineSetAttributes);
@@ -284,9 +314,11 @@ struct QuotedPath {
 };
 
 const char* BuildQuotedPath(QuotedPath* path, const String* name) {
-    CallConcat(kConcatCharsLeft, &path->quote, texts::kDoubleQuote.c_str(), &g_gameFolder.get());
-    CallConcat(kConcatString, &path->named, &path->quote, name);
-    CallConcat(kConcatChars, &path->full, &path->named, texts::kDoubleQuote.c_str());
+    CallConcat(S3RE_CALL(kConcatCharsLeft, msvc6::String_ConcatCharsLeft), &path->quote, texts::kDoubleQuote.c_str(),
+               &g_gameFolder.get());
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &path->named, &path->quote, name);
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &path->full, &path->named,
+               texts::kDoubleQuote.c_str());
     return CStr(&path->full);
 }
 
@@ -309,7 +341,8 @@ void DestroyQuotedPath(QuotedPath* path) {
         ThrowVerifyFailed(texts::kVerifyDuplicateHandle, kLineDuplicateHandle);
     }
     char number[kNumberBytes];
-    reinterpret_cast<int(__cdecl*)(char*, const char*, void*)>(kSprintf)(number, texts::kFormatUnsigned, handle);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*, void*))(number, texts::kFormatUnsigned,
+                                                                                         handle);
     const char* const mode = CStr(&g_convertGfxArgument.get());
     QuotedPath fileConvert{};
     QuotedPath game{};
@@ -318,11 +351,12 @@ void DestroyQuotedPath(QuotedPath* path) {
     const char* const gameText = BuildQuotedPath(&game, &g_s3ExeName.get());
     const char* const updateText = BuildQuotedPath(&update, &g_updateExeName.get());
     String program{};
-    CallConcat(kConcatString, &program, &g_gameFolder.get(), &g_updateExeName.get());
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &program, &g_gameFolder.get(),
+               &g_updateExeName.get());
     using ExeclFn = int(__cdecl*)(const char*, const char*, const char*, const char*, const char*, const char*,
                                   const char*, const char*);
-    reinterpret_cast<ExeclFn>(kExecl)(CStr(&program), updateText, gameText, fileConvertText, mode,
-                                      texts::kConvertMode565to555, number, nullptr);
+    S3RE_CALL_AS(kExecl, msvc6::HostCrt_Execl, ExeclFn)(CStr(&program), updateText, gameText, fileConvertText, mode,
+                                                        texts::kConvertMode565to555, number, nullptr);
     Destroy(&program);
     DestroyQuotedPath(&update);
     DestroyQuotedPath(&game);
@@ -338,7 +372,7 @@ void DestroyQuotedPath(QuotedPath* path) {
 // starts Update.exe (with FileConvert.exe) to convert it, then ends the
 // game.
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*) {
-    if (!AlOf(CallThis(kMissionCDInstalled, &g_config.get()))) {
+    if (!AlOf(CallThis(S3RE_CALL(kMissionCDInstalled, GameConfig_HasMissionCD), &g_config.get()))) {
         return;
     }
     if (MissionFileExists()) {

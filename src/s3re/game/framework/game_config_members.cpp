@@ -43,11 +43,24 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
+#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <string>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity,
+                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
+                                                std::uint32_t grow);              // ../watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);        // ../watcom/bare_vectors.cpp
+std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);  // ../watcom/string_vector.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
+                                            std::uint32_t value);  // ../watcom/vector_insert.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -106,7 +119,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->has_direct_sound = 0;
     self->directplay = 0;
     self->has_direct_input = 0;
-    reinterpret_cast<VectorConstructFn>(kStringVectorConstruct)(self->object3c, nullptr, kVectorCapacity, kVectorGrow);
+    S3RE_CALL_AS(kStringVectorConstruct, watcom::VectorConstructor_414510, VectorConstructFn)(
+        self->object3c, nullptr, kVectorCapacity, kVectorGrow);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCValOrderedVector_String;
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
     self->unk060[0] = 1;
@@ -140,8 +154,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->gfx_group61 = 0;
     self->byte15a = 0;
     framework::MakeEmpty(&self->start_map, kFrameAllocator);
-    reinterpret_cast<VectorConstructFn>(kIntVectorConstruct)(self->campaign_ids, nullptr, kVectorCapacity,
-                                                             kVectorGrow);
+    S3RE_CALL_AS(kIntVectorConstruct, watcom::VectorConstructor_414410, VectorConstructFn)(
+        self->campaign_ids, nullptr, kVectorCapacity, kVectorGrow);
     CampaignIds(self)->vtable = vtables::kWCValSortedVector_int;
     self->campaign_ids_changed = 0;
     self->unk189 = 0;
@@ -151,7 +165,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
 // Purpose: Destroys the global configuration object at program exit.
 void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     CampaignIds(self)->vtable = vtables::kWCSortedVectorBase_int;
-    reinterpret_cast<VectorDestructFn>(kIntVectorDestruct)(self->campaign_ids, nullptr);
+    S3RE_CALL_AS(kIntVectorDestruct, watcom::VectorDestructor_4145f0, VectorDestructFn)(self->campaign_ids, nullptr);
     framework::CallEraseAndFree(&self->start_map);
     framework::CallEraseAndFree(&self->font_name);
     for (int i = 5; i >= 0; --i) {
@@ -160,7 +174,8 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     framework::CallEraseAndFree(&self->stringAC);
     framework::CallEraseAndFree(&self->string9c);
     reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCVectorBase_String;
-    reinterpret_cast<VectorDestructFn>(kStringVectorDestruct)(self->object3c, nullptr);
+    S3RE_CALL_AS(kStringVectorDestruct, watcom::StringVectorDestructor_414770, VectorDestructFn)(self->object3c,
+                                                                                                 nullptr);
     framework::CallEraseAndFree(&self->player_name);
     framework::CallEraseAndFree(&self->serial);
 }
@@ -197,7 +212,7 @@ void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t i
         if (ids->length != 0) {
             Find(ids, &id, kFindInsertPosition, &index);
         }
-        reinterpret_cast<InsertAtFn>(kInsertAt)(ids, nullptr, index, &id);
+        S3RE_CALL_AS(kInsertAt, watcom::WordVectorInsertAt, InsertAtFn)(ids, nullptr, index, &id);
         self->campaign_ids_changed = 1;
         return;
     }

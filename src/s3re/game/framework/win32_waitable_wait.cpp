@@ -29,13 +29,34 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <string>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct IsvListBase;
+IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  // ../watcom/list_iterators.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);  // framework/win32_classes.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // framework/win32_errors.cpp
+void NoOp();                                                // ai/ai_constant_slots.cpp
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
+                                          std::uint32_t node);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(
+    void* bag, void*, std::uint32_t queue, std::uint32_t timeout,
+    std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
+std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(
+    void* bag, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // framework/win32_waitable_bag.cpp
 
 namespace {
 
@@ -82,11 +103,10 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
-    auto* bag = reinterpret_cast<WaitableBag*>(reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(kOperatorNew)(
-        sizeof(WaitableBag)));
+    auto* bag = reinterpret_cast<WaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(WaitableBag)));
     if (bag != nullptr) {
-        reinterpret_cast<MemberFn>(kObjectConstruct)(bag, nullptr);
-        reinterpret_cast<MemberFn>(kWaitableListConstruct)(&bag->list_vtable, nullptr);
+        S3RE_CALL_AS(kObjectConstruct, Win32_CObject_Construct, MemberFn)(bag, nullptr);
+        S3RE_CALL_AS(kWaitableListConstruct, watcom::IsvListConstructor_53ea60, MemberFn)(&bag->list_vtable, nullptr);
         bag->allocator = 0;
         bag->list_14 = 0;
         bag->list_vtable = vtables::kWaitablePtrSListBase;
@@ -97,7 +117,8 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
     self->bag = bag;
     if (bag == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpBag.c_str(), texts::kSynchronizeFile.c_str(), line);
+        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpBag.c_str(),
+                                                                         texts::kSynchronizeFile.c_str(), line);
     }
     void* list = &self->bag->list_vtable;
     WaitableNode* node;
@@ -105,16 +126,16 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
         using AllocatorFn = void*(__fastcall*)(std::uint32_t size);
         node = static_cast<WaitableNode*>(reinterpret_cast<AllocatorFn>(self->bag->allocator)(sizeof(WaitableNode)));
     } else {
-        node = static_cast<WaitableNode*>(
-            reinterpret_cast<void*(__cdecl*)(std::uint32_t)>(kOperatorNew)(sizeof(WaitableNode)));
+        node = static_cast<WaitableNode*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(WaitableNode)));
     }
     if (node == nullptr) {
-        reinterpret_cast<MemberFn>(kErrorHook)(list, nullptr);
+        S3RE_CALL_AS(kErrorHook, NoOp, MemberFn)(list, nullptr);
         return;
     }
     node->next = 0;
     node->waitable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
-    reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, WaitableNode*)>(kListInsert)(list, nullptr, node);
+    S3RE_CALL_AS(kListInsert, WCIsvList_Insert, std::uint32_t(__fastcall*)(void*, void*, WaitableNode*))(list, nullptr,
+                                                                                                         node);
     self->bag->list_08 = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(node));
 }
 
@@ -128,7 +149,8 @@ std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(Waitabl
     EnsureBag(self, kLineDispatchingBag);
     using WaitFn = std::uint32_t(__fastcall*)(WaitableBag* bag, void* edx, std::uint32_t queue,
                                               std::uint32_t timeout, std::uint32_t wakeMask);
-    return reinterpret_cast<WaitFn>(kBagWaitDispatching)(self->bag, nullptr, queue, timeout, wakeMask);
+    return S3RE_CALL_AS(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages, WaitFn)(
+        self->bag, nullptr, queue, timeout, wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message
@@ -138,7 +160,10 @@ std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(Waitable* self, void*, 
     EnsureBag(self, kLineMsgWaitBag);
     using WaitFn = std::uint32_t(__fastcall*)(WaitableBag* bag, void* edx, std::uint32_t timeout,
                                               std::uint32_t wakeMask);
-    return reinterpret_cast<WaitFn>(kBagMsgWaitFor)(self->bag, nullptr, timeout, wakeMask) == 0 ? 1u : 0u;
+    return S3RE_CALL_AS(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor, WaitFn)(self->bag, nullptr, timeout,
+                                                                                    wakeMask) == 0
+               ? 1u
+               : 0u;
 }
 
 using WaitDispatchingFn = std::uint32_t(__fastcall*)(Waitable* self, void* edx, std::uint32_t queue,

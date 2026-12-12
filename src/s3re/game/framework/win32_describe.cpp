@@ -60,12 +60,18 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall Win32_CRunTimeError_Construct(void* self, void* /*edx*/, const msvc6::String* msg,
+                                               std::uint32_t mostDerived);  // framework/win32_exceptions.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void* /*edx*/);           // framework/win32_classes.cpp
 
 namespace {
 
@@ -247,7 +253,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
     String message;
     framework::MakeEmpty(&message, allocator);
     framework::AssignThroughAssigns(&message, texts::kEmpty.c_str(), allocator);
-    reinterpret_cast<RunTimeErrorCtorFn>(kRunTimeErrorConstruct)(self, nullptr, &message, 0);
+    S3RE_CALL_AS(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct, RunTimeErrorCtorFn)(self, nullptr, &message, 0);
     framework::CallEraseAndFree(&message);
     String& fileName = AsFileNotFound(self)->name;
     framework::MakeEmpty(&fileName, allocator);
@@ -263,7 +269,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
     }
     AsException(self)->vtable = vtables::kCFileNotFound;
     String description;  // the leftover of a removed log call
-    reinterpret_cast<DescribeFn>(kFileNotFoundDescribe)(self, nullptr, &description);
+    S3RE_CALL_AS(kFileNotFoundDescribe, Win32_CFileNotFound_Describe, DescribeFn)(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
     framework::EraseAndFree(&description);
     return self;
@@ -274,7 +280,7 @@ void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const 
 std::uint32_t __fastcall Win32_CFileNotFound_Destroy(void* self, void* /*edx*/) {
     framework::EraseAndFree(&AsFileNotFound(self)->name);
     framework::EraseAndFree(&AsException(self)->message);
-    reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+    S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
     return 0;  // callers ignore EAX
 }
 

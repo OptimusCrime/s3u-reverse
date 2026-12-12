@@ -23,6 +23,8 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/framework/framework_layout.h"
 
 #include <windows.h>
 
@@ -32,6 +34,18 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
+                                                            std::uint32_t* quitCode);  // framework/win32_timer.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
+                                                std::uint32_t owned);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
+                                             std::uint32_t manualReset, std::uint32_t initialState,
+                                             std::uint32_t name);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
+std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
+                                            std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
 
 namespace {
 
@@ -44,8 +58,8 @@ constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's resu
 constexpr std::uint32_t kSlotIdle = 1;
 constexpr std::uint32_t kHundredNsPerMs = 10000;
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -71,7 +85,8 @@ static_assert(offsetof(TimerFields, creator) == 0x20);
 // comes; returns its exit code.
 std::uint32_t __fastcall Win32_CMessageQueue_Run(void* self, void*) {
     std::uint32_t result = AddressOf(self);
-    while (CallThis(kProcessMessage, AddressOf(self), AddressOf(&result)) != kQuit) {
+    while (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), AddressOf(self),
+                    AddressOf(&result)) != kQuit) {
     }
     return result;
 }
@@ -83,7 +98,8 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(void* self, void*) {
     for (;;) {
         MSG message;
         if (g_importPeekMessageA.get()(&message, nullptr, 0, 0, PM_NOREMOVE) != 0) {
-            if (CallThis(kProcessMessage, AddressOf(self), AddressOf(&result)) == kQuit) {
+            if (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), AddressOf(self),
+                         AddressOf(&result)) == kQuit) {
                 return result;
             }
         } else {
@@ -101,11 +117,11 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
     if (self->creator != 0) {
         using CreatorFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
         const std::uint32_t handle = reinterpret_cast<CreatorFn>(static_cast<std::uintptr_t>(self->creator))(a, b, c);
-        return CallThis(kHandleSet, handlePart, handle, 1);
+        return CallThis(S3RE_CALL(kHandleSet, Win32_CWin32Handle_Set), handlePart, handle, 1);
     }
-    CallThis(kEventCreate, self->event, a, b, 0, c);
-    const std::uint32_t handle = CallThis(kGetMember4, self->event + 4);
-    return CallThis(kHandleSet, handlePart, handle, 0);
+    CallThis(S3RE_CALL(kEventCreate, Win32_CEvent_Create), self->event, a, b, 0, c);
+    const std::uint32_t handle = CallThis(S3RE_CALL(kGetMember4, Folded_GetMember4), self->event + 4);
+    return CallThis(S3RE_CALL(kHandleSet, Win32_CWin32Handle_Set), handlePart, handle, 0);
 }
 
 // Purpose: Starts the timer to fire every `ms` milliseconds (the first time
@@ -113,7 +129,7 @@ std::uint32_t __fastcall Win32_CTimer_Create(TimerFields* self, void*, std::uint
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(TimerFields* self, void*, std::uint32_t ms) {
     const auto product = static_cast<std::int32_t>(ms * kHundredNsPerMs);
     const std::int64_t due = product;
-    return CallThis(kTimerStart, AddressOf(self), AddressOf(&due), ms, 0);
+    return CallThis(S3RE_CALL(kTimerStart, Win32_CTimer_Start), AddressOf(self), AddressOf(&due), ms, 0);
 }
 
 using LoopFn = std::uint32_t(__fastcall*)(void* self, void* edx);

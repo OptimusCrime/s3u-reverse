@@ -43,6 +43,9 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
+#include "game/framework/exception_strings.h"
+#include "game/replacements.h"
 
 #include <windows.h>
 
@@ -50,6 +53,11 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __cdecl Crt_isdigit(std::int32_t c);  // ../msvc6/crt_misc.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -152,28 +160,30 @@ msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msv
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();  // read from its static member, as the original does
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->start_map, 0, npos);
+    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(out, nullptr, &self->start_map,
+                                                                                         0, npos);
     return out;
 }
 
 // Purpose: Forgets the start map name once the menu has used it.
 std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
     using AssignFn = std::uint32_t(__fastcall*)(msvc6::String* self, void* edx, const char* text);
-    return reinterpret_cast<AssignFn>(kAssignTextOrEmpty)(&self->start_map, nullptr, texts::kEmpty);
+    return S3RE_CALL_AS(kAssignTextOrEmpty, msvc6::String_AssignTextOrEmpty, AssignFn)(&self->start_map, nullptr,
+                                                                                       texts::kEmpty);
 }
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind) {
-    const bool group61 =
-        static_cast<std::uint8_t>(reinterpret_cast<ConfigGetterFn>(kGfxGroup61)(&g_config, nullptr)) != 0;
+    const bool group61 = static_cast<std::uint8_t>(
+                             S3RE_CALL_AS(kGfxGroup61, GameConfig_GfxGroup61, ConfigGetterFn)(&g_config, nullptr)) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
     if (index < 16) {
         return group61 ? kPathSlotGroup61[index] : kPathSlotDefault[index];
     }
     using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-    reinterpret_cast<ThrowFn>(kThrowAssertmentFailed)(texts::kUnknownFunction, texts::kDGlobalsFile,
-                                                      group61 ? kAssertLineGroup61 : kAssertLineDefault);
+    S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+        texts::kUnknownFunction, texts::kDGlobalsFile, group61 ? kAssertLineGroup61 : kAssertLineDefault);
     return 0;  // (not reached: the assert throws)
 }
 
@@ -186,7 +196,8 @@ msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*,
     out->len = 0;
     out->res = 0;
     const std::uint32_t npos = g_stringNpos.get();
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr, &self->serial, 0, npos);
+    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(out, nullptr, &self->serial, 0,
+                                                                                         npos);
     return out;
 }
 
@@ -197,16 +208,15 @@ msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, m
     out->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(out));
     constexpr std::uint32_t kLastPath = 5;
     if (index < kLastPath) {
-        reinterpret_cast<msvc6::StringTidyFn>(kStringTidy)(out, nullptr, 0);
+        S3RE_CALL_AS(kStringTidy, msvc6::String_Tidy, msvc6::StringTidyFn)(out, nullptr, 0);
     } else {
         out->ptr = nullptr;  // (the last case has _Tidy(false) inlined)
         out->len = 0;
         out->res = 0;
     }
     // n is the constant -1 here, not read from npos.
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(kAssignSubstr)(out, nullptr,
-                                                                 &self->paths[index < kLastPath ? index : kLastPath],
-                                                                 0, 0xffffffffu);
+    S3RE_CALL_AS(kAssignSubstr, msvc6::String_AssignSubstr, msvc6::StringAssignSubstrFn)(
+        out, nullptr, &self->paths[index < kLastPath ? index : kLastPath], 0, 0xffffffffu);
     return out;
 }
 
@@ -235,7 +245,7 @@ std::uint32_t __fastcall GameConfig_SerialCheckDigit(const void*, void*, const c
     std::int32_t separator = -1;
     for (std::int32_t i = 0; text[i] != 0; ++i) {
         const int c = static_cast<signed char>(text[i]);
-        if (reinterpret_cast<IsDigitFn>(kIsDigit)(c) != 0 && i != separator) {
+        if (S3RE_CALL_AS(kIsDigit, msvc6::Crt_isdigit, IsDigitFn)(c) != 0 && i != separator) {
             // The character code, not the digit, indexes the row (reads
             // past the position table; reproduced).
             const std::int32_t permuted = SerialTable(g_serialPermute.get(), (i % kSerialPositions) * kSerialRow + c);

@@ -26,10 +26,23 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
 #include <cwchar>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide,
+                                      std::uint32_t count);                       // ../msvc6/host_crt_locale.cpp
+void __fastcall WString_Tidy(WString* self, void* /*edx*/, std::uint32_t built);  // ../msvc6/wstring.cpp
+std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text,
+                                      std::uint32_t count);  // ../msvc6/host_crt_locale.cpp
+std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text,
+                                                std::uint32_t characters);  // ../msvc6/host_crt_locale.cpp
+std::size_t __cdecl Crt_wcslen(const wchar_t* text);                        // ../msvc6/crt_misc.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -55,7 +68,8 @@ msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6:
         std::uint32_t position = 0;
         do {
             const std::uint16_t* characters = source->ptr != nullptr ? source->ptr : &g_wstringNullBuffer[0];
-            position += reinterpret_cast<WcstombsFn>(kWcstombs)(buffer, characters + position, source->len * 2 + 2);
+            position += S3RE_CALL_AS(kWcstombs, msvc6::HostCrt_Wcstombs, WcstombsFn)(buffer, characters + position,
+                                                                                     source->len * 2 + 2);
             msvc6::String piece{};
             msvc6::String_Tidy(&piece, nullptr, 0);
             msvc6::String_AssignChars(&piece, nullptr, buffer, msvc6::detail::Length(buffer));
@@ -206,17 +220,19 @@ S3RE_HOOK(0x0060b840, NarrowToWideString, NarrowToWideFn, Original_NarrowToWideS
 // Purpose: Converts an 8-bit string to a 16-bit text (for an edit field).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source) {
     msvc6::WString text{};
-    reinterpret_cast<WTidyFn>(kWStringTidy)(&text, nullptr, 0);
+    S3RE_CALL_AS(kWStringTidy, msvc6::WString_Tidy, WTidyFn)(&text, nullptr, 0);
     auto* buffer = static_cast<std::uint16_t*>(msvc6::GameOperatorNew(source->len * 2 + 2));
     if (buffer != nullptr && source->len != 0) {
         std::uint32_t position = 0;
         do {
             const char* characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            reinterpret_cast<MbstowcsFn>(kMbstowcs)(buffer, characters + position, source->len + 1);
+            S3RE_CALL_AS(kMbstowcs, msvc6::HostCrt_Mbstowcs, MbstowcsFn)(buffer, characters + position,
+                                                                         source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
-            position += reinterpret_cast<MbstrlenFn>(kMbstrlen)(characters + position, source->len + 1);
-            const std::uint32_t n = reinterpret_cast<WcslenFn>(kWcslen)(buffer);
-            if (reinterpret_cast<WGrowFn>(kWStringGrow)(&text, nullptr, n, 1)) {
+            position += S3RE_CALL_AS(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes, MbstrlenFn)(characters + position,
+                                                                                              source->len + 1);
+            const std::uint32_t n = S3RE_CALL_AS(kWcslen, msvc6::Crt_wcslen, WcslenFn)(buffer);
+            if (S3RE_CALL_AS(kWStringGrow, msvc6::WString_Grow, WGrowFn)(&text, nullptr, n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;
                 text.ptr[n] = 0;
@@ -228,7 +244,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    reinterpret_cast<WAssignFn>(kWStringAssign)(result, nullptr, &text, 0, g_wstringNpos);
+    S3RE_CALL_AS(kWStringAssign, msvc6::WString_AssignSubstr, WAssignFn)(result, nullptr, &text, 0, g_wstringNpos);
     // The local's destructor.
     if (text.ptr != nullptr) {
         auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr) - 1;

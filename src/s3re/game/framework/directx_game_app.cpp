@@ -80,6 +80,7 @@
 #include "msvc6/catch_match.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -88,7 +89,46 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SLink;
+struct IsvSList;
+struct IsvSListIter;
+struct SkipListIterBase;
+SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
+                                         std::int32_t steps);  // ../watcom/isv_slist.cpp
+SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
+                                        const std::uint32_t* value);  // ../watcom/isv_slist.cpp
+SkipListIterBase* __fastcall ListIterConstructor_5b7d10(SkipListIterBase* self, void*,
+                                                        std::uint32_t list);  // ../watcom/list_iterators.cpp
+SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
+}  // namespace s3re::watcom
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void ImportThunk_5b8fb0();  // ../msvc6/import_thunks.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CGameThread_SetActive(void* self, void* /*edx*/,
+                                                       std::uint32_t active);      // framework/directx_gamebase.cpp
+void NoOp();                                                                       // ai/ai_constant_slots.cpp
+std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall DirectX_CApplication_SetActive(void* self, void* /*edx*/,
+                                                        std::uint32_t active);  // framework/directx_com_start.cpp
+std::uint32_t __fastcall WCIsvList_Insert(void* self, void* /*edx*/,
+                                          std::uint32_t node);                        // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CWindowBase_Destroy(void* self, void* /*edx*/);        // framework/win32_synchronize.cpp
+std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
+std::uint32_t __fastcall DirectX_CGameThread_RequestQuit(void* self, void* /*edx*/);  // framework/directx_gamebase.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);                   // framework/win32_errors.cpp
+std::uint32_t __fastcall Win32_CWindowBase_Show(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // framework/folded_getters.cpp
 
 namespace {
 
@@ -179,9 +219,11 @@ Fn Slot(const void* object, std::uint32_t slot) {
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 GameAppView* AsApp(void* p) { return static_cast<GameAppView*>(p); }
 
-std::uint32_t IsActive(void* app) { return CallAt<ThisFn>(kApplicationIsActive)(app, nullptr); }
+std::uint32_t IsActive(void* app) {
+    return S3RE_CALL_AS(kApplicationIsActive, DirectX_CApplication_IsActive, ThisFn)(app, nullptr);
+}
 std::uint32_t SetThreadActive(void* thread, std::uint32_t active) {
-    return CallAt<Arg1Fn>(kThreadSetActive)(thread, nullptr, active);
+    return S3RE_CALL_AS(kThreadSetActive, DirectX_CGameThread_SetActive, Arg1Fn)(thread, nullptr, active);
 }
 
 // The inlined WCPtrSListIter<CGameThread> constructor of the walks.
@@ -197,7 +239,7 @@ PtrSListIter ThreadIterator(GameAppView* app) {
 
 std::uint32_t Advance(PtrSListIter* iterator) {
     using Fn = std::uint32_t(__fastcall*)(PtrSListIter* self, void* edx, std::int32_t steps);
-    return CallAt<Fn>(kIterAdvance)(iterator, nullptr, 1);
+    return S3RE_CALL_AS(kIterAdvance, watcom::WCIsvSListIter_Advance, Fn)(iterator, nullptr, 1);
 }
 
 // The iterator's current thread (the error hook and null without a list or
@@ -206,7 +248,7 @@ void* CurrentThread(PtrSListIter* iterator) {
     if (iterator->list != nullptr && iterator->current != nullptr) {
         return static_cast<Link*>(iterator->current)->element;
     }
-    CallAt<ThisFn>(kErrorHook)(iterator, nullptr);
+    S3RE_CALL_AS(kErrorHook, NoOp, ThisFn)(iterator, nullptr);
     return nullptr;
 }
 
@@ -251,7 +293,7 @@ S3RE_HOOK(0x005b5a40, DirectX_CGameAppDraw_Initialize, AppMemberFn, Original_Dir
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
 std::uint32_t __fastcall DirectX_CGameApp_OnStart(void* self, void* /*edx*/) {
-    CallAt<ThisFn>(kApplicationOnStart)(Bytes(self) - kApplicationOffset, nullptr);
+    S3RE_CALL_AS(kApplicationOnStart, DirectX_CApplication_OnStart, ThisFn)(Bytes(self) - kApplicationOffset, nullptr);
     void* const app = Bytes(self) - kThreadPartOffset;
     return Slot<ThisFn>(app, kSlotInitialize)(app, nullptr);
 }
@@ -261,7 +303,8 @@ std::uint32_t __fastcall DirectX_CGameApp_OnStart(void* self, void* /*edx*/) {
 std::uint32_t __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
     void* const app = Bytes(self) - kThreadPartOffset;
     Slot<ThisFn>(app, kSlotShutdown)(app, nullptr);
-    return CallAt<ThisFn>(kApplicationOnExit)(Bytes(self) - kApplicationOffset, nullptr);
+    return S3RE_CALL_AS(kApplicationOnExit, msvc6::ImportThunk_5b8fb0, ThisFn)(Bytes(self) - kApplicationOffset,
+                                                                               nullptr);
 }
 
 // Purpose: tells every game thread whether the application is active (at
@@ -288,7 +331,7 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(void* self, void* /*edx*/, s
     while (Advance(&iterator) != 0) {
         SetThreadActive(CurrentThread(&iterator), active);
     }
-    return CallAt<Arg1Fn>(kApplicationSetActive)(self, nullptr, active);
+    return S3RE_CALL_AS(kApplicationSetActive, DirectX_CApplication_SetActive, Arg1Fn)(self, nullptr, active);
 }
 
 // Purpose: adds a started game thread (logic, drawing, network) to the
@@ -296,12 +339,13 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(void* self, void* /*edx*/, s
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/, std::uint32_t thread) {
     PtrSList* const list = &AsApp(self)->threads;
     using NewLinkFn = Link*(__fastcall*)(PtrSList* list, void* edx, const std::uint32_t* value);
-    Link* const link = CallAt<NewLinkFn>(kListNewLink)(list, nullptr, &thread);
+    Link* const link = S3RE_CALL_AS(kListNewLink, watcom::WCPtrListBase_NewLink, NewLinkFn)(list, nullptr, &thread);
     if (link != nullptr) {
-        CallAt<Arg1Fn>(kListInsert)(list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
+        S3RE_CALL_AS(kListInsert, WCIsvList_Insert, Arg1Fn)(
+            list, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link)));
         list->last = link;  // (insert puts it first; the new last link makes it an append)
     } else {
-        CallAt<ThisFn>(kErrorHook)(list, nullptr);
+        S3RE_CALL_AS(kErrorHook, NoOp, ThisFn)(list, nullptr);
     }
     return SetThreadActive(reinterpret_cast<void*>(static_cast<std::uintptr_t>(thread)), IsActive(self));
 }
@@ -311,16 +355,16 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(void* self, void* /*edx*/, s
 std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/) {
     std::uint8_t* const gameAppThread = Bytes(self) - kDrawExtraOffset;
     *gameAppThread = 0;  // the object's +0x40 (ownsWindow; Initialize sets it)
-    return CallAt<ThisFn>(kGameAppOnStart)(gameAppThread, nullptr);
+    return S3RE_CALL_AS(kGameAppOnStart, DirectX_CGameApp_OnStart, ThisFn)(gameAppThread, nullptr);
 }
 
 // Purpose: shuts the drawing application down: stops the threads, then
 // destroys and deletes the main window if it is the application's own.
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(void* self, void* /*edx*/) {
-    const std::uint32_t eax = CallAt<ThisFn>(kGameAppShutdown)(self, nullptr);
+    const std::uint32_t eax = S3RE_CALL_AS(kGameAppShutdown, DirectX_CGameApp_Shutdown, ThisFn)(self, nullptr);
     GameAppView* const app = AsApp(self);
     if (app->ownsWindow != 0 && app->mainWindow != nullptr) {
-        CallAt<ThisFn>(kWindowDestroy)(app->mainWindow, nullptr);
+        S3RE_CALL_AS(kWindowDestroy, Win32_CWindowBase_Destroy, ThisFn)(app->mainWindow, nullptr);
         if (void* const window = app->mainWindow; window != nullptr) {
             Slot<Arg1Fn>(window, kSlotDelete)(window, nullptr, 1);
         }
@@ -346,7 +390,7 @@ bool WaitForThreadGuarded(PtrSListIter* iterator, void** caught) {
     __try {
         void* const thread = CurrentThread(iterator);
         using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-        const std::uint32_t timeout = CallAt<TimeoutFn>(kGetTimeout)(kStopTimeoutKind);
+        const std::uint32_t timeout = S3RE_CALL_AS(kGetTimeout, DirectX_GetTimeout, TimeoutFn)(kStopTimeoutKind);
         using WaitFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout, std::uint32_t all);
         Slot<WaitFn>(thread, kSlotWait)(thread, nullptr, timeout, 1);
         return false;
@@ -364,7 +408,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
     // (the compiler's null check of the bag: null only for a null object)
     PtrSList* const list = reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads : nullptr;  // noqa-style: offsets
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    CallAt<IterCtorFn>(kThreadIterConstruct)(&iterator, nullptr, list);
+    S3RE_CALL_AS(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10, IterCtorFn)(&iterator, nullptr, list);
     iterator.vtable = vtables::kGameThreadValListIter;
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)
@@ -372,7 +416,8 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
     g_stoppingThreads = 1;
     if (app->threads.count != 0) {
         while (Advance(&iterator) != 0) {
-            CallAt<ThisFn>(kThreadRequestQuit)(CurrentThread(&iterator), nullptr);
+            S3RE_CALL_AS(kThreadRequestQuit, DirectX_CGameThread_RequestQuit, ThisFn)(CurrentThread(&iterator),
+                                                                                      nullptr);
         }
         iterator.current = nullptr;
         iterator.state = kIteratorStart;
@@ -386,8 +431,8 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
             }
         }
         while (app->threads.last != nullptr) {
-            auto* const link = reinterpret_cast<Link*>(
-                static_cast<std::uintptr_t>(CallAt<Arg1Fn>(kListGet)(&app->threads, nullptr, 0)));
+            auto* const link = reinterpret_cast<Link*>(static_cast<std::uintptr_t>(
+                S3RE_CALL_AS(kListGet, watcom::WCIsvSListBase_Get, Arg1Fn)(&app->threads, nullptr, 0)));
             std::uint8_t* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
             if (link != nullptr) {
                 thread = static_cast<std::uint8_t*>(link->element);
@@ -401,7 +446,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(void* self, void* /*edx*/)
                 Slot<Arg1Fn>(handlePart, kSlotDelete)(handlePart, nullptr, 1);
             }
         }
-        CallAt<ThisFn>(kListClearAndDestroy)(&app->threads, nullptr);
+        S3RE_CALL_AS(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy, ThisFn)(&app->threads, nullptr);
     }
     g_stoppingThreads = 0;
     return 0;  // (EAX not used by the callers)
@@ -418,15 +463,15 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx
         app->mainWindow =
             reinterpret_cast<void*>(static_cast<std::uintptr_t>(Slot<Arg1Fn>(self, kSlotGetMainWindow)(self, nullptr, owns)));
         if (app->mainWindow == nullptr) {
-            CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpMainWindow.c_str(), texts::kGamebaseFile.c_str(),
-                                               kLineMainWindow);
+            S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(
+                texts::kLpMainWindow.c_str(), texts::kGamebaseFile.c_str(), kLineMainWindow);
         }
     }
     void* const drawThread =
         reinterpret_cast<void*>(static_cast<std::uintptr_t>(Slot<ThisFn>(self, kSlotGetDrawThread)(self, nullptr)));
     if (drawThread == nullptr) {
-        CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpDrawThread.c_str(), texts::kGamebaseFile.c_str(),
-                                           kLineDrawThread);
+        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpDrawThread.c_str(),
+                                                                         texts::kGamebaseFile.c_str(), kLineDrawThread);
     }
     if (app->ownsWindow != 0) {
         const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes (all freed)
@@ -439,12 +484,12 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(void* self, void* /*edx
         msvc6::String_Split(&title, nullptr);
         framework::EraseAndFree(&title);
     }
-    CallAt<ThisFn>(kWindowShow)(app->mainWindow, nullptr);
-    const std::uint32_t handle = CallAt<ThisFn>(kWindowHandle)(app->mainWindow, nullptr);
+    S3RE_CALL_AS(kWindowShow, Win32_CWindowBase_Show, ThisFn)(app->mainWindow, nullptr);
+    const std::uint32_t handle = S3RE_CALL_AS(kWindowHandle, Folded_GetMember4, ThisFn)(app->mainWindow, nullptr);
     Slot<Arg1Fn>(drawThread, kThreadSlotStartWithWindow)(drawThread, nullptr, handle);
-    CallAt<Arg1Fn>(kGameAppAddThread)(self, nullptr,
-                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawThread)));
-    return CallAt<ThisFn>(kGameAppInitialize)(self, nullptr);
+    S3RE_CALL_AS(kGameAppAddThread, DirectX_CGameApp_AddThread, Arg1Fn)(
+        self, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(drawThread)));
+    return S3RE_CALL_AS(kGameAppInitialize, DirectX_CGameApp_Initialize, ThisFn)(self, nullptr);
 }
 
 // ---------------------------------------------------------------------------

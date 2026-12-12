@@ -72,6 +72,8 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/fileformats/map_file_test_support.h"
 
 #include <windows.h>
 
@@ -80,7 +82,17 @@
 #include <cstring>
 #include <functional>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_460110();  // ../msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);                        // framework/win32_errors.cpp
+std::uint32_t __fastcall DirectX_CConnectionShortcut_Destroy(void* self, void*);  // framework/directx_netsession.cpp
 
 namespace {
 
@@ -137,8 +149,8 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
     void* const block = msvc6::GameOperatorNew(shortcut->connectionSize);
     shortcut->connection = block;
     if (block == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpConnection.c_str(),
-                                                                texts::kNetsessionFile.c_str(), line);
+        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+            texts::kLpConnection.c_str(), texts::kNetsessionFile.c_str(), line);
     }
     std::memcpy(shortcut->connection, data, shortcut->connectionSize);
 }
@@ -148,8 +160,8 @@ void CopyConnection(CConnectionShortcut* shortcut, const void* data, std::uint32
 // exception unwinds (a __finally: after the inner frames, as the original's
 // unwind actions).
 int UnwindNames(CConnectionShortcut* shortcut) {
-    reinterpret_cast<ThisFn>(kStringDestroy)(&shortcut->longName, nullptr);
-    reinterpret_cast<ThisFn>(kStringDestroy)(&shortcut->shortName, nullptr);
+    S3RE_CALL_AS(kStringDestroy, msvc6::String_Destroy, ThisFn)(&shortcut->longName, nullptr);
+    S3RE_CALL_AS(kStringDestroy, msvc6::String_Destroy, ThisFn)(&shortcut->shortName, nullptr);
     return EXCEPTION_CONTINUE_SEARCH;
 }
 
@@ -188,7 +200,7 @@ void* __fastcall DirectX_CConnectionShortcut_ConstructEmpty(void* self, void*) {
 
 // Purpose: destroys a connection record and frees it when asked.
 void* __fastcall DirectX_CConnectionShortcut_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    reinterpret_cast<ThisFn>(kShortcutDestroy)(self, nullptr);
+    S3RE_CALL_AS(kShortcutDestroy, DirectX_CConnectionShortcut_Destroy, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }
@@ -294,7 +306,7 @@ Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void
 
 // Purpose: destroys a TCP/IP connection record and frees it when asked.
 void* __fastcall DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor(void* self, void*, std::uint32_t flags) {
-    reinterpret_cast<ThisFn>(kShortcutDestroyThunk)(self, nullptr);
+    S3RE_CALL_AS(kShortcutDestroyThunk, msvc6::JmpThunk_460110, ThisFn)(self, nullptr);
     if ((flags & 1) != 0) {
         DeleteBlock(self);
     }

@@ -55,6 +55,8 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/debug_log.h"
 
 #include <windows.h>
 
@@ -62,6 +64,13 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);     // ../msvc6/crt_convert.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);          // ../msvc6/crt_support.cpp
+std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, va_list args);  // ../msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -190,8 +199,7 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
     msvc6::String_ConcatChars(&t[0], text, texts::kCommaFile.c_str());
     msvc6::String_ConcatString(&t[1], &t[0], file);
     msvc6::String_ConcatChars(&t[2], &t[1], texts::kCommaLine.c_str());
-    const char* number =
-        reinterpret_cast<char*(__cdecl*)(std::int32_t, char*, std::int32_t)>(kItoa)(line, digits, kDecimal);
+    const char* number = S3RE_CALL(kItoa, msvc6::Crt_itoa)(line, digits, kDecimal);
     msvc6::String_ConcatChars(&t[3], &t[2], number);
 }
 
@@ -199,7 +207,8 @@ void BuildMessage(String t[4], const String* text, const String* file, std::int3
 // the hooks), as the originals call them.
 constexpr std::uintptr_t kCDataErrorCtor = 0x006003b0;
 constexpr std::uintptr_t kCSyncErrorCtor = 0x00600720;
-ExceptionCtorFn GameCtor(std::uintptr_t address) {
+template <typename Target>
+ExceptionCtorFn GameCtor(Target address) {
     return reinterpret_cast<ExceptionCtorFn>(address);
 }
 
@@ -248,7 +257,8 @@ void* ConstructDataError(ExceptionCtorFn construct, void* block, String message[
             thrown = ConstructDataError(construct, error, message, &messageAlive);
         }
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throwInfo));
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
+            &thrown, reinterpret_cast<const void*>(throwInfo));
     } __finally {
         if (messageAlive) {
             for (const int k : {0, 1, 2, 3}) {
@@ -266,7 +276,8 @@ S3RE_HOOK(0x005ffcc0, Lobby_ThrowDataError, ThrowDataErrorFn, Original_Lobby_Thr
 // Purpose: Throws the lobby's data error with a message naming the source
 // file and line (an assertion for malformed data or messages).
 void __fastcall Lobby_ThrowDataError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, GameCtor(kCDataErrorCtor), throw_info::kCDataError);
+    ThrowWithLocation(text, file, line, GameCtor(S3RE_CALL(kCDataErrorCtor, Lobby_CDataError_Construct)),
+                      throw_info::kCDataError);
 }
 
 S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_ThrowSyncError, Lobby_ThrowSyncError);
@@ -274,7 +285,8 @@ S3RE_HOOK(0x00600170, Lobby_ThrowSyncError, ThrowDataErrorFn, Original_Lobby_Thr
 // Purpose: Throws the lobby's sync error with a message naming the source
 // file and line (lobby data that is invalid or out of sync).
 void __fastcall Lobby_ThrowSyncError(const String* text, const String* file, std::int32_t line) {
-    ThrowWithLocation(text, file, line, GameCtor(kCSyncErrorCtor), throw_info::kCSyncError);
+    ThrowWithLocation(text, file, line, GameCtor(S3RE_CALL(kCSyncErrorCtor, Lobby_CSyncError_Construct)),
+                      throw_info::kCSyncError);
 }
 
 S3RE_HOOK(0x005fff00, Lobby_ThrowDataErrorFormatted, ThrowDataErrorFormattedFn,
@@ -287,10 +299,11 @@ void __cdecl Lobby_ThrowDataErrorFormatted(const String* text, const String* fil
     char buffer[kFormatBufferBytes];
     va_list arguments;
     va_start(arguments, format);
-    reinterpret_cast<int(__cdecl*)(char*, const char*, va_list)>(kVsprintf)(buffer, format, arguments);
+    S3RE_CALL(kVsprintf, msvc6::Crt_vsprintf)(buffer, format, arguments);
     va_end(arguments);
-    reinterpret_cast<void(__cdecl*)(const char*, ...)>(kDebugLog)(buffer);
-    ThrowWithLocation(text, file, line, GameCtor(kCDataErrorCtor), throw_info::kCDataError);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(const char*, ...))(buffer);
+    ThrowWithLocation(text, file, line, GameCtor(S3RE_CALL(kCDataErrorCtor, Lobby_CDataError_Construct)),
+                      throw_info::kCDataError);
 }
 
 // ---------------------------------------------------------------------------
@@ -545,8 +558,8 @@ void __fastcall ReversedThrowDataError(const String* text, const String* file, s
     }
     __try {
         using ThrowFn = void(__stdcall*)(void* object, const void* info);
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown,
-                                                      reinterpret_cast<const void*>(throw_info::kCDataError));
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
+            &thrown, reinterpret_cast<const void*>(throw_info::kCDataError));
     } __finally {
         if (error != nullptr) {
             for (const int k : {3, 2, 1, 0}) {

@@ -54,6 +54,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/fileformats/map_file_test_support.h"
+#include "msvc6/game_heap.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,7 +64,38 @@
 #include <string>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text,
+                                             std::uint32_t character);  // ../msvc6/host_crt_locale.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CMutex_Create(void* self, void* /*edx*/, std::uint32_t security,
+                                             std::uint32_t initialOwner,
+                                             std::uint32_t name);            // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CEvent_Construct(void* self, void* /*edx*/);  // framework/framework_small.cpp
+std::uint32_t __fastcall Win32_CEvent_Create(void* self, void* /*edx*/, std::uint32_t security,
+                                             std::uint32_t manualReset, std::uint32_t initialState,
+                                             std::uint32_t name);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall CConsoleThread_ParseCommandLine(std::uintptr_t self,
+                                                         void*);  // framework/console_command_line.cpp
+std::uint32_t __fastcall GameConfig_ParseCommandLine(
+    GameConfig* self, void*, const msvc6::String* line);  // framework/console_config_command_line.cpp
+std::uint32_t __fastcall Win32_CThread_SetPriority(void* self, void* /*edx*/,
+                                                   std::uint32_t priority);      // framework/win32_synchronize.cpp
+void __fastcall CConsoleThread_InstallMissionCDGraphics(void* /*self*/, void*);  // framework/console_mission_cd.cpp
+void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* /*self*/, void*);  // framework/console_map_renaming.cpp
+void __fastcall CConsoleThread_RunPatches(void* self, void*);                    // framework/console_patch_runner.cpp
+std::uint32_t __fastcall GetMemberDword2C(std::uintptr_t self, void*);           // net/net_help_types.cpp
+std::uint32_t __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
+                                                             std::uint32_t all);   // framework/win32_thread_members.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // framework/win32_errors.cpp
 
 namespace {
 
@@ -139,39 +173,36 @@ std::uint32_t ArgWord(T value) {
 template <typename T>
 using WordOf = std::uint32_t;
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
 }
-template <typename... Args>
-std::uint32_t CallCdecl(std::uintptr_t address, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallCdecl(Target address, Args... args) {
     using Fn = std::uint32_t(__cdecl*)(WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(ArgWord(args)...);
 }
 
 void MakeEmpty(String* s) {
     s->allocator = kAllocator;
-    CallThis(kTidy, s, 0u);
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 0u);
 }
 void EraseAndFree(String* s) {
-    CallThis(kErase, s, 0u, msvc6::detail::Npos());
-    CallThis(kTidy, s, 1u);
+    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // The unwind actions of the EH map 0x66b428.
-void TidyFreeOnUnwind(String* s) {
-    CallThis(kTidyFree, s);
-}
-void DestroyOnUnwind(String* s) {
-    CallThis(kDestroy, s);
-}
+void TidyFreeOnUnwind(String* s) { CallThis(S3RE_CALL(kTidyFree, msvc6::String_TidyFree), s); }
+void DestroyOnUnwind(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
 
 // EraseAndFree with the erase's EH state (states 6, 7, 12, 22, 23, 24):
 // the string freed with _Tidy_free if the erase throws.
 void EraseAndFreeUnwinding(String* s) {
-    framework::UndoOnUnwind([&] { CallThis(kErase, s, 0u, msvc6::detail::Npos()); }, [&] { TidyFreeOnUnwind(s); });
-    CallThis(kTidy, s, 1u);
+    framework::UndoOnUnwind([&] { CallThis(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos()); },
+                            [&] { TidyFreeOnUnwind(s); });
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // framework::AssignThroughConstructors (the same calls) with the EH states
@@ -197,26 +228,32 @@ void AssignUnwinding(String* target, const char* text) {
 // 1.-3. (0x40b40f..0x40b4ac)
 void CreateSynchronization(ConsoleThreadStart* thread) {
     using ChecksumFn = std::uint64_t(__fastcall*)(const void*, void*);
-    const std::uint64_t checksum = reinterpret_cast<ChecksumFn>(kChecksumCode)(thread, nullptr);
+    const std::uint64_t checksum =
+        S3RE_CALL_AS(kChecksumCode, Win32_CApplication_ChecksumCode, ChecksumFn)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    CallThis(kMutexCreate, thread->mutex, 0u, 1u, msvc6::detail::CStr(&g_appMutexName.get()));
+    CallThis(S3RE_CALL(kMutexCreate, Win32_CMutex_Create), thread->mutex, 0u, 1u,
+             msvc6::detail::CStr(&g_appMutexName.get()));
 
-    void* block = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallCdecl(kOperatorNew, kEventBytes)));
+    void* block = reinterpret_cast<void*>(
+        static_cast<std::uintptr_t>(CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kEventBytes)));
     void* event = nullptr;
     if (block != nullptr) {
         // State 0: the block freed if the constructor throws.
         framework::UndoOnUnwind(
-            [&] { event = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallThis(kEventConstruct, block))); },
-            [&] { CallCdecl(kOperatorDelete, block); });
+            [&] {
+                event = reinterpret_cast<void*>(
+                    static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kEventConstruct, Win32_CEvent_Construct), block)));
+            },
+            [&] { CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), block); });
     }
     g_mouseTypeChanged = event;
     if (event == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMouseTypeChanged.c_str(),
-                                                     texts::kConsoleInitFile.c_str(), kEventLine);
+        S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpMouseTypeChanged.c_str(),
+                                                                         texts::kConsoleInitFile.c_str(), kEventLine);
     }
-    CallThis(kEventCreate, g_mouseTypeChanged.get(), 0u, 0u, 0u, 0u);
+    CallThis(S3RE_CALL(kEventCreate, Win32_CEvent_Create), g_mouseTypeChanged.get(), 0u, 0u, 0u, 0u);
 }
 
 // 5. (0x40b4b6..0x40b61e)
@@ -224,7 +261,8 @@ void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
     g_importGetModuleFileNameA.get()(nullptr, path, kPathBytes);
-    const std::uint32_t lastBackslash = CallCdecl(kMbsrchr, path, static_cast<std::uint32_t>('\\'));
+    const std::uint32_t lastBackslash =
+        CallCdecl(S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr), path, static_cast<std::uint32_t>('\\'));
     String program;
     MakeEmpty(&program);
     framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
@@ -234,9 +272,13 @@ void SetGameFolder() {
     String folder;
     framework::UndoOnUnwind(  // state 4
         [&] {
-            CallThis(kConstructSubstr, &folder, &program, 0u, folderLength, &kAllocatorByte);
+            CallThis(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &folder, &program, 0u, folderLength,
+                     &kAllocatorByte);
             framework::UndoOnUnwind(  // state 5
-                [&] { CallThis(kAssignSubstr, &g_gameFolder.get(), &folder, 0u, msvc6::detail::Npos()); },
+                [&] {
+                    CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &g_gameFolder.get(), &folder, 0u,
+                             msvc6::detail::Npos());
+                },
                 [&] { DestroyOnUnwind(&folder); });
             EraseAndFreeUnwinding(&folder);  // state 6
         },
@@ -246,7 +288,7 @@ void SetGameFolder() {
 
 // 6. (0x40b623..0x40b705)
 void ParseCommandLines(ConsoleThreadStart* thread) {
-    CallThis(kParseThreadCommandLine, thread);
+    CallThis(S3RE_CALL(kParseThreadCommandLine, CConsoleThread_ParseCommandLine), thread);
     const char* commandLine = thread->commandLine;
     String line;
     MakeEmpty(&line);
@@ -254,8 +296,11 @@ void ParseCommandLines(ConsoleThreadStart* thread) {
         framework::UndoOnUnwind([&] { AssignUnwinding(&line, commandLine); },  // state 8
                                 [&] { TidyFreeOnUnwind(&line); });
     }
-    framework::UndoOnUnwind([&] { CallThis(kParseConfigCommandLine, &g_config.get(), &line); },  // state 11
-                            [&] { DestroyOnUnwind(&line); });
+    framework::UndoOnUnwind(
+        [&] {
+            CallThis(S3RE_CALL(kParseConfigCommandLine, GameConfig_ParseCommandLine), &g_config.get(), &line);
+        },  // state 11
+        [&] { DestroyOnUnwind(&line); });
     EraseAndFreeUnwinding(&line);  // state 12
 }
 
@@ -327,17 +372,17 @@ std::uint32_t __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
     LogVersion();
 
     const auto* vbaseHolder = reinterpret_cast<const std::uint8_t*>(&thread->vbtable);
-    CallThis(kSetPriority, vbaseHolder + thread->vbtable[1], kThreadPriority);
-    CallThis(kConsoleMember409270, thread);
-    CallThis(kConsoleMember406420, thread);
-    CallThis(kConsoleMember407c30, thread);
+    CallThis(S3RE_CALL(kSetPriority, Win32_CThread_SetPriority), vbaseHolder + thread->vbtable[1], kThreadPriority);
+    CallThis(S3RE_CALL(kConsoleMember409270, CConsoleThread_InstallMissionCDGraphics), thread);
+    CallThis(S3RE_CALL(kConsoleMember406420, CConsoleThread_RenameOldMultiplayerMaps), thread);
+    CallThis(S3RE_CALL(kConsoleMember407c30, CConsoleThread_RunPatches), thread);
 
-    if (CallThis(kDetachFlag, &g_config.get()) != kDetachNever) {
-        const std::uint32_t flag = CallThis(kDetachFlag, &g_config.get());
+    if (CallThis(S3RE_CALL(kDetachFlag, GetMemberDword2C), &g_config.get()) != kDetachNever) {
+        const std::uint32_t flag = CallThis(S3RE_CALL(kDetachFlag, GetMemberDword2C), &g_config.get());
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
-        CallThis(kDetachFromMedium, thread, all);
+        CallThis(S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium), thread, all);
     }
-    return CallThis(kGameAppDrawOnStart, thread->appDraw);
+    return CallThis(S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart), thread->appDraw);
 }
 
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);

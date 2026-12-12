@@ -476,6 +476,11 @@ std::uintptr_t __cdecl HostOnexit(std::uintptr_t function) {
     return function;
 }
 
+}  // namespace
+
+// Outside the anonymous namespace: game code calls it (S3RE_CALL, game/call.h).
+namespace s3re::host {
+
 // exit 0x61f097 (doexit(code, 0, 0)): the _onexit table backwards, the
 // pre-terminators and terminators, then ExitProcess.
 void __cdecl HostExit(int code) {
@@ -495,6 +500,10 @@ void __cdecl HostExit(int code) {
     ExitProcess(code);
 }
 
+}  // namespace s3re::host
+
+namespace {
+
 // __exit 0x61f0a8 (doexit(code, 1, 0)): no _onexit table and no
 // pre-terminators, only the terminators, then ExitProcess.
 [[noreturn]] void __cdecl HostQuickExit(int code) {
@@ -510,7 +519,7 @@ void __cdecl HostEmptyDestructor() {}
 
 S3RE_HOST_CRT(0x0061e794, _onexit, HostOnexit);
 S3RE_HOST_CRT(0x0061e6e2, EmptyDestructor_61e6e2, HostEmptyDestructor);
-S3RE_HOST_CRT(0x0061f097, exit, HostExit);
+S3RE_HOST_CRT(0x0061f097, exit, s3re::host::HostExit);
 S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
 
 // _wincmdln 0x629c3a: the command line after the program name.
@@ -565,6 +574,6 @@ extern "C" int __cdecl HostRun() {
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
     const int code = reinterpret_cast<WinMainFn>(kWinMain)(
         reinterpret_cast<HINSTANCE>(s3re::game::g_importGetModuleHandleA.get()(nullptr)), nullptr, commandLine, show);
-    HostExit(code);
+    s3re::host::HostExit(code);
     return code;
 }

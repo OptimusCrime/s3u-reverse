@@ -89,13 +89,32 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/call.h"
+#include "game/debug_log.h"
+#include "game/framework/directx_sound.h"
 
 #include <windows.h>
 
 #include <cstdint>
 #include <initializer_list>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game::ui {
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*,
+                                            msvc6::String* result);  // ui/lobby_manager_members.cpp
+}  // namespace s3re::game::ui
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __fastcall String_CompareChars(const String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);  // ../msvc6/string.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Clear(void* self, void* /*edx*/);            // framework/framework_helpers.cpp
 
 namespace {
 
@@ -154,11 +173,11 @@ std::int32_t ComCall(void* object, std::uint32_t offset, Args... args) {
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    return reinterpret_cast<Fn>(kThrowIfDPFailed)(hr, where);
+    return S3RE_CALL_AS(kThrowIfDPFailed, DirectX_ThrowIfDPFailed, Fn)(hr, where);
 }
 
 std::uint32_t ReleasePlay(void* self) {
-    return reinterpret_cast<ThisFn>(kRelease)(self, nullptr);
+    return S3RE_CALL_AS(kRelease, DirectX_CDirectSoundBuffer_Release, ThisFn)(self, nullptr);
 }
 
 const void* Guid(std::uintptr_t address) { return reinterpret_cast<const void*>(address); }
@@ -416,7 +435,7 @@ S3RE_HOOK(0x005c0960, DirectX_CDirectPlay_DPDestroyPlayer, DPArg1Fn, Original_Di
 
 // Purpose: removes a player from the network session.
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(void* self, void* /*edx*/, std::uint32_t id) {
-    reinterpret_cast<void(__cdecl*)(const char*, ...)>(kDebugLog)(texts::kDPDestroyPlayerLog.c_str(), id);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, void(__cdecl*)(const char*, ...))(texts::kDPDestroyPlayerLog.c_str(), id);
     return ThrowIfFailed(ComCall(AsPlay(self)->play, kPlayDestroyPlayer, id), texts::kDPDestroyPlayer.c_str());
 }
 
@@ -529,7 +548,7 @@ std::uint32_t __fastcall DirectX_CPlayer_Destroy(void* self, void* /*edx*/) {
     CPlayer* const player = AsPlayer(self);
     player->vtable = vtables::kCPlayer;
     if (player->id != 0) {
-        reinterpret_cast<ThisFn>(kPlayerClear)(self, nullptr);
+        S3RE_CALL_AS(kPlayerClear, DirectX_CPlayer_Clear, ThisFn)(self, nullptr);
     }
     EraseAndFree(&player->name1c);
     EraseAndFree(&player->name0c);
@@ -601,11 +620,11 @@ bool NameLess(const String* mine, const String* theirs) {
     using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
                                                 const char* s, std::uint32_t count);
     String theirCopy, myCopy;
-    reinterpret_cast<CopyFn>(kStringCopyOf)(theirs, nullptr, &theirCopy);
-    reinterpret_cast<CopyFn>(kStringCopyOf)(mine, nullptr, &myCopy);
+    S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(theirs, nullptr, &theirCopy);
+    S3RE_CALL_AS(kStringCopyOf, ui::Lobby_ToUpperCopy, CopyFn)(mine, nullptr, &myCopy);
     const char* const text = msvc6::detail::CStr(&theirCopy);  // null: the static empty string
-    const bool less =
-        reinterpret_cast<CompareFn>(kStringCompare)(&myCopy, nullptr, 0, myCopy.len, text, theirCopy.len) < 0;
+    const bool less = S3RE_CALL_AS(kStringCompare, msvc6::String_CompareChars, CompareFn)(
+                          &myCopy, nullptr, 0, myCopy.len, text, theirCopy.len) < 0;
     framework::CallEraseAndFree(&myCopy);
     framework::CallEraseAndFree(&theirCopy);
     return less;

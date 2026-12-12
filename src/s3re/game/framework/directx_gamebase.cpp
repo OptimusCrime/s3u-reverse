@@ -34,11 +34,17 @@
 
 #include "game/globals.h"
 #include "hooks.h"
+#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void* /*edx*/);  // framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void* /*edx*/);  // framework/win32_locks.cpp
+std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                   // framework/win32_app_members.cpp
 
 namespace {
 
@@ -88,8 +94,12 @@ using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a
 
 GameThreadView* AsThread(void* self) { return static_cast<GameThreadView*>(self); }
 
-std::uint32_t Enter(GameThreadView* thread) { return reinterpret_cast<ThisFn>(kEnter)(thread->section, nullptr); }
-std::uint32_t Leave(GameThreadView* thread) { return reinterpret_cast<ThisFn>(kLeave)(thread->section, nullptr); }
+std::uint32_t Enter(GameThreadView* thread) {
+    return S3RE_CALL_AS(kEnter, Win32_CCriticalSection_Enter, ThisFn)(thread->section, nullptr);
+}
+std::uint32_t Leave(GameThreadView* thread) {
+    return S3RE_CALL_AS(kLeave, Win32_CCriticalSection_Leave, ThisFn)(thread->section, nullptr);
+}
 
 std::uint32_t CallSlot(void* object, std::uint32_t slot) {
     return reinterpret_cast<ThisFn>((*static_cast<void* const* const*>(object))[slot])(object, nullptr);
@@ -197,7 +207,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Main(void* self, void* /*edx*/) {
         if (thread->active == 0 && thread->waitInactive != 0) {
             void* const event = thread->event;
             using GetTimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-            CallSlot(event, kSlotWait, reinterpret_cast<GetTimeoutFn>(kGetTimeout)(kTimeoutKind), 0);
+            CallSlot(event, kSlotWait, S3RE_CALL_AS(kGetTimeout, DirectX_GetTimeout, GetTimeoutFn)(kTimeoutKind), 0);
         } else {
             CallSlot(self, kSlotStep);
         }

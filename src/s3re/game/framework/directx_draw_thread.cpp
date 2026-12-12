@@ -60,6 +60,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "test/unwind_marker.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -69,6 +70,16 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void* /*edx*/);  // framework/win32_synchronize.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall Win32_CThread_Start(void* self, void* /*edx*/,
+                                             std::uint32_t parameter);      // framework/win32_synchronize.cpp
+void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/);  // framework/win32_thread_members.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);    // framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
 
@@ -135,7 +146,7 @@ void CleanUpFailedStart(GameDrawThread* thread) {
     if (thread->drawer != nullptr) {
         CallSlot(thread->drawer, kSlotDelete, 1);
     }
-    reinterpret_cast<MemberFn>(kGameThreadOnExit)(thread, nullptr);
+    S3RE_CALL_AS(kGameThreadOnExit, DirectX_CGameThread_OnExit, MemberFn)(thread, nullptr);
 }
 
 // 0x5b6606..0x5b662d, OnStart's try block.
@@ -145,8 +156,8 @@ std::uint32_t CreateAndInitializeDrawer(GameDrawThread* thread) {
         [&] {
             CallSlot(thread, kSlotCreateDrawer);
             if (thread->drawer == nullptr) {
-                reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kDrawerNotNull, texts::kGamebaseFile,
-                                                                        kDrawerCheckLine);
+                S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowOutOfMemoryFn)(
+                    texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
             result = CallSlot(thread->drawer, kDrawerSlotInitialize, reinterpret_cast<std::uint32_t>(thread->window));
         },
@@ -219,7 +230,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(void* self, void* /*edx*/) {
         const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(app + 4);
         parent = reinterpret_cast<std::uint32_t>(app + 4 + vbtable[1]);
     }
-    return reinterpret_cast<Member1Fn>(kThreadStart)(self, nullptr, parent);
+    return S3RE_CALL_AS(kThreadStart, Win32_CThread_Start, Member1Fn)(self, nullptr, parent);
 }
 
 // Purpose: records whether the application is active (the game threads
@@ -233,7 +244,7 @@ std::uint32_t __fastcall DirectX_CGameThread_OnActivate(void* self, void* /*edx*
 // Purpose: constructor of the draw thread's framework part; registers it
 // as the game's draw thread.
 void* __fastcall DirectX_CGameDrawThread_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameThreadConstruct)(self, nullptr);
+    S3RE_CALL_AS(kGameThreadConstruct, DirectX_CGameThread_Construct, MemberFn)(self, nullptr);
     GameDrawThread* const thread = AsThread(self);
     thread->full_redraw = 1;
     thread->drawer = nullptr;
@@ -252,19 +263,19 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Destroy(void* handle, void* /*e
     thread->vtable = reinterpret_cast<void* const*>(kGameDrawThreadVtable);
     thread->handle_vtable = kGameDrawThreadHandleVtable;
     g_drawThread = nullptr;
-    return reinterpret_cast<MemberFn>(kGameThreadDestroy)(handle, nullptr);
+    return S3RE_CALL_AS(kGameThreadDestroy, DirectX_CGameThread_Destroy, MemberFn)(handle, nullptr);
 }
 
 // Purpose: starts the draw thread for the game window.
 std::uint32_t __fastcall DirectX_CGameDrawThread_StartWithWindow(void* self, void* /*edx*/, void* window) {
     AsThread(self)->window = window;
-    return reinterpret_cast<MemberFn>(kGameThreadStart)(self, nullptr);
+    return S3RE_CALL_AS(kGameThreadStart, DirectX_CGameThread_Start, MemberFn)(self, nullptr);
 }
 
 // Purpose: the draw thread's start-up: creates its drawer and initializes
 // it for the game window (on failure, cleans up and passes the error on).
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnStart(void* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameThreadOnStart)(self, nullptr);
+    S3RE_CALL_AS(kGameThreadOnStart, DirectX_CGameThread_OnStart, MemberFn)(self, nullptr);
     return CreateAndInitializeDrawer(AsThread(self));
 }
 
@@ -279,7 +290,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_OnExit(void* self, void* /*edx*
         CallSlot(thread->drawer, kSlotDelete, 1);
     }
     thread->drawer = nullptr;
-    return reinterpret_cast<MemberFn>(kGameThreadOnExit)(self, nullptr);
+    return S3RE_CALL_AS(kGameThreadOnExit, DirectX_CGameThread_OnExit, MemberFn)(self, nullptr);
 }
 
 // Purpose: one step of the draw thread: draws a frame (completely when a
@@ -303,7 +314,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Step(void* self, void* /*edx*/)
 // frame is drawn completely.
 std::uint32_t __fastcall DirectX_CGameDrawThread_OnActivate(void* self, void* /*edx*/, std::uint32_t active) {
     AsThread(self)->full_redraw = 1;
-    return reinterpret_cast<Member1Fn>(kGameThreadOnActivate)(self, nullptr, active);
+    return S3RE_CALL_AS(kGameThreadOnActivate, DirectX_CGameThread_OnActivate, Member1Fn)(self, nullptr, active);
 }
 
 // ---------------------------------------------------------------------------

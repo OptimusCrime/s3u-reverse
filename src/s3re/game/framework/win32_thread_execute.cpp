@@ -59,12 +59,18 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __cdecl Crt_atexit(std::uintptr_t function);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -215,7 +221,7 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     std::memcpy(&copy.context, &source.context, sizeof(copy.context));
     frame->ehState = kEhStateInCatch;
     copy.base.vtable = vtables::kCStructuredException;
-    reinterpret_cast<AtExitFn>(kAtExit)(kDestroyCaughtStatic);
+    S3RE_CALL_AS(kAtExit, msvc6::Crt_atexit, AtExitFn)(kDestroyCaughtStatic);
 }
 
 // The catch blocks' work.

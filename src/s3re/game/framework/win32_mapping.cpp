@@ -75,10 +75,26 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+void* __fastcall Win32_CFileNotFound_Construct(void* self, void* /*edx*/, const char* name,
+                                               std::uint32_t mostDerived);     // framework/win32_describe.cpp
+std::uint32_t __fastcall Win32_CFileMapping_Close(void* self, void* /*edx*/);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Destroy(void* self, void*);        // framework/win32_thread_destructors.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Close(void* self, void* /*edx*/);  // framework/framework_helpers.cpp
 
 // win32_classes.cpp
 void* __fastcall Win32_CWin32Handle_Construct(void* self, void* edx, std::uint32_t handle, std::uint32_t b);
@@ -144,7 +160,8 @@ void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t a
     msvc6::String message{};
     message.allocator = static_cast<std::uint8_t>(allocator);
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kMappingFile, line, error, &message);
+    S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(expression, texts::kMappingFile, line,
+                                                                             error, &message);
 }
 
 // throw new Win32::CFileNotFound(name).
@@ -152,9 +169,11 @@ void ThrowFileNotFound(const char* name) {
     void* const object = msvc6::GameOperatorNew(kFileNotFoundSize);
     void* thrown = nullptr;
     if (object != nullptr) {
-        thrown = reinterpret_cast<CFileNotFoundConstructFn>(kCFileNotFoundConstruct)(object, nullptr, name, 1);
+        thrown = S3RE_CALL_AS(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct, CFileNotFoundConstructFn)(
+            object, nullptr, name, 1);
     }
-    reinterpret_cast<CxxThrowExceptionFn>(kCxxThrowException)(&thrown, throw_info::kCFileNotFoundPointer);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, CxxThrowExceptionFn)(
+        &thrown, throw_info::kCFileNotFoundPointer);
 }
 
 // The checks of Seek and GetSize: without a high dword only -1 fails; with
@@ -188,7 +207,7 @@ void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
             return;
         }
         const std::uint32_t capacity = views->capacity + views->grow;
-        if (reinterpret_cast<ResizeFn>(kVectorResize)(views, nullptr, capacity) == 0) {
+        if (S3RE_CALL_AS(kVectorResize, watcom::PtrVector_Resize, ResizeFn)(views, nullptr, capacity) == 0) {
             return;
         }
         if (static_cast<std::uint32_t>(views->length) > capacity) {
@@ -353,7 +372,7 @@ S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, MappingDestroyFn, Original_Win
 std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* /*edx*/) {
     CFileMapping* const mapping = static_cast<CFileMapping*>(self);
     mapping->handle.vtable = vtables::kCFileMapping;
-    reinterpret_cast<MemberFn>(kMappingClose)(self, nullptr);
+    S3RE_CALL_AS(kMappingClose, Win32_CFileMapping_Close, MemberFn)(self, nullptr);
     WCPtrOrderedVector* const views = &mapping->views;
     const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
     msvc6::GameOperatorDelete(reinterpret_cast<void*>(views->data));
@@ -363,7 +382,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Destroy(void* self, void* /*edx*/) {
     views->length = 0;
     views->vtable = vtables::kMappingViewVectorBase;
     views->vtable = vtables::kMappingViewVectorRoot;
-    return reinterpret_cast<MemberFn>(kCWin32HandleDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kCWin32HandleDestroy, Win32_CWin32Handle_Destroy, MemberFn)(self, nullptr);
 }
 
 S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
@@ -371,7 +390,7 @@ S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
 
 // Purpose: the compiler-generated "delete this mapping" entry of its vtable.
 void* __fastcall Win32_CFileMapping_DeletingDestroy(void* self, void* /*edx*/, std::uint32_t flags) {
-    reinterpret_cast<MemberFn>(kMappingDestroy)(self, nullptr);
+    S3RE_CALL_AS(kMappingDestroy, Win32_CFileMapping_Destroy, MemberFn)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
@@ -388,7 +407,7 @@ std::uint32_t __fastcall Win32_CFileMapping_Close(void* self, void* /*edx*/) {
     if (mapping->file == 0) {
         return 0;
     }
-    std::uint32_t result = reinterpret_cast<MemberFn>(kCWin32HandleClose)(self, nullptr);
+    std::uint32_t result = S3RE_CALL_AS(kCWin32HandleClose, Win32_CWin32Handle_Close, MemberFn)(self, nullptr);
     void* const file = reinterpret_cast<void*>(mapping->file);
     if (file != nullptr) {
         const auto* const vtable = *static_cast<const std::uint32_t* const*>(file);

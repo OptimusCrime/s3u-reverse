@@ -57,6 +57,9 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/replacements.h"
+#include "game/framework/directx_draw.h"
 
 #include <windows.h>
 
@@ -66,7 +69,26 @@
 #include <functional>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
+                                void(__fastcall* dtor)(void*, void*));      // ../msvc6/crt_eh_vector.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
+void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*);   // framework/console_thread_small.cpp
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(void* self,
+                                                               void* /*edx*/);  // framework/directx_input.cpp
+void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self,
+                                                 void*);        // framework/console_thread_members.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void* __fastcall DirectX_CDirectDrawException_Construct(void* self, void* /*edx*/, std::int32_t hr, const char* where,
+                                                        std::uint32_t mostDerived);  // framework/directx_input.cpp
 
 namespace {
 
@@ -98,8 +120,8 @@ struct DisplayMode {
 };
 constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -135,7 +157,7 @@ std::int32_t CallCom(std::uint32_t object, std::uint32_t slot, Args... args) {
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    reinterpret_cast<Fn>(kThrowIfDDFailed)(hr, where.c_str());
+    S3RE_CALL_AS(kThrowIfDDFailed, DirectX_ThrowIfDDFailed, Fn)(hr, where.c_str());
 }
 
 int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
@@ -152,7 +174,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void RestoreDisplayMode(std::uint32_t directDraw) {
     void* caught = nullptr;
     __try {
-        CallThis(kRestoreDisplayMode, directDraw);
+        CallThis(S3RE_CALL(kRestoreDisplayMode, DirectX_CDirectDraw_DDRestoreDisplayMode), directDraw);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -175,7 +197,7 @@ void FreeWideText(msvc6::WString* text) {
 
 void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
     using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
-    reinterpret_cast<Fn>(kVectorDestructorIterator)(first, size, count, destructor);
+    S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
 }
 
 }  // namespace
@@ -188,15 +210,15 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     const std::uint32_t thread = AddressOf(self);
     switch (self->game_state) {
     case kStateMenus:
-        CallThis(kLeaveMenus, thread);
+        CallThis(S3RE_CALL(kLeaveMenus, CConsoleThread_LeaveMenus), thread);
         break;
     case kStateGame:
-        CallThis(kLeaveGame, thread);
+        CallThis(S3RE_CALL(kLeaveGame, CConsoleThread_LeaveGame), thread);
         break;
     default: {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(kThrowAssertmentFailed)(texts::kInvalidGameState, texts::kConsoleFile,
-                                                          kInvalidGameStateLine);
+        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+            texts::kInvalidGameState, texts::kConsoleFile, kInvalidGameStateLine);
         break;
     }
     }
@@ -204,13 +226,13 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         return;
     }
     if (self->mouse != 0) {
-        CallThis(kDIUnacquire, self->mouse);
+        CallThis(S3RE_CALL(kDIUnacquire, DirectX_CDirectInputDevice_DIUnacquire), self->mouse);
     }
     if (self->mouse != 0) {
         DeleteObject(self->mouse);
     }
     if (self->direct_draw != 0) {
-        CallThis(kReleaseDirectDraw, thread);
+        CallThis(S3RE_CALL(kReleaseDirectDraw, CConsoleThread_ReleaseDirectDraw), thread);
     }
     if (self->lobby_manager != 0) {
         DeleteObject(self->lobby_manager);
@@ -239,7 +261,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
     std::uint32_t window = 0;
     if (self->main_window != 0) {
-        window = CallThis(kWindowHandle, self->main_window);
+        window = CallThis(S3RE_CALL(kWindowHandle, Folded_GetMember4), self->main_window);
     }
     RestoreDisplayMode(self->direct_draw);
     const std::int32_t hr = CallCom(DirectDrawInterface(self->direct_draw), kComSetCooperativeLevel, window,
@@ -262,7 +284,8 @@ std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self
     const std::int32_t hr = CallCom(DirectDrawInterface(self->direct_draw), kComSetDisplayMode,
                                     kDisplayModes[mode].width, kDisplayModes[mode].height, kBitsPerPixel, 0, 0);
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-    const std::uint32_t result = reinterpret_cast<Fn>(kThrowIfDDFailed)(hr, texts::kDDSetDisplayMode.c_str());
+    const std::uint32_t result =
+        S3RE_CALL_AS(kThrowIfDDFailed, DirectX_ThrowIfDDFailed, Fn)(hr, texts::kDDSetDisplayMode.c_str());
     return (result & 0xffffff00u) | 1;
 }
 
@@ -343,12 +366,12 @@ void ThrowDirectDrawException() {
     void* block = msvc6::GameOperatorNew(0x20);
     using ConstructFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where,
                                            std::uint32_t flag);
-    void* exception = reinterpret_cast<ConstructFn>(0x005be180)(block, nullptr, static_cast<std::int32_t>(0x80004005),
-                                                                 texts::kDDSetCooperativeLevel.c_str(), 1);
+    void* exception = S3RE_CALL_AS(0x005be180, DirectX_CDirectDrawException_Construct, ConstructFn)(
+        block, nullptr, static_cast<std::int32_t>(0x80004005), texts::kDDSetCooperativeLevel.c_str(), 1);
     using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&exception,
-                                                  reinterpret_cast<const void*>(throw_info::kDirectDrawException));
+    [[maybe_unused]] constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(
+        &exception, reinterpret_cast<const void*>(throw_info::kDirectDrawException));
 }
 
 struct MemberOutcome {

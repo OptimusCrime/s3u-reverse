@@ -32,6 +32,9 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/framework/directx_draw.h"
+#include "watcom/vector_base.h"
 
 #include <windows.h>
 
@@ -40,7 +43,30 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct IsvSList;
+struct SListObject;
+std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/bare_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
+std::uint32_t __fastcall SListDestructor_5b7a30(SListObject* self, void*);         // ../watcom/slist_destructors.cpp
+std::uint32_t __fastcall SListDestructor_5b79c0(SListObject* self, void*);         // ../watcom/slist_destructors.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);  // ../watcom/isv_slist.cpp
+std::uint32_t __fastcall IsvSListDestructor_5b7fe0(SListObject* self, void*);  // ../watcom/slist_destructors.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+std::uintptr_t __fastcall ScalarDeletingDestructor_5b8540(std::uintptr_t self, void*,
+                                                          std::uint32_t flags);  // ../msvc6/deleting_destructors.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(void* self,
+                                                      void* /*edx*/);       // framework/directx_drawer_lifetime.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void* /*edx*/);  // framework/framework_small.cpp
 
 namespace {
 
@@ -63,23 +89,24 @@ constexpr std::size_t kDeviceBytes = 0x30;
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-std::uint32_t Call(std::uintptr_t fn, void* self) {
+template <typename Target>
+std::uint32_t Call(Target fn, void* self) {
     return reinterpret_cast<MemberFn>(fn)(self, nullptr);
 }
 
 // The unwind actions of state 4 (Shutdown threw).
 void DestroyMembersAfterThrow(CGameDrawer* drawer) {
-    Call(kModeVectorDestroy, &drawer->modes);
-    Call(kDeviceVectorDestroy, &drawer->devices);
-    Call(kPaletteListDestroy, &drawer->palettes);
-    Call(kSurfaceListDestroy, &drawer->surfaces);
-    Call(kDirectDrawDestroy, drawer);
+    Call(S3RE_CALL(kModeVectorDestroy, watcom::VectorDestructor_5b7c10), &drawer->modes);
+    Call(S3RE_CALL(kDeviceVectorDestroy, watcom::ElementVectorDestructor_5b7ac0), &drawer->devices);
+    Call(S3RE_CALL(kPaletteListDestroy, watcom::SListDestructor_5b7a30), &drawer->palettes);
+    Call(S3RE_CALL(kSurfaceListDestroy, watcom::SListDestructor_5b79c0), &drawer->surfaces);
+    Call(S3RE_CALL(kDirectDrawDestroy, DirectX_CDirectDraw_Destroy), drawer);
 }
 
 void ShutdownIfConnected(CGameDrawer* drawer) {
     __try {
         if (drawer->draw.directDraw != nullptr) {
-            Call(kShutdown, drawer);
+            Call(S3RE_CALL(kShutdown, DirectX_CGameDrawer_Shutdown), drawer);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -100,9 +127,8 @@ void DestroyDevices(framework::ValOrderedVector& devices) {
     devices.vtable = vtables::kWCBareVectorBase_CDirectDrawDevice;
     if (devices.data != nullptr) {
         for (std::int32_t i = 0; i < devices.unk10; ++i) {
-            reinterpret_cast<Member1Fn>(kDeviceDeletingDestroy)(static_cast<std::uint8_t*>(devices.data) +
-                                                                    kDeviceBytes * i,
-                                                                nullptr, 0);
+            S3RE_CALL_AS(kDeviceDeletingDestroy, msvc6::ScalarDeletingDestructor_5b8540, Member1Fn)(
+                static_cast<std::uint8_t*>(devices.data) + kDeviceBytes * i, nullptr, 0);
         }
         msvc6::GameOperatorDelete(devices.data);
     }
@@ -112,18 +138,18 @@ void DestroyDevices(framework::ValOrderedVector& devices) {
 void DestroyPalettes(framework::PtrSList& palettes) {
     palettes.vtable = vtables::kWCValListBase_CPaletteP;
     if (palettes.last != nullptr) {
-        Call(kListClearAndDestroy, &palettes);
+        Call(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), &palettes);
     }
     palettes.vtable = vtables::kWCIsvSListBase_CPaletteP;
-    Call(kIsvListDestroy, &palettes);
+    Call(S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy), &palettes);
 }
 
 void DestroySurfaces(framework::PtrSList& surfaces) {
     surfaces.vtable = vtables::kWCValListBase_CSurfaceP;
     if (surfaces.last != nullptr) {
-        Call(kListClearAndDestroy, &surfaces);
+        Call(S3RE_CALL(kListClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), &surfaces);
     }
-    Call(kSurfaceIsvListDestroy, &surfaces);
+    Call(S3RE_CALL(kSurfaceIsvListDestroy, watcom::IsvSListDestructor_5b7fe0), &surfaces);
 }
 
 }  // namespace
@@ -146,7 +172,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void* /*
     DestroyDevices(drawer->devices);
     DestroyPalettes(drawer->palettes);
     DestroySurfaces(drawer->surfaces);
-    return Call(kDirectDrawDestroy, drawer);
+    return Call(S3RE_CALL(kDirectDrawDestroy, DirectX_CDirectDraw_Destroy), drawer);
 }
 
 // ---------------------------------------------------------------------------

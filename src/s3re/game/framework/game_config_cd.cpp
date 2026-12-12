@@ -41,6 +41,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
+#include "game/debug_log.h"
+#include "game/replacements.h"
 
 #include <intrin.h>
 
@@ -52,7 +55,23 @@
 #include <utility>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode);           // ../msvc6/host_crt_files.cpp
+std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // ../msvc6/string_search.cpp
+std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*,
+                                                        std::int32_t kind);  // framework/game_config.cpp
+msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out,
+                                                std::uint32_t index);           // framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*,
+                                                  std::int32_t which);  // framework/game_config_fields.cpp
 
 namespace {
 
@@ -92,8 +111,8 @@ const char* TextOf(const String& s) {
 // write test).
 std::int32_t AccessJoined(const char* root, const String* file, std::uint32_t mode, bool callErase) {
     String path;
-    reinterpret_cast<ConcatTextLeftFn>(kConcatTextLeft)(&path, root, file);
-    const std::int32_t result = reinterpret_cast<AccessFn>(kAccess)(TextOf(path), mode);
+    S3RE_CALL_AS(kConcatTextLeft, msvc6::String_ConcatCharsLeft, ConcatTextLeftFn)(&path, root, file);
+    const std::int32_t result = S3RE_CALL_AS(kAccess, msvc6::HostCrt_Access, AccessFn)(TextOf(path), mode);
     if (callErase) {
         framework::CallEraseAndFree(&path);
     } else {
@@ -287,9 +306,10 @@ using DebugLogFn = void(__cdecl*)(const char* format, ...);
 // destroyed with erase + _Tidy (callErase) or ~string.
 void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind, const char* suffix,
                     bool callErase) {
-    const std::int32_t index = reinterpret_cast<PathIndexFn>(kPathIndexForFileKind)(config, nullptr, kind);
+    const std::int32_t index =
+        S3RE_CALL_AS(kPathIndexForFileKind, GameConfig_PathIndexForFileKind, PathIndexFn)(config, nullptr, kind);
     String path;
-    reinterpret_cast<PathStringFn>(kPathString)(config, nullptr, &path, index);
+    S3RE_CALL_AS(kPathString, GameConfig_PathString, PathStringFn)(config, nullptr, &path, index);
     String joined;
     msvc6::String_ConcatChars(&joined, &path, suffix);
     msvc6::String_AssignSubstr(folder, nullptr, &joined, 0, msvc6::detail::Npos());
@@ -304,7 +324,8 @@ void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind,
 
 // The add-on CD's folder (002) when the configuration says so, else 001.
 const char* AddOnSuffix(const GameConfig* config) {
-    const bool group61 = static_cast<std::uint8_t>(reinterpret_cast<GetterFn>(kGfxGroup61)(config, nullptr)) != 0;
+    const bool group61 =
+        static_cast<std::uint8_t>(S3RE_CALL_AS(kGfxGroup61, GameConfig_GfxGroup61, GetterFn)(config, nullptr)) != 0;
     const bool secondAddOn = !group61 && config->dwords74[5] != 0;  // +0x88
     return secondAddOn ? texts::kVideoFolderAddOn2.c_str() : texts::kVideoFolderAddOn1.c_str();
 }
@@ -337,12 +358,12 @@ String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*,
         AssignPathPlus(self, &folder, kKindVideoQuota, texts::kVideoFolderQuota.c_str(), false);
         break;
     default:
-        reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(),
-                                                           kLineInvalidVideo);
+        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, AssertFn)(
+            texts::kInvalidVideo.c_str(), texts::kDGlobalsFile.c_str(), kLineInvalidVideo);
         break;
     }
     const char* text = folder.ptr != nullptr ? folder.ptr : g_stringNullBuffer.get();
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kGetCDVideoDirectoryLog.c_str(), which, text);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kGetCDVideoDirectoryLog.c_str(), which, text);
     // The copy constructor with the default allocator (0x408cc0) takes the
     // low byte of the folder's address as the result's allocator byte; the
     // original's folder lies 0xc0 bytes below its return address slot, so
@@ -497,7 +518,7 @@ S3RE_HOOK(0x00412830, GameConfig_SetCDDrive, SetCDDriveFn, Original_GameConfig_S
 // installation folder) was found.
 String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const String* path) {
     const char* text = path->ptr != nullptr ? path->ptr : g_stringNullBuffer.get();
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kSetCDDriveLog.c_str(), which, text);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kSetCDDriveLog.c_str(), which, text);
     const std::uint32_t slot = static_cast<std::uint32_t>(which) < kLastPathSlot ? static_cast<std::uint32_t>(which)
                                                                                  : kLastPathSlot;
     return msvc6::String_AssignSubstr(&self->paths[slot], nullptr, path, 0, msvc6::detail::Npos());
@@ -658,11 +679,13 @@ using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, c
 using NotEqualTextFn = std::uint32_t(__fastcall*)(const String* left, const char* right);
 
 bool FindByValue(GameConfig* config, std::int32_t which) {
-    return static_cast<std::uint8_t>(reinterpret_cast<FindByValueFn>(kFindCDByValue)(config, nullptr, which)) != 0;
+    return static_cast<std::uint8_t>(
+               S3RE_CALL_AS(kFindCDByValue, GameConfig_FindCDByValue, FindByValueFn)(config, nullptr, which)) != 0;
 }
 
 bool NotEmptyText(const String* s) {
-    return static_cast<std::uint8_t>(reinterpret_cast<NotEqualTextFn>(kNotEqualText)(s, texts::kEmpty.c_str())) != 0;
+    return static_cast<std::uint8_t>(
+               S3RE_CALL_AS(kNotEqualText, msvc6::String_NotEqualText, NotEqualTextFn)(s, texts::kEmpty.c_str())) != 0;
 }
 
 // Tries the CDs of a group in order (each only when its flag allows), sets
@@ -743,19 +766,19 @@ std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t
     }
     {
         String found;
-        reinterpret_cast<FindCDDriveCallFn>(kFindCDDrive)(&found, &file);
+        S3RE_CALL_AS(kFindCDDrive, GameConfig_FindCDDrive, FindCDDriveCallFn)(&found, &file);
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&found);
     }
-    const bool rootEmpty =
-        reinterpret_cast<CompareTextFn>(kCompareText)(&root, nullptr, texts::kEmpty.c_str()) == 0;
+    const bool rootEmpty = S3RE_CALL_AS(kCompareText, msvc6::String_CompareText, CompareTextFn)(
+                               &root, nullptr, texts::kEmpty.c_str()) == 0;
     if (rootEmpty && NotEmptyText(&secondFile)) {
         String found;
-        reinterpret_cast<FindCDDriveCallFn>(kFindCDDrive)(&found, &secondFile);
+        S3RE_CALL_AS(kFindCDDrive, GameConfig_FindCDDrive, FindCDDriveCallFn)(&found, &secondFile);
         msvc6::String_AssignSubstr(&root, nullptr, &found, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&found, nullptr);
     }
-    reinterpret_cast<SetCDDriveCallFn>(kSetCDDrive)(self, nullptr, *which, &root);
+    S3RE_CALL_AS(kSetCDDrive, GameConfig_SetCDDrive, SetCDDriveCallFn)(self, nullptr, *which, &root);
     const bool result = NotEmptyText(&root);
     msvc6::String_Destroy(&root, nullptr);
     msvc6::String_Destroy(&secondFile, nullptr);

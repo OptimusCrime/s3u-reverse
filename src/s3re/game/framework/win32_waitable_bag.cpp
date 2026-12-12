@@ -63,12 +63,42 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/call.h"
+#include "game/framework/exception_strings.h"
 
 #include <windows.h>
 
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+struct SLink;
+struct IsvSListIter;
+struct SkipListIterBase;
+SkipListIterBase* __fastcall ListIterConstructor_463be0(SkipListIterBase* self, void*,
+                                                        std::uint32_t list);  // ../watcom/list_iterators.cpp
+SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
+                                         std::int32_t steps);      // ../watcom/isv_slist.cpp
+void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // ../watcom/list_iterators.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void NoOp();  // ai/ai_constant_slots.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
+                                       std::int32_t line);      // framework/win32_errors.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
+void* __fastcall Win32_CTimeout_Construct(void* self, void* /*edx*/, const msvc6::String* msg,
+                                          std::uint32_t mostDerived);  // framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(framework::PtrSList* self, void*,
+                                                        std::uint32_t index);  // framework/win32_waitable_bag.cpp
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
+                                                            std::uint32_t* quitCode);  // framework/win32_timer.cpp
+std::uint32_t __fastcall WCIsvSListBase_Find(void* self, void* /*edx*/,
+                                             std::uint32_t index);  // net/protocol_players.cpp
 
 using framework::PtrSList;
 using framework::PtrSListIter;
@@ -124,7 +154,7 @@ std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
     if (iterator->list != nullptr && iterator->current != nullptr) {
         return reinterpret_cast<std::uintptr_t>(static_cast<Link*>(iterator->current)->element);
     }
-    CallAt<ThisFn>(kErrorHook)(iterator, nullptr);
+    S3RE_CALL_AS(kErrorHook, NoOp, ThisFn)(iterator, nullptr);
     return 0;
 }
 
@@ -133,7 +163,8 @@ std::uintptr_t CurrentWaitable(PtrSListIter* iterator) {
 std::uint32_t* CollectHandles(WaitableBag* bag, const char* file) {
     PtrSListIter iterator;
     using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
-    CallAt<IterCtorFn>(kIterConstruct)(&iterator, nullptr, bag != nullptr ? &bag->list : nullptr);
+    S3RE_CALL_AS(kIterConstruct, watcom::ListIterConstructor_463be0, IterCtorFn)(&iterator, nullptr,
+                                                                                 bag != nullptr ? &bag->list : nullptr);
     iterator.vtable = vtables::kWaitablePtrSListIter;
     std::uint32_t* handles = nullptr;
     __try {
@@ -141,16 +172,17 @@ std::uint32_t* CollectHandles(WaitableBag* bag, const char* file) {
             msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->list.count) * 4));
         if (handles == nullptr) {
             using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-            CallAt<ThrowFn>(kThrowOutOfMemory)(texts::kLpHandles.c_str(), file,
-                                               kLineHandles);
+            S3RE_CALL_AS(kThrowOutOfMemory, Win32_ThrowOutOfMemory, ThrowFn)(texts::kLpHandles.c_str(), file,
+                                                                             kLineHandles);
         }
         std::uint32_t* out = handles;
-        while (CallAt<Arg1Fn>(kIterAdvance)(&iterator, nullptr, 1) != 0) {
+        while (S3RE_CALL_AS(kIterAdvance, watcom::WCIsvSListIter_Advance, Arg1Fn)(&iterator, nullptr, 1) != 0) {
             const std::uintptr_t waitable = CurrentWaitable(&iterator);
-            *out++ = CallAt<ThisFn>(kGetMember4)(reinterpret_cast<void*>(waitable + 4), nullptr);
+            *out++ =
+                S3RE_CALL_AS(kGetMember4, Folded_GetMember4, ThisFn)(reinterpret_cast<void*>(waitable + 4), nullptr);
         }
     } __finally {
-        CallAt<ThisFn>(kIterDestroy)(&iterator, nullptr);
+        S3RE_CALL_AS(kIterDestroy, watcom::WCIterExcept_Destroy, ThisFn)(&iterator, nullptr);
     }
     return handles;
 }
@@ -175,10 +207,11 @@ std::uint32_t* CollectHandles(WaitableBag* bag, const char* file) {
             msvc6::String_Tidy(&text, nullptr, 1);
             messageLive = true;
             using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
-            thrown = CallAt<CtorFn>(kTimeoutConstruct)(block, nullptr, &message, 1);
+            thrown = S3RE_CALL_AS(kTimeoutConstruct, Win32_CTimeout_Construct, CtorFn)(block, nullptr, &message, 1);
         }
         using CxxThrowFn = void(__stdcall*)(void* object, const void* info);
-        CallAt<CxxThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, CxxThrowFn)(
+            &thrown, reinterpret_cast<const void*>(throw_info::kCTimeoutPointer));
     } __finally {
         if (messageLive) {
             msvc6::String_Destroy(&message, nullptr);
@@ -198,8 +231,8 @@ void CheckLastError(const char* file) {
     __try {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line, std::uint32_t error,
                                           const String* location);
-        CallAt<ThrowFn>(kThrowWin32Error)(texts::kErrorCheck.c_str(), file,
-                                          kLineErrorCheck, g_importGetLastError.get()(), &location);
+        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowFn)(
+            texts::kErrorCheck.c_str(), file, kLineErrorCheck, g_importGetLastError.get()(), &location);
     } __finally {
         msvc6::String_Destroy(&location, nullptr);
     }
@@ -215,7 +248,7 @@ std::uint32_t WaitableAt(WaitableBag* bag, std::uint32_t r, std::uint8_t message
     if (r >= static_cast<std::uint32_t>(bag->list.count)) {
         CheckLastError(file);
     }
-    return CallAt<Arg1Fn>(kListFind)(&bag->list, nullptr, r);
+    return S3RE_CALL_AS(kListFind, WCPtrSList_CWin32Waitable_Find, Arg1Fn)(&bag->list, nullptr, r);
 }
 
 std::uint32_t WaitForAny(WaitableBag* bag, const std::uint32_t* handles, std::uint32_t timeout,
@@ -248,7 +281,8 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
                 GameDebugLog(texts::kMsgWaitForMessageDetected);
                 std::int32_t code = 0;
                 using ProcessFn = std::uint32_t(__fastcall*)(std::uint32_t queue, void* edx, std::int32_t* code);
-                if (CallAt<ProcessFn>(kProcessMessage)(queue, nullptr, &code) == kProcessMessageQuit) {
+                if (S3RE_CALL_AS(kProcessMessage, Win32_CMessageQueue_ProcessMessage, ProcessFn)(
+                        queue, nullptr, &code) == kProcessMessageQuit) {
                     quit = true;
                     exitCode = code;
                 }
@@ -320,7 +354,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::
 // none).
 std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void*, std::uint32_t index) {
     const auto* link = reinterpret_cast<const Link*>(
-        static_cast<std::uintptr_t>(CallAt<Arg1Fn>(kListFindLink)(self, nullptr, index)));
+        static_cast<std::uintptr_t>(S3RE_CALL_AS(kListFindLink, WCIsvSListBase_Find, Arg1Fn)(self, nullptr, index)));
     return link != nullptr ? Word(link->element) : 0;
 }
 

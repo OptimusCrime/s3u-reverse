@@ -25,6 +25,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -34,6 +35,10 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -62,8 +67,8 @@ void Throw(const GameText& expression, std::uint32_t line, const String* locatio
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression.c_str(), texts::kCDAudioFile.c_str(), line,
-                                                              error, location);
+        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+            expression.c_str(), texts::kCDAudioFile.c_str(), line, error, location);
     });
 }
 

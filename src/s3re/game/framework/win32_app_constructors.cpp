@@ -52,13 +52,29 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/replacements.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void ImportThunk_622a41();  // ../msvc6/import_thunks.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CThread_Construct(void* self, void* /*edx*/, std::uint32_t a,
+                                                 std::uint32_t b);  // framework/framework_helpers.cpp
+void* __fastcall Win32_CMessageQueue_Construct(void* self, void* /*edx*/,
+                                               std::uint32_t window);  // framework/win32_classes.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
+                                                std::uint32_t owned);  // framework/framework_small.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void* /*edx*/);   // framework/win32_classes.cpp
 
 namespace {
 
@@ -114,8 +130,8 @@ struct ClassShape {
 void ConstructVirtualBases(std::uint8_t* object, const ClassShape& shape) {
     Store(object + 4, shape.vbptr);
     Store(object + 0xc, shape.vbptr2);
-    CallAt<Arg2Fn>(kThreadConstruct)(object + shape.threadPart, nullptr, 0, 0);
-    CallAt<Arg1Fn>(kQueueConstruct)(object + shape.queuePart, nullptr, 0);
+    S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + shape.threadPart, nullptr, 0, 0);
+    S3RE_CALL_AS(kQueueConstruct, Win32_CMessageQueue_Construct, Arg1Fn)(object + shape.queuePart, nullptr, 0);
 }
 
 // The vtable and vtordisp stores (vbptr at +4).
@@ -178,8 +194,8 @@ void* __fastcall Win32_CMessagedThread_Construct(void* self, void* /*edx*/, std:
     std::uint8_t* const object = Bytes(self);
     if (mostDerived != 0) {
         Store(object, vbtables::kCMessagedThread);
-        CallAt<Arg2Fn>(kThreadConstruct)(object + 0xc, nullptr, a, b);
-        CallAt<Arg1Fn>(kQueueConstruct)(object + 0x34, nullptr, 0);
+        S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + 0xc, nullptr, a, b);
+        S3RE_CALL_AS(kQueueConstruct, Win32_CMessageQueue_Construct, Arg1Fn)(object + 0x34, nullptr, 0);
     }
     Store(object + 4, 0);  // the started event
     std::uint8_t* const vbptr = object;
@@ -197,7 +213,7 @@ void* __fastcall Win32_CApplication_Construct(void* self, void* /*edx*/, std::ui
     std::uint8_t* const object = Bytes(self);
     if (mostDerived != 0) {
         Store(object + 4, vbtables::kWin32CApplication);
-        CallAt<Arg2Fn>(kThreadConstruct)(object + 0x10, nullptr, 0, 0);
+        S3RE_CALL_AS(kThreadConstruct, Win32_CThread_Construct, Arg2Fn)(object + 0x10, nullptr, 0, 0);
     }
     Store(object + 8, instance);
     std::uint8_t* const vbptr = object + 4;
@@ -207,14 +223,15 @@ void* __fastcall Win32_CApplication_Construct(void* self, void* /*edx*/, std::ui
     Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - 0xc));
     if (g_app.get() != nullptr) {
         using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        CallAt<ThrowFn>(kThrowAssertmentFailed)(texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(),
-                                                kLineSecondApplication);
+        S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, ThrowFn)(
+            texts::kOnlyOneApplication.c_str(), texts::kClassesFile.c_str(), kLineSecondApplication);
         return self;  // (not reached: the assertion throws)
     }
     g_app = object;
     const auto handle = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importGetCurrentThread.get()()));
-    CallAt<Arg2Fn>(kHandleSet)(vbptr + Entry(vbptr, 1) + 4, nullptr, handle, 0);
-    const std::uint32_t threadId = reinterpret_cast<std::uint32_t(__stdcall*)()>(kGetCurrentThreadId)();
+    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, Arg2Fn)(vbptr + Entry(vbptr, 1) + 4, nullptr, handle, 0);
+    const std::uint32_t threadId =
+        S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
     Store(vbptr + Entry(vbptr, 1) + 0x14, threadId);
     return self;
 }
@@ -226,8 +243,8 @@ void* __fastcall Win32_CWindowedApp_Construct(void* self, void* /*edx*/, std::ui
     if (mostDerived != 0) {
         ConstructVirtualBases(object, kWindowedApp);
     }
-    CallAt<Arg2Fn>(kApplicationConstruct)(object, nullptr, instance, 0);
-    CallAt<Arg3Fn>(kMessagedThreadConstruct)(object + 0xc, nullptr, 0, 0, 0);
+    S3RE_CALL_AS(kApplicationConstruct, Win32_CApplication_Construct, Arg2Fn)(object, nullptr, instance, 0);
+    S3RE_CALL_AS(kMessagedThreadConstruct, Win32_CMessagedThread_Construct, Arg3Fn)(object + 0xc, nullptr, 0, 0, 0);
     Store(object + 0x14, b);
     Store(object + 0x18, c);
     StoreVtables(object, kWindowedApp);
@@ -241,7 +258,7 @@ void* __fastcall DirectX_CApplication_Construct(void* self, void* /*edx*/, std::
     if (mostDerived != 0) {
         ConstructVirtualBases(object, kDirectXApplication);
     }
-    CallAt<Arg4Fn>(kWindowedAppConstruct)(object, nullptr, instance, b, c, 0);
+    S3RE_CALL_AS(kWindowedAppConstruct, Win32_CWindowedApp_Construct, Arg4Fn)(object, nullptr, instance, b, c, 0);
     object[0x1c] = 0;  // not active
     StoreVtables(object, kDirectXApplication);
     return self;
@@ -254,9 +271,10 @@ void* __fastcall DirectX_CGameApp_Construct(void* self, void* /*edx*/, std::uint
     if (mostDerived != 0) {
         ConstructVirtualBases(object, kGameApp);
     }
-    CallAt<Arg4Fn>(kDirectXApplicationConstruct)(object, nullptr, instance, b, c, 0);
+    S3RE_CALL_AS(kDirectXApplicationConstruct, DirectX_CApplication_Construct, Arg4Fn)(object, nullptr, instance, b, c,
+                                                                                       0);
     std::uint8_t* const bag = object + 0x20;
-    CallAt<ThisFn>(kObjectConstruct)(bag, nullptr);
+    S3RE_CALL_AS(kObjectConstruct, Win32_CObject_Construct, ThisFn)(bag, nullptr);
     for (std::uint32_t at = 8; at <= 0x18; at += 4) {  // noqa-style: offsets
         Store(bag + at, 0);
     }
@@ -276,7 +294,7 @@ void* __fastcall DirectX_CGameAppDraw_Construct(void* self, void* /*edx*/, std::
     if (mostDerived != 0) {
         ConstructVirtualBases(object, kGameAppDraw);
     }
-    CallAt<Arg4Fn>(kGameAppConstruct)(object, nullptr, instance, b, c, 0);
+    S3RE_CALL_AS(kGameAppConstruct, DirectX_CGameApp_Construct, Arg4Fn)(object, nullptr, instance, b, c, 0);
     Store(object + 0x3c, 0);
     object[0x40] = 1;
     StoreVtables(object, kGameAppDraw);

@@ -43,12 +43,20 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/fileformats/map_file_test_support.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName);  // ../msvc6/host_crt_files.cpp
+void __cdecl Crt_sprintf();                                                     // ../msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -90,29 +98,30 @@ constexpr const GameText* kMapNames[kNames] = {
 
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
 
 // The compiler's __fastcall helpers: ECX = result, EDX = left, right on the stack.
-template <typename Left, typename Right>
-void CallConcat(std::uintptr_t address, String* result, Left left, Right right) {
+template <typename Target, typename Left, typename Right>
+void CallConcat(Target address, String* result, Left left, Right right) {
     using Fn = void*(__fastcall*)(String*, std::uint32_t, std::uint32_t);
     reinterpret_cast<Fn>(address)(result, Word(left), Word(right));
 }
 
-void Destroy(String* s) { CallThis(kDestroy, s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kDestroy, msvc6::String_Destroy), s); }
 
 // 0x40643f..0x406498: folder = string(g_gameFolder + "Map\Multi\").
 void BuildFolder(String* folder) {
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String joined{};
-    CallConcat(kConcatChars, &joined, &g_gameFolder.get(), texts::kMultiMapFolder.c_str());
-    CallThis(kFromSubstr, folder, Word(&joined), 0, 0xffffffffu, Word(&allocator));
-    CallThis(kErase, &joined, 0, msvc6::detail::Npos());
-    CallThis(kTidy, &joined, 1);
+    CallConcat(S3RE_CALL(kConcatChars, msvc6::String_ConcatChars), &joined, &g_gameFolder.get(),
+               texts::kMultiMapFolder.c_str());
+    CallThis(S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr), folder, Word(&joined), 0, 0xffffffffu, Word(&allocator));
+    CallThis(S3RE_CALL(kErase, msvc6::String_Erase), &joined, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &joined, 1);
 }
 
 // 0x4064ab..0x40732f: the names. `built` counts the strings that exist
@@ -125,7 +134,7 @@ void BuildNames(String* names, int* built) {
         framework::AssignThroughConstructors(&names[i], kMapNames[i]->c_str(), &allocator);
     }
     for (int i = kNamesBuiltByDefault; i < kNames; ++i) {
-        CallThis(kFromCStr, &names[i], Word(kMapNames[i]->c_str()), 0xffffffffu);
+        CallThis(S3RE_CALL(kFromCStr, msvc6::String_FromChars), &names[i], Word(kMapNames[i]->c_str()), 0xffffffffu);
         ++*built;
     }
 }
@@ -134,13 +143,13 @@ int Rename(const String* folder, const String* from, const String* to) {
     String newPath{};
     String oldPath{};
     int result = 0;
-    CallConcat(kConcatString, &newPath, folder, to);
+    CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &newPath, folder, to);
     __try {
         const char* const newText = msvc6::detail::CStr(&newPath);
-        CallConcat(kConcatString, &oldPath, folder, from);
+        CallConcat(S3RE_CALL(kConcatString, msvc6::String_ConcatString), &oldPath, folder, from);
         __try {
             using RenameFn = int(__cdecl*)(const char*, const char*);
-            result = reinterpret_cast<RenameFn>(kRename)(msvc6::detail::CStr(&oldPath), newText);
+            result = S3RE_CALL_AS(kRename, msvc6::HostCrt_Rename, RenameFn)(msvc6::detail::CStr(&oldPath), newText);
         } __finally {
             Destroy(&oldPath);
         }
@@ -161,17 +170,19 @@ void RenamePair(const String* folder, const String* from, const String* to) {
     char reason[kReasonBytes];
     bool showBox = false;
     if (result == kRenameFailed) {
-        reinterpret_cast<int(__cdecl*)(char*, const char*)>(kSprintf)(reason, texts::kFileNotFoundOrTargetExists);
+        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*))(
+            reason, texts::kFileNotFoundOrTargetExists);
     } else if (result == kAccessDenied) {
-        reinterpret_cast<int(__cdecl*)(char*, const char*)>(kSprintf)(reason, texts::kTargetExistsOrNotCreated);
+        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, int(__cdecl*)(char*, const char*))(reason,
+                                                                                      texts::kTargetExistsOrNotCreated);
     } else {
         // The std::string by value (see the file comment).
         std::uint32_t words[4];
         std::memcpy(words, from, sizeof(words));
         using SprintfFn = int(__cdecl*)(char*, const char*, std::uint32_t, std::uint32_t, std::uint32_t,
                                         std::uint32_t, int);
-        reinterpret_cast<SprintfFn>(kSprintf)(reason, texts::kErrorRenamingMap, words[0], words[1], words[2],
-                                              words[3], result);
+        S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(reason, texts::kErrorRenamingMap, words[0], words[1],
+                                                              words[2], words[3], result);
         showBox = true;
     }
     GameDebugLog(texts::kRenameErrorReason, result, static_cast<const char*>(reason));

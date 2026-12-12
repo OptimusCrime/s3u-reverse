@@ -55,13 +55,29 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/call.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, void* start, void* argument,
+                                             std::uint32_t flags,
+                                             std::uint32_t* threadId);  // ../msvc6/host_crt_threads.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_CWin32Handle_Set(void* self, void* /*edx*/, std::uint32_t handle,
+                                                std::uint32_t owned);  // framework/framework_small.cpp
+void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
+                                   std::int32_t line);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -112,7 +128,8 @@ void ThrowLastError(const char* expression, const char* file, std::uint32_t line
     framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
     const std::uint32_t error = g_importGetLastError.get()();
     framework::DestroyedOnUnwind(&location, [&] {  // (the EH state of the location, b2-part4)
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, file, line, error, &location);
+        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(expression, file, line, error,
+                                                                                 &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
 }
@@ -130,7 +147,8 @@ std::uint32_t KeepHandle(void* self, void* handle, const GameText& expression, s
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
-    return reinterpret_cast<HandleSetFn>(kHandleSet)(static_cast<std::uint8_t*>(self) + 4, nullptr, handle, kOwned);
+    return S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, HandleSetFn)(static_cast<std::uint8_t*>(self) + 4, nullptr,
+                                                                         handle, kOwned);
 }
 
 }  // namespace
@@ -243,8 +261,8 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(void* self, void* /*edx*/, st
         if ((throwOnTimeout & 0xFF) == 0) {
             return result & 0xFFFFFF00u;  // AL = false over WAIT_TIMEOUT
         }
-        reinterpret_cast<ThrowTimeoutFn>(kThrowTimeout)(texts::kWaitForTimeout.c_str(),
-                                                        texts::kSynchronizeFile.c_str(), kLineWaitTimeout);
+        S3RE_CALL_AS(kThrowTimeout, Win32_ThrowTimeout, ThrowTimeoutFn)(
+            texts::kWaitForTimeout.c_str(), texts::kSynchronizeFile.c_str(), kLineWaitTimeout);
         return 1;  // not reached (the original returns true after the throw call)
     }
     std::uint32_t eax = result;
@@ -373,13 +391,13 @@ S3RE_HOOK(0x005b6470, DirectX_CGameThread_OnExit, MemberFn, Original_DirectX_CGa
 std::uint32_t __fastcall Win32_CThread_Start(void* self, void* /*edx*/, std::uint32_t parameter) {
     auto* thread = static_cast<framework::CThread*>(self);
     thread->unk24 = parameter;
-    const std::uint32_t handle = reinterpret_cast<BeginThreadExFn>(kBeginThreadEx)(
+    const std::uint32_t handle = S3RE_CALL_AS(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx, BeginThreadExFn)(
         nullptr, kThreadStackSize, kThreadProcedure, self, kCreateSuspended, &thread->threadId);
     if (handle == 0) {
         ThrowLastError(texts::kThreadNotNull.c_str(), texts::kClassesFile.c_str(), kLineThreadStart);
     }
-    reinterpret_cast<HandleSetFn>(kHandleSet)(&thread->waitable.handle, nullptr, reinterpret_cast<void*>(handle),
-                                              kOwned);
+    S3RE_CALL_AS(kHandleSet, Win32_CWin32Handle_Set, HandleSetFn)(&thread->waitable.handle, nullptr,
+                                                                  reinterpret_cast<void*>(handle), kOwned);
     return g_importResumeThread.get()(reinterpret_cast<void*>(handle));
 }
 

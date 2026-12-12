@@ -88,10 +88,21 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "game/call.h"
 
 #include <cstdint>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall DirectX_CDirectSoundException_Construct(
+    void* self, void* /*edx*/, std::int32_t hr, const char* where,
+    std::uint32_t mostDerived);  // framework/directx_sound_files.cpp
 
 void* __fastcall DirectX_CDirectSoundBuffer_Construct(void* self, void* edx);  // win32_classes.cpp
 
@@ -179,10 +190,12 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* /*self*/, void* /*edx*/, st
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
             using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where, std::uint32_t c);
-            exception = reinterpret_cast<CtorFn>(kDirectSoundExceptionCtor)(exception, nullptr, hr, where, 1);
+            exception = S3RE_CALL_AS(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct, CtorFn)(
+                exception, nullptr, hr, where, 1);
         }
         using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-        reinterpret_cast<ThrowFn>(kCxxThrowException)(&exception, throw_info::kDirectSoundException);
+        S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&exception,
+                                                                                throw_info::kDirectSoundException);
     }
     return 0;
 }

@@ -46,6 +46,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
+#include "game/debug_log.h"
 
 #include <windows.h>
 
@@ -54,7 +56,19 @@
 #include <cstring>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void* /*edx*/,
+                                                    std::uint32_t key);  // ../watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void* /*edx*/,
+                                                      std::uint32_t key);  // ../watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -86,8 +100,8 @@ void ThrowCursorVerify(std::uint32_t line, const String* location,
     // The location is destroyed while the exception unwinds (its EH state in
     // the original, b2-part4).
     framework::DestroyedOnUnwind(const_cast<String*>(location), [&] {
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kMainWindowFile.c_str(), line, error,
-                                                              location);
+        S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+            expression, texts::kMainWindowFile.c_str(), line, error, location);
     });
 }
 
@@ -110,7 +124,8 @@ void* CursorHandle(const Self* self) {
 
 using CacheFn = std::uint8_t*(__fastcall*)(void* cache, void* edx, const void* key);
 
-std::uint8_t* CacheCall(std::uintptr_t function, Self* self, const void* key) {
+template <typename Target>
+std::uint8_t* CacheCall(Target function, Self* self, const void* key) {
     return reinterpret_cast<CacheFn>(function)(reinterpret_cast<std::uint8_t*>(self) + kCursorCache, nullptr, key);
 }
 
@@ -119,9 +134,9 @@ std::uint8_t* CacheCall(std::uintptr_t function, Self* self, const void* key) {
 std::uint32_t* CachedCursorSlot(Self* self, std::uint32_t id) {
     auto* key = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kCursorCacheKey);
     *key = id;
-    std::uint8_t* node = CacheCall(kCacheFind, self, key);
+    std::uint8_t* node = CacheCall(S3RE_CALL(kCacheFind, watcom::WCSkipNonTempBase_BaseFind), self, key);
     if (node == nullptr) {
-        node = CacheCall(kCacheInsert, self, key);
+        node = CacheCall(S3RE_CALL(kCacheInsert, watcom::WCSkipNonTempBase_BaseInsert), self, key);
         if (node == nullptr) {
             return nullptr;  // (dereferenced by the caller, as the original)
         }
@@ -150,7 +165,7 @@ S3RE_HOOK(0x0045c3a0, CSiedlerMainWindow_SetGameCursor, SetGameCursorFn, Origina
 // loads the Windows cursor again and sets it, unless the game draws its own.
 std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, std::uint32_t, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kDisplayChangeLog.c_str(), width, height, bits);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kDisplayChangeLog.c_str(), width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
     if (self->mouse_surface == 0) {
         self->cursor = reinterpret_cast<std::uintptr_t>(
@@ -209,13 +224,13 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, std
     }
     auto* key = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kCursorCacheKey);
     *key = id;
-    if (CacheCall(kCacheFind, self, key) == nullptr) {
+    if (CacheCall(S3RE_CALL(kCacheFind, watcom::WCSkipNonTempBase_BaseFind), self, key) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = *reinterpret_cast<void* const*>(g_app.get() + kAppInstance);
         const std::uintptr_t resource = static_cast<std::uint16_t>(id);
         const std::uint32_t pair[2] = {
             id, reinterpret_cast<std::uintptr_t>(g_importLoadCursorA.get()(instance, reinterpret_cast<const char*>(resource)))};
-        CacheCall(kCacheInsert, self, pair);
+        CacheCall(S3RE_CALL(kCacheInsert, watcom::WCSkipNonTempBase_BaseInsert), self, pair);
         if (*CachedCursorSlot(self, id) == 0) {
             String location;
             framework::MakeEmpty(&location, allocator);

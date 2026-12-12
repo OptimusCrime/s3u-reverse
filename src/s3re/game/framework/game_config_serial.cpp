@@ -21,10 +21,19 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstdint>
 #include <cstring>
 #include <string>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+std::int32_t __fastcall String_CompareText(const String* self, void* /*edx*/, const char* s);  // ../msvc6/string.cpp
+std::int32_t __fastcall String_CompareChars(const String* self, void* /*edx*/, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);  // ../msvc6/string.cpp
+std::int32_t __cdecl Crt_atoi(const char* text);                                  // ../msvc6/crt_misc.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -52,7 +61,7 @@ constexpr std::uintptr_t kCheckDigit = 0x00411fd0;   // GameConfig::SerialCheckD
 constexpr std::uintptr_t kAtoi = 0x0061f39d;         // the CRT's atoi
 
 char SerialChar(const msvc6::String* serial, std::uint32_t pos) {
-    return reinterpret_cast<IndexConstFn>(kIndexConst)(serial, nullptr, pos)[0];
+    return S3RE_CALL_AS(kIndexConst, msvc6::String_IndexConst, IndexConstFn)(serial, nullptr, pos)[0];
 }
 
 // The inlined operator[] const: the buffer + pos, or the static empty
@@ -66,12 +75,12 @@ bool IsBlacklisted(const msvc6::String* serial) {
         const char* entry = g_serialBlacklist.get()[i];
         std::int32_t order;
         if (entry != nullptr) {
-            order = reinterpret_cast<CompareTextFn>(kCompareText)(serial, nullptr, entry);
+            order = S3RE_CALL_AS(kCompareText, msvc6::String_CompareText, CompareTextFn)(serial, nullptr, entry);
         } else {
             // 0x411d8c: the inlined compare("") of a null text.
             const char* empty = g_stringNullBuffer.get();
-            order = reinterpret_cast<CompareCharsFn>(kCompareChars)(serial, nullptr, 0, serial->len, empty,
-                                                                     static_cast<std::uint32_t>(std::strlen(empty)));
+            order = S3RE_CALL_AS(kCompareChars, msvc6::String_CompareChars, CompareCharsFn)(
+                serial, nullptr, 0, serial->len, empty, static_cast<std::uint32_t>(std::strlen(empty)));
         }
         if (order == 0) {
             return true;
@@ -118,8 +127,8 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.
-    reinterpret_cast<AtoiFn>(kAtoi)(firstPart);
-    reinterpret_cast<AtoiFn>(kAtoi)(secondPart);
+    S3RE_CALL_AS(kAtoi, msvc6::Crt_atoi, AtoiFn)(firstPart);
+    S3RE_CALL_AS(kAtoi, msvc6::Crt_atoi, AtoiFn)(secondPart);
     return 1;
 }
 

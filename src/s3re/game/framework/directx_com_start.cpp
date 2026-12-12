@@ -34,6 +34,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,7 +42,17 @@
 #include <initializer_list>
 #include <vector>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_60e5d0();  // ../msvc6/thunks_adjustor.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);            // framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
 
 namespace {
 
@@ -83,8 +94,8 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
         const std::uint32_t error = g_importGetLastError.get()();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
-            reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyKernelNotNull.c_str(), file, line, error,
-                                                                  &location);
+            S3RE_CALL_AS(kThrowWin32Error, Win32_ThrowWin32Error, ThrowWin32ErrorFn)(
+                texts::kVerifyKernelNotNull.c_str(), file, line, error, &location);
         });
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
@@ -113,7 +124,7 @@ S3RE_HOOK(0x005b6160, DirectX_CGameThread_OnStart, ComStartFn, Original_DirectX_
 // thread's start-up, then COM for this thread (counted, so that the
 // destructor can check it was undone).
 std::uint32_t __fastcall DirectX_CGameThread_OnStart(void* self, void* /*edx*/) {
-    reinterpret_cast<ThisFn>(kThreadOnStart)(self, nullptr);
+    S3RE_CALL_AS(kThreadOnStart, msvc6::JmpThunk_60e5d0, ThisFn)(self, nullptr);
     InitializeCom(texts::kGamebaseFile.c_str(), kLineGamebase);
     return ++static_cast<GameThreadComView*>(self)->coInitOpen;
 }
@@ -124,7 +135,8 @@ S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, ComStartFn, Original_DirectX
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
 std::uint32_t __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/) {
-    reinterpret_cast<ThisFn>(kWindowedAppOnStart)(static_cast<std::uint8_t*>(self) - kWindowedAppOffset, nullptr);
+    S3RE_CALL_AS(kWindowedAppOnStart, Win32_CWindowedApp_OnStart, ThisFn)(
+        static_cast<std::uint8_t*>(self) - kWindowedAppOffset, nullptr);
     return InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 

@@ -47,13 +47,43 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "game/call.h"
+#include "msvc6/host_crt_iostream.h"
 
 #include <windows.h>
 
 #include <cstdint>
 #include <type_traits>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::old_ios {
+Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // ../msvc6/host_crt_iostream.cpp
+Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // ../msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+namespace rtti {
+struct TypeDescriptor;
+}  // namespace rtti
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::TypeDescriptor* srcType,
+                               const rtti::TypeDescriptor* targetType,
+                               std::int32_t isReference);  // ../msvc6/crt_rtti.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::host {
+void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+}  // namespace s3re::host
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
+    void* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
+    std::uint32_t lParam);  // framework/win32_synchronize.cpp
+void* __fastcall ostream_ApplyManipulator(
+    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
@@ -97,8 +127,8 @@ std::uint32_t ArgWord(T value) {
 template <typename T>
 using WordOf = std::uint32_t;
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, const void* self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
     return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
 }
@@ -122,7 +152,7 @@ const char* TextOf(const String* s) {
 
 [[noreturn]] void ExitProcessNow() {
     using ExitFn = void(__cdecl*)(int code);
-    reinterpret_cast<ExitFn>(kExit)(kExitCode);
+    S3RE_CALL_AS(kExit, host::HostExit, ExitFn)(kExitCode);
     // (exit never returns; tests replace it by a stub that raises)
     __assume(0);
 }
@@ -138,7 +168,8 @@ void BuildUnusedLogLine(void* exception) {
     const String* const description = Describe(exception, &described);
     String line;
     using ConcatFn = String*(__fastcall*)(String* self, const char* left, const String* right);
-    reinterpret_cast<ConcatFn>(kConcatTextLeft)(&line, texts::kThreadUnhandledPrefix.c_str(), description);
+    S3RE_CALL_AS(kConcatTextLeft, msvc6::String_ConcatCharsLeft, ConcatFn)(&line, texts::kThreadUnhandledPrefix.c_str(),
+                                                                           description);
     framework::CallEraseAndFree(&line);
     framework::CallEraseAndFree(&described);
 }
@@ -150,7 +181,7 @@ void* FindMessagedThread(const framework::CThread* thread) {
     if (parent != nullptr && CallVirtual(parent, kSlotIsMessagedThread) != 0) {
         using DynamicCastFn = void*(__cdecl*)(void* object, std::int32_t vfDelta, std::uintptr_t source,
                                               std::uintptr_t target, std::int32_t isReference);
-        void* const messaged = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
+        void* const messaged = S3RE_CALL_AS(kDynamicCast, msvc6::Rtti_DynamicCast, DynamicCastFn)(
             parent, 0, type_descriptor::kCThread, type_descriptor::kCMessagedThread, 0);
         if (messaged != nullptr) {
             return messaged;
@@ -232,7 +263,8 @@ void __fastcall Win32_CThread_HandleUnhandledException(void* self, void* /*edx*/
 
     if (void* const target = FindMessagedThread(thread); target != nullptr) {
         if (kind != kKindStructured) {
-            CallThis(kPostThreadMessage, target, kMessageUnhandledException, kind, exception);
+            CallThis(S3RE_CALL(kPostThreadMessage, Win32_CMessagedThread_PostThreadMessage), target,
+                     kMessageUnhandledException, kind, exception);
             framework::EraseAndFree(&message);
             return;
         }
@@ -244,10 +276,10 @@ void __fastcall Win32_CThread_HandleUnhandledException(void* self, void* /*edx*/
 
     DescribeForReport(&message, kind, exception, static_cast<std::uint8_t>(kind));
     const void* const stream = &g_cerr.get();
-    CallThis(kStreamPutText, stream, TextOf(&message));
-    const auto* const afterNewline = reinterpret_cast<const void*>(
-        static_cast<std::uintptr_t>(CallThis(kStreamPut, stream, kNewline)));
-    CallThis(kApplyManipulator, afterNewline, kFlushManipulator);
+    CallThis(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText), stream, TextOf(&message));
+    const auto* const afterNewline = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
+        CallThis(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar), stream, kNewline)));
+    CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), afterNewline, kFlushManipulator);
     framework::EraseAndFree(&message);
 }
 

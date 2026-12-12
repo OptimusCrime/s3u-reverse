@@ -38,6 +38,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/call.h"
 
 #include <windows.h>
 
@@ -46,6 +47,12 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
+                                   const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section,
+                                                    const std::uint8_t* ntHeaders);  // framework/win32_detach.cpp
 
 namespace {
 
@@ -140,8 +147,8 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);
-        reinterpret_cast<ThrowLocationFn>(kThrowHResult)(texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(),
-                                                         kLineNullModule, kInvalidArg, &location);
+        S3RE_CALL_AS(kThrowHResult, Win32_ThrowHResult, ThrowLocationFn)(
+            texts::kErrorCheck.c_str(), texts::kDetachFile.c_str(), kLineNullModule, kInvalidArg, &location);
         framework::EraseAndFree(&location);  // not reached: ThrowHResult throws
         return checksum;
     }
@@ -149,7 +156,8 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
     const std::uint8_t* nt = base + Read<std::int32_t>(base, kLfanew);
     for (std::uint32_t i = 0; i < Read<std::uint16_t>(nt, kSectionCount); ++i) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
-        if ((reinterpret_cast<SectionFlagFn>(kGetSectionDetachFlag)(section, nt) & kDetachExecutable) == 0) {
+        if ((S3RE_CALL_AS(kGetSectionDetachFlag, Win32_GetSectionDetachFlag, SectionFlagFn)(section, nt) &
+             kDetachExecutable) == 0) {
             continue;
         }
         const std::uint32_t size = Read<std::uint32_t>(section, kSectionVirtualSize);
@@ -157,8 +165,8 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
             continue;
         }
         const auto* code = reinterpret_cast<const std::uint32_t*>(base + Read<std::uint32_t>(section, kSectionAddress));
-        checksum = reinterpret_cast<ChecksumBlockFn>(kChecksumBlock)(code, size, static_cast<std::uint32_t>(checksum),
-                                                                     static_cast<std::uint32_t>(checksum >> 32));
+        checksum = S3RE_CALL_AS(kChecksumBlock, Win32_ChecksumBlockOfPristineCode, ChecksumBlockFn)(
+            code, size, static_cast<std::uint32_t>(checksum), static_cast<std::uint32_t>(checksum >> 32));
     }
     return checksum;
 }

@@ -56,6 +56,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "game/call.h"
+#include "game/framework/main_window_layout.h"
 
 #include <windows.h>
 
@@ -63,7 +65,29 @@
 #include <cstdint>
 #include <cstring>
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6 {
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // ../msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(void* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framework/win32_exception_copies.cpp
+void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
+                                                     void*);  // framework/main_window_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(void* self, void* /*edx*/);  // framework/directx_input.cpp
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(void* self, void* /*edx*/, void* data, std::uint32_t count,
+                                                           std::uint32_t flags);  // framework/directx_input.cpp
+void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
+                                               const std::uint32_t* data);                  // framework/main_window.cpp
+void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* self, void*);  // framework/main_window.cpp
+std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*);  // framework/game_config_fields.cpp
+std::uint32_t __cdecl Win32_HasPendingMessage();                                   // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(void* self, void*,
+                                                            std::uint32_t* quitCode);  // framework/win32_timer.cpp
+std::uint32_t __fastcall DirectX_CApplication_IsActive(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
 
@@ -102,8 +126,8 @@ static_assert(sizeof(MouseEvent) == 16);
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
-template <typename... Args>
-std::uint32_t CallThis(std::uintptr_t address, std::uint32_t self, Args... args) {
+template <typename Target, typename... Args>
+std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -145,7 +169,8 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
 [[noreturn]] void Rethrow(const CaughtInput& caught) {
     using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     void* thrown = caught.thrown;
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&thrown, reinterpret_cast<const void*>(caught.info));
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&thrown,
+                                                                            reinterpret_cast<const void*>(caught.info));
     __assume(0);
 }
 
@@ -154,7 +179,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
 void TryAcquire(ConsoleThreadFields* thread) {
     CaughtInput caught;
     __try {
-        CallThis(kDIAcquire, thread->mouse);
+        CallThis(S3RE_CALL(kDIAcquire, DirectX_CDirectInputDevice_DIAcquire), thread->mouse);
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught.object);
     }
@@ -163,12 +188,12 @@ void TryAcquire(ConsoleThreadFields* thread) {
 // The catch blocks 0x404909 / 0x404a4e.
 void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
     const std::uint32_t self = Word(caught.object);
-    if (CallThis(kExceptionCode, self) == kInputLost) {
+    if (CallThis(S3RE_CALL(kExceptionCode, GetMemberDword18), self) == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
-        CallThis(kReleaseCursorClip, thread->main_window);
+        CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), thread->main_window);
         return;
     }
-    if (CallThis(kExceptionCode, self) == kNotAcquired) {
+    if (CallThis(S3RE_CALL(kExceptionCode, GetMemberDword18), self) == kNotAcquired) {
         msvc6::DeleteCaughtException(caught.object);
         TryAcquire(thread);
         return;
@@ -178,21 +203,23 @@ void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
 void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
-    while (AlOf(CallThis(kHasBufferedData, thread->mouse))) {
+    while (AlOf(CallThis(S3RE_CALL(kHasBufferedData, DirectX_CDIMouse_HasBufferedData), thread->mouse))) {
         const std::int32_t count =
-            static_cast<std::int32_t>(CallThis(kReadBufferedData, thread->mouse, Word(events), kEventsAsked, 0));
+            static_cast<std::int32_t>(CallThis(S3RE_CALL(kReadBufferedData, DirectX_CDIMouse_ReadBufferedData),
+                                               thread->mouse, Word(events), kEventsAsked, 0));
         for (std::int32_t i = 0; i < count; ++i) {
-            CallThis(kOnMouseData, thread->main_window, Word(&events[i]));
+            CallThis(S3RE_CALL(kOnMouseData, CSiedlerMainWindow_OnMouseData), thread->main_window, Word(&events[i]));
         }
-        CallThis(kFlushMouseDelta, thread->main_window);
+        CallThis(S3RE_CALL(kFlushMouseDelta, CSiedlerMainWindow_FlushMouseDelta), thread->main_window);
     }
 }
 
 // 0x404a29..0x404a4c: the buffered mouse events read and dropped (the
 // window is not active).
 void DropMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
-    while (AlOf(CallThis(kHasBufferedData, thread->mouse))) {
-        CallThis(kReadBufferedData, thread->mouse, Word(events), kEventsAsked, 0);
+    while (AlOf(CallThis(S3RE_CALL(kHasBufferedData, DirectX_CDIMouse_HasBufferedData), thread->mouse))) {
+        CallThis(S3RE_CALL(kReadBufferedData, DirectX_CDIMouse_ReadBufferedData), thread->mouse, Word(events),
+                 kEventsAsked, 0);
     }
 }
 
@@ -228,22 +255,24 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
-        if (AlOf(CallThis(kWindowActive, thread->main_window))) {
+        if (AlOf(CallThis(S3RE_CALL(kWindowActive, GameConfig_HasDirectDraw), thread->main_window))) {
             WaitForMouse(thread);
             GuardedMouseEvents(thread, events, true);
-            CallThis(kFlushMouseDelta, thread->main_window);
-            while (AlOf(CallThis(kHasPendingMessage, QueueOf(thread)))) {
-                if (CallThis(kProcessMessage, QueueOf(thread), Word(&code)) == kQuitMessage) {
-                    CallThis(kReleaseCursorClip, thread->main_window);
+            CallThis(S3RE_CALL(kFlushMouseDelta, CSiedlerMainWindow_FlushMouseDelta), thread->main_window);
+            while (AlOf(CallThis(S3RE_CALL(kHasPendingMessage, Win32_HasPendingMessage), QueueOf(thread)))) {
+                if (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), QueueOf(thread),
+                             Word(&code)) == kQuitMessage) {
+                    CallThis(S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip), thread->main_window);
                     g_importPostQuitMessage.get()(static_cast<std::int32_t>(code));
                 }
             }
             continue;
         }
-        if (AlOf(CallThis(kIsActive, Word(thread)))) {
+        if (AlOf(CallThis(S3RE_CALL(kIsActive, DirectX_CApplication_IsActive), Word(thread)))) {
             GuardedMouseEvents(thread, events, false);
         }
-        if (CallThis(kProcessMessage, QueueOf(thread), Word(&code)) == kQuitMessage) {
+        if (CallThis(S3RE_CALL(kProcessMessage, Win32_CMessageQueue_ProcessMessage), QueueOf(thread), Word(&code)) ==
+            kQuitMessage) {
             return code;
         }
     }

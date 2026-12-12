@@ -40,6 +40,8 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/call.h"
+#include "game/replacements.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -47,6 +49,11 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall Win32_CWindowBase_Construct(void* self, void* /*edx*/);  // framework/win32_classes.cpp
+void* __fastcall Win32_CWaitable_Construct(void* self, void* /*edx*/, std::uint32_t handle,
+                                           std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {
 
@@ -66,7 +73,8 @@ std::uint32_t& Dword(void* self, std::ptrdiff_t offset) {  // raw-ok: vtable slo
     return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(self) + offset);
 }
 
-void* ConstructWindowPart(std::uintptr_t baseConstructor, void* self, std::uint32_t vtable) {
+template <typename Target>
+void* ConstructWindowPart(Target baseConstructor, void* self, std::uint32_t vtable) {
     reinterpret_cast<CtorFn>(baseConstructor)(self, nullptr);
     Dword(self, 0) = vtable;
     return self;
@@ -79,7 +87,8 @@ std::uint32_t Timeout(std::uintptr_t table, std::uint32_t kind) {
 }
 
 void Assert(const GameText& expression, const GameText& file, std::uint32_t line) {
-    reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(expression, file, static_cast<std::int32_t>(line));
+    S3RE_CALL_AS(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed, AssertFn)(expression, file,
+                                                                                static_cast<std::int32_t>(line));
 }
 
 }  // namespace
@@ -128,29 +137,29 @@ S3RE_HOOK(0x0060f860, Win32_CWindowedApp_Start, VoidMemberFn, Original_Win32_CWi
 
 // Purpose: Constructor of a framework window (no window handle yet).
 void* __fastcall Win32_CWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(kWindowBaseConstruct, self, vtables::kCWindow);
+    return ConstructWindowPart(S3RE_CALL(kWindowBaseConstruct, Win32_CWindowBase_Construct), self, vtables::kCWindow);
 }
 
 // Purpose: Constructor of the framework's main window class.
 void* __fastcall Win32_CMainWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(0x0060fe50, self, vtables::kCMainWindow);
+    return ConstructWindowPart(S3RE_CALL(0x0060fe50, Win32_CWindow_Construct), self, vtables::kCMainWindow);
 }
 
 // Purpose: Constructor of the DirectX layer's main window class.
 void* __fastcall DirectX_CDirectXMainWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(0x006100a0, self, vtables::kCDirectXMainWindow);
+    return ConstructWindowPart(S3RE_CALL(0x006100a0, Win32_CMainWindow_Construct), self, vtables::kCDirectXMainWindow);
 }
 
 // Purpose: Constructor of the game's main window; remembers it globally.
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
-    ConstructWindowPart(0x005b8fc0, self, vtables::kCGameMainWindow);
+    ConstructWindowPart(S3RE_CALL(0x005b8fc0, DirectX_CDirectXMainWindow_Construct), self, vtables::kCGameMainWindow);
     g_gameMainWindow = static_cast<std::uint8_t*>(self);
     return self;
 }
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
 void* __fastcall Win32_CSemaphore_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<Ctor2Fn>(kWaitableConstruct)(self, nullptr, 0, 0);
+    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(self, nullptr, 0, 0);
     Dword(self, 0) = vtables::kCSemaphore;
     Dword(self, 4) = vtables::kCSemaphore_sub4;
     return self;
@@ -158,7 +167,7 @@ void* __fastcall Win32_CSemaphore_Construct(void* self, void* /*edx*/) {
 
 // Purpose: Constructor of a mutex wrapper (no Windows object yet).
 void* __fastcall Win32_CMutex_Construct(void* self, void* /*edx*/) {
-    reinterpret_cast<Ctor2Fn>(kWaitableConstruct)(self, nullptr, 0, 0);
+    S3RE_CALL_AS(kWaitableConstruct, Win32_CWaitable_Construct, Ctor2Fn)(self, nullptr, 0, 0);
     Dword(self, 0) = vtables::kCMutex;
     Dword(self, 4) = vtables::kCMutex_sub4;
     return self;
