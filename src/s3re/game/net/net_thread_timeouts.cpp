@@ -41,6 +41,8 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/logic/message_queue.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -140,10 +142,6 @@ static_assert(offsetof(SilentPlayersView, ttp_refused) == 0x30c);
 static_assert(offsetof(SilentPlayersView, now) == 0x378);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -234,8 +232,9 @@ std::uint32_t __fastcall CNetThread_ReportSilentPlayers(std::uint32_t self, void
                     message[1] = static_cast<std::uint8_t>(list[i]);
                     const std::uint32_t elapsed = now - thread->player_times[list[i]];
                     std::memcpy(message + 4, &elapsed, 4);
-                    reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Word(message),
-                                                          kMessageDwords, 0);
+                    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+                        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)),
+                        nullptr, reinterpret_cast<const std::uint32_t*>(message), kMessageDwords, 0);
                     thread->reported[list[i]] = now;
                 }
             }

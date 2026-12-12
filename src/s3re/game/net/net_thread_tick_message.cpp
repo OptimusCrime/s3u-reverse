@@ -18,6 +18,7 @@
 
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/logic/message_queue.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -91,7 +92,6 @@ struct TickMessage {
 static_assert(offsetof(NetThreadTickView, map_key) == 0x140);
 static_assert(offsetof(NetThreadTickView, limit) == 0x224);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -99,7 +99,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 std::uint32_t Push(std::uint32_t queue, std::uint32_t data, std::uint32_t dwords, std::uint32_t flag) {
-    return reinterpret_cast<Member3>(kQueuePush)(queue, nullptr, data, dwords, flag);
+    return S3RE_CALL_AS(kQueuePush, MessageQueue_Push, Member3)(queue, nullptr, data, dwords, flag);
 }
 
 // The map entry of `key` (find, else insert); null when both fail.

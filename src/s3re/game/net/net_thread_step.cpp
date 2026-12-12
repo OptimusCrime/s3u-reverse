@@ -82,6 +82,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
+                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);         // game/framework/wait_times.cpp
@@ -362,7 +364,9 @@ void DispatchPacket(std::uintptr_t self, const std::uint8_t* packet, std::uint32
                     reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
             case NetMessage::Announce:
-                reinterpret_cast<Member1>(kOnNetAnnounce)(self, nullptr, at);
+                S3RE_CALL(kOnNetAnnounce, CNetThread_OnNetAnnounce)(
+                    reinterpret_cast<net::NetThread*>(static_cast<std::uintptr_t>(self)), nullptr,
+                    reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(at)));
                 break;
             case NetMessage::Type19:
                 S3RE_CALL(kNet46d190, CNetThread_OnNetAcknowledge)(
@@ -452,8 +456,8 @@ std::uint32_t __fastcall CNetThread_ReportBadPacket(std::uintptr_t self, void*, 
         return index;
     }
     thread->bad_packet_times[index] = thread->now;
-    return reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Address(message),
-                                                 sizeof(message) / 4, 0);
+    return S3RE_CALL_AS(kQueuePush, MessageQueue_Push, Member3)(thread->from_net_queue, nullptr, Address(message),
+                                                                sizeof(message) / 4, 0);
 }
 
 // Purpose: Fills the ping-information message (each player's step and the

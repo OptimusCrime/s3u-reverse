@@ -39,6 +39,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*,
+                                                  const std::uint8_t* packet);  // game/net/net_thread_announce.cpp
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(::s3re::game::net::NetThread* self,
                                                         void*);  // game/net/net_thread_min_step.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -88,7 +90,6 @@ static_assert(offsetof(RequestView, requests) == 0x68);
 static_assert(offsetof(RequestView, duplicates) == 0x74);
 static_assert(offsetof(RequestView, pending) == 0x198);
 
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
@@ -141,7 +142,9 @@ void Announce(NetThread* self, RequestView* view, const std::uint8_t* message) {
     }
     S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(reinterpret_cast<watcom::VectorBase*>(&view->pending),
                                                      nullptr, pos, Word(&pending));
-    reinterpret_cast<Member1>(kOnNetAnnounce)(Word(self), nullptr, packet);
+    S3RE_CALL(kOnNetAnnounce, CNetThread_OnNetAnnounce)(
+        reinterpret_cast<net::NetThread*>(self), nullptr,
+        reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(packet)));
     self->step_changed = 1;
 }
 

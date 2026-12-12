@@ -123,6 +123,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_drawer.h"
+#include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -138,6 +139,9 @@
 #include <cstring>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 std::uint32_t __fastcall CEventFile_SetHeaderValue(std::uintptr_t self, void*,
                                                    std::uint32_t value);  // game/net/net_player_setup.cpp
@@ -411,8 +415,8 @@ std::uint32_t __fastcall CNetThread_MarkPlayerAndUpdate(std::uintptr_t self, voi
 // Purpose: Hands a packet to the logic thread's message queue.
 std::uint32_t __fastcall CNetThread_PassToLogic(std::uintptr_t self, void*, std::uint32_t packet, std::uint32_t) {
     const std::uint32_t dwords = As<std::uint8_t>(packet)[2] >> 2;
-    return reinterpret_cast<Member3>(kMessageQueuePush)(As<NetThread>(self)->from_net_queue, nullptr, packet,
-                                                        dwords, 1);
+    return S3RE_CALL_AS(kMessageQueuePush, MessageQueue_Push, Member3)(As<NetThread>(self)->from_net_queue,
+                                                                       nullptr, packet, dwords, 1);
 }
 
 // Purpose: Builds the CRC-32 lookup table the thread checks packets with.

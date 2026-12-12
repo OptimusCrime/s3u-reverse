@@ -111,6 +111,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -119,7 +120,25 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
+                                                       std::uint32_t n);  // watcom/protocol_vectors.cpp
+::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_5de130(
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
+                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
+}  // namespace s3re::watcom
 namespace s3re::game {
+std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(void* self, void*,
+                                                        std::uint32_t key);  // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayer(void* self, void*,
+                                                        std::uint32_t key);  // game/net/protocol_index.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(
+    void* self, void*, std::uint32_t value);  // game/net/protocol_players.cpp
+::s3re::watcom::VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(
+    void* self, void*, ::s3re::watcom::VectorBase* result);  // game/net/lobby_read_dword_list.cpp
+std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(
+    void* self, void*, std::uint32_t msgid);  // game/net/protocol_received_ack.cpp
 std::uint32_t __fastcall Lobby_CPlayerProtocol_Construct(void* self, void* edx, std::uint32_t connection,
                                                          std::uint32_t arg27c, std::uint32_t key,
                                                          std::uint32_t arg250);  // game/net/protocol_lifetime.cpp
@@ -288,21 +307,6 @@ using Fn4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint3
                                        std::uint32_t c, std::uint32_t d);
 
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
-}
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
-}
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                   std::uint32_t d) {
-    return reinterpret_cast<Fn4>(fn)(self, nullptr, a, b, c, d);
-}
 
 std::uint32_t Now() {
     const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
@@ -472,12 +476,14 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Destroy(void* self, void* edx) {
     static_cast<void>(edx);
     auto* const p = static_cast<PlayerProtocolObject*>(self);
     p->vtable = vtables::kCPlayerProtocol;
-    Call(kGenericVectorBareResize, Address(p->sendQueue), 0);
+    S3RE_CALL(kGenericVectorBareResize, watcom::LobbyMessageVector_BareResize)(
+        reinterpret_cast<watcom::VectorBase*>(p->sendQueue), nullptr, 0);
     ClearLength(p->sendQueue);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->received, nullptr);
     S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear)(p->references, nullptr);
     for (std::uint8_t* vector : {p->sorted140, p->sorted15c, p->pending}) {
-        Call(kPtrVectorResize, Address(vector), 0);
+        S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(vector),
+                                                              nullptr, 0);
         ClearLength(vector);
     }
     DestroyBlockDict(p->blocks, false);
@@ -589,11 +595,12 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(void* self, void* edx) {
 std::uint32_t __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(void* self, void* edx, std::uint32_t key,
                                                                   std::uint32_t value) {
     static_cast<void>(edx);
-    if ((Call(kHasPlayer, Address(self), key) & 0xFF) == 0) {
+    if ((S3RE_CALL(kHasPlayer, Lobby_CLobbyProtocol_HasPlayer)(self, nullptr, key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
-    const std::uint32_t player = Call(kGetPlayer, Address(self), key);
-    return Call(kAdjustConnectionTimeout, player, value);
+    const std::uint32_t player = S3RE_CALL(kGetPlayer, Lobby_CLobbyProtocol_GetPlayer)(self, nullptr, key);
+    return S3RE_CALL(kAdjustConnectionTimeout, Lobby_CPlayerProtocol_AdjustConnectionTimeout)(
+        reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr, value);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's
@@ -602,21 +609,28 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
                                                                     std::uint32_t message) {
     static_cast<void>(edx);
     watcom::VectorBase local{};
-    Call(kUIntBareVectorConstruct, Address(&local), kListCapacity);
+    S3RE_CALL(kUIntBareVectorConstruct, watcom::BareVectorConstructor_5de130)(
+        reinterpret_cast<watcom::VectorBase*>(&local), nullptr, kListCapacity);
     local.grow = kListGrow;
     local.length = 0;
     local.vtable = vtables::kWCValSortedVector_uint;
     framework::UndoOnUnwind(  // state 0
         [&] {
             watcom::VectorBase temporary;
-            const std::uint32_t result = Call(kMessageIds, message, Address(&temporary));
+            const std::uint32_t result = Address(S3RE_CALL(kMessageIds, Lobby_CLMGeneric_ReadDwordList)(
+                reinterpret_cast<void*>(static_cast<std::uintptr_t>(message)), nullptr,
+                reinterpret_cast<watcom::VectorBase*>(&temporary)));
             framework::UndoOnUnwind(  // state 1
                 [&] {
                     if (result != Address(&local)) {
-                        if (Call(kPtrVectorResize, Address(&local), 0) != 0 && local.length != 0) {
+                        if (S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
+                                reinterpret_cast<watcom::PtrVector*>(&local), nullptr, 0) != 0 &&
+                            local.length != 0) {
                             local.length = 0;
                         }
-                        Call(kDwordVectorAssign, Address(&local), result);
+                        S3RE_CALL(kDwordVectorAssign, watcom::DwordVector_Assign)(
+                            reinterpret_cast<watcom::VectorBase*>(&local), nullptr,
+                            reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(result)));
                     }
                 },
                 [&] {
@@ -626,12 +640,16 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(void* self, 
             temporary.vtable = vtables::kWCVectorBase_uint;
             S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&temporary, nullptr);
             for (std::uint32_t i = 0; i < local.length; ++i) {
-                const std::uint32_t at = watcom::CheckedIndex(
-                    &local, static_cast<std::int32_t>(i), [&] { return Call(kPtrVectorResize, Address(&local), 1); });
+                const std::uint32_t at = watcom::CheckedIndex(&local, static_cast<std::int32_t>(i), [&] {
+                    return S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize)(
+                        reinterpret_cast<watcom::PtrVector*>(&local), nullptr, 1);
+                });
                 const std::uint32_t id =
                     reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(local.data))[at];
-                const std::uint32_t player = Call(kGetPlayer, Address(self), key);
-                Call(kAcknowledgeId, player, id);
+                const std::uint32_t player =
+                    S3RE_CALL(kGetPlayer, Lobby_CLobbyProtocol_GetPlayer)(self, nullptr, key);
+                S3RE_CALL(kAcknowledgeId, Lobby_CPlayerProtocol_ReceivedAcknowledge)(
+                    reinterpret_cast<void*>(static_cast<std::uintptr_t>(player)), nullptr, id);
             }
         },
         [&] {

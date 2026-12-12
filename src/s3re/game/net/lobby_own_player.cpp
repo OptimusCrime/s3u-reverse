@@ -52,6 +52,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
+    void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    const msvc6::String* text, lobby::SocketAddressRecord address,
+    std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
@@ -153,8 +157,8 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 c.PushIf(kStringDestroy, Address(&first), &flags, kSecondString);
                 Call(kAddressCopy, &address, sessionAddress);
                 const std::uint32_t id = Call(kMessage14Id, message);
-                made = reinterpret_cast<PlayerFullFn>(kPlayerFull)(block, nullptr, id, 0, Address(&first),
-                                                                   Address(&second), address, 0);
+                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
+                    block, nullptr, id, 0, Address(&first), Address(&second), address, 0);
             } else {
                 Call(kStringFromChars, &first, Address(texts::kEmpty.c_str()), 0xFFFFFFFFu);
                 flags = kFirstString;
@@ -167,8 +171,8 @@ std::uint32_t HandleOwnPlayer(void* self, std::uint32_t sender, std::uint32_t me
                 c.PushIf(kStringDestroy, Address(&second), &flags, kSecondString);
                 const std::uint32_t count = Call(kReadDword4, message);
                 const std::uint32_t id = Call(kReadDword, message);
-                made = reinterpret_cast<PlayerFullFn>(kPlayerFull)(block, nullptr, id, count, Address(&first), text,
-                                                                   address, 0);
+                made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
+                    block, nullptr, id, count, Address(&first), text, address, 0);
             }
         }
         c.PopTo(base);

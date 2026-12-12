@@ -79,8 +79,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-struct ConnectionShortcutArg;
-struct RunningSessionArg;
 std::uint32_t __fastcall DirectX_CLocalPlayer_HasMessages(void* self,
                                                           void*);  // game/framework/directx_play_players.cpp
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(std::uint32_t self,

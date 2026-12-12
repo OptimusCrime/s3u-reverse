@@ -206,9 +206,6 @@ std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBa
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::game {
 

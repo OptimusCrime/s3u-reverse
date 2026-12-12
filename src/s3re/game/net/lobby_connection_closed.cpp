@@ -91,9 +91,6 @@ std::uint32_t __fastcall StatusLink_Construct(void* self, void*,
 std::uint32_t __fastcall StatusList_NewLink(void* self, void*,
                                             std::uint32_t value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
-namespace s3re::msvc6::rtti {
-struct TypeDescriptor;
-}  // namespace s3re::msvc6::rtti
 
 namespace s3re::game {
 

@@ -146,10 +146,7 @@ static_assert(offsetof(BounceThread, execute_step) == 0x6c);
 static_assert(offsetof(BounceThread, messages) == 0x74);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -255,8 +252,9 @@ void BounceStep(BounceThread* thread, std::uint32_t acknowledge, std::uint32_t r
     thread->count -= 1;  // the step message itself is replaced
     Append(thread, acknowledge);
     Append(thread, thread->execute_step + kAckStepAhead);
-    reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Word(thread->messages), thread->count,
-                                          kPushFlag);
+    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        reinterpret_cast<const std::uint32_t*>(thread->messages), thread->count, kPushFlag);
     thread->count = 0;
     if (thread->playing != 0) {
         ReplayEvents(thread, replayEnd);

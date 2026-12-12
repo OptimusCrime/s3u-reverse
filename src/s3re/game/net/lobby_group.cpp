@@ -387,7 +387,8 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     // The entry record's host name.
     String* const host = StringAt(group, kEntryHost);
     *state = 8;
-    Call2(kStringErase, host, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(host), nullptr, 0,
+                                                 msvc6::detail::Npos());
     *state = 1;
     S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(host), nullptr, 1);
     // The text.
@@ -398,7 +399,8 @@ std::uint32_t DestroyGroup(Group* group, volatile std::int32_t* state) {
     S3RE_CALL(kTidy, msvc6::String_Tidy)(reinterpret_cast<msvc6::String*>(&group->text18), nullptr, 1);
     // The name.
     *state = 10;
-    Call2(kStringErase, &group->name, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringErase, msvc6::String_Erase)(reinterpret_cast<msvc6::String*>(&group->name), nullptr, 0,
+                                                 msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&group->name);
 }
 

@@ -33,6 +33,7 @@
 // ThrowDataError's / ThrowSyncError's copies and CGroup_full's copies (in
 // the local CGroup, destroyed right away) see them.
 
+#include "game/call.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
@@ -46,6 +47,14 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
+    void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
+    const msvc6::String* text, lobby::SocketAddressRecord address,
+    std::uint32_t unk50);  // game/net/lobby_player_records.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -115,8 +124,8 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
         count = Call(h.readCount, message);
     }
     const std::uint32_t id = Call(h.readPlayerId, message);
-    const std::uint32_t made = reinterpret_cast<PlayerFullFn>(kPlayerFull)(&player, nullptr, id, count, textAAddress,
-                                                                          textBAddress, address, last);
+    const std::uint32_t made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
+        &player, nullptr, id, count, textAAddress, textBAddress, address, last);
     c.Push(kPlayerDestroy, &player);
     Call(kGroupInsertPlayer, GroupAt(session, index), made);
     c.Pop();

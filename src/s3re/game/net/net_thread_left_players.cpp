@@ -59,6 +59,8 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
+#include "game/logic/logic_thread_layout.h"
+#include "game/logic/message_queue.h"
 #include "game/net/net_thread_layout.h"
 #include "game/replacements.h"
 #include "game/texts.h"
@@ -78,6 +80,9 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
 namespace s3re::game {
 std::uint32_t __stdcall NetPlayerOfId(std::uint32_t id);  // game/net/net_small.cpp
 std::uint32_t __fastcall NetPendingPacket_Acknowledge(std::uintptr_t self, void*,
@@ -197,9 +202,6 @@ static_assert(sizeof(NetMessage) == kMessageBytes);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::uint32_t vfDelta, std::uint32_t source,
@@ -300,7 +302,9 @@ void HandleLeftPlayer(PresenceView* thread, std::uint32_t self, std::uint32_t p)
         LogPendingPackets(thread);
     }
     NetMessage left{{kMessagePlayerLeft, static_cast<std::uint8_t>(p), kMessageBytes, 0}, 0};
-    reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Word(&left), 2, 0);
+    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        reinterpret_cast<const std::uint32_t*>(&left), 2, 0);
     if (thread->status_zero != 0 &&
         Flag(S3RE_CALL(kHasPlayerId, GameSettings_HasPlayerId)(
             reinterpret_cast<GameSettings*>(static_cast<std::uintptr_t>(g_gameSettings.address())), nullptr, p))) {
@@ -329,7 +333,9 @@ void HandleLeftPlayer(PresenceView* thread, std::uint32_t self, std::uint32_t p)
     }
     thread->playing = 0;
     const std::uint8_t stop[4] = {kMessageStopPlayback, 1, 4, 1};
-    reinterpret_cast<Member3>(kQueuePush)(thread->from_net_queue, nullptr, Word(stop), 1, 0);
+    S3RE_CALL(kQueuePush, MessageQueue_Push)(
+        reinterpret_cast<MessageQueue*>(static_cast<std::uintptr_t>(thread->from_net_queue)), nullptr,
+        reinterpret_cast<const std::uint32_t*>(stop), 1, 0);
     if (thread->debug_log != 0) {
         GameDebugLog(texts::kNetEventPlaybackStopped);
     }
