@@ -46,6 +46,7 @@
 //   nothing calls the slot).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/raw.h"
@@ -66,6 +67,9 @@ std::uint32_t __fastcall CComputerPlayer_DoomNote(void* self, void* edx, std::ui
 void* __fastcall AI_CEvaLand_GridCellWrapped(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl NoOp_ret4();  // ai/ai_constant_slots.cpp
 
 namespace {
 
@@ -200,7 +204,7 @@ S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackB
 // Purpose: A virtual of the AI notes and agents that does nothing (none of
 // the computer player's code calls those slots, as far as seen).
 std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* /*edx*/, std::uint32_t value) {
-    reinterpret_cast<ThisValueFn>(kNoOpRet4)(self, nullptr, value);
+    S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, ThisValueFn)(self, nullptr, value);
     return value;
 }
 

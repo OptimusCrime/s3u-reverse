@@ -36,6 +36,7 @@
 // base (~CGameThread 0x5b60a0 on the CWin32Handle part this + 4, state 0).
 // Ours: one __finally per state, in that order (b2-part4).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/texts.h"
@@ -52,7 +53,42 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game::framework {
+// Types of the declarations below.
+struct CTimer;
+}  // namespace s3re::game::framework
+
+namespace s3re::msvc6 {
+// Types of the declarations below.
+struct WString;
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Types of the declarations below.
+struct IsvListBase;
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*), void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  // watcom/list_iterators.cpp
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+void* __fastcall DirectX_CGameThread_Construct(void* self, void*);  // framework/win32_thread_members.cpp
+std::uint32_t __fastcall DirectX_CGameThread_Destroy(void* self, void*);  // framework/win32_thread_destructors.cpp
 
 namespace {
 
@@ -97,11 +133,10 @@ using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using MemberArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 using VectorConstructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
                                            std::uintptr_t constructor, std::uintptr_t destructor);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
 
 void ConstructArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t constructor,
                     std::uintptr_t destructor) {
-    reinterpret_cast<VectorConstructFn>(kEhVectorConstructor)(first, size, count, constructor, destructor);
+    S3RE_CALL_AS(kEhVectorConstructor, msvc6::EhVector_Construct, VectorConstructFn)(first, size, count, constructor, destructor);
 }
 
 }  // namespace
@@ -125,7 +160,7 @@ using VectorDestructFn = void(__stdcall*)(void* first, std::uint32_t size, std::
                                           std::uintptr_t destructor);
 
 void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
-    reinterpret_cast<VectorDestructFn>(kEhVectorDestructor)(first, size, count, destructor);
+    S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, VectorDestructFn)(first, size, count, destructor);
 }
 
 // 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
@@ -157,7 +192,7 @@ void ConstructRest(CLogicThread* self) {
     if (block != nullptr) {
         __try {
             timer = reinterpret_cast<void*>(
-                static_cast<std::uintptr_t>(reinterpret_cast<MemberArgFn>(kTimerConstruct)(block, nullptr, 0)));
+                static_cast<std::uintptr_t>(S3RE_CALL_AS(kTimerConstruct, Win32_CTimer_Construct, MemberArgFn)(block, nullptr, 0)));
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(block);
@@ -166,7 +201,7 @@ void ConstructRest(CLogicThread* self) {
     }
     self->timer = timer;
     if (timer == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer.c_str(), texts::kLogicInitFile.c_str(),
                                                                kTimerCheckLine);
     }
 }
@@ -176,9 +211,9 @@ void ConstructRest(CLogicThread* self) {
 void ConstructMembers(CLogicThread* self) {
     auto* bag = reinterpret_cast<WaitableBag*>(self->wait_set);
     bool bagBuilt = false;
-    reinterpret_cast<MemberFn>(kObjectConstruct)(bag, nullptr);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(bag, nullptr);
     __try {
-        reinterpret_cast<MemberFn>(kWaitableListConstruct)(&bag->list_vtable, nullptr);
+        S3RE_CALL_AS(kWaitableListConstruct, watcom::IsvListConstructor_53ea60, MemberFn)(&bag->list_vtable, nullptr);
         bag->list_10 = 0;
         bag->list_14 = 0;
         bag->list_vtable = vtables::kWaitablePtrSListBase;
@@ -198,7 +233,7 @@ void ConstructMembers(CLogicThread* self) {
             }
         } __finally {
             if (AbnormalTermination()) {  // state 4
-                reinterpret_cast<MemberFn>(kWStringDestroy)(self->chat_text, nullptr);
+                S3RE_CALL_AS(kWStringDestroy, msvc6::WString_Destroy, MemberFn)(self->chat_text, nullptr);
             }
         }
     } __finally {
@@ -213,7 +248,7 @@ void ConstructMembers(CLogicThread* self) {
 // Purpose: Builds the logic thread object (the simulation's thread) with its
 // message lines, wait set and 64 ms timer, before the game starts it.
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/) {
-    reinterpret_cast<MemberFn>(kGameThreadConstruct)(self, nullptr);
+    S3RE_CALL(kGameThreadConstruct, DirectX_CGameThread_Construct)(self, nullptr);
     __try {
         self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
         self->last_game_end_check = 0;
@@ -238,7 +273,7 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
         }
     } __finally {
         if (AbnormalTermination()) {  // state 0
-            reinterpret_cast<MemberFn>(kGameThreadDestroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
+            S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(reinterpret_cast<std::uint8_t*>(self) + kHandlePart,
                                                           nullptr);
         }
     }
@@ -287,7 +322,7 @@ void MaybeThrow() {
     }
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
     g_thrownValue = 0x7e57u + static_cast<std::uint32_t>(g_throwAt);
-    reinterpret_cast<ThrowFn>(0x0061f027)(&g_thrownValue, throw_info::kInt);
+    S3RE_CALL_AS(0x0061f027, msvc6::Crt_CxxThrowException, ThrowFn)(&g_thrownValue, throw_info::kInt);
 }
 
 std::uint32_t Rel(const void* p) {

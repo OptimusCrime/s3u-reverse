@@ -50,8 +50,10 @@
 // don't read EAX afterwards; ours return nothing (the emulator specs don't
 // compare EAX).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/raw.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -79,7 +81,6 @@ constexpr std::uint32_t kShadowMethodDither = 1;
 constexpr std::uint32_t kMaskIndexWrap = 15;
 constexpr std::uint32_t kShadowPhaseWrap = 31;
 
-using AssertFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
 
 std::uint32_t Load32(std::uint32_t address) {
     return *reinterpret_cast<const std::uint32_t*>(address);
@@ -481,7 +482,7 @@ void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32
     } else if (method == kShadowMethodHalve) {
         g_shadowSpan->span = kShadowSpanHalve;
     } else {
-        reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(texts::kInvalidShadowMethod, texts::kGraphicsDataFile,
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidShadowMethod, texts::kGraphicsDataFile,
                                                             kInvalidShadowMethodLine);
     }
 }
@@ -492,7 +493,7 @@ S3RE_HOOK(0x005faa70, CGraphicsData_SetShadowMethod, SetShadowMethodFn, Original
 // Purpose: the graphics object's way to choose the shadow drawing method
 // (from the game's settings).
 void __fastcall CGraphicsData_SetShadowMethod(void* /*self*/, void* /*edx*/, std::uint32_t method) {
-    reinterpret_cast<SetShadowSpanFn>(kSetShadowSpan)(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
+    S3RE_CALL(kSetShadowSpan, SetShadowSpan)(g_shadeMasks->pixel[0], g_shadeMasks->pair[0],
                                                       g_shadeMasks->shadow[0], g_shadeMasks->shadow[1], method);
 }
 

@@ -18,6 +18,7 @@
 //   computer player deleted (vtable slot 0, the deleting destructor, with
 //   1) and its slot cleared.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
@@ -30,7 +31,44 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CLobbyManager_Update(std::uint32_t self, void*, std::uint32_t);  // ui/lobby_manager_update.cpp
+}  // namespace s3re::game::ui
+
+namespace s3re::watcom {
+// Types of the declarations below.
+struct IsvSList;
+struct SLink;
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+// Types of the declarations below.
+struct DrawDataView;
+}  // namespace s3re::game
+
+namespace s3re::game::framework {
+// Types of the declarations below.
+struct CTimer;
+}  // namespace s3re::game::framework
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);  // watcom/isv_slist.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CEvent_Reset(void* self, void*);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(void* self, void*);  // net/lobby_client.cpp
+void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // logic/logic_lobby.cpp
+void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
+void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp
+std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
+std::uint32_t __fastcall Win32_CSemaphore_Release(void* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall DirectX_CGameThread_OnExit(void* self, void*);  // framework/win32_synchronize.cpp
+void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 
 namespace {
 
@@ -87,32 +125,32 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, ThreadVoidFn, Original_CLogicThread_O
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
     void* event = self->draw_request_event;
     const auto signalled = static_cast<std::uint8_t>(Virtual<Member2Fn>(event, 0)(event, nullptr, 0, 0));
-    Call(self->draw_request_event, kEventReset);
+    Call(self->draw_request_event, CallAddress(S3RE_CALL(kEventReset, Win32_CEvent_Reset)));
     return signalled;
 }
 
 // Purpose: Polls the lobby (multiplayer over the Blue Byte lobby) once per
 // step when it is connected.
 void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
-    if (self->lobby == nullptr || static_cast<std::uint8_t>(Call(self->lobby, kLobbyConnected)) == 0) {
+    if (self->lobby == nullptr || static_cast<std::uint8_t>(Call(self->lobby, CallAddress(S3RE_CALL(kLobbyConnected, LobbyClient_CLobbyClient_IsLoggedIn)))) == 0) {
         return;
     }
-    Call(self->lobby_client, kLobbyUpdate, kPollOnce);
-    Call(self, kPollLobbyStatus);
-    Call(self, kPollLobbyChat);
+    Call(self->lobby_client, CallAddress(S3RE_CALL(kLobbyUpdate, game::ui::CLobbyManager_Update)), kPollOnce);
+    Call(self, CallAddress(S3RE_CALL(kPollLobbyStatus, CLogicThread_PollLobbyStatus)));
+    Call(self, CallAddress(S3RE_CALL(kPollLobbyChat, CLogicThread_PollLobbyChat)));
 }
 
 // Purpose: The logic thread's shutdown: stops the music and the tick
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    Call(self->wait_set + kWaitSetList, kClearAndDestroy);
-    Call(self, kStopMusic);
-    Call(self->timer, kTimerStop);
-    Call(g_graphicsDataLock.get(), kSemaphoreRelease, kReleaseOne);
-    Call(self, kGameThreadOnExit);
+    Call(self->wait_set + kWaitSetList, CallAddress(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)));
+    Call(self, CallAddress(S3RE_CALL(kStopMusic, CLogicThread_StopMusic)));
+    Call(self->timer, CallAddress(S3RE_CALL(kTimerStop, Win32_CTimer_Stop)));
+    Call(g_graphicsDataLock.get(), CallAddress(S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)), kReleaseOne);
+    Call(self, CallAddress(S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)));
     if (void* data = self->draw_data; data != nullptr) {
-        Call(data, kDrawDataDestroy);
+        Call(data, CallAddress(S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)));
         msvc6::GameOperatorDelete(data);
     }
     self->draw_data = nullptr;

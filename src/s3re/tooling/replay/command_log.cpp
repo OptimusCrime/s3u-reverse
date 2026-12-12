@@ -26,6 +26,11 @@ namespace s3re::replay {
 // wake-ups), opaque.
 using game::MessageQueue;
 
+// Outside the anonymous namespace: game/logic/logic_step.cpp calls it
+// (S3RE_CALL, game/call.h).
+void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
+                                         const std::uint32_t* dwords, int count, int signal);
+
 namespace {
 
 // MessageQueue::Push (0x004309c0): copies `count` dwords into the ring
@@ -36,9 +41,6 @@ namespace {
 // there and through ours otherwise (ForwardPush).
 using PushFn = void(__fastcall*)(MessageQueue* self, void* edx, const std::uint32_t* dwords,
                                  int count, int signal);
-
-void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
-                                         const std::uint32_t* dwords, int count, int signal);
 
 S3RE_HOOK_ALWAYS(0x004309c0, MessageQueue_Push, PushFn, Original_MessageQueue_Push,
                  Hooked_MessageQueue_Push);
@@ -375,6 +377,8 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
     return out;
 }
 
+}  // namespace
+
 void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
                                          const std::uint32_t* dwords, int count, int signal) {
     void* const logic = g_logicThread.load(std::memory_order_acquire);
@@ -398,8 +402,6 @@ void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
         ForwardPush(self, edx, out.data(), static_cast<int>(out.size()), signal);
     }
 }
-
-}  // namespace
 
 void SetLogicThread(void* logicThread) {
     void* expected = nullptr;

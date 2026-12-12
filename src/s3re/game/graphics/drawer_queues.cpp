@@ -40,6 +40,7 @@
 //   one right, except on the last screen row (g_displayHeight - 1). The half
 //   pitch is a signed division. Called by the debug text routine 0x4d6740.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "hooks.h"
@@ -52,6 +53,9 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+
 namespace {
 
 constexpr std::uint32_t kFullFraction = 0x10000;  // 16.16: draw all of the image
@@ -61,8 +65,7 @@ constexpr std::uint32_t kGlyphWidth = 8;
 constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour, stdcall (c1, c2, c3)
 
 std::uint32_t PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3) {
-    using Fn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Fn>(kPackColour)(c1, c2, c3);
+    return S3RE_CALL(kPackColour, Render_PackColour)(c1, c2, c3);
 }
 
 bool IsDrawRow(std::int32_t row) {

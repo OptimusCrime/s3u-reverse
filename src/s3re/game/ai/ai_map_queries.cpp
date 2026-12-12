@@ -58,6 +58,7 @@
 //              included), else 0 (g_aiMapWorld).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -76,6 +77,10 @@ using namespace ai;
 using layout::kMapRowTiles;
 using layout::kPlayers;
 using layout::Tile;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -325,10 +330,10 @@ std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const s
     std::uint32_t id = 0;
     do {
         ++id;
-        const layout::Building* building = reinterpret_cast<GetBuildingFn>(kGetBuilding)(id, &error);
+        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &error);
         if (building != nullptr && building->owner == *player && building->buildup != 0) {
             const std::uint32_t number = id;
-            if (*area == static_cast<std::uint16_t>(reinterpret_cast<BuildingAreaFn>(kBuildingArea)(&number))) {
+            if (*area == static_cast<std::uint16_t>(S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, BuildingAreaFn)(&number))) {
                 ++count;
             }
         }

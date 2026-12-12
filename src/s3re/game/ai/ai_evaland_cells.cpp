@@ -83,6 +83,7 @@
 //              computer player set-up 0x550a30.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/resources.h"
 #include "game/enums/terrain.h"
@@ -100,10 +101,27 @@
 #include <utility>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Bitset_Xran(const void*, void*);  // msvc6/exceptions.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);  // settlers/miner_jobs.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CEvaLand_GridSumAround(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+void* __fastcall AI_CEvaLand_GridCellOfTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -119,7 +137,6 @@ constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt 
 constexpr std::uintptr_t kTileSlope = 0x004faa70;         // CGameData::TileSlope (thiscall)
 
 using CoordFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
-using TileSlopeFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 using CellCallFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t x, std::uint32_t y);
 
 constexpr std::uint32_t kCellTiles = 8;
@@ -153,7 +170,7 @@ struct CellTally {
 };
 
 bool IsSteep(std::uint32_t x, std::uint32_t y) {
-    return reinterpret_cast<TileSlopeFn>(kTileSlope)(g_aiWorld, nullptr, x, y) >= kSteepSlope;
+    return S3RE_CALL(kTileSlope, CGameData_TileSlope)(g_aiWorld, nullptr, x, y) >= kSteepSlope;
 }
 
 void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
@@ -167,10 +184,10 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 // 0x5541ab..0x5542f8: a grass-class tile.
 void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
     ++tally.grass;
-    const auto stones = static_cast<std::uint16_t>(AskTile(kStoneAmountAt, x, y));
+    const auto stones = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)), x, y));
     if (stones != 0) {
         tally.stones += stones;
-    } else if (AskTile(kIsTreeAt, x, y) != 0) {
+    } else if (AskTile(CallAddress(S3RE_CALL(kIsTreeAt, AI_IsTreeAt)), x, y) != 0) {
         ++tally.trees;
     } else if ((tile.flags & kTileNotFree) != 0) {
         return;
@@ -186,8 +203,8 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
 
 // 0x5542fd..0x554389: a mountain tile (both queries are made first).
 void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    const auto kind = static_cast<std::uint16_t>(AskTile(kResourceKindAt, x, y));
-    const auto amount = static_cast<std::uint16_t>(AskTile(kResourceAmountAt, x, y));
+    const auto kind = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y));
+    const auto amount = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
     switch (kind) {
     case kResourceIron: tally.resources[kGridIron] += amount; break;
     case kResourceCoal: tally.resources[kGridCoal] += amount; break;
@@ -200,8 +217,8 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 
 // 0x5541e6..0x554233: a water tile.
 void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::uint16_t>(AskTile(kResourceKindAt, x, y)) == kResourceFish) {
-        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(kResourceAmountAt, x, y));
+    if (static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y)) == kResourceFish) {
+        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
     }
 }
 
@@ -240,7 +257,7 @@ S3RE_HOOK(0x005548b0, AI_CEvaLand_ReevaluateAroundTile, AroundTileFn, Original_A
 std::uint32_t __fastcall AI_CEvaLand_EvaluateCell(void* self, void* /*edx*/, std::uint32_t cellX,
                                                   std::uint32_t cellY) {
     const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
-    auto* cell = reinterpret_cast<AiGridCell*>(reinterpret_cast<CellCallFn>(kGridCell)(self, nullptr, cellX, cellY));
+    auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, cellX, cellY));
     CellTally tally;
     std::uint16_t flags = kCellFlagsStart;
     const std::uint32_t left = cellX << kCellShift, top = cellY << kCellShift;
@@ -286,8 +303,8 @@ std::uint32_t __fastcall AI_CEvaLand_EvaluateAllCells(void* self, void* /*edx*/)
     const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
     for (std::uint32_t x = 0; x < evaluation->width; ++x) {
         for (std::uint32_t y = 0; y < evaluation->height; ++y) {
-            reinterpret_cast<CellCallFn>(kGridCell)(self, nullptr, x, y);  // result unused
-            reinterpret_cast<CellCallFn>(kEvaluateCell)(self, nullptr, x, y);
+            S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(self, nullptr, x, y);  // result unused
+            S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, x, y);
         }
     }
     return evaluation->width;
@@ -310,15 +327,15 @@ std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void* /*edx*/) 
             }
         }
         const auto owner = static_cast<std::uint16_t>(
-            reinterpret_cast<CellCallFn>(kCellCentreOwner)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y));
+            S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y));
         if (owner == kNoOwner16 || owner == kNoOwner8) {
             continue;
         }
         ++updated;
-        reinterpret_cast<CellCallFn>(kEvaluateCell)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y);
+        S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, evaluation->cursor_x, evaluation->cursor_y);
         // GridSumAround gets the cursor's low words (the original pushes
         // them with leftover upper halves; the callee masks them off)
-        reinterpret_cast<CellCallFn>(kGridSumAround)(self, nullptr, evaluation->cursor_x & 0xffff,
+        S3RE_CALL(kGridSumAround, AI_CEvaLand_GridSumAround)(self, nullptr, evaluation->cursor_x & 0xffff,
                                                      evaluation->cursor_y & 0xffff);
     } while (updated < kMaxCellsUpdated);
     return 0;  // EAX is left over in the original; the caller doesn't use it
@@ -354,10 +371,10 @@ std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void* /*ed
                                                           std::uint32_t y) {
     const auto* evaluation = static_cast<const AiLandEvaluation*>(self);
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        reinterpret_cast<CellCallFn>(kEvaluateCell)(self, nullptr, cellX, cellY);
+        S3RE_CALL(kEvaluateCell, AI_CEvaLand_EvaluateCell)(self, nullptr, cellX, cellY);
     });
     ForCellsAroundTile(evaluation, x, y, [self](std::uint32_t cellX, std::uint32_t cellY) {
-        reinterpret_cast<CellCallFn>(kGridSumAround)(self, nullptr, cellX, cellY);
+        S3RE_CALL(kGridSumAround, AI_CEvaLand_GridSumAround)(self, nullptr, cellX, cellY);
     });
     return 0;  // EAX is left over in the original; no caller uses it
 }
@@ -417,7 +434,7 @@ void ShiftResourceSum(AiGridCell& cell, BuildingType type, std::uint32_t count) 
 }
 
 AiGridCell& CellAt(std::int32_t cellX, std::int32_t cellY) {
-    return *reinterpret_cast<AiGridCell*>(reinterpret_cast<CellCallFn>(kGridCell)(
+    return *reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(
         reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(cellX),
         static_cast<std::uint32_t>(cellY)));
 }
@@ -436,7 +453,7 @@ void DiscountRingsAround(std::int32_t cellX, std::int32_t cellY, std::uint16_t p
         --y;
         for (int side = 0; side < 4; ++side) {
             for (std::int32_t step = 0; step < side_length; ++step) {
-                const auto owner = static_cast<std::uint16_t>(reinterpret_cast<CellCallFn>(kCellCentreOwner)(
+                const auto owner = static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(
                     reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, static_cast<std::uint32_t>(x),
                     static_cast<std::uint32_t>(y)));
                 if (owner == player) {
@@ -467,7 +484,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
     const auto owner = static_cast<std::uint16_t>(player);
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
-        const layout::Building* building = reinterpret_cast<GetBuildingFn>(kGetBuilding)(id, &end);
+        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
         if (building == nullptr || building->owner != owner || building->buildup != 0) {
             continue;
         }
@@ -478,7 +495,7 @@ std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player) {
         const bool atOwnPosition = WorksAtOwnPosition(type);
         const std::uint16_t workX = atOwnPosition ? building->x : building->work_x;
         const std::uint16_t workY = atOwnPosition ? building->y : building->work_y;
-        reinterpret_cast<AroundTileFn>(kReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()),
+        S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()),
                                                               nullptr, workX, workY);
         // only when the work point is on the building's column or row
         if (workX != building->x && workY != building->y) {
@@ -536,12 +553,12 @@ std::uint32_t __fastcall AI_HasForeignCellAround(const std::uint16_t* x, const s
             }
             const auto cx = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellX));
             const auto cy = static_cast<std::uint32_t>(static_cast<std::int32_t>(cellY));
-            const auto owner = static_cast<std::uint16_t>(reinterpret_cast<CellCallFn>(kCellCentreOwner)(
+            const auto owner = static_cast<std::uint16_t>(S3RE_CALL_AS(kCellCentreOwner, AI_CellCentreOwner, CellCallFn)(
                 reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
             if (owner == g_aiPlayerNumber) {
                 continue;
             }
-            const auto* cell = reinterpret_cast<const AiGridCell*>(reinterpret_cast<CellCallFn>(kGridCell)(
+            const auto* cell = reinterpret_cast<const AiGridCell*>(S3RE_CALL(kGridCell, AI_CEvaLand_GridCell)(
                 reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, cx, cy));
             if ((cell->flags & kGridCellNoLand) == 0) {
                 return 1;
@@ -578,17 +595,17 @@ std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const st
 std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
     std::uint32_t end = 0;
     for (std::uint32_t id = 1; end == 0; ++id) {
-        const layout::Building* building = reinterpret_cast<GetBuildingFn>(kGetBuilding)(id, &end);
+        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetBuildingFn)(id, &end);
         if (building == nullptr) {
             continue;
         }
         const std::uint32_t type = building->art;
-        auto* cell = reinterpret_cast<AiGridCell*>(reinterpret_cast<CellCallFn>(kGridCellOfTile)(
+        auto* cell = reinterpret_cast<AiGridCell*>(S3RE_CALL(kGridCellOfTile, AI_CEvaLand_GridCellOfTile)(
             reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, building->x, building->y));
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
         std::uint32_t* bits = &cell->building_types[0][0] + building->owner * 2;
         if (type >= kBuildingTypeBits) {
-            reinterpret_cast<void(__fastcall*)(void*, void*)>(kBitsetXran)(bits, nullptr);  // throws out_of_range
+            S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);  // throws out_of_range
         }
         bits[type >> 5] |= 1u << (type & 31);
     }

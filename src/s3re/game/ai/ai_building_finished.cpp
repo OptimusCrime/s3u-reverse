@@ -23,6 +23,7 @@
 //      AI::GetBuilding 0x58e170 until its error flag).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
@@ -42,6 +43,21 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_ClearToolGoodsSettings(const std::uint16_t* building);  // ai/ai_building_orders.cpp
+std::uint32_t __fastcall AI_SendChangeGarrison(std::uint32_t op, std::uint32_t building, std::uint32_t third);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_FindFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
+std::uint32_t __fastcall AI_FindFisheryWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t __fastcall AI_FindRiceFarmWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t __fastcall AI_FindVineyardWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 
 namespace {
 
@@ -90,13 +106,12 @@ void SendWorkArea(std::uintptr_t finder, const layout::Building* building, std::
     using FindFn = std::uint32_t(__fastcall*)(const layout::Building*, std::uint16_t*, std::uint16_t*);
     reinterpret_cast<FindFn>(finder)(building, &x, &y);
     const std::uint32_t building16 = id & 0xffff;
-    using SendFn = std::uint32_t(__fastcall*)(const void*, const void*, const void*, const void*);
-    reinterpret_cast<SendFn>(kSendSetWorkArea)(&building16, &owner, &x, &y);
+    S3RE_CALL(kSendSetWorkArea, AI_SendSetWorkArea)(&building16, &owner, &x, &y);
 }
 
 void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
     using Fn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint8_t*, const void*);
-    reinterpret_cast<Fn>(kEnsureGoodsSupply)(&goods, &owner, area);
+    S3RE_CALL_AS(kEnsureGoodsSupply, AI_EnsureGoodsSupply, Fn)(&goods, &owner, area);
 }
 
 // 0x573b38..0x573b83: the gem mine replaces the owner's gold industry.
@@ -106,12 +121,11 @@ void DestroyGoldIndustry(std::uint8_t owner) {
     do {
         ++id;
         using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
-        const layout::Building* other = reinterpret_cast<GetFn>(kGetBuilding)(id, &error);
+        const layout::Building* other = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetFn)(id, &error);
         if (other != nullptr && other->owner == owner &&
             (other->art == Value(BuildingType::GoldMine) || other->art == Value(BuildingType::GoldSmelter))) {
             const std::uint32_t building = id;
-            using SendFn = std::uint32_t(__fastcall*)(const void*, const void*);
-            reinterpret_cast<SendFn>(kSendDestroyBuilding)(&building, &owner);
+            S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&building, &owner);
         }
     } while (error == 0);
 }
@@ -128,7 +142,7 @@ S3RE_HOOK(0x00573890, AI_OnBuildingFinished, FinishedFn, Original_AI_OnBuildingF
 // for a gem mine).
 void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     using LookupFn = const layout::Building*(__fastcall*)(std::uint32_t);
-    const layout::Building* building = reinterpret_cast<LookupFn>(kBuildingIfUsed)(id);
+    const layout::Building* building = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, LookupFn)(id);
     if (building == nullptr) {
         GameDebugLog(texts::kAiFinishedHouseGone);
         return;
@@ -143,19 +157,19 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
         using AreaFn = std::uint32_t(__fastcall*)(const void*);
-        return reinterpret_cast<AreaFn>(kBuildingArea)(&building32);
+        return S3RE_CALL_AS(kBuildingArea, AI_BuildingArea, AreaFn)(&building32);
     }();
     UnblockType(owner, static_cast<std::uint16_t>(area), type);
     using B = BuildingType;
     switch (type) {
-    case Value(B::Farm): SendWorkArea(kFindFarmWorkArea, building, id, owner, x, y); break;
-    case Value(B::Waterworks): SendWorkArea(kFindWaterworksWorkArea, building, id, owner, x, y); break;
-    case Value(B::Fishery): SendWorkArea(kFindFisheryWorkArea, building, id, owner, x, y); break;
-    case Value(B::RiceFarm): SendWorkArea(kFindRiceFarmWorkArea, building, id, owner, x, y); break;
-    case Value(B::Vineyard): SendWorkArea(kFindVineyardWorkArea, building, id, owner, x, y); break;
+    case Value(B::Farm): SendWorkArea(CallAddress(S3RE_CALL(kFindFarmWorkArea, AI_FindFarmWorkArea)), building, id, owner, x, y); break;
+    case Value(B::Waterworks): SendWorkArea(CallAddress(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)), building, id, owner, x, y); break;
+    case Value(B::Fishery): SendWorkArea(CallAddress(S3RE_CALL(kFindFisheryWorkArea, AI_FindFisheryWorkArea)), building, id, owner, x, y); break;
+    case Value(B::RiceFarm): SendWorkArea(CallAddress(S3RE_CALL(kFindRiceFarmWorkArea, AI_FindRiceFarmWorkArea)), building, id, owner, x, y); break;
+    case Value(B::Vineyard): SendWorkArea(CallAddress(S3RE_CALL(kFindVineyardWorkArea, AI_FindVineyardWorkArea)), building, id, owner, x, y); break;
     case Value(B::Toolsmith): {
         const std::uint32_t building32 = id;
-        reinterpret_cast<std::uint32_t(__fastcall*)(const void*)>(kClearToolGoodsSettings)(&building32);
+        S3RE_CALL_AS(kClearToolGoodsSettings, AI_ClearToolGoodsSettings, std::uint32_t(__fastcall*)(const void*))(&building32);
         break;
     }
     case Value(B::MediumResidence): EnsureSupply(kGoods13, owner, &area); break;
@@ -165,8 +179,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
         break;
     case Value(B::LargeTower):
     case Value(B::Castle): {
-        using GarrisonFn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
-        reinterpret_cast<GarrisonFn>(kSendChangeGarrison)(owner, id & 0xffff, kGarrisonOp);
+        S3RE_CALL(kSendChangeGarrison, AI_SendChangeGarrison)(owner, id & 0xffff, kGarrisonOp);
         break;
     }
     case Value(B::GemMine): DestroyGoldIndustry(owner); break;

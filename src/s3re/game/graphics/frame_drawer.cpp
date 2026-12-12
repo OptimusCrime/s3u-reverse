@@ -74,6 +74,8 @@
 // unwinding, as the original's); the original's unwind actions for the
 // caption's string temporaries are left out (as in msvc6/string.h).
 
+#include "game/call.h"
+#include "game/framework/directx_draw.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -92,6 +94,63 @@
 #include <cstring>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct DrawDataSounds;
+}  // namespace s3re::game
+
+namespace s3re::game::framework {
+// Types of the declarations below.
+struct CLandscapeSurface;
+}  // namespace s3re::game::framework
+
+namespace s3re::game::gfx {
+// Types of the declarations below.
+struct ClipRect;
+struct SurfaceDesc;
+}  // namespace s3re::game::gfx
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __cdecl Crt_memmove(void* to, const void* from, std::uint32_t n);  // msvc6/crt_strings.cpp
+void __cdecl Std_Xlen();  // msvc6/std_xthrow.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);  // graphics/graphics_helpers.cpp
+void __fastcall CDrawer_ClearTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
+void __fastcall CDrawer_BlitTextRect(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);  // graphics/text_panels.cpp
+std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
+void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
+std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
+void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
+std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+void* __fastcall Point16_Construct(void* self, void*, std::uint32_t x, std::uint32_t y);  // graphics/graphics_helpers.cpp
+void __fastcall GfxDword_DrawShadow(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawColorIndexed(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
+std::uint32_t __fastcall GfxDword_IsValid(void* self, void*);  // graphics/gfx_images.cpp
+void __fastcall GfxDword_DrawSprite(const void* self, void*, const gfx::SurfaceDesc* desc, const std::uint32_t* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void __fastcall CSoundData_SetVolume(void* self, void*, std::int32_t volume);  // sound/sound_data.cpp
+void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
+std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void*, std::int32_t id);  // graphics/drawer_surfaces.cpp
+void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
+std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data);  // graphics/screen_layout.cpp
+void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
+std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void*);  // graphics/draw_thread.cpp
+void __fastcall CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, void*, const DrawDataView* data);  // graphics/landscape_render.cpp
+std::uint32_t __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void*);  // graphics/landscape_blit.cpp
+std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/drawer_flip.cpp
+void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_objects.cpp
+void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);  // graphics/drawer_buildings.cpp
+void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);  // graphics/drawer_settlers.cpp
 
 namespace {
 
@@ -145,10 +204,7 @@ using Fn5 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s
                                        std::uint32_t d, std::uint32_t e);
 using Fn6 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                        std::uint32_t d, std::uint32_t e, std::uint32_t f);
-using DrawTextFFn = TextRect*(__cdecl*)(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                        std::uint32_t flags, const char* format, ...);
 using UnlockFn = std::int32_t(__stdcall*)(void* surface, void* rect);
-using MemmoveFn = void*(__cdecl*)(void* to, const void* from, std::uint32_t n);
 using ThrowFn = void(__cdecl*)();
 
 template <typename T>
@@ -208,21 +264,21 @@ std::uint32_t FrameOf(std::uint32_t animation, std::int32_t frame) {
 
 std::uint32_t Animation(const CDrawer* self, std::uint32_t id) {
     std::uint32_t slot = 0;
-    return *P<const std::uint32_t>(reinterpret_cast<Fn2>(kAnimationPointer)(self->graphics, nullptr, U(&slot), id));
+    return *P<const std::uint32_t>(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(self->graphics, nullptr, U(&slot), id));
 }
 
 std::uint32_t TextAddress(std::uint32_t graphics, std::uint32_t id) {
-    return reinterpret_cast<Fn2>(kTextAddress)(P<void>(graphics), nullptr, id, kAnyVariant);
+    return S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(P<void>(graphics), nullptr, id, kAnyVariant);
 }
 
 void ClearTextRect(CDrawer* self, const TextRect& r) {
-    reinterpret_cast<Fn4>(kClearTextRect)(self, nullptr, static_cast<std::uint32_t>(r.left),
+    S3RE_CALL(kClearTextRect, CDrawer_ClearTextRect)(self, nullptr, static_cast<std::uint32_t>(r.left),
                                           static_cast<std::uint32_t>(r.top),
                                           static_cast<std::uint32_t>(r.right - r.left),
                                           static_cast<std::uint32_t>(r.bottom - r.top));
 }
 void BlitTextRect(CDrawer* self, const TextRect& r) {
-    reinterpret_cast<Fn4>(kBlitTextRect)(self, nullptr, static_cast<std::uint32_t>(r.left),
+    S3RE_CALL(kBlitTextRect, CDrawer_BlitTextRect)(self, nullptr, static_cast<std::uint32_t>(r.left),
                                          static_cast<std::uint32_t>(r.top),
                                          static_cast<std::uint32_t>(r.right - r.left),
                                          static_cast<std::uint32_t>(r.bottom - r.top));
@@ -282,10 +338,10 @@ void EraseAll(msvc6::String* s) {
     if (erase == 0) {
         return;
     }
-    reinterpret_cast<MemmoveFn>(kMemmove)(ptr, ptr + erase, s->len - erase);
+    S3RE_CALL(kMemmove, msvc6::Crt_memmove)(ptr, ptr + erase, s->len - erase);
     const std::uint32_t length = s->len - erase;
     if (msvc6::String_MaxSize(s, nullptr) < length) {
-        reinterpret_cast<ThrowFn>(kXlen)();
+        S3RE_CALL_AS(kXlen, msvc6::Std_Xlen, ThrowFn)();
     }
     ptr = s->ptr;
     if (ptr != nullptr && static_cast<std::uint8_t>(ptr[-1]) != 0 && static_cast<std::uint8_t>(ptr[-1]) != 0xff) {
@@ -331,7 +387,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
     TextRect result;
     if (data->caption_format != 0) {
         const std::uint32_t format = TextAddress(Graphics(self), static_cast<std::uint32_t>(data->caption_text));
-        reinterpret_cast<DrawTextFFn>(kDrawTextF)(self->text_surface, &result, kCaptionFont, &rect, 0,
+        S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self->text_surface, &result, kCaptionFont, &rect, 0,
                                                   P<const char>(format), data->caption_args[0],
                                                   data->caption_args[1], data->caption_args[2]);
         return;
@@ -350,7 +406,7 @@ void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator
         ReleaseString(&second);
         ReleaseString(&first);
     }
-    reinterpret_cast<Fn5>(kDrawText)(self->text_surface, nullptr, U(&result), kCaptionFont, U(&rect), kCaptionFlags,
+    S3RE_CALL_AS(kDrawText, CTextSurface_DrawText, Fn5)(self->text_surface, nullptr, U(&result), kCaptionFont, U(&rect), kCaptionFlags,
                                      U(&caption));
     EraseAll(&caption);
     ReleaseString(&caption);
@@ -468,7 +524,7 @@ void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, st
                                  static_cast<std::uint32_t>(d->origin_column) + column + row) &
                                 31;
     const std::uint32_t image = FrameOf(Animation(p.self, kWaveAnimation), static_cast<std::int32_t>(frame));
-    reinterpret_cast<Fn5>(kQueueSprite)(p.self, nullptr, 1, static_cast<std::uint32_t>(x),
+    S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(p.self, nullptr, 1, static_cast<std::uint32_t>(x),
                                         static_cast<std::uint32_t>(y - cell.lift), image, light);
 }
 
@@ -483,18 +539,18 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         if (object == 0 && (cell.direction & 0x40) && (cell.terrain & 0xf0)) {
             object = 0xfe;
         }
-        reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row,
+        S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row,
                                                      static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                                      object);
         if (cell.animation != 0 && cell.animation >= 0x8000) {  // noqa-style: a flag bit
-            args(kQueueCellObject);
+            args(CallAddress(S3RE_CALL(kQueueCellObject, CDrawer_QueueCellObject)));
         }
         if (cell.animation != 0 && cell.animation < 0x8000) {  // noqa-style: a flag bit
-            args(kQueueBuilding);
+            args(CallAddress(S3RE_CALL(kQueueBuilding, CDrawer_QueueBuilding)));
         }
         if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 &&
             column != p.lastColumn && row != p.rows) {
-            args(kQueueSettler);
+            args(CallAddress(S3RE_CALL(kQueueSettler, CDrawer_QueueSettler)));
         }
         return;
     }
@@ -502,16 +558,16 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     const std::uint16_t seen = cell.seen_object;
     const std::uint16_t kind = seen & 0xf800;
     if (kind == 0x1800) {  // noqa-style: masked kind bits
-        reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row,
+        S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row,
                                                      static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                                      seen & 0xff);
         return;
     }
-    reinterpret_cast<Fn6>(kQueueLandscapeObject)(p.self, nullptr, U(p.data), column, row, static_cast<std::uint32_t>(x),
+    S3RE_CALL_AS(kQueueLandscapeObject, CDrawer_QueueLandscapeObject, Fn6)(p.self, nullptr, U(p.data), column, row, static_cast<std::uint32_t>(x),
                                                  static_cast<std::uint32_t>(y), 0);
     if (kind == 0x1000) {  // noqa-style: masked kind bits
         cell.animation = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
-        args(kQueueCellObject);
+        args(CallAddress(S3RE_CALL(kQueueCellObject, CDrawer_QueueCellObject)));
     } else if (kind == 0x800) {  // noqa-style: masked kind bits
         cell.animation = 0xffff;
         cell.building_type = static_cast<std::uint8_t>(seen & 0x3f);
@@ -519,7 +575,7 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         cell.building_flags &= 0xfd;
         cell.unk0c = static_cast<std::uint8_t>(static_cast<std::uint8_t>(seen) >> 6);
         cell.building_progress = static_cast<std::uint8_t>(((seen >> 8) & 3) * 60);
-        args(kQueueBuilding);
+        args(CallAddress(S3RE_CALL(kQueueBuilding, CDrawer_QueueBuilding)));
     }
 }
 
@@ -563,29 +619,29 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
             const auto x = static_cast<std::uint32_t>(e.x - data->view_x + g_sidebarWidth);
             const auto y = static_cast<std::uint32_t>(e.y - data->view_y);
             if (e.colour != kNoColour) {
-                const std::uint32_t palette = reinterpret_cast<Fn2>(kPalettePointer)(
+                const std::uint32_t palette = S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(
                     self->graphics, nullptr, e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
                 std::uint32_t slot = 0;
-                std::uint32_t list = *P<const std::uint32_t>(reinterpret_cast<Fn2>(kColorIndexedAnimationPointer)(
+                std::uint32_t list = *P<const std::uint32_t>(S3RE_CALL(kColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)(
                     self->graphics, nullptr, U(&slot), e.animation));
                 std::uint32_t imageSlot = 0;
                 const std::uint32_t layer = *P<const std::uint32_t>(
-                    reinterpret_cast<Fn2>(kListImage)(&list, nullptr, U(&imageSlot), static_cast<std::uint32_t>(e.frame)));
+                    S3RE_CALL(kListImage, GfxDword_ListImage)(&list, nullptr, U(&imageSlot), static_cast<std::uint32_t>(e.frame)));
                 const std::uint32_t record =
-                    reinterpret_cast<Fn5>(kQueueColourLayer)(self, nullptr, queueRow, x, y, layer, palette);
-                reinterpret_cast<Fn6>(kQueueSpriteWithColour)(self, nullptr, queueRow, x, y, 0,
+                    S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(self, nullptr, queueRow, x, y, layer, palette);
+                S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(self, nullptr, queueRow, x, y, 0,
                                                               static_cast<std::uint32_t>(e.param), record);
             } else {
                 const std::uint32_t image = FrameOf(Animation(self, e.animation), e.frame);
-                reinterpret_cast<Fn6>(kQueueSpriteWithColour)(self, nullptr, queueRow, x, y, image,
+                S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(self, nullptr, queueRow, x, y, image,
                                                               static_cast<std::uint32_t>(e.param), 0);
             }
         }
-        if (e.sound != 0xffffffffu && static_cast<std::uint8_t>(reinterpret_cast<Fn0>(kSoundIsEnabled)(self->sound,
+        if (e.sound != 0xffffffffu && static_cast<std::uint8_t>(S3RE_CALL_AS(kSoundIsEnabled, CSoundData_IsEnabled, Fn0)(self->sound,
                                                                                                         nullptr)) != 0) {
             void* const effect =
-                P<void>(reinterpret_cast<Fn2>(kSoundGetEffect)(self->sound, nullptr, e.sound, kAnyVariant));
-            reinterpret_cast<Fn3>(kSoundEffectPlay)(effect, nullptr, 0, 0, 0);
+                P<void>(S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, Fn2)(self->sound, nullptr, e.sound, kAnyVariant));
+            S3RE_CALL(kSoundEffectPlay, DirectX_CSoundEffect_Play)(effect, nullptr, 0, 0, 0);
         }
     }
 }
@@ -593,7 +649,7 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
 // --- 11. drawing the queues -------------------------------------------------------
 
 std::uint32_t Point(std::uint32_t* storage, std::int32_t x, std::int32_t y) {
-    return reinterpret_cast<Fn2>(kPoint16)(storage, nullptr, static_cast<std::uint16_t>(x),
+    return S3RE_CALL_AS(kPoint16, Point16_Construct, Fn2)(storage, nullptr, static_cast<std::uint16_t>(x),
                                            static_cast<std::uint16_t>(y));
 }
 
@@ -612,7 +668,7 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
             std::uint32_t image = r.sprite;
             std::uint32_t point = 0;
             const std::uint32_t pos = Point(&point, r.x, r.y);
-            reinterpret_cast<Fn5>(kDrawShadow)(&image, nullptr, U(desc), pos, U(&clip), shift, r.fraction);
+            S3RE_CALL_AS(kDrawShadow, GfxDword_DrawShadow, Fn5)(&image, nullptr, U(desc), pos, U(&clip), shift, r.fraction);
             at = r.next;
         }
     }
@@ -625,13 +681,13 @@ void DrawQueues(CDrawer* self, const DrawDataView* data, const Clip& clip) {
                 std::uint32_t layer = c.sprite;
                 std::uint32_t point = 0;
                 const std::uint32_t pos = Point(&point, c.x, c.y);
-                reinterpret_cast<Fn4>(kDrawColorIndexed)(&layer, nullptr, U(desc), pos, U(&clip), c.param);
+                S3RE_CALL_AS(kDrawColorIndexed, GfxDword_DrawColorIndexed, Fn4)(&layer, nullptr, U(desc), pos, U(&clip), c.param);
             }
             std::uint32_t image = r.sprite;
-            if (static_cast<std::uint8_t>(reinterpret_cast<Fn0>(kIsValid)(&image, nullptr)) != 0) {
+            if (static_cast<std::uint8_t>(S3RE_CALL(kIsValid, GfxDword_IsValid)(&image, nullptr)) != 0) {
                 std::uint32_t point = 0;
                 const std::uint32_t pos = Point(&point, r.x, r.y);
-                reinterpret_cast<Fn5>(kDrawSprite)(&image, nullptr, U(desc), pos, U(&clip), r.param, r.fraction);
+                S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Fn5)(&image, nullptr, U(desc), pos, U(&clip), r.param, r.fraction);
             }
             at = r.next;
         }
@@ -658,7 +714,7 @@ void DrawFrameSprite(CDrawer* self, std::uint32_t id, std::int32_t y, const Clip
     std::uint32_t image = FrameOf(Animation(self, id), g_displayMode - 1);
     std::uint32_t point = 0;
     const std::uint32_t pos = Point(&point, g_sidebarWidth, y);
-    reinterpret_cast<Fn5>(kDrawSprite)(&image, nullptr, U(&self->surface_descriptor), pos, U(&display),
+    S3RE_CALL_AS(kDrawSprite, GfxDword_DrawSprite, Fn5)(&image, nullptr, U(&self->surface_descriptor), pos, U(&display),
                                        kFrameBrightness, kWhole);
 }
 
@@ -820,7 +876,7 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     ClearTextRect(self, *rect);
     const std::uint32_t text = TextAddress(Graphics(self), static_cast<std::uint32_t>(self->label_text));
     TextRect result;
-    reinterpret_cast<DrawTextFFn>(kDrawTextF)(self->text_surface, &result, kLabelFont, rect, kLabelFlags,
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self->text_surface, &result, kLabelFont, rect, kLabelFlags,
                                               P<const char>(text));
     BlitTextRect(self, *reinterpret_cast<const TextRect*>(&self->number_label_left));
 }
@@ -854,7 +910,7 @@ void DrawPlayTime(CDrawer* self) {
     const TextRect rect{g_displayWidth - 80, g_displayHeight - 20, g_displayWidth, g_displayHeight};
     ClearTextRect(self, rect);
     TextRect result;
-    reinterpret_cast<DrawTextFFn>(kDrawTextF)(self->text_surface, &result, kLabelFont, &rect, kLabelFlags, text);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self->text_surface, &result, kLabelFont, &rect, kLabelFlags, text);
     BlitTextRect(self, rect);
 }
 
@@ -865,7 +921,7 @@ void DrawOutcome(CDrawer* self, const DrawDataView* data) {
     if (outcome >= 0 && outcome <= 2) {
         const std::uint32_t text = TextAddress(U(g_gfxData.get()), kOutcomeTexts[outcome]);
         TextRect result;
-        reinterpret_cast<DrawTextFFn>(kDrawTextF)(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags,
+        S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self->text_surface, &result, kCaptionFont, &rect, kCaptionFlags,
                                                   P<const char>(text));
     }
     if (data->unk4fe != 0 && data->unk4ff != 0) {
@@ -881,12 +937,12 @@ void UnlockDrawSurface(CDrawer* self) {
     void* const iface = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
     const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(iface))[0x80 / 4]);
     constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
-    if (static_cast<std::int32_t>(reinterpret_cast<Fn2>(kCheckResult)(
+    if (static_cast<std::int32_t>(S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Fn2)(
             surface, nullptr, static_cast<std::uint32_t>(unlock(iface, self->pixels_a4)),
             texts::kDDUnlock.address())) == kSurfaceLost) {
         void* const again = *reinterpret_cast<void**>(static_cast<std::uint8_t*>(surface) + 8);
         const auto unlock2 = reinterpret_cast<UnlockFn>((*static_cast<void***>(again))[0x80 / 4]);
-        reinterpret_cast<Fn2>(kCheckResult)(surface, nullptr, static_cast<std::uint32_t>(unlock2(again, self->pixels_a4)),
+        S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Fn2)(surface, nullptr, static_cast<std::uint32_t>(unlock2(again, self->pixels_a4)),
                                             texts::kDDUnlock.address());
     }
 }
@@ -897,21 +953,21 @@ void UnlockDrawSurface(CDrawer* self) {
 void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     self->pixels_ec = self->pixels_a4;
     if (static_cast<std::int32_t>(data->sound_volume) != self->unk05f6b4) {
-        reinterpret_cast<Fn1>(kSetVolume)(self->sound, nullptr, data->sound_volume);
+        S3RE_CALL(kSetVolume, CSoundData_SetVolume)(self->sound, nullptr, data->sound_volume);
         self->unk05f6b4 = static_cast<std::int32_t>(data->sound_volume);
     }
-    reinterpret_cast<Fn1>(kRenderMessageTexts)(self, nullptr, U(data));
+    S3RE_CALL_AS(kRenderMessageTexts, CDrawer_RenderMessageTexts, Fn1)(self, nullptr, U(data));
     if (data->caption_text != -1) {
         DrawCaption(self, data, allocator);
     }
     if (data->cursor != self->unk0f0) {
         self->unk0f0 = data->cursor;
-        reinterpret_cast<Fn1>(kSetMouseCursor)(self, nullptr, static_cast<std::uint32_t>(data->cursor));
+        S3RE_CALL(kSetMouseCursor, CDrawer_SetMouseCursor)(self, nullptr, static_cast<std::uint32_t>(data->cursor));
     }
     DrawMinimap(self, data);
     g_hitAreaDrawCount = 0;
     ResetQueues(self);
-    reinterpret_cast<Fn1>(kDrawPanel)(self, nullptr, U(data));
+    S3RE_CALL_AS(kDrawPanel, CDrawer_DrawPanel, Fn1)(self, nullptr, U(data));
     const Clip view{g_sidebarWidth, g_layout7dfd58, static_cast<std::int32_t>(g_screenWidth.get()) + g_sidebarWidth,
                     static_cast<std::int32_t>(g_screenHeight.get()) + g_layout7dfd58};
     for (std::size_t i = 0; i < kAmbientKinds; ++i) {
@@ -935,14 +991,14 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     for (std::int32_t i = 0; i < kSoundKindObjects; ++i) {
         self->ambient_count[i] = self->ambient_right[i] + self->ambient_left[i];
     }
-    reinterpret_cast<Fn1>(kPlayAmbientSounds)(self, nullptr, U(data));
+    S3RE_CALL_AS(kPlayAmbientSounds, CDrawer_PlayAmbientSounds, Fn1)(self, nullptr, U(data));
     if (g_victoryProtectActive != 0) {
         DrawPlayTime(self);
     }
     if (g_gameOutcome != -1) {
         DrawOutcome(self, data);
     }
-    reinterpret_cast<Fn1>(kBlitMessageTexts)(self, nullptr, U(data));
+    S3RE_CALL_AS(kBlitMessageTexts, CDrawer_BlitMessageTexts, Fn1)(self, nullptr, U(data));
 }
 
 void DrawLockedUnlockingOnException(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
@@ -966,7 +1022,7 @@ S3RE_HOOK(0x004b26c0, CDrawer_DrawFrame, DrawFrameFn, Original_CDrawer_DrawFrame
 // panel, every object, building and settler of the visible cells, texts,
 // the play time, and shows it.
 std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDataView* data, std::uint32_t fullRedraw) {
-    reinterpret_cast<Fn0>(kSignalFrameDone)(self->draw_thread, nullptr);
+    S3RE_CALL(kSignalFrameDone, CDrawThread_SignalFrameDone)(self->draw_thread, nullptr);
     self->race_table = data->race_table;
     if (fullRedraw != 0) {
         data->redraw_minimap = 1;
@@ -980,16 +1036,16 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
         return changed;
     }
     MarkBuildSites(data);
-    reinterpret_cast<Fn1>(kRenderTerrain)(self->surface_5f6cc, nullptr, U(data));
-    reinterpret_cast<Fn0>(kBlitVisibleArea)(self->surface_5f6cc, nullptr);
+    S3RE_CALL_AS(kRenderTerrain, CLandscapeSurface_RenderTerrain, Fn1)(self->surface_5f6cc, nullptr, U(data));
+    S3RE_CALL(kBlitVisibleArea, CLandscapeSurface_BlitVisibleArea)(self->surface_5f6cc, nullptr);
     std::memset(&self->surface_descriptor, 0, 0x6c);
     const std::uint32_t descriptorSize = 0x6c;
     std::memcpy(&self->surface_descriptor, &descriptorSize, 4);
-    reinterpret_cast<Fn3>(kSurfaceLock)(self->draw_surface, nullptr, 0, U(&self->surface_descriptor), 0);
+    S3RE_CALL_AS(kSurfaceLock, DirectX_CSurface_Lock, Fn3)(self->draw_surface, nullptr, 0, U(&self->surface_descriptor), 0);
     // The original's string temporaries take their allocator byte from the high byte of `data`.
     DrawLockedUnlockingOnException(self, data, static_cast<std::uint8_t>(U(data) >> 24));
     UnlockDrawSurface(self);
-    return reinterpret_cast<Fn0>(kDoFlip)(self, nullptr);
+    return S3RE_CALL(kDoFlip, CDrawer_DoFlip)(self, nullptr);
 }
 
 }  // namespace s3re::game

@@ -40,3 +40,15 @@
     (reinterpret_cast<decltype(&function)>(static_cast<std::uintptr_t>(address)))
 #define S3RE_CALL_AS(address, function, FnType) (reinterpret_cast<FnType>(static_cast<std::uintptr_t>(address)))
 #endif
+
+namespace s3re {
+
+// The address a call goes to, as an integer: for local helpers that take
+// the function as an address (Call(address, self, ...)):
+//   Call(CallAddress(S3RE_CALL(0x0049dec0, GetMemberDword70)), self)
+template <typename Fn>
+inline std::uintptr_t CallAddress(Fn function) {
+    return reinterpret_cast<std::uintptr_t>(function);
+}
+
+}  // namespace s3re

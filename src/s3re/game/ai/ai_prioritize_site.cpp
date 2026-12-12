@@ -29,6 +29,8 @@
 // wherever a caller up the chain is ours (docs/todo/known-differences.md).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
+#include "game/logic/message_queue.h"
 #include "game/enums/commands.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -43,9 +45,19 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::replay {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Hooked_MessageQueue_Push(game::MessageQueue* self, void* edx, const std::uint32_t* dwords, std::int32_t count,
+                                         std::int32_t signal);  // tooling/replay/command_log.cpp (the hook on
+                                                                // MessageQueue::Push, recorder and replay)
+}  // namespace s3re::replay
+
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);  // ui/game_settings_load.cpp
 
 namespace {
 
@@ -58,14 +70,13 @@ constexpr std::uint16_t kMaxOpenRequests = 10;  // Player::settler_lists[2]
 constexpr std::size_t kOpenRequests = 2;
 
 std::uint32_t IsHost() {
-    using Fn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);
-    return reinterpret_cast<Fn>(kIsHost)(&g_gameSettings.get(), nullptr);
+    return S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings.get(), nullptr);
 }
 
 std::uint32_t Push(std::uint32_t queue, const std::uint8_t* message) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const std::uint8_t* dwords,
                                           std::uint32_t count, std::uint32_t signal);
-    return reinterpret_cast<Fn>(kPush)(queue, nullptr, message, message[2] >> 2, 1);
+    return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[2] >> 2, 1);
 }
 
 }  // namespace

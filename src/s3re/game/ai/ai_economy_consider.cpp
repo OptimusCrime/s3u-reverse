@@ -17,6 +17,7 @@
 //              EAX: left over (Run 0x567890 doesn't use it).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
@@ -33,6 +34,9 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
 
 namespace {
 
@@ -150,7 +154,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
         residencesFree = residencesFree && TypeFree(type);
     }
     if (residencesFree) {
-        reinterpret_cast<void(__fastcall*)(EconomyAgent*, void*)>(kResidences)(self, nullptr);
+        S3RE_CALL(kResidences, T_ECONOMY_AGENT_ConsiderResidences)(self, nullptr);
     }
     ConsiderAll(self, kCommonAfter);
     switch (static_cast<std::uint32_t>(self->race)) {

@@ -30,6 +30,8 @@
 // tooltip on the hover event; the conditions of the hover differ in places
 // (kept as in the original).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/buildings.h"
@@ -44,6 +46,16 @@
 #include "msvc6/wstring.h"
 
 #include <initializer_list>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -472,8 +484,7 @@ void GoodsChoicePage(Run& run) {
     command[7] = static_cast<std::uint8_t>(good);
     Send(run, 2);
     const std::uint16_t area = NearestArea(run, world, Selected());
-    using LogFn = void(__cdecl*)(const char*, ...);
-    reinterpret_cast<LogFn>(kDebugLog)(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kStorehousePriorityLog.c_str(), world->ui_2d2a4[0], thread->area_high,
                                        thread->area_low);
     // 0x530a50: the good goes up in the area's transport order.
     command = Command(run, CommandId::ChangeTransportOrder, kSizeThreeDwords);
@@ -624,12 +635,11 @@ void ShowLastMilitaryBuildingText(Run& run) {
     const char* format = reinterpret_cast<TextFn>(callee::kTextAddress)(g_gfxData.get(), nullptr,
                                                                          kTextLastMilitaryBuilding, kCurrentLanguage);
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, format);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format);
     String text;
     CallOn<kStringFromCstr>(&text, U(buffer), kWholeString);
     WString wide;
-    using WidenFn = WString*(__fastcall*)(WString* out, const String* text);
-    reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, &text);
+    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &text);
     ShowWideMessage(run, wide);
     CallOn<kStringDestroy>(&text);
 }

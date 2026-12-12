@@ -30,11 +30,14 @@
 //      (+0x13), smoke (+0x1c), sequence animations (+0x11), an extra
 //      sprite (frame +0xe).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "game/enums/buildings.h"
 #include "game/graphics/drawer_layout.h"
+#include "game/replacements.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -47,6 +50,28 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CGraphicsData_PalettePointer(void* self, void*, std::uint32_t id, std::uint32_t brightness);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(void* self, void*, std::uint32_t id);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_GetSequenceFrame(void* self, void*, std::uint32_t out, std::uint32_t id, std::uint32_t frame);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_BodyImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall SequenceFrame_ColorIndexedImage(void* self, void*, std::uint32_t out);  // graphics/gfx_images.cpp
+void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
+std::uint32_t __fastcall CGraphicsData_ShadowAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_ColorIndexedAnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // framework/framework_small.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked_4b19c0(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImageChecked(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_ListImage(void* self, void*, std::uint32_t out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
 
@@ -102,18 +127,9 @@ constexpr std::uintptr_t kAddHitArea = 0x004d8240;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 
-using ConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using Arg3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using Arg4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d);
 using Arg5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                           std::uint32_t d, std::uint32_t e);
-using Arg6Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                          std::uint32_t d, std::uint32_t e, std::uint32_t f);
-using DebugLogFn = void(__cdecl*)(const char* format, ...);
-using AssertFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
 
 constexpr std::uint32_t kParamMask = 0x3f;
 constexpr std::int32_t kDetailParam = 0x48;      // hit areas, smoke and sequences only above this
@@ -185,9 +201,9 @@ struct Drawing {
             reinterpret_cast<Arg2Fn>(fn)(self->graphics, nullptr, reinterpret_cast<std::uint32_t>(&slot), id)));
         return *result;
     }
-    std::uint32_t ShadowAnimation(std::uint32_t id) const { return Getter(kShadowAnimationPointer, id); }
-    std::uint32_t ColourAnimation(std::uint32_t id) const { return Getter(kColorIndexedAnimationPointer, id); }
-    std::uint32_t Animation(std::uint32_t id) const { return Getter(kAnimationPointer, id); }
+    std::uint32_t ShadowAnimation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kShadowAnimationPointer, CGraphicsData_ShadowAnimationPointer)), id); }
+    std::uint32_t ColourAnimation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kColorIndexedAnimationPointer, CGraphicsData_ColorIndexedAnimationPointer)), id); }
+    std::uint32_t Animation(std::uint32_t id) const { return Getter(CallAddress(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)), id); }
     static std::uint32_t ImageOf(std::uintptr_t fn, std::uint32_t list, std::uint32_t frame) {
         std::uint32_t local = list;
         std::uint32_t slot = 0;
@@ -197,35 +213,35 @@ struct Drawing {
     }
     // The checked frame (inlined in the original for small frames).
     static std::uint32_t FrameOf(std::uint32_t animation, std::uint32_t frame) {
-        return ImageOf(kListImageChecked2, animation, frame);
+        return ImageOf(CallAddress(S3RE_CALL(kListImageChecked2, GfxDword_ListImageChecked_4b19c0)), animation, frame);
     }
     std::uint32_t Shadow(std::uint32_t slot, std::uint32_t frame) const {
-        return ImageOf(kListImageChecked, ShadowAnimation(RaceAnimation(slot)), frame);
+        return ImageOf(CallAddress(S3RE_CALL(kListImageChecked, GfxDword_ListImageChecked)), ShadowAnimation(RaceAnimation(slot)), frame);
     }
     std::uint32_t Palette() const {
-        return reinterpret_cast<Arg2Fn>(kPalettePointer)(self->graphics, nullptr,
+        return S3RE_CALL(kPalettePointer, CGraphicsData_PalettePointer)(self->graphics, nullptr,
                                                          g_playerColourIndex[cell->owner] + 0x10000u, param);
     }
 
     void QueueShadow(std::uint32_t queueRow, std::uint32_t image) const {
-        reinterpret_cast<Arg4Fn>(kQueueShadow)(self, nullptr, queueRow, x, ScreenY(), image);
+        S3RE_CALL(kQueueShadow, CDrawer_QueueShadow)(self, nullptr, queueRow, x, ScreenY(), image);
     }
     void QueueSprite(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, std::uint32_t image) const {
-        reinterpret_cast<Arg5Fn>(kQueueSprite)(self, nullptr, queueRow, sx, sy, image, param);
+        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, queueRow, sx, sy, image, param);
     }
     void QueueSprite(std::uint32_t queueRow, std::uint32_t image) const { QueueSprite(queueRow, x, ScreenY(), image); }
     void QueueShadowPart(std::uint32_t queueRow, std::uint32_t image, std::uint32_t fraction) const {
-        reinterpret_cast<Arg5Fn>(kQueueShadowPart)(self, nullptr, queueRow, x, ScreenY(), image, fraction);
+        S3RE_CALL(kQueueShadowPart, CDrawer_QueueShadowPart)(self, nullptr, queueRow, x, ScreenY(), image, fraction);
     }
     void QueueSpritePart(std::uint32_t queueRow, std::uint32_t image, std::uint32_t fraction) const {
-        reinterpret_cast<Arg6Fn>(kQueueSpritePart)(self, nullptr, queueRow, x, ScreenY(), image, param, fraction);
+        S3RE_CALL(kQueueSpritePart, CDrawer_QueueSpritePart)(self, nullptr, queueRow, x, ScreenY(), image, param, fraction);
     }
     // A sprite with a colour layer at (sx, sy).
     void QueueColoured(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, std::uint32_t colourImage,
                        std::uint32_t palette, std::uint32_t sprite) const {
         const std::uint32_t layer =
-            reinterpret_cast<Arg5Fn>(kQueueColourLayer)(self, nullptr, queueRow, sx, sy, colourImage, palette);
-        reinterpret_cast<Arg6Fn>(kQueueSpriteWithColour)(self, nullptr, queueRow, sx, sy, sprite, param, layer);
+            S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(self, nullptr, queueRow, sx, sy, colourImage, palette);
+        S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(self, nullptr, queueRow, sx, sy, sprite, param, layer);
     }
     // A phase that varies per building position: ((row + origin_row) * 0x1847d
     // + (column + origin_column) * 18 + (clock >> shift)) - offset.
@@ -256,8 +272,8 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
         return;
     }
     if (type < Value(BuildingType::Woodcutter) || type > Value(BuildingType::AmazonSulfurMine)) {
-        reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kBuildingPhaseUndefinedLog, type);
-        reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(texts::kBuildingPhaseUndefined,
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kBuildingPhaseUndefinedLog, type);
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kBuildingPhaseUndefined,
                                                            texts::kDrawBuildingFile, kAssertLine);
         // (the original continues with an uninitialized slot; the assertion throws)
         return;
@@ -288,15 +304,15 @@ void QueueWorker(const Drawing& d) {
     const std::uint32_t frame =
         ((data.clock >> 1) + data.origin_row + data.origin_column + d.column + d.row) % 12;
     const std::uint32_t palette = d.Palette();
-    const std::uint32_t colourImage = Drawing::ImageOf(kListImage, d.ColourAnimation(d.RaceAnimation(kWorkerColourSlot)), frame);
+    const std::uint32_t colourImage = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), d.ColourAnimation(d.RaceAnimation(kWorkerColourSlot)), frame);
     const auto& offset = g_buildingWorkOffsets[d.Race() + d.cell->type * 4u];
     const std::uint32_t sx = d.x + static_cast<std::uint32_t>(offset[0]);
     const std::uint32_t sy = (static_cast<std::uint32_t>(offset[1]) - d.cell->lift) + d.y;
     // (the colour layer is queued before the sprite's image is looked up)
     const std::uint32_t layer =
-        reinterpret_cast<Arg5Fn>(kQueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
+        S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
     const std::uint32_t sprite = Drawing::FrameOf(d.Animation(d.RaceAnimation(kWorkerSpriteSlot)), frame);
-    reinterpret_cast<Arg6Fn>(kQueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
+    S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
 }
 
 // Extra workers of types 0xf, 0x10, 0x12 (one per flag +0x12 + i), the
@@ -311,15 +327,15 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
         const std::uint32_t palette = d.Palette();
-        const std::uint32_t k = reinterpret_cast<Arg1Fn>(kEntry204)(d.self, nullptr, owner);
+        const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
         const std::uint32_t colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
-        const std::uint32_t colourImage = Drawing::ImageOf(kListImage, colour, static_cast<std::uint32_t>(entry[2]));
+        const std::uint32_t colourImage = Drawing::ImageOf(CallAddress(S3RE_CALL(kListImage, GfxDword_ListImage)), colour, static_cast<std::uint32_t>(entry[2]));
         const std::uint32_t layer =
-            reinterpret_cast<Arg5Fn>(kQueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
-        const std::uint32_t k2 = reinterpret_cast<Arg1Fn>(kEntry204)(d.self, nullptr, owner);
+            S3RE_CALL(kQueueColourLayer, CDrawer_QueueColourLayer)(d.self, nullptr, d.Row2(), sx, sy, colourImage, palette);
+        const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
         const std::uint32_t sprite =
             Drawing::FrameOf(d.Animation(g_raceAnimations[kExtraWorkerSpriteSlot][k2]), static_cast<std::uint32_t>(entry[2]));
-        reinterpret_cast<Arg6Fn>(kQueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
+        S3RE_CALL(kQueueSpriteWithColour, CDrawer_QueueSpriteWithColour)(d.self, nullptr, d.Row2(), sx, sy, sprite, d.param, layer);
     }
 }
 
@@ -381,23 +397,23 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
     for (std::uint32_t i = 0; i < d.cell->sequences; ++i) {
         const std::uint32_t phase = d.PositionPhase(shift, offset);
         const std::uint32_t frames =
-            reinterpret_cast<Arg1Fn>(kSequenceFrameCount)(d.self->graphics, nullptr, sequence) & 0xffff;
+            S3RE_CALL(kSequenceFrameCount, CGraphicsData_SequenceFrameCount)(d.self->graphics, nullptr, sequence) & 0xffff;
         std::uint32_t frame[5];
         const auto* record = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg3Fn>(kGetSequenceFrame)(d.self->graphics, nullptr,
+            S3RE_CALL(kGetSequenceFrame, CGraphicsData_GetSequenceFrame)(d.self->graphics, nullptr,
                                                         reinterpret_cast<std::uint32_t>(frame), sequence,
                                                         phase % frames)));
         std::uint32_t copy[5];
         std::memcpy(copy, record, sizeof(copy));
         std::uint32_t out = 0;
         const std::uint32_t body = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg1Fn>(kBodyImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out))));
+            S3RE_CALL(kBodyImage, SequenceFrame_BodyImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out))));
         const std::uint32_t sx = static_cast<std::uint32_t>(positions[i][0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(positions[i][1]) - d.cell->lift) + d.y;
         if (coloured) {
             std::uint32_t out2 = 0;
             const std::uint32_t colour = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-                reinterpret_cast<Arg1Fn>(kColorIndexedImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out2))));
+                S3RE_CALL(kColorIndexedImage, SequenceFrame_ColorIndexedImage)(copy, nullptr, reinterpret_cast<std::uint32_t>(&out2))));
             const std::uint32_t palette = d.Palette();
             d.QueueColoured(d.Row2() + 1, sx, sy, colour, palette, body);
         } else {
@@ -490,19 +506,19 @@ void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* 
                                       std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     std::uint32_t locals[4];
     for (std::uint32_t& local : locals) {
-        reinterpret_cast<ConstructFn>(kGfxDwordConstruct)(&local, nullptr, 0);
+        S3RE_CALL(kGfxDwordConstruct, GfxDword_Construct)(&local, nullptr, 0);
     }
     const auto* cell = reinterpret_cast<const BuildingCell*>(reinterpret_cast<std::uintptr_t>(data) +
                                                              offsetof(DrawDataView, cells) +
                                                              (column * kDrawCellRows + row) * sizeof(BuildingCell));
     const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
     if (cell->building == static_cast<std::uint32_t>(g_selectedBuilding)) {
-        reinterpret_cast<Arg5Fn>(kQueueSprite)(self, nullptr, kRowMenuMarker, x, d.ScreenY(),
+        S3RE_CALL(kQueueSprite, CDrawer_QueueSprite)(self, nullptr, kRowMenuMarker, x, d.ScreenY(),
                                                Drawing::FrameOf(d.Animation(kMenuMarker), 0), kParamMenuMarker);
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
-            reinterpret_cast<Arg5Fn>(kAddHitArea)(self, nullptr, kHitAreaKind, x + area[0], d.ScreenY() + area[1],
+            S3RE_CALL_AS(kAddHitArea, CDrawer_AddHitArea, Arg5Fn)(self, nullptr, kHitAreaKind, x + area[0], d.ScreenY() + area[1],
                                                   cell->building, 0);
         }
     }

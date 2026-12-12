@@ -26,6 +26,7 @@
 //              area argument at the agent's area.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/tables.h"
@@ -43,6 +44,14 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __cdecl AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
+std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
+void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(ai::EconomyAgent* self, void*);  // ai/ai_economy_consider.cpp
+void __fastcall T_ECONOMY_AGENT_DemolishSurplusResidence(ai::EconomyAgent*, void*);  // ai/ai_economy_actions.cpp
+void __fastcall T_ECONOMY_AGENT_PromoteSoldiers(ai::EconomyAgent* self, void*);  // ai/ai_economy_actions.cpp
+void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(ai::EconomyAgent* self, void*);  // ai/ai_soldier_shares.cpp
 
 namespace {
 
@@ -73,7 +82,7 @@ void CallStep(std::uintptr_t address, EconomyAgent* self) { reinterpret_cast<Age
 
 bool HasBasicEconomy() {
     using Fn = std::uint32_t(__cdecl*)();
-    return reinterpret_cast<Fn>(kHasBasicEconomy)() != 0;
+    return S3RE_CALL_AS(kHasBasicEconomy, AI_HasBasicEconomy, Fn)() != 0;
 }
 
 // The stage-1 entry of a per-race stock table (not range-checked: the
@@ -115,17 +124,17 @@ S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, AgentStepFn,
 void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
     self->area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
     self->race = PlayerRace(g_aiPlayerNumber);
-    CallStep(kTakeAreaSnapshot, self);
-    CallStep(kConsiderBuildings, self);
+    CallStep(CallAddress(S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)), self);
+    CallStep(CallAddress(S3RE_CALL(kConsiderBuildings, T_ECONOMY_AGENT_ConsiderBuildings)), self);
     ++self->run_count;
     if (static_cast<std::int32_t>(self->run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
         return;
     }
     self->run_count = 0;
-    CallStep(kDemolishSurplus, self);
-    CallStep(kPromoteSoldiers, self);
-    CallStep(kAdjustSoldierShares, self);
-    CallStep(kUpdateShortages, self);
+    CallStep(CallAddress(S3RE_CALL(kDemolishSurplus, T_ECONOMY_AGENT_DemolishSurplusResidence)), self);
+    CallStep(CallAddress(S3RE_CALL(kPromoteSoldiers, T_ECONOMY_AGENT_PromoteSoldiers)), self);
+    CallStep(CallAddress(S3RE_CALL(kAdjustSoldierShares, T_ECONOMY_AGENT_AdjustSoldierShares)), self);
+    CallStep(CallAddress(S3RE_CALL(kUpdateShortages, T_ECONOMY_AGENT_UpdateMaterialShortages)), self);
 }
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in

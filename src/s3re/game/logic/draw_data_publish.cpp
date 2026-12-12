@@ -5,6 +5,7 @@
 //   buffer that was there as the next one to fill, and sets the draw event
 //   (+0x3d4, Win32::CEvent::Set 0x42cf80); EAX is Set's.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
@@ -17,6 +18,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CEvent_Set(void* self, void*);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -33,8 +37,7 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
         static_cast<volatile std::int32_t*>(self->draw_slot),
         static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
     self->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
-    using SetFn = std::uint32_t(__fastcall*)(void*, void*);
-    return reinterpret_cast<SetFn>(kEventSet)(self->draw_event, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(self->draw_event, nullptr);
 }
 
 S3RE_HOOK(0x0051f0e0, CLogicThread_PublishDrawData, PublishFn, Original_CLogicThread_PublishDrawData,

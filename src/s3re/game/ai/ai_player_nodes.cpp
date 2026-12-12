@@ -15,6 +15,7 @@
 //              without a node faults, in ours as in the original.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -63,7 +64,7 @@ AiPlayerData** __fastcall AI_FindNode(AiPlayerData** out, std::uint32_t player, 
 // economy area (probably to get goods it urgently needs).
 std::uint32_t __fastcall AI_IsForceProduction(std::uint32_t player, std::uint32_t area) {
     AiPlayerData* node = nullptr;
-    reinterpret_cast<FindNodeFn>(kFindNode)(&node, player, area);
+    S3RE_CALL(kFindNode, AI_FindNode)(&node, player, area);
     return node->force_production;
 }
 

@@ -33,6 +33,7 @@
 //  - The computer players' chunks are written once per computer player,
 //    the same three global tables each time (the loader finds the first).
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"
@@ -49,32 +50,42 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __cdecl HostCrt_Mkdir(const char* path);  // msvc6/host_crt_files.cpp
+std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);  // msvc6/host_crt_time.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+void __fastcall CMapFile_WriteChunk(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_WriteChunkWithTail(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t, const std::uint8_t* chunk, std::uint32_t tailSize, const std::uint8_t* tail);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_WriteChunkData(fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t subIndex, std::uint32_t size, const std::uint8_t* data);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_Open(fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);  // fileformats/map_file_io.cpp
+msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);  // ui/game_settings.cpp
+fileformats::CMapFile* __fastcall CMapFile_Construct(fileformats::CMapFile* self, void*, std::uint32_t rethrow);  // fileformats/map_file_io.cpp
+void __fastcall GameSettings_SaveSetup(GameSettings* self, void*, fileformats::CMapFile* file, std::uint32_t tick, std::uint32_t seed);  // ui/game_settings_players.cpp
+std::uint32_t __stdcall AI_SaveGlobals(void* file);  // ai/ai_state.cpp
+std::uint32_t __fastcall CMapFile_GetError(fileformats::CMapFile* self, void*);  // fileformats/map_file.cpp
+void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
+void __fastcall CMapFile_Destruct(fileformats::CMapFile* self, void*);  // fileformats/map_file_io.cpp
+
 namespace {
 
 // The callees, at their S3.EXE addresses.
-using ConstructFn = CMapFile*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t rethrow);
-using OpenFn = void(__fastcall*)(CMapFile* self, void* edx, const msvc6::String* path, std::uint32_t mode);
-using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
-using GetErrorFn = std::int32_t(__fastcall*)(CMapFile* self, void* edx);
 using WriteChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                        const void* chunk);
 using WriteChunkWithTailFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                                const void* chunk, std::uint32_t tailBytes, const void* tail);
 using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                            std::uint32_t bytes, const void* data);
-using MakeDirectoryFn = int(__cdecl*)(const char* path);
-using TimeFn = std::uint32_t(__cdecl*)(std::uint32_t* result);
-using MapNameFn = msvc6::String*(__fastcall*)(const GameSettings* self, void* edx, msvc6::String* result);
-using SaveSetupFn = void(__fastcall*)(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
-                                      std::uint32_t seed);
 using AiSaveFn = void(__fastcall*)(std::uint32_t computerPlayer, void* edx, CMapFile* file);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 constexpr std::uintptr_t kConstruct = 0x004a5a70;            // Dirk::CMapFile::CMapFile (verified)
 constexpr std::uintptr_t kDestruct = 0x004a5b50;             // Dirk::CMapFile::~CMapFile (original)
 constexpr std::uintptr_t kOpen = 0x004a5c80;                 // verified
@@ -139,7 +150,7 @@ template <typename Chunk>
 Chunk* NewChunk(std::uint32_t bytes, const GameText& label, std::int32_t line) {
     void* buffer = msvc6::GameOperatorNew(bytes);
     if (buffer == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(label.c_str(), texts::kGameDataSaveFile.c_str(), line);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(label.c_str(), texts::kGameDataSaveFile.c_str(), line);
     }
     return static_cast<Chunk*>(buffer);
 }
@@ -151,17 +162,17 @@ void SetHeader(ChunkHeader& header, SaveChunk type, std::uint32_t subIndex, std:
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    reinterpret_cast<WriteChunkFn>(kWriteChunk)(file, nullptr, static_cast<std::uint32_t>(type), 0, chunk);
+    S3RE_CALL_AS(kWriteChunk, CMapFile_WriteChunk, WriteChunkFn)(file, nullptr, static_cast<std::uint32_t>(type), 0, chunk);
 }
 
 void WriteChunkWithTail(CMapFile* file, SaveChunk type, std::uint32_t subIndex, const void* chunk,
                         std::uint32_t tailBytes, const void* tail) {
-    reinterpret_cast<WriteChunkWithTailFn>(kWriteChunkWithTail)(file, nullptr, static_cast<std::uint32_t>(type),
+    S3RE_CALL_AS(kWriteChunkWithTail, CMapFile_WriteChunkWithTail, WriteChunkWithTailFn)(file, nullptr, static_cast<std::uint32_t>(type),
                                                                 subIndex, chunk, tailBytes, tail);
 }
 
 void WriteChunkData(CMapFile* file, SaveChunk type, std::uint32_t subIndex, std::uint32_t bytes, const void* data) {
-    reinterpret_cast<WriteChunkDataFn>(kWriteChunkData)(file, nullptr, static_cast<std::uint32_t>(type), subIndex,
+    S3RE_CALL_AS(kWriteChunkData, CMapFile_WriteChunkData, WriteChunkDataFn)(file, nullptr, static_cast<std::uint32_t>(type), subIndex,
                                                         bytes, data);
 }
 
@@ -180,7 +191,7 @@ void CopyText(char* target, const char* text) {
 void MakeFolder(const GameText& folder) {
     msvc6::String path;
     msvc6::String_ConcatChars(&path, &g_gameFolder.get(), folder.c_str());
-    reinterpret_cast<MakeDirectoryFn>(kMakeDirectory)(msvc6::detail::CStr(&path));
+    S3RE_CALL(kMakeDirectory, msvc6::HostCrt_Mkdir)(msvc6::detail::CStr(&path));
     msvc6::String_Destroy(&path, nullptr);
 }
 
@@ -190,7 +201,7 @@ void OpenSaveFile(CMapFile* file, const msvc6::String* name) {
     msvc6::String_ConcatChars(&folder, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
     msvc6::String path;
     msvc6::String_ConcatString(&path, &folder, name);
-    reinterpret_cast<OpenFn>(kOpen)(file, nullptr, &path, fileformats::kOpenWrite);
+    S3RE_CALL(kOpen, CMapFile_Open)(file, nullptr, &path, fileformats::kOpenWrite);
     msvc6::String_Destroy(&path, nullptr);
     msvc6::String_Destroy(&folder, nullptr);
 }
@@ -205,9 +216,9 @@ void WriteHeader(CGameData* world, CMapFile* file) {
     header->build_info[1] = g_buildInfo[1];
     header->mission_minus_one = g_campaignMission - 1;
     header->local_race = world->players[world->local_player].race;
-    header->save_time = reinterpret_cast<TimeFn>(kTime)(nullptr);
+    header->save_time = S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr);
     msvc6::String mapName;
-    reinterpret_cast<MapNameFn>(kMapName)(&g_gameSettings.get(), nullptr, &mapName);
+    S3RE_CALL(kMapName, GameSettings_MapName)(&g_gameSettings.get(), nullptr, &mapName);
     CopyText(header->map_name, msvc6::detail::CStr(&mapName));
     msvc6::String_Destroy(&mapName, nullptr);
     WriteChunk(file, SaveChunk::Header, header);
@@ -426,7 +437,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     // The CMapFile lives on the original's stack (constructed with rethrow 0).
     alignas(4) std::uint8_t fileBytes[sizeof(CMapFile)];
     auto* file = reinterpret_cast<CMapFile*>(fileBytes);
-    reinterpret_cast<ConstructFn>(kConstruct)(file, nullptr, 0);
+    S3RE_CALL(kConstruct, CMapFile_Construct)(file, nullptr, 0);
 
     MakeFolder(texts::kSaveFolder);
     MakeFolder(texts::kSaveMultiFolder);
@@ -435,7 +446,7 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     WriteHeader(self->world, file);
     // 0x50a03c..0x50a060: chunks 0x14, 0x1a, 0x1b, 0x1e (the original pushes
     // the seed as a word; SaveSetup reads only that word).
-    reinterpret_cast<SaveSetupFn>(kSaveSetup)(&g_gameSettings.get(), nullptr, file, self->tick,
+    S3RE_CALL(kSaveSetup, GameSettings_SaveSetup)(&g_gameSettings.get(), nullptr, file, self->tick,
                                               self->world->random_state[0]);
     CGameData* world = self->world;
     WriteGeneral(world, file);
@@ -459,21 +470,21 @@ bool __fastcall CLogicThread_SaveGame(CLogicThread* self, void* /*edx*/, const m
     // 0x50a9de..0x50a9ff: the computer players' state.
     for (const std::uint32_t computerPlayer : self->computer_players) {
         if (computerPlayer != 0) {
-            reinterpret_cast<AiSaveFn>(kAiSave)(computerPlayer, nullptr, file);
+            S3RE_CALL_AS(kAiSave, AI_SaveGlobals, AiSaveFn)(computerPlayer, nullptr, file);
         }
     }
     WriteVersionedChunks(self->world, file);
 
     // 0x50abd6..0x50ac15: the result: no file error before or after Close.
     bool ok = true;
-    if (reinterpret_cast<GetErrorFn>(kGetError)(file, nullptr) < 0) {
+    if (S3RE_CALL(kGetError, CMapFile_GetError)(file, nullptr) < 0) {
         ok = false;
     }
-    reinterpret_cast<MapFileVoidFn>(kClose)(file, nullptr);
-    if (reinterpret_cast<GetErrorFn>(kGetError)(file, nullptr) < 0) {
+    S3RE_CALL(kClose, CMapFile_Close)(file, nullptr);
+    if (S3RE_CALL(kGetError, CMapFile_GetError)(file, nullptr) < 0) {
         ok = false;
     }
-    reinterpret_cast<MapFileVoidFn>(kDestruct)(file, nullptr);
+    S3RE_CALL(kDestruct, CMapFile_Destruct)(file, nullptr);
     return ok;
 }
 

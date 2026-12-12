@@ -37,6 +37,8 @@
 // CLandscapeSurface::SetBlitFunction (0x0054c930): (fn) thiscall, ret 4:
 //   +0x84 = fn (the blit function of BlitVisibleArea 0x54c9d0). EAX = fn.
 
+#include "game/call.h"
+#include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -53,6 +55,14 @@ namespace s3re::game {
 
 using framework::CLandscapeSurface;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Landscape_FindOrAddColour(framework::CLandscapeSurface* self, void*, std::uint32_t colour);  // graphics/landscape_colours.cpp
+std::uint32_t __fastcall CGraphicsData_LandscapeTexturePointer(void* self, void*, std::uint32_t out, std::uint32_t id);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_TextureRleData(void* self, void*);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall GfxDword_TextureExtraByte(void* self, void*, std::uint32_t index);  // graphics/gfx_images.cpp
+std::uint32_t __fastcall DirectX_CSurface_DDBlt(void* self, void*, const tagRECT* dst, void* src, const tagRECT* srcRect, std::uint32_t flags, void* fx);  // graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+
 namespace {
 
 constexpr std::uintptr_t kOffscreenCreate = 0x005bfaf0;
@@ -63,11 +73,7 @@ constexpr std::uintptr_t kTextureRleData = 0x005fc580;
 constexpr std::uintptr_t kTextureExtraByte = 0x005fc570;
 constexpr std::uintptr_t kFindOrAddColour = 0x0054c940;
 
-using Arg0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using DDBltFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* dst, void* src, const void* srcRect,
-                                           std::uint32_t flags, void* fx);
 using GetSurfaceDescFn = std::int32_t(__stdcall*)(void* surface, void* desc);
 
 constexpr std::size_t kGetSurfaceDescSlot = 0x58 / 4;  // IDirectDrawSurface::GetSurfaceDesc
@@ -137,7 +143,7 @@ struct TextureWriter {
     std::uint8_t* out;
 
     void Put(std::uint32_t index) {
-        *out++ = static_cast<std::uint8_t>(reinterpret_cast<Arg1Fn>(kFindOrAddColour)(self, nullptr, rle[index + 1]));
+        *out++ = static_cast<std::uint8_t>(S3RE_CALL(kFindOrAddColour, Landscape_FindOrAddColour)(self, nullptr, rle[index + 1]));
     }
 };
 
@@ -251,11 +257,11 @@ void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
         std::uint32_t slot = 0;
         // (the original constructs its GfxDword local with 0 first, 0x5fc540)
         std::uint32_t texture = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<Arg2Fn>(kLandscapeTexturePointer)(self->graphics, nullptr,
+            S3RE_CALL(kLandscapeTexturePointer, CGraphicsData_LandscapeTexturePointer)(self->graphics, nullptr,
                                                                 reinterpret_cast<std::uint32_t>(&slot), id)));
         w.rle = reinterpret_cast<const std::uint16_t*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<Arg0Fn>(kTextureRleData)(&texture, nullptr)));
-        const auto type = static_cast<std::uint8_t>(reinterpret_cast<Arg1Fn>(kTextureExtraByte)(&texture, nullptr, 0));
+            static_cast<std::uintptr_t>(S3RE_CALL(kTextureRleData, GfxDword_TextureRleData)(&texture, nullptr)));
+        const auto type = static_cast<std::uint8_t>(S3RE_CALL(kTextureExtraByte, GfxDword_TextureExtraByte)(&texture, nullptr, 0));
         *w.out++ = type;
         switch (type) {
         case kTextureLarge:
@@ -406,22 +412,22 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
     self->origin_y = kOriginY;
     self->rect[2] = right;
     self->rect[3] = bottom;
-    reinterpret_cast<Arg2Fn>(kOffscreenCreate)(self, nullptr, static_cast<std::uint32_t>(width),
+    S3RE_CALL(kOffscreenCreate, DirectX_COffscreenSurface_Create)(self, nullptr, static_cast<std::uint32_t>(width),
                                                static_cast<std::uint32_t>(height));
     DDBltFx fx;  // only these two fields are set, as in the original
     fx.size = sizeof(DDBltFx);
     fx.fill_colour = 0;
-    reinterpret_cast<DDBltFn>(kDDBlt)(self, nullptr, nullptr, nullptr, nullptr, kBltColourFill, &fx);
+    S3RE_CALL(kDDBlt, DirectX_CSurface_DDBlt)(self, nullptr, nullptr, nullptr, nullptr, kBltColourFill, &fx);
 
     SurfaceDesc desc;
     std::memset(&desc, 0, sizeof(desc));
     desc.size = sizeof(SurfaceDesc);
     void* const surface = self->surface.simple.surface;
     const auto getDesc = reinterpret_cast<GetSurfaceDescFn>((*static_cast<void***>(surface))[kGetSurfaceDescSlot]);
-    if (static_cast<std::int32_t>(reinterpret_cast<Arg2Fn>(kCheckResult)(
+    if (static_cast<std::int32_t>(S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Arg2Fn)(
             self, nullptr, static_cast<std::uint32_t>(getDesc(surface, &desc)),
             texts::kDDGetSurfaceDesc.address())) == kSurfaceLost) {
-        reinterpret_cast<Arg2Fn>(kCheckResult)(self, nullptr, static_cast<std::uint32_t>(getDesc(surface, &desc)),
+        S3RE_CALL_AS(kCheckResult, DirectX_CSurface_CheckResult, Arg2Fn)(self, nullptr, static_cast<std::uint32_t>(getDesc(surface, &desc)),
                                                texts::kDDGetSurfaceDesc.address());
     }
     StorePixelFormat(desc);

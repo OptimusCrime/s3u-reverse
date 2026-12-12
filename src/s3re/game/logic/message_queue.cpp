@@ -28,6 +28,7 @@
 // (the compiler reused the stack slot of the `signal` argument for it), the
 // location strings the `signal` byte itself.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/logic/message_queue.h"
@@ -44,7 +45,18 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);  // framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // framework/win32_locks.cpp
+void* __fastcall CEventQueueOverflow_Construct(void* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
 
@@ -61,18 +73,14 @@ constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second a
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
 constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries
 
-using SectionFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using OverflowConstructFn = void*(__fastcall*)(void* self, void* edx, const String* text, std::uint32_t flag);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
 using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
 
 void Enter(const MessageQueue* queue) {
-    reinterpret_cast<SectionFn>(kEnter)(queue->lock, nullptr);
+    S3RE_CALL(kEnter, Win32_CCriticalSection_Enter)(queue->lock, nullptr);
 }
 
 void Leave(const MessageQueue* queue) {
-    reinterpret_cast<SectionFn>(kLeave)(queue->lock, nullptr);
+    S3RE_CALL(kLeave, Win32_CCriticalSection_Leave)(queue->lock, nullptr);
 }
 
 // The empty string of the compiler: allocator byte, _Tidy(false).
@@ -98,9 +106,9 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         msvc6::String_AssignSubstr(&text, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
-        reinterpret_cast<OverflowConstructFn>(kOverflowConstruct)(object, nullptr, &text, kOverflowFlag);
+        S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(object, nullptr, &text, kOverflowFlag);
     }
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, throw_info::kCEventQueueOverflowPointer);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCEventQueueOverflowPointer);
     __assume(0);
 }
 
@@ -122,7 +130,7 @@ void SetEventVerified(void* event, std::uint8_t signal) {
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifySetEvent.c_str(),
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifySetEvent.c_str(),
                                                           texts::kSynchronizeIpp.c_str(), kLineSetEvent, error,
                                                           &location);
     // Not reached: ThrowWin32Error throws (the original destroys the

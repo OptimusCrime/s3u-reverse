@@ -33,6 +33,7 @@
 //   CheckVictoryConditions outside campaigns, where the victory conditions
 //   name players by colour. thiscall, ret 4.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -47,6 +48,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall GameSettings_NgoTimeout(const GameSettings* self, void*);  // ui/game_settings.cpp
 
 namespace {
 
@@ -147,7 +151,7 @@ constexpr std::uint8_t kExcludedObjectives[] = {21, 25, 27, 28, 29, 30, 31, 33, 
 
 // CGameData::Random through its address.
 std::uint32_t Random(CGameData* world) {
-    return reinterpret_cast<std::uint16_t(__fastcall*)(CGameData*, void*)>(0x004feb70)(world, nullptr);
+    return S3RE_CALL_AS(0x004feb70, CGameData_Random, std::uint16_t(__fastcall*)(CGameData*, void*))(world, nullptr);
 }
 
 bool IsExcludedObjective(std::uint8_t id) {
@@ -170,14 +174,13 @@ void __fastcall CGameData_ChooseNewGameObjectives(CGameData* world, void*) {
     if (NgoEnabled(world) == 0) {
         return;
     }
-    using GetterFn = std::uint32_t(__fastcall*)(const GameSettings*, void*);
-    const std::uint32_t timeout = reinterpret_cast<GetterFn>(0x00437470)(&g_gameSettings.get(), nullptr);
+    const std::uint32_t timeout = S3RE_CALL(0x00437470, GameSettings_NgoTimeout)(&g_gameSettings.get(), nullptr);
     world->objective_timeout = static_cast<std::int32_t>(timeout);
     GameDebugLog(texts::kNgoTimeoutNew, timeout);
     world->end_warning_minutes = kEndWarningMinutes;
     for (std::uint32_t k = 0; k < kNgoObjectiveCount;) {
         const auto id = static_cast<std::uint8_t>(Random(world) % kNgoObjectiveIds + 1);
-        if (reinterpret_cast<IsChosenFn>(0x004ffb90)(world, nullptr, id) || IsExcludedObjective(id)) {
+        if (S3RE_CALL_AS(0x004ffb90, CGameData_IsNgoObjectiveChosen, IsChosenFn)(world, nullptr, id) || IsExcludedObjective(id)) {
             continue;
         }
         NgoObjectives(world)[k] = id;

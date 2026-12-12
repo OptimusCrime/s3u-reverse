@@ -24,6 +24,7 @@
 // The unwind actions are __finally blocks (they run during the unwinding,
 // innermost first, as the original's).
 
+#include "game/call.h"
 #include "game/graphics/drawer_layout.h"
 
 #include "game/texts.h"
@@ -41,7 +42,21 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall GfxDword_Construct(void* self, void*, std::uint32_t value);  // graphics/graphics_helpers.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*);  // graphics/screen_layout.cpp
+std::uint32_t __fastcall DirectX_CGameDrawer_Destroy_5b6d70(void* self, void*);  // framework/directx_drawer_destroy.cpp
+void* __fastcall DirectX_CGameDrawer_Construct(void* self, void*, void* directDraw);  // framework/directx_drawer_lifetime.cpp
+void* __fastcall CGraphicsData_Construct(void* self, void*);  // graphics/gfx_loader.cpp
+void* __fastcall CSoundData_Construct(void* self, void*);  // sound/sound_data.cpp
 
 namespace {
 
@@ -62,7 +77,6 @@ constexpr std::uint32_t kSlotDelete = 0;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
 
 // operator new(size), then the constructor on the block (null stays null);
 // the block is freed when the constructor throws (unwind states 1 / 2).
@@ -88,13 +102,13 @@ void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
 // 0x42c84a..0x42c995: everything after the base constructor.
 void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     for (ShadowRecord& record : self->shadows.records) {
-        reinterpret_cast<Member1Fn>(kImageConstruct)(&record.sprite, nullptr, 0);
+        S3RE_CALL(kImageConstruct, GfxDword_Construct)(&record.sprite, nullptr, 0);
     }
     for (SpriteRecord& record : self->sprites.records) {
         record.sprite = 0;  // (GfxDword's constructor inlined)
     }
     for (ColourRecord& record : self->colour_layers.records) {
-        reinterpret_cast<Member1Fn>(kImageConstruct)(&record.sprite, nullptr, 0);
+        S3RE_CALL(kImageConstruct, GfxDword_Construct)(&record.sprite, nullptr, 0);
     }
     self->unk05f6b4 = -1;
     self->graphics = nullptr;
@@ -112,17 +126,17 @@ void ConstructMembers(CDrawer* self, void* thread, std::uint32_t lobby) {
     self->flip_callback = nullptr;
     self->landscape_blit = 0;
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
-    self->graphics = NewConstructed(kGraphicsDataSize, kGraphicsConstruct);
+    self->graphics = NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct)));
     if (self->graphics == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
                                                                 kGraphicsLine);
     }
-    self->sound = NewConstructed(kSoundDataSize, kSoundConstruct);
+    self->sound = NewConstructed(kSoundDataSize, CallAddress(S3RE_CALL(kSoundConstruct, CSoundData_Construct)));
     if (self->sound == nullptr) {
-        reinterpret_cast<ThrowOutOfMemoryFn>(kThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
                                                                 kSoundLine);
     }
-    reinterpret_cast<MemberFn>(kApplyScreenLayout)(self, nullptr);
+    S3RE_CALL(kApplyScreenLayout, CDrawer_ApplyScreenLayout)(self, nullptr);
 }
 
 void ConstructMembersGuarded(CDrawer* self, void* thread, std::uint32_t lobby) {
@@ -132,7 +146,7 @@ void ConstructMembersGuarded(CDrawer* self, void* thread, std::uint32_t lobby) {
         done = true;
     } __finally {
         if (!done) {
-            reinterpret_cast<MemberFn>(kGameDrawerDestroy)(self, nullptr);
+            S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
         }
     }
 }
@@ -151,7 +165,7 @@ void DeleteDataGuarded(CDrawer* self) {
         done = true;
     } __finally {
         if (!done) {
-            reinterpret_cast<MemberFn>(kGameDrawerDestroy)(self, nullptr);
+            S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
         }
     }
 }
@@ -170,7 +184,7 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, DestroyFn, Original_CDrawer_Destroy, CDra
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, void* directDraw, std::uint32_t lobby) {
-    reinterpret_cast<Member1Fn>(kGameDrawerConstruct)(self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
+    S3RE_CALL_AS(kGameDrawerConstruct, DirectX_CGameDrawer_Construct, Member1Fn)(self, nullptr, reinterpret_cast<std::uint32_t>(directDraw));
     ConstructMembersGuarded(self, thread, lobby);
     return self;
 }
@@ -180,7 +194,7 @@ void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, v
 std::uint32_t __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
     self->vtable = reinterpret_cast<void* const*>(vtables::kCDrawer);
     DeleteDataGuarded(self);
-    return reinterpret_cast<MemberFn>(kGameDrawerDestroy)(self, nullptr);
+    return S3RE_CALL(kGameDrawerDestroy, DirectX_CGameDrawer_Destroy_5b6d70)(self, nullptr);
 }
 
 // ---------------------------------------------------------------------------
@@ -215,7 +229,7 @@ void MaybeThrow(std::uint32_t point) {
     }
     void* object = g_script->thrownObject;
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t info);
-    reinterpret_cast<ThrowFn>(kCxxThrowException)(&object, throw_info::kCHResultPointer);
+    S3RE_CALL_AS(kCxxThrowException, msvc6::Crt_CxxThrowException, ThrowFn)(&object, throw_info::kCHResultPointer);
 }
 
 std::uint32_t Tag(std::uint32_t address) {

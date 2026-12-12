@@ -16,11 +16,14 @@
 // Fields: +0xa8 the owner, +0xac the race of its pictures, +0x98 the local
 // player.
 
+#include "game/call.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/globals.h"
+#include "game/graphics/text_surface.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "msvc6/string.h"
 
 #include <cstdint>
 #include <initializer_list>
@@ -363,9 +366,9 @@ void PanelDrawer::DrawTradePage() {
             Rect result{};
             if (count == kTradeArrow) {
                 msvc6::String arrow{};
-                ThisCall(kStringFromChars, U(&arrow), U(texts::kArrow.c_str()), kAllChars);
-                ThisCall(kDrawText, U(self_->text_surface), U(&result), 1, U(&rect), kCentered, U(&arrow));
-                ThisCall(kStringDestroy, U(&arrow));
+                ThisCall(CallAddress(S3RE_CALL(kStringFromChars, msvc6::String_FromChars)), U(&arrow), U(texts::kArrow.c_str()), kAllChars);
+                ThisCall(CallAddress(S3RE_CALL(kDrawText, game::CTextSurface_DrawText)), U(self_->text_surface), U(&result), 1, U(&rect), kCentered, U(&arrow));
+                ThisCall(CallAddress(S3RE_CALL(kStringDestroy, msvc6::String_Destroy)), U(&arrow));
             } else {
                 DrawTextFormat(rect, texts::kFormatUnsigned, static_cast<std::uint32_t>(count));
             }

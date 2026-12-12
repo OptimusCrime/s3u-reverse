@@ -42,6 +42,7 @@
 // The inlined assign(x, 0, npos) of all three is std::wstring::assign
 // 0x428400's x != this path; ours calls that function (verified).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/tables.h"
@@ -57,6 +58,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CLogicThread_PushUiFeedback(CLogicThread* self, void*, std::uint32_t value);  // logic/ui_state.cpp
 
 namespace {
 
@@ -93,7 +97,7 @@ WString* TextOf(MessageLine& line) {
 }
 
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
-    reinterpret_cast<msvc6::WStringAssignSubstrFn>(kAssignSubstr)(self, nullptr, x, pos, n);
+    S3RE_CALL_AS(kAssignSubstr, msvc6::WString_AssignSubstr, msvc6::WStringAssignSubstrFn)(self, nullptr, x, pos, n);
 }
 
 // ~wstring as these functions inline it: one reference less of a shared
@@ -118,8 +122,7 @@ using ChatInputKeyFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx,
 // Purpose: Shows a message on the screen (chat, notifications, tutorial
 // texts) in the next line of the message area.
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, WString text, std::int32_t kind) {
-    using PushFn = std::uint32_t(__fastcall*)(CLogicThread*, void*, std::uint32_t);
-    reinterpret_cast<PushFn>(kPushUiFeedback)(self, nullptr, kFeedbackMessage);
+    S3RE_CALL(kPushUiFeedback, CLogicThread_PushUiFeedback)(self, nullptr, kFeedbackMessage);
     MessageLine& line = self->messages[self->message_index];
     Assign(TextOf(line), &text, 0, g_wstringNpos);
     MessageLine& current = self->messages[self->message_index];
@@ -180,11 +183,9 @@ std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, s
     }
     WString typed{};
     typed.allocator = static_cast<std::uint8_t>(character);
-    using AssignRepeatFn = WString*(__fastcall*)(WString*, void*, std::uint32_t n, std::uint32_t c);
-    reinterpret_cast<AssignRepeatFn>(kAssignRepeat)(&typed, nullptr, 1, character);
+    S3RE_CALL(kAssignRepeat, msvc6::WString_AssignRepeat)(&typed, nullptr, 1, character);
     WString joined;
-    using ConcatFn = WString*(__cdecl*)(WString* result, const WString* left, const WString* right);
-    const WString* sum = reinterpret_cast<ConcatFn>(kWideConcat)(&joined, &chat->text, &typed);
+    const WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &chat->text, &typed);
     Assign(&chat->text, sum, 0, g_wstringNpos);
     DestroyText(joined);
     DestroyText(typed);

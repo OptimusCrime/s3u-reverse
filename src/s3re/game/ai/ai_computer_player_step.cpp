@@ -31,6 +31,7 @@
 //              doesn't use it (void here).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -47,6 +48,19 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_CEvaLand_UpdateNextCells(void* self, void*);  // ai/ai_evaland_cells.cpp
+std::uint32_t __fastcall AI_CEvaLand_ProcessPendingEvents(ai::AiLandEvaluation* self, void*);  // ai/ai_area_events.cpp
+std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_DiscountExploitedResources(std::uint32_t player);  // ai/ai_evaland_cells.cpp
+std::uint32_t __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uint16_t* player);  // ai/ai_building_orders.cpp
+void __fastcall CComputerPlayer_UpdateBlackboard(void* self, void*);  // ai/ai_computer_player.cpp
+void __fastcall CComputerPlayer_StartBestBuilding(void* self, void*);  // ai/ai_computer_player.cpp
+void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_force_production.cpp
+void __fastcall COMP_FoodForMines(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_area_events.cpp
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
+void __fastcall CComputerPlayer_RaiseBuildPriorities(void* self, void*);  // ai/ai_computer_player.cpp
 
 namespace {
 
@@ -141,45 +155,45 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         self->timer274 = static_cast<std::uint16_t>(self->player);
         CountDownCandidates(self);
     }
-    reinterpret_cast<ThisFn>(kUpdateNextCells)(LandOf(self), nullptr);
-    if (reinterpret_cast<ThisFn>(kProcessPendingEvents)(LandOf(self), nullptr) != 0) {
+    S3RE_CALL(kUpdateNextCells, AI_CEvaLand_UpdateNextCells)(LandOf(self), nullptr);
+    if (S3RE_CALL(kProcessPendingEvents, AI_CEvaLand_ProcessPendingEvents)(LandOf(self), nullptr) != 0) {
         return;
     }
     if (LandOf(self)->lists[self->player].count == 0) {
         // 0x55103a: without land a computer player can only fight.
-        reinterpret_cast<std::uint32_t(__fastcall*)(void*)>(kSetCurrentPlayer)(self);
+        S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
         BlackBoardAgent* attack = self->agents[Value(AgentKind::Attack)];
         reinterpret_cast<ThisFn>(attack->vtable[kRunSlot])(attack, nullptr);
         return;
     }
     MoveToNextNode(self);
-    reinterpret_cast<std::uint32_t(__fastcall*)(void*)>(kSetCurrentPlayer)(self);
+    S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
 
     ++self->timer278;
     if (self->timer278 > self->player + kResourcePeriod) {
         // 0x551108
         self->timer278 = static_cast<std::uint16_t>(self->player + kResourceStart);
         const std::uint32_t ecx = ((self->player + kResourcePeriod) & 0xffff0000) | (self->player & 0xffff);
-        reinterpret_cast<std::uint32_t(__fastcall*)(std::uint32_t)>(kDiscountExploited)(ecx);
+        S3RE_CALL(kDiscountExploited, AI_DiscountExploitedResources)(ecx);
         const std::uint32_t area = WordSlot(self->area);
         const std::uint32_t player = WordSlot(self->player);
-        reinterpret_cast<WordsFn>(kSetForestersWorking)(&area, &player);
+        S3RE_CALL_AS(kSetForestersWorking, AI_SetForestersWorking, WordsFn)(&area, &player);
         return;
     }
-    reinterpret_cast<ThisFn>(kUpdateBlackboard)(self, nullptr);
-    reinterpret_cast<ThisFn>(kStartBestBuilding)(self, nullptr);
+    S3RE_CALL(kUpdateBlackboard, CComputerPlayer_UpdateBlackboard)(self, nullptr);
+    S3RE_CALL(kStartBestBuilding, CComputerPlayer_StartBestBuilding)(self, nullptr);
     ++self->timer27c;
     if (self->timer27c > self->player + kEconomyPeriod) {
         // 0x55117e
         self->timer27c = static_cast<std::uint16_t>(self->player + kEconomyStart);
         const std::uint32_t player = WordSlot(self->player);
         const std::uint32_t area = WordSlot(self->area);
-        reinterpret_cast<WordsFn>(kOrderMissingTools)(&player, &area);
-        reinterpret_cast<WordsFn>(kFoodForMines)(&player, &area);
+        S3RE_CALL_AS(kOrderMissingTools, AI_OrderMissingTools, WordsFn)(&player, &area);
+        S3RE_CALL_AS(kFoodForMines, COMP_FoodForMines, WordsFn)(&player, &area);
         using BasicEconomyFn = std::uint32_t(__fastcall*)(const std::uint32_t* player, void* edx, std::uint32_t data);
-        reinterpret_cast<BasicEconomyFn>(kCheckBasicEconomy)(&player, nullptr, self->data);
+        S3RE_CALL_AS(kCheckBasicEconomy, AI_CheckBasicEconomy, BasicEconomyFn)(&player, nullptr, self->data);
     }
-    reinterpret_cast<ThisFn>(kRaiseBuildPriorities)(self, nullptr);
+    S3RE_CALL(kRaiseBuildPriorities, CComputerPlayer_RaiseBuildPriorities)(self, nullptr);
     ++reinterpret_cast<AiPlayerData*>(self->data)->steps_since_expansion;
 }
 

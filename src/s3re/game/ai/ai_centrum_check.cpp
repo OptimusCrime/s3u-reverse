@@ -30,6 +30,7 @@
 // the callees read words.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -47,6 +48,19 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_CEvaLand_ReevaluateAroundTile(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_evaland_cells.cpp
+std::uint32_t __fastcall AI_SendSetWorkArea(const void* building, const void* player, const void* xPtr, const void* yPtr);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_SendDestroyBuilding(const void* building, const void* player);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_BuildingRecordArea(const layout::Building* building);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const std::uint8_t* type, const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_work_areas.cpp
+std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_land_queries.cpp
+std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* id);  // ai/ai_building_queries.cpp
+std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
 
 namespace {
 
@@ -101,19 +115,16 @@ struct Position {
 const void* PlayerNumber() { return &g_aiPlayerNumber.get(); }
 
 void Reevaluate(const Position& at) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<Fn>(kReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, at.x, at.y);
+    S3RE_CALL(kReevaluateAroundTile, AI_CEvaLand_ReevaluateAroundTile)(reinterpret_cast<void*>(g_aiLandEvaluation.get()), nullptr, at.x, at.y);
 }
 
 void SendWorkArea(std::uint32_t id, Position& at) {
     Reevaluate(at);
-    using Fn = std::uint32_t(__fastcall*)(const void*, const void*, const void*, const void*);
-    reinterpret_cast<Fn>(kSendSetWorkArea)(&id, PlayerNumber(), &at.x, &at.y);
+    S3RE_CALL(kSendSetWorkArea, AI_SendSetWorkArea)(&id, PlayerNumber(), &at.x, &at.y);
 }
 
 void Destroy(std::uint32_t id) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, const void*);
-    reinterpret_cast<Fn>(kSendDestroyBuilding)(&id, PlayerNumber());
+    S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&id, PlayerNumber());
 }
 
 bool Query(std::uintptr_t function, const layout::Building* building) {
@@ -128,11 +139,10 @@ std::uint32_t FindWorkArea(std::uintptr_t finder, const layout::Building* buildi
 // 0x560e90..0x560fe6 (woodcutter) and 0x560feb..0x561102 (stonecutter).
 void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcutter, Position& at) {
     at = Position{building->x, building->y};
-    const std::uint32_t area = reinterpret_cast<std::uint32_t(__fastcall*)(const layout::Building*)>(
-        kBuildingRecordArea)(building);
+    const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const std::uint8_t goods = woodcutter ? kLogs : kStones;
     using AmountFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const void*);
-    if (reinterpret_cast<AmountFn>(kAreaGoodsAmount)(&goods, &area) > kPlentyInStock) {
+    if (S3RE_CALL_AS(kAreaGoodsAmount, AI_AreaGoodsAmount, AmountFn)(&goods, &area) > kPlentyInStock) {
         using NearFieldsFn = std::uint32_t(__fastcall*)(std::uint16_t*, std::uint16_t*);
         const std::uintptr_t nearFields = woodcutter ? kFindTreesNearOwnFields : kFindStonesNearOwnFields;
         if (reinterpret_cast<NearFieldsFn>(nearFields)(&at.x, &at.y) != 0) {
@@ -140,7 +150,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
             using SameFn = std::uint32_t(__fastcall*)(std::uint32_t, const std::uint8_t*, const void*, const void*,
                                                       const void*);
             const std::uint32_t taken =
-                reinterpret_cast<SameFn>(kHasSameTypeWorkAreaNear)(id, &type, PlayerNumber(), &at.x, &at.y);
+                S3RE_CALL_AS(kHasSameTypeWorkAreaNear, AI_HasSameTypeWorkAreaNear, SameFn)(id, &type, PlayerNumber(), &at.x, &at.y);
             if ((taken & 0xff) == 0) {  // (the original tests AL)
                 SendWorkArea(id, at);
                 return;
@@ -156,12 +166,10 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
     }
     if (woodcutter) {
         using FarmFn = std::uint32_t(__fastcall*)(const void*, const std::uint16_t*, const std::uint16_t*);
-        if (reinterpret_cast<FarmFn>(kIsFarmLand)(PlayerNumber(), &at.x, &at.y) == 0) {
+        if (S3RE_CALL_AS(kIsFarmLand, AI_IsFarmLand, FarmFn)(PlayerNumber(), &at.x, &at.y) == 0) {
             return;
         }
-        using NearFn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                  std::uint32_t);
-        if (reinterpret_cast<NearFn>(kHasBuildingNear)(Value(BuildingType::Forester), at.x, at.y, kForesterDistance,
+        if (S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(Value(BuildingType::Forester), at.x, at.y, kForesterDistance,
                                                        g_aiPlayerNumber) != 0) {
             return;
         }
@@ -200,7 +208,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
     do {
         ++id;
         using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
-        const layout::Building* building = reinterpret_cast<GetFn>(kGetBuilding)(id, &error);
+        const layout::Building* building = S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, GetFn)(id, &error);
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
             building->worker == 0) {
             continue;
@@ -219,7 +227,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
                 break;
             }
             self->waterworks_steps = 0;
-            if (FindWorkArea(kFindWaterworksWorkArea, building, at) == 1) {
+            if (FindWorkArea(CallAddress(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)), building, at) == 1) {
                 SendWorkArea(id, at);
             }
             break;
@@ -231,7 +239,7 @@ std::uint32_t __fastcall CCentrumCheckAgent_Run(void* selfArg, void* /*edx*/) {
         case Value(B::GemMine): {
             const std::uint32_t building16 = id;
             const auto percent = static_cast<std::int32_t>(
-                reinterpret_cast<std::uint32_t(__fastcall*)(const void*)>(kMineSuccessPercent)(&building16));
+                S3RE_CALL_AS(kMineSuccessPercent, AI_MineSuccessPercent, std::uint32_t(__fastcall*)(const void*))(&building16));
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

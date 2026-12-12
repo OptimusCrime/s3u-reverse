@@ -18,6 +18,7 @@
 //   are: the parameter dies). EAX: 0 without a buffer, the buffer pointer
 //   when only the count was decremented, else operator delete's.
 
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -35,6 +36,16 @@
 #include <vector>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct CDrawer;
+}  // namespace s3re::game
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+std::uint32_t __fastcall CDrawer_DoFlip(CDrawer* self, void*);  // graphics/drawer_flip.cpp
 
 namespace {
 
@@ -53,10 +64,7 @@ constexpr std::uint32_t kWordBreak = 0x10;         // DT_WORDBREAK
 constexpr std::uint32_t kLineSetBkMode = 28;       // DrawInitSurfaces.cpp
 constexpr std::uint8_t kRefCountFrozen = 0xff;
 
-using CheckResultFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* message);
 using GetDCFn = std::int32_t(__stdcall*)(void* surface, void** dc);
 using ReleaseDCFn = std::int32_t(__stdcall*)(void* surface, void* dc);
 
@@ -66,7 +74,7 @@ Fn Method(const void* object, std::uint32_t offset) {
 }
 
 std::int32_t CheckResult(void* surface, std::int32_t hr, const char* where) {
-    return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, where);
+    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(surface, nullptr, hr, where);
 }
 
 std::int32_t ReleaseDC(void* surface, void* dc) {
@@ -119,14 +127,14 @@ std::uint32_t __fastcall CDrawer_ShowTextScreen(void* self, void* /*edx*/, void*
         String message{};
         message.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(surface));
         const std::uint32_t error = g_importGetLastError.get()();
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kSetBkModeTransparent, texts::kDrawInitSurfacesFile,
                                                               kLineSetBkMode, error, &message);
     }
     g_importDrawTextA.get()(dc, msvc6::detail::CStr(&text), -1, &rect, kWordBreak);
     if (ReleaseDC(surface, dc) == kSurfaceLost) {
         ReleaseDC(surface, dc);
     }
-    reinterpret_cast<ThisFn>(kDoFlip)(self, nullptr);
+    S3RE_CALL_AS(kDoFlip, CDrawer_DoFlip, ThisFn)(self, nullptr);
     return DestroyParameter(&text);
 }
 

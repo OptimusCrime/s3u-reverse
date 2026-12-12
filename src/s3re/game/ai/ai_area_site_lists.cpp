@@ -35,6 +35,7 @@
 // byte in the original (ours 0).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
@@ -58,6 +59,18 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall AI_SiteTree_begin(void* self, void*, std::uint32_t* out);  // ai/ai_helpers.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_erase_range(ai::SiteTree* self, void*, ai::SiteTreeNode** out, ai::SiteTreeNode* first, ai::SiteTreeNode* last);  // ai/ai_site_tree.cpp
+ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
+std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
+std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+ai::SiteTreeNode** __fastcall AI_SiteTree_clear(ai::SiteTree* self, void*);  // ai/ai_site_tree.cpp
+
 namespace {
 
 using B = BuildingType;
@@ -80,20 +93,9 @@ constexpr std::uint8_t kWineLandPercent = 10;   // vineyards
 constexpr std::uint8_t kRiceLandAround = 5;     // rice farms
 
 using GridCellFn = const AiGridCell*(__fastcall*)(AiLandEvaluation* self, void* edx, std::int32_t x, std::int32_t y);
-using CellOwnerFn = std::uint32_t(__stdcall*)(std::uint32_t x, std::uint32_t y);
-using TileCentreFn = std::uint32_t(__stdcall*)(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
-                                               std::uint16_t* outY);
-using AreaAlongRowFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
-using CountInOwnersLandFn = std::uint32_t(__fastcall*)(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
-                                                       std::uint32_t goods);
 using CountAroundFn = std::uint32_t(__fastcall*)(const std::uint32_t* cellX, const std::uint32_t* cellY,
                                                  const std::uint32_t* player, const std::uint32_t* goods);
 using BeginFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out);
-using InsertFn = SiteTreeInsertResult*(__fastcall*)(SiteTree* self, void* edx, SiteTreeInsertResult* out,
-                                                    const SiteValue* value);
-using EraseRangeFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx, SiteTreeNode** out, SiteTreeNode* first,
-                                                 SiteTreeNode* last);
-using ClearFn = SiteTreeNode**(__fastcall*)(SiteTree* self, void* edx);
 
 SiteTree& TreeOf(AiArea& record, B type) {
     return record.site_trees[kSiteTreeOfType[Value(type)]];
@@ -104,8 +106,8 @@ void EraseAll(SiteTree& tree) {
     SiteTreeNode* const end = tree.head;
     SiteTreeNode* first;
     SiteTreeNode* next;
-    reinterpret_cast<BeginFn>(kSiteTreeBegin)(&tree, nullptr, &first);
-    reinterpret_cast<EraseRangeFn>(kSiteTreeEraseRange)(&tree, nullptr, &next, first, end);
+    S3RE_CALL_AS(kSiteTreeBegin, AI_SiteTree_begin, BeginFn)(&tree, nullptr, &first);
+    S3RE_CALL(kSiteTreeEraseRange, AI_SiteTree_erase_range)(&tree, nullptr, &next, first, end);
 }
 
 // A grid cell of the area being rated.
@@ -120,7 +122,7 @@ struct CellScan {
 void Insert(SiteTree& tree, const CellScan& scan, std::uint8_t key) {
     const SiteValue value{key, 0, scan.x, scan.y};
     SiteTreeInsertResult result;
-    reinterpret_cast<InsertFn>(kSiteTreeInsert)(&tree, nullptr, &result, &value);
+    S3RE_CALL(kSiteTreeInsert, AI_SiteTree_insert)(&tree, nullptr, &result, &value);
 }
 
 // A rating > 0 goes in with its low byte as the key.
@@ -131,7 +133,7 @@ void InsertRating(SiteTree& tree, const CellScan& scan, std::int32_t rating) {
 }
 
 std::uint32_t CountInOwnersLand(const CellScan& scan, Good goods) {
-    return reinterpret_cast<CountInOwnersLandFn>(kCountResourceInOwnersLand)(
+    return S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(
         static_cast<std::uint32_t>(scan.cellX), static_cast<std::uint32_t>(scan.cellY), scan.player,
         static_cast<std::uint32_t>(Value(goods)));
 }
@@ -140,7 +142,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return reinterpret_cast<CountAroundFn>(kCountPlayersResourcesAround)(&x, &y, &scan.player, &kind);
+    return S3RE_CALL_AS(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround, CountAroundFn)(&x, &y, &scan.player, &kind);
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -178,7 +180,7 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
             if (x < 0 || x >= width || y < 0 || y >= height) {
                 continue;
             }
-            const AiGridCell* cell = reinterpret_cast<GridCellFn>(kGridCell)(scan.land, nullptr, x, y);
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(scan.land, nullptr, x, y);
             // The player's bitset<57> (not range-checked: player & 0xffff).
             const std::uint32_t* bits = &cell->building_types[0][0] + 2 * (scan.player & 0xffff);
             for (std::uint32_t type = 0; type < 64; ++type) {
@@ -366,19 +368,19 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner = reinterpret_cast<CellOwnerFn>(kCellCentreOwner)(static_cast<std::uint32_t>(cellX),
+            const auto owner = S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(static_cast<std::uint32_t>(cellX),
                                                                                static_cast<std::uint32_t>(cellY));
             if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
                 continue;
             }
             std::uint16_t x;
             std::uint16_t y;
-            reinterpret_cast<TileCentreFn>(kTileCentre)(static_cast<std::uint32_t>(cellX),
+            S3RE_CALL(kTileCentre, AI_TileCentre_554880)(static_cast<std::uint32_t>(cellX),
                                                         static_cast<std::uint32_t>(cellY), &x, &y);
-            if (static_cast<std::uint16_t>(reinterpret_cast<AreaAlongRowFn>(kAreaAlongRow)(x, y)) != area) {
+            if (static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(x, y)) != area) {
                 continue;
             }
-            const AiGridCell* cell = reinterpret_cast<GridCellFn>(kGridCell)(land, nullptr, cellX, cellY);
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(land, nullptr, cellX, cellY);
             visit(CellScan{land, player, cellX, cellY, x, y, cell});
         }
     }
@@ -580,7 +582,7 @@ void __fastcall AI_CEvaLand_RefillAreaSiteList(AiLandEvaluation* self, void* /*e
     type &= 0xffff;
     switch (EmptyingOf(type)) {
     case Emptying::Clear:
-        reinterpret_cast<ClearFn>(kSiteTreeClear)(&record.site_trees[kSiteTreeOfType[type]], nullptr);
+        S3RE_CALL(kSiteTreeClear, AI_SiteTree_clear)(&record.site_trees[kSiteTreeOfType[type]], nullptr);
         break;
     case Emptying::EraseAll:
         EraseAll(record.site_trees[kSiteTreeOfType[type]]);

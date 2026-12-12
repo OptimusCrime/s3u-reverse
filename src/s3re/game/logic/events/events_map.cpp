@@ -31,6 +31,8 @@
 //   attack; with a unit of type 0x17 on an allied player's tile only a
 //   message) / Mode3 (Alt).
 
+#include "game/call.h"
+#include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 
 #include "game/enums/commands.h"
@@ -43,6 +45,16 @@
 #include "msvc6/wstring.h"
 
 #include <utility>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::events {
 
@@ -301,8 +313,7 @@ void CastSpell(Run& run) {
         g_spellCastRange[number]) {
         return;
     }
-    using LogFn = void(__cdecl*)(const char*, ...);
-    reinterpret_cast<LogFn>(kDebugLog)(texts::kSendingGodlyEvent, spell);
+    S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSendingGodlyEvent, spell);
     Feedback(run, kFeedbackOrder);
     run.world()->ui_2d29c = 0;
     Header(run, CommandId::CastSpell);
@@ -692,12 +703,11 @@ void ShowAlliedMessage(Run& run) {
                                                                       kCurrentLanguage);
     char* buffer = run.frame->text;
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, text);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, text);
     String message;
     CallOn<kStringFromCstr>(&message, U(buffer), 0xffffffff);
     WString wide;
-    using WidenFn = WString*(__fastcall*)(WString* out, const String* text);
-    reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, &message);
+    S3RE_CALL(kNarrowToWide, game::NarrowToWideString)(&wide, &message);
     ShowWideMessage(run, wide);
     CallOn<kStringDestroy>(&message);
 }

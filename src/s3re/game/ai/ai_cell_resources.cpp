@@ -66,6 +66,7 @@
 //              again for every cell, as in the original.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/goods.h"
@@ -88,6 +89,16 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kMapRowTiles;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+void* __fastcall AI_CEvaLand_GridCell(void* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall CGameData_TileSlope(CGameData* world, void*, std::uint32_t x, std::uint32_t y);  // settlers/miner_jobs.cpp
+std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
+std::uint32_t __fastcall AI_ResourceAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 
 namespace {
 
@@ -116,7 +127,7 @@ using TileCentreFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, s
 
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return static_cast<std::uint16_t>(reinterpret_cast<CoordFn>(kTileOwner)(&copyX, &copyY)) == player;
+    return static_cast<std::uint16_t>(S3RE_CALL_AS(kTileOwner, AI_TileOwner, CoordFn)(&copyX, &copyY)) == player;
 }
 
 // The resource test of one owned tile (0x599e5e..0x599f05).
@@ -125,10 +136,10 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
     switch (goods) {
     case kGoodsStone:
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        return static_cast<std::uint16_t>(reinterpret_cast<CoordFn>(kStoneAmountAt)(&copyX, &copyY)) != 0 &&
+        return static_cast<std::uint16_t>(S3RE_CALL_AS(kStoneAmountAt, AI_StoneAmountAt, CoordFn)(&copyX, &copyY)) != 0 &&
                OwnedBy(x + 2, y + 2, player);
     case kGoodsLog:
-        return reinterpret_cast<CoordFn>(kIsTreeAt)(&copyX, &copyY) != 0 && OwnedBy(x + 1, y + 1, player);
+        return S3RE_CALL_AS(kIsTreeAt, AI_IsTreeAt, CoordFn)(&copyX, &copyY) != 0 && OwnedBy(x + 1, y + 1, player);
     case kGoodsWater: {
         const CGameData* world = g_aiWorld;
         return ((&world->tiles[0][0])[x * kMapRowTiles + y].terrain & kTerrainClassMask) == kTerrainClassStream;
@@ -194,7 +205,7 @@ namespace {
 std::uint32_t WorkCellHas(const layout::Building* building, std::uint32_t goods) {
     const std::uint32_t cellX = static_cast<std::uint16_t>(building->work_x >> kCellShift);
     const std::uint32_t cellY = static_cast<std::uint16_t>(building->work_y >> kCellShift);
-    return reinterpret_cast<HasResourceFn>(kOwnersLandHasResource)(cellX, cellY, building->owner, goods);
+    return S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(cellX, cellY, building->owner, goods);
 }
 
 }  // namespace
@@ -229,7 +240,7 @@ std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16
                 static_cast<std::uint32_t>(cellY) >= height) {
                 continue;
             }
-            const AiGridCell* cell = reinterpret_cast<GridCellFn>(kGridCell)(land, nullptr, cellX, cellY);
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(land, nullptr, cellX, cellY);
             std::uint8_t present = 0;
             switch (static_cast<std::uint16_t>(goods)) {
             case kGoodsStone: present = cell->stones; break;
@@ -239,10 +250,10 @@ std::uint32_t __fastcall AI_FindResourceCellAround(std::uint16_t* x, std::uint16
             if (present == 0) {
                 continue;
             }
-            if (reinterpret_cast<HasResourceFn>(kOwnersLandHasResource)(static_cast<std::uint16_t>(cellX),
+            if (S3RE_CALL(kOwnersLandHasResource, AI_OwnersLandHasResource)(static_cast<std::uint16_t>(cellX),
                                                                         static_cast<std::uint16_t>(cellY), player,
                                                                         goods) != 0) {
-                reinterpret_cast<TileCentreFn>(kTileCentre)(g_aiLandEvaluation, nullptr, cellX, cellY, x, y);
+                S3RE_CALL_AS(kTileCentre, AI_TileCentre_554880, TileCentreFn)(g_aiLandEvaluation, nullptr, cellX, cellY, x, y);
                 return 1;
             }
         }
@@ -269,10 +280,10 @@ std::uint32_t AskTile(std::uintptr_t query, std::int32_t x, std::int32_t y) {
 
 // The amount of a mine resource of the given kind on the tile, else 0.
 std::uint32_t ResourceOfKind(std::int32_t x, std::int32_t y, std::uint8_t kind) {
-    if (static_cast<std::uint16_t>(AskTile(kResourceKindAt, x, y)) != kind) {
+    if (static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y)) != kind) {
         return 0;
     }
-    return static_cast<std::uint16_t>(AskTile(kResourceAmountAt, x, y));
+    return static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
 }
 
 // Field land (0x599cd5..0x599d43): a grass-class tile (or swampy grass
@@ -286,7 +297,7 @@ bool IsFieldLand(std::int32_t x, std::int32_t y, bool swampyGrass, bool steep) {
     if (!ground || (tile.flags & kTileNotFree) != 0) {
         return false;
     }
-    const std::uint32_t slope = reinterpret_cast<TileSlopeFn>(kTileSlope)(
+    const std::uint32_t slope = S3RE_CALL(kTileSlope, CGameData_TileSlope)(
         g_aiWorld, nullptr, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
     return steep ? slope >= kFieldSlope : slope <= kFieldSlope;
 }
@@ -297,10 +308,10 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
     switch (goods) {
     case Value(Good::Stone): {
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        const auto amount = static_cast<std::uint16_t>(AskTile(kStoneAmountAt, x, y));
+        const auto amount = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)), x, y));
         return amount != 0 && OwnedBy(x + 2, y + 2, player) ? amount : 0;
     }
-    case Value(Good::Log): return AskTile(kIsTreeAt, x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
+    case Value(Good::Log): return AskTile(CallAddress(S3RE_CALL(kIsTreeAt, AI_IsTreeAt)), x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
     case Value(Good::Coal): return ResourceOfKind(x, y, kResourceCoal);
     case Value(Good::GoldOre): return ResourceOfKind(x, y, kResourceGold);
     case Value(Good::IronOre): return ResourceOfKind(x, y, kResourceIron);
@@ -382,7 +393,7 @@ std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cel
             if (x < 0 || static_cast<std::uint32_t>(x) >= width || y < 0 || static_cast<std::uint32_t>(y) >= height) {
                 continue;
             }
-            const AiGridCell* cell = reinterpret_cast<GridCellFn>(kGridCell)(g_aiLandEvaluation, nullptr, x, y);
+            const AiGridCell* cell = S3RE_CALL_AS(kGridCell, AI_CEvaLand_GridCell, GridCellFn)(g_aiLandEvaluation, nullptr, x, y);
             const std::uint16_t kind = *goods;  // read again for every cell, as the original does
             const std::uint8_t* present = PresenceByte(*cell, kind);
             if (present == nullptr) {
@@ -392,7 +403,7 @@ std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cel
             if (*present == 0) {
                 continue;
             }
-            sum += static_cast<std::uint16_t>(reinterpret_cast<HasResourceFn>(kCountResourceInOwnersLand)(
+            sum += static_cast<std::uint16_t>(S3RE_CALL(kCountResourceInOwnersLand, AI_CountResourceInOwnersLand)(
                 static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), *player, kind));
         }
     }

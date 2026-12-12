@@ -48,10 +48,12 @@
 //              2000000) and g_aiCatapultHuntSteps = 0. EAX = this.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/enums/buildings.h"
 #include "game/globals.h"
 #include "game/layout.h"
+#include "game/replacements.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -65,6 +67,12 @@ namespace s3re::game {
 
 using namespace ai;
 using layout::kPlayers;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void* __fastcall AI_GetBuilding(std::uint32_t id, std::uint32_t* error);  // ai/ai_helpers.cpp
+std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
+void* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_BuildingArea(const std::uint16_t* building);  // ai/ai_helpers.cpp
 
 namespace {
 
@@ -101,13 +109,13 @@ constexpr std::uint32_t kUnk50c = 500;
 
 std::uint32_t GetBuilding(std::uint32_t id, std::uint32_t* error) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t id, std::uint32_t* error);
-    return reinterpret_cast<Fn>(kGetBuilding)(id, error);
+    return S3RE_CALL_AS(kGetBuilding, AI_GetBuilding, Fn)(id, error);
 }
 
 std::uint32_t Distance(std::uint32_t x1, std::uint32_t y1, std::uint32_t x2, std::uint32_t y2) {
     using Fn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t, std::uint32_t, std::uint32_t,
                                           std::uint32_t);
-    return reinterpret_cast<Fn>(kTileDistance)(g_aiWorld, nullptr, x1, y1, x2, y2);
+    return S3RE_CALL_AS(kTileDistance, TileDistance, Fn)(g_aiWorld, nullptr, x1, y1, x2, y2);
 }
 
 bool IsMilitary(std::uint8_t type) {
@@ -152,7 +160,6 @@ S3RE_HOOK(0x00593f50, AI_ArmyState_Reset, ArmyResetFn, Original_AI_ArmyState_Res
 // this type (or a ground request for another type) in an economy area,
 // probably so that it doesn't plan the same site twice.
 std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const std::uint16_t* area) {
-    using AreaFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t y);
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         const auto* note = reinterpret_cast<const SiteNote*>(g_aiPlayer.get()->notes[id]);
         if (note == nullptr) {
@@ -162,7 +169,7 @@ std::uint32_t __fastcall AI_HasSiteNoteInArea(const std::uint16_t* type, const s
         const bool candidate = (note->base.type == kBuildHouseNote && sameType) ||
                                (note->base.type == kGroundRequestNote && !sameType);
         if (candidate &&
-            static_cast<std::uint16_t>(reinterpret_cast<AreaFn>(kAreaAlongRow)(note->x, note->y)) == *area) {
+            static_cast<std::uint16_t>(S3RE_CALL(kAreaAlongRow, AI_AreaAlongRow)(note->x, note->y)) == *area) {
             return 1;
         }
     }
@@ -230,7 +237,7 @@ std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startAr
     std::uint16_t id = start;
     std::uint32_t result = 0;
     for (;;) {
-        result = reinterpret_cast<LookupFn>(kBuildingIfUsed)(id);
+        result = S3RE_CALL_AS(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0, LookupFn)(id);
         const auto* building = reinterpret_cast<const layout::Building*>(result);
         if (building != nullptr && building->owner == player && building->garrison != 0 &&
             IsMilitary(building->art)) {
@@ -276,7 +283,6 @@ std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*
 // areas (the T_ECONOMY_AGENT's build decisions read these counts), when
 // the land evaluation adds or updates the area.
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
-    using AreaFn = std::uint32_t(__fastcall*)(const std::uint16_t* building);
     const auto* land = reinterpret_cast<const AiLandEvaluation*>(g_aiLandEvaluation.get());
     const AiListNode* head = land->lists[*player].head;
     AiPlayerData* node = nullptr;
@@ -300,7 +306,7 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
         const auto* building = reinterpret_cast<const layout::Building*>(GetBuilding(id, &error));
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(
-                         reinterpret_cast<AreaFn>(kBuildingArea)(reinterpret_cast<const std::uint16_t*>(&id)))) {
+                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(reinterpret_cast<const std::uint16_t*>(&id)))) {
             ++(&node->building_counts[0])[building->art];  // not range-checked, as in the original
         }
     } while (error == 0);

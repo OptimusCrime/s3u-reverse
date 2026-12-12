@@ -36,10 +36,12 @@
 //              4 * n.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/settler_types.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 
@@ -118,7 +120,7 @@ void AppendCatapult(AiVector& vector, std::uint32_t settler) {
     const auto capacity = static_cast<std::int32_t>(size() + grow);
     using NewFn = std::uint32_t*(__cdecl*)(std::uint32_t bytes);
     std::uint32_t* block =
-        reinterpret_cast<NewFn>(kOperatorNew)(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * 4);
+        S3RE_CALL_AS(kOperatorNew, msvc6::Crt_OperatorNew, NewFn)(static_cast<std::uint32_t>(capacity < 0 ? 0 : capacity) * 4);
     std::uint32_t* out = block;
     for (std::uint32_t in = begin; in != end; in += 4, ++out) {  // UninitializedCopyPtrs 0x55bff0
         if (out != nullptr) {
@@ -129,7 +131,7 @@ void AppendCatapult(AiVector& vector, std::uint32_t settler) {
         *out = settler;
     }
     using DeleteFn = void(__cdecl*)(void* block);
-    reinterpret_cast<DeleteFn>(kOperatorDelete)(reinterpret_cast<void*>(begin));
+    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(reinterpret_cast<void*>(begin));
     vector.unk8 = reinterpret_cast<std::uint32_t>(block) + static_cast<std::uint32_t>(capacity) * 4;
     const std::uint32_t oldSize = size();
     vector.begin = reinterpret_cast<std::uint32_t>(block);
@@ -271,13 +273,12 @@ struct VectorStart {
 };
 
 void* GameNew(std::uint32_t bytes) {
-    using NewFn = void*(__cdecl*)(std::uint32_t bytes);
-    return reinterpret_cast<NewFn>(kOperatorNew)(bytes);
+    return S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(bytes);
 }
 
 void GameDelete(void* block) {
     using DeleteFn = void(__cdecl*)(void* block);
-    reinterpret_cast<DeleteFn>(kOperatorDelete)(block);
+    S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(block);
 }
 
 void BuildVectors(const std::vector<VectorStart>& starts) {

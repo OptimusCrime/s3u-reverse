@@ -38,6 +38,7 @@
 //   dB: the source count (at most `high`), (count - low) * 1500 / (high -
 //   low) + offset - 1500, clamped to -10000..0 (signed).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "hooks.h"
@@ -50,7 +51,18 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __cdecl Crt_rand();  // msvc6/crt_random.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CSoundData_IsEnabled(const void* self, void*);  // sound/sound_data.cpp
+void* __fastcall CSoundData_GetEffect(void* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
+std::int32_t __fastcall DirectX_CSoundEffect_Play(void* self, void*, std::int32_t volume, std::int32_t pan, std::uint32_t flags);  // framework/directx_sound_effect.cpp
+std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // framework/folded_getters.cpp
 
 namespace {
 
@@ -200,18 +212,15 @@ constexpr AmbientSound kAmbientSounds[] = {
 };
 
 bool SoundOn(const CDrawer* drawer) {
-    using Fn = std::uint32_t(__fastcall*)(void*, void*);
-    return (reinterpret_cast<Fn>(kSoundIsEnabled)(drawer->sound, nullptr) & 0xff) != 0;
+    return (S3RE_CALL(kSoundIsEnabled, CSoundData_IsEnabled)(drawer->sound, nullptr) & 0xff) != 0;
 }
 
 // The original pushes (id, -1, volume, pan, 0) for one call to GetEffect,
 // which takes (id, variant) and pops only those; the three left on the
 // stack are the arguments of the following Play(volume, pan, flags).
 void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, std::int32_t pan) {
-    using GetFn = void*(__fastcall*)(void*, void*, std::uint32_t, std::int32_t);
-    using PlayFn = std::uint32_t(__fastcall*)(void*, void*, std::int32_t, std::int32_t, std::uint32_t);
-    void* const effect = reinterpret_cast<GetFn>(kSoundGetEffect)(drawer->sound, nullptr, id, kAnyVariant);
-    reinterpret_cast<PlayFn>(kEffectPlay)(effect, nullptr, volume, pan, 0);
+    void* const effect = S3RE_CALL_AS(kSoundGetEffect, CSoundData_GetEffect, void*(__fastcall*)(void*, void*, std::uint32_t, std::int32_t))(drawer->sound, nullptr, id, kAnyVariant);
+    S3RE_CALL(kEffectPlay, DirectX_CSoundEffect_Play)(effect, nullptr, volume, pan, 0);
 }
 
 }  // namespace
@@ -227,14 +236,11 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
             if (self->ambient_count[sound.kind] <= sound.minimum) {
                 continue;
             }
-            if (reinterpret_cast<int(__cdecl*)()>(kCrtRand)() <= sound.chance) {
+            if (S3RE_CALL_AS(kCrtRand, msvc6::Crt_rand, int(__cdecl*)())() <= sound.chance) {
                 continue;
             }
-            using PanFnRaw = std::int32_t(__fastcall*)(CDrawer*, void*, std::uint32_t);
-            using VolumeFnRaw = std::int32_t(__fastcall*)(CDrawer*, void*, std::uint32_t, std::int32_t, std::int32_t,
-                                                          std::int32_t);
-            const std::int32_t pan = reinterpret_cast<PanFnRaw>(kAmbientPan)(self, nullptr, sound.kind);
-            const std::int32_t volume = reinterpret_cast<VolumeFnRaw>(kAmbientVolume)(
+            const std::int32_t pan = S3RE_CALL(kAmbientPan, CDrawer_AmbientSoundPan)(self, nullptr, sound.kind);
+            const std::int32_t volume = S3RE_CALL(kAmbientVolume, CDrawer_AmbientSoundVolume)(
                 self, nullptr, sound.kind, sound.minimum, sound.full, sound.offset);
             PlayEffect(self, sound.effect, volume, pan);
         }
@@ -256,9 +262,8 @@ using ApplyLayoutFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx);
 // the display mode chosen in the configuration.
 std::uint32_t __fastcall CDrawer_ApplyScreenLayout(CDrawer* self, void*) {
     self->unk0f0 = -1;
-    using GetterFn = std::uint32_t(__fastcall*)(const void*, void*);
-    const std::uint32_t mode = reinterpret_cast<GetterFn>(0x0049dec0)(&g_config.get(), nullptr);  // GetMemberDword70
-    return reinterpret_cast<ModeFn>(0x004c6d70)(mode);  // Render::SetScreenLayout
+    const std::uint32_t mode = S3RE_CALL(0x0049dec0, GetMemberDword70)(&g_config.get(), nullptr);  // GetMemberDword70
+    return S3RE_CALL(0x004c6d70, Render_SetScreenLayout)(mode);  // Render::SetScreenLayout
 }
 
 S3RE_HOOK(0x004c6d40, CDrawer_ApplyScreenLayout, ApplyLayoutFn, Original_CDrawer_ApplyScreenLayout,

@@ -45,7 +45,9 @@
 //     an exception leaves the drawing (the original: catch (...) { unlock;
 //     throw; }; ours: __finally).
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
@@ -61,6 +63,9 @@ namespace s3re::game {
 
 using framework::CLandscapeSurface;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+
 namespace {
 
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;
@@ -69,8 +74,6 @@ constexpr std::size_t kUnlockSlot = 0x80 / 4;  // IDirectDrawSurface::Unlock
 constexpr std::int32_t kSurfaceLost = static_cast<std::int32_t>(0x887601c2);
 constexpr std::uint32_t kLockFlags = 0x20;
 
-using LockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, void* desc, std::uint32_t flags);
-using CheckResultFn = std::int32_t(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where);
 using UnlockFn = std::int32_t(__stdcall*)(void* surface, void* rect);
 
 constexpr std::int32_t kHiddenBand = 40;   // rows at the bottom of the surface never shown (it wraps above)
@@ -647,9 +650,9 @@ void DrawRows(const Frame& f) {
 void Unlock(CLandscapeSurface* self, void* pixels) {
     void* const surface = self->surface.simple.surface;
     const auto unlock = reinterpret_cast<UnlockFn>((*static_cast<void***>(surface))[kUnlockSlot]);
-    if (reinterpret_cast<CheckResultFn>(kCheckResult)(self, nullptr, unlock(surface, pixels),
+    if (S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(self, nullptr, unlock(surface, pixels),
                                                        texts::kDDUnlock.c_str()) == kSurfaceLost) {
-        reinterpret_cast<CheckResultFn>(kCheckResult)(self, nullptr, unlock(surface, pixels),
+        S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(self, nullptr, unlock(surface, pixels),
                                                       texts::kDDUnlock.c_str());
     }
 }
@@ -678,7 +681,7 @@ S3RE_HOOK(0x0054cbd0, CLandscapeSurface_RenderTerrain, RenderTerrainFn, Original
 void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /*edx*/, const DrawDataView* data) {
     LockDesc desc;
     desc.size = sizeof(LockDesc);
-    reinterpret_cast<LockFn>(kSurfaceLock)(self, nullptr, nullptr, &desc, kLockFlags);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(self, nullptr, nullptr, &desc, kLockFlags);
     Frame f{self, data, desc.pixels, desc.pitch, 0};
     const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);

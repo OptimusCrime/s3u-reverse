@@ -59,6 +59,7 @@
 //   pointer; a failed insert writes to address 0, a crash in the original).
 //   EAX = the dictionary's pointer.
 
+#include "game/call.h"
 #include "game/graphics/text_surface.h"
 
 #include "game/globals.h"
@@ -75,6 +76,38 @@
 #include <cstring>
 
 namespace s3re::game {
+// Types of the declarations below.
+struct GameConfig;
+}  // namespace s3re::game
+
+namespace s3re::watcom {
+// Types of the declarations below.
+struct SkipNonTempBase;
+}  // namespace s3re::watcom
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);  // watcom/skiplist_ops.cpp
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability, std::uint32_t levels, std::uint32_t allocatorArg);  // watcom/skiplist_base.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);  // watcom/skiplist_ops.cpp
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::int32_t __cdecl Crt_vsprintf(char* buffer, const char* format, char* args);  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
+
+namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+void __cdecl NoOp();  // ai/ai_constant_slots.cpp
+void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
+msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);  // framework/wide_strings.cpp
+TextRect* __fastcall CTextSurface_DrawText(void* self, void*, TextRect* result, std::int32_t font, const TextRect* rect, std::uint32_t flags, const msvc6::String* text);  // below
+std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 
 namespace {
 
@@ -163,13 +196,8 @@ struct LogFont {                 // LOGFONTA
 };
 static_assert(sizeof(LogFont) == 60);
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* message);
 using LookupFn = std::uint32_t(__fastcall*)(void* dictionary, void* edx, void* item);
 using DrawTextFn = decltype(&CTextSurface_DrawText);
-using VsprintfFn = int(__cdecl*)(char* buffer, const char* format, va_list args);
-using ConfigGetFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
-using WideToNarrowFn = String*(__fastcall*)(String* result, const msvc6::WString* wide);
 
 CTextSurface* Surface(void* self) {
     return static_cast<CTextSurface*>(self);
@@ -181,7 +209,7 @@ void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t alloca
     String message{};
     message.allocator = allocator;
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(expression, texts::kTextFile, line, error, &message);
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kTextFile, line, error, &message);
 }
 
 std::uint32_t DrawTextFormat(std::uint32_t flags) {
@@ -209,9 +237,9 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 std::uint32_t FontHandle(CTextSurface* surface, std::int32_t font) {
     void* const dictionary = surface->fonts;
     surface->font_key = font;
-    std::uint32_t entry = reinterpret_cast<LookupFn>(kFontsFind)(dictionary, nullptr, &surface->font_key);
+    std::uint32_t entry = S3RE_CALL_AS(kFontsFind, watcom::WCSkipNonTempBase_BaseFind, LookupFn)(dictionary, nullptr, &surface->font_key);
     if (entry == 0) {
-        entry = reinterpret_cast<LookupFn>(kFontsInsert)(dictionary, nullptr, &surface->font_key);
+        entry = S3RE_CALL_AS(kFontsInsert, watcom::WCSkipNonTempBase_BaseInsert, LookupFn)(dictionary, nullptr, &surface->font_key);
     }
     if (entry != 0) {
         entry -= 4;
@@ -239,11 +267,11 @@ void AssignThroughTemporaries(String* target, const char* text) {
 std::uint32_t FontEntry(CTextSurface* surface, std::int32_t font) {
     void* const dictionary = surface->fonts;
     surface->font_key = font;
-    const std::uint32_t entry = reinterpret_cast<LookupFn>(kFontsFind)(dictionary, nullptr, &surface->font_key);
+    const std::uint32_t entry = S3RE_CALL_AS(kFontsFind, watcom::WCSkipNonTempBase_BaseFind, LookupFn)(dictionary, nullptr, &surface->font_key);
     if (entry != 0) {
         return entry;
     }
-    return reinterpret_cast<LookupFn>(kFontsInsert)(dictionary, nullptr, &surface->font_key);
+    return S3RE_CALL_AS(kFontsInsert, watcom::WCSkipNonTempBase_BaseInsert, LookupFn)(dictionary, nullptr, &surface->font_key);
 }
 
 }  // namespace
@@ -307,8 +335,8 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 // dictionary).
 std::uint32_t __fastcall CTextSurface_Construct(void* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
-    reinterpret_cast<ThisFn>(kObjectConstruct)(self, nullptr);
-    reinterpret_cast<Member3Fn>(kSkipBaseConstruct)(surface->fonts, nullptr, kFontsProbability, kFontsLevels, 0);
+    S3RE_CALL(kObjectConstruct, Win32_CObject_Construct)(self, nullptr);
+    S3RE_CALL_AS(kSkipBaseConstruct, watcom::WCSkipNonTempBase_Construct, Member3Fn)(surface->fonts, nullptr, kFontsProbability, kFontsLevels, 0);
     Fonts(surface)->vtable = vtables::kWCValSkipListDict_IntHFONT;
     surface->bitmap = 0;
     surface->bits = nullptr;
@@ -325,16 +353,16 @@ std::uint32_t __fastcall CTextSurface_Destroy(void* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     *reinterpret_cast<std::uint32_t*>(self) = vtables::kCTextSurface;
     if (surface->bitmap != 0) {
-        reinterpret_cast<ThisFn>(kDestroy)(self, nullptr);
+        S3RE_CALL(kDestroy, CTextSurface_DestroyBitmapAndFonts)(self, nullptr);
     }
     FontDictionary* const fonts = Fonts(surface);
     fonts->vtable = vtables::kWCSkipListBase_IntHFONT;
     if (fonts->count != 0) {
-        reinterpret_cast<ThisFn>(kExceptionHook)(fonts, nullptr);
+        S3RE_CALL_AS(kExceptionHook, NoOp, ThisFn)(fonts, nullptr);
     }
-    reinterpret_cast<ThisFn>(kSkipClear)(fonts, nullptr);
+    S3RE_CALL(kSkipClear, watcom::WCSkipNonTempBase_Clear)(fonts, nullptr);
     fonts->vtable = vtables::kWCExcept;
-    return reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
 }
 
 S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts, TextThisFn, Original_CTextSurface_DestroyBitmapAndFonts,
@@ -355,7 +383,7 @@ std::uint32_t __fastcall CTextSurface_DestroyBitmapAndFonts(void* self, void* /*
         deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
             reinterpret_cast<const std::uint32_t*>(node)[-1])));
     }
-    return reinterpret_cast<ThisFn>(kSkipClear)(fonts, nullptr);
+    return S3RE_CALL(kSkipClear, watcom::WCSkipNonTempBase_Clear)(fonts, nullptr);
 }
 
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
@@ -368,7 +396,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(void* self, void* /*edx*/, TextRe
                                                const TextRect* rect, std::uint32_t flags,
                                                const msvc6::WString* text) {
     String converted;
-    reinterpret_cast<WideToNarrowFn>(kWideToNarrow)(&converted, text);
+    S3RE_CALL(kWideToNarrow, WideToNarrowString)(&converted, text);
     String narrow{};
     narrow.allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::String_AssignSubstr(&narrow, nullptr, &converted, 0, 0xFFFFFFFFu);
@@ -377,7 +405,7 @@ TextRect* __fastcall CTextSurface_DrawWideText(void* self, void* /*edx*/, TextRe
     msvc6::String_Tidy(&converted, nullptr, 1);
     TextRect drawn;
     const TextRect* const area =
-        reinterpret_cast<DrawTextFn>(kDrawText)(self, nullptr, &drawn, font, rect, flags, &narrow);
+        S3RE_CALL(kDrawText, CTextSurface_DrawText)(self, nullptr, &drawn, font, rect, flags, &narrow);
     *result = *area;
     msvc6::detail::Erase(&narrow, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&narrow, nullptr, 1);
@@ -435,7 +463,7 @@ std::uint32_t __fastcall CTextSurface_AddFont(void* self, void* /*edx*/, std::in
     LogFont logFont;
     std::memset(&logFont, 0, sizeof(logFont));
     std::strcpy(logFont.face, face->ptr != nullptr ? face->ptr : g_stringNullBuffer.get());  // unbounded, as the original
-    const std::uint32_t language = reinterpret_cast<ConfigGetFn>(kConfigDword28)(&g_config.get(), nullptr);
+    const std::uint32_t language = S3RE_CALL(kConfigDword28, GameConfig_Dword28)(&g_config.get(), nullptr);
     logFont.height = height;
     logFont.charset = language == kJapanese ? kShiftJisCharset : kDefaultCharset;
     if (static_cast<std::uint8_t>(bold) != 0) {
@@ -535,14 +563,14 @@ TextRect* __cdecl CTextSurface_DrawTextF(void* self, TextRect* result, std::int3
     char buffer[kFormatBuffer];
     va_list args;
     va_start(args, format);
-    reinterpret_cast<VsprintfFn>(kVsprintf)(buffer, format, args);
+    S3RE_CALL(kVsprintf, msvc6::Crt_vsprintf)(buffer, format, args);
     va_end(args);
 
     String text{};
     msvc6::String_Tidy(&text, nullptr, 0);
     AssignThroughTemporaries(&text, buffer);
     TextRect drawn;
-    const TextRect* const area = reinterpret_cast<DrawTextFn>(kDrawText)(self, nullptr, &drawn, font, rect, flags,
+    const TextRect* const area = S3RE_CALL(kDrawText, CTextSurface_DrawText)(self, nullptr, &drawn, font, rect, flags,
                                                                          &text);
     *result = *area;
     // The string's inlined destructor: erase(0, npos), then free.

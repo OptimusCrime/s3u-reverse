@@ -27,6 +27,7 @@
 //              same with the base destructor inlined.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -42,6 +43,10 @@
 namespace s3re::game {
 
 using namespace ai;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(void* self, void* edx, std::uint32_t note);  // ai/ai_computer_player.cpp
+void __cdecl NoOp_ret4();  // ai/ai_constant_slots.cpp
 
 namespace {
 
@@ -125,7 +130,7 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(void* /*self*/, v
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(void* self, void* /*edx*/, BlackBoardNote* note) {
     note->handler = static_cast<const BlackBoardAgent*>(self)->kind;
     using ActivateFn = std::uint32_t(__fastcall*)(ComputerPlayer* player, void* edx, BlackBoardNote* note);
-    const std::uint32_t result = reinterpret_cast<ActivateFn>(kActivateNoteOf)(g_aiPlayer, nullptr, note);
+    const std::uint32_t result = S3RE_CALL_AS(kActivateNoteOf, CComputerPlayer_ActivateNoteOf, ActivateFn)(g_aiPlayer, nullptr, note);
     return result & 0xffff0000u;  // AX = 0
 }
 
@@ -133,7 +138,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(void* self, void* /
 // the empty base slot and clears the agent's dword +0x14.
 std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(void* self, void* /*edx*/, std::uint32_t arg) {
     using Fn = void(__fastcall*)(void* self, void* edx, std::uint32_t arg);
-    reinterpret_cast<Fn>(kNoOpRet4)(self, nullptr, arg);
+    S3RE_CALL_AS(kNoOpRet4, NoOp_ret4, Fn)(self, nullptr, arg);
     static_cast<AgentDword14*>(self)->value = 0;
     return arg;
 }
@@ -147,7 +152,7 @@ void __fastcall BLACK_BOARD_AGENT_Destructor(void* self, void* /*edx*/) {
 // Purpose: "Delete this agent" of the ten derived agents.
 std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(void* self, void* /*edx*/,
                                                                       std::uint32_t flags) {
-    reinterpret_cast<VoidFn>(kAgentDestructor)(self, nullptr);
+    S3RE_CALL(kAgentDestructor, BLACK_BOARD_AGENT_Destructor)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

@@ -32,6 +32,7 @@
 //              0xffffffff. EAX: left over.
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
@@ -55,6 +56,19 @@ namespace s3re::game {
 
 using namespace ai;
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall AI_SendToolSetting10(const void* player, const void* area, const void* value);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_SendChangeTransportOrder(const void* player, const void* area, const void* good, const void* op);  // ai/ai_commands.cpp
+std::uint32_t __fastcall AI_SendSetAreaCondition(const void* player, const void* area, const void* kind, const void* value);  // ai/ai_commands.cpp
+void __fastcall AI_CEvaLand_AddArea(ai::AiLandEvaluation* self, void*, std::uint32_t area, std::uint32_t player);  // ai/ai_area_events.cpp
+void* __fastcall Win32_CObject_Construct(void* self, void*);  // framework/win32_classes.cpp
+std::uint32_t __fastcall CComputerPlayer_InitAiGlobals(void* self, void*);  // ai/ai_state.cpp
+std::uint32_t __fastcall AI_SetCurrentPlayer(void* player);  // ai/ai_helpers.cpp
+void* __fastcall AI_CreateAgent(std::uint32_t kind);  // ai/ai_agent_factory.cpp
+void __fastcall CComputerPlayer_AddAgent(void* self, void*, std::uint32_t agentAddress);  // ai/ai_computer_player.cpp
+ai::AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();  // ai/ai_area_records.cpp
+std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid();  // ai/ai_evaland_cells.cpp
+
 namespace {
 
 constexpr std::uintptr_t kCObjectConstruct = 0x00610320;       // Win32::CObject::CObject (thiscall)
@@ -74,25 +88,22 @@ constexpr std::uint16_t kEndOfKinds = 0xffff;
 constexpr std::uint32_t kNoArea = 0xffffffff;
 
 void SendToolSetting(std::uint8_t player, const std::uint32_t* area, std::uint8_t value) {
-    using Fn = std::uint32_t(__fastcall*)(const void* player, const void* area, const void* value);
-    reinterpret_cast<Fn>(kToolSetting10)(&player, area, &value);
+    S3RE_CALL(kToolSetting10, AI_SendToolSetting10)(&player, area, &value);
 }
 
 void SendTransportOrder(std::uint8_t player, const std::uint32_t* area, std::uint8_t first, std::uint8_t second) {
-    using Fn = std::uint32_t(__fastcall*)(const void* player, const void* area, const void* a, const void* b);
-    reinterpret_cast<Fn>(kChangeTransportOrder)(&player, area, &first, &second);
+    S3RE_CALL(kChangeTransportOrder, AI_SendChangeTransportOrder)(&player, area, &first, &second);
 }
 
 void SendAreaCondition(std::uint8_t player, const std::uint32_t* area, std::uint8_t kind, std::uint8_t value) {
-    using Fn = std::uint32_t(__fastcall*)(const void* player, const void* area, const void* kind, const void* value);
-    reinterpret_cast<Fn>(kSetAreaCondition)(&player, area, &kind, &value);
+    S3RE_CALL(kSetAreaCondition, AI_SendSetAreaCondition)(&player, area, &kind, &value);
 }
 
 // 0x550b77..0x550ecb: the records and starting settings of an area the
 // player owns.
 void StartArea(ComputerPlayer& self, std::uint32_t area) {
     using AddAreaFn = void(__fastcall*)(std::uint32_t land, void* edx, std::uint32_t area, std::uint32_t player);
-    reinterpret_cast<AddAreaFn>(kAddArea)(self.land_evaluation, nullptr, area, self.player & 0xffff);
+    S3RE_CALL_AS(kAddArea, AI_CEvaLand_AddArea, AddAreaFn)(self.land_evaluation, nullptr, area, self.player & 0xffff);
     const auto player = static_cast<std::uint8_t>(self.player);
     SendToolSetting(player, &area, 1);
     const std::int32_t race = g_aiWorld.get()->players[self.player].race;
@@ -142,7 +153,7 @@ S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComp
 // player drops out of a network game).
 ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, std::uint32_t world,
                                                      std::uint32_t queue, std::uint32_t player, std::uint32_t first) {
-    reinterpret_cast<void*(__fastcall*)(void*, void*)>(kCObjectConstruct)(self, nullptr);
+    S3RE_CALL(kCObjectConstruct, Win32_CObject_Construct)(self, nullptr);
     self->world = world;
     self->message_queue = queue;
     self->steps = 0;
@@ -154,12 +165,12 @@ ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void*
     self->vtable = vtables::kCComputerPlayer;
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
-        reinterpret_cast<void(__fastcall*)(void*, void*)>(kInitAiGlobals)(self, nullptr);
+        S3RE_CALL(kInitAiGlobals, CComputerPlayer_InitAiGlobals)(self, nullptr);
     }
     if (g_aiMilitaryResetRequest == 0) {
         g_aiMilitaryResetRequest = firstByte;
     }
-    reinterpret_cast<ComputerPlayerInitFn>(kInit)(self, nullptr);
+    S3RE_CALL(kInit, CComputerPlayer_Init)(self, nullptr);
     return self;
 }
 
@@ -176,7 +187,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     self->timer278 = 0;
     self->unk27a = 0;
     self->timer27c = 0;
-    reinterpret_cast<std::uint32_t(__fastcall*)(void*)>(kSetCurrentPlayer)(self);
+    S3RE_CALL(kSetCurrentPlayer, AI_SetCurrentPlayer)(self);
     std::fill(std::begin(self->handlers), std::end(self->handlers), kNoAgent);
     std::fill(std::begin(self->notes), std::end(self->notes), nullptr);
     std::fill(std::begin(self->agents), std::end(self->agents), nullptr);
@@ -196,13 +207,12 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
         using CreateFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-        const std::uint32_t agent = reinterpret_cast<CreateFn>(kCreateAgent)(upper | g_aiAgentKinds[k]);
+        const std::uint32_t agent = S3RE_CALL_AS(kCreateAgent, AI_CreateAgent, CreateFn)(upper | g_aiAgentKinds[k]);
         upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
-        using AddFn = void(__fastcall*)(void* self, void* edx, std::uint32_t agent);
-        reinterpret_cast<AddFn>(kAddAgent)(self, nullptr, agent);
+        S3RE_CALL(kAddAgent, CComputerPlayer_AddAgent)(self, nullptr, agent);
     }
     self->land_evaluation =
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<void*(__cdecl*)()>(kAcquire)()));
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(S3RE_CALL_AS(kAcquire, AI_CEvaLand_Acquire, void*(__cdecl*)())()));
 
     // 0x550b3e: the player's areas (the high-water mark re-read each time;
     // none at all for 0xffffffff).
@@ -214,7 +224,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
         }
     }
     if (g_aiMarkBuildingTypesPending == 1) {
-        reinterpret_cast<void(__cdecl*)()>(kMarkBuildingTypes)();
+        S3RE_CALL_AS(kMarkBuildingTypes, AI_MarkBuildingTypesInLandGrid, void(__cdecl*)())();
         g_aiMarkBuildingTypesPending = 0;
     }
     self->area = kNoArea;

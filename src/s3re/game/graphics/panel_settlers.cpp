@@ -13,12 +13,18 @@
 //           grid (dimmed where +0xa4 + 4 slot is 0)
 // Pages 2 and 3 only when +0xa4 is not 0.
 
+#include "game/call.h"
 #include "game/graphics/panel_drawer.h"
 
 #include "game/tables.h"
 
 #include <cstdint>
 #include <initializer_list>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);  // graphics/graphics_helpers.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::panel {
 
@@ -29,7 +35,6 @@ constexpr std::uintptr_t kPackColour = 0x004c7b00;  // Render::PackColour(r, g, 
 constexpr std::uint32_t kWhite = 0xffff;
 constexpr std::int32_t kGridSize = 6;
 
-using PackColourFn = std::uint32_t(__stdcall*)(std::uint32_t r, std::uint32_t g, std::uint32_t b);
 
 // Kinds of g_raceSettlerImages.
 enum SettlerPicture : std::uint32_t {
@@ -235,7 +240,7 @@ void PanelDrawer::DrawHistoryChart() {
             height = scale;
         }
         for (std::uint32_t j = 1; j <= height; ++j) {
-            const std::uint32_t red = reinterpret_cast<PackColourFn>(kPackColour)(256, 0, 0);
+            const std::uint32_t red = S3RE_CALL(kPackColour, game::Render_PackColour)(256, 0, 0);
             PutPixel(right - i, base - j, red);
         }
         position += step;

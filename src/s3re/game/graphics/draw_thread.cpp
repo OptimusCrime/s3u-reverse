@@ -4,6 +4,7 @@
 //   (0x42cf80) on the event at +0x64 (mov ecx, [ecx+0x64]; jmp Set): tells
 //   the logic thread that the draw data was taken. EAX = Set's.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -13,6 +14,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CEvent_Set(void* self, void*);  // framework/win32_synchronize.cpp
 
 namespace {
 
@@ -39,7 +43,7 @@ S3RE_HOOK(0x0042c810, CDrawThread_SignalFrameDone, SignalFrameDoneFn, Original_C
 // Purpose: tells the logic thread that the draw thread has taken the
 // current draw data (so it may fill the next one).
 std::uint32_t __fastcall CDrawThread_SignalFrameDone(void* self, void* /*edx*/) {
-    return reinterpret_cast<SetFn>(kEventSet)(static_cast<DrawThreadView*>(self)->frame_done, nullptr);
+    return S3RE_CALL(kEventSet, Win32_CEvent_Set)(static_cast<DrawThreadView*>(self)->frame_done, nullptr);
 }
 
 // ---------------------------------------------------------------------------

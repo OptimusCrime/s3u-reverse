@@ -19,6 +19,7 @@
 // record (at offsets divisible by the record size: a record size of 0 would
 // divide by zero, unreachable since such a kind has no file name); fclose.
 
+#include "game/call.h"
 #include "game/layout.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -30,6 +31,11 @@
 #include <cstring>
 #include <string>
 #include <vector>
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __cdecl Crt_sprintf();  // msvc6/crt_format.cpp
+}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -51,7 +57,7 @@ constexpr std::uint32_t kPlayersDumped = 20;
 
 template <typename... Args>
 void Format(char* buffer, const char* format, Args... args) {
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, format, args...);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, format, args...);
 }
 
 // The file name, the header line and the record size of a kind; false for

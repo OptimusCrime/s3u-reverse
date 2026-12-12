@@ -58,6 +58,7 @@
 //
 // The panel values per menu and page are listed at the helpers below.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
 #include "game/enums/job_ids.h"
@@ -80,6 +81,10 @@
 #include <initializer_list>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 using PrepareDrawDataFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
 
@@ -194,8 +199,7 @@ inline std::int32_t PanelGood(std::int32_t i) {
 inline std::int32_t AllowedForLocalRace(CGameData* world, std::int32_t i) {
     const std::int32_t good = PanelGood(i);
     const std::uint8_t race = static_cast<std::uint8_t>(LocalPlayer(world).race);
-    using Fn = std::uint32_t(__stdcall*)(std::uint32_t race, std::int32_t good);
-    const std::uint32_t allowed = reinterpret_cast<Fn>(kTypeAllowedForRace)(race, good);
+    const std::uint32_t allowed = S3RE_CALL(kTypeAllowedForRace, GoodAllowedForRace)(race, good);
     return (allowed & 0xff) != 0 ? 1 : 0;
 }
 
@@ -236,8 +240,7 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
         }
         self->draw_data = data;
         if (data == nullptr) {
-            using Fn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-            reinterpret_cast<Fn>(kThrowOutOfMemory)(texts::kLpCurrentDrawData.c_str(), texts::kLogicDrawFile.c_str(),
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpCurrentDrawData.c_str(), texts::kLogicDrawFile.c_str(),
                                                     kDrawDataCheckLine);
         }
     }

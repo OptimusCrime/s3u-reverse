@@ -49,6 +49,7 @@
 //     edge anyway).
 // The dither masks: g_ditherMasks (0x7a2b58), 8 rows of 16 bytes.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/gfx_test_sprites.h"
@@ -69,6 +70,10 @@ namespace s3re::game {
 
 using gfx::ClipRect;
 using gfx::SurfaceDesc;
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Rle16VerticalClip(std::int32_t visible, std::int32_t* skipTop, std::uint32_t pos, std::uint32_t size, std::int32_t, std::int32_t top, std::int32_t, std::int32_t bottom, std::int32_t* rowsAfter, std::int32_t* masked, std::int32_t* maskStart);  // below
+void __fastcall Rle16SkipRows(const gfx::SurfaceDesc* desc, std::int32_t rowsA, std::int32_t rowsB, std::uint32_t* rle, std::uint32_t* dst);  // below
 
 namespace {
 
@@ -148,10 +153,10 @@ Rows StartSprite(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
                  std::uint32_t size, const ClipRect& clip, std::uint32_t* rle, std::uint32_t* dstRow) {
     *dstRow = SpriteRowStart(desc, pos);
     Rows rows{};
-    reinterpret_cast<VerticalClipFn>(kRle16VerticalClip)(visible, &rows.skipTop, pos, size, clip.left, clip.top,
+    S3RE_CALL(kRle16VerticalClip, Rle16VerticalClip)(visible, &rows.skipTop, pos, size, clip.left, clip.top,
                                                           clip.right, clip.bottom, &rows.rowsAfter, &rows.masked,
                                                           &rows.maskStart);
-    reinterpret_cast<SkipRowsFn>(kRle16SkipRows)(&desc, rows.skipTop, hidden, rle, dstRow);
+    S3RE_CALL(kRle16SkipRows, Rle16SkipRows)(&desc, rows.skipTop, hidden, rle, dstRow);
     return rows;
 }
 

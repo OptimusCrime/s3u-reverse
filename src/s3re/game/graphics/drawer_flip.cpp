@@ -23,7 +23,9 @@
 // filter that matches like MSVC's handler (msvc6/catch_match.h) and an
 // __except block.
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/directx_draw.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
@@ -42,6 +44,10 @@
 
 namespace s3re::game {
 
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
+std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
+
 namespace {
 
 constexpr std::uintptr_t kFlip = 0x005bf710;                   // DirectX::CFlipSurface::Flip(flags) ret 4
@@ -52,8 +58,6 @@ constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): 
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
-using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using FlipCallbackFn = std::uint32_t(__fastcall*)(void* destination, void* source, std::uint32_t count,
                                                   const RECT* sourceRects, const RECT* destinationRects);
 
@@ -71,7 +75,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 void WaitForVerticalBlank(CDrawer* self) {
     void* caught = nullptr;
     __try {
-        reinterpret_cast<Arg2Fn>(kWaitForVerticalBlank)(self, nullptr, kWaitBlankBegin, 0);
+        S3RE_CALL(kWaitForVerticalBlank, DirectX_CDirectDraw_DDWaitForVerticalBlank)(self, nullptr, kWaitBlankBegin, 0);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
         g_config->bytes58[kVsyncEnabled] = 0;
@@ -89,7 +93,7 @@ void* SurfaceBase(void* object) {
 
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return reinterpret_cast<Arg1Fn>(kFlip)(static_cast<std::uint8_t*>(self->primary_surface) + kFlipSurfacePart,
+        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(static_cast<std::uint8_t*>(self->primary_surface) + kFlipSurfacePart,
                                                nullptr, 0);
     }
     const RECT rect{0, 0, g_displayWidth, g_displayHeight};
@@ -144,8 +148,7 @@ std::uint32_t __fastcall RecordFlip(void* destination, void* source, std::uint32
     const auto* r = reinterpret_cast<const std::uint32_t*>(sourceRects);
     g_flipLog->insert(g_flipLog->end(), r, r + 4);
     if (g_flipThrow == 1) {
-        using ThrowFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)("flip", "test", 1);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("flip", "test", 1);
     }
     return 0x5eed0000u + count;
 }
@@ -198,8 +201,7 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
         stubs.Install<1, kFlip>([](CGameData*, std::uint32_t, const std::uint32_t* args) { return args[0] + 0x77; });
         stubs.Install<2, kWaitForVerticalBlank>([waitMode](CGameData*, std::uint32_t, const std::uint32_t*) {
             if (waitMode == 1) {
-                using ThrowFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
-                reinterpret_cast<ThrowFn>(kThrowIfDDFailed)(static_cast<std::int32_t>(0x88760001), "wait");
+                S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(static_cast<std::int32_t>(0x88760001), "wait");
             }
             return 0u;
         });

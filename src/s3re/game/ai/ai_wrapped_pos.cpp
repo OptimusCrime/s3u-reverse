@@ -30,6 +30,7 @@
 //              then), else 1 (also for other directions).
 
 #include "game/ai/ai_layout.h"
+#include "game/call.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -152,8 +153,8 @@ S3RE_HOOK(0x00597300, AI_WrappedPos_Advance, PairFn, Original_AI_WrappedPos_Adva
 // Purpose: Makes a 1 x 1 wrapping position at (0, 0) (a site search's
 // cursor before it gets its real size).
 WrappedPos* __fastcall AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) {
-    CallPair(kSetSize, self, 1, 1);
-    CallPair(kSetPosition, self, 0, 0);
+    CallPair(CallAddress(S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)), self, 1, 1);
+    CallPair(CallAddress(S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)), self, 0, 0);
     return self;
 }
 
@@ -161,8 +162,8 @@ WrappedPos* __fastcall AI_WrappedPos_Construct(WrappedPos* self, void* /*edx*/) 
 // search's cursor, starting at the search's centre).
 WrappedPos* __fastcall AI_WrappedPos_ConstructXywh(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t width, std::uint32_t height) {
-    CallPair(kSetSize, self, width, height);
-    CallPair(kSetPosition, self, x, y);
+    CallPair(CallAddress(S3RE_CALL(kSetSize, AI_WrappedPos_SetSize)), self, width, height);
+    CallPair(CallAddress(S3RE_CALL(kSetPosition, AI_WrappedPos_SetPosition)), self, x, y);
     return self;
 }
 
@@ -173,7 +174,7 @@ std::uint32_t __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* /*edx
     self->y = static_cast<std::int16_t>(y);
     self->unk08 = 0;
     self->unk0c = 0;
-    return reinterpret_cast<WrapFn>(kWrap)(self, nullptr);
+    return S3RE_CALL(kWrap, AI_WrappedPos_Wrap)(self, nullptr);
 }
 
 // Purpose: Sets the grid size a wrapping position lives on.
@@ -181,7 +182,7 @@ std::uint32_t __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* /*edx*/, 
                                                std::uint32_t height) {
     self->width = static_cast<std::uint16_t>(width);
     self->height = static_cast<std::uint16_t>(height);
-    return reinterpret_cast<WrapFn>(kWrap)(self, nullptr);
+    return S3RE_CALL(kWrap, AI_WrappedPos_Wrap)(self, nullptr);
 }
 
 // Purpose: Moves a wrapping position one step in one of six directions
@@ -218,8 +219,7 @@ std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/,
 
 // Purpose: Wraps the position onto its grid.
 std::uint32_t __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* /*edx*/) {
-    using Fn = std::uint32_t(__fastcall*)(WrappedPos*, void*, std::int16_t*, std::int16_t*);
-    return reinterpret_cast<Fn>(kWrapCoords)(self, nullptr, &self->x, &self->y);
+    return S3RE_CALL(kWrapCoords, AI_WrappedPos_WrapCoords)(self, nullptr, &self->x, &self->y);
 }
 
 // Purpose: Wraps a pair of coordinates onto the position's grid.

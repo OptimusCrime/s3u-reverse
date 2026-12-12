@@ -25,6 +25,7 @@
 // the low byte of the result pointer: the compiler reads the allocator
 // argument from the stack slot of `result`.
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
@@ -39,6 +40,9 @@
 #include <vector>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall Win32_CObject_Destroy(void* self, void*);  // framework/win32_classes.cpp
 
 // win32_exceptions.cpp
 void* __fastcall Win32_CRunTimeError_Construct(void* self, void* edx, const msvc6::String* msg,
@@ -90,7 +94,7 @@ void* __fastcall CEventQueueOverflow_Construct(void* self, void* /*edx*/, const 
 // Purpose: Destructor of the queue-overflow exception (frees its message).
 std::uint32_t __fastcall CEventQueueOverflow_Destroy(void* self, void* /*edx*/) {
     framework::EraseAndFree(&AsException(self)->message);
-    return reinterpret_cast<ThisFn>(kObjectDestroy)(self, nullptr);
+    return S3RE_CALL_AS(kObjectDestroy, Win32_CObject_Destroy, ThisFn)(self, nullptr);
 }
 
 // Purpose: The text of the queue-overflow exception ("CEventQueueOverflow
