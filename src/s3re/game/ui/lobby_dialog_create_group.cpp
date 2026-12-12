@@ -34,6 +34,7 @@
 // read, so ours uses 0 (docs/reimplementation_notes.md, allocator bytes
 // (b)); the tests record the strings without it.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -45,6 +46,19 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -163,16 +177,15 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
     } else {
         // 0x443197..0x443276: the create-group dialog.
         const std::uint32_t block =
-            reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(cg::kOperatorNew)(cg::kDialogBytes);
+            reinterpret_cast<std::uint32_t>(S3RE_CALL(cg::kOperatorNew, msvc6::Crt_OperatorNew)(cg::kDialogBytes));
         std::uintptr_t dialog = 0;
         if (block != 0) {
             dialog = CallThis(cg::kDialogConstruct, block, Field<std::uint32_t>(self, cg::kGraphics),
                               Field<std::uint32_t>(self, cg::kDrawThread), 1u);
         }
         if (dialog == 0) {
-            using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-            reinterpret_cast<ThrowFn>(cg::kThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
-                                                             cg::kOutOfMemoryLine);
+            S3RE_CALL(cg::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpDialog, texts::kLobbyDialogsFile,
+                                                                     cg::kOutOfMemoryLine);
         }
         if (CallThis(cg::kRunModal, Field<std::uintptr_t>(self, cg::kDrawThread), dialog) == cg::kModalCreate) {
             CallThis(cg::kDialogGetTexts, dialog, Address(&name), Address(&password), Address(&text));
@@ -201,7 +214,7 @@ std::uint32_t __fastcall LobbyDialog_CreateGroup(std::uintptr_t self, void*, std
     if (password.ptr != nullptr) {  // the inlined release
         auto* count = reinterpret_cast<std::uint8_t*>(password.ptr - 1);
         if (*count == 0 || *count == 0xff) {
-            reinterpret_cast<void(__cdecl*)(void*)>(cg::kOperatorDelete)(count);
+            S3RE_CALL_AS(cg::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(void*))(count);
         } else {
             --*count;
         }

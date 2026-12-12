@@ -8,6 +8,7 @@
 //   (The Ghidra function list also gives this start 0x423 instructions:
 //   those belong to the LAN button's functor 0x475e70, which follows.)
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -18,6 +19,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/main_menu_serial.cpp
+std::uint32_t __fastcall MainMenu_CheckSerialNumber(std::uintptr_t self, void*);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -34,12 +41,12 @@ using PostFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::u
 // number has been checked.
 std::uint32_t __fastcall MainMenu_OnSinglePlayerButton(std::uintptr_t self, void* /*edx*/,
                                                       std::uintptr_t /*sender*/) {
-    const std::uint32_t serial = reinterpret_cast<SerialFn>(kCheckSerialNumber)(self, nullptr);
+    const std::uint32_t serial = S3RE_CALL(kCheckSerialNumber, MainMenu_CheckSerialNumber)(self, nullptr);
     if (static_cast<std::uint8_t>(serial) == 0) {
         return serial;
     }
     const auto* vbptr = *reinterpret_cast<const std::int32_t* const*>(self + 4);
-    return reinterpret_cast<PostFn>(kPostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer, 0);
+    return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(self + 4 + vbptr[1], nullptr, kCommandSinglePlayer, 0);
 }
 
 using OnSinglePlayerButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t sender);

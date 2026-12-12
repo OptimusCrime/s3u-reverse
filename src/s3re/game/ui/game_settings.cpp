@@ -29,6 +29,7 @@
 //   0x4379e0).
 // All thiscall (ECX = the object).
 
+#include "game/call.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/map_file_test_support.h"
 #include "game/ui/game_settings_layout.h"
@@ -43,6 +44,15 @@
 #include <string>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
 
 using SettingsGetterFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
 
@@ -90,23 +100,19 @@ struct RandomMapChunk {
 #pragma pack(pop)
 static_assert(sizeof(RandomMapChunk) == 0x18);
 
-using GetChunkFn = const void*(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
-                                            std::uint32_t subIndex);
-using ReleaseChunkFn = void(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
-                                         std::uint32_t subIndex);
 constexpr std::uintptr_t kGetChunk = 0x004a60f0;      // Dirk::CMapFile::GetChunk (verified)
 constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::ReleaseChunk (verified)
 
 // A field of chunk 5, or 0 without the chunk.
 template <std::uint32_t RandomMapChunk::*Field>
 std::uint32_t RandomMapValue(const GameSettings* self) {
-    const auto* chunk = static_cast<const RandomMapChunk*>(
-        reinterpret_cast<GetChunkFn>(kGetChunk)(self->map_file, nullptr, kRandomMapChunk, 0));
+    const auto* chunk = reinterpret_cast<const RandomMapChunk*>(
+        S3RE_CALL(kGetChunk, CMapFile_GetChunk)(self->map_file, nullptr, kRandomMapChunk, 0));
     if (chunk == nullptr) {
         return 0;
     }
     const std::uint32_t value = chunk->*Field;
-    reinterpret_cast<ReleaseChunkFn>(kReleaseChunk)(self->map_file, nullptr, kRandomMapChunk, 0);
+    S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk)(self->map_file, nullptr, kRandomMapChunk, 0);
     return value;
 }
 
@@ -129,7 +135,7 @@ constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;  // Dirk::CPlayer::~CPlaye
 // destructor the vector code calls).
 DirkPlayer* __fastcall DirkPlayer_ScalarDeletingDestructor(DirkPlayer* self, void*,
                                                                      std::uint32_t flags) {
-    reinterpret_cast<void(__fastcall*)(DirkPlayer*, void*)>(kSetupDestruct)(self, nullptr);
+    S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }

@@ -12,6 +12,7 @@
 //   dialog's CScreenElement part (vbptr +4) ends the dialog with result 1
 //   (0x416140(1, 0)). EAX = that call's.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -24,6 +25,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -58,12 +65,12 @@ std::uint32_t __fastcall MessageBox_OnOk(std::uintptr_t self, void*, std::uint32
     auto* box = reinterpret_cast<MessageBoxFields*>(self);
     if (box->inputField != 0) {
         String text;
-        reinterpret_cast<GetTextFn>(kEditGetText)(box->inputField, nullptr, &text);
+        S3RE_CALL(kEditGetText, CEditControl_GetText)(box->inputField, nullptr, &text);
         msvc6::String_AssignSubstr(box->input, nullptr, &text, 0, msvc6::detail::Npos());
         msvc6::String_Destroy(&text, nullptr);
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&box->vbptr) + box->vbptr[1];
-    return reinterpret_cast<EndDialogFn>(kEndDialog)(element, nullptr, kResultOk, 0);
+    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultOk, 0);
 }
 
 using OnOkFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

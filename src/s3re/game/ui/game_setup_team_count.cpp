@@ -26,6 +26,8 @@
 // - UpdateGameTypeOptions 0x4887d0, UpdateControls 0x488dc0 (EAX = its).
 // No exception frame.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -37,7 +39,32 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/game_setup_type_options.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
+// ui/game_setup_update_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 
 namespace {
 
@@ -79,7 +106,7 @@ std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint
 
 // resize(n) and the length clamped (0x48705a).
 void ResizeA(PtrVector* v, std::uint32_t n) {
-    if (CallThis(kResize, v, n) != 0 && v->length > n) {
+    if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, n) != 0 && v->length > n) {
         v->length = n;
     }
 }
@@ -89,9 +116,9 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
     const std::int32_t keep = v->filled < static_cast<std::int32_t>(n) ? v->filled : static_cast<std::int32_t>(n);
     std::uintptr_t block = 0;
     if (n != 0) {
-        block = CallCdecl(kOperatorNew, n * 4);
+        block = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), n * 4);
         if (block == 0) {
-            CallThis(kVectorError, v);
+            CallThis(S3RE_CALL(kVectorError, NoOp), v);
             return;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
@@ -101,7 +128,7 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
             }
         }
     }
-    CallCdecl(kOperatorDelete, v->data);
+    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
     v->filled = keep;
     v->data = reinterpret_cast<std::uint32_t*>(block);
     v->capacity = n;
@@ -114,16 +141,16 @@ void ResizeInline(PtrVector* v, std::uint32_t n) {
 void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
     std::int32_t at = static_cast<std::int32_t>(v->length);
     if (at < 0) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         at = 0;
     }
     if (v->length == v->capacity) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         if (step == 0) {
             return;
         }
         const std::uint32_t grown = v->capacity + step;
-        if (CallThis(kResize, v, grown) == 0) {
+        if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, grown) == 0) {
             return;
         }
         if (v->length > grown) {
@@ -166,15 +193,16 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(std::uintptr_t self
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(kReadControls, self);
+    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
     ResizeA(&dialog->teamsA, static_cast<std::uint32_t>(dialog->teamCount));
     ResizeInline(&dialog->teamsB, static_cast<std::uint32_t>(dialog->teamCount));
     for (std::int32_t i = dialog->firstNew; i < dialog->teamCount; ++i) {
-        CallThis(kInsertAt, &dialog->teamsA, dialog->teamsA.length, &dialog->valueA);
+        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->teamsA, dialog->teamsA.length,
+                 &dialog->valueA);
         AppendInline(&dialog->teamsB, dialog->stepB, dialog->valueB);
     }
-    CallThis(kUpdateGameTypeOptions, self);
-    return CallThis(kUpdateControls, self);
+    CallThis(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
+    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
 // ---------------------------------------------------------------------------

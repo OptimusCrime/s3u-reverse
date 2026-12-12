@@ -20,6 +20,7 @@
 // operator[] (watcom::CheckedIndex): Q[1] and P[0] grow an empty vector
 // with resize 0x437fe0, the two P[1] with 0x429a00.
 
+#include "game/call.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -31,7 +32,17 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/game_setup_apply_teams.cpp
+std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
 
 namespace {
 
@@ -57,8 +68,6 @@ std::uint32_t& Dword(std::uintptr_t self, std::size_t offset) {
     return *reinterpret_cast<std::uint32_t*>(self + offset);  // raw-ok: the dialog's fields
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using IndexFn = std::uint32_t(__fastcall*)(std::uintptr_t vector, void* edx, std::int32_t index);
 
 watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
     return reinterpret_cast<watcom::VectorBase*>(self + offset);
@@ -66,8 +75,8 @@ watcom::VectorBase* Vector(std::uintptr_t self, std::size_t offset) {
 
 // The entry address after the real operator[] check (0x428ee0).
 const std::int32_t* EntryChecked(watcom::VectorBase* vector, std::int32_t index) {
-    const std::uint32_t i =
-        reinterpret_cast<IndexFn>(kIndexCheck)(reinterpret_cast<std::uintptr_t>(vector), nullptr, index);
+    const std::uint32_t i = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+        reinterpret_cast<watcom::PtrVector*>(reinterpret_cast<std::uintptr_t>(vector)), nullptr, index);
     return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(vector->data + i * 4));
 }
 
@@ -98,7 +107,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t s
     bool optionC = true;
     Dword(self, kSetupKind) = kProbeKind;
     Dword(self, kSetupIndex) = kProbeIndex;
-    reinterpret_cast<Thiscall0>(kApplyTeamSetup)(self, nullptr);
+    S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup)(self, nullptr);
     if (Byte(self, kFlagCoop) != 0) {
         optionA = false;
         optionB = false;

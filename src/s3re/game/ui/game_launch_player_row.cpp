@@ -20,6 +20,8 @@
 //   has one) and the result is -1. The comparisons of end and row are
 //   unsigned.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
@@ -35,19 +37,32 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall PtrVector_ResizeClampLength(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_copies.cpp
+std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*);
+// ui/game_settings_counts.cpp
+CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index);
+// ui/game_teams.cpp
+watcom::VectorBase* __fastcall CTeam_PlayerIds(const CTeam* self, void*, watcom::VectorBase* result);
 
 namespace {
 
-using IntVectorConstructFn = void*(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t capacity,
-                                                std::uint32_t grow);
-using TeamCountFn = std::int32_t(__fastcall*)(GameSettings* self, void* edx);
-using TeamAtFn = std::uintptr_t(__fastcall*)(GameSettings* self, void* edx, std::int32_t index);
-using PlayerIdsFn = watcom::VectorBase*(__fastcall*)(std::uintptr_t team, void* edx, watcom::VectorBase* result);
-using ResizeFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t length);
-using AssignFn = watcom::VectorBase*(__fastcall*)(watcom::VectorBase* self, void* edx, const watcom::VectorBase* from);
-using DestroyFn = void(__fastcall*)(watcom::VectorBase* self, void* edx);
-using IndexCheckFn = std::int32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index);
 using EmptyFn = void(__fastcall*)(watcom::VectorBase* self, void* edx);
 
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (ours)
@@ -67,7 +82,7 @@ constexpr std::int32_t kNoPlayer = -1;
 // ~WCBareVectorBase<int> with WCVectorBase<int>'s vtable.
 void DestroyVector(watcom::VectorBase* vector) {
     vector->vtable = vtables::kWCVectorBase_int;
-    reinterpret_cast<DestroyFn>(kIntVectorDestroy)(vector, nullptr);
+    S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy)(vector, nullptr);
 }
 
 }  // namespace
@@ -78,16 +93,20 @@ void DestroyVector(watcom::VectorBase* vector) {
 std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row) {
     GameSettings* settings = &g_gameSettings;
     watcom::VectorBase ids;
-    reinterpret_cast<IntVectorConstructFn>(kIntVectorConstruct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&ids, nullptr, kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     std::uint32_t first = 0;
-    for (std::int32_t team = 0; team < reinterpret_cast<TeamCountFn>(kTeamCount)(settings, nullptr); ++team) {
+    for (std::int32_t team = 0;
+         team < static_cast<std::int32_t>(S3RE_CALL(kTeamCount, GameSettings_TeamCount)(settings, nullptr)); ++team) {
         watcom::VectorBase teamIds;
-        const std::uintptr_t teamObject = reinterpret_cast<TeamAtFn>(kTeamAt)(settings, nullptr, team);
-        watcom::VectorBase* got = reinterpret_cast<PlayerIdsFn>(kPlayerIds)(teamObject, nullptr, &teamIds);
+        const std::uintptr_t teamObject =
+            reinterpret_cast<std::uintptr_t>(S3RE_CALL(kTeamAt, GameSettings_TeamAt)(settings, nullptr, team));
+        watcom::VectorBase* got =
+            S3RE_CALL(kPlayerIds, CTeam_PlayerIds)(reinterpret_cast<const CTeam*>(teamObject), nullptr, &teamIds);
         if (&ids != got) {
-            reinterpret_cast<ResizeFn>(kResize)(&ids, nullptr, 0);
-            reinterpret_cast<AssignFn>(kAssign)(&ids, nullptr, got);
+            S3RE_CALL(kResize, watcom::PtrVector_ResizeClampLength)(reinterpret_cast<watcom::PtrVector*>(&ids), nullptr,
+                                                                    0);
+            S3RE_CALL(kAssign, watcom::DwordVector_Assign)(&ids, nullptr, got);
         }
         DestroyVector(&teamIds);
         const std::uint32_t end = ids.length + first;
@@ -96,8 +115,8 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
             return kNoPlayer;
         }
         if (end > row) {
-            const std::int32_t index = reinterpret_cast<IndexCheckFn>(kIndexCheck)(
-                &ids, nullptr, static_cast<std::int32_t>(row - first));
+            const std::int32_t index = S3RE_CALL(kIndexCheck, watcom::PtrVector_Index)(
+                reinterpret_cast<watcom::PtrVector*>(&ids), nullptr, static_cast<std::int32_t>(row - first));
             const std::int32_t id = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(ids.data))[index];
             DestroyVector(&ids);
             return id;
@@ -107,7 +126,7 @@ std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, s
     // 0x49178c: the local destroyed inline.
     ids.vtable = vtables::kWCBareVectorBase_int;
     if (ids.data != 0) {
-        reinterpret_cast<EmptyFn>(kEmpty)(&ids, nullptr);
+        S3RE_CALL_AS(kEmpty, NoOp, EmptyFn)(&ids, nullptr);
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(ids.data)));
     }
     return kNoPlayer;

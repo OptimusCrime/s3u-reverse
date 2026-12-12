@@ -47,6 +47,8 @@
 //   label (+0xb4) CStaticText::SetText 0x41c810 with it by value (built as
 //   CUpDown::UpdateText does, ui_updown.cpp). EAX = SetText's.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -59,7 +61,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CListBox_UpdateLayout(std::uintptr_t self, void*);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
+                                               std::uint32_t ensureVisible);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -125,7 +154,6 @@ constexpr std::int32_t kMaximum = 0x104;
 }  // namespace progress
 
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using SetTextByValueFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, String text);
 
 std::uint32_t ItemCount(std::uintptr_t self) { return Field<std::uint32_t>(self, list_box::kItemCount); }
 
@@ -148,7 +176,7 @@ void UpdateRange(std::uintptr_t self, std::uint32_t position) {
 }
 
 std::uint32_t UpdateLayout(std::uintptr_t self) {
-    return CallAt<Thiscall0>(kListBoxUpdateLayout)(self, nullptr);
+    return S3RE_CALL(kListBoxUpdateLayout, CListBox_UpdateLayout)(self, nullptr);
 }
 
 // The string vector's operator= (WCValOrderedVector<String>, inlined).
@@ -172,10 +200,12 @@ void RemoveFirstItem(std::uintptr_t vector) {
     for (std::int32_t i = first; i < static_cast<std::int32_t>(length - 1); ++i) {
         const std::uint32_t data = Field<std::uint32_t>(vector, off::kVectorData);
         const std::uint32_t at = data + static_cast<std::uint32_t>(i) * kStringBytes;
-        CallAt<Thiscall3>(kStringAssignSubstr)(at, nullptr, at + kStringBytes, 0, msvc6::detail::Npos());
+        S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(
+            reinterpret_cast<msvc6::String*>(at), nullptr, reinterpret_cast<const msvc6::String*>(at + kStringBytes), 0,
+            msvc6::detail::Npos());
     }
     const std::uint32_t last = Field<std::uint32_t>(vector, off::kVectorData) + (length - 1) * kStringBytes;
-    CallAt<Thiscall0>(kStringDestroy)(last, nullptr);
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(last), nullptr);
     --length;
     --Field<std::uint32_t>(vector, off::kVectorFilled);
 }
@@ -231,8 +261,9 @@ std::uint32_t __fastcall CListBox_SetItems(std::uintptr_t self, void*, std::uint
 std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo) {
     const std::uintptr_t vector = self + list_box::kItems;
     std::int32_t index = static_cast<std::int32_t>(ItemCount(self));
-    CallAt<Thiscall2>(kStringVectorInsertAt)(vector, nullptr, static_cast<std::uint32_t>(index),
-                                             static_cast<std::uint32_t>(item));
+    S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+        reinterpret_cast<watcom::PtrVector*>(vector), nullptr, static_cast<std::uint32_t>(index),
+        reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(item)));
     const std::uint32_t maximum = Field<std::uint32_t>(self, list_box::kMaxItems);
     if (maximum != kNoMaximum && ItemCount(self) > maximum) {
         RemoveFirstItem(vector);
@@ -257,9 +288,9 @@ std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintp
 // in its field.
 std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index) {
     const std::uintptr_t list = self + dropdown::kListBox;
-    CallAt<Thiscall2>(kListBoxSetSelection)(list, nullptr, index, 1);
-    const std::uint32_t selection = CallAt<Thiscall0>(kListBoxGetSelection)(list, nullptr);
-    const std::uintptr_t items = CallAt<Thiscall0>(kListBoxGetItems)(list, nullptr);
+    S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, index, 1);
+    const std::uint32_t selection = S3RE_CALL(kListBoxGetSelection, CListBox_GetSelection)(list, nullptr);
+    const std::uintptr_t items = S3RE_CALL(kListBoxGetItems, CListBox_GetItems)(list, nullptr);
     const std::uint32_t i = InlineIndex(items, static_cast<std::int32_t>(selection), kStringVectorResize, Resize::kBare);
     return CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, i)));
 }
@@ -277,7 +308,7 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
         Field<std::uint32_t>(self, dropdown::kListHeight) = height * count;
         const std::uint32_t first = InlineIndex(items, 0, kStringVectorResize, Resize::kBare);
         CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, static_cast<std::uint32_t>(ItemAt(items, first)));
-        return CallAt<Thiscall2>(kListBoxSetSelection)(list, nullptr, 0, 1);
+        return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, 0, 1);
     }
     String empty{};
     // Its allocator byte is the low byte of the argument (the compiler let
@@ -285,7 +316,7 @@ std::uint32_t __fastcall CDropdown_SetItems(std::uintptr_t self, void*, std::uin
     empty.allocator = static_cast<std::uint8_t>(items);
     BuildString(&empty, texts::kEmpty.c_str());
     CallAt(kEditSetText)(self + dropdown::kEdit, nullptr, Address(&empty));
-    CallAt<Thiscall0>(kStringDestroy)(Address(&empty), nullptr);
+    S3RE_CALL(kStringDestroy, msvc6::String_Destroy)(reinterpret_cast<msvc6::String*>(Address(&empty)), nullptr);
     const std::uint32_t height = CallAt(kGetLineHeight)(VirtualBase(self, off::kElementVbPtr), nullptr, kLineHeightFont);
     Field<std::uint32_t>(self, dropdown::kListHeight) = height * kEmptyListLines;
     return height;
@@ -298,10 +329,11 @@ std::uint32_t __fastcall CProgressBar_SetProgress(std::uintptr_t self, void*, st
     Field<std::uint32_t>(self, progress::kValue) = value;
     Field<std::uint32_t>(self, progress::kMaximum) = maximum;
     char buffer[kTextBufferSize];
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kIntFormat.c_str(), value);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), value);
     String argument{};
     BuildString(&argument, buffer);
-    return reinterpret_cast<SetTextByValueFn>(kStaticTextSetText)(self + progress::kLabel, nullptr, argument);
+    return S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + progress::kLabel), nullptr,
+                                                              argument);
 }
 
 S3RE_HOOK(0x0041f0f0, CListBox_SetItems, SetItemsFn, Original_CListBox_SetItems, CListBox_SetItems);

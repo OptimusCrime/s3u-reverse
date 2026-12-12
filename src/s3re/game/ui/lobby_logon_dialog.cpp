@@ -54,6 +54,7 @@
 // mirrored (the members built so far stay undestroyed; the callees throw
 // only on fatal errors).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
@@ -69,6 +70,16 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -195,11 +206,12 @@ void ConstructEdits(std::uintptr_t self) {
     String text;
     const std::uint32_t loginName = CallThis(lgd::kConfigLoginName, Address(&g_config.get()));
     CallThis(lgd::kStringFromSubstr, Address(&text), loginName, 0u, lgd::kAllChars);
-    reinterpret_cast<EditFn>(lgd::kEditConstruct)(self + lgd::kNameEdit, nullptr, Rect{348, 200, 472, 224}, text, 1);
+    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(self + lgd::kNameEdit, nullptr,
+                                                                      Rect{348, 200, 472, 224}, text, 1);
     CallThis(lgd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
              lgd::kAllChars);
-    reinterpret_cast<EditFn>(lgd::kEditConstruct)(self + lgd::kPasswordEdit, nullptr, Rect{348, 234, 580, 258}, text,
-                                                  1);
+    S3RE_CALL_AS(lgd::kEditConstruct, CEditControl_Construct, EditFn)(self + lgd::kPasswordEdit, nullptr,
+                                                                      Rect{348, 234, 580, 258}, text, 1);
 }
 
 // 0x4393b8..0x4394f4: a serial asked for and destroyed at once (the
@@ -229,8 +241,8 @@ std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std
     // 0x438dc5..0x438dfa: the dialog base, full screen, with its background.
     std::uint32_t background = 0;  // the original's: the mostDerived argument's slot
     const std::uint32_t image = CallThis(lgd::kGuiImage, graphics, Address(&background), lgd::kBackground);
-    reinterpret_cast<DialogFn>(lgd::kDialogConstruct)(self, nullptr, Rect{0, 0, 800, 600},
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(lgd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, Rect{0, 0, 800, 600},
+                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
     const auto prefillByte = static_cast<std::uint8_t>(prefill);
     Field<std::uint32_t>(self, lgd::kGraphics) = static_cast<std::uint32_t>(graphics);
     Field<std::uint32_t>(self, lgd::kSharedData) = sharedData;

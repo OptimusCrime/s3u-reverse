@@ -32,6 +32,8 @@
 // in a __finally (ReadGameName). The inlined erase is msvc6::detail::Erase
 // (same effect).
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -44,7 +46,38 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// ui/menu_dialog_members.cpp
+std::uint32_t __fastcall GameSetupDialog_TeamRow(std::uintptr_t, void*, std::uint32_t team);
+// ui/ui_dialog_setters.cpp
+std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -128,7 +161,7 @@ std::uint32_t& Word(std::uintptr_t address) { return *reinterpret_cast<std::uint
 // The inlined clear of B (0x488c1d).
 void ClearInline(PtrVector* v) {
     const std::int32_t keep = v->filled < 0 ? v->filled : 0;
-    CallCdecl(kOperatorDelete, v->data);
+    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
     v->filled = keep;
     v->data = nullptr;
     v->capacity = 0;
@@ -139,16 +172,16 @@ void ClearInline(PtrVector* v) {
 void AppendInline(PtrVector* v, const std::uint32_t& step, std::uint32_t value) {
     std::int32_t at = static_cast<std::int32_t>(v->length);
     if (at < 0) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         at = 0;
     }
     if (v->length == v->capacity) {
-        CallThis(kVectorError, v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), v);
         if (step == 0) {
             return;
         }
         const std::uint32_t grown = v->capacity + step;
-        if (CallThis(kResize, v, grown) == 0) {
+        if (CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, grown) == 0) {
             return;
         }
         if (v->length > grown) {
@@ -184,27 +217,29 @@ void ReadGameName(std::uintptr_t self, SetupSettingsFields* dialog) {
     std::memset(&text, 0, sizeof(text));
     volatile int state = -1;
     __try {
-        const std::uint32_t got = CallThis(kGetText, self + kNameEdit, &text);
+        const std::uint32_t got = CallThis(S3RE_CALL(kGetText, CEditControl_GetText), self + kNameEdit, &text);
         state = 0;
-        CallThis(kAssignSubstr, &dialog->gameName, got, 0u, msvc6::detail::Npos());
+        CallThis(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &dialog->gameName, got, 0u,
+                 msvc6::detail::Npos());
         state = 1;
         msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
         state = -1;
-        CallThis(kTidy, &text, 1u);
+        CallThis(S3RE_CALL(kTidy, msvc6::String_Tidy), &text, 1u);
     } __finally {
         if (AbnormalTermination()) {
             if (state == 0) {
-                CallThis(kStringDestroy, &text);  // 0x63e780
+                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);  // 0x63e780
             } else if (state == 1) {
-                CallThis(kTidyBuilt, &text);      // 0x63e788
+                CallThis(S3RE_CALL(kTidyBuilt, msvc6::String_TidyFree), &text);  // 0x63e788
             }
         }
     }
 }
 
 std::uint32_t CellValue(std::uintptr_t self, std::int32_t team, std::uint32_t column) {
-    const std::uint32_t row = CallThis(kTeamRow, self, team);
-    const std::uint32_t cell = CallThis(kGetCellUpDown, self + kTeamList, row, column);
+    const std::uint32_t row = CallThis(S3RE_CALL(kTeamRow, GameSetupDialog_TeamRow), self, team);
+    const std::uint32_t cell =
+        CallThis(S3RE_CALL(kGetCellUpDown, CListView_GetCellUpDown), self + kTeamList, row, column);
     return CallThis(kUpDownGetValue, cell);
 }
 
@@ -223,8 +258,10 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
     auto* dialog = reinterpret_cast<SetupSettingsFields*>(self);
     dialog->dropdown400 = CallThis(kGetSelectionThunk, self + kDropdown400);
     dialog->dropdownAd0 = CallThis(kGetSelectionThunk, self + kDropdownAd0);
-    dialog->checked1318 = static_cast<std::uint8_t>(CallThis(kIsChecked, self + kCheck1318));
-    dialog->checked13ac = static_cast<std::uint8_t>(CallThis(kIsChecked, self + kCheck13ac));
+    dialog->checked1318 =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheck1318));
+    dialog->checked13ac =
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheck13ac));
     dialog->dropdown14c8 = CallThis(kGetSelectionThunk, self + kDropdown14c8);
     dialog->dropdown1b58 = CallThis(kGetSelectionThunk, self + kDropdown1b58);
     dialog->teamCount = CallThis(kUpDownGetValue, self + kTeamCountUpDown);
@@ -234,21 +271,21 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void
     ReadGameName(self, dialog);
 
     // The per-team values (0x488c0c).
-    CallThis(kResize, &dialog->teamsA, 0u);
+    CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), &dialog->teamsA, 0u);
     dialog->teamsA.length = 0;
     ClearInline(&dialog->teamsB);
     for (std::int32_t team = 0; team < dialog->teamRows; ++team) {
         std::uint32_t valueA = CellValue(self, team, kColumnA);
-        CallThis(kInsertAt, &dialog->teamsA, dialog->teamsA.length, &valueA);
+        CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), &dialog->teamsA, dialog->teamsA.length, &valueA);
         AppendInline(&dialog->teamsB, dialog->stepB, CellValue(self, team, kColumnB));
     }
 
     // The two check boxes (0x488d63).
     const bool either =
-        static_cast<std::uint8_t>(CallThis(kIsChecked, self + kCheckEither1)) != 0 ||
-        static_cast<std::uint8_t>(CallThis(kIsChecked, self + kCheckEither2)) != 0;
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither1)) != 0 ||
+        static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither2)) != 0;
     dialog->eitherChecked = either ? 1 : 0;
-    const std::uint32_t result = CallThis(kIsChecked, self + kCheckEither2);
+    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), self + kCheckEither2);
     dialog->checked1284 = static_cast<std::uint8_t>(result);
     return result;
 }

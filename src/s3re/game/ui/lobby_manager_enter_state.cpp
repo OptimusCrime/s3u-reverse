@@ -28,6 +28,7 @@
 // lobby_manager_status.cpp). Not mirrored: the unwinding (funcinfo of
 // 0x637c9b); the assert's throw leaves nothing allocated.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -36,6 +37,12 @@
 #include "test/scene.h"
 
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -153,9 +160,8 @@ std::uint32_t __fastcall CLobbyManager_EnterState(std::uintptr_t self, void*, Dw
             current = Field<Dword>(self, es::kSavedState);
             break;
         default: {
-            using AssertFn = Dword(__fastcall*)(const char*, const char*, std::int32_t);
-            reinterpret_cast<AssertFn>(es::kThrowAssert)(texts::kInvalidZone, texts::kLobbyManagerFile,
-                                                         es::kInvalidZoneLine);
+            S3RE_CALL(es::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidZone, texts::kLobbyManagerFile,
+                                                                     es::kInvalidZoneLine);
             break;
         }
         }

@@ -67,6 +67,7 @@
 //   `flag`, else 0x49fbc0's result with the low byte 0.
 // Dirk::CPlayer::Clan (0x004a01b0): () -> EAX = +0xb8.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/critical_section.h"
 #include "game/globals.h"
@@ -84,7 +85,47 @@
 
 #include <cstdint>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
+// msvc6/wstring.cpp
+bool __fastcall WString_Grow(WString* self, void*, std::uint32_t n, std::uint32_t trim);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_GetDirectPlayVersion(void* self, void*);
+std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RefreshSlots(std::uintptr_t, void*);
+// ui/game_player_setup_net_data.cpp
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsHost(GameSettings* self, void*);
+// ui/game_settings_local_player.cpp
+std::uint32_t __fastcall CTeam_CheckClans(CTeam* self, void*, std::uint32_t);
+std::uint32_t __fastcall CTeam_FirstClan(CTeam* self, void*);
+std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std::uint32_t id, std::uint32_t b,
+                                                    std::uint32_t netPlayer, std::uint32_t flag);
+std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan);
+std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*);
+void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+// ui/game_settings_vectors.cpp
+std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*);
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -121,8 +162,8 @@ constexpr std::uintptr_t kNetPlayerName = 0x005c0f20;       // the net player's 
 constexpr std::uintptr_t kNetPlayerDataSize = 0x005c0f70;
 constexpr std::uintptr_t kReadNetPlayerData = 0x0049fbc0;    // Dirk::CPlayer::ReadNetPlayerData (r18-part5)
 
-template <typename R = std::uint32_t, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename R = std::uint32_t, typename F, typename... Args>
+R CallThis(F address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
 }
@@ -165,7 +206,7 @@ std::uint32_t GrowWithOwnCopy(VectorBase* players) {
 
 // FindTeamForClan's first index check grows through 0x438070.
 std::uint32_t GrowWithResizeClamp(VectorBase* players) {
-    return CallThis(kResizeClampLength, players, 1);
+    return CallThis(S3RE_CALL(kResizeClampLength, PlayerVector_ResizeClampLength), players, 1);
 }
 
 // The loop of FirstClan and CheckClans: the first non-zero clan of the
@@ -174,7 +215,8 @@ std::uint32_t ScanClans(CTeam* team, std::uint32_t* last) {
     std::uint32_t first = 0;
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < team->player_ids.length; ++i) {
         const std::uint32_t id = IntAt(&team->player_ids, i);
-        const auto* setup = CallThis<const DirkPlayer*>(kPlayerSetup, &g_gameSettings.get(), id);
+        const auto* setup =
+            CallThis<const DirkPlayer*>(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), &g_gameSettings.get(), id);
         const std::uint32_t clan = setup->clan;  // (the getter 0x4a01b0)
         *last = clan;
         if (clan != 0 && first == 0) {
@@ -270,27 +312,28 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
             }
         }
     } else {
-        const std::uint32_t team = CallThis(kFindTeamForClan, self, clan);
+        const std::uint32_t team = CallThis(S3RE_CALL(kFindTeamForClan, GameSettings_FindTeamForClan), self, clan);
         for (; inRange(slot); ++slot) {
             if (SetupAt(players, slot)->type == kHuman && SetupAt(players, slot)->party == team) {
                 break;
             }
         }
         const std::uint32_t party = SetupAt(players, slot)->party;
-        CallThis(kCheckClans, TeamAt(&self->teams, static_cast<std::int32_t>(party)), clan);
+        CallThis(S3RE_CALL(kCheckClans, CTeam_CheckClans), TeamAt(&self->teams, static_cast<std::int32_t>(party)),
+                 clan);
     }
 
-    const std::uint32_t id = CallThis(kLowestFreeNetId, self);
+    const std::uint32_t id = CallThis(S3RE_CALL(kLowestFreeNetId, GameSettings_LowestFreeNetId), self);
     self->local_player_id = id;
-    CallThis<void>(kSetType, SetupAt(players, slot), kLocalPlayer);
+    CallThis<void>(S3RE_CALL(kSetType, DirkPlayer_SetType), SetupAt(players, slot), kLocalPlayer);
     // The net player's +8 is read before the index check (0x433ff8).
     const std::uint32_t b = netPlayer != 0 ? *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(netPlayer) + 8)
                                            : 0;
-    CallThis(kAttachNetPlayer, SetupAt(players, slot), id, b, netPlayer, 1);
+    CallThis(S3RE_CALL(kAttachNetPlayer, DirkPlayer_AttachNetPlayer), SetupAt(players, slot), id, b, netPlayer, 1);
 
     for (std::int32_t i = 0; inRange(i); ++i) {
         const std::int32_t index = CheckedVectorIndex(players, i, &GrowWithOwnCopy);
-        CallThis(kLogSlot, SetupData(players, index));
+        CallThis(S3RE_CALL(kLogSlot, DirkPlayer_LogSlot), SetupData(players, index));
     }
     return id;
 }
@@ -300,7 +343,7 @@ std::uint32_t __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*) {
     GameLock lock(self->lock);
     VectorBase ids;
-    CallThis(kIntVectorConstruct, &ids, kIdCapacity, kIdGrow);
+    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &ids, kIdCapacity, kIdGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     VectorBase* players = PlayersOf(self);
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups.length; ++i) {
@@ -314,7 +357,7 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
             reinterpret_cast<const FindFn*>(static_cast<std::uintptr_t>(ids.vtable))[3](&ids, nullptr, &id,
                                                                                           kFindInsertPosition, &position);
         }
-        CallThis(kIntVectorInsertAt, &ids, position, AddressOf(&id));
+        CallThis(S3RE_CALL(kIntVectorInsertAt, watcom::WordVectorInsertAt), &ids, position, AddressOf(&id));
     }
     std::uint32_t free = 0;
     for (; free < ids.length; ++free) {
@@ -351,7 +394,7 @@ std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*,
         return team;
     }
     for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams.length;) {
-        if (CallThis(kFirstClan, TeamAt(&self->teams, t)) == 0) {
+        if (CallThis(S3RE_CALL(kFirstClan, CTeam_FirstClan), TeamAt(&self->teams, t)) == 0) {
             return static_cast<std::uint32_t>(t);
         }
         ++t;
@@ -395,7 +438,8 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
         }
         CopyRaceAndParty(self);
         if (type != kType3) {
-            CallThis(kAssignTextOrEmpty, &self->text18, reinterpret_cast<std::uintptr_t>(texts::kEmpty.c_str()));
+            CallThis(S3RE_CALL(kAssignTextOrEmpty, msvc6::String_AssignTextOrEmpty), &self->text18,
+                     reinterpret_cast<std::uintptr_t>(texts::kEmpty.c_str()));
         }
         self->ping_count = 0;
         self->ping_next = 0;
@@ -408,8 +452,8 @@ void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type) 
             self->race = kRandomRace;
         }
     }
-    if ((CallThis(kIsHost, &g_gameSettings.get()) & 0xff) != 0) {
-        CallThis(kHostSetupChanged, self);
+    if ((CallThis(S3RE_CALL(kIsHost, GameSettings_IsHost), &g_gameSettings.get()) & 0xff) != 0) {
+        CallThis(S3RE_CALL(kHostSetupChanged, DirkPlayer_RefreshSlots), self);
     }
 }
 
@@ -425,7 +469,7 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
     if (netPlayer == 0 || netPlayer != previous) {
         self->flag54 = netPlayer == 0 ? 1 : 0;
         AssignSetupWideText(&self->wtext28, [](msvc6::WString* text, std::uint32_t n) {
-            return (CallThis(kWStringGrow, text, n, 1) & 0xff) != 0;
+            return (CallThis(S3RE_CALL(kWStringGrow, msvc6::WString_Grow), text, n, 1) & 0xff) != 0;
         });
         CopyRaceAndParty(self);
         self->ping_count = 0;
@@ -437,17 +481,20 @@ std::uint32_t __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer* self, void*, std
     if (self->net_player == 0) {
         return self->party;  // (EAX still holds +0x14 from the reset)
     }
-    const auto* name = CallThis<const msvc6::String*>(kNetPlayerName, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->net_player)));
+    const auto* name =
+        CallThis<const msvc6::String*>(S3RE_CALL(kNetPlayerName, DirectX_CPlayer_GetName),
+                                       reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->net_player)));
     // std::string::assign(name, 0, npos), inlined in the original (the
     // self-assignment branch is dead: the name isn't the setup's string).
     msvc6::String_AssignSubstr(&self->text18, nullptr, name, 0, static_cast<std::uint32_t>(g_stringNpos));
     const char* text = self->text18.ptr != nullptr ? self->text18.ptr : g_stringNullBuffer.get();
     GameDebugLog(texts::kReadingName, id, text);
-    const std::uint32_t read = CallThis(kReadNetPlayerData, self);
+    const std::uint32_t read = CallThis(S3RE_CALL(kReadNetPlayerData, DirkPlayer_ReadNetPlayerData), self);
     if (self->attach_flag == 0) {
         return read & 0xffffff00;  // (AL = the flag)
     }
-    self->version = CallThis(kNetPlayerDataSize, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->net_player)));
+    self->version = CallThis(S3RE_CALL(kNetPlayerDataSize, DirectX_CPlayer_GetDirectPlayVersion),
+                             reinterpret_cast<const void*>(static_cast<std::uintptr_t>(self->net_player)));
     return self->version;
 }
 

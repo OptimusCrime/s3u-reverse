@@ -44,6 +44,9 @@
 // "Uninitialized stack data in general"); they are only passed to
 // ShowMessageBox / UpdateGameGroup's callee and freed.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -56,7 +59,67 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_game_update.cpp
+std::uint32_t __fastcall CLobbyManager_UpdateGameGroup(std::uintptr_t self, void*, std::uint32_t name,
+                                                       std::uint32_t value, std::uint32_t b, std::uint32_t a,
+                                                       std::uint32_t c);
+// ui/lobby_manager_members.cpp
+std::uintptr_t __fastcall CLobbyManager_GetStateGroup(std::uintptr_t self, void*, std::uintptr_t result,
+                                                      std::uint32_t which);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall Lobby_HasField4_5da3a0(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Assign(void* self, void*, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CGroup_Construct(void* self, void*);
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_Byte60(std::uintptr_t self, void*);
+// ui/game_launch_player_row.cpp
+std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
+// ui/game_settings.cpp
+msvc6::String* __fastcall GameSettings_MapName(const GameSettings* self, void*, msvc6::String* result);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*);
+std::uint8_t __fastcall GameSettings_GoodsObjective(const GameSettings* self, void*);
+std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*);
+// ui/game_settings_counts.cpp
+std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*);
+void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32_t index, std::uint32_t type);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -202,7 +265,8 @@ struct MessageStyle {
 // A message box with a text id (states first .. first + 4); its result.
 std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& state, std::uint32_t textId,
                               std::uint32_t buttons, int first, const MessageStyle& style) {
-    const std::uint32_t text = CallThis(kTextAddress, Field(self, kGraphicsData), textId, kAnyVariant);
+    const std::uint32_t text =
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, kAnyVariant);
     frame.text.allocator = 0;
     msvc6::String_Tidy(&frame.text, nullptr, 0);
     state = first;
@@ -219,7 +283,8 @@ std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& s
         } else {
             state = first + 1;
             const std::uint8_t frameByte = 0;
-            CallThis(kStringSubstr, &frame.copy, &frame.chars, 0, kAll, &frameByte);
+            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &frame.copy, &frame.chars, 0, kAll,
+                     &frameByte);
         }
         state = first + 2;
         msvc6::String_AssignSubstr(&frame.text, nullptr, &frame.copy, 0, msvc6::detail::Npos());
@@ -227,12 +292,13 @@ std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& s
         msvc6::String_Tidy(&frame.chars, nullptr, 1);
     }
     state = first + 3;
-    const std::uint32_t answer = CallThis(kShowMessageBox, Field(self, kDrawThread), &frame.text, buttons);
+    const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
+                                          Field(self, kDrawThread), &frame.text, buttons);
     state = first + 4;
     if (style.inlineErase) {
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
     } else {
-        CallThis(kStringErase, &frame.text, 0, msvc6::detail::Npos());
+        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.text, 0, msvc6::detail::Npos());
     }
     if (style.resetState) {
         state = 3;
@@ -248,73 +314,83 @@ std::uint32_t ShowTextMessage(std::uintptr_t self, Frame& frame, volatile int& s
 std::uint32_t SharedData(std::uintptr_t self) { return Field(self, kSharedData); }
 
 void SetPlayerType(std::uintptr_t self, std::uint32_t row, std::uint32_t type) {
-    const std::uint32_t player = CallThis(kPlayerIdForRow, self, row);
-    CallThis(kSetPlayerType, g_gameSettings.address(), player, type);
+    const std::uint32_t player = CallThis(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
+    CallThis(S3RE_CALL(kSetPlayerType, GameSettings_SetPlayerType), g_gameSettings.address(), player, type);
 }
 
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(std::uintptr_t self, Frame& frame, volatile int& state, bool& inLobby) {
-    CallThis(kGroupConstruct, frame.group);
+    CallThis(S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_Construct), frame.group);
     state = 0;
-    if (static_cast<std::uint8_t>(CallThis(kFirstSetupHasParty, g_gameSettings.address())) == 0) {
+    if (static_cast<std::uint8_t>(
+            CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), g_gameSettings.address())) == 0) {
         return false;
     }
-    CallThis(kLockConstruct, frame.lock, CallThis(kGetLock, SharedData(self)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)));
     state = 1;
     const std::uint32_t shared = SharedData(self);
     inLobby = Byte(shared, kSharedLobbyFlag) != 0;
     const std::uint32_t netState = Field(shared, kSharedNetState);
     if (inLobby) {
-        const std::uint32_t current = CallThis(kGetStateGroup, Field(shared, kSharedLobbyManager), frame.local, 0);
+        const std::uint32_t current = CallThis(S3RE_CALL(kGetStateGroup, game::ui::CLobbyManager_GetStateGroup),
+                                               Field(shared, kSharedLobbyManager), frame.local, 0);
         state = 2;
-        CallThis(kGroupAssign, frame.group, current);
+        CallThis(S3RE_CALL(kGroupAssign, LobbyClient_CGroup_Assign), frame.group, current);
         state = 1;
-        CallThis(kGroupDestroy, frame.local);
+        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.local);
     }
     state = 0;
-    CallThis(kLockDestroy, frame.lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
     if (netState != kNetStateLaunch && netState != kNetStateLaunchReady) {
         return false;
     }
-    return !inLobby || static_cast<std::uint8_t>(CallThis(kGroupHasField4, frame.group)) != 0;
+    return !inLobby ||
+           static_cast<std::uint8_t>(CallThis(S3RE_CALL(kGroupHasField4, Lobby_HasField4_5da3a0), frame.group)) != 0;
 }
 
 // The setup of the row's player (state 3); true for the local player.
 bool CopySetup(std::uintptr_t self, Frame& frame, volatile int& state, std::uint32_t row) {
-    const std::uint32_t player = CallThis(kPlayerIdForRow, self, row);
-    const std::uint32_t setup = CallThis(kPlayerSetup, g_gameSettings.address(), player);
-    CallThis(kSetupCopy, frame.local, setup);
+    const std::uint32_t player = CallThis(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
+    const std::uint32_t setup =
+        CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), player);
+    CallThis(S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct), frame.local, setup);
     state = 3;
-    const std::uint32_t local = CallThis(kLocalPlayerId, g_gameSettings.address());
-    return CallThis(kSetupPlayerId, frame.local) == local;
+    const std::uint32_t local =
+        CallThis(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), g_gameSettings.address());
+    return CallThis(S3RE_CALL(kSetupPlayerId, GetMemberDword10), frame.local) == local;
 }
 
 // In the lobby: the lobby's description of the game updated (under the
 // lock; states lockState .. lockState + 2).
 void UpdateLobby(std::uintptr_t self, Frame& frame, volatile int& state, bool inLobby, int lockState,
                  bool inlineErase) {
-    CallThis(kLockConstruct, frame.lock, CallThis(kGetLock, SharedData(self)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), frame.lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), SharedData(self)));
     state = lockState;
     if (inLobby) {
         String* name = inlineErase ? &frame.text : &frame.chars;
-        const std::uint32_t map = CallThis(kMapName, g_gameSettings.address(), name);
+        const std::uint32_t map = CallThis(S3RE_CALL(kMapName, GameSettings_MapName), g_gameSettings.address(), name);
         state = lockState + 1;
-        const std::uint32_t ladder = CallThis(kOption2A, g_gameSettings.address());
-        const std::uint32_t teams = CallThis(kTeamCount, g_gameSettings.address());
-        const std::uint32_t computers = CallThis(kComputerCount, g_gameSettings.address());
-        const std::uint32_t humans = CallThis(kHumanCount, g_gameSettings.address());
-        CallThis(kUpdateGameGroup, Field(SharedData(self), kSharedLobbyManager), map, humans, computers, teams, ladder);
+        const std::uint32_t ladder = CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address());
+        const std::uint32_t teams = CallThis(S3RE_CALL(kTeamCount, GameSettings_TeamCount), g_gameSettings.address());
+        const std::uint32_t computers =
+            CallThis(S3RE_CALL(kComputerCount, GameSettings_ComputerPlayerCount), g_gameSettings.address());
+        const std::uint32_t humans =
+            CallThis(S3RE_CALL(kHumanCount, GameSettings_HumanPlayerCount), g_gameSettings.address());
+        CallThis(S3RE_CALL(kUpdateGameGroup, game::ui::CLobbyManager_UpdateGameGroup),
+                 Field(SharedData(self), kSharedLobbyManager), map, humans, computers, teams, ladder);
         state = lockState + 2;
         if (inlineErase) {
             msvc6::detail::Erase(name, 0, msvc6::detail::Npos());
         } else {
-            CallThis(kStringErase, name, 0, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), name, 0, msvc6::detail::Npos());
         }
         msvc6::String_Tidy(name, nullptr, 1);
     }
     state = 3;
-    CallThis(kLockDestroy, frame.lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), frame.lock);
 }
 
 }  // namespace
@@ -345,21 +421,25 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(std::uintptr_t sel
             if (CopySetup(self, frame, state, row)) {
                 ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, false, true, false});
             } else {
-                const std::uint32_t type = CallThis(kSetupType, frame.local);
+                const std::uint32_t type = CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local);
                 if (type == kTypeOpen) {
-                    if (static_cast<std::uint8_t>(CallThis(kOption2A, g_gameSettings.address())) != 0) {
+                    if (static_cast<std::uint8_t>(
+                            CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address())) != 0) {
                         ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, true});
-                    } else if (static_cast<std::uint8_t>(CallThis(kGoodsObjective, g_gameSettings.address())) != 0) {
+                    } else if (static_cast<std::uint8_t>(
+                                   CallThis(S3RE_CALL(kGoodsObjective, GameSettings_GoodsObjective),
+                                            g_gameSettings.address())) != 0) {
                         ShowTextMessage(self, frame, state, kTextEconomicWar, kButtonsOk, 14,
                                         {false, false, false, true});
                     } else {
                         SetPlayerType(self, row, kTypeComputer);
                     }
-                } else if (CallThis(kSetupType, frame.local) == kTypeComputer) {
-                    if (static_cast<std::uint8_t>(CallThis(kSetupByte60, frame.local)) == 0) {
+                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeComputer) {
+                    if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kSetupByte60, DirkPlayer_Byte60), frame.local)) ==
+                        0) {
                         SetPlayerType(self, row, kTypeOpen);
                     }
-                } else if (CallThis(kSetupType, frame.local) == kTypeHuman) {
+                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeHuman) {
                     const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 19,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
@@ -369,10 +449,10 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(std::uintptr_t sel
                 UpdateLobby(self, frame, state, inLobby, 24, false);
             }
             state = 0;
-            CallThis(kSetupDestroy, frame.local);
+            CallThis(S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct), frame.local);
         }
         state = -1;
-        CallThis(kGroupDestroy, frame.group);
+        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kRemoveUnwind);
@@ -394,12 +474,13 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(std::uintptr_t self, 
         if (Begin(self, frame, state, inLobby)) {
             if (CopySetup(self, frame, state, row)) {
                 ShowTextMessage(self, frame, state, kTextSelfKick, kButtonsOk, 4, {true, true, false, false});
-            } else if (static_cast<std::uint8_t>(CallThis(kOption2A, g_gameSettings.address())) != 0) {
+            } else if (static_cast<std::uint8_t>(
+                           CallThis(S3RE_CALL(kOption2A, GameSettings_Option2A), g_gameSettings.address())) != 0) {
                 ShowTextMessage(self, frame, state, kTextLadder, kButtonsOk, 9, {false, false, true, false});
             } else {
-                if (CallThis(kSetupType, frame.local) == kTypeClosed) {
+                if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeClosed) {
                     SetPlayerType(self, row, kTypeOpen);
-                } else if (CallThis(kSetupType, frame.local) == kTypeHuman) {
+                } else if (CallThis(S3RE_CALL(kSetupType, GetMemberDword5C), frame.local) == kTypeHuman) {
                     const bool yes = ShowTextMessage(self, frame, state, kTextConfirmKick, kButtonsYesNo, 14,
                                                      {false, false, false, true}) == kAnswerYes;
                     if (yes) {
@@ -411,10 +492,10 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(std::uintptr_t self, 
                 UpdateLobby(self, frame, state, inLobby, 19, true);
             }
             state = 0;
-            CallThis(kSetupDestroy, frame.local);
+            CallThis(S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct), frame.local);
         }
         state = -1;
-        CallThis(kGroupDestroy, frame.group);
+        CallThis(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), frame.group);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kCloseUnwind);

@@ -45,6 +45,7 @@
 //   the SEH chain pointer with the low byte 0 (ours 0; the only such caller
 //   ignores it).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -57,7 +58,41 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromSubstrDefault(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+msvc6::String* __fastcall GameConfig_SerialNumber(const GameConfig* self, void*, msvc6::String* out);
+// framework/game_config_lobby.cpp
+std::uint32_t __fastcall GameConfig_SetSerial(GameConfig* self, void*, const msvc6::String* serial);
+void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
+                                         const msvc6::String* b, std::uint32_t c);
+// framework/game_config_serial.cpp
+std::uint32_t __fastcall GameConfig_IsValidSerial(const void* self, void*, const msvc6::String* serial);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+                                                        std::uint32_t c);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -105,13 +140,13 @@ static_assert(offsetof(SerialPromptOwner, vbptr) == 0x04);
 static_assert(offsetof(SerialPromptOwner, graphics) == 0xc4);
 static_assert(offsetof(SerialPromptOwner, drawThread) == 0xc8);
 
-template <typename R, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename R, typename F, typename... Args>
+R CallThis(F address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, Args...);
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 
-void Tidy(String* s, std::uint32_t built) { CallThis<void>(kTidy, s, built); }
+void Tidy(String* s, std::uint32_t built) { CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), s, built); }
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -120,25 +155,27 @@ void Empty(String* s) {
 
 // erase(0, npos), then _Tidy(true): how the function destroys its locals.
 void EraseAndTidy(String* s) {
-    CallThis<String*>(kErase, s, 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
     Tidy(s, 1);
 }
 
 // `text` copied into `out` through two constructed temporaries.
 void CopyTextInto(String* out, const char* text) {
     String first;
-    CallThis<String*>(kConstructText, &first, text, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &first, text, &kAllocatorByte);
     String second;
-    CallThis<String*>(kConstructSubstr, &second, static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-    CallThis<String*>(kAssignSubstr, out, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &second,
+                      static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), out, static_cast<const String*>(&second),
+                      0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
 }
 
 // The text `id` in a local emptied first (no text: empty).
 void LoadText(const SerialPromptOwner* owner, std::uint32_t id, String* out) {
-    const char* text = CallThis<const char*>(kTextAddress, reinterpret_cast<const void*>(owner->graphics), id,
-                                             kAllVariants);
+    const char* text = CallThis<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress),
+                                             reinterpret_cast<const void*>(owner->graphics), id, kAllVariants);
     Empty(out);
     if (text != nullptr) {
         CopyTextInto(out, text);
@@ -158,31 +195,36 @@ void PromptForSerial(SerialPromptOwner* owner, String* serial) {
     for (;;) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
-        const bool ok = CallThis<std::uint32_t>(kShowInputBox, drawThread, static_cast<const String*>(&prompt),
-                                                serial, kInputFlags) == kInputOk;
+        const bool ok = CallThis<std::uint32_t>(S3RE_CALL(kShowInputBox, MenuDrawThread_ShowMessageBox3), drawThread,
+                                                static_cast<const String*>(&prompt), serial, kInputFlags) == kInputOk;
         EraseAndTidy(&prompt);
         if (!ok) {
             break;
         }
-        if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(kIsValidSerial, config,
-                                                              static_cast<const String*>(serial))) != 0) {
-            CallThis<std::uint32_t>(kSetSerial, config, static_cast<const String*>(serial));
+        if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(S3RE_CALL(kIsValidSerial, GameConfig_IsValidSerial),
+                                                              config, static_cast<const String*>(serial))) != 0) {
+            CallThis<std::uint32_t>(S3RE_CALL(kSetSerial, GameConfig_SetSerial), config,
+                                    static_cast<const String*>(serial));
             return;
         }
         String message;
         LoadText(owner, kInvalidText, &message);
-        CallThis<std::uint32_t>(kShowMessageBox, drawThread, static_cast<const String*>(&message), kShowFlag);
+        CallThis<std::uint32_t>(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), drawThread,
+                                static_cast<const String*>(&message), kShowFlag);
         EraseAndTidy(&message);
     }
-    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCancelCommand, 0u);
+    CallThis<std::uint32_t>(S3RE_CALL(kPostCommand, CScreenElement_PostCommand),
+                            reinterpret_cast<const void*>(Element(owner)), kCancelCommand, 0u);
     String cleared;
-    CallThis<String*>(kConstructEmpty, &cleared, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kConstructEmpty, msvc6::String_Default), &cleared, &kAllocatorByte);
     CopyTextInto(&cleared, texts::kEmpty.c_str());
-    CallThis<std::uint32_t>(kSetSerial, config, static_cast<const String*>(&cleared));
+    CallThis<std::uint32_t>(S3RE_CALL(kSetSerial, GameConfig_SetSerial), config, static_cast<const String*>(&cleared));
     EraseAndTidy(&cleared);
     String empty;
-    CallThis<String*>(kConstructText, &empty, texts::kEmpty.c_str(), &kAllocatorByte);
-    CallThis<String*>(kAssignSubstr, serial, static_cast<const String*>(&empty), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &empty, texts::kEmpty.c_str(),
+                      &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), serial, static_cast<const String*>(&empty),
+                      0u, msvc6::detail::Npos());
     Tidy(&empty, 1);
 }
 
@@ -197,15 +239,18 @@ String* __fastcall Lobby_AskSerial(std::uintptr_t self, void*, String* result) {
     Empty(&serial);
     {
         String stored;
-        String* text = CallThis<String*>(kSerialNumber, Config(), &stored);
-        CallThis<String*>(kAssignSubstr, &serial, static_cast<const String*>(text), 0u, msvc6::detail::Npos());
+        String* text = CallThis<String*>(S3RE_CALL(kSerialNumber, GameConfig_SerialNumber), Config(), &stored);
+        CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &serial,
+                          static_cast<const String*>(text), 0u, msvc6::detail::Npos());
         EraseAndTidy(&stored);
     }
-    if (CallThis<std::int32_t>(kCompareText, &serial, texts::kEmpty.c_str()) == 0) {
+    if (CallThis<std::int32_t>(S3RE_CALL(kCompareText, msvc6::String_CompareText), &serial, texts::kEmpty.c_str()) ==
+        0) {
         PromptForSerial(owner, &serial);
     }
-    CallThis<String*>(kConstructCopy, result, static_cast<const String*>(&serial), 0u, kAll);
-    CallThis<std::uint32_t>(kDestroy, &serial);
+    CallThis<String*>(S3RE_CALL(kConstructCopy, msvc6::String_FromSubstrDefault), result,
+                      static_cast<const String*>(&serial), 0u, kAll);
+    CallThis<std::uint32_t>(S3RE_CALL(kDestroy, msvc6::String_Destroy), &serial);
     return result;
 }
 
@@ -221,11 +266,13 @@ void CopyEmptyText(String* out) {
     const char* empty = texts::kEmpty.c_str();
     String first;
     Empty(&first);
-    CallThis<String*>(kAssignChars, &first, empty, msvc6::detail::Length(empty));
+    CallThis<String*>(S3RE_CALL(kAssignChars, msvc6::String_AssignChars), &first, empty, msvc6::detail::Length(empty));
     String second;
     Empty(&second);
-    CallThis<String*>(kAssignSubstr, &second, static_cast<const String*>(&first), 0u, kAll);
-    CallThis<String*>(kAssignSubstr, out, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &second, static_cast<const String*>(&first),
+                      0u, kAll);
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), out, static_cast<const String*>(&second),
+                      0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
 }
@@ -239,17 +286,18 @@ std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint
         return 0;  // the original: the SEH chain pointer's upper bytes (unused)
     }
     auto* owner = reinterpret_cast<SerialPromptOwner*>(self);
-    CallThis<std::uint32_t>(kPostCommand, reinterpret_cast<const void*>(Element(owner)), kCloseCommand, 0u);
+    CallThis<std::uint32_t>(S3RE_CALL(kPostCommand, CScreenElement_PostCommand),
+                            reinterpret_cast<const void*>(Element(owner)), kCloseCommand, 0u);
     String second;
     CopyEmptyText(&second);
     String first;
     CopyEmptyText(&first);
-    CallThis<std::uint32_t>(kSetLobbyLogin, Config(), 0u, static_cast<const String*>(&first),
-                            static_cast<const String*>(&second), 0u);
-    CallThis<String*>(kErase, &first, 0u, msvc6::detail::Npos());
+    CallThis<std::uint32_t>(S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin), Config(), 0u,
+                            static_cast<const String*>(&first), static_cast<const String*>(&second), 0u);
+    CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), &first, 0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
-    CallThis<String*>(kErase, &second, 0u, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(kTidy, &second, 1u);
+    CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), &second, 0u, msvc6::detail::Npos());
+    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &second, 1u);
 }
 
 using AskSerialFn = String*(__fastcall*)(std::uintptr_t self, void* edx, String* result);

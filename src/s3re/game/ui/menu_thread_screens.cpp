@@ -30,6 +30,9 @@
 //   CD of g_cdTriedFirst is present: state 4 and ExitMenus(1). AL = 1; any
 //   other code: AL = 0 (the rest of EAX is code - 13).
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -49,7 +52,73 @@
 #include <cstring>
 #include <utility>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_logon_dialog.cpp
+std::uintptr_t __fastcall CLogonDialog_Construct(std::uintptr_t self, void*, std::uintptr_t graphics,
+                                                 std::uint32_t drawThread, std::uint32_t sharedData,
+                                                 std::uint32_t unkCC, std::uint32_t prefill, const msvc6::String* name,
+                                                 const msvc6::String* password, std::uint32_t remember,
+                                                 std::uint32_t mostDerived);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_CampaignMissionCD(const void*, void*, std::int32_t mission);
+// framework/game_config_cd.cpp
+msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
+                                                         std::int32_t which);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_Byte6C(const GameConfig* self, void*);
+std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/briefing_dialog_construct.cpp
+std::uintptr_t __fastcall CBriefingDialog_Construct(std::uintptr_t self, void*, std::uint32_t graphicsData,
+                                                    std::uint32_t drawThread, std::uint32_t text, std::uint32_t title,
+                                                    std::uint32_t mostDerived);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);
+// ui/menu_drawer_video.cpp
+std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, std::uint32_t code);
+std::uint32_t __fastcall MenuDrawThread_IsCDPresent(std::uintptr_t, void*, std::uint32_t value);
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/menu_thread_screens.cpp
+std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, void*, std::uint32_t state,
+                                                        std::uint32_t screen);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_dialog_globals.cpp
+std::uint32_t __cdecl Dialog_Shutdown();
 
 namespace {
 
@@ -160,15 +229,17 @@ using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member5 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e);
 using MessageFn = Member5;
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
@@ -253,11 +324,12 @@ std::uint32_t NewCampaignScreen(std::uintptr_t self) {
     CDrawThread* const thread = Thread(self);
     // CampaignMissionCD (mission) ret 4; PromptForCD (out, cd, 1) ret 0xc
     // (the 1 is pushed before CampaignMissionCD's argument, 0x4945e8).
-    const std::uint32_t cd =
-        Call1(kCampaignMissionCD, g_config.address(), static_cast<std::uint32_t>(thread->unk144));
+    const std::uint32_t cd = Call1(S3RE_CALL(kCampaignMissionCD, GameConfig_CampaignMissionCD), g_config.address(),
+                                   static_cast<std::uint32_t>(thread->unk144));
     String prompt{};
-    const auto* answer = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<Member3>(kPromptForCD)(self, nullptr, Address(&prompt), cd, 1)));
+    const auto* answer = reinterpret_cast<const String*>(
+        static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(
+            self, nullptr, reinterpret_cast<msvc6::String*>(Address(&prompt)), cd, 1))));
     // The inlined compare with "" (0x7a7868): only the length counts.
     const bool hasText = answer->len != 0;
     // The temporary's inlined erase and _Tidy(true).
@@ -293,8 +365,8 @@ std::uint32_t DefaultScreen(std::uintptr_t self) {
                                              {thread->resources, SelfArg(self),
                                               static_cast<std::uint32_t>(thread->unk144), 1}});
     default:
-        reinterpret_cast<ThrowFn>(kAssertFailed)(texts::kNoDefaultForState.c_str(), texts::kNetdialogsFile.c_str(),
-                                                 kNoDefaultLine);
+        S3RE_CALL(kAssertFailed, Win32_ThrowAssertmentFailed)(texts::kNoDefaultForState.c_str(),
+                                                              texts::kNetdialogsFile.c_str(), kNoDefaultLine);
         return 0;
     }
 }
@@ -317,7 +389,7 @@ void AssignChunkText(String* out, const char* text) {
 // Result 10 in single player with a briefing chunk: the briefing dialog
 // (0x49567f).
 void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefingChunk) {
-    const std::uint32_t extraChunk = Call2(kGetChunk, map, kChunkBriefingExtra, 0);
+    const std::uint32_t extraChunk = Call2(S3RE_CALL(kGetChunk, CMapFile_GetChunk), map, kChunkBriefingExtra, 0);
     const char* const briefingText =
         reinterpret_cast<const char*>(static_cast<std::uintptr_t>(briefingChunk + kChunkTextOffset));
     String briefing{};
@@ -335,16 +407,15 @@ void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefing
             built = true;
             CDrawThread* const thread = Thread(self);
             __try {
-                dialog = reinterpret_cast<Member5>(kBriefingConstruct)(block, nullptr, thread->resources,
-                                                                       SelfArg(self), Address(&briefing),
-                                                                       Address(&extra), 1);
+                dialog = S3RE_CALL(kBriefingConstruct, CBriefingDialog_Construct)(
+                    block, nullptr, thread->resources, SelfArg(self), Address(&briefing), Address(&extra), 1);
             } __finally {
                 if (AbnormalTermination()) {
                     msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
                 }
             }
         }
-        Call2(kSetActualScreen, self, kStateBriefing, dialog);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateBriefing, dialog);
         if (built) {
             msvc6::String_Erase(&briefing, nullptr, 0, msvc6::detail::Npos());
             msvc6::String_Tidy(&briefing, nullptr, 1);
@@ -355,8 +426,8 @@ void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefing
             }
             msvc6::detail::Clear(&extra);
         }
-        Call2(kReleaseChunk, map, kChunkBriefingExtra, 0);
-        Call2(kReleaseChunk, map, kChunkBriefing, 0);
+        Call2(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), map, kChunkBriefingExtra, 0);
+        Call2(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), map, kChunkBriefing, 0);
         return;
     }
     bool built = false;
@@ -370,22 +441,22 @@ void ShowBriefing(std::uintptr_t self, std::uint32_t map, std::uint32_t briefing
         built = true;
         CDrawThread* const thread = Thread(self);
         __try {
-            dialog = reinterpret_cast<Member5>(kBriefingConstruct)(block, nullptr, thread->resources, SelfArg(self),
-                                                                   Address(&briefing), Address(&extra), 1);
+            dialog = S3RE_CALL(kBriefingConstruct, CBriefingDialog_Construct)(
+                block, nullptr, thread->resources, SelfArg(self), Address(&briefing), Address(&extra), 1);
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
             }
         }
     }
-    Call2(kSetActualScreen, self, kStateBriefing, dialog);
+    Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateBriefing, dialog);
     if (built) {
         msvc6::String_Erase(&briefing, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&briefing, nullptr, 1);
         msvc6::String_Erase(&extra, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&extra, nullptr, 1);
     }
-    Call2(kReleaseChunk, map, kChunkBriefing, 0);
+    Call2(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), map, kChunkBriefing, 0);
 }
 
 }  // namespace
@@ -430,8 +501,8 @@ std::uint32_t __fastcall MenuDrawThread_SetActualScreen(std::uintptr_t self, voi
     }
     thread->current_screen = screen;
     if (screen == 0) {
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kActualScreenPtr.c_str(), texts::kNetdialogsFile.c_str(),
-                                                     kNoScreenLine);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kActualScreenPtr.c_str(),
+                                                             texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
     return CallSlot1(screenPart, 0, static_cast<std::uint32_t>(ElementOf(thread->current_screen)));
 }
@@ -445,34 +516,37 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(std::uintptr_t self, 
     switch (code) {
     case kResultBack:
         if (thread->lobby_origin == kOriginMainMenu) {
-            Call2(kSetActualScreen, self, kStateMainMenu, NewMainMenu(self));
+            Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateMainMenu, NewMainMenu(self));
         } else if (thread->lobby_origin == kOriginConnection) {
             const std::uint32_t dialog = NewObject(
                 kConnectionBytes,
                 {kConnectionConstruct, 4, {thread->resources, SelfArg(self), thread->unk0f0, 1}});
-            Call2(kSetActualScreen, self, kStateConnection, dialog);
+            Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateConnection, dialog);
         } else {
             const std::uint32_t dialog = NewObject(
                 kLobbyDialogBytes,
                 {kLobbyDialogConstruct, 4, {thread->resources, SelfArg(self), thread->unk0f0, 1}});
-            Call2(kSetActualScreen, self, kStateLobby, dialog);
+            Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateLobby, dialog);
         }
         return 1;
     case kResultMainMenu:
-        Call2(kSetActualScreen, self, kStateConnection, NewMainMenu(self));  // state 2, as the original
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateConnection,
+              NewMainMenu(self));  // state 2, as the original
         return 1;
     case kResultStart: {
-        if (static_cast<std::uint8_t>(Call0(kIsMultiplayer, g_gameSettings.address())) == 0) {
-            const std::uint32_t map = Call0(kSettingsMapFile, g_gameSettings.address());
-            const std::uint32_t briefingChunk = Call2(kGetChunk, map, kChunkBriefing, 0);
+        if (static_cast<std::uint8_t>(
+                Call0(S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer), g_gameSettings.address())) == 0) {
+            const std::uint32_t map = Call0(S3RE_CALL(kSettingsMapFile, GetMemberDword84), g_gameSettings.address());
+            const std::uint32_t briefingChunk = Call2(S3RE_CALL(kGetChunk, CMapFile_GetChunk), map, kChunkBriefing, 0);
             if (briefingChunk != 0) {
                 ShowBriefing(self, map, briefingChunk);
                 return 1;
             }
         }
-        if (static_cast<std::uint8_t>(Call1(kIsCDPresent, self, static_cast<std::uint32_t>(g_cdTriedFirst))) != 0) {
+        if (static_cast<std::uint8_t>(Call1(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self,
+                                            static_cast<std::uint32_t>(g_cdTriedFirst))) != 0) {
             thread->menuState = kStateStartGame;
-            Call1(kExitMenus, self, 1);
+            Call1(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, 1);
         }
         return 1;
     }
@@ -570,7 +644,8 @@ void EraseAndRelease(String* s) {
     msvc6::detail::Clear(s);
 }
 
-std::uint32_t CallCdecl5(std::uintptr_t function, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
+template <typename F>
+std::uint32_t CallCdecl5(F function, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
                          std::uint32_t e) {
     using Fn = std::uint32_t(__cdecl*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
     return reinterpret_cast<Fn>(function)(a, b, c, d, e);
@@ -582,30 +657,31 @@ void PlayAmazonsIntro(std::uintptr_t self) {
     thread->unk108 = kStateNationSelect;
     thread->menuState = kStateVideo;
     const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(self + 0x58);
-    Call0(kDialogShutdown, self + 0x58 + vbtable[1]);
+    Call0(S3RE_CALL(kDialogShutdown, Dialog_Shutdown), self + 0x58 + vbtable[1]);
     String directory{};
     String file{};
-    const std::uint32_t built = Call2(kVideoDirectory, g_config.address(), Address(&directory), kAmazonsVideos);
-    using ConcatFn = String*(__fastcall*)(String* self, const String* left, const char* right);
-    const String* path = reinterpret_cast<ConcatFn>(kConcatChars2)(
+    const std::uint32_t built = Call2(S3RE_CALL(kVideoDirectory, GameConfig_GetCDVideoDirectory), g_config.address(),
+                                      Address(&directory), kAmazonsVideos);
+    const String* path = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
         &file, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(built)), g_amazonsCampaignVideos.get()[0]);
-    const std::uint32_t drawer = CallCdecl5(kDynamicCast, thread->drawer, 0, type_descriptor::kCGameDrawer,
-                                            type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = Call1(kPlayVideo, drawer, Address(path));
+    const std::uint32_t drawer = CallCdecl5(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), thread->drawer, 0,
+                                            type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
+    const std::uint32_t code = Call1(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, Address(path));
     EraseAndRelease(&file);
     EraseAndRelease(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
-    Call0(kVideoFinished, self);
-    const std::uint32_t errorText = Call2(kTextAddress, thread->resources, kVideoErrorText, kAnyVariant);
+    Call0(S3RE_CALL(kVideoFinished, MenuDrawThread_OnVideoFinished), self);
+    const std::uint32_t errorText =
+        Call2(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), thread->resources, kVideoErrorText, kAnyVariant);
     char text[0x800];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(text, texts::kVideoErrorFormat.c_str(), errorText, code);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(text, texts::kVideoErrorFormat.c_str(), errorText, code);
     String message{};
     msvc6::String_Tidy(&message, nullptr, 0);
     AssignChunkText(&message, text);
-    Call2(kShowMessageBox, self, Address(&message), 1);
+    Call2(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, Address(&message), 1);
     EraseAndFree(&message);
 }
 
@@ -613,7 +689,7 @@ void PlayAmazonsIntro(std::uintptr_t self) {
 void ShowLogon(std::uintptr_t self) {
     CDrawThread* const thread = Thread(self);
     thread->unk144 = kNoMission;
-    const std::uint32_t flag = Call0(kConfigByte6C, g_config.address()) & 0xff;
+    const std::uint32_t flag = Call0(S3RE_CALL(kConfigByte6C, GameConfig_Byte6C), g_config.address()) & 0xff;
     String password{};
     String login{};
     bool built = false;
@@ -625,20 +701,18 @@ void ShowLogon(std::uintptr_t self) {
         msvc6::String_Tidy(&login, nullptr, 0);
         AssignChunkText(&login, texts::kEmpty.c_str());
         built = true;
-        using LogonFn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                   std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                                   std::uint32_t, std::uint32_t);
         __try {
-            dialog = reinterpret_cast<LogonFn>(kLogonConstruct)(block, nullptr, thread->resources, SelfArg(self),
-                                                                thread->unk0f0, flag, 0, Address(&login),
-                                                                Address(&password), 0, 1);
+            dialog = S3RE_CALL(kLogonConstruct, game::ui::CLogonDialog_Construct)(
+                block, nullptr, thread->resources, SelfArg(self), thread->unk0f0, flag, 0,
+                reinterpret_cast<const msvc6::String*>(Address(&login)),
+                reinterpret_cast<const msvc6::String*>(Address(&password)), 0, 1);
         } __finally {
             if (AbnormalTermination()) {
                 msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
             }
         }
     }
-    Call2(kSetActualScreen, self, kStateLogon, dialog);
+    Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateLogon, dialog);
     if (built) {
         EraseAndFree(&login);
         EraseAndFree(&password);
@@ -647,13 +721,13 @@ void ShowLogon(std::uintptr_t self) {
 
 // Codes 10 / 23: start the game when its CD is present.
 void StartIfCD(std::uintptr_t self, std::uint32_t cd, std::int32_t mission) {
-    if (static_cast<std::uint8_t>(Call1(kIsCDPresent, self, cd)) == 0) {
+    if (static_cast<std::uint8_t>(Call1(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) == 0) {
         return;
     }
     CDrawThread* const thread = Thread(self);
     thread->unk144 = mission;
     thread->menuState = kStateStartGame;
-    Call1(kExitMenus, self, 1);
+    Call1(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, 1);
 }
 
 }  // namespace
@@ -666,14 +740,14 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(std::uintptr_t self, vo
     switch (code) {
     case kMainQuit:
         thread->menuState = kStateQuit;
-        Call1(kExitMenus, self, 2);
+        Call1(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, 2);
         return 1;
     case kMainNewCampaign:
     case kMainNewCampaignAlt: {
         const std::uint32_t variant = code == kMainNewCampaignAlt ? 1 : 0;
         const std::uint32_t dialog = NewObject(
             kNationSelectBytes, {kNationSelectConstruct, 4, {thread->resources, SelfArg(self), variant, 1}});
-        Call2(kSetActualScreen, self, kStateNationSelect, dialog);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateNationSelect, dialog);
         return 1;
     }
     case kMainAmazonsIntro:
@@ -684,14 +758,14 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(std::uintptr_t self, vo
         thread->lobby_origin = kOriginMainMenu;
         const std::uint32_t dialog = NewObject(
             kGameSetupBytes, {kGameSetupConstruct, 5, {thread->resources, SelfArg(self), thread->unk0f0, 1, 1}});
-        Call2(kSetActualScreen, self, kStateGameSetup, dialog);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateGameSetup, dialog);
         return 1;
     }
     case kMainConnection: {
         thread->unk144 = kNoMission;
         const std::uint32_t dialog = NewObject(
             kConnectionBytes, {kConnectionConstruct, 4, {thread->resources, SelfArg(self), thread->unk0f0, 1}});
-        Call2(kSetActualScreen, self, kStateConnection, dialog);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateConnection, dialog);
         return 1;
     }
     case kMainLogon:
@@ -703,13 +777,13 @@ std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(std::uintptr_t self, vo
         return 1;
     case kMainLoadGame:
         thread->unk144 = kNoMission;
-        Call2(kSetActualScreen, self, kStateLoadGame, 0);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateLoadGame, 0);
         return 1;
     case kMainAmazonsCampaign:
         StartIfCD(self, static_cast<std::uint32_t>(g_installedCd & g_cdUnk20), kAmazonsCampaignMission);
         return 1;
     case kMainCredits:
-        Call2(kSetActualScreen, self, kStateCredits, 0);
+        Call2(S3RE_CALL(kSetActualScreen, MenuDrawThread_SetActualScreen), self, kStateCredits, 0);
         return 1;
     default:
         return (code - 1) & 0xffffff00u;

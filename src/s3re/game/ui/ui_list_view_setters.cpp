@@ -73,6 +73,7 @@
 //   the line removed as above (CLine::operator= 0x427800, ~CLine 0x4277d0);
 //   then LayoutLines 0x4252c0 and LayoutCells.
 
+#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -87,7 +88,39 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct SkipListIterBase;
+// watcom/list_iterators.cpp
+std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct Message;
+// ui/screen_element.cpp
+std::uint32_t __fastcall CControl_OnLButtonDown(void* self, void*, Message);
+// ui/ui_constant_slots.cpp
+void CScreenElement_OnLButtonDown();
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CStaticColorIndexedFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+                                                           std::uint32_t c);
+std::uint32_t __fastcall CStaticFrame_SetFrame(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t frame);
+// ui/ui_list_view_cells.cpp
+void __fastcall CListView_LayoutColumns(std::uintptr_t self, void*);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+// ui/ui_list_view_setters.cpp
+std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -223,9 +256,9 @@ void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t 
     }
     const std::uint32_t label = CellAs(self, key, type_descriptor::kCStaticText);
     msvc6::String copy{};
-    CallAt<msvc6::StringAssignSubstrFn>(kStringAssignSubstr)(&copy, nullptr, text, 0, msvc6::detail::Npos());
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(&copy, nullptr, text, 0, msvc6::detail::Npos());
     using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, msvc6::String text);
-    CallAt<SetTextFn>(kStaticTextSetText)(label, nullptr, copy);
+    S3RE_CALL(kStaticTextSetText, CStaticText_SetText)(reinterpret_cast<void*>(label), nullptr, copy);
 }
 
 // Purpose: Sets the image of a list view cell (an image or an image button).
@@ -247,12 +280,13 @@ void __fastcall CListView_SetCellFrame(std::uintptr_t self, void*, std::uint32_t
                                        std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     const std::uint32_t key = CellKey(line, column);
     if (Type(ColumnOrdered(self, column)) == kStaticFrameColumn) {
-        CallAt<Thiscall2>(kStaticFrameSet)(CellAs(self, key, type_descriptor::kCStaticFrame), nullptr, a, b);
+        S3RE_CALL(kStaticFrameSet, CStaticFrame_SetFrame)(CellAs(self, key, type_descriptor::kCStaticFrame), nullptr, a,
+                                                          b);
         return;
     }
     if (Type(ColumnBare(self, column)) == kColorIndexedFrameColumn) {
-        CallAt<Thiscall3>(kIndexedFrameSet)(CellAs(self, key, type_descriptor::kCStaticColorIndexedFrame), nullptr, a, b,
-                                        c);
+        S3RE_CALL(kIndexedFrameSet, CStaticColorIndexedFrame_SetFrame)(
+            CellAs(self, key, type_descriptor::kCStaticColorIndexedFrame), nullptr, a, b, c);
     }
 }
 
@@ -289,7 +323,8 @@ void __fastcall CListView_OnCellClicked(std::uintptr_t self, void*, std::uint32_
     CellsIter iter{vtables::kListViewCellsIter, 0, static_cast<std::uint32_t>(self + off::kCells), 0, 0};
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
-    while (CallAt<Thiscall0>(kIterIncrement)(Address(&iter), nullptr) != 0) {
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
+               reinterpret_cast<watcom::SkipListIterBase*>(Address(&iter)), nullptr) != 0) {
         const std::uint32_t value = iter.current == 0 ? 0 : Field<std::uint32_t>(iter.current, -4);
         if (value == cell) {
             const std::uint32_t key = iter.current == 0 ? 0 : Field<std::uint32_t>(iter.current, -8);
@@ -336,7 +371,8 @@ std::uint32_t __fastcall CListView_OnLButtonDown(std::uintptr_t element, void*, 
     const std::int32_t x = message.x;
     const std::int32_t y = message.y;
     using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ListMessage message);
-    CallAt<MessageFn>(kControlOnLButtonDown)(element + kControlFromElement, nullptr, message);
+    S3RE_CALL_AS(kControlOnLButtonDown, CControl_OnLButtonDown, MessageFn)(element + kControlFromElement, nullptr,
+                                                                           message);
     if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
         return 0;
     }
@@ -372,7 +408,7 @@ std::uint32_t __fastcall CListView_OnMessage13(std::uintptr_t element, void*, Li
     const std::int32_t y = message.y;
     std::uint32_t result = 0;
     using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ListMessage message);
-    CallAt<MessageFn>(kElementOnMessage13)(ElementOf(self), nullptr, message);
+    S3RE_CALL_AS(kElementOnMessage13, CScreenElement_OnLButtonDown, MessageFn)(ElementOf(self), nullptr, message);
     if (PtInRect(&Field<RECT>(element, kElementRect), POINT{x, y}) == 0) {
         return result;
     }
@@ -416,8 +452,8 @@ void __fastcall CListView_RemoveColumn(std::uintptr_t self, void*, std::uint32_t
         DeleteCell(self, key);
     }
     RemoveAt(ColumnsOf(self), static_cast<std::int32_t>(column), kColumnBytes, kColumnAssign, kColumnDestroy);
-    CallAt<Thiscall0>(kLayoutColumns)(self, nullptr);
-    CallAt<Thiscall0>(kLayoutCells)(self, nullptr);
+    S3RE_CALL(kLayoutColumns, CListView_LayoutColumns)(self, nullptr);
+    S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
 }
 
 // Purpose: Removes a line from a list view (its cells too), fixes the top
@@ -440,8 +476,8 @@ void __fastcall CListView_RemoveLine(std::uintptr_t self, void*, std::uint32_t l
     const std::uintptr_t rows = self + off::kRowsGroup;
     Slot<Thiscall1>(rows, kRemoveChildSlot)(rows, nullptr, static_cast<std::uint32_t>(groupElement));
     RemoveAt(LinesOf(self), static_cast<std::int32_t>(line), kLineBytes, kLineAssign, kLineDestroy);
-    CallAt<Thiscall0>(kLayoutLines)(self, nullptr);
-    CallAt<Thiscall0>(kLayoutCells)(self, nullptr);
+    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
+    S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
 }
 
 using SetTextFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t line, std::uint32_t column,

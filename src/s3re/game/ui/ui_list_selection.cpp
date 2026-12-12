@@ -24,6 +24,7 @@
 //   (slot 3: (string, 1, &index)); found: SetSelection 0x41f3b0(index,
 //   bool), otherwise (or without items) SetSelection(-1, bool). EAX = its.
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
@@ -34,7 +35,35 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
+std::uint32_t __fastcall CTextView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
+                                               std::uint32_t ensureVisible);
+// ui/ui_list_view_setters.cpp
+void __fastcall CListView_SetSelection(std::uintptr_t self, void*, std::uint32_t line);
 
 namespace {
 
@@ -95,9 +124,11 @@ std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t line, std::uint32_t 
     std::uint32_t& key = Field<std::uint32_t>(cells, off::kCellsSearchKey);
     key = (line << 16) + column;
     const auto keyAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&key));
-    std::uint32_t found = reinterpret_cast<Thiscall1>(kSkipFind)(cells, nullptr, keyAddress);
+    std::uint32_t found =
+        S3RE_CALL(kSkipFind, watcom::WCSkipNonTempBase_BaseFind)(reinterpret_cast<void*>(cells), nullptr, keyAddress);
     if (found == 0) {
-        found = reinterpret_cast<Thiscall1>(kSkipInsert)(cells, nullptr, keyAddress);
+        found = S3RE_CALL(kSkipInsert, watcom::WCSkipNonTempBase_BaseInsert)(reinterpret_cast<void*>(cells), nullptr,
+                                                                             keyAddress);
         if (found == 0) {
             return *reinterpret_cast<volatile std::uint32_t*>(found);  // reads address 0, as the original
         }
@@ -106,10 +137,11 @@ std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t line, std::uint32_t 
 }
 
 std::uint32_t CellAs(std::uintptr_t self, std::uint32_t line, std::uint32_t column, std::uintptr_t type) {
-    using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::int32_t vfDelta, std::uintptr_t source,
-                                                  std::uintptr_t target, std::int32_t isReference);
     const std::uint32_t cell = LookUpCell(self, line, column);
-    return reinterpret_cast<DynamicCastFn>(kDynamicCast)(cell, 0, type_descriptor::kCScreenElement, type, 0);
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(cell), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type), 0));
 }
 
 // The scroll-into-view rule of the list box and list view selections.
@@ -167,10 +199,10 @@ std::uint32_t __fastcall CListView_GetCellUpDown(std::uintptr_t self, void*, std
 
 // Purpose: Selects a line of a list view and optionally scrolls it into view.
 std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll) {
-    reinterpret_cast<Thiscall1>(kListViewSetSelection)(self, nullptr, line);
+    S3RE_CALL(kListViewSetSelection, CListView_SetSelection)(self, nullptr, line);
     if (static_cast<std::uint8_t>(scroll) != 0) {
         EnsureVisible(self, off::kListViewSelection, off::kListViewTopLine, off::kListViewVisible,
-                      [&](std::uint32_t top) { reinterpret_cast<Thiscall1>(kListViewScrollTo)(self, nullptr, top); });
+                      [&](std::uint32_t top) { S3RE_CALL(kListViewScrollTo, CListView_ScrollTo)(self, nullptr, top); });
     }
     return Invalidate(VirtualBase(self, 4));
 }
@@ -181,7 +213,7 @@ std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::
     Field<std::uint32_t>(self, off::kListBoxSelection) = index;
     if (static_cast<std::uint8_t>(ensureVisible) != 0) {
         EnsureVisible(self, off::kListBoxSelection, off::kListBoxTop, off::kListBoxVisible,
-                      [&](std::uint32_t top) { reinterpret_cast<Thiscall1>(kListBoxScrollTo)(self, nullptr, top); });
+                      [&](std::uint32_t top) { S3RE_CALL(kListBoxScrollTo, CTextView_ScrollTo)(self, nullptr, top); });
     }
     return Invalidate(VirtualBase(self, 4));
 }
@@ -197,7 +229,7 @@ std::uint32_t __fastcall CListBox_SelectString(std::uintptr_t self, void*, std::
         found = Slot<Thiscall3>(items, kVectorFind)(items, nullptr, text, 1, indexAddress);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
-    return reinterpret_cast<Thiscall2>(kListBoxSetSelection)(self, nullptr, selection, ensureVisible);
+    return S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(self, nullptr, selection, ensureVisible);
 }
 
 S3RE_HOOK(0x00424eb0, CListView_GetCellEdit, CellFn, Original_CListView_GetCellEdit, CListView_GetCellEdit);

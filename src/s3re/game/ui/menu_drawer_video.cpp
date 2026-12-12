@@ -33,6 +33,7 @@
 // free the location's temporaries when their construction throws (out of
 // memory); ours frees only the location and the alias then.
 
+#include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
 #include "game/debug_log.h"
@@ -52,7 +53,20 @@
 #include <cstdlib>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_misc.cpp
+std::int32_t __cdecl Crt_atoi(const char* text);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// ui/menu_drawer_cursor.cpp
+std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
 namespace {
 
@@ -61,9 +75,6 @@ using msvc6::String;
 
 using Slot1Fn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::uint32_t argument);
 using SetCursorFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std::int32_t cursor);
-using AtoiFn = std::int32_t(__cdecl*)(const char* text);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const String* location);
 
 constexpr std::uintptr_t kSetCursor = 0x004986b0;       // Menus::priv::CDrawer::SetCursor(cursor) ret 4
 constexpr std::uintptr_t kAtoi = 0x0061f39d;            // atoi (cdecl)
@@ -118,9 +129,9 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
     }
     const std::uint32_t error = g_importGetLastError.get()();
     framework::DestroyedOnUnwind(&location, [&] {
-        reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyClientToScreenMain.c_str(),
-                                                              texts::kNetdialogsFile.c_str(), kLineClientToScreen,
-                                                              error, &location);
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyClientToScreenMain.c_str(),
+                                                           texts::kNetdialogsFile.c_str(), kLineClientToScreen, error,
+                                                           &location);
     });
     framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     __assume(0);
@@ -129,7 +140,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
     void* const videoWindow =
-        reinterpret_cast<void*>(static_cast<std::intptr_t>(reinterpret_cast<AtoiFn>(kAtoi)(answer)));
+        reinterpret_cast<void*>(static_cast<std::intptr_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer)));
     RECT client;
     g_importGetClientRect.get()(WindowOf(self), &client);
     POINT point{0, 0};
@@ -151,7 +162,7 @@ std::uint32_t __fastcall MenuDrawer_PlayVideo(CDrawer* self, void* /*edx*/, cons
     reinterpret_cast<Slot1Fn>(reinterpret_cast<const std::uintptr_t*>(
         static_cast<std::uintptr_t>(self->vtable))[kSlotReleaseSurfaces])(self, nullptr, kKeepGraphics);
     g_importSendMessageA.get()(WindowOf(self), kMessageVideoStarts, 0, 0);
-    reinterpret_cast<SetCursorFn>(kSetCursor)(self, nullptr, kHiddenCursor);
+    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kHiddenCursor);
 
     char openCommand[kCommandBytes];
     char windowCommand[kCommandBytes];

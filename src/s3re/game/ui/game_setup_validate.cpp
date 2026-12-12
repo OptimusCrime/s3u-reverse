@@ -45,6 +45,9 @@
 
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -59,7 +62,41 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/map_checksum_check.cpp
+std::uint32_t __fastcall CheckMapChecksum(void*, void*, const msvc6::String* mapName, std::uint32_t checksum,
+                                          std::uint32_t kind);
+}  // namespace s3re::game::ui
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_GetChecksum(game::fileformats::CMapFile* self, void*);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -121,7 +158,7 @@ VectorBase* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret
 
 // &data[IndexCheck(i)] (the data pointer read after the check).
 std::int32_t* Element(VectorBase* v, std::uint32_t i) {
-    const std::uint32_t index = CallThis(kIndexCheck, v, i);
+    const std::uint32_t index = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, i);
     return reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(v->data)) + index;
 }
 
@@ -146,19 +183,18 @@ std::int32_t CompareChars(String* s, const char* text, std::uint32_t count) {
 
 bool HasNoGameName(std::uintptr_t self) {
     String* name = At(self, kGameName);
-    if (CallThis(kCompareText, name, texts::kEmpty.c_str()) == 0) {
+    if (CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, texts::kEmpty.c_str()) == 0) {
         return true;
     }
-    const char* defaultName = reinterpret_cast<const char*>(
-        CallThis(msg::kTextAddress, Field(self, kGraphics), kTextDefaultName, msg::kAnyRace));
+    const char* defaultName =
+        reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
+                                               Field(self, kGraphics), kTextDefaultName, msg::kAnyRace));
     if (defaultName != nullptr) {
-        return CallThis(kCompareText, name, defaultName) == 0;
+        return CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), name, defaultName) == 0;
     }
     return CompareChars(name, texts::kEmpty.c_str(), 0) == 0;
 }
 
-using ConcatCstrFn = String*(__fastcall*)(String* result, const String* left, const char* right);
-using ConcatStringFn = String*(__fastcall*)(String* result, const String* left, const String* right);
 
 void EraseAndTidy(String* s) {
     msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
@@ -167,8 +203,9 @@ void EraseAndTidy(String* s) {
 
 // path = folder + "\" + file into `path` (its first part in `head`).
 String* BuildPath(std::uintptr_t self, String* head, String* path) {
-    String* left = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(head, At(self, kMapFolder), texts::kBackslash.c_str());
-    return reinterpret_cast<ConcatStringFn>(kConcatString)(path, left, At(self, kMapName));
+    String* left =
+        S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(head, At(self, kMapFolder), texts::kBackslash.c_str());
+    return S3RE_CALL(kConcatString, msvc6::String_ConcatString)(path, left, At(self, kMapName));
 }
 
 // The chosen map is not the random map and not a known ladder map.
@@ -179,7 +216,8 @@ bool LadderMapRejected(std::uintptr_t self) {
     __try {
         String* path = BuildPath(self, &second, &first);
         __try {
-            notRandom = CallThis(kCompareText, path, texts::kRandomMapPath.c_str()) != 0;
+            notRandom =
+                CallThis(S3RE_CALL(kCompareText, msvc6::String_CompareText), path, texts::kRandomMapPath.c_str()) != 0;
         } __finally {
             if (AbnormalTermination()) {
                 msg::TidyFree(&first);
@@ -199,9 +237,12 @@ bool LadderMapRejected(std::uintptr_t self) {
     __try {
         String* path = BuildPath(self, &first, &second);
         __try {
-            const std::uint32_t checksum = CallThis(kGetChecksum, Field(self, kMapFile));
+            const std::uint32_t checksum =
+                CallThis(S3RE_CALL(kGetChecksum, CMapFile_GetChecksum), Field(self, kMapFile));
             std::uint32_t unusedThis = 0;
-            rejected = (CallThis(kCheckMapChecksum, &unusedThis, path, checksum, kKnownMapKind) & 0xff) == 0;
+            rejected = (CallThis(S3RE_CALL(kCheckMapChecksum, game::ui::CheckMapChecksum), &unusedThis, path, checksum,
+                                 kKnownMapKind) &
+                        0xff) == 0;
         } __finally {
             if (AbnormalTermination()) {
                 msg::TidyFree(&second);
@@ -275,11 +316,13 @@ bool EconomicWarAllowed(std::uintptr_t self) {
 }
 
 void ShowEconomicWar(std::uintptr_t self) {
-    const std::uint32_t text = CallThis(msg::kTextAddress, Field(self, kGraphics), kTextEconomicWar, msg::kAnyRace);
+    const std::uint32_t text = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics),
+                                        kTextEconomicWar, msg::kAnyRace);
     String message;
-    CallThis(kStringFromText, &message, text, kAllText);
+    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromChars), &message, text, kAllText);
     __try {
-        CallThis(msg::kShowMessageBox, Field(self, kDrawThread), &message, msg::kMessageBoxOk);
+        CallThis(S3RE_CALL(msg::kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &message,
+                 msg::kMessageBoxOk);
     } __finally {
         CallThis(msg::kStringDestroy, &message);
     }
@@ -299,7 +342,7 @@ S3RE_HOOK(0x0048abd0, CGameSetupDialog_Validate, ValidateFn, Original_CGameSetup
 // box; the OK button only goes on when it returns true.
 std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*) {
     bool ok = true;
-    CallThis(kReadControls, self);
+    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
     if (Byte(self, kMapNeedsS3) != 0 && Byte(self, kNeedsS3) == 0) {
         Show(self, kTextMapNeedsS3);
         ok = false;
@@ -322,9 +365,8 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(std::uintptr_t self, void*) {
     }
     const std::int32_t computers = Sum(Vector(self, kComputersPerTeam));
     if (Byte(self, kComputerCheck) != 0 && computers != humans - 1) {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(kThrowAssert)(texts::kWrongComputerCount.c_str(), texts::kNetdialogsFile.c_str(),
-                                                 kComputerCountLine);
+        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kWrongComputerCount.c_str(),
+                                                             texts::kNetdialogsFile.c_str(), kComputerCountLine);
     }
     if (Byte(self, kLadder) != 0 && Byte(self, kComputerCheck) == 0) {
         if (!CheckLadder(self)) {

@@ -25,6 +25,7 @@
 // the current string to the original's unwinding (~string), ours too
 // (__finally).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -39,7 +40,38 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberByte189(void* self, void*);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_dialog_setters.cpp
+std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+// ui/ui_text_button_text.cpp
+std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void*, const msvc6::String* text);
 
 namespace {
 
@@ -82,18 +114,9 @@ static_assert(offsetof(MainMenuOption, optionButton) == 0x318);
 using ByteFn = std::uint8_t(__fastcall*)(void* self, void* edx);
 using IsCheckedFn = std::uint32_t(__fastcall*)(void* self, void* edx);  // AL; all of EAX is passed on
 using SetByteFn = void(__fastcall*)(void* self, void* edx, std::uint32_t value);
-using TextFn = const char*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t id, std::uint32_t race);
 using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
 using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* text);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, std::uint32_t n);
-using FromCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, const std::uint8_t* allocator);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 
 enum class Build { Assign, Construct };
 
@@ -102,33 +125,35 @@ enum class Build { Assign, Construct };
 void SetFromText(String* target, const char* text, Build build) {
     const std::uint8_t allocator = 0;  // uninitialized stack bytes in the original (header)
     target->allocator = allocator;
-    reinterpret_cast<TidyFn>(kTidy)(target, nullptr, 0);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(target, nullptr, 0);
     if (text == nullptr) {
         return;
     }
     String first;
     if (build == Build::Assign) {
         first.allocator = allocator;
-        reinterpret_cast<TidyFn>(kTidy)(&first, nullptr, 0);
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, text,
-                                                      static_cast<std::uint32_t>(std::strlen(text)));
+        S3RE_CALL(kTidy, msvc6::String_Tidy)(&first, nullptr, 0);
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text,
+                                                           static_cast<std::uint32_t>(std::strlen(text)));
     } else {
-        reinterpret_cast<FromCharsFn>(kFromChars)(&first, nullptr, text, &allocator);
+        S3RE_CALL(kFromChars, msvc6::String_FromText)(&first, nullptr, text, &allocator);
     }
     String second;
-    const String* copy = reinterpret_cast<FromSubstrFn>(kFromSubstr)(&second, nullptr, &first, 0, kWhole, &allocator);
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(target, nullptr, copy, 0, g_stringNpos.get());
-    reinterpret_cast<TidyFn>(kTidy)(&second, nullptr, 1);
-    reinterpret_cast<TidyFn>(kTidy)(&first, nullptr, 1);
+    const String* copy =
+        S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&second, nullptr, &first, 0, kWhole, &allocator);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(target, nullptr, copy, 0, g_stringNpos.get());
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&second, nullptr, 1);
+    S3RE_CALL(kTidy, msvc6::String_Tidy)(&first, nullptr, 1);
 }
 
 std::uint32_t Free(String* s) {
-    reinterpret_cast<EraseFn>(kErase)(s, nullptr, 0, g_stringNpos.get());
-    return reinterpret_cast<TidyFn>(kTidy)(s, nullptr, 1);
+    S3RE_CALL(kErase, msvc6::String_Erase)(s, nullptr, 0, g_stringNpos.get());
+    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, 1);
 }
 
 const char* Text(const MainMenuOption* menu, std::uint32_t id) {
-    return reinterpret_cast<TextFn>(kTextAddress)(menu->graphicsData, nullptr, id, kAnyRace);
+    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(menu->graphicsData), nullptr, id, kAnyRace));
 }
 
 }  // namespace
@@ -140,26 +165,29 @@ std::uint32_t __fastcall MainMenu_OnOptionButton(std::uintptr_t self, void* /*ed
     auto* menu = reinterpret_cast<MainMenuOption*>(self);
     void* button = menu->optionButton;
     void* config = &g_config.get();
-    reinterpret_cast<SetByteFn>(kSetByte189)(config, nullptr, reinterpret_cast<IsCheckedFn>(kIsChecked)(button, nullptr));
-    const bool set = reinterpret_cast<ByteFn>(kGetByte189)(config, nullptr) != 0;
+    S3RE_CALL(kSetByte189, GameConfig_SetByte189)(
+        reinterpret_cast<game::GameConfig*>(config), nullptr,
+        S3RE_CALL_AS(kIsChecked, CButton_IsChecked, IsCheckedFn)(button, nullptr));
+    const bool set = S3RE_CALL_AS(kGetByte189, GetMemberByte189, ByteFn)(config, nullptr) != 0;
     String message;
     SetFromText(&message, Text(menu, set ? kTextMessageSet : kTextMessageClear),
                 set ? Build::Assign : Build::Construct);
     __try {
-        reinterpret_cast<ShowFn>(kShowMessageBox)(menu->drawThread, nullptr, &message, kMessageBoxOk);
+        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+            menu->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DestroyFn>(kDestroy)(&message, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
         }
     }
     Free(&message);
     String label;
     SetFromText(&label, Text(menu, set ? kTextLabelSet : kTextLabelClear), Build::Construct);
     __try {
-        reinterpret_cast<SetTextFn>(kSetText)(button, nullptr, &label);
+        S3RE_CALL(kSetText, CTextButton_SetText)(reinterpret_cast<std::uintptr_t>(button), nullptr, &label);
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<DestroyFn>(kDestroy)(&label, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&label, nullptr);
         }
     }
     return Free(&label);

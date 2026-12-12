@@ -57,6 +57,9 @@
 //   bool as `sete dl` with the rest of EDX left from Flag54; SetFlag54 reads
 //   the low byte only.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -69,7 +72,50 @@
 #include <cstring>
 #include <iterator>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_dialog_members.cpp
+std::uint32_t __fastcall CLogonStatusDialog_Close(std::uintptr_t self, void*, std::uint32_t command);
+}  // namespace s3re::game::ui
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(void* self, void*, std::uint32_t a0);
+// net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_Flag54(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag);
+// ui/game_launch_player_row.cpp
+std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+// ui/lobby_serial_prompt.cpp
+std::uint32_t __fastcall Lobby_ForgetLogin(std::uintptr_t self, void*, std::uint32_t close);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CListBox_GetSelection(std::uintptr_t self, void*);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -178,13 +224,16 @@ T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
@@ -201,7 +250,7 @@ std::uintptr_t ElementOf(std::uintptr_t member) {
 }
 
 std::uint32_t PostResult(std::uintptr_t self, std::uint32_t result) {
-    return Call2(kPostCommand, VirtualBase(self + kElementVbPtr), result, 0);
+    return Call2(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), VirtualBase(self + kElementVbPtr), result, 0);
 }
 
 // The inlined std::string::compare(const char*) != 0.
@@ -219,12 +268,12 @@ bool DiffersFrom(const char* text, std::uint32_t length, const char* other) {
 // Purpose: The logon dialog's Cancel button: closes it without logging on
 // (and probably forgets the half-entered login).
 std::uint32_t __fastcall CLogonDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    return Call1(kForgetLogin, self, 1);
+    return Call1(S3RE_CALL(kForgetLogin, Lobby_ForgetLogin), self, 1);
 }
 
 // Purpose: The Cancel button of the "logging on" status dialog.
 std::uint32_t __fastcall CLogonStatusDialog_OnCancel(std::uintptr_t self, void*, std::uint32_t) {
-    return Call1(kStatusClose, self, 1);
+    return Call1(S3RE_CALL(kStatusClose, game::ui::CLogonStatusDialog_Close), self, 1);
 }
 
 // Purpose: The create-group dialog's third button: shows the extra fields,
@@ -235,13 +284,15 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(std::uintptr_t self, v
     constexpr std::uintptr_t kExtraText = 0x300;     // shown directly
     constexpr std::uintptr_t kThirdButton = 0x46c;   // hidden
     const std::uintptr_t group = self + kGroupPart;
-    Call2(kShowChild, group, 1, static_cast<std::uint32_t>(ElementOf(self + kExtraControl)));
-    Call2(kShowChild, group, 1, static_cast<std::uint32_t>(self + kExtraText));
-    Call2(kShowChild, group, 0, static_cast<std::uint32_t>(ElementOf(self + kThirdButton)));
+    Call2(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), group, 1,
+          static_cast<std::uint32_t>(ElementOf(self + kExtraControl)));
+    Call2(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), group, 1, static_cast<std::uint32_t>(self + kExtraText));
+    Call2(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), group, 0,
+          static_cast<std::uint32_t>(ElementOf(self + kThirdButton)));
     std::uint32_t image;  // GuiImagePointer's output (an uninitialized local in the original)
-    const std::uint32_t got = Call2(kGuiImagePointer, *As<const std::uint32_t>(self + kGraphicsData),
-                                    static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&image)),
-                                    kExpandedImage);
+    const std::uint32_t got = Call2(
+        S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer), *As<const std::uint32_t>(self + kGraphicsData),
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&image)), kExpandedImage);
     As<CreateGroupFields>(self)->background = *reinterpret_cast<const std::uint32_t*>(got);
     return got;
 }
@@ -265,7 +316,7 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(std::uintptr_t self, void*
         if (sender == element) {
             const std::uint32_t button = static_cast<std::uint32_t>(self + pair.send);
             As<LobbyDialogFields>(self)->default_button = button;
-            return Call1(kSetDefaultButton, self, button);
+            return Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
         }
     }
     return element;
@@ -287,8 +338,8 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, vo
         }
     }
     if (!found) {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(kThrowAssert)(texts::kInvalidSender, texts::kLobbyDialogsFile, kInvalidSenderLine);
+        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kLobbyDialogsFile,
+                                                             kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
     if (partner == kNoPartner) {
@@ -296,22 +347,24 @@ std::uint32_t __fastcall CLobbyDialog_OnClosePrivateChat(std::uintptr_t self, vo
     }
     std::uint32_t lock;  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    Call1(kLockConstruct, lockAddress, Call0(kGetLock, dialog->shared_data));
+    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lockAddress,
+          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->shared_data));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
         const std::uint32_t chatAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(chat));
-        Call1(kPrivateChatConstruct, chatAddress, partner);
+        Call1(S3RE_CALL(kPrivateChatConstruct, LobbyClient_CPrivateChat_ConstructWithId), chatAddress, partner);
         __try {
-            Call1(kClosePrivateChat, As<const MenuSharedStateField>(dialog->shared_data)->lobby_client, chatAddress);
+            Call1(S3RE_CALL(kClosePrivateChat, LobbyClient_CLobbyClient_ClosePrivateChat),
+                  As<const MenuSharedStateField>(dialog->shared_data)->lobby_client, chatAddress);
         } __finally {
-            Call0(kPrivateChatDestroy, chatAddress);
+            Call0(S3RE_CALL(kPrivateChatDestroy, LobbyClient_CPrivateChat_Destroy), chatAddress);
         }
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kLockDestroy, lockAddress);
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
         }
     }
-    return Call0(kLockDestroy, lockAddress);
+    return Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
 }
 
 // Purpose: The map choice's Cancel button: keeps the map chosen before.
@@ -325,7 +378,8 @@ std::uint32_t __fastcall CMapSelectDialog_OnCancel(std::uintptr_t self, void*, s
 std::uint32_t __fastcall CMapSelectDialog_OnOk(std::uintptr_t self, void*, std::uint32_t) {
     MapSelectFields* const dialog = As<MapSelectFields>(self);
     bool accept = false;
-    if (Call0(kGetSelection, reinterpret_cast<std::uintptr_t>(dialog->map_list)) != kNoSelection) {
+    if (Call0(S3RE_CALL(kGetSelection, CListBox_GetSelection), reinterpret_cast<std::uintptr_t>(dialog->map_list)) !=
+        kNoSelection) {
         accept = DiffersFrom(dialog->map_name, dialog->map_name_length, texts::kEmpty.c_str());
     }
     if (!accept && dialog->tab != 0) {
@@ -358,30 +412,35 @@ std::uint32_t __fastcall CGameLaunchDialog_OnHoverOff(std::uintptr_t self, void*
 std::uint32_t __fastcall CGameLaunchDialog_OnReadyCell(std::uintptr_t self, void*, std::uint32_t, std::uint32_t row,
                                                        std::uint32_t) {
     const std::uintptr_t settings = g_gameSettings.address();
-    const std::uint32_t hosts = Call0(kFirstSetupHasParty, settings);
+    const std::uint32_t hosts = Call0(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), settings);
     if (static_cast<std::uint8_t>(hosts) == 0) {
         return hosts;
     }
     const std::uint32_t sharedData = As<GameLaunchFields>(self)->shared_data;
     std::uint32_t lock;  // the local Win32::CLock (one pointer)
     const std::uint32_t lockAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&lock));
-    Call1(kLockConstruct, lockAddress, Call0(kGetLock, sharedData));
+    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lockAddress,
+          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), sharedData));
     const std::int32_t state = As<const MenuSharedStateField>(sharedData)->state;
-    const std::uint32_t unlocked = Call0(kLockDestroy, lockAddress);
+    const std::uint32_t unlocked = Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lockAddress);
     if (state != kSharedStateHosting && state != kSharedStateInGame) {
         return unlocked;
     }
-    const std::uint32_t player = Call1(kPlayerIdForRow, self, row);
+    const std::uint32_t player = Call1(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
     if (player == kNoPlayer) {
         return player;
     }
-    const std::uint32_t owner = Call0(kSetupMember10, Call1(kPlayerSetup, settings, player));
-    const std::uint32_t local = Call0(kLocalPlayerId, settings);
+    const std::uint32_t owner = Call0(S3RE_CALL(kSetupMember10, GetMemberDword10),
+                                      Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player));
+    const std::uint32_t local = Call0(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), settings);
     if (owner != local) {
         return local;
     }
-    const bool ready = static_cast<std::uint8_t>(Call0(kReadyFlag, Call1(kPlayerSetup, settings, player))) != 0;
-    return Call1(kSetReadyFlag, Call1(kPlayerSetup, settings, player), ready ? 0u : 1u);
+    const bool ready = static_cast<std::uint8_t>(
+                           Call0(S3RE_CALL(kReadyFlag, DirkPlayer_Flag54),
+                                 Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player))) != 0;
+    return Call1(S3RE_CALL(kSetReadyFlag, DirkPlayer_SetFlag54),
+                 Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), settings, player), ready ? 0u : 1u);
 }
 
 S3RE_HOOK(0x00439f30, CLogonDialog_OnCancel, Member1, Original_CLogonDialog_OnCancel, CLogonDialog_OnCancel);

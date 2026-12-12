@@ -45,6 +45,7 @@
 // when its flag is set; the others the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -59,7 +60,43 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+// msvc6/string_search.cpp
+std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config.cpp
+msvc6::String* __fastcall GameConfig_PathString(const GameConfig* self, void*, msvc6::String* out, std::uint32_t index);
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(const void*, void*, std::int32_t kind);
+// framework/game_config_cd.cpp
+msvc6::String* __fastcall GameConfig_FindCDDrive(msvc6::String* result, const msvc6::String* file);
+msvc6::String* __fastcall GameConfig_SetCDDrive(GameConfig* self, void*, std::int32_t which, const msvc6::String* path);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_FindCDByValue(GameConfig* self, void*, std::int32_t which);
+// framework/protect_cd.cpp
+std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint32_t key);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// logic/draw_data.cpp
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -184,26 +221,26 @@ std::uint32_t InsertCDText(std::int32_t which) {
         case kAnyCDOrAmazons:
             return 0x9015a;
         default: {
-            using AssertFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
-            reinterpret_cast<AssertFn>(kAssertFailed)(texts::kNetdialogsInvalidSwitch.c_str(),
-                                                      texts::kNetdialogsFile.c_str(), kAssertLine);
+            S3RE_CALL(kAssertFailed, Win32_ThrowAssertmentFailed)(texts::kNetdialogsInvalidSwitch.c_str(),
+                                                                  texts::kNetdialogsFile.c_str(), kAssertLine);
             return 0;
         }
     }
 }
 
 bool FindCD(std::int32_t index) {
-    return static_cast<std::uint8_t>(CallThis(kFindCD, g_config.address(), index)) != 0;
+    return static_cast<std::uint8_t>(
+               CallThis(S3RE_CALL(kFindCD, GameConfig_FindCDByValue), g_config.address(), index)) != 0;
 }
 
-bool EqualsEmpty(std::uintptr_t fn, const String* s) {
+template <typename F>
+bool EqualsEmpty(F fn, const String* s) {
     using CompareFn = std::uint32_t(__fastcall*)(const String*, const char*);
     return static_cast<std::uint8_t>(reinterpret_cast<CompareFn>(fn)(s, texts::kEmpty.c_str())) != 0;
 }
 
 const String* FindCDDrive(String* result, const String* file) {
-    using FindDriveFn = String*(__fastcall*)(String*, const String*);
-    return reinterpret_cast<FindDriveFn>(kFindCDDrive)(result, file);
+    return S3RE_CALL(kFindCDDrive, GameConfig_FindCDDrive)(result, file);
 }
 
 // One message box with a text id: the text as a string (built from the
@@ -211,24 +248,27 @@ const String* FindCDDrive(String* result, const String* file) {
 // first .. first + 4. True when it returned anything but OK (cancelled).
 bool AskWithText(std::uintptr_t self, std::uint32_t textId, String& message, String& text, String& copy,
                  volatile int& state, int first) {
-    const std::uint32_t chars = CallThis(kTextAddress, Field(self, kGraphicsData), textId, kAnyVariant);
+    const std::uint32_t chars =
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), textId, kAnyVariant);
     const std::uint8_t frameByte = 0;
-    CallThis(kStringDefault, &message, &frameByte);
+    CallThis(S3RE_CALL(kStringDefault, msvc6::String_Default), &message, &frameByte);
     state = first;
     if (chars != 0) {
-        const auto* built = reinterpret_cast<const String*>(CallThis(kStringFromText, &text, chars, &frameByte));
+        const auto* built = reinterpret_cast<const String*>(
+            CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &text, chars, &frameByte));
         state = first + 1;
-        const auto* copied =
-            reinterpret_cast<const String*>(CallThis(kStringSubstr, &copy, built, 0, kAll, &frameByte));
+        const auto* copied = reinterpret_cast<const String*>(
+            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &copy, built, 0, kAll, &frameByte));
         state = first + 2;
         msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
     state = first + 3;
-    const bool cancelled = CallThis(kShowMessageBox, self, &message, kMessageButtons) != kMessageOk;
+    const bool cancelled = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, &message,
+                                    kMessageButtons) != kMessageOk;
     state = first + 4;
-    CallThis(kStringErase, &message, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &message, 0, msvc6::detail::Npos());
     state = 2;
     msvc6::String_Tidy(&message, nullptr, 1);
     return cancelled;
@@ -238,11 +278,11 @@ bool AskWithText(std::uintptr_t self, std::uint32_t textId, String& message, Str
 // CD found where it stood for a set).
 bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
     // 0x497176: the three strings.
-    CallThis(kStringEmpty, &frame.marker);
+    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.marker);
     state = 3;
-    CallThis(kStringEmpty, &frame.marker2);
+    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.marker2);
     state = 4;
-    CallThis(kStringEmpty, &frame.drive);
+    CallThis(S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator), &frame.drive);
     state = 5;
     bool found = false;
     bool tryAmazons = false;
@@ -281,25 +321,27 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
             default: break;
         }
         if (marker != nullptr) {
-            CallThis(kAssignText, &frame.marker, marker->c_str());
+            CallThis(S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty), &frame.marker, marker->c_str());
         }
         if (which == 3) {
-            CallThis(kAssignText, &frame.marker2, texts::kMarkerPlusCD.c_str());
+            CallThis(S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty), &frame.marker2,
+                     texts::kMarkerPlusCD.c_str());
         }
         const String* drive = FindCDDrive(&frame.found, &frame.marker);
         state = 6;
         msvc6::String_AssignSubstr(&frame.drive, nullptr, drive, 0, msvc6::detail::Npos());
         state = 5;
-        CallThis(kStringDestroy, &frame.found);
-        if (EqualsEmpty(kEqualText, &frame.drive) && EqualsEmpty(kNotEqualText, &frame.marker2)) {
+        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.found);
+        if (EqualsEmpty(S3RE_CALL(kEqualText, msvc6::String_EqualsText), &frame.drive) &&
+            EqualsEmpty(S3RE_CALL(kNotEqualText, msvc6::String_NotEqualText), &frame.marker2)) {
             const String* drive2 = FindCDDrive(&frame.found2, &frame.marker2);
             state = 7;
             msvc6::String_AssignSubstr(&frame.drive, nullptr, drive2, 0, msvc6::detail::Npos());
             state = 5;
-            CallThis(kStringDestroy, &frame.found2);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.found2);
         }
-        CallThis(kSetCDDrive, g_config.address(), which, &frame.drive);
-        found = EqualsEmpty(kNotEqualText, &frame.drive);
+        CallThis(S3RE_CALL(kSetCDDrive, GameConfig_SetCDDrive), g_config.address(), which, &frame.drive);
+        found = EqualsEmpty(S3RE_CALL(kNotEqualText, msvc6::String_NotEqualText), &frame.drive);
     }
     // 0x497226: the Amazons CD.
     if (tryAmazons && g_config->has_amazons != 0 && (found = FindCD(kAmazonsCD))) {
@@ -307,11 +349,11 @@ bool LookForCD(Frame& frame, std::int32_t& which, volatile int& state) {
     }
     // 0x4973b6
     state = 4;
-    CallThis(kStringDestroy, &frame.drive);
+    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.drive);
     state = 3;
-    CallThis(kStringDestroy, &frame.marker2);
+    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.marker2);
     state = 2;
-    CallThis(kStringDestroy, &frame.marker);
+    CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.marker);
     return found;
 }
 
@@ -343,7 +385,8 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
         bool found = false;
         msvc6::String_Tidy(&frame.b, nullptr, 0);
         state = 2;
-        std::int32_t which = static_cast<std::int32_t>(CallThis(kPathIndex, g_config.address(), fileKind));
+        std::int32_t which = static_cast<std::int32_t>(
+            CallThis(S3RE_CALL(kPathIndex, GameConfig_PathIndexForFileKind), g_config.address(), fileKind));
         const std::uint32_t insertText = InsertCDText(which);
 
         // 0x49716a: until found or cancelled.
@@ -362,7 +405,7 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
                 GameDebugLog(texts::kCdCheck2, which, 0);
                 const String& marker = g_amazonsCdMarker.get();
                 const char* markerText = marker.ptr != nullptr ? marker.ptr : &g_stringNullBuffer.get()[0];
-                found = CallStd(kProtectCD, markerText, kProtectCookie) != 0;
+                found = CallStd(S3RE_CALL(kProtectCD, ProtectCD_RunEmbeddedCheck), markerText, kProtectCookie) != 0;
                 const std::uint32_t foundFlag = found ? 1u : 0u;
                 GameDebugLog(texts::kCdCheck3, kAmazonsCD, static_cast<std::uint32_t>(Byte(self, kEmbeddedChecked)),
                              foundFlag);
@@ -385,26 +428,26 @@ String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, String* r
             index = static_cast<std::uint32_t>(which);
         }
         if (found) {
-            const auto* path =
-                reinterpret_cast<const String*>(CallThis(kPathString, g_config.address(), &frame.message2, which));
+            const auto* path = reinterpret_cast<const String*>(
+                CallThis(S3RE_CALL(kPathString, GameConfig_PathString), g_config.address(), &frame.message2, which));
             state = 18;
             const std::uint8_t frameByte = 0;
-            CallThis(kStringSubstr, result, path, 0, kAll, &frameByte);
+            CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), result, path, 0, kAll, &frameByte);
             resultBuilt = true;
             state = 19;
-            CallThis(kStringErase, &frame.message2, 0, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.message2, 0, msvc6::detail::Npos());
             msvc6::String_Tidy(&frame.message2, nullptr, 1);
             state = 20;
-            CallThis(kStringErase, &frame.b, 0, msvc6::detail::Npos());
+            CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &frame.b, 0, msvc6::detail::Npos());
             msvc6::String_Tidy(&frame.b, nullptr, 1);
         } else {
-            CallThis(kStringFromChars, result, texts::kEmpty.c_str(), kAll);
+            CallThis(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), result, texts::kEmpty.c_str(), kAll);
             resultBuilt = true;
             state = 1;
-            CallThis(kStringDestroy, &frame.b);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.b);
         }
         state = 0;
-        CallThis(kStringDestroy, &frame.a);
+        CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &frame.a);
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, result, resultBuilt, state);

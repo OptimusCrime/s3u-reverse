@@ -24,6 +24,8 @@
 // Unwinding (funcinfo 0x670f70, 28 states): every live string by ~string,
 // one being destroyed inline by _Tidy_free 0x401d20, newest first.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -37,7 +39,41 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+}  // namespace s3re::watcom
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+// msvc6/string_search.cpp
+std::uint32_t __fastcall String_EqualsText(const String* self, const char* text);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -70,11 +106,7 @@ constexpr std::uint32_t kWhisperLength = 9;
 constexpr std::uint32_t kWLength = 3;
 constexpr std::uint32_t kMsgLength = 5;
 
-using ConcatCharsFn = String*(__fastcall*)(String* self, const String* left, std::uintptr_t right);
-using ConcatStringFn = String*(__fastcall*)(String* self, const String* left, const String* right);
-using EqualCharsFn = std::uint32_t(__fastcall*)(const String* s, std::uintptr_t text);
-
-void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when the
 // erase throws (the _Tidy runs in the outer state).
@@ -83,7 +115,7 @@ void DestroyInline(String* s) {
         msvc6::String_Erase(s, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringTidyFree, s);
+            CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s);
         }
     }
     msvc6::String_Tidy(s, nullptr, 1);
@@ -114,7 +146,7 @@ void LiveThenDestroy(String* s, F&& body) {
 
 std::uintptr_t Edit(std::uintptr_t self) { return self + kChatEdit; }
 
-void GetText(std::uintptr_t self, String* out) { CallThis(kGetText, Edit(self), out); }
+void GetText(std::uintptr_t self, String* out) { CallThis(S3RE_CALL(kGetText, CEditControl_GetText), Edit(self), out); }
 
 // The edit gets its text + ": " (parts 2..4).
 void AppendColon(std::uintptr_t self, bool inlineDestroy) {
@@ -122,8 +154,9 @@ void AppendColon(std::uintptr_t self, bool inlineDestroy) {
     GetText(self, &text);
     auto body = [&] {
         String line;
-        reinterpret_cast<ConcatCharsFn>(kConcatChars)(&line, &text, texts::kColonSpace.address());
-        auto set = [&] { CallThis(kSetText, Edit(self), &line); };
+        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&line, &text,
+                                                           reinterpret_cast<const char*>(texts::kColonSpace.address()));
+        auto set = [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(self), &line); };
         if (inlineDestroy) {
             LiveThenInline(&line, set);
         } else {
@@ -139,19 +172,21 @@ void AppendColon(std::uintptr_t self, bool inlineDestroy) {
 
 // Part 1: text + " " + name.
 void AppendName(std::uintptr_t self, std::uint32_t index) {
-    const std::uint32_t at = CallThis(kPlayerIndex, self + kPlayers, index);
+    const std::uint32_t at =
+        CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), self + kPlayers, index);
     String name;
-    CallThis(kGetName, Field(self, kPlayers + 8) + at * kPlayerBytes, &name);
+    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), Field(self, kPlayers + 8) + at * kPlayerBytes, &name);
     LiveThenInline(&name, [&] {
         String text;
         GetText(self, &text);
         LiveThenInline(&text, [&] {
             String spaced;
-            reinterpret_cast<ConcatCharsFn>(kConcatChars)(&spaced, &text, texts::kSpace.address());
+            S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&spaced, &text,
+                                                               reinterpret_cast<const char*>(texts::kSpace.address()));
             LiveThenInline(&spaced, [&] {
                 String line;
-                reinterpret_cast<ConcatStringFn>(kConcatString)(&line, &spaced, &name);
-                LiveThenInline(&line, [&] { CallThis(kSetText, Edit(self), &line); });
+                S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&line, &spaced, &name);
+                LiveThenInline(&line, [&] { CallThis(S3RE_CALL(kSetText, CEditControl_SetText), Edit(self), &line); });
             });
         });
     });
@@ -167,8 +202,11 @@ bool StartsWithWhisper(std::uintptr_t self, const std::uint8_t* allocator) {
         msvc6::String_FromSubstr(&head, nullptr, &text, 0, kWhisperLength, allocator);
         LiveThenInline(&head, [&] {
             String upper;
-            CallThis(kToUpperCopy, &head, &upper);
-            LiveThenInline(&upper, [&] { equal = CallThis(kCompareChars, &upper, texts::kWhisperCommandSpace.address()) == 0; });
+            CallThis(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), &head, &upper);
+            LiveThenInline(&upper, [&] {
+                equal = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareText), &upper,
+                                 texts::kWhisperCommandSpace.address()) == 0;
+            });
         });
     });
     return equal;
@@ -189,9 +227,10 @@ bool StartsWith(std::uintptr_t self, std::uint32_t length, std::uintptr_t prefix
         }
         LiveThenDestroy(&head, [&] {
             String upper;
-            CallThis(kToUpperCopy, &head, &upper);
+            CallThis(S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy), &head, &upper);
             LiveThenDestroy(&upper, [&] {
-                equal = static_cast<std::uint8_t>(reinterpret_cast<EqualCharsFn>(kEqualChars)(&upper, prefix));
+                equal = static_cast<std::uint8_t>(
+                    S3RE_CALL(kEqualChars, msvc6::String_EqualsText)(&upper, reinterpret_cast<const char*>(prefix)));
             });
         });
     });
@@ -226,7 +265,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(std::uintptr_t self, void
     if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
         AppendColon(self, false);
     }
-    CallThis(kSelectLine, self + kPlayerList, kNoLine, 1u);
+    CallThis(S3RE_CALL(kSelectLine, CListView_SelectLine), self + kPlayerList, kNoLine, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 

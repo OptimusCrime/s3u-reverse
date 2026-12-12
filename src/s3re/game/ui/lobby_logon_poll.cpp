@@ -23,6 +23,8 @@
 // Unwinding (funcinfo 0x66f910): the message as in the kit, the lock, the
 // text (~string 0x401b60 while live, _Tidy_free 0x401d20 while erased).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -37,7 +39,27 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/lobby_logon.cpp
+void __fastcall CLogonDialog_LogOn(void* self, void*, std::uint32_t arg);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -77,7 +99,7 @@ std::uint32_t AskLogOn(std::uintptr_t self) {
     std::uint32_t eax =
         ui::message::ShowTextMessage(Field(self, kGraphics), Field(self, kDrawThread), kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        eax = CallThis(kLogOn, self, ElementOf(self, kLogOnButton));
+        eax = CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), self, ElementOf(self, kLogOnButton));
     }
     return eax;
 }
@@ -85,13 +107,13 @@ std::uint32_t AskLogOn(std::uintptr_t self) {
 // Under the lock (0x439df7..0x439ed1).
 void StoreName(std::uintptr_t self) {
     String text;
-    CallThis(kGetText, self + kNameEdit, &text);
+    CallThis(S3RE_CALL(kGetText, CEditControl_GetText), self + kNameEdit, &text);
     __try {
         msvc6::String_AssignSubstr(reinterpret_cast<String*>(Field(self, kShared) + kSharedName), nullptr, &text, 0,
                                    g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringDestroy, &text);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
         }
     }
     __try {
@@ -101,25 +123,27 @@ void StoreName(std::uintptr_t self) {
             ui::message::TidyFree(&text);
         }
     }
-    CallThis(kStringTidy, &text, 1u);
-    CallThis(kPostCommand, ElementAt(self + kElementVbPtr), kCommandNameChanged, 0u);
+    CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &text, 1u);
+    CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr), kCommandNameChanged,
+             0u);
 }
 
 std::uint32_t LogOnNow(std::uintptr_t self) {
     if (Byte(Field(self, kShared), kSharedLoggedOn) == 0) {
         const std::uintptr_t element = self != 0 ? ElementAt(self + kElementVbPtr) : 0;
-        return CallThis(kLogOn, self, element);
+        return CallThis(S3RE_CALL(kLogOn, CLogonDialog_LogOn), self, element);
     }
     std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
     __try {
         StoreName(self);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 }  // namespace

@@ -38,6 +38,10 @@
 // Unwinding (funcinfo 0x6776a0): the live strings by ~string 0x401b60 or
 // _Tidy_free 0x401d20 as the map gives them; ours the same in a __finally.
 
+#include "game/call.h"
+#include "game/ui/game_settings_layout.h"
+#include "watcom/ptr_vector.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -52,7 +56,38 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, const msvc6::String* path,
+                                                   std::uint32_t multiplayer);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
 namespace {
 
@@ -145,12 +180,11 @@ void UnwindFrame(Frame& frame, int state) {
 }
 
 bool IsEmptyText(const String* s) {
-    using CompareFn = std::int32_t(__fastcall*)(const String*, void*, const char*);
-    return reinterpret_cast<CompareFn>(kCompareText)(s, nullptr, texts::kEmpty.c_str()) == 0;
+    return S3RE_CALL(kCompareText, msvc6::String_CompareText)(s, nullptr, texts::kEmpty.c_str()) == 0;
 }
 
 std::int32_t CampaignNumber(std::uintptr_t self, std::int32_t index) {
-    const std::uint32_t at = CallThis(kIntIndexCheck, self + kIndices, index);
+    const std::uint32_t at = CallThis(S3RE_CALL(kIntIndexCheck, watcom::PtrVector_Index), self + kIndices, index);
     return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(Field(self, kIndices + kVectorData)))[at];
 }
 
@@ -177,7 +211,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
         msvc6::String_Tidy(&frame.chosen, nullptr, 0);
         state = 0;
         const std::uintptr_t drawThread = Field(self, kDrawThread);
-        if (static_cast<std::uint8_t>(CallThis(kFirstSetupHasParty, g_gameSettings.address())) == 0) {
+        if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty),
+                                               g_gameSettings.address())) == 0) {
             if (Byte(self, kCampaignTab) != 0) {
                 if (index != kNoEntry) {
                     // 0x47a8c6: the CD of the campaign (3, 4 or 5).
@@ -190,8 +225,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                     }
                     if (cd != 0) {
                         const int base = 1 + 2 * static_cast<int>(cd - kFirstCampaignCD);
-                        const auto* path =
-                            reinterpret_cast<const String*>(CallThis(kPromptForCD, drawThread, &frame.temp, cd, 1));
+                        const auto* path = reinterpret_cast<const String*>(
+                            CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), drawThread, &frame.temp, cd, 1));
                         state = base;
                         msvc6::String_AssignSubstr(&frame.chosen, nullptr, path, 0, msvc6::detail::Npos());
                         state = base + 1;
@@ -200,14 +235,15 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
                             const std::int32_t number = CampaignNumber(self, index);
-                            CallThis(kPostCommand, ElementOfDialog(self), kStartCampaign, number);
+                            CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementOfDialog(self),
+                                     kStartCampaign, number);
                         }
                     }
                 }
             } else if (index != kNoEntry) {
                 // 0x47aa85: a savegame.
-                const auto* path =
-                    reinterpret_cast<const String*>(CallThis(kPromptForCD, drawThread, &frame.temp, kSaveGameCD, 1));
+                const auto* path = reinterpret_cast<const String*>(CallThis(
+                    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), drawThread, &frame.temp, kSaveGameCD, 1));
                 state = 7;
                 const bool haveCD = !IsEmptyText(path);
                 state = 8;
@@ -215,15 +251,16 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                 state = 0;
                 msvc6::String_Tidy(&frame.temp, nullptr, 1);
                 if (haveCD) {
-                    const std::uint32_t at = CallThis(kStringIndexCheck, self + kNames, index);
+                    const std::uint32_t at = CallThis(
+                        S3RE_CALL(kStringIndexCheck, WCValOrderedVector_String_IndexCheck), self + kNames, index);
                     const auto* name = reinterpret_cast<const String*>(
                         static_cast<std::uintptr_t>(Field(self, kNames + kVectorData)) + at * sizeof(String));
                     msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
                     state = 9;
-                    using ConcatFn = String*(__fastcall*)(String*, const String*, const String*);
-                    reinterpret_cast<ConcatFn>(kConcatString)(&frame.temp, &frame.a, name);
+                    S3RE_CALL(kConcatString, msvc6::String_ConcatString)(&frame.temp, &frame.a, name);
                     state = 10;
-                    const std::uint32_t loaded = CallThis(kLoadSaveGame, g_gameSettings.address(), &frame.temp, 0);
+                    const std::uint32_t loaded = CallThis(S3RE_CALL(kLoadSaveGame, GameSettings_LoadSaveGame),
+                                                          g_gameSettings.address(), &frame.temp, 0);
                     state = 11;
                     msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
                     msvc6::String_Tidy(&frame.temp, nullptr, 1);
@@ -232,15 +269,17 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                     state = 0;
                     msvc6::String_Tidy(&frame.a, nullptr, 1);
                     if (loaded == 0) {
-                        CallThis(kPostCommand, ElementOfDialog(self), kGameLoaded, 0);
+                        CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementOfDialog(self),
+                                 kGameLoaded, 0);
                     } else if (loaded == 1 || loaded == 2) {
                         // 0x47abc9 / 0x47ac90: the error message.
                         const bool first = loaded == 1;
                         const int base = first ? 13 : 18;
                         String* const textCopy = first ? &frame.b : &frame.a;   // string(chars)
                         String* const textCopy2 = first ? &frame.a : &frame.b;  // string(string(chars))
-                        const std::uint32_t text = CallThis(kTextAddress, Field(self, kGraphicsData),
-                                                            first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
+                        const std::uint32_t text =
+                            CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
+                                     first ? kCannotOpenText : kWrongVersionText, kAnyVariant);
                         frame.temp.allocator = static_cast<std::uint8_t>(index);
                         msvc6::String_Tidy(&frame.temp, nullptr, 0);
                         state = base;
@@ -257,7 +296,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(std::uintptr_t self, void
                             msvc6::String_Tidy(textCopy, nullptr, 1);
                         }
                         state = base + 3;
-                        CallThis(kShowMessageBox, drawThread, &frame.temp, 1);
+                        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), drawThread, &frame.temp, 1);
                         state = base + 4;
                         msvc6::String_Erase(&frame.temp, nullptr, 0, msvc6::detail::Npos());
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);

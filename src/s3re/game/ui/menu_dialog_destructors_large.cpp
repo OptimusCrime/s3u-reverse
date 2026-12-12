@@ -75,6 +75,8 @@
 //   operator delete; then the WCExcept vtable), the erased static text at
 //   0x134, the element 0x158, the inlined group control at 0x16c.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
@@ -87,19 +89,62 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
+// watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_499290(std::uint32_t self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
+std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/briefing_audio.cpp
+void __cdecl Menus_StopBriefingAudio();
+// ui/controls.cpp
+std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const void* message);
 using DeleteFn = void(__cdecl*)(std::uint32_t block);
 
 constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~CScreenGroup (ours)
@@ -148,13 +193,16 @@ constexpr std::uintptr_t kCampaignAudio = 0xa2c;
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
@@ -179,8 +227,8 @@ void RestoreVtables(std::uintptr_t self, std::uintptr_t partOffset, std::uint32_
 
 // The inlined CGroupControl part's destructors.
 std::uint32_t DestroyGroupControl(std::uintptr_t part) {
-    Call0(kScreenGroupDestroy, part - kGroupControlSize != 0 ? part : 0x80);
-    return Call0(kControlDestroy, part - 0x7c);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), part - kGroupControlSize != 0 ? part : 0x80);
+    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
 }
 
 // An owned object deleted through its own vtable (slot 0 with 1), when set.
@@ -202,8 +250,8 @@ void DeleteThroughElement(std::uint32_t dialog) {
 
 // A string's erase(0, npos) and _Tidy(1), both called.
 void EraseString(std::uintptr_t address) {
-    Call2(kStringErase, address, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, address, 1);
+    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
 }
 
 // The member kinds of the header comment, as a table per dialog.
@@ -228,28 +276,40 @@ struct Member {
 void DestroyMember(std::uintptr_t self, const Member& m) {
     const std::uintptr_t element = self - m.offset;
     switch (m.kind) {
-    case Kind::StaticText: Call0(kStringDestroy, element + 0x28); break;
-    case Kind::ErasedStaticText: EraseString(element + 0x28); break;
-    case Kind::TextButton:
-        Call0(kStringDestroy, element - 0x18);
-        Call0(kButtonDestroy, element - 0x24);
-        break;
-    case Kind::ErasedTextButton:
-        EraseString(element - 0x18);
-        Call0(kButtonDestroy, element - 0x24);
-        break;
-    case Kind::ButtonBelow: Call0(kButtonDestroy, element - 0x10); break;
-    case Kind::ButtonAt: Call0(kButtonDestroy, element); break;
-    case Kind::Control: Call0(m.destructor, element); break;
-    case Kind::TextView:
-        EraseString(element - 0x24);
-        Call0(kScrollBarDestroy, element - 0x80);
-        Call0(kElementDestroy, element - 0x80);
-        Call0(kGroupControlDestroy, element - 0x37c);
-        break;
-    case Kind::Only: Call0(m.destructor, element); return;
+        case Kind::StaticText:
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element + 0x28);
+            break;
+        case Kind::ErasedStaticText:
+            EraseString(element + 0x28);
+            break;
+        case Kind::TextButton:
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element - 0x18);
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
+            break;
+        case Kind::ErasedTextButton:
+            EraseString(element - 0x18);
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
+            break;
+        case Kind::ButtonBelow:
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x10);
+            break;
+        case Kind::ButtonAt:
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element);
+            break;
+        case Kind::Control:
+            Call0(m.destructor, element);
+            break;
+        case Kind::TextView:
+            EraseString(element - 0x24);
+            Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), element - 0x80);
+            Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element - 0x80);
+            Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), element - 0x37c);
+            break;
+        case Kind::Only:
+            Call0(m.destructor, element);
+            return;
     }
-    Call0(kElementDestroy, element);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
 }
 
 template <std::size_t N>
@@ -348,10 +408,10 @@ std::uint32_t __fastcall CampaignDialog_Destroy(std::uintptr_t self, void*) {
                    vtables::kCCampaignDialog_element);
     const auto mission = [&] { return static_cast<std::int32_t>(Dword(self - kCampaignMission)); };
     if (mission() >= 0 && mission() < kFirstCampaignMissions) {
-        Call0(kStopBriefingAudio, Dword(self - kCampaignAudio));
+        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio), Dword(self - kCampaignAudio));
     }
     if (mission() >= kSecondCampaignStart && mission() < kSecondCampaignStart + kFirstCampaignMissions) {
-        Call0(kStopBriefingAudio, Dword(self - kCampaignAudio));
+        Call0(S3RE_CALL(kStopBriefingAudio, Menus_StopBriefingAudio), Dword(self - kCampaignAudio));
     }
     constexpr Member members[] = {
         ErasedTextButton(0x40), ErasedTextButton(0xd4), Only(0x170, kElementDestroy), TextView(0x190), TextView(0x5e8),
@@ -371,11 +431,11 @@ std::uint32_t __fastcall MapSelectDialog_Destroy(std::uintptr_t self, void*) {
     EraseString(self - 0x70);
     EraseString(self - 0x80);
     Dword(self - 0x104) = vtables::kWCOrderedVectorBase_String;
-    Call0(kStringVectorDestroyA, self - 0x104);
+    Call0(S3RE_CALL(kStringVectorDestroyA, watcom::StringVectorDestructor_44cf50), self - 0x104);
     Dword(self - 0x120) = vtables::kWCValOrderedVector_String;
-    Call0(kStringVectorDestroyB, self - 0x120);
+    Call0(S3RE_CALL(kStringVectorDestroyB, watcom::StringVectorDestructor_40a280), self - 0x120);
     DestroyMembers(self, kMapSelectMembers);
-    return Call0(kGroupControlDestroy, self - 0x25e4);
+    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0x25e4);
 }
 
 // Purpose: Destroys the game setup dialog: its owned object, the team
@@ -387,17 +447,17 @@ std::uint32_t __fastcall GameSetupDialog_Destroy(std::uintptr_t self, void*) {
     Dword(self - 0x134) = 0;
     const std::uintptr_t dictionary = self - 0x90;
     Dword(dictionary) = vtables::kWCValSkipListDict_IntString;
-    Call0(kStringDestroy, dictionary + kSkipListString);
-    Call0(kSkipListDestroy, dictionary);
+    Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), dictionary + kSkipListString);
+    Call0(S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290), dictionary);
     EraseString(self - 0xa4);
     EraseString(self - 0xb4);
     EraseString(self - 0xc4);
     for (const std::uintptr_t vector : {self - 0xe0, self - 0xfc}) {
         Dword(vector) = vtables::kWCValOrderedVector_int;
-        Call0(kIntVectorDestroy, vector);
+        Call0(S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_499630), vector);
     }
     DestroyMembers(self, kGameSetupMembers);
-    return Call0(kGroupControlDestroy, self - 0x322c);
+    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0x322c);
 }
 
 // Purpose: Destroys the main menu's buttons and texts.
@@ -409,7 +469,7 @@ std::uint32_t __fastcall MainMenu_Destroy(std::uintptr_t self, void*) {
 // Purpose: Destroys the nation (race) selection dialog's buttons and texts.
 std::uint32_t __fastcall NationSelectDialog_Destroy(std::uintptr_t self, void*) {
     DestroyMembers(self, kNationSelectMembers);
-    return Call0(kGroupControlDestroy, self - 0xb28);
+    return Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), self - 0xb28);
 }
 
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
@@ -439,22 +499,26 @@ void ThrowPulseEventError() {
     msvc6::String message;  // its allocator byte: uninitialized in the original
     message.allocator = 0;
     const auto self = [](const void* p) { return reinterpret_cast<std::uintptr_t>(p); };
-    Call1(kStringTidy, self(&message), 0);
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&message), 0);
     std::uint8_t allocators[2] = {};
     msvc6::String fromText;
     msvc6::String copy;
-    const std::uint32_t text = reinterpret_cast<Member2>(kStringFromText)(
-        self(&fromText), nullptr, static_cast<std::uint32_t>(texts::kEmpty.address()),
-        static_cast<std::uint32_t>(self(&allocators[0])));
-    const std::uint32_t whole = reinterpret_cast<Member4>(kStringFromSubstr)(
-        self(&copy), nullptr, text, 0, 0xffffffffu, static_cast<std::uint32_t>(self(&allocators[1])));
-    reinterpret_cast<Member3>(kStringAssignSubstr)(self(&message), nullptr, whole, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, self(&copy), 1);
-    Call1(kStringTidy, self(&fromText), 1);
+    const std::uint32_t text = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromText, msvc6::String_FromText)(
+        reinterpret_cast<msvc6::String*>(self(&fromText)), nullptr,
+        reinterpret_cast<const char*>(static_cast<std::uint32_t>(texts::kEmpty.address())),
+        reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[0])))));
+    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(
+        reinterpret_cast<msvc6::String*>(self(&copy)), nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
+        0xffffffffu, reinterpret_cast<const std::uint8_t*>(static_cast<std::uint32_t>(self(&allocators[1])))));
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(self(&message)),
+                                                               nullptr, reinterpret_cast<const msvc6::String*>(whole),
+                                                               0, msvc6::detail::Npos());
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&copy), 1);
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), self(&fromText), 1);
     const std::uint32_t error = g_importGetLastError.get()();
-    reinterpret_cast<ThrowWin32ErrorFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(),
-                                                          texts::kSynchronizeIpp.c_str(), kLinePulseEvent, error,
-                                                          &message);
+    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
+                                                       kLinePulseEvent, error,
+                                                       reinterpret_cast<const msvc6::String*>(&message));
     EraseString(self(&message));  // not reached: ThrowWin32Error throws
 }
 
@@ -462,8 +526,8 @@ void ThrowPulseEventError() {
 // sends the net thread back to idle, then wakes it.
 void ReleaseNetThread(std::uintptr_t self) {
     std::uint32_t lock[2] = {};  // Win32::CLock
-    const std::uint32_t mutex = Call0(kGetLock, Dword(self - kConnectionShared));
-    Call1(kLockConstruct, reinterpret_cast<std::uintptr_t>(lock), mutex);
+    const std::uint32_t mutex = Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kConnectionShared));
+    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), reinterpret_cast<std::uintptr_t>(lock), mutex);
     __try {
         MenuSharedData& shared = SharedOf(self);
         if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
@@ -479,21 +543,22 @@ void ReleaseNetThread(std::uintptr_t self) {
         // ~CLock on the unwind, as the original's EH state 4 (the PulseEvent
         // failure's states 5..8 unwind through it).
         if (AbnormalTermination()) {
-            Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
         }
     }
-    Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+    Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
 }
 
 // The session list's destructor, inlined.
 void DestroySessionList(std::uintptr_t list) {
     Dword(list) = vtables::kWCBareVectorBase_CRunningSession;
     if (Dword(list + 8) != 0) {
-        Call0(kContainerHook, list);
+        Call0(S3RE_CALL(kContainerHook, NoOp), list);
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(Dword(list + 0x10)); ++i) {
-            Call0(kStringDestroy, Dword(list + 8) + static_cast<std::uint32_t>(i) * kSessionSize + kSessionName);
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy),
+                  Dword(list + 8) + static_cast<std::uint32_t>(i) * kSessionSize + kSessionName);
         }
-        reinterpret_cast<DeleteFn>(kOperatorDelete)(Dword(list + 8));
+        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(Dword(list + 8));
     }
     Dword(list) = vtables::kWCExcept;
 }

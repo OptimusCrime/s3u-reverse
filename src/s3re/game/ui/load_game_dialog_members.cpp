@@ -16,6 +16,7 @@
 //   SetChecked argument with `sete dl`, the rest of EDX left over from
 //   IsChecked; SetChecked reads only the low byte (a bool).
 
+#include "game/call.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -24,7 +25,24 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/load_game_dialog_members.cpp
+std::uint32_t __fastcall LoadGameDialog_FillList(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
 
 namespace {
 
@@ -38,8 +56,6 @@ constexpr std::uintptr_t kButtonIsChecked = 0x0041a9a0;   // CButton::IsChecked 
 constexpr std::uintptr_t kButtonSetChecked = 0x0041aa20;  // CButton::SetChecked (ours)
 
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
-using DynamicCastFn = std::uintptr_t(__cdecl*)(std::uintptr_t object, std::int32_t vfDelta, std::uintptr_t source,
-                                               std::uintptr_t target, std::int32_t isReference);
 
 #pragma pack(push, 1)
 struct LoadGameDialogFields {
@@ -87,9 +103,11 @@ std::uintptr_t CampaignsElement(std::uintptr_t self) {
 // "Campaigns" tabs when one of the tab buttons is pressed.
 std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, std::uintptr_t sender) {
     auto* dialog = reinterpret_cast<LoadGameDialogFields*>(self);
-    const std::uintptr_t button = reinterpret_cast<DynamicCastFn>(kDynamicCast)(
-        sender, 0, type_descriptor::kCScreenElement, type_descriptor::kCButton, 0);
-    const std::uint32_t checked = reinterpret_cast<Member0>(kButtonIsChecked)(button, nullptr);
+    const std::uintptr_t button = reinterpret_cast<std::uintptr_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(sender), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCButton), 0));
+    const std::uint32_t checked = S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, Member0)(button, nullptr);
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;
     }
@@ -98,7 +116,7 @@ std::uint32_t __fastcall LoadGameDialog_OnTabButton(std::uintptr_t self, void*, 
                                                  dialog->campaignTab == 0 ? 1 : 0);
     reinterpret_cast<Member1>(kButtonSetChecked)(reinterpret_cast<std::uintptr_t>(dialog->campaignsButton), nullptr,
                                                  dialog->campaignTab);
-    return reinterpret_cast<Member0>(kFillList)(self, nullptr);
+    return S3RE_CALL(kFillList, LoadGameDialog_FillList)(self, nullptr);
 }
 
 S3RE_HOOK(0x0047a7d0, LoadGameDialog_OnTabButton, Member1, Original_LoadGameDialog_OnTabButton,

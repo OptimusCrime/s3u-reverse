@@ -8,6 +8,7 @@
 // CGameLaunchDialog::OnRaceButton 0x48ddf0 (and OnRoomListCell's twin
 // with the empty text).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -18,6 +19,24 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game::ui::message {
 
 using msvc6::String;
@@ -26,7 +45,7 @@ constexpr std::uintptr_t kStringTidyFree = 0x00401d20;  // string::_Tidy_free
 constexpr std::uint32_t kAllChars = 0xffffffffu;        // the literal -1 of the inlined copy
 constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference count: not shared
 
-inline void TidyFree(String* s) { dialog::CallThis(kStringTidyFree, s); }
+inline void TidyFree(String* s) { dialog::CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
 
 inline void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -91,7 +110,7 @@ inline std::uint32_t ReleaseInline(const String* s) {
         *count = static_cast<std::uint8_t>(*count - 1);
         return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(s->ptr)) & 0xffffff00u) | *count;
     }
-    return dialog::CallCdecl(dialog::kOperatorDelete, count);
+    return dialog::CallCdecl(S3RE_CALL(dialog::kOperatorDelete, msvc6::Crt_OperatorDelete), count);
 }
 
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;     // CGraphicsData::TextAddress
@@ -119,7 +138,8 @@ struct MessageForm {
 // erased, ~string around the message box.
 inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t drawThread, std::uint32_t textId,
                                      std::uint32_t race, std::uint8_t allocator, MessageForm form) {
-    const char* text = reinterpret_cast<const char*>(dialog::CallThis(kTextAddress, graphics, textId, race));
+    const char* text = reinterpret_cast<const char*>(
+        dialog::CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, textId, race));
     String message;
     StartEmpty(&message, allocator);
     __try {
@@ -132,13 +152,14 @@ inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t dra
         }
     }
     __try {
-        const std::uint32_t answer = dialog::CallThis(kShowMessageBox, drawThread, &message, form.mode);
+        const std::uint32_t answer = dialog::CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
+                                                      drawThread, &message, form.mode);
         if (form.answer != nullptr) {
             *form.answer = answer;
         }
     } __finally {
         if (AbnormalTermination()) {
-            dialog::CallThis(kStringDestroy, &message);
+            dialog::CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &message);
         }
     }
     __try {
@@ -151,7 +172,7 @@ inline std::uint32_t ShowTextMessage(std::uintptr_t graphics, std::uintptr_t dra
     if (form.end == End::kRelease) {
         return ReleaseInline(&message);
     }
-    return dialog::CallThis(kStringTidy, &message, 1u);
+    return dialog::CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 }  // namespace s3re::game::ui::message

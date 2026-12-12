@@ -45,6 +45,11 @@
 // callees by contents.
 // Unwinding: funcinfo of 0x63cf03 (37 states, table below).
 
+#include "game/call.h"
+#include "game/framework/netsession_layout.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/ptr_vector.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -59,7 +64,71 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_convert.cpp
+char* __cdecl Crt_itoa(std::uint32_t value, char* buffer, std::uint32_t radix);
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/string.cpp
+String* __fastcall String_AppendSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatChars2(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall NetDialogsVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_drawer.cpp
+void* __fastcall ReturnThis(void* self, void*);
+// framework/directx_input.cpp
+msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
+// framework/directx_netsession.cpp
+game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(void* self, void*);
+msvc6::String* __fastcall DirectX_CConnectionShortcut_GetShortName(void* self, void*);
+msvc6::String* __fastcall DirectX_CRunningSession_GetName(void* self, void*, msvc6::String* out);
+// framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// framework/win32_throwers.cpp
+void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
+                                      const msvc6::String* location);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+std::uint32_t __fastcall WCValOrderedVector_CConnectionShortcut_IndexCheck(watcom::VectorBase* self, void*,
+                                                                           std::int32_t index);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_small.cpp
+std::uint32_t __fastcall RunningSessionVector_Assign(std::uintptr_t self, void*, std::uint32_t other);
+std::uint32_t __fastcall RunningSessionVector_Resize(std::uintptr_t self, void*, std::uint32_t n);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CListBox_Clear(std::uintptr_t self, void*);
+// ui/ui_list_items.cpp
+std::uint32_t __fastcall CListBox_AddItem(std::uintptr_t self, void*, std::uintptr_t item, std::uint32_t scrollTo);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListBox_SetSelection(std::uintptr_t self, void*, std::uint32_t index,
+                                               std::uint32_t ensureVisible);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -215,7 +284,10 @@ void UnwindFrame(Frame& f, int state) {
 
 std::uint32_t Shared(std::uintptr_t self) { return Field(self, kSharedData); }
 
-void Lock(std::uintptr_t self, void* lock) { CallThis(kLockConstruct, lock, CallThis(kGetLock, Shared(self))); }
+void Lock(std::uintptr_t self, void* lock) {
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Shared(self)));
+}
 
 void Empty(String* s) {
     s->allocator = 0;
@@ -223,30 +295,29 @@ void Empty(String* s) {
 }
 
 void EraseAndFree(String* s) {
-    CallThis(kStringErase, s, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-using ConcatCstrFn = String*(__fastcall*)(String* result, const String* left, const char* right);
-using ConcatCstrLeftFn = String*(__fastcall*)(String* result, const char* left, const String* right);
 
 // 0x47e2fc: the connection error, then the flag cleared and the event pulsed.
 void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32_t code) {
     if (code != kUserCancelled && code != kIgnoredError) {
-        using ErrorTextFn = String*(__fastcall*)(String* result, std::uint32_t code);
-        const String* text = reinterpret_cast<ErrorTextFn>(kErrorCodeToString)(&f.err, code);
+        const String* text =
+            S3RE_CALL(kErrorCodeToString, DirectX_CDirectPlayException_ErrorCodeToString)(&f.err, code);
         state = 2;
-        const String* joined =
-            reinterpret_cast<ConcatCstrLeftFn>(kConcatCstrLeft)(&f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
+        const String* joined = S3RE_CALL(kConcatCstrLeft, msvc6::String_ConcatCharsLeft)(
+            &f.cat, texts::kDirectPlayErrorPrefix.c_str(), text);
         state = 3;
         msvc6::String_AssignSubstr(&f.message, nullptr, joined, 0, msvc6::detail::Npos());
         state = 4;
         EraseAndFree(&f.cat);
         state = 5;
-        CallThis(kStringErase, &f.err, 0, msvc6::detail::Npos());
+        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.err, 0, msvc6::detail::Npos());
         state = 1;
         msvc6::String_Tidy(&f.err, nullptr, 1);
-        CallThis(kShowMessageBox, Field(self, kDrawThread), &f.message, kButtonsOk);
+        CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &f.message,
+                 kButtonsOk);
     }
     // 0x47e3b1
     Lock(self, f.lockA);
@@ -256,14 +327,12 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
     const std::uint32_t object = Field(Shared(self), kSharedEvent);
     if (g_importPulseEvent.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(Field(object, kEventHandle)))) ==
         0) {
-        CallThis(kStringFromCstr, &f.cat, texts::kEmpty.c_str(), kAll);
+        CallThis(S3RE_CALL(kStringFromCstr, msvc6::String_FromChars), &f.cat, texts::kEmpty.c_str(), kAll);
         f.flag = 1;
         state = 7;
-        using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                          std::uint32_t code, const String* location);
         const std::uint32_t lastError = g_importGetLastError.get()();
-        reinterpret_cast<ThrowFn>(kThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                    kPulseEventLine, lastError, &f.cat);
+        S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
+            texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(), kPulseEventLine, lastError, &f.cat);
     }
     state = 6;
     if ((f.flag & 1) != 0) {
@@ -271,7 +340,7 @@ void ReportError(std::uintptr_t self, Frame& f, volatile int& state, std::uint32
         EraseAndFree(&f.cat);
     }
     state = 1;
-    CallThis(kLockDestroy, f.lockA);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockA);
 }
 
 bool IsTcpIp(std::uint32_t guid) {
@@ -281,7 +350,8 @@ bool IsTcpIp(std::uint32_t guid) {
 
 std::uint32_t ShortcutAt(std::uint32_t shared, std::uint32_t i) {
     const std::uint32_t vector = shared + kSharedShortcuts;
-    const std::uint32_t at = CallThis(kShortcutIndex, vector, i);
+    const std::uint32_t at =
+        CallThis(S3RE_CALL(kShortcutIndex, WCValOrderedVector_CConnectionShortcut_IndexCheck), vector, i);
     return Field(vector, kVectorBuffer) + at * kShortcutBytes;
 }
 
@@ -297,10 +367,12 @@ std::uint32_t Find(std::uint32_t vector, std::uint32_t value, std::uint32_t coun
 // 0x47e4b3: an empty connection list filled.
 void FillConnections(std::uintptr_t self, Frame& f) {
     for (std::uint32_t i = 0; i < Field(Shared(self), kSharedShortcuts + kVectorCount); ++i) {
-        const std::uint32_t name = CallThis(kShortName, ShortcutAt(Shared(self), i));
-        CallThis(kAddItem, Field(self, kConnectionList), name, kScrollTo);
+        const std::uint32_t name =
+            CallThis(S3RE_CALL(kShortName, DirectX_CConnectionShortcut_GetShortName), ShortcutAt(Shared(self), i));
+        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kConnectionList), name, kScrollTo);
     }
-    const std::uint32_t provider = CallThis(kServiceProvider, Shared(self) + kSharedProvider);
+    const std::uint32_t provider = CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
+                                            Shared(self) + kSharedProvider);
     if (IsTcpIp(provider)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
         std::uint32_t element = Field(self, kAddressControl);
@@ -309,10 +381,11 @@ void FillConnections(std::uintptr_t self, Frame& f) {
         }
         CallVirtual(self + kGroup, kShowSlot, element);
         CallVirtual(self + kGroup, kShowSlot, Field(self, kAddressExtra));
-        CallThis(kSetSelection, Field(self, kConnectionList), kNone, kSelect);
+        CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), kNone, kSelect);
         for (std::uint32_t j = 0; j < Field(Shared(self), kSharedShortcuts + kVectorCount); ++j) {
-            if (IsTcpIp(CallThis(kServiceProvider, ShortcutAt(Shared(self), j)))) {
-                CallThis(kSetSelection, Field(self, kConnectionList), j, kSelect);
+            if (IsTcpIp(CallThis(S3RE_CALL(kServiceProvider, DirectX_CConnectionShortcut_GetServiceProvider),
+                                 ShortcutAt(Shared(self), j)))) {
+                CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), j, kSelect);
                 return;
             }
         }
@@ -322,23 +395,25 @@ void FillConnections(std::uintptr_t self, Frame& f) {
     const std::uint32_t shared = Shared(self);
     const std::uint32_t index =
         Find(shared + kSharedShortcuts, shared + kSharedProvider, Field(shared, kSharedShortcuts + kVectorCount), f);
-    CallThis(kSetSelection, Field(self, kConnectionList), index, kSelect);
+    CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kConnectionList), index, kSelect);
 }
 
 std::uint32_t SessionAt(std::uintptr_t self, std::uint32_t k) {
     const std::uintptr_t sessions = self + kSessions;
-    const std::uint32_t at = CallThis(kSessionIndex, sessions, k);
+    const std::uint32_t at = CallThis(S3RE_CALL(kSessionIndex, watcom::NetDialogsVector_FixIndex), sessions, k);
     return Field(sessions, kVectorBuffer) + at * kSessionBytes;
 }
 
-std::uint32_t Description(std::uintptr_t self, std::uint32_t k) { return CallThis(kReturnThis, SessionAt(self, k)); }
+std::uint32_t Description(std::uintptr_t self, std::uint32_t k) {
+    return CallThis(S3RE_CALL(kReturnThis, ReturnThis), SessionAt(self, k));
+}
 
 // 0x47e70f: " " + the "other build" note appended.
 void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
     Empty(&f.err);
     state = 25;
     const std::uint8_t allocator = 0;
-    CallThis(kStringFromText, &f.tE8, texts::kSpace.c_str(), &allocator);
+    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.tE8, texts::kSpace.c_str(), &allocator);
     state = 26;
     msvc6::String_FromSubstr(&f.tD8, nullptr, &f.tE8, 0, kAll, &allocator);
     state = 27;
@@ -346,15 +421,15 @@ void AppendBuildNote(std::uintptr_t self, Frame& f, volatile int& state) {
     msvc6::String_Tidy(&f.tD8, nullptr, 1);
     msvc6::String_Tidy(&f.tE8, nullptr, 1);
     state = 28;
-    const auto* text =
-        reinterpret_cast<const char*>(CallThis(kTextAddress, Field(self, kGraphicsData), kTextOtherBuild, kAnyVariant));
-    const String* joined = reinterpret_cast<ConcatCstrFn>(kConcatCstr2)(&f.t98, &f.err, text);
+    const auto* text = reinterpret_cast<const char*>(CallThis(
+        S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData), kTextOtherBuild, kAnyVariant));
+    const String* joined = S3RE_CALL(kConcatCstr2, msvc6::String_ConcatChars2)(&f.t98, &f.err, text);
     state = 29;
-    CallThis(kAppendSubstr, &f.line, joined, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kAppendSubstr, msvc6::String_AppendSubstr), &f.line, joined, 0, msvc6::detail::Npos());
     state = 30;
     EraseAndFree(&f.t98);
     state = 31;
-    CallThis(kStringErase, &f.err, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.err, 0, msvc6::detail::Npos());
     state = 9;
     msvc6::String_Tidy(&f.err, nullptr, 1);
 }
@@ -366,7 +441,7 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     Empty(&f.cat);
     state = 12;
     const std::uint8_t allocator = 0;
-    CallThis(kStringFromText, &f.t68, texts::kOpenParenthesis.c_str(), &allocator);
+    CallThis(S3RE_CALL(kStringFromText, msvc6::String_FromText), &f.t68, texts::kOpenParenthesis.c_str(), &allocator);
     state = 13;
     msvc6::String_FromSubstr(&f.tF8, nullptr, &f.t68, 0, kAll, &allocator);
     state = 14;
@@ -376,19 +451,23 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     state = 15;
     char major[36];
     char minor[36];
-    const std::uint32_t majorValue = Field(CallThis(kReturnThis, majorSession), kSessionVersion) / 100;
-    const auto* majorText = reinterpret_cast<const char*>(CallCdecl(kItoa, majorValue, major, 10u));
-    const String* a = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&f.tA8, &f.cat, majorText);
-    const String* b = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&f.t88, a, texts::kFullStop.c_str());
+    const std::uint32_t majorValue =
+        Field(CallThis(S3RE_CALL(kReturnThis, ReturnThis), majorSession), kSessionVersion) / 100;
+    const auto* majorText =
+        reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), majorValue, major, 10u));
+    const String* a = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tA8, &f.cat, majorText);
+    const String* b = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.t88, a, texts::kFullStop.c_str());
     state = 16;
     state = 17;
-    const std::uint32_t minorValue = Field(CallThis(kReturnThis, minorSession), kSessionVersion) % 100;
-    const auto* minorText = reinterpret_cast<const char*>(CallCdecl(kItoa, minorValue, minor, 10u));
-    const String* c = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&f.tB8, b, minorText);
-    const String* d = reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&f.tC8, c, texts::kCloseParenthesis.c_str());
+    const std::uint32_t minorValue =
+        Field(CallThis(S3RE_CALL(kReturnThis, ReturnThis), minorSession), kSessionVersion) % 100;
+    const auto* minorText =
+        reinterpret_cast<const char*>(CallCdecl(S3RE_CALL(kItoa, msvc6::Crt_itoa), minorValue, minor, 10u));
+    const String* c = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tB8, b, minorText);
+    const String* d = S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&f.tC8, c, texts::kCloseParenthesis.c_str());
     state = 18;
     state = 19;
-    CallThis(kAppendSubstr, &f.line, d, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kAppendSubstr, msvc6::String_AppendSubstr), &f.line, d, 0, msvc6::detail::Npos());
     state = 20;
     EraseAndFree(&f.tC8);
     state = 21;
@@ -398,7 +477,7 @@ void AppendVersion(std::uintptr_t self, Frame& f, volatile int& state, std::uint
     state = 23;
     EraseAndFree(&f.tA8);
     state = 24;
-    CallThis(kStringErase, &f.cat, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.cat, 0, msvc6::detail::Npos());
     state = 9;
     msvc6::String_Tidy(&f.cat, nullptr, 1);
 }
@@ -408,17 +487,18 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
     const std::uintptr_t sessions = self + kSessions;
     const std::uint32_t source = Shared(self) + kSharedSessions;
     if (sessions != source) {
-        CallThis(kSessionsResize, sessions, 0u);
-        CallThis(kSessionsAssign, sessions, source);
+        CallThis(S3RE_CALL(kSessionsResize, RunningSessionVector_Resize), sessions, 0u);
+        CallThis(S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign), sessions, source);
     }
-    CallThis(kClearList, Field(self, kGameList));
+    CallThis(S3RE_CALL(kClearList, CListBox_Clear), Field(self, kGameList));
     for (std::uint32_t k = 0; k < Field(sessions, kVectorCount); ++k) {
         f.flag = k;
-        const auto* name = reinterpret_cast<const String*>(CallThis(kSessionName, SessionAt(self, k), &f.t78));
+        const auto* name = reinterpret_cast<const String*>(
+            CallThis(S3RE_CALL(kSessionName, DirectX_CRunningSession_GetName), SessionAt(self, k), &f.t78));
         state = 10;
         msvc6::String_AssignSubstr(&f.line, nullptr, name, 0, msvc6::detail::Npos());
         state = 11;
-        CallThis(kStringErase, &f.t78, 0, msvc6::detail::Npos());
+        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.t78, 0, msvc6::detail::Npos());
         state = 9;
         msvc6::String_Tidy(&f.t78, nullptr, 1);
         const std::uint32_t* build = g_buildInfo.get();
@@ -430,26 +510,26 @@ void FillGames(std::uintptr_t self, Frame& f, volatile int& state) {
         } else {
             AppendVersion(self, f, state, k);
         }
-        CallThis(kAddItem, Field(self, kGameList), &f.line, kScrollTo);
+        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kGameList), &f.line, kScrollTo);
     }
     // 0x47eab7
     const std::uint32_t index =
         Find(static_cast<std::uint32_t>(sessions), Shared(self) + kSharedGame, Field(sessions, kVectorCount), f);
-    CallThis(kSetSelection, Field(self, kGameList), index, kSelect);
+    CallThis(S3RE_CALL(kSetSelection, CListBox_SetSelection), Field(self, kGameList), index, kSelect);
 }
 
 // 0x47eafb: the players and the status text.
 void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
-    CallThis(kClearList, Field(self, kPlayerList));
+    CallThis(S3RE_CALL(kClearList, CListBox_Clear), Field(self, kPlayerList));
     for (std::uint32_t p = 0; p < Field(Shared(self), kSharedPlayers + kVectorCount); ++p) {
         const std::uint32_t vector = Shared(self) + kSharedPlayers;
-        const std::uint32_t at = CallThis(kPlayerIndex, vector, p);
+        const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::PtrVector_Index), vector, p);
         const std::uint32_t player = Field(Field(vector, kVectorBuffer) + at * 4, 0);
-        const std::uint32_t name = CallThis(kPlayerName, player);
-        CallThis(kAddItem, Field(self, kPlayerList), name, kScrollTo);
+        const std::uint32_t name = CallThis(S3RE_CALL(kPlayerName, DirectX_CPlayer_GetName), player);
+        CallThis(S3RE_CALL(kAddItem, CListBox_AddItem), Field(self, kPlayerList), name, kScrollTo);
     }
-    const std::uint32_t text =
-        CallThis(kTextAddress, Field(self, kGraphicsData), Field(Shared(self), kSharedStatusText), kAnyVariant);
+    const std::uint32_t text = CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
+                                        Field(Shared(self), kSharedStatusText), kAnyVariant);
     f.argument = &f.argumentStorage;
     Empty(f.argument);
     state = 32;
@@ -467,8 +547,8 @@ void FillPlayers(std::uintptr_t self, Frame& f, volatile int& state) {
     }
     // The callee owns the argument: state 9 before the call.
     state = 9;
-    using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
-    reinterpret_cast<SetTextFn>(kStaticSetText)(Field(self, kStatusText), nullptr, *f.argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(Field(self, kStatusText)), nullptr,
+                                                   *f.argument);
 }
 
 void ReleaseInline(const String& s) {
@@ -479,7 +559,7 @@ void ReleaseInline(const String& s) {
     if (count != 0 && count != 0xff) {
         --count;
     } else {
-        CallCdecl(kOperatorDelete, reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
+        CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), reinterpret_cast<std::uint8_t*>(s.ptr) - 1);
     }
 }
 
@@ -506,23 +586,23 @@ std::uint32_t __fastcall CConnectionDialog_OnIdle(std::uintptr_t self, void*, st
         Lock(self, f.lockA);
         const bool failed = Byte(Shared(self), kSharedErrorFlag) != 0;
         const std::uint32_t code = Field(Shared(self), kSharedErrorCode);
-        CallThis(kLockDestroy, f.lockA);
+        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockA);
         if (failed) {
             ReportError(self, f, state, code);
         }
         // 0x47e482
         Lock(self, f.lockB);
         state = 9;
-        const std::uint32_t items = CallThis(kGetItems, Field(self, kConnectionList));
+        const std::uint32_t items = CallThis(S3RE_CALL(kGetItems, CListBox_GetItems), Field(self, kConnectionList));
         if (Field(items, kItemCount) == 0 && Int(Shared(self), kSharedRequestedState) >= 1) {
             FillConnections(self, f);
         }
         FillGames(self, f, state);
         FillPlayers(self, f, state);
         state = 1;
-        CallThis(kLockDestroy, f.lockB);
+        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), f.lockB);
         state = 35;
-        CallThis(kStringErase, &f.line, 0, msvc6::detail::Npos());
+        CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), &f.line, 0, msvc6::detail::Npos());
         ReleaseInline(f.line);
         f.line.ptr = nullptr;
         f.line.len = 0;

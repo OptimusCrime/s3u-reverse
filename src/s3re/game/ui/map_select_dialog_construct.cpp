@@ -71,6 +71,7 @@
 // throw expected in practice is the out-of-memory ASSERT, which the game
 // treats as fatal).
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/dialog_scene_stubs.h"
@@ -85,6 +86,31 @@
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
+std::uintptr_t __fastcall CListBox_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t flags,
+                                             std::uint32_t mostDerived);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/crt_random.cpp
+std::uint32_t __cdecl Crt_rand();
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -222,7 +248,6 @@ using ListFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect,
                                           std::uint32_t mostDerived);
 using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, String text,
                                           std::uint32_t mostDerived);
-using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
 
 std::uint32_t ScaledAt(std::uintptr_t self, Rect* local, std::int32_t l, std::int32_t t, std::int32_t r,
@@ -339,8 +364,8 @@ void ConstructControls(std::uintptr_t self, Rect* local, std::uint8_t allocator)
              msd::kButtonStyle, 1u);
     CallThis(msd::kButtonConstruct, self + msd::kOk, ScaledAt(self, local, 145, 114, 170, 120), 0x9007au, 0u,
              msd::kButtonStyle, 1u);
-    reinterpret_cast<ListFn>(msd::kListConstruct)(self + msd::kMapList, nullptr, Scaled(self, local, 30, 61, 60, 110),
-                                                  0, 1);
+    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(self + msd::kMapList, nullptr,
+                                                                  Scaled(self, local, 30, 61, 60, 110), 0, 1);
 
     // The random-map page.
     CallThis(msd::kGroupConstruct, self + msd::kRandomPage, ScaledAt(self, local, 65, 30, 170, 110), 1u);
@@ -361,7 +386,8 @@ void ConstructControls(std::uintptr_t self, Rect* local, std::uint8_t allocator)
         CallThis(msd::kStringFromCString, Address(&text), static_cast<std::uint32_t>(texts::kEmpty.address()),
                  msd::kAllChars);
         const Rect rect = Scaled(self, local, 105, 65, 145, 71);
-        reinterpret_cast<EditFn>(msd::kEditConstruct)(self + msd::kSeedEdit, nullptr, rect, text, 1);
+        S3RE_CALL_AS(msd::kEditConstruct, CEditControl_Construct, EditFn)(self + msd::kSeedEdit, nullptr, rect, text,
+                                                                          1);
     }
 
     // The saved-game page.
@@ -386,8 +412,8 @@ void ConstructControls(std::uintptr_t self, Rect* local, std::uint8_t allocator)
     }
     CallThis(msd::kTextIdConstruct, self + msd::kSavedCaption3, ScaledAt(self, local, 70, 55, 100, 61), 0x9012du,
              msd::kTextFlags);
-    reinterpret_cast<ListFn>(msd::kListConstruct)(self + msd::kPlayerList, nullptr,
-                                                  Scaled(self, local, 105, 55, 145, 101), 0, 1);
+    S3RE_CALL_AS(msd::kListConstruct, CListBox_Construct, ListFn)(self + msd::kPlayerList, nullptr,
+                                                                  Scaled(self, local, 105, 55, 145, 101), 0, 1);
 }
 
 // 0x48069f..0x48089c: the vectors, functors, strings and vtables.
@@ -442,8 +468,8 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     const std::uint32_t image = CallThis(msd::kGuiImage, graphics, Address(&background), msd::kBackground);
     Rect local{};
     const Rect dialogRect = Scaled(self, &local, 25, 25, 175, 125);
-    reinterpret_cast<DialogFn>(msd::kDialogConstruct)(self, nullptr, dialogRect,
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(msd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, dialogRect,
+                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
     Field<std::uint32_t>(self, msd::kOwner) = owner;
     Field<std::uint32_t>(self, msd::kGraphics) = static_cast<std::uint32_t>(graphics);
 
@@ -456,15 +482,15 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
 
     // 0x4808d0..0x480922: the map file.
     std::uint32_t map = 0;
-    if (const std::uint32_t memory = reinterpret_cast<std::uint32_t(__cdecl*)(std::uint32_t)>(msd::kOperatorNew)(
-            msd::kMapFileBytes);
+    if (const std::uint32_t memory =
+            reinterpret_cast<std::uint32_t>(S3RE_CALL(msd::kOperatorNew, msvc6::Crt_OperatorNew)(msd::kMapFileBytes));
         memory != 0) {
         map = CallThis(msd::kMapFileConstruct, memory, 0u);
     }
     Field<std::uint32_t>(self, msd::kMapFile) = map;
     if (map == 0) {
-        reinterpret_cast<ThrowFn>(msd::kThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                          msd::kLineNewMap);
+        S3RE_CALL(msd::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                                                                  msd::kLineNewMap);
     }
 
     // 0x480927..0x480969: the actions.
@@ -489,12 +515,12 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
 
     // 0x480a2e..0x480ba3: the random-map defaults and the seed's text.
     char buffer[32];
-    const std::int32_t seed = reinterpret_cast<int(__cdecl*)()>(msd::kRand)();
+    const std::int32_t seed = S3RE_CALL(msd::kRand, msvc6::Crt_rand)();
     Field<std::int32_t>(self, msd::kRandomSeed) = seed;
     Field<std::uint32_t>(self, msd::kRandomMapSize) = static_cast<std::uint32_t>(msd::kMinMapSize);
     Field<std::uint32_t>(self, msd::kRandomSelection2) = 0;
     Field<std::uint32_t>(self, msd::kRandomSelection3) = 0;
-    reinterpret_cast<SprintfFn>(msd::kSprintf)(buffer, texts::kIntFormat.c_str(), seed);
+    S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), seed);
     {
         String s;
         StringFromText(&s, buffer, allocator);
@@ -522,7 +548,7 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
     CallThis(msd::kSetItems, self + msd::kCombo2, Address(&items));
     EmptyStringVector(&items);
     for (std::int32_t size = msd::kMinMapSize; size <= msd::kMaxMapSize; size += msd::kMapSizeStep) {
-        reinterpret_cast<SprintfFn>(msd::kSprintf)(buffer, texts::kIntFormat.c_str(), size);
+        S3RE_CALL_AS(msd::kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat.c_str(), size);
         AppendText(&items, buffer, allocator);
     }
     CallThis(msd::kSetItems, self + msd::kSizeCombo, Address(&items));
@@ -547,7 +573,7 @@ std::uintptr_t __fastcall CMapSelectDialog_Construct(std::uintptr_t self, void*,
         for (std::uint32_t i = 0; static_cast<std::int32_t>(i) < static_cast<std::int32_t>(items.words[4]); ++i) {
             EraseAndTidy(reinterpret_cast<String*>(static_cast<std::uintptr_t>(items.words[2]) + i * sizeof(String)));
         }
-        reinterpret_cast<void(__cdecl*)(std::uint32_t)>(msd::kOperatorDelete)(items.words[2]);
+        S3RE_CALL_AS(msd::kOperatorDelete, msvc6::Crt_OperatorDelete, void(__cdecl*)(std::uint32_t))(items.words[2]);
     }
     return self;
 }

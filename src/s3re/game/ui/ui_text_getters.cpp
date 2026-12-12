@@ -17,6 +17,7 @@
 //   = a copy of it (allocator byte: the result address's low byte; assign
 //   (local, 0, 0xFFFFFFFF)), then the local's ~string inlined. EAX = result.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -28,6 +29,10 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/wide_strings.cpp
+msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 
 namespace {
 
@@ -76,9 +81,8 @@ msvc6::WString* __fastcall CEditControl_GetTextW(std::uintptr_t self, void* /*ed
 // Purpose: Returns an edit field's text as an 8-bit string (player names,
 // chat lines, savegame names).
 msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void* /*edx*/, msvc6::String* result) {
-    using WideToNarrowFn = msvc6::String*(__fastcall*)(msvc6::String* result, const msvc6::WString* source);
     msvc6::String text;
-    reinterpret_cast<WideToNarrowFn>(0x0060b6a0)(&text, EditText(self));  // WideToNarrowString (ours)
+    S3RE_CALL(0x0060b6a0, WideToNarrowString)(&text, EditText(self));  // WideToNarrowString (ours)
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));
     msvc6::detail::Clear(result);
     msvc6::String_AssignSubstr(result, nullptr, &text, 0, kAll);

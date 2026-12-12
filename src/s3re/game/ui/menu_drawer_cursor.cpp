@@ -28,6 +28,7 @@
 //   Then +0xa0 = cursor. EAX = the last call's (Hide's, the last
 //   CheckResult's or PostMessageA's).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -45,6 +46,19 @@
 #include <cstdint>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_draw.cpp
+std::uint32_t __fastcall DirectX_CSurface_Lock(void* self, void*, void* rect, void* desc, std::uint32_t flags);
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_AnimationPointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// graphics/gfx_images.cpp
+std::uint32_t __fastcall Point16_Negate(void* self, void*, std::uint32_t out);
+// graphics/mouse_surface.cpp
+std::uint32_t __fastcall CMouseSurface_Clear(void* self, void*);
+std::uint32_t __fastcall CMouseSurface_Hide(void* self, void*);
+std::uint32_t __fastcall CMouseSurface_SetHotspot(void* self, void*, std::int32_t x, std::int32_t y);
+std::uint32_t __fastcall CMouseSurface_Show(void* self, void*);
 
 namespace {
 
@@ -99,11 +113,6 @@ static_assert(offsetof(SurfaceDesc, surface) == 0x24);
 static_assert(sizeof(SurfaceDesc) == 0x6c);
 static_assert(offsetof(MouseSurfaceView, interface) == 8);
 
-using AnimationPointerFn = std::uint32_t*(__fastcall*)(void* graphics, void* edx, std::uint32_t* out, std::uint32_t id);
-using SetHotspotFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::int32_t x, std::int32_t y);
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using SurfaceLockFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* rect, SurfaceDesc* desc,
-                                                 std::uint32_t flags);
 using NegateFn = std::uint32_t*(__fastcall*)(const std::uint32_t* point, void* edx, std::uint32_t* out);
 using DrawSpriteFn = void(__fastcall*)(const std::uint32_t* image, void* edx, const SurfaceDesc* desc,
                                        const std::uint32_t* pos, const ClipRect* clip, std::uint32_t brightness,
@@ -136,7 +145,7 @@ void DrawCursorImage(CDrawer* self, const std::uint32_t* image, const SurfaceDes
     std::uint32_t negated = 0;
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
         [&] {
-            const std::uint32_t* position = reinterpret_cast<NegateFn>(kNegate)(&offset, nullptr, &negated);
+            const std::uint32_t* position = S3RE_CALL_AS(kNegate, Point16_Negate, NegateFn)(&offset, nullptr, &negated);
             reinterpret_cast<DrawSpriteFn>(kDrawSprite)(image, nullptr, desc, position, &clip, kFullBrightness,
                                                         kWholeSprite);
         },
@@ -147,22 +156,22 @@ void DrawCursorImage(CDrawer* self, const std::uint32_t* image, const SurfaceDes
 std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
     void* const mouse = AsPointer(self->mouse_surface);
     if (self->cursor == kNoCursor) {
-        reinterpret_cast<MemberFn>(kShowMouse)(mouse, nullptr);
+        S3RE_CALL(kShowMouse, CMouseSurface_Show)(mouse, nullptr);
     }
     std::uint32_t slot = 0;
     const auto* const list = reinterpret_cast<const ImageList*>(static_cast<std::uintptr_t>(
-        *reinterpret_cast<AnimationPointerFn>(kAnimationPointer)(AsPointer(self->graphics), nullptr, &slot,
-                                                                 kCursorAnimation)));
+        *reinterpret_cast<std::uint32_t*>(S3RE_CALL(kAnimationPointer, CGraphicsData_AnimationPointer)(
+            AsPointer(self->graphics), nullptr, reinterpret_cast<std::uint32_t>(&slot), kCursorAnimation))));
     const std::uint32_t frameOffset =
         (cursor >= 0 && cursor < list->count) ? list->offsets[cursor] : list->offsets[0];
     const std::uint32_t image = reinterpret_cast<std::uint32_t>(list) + frameOffset;  // a GfxDword
     const std::uint32_t offset = reinterpret_cast<const ImageHeader*>(static_cast<std::uintptr_t>(image))->offset;
     const auto x = static_cast<std::int16_t>(offset & 0xffff);
     const auto y = static_cast<std::int16_t>(offset >> 16);
-    reinterpret_cast<SetHotspotFn>(kSetHotspot)(mouse, nullptr, -x, -y);
-    reinterpret_cast<MemberFn>(kClearMouseSurface)(mouse, nullptr);
+    S3RE_CALL(kSetHotspot, CMouseSurface_SetHotspot)(mouse, nullptr, -x, -y);
+    S3RE_CALL(kClearMouseSurface, CMouseSurface_Clear)(mouse, nullptr);
     SurfaceDesc desc;
-    reinterpret_cast<SurfaceLockFn>(kSurfaceLock)(mouse, nullptr, nullptr, &desc, 0);
+    S3RE_CALL(kSurfaceLock, DirectX_CSurface_Lock)(mouse, nullptr, nullptr, &desc, 0);
     DrawCursorImage(self, &image, &desc);
     return UnlockChecked(mouse, desc.surface);
 }
@@ -193,7 +202,7 @@ std::uint32_t __fastcall MenuDrawer_SetCursor(CDrawer* self, void* /*edx*/, std:
     if (self->mouse_surface == 0) {
         result = PostWindowsCursor(self, cursor);
     } else if (cursor == kNoCursor) {
-        result = reinterpret_cast<MemberFn>(kHideMouse)(AsPointer(self->mouse_surface), nullptr);
+        result = S3RE_CALL(kHideMouse, CMouseSurface_Hide)(AsPointer(self->mouse_surface), nullptr);
     } else {
         result = DrawSoftwareCursor(self, cursor);
     }

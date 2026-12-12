@@ -25,6 +25,8 @@
 // box, _Tidy_free while destroyed), the temporaries (_Tidy_free; the text's
 // from its copy's start on, the copy from the message's assignment on).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -39,7 +41,22 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*, std::uint32_t direction);
+}  // namespace s3re::game::ui
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
 
 namespace {
 
@@ -78,15 +95,17 @@ std::uint32_t ShowCantMove(std::uintptr_t self, std::uint8_t allocator) {
 
 std::uint32_t MoveUnderLock(std::uintptr_t self, std::uint32_t mask) {
     std::uint32_t lock = 0;  // a Win32::CLock: the critical section's address
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kSharedData)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
     __try {
-        CallThis(kMoveSelection, Field(Field(self, kSharedData), kSharedManager), mask);
+        CallThis(S3RE_CALL(kMoveSelection, game::ui::CLobbyManager_MoveSelection),
+                 Field(Field(self, kSharedData), kSharedManager), mask);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 }  // namespace
@@ -110,9 +129,8 @@ std::uint32_t __fastcall CLobbyDialog_OnMoveSelectionButton(std::uintptr_t self,
         }
     }
     if (mask == 0) {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(kThrowAssert)(texts::kInvalidSender.c_str(), texts::kLobbyDialogsFile.c_str(),
-                                                 kInvalidSenderLine);
+        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender.c_str(),
+                                                             texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
         mask = sender;  // not reached: the assert throws
     }
     if ((Field(self, kAllowedMoves) & mask) != 0) {

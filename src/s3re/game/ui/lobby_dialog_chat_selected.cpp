@@ -19,6 +19,8 @@
 // with ~string 0x401b60; while one of them is being destroyed inline it is
 // freed with _Tidy_free 0x401d20; then the older ones by ~string.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -32,7 +34,30 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_ConcatCharsLeft(String* self, const char* left, const String* right);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListView_SelectLine(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t scroll);
 
 namespace {
 
@@ -57,8 +82,6 @@ constexpr int kFocusSlot = 0xc;  // a byte offset into the vtable
 constexpr std::uint32_t kNoLine = 0xffffffffu;
 constexpr std::uint32_t kNone = 0xffffffffu;
 
-using ConcatLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
-using ConcatRightFn = String*(__fastcall*)(String* self, const String* left, const char* right);
 
 // The inlined destructor: erase(0, npos), _Tidy(true); _Tidy_free when it
 // throws (states 3, 4, 5).
@@ -68,22 +91,22 @@ void DestroyInline(String* s) {
         msvc6::String_Tidy(s, nullptr, 1);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringTidyFree, s);
+            CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s);
         }
     }
 }
 
-void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 // "/whisper " + name + ":" into the chat edit control (0x4447f4..0x44494e).
 void PutWhisper(std::uintptr_t self, String* name) {
     String left;
-    reinterpret_cast<ConcatLeftFn>(kConcatLeft)(&left, texts::kChatWhisper.c_str(), name);
+    S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft)(&left, texts::kChatWhisper.c_str(), name);
     __try {
         String line;
-        reinterpret_cast<ConcatRightFn>(kConcatRight)(&line, &left, texts::kColon.c_str());
+        S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&line, &left, texts::kColon.c_str());
         __try {
-            CallThis(kSetText, self + kChatEdit, &line);
+            CallThis(S3RE_CALL(kSetText, CEditControl_SetText), self + kChatEdit, &line);
         } __finally {
             if (AbnormalTermination()) {
                 Destroy(&line);
@@ -114,10 +137,11 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(std::uintptr_t self, 
     if (index == kNone) {
         return index;
     }
-    const std::uint32_t at = CallThis(kIndexCheck, self + kPlayers, index);
+    const std::uint32_t at =
+        CallThis(S3RE_CALL(kIndexCheck, watcom::LobbyPlayerVector_FixIndex), self + kPlayers, index);
     const std::uint32_t player = Field(self, kPlayers + 8) + at * kPlayerBytes;
     String name;
-    CallThis(kGetName, player, &name);
+    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), player, &name);
     __try {
         PutWhisper(self, &name);
     } __finally {
@@ -126,7 +150,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(std::uintptr_t self, 
         }
     }
     DestroyInline(&name);
-    CallThis(kSelectLine, self + kPlayerList, kNoLine, 1u);
+    CallThis(S3RE_CALL(kSelectLine, CListView_SelectLine), self + kPlayerList, kNoLine, 1u);
     return CallVirtual(ElementAt(self + kChatEditVbPtr), kFocusSlot / 4, 0u);
 }
 

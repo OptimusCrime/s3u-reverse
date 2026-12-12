@@ -23,6 +23,7 @@
 //   listener (+0xbc) slot 0 with (element or 0, top line re-read). EAX: the
 //   listener's, or LayoutCells' without a listener.
 
+#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -32,6 +33,12 @@
 #include <cstdint>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+// ui/ui_list_view_setters.cpp
+std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
 
 namespace {
 
@@ -119,8 +126,8 @@ std::uint32_t __fastcall CTextView_OnScrollBarMoved(std::uintptr_t self, void*, 
 // and cells laid out again, its listener told.
 std::uint32_t __fastcall CListView_OnScrollBarMoved(std::uintptr_t self, void*, std::uint32_t, std::uint32_t top) {
     Field<std::uint32_t>(self, off::kTopLine) = top;
-    CallAt<Thiscall0>(kLayoutLines)(self, nullptr);
-    const std::uint32_t laidOut = CallAt<Thiscall0>(kLayoutCells)(self, nullptr);
+    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
+    const std::uint32_t laidOut = S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
     return Notify(self, off::kScrollListener, Field<std::uint32_t>(self, off::kTopLine), laidOut);
 }
 

@@ -31,6 +31,9 @@
 // destroyed), the player, the name and the temporary (~string; _Tidy_free
 // while destroyed), the lock and the chat.
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/vector_base.h"
 #include "game/tables.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -44,7 +47,56 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_dialog_private_chat.cpp
+std::uint32_t __fastcall LobbyDialog_OpenPrivateChat(std::uintptr_t self, void*, std::uint32_t player,
+                                                     std::uint32_t waiting);
+// ui/lobby_manager_members.cpp
+std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);
+}  // namespace s3re::game::ui
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyPlayerVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+std::uint32_t __fastcall LobbyRecord12Vector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/framework_helpers.cpp
+std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/lobby_client.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(void* self, void*, std::uint32_t a0,
+                                                                    std::uint32_t a1);
+// net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(void* self, void*, std::uint32_t id);
+// net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);
+std::uint32_t __fastcall LobbyClient_CPlayer_GetName(void* self, void*, std::uint32_t result);
+// net/lobby_private_chat.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_ConstructWithId(void* self, void*, std::uint32_t id);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Destroy(void* self, void*);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -103,18 +155,19 @@ static_assert(sizeof(ChatRequest) == 12);
 WatcomVector& Vector(std::uintptr_t self, std::size_t at) { return *reinterpret_cast<WatcomVector*>(self + at); }
 ChatRequest* Requests(const WatcomVector& v) { return reinterpret_cast<ChatRequest*>(v.data); }
 
-void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
-void Destroy(String* s) { CallThis(kStringDestroy, s); }
+void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+void Destroy(String* s) { CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), s); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(std::uintptr_t self, ChatRequest* request) {
     WatcomVector& v = Vector(self, kRequests);
-    *request = Requests(v)[CallThis(kRequestIndex, &v, 0u)];
+    *request = Requests(v)[CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u)];
     if (v.length == 0) {
-        CallThis(kVectorError, &v);
+        CallThis(S3RE_CALL(kVectorError, NoOp), &v);
         return;
     }
-    for (std::int32_t k = static_cast<std::int32_t>(CallThis(kRequestIndex, &v, 0u));
+    for (std::int32_t k = static_cast<std::int32_t>(
+             CallThis(S3RE_CALL(kRequestIndex, watcom::LobbyRecord12Vector_FixIndex), &v, 0u));
          k < static_cast<std::int32_t>(v.length - 1); ++k) {
         Requests(v)[k] = Requests(v)[k + 1];
     }
@@ -125,7 +178,7 @@ void TakeFirst(std::uintptr_t self, ChatRequest* request) {
 // The requester's index in the player vector (-1: not there).
 std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
     alignas(4) std::uint8_t player[kPlayerBytes];
-    CallThis(kPlayerWithId, player, id);
+    CallThis(S3RE_CALL(kPlayerWithId, LobbyClient_CPlayer_ConstructWithId), player, id);
     std::uint32_t index = 0xffffffffu;
     __try {
         WatcomVector& players = Vector(self, kPlayers);
@@ -136,23 +189,22 @@ std::uint32_t FindPlayer(std::uintptr_t self, std::uint32_t id) {
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kPlayerDestroy, player);
+            CallThis(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player);
         }
     }
-    CallThis(kPlayerDestroy, player);
+    CallThis(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player);
     return index;
 }
 
 // message = name + " will mit Dir reden. Ok?" (0x445509..0x4455ce).
 void BuildQuestion(std::uintptr_t self, String* message, std::uint32_t index) {
     WatcomVector& players = Vector(self, kPlayers);
-    const std::uint32_t at = CallThis(kPlayerIndex, &players, index);
+    const std::uint32_t at = CallThis(S3RE_CALL(kPlayerIndex, watcom::LobbyPlayerVector_FixIndex), &players, index);
     String name;
-    CallThis(kGetName, players.data + at * kPlayerBytes, &name);
+    CallThis(S3RE_CALL(kGetName, LobbyClient_CPlayer_GetName), players.data + at * kPlayerBytes, &name);
     __try {
         String question;
-        using ConcatFn = String*(__fastcall*)(String* self, const String* left, const char* right);
-        reinterpret_cast<ConcatFn>(kConcatRight)(&question, &name, texts::kLobbyWantsToChat.c_str());
+        S3RE_CALL(kConcatRight, msvc6::String_ConcatChars)(&question, &name, texts::kLobbyWantsToChat.c_str());
         __try {
             msvc6::String_AssignSubstr(message, nullptr, &question, 0, g_stringNpos.get());
         } __finally {
@@ -186,24 +238,26 @@ void BuildQuestion(std::uintptr_t self, String* message, std::uint32_t index) {
 // The answer to the lobby client, under the lock (0x4455e5..0x445661).
 void Answer(std::uintptr_t self, std::uint32_t id, bool yes) {
     std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kSharedData)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kSharedData)));
     __try {
         alignas(4) std::uint8_t chat[kPrivateChatBytes];
-        CallThis(kChatConstruct, chat, id);
+        CallThis(S3RE_CALL(kChatConstruct, LobbyClient_CPrivateChat_ConstructWithId), chat, id);
         __try {
-            CallThis(kAnswerChat, Field(Field(self, kSharedData), kSharedClient), chat, yes ? 1u : 0u);
+            CallThis(S3RE_CALL(kAnswerChat, LobbyClient_CLobbyClient_AnswerPrivateChat),
+                     Field(Field(self, kSharedData), kSharedClient), chat, yes ? 1u : 0u);
         } __finally {
             if (AbnormalTermination()) {
-                CallThis(kChatDestroy, chat);
+                CallThis(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
             }
         }
-        CallThis(kChatDestroy, chat);
+        CallThis(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kLockDestroy, &lock);
+            CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
         }
     }
-    CallThis(kLockDestroy, &lock);
+    CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 }  // namespace
@@ -219,7 +273,7 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, OnPrivateChatInviteFn,
 // and opens the chat when accepted.
 std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, void*, std::uint32_t) {
     ChatRequest request;
-    CallThis(kZeroRecord, &request);
+    CallThis(S3RE_CALL(kZeroRecord, Lobby_ZeroThreeDwords_5dc810), &request);
     if (Vector(self, kRequests).length == 0) {
         return 0;
     }
@@ -228,12 +282,15 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, v
     msvc6::String_Tidy(&message, nullptr, 0);
     __try {
         TakeFirst(self, &request);
-        const std::uint32_t index = FindPlayer(self, CallThis(kGetMember8, &request));
+        const std::uint32_t index =
+            FindPlayer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request));
         BuildQuestion(self, &message, index);
-        const std::uint32_t answer = CallThis(kShowMessageBox, Field(self, kDrawThread), &message, kAskYesNo);
-        Answer(self, CallThis(kGetMember8, &request), answer == kAnswerYes);
+        const std::uint32_t answer = CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox),
+                                              Field(self, kDrawThread), &message, kAskYesNo);
+        Answer(self, CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), answer == kAnswerYes);
         if (answer == kAnswerYes) {
-            CallThis(kOpenChat, self, CallThis(kGetMember8, &request), kAnswerYes);
+            CallThis(S3RE_CALL(kOpenChat, game::ui::LobbyDialog_OpenPrivateChat), self,
+                     CallThis(S3RE_CALL(kGetMember8, game::ui::Folded_GetMember8), &request), kAnswerYes);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -247,7 +304,7 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatInvite(std::uintptr_t self, v
             TidyFree(&message);
         }
     }
-    return CallThis(kStringTidy, &message, 1u);
+    return CallThis(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 // ---------------------------------------------------------------------------

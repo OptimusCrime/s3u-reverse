@@ -92,6 +92,8 @@
 //     no parent: Win32::ThrowAssertmentFailed 0x6119b0("Not connected to
 //     screen", dialog.cpp, 434). EAX = the call's.
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -102,7 +104,46 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string.cpp
+String* __fastcall String_AssignTextOrEmpty(String* self, void*, const char* s);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_BaseFind(void* self, void*, std::uint32_t key);
+std::uint32_t __fastcall WCSkipNonTempBase_BaseInsert(void* self, void*, std::uint32_t key);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// graphics/directx_surface.cpp
+std::int32_t __fastcall DirectX_CSurface_CheckResult(void* self, void*, std::int32_t hr, const char* where);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/screen_element.cpp
+std::uint32_t __cdecl Dialog_GraphicsData();
+// ui/ui_control_members.cpp
+std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uint32_t enabled);
+// ui/ui_dialog_init.cpp
+std::uint32_t __fastcall Dialog_Init(void*, void*, std::uint32_t surface, std::uint32_t graphicsData);
+// ui/ui_list_view_cells.cpp
+std::uint32_t __fastcall CListView_UpdateScrollBar(std::uintptr_t self, void*);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+// ui/ui_list_view_setters.cpp
+std::uint32_t __fastcall CListView_LayoutCells(std::uintptr_t self, void*);
+void __fastcall CListView_RemoveColumn(std::uintptr_t self, void*, std::uint32_t column);
+void __fastcall CListView_RemoveLine(std::uintptr_t self, void*, std::uint32_t line);
+// ui/ui_text_reflow.cpp
+std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
 
 namespace {
 
@@ -360,7 +401,8 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(std::uintptr_t self, void*,
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
 std::uint32_t __fastcall CScreen_InitDialogs(std::uintptr_t self, void*, std::uint32_t surface,
                                              std::uint32_t graphicsData) {
-    return reinterpret_cast<Thiscall2>(kDialogInit)(VirtualBase(self, 4), nullptr, surface, graphicsData);
+    return S3RE_CALL(kDialogInit, Dialog_Init)(reinterpret_cast<void*>(VirtualBase(self, 4)), nullptr, surface,
+                                               graphicsData);
 }
 
 // Purpose: Limits how many lines a text view keeps (older lines are dropped).
@@ -369,14 +411,16 @@ std::uint32_t __fastcall CTextView_SetMaxLines(std::uintptr_t self, void*, std::
         return maxLines;
     }
     Field<std::uint32_t>(self, off::kTextViewMaxLines) = maxLines;
-    return reinterpret_cast<Thiscall0>(kReflow)(self, nullptr);
+    return S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
 }
 
 // Purpose: Empties a text view (chat and message windows).
 std::uint32_t __fastcall CTextView_Clear(std::uintptr_t self, void*) {
-    reinterpret_cast<Thiscall1>(kAssignText)(self + off::kTextViewText, nullptr, texts::kEmpty.address());
+    S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(reinterpret_cast<msvc6::String*>(self + off::kTextViewText),
+                                                            nullptr,
+                                                            reinterpret_cast<const char*>(texts::kEmpty.address()));
     Field<std::uint32_t>(self, off::kTextViewLineCount) = 0;
-    return reinterpret_cast<Thiscall0>(kReflow)(self, nullptr);
+    return S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
 }
 
 std::uint32_t ScrollAndRedraw(std::uintptr_t self, std::int32_t scrollBar, std::uint32_t line) {
@@ -397,15 +441,17 @@ std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uin
 // Purpose: Sets a static text to one of the game's texts (by text id).
 std::uint32_t __fastcall CStaticText_SetTextId(std::uintptr_t self, void*, std::uint32_t textId) {
     using GraphicsDataFn = std::uint32_t(__stdcall*)();
-    const std::uint32_t graphics = reinterpret_cast<GraphicsDataFn>(kGraphicsData)();
-    const std::uint32_t text = reinterpret_cast<Thiscall2>(kTextAddress)(graphics, nullptr, textId, kNoTextVariant);
-    reinterpret_cast<Thiscall1>(kAssignText)(self + off::kStaticTextText, nullptr, text);
+    const std::uint32_t graphics = S3RE_CALL_AS(kGraphicsData, Dialog_GraphicsData, GraphicsDataFn)();
+    const std::uint32_t text = S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(reinterpret_cast<void*>(graphics),
+                                                                                  nullptr, textId, kNoTextVariant);
+    S3RE_CALL(kAssignText, msvc6::String_AssignTextOrEmpty)(
+        reinterpret_cast<msvc6::String*>(self + off::kStaticTextText), nullptr, reinterpret_cast<const char*>(text));
     return Invalidate(self);
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(std::uintptr_t self, void*, std::uint32_t enabled) {
-    reinterpret_cast<Thiscall1>(kControlSetEnabled)(self, nullptr, enabled);
+    S3RE_CALL(kControlSetEnabled, CControl_SetEnabled)(reinterpret_cast<ui::CControl*>(self), nullptr, enabled);
     const std::uintptr_t list = self + off::kDropdownList;
     return Slot<Thiscall1>(list, 0)(list, nullptr, enabled);
 }
@@ -436,24 +482,24 @@ std::uint32_t __fastcall CFunctor2_Invoke(std::uintptr_t self, void*, std::uint3
 // Purpose: Recomputes a list view's scroll bar after it was resized.
 std::uint32_t __fastcall CListView_OnResized(std::uintptr_t self, void*, std::uint32_t /*rect*/,
                                              std::uint32_t /*delta*/) {
-    return reinterpret_cast<Thiscall0>(kUpdateScrollBar)(self + off::kListViewFromResized, nullptr);
+    return S3RE_CALL(kUpdateScrollBar, CListView_UpdateScrollBar)(self + off::kListViewFromResized, nullptr);
 }
 
 void RemoveLines(std::uintptr_t self) {
     for (std::int32_t line = Field<std::int32_t>(self, off::kListViewLineCount) - 1; line >= 0; --line) {
-        reinterpret_cast<Thiscall1>(kRemoveLine)(self, nullptr, static_cast<std::uint32_t>(line));
+        S3RE_CALL(kRemoveLine, CListView_RemoveLine)(self, nullptr, static_cast<std::uint32_t>(line));
     }
 }
 
 // Purpose: Removes every column and line of a list view.
 std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*) {
     for (std::int32_t column = Field<std::int32_t>(self, off::kListViewColumnCount) - 1; column >= 0; --column) {
-        reinterpret_cast<Thiscall1>(kRemoveColumn)(self, nullptr, static_cast<std::uint32_t>(column));
+        S3RE_CALL(kRemoveColumn, CListView_RemoveColumn)(self, nullptr, static_cast<std::uint32_t>(column));
     }
     RemoveLines(self);
     Field<std::uint32_t>(self, off::kListViewTopLine) = 0;
     Field<std::int32_t>(self, off::kListViewSelection) = -1;
-    return reinterpret_cast<Thiscall0>(kLayoutLines)(self, nullptr);
+    return S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
 }
 
 // Purpose: Removes every line of a list view (keeps the columns).
@@ -461,8 +507,8 @@ std::uint32_t __fastcall CListView_RemoveAllLines(std::uintptr_t self, void*) {
     RemoveLines(self);
     Field<std::uint32_t>(self, off::kListViewTopLine) = 0;
     Field<std::int32_t>(self, off::kListViewSelection) = -1;
-    reinterpret_cast<Thiscall0>(kLayoutLines)(self, nullptr);
-    return reinterpret_cast<Thiscall0>(kLayoutCells)(self, nullptr);
+    S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
+    return S3RE_CALL(kLayoutCells, CListView_LayoutCells)(self, nullptr);
 }
 
 // Purpose: The control in a list view cell (line, column), creating an
@@ -472,9 +518,11 @@ std::uint32_t __fastcall CListView_GetCell(std::uintptr_t self, void*, std::uint
     std::uint32_t& key = Field<std::uint32_t>(cells, off::kCellsSearchKey);
     key = (line << 16) + column;
     const auto keyAddress = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&key));
-    std::uint32_t found = reinterpret_cast<Thiscall1>(kSkipFind)(cells, nullptr, keyAddress);
+    std::uint32_t found =
+        S3RE_CALL(kSkipFind, watcom::WCSkipNonTempBase_BaseFind)(reinterpret_cast<void*>(cells), nullptr, keyAddress);
     if (found == 0) {
-        found = reinterpret_cast<Thiscall1>(kSkipInsert)(cells, nullptr, keyAddress);
+        found = S3RE_CALL(kSkipInsert, watcom::WCSkipNonTempBase_BaseInsert)(reinterpret_cast<void*>(cells), nullptr,
+                                                                             keyAddress);
         if (found == 0) {
             return *reinterpret_cast<volatile std::uint32_t*>(found);  // reads address 0, as the original
         }
@@ -485,7 +533,10 @@ std::uint32_t __fastcall CListView_GetCell(std::uintptr_t self, void*, std::uint
 // Purpose: The skip-list dictionaries' insert slot: inserts a link (its
 // key/value 8 bytes in), true on success.
 std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link) {
-    return reinterpret_cast<Thiscall1>(kSkipInsert)(self, nullptr, link - 8) != 0 ? 1 : 0;
+    return S3RE_CALL(kSkipInsert, watcom::WCSkipNonTempBase_BaseInsert)(reinterpret_cast<void*>(self), nullptr,
+                                                                        link - 8) != 0
+               ? 1
+               : 0;
 }
 
 std::uint32_t ResizeAndClamp(std::uintptr_t self, std::uintptr_t bareResize, std::uint32_t size) {
@@ -509,10 +560,11 @@ std::uint32_t __fastcall WCValOrderedVector_CLine_resize(std::uintptr_t self, vo
 // Purpose: Allocates a link of a list of bools.
 std::uint32_t __fastcall WCValSList_bool_NewLink(std::uintptr_t self, void*, const std::uint8_t* value) {
     using AllocatorFn = std::uint32_t(__fastcall*)(std::uint32_t size);
-    using OperatorNewFn = std::uint32_t(__cdecl*)(std::uint32_t size);
     const auto allocator = Field<AllocatorFn>(self, off::kListAllocator);
-    const std::uint32_t link = allocator != nullptr ? allocator(kLinkBytes)
-                                                    : reinterpret_cast<OperatorNewFn>(kOperatorNew)(kLinkBytes);
+    const std::uint32_t link =
+        allocator != nullptr
+            ? allocator(kLinkBytes)
+            : reinterpret_cast<std::uint32_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLinkBytes));
     if (link != 0) {
         Field<std::uint32_t>(link, 0) = 0;
         Field<std::uint8_t>(link, 4) = *value;
@@ -530,7 +582,8 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(std::uintptr_t self, void*, std
     if (hr == 0 || hr == kWasStillDrawing) {
         return hr;
     }
-    return reinterpret_cast<CheckResultFn>(kCheckResult)(self, nullptr, hr, texts::kDDGetDC);
+    return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(self), nullptr, hr,
+                                                                 texts::kDDGetDC);
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
@@ -540,7 +593,8 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*,
     auto release = [&] {
         const std::uint32_t iface = Field<std::uint32_t>(surface, off::kSurfaceInterface);
         const std::int32_t hr = Slot<ReleaseDCFn>(iface, kReleaseDCSlot)(iface, dc);
-        return reinterpret_cast<CheckResultFn>(kCheckResult)(surface, nullptr, hr, texts::kDDReleaseDC);
+        return S3RE_CALL(kCheckResult, DirectX_CSurface_CheckResult)(reinterpret_cast<void*>(surface), nullptr, hr,
+                                                                     texts::kDDReleaseDC);
     };
     const std::int32_t result = release();
     return result == kSurfaceLost ? release() : result;
@@ -551,8 +605,8 @@ std::uint32_t __fastcall CScreenElement_PostMessage(std::uintptr_t self, void*, 
     const std::uintptr_t parent = Field<std::uint32_t>(self, offsetof(ui::CScreenElement, parent));
     if (parent == 0) {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        return reinterpret_cast<AssertFn>(kThrowAssert)(texts::kNotConnectedToScreen, texts::kDialogFile,
-                                                        kPostMessageLine);
+        return S3RE_CALL_AS(kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(texts::kNotConnectedToScreen,
+                                                                                 texts::kDialogFile, kPostMessageLine);
     }
     const std::uintptr_t element = VirtualBase(parent, 4);
     return Slot<MessageFn>(element, ui::element_slot::kPostMessage)(element, nullptr, message);

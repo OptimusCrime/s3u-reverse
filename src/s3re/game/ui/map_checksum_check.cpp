@@ -26,6 +26,7 @@
 // the original; they stay inside the function's frame (no string leaves
 // it), so they are not observable.
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -38,6 +39,18 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::game::ui {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/lobby_manager_members.cpp
+msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, msvc6::String* result);
+}  // namespace s3re::game::ui
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string_search.cpp
+std::uint32_t __fastcall String_Find(const String* self, void*, const char* s, std::uint32_t pos, std::uint32_t n);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -53,7 +66,7 @@ constexpr std::uint32_t kNotFound = 0xffffffffu;
 
 msvc6::String* ToUpperCopy(const msvc6::String* source, msvc6::String* result) {
     using Fn = msvc6::String*(__fastcall*)(const msvc6::String*, void*, msvc6::String*);
-    return reinterpret_cast<Fn>(callee::kToUpperCopy)(source, nullptr, result);
+    return S3RE_CALL(callee::kToUpperCopy, Lobby_ToUpperCopy)(source, nullptr, result);
 }
 
 std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
@@ -63,7 +76,7 @@ std::int32_t Compare(const msvc6::String* self, const msvc6::String* other) {
 
 std::uint32_t FindChars(const msvc6::String* self, const char* s, std::uint32_t pos, std::uint32_t n) {
     using Fn = std::uint32_t(__fastcall*)(const msvc6::String*, void*, const char*, std::uint32_t, std::uint32_t);
-    return reinterpret_cast<Fn>(callee::kFindChars)(self, nullptr, s, pos, n);
+    return S3RE_CALL_AS(callee::kFindChars, msvc6::String_Find, Fn)(self, nullptr, s, pos, n);
 }
 
 // Releases a local the way the original's inlined destructor does

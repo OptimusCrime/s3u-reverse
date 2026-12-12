@@ -27,6 +27,9 @@
 // Unwinding: only the stubbed-out callees could throw; ours destroys the
 // live strings like the original's states (~string 0x401b60).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "hooks.h"
@@ -39,7 +42,47 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_locks.cpp
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword14(void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RequestParty(std::uintptr_t self, void*, std::uint32_t party);
+std::uint32_t __fastcall DirkPlayer_SetFlag54(std::uintptr_t self, void*, std::uint32_t flag);
+// ui/game_launch_player_row.cpp
+std::int32_t __fastcall GameLaunchDialog_PlayerIdForRow(std::uintptr_t, void*, std::uint32_t row);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void*, std::uint32_t id);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
 
 namespace {
 
@@ -95,29 +138,26 @@ static_assert(offsetof(LaunchDialogTeam, graphicsData) == 0xc8);
 
 using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Fn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using TextFn = const char*(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t id, std::uint32_t race);
-using ShowFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, const String* text, std::uint32_t mode);
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
-using VoidThisFn = std::uint32_t(__fastcall*)(String* self, void* edx);
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* text, std::uint32_t n);
-using FromSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                          std::uint32_t n, const std::uint8_t* allocator);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
 
 std::uintptr_t Settings() { return g_gameSettings.address(); }
-std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call0(F fn, std::uintptr_t self) {
+    return reinterpret_cast<Fn0>(fn)(self, nullptr);
+}
+template <typename F>
+std::uint32_t Call1(F fn, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
 }
 bool SettingsFlag(std::uintptr_t fn) { return (Call0(fn, Settings()) & 0xff) != 0; }
-std::uint32_t Tidy(String* s, std::uint32_t built) { return reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built); }
+std::uint32_t Tidy(String* s, std::uint32_t built) {
+    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built);
+}
 
 // The text in a message box (0x48da56..0x48db37 and its two copies).
 std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, const std::uint32_t* rowSlot) {
-    const char* text = reinterpret_cast<TextFn>(kTextAddress)(dialog->graphicsData, nullptr, textId, kAnyRace);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(dialog->graphicsData), nullptr, textId, kAnyRace));
     const auto* allocator = reinterpret_cast<const std::uint8_t*>(rowSlot);
     String message;
     message.allocator = *allocator;
@@ -128,30 +168,32 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
             first.allocator = *allocator;
             Tidy(&first, 0);
             __try {
-                reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, text,
-                                                              static_cast<std::uint32_t>(std::strlen(text)));
+                S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text,
+                                                                   static_cast<std::uint32_t>(std::strlen(text)));
                 String copy;
-                reinterpret_cast<FromSubstrFn>(kFromSubstr)(&copy, nullptr, &first, 0, kWhole, allocator);
+                S3RE_CALL(kFromSubstr, msvc6::String_FromSubstr)(&copy, nullptr, &first, 0, kWhole, allocator);
                 __try {
-                    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&message, nullptr, &copy, 0, g_stringNpos.get());
+                    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, &copy, 0,
+                                                                         g_stringNpos.get());
                 } __finally {
                     if (AbnormalTermination()) {
-                        reinterpret_cast<VoidThisFn>(kDestroy)(&copy, nullptr);
+                        S3RE_CALL(kDestroy, msvc6::String_Destroy)(&copy, nullptr);
                     }
                 }
                 Tidy(&copy, 1);
             } __finally {
                 if (AbnormalTermination()) {
-                    reinterpret_cast<VoidThisFn>(kDestroy)(&first, nullptr);
+                    S3RE_CALL(kDestroy, msvc6::String_Destroy)(&first, nullptr);
                 }
             }
             Tidy(&first, 1);
         }
-        reinterpret_cast<ShowFn>(kShowMessageBox)(dialog->drawThread, nullptr, &message, kMessageBoxOk);
-        reinterpret_cast<EraseFn>(kErase)(&message, nullptr, 0, g_stringNpos.get());
+        S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(
+            dialog->drawThread, nullptr, reinterpret_cast<std::uint32_t>(&message), kMessageBoxOk);
+        S3RE_CALL(kErase, msvc6::String_Erase)(&message, nullptr, 0, g_stringNpos.get());
     } __finally {
         if (AbnormalTermination()) {
-            reinterpret_cast<VoidThisFn>(kDestroy)(&message, nullptr);
+            S3RE_CALL(kDestroy, msvc6::String_Destroy)(&message, nullptr);
         }
     }
     return Tidy(&message, 1);
@@ -160,16 +202,20 @@ std::uint32_t ShowText(const LaunchDialogTeam* dialog, std::uint32_t textId, con
 // The local player joins the row's player's team (leaving "ready" when the
 // team changes).
 std::uint32_t JoinTeamOfRow(std::uintptr_t self, std::uint32_t row) {
-    const std::uint32_t id = Call1(kPlayerIdForRow, self, row);
+    const std::uint32_t id = Call1(S3RE_CALL(kPlayerIdForRow, GameLaunchDialog_PlayerIdForRow), self, row);
     if (id == kNoPlayer) {
         return id;
     }
-    const std::uint32_t local = Call0(kLocalPlayerId, Settings());
-    const std::uint32_t team = Call0(kTeamOf, Call1(kPlayerSetup, Settings(), id));
-    if (Call0(kTeamOf, Call1(kPlayerSetupById, Settings(), local)) != team) {
-        Call1(kSetReady, Call1(kPlayerSetupById, Settings(), local), kNotReady);
+    const std::uint32_t local = Call0(S3RE_CALL(kLocalPlayerId, GameSettings_LocalPlayerId), Settings());
+    const std::uint32_t team = Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
+                                     Call1(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), id));
+    if (Call0(S3RE_CALL(kTeamOf, GetMemberDword14),
+              Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local)) != team) {
+        Call1(S3RE_CALL(kSetReady, DirkPlayer_SetFlag54),
+              Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local), kNotReady);
     }
-    return Call1(kRequestParty, Call1(kPlayerSetupById, Settings(), local), team);
+    return Call1(S3RE_CALL(kRequestParty, DirkPlayer_RequestParty),
+                 Call1(S3RE_CALL(kPlayerSetupById, GameSettings_PlayerSetupById), Settings(), local), team);
 }
 
 }  // namespace
@@ -180,16 +226,18 @@ std::uint32_t JoinTeamOfRow(std::uintptr_t self, std::uint32_t row) {
 // says so).
 std::uint32_t __fastcall CGameLaunchDialog_OnTeamCell(std::uintptr_t self, void* /*edx*/, std::uint32_t /*column*/,
                                                       std::uint32_t row, std::uint32_t /*c*/) {
-    const std::uint32_t party = Call0(kFirstSetupHasParty, Settings());
+    const std::uint32_t party = Call0(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings());
     if ((party & 0xff) == 0) {
         return party;
     }
     const auto* dialog = reinterpret_cast<const LaunchDialogTeam*>(self);
     std::uint8_t lock[4];  // a Win32::CLock (one pointer)
-    reinterpret_cast<Fn1>(kLockConstruct)(reinterpret_cast<std::uintptr_t>(lock), nullptr,
-                                          Call0(kGetLock, dialog->sharedData));
+    S3RE_CALL(kLockConstruct, Win32_CLock_Construct)(
+        reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(lock)), nullptr,
+        reinterpret_cast<void*>(Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), dialog->sharedData)));
     const std::uint32_t state = reinterpret_cast<const SharedState*>(dialog->sharedData)->state;
-    const std::uint32_t unlocked = Call0(kLockDestroy, reinterpret_cast<std::uintptr_t>(lock));
+    const std::uint32_t unlocked =
+        Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), reinterpret_cast<std::uintptr_t>(lock));
     if (state != kStateSetup && state != kStateSetupToo) {
         return unlocked;
     }

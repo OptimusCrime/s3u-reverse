@@ -92,6 +92,7 @@
 //              nop padding after it): 26 call sites in the lobby code, also
 //              slot 2 of CTextException's vtable (its text)
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -109,6 +110,20 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+}  // namespace s3re::game
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+// msvc6/host_crt_locale.cpp
+unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui {
 
@@ -445,7 +460,7 @@ std::uintptr_t __fastcall CLobbyManager_TakeChatMessages(std::uintptr_t self, vo
             (*reinterpret_cast<DestructorFn*>(Field<std::uint32_t>(element, 0)))(element, nullptr, 0);
         }
         using DeleteFn = void(__cdecl*)(std::uintptr_t);
-        reinterpret_cast<DeleteFn>(callee::kOperatorDelete)(data);
+        S3RE_CALL_AS(callee::kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(data);
     }
     return result;
 }
@@ -805,8 +820,8 @@ std::uint32_t __fastcall CLobbyManager_JoinStateGroup(std::uintptr_t self, void*
         break;
     default: {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        return reinterpret_cast<AssertFn>(callee::kThrowAssert)(texts::kInvalidZone, texts::kLobbyManagerFile,
-                                                                kInvalidZoneLine);
+        return S3RE_CALL_AS(callee::kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(
+            texts::kInvalidZone, texts::kLobbyManagerFile, kInvalidZoneLine);
     }
     }
     // 0x4521bf..0x452276: the name, built from "" (two empty temporaries in
@@ -1667,8 +1682,8 @@ std::uint32_t __fastcall CLobbyManager_MoveSelection(std::uintptr_t self, void*,
     }
     default: {
         using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(callee::kThrowAssert)(texts::kInvalidDirection, texts::kLobbyManagerFile,
-                                                         kInvalidDirectionLine);
+        S3RE_CALL(callee::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidDirection, texts::kLobbyManagerFile,
+                                                                     kInvalidDirectionLine);
         break;
     }
     }
@@ -2292,7 +2307,7 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
             from = local.ptr + i;
         }
         text[0] = *from;
-        reinterpret_cast<char*(__cdecl*)(char*)>(kMbsUpr)(text);
+        S3RE_CALL(kMbsUpr, msvc6::HostCrt_Mbsupr)(reinterpret_cast<unsigned char*>(text));
         *WritableAt(&local, i) = text[0];
     }
     result->allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result));

@@ -64,6 +64,8 @@
 //   the font id (0x712) and TextOutA (0x715). All messages' allocator bytes
 //   are uninitialized. EAX = CScreenElement::ReleaseDC's.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "hooks.h"
@@ -75,6 +77,19 @@
 #include "msvc6/string.h"
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/screen_element.cpp
+RECT* __fastcall CScreenElement_IntersectRects(void*, void*, RECT* out, const RECT* a, const RECT* b);
+std::uint32_t __fastcall CScreenGroup_Draw(void* self, void*, std::uint32_t surface, const RECT* rectA,
+                                           const RECT* rectB);
+// ui/ui_dialog_setters.cpp
+std::uint8_t __fastcall CButton_IsChecked(std::uintptr_t self, void*);
+// ui/ui_image_draws.cpp
+std::uint32_t __fastcall CImageButton_Draw(std::uintptr_t self, void*, std::uintptr_t surface, const RECT* clip,
+                                           std::uint32_t b);
+// ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 
 namespace {
 
@@ -119,9 +134,6 @@ constexpr std::uintptr_t kIntersectRects = 0x00415b20;  // CScreenElement::Inter
 constexpr std::uintptr_t kGroupDraw = 0x00417480;       // CScreenGroup::Draw (ours)
 constexpr std::int32_t kWholeText = -1;                 // DrawTextA's length: up to the zero
 
-using IntersectRectsFn = RECT*(__fastcall*)(std::uintptr_t self, void* edx, RECT* out, const RECT* a, const RECT* b);
-using GroupDrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface,
-                                               const RECT* clip, std::uint32_t b);
 
 // The virtual base: `this` + delta + vbtable[1], the vbptr at `this` + delta.
 std::uintptr_t VirtualBase(std::uintptr_t self, std::int32_t delta) {
@@ -259,9 +271,10 @@ std::int32_t __fastcall CTextView_Draw(std::uintptr_t self, void*, std::uint32_t
                                        std::uint32_t b) {
     const std::uintptr_t element = VirtualBase(self, tvd::kVbPtr);
     RECT clipped;
-    const RECT box = *reinterpret_cast<IntersectRectsFn>(kIntersectRects)(element, nullptr, &clipped,
-                                                                          &Field<RECT>(self, tvd::kClientRect), clip);
-    reinterpret_cast<GroupDrawFn>(kGroupDraw)(self + tvd::kRowsGroup, nullptr, surface, clip, b);
+    const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
+        reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, tvd::kClientRect), clip);
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self + tvd::kRowsGroup), nullptr, surface, clip,
+                                             reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineViewRegion, kLineViewSelectClip, kLineViewDeleteRegion, surface);
@@ -322,10 +335,10 @@ struct StringVector {
 };
 #pragma pack(pop)
 
-using IndexCheckFn = std::int32_t(__fastcall*)(StringVector* self, void* edx, std::uint32_t index);
 
 const msvc6::String& Item(StringVector* items, std::uint32_t index) {
-    return items->items[reinterpret_cast<IndexCheckFn>(kStringVectorIndexCheck)(items, nullptr, index)];
+    return items->items[S3RE_CALL(kStringVectorIndexCheck, WCValOrderedVector_String_IndexCheck)(
+        reinterpret_cast<watcom::VectorBase*>(items), nullptr, index)];
 }
 
 }  // namespace
@@ -339,9 +352,10 @@ std::int32_t __fastcall CListBox_Draw(std::uintptr_t self, void*, std::uint32_t 
                                     : Field<std::uint32_t>(self, lbd::kFirstVisible);
     const std::uintptr_t element = VirtualBase(self, lbd::kVbPtr);
     RECT clipped;
-    const RECT box = *reinterpret_cast<IntersectRectsFn>(kIntersectRects)(element, nullptr, &clipped,
-                                                                          &Field<RECT>(self, lbd::kItemRect), clip);
-    reinterpret_cast<GroupDrawFn>(kGroupDraw)(self + lbd::kGroup, nullptr, surface, clip, b);
+    const RECT box = *S3RE_CALL(kIntersectRects, CScreenElement_IntersectRects)(
+        reinterpret_cast<void*>(element), nullptr, &clipped, &Field<RECT>(self, lbd::kItemRect), clip);
+    S3RE_CALL(kGroupDraw, CScreenGroup_Draw)(reinterpret_cast<void*>(self + lbd::kGroup), nullptr, surface, clip,
+                                             reinterpret_cast<const RECT*>(b));
     const HDC dc = GetClippedDC(element, surface, *clip);
     if (IsRectEmpty(&box) == 0) {
         SelectClipBox(dc, box, kLineListRegion, kLineListSelectClip, kLineListDeleteRegion, 0);
@@ -426,7 +440,7 @@ std::int32_t HalfDifference(std::int32_t a, std::int32_t b) {
 // (with a shadow for most fonts), moved while the button is held down.
 std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32_t surface, const RECT* area,
                                          std::uint32_t b) {
-    reinterpret_cast<GroupDrawFn>(kImageButtonDraw)(self + tbd::kImageButton, nullptr, surface, area, b);
+    S3RE_CALL(kImageButtonDraw, CImageButton_Draw)(self + tbd::kImageButton, nullptr, surface, area, b);
     const std::uintptr_t element = VirtualBase(self, tbd::kVbPtr);
     const HDC dc = GetClippedDC(element, surface, *area);
     if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
@@ -449,7 +463,7 @@ std::int32_t __fastcall CTextButton_Draw(std::uintptr_t self, void*, std::uint32
         static_cast<std::uint32_t>(HalfDifference(area->bottom - area->top, metrics.tmHeight)) +
         static_cast<std::uint32_t>(area->top));
     if (reinterpret_cast<ButtonFlagFn>(kButtonIsPressed)(self + tbd::kButton, nullptr) ||
-        reinterpret_cast<ButtonFlagFn>(kButtonIsChecked)(self + tbd::kButton, nullptr)) {
+        S3RE_CALL_AS(kButtonIsChecked, CButton_IsChecked, ButtonFlagFn)(self + tbd::kButton, nullptr)) {
         x += kPressedShift;
         y += kPressedShift;
     }

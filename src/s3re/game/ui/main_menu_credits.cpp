@@ -12,6 +12,7 @@
 //   otherwise EAX is what the inlined _Tidy(true) left (0, the decremented
 //   count over the buffer address, or operator delete's).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -25,6 +26,13 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -69,7 +77,8 @@ bool DiffersFrom(const String* s, const char* text) {
 std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uint32_t) {
     auto* menu = reinterpret_cast<MainMenuFields*>(self);
     String answer;
-    reinterpret_cast<PromptForCDFn>(kPromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD, kCreditsPromptFlag);
+    S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD)(menu->drawThread, nullptr, &answer, kCreditsCD,
+                                                     kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());
     msvc6::detail::Erase(&answer, 0, msvc6::detail::Npos());
     const std::uint32_t eax = msvc6::detail::TidyFreeReturningEax(&answer);
@@ -77,7 +86,7 @@ std::uint32_t __fastcall MainMenu_OnCredits(std::uintptr_t self, void*, std::uin
         return eax;
     }
     const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&menu->vbptr) + menu->vbptr[1];
-    return reinterpret_cast<EndDialogFn>(kEndDialog)(element, nullptr, kResultCredits, 0);
+    return S3RE_CALL(kEndDialog, CScreenElement_PostCommand)(element, nullptr, kResultCredits, 0);
 }
 
 using OnCreditsFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

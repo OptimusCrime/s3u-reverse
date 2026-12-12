@@ -19,12 +19,24 @@
 // - "ordered": the same, except that the resize is the ordered vector's
 //   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
 
 #include <windows.h>
 
 #include <cstdint>
+
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+}  // namespace s3re::msvc6
 
 namespace s3re::game::ui::list_view {
 
@@ -270,7 +282,10 @@ inline std::uint32_t LookUpCell(std::uintptr_t self, std::uint32_t key) {
 inline std::uint32_t DynamicCast(std::uint32_t object, std::uintptr_t target) {
     using DynamicCastFn = std::uint32_t(__cdecl*)(std::uint32_t object, std::int32_t vfDelta, std::uintptr_t source,
                                                   std::uintptr_t target, std::int32_t isReference);
-    return reinterpret_cast<DynamicCastFn>(kDynamicCast)(object, 0, type_descriptor::kCScreenElement, target, 0);
+    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast)(
+        reinterpret_cast<void*>(object), 0,
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(type_descriptor::kCScreenElement),
+        reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(target), 0));
 }
 
 inline std::uint32_t CellAs(std::uintptr_t self, std::uint32_t key, std::uintptr_t type) {

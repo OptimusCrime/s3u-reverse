@@ -18,6 +18,9 @@
 // Unwinding (funcinfo 0x678f78): state 1 ~WCValOrderedVector 0x409d50,
 // states 0, 2, 3 ~WCBareVectorBase 0x423a10.
 
+#include "game/call.h"
+#include "msvc6/string.h"
+#include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/vtables.h"
@@ -28,7 +31,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// ui/game_setup_apply_teams.cpp
+std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/game_setup_update_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
 
 namespace {
 
@@ -65,9 +95,9 @@ struct LocalVector {
 
 void UnwindVector(LocalVector& vector, int state) {
     if (state == 1) {
-        CallThis(kOrderedVectorDestroy, &vector);
+        CallThis(S3RE_CALL(kOrderedVectorDestroy, watcom::StringVectorDestructor_409d50), &vector);
     } else if (state >= 0) {
-        CallThis(kBareVectorDestroy, &vector);
+        CallThis(S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy), &vector);
     }
 }
 
@@ -93,7 +123,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(std::uintptr_t sel
         state = 0;
         vector.capacity = kCapacity;
         vector.count = 0;
-        vector.buffer = CallCdecl(kOperatorNew, kCapacity * kStringBytes);
+        vector.buffer = CallCdecl(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew), kCapacity * kStringBytes);
         if (vector.buffer == 0) {
             vector.capacity = 0;
         }
@@ -103,26 +133,26 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(std::uintptr_t sel
         state = 1;
         int endState = 2;
         if (Byte(self, kLocked) == 0) {
-            CallThis(kReadControls, self);
+            CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
             if (element == ElementOf(self, kTeamSetup)) {
                 Field(self, kTeamMode) = 0;
                 if (Byte(self, kTeamFlag) != 0 && Field(self, kTeamSetupIndex) == 1) {
                     Field(self, kTeamMode) = 1;
                 }
             }
-            CallThis(kApplyTeamSetup, self);
-            CallThis(kUpdateControls, self);
+            CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
+            CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
             endState = 3;
         }
         // 0x486f1b / 0x486fc1: the vector's inlined destructor.
         vector.vtable = vtables::kWCBareVectorBase_String;
         state = endState;
         if (vector.buffer != 0) {
-            CallThis(kVectorNoOp, &vector);
+            CallThis(S3RE_CALL(kVectorNoOp, NoOp), &vector);
             for (std::uint32_t i = 0; static_cast<std::int32_t>(i) < static_cast<std::int32_t>(vector.count); ++i) {
-                CallThis(kStringDestroy, vector.buffer + i * kStringBytes);
+                CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), vector.buffer + i * kStringBytes);
             }
-            CallCdecl(kOperatorDelete, vector.buffer);
+            CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), vector.buffer);
         }
     } __finally {
         if (AbnormalTermination()) {

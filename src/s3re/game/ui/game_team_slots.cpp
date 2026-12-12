@@ -35,6 +35,8 @@
 //   (0x49ff00(player j (ordered, 0x438070), the setup of id (bare))); then
 //   the player vector resize(0) 0x437820 and length 0. EAX = resize's.
 
+#include "game/call.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -46,6 +48,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+// ui/game_settings_vectors.cpp
+std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
 
 namespace {
 
@@ -85,7 +93,7 @@ std::uint32_t SetupOf(std::uint32_t id) {
 }
 
 std::uint32_t TypeOf(std::uint32_t id) {
-    return CallAt<Thiscall0>(kSetupType)(SetupOf(id), nullptr);
+    return S3RE_CALL(kSetupType, GetMemberDword5C)(reinterpret_cast<void*>(SetupOf(id)), nullptr);
 }
 
 }  // namespace
@@ -148,7 +156,9 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(std::uintptr_t self, void*, std:
 // game setup).
 std::uint32_t __fastcall CTeam_AddWaitingPlayer(std::uintptr_t self, void*, std::uint32_t player) {
     const std::uintptr_t players = self + team::kPlayers;
-    return CallAt<Thiscall2>(kPlayerVectorInsertAt)(players, nullptr, Length(players), player);
+    return S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(reinterpret_cast<watcom::VectorBase*>(players),
+                                                                   nullptr, Length(players),
+                                                                   reinterpret_cast<const void*>(player));
 }
 
 // Purpose: Moves a team's waiting players into its free (human) slots,

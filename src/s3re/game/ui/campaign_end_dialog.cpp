@@ -21,6 +21,7 @@
 // (0x42a0a0 on +0xc4), 0 with the base built ~CScreenElement (0x4156b0 on
 // +0x158). Ours does the same in a __finally.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -35,7 +36,31 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/deleting_destructors.cpp
+std::uint32_t __fastcall CompleteDestructor_476ef0(std::uintptr_t self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/controls.cpp
+std::uintptr_t __fastcall CButton_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t toggle,
+                                            std::uint32_t mostDerived);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
 
 namespace {
 
@@ -72,14 +97,14 @@ std::uint32_t& Field(std::uintptr_t self, std::size_t offset) {
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
 using ImageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t image);
-using ButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, std::uint32_t toggle,
-                                            std::uint32_t mostDerived);
 
-void Call0(std::uintptr_t fn, std::uintptr_t self) { reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
-void Call1(std::uintptr_t fn, std::uintptr_t self, std::uintptr_t a) {
+template <typename F>
+void Call0(F fn, std::uintptr_t self) {
+    reinterpret_cast<Thiscall0>(fn)(self, nullptr);
+}
+template <typename F>
+void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
     reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
 }
 
@@ -89,16 +114,16 @@ std::int32_t Displacement(std::uintptr_t vbptrAt) {
 
 void Unwind(std::uintptr_t self, int state, bool builtBase) {
     if (state >= 3) {
-        Call0(kButtonDestroy, self + kButton);
+        Call0(S3RE_CALL(kButtonDestroy, msvc6::CompleteDestructor_476ef0), self + kButton);
     }
     if (state >= 2) {
         Call0(kImageDestroy, self + kImage);
     }
     if (state >= 1) {
-        Call0(kDialogDestroy, self + kDialogEnd);
+        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
     }
     if (state >= 0 && builtBase) {
-        Call0(kElementDestroy, self + kElement);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self + kElement);
     }
 }
 
@@ -123,17 +148,17 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCCampaignEndDialog;
             Field(self, kGroupVbPtr) = vbtables::kCCampaignEndDialog_group;
-            Call0(kElementConstruct, self + kElement);
+            Call0(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             builtBase = true;
             state = 0;
         }
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, screen, 0, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, 0, 0);
         state = 1;
         reinterpret_cast<ImageFn>(kImageConstruct)(self + kImage, nullptr, &screen,
                                                    g_campaignEndPictures.get()[picture / kPictureStep]);
         state = 2;
-        reinterpret_cast<ButtonFn>(kButtonConstruct)(self + kButton, nullptr, screen, 0, 1);
+        S3RE_CALL(kButtonConstruct, CButton_Construct)(self + kButton, nullptr, screen, 0, 1);
         state = 3;
         Field(self, 0) = vtables::kCCampaignEndDialog;
         Field(self, kGroupPart) = vtables::kCCampaignEndDialog_group;
@@ -143,13 +168,13 @@ std::uintptr_t __fastcall CCampaignEndDialog_Construct(std::uintptr_t self, void
         Field(self, static_cast<std::size_t>(displacement)) = static_cast<std::uint32_t>(displacement - kVtorDispBase);
         Field(self, kMode) = kModeValue;
         const std::uintptr_t button = self + kButton;
-        Call1(kSetCancelButton, self, button);
-        Call1(kSetDefaultButton, self, button);
-        Call1(kGroupAddChild, self + kGroupPart, self + kImage);
+        Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, button);
+        Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, button);
+        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, self + kImage);
         // 0x476ead: the button's element (null for a null button).
         const std::uintptr_t buttonElement =
             button == 0 ? 0 : self + kButtonVbPtr + static_cast<std::size_t>(Displacement(self + kButtonVbPtr));
-        Call1(kGroupAddChild, self + kGroupPart, buttonElement);
+        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, buttonElement);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(self, state, builtBase);

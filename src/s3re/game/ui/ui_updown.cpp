@@ -25,6 +25,7 @@
 //   (value). Another sender: assert "Invalid sender" (dialog.cpp line 3075).
 //   EAX = SetValue's.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -37,7 +38,19 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -79,7 +92,6 @@ using Thiscall0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using SetTextFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::String text);
 using SprintfFn = int(__cdecl*)(char* buffer, const char* format, ...);
-using AssertFn = void(__fastcall*)(const char* expression, const char* file, std::int32_t line);
 
 // The element reached through a vbptr stored at `vbptrField` (vbptr +
 // vbtable[1]).
@@ -148,7 +160,7 @@ std::uint32_t __fastcall CUpDown_SetRange(CUpDown* self, void* /*edx*/, std::int
 // Purpose: Shows a spinner's value as its text.
 std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     char buffer[kTextBufferSize];
-    reinterpret_cast<SprintfFn>(kSprintf)(buffer, texts::kIntFormat, self->value);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(buffer, texts::kIntFormat, self->value);
     // The argument string first (its _Tidy(false)), then string(buffer),
     // a copy of it, and the argument assigned from the copy (0x422c57..0x422cf8).
     msvc6::String argument{};
@@ -161,7 +173,7 @@ std::uint32_t __fastcall CUpDown_UpdateText(CUpDown* self, void* /*edx*/) {
     msvc6::String_AssignSubstr(&argument, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_TidyFree(&copy, nullptr);  // the temporaries' destructors (inlined _Tidy(true))
     msvc6::String_TidyFree(&text, nullptr);
-    return reinterpret_cast<SetTextFn>(kSetText)(self->text, nullptr, argument);
+    return S3RE_CALL(kSetText, CStaticText_SetText)(self->text, nullptr, argument);
 }
 
 // Purpose: Reacts to a click on a spinner's up or down button: one step
@@ -177,8 +189,8 @@ std::uint32_t __fastcall CUpDown_OnButtonClicked(CUpDown* self, void* /*edx*/, s
             --value;
         }
     } else {
-        reinterpret_cast<AssertFn>(kThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
-                                                           kInvalidSenderLine);
+        S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kDialogFile,
+                                                                       kInvalidSenderLine);
     }
     return reinterpret_cast<Thiscall1>(kSetValue)(self, nullptr, static_cast<std::uint32_t>(value));
 }

@@ -20,6 +20,8 @@
 //   leave the function (docs/reimplementation_notes.md, "Uninitialized
 //   stack data in general").
 
+#include "game/call.h"
+#include "game/ui/menus_layout.h"
 #include "game/framework/app_not_active.h"
 #include "game/globals.h"
 #include "game/debug_log.h"
@@ -36,16 +38,25 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/menu_drawer_cursor.cpp
+std::uint32_t __fastcall MenuDrawer_SetCursor(game::menus::CDrawer* self, void*, std::int32_t cursor);
 
 namespace {
 
 using msvc6::String;
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
 using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* s, std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
-using TidyFn = void(__fastcall*)(String* self, void* edx, std::uint32_t built);
 using SetCursorFn = void(__fastcall*)(std::uintptr_t self, void* edx, std::int32_t cursor);
 using Slot1Fn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
@@ -73,7 +84,7 @@ struct DrawerFields {
 #pragma pack(pop)
 static_assert(offsetof(DrawerFields, window) == 0x0c);
 
-void Tidy(String* s, bool built) { reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built ? 1 : 0); }
+void Tidy(String* s, bool built) { S3RE_CALL(kTidy, msvc6::String_Tidy)(s, nullptr, built ? 1 : 0); }
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -86,7 +97,7 @@ struct AliasString {
     String text;
     AliasString() { Empty(&text); }
     ~AliasString() {
-        reinterpret_cast<EraseFn>(kErase)(&text, nullptr, 0, msvc6::detail::Npos());
+        S3RE_CALL(kErase, msvc6::String_Erase)(&text, nullptr, 0, msvc6::detail::Npos());
         Tidy(&text, true);
     }
     AliasString(const AliasString&) = delete;
@@ -105,11 +116,11 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
         String first;
         Empty(&first);
         const char* name = texts::kVideoAlias.c_str();
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, name, msvc6::detail::Length(name));
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, name, msvc6::detail::Length(name));
         String second;
         Empty(&second);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&second, nullptr, &first, 0, kAll);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&alias.text, nullptr, &second, 0, msvc6::detail::Npos());
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kAll);
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&alias.text, nullptr, &second, 0, msvc6::detail::Npos());
         Tidy(&second, true);
         Tidy(&first, true);
     }
@@ -125,7 +136,7 @@ void __fastcall MenuDrawer_StopVideo(std::uintptr_t self, void*) {
     }
     reinterpret_cast<Slot1Fn>(drawer->vtable[kSlotRestore])(self, nullptr, 1);
     GameDebugLog(texts::kStopAviEnd2);
-    reinterpret_cast<SetCursorFn>(kSetCursor)(self, nullptr, kDefaultCursor);
+    S3RE_CALL(kSetCursor, MenuDrawer_SetCursor)(reinterpret_cast<game::menus::CDrawer*>(self), nullptr, kDefaultCursor);
     GameDebugLog(texts::kStopAviEnd3);
 }
 

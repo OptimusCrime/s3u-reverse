@@ -44,6 +44,7 @@
 // action (a DebugLog inside the inlined resize of servers[0], reached only
 // when that resize runs out of memory).
 
+#include "game/call.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -63,6 +64,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -317,8 +327,8 @@ void StartDownloadLocked(std::uintptr_t self) {
     Field<std::uint32_t>(self, dld::kThread) = thread;
     if (thread == 0) {
         using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::int32_t line);
-        reinterpret_cast<ThrowFn>(dld::kThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
-                                                          dld::kOutOfMemoryLine);
+        S3RE_CALL(dld::kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpFtp, texts::kLobbyDialogsFile,
+                                                                  dld::kOutOfMemoryLine);
     }
     // The application's CThread base (its virtual base), or null.
     std::uintptr_t parent = reinterpret_cast<std::uintptr_t>(g_app.get());
@@ -370,9 +380,9 @@ void ConstructParts(std::uintptr_t self, std::uintptr_t graphics, std::uint32_t 
     const std::uint32_t image = CallThis(dld::kGuiImage, graphics, Address(&background), dld::kBackground);
     Rect local{};
     const std::uint32_t scaled = CallThis(dld::kScaleRect, self, Address(&local), 50, 40, 150, 90);
-    reinterpret_cast<DialogFn>(dld::kDialogConstruct)(self, nullptr,
-                                                      *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled)),
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(dld::kDialogConstruct, CDialog_Construct, DialogFn)(
+        self, nullptr, *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled)),
+        *reinterpret_cast<const std::uint32_t*>(image), 0);
     *dialogBuilt = true;
     // 0x43cb77..0x43cc1c: the fields, the functors, the vtables.
     Field<std::uint32_t>(self, dld::kGraphics) = static_cast<std::uint32_t>(graphics);

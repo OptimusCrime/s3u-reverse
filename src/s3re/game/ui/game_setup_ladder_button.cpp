@@ -33,6 +33,7 @@
 // temporaries (_Tidy_free 0x401d20 while being built or destroyed,
 // ~string 0x401b60 when complete).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -48,7 +49,38 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_misc.cpp
+std::int32_t __cdecl Crt_atoi(const char* text);
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/game_setup_apply_teams.cpp
+std::uint32_t __fastcall CGameSetupDialog_ApplyTeamSetup(std::uintptr_t self, void*);
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/game_setup_update_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b,
+                                                        std::uint32_t c);
 
 namespace {
 
@@ -106,11 +138,11 @@ constexpr std::size_t kFormatBytes = 0xd0;  // the original's sprintf buffer
 PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(kIndexCheck, v, index);
+    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
     return v->data[i];
 }
 
-void TidyFree(String* s) { CallThis(kStringTidyFree, s); }
+void TidyFree(String* s) { CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
 
 // s (empty, freed by the caller's frame) = string(string(text), 0, -1):
 // the temporaries freed by _Tidy_free when this throws.
@@ -145,8 +177,8 @@ void StartEmpty(String* s) {
 // A game text in a message box (the question with the value, or a plain
 // message): built, shown, erased and freed with the original's states.
 void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
-    const char* text =
-        reinterpret_cast<const char*>(CallThis(kTextAddress, Field(self, kGraphics), textId, kAnyRace));
+    const char* text = reinterpret_cast<const char*>(
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphics), textId, kAnyRace));
     String message;
     StartEmpty(&message);
     __try {
@@ -160,13 +192,15 @@ void ShowText(std::uintptr_t self, std::uint32_t textId, String* value) {
     }
     __try {
         if (value != nullptr) {
-            CallThis(kShowMessageBox3, Field(self, kDrawThread), &message, value, kAskValue);
+            CallThis(S3RE_CALL(kShowMessageBox3, MenuDrawThread_ShowMessageBox3), Field(self, kDrawThread), &message,
+                     value, kAskValue);
         } else {
-            CallThis(kShowMessageBox, Field(self, kDrawThread), &message, kMessageBoxOk);
+            CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Field(self, kDrawThread), &message,
+                     kMessageBoxOk);
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringDestroy, &message);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &message);
         }
     }
     __try {
@@ -207,14 +241,14 @@ void ChooseLadderTeams(std::uintptr_t self) {
 void AskLadderMinutes(std::uintptr_t self, String* value) {
     ShowText(self, kTextLadderQuestion, value);
     const char* digits = value->ptr != nullptr ? value->ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-    const std::uint32_t minutes = CallCdecl(kAtoi, digits);
+    const std::uint32_t minutes = CallCdecl(S3RE_CALL(kAtoi, msvc6::Crt_atoi), digits);
     Field(self, kLadderMinutes) = minutes;
     if (static_cast<std::int32_t>(minutes) < kMinMinutes || static_cast<std::int32_t>(minutes) > kMaxMinutes) {
         Field(self, kLadderMinutes) = kDefaultMinutes;
         ShowText(self, kTextLadderRange, nullptr);
     }
     ChooseLadderTeams(self);
-    CallThis(kApplyTeamSetup, self);
+    CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
     Byte(self, kFlagC4) = 0;
     Byte(self, kFlagC5) = 0;
     Byte(self, kFlagE2) = 1;
@@ -222,7 +256,7 @@ void AskLadderMinutes(std::uintptr_t self, String* value) {
 
 void OnLadder(std::uintptr_t self) {
     char number[kFormatBytes];
-    CallCdecl(kSprintf, number, texts::kIntFormat.c_str(), Field(self, kLadderMinutes));
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), number, texts::kIntFormat.c_str(), Field(self, kLadderMinutes));
     String value;
     StartEmpty(&value);
     __try {
@@ -236,7 +270,7 @@ void OnLadder(std::uintptr_t self) {
         AskLadderMinutes(self, &value);
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringDestroy, &value);
+            CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &value);
         }
     }
     __try {
@@ -270,7 +304,7 @@ void OnEvenTeams(std::uintptr_t self) {
             SetSetup(self, kSetupFixed, 0);
         }
     }
-    CallThis(kApplyTeamSetup, self);
+    CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
     Byte(self, kFlagC4) = 1;
     Byte(self, kFlagC5) = 1;
     Byte(self, kFlagE2) = 0;
@@ -297,22 +331,22 @@ std::uint32_t __fastcall CGameSetupDialog_OnLadderButton(std::uintptr_t self, vo
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(kReadControls, self);
+    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
     if (IsSender(self, kFixedSetupButton, sender)) {
         SetSetup(self, kSetupFixed, kVariantPairs);
         Byte(self, kFlagE2) = 0;
-        CallThis(kApplyTeamSetup, self);
+        CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
     }
     if (IsSender(self, kLadderButton, sender)) {
         OnLadder(self);
     } else if (IsSender(self, kTeamsButton, sender)) {
         SetSetup(self, kSetupTeams, 0);
         Byte(self, kFlagE2) = 0;
-        CallThis(kApplyTeamSetup, self);
+        CallThis(S3RE_CALL(kApplyTeamSetup, CGameSetupDialog_ApplyTeamSetup), self);
     } else if (IsSender(self, kEvenTeamsButton, sender)) {
         OnEvenTeams(self);
     }
-    return CallThis(kUpdateControls, self);
+    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
 // ---------------------------------------------------------------------------

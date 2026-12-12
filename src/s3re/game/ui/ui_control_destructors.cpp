@@ -31,6 +31,7 @@
 //   at this-0x37c.
 // The inlined ~string is the one of 0x401b60 (split, erase, release).
 
+#include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -42,7 +43,27 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct IsvSList;
+// watcom/isv_slist.cpp
+std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIsvListBase_Destroy(void* self, void*);
+// ui/controls.cpp
+std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
 namespace {
 
@@ -61,26 +82,27 @@ constexpr std::ptrdiff_t kButtonSpacing = 0x80;     // the scroll bar's buttons 
 constexpr std::ptrdiff_t kButtonControlPart = 0x10;  // ~CButton gets the element - 0x10
 constexpr std::ptrdiff_t kLabelText = 0x28;          // CStaticText's text member
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(function)(self, nullptr);
 }
 
 // The CGroupControl part's destructors (0x41e22d..0x41e256 and its copies).
 std::uint32_t DestroyGroupControl(std::uintptr_t self) {
-    Call0(kScreenGroupDestroy, self - kGroupControlSize != 0 ? self : 0x80);
-    return Call0(kControlDestroy, self - 0x7c);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), self - kGroupControlSize != 0 ? self : 0x80);
+    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), self - 0x7c);
 }
 
 // An embedded button: ~CButton, then its element's destructor.
 void DestroyButton(std::uintptr_t element) {
-    Call0(kButtonDestroy, element - kButtonControlPart);
-    Call0(kElementDestroy, element);
+    Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - kButtonControlPart);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
 }
 
 // An embedded CStaticText: its text's ~string, then the element's.
 void DestroyLabel(std::uintptr_t label) {
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(label + kLabelText), nullptr);
-    Call0(kElementDestroy, label);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), label);
 }
 
 // ~CVScrollBar's body (0x41f02e..0x41f0cc).
@@ -129,12 +151,12 @@ std::uint32_t __fastcall CScreen_Destroy(std::uintptr_t self, void* /*edx*/) {
     auto& vtable = *reinterpret_cast<std::uint32_t*>(messages);
     vtable = vtables::kWCValListBase_MsgConsole;
     if (*reinterpret_cast<const std::uint32_t*>(messages + 8) != 0) {
-        Call0(kNoOp, messages);
-        Call0(kClearAndDestroy, messages);
+        Call0(S3RE_CALL(kNoOp, NoOp), messages);
+        Call0(S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy), messages);
     }
     vtable = vtables::kWCIsvSListBase_MsgConsole;
-    Call0(kIsvListDestroy, messages);
-    return Call0(kScreenGroupDestroy, self - 0x18);
+    Call0(S3RE_CALL(kIsvListDestroy, WCIsvListBase_Destroy), messages);
+    return Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), self - 0x18);
 }
 
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
@@ -163,7 +185,7 @@ std::uint32_t __fastcall CTextView_Destroy(std::uintptr_t self, void* /*edx*/) {
     msvc6::String_Destroy(reinterpret_cast<msvc6::String*>(self - 0x24), nullptr);
     const std::uintptr_t scrollBar = self - 0x80;
     DestroyScrollBar(scrollBar);
-    Call0(kElementDestroy, scrollBar);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
     return DestroyGroupControl(self - 0x37c);
 }
 

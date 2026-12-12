@@ -21,6 +21,9 @@
 //   CLock 0x60da00) its net state +0xc = 6, ~CLock 0x60da20 (EAX: its; the
 //   lock has no EH state).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -35,7 +38,39 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// debug_log.cpp
+void __cdecl Hooked_DebugLog(const char*, ...);
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword64(void* self, void*);
+// framework/game_config.cpp
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
+// ui/game_launch_can_start.cpp
+std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*);
+// ui/game_settings_load.cpp
+std::uint32_t __fastcall GameSettings_IsMultiplayer(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
 
 namespace {
 
@@ -74,16 +109,21 @@ using DebugLogFn = void(__cdecl*)(const char* format, ...);
 
 // The CD to ask for (see the header).
 std::uint32_t RequiredCd() {
-    if ((CallThis(kIsMultiplayer, g_gameSettings.address()) & 0xff) != 0) {
+    if ((CallThis(S3RE_CALL(kIsMultiplayer, GameSettings_IsMultiplayer), g_gameSettings.address()) & 0xff) != 0) {
         return kCdMultiplayer;
     }
     bool amazons = false;
-    for (std::int32_t i = 0; i < static_cast<std::int32_t>(CallThis(kPlayerCount, g_gameSettings.address())); ++i) {
-        if (CallThis(kSetupRace, CallThis(kPlayerSetup, g_gameSettings.address(), i)) ==
+    for (std::int32_t i = 0; i < static_cast<std::int32_t>(CallThis(S3RE_CALL(kPlayerCount, DirkPlayer_RequestedRace),
+                                                                    g_gameSettings.address()));
+         ++i) {
+        if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
+                     CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), i)) ==
             static_cast<std::uint32_t>(Race::Amazon)) {
             amazons = true;
-        } else if (CallThis(kSetupRace, CallThis(kPlayerSetup, g_gameSettings.address(), i)) == kRandomRace &&
-                   (CallThis(kHasAmazons, g_config.address()) & 0xff) != 0) {
+        } else if (CallThis(S3RE_CALL(kSetupRace, GetMemberDword64),
+                            CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), g_gameSettings.address(), i)) ==
+                       kRandomRace &&
+                   (CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address()) & 0xff) != 0) {
             amazons = true;
         }
     }
@@ -115,22 +155,21 @@ S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, StartGameFn, Original_CGame
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
 std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void*, std::uint32_t) {
-    const std::uint32_t canStart = CallThis(kCanStartGame, self);
+    const std::uint32_t canStart = CallThis(S3RE_CALL(kCanStartGame, CGameLaunchDialog_CanStartGame), self);
     if ((canStart & 0xff) == 0) {
         return canStart;
     }
     const std::uint32_t cd = RequiredCd();
-    reinterpret_cast<DebugLogFn>(kDebugLog)(texts::kRequiringCdLog.c_str(), cd);
+    S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kRequiringCdLog.c_str(), cd);
     String answer;
-    const auto* prompted =
-        reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-            CallThis(kPromptForCD, Field(self, kDrawThread), &answer, cd, kPromptRetry)));
+    const auto* prompted = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(CallThis(
+        S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), Field(self, kDrawThread), &answer, cd, kPromptRetry)));
     const bool go = DiffersFrom(*prompted, texts::kEmpty.c_str());
     __try {
         msvc6::String_Erase(&answer, nullptr, 0, msvc6::detail::Npos());
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kStringTidyFree, &answer);
+            CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &answer);
         }
     }
     const std::uint32_t released = ui::message::ReleaseInline(&answer);
@@ -138,12 +177,14 @@ std::uint32_t __fastcall CGameLaunchDialog_OnStartGame(std::uintptr_t self, void
         return released;
     }
     if (Byte(self, kLobbyGame) != 0) {
-        return CallThis(kPostCommand, ElementAt(self + kElementVbPtr), kCommandStartGame, 0u);
+        return CallThis(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), ElementAt(self + kElementVbPtr),
+                        kCommandStartGame, 0u);
     }
     std::uint32_t lock = 0;  // a Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, Field(self, kShared)));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Field(self, kShared)));
     Field(Field(self, kShared), kSharedNetState) = kNetStateStartGame;
-    return CallThis(kLockDestroy, &lock);
+    return CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
 }
 
 // ---------------------------------------------------------------------------

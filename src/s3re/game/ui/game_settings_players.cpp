@@ -97,6 +97,8 @@
 //    of memory) is not unwound like the original's frame does (it frees the
 //    new block).
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/debug_log.h"
 #include "game/fileformats/map_file.h"
 #include "game/fileformats/savegame_chunks.h"
@@ -114,7 +116,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+// msvc6/wstring.cpp
+WString* __fastcall WString_AssignSubstr(WString* self, void*, const WString* x, std::uint32_t pos, std::uint32_t n);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct UShortVectorBase;
+// watcom/ushort_vector.cpp
+UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file_io.cpp
+void __fastcall CMapFile_WriteChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type, std::uint32_t,
+                                    const std::uint8_t* chunk);
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
+DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::uint32_t id);
+DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 
 using fileformats::CMapFile;
 using fileformats::SaveChunk;
@@ -123,12 +152,7 @@ namespace {
 
 // DirkPlayer's members the vector code calls (they stay the original,
 // except the destructor, framework_helpers.cpp).
-using SetupConstructFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx);
-using SetupCopyFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx, const DirkPlayer* from);
-using SetupDestroyFn = void(__fastcall*)(DirkPlayer* self, void* edx);
 using VectorNotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
-using WriteChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                       const void* chunk);
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;    // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kSetupCopyConstruct = 0x0049eaf0;  // Dirk::CPlayer::CPlayer(const&)
 constexpr std::uintptr_t kSetupAssign = 0x0049edf0;       // Dirk::CPlayer::operator=
@@ -137,9 +161,7 @@ constexpr std::uintptr_t kWriteChunk = 0x004a6540;        // Dirk::CMapFile::Wri
 
 // The destructor through its S3.EXE address (our hook in the game; the
 // emulator tests probe the address).
-void DestroySetup(DirkPlayer* setup) {
-    reinterpret_cast<SetupDestroyFn>(kSetupDestroy)(setup, nullptr);
-}
+void DestroySetup(DirkPlayer* setup) { S3RE_CALL(kSetupDestroy, DirkPlayer_Destruct)(setup, nullptr); }
 
 DirkPlayer* ElementAt(DirkPlayer* data, std::int32_t index) {
     return reinterpret_cast<DirkPlayer*>(reinterpret_cast<std::uintptr_t>(data) +
@@ -157,7 +179,7 @@ bool GrowToOneElement(PlayerSetupVector* vector) {
     for (std::int32_t i = 0; i < keep; ++i) {
         DirkPlayer* to = ElementAt(block, i);
         if (to != nullptr) {  // (placement new's check)
-            reinterpret_cast<SetupCopyFn>(kSetupCopyConstruct)(to, nullptr, ElementAt(vector->data, i));
+            S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct)(to, nullptr, ElementAt(vector->data, i));
         }
     }
     for (std::int32_t i = 0; i < vector->filled; ++i) {
@@ -222,7 +244,9 @@ void InitChunkHeader(Chunk& chunk, SaveChunk type) {
 }
 
 void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    reinterpret_cast<WriteChunkFn>(kWriteChunk)(file, nullptr, static_cast<std::uint32_t>(type), 0, chunk);
+    S3RE_CALL(kWriteChunk, CMapFile_WriteChunk)(reinterpret_cast<game::fileformats::CMapFile*>(file), nullptr,
+                                                static_cast<std::uint32_t>(type), 0,
+                                                reinterpret_cast<const std::uint8_t*>(chunk));
 }
 
 }  // namespace
@@ -234,7 +258,6 @@ S3RE_HOOK(0x0049e8f0, DirkPlayer_Construct, SetupConstructHookFn, Original_DirkP
 
 namespace {
 
-using UShortVectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t n);
 constexpr std::uintptr_t kUShortVectorConstruct = 0x00462df0;  // WCBareVectorBase<unsigned short> (ours)
 constexpr std::uint32_t kSetupVectorCapacity = 10;
 constexpr std::uint32_t kSetupVectorField18 = 5;  // +0x18 of the vector (probably its growth step)
@@ -267,7 +290,8 @@ DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void* /*edx*/) {
     self->party = kUnset;
     EmptyString(&self->text18);
     EmptyString(bytes + 0x28);  // the 16-bit string (same layout)
-    reinterpret_cast<UShortVectorConstructFn>(kUShortVectorConstruct)(bytes + 0x38, nullptr, kSetupVectorCapacity);
+    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
+        reinterpret_cast<watcom::UShortVectorBase*>(bytes + 0x38), nullptr, kSetupVectorCapacity);
     dword(0x38 + 0x14, 0);
     dword(0x38 + 0x18, kSetupVectorField18);
     dword(0x38, vtables::kWCValOrderedVector_ushort);
@@ -333,10 +357,10 @@ const msvc6::WString* WideNameOf(const DirkPlayer* setup) {
 // std::string::assign(x, 0, n) 0x401d60 and std::wstring::assign(x, 0, n)
 // 0x428400 through their S3.EXE addresses (ours in the game).
 void AssignString(msvc6::String* self, const msvc6::String* x, std::uint32_t n) {
-    reinterpret_cast<msvc6::StringAssignSubstrFn>(0x00401d60)(self, nullptr, x, 0, n);
+    S3RE_CALL(0x00401d60, msvc6::String_AssignSubstr)(self, nullptr, x, 0, n);
 }
 void AssignWide(msvc6::WString* self, const msvc6::WString* x, std::uint32_t n) {
-    reinterpret_cast<msvc6::WStringAssignSubstrFn>(0x00428400)(self, nullptr, x, 0, n);
+    S3RE_CALL(0x00428400, msvc6::WString_AssignSubstr)(self, nullptr, x, 0, n);
 }
 
 }  // namespace
@@ -366,8 +390,8 @@ DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void* /*edx*/,
     WideNameOf(self)->allocator = WideNameOf(from)->allocator;
     AssignWide(WideNameOf(self), WideNameOf(from), g_wstringNpos);
     auto* bytes = reinterpret_cast<std::uint8_t*>(self);
-    reinterpret_cast<UShortVectorConstructFn>(kUShortVectorConstruct)(bytes + kNamesVector, nullptr,
-                                                                     kSetupVectorCapacity);
+    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
+        reinterpret_cast<watcom::UShortVectorBase*>(bytes + kNamesVector), nullptr, kSetupVectorCapacity);
     const std::uint32_t vectorFields[3] = {vtables::kWCValOrderedVector_ushort, 0, kSetupVectorField18};
     std::memcpy(bytes + kNamesVector, &vectorFields[0], 4);          // raw-ok: the vector's vtable
     std::memcpy(bytes + kNamesVector + 0x14, &vectorFields[1], 8);  // raw-ok: its +0x14 and +0x18
@@ -493,8 +517,8 @@ constexpr std::uint32_t kSetupFindSlot = 3;
 // `id` (destroyed again before returning); false on an empty vector.
 bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occurrence, std::int32_t* index) {
     alignas(4) std::uint8_t keyBytes[sizeof(DirkPlayer)];
-    auto* key = reinterpret_cast<SetupConstructIdFn>(kSetupConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes),
-                                                                         nullptr, id);
+    auto* key =
+        S3RE_CALL(kSetupConstructId, DirkPlayer_ConstructId)(reinterpret_cast<DirkPlayer*>(keyBytes), nullptr, id);
     bool found = false;
     if (vector->length != 0) {
         const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(vector->vtable));
@@ -530,8 +554,8 @@ std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* /*ed
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFile* file, std::uint32_t tick,
                                        std::uint32_t seed) {
     alignas(4) std::uint8_t localBytes[sizeof(DirkPlayer)];
-    DirkPlayer* local = reinterpret_cast<SetupConstructFn>(kSetupConstruct)(
-        reinterpret_cast<DirkPlayer*>(localBytes), nullptr);
+    DirkPlayer* local =
+        S3RE_CALL(kSetupConstruct, DirkPlayer_Construct)(reinterpret_cast<DirkPlayer*>(localBytes), nullptr);
 
     // Chunk 0x14: the count, then one record per player setup.
     fileformats::SaveSetupPlayersChunk players;
@@ -540,7 +564,7 @@ void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFi
     players.count = self->player_setups.length;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {  // the length is re-read each time
         DirkPlayer* setup = PlayerSetupAt(&self->player_setups, static_cast<std::int32_t>(i));
-        reinterpret_cast<SetupCopyFn>(kSetupAssign)(local, nullptr, setup);
+        S3RE_CALL(kSetupAssign, DirkPlayer_Assign)(local, nullptr, setup);
         if (i < fileformats::kSavedPlayerSetups) {
             FillSavedPlayer(players.players[i], *local, i);
         }

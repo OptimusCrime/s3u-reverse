@@ -39,6 +39,7 @@
 //   The allocator arguments are uninitialized stack bytes in the original
 //   (a 0 byte in ours), copied only into locals that never leave.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -50,7 +51,36 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+// msvc6/string_search.cpp
+std::int32_t __fastcall String_CompareString(const String* self, void*, const String* other);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_text_getters.cpp
+msvc6::String* __fastcall CEditControl_GetText(std::uintptr_t self, void*, msvc6::String* result);
 
 namespace {
 
@@ -87,23 +117,14 @@ static_assert(offsetof(CreateGroupDialog, drawThread) == 0xc0);
 static_assert(offsetof(CreateGroupDialog, graphics) == 0xc4);
 static_assert(offsetof(CreateGroupDialog, nameEdit) == 0xc8);
 
-using GetTextFn = String*(__fastcall*)(void* edit, void* edx, String* result);
-using CompareCharsFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n,
-                                                 const char* s, std::uint32_t count);
-using TextAddressFn = const char*(__fastcall*)(std::uintptr_t graphics, void* edx, std::uint32_t id,
-                                               std::int32_t variant);
-using ShowMessageBoxFn = std::uint32_t(__fastcall*)(std::uintptr_t thread, void* edx, const String* text,
-                                                    std::uint32_t flag);
 using PostCommandFn = std::uint32_t(__fastcall*)(std::uintptr_t element, void* edx, std::uint32_t command,
                                                  std::uint32_t value);
-using AssignSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                            std::uint32_t n);
-using AssignCharsFn = String*(__fastcall*)(String* self, void* edx, const char* s, std::uint32_t n);
-using EraseFn = String*(__fastcall*)(String* self, void* edx, std::uint32_t pos, std::uint32_t n);
 // _Tidy is void; its EAX is what this function returns on that path.
 using TidyFn = std::uint32_t(__fastcall*)(String* self, void* edx, std::uint32_t built);
 
-std::uint32_t Tidy(String* s, bool built) { return reinterpret_cast<TidyFn>(kTidy)(s, nullptr, built ? 1 : 0); }
+std::uint32_t Tidy(String* s, bool built) {
+    return S3RE_CALL_AS(kTidy, msvc6::String_Tidy, TidyFn)(s, nullptr, built ? 1 : 0);
+}
 
 void Empty(String* s) {
     s->allocator = kAllocator;
@@ -120,10 +141,11 @@ std::uintptr_t Element(CreateGroupDialog* dialog) {
 // destroyed inline: erase(0, npos), _Tidy(true)).
 bool NameIsEmpty(CreateGroupDialog* dialog) {
     String name;
-    String* text = reinterpret_cast<GetTextFn>(kEditGetText)(dialog->nameEdit, nullptr, &name);
+    String* text = S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<std::uintptr_t>(dialog->nameEdit),
+                                                                 nullptr, &name);
     const char* empty = texts::kEmpty.c_str();
-    const bool isEmpty = reinterpret_cast<CompareCharsFn>(kCompareChars)(
-                             text, nullptr, 0, text->len, empty, msvc6::detail::Length(empty)) == 0;
+    const bool isEmpty = S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(text, nullptr, 0, text->len, empty,
+                                                                              msvc6::detail::Length(empty)) == 0;
     msvc6::detail::Erase(&name, 0, msvc6::detail::Npos());
     Tidy(&name, true);
     return isEmpty;
@@ -137,25 +159,26 @@ bool NameIsEmpty(CreateGroupDialog* dialog) {
 std::uint32_t __fastcall CCreateGroupDialog_OnConfirm(std::uintptr_t self, void*, std::uint32_t) {
     auto* dialog = reinterpret_cast<CreateGroupDialog*>(self);
     if (!NameIsEmpty(dialog)) {
-        return reinterpret_cast<PostCommandFn>(kPostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
+        return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(Element(dialog), nullptr, kConfirmCommand, 0);
     }
-    const char* text = reinterpret_cast<TextAddressFn>(kTextAddress)(dialog->graphics, nullptr, kEmptyNameText,
-                                                                     kAllVariants);
+    const char* text = reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(dialog->graphics), nullptr, kEmptyNameText, static_cast<std::uint32_t>(kAllVariants)));
     String message;
     Empty(&message);
     if (text != nullptr) {
         String first;
         Empty(&first);
-        reinterpret_cast<AssignCharsFn>(kAssignChars)(&first, nullptr, text, msvc6::detail::Length(text));
+        S3RE_CALL(kAssignChars, msvc6::String_AssignChars)(&first, nullptr, text, msvc6::detail::Length(text));
         String second;
         Empty(&second);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&second, nullptr, &first, 0, kAll);
-        reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(&message, nullptr, &second, 0, msvc6::detail::Npos());
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&second, nullptr, &first, 0, kAll);
+        S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(&message, nullptr, &second, 0, msvc6::detail::Npos());
         Tidy(&second, true);
         Tidy(&first, true);
     }
-    reinterpret_cast<ShowMessageBoxFn>(kShowMessageBox)(dialog->drawThread, nullptr, &message, kShowFlag);
-    reinterpret_cast<EraseFn>(kErase)(&message, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
+                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    S3RE_CALL(kErase, msvc6::String_Erase)(&message, nullptr, 0, msvc6::detail::Npos());
     return Tidy(&message, true);
 }
 
@@ -189,12 +212,6 @@ constexpr std::uint32_t kEmptyPlayerNameText = 0x90070;  // raw-ok: a text id (C
 constexpr std::uint32_t kEmptyPasswordText = 0x90071;    // raw-ok: a text id
 constexpr std::uint32_t kPasswordMismatchText = 0x90072; // raw-ok: a text id
 
-using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* s);
-using CompareStringFn = std::int32_t(__fastcall*)(const String* self, void* edx, const String* x);
-using ConstructTextFn = String*(__fastcall*)(String* self, void* edx, const char* s, const std::uint8_t* allocator);
-using ConstructSubstrFn = String*(__fastcall*)(String* self, void* edx, const String* x, std::uint32_t pos,
-                                               std::uint32_t n, const std::uint8_t* allocator);
-using ConstructEmptyFn = String*(__fastcall*)(String* self, void* edx, const std::uint8_t* allocator);
 using DestroyFn = std::uint32_t(__fastcall*)(String* self, void* edx);
 
 const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an uninitialized stack byte)
@@ -203,9 +220,10 @@ const std::uint8_t kAllocatorByte = kAllocator;  // the allocator argument (an u
 // destroyed with erase(0, npos) and _Tidy(true)).
 bool EditIsEmpty(std::uint8_t* edit) {
     String local;
-    String* text = reinterpret_cast<GetTextFn>(kEditGetText)(edit, nullptr, &local);
-    const bool isEmpty = reinterpret_cast<CompareTextFn>(kCompareText)(text, nullptr, texts::kEmpty.c_str()) == 0;
-    reinterpret_cast<EraseFn>(kErase)(&local, nullptr, 0, msvc6::detail::Npos());
+    String* text =
+        S3RE_CALL(kEditGetText, CEditControl_GetText)(reinterpret_cast<std::uintptr_t>(edit), nullptr, &local);
+    const bool isEmpty = S3RE_CALL(kCompareText, msvc6::String_CompareText)(text, nullptr, texts::kEmpty.c_str()) == 0;
+    S3RE_CALL(kErase, msvc6::String_Erase)(&local, nullptr, 0, msvc6::detail::Npos());
     Tidy(&local, true);
     return isEmpty;
 }
@@ -213,16 +231,17 @@ bool EditIsEmpty(std::uint8_t* edit) {
 // `text` copied into `message` through two constructed temporaries.
 void CopyTextInto(String* message, const char* text) {
     String first;
-    reinterpret_cast<ConstructTextFn>(kConstructText)(&first, nullptr, text, &kAllocatorByte);
+    S3RE_CALL(kConstructText, msvc6::String_FromText)(&first, nullptr, text, &kAllocatorByte);
     String second;
-    reinterpret_cast<ConstructSubstrFn>(kConstructSubstr)(&second, nullptr, &first, 0, kAll, &kAllocatorByte);
-    reinterpret_cast<AssignSubstrFn>(kAssignSubstr)(message, nullptr, &second, 0, msvc6::detail::Npos());
+    S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr)(&second, nullptr, &first, 0, kAll, &kAllocatorByte);
+    S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr)(message, nullptr, &second, 0, msvc6::detail::Npos());
     Tidy(&second, true);
     Tidy(&first, true);
 }
 
 const char* PlayerText(CreatePlayerDialog* dialog, std::uint32_t id) {
-    return reinterpret_cast<TextAddressFn>(kTextAddress)(dialog->graphics, nullptr, id, kAllVariants);
+    return reinterpret_cast<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress)(
+        reinterpret_cast<void*>(dialog->graphics), nullptr, id, static_cast<std::uint32_t>(kAllVariants)));
 }
 
 // The empty-name and empty-password messages: the local emptied by
@@ -234,21 +253,24 @@ std::uint32_t ShowEmptyFieldMessage(CreatePlayerDialog* dialog, std::uint32_t id
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    reinterpret_cast<ShowMessageBoxFn>(kShowMessageBox)(dialog->drawThread, nullptr, &message, kShowFlag);
-    reinterpret_cast<EraseFn>(kErase)(&message, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
+                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    S3RE_CALL(kErase, msvc6::String_Erase)(&message, nullptr, 0, msvc6::detail::Npos());
     return Tidy(&message, true);
 }
 
 // Whether the password and its repetition differ (repetition read first).
 bool PasswordsDiffer(CreatePlayerDialog* dialog) {
     String repeat;
-    String* repeatText = reinterpret_cast<GetTextFn>(kEditGetText)(dialog->repeatEdit, nullptr, &repeat);
+    String* repeatText = S3RE_CALL(kEditGetText, CEditControl_GetText)(
+        reinterpret_cast<std::uintptr_t>(dialog->repeatEdit), nullptr, &repeat);
     String password;
-    String* passwordText = reinterpret_cast<GetTextFn>(kEditGetText)(dialog->passwordEdit, nullptr, &password);
-    const bool differ = reinterpret_cast<CompareStringFn>(kCompareString)(passwordText, nullptr, repeatText) != 0;
-    reinterpret_cast<EraseFn>(kErase)(&password, nullptr, 0, msvc6::detail::Npos());
+    String* passwordText = S3RE_CALL(kEditGetText, CEditControl_GetText)(
+        reinterpret_cast<std::uintptr_t>(dialog->passwordEdit), nullptr, &password);
+    const bool differ = S3RE_CALL(kCompareString, msvc6::String_CompareString)(passwordText, nullptr, repeatText) != 0;
+    S3RE_CALL(kErase, msvc6::String_Erase)(&password, nullptr, 0, msvc6::detail::Npos());
     Tidy(&password, true);
-    reinterpret_cast<EraseFn>(kErase)(&repeat, nullptr, 0, msvc6::detail::Npos());
+    S3RE_CALL(kErase, msvc6::String_Erase)(&repeat, nullptr, 0, msvc6::detail::Npos());
     Tidy(&repeat, true);
     return differ;
 }
@@ -269,16 +291,17 @@ std::uint32_t __fastcall CCreatePlayerDialog_OnConfirm(std::uintptr_t self, void
     if (!PasswordsDiffer(dialog)) {
         const std::int32_t displacement = reinterpret_cast<const std::int32_t*>(dialog->vbptr)[1];
         const std::uintptr_t element = reinterpret_cast<std::uintptr_t>(&dialog->vbptr) + displacement;
-        return reinterpret_cast<PostCommandFn>(kPostCommand)(element, nullptr, kConfirmCommand, 0);
+        return S3RE_CALL(kPostCommand, CScreenElement_PostCommand)(element, nullptr, kConfirmCommand, 0);
     }
     const char* text = PlayerText(dialog, kPasswordMismatchText);
     String message;
-    reinterpret_cast<ConstructEmptyFn>(kConstructEmpty)(&message, nullptr, &kAllocatorByte);
+    S3RE_CALL(kConstructEmpty, msvc6::String_Default)(&message, nullptr, &kAllocatorByte);
     if (text != nullptr) {
         CopyTextInto(&message, text);
     }
-    reinterpret_cast<ShowMessageBoxFn>(kShowMessageBox)(dialog->drawThread, nullptr, &message, kShowFlag);
-    return reinterpret_cast<DestroyFn>(kDestroy)(&message, nullptr);
+    S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox)(dialog->drawThread, nullptr,
+                                                              reinterpret_cast<std::uint32_t>(&message), kShowFlag);
+    return S3RE_CALL_AS(kDestroy, msvc6::String_Destroy, DestroyFn)(&message, nullptr);
 }
 
 using FunctorFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

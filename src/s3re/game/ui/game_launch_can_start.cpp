@@ -26,6 +26,8 @@
 
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
+#include "game/call.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/globals.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -39,7 +41,32 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+// framework/framework_helpers.cpp
+void __fastcall DirkPlayer_Destruct(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// net/net_player_setup.cpp
+std::uint32_t __fastcall DirkPlayer_Flag54(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_RequestedRace(std::uintptr_t self, void*);
+std::uint32_t __fastcall DirkPlayer_Value58(std::uintptr_t self, void*);
+// ui/game_settings_access.cpp
+std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, void*);
+// ui/game_settings_players.cpp
+DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);
+DirkPlayer* __fastcall DirkPlayer_Construct(DirkPlayer* self, void*);
+DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);
 
 namespace {
 
@@ -86,17 +113,18 @@ bool CheckPlayers(std::uintptr_t self, std::uintptr_t player) {
     bool ok = true;
     std::int32_t i = 0;
     do {
-        if (i >= static_cast<std::int32_t>(CallThis(kPlayerCount, Settings()))) {
+        if (i >= static_cast<std::int32_t>(CallThis(S3RE_CALL(kPlayerCount, DirkPlayer_RequestedRace), Settings()))) {
             break;
         }
-        CallThis(kPlayerAssign, player, CallThis(kPlayerSetup, Settings(), i));
-        if (CallThis(kPlayerValue58, player) != 0) {
+        CallThis(S3RE_CALL(kPlayerAssign, DirkPlayer_Assign), player,
+                 CallThis(S3RE_CALL(kPlayerSetup, GameSettings_PlayerSetup), Settings(), i));
+        if (CallThis(S3RE_CALL(kPlayerValue58, DirkPlayer_Value58), player) != 0) {
             ShowText(self, kTextNotSynchronized, msg::HeldBy::kAssign);
             ok = false;
-        } else if ((CallThis(kPlayerFlag54, player) & 0xff) == 0) {
+        } else if ((CallThis(S3RE_CALL(kPlayerFlag54, DirkPlayer_Flag54), player) & 0xff) == 0) {
             ShowText(self, kTextNotReady, msg::HeldBy::kConstruct);
             ok = false;
-        } else if (CallThis(kPlayerDword5C, player) == 0) {
+        } else if (CallThis(S3RE_CALL(kPlayerDword5C, GetMemberDword5C), player) == 0) {
             ShowText(self, kTextSlotsOpen, msg::HeldBy::kConstruct);
             ok = false;
         }
@@ -118,30 +146,30 @@ S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
 // missing in a message box.
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(std::uintptr_t self, void*) {
     VectorBase unused;
-    CallThis(kIntVectorConstruct, &unused, kVectorCapacity, kVectorGrow);
+    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &unused, kVectorCapacity, kVectorGrow);
     unused.vtable = vtables::kWCValSortedVector_int;
     bool ok = true;
     __try {
         alignas(4) std::uint8_t player[kPlayerBytes];
         const std::uintptr_t playerAt = reinterpret_cast<std::uintptr_t>(player);
-        CallThis(kPlayerConstruct, playerAt);
+        CallThis(S3RE_CALL(kPlayerConstruct, DirkPlayer_Construct), playerAt);
         __try {
-            if ((CallThis(kFirstSetupHasParty, Settings()) & 0xff) == 0) {
+            if ((CallThis(S3RE_CALL(kFirstSetupHasParty, GameSettings_FirstSetupHasParty), Settings()) & 0xff) == 0) {
                 ok = false;
             }
             if (Byte(self, kLobbyGame) == 0 && ok) {
                 ok = CheckPlayers(self, playerAt);
             }
         } __finally {
-            CallThis(kPlayerDestruct, playerAt);
+            CallThis(S3RE_CALL(kPlayerDestruct, DirkPlayer_Destruct), playerAt);
         }
     } __finally {
         if (AbnormalTermination()) {
-            CallThis(kSortedVectorDestroy, &unused);
+            CallThis(S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0), &unused);
         }
     }
     unused.vtable = vtables::kWCVectorBase_int;
-    const std::uint32_t eax = CallThis(kIntVectorDestroy, &unused);
+    const std::uint32_t eax = CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), &unused);
     return (eax & 0xffffff00u) | (ok ? 1u : 0u);
 }
 

@@ -17,6 +17,7 @@
 // upper bytes left over from the previous call; ours 0 there (SetChecked
 // reads the low byte).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -29,6 +30,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
@@ -70,9 +77,11 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self,
         CallThis(kSetChecked, self + kTabButtons[type], static_cast<std::uint32_t>(MapType(self) == type ? 1 : 0));
     }
     const std::uintptr_t random = ElementOf(self, kRandomSettings);
-    CallThis(kShowChild, self + kGroup, static_cast<std::uint32_t>(MapType(self) == kTypeRandom ? 1 : 0), random);
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup,
+             static_cast<std::uint32_t>(MapType(self) == kTypeRandom ? 1 : 0), random);
     const std::uintptr_t saved = ElementOf(self, kSavedGameInfo);
-    CallThis(kShowChild, self + kGroup, static_cast<std::uint32_t>(MapType(self) == kTypeSavedMulti ? 1 : 0), saved);
+    CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self + kGroup,
+             static_cast<std::uint32_t>(MapType(self) == kTypeSavedMulti ? 1 : 0), saved);
 
     std::uint32_t picture = 0;
     const std::uint32_t type = MapType(self);
@@ -80,12 +89,14 @@ std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self,
         // 0x482df7
         auto* name = reinterpret_cast<msvc6::String*>(self + kMapName);
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
-        const std::uint32_t at = CallThis(kGuiImage, Field(self, kGraphicsData), &picture, kPictureRandomOrSaved);
+        const std::uint32_t at = CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer),
+                                          Field(self, kGraphicsData), &picture, kPictureRandomOrSaved);
         Field(self, kPicture) = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
         return Field(self, kPicture);
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    const std::uint32_t at = CallThis(kGuiImage, Field(self, kGraphicsData), &picture, id);
+    const std::uint32_t at =
+        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), Field(self, kGraphicsData), &picture, id);
     Field(self, kPicture) = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(at));
     return at;
 }

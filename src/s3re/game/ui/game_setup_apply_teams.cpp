@@ -32,6 +32,9 @@
 //     two index checks), else 0; then B[i] = A[i] for i = 1 .. B's length
 //     - 1 (the index checks inlined; they behave as 0x428ee0).
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "watcom/vector_base.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
 #include "hooks.h"
@@ -42,7 +45,28 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_party_setup.cpp
+std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
+                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
+                                                 std::uint8_t* hasComputer);
 
 namespace {
 
@@ -78,19 +102,19 @@ constexpr std::uint32_t kSetupFixed = 2;
 PtrVector* Vector(std::uintptr_t self, std::size_t offset) { return reinterpret_cast<PtrVector*>(self + offset); }
 
 std::uint32_t At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(kIndexCheck, v, index);
+    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
     return v->data[i];
 }
 
 // resize(0) and length 0.
 void Reset(PtrVector* v) {
-    CallThis(kResize, v, 0u);
+    CallThis(S3RE_CALL(kResize, watcom::PtrVector_Resize), v, 0u);
     v->length = 0;
 }
 
 void Insert(PtrVector* v, std::uint32_t index, std::uint32_t value) {
     std::uint32_t local = value;
-    CallThis(kInsertAt, v, index, &local);
+    CallThis(S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt), v, index, &local);
 }
 
 void Append(PtrVector* v, std::uint32_t value) { Insert(v, v->length, value); }
@@ -115,7 +139,7 @@ void Rebuild(std::uintptr_t self, std::uint32_t kind, std::uint32_t count) {
 // 0x48a6b9: B emptied inline (no resize call).
 void EmptyInline(PtrVector* v) {
     const std::int32_t filled = v->filled >= 0 ? 0 : v->filled;
-    CallCdecl(kOperatorDelete, v->data);
+    CallCdecl(S3RE_CALL(kOperatorDelete, msvc6::Crt_OperatorDelete), v->data);
     v->filled = filled;
     v->data = nullptr;
     v->capacity = 0;
@@ -141,7 +165,8 @@ bool SetUpTeams(std::uintptr_t self, bool& fromMap) {
         Byte(self, kFlagC4) = 0;
         Byte(self, kFlagC5) = 0;
         Byte(self, kFlagE2) = 0;
-        CallThis(kReadPartySetup, Field(self, kMapOwner), variant, a, b, self + kFlagB6);
+        CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), Field(self, kMapOwner), variant, a, b,
+                 self + kFlagB6);
         Field(self, kTeamCount) = a->length;
         Field(self, kFirstA) = At(a, 0);
         Field(self, kFirstB) = At(b, 0);

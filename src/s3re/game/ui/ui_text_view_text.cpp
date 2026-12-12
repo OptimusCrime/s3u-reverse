@@ -18,6 +18,7 @@
 //   count >= first + shown, ScrollTo as above; UpdateLayout. EAX = its.
 //   (The lobby chat.)
 
+#include "game/call.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -30,6 +31,12 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_text_reflow.cpp
+std::int32_t __fastcall CTextView_Reflow(std::uintptr_t self, void*);
+// ui/ui_text_view_layout.cpp
+std::uint32_t __fastcall CTextView_UpdateLayout(std::uintptr_t self, void*);
 
 namespace {
 
@@ -64,7 +71,7 @@ std::int32_t WrappedSub(std::int32_t a, std::int32_t b) {
 
 // Reflow and the scroll bar's range.
 void ReflowAndRange(std::uintptr_t self) {
-    CallAt<Thiscall0>(kReflow)(self, nullptr);
+    S3RE_CALL(kReflow, CTextView_Reflow)(self, nullptr);
     CallAt<Thiscall3>(kScrollBarSetRange)(self + text_view::kScrollBar, nullptr,
                                           Field<std::uint32_t>(self, text_view::kFirstLine),
                                           Field<std::uint32_t>(self, text_view::kLineCount),
@@ -97,7 +104,7 @@ std::uint32_t __fastcall CTextView_SetText(std::uintptr_t self, void*, const Str
         PastShownLines(self)) {
         ScrollToEnd(self);
     }
-    return CallAt<Thiscall0>(kUpdateLayout)(self, nullptr);
+    return S3RE_CALL(kUpdateLayout, CTextView_UpdateLayout)(self, nullptr);
 }
 
 // Purpose: Appends a line to a text view (the lobby chat) and keeps
@@ -120,7 +127,7 @@ std::uint32_t __fastcall CTextView_AppendLine(std::uintptr_t self, void*, const 
             ScrollToEnd(self);
         }
     }
-    return CallAt<Thiscall0>(kUpdateLayout)(self, nullptr);
+    return S3RE_CALL(kUpdateLayout, CTextView_UpdateLayout)(self, nullptr);
 }
 
 S3RE_HOOK(0x00420890, CTextView_SetText, SetTextFn, Original_CTextView_SetText, CTextView_SetText);

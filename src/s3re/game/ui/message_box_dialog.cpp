@@ -32,6 +32,8 @@
 // entered), 1 ~CDialog (0x42a0a0 on +0xc4), 0 with the base built
 // ~CScreenElement (0x4156b0 on +0xf4). Ours does the same in a __finally.
 
+#include "game/call.h"
+#include "msvc6/string.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
@@ -46,7 +48,46 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+void* __cdecl Crt_OperatorNew(std::uint32_t size);
+// msvc6/string.cpp
+String* __fastcall String_FromSubstrDefault(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// ui/controls.cpp
+std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
+                                                      std::uint32_t mostDerived);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CDialog_Destroy(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CDialog_SetDefaultButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CStaticText_SetFormat(std::uintptr_t self, void*, std::uint32_t format);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+// ui/ui_static_text.cpp
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
+// ui/ui_text_control_constructors.cpp
+std::uintptr_t __fastcall CEditControl_Construct(std::uintptr_t self, void*, RECT rect, msvc6::String text,
+                                                 std::uint32_t mostDerived);
 
 namespace {
 
@@ -130,23 +171,17 @@ std::uint8_t& Byte(std::uintptr_t self, std::size_t offset) {
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Thiscall3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                             std::uint32_t c);
-using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-using TextButtonFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect, std::uint32_t text,
-                                                std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 using EditFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, RECT rect, StringBytes text,
                                           std::uint32_t mostDerived);
-using StaticTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
-                                                std::uintptr_t text, std::uint32_t font);
-using NewFn = std::uintptr_t(__cdecl*)(std::uint32_t size);
 using DeleteFn = void(__cdecl*)(std::uintptr_t block);
 using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 
-std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
-void Call1(std::uintptr_t fn, std::uintptr_t self, std::uintptr_t a) {
+template <typename F>
+std::uint32_t Call0(F fn, std::uintptr_t self) {
+    return reinterpret_cast<Thiscall0>(fn)(self, nullptr);
+}
+template <typename F>
+void Call1(F fn, std::uintptr_t self, std::uintptr_t a) {
     reinterpret_cast<Thiscall1>(fn)(self, nullptr, static_cast<std::uint32_t>(a));
 }
 
@@ -161,14 +196,16 @@ std::uintptr_t ElementOf(std::uintptr_t control) {
 
 std::uint32_t GuiImage(std::uintptr_t graphics, std::uint32_t id) {
     std::uint32_t out = 0;
-    const auto* image = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
-        reinterpret_cast<Thiscall2>(kGuiImagePointer)(graphics, nullptr,
-                                                      static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&out)),
-                                                      id)));
+    const auto* image = reinterpret_cast<const std::uint32_t*>(
+        static_cast<std::uintptr_t>(S3RE_CALL(kGuiImagePointer, CGraphicsData_GuiImagePointer)(
+            reinterpret_cast<void*>(graphics), nullptr,
+            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&out)), id)));
     return *image;
 }
 
-std::uintptr_t New(std::uint32_t size) { return reinterpret_cast<NewFn>(kOperatorNew)(size); }
+std::uintptr_t New(std::uint32_t size) {
+    return reinterpret_cast<std::uintptr_t>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(size));
+}
 
 void VirtualCall(std::uintptr_t object, std::size_t slot, std::uint32_t argument) {
     const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(Field(object, 0)));
@@ -177,13 +214,13 @@ void VirtualCall(std::uintptr_t object, std::size_t slot, std::uint32_t argument
 
 void Unwind(std::uintptr_t self, int state, bool builtBase, std::uintptr_t pending) {
     if (state >= 2) {  // 2, 3, 4, 6, 7: the block being constructed
-        reinterpret_cast<DeleteFn>(kOperatorDelete)(pending);
+        S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(pending);
     }
     if (state >= 1) {
-        Call0(kDialogDestroy, self + kDialogEnd);
+        Call0(S3RE_CALL(kDialogDestroy, CDialog_Destroy), self + kDialogEnd);
     }
     if (state >= 0 && builtBase) {
-        Call0(kElementDestroy, self + kElement);
+        Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), self + kElement);
     }
 }
 
@@ -210,12 +247,12 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCMessageBox;
             Field(self, kGroupVbPtr) = vbtables::kCMessageBox_group;
-            Call0(kElementConstruct, self + kElement);
+            Call0(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             builtBase = true;
             state = 0;
         }
         const std::uint32_t background = GuiImage(graphics, kBoxImage);
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, Scaled(50, 40, 150, 90), background, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, Scaled(50, 40, 150, 90), background, 0);
         Field(self, kText) = static_cast<std::uint32_t>(text);
         Field(self, kTextControl) = 0;
         Field(self, kOkButton) = 0;
@@ -241,14 +278,15 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             std::uintptr_t button = 0;
             if (block != 0) {
                 const RECT rect = Scaled(120, 79, 145, 85);
-                button = reinterpret_cast<TextButtonFn>(kTextButtonConstruct)(block, nullptr, &rect, kOkTextId, 0,
-                                                                              kButtonFile, 1);
+                button = S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId)(block, nullptr, &rect, kOkTextId,
+                                                                                      0, kButtonFile, 1);
             }
             Field(self, kOkButton) = static_cast<std::uint32_t>(button);
             Field(button, kButtonFunctor) = static_cast<std::uint32_t>(self + kOkFunctor);
             state = 1;
-            Call1(kGroupAddChild, self + kGroupPart, ElementOf(Field(self, kOkButton)));
-            Call1(kSetDefaultButton, self, Field(self, kOkButton));
+            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
+                  ElementOf(Field(self, kOkButton)));
+            Call1(S3RE_CALL(kSetDefaultButton, CDialog_SetDefaultButton), self, Field(self, kOkButton));
         }
         if ((flags & kFlagCancel) != 0) {  // 0x49299d
             const std::uintptr_t block = New(kButtonSize);
@@ -257,14 +295,15 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             std::uintptr_t button = 0;
             if (block != 0) {
                 const RECT rect = Scaled(90, 79, 115, 85);
-                button = reinterpret_cast<TextButtonFn>(kTextButtonConstruct)(block, nullptr, &rect, kCancelTextId,
-                                                                              0, kButtonFile, 1);
+                button = S3RE_CALL(kTextButtonConstruct, CTextButton_ConstructTextId)(block, nullptr, &rect,
+                                                                                      kCancelTextId, 0, kButtonFile, 1);
             }
             Field(self, kCancelButton) = static_cast<std::uint32_t>(button);
             Field(button, kButtonKind) = kCancelKind;
             state = 1;
-            Call1(kGroupAddChild, self + kGroupPart, ElementOf(Field(self, kCancelButton)));
-            Call1(kSetCancelButton, self, Field(self, kCancelButton));
+            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
+                  ElementOf(Field(self, kCancelButton)));
+            Call1(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, Field(self, kCancelButton));
         }
         std::uintptr_t textControl = 0;
         if ((flags & kFlagInput) != 0) {  // 0x492a32
@@ -274,16 +313,20 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             std::uintptr_t edit = 0;
             if (block != 0) {
                 StringBytes copy;
-                reinterpret_cast<Thiscall3>(kStringSubstr)(reinterpret_cast<std::uintptr_t>(&copy), nullptr,
-                                                           static_cast<std::uint32_t>(text), 0, kNpos);
-                edit = reinterpret_cast<EditFn>(kEditConstruct)(block, nullptr, Scaled(55, 69, 145, 75), copy, 1);
+                S3RE_CALL(kStringSubstr, msvc6::String_FromSubstrDefault)(
+                    reinterpret_cast<msvc6::String*>(reinterpret_cast<std::uintptr_t>(&copy)), nullptr,
+                    reinterpret_cast<const msvc6::String*>(static_cast<std::uint32_t>(text)), 0, kNpos);
+                edit = S3RE_CALL_AS(kEditConstruct, CEditControl_Construct, EditFn)(block, nullptr,
+                                                                                    Scaled(55, 69, 145, 75), copy, 1);
             }
             state = 1;
             Field(self, kInputField) = static_cast<std::uint32_t>(edit);
             if (edit == 0) {
-                reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpInput, texts::kNetdialogsFile, kLpInputLine);
+                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpInput, texts::kNetdialogsFile,
+                                                                     kLpInputLine);
             }
-            Call1(kGroupAddChild, self + kGroupPart, ElementOf(Field(self, kInputField)));
+            Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart,
+                  ElementOf(Field(self, kInputField)));
             Field(self, kInputImage) = GuiImage(graphics, kInputImageId);
             if ((flags & kFlagInputOption0) != 0) {
                 Byte(Field(self, kInputField), kEditFlags) = 1;
@@ -300,8 +343,9 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             state = 6;
             if (textBlock != 0) {
                 const RECT rect = Scaled(55, 45, 145, 65);
-                textControl = reinterpret_cast<StaticTextFn>(kStaticTextConstruct)(textBlock, nullptr, &rect, title,
-                                                                                   kTextFont);
+                textControl = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+                    reinterpret_cast<void*>(textBlock), nullptr, &rect, reinterpret_cast<const msvc6::String*>(title),
+                    kTextFont));
             }
         } else {  // 0x492b8e
             const std::uintptr_t textBlock = New(kStaticTextSize);
@@ -309,18 +353,19 @@ std::uintptr_t __fastcall CMessageBox_Construct(std::uintptr_t self, void*, std:
             state = 7;
             if (textBlock != 0) {
                 const RECT rect = Scaled(55, 45, 145, 75);
-                textControl = reinterpret_cast<StaticTextFn>(kStaticTextConstruct)(textBlock, nullptr, &rect, title,
-                                                                                   kTextFont);
+                textControl = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+                    reinterpret_cast<void*>(textBlock), nullptr, &rect, reinterpret_cast<const msvc6::String*>(title),
+                    kTextFont));
             }
         }
         state = 1;
         Field(self, kTextControl) = static_cast<std::uint32_t>(textControl);
         if (textControl == 0) {
-            reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
+            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
-        Call1(kSetFormat, Field(self, kTextControl), kTextFormat);
+        Call1(S3RE_CALL(kSetFormat, CStaticText_SetFormat), Field(self, kTextControl), kTextFormat);
         VirtualCall(Field(self, kTextControl), kSlotShow, 1);
-        Call1(kGroupAddChild, self + kGroupPart, Field(self, kTextControl));
+        Call1(S3RE_CALL(kGroupAddChild, CScreenGroup_AddChild), self + kGroupPart, Field(self, kTextControl));
         if (Field(self, kInputField) != 0) {
             VirtualCall(ElementOf(Field(self, kInputField)), kSlotFocus, 0);
         }

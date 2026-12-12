@@ -26,6 +26,7 @@
 //   decrement path is dead). Callers (CUpDown::UpdateText, CProgressBar::
 //   SetProgress, CListView::SetCellText) return it.
 
+#include "game/call.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -40,6 +41,10 @@
 #include <cstring>
 
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
 
 // screen_element.cpp
 void* __fastcall CStaticControl_Construct(void* self, void* edx, const RECT* rect);
@@ -78,7 +83,7 @@ constexpr std::uintptr_t kScreenElementDestroy = 0x004156b0;  // CScreenElement:
 // the element part.
 std::uint32_t __fastcall CStaticText_Destroy(void* self, void* /*edx*/) {
     msvc6::String_Destroy(&TextOf(self)->text, nullptr);
-    return reinterpret_cast<StaticTextDestroyFn>(kScreenElementDestroy)(self, nullptr);
+    return S3RE_CALL(kScreenElementDestroy, CScreenElement_Destroy)(self, nullptr);
 }
 
 S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticText_Construct,

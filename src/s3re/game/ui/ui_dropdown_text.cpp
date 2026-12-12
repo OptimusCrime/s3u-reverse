@@ -23,6 +23,10 @@
 //   entries); then the dropdown's listener (+0xb4) slot 0 with (the
 //   element (vbptr +4), index). EAX = the listener's, else SetText's.
 
+#include "game/call.h"
+#include "msvc6/string.h"
+#include "msvc6/wstring.h"
+#include "watcom/ptr_vector.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
@@ -32,7 +36,29 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_heap.cpp
+void Crt_OperatorDelete();
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/wide_strings.cpp
+msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_GetItems(std::uintptr_t self, void*);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_edit_setters.cpp
+std::uint32_t __fastcall CEditControl_SetTextW(std::uintptr_t self, void*, const msvc6::WString* text);
 
 namespace {
 
@@ -72,7 +98,6 @@ Fn Slot(std::uintptr_t object, std::uint32_t slot) {
     return reinterpret_cast<Fn>(vtable[slot / 4]);
 }
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -97,7 +122,8 @@ std::uint32_t StringIndex(std::uintptr_t vector, std::int32_t index) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
     if (Field<std::uint32_t>(vector, 0x0c) == 0) {
-        if (reinterpret_cast<Thiscall1>(kStringVectorResize)(vector, nullptr, 1) == 0) {
+        if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(reinterpret_cast<watcom::PtrVector*>(vector),
+                                                                        nullptr, 1) == 0) {
             return 0;
         }
         if (length > 1) {
@@ -120,13 +146,15 @@ std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::u
     using WidenFn = std::uint32_t(__fastcall*)(WideLocal* result, std::uint32_t source);
     using DeleteFn = std::uint32_t(__cdecl*)(void* block);
     WideLocal wide;  // filled by NarrowToWideString
-    const std::uint32_t widened = reinterpret_cast<WidenFn>(kNarrowToWide)(&wide, text);
-    std::uint32_t result = reinterpret_cast<Thiscall1>(kEditSetTextW)(self, nullptr, widened);
+    const std::uint32_t widened = reinterpret_cast<std::uint32_t>(S3RE_CALL(kNarrowToWide, NarrowToWideString)(
+        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text)));
+    std::uint32_t result = S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(
+        self, nullptr, reinterpret_cast<const msvc6::WString*>(widened));
     // ~wstring, inlined.
     if (wide.buffer != nullptr) {
         const std::uint8_t count = wide.buffer[-1];
         if (count == kUnshared || count == kFrozen) {
-            result = reinterpret_cast<DeleteFn>(kOperatorDelete)(wide.buffer - 2);
+            result = S3RE_CALL_AS(kOperatorDelete, msvc6::Crt_OperatorDelete, DeleteFn)(wide.buffer - 2);
         } else {
             wide.buffer[-1] = static_cast<std::uint8_t>(count - 1);
             result = (result & 0xffffff00u) | wide.buffer[-1];
@@ -144,10 +172,10 @@ std::uint32_t __fastcall CDropdown_OnListSelect(std::uintptr_t self, void*, std:
     const std::uintptr_t group = self + off::kGroup;
     Slot<Thiscall1>(group, ui::group_slot::kRemoveChild)(group, nullptr, static_cast<std::uint32_t>(listElement));
     Field<std::uint8_t>(self, off::kOpen) = 0;
-    const std::uintptr_t items = reinterpret_cast<Thiscall0>(kListBoxGetItems)(listBox, nullptr);
+    const std::uintptr_t items = S3RE_CALL(kListBoxGetItems, CListBox_GetItems)(listBox, nullptr);
     const std::uint32_t i = StringIndex(items, static_cast<std::int32_t>(index));
     const std::uint32_t item = Field<std::uint32_t>(items, 8) + i * kStringBytes;
-    const std::uint32_t result = reinterpret_cast<Thiscall1>(kEditSetText)(self + off::kEdit, nullptr, item);
+    const std::uint32_t result = S3RE_CALL(kEditSetText, CEditControl_SetText)(self + off::kEdit, nullptr, item);
     const std::uintptr_t listener = Field<std::uint32_t>(self, off::kListener);
     if (listener == 0) {
         return result;

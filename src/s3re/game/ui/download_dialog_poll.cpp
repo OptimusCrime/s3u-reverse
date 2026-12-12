@@ -33,6 +33,8 @@
 // stack bytes in the original (0 in ours), never read; the argument's
 // padding bytes are the original's leftover sprintf arguments (never read).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -44,7 +46,44 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/string.cpp
+String* __fastcall String_AssignChars(String* self, void*, const char* s, std::uint32_t n);
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_ConcatCharsLeft2(String* self, const char* left, const String* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_net_thread_lists.cpp
+msvc6::String* __fastcall Menu_FtpResponseText(std::uintptr_t self, void*, msvc6::String* result);
+// net/menu_shared_data.cpp
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_small.cpp
+std::uint32_t __fastcall Menu_FtpByte8C(std::uintptr_t self, void*);
+std::uint32_t __fastcall Menu_FtpPosition(std::uintptr_t self, void*);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenElement_PostCommand(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
 
 namespace {
 
@@ -120,70 +159,77 @@ static_assert(offsetof(DownloadDialog, drawThread) == 0xc0);
 static_assert(offsetof(DownloadDialog, progressText) == 0xd0);
 static_assert(offsetof(SharedDataFields, value2d8) == 0x2d8);
 
-template <typename R, typename... Args>
-R CallThis(std::uintptr_t address, const void* self, Args... args) {
+template <typename R, typename F, typename... Args>
+R CallThis(F address, const void* self, Args... args) {
     using Fn = R(__fastcall*)(const void*, void*, Args...);
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
 const void* Ptr(std::uintptr_t p) { return reinterpret_cast<const void*>(p); }
 
-void Tidy(String* s, std::uint32_t built) { CallThis<void>(kTidy, s, built); }
+void Tidy(String* s, std::uint32_t built) { CallThis<void>(S3RE_CALL(kTidy, msvc6::String_Tidy), s, built); }
 void Empty(String* s) {
     s->allocator = kAllocator;
     Tidy(s, 0);
 }
 const char* Text(const DownloadDialog* dialog, std::uint32_t id) {
-    return CallThis<const char*>(kTextAddress, Ptr(dialog->graphics), id, kAllVariants);
+    return CallThis<const char*>(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Ptr(dialog->graphics), id,
+                                 kAllVariants);
 }
-std::uint32_t Error(const DownloadDialog* dialog) { return CallThis<std::uint32_t>(kFtpError, Ptr(dialog->ftp)); }
+std::uint32_t Error(const DownloadDialog* dialog) {
+    return CallThis<std::uint32_t>(S3RE_CALL(kFtpError, GetMemberDword90), Ptr(dialog->ftp));
+}
 
 void SetProgressLine(DownloadDialog* dialog) {
     const char* unit = Text(dialog, kTextUnit);
     const std::int32_t total = reinterpret_cast<const SharedDataFields*>(dialog->sharedData)->value2d8;
     const char* of = Text(dialog, kTextOf);
-    const std::uint32_t position = CallThis<std::uint32_t>(kFtpPosition, Ptr(dialog->ftp));
+    const std::uint32_t position = CallThis<std::uint32_t>(S3RE_CALL(kFtpPosition, Menu_FtpPosition), Ptr(dialog->ftp));
     const char* progress = Text(dialog, kTextProgress);
     char line[kLineBytes];
     using SprintfFn = int(__cdecl*)(char*, const char*, ...);
-    reinterpret_cast<SprintfFn>(kSprintf)(line, texts::kDownloadProgressFormat.c_str(), progress, position, of, total,
-                                          unit);
+    S3RE_CALL_AS(kSprintf, msvc6::Crt_sprintf, SprintfFn)(line, texts::kDownloadProgressFormat.c_str(), progress,
+                                                          position, of, total, unit);
     String argument;
     Empty(&argument);
     String first;
-    CallThis<String*>(kConstructText, &first, static_cast<const char*>(line), &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &first, static_cast<const char*>(line),
+                      &kAllocatorByte);
     String second;
-    CallThis<String*>(kConstructSubstr, &second, static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
-    CallThis<String*>(kAssignSubstr, &argument, static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kConstructSubstr, msvc6::String_FromSubstr), &second,
+                      static_cast<const String*>(&first), 0u, kAll, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), &argument,
+                      static_cast<const String*>(&second), 0u, msvc6::detail::Npos());
     Tidy(&second, 1);
     Tidy(&first, 1);
-    using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
-    reinterpret_cast<SetTextFn>(kStaticSetText)(dialog->progressText, nullptr, argument);
+    S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(dialog->progressText), nullptr, argument);
 }
 
 // The text `id` into `message` through a local made with assign(s, n).
 void AssignThroughChars(String* message, const char* text) {
     String local;
     Empty(&local);
-    CallThis<String*>(kAssignChars, &local, text, msvc6::detail::Length(text));
-    CallThis<String*>(kAssignSubstr, message, static_cast<const String*>(&local), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kAssignChars, msvc6::String_AssignChars), &local, text, msvc6::detail::Length(text));
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), message, static_cast<const String*>(&local),
+                      0u, msvc6::detail::Npos());
     Tidy(&local, 1);
 }
 
 // The text `id` into `message` through a constructed local.
 void AssignThroughConstruct(String* message, const char* text) {
     String local;
-    CallThis<String*>(kConstructText, &local, text, &kAllocatorByte);
-    CallThis<String*>(kAssignSubstr, message, static_cast<const String*>(&local), 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kConstructText, msvc6::String_FromText), &local, text, &kAllocatorByte);
+    CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), message, static_cast<const String*>(&local),
+                      0u, msvc6::detail::Npos());
     Tidy(&local, 1);
 }
 
 void AssignEmpty(String* message) {
     const char* empty = texts::kEmpty.c_str();
-    CallThis<String*>(kAssignChars, message, empty, msvc6::detail::Length(empty));
+    CallThis<String*>(S3RE_CALL(kAssignChars, msvc6::String_AssignChars), message, empty, msvc6::detail::Length(empty));
 }
 
 void EraseAndTidy(String* s) {
-    CallThis<String*>(kErase, s, 0u, msvc6::detail::Npos());
+    CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), s, 0u, msvc6::detail::Npos());
     Tidy(s, 1);
 }
 
@@ -213,12 +259,12 @@ void BuildErrorMessage(DownloadDialog* dialog, String* message) {
         constructed = kTextTimeout;
     } else if (Error(dialog) == kErrorExtended) {
         String response;
-        String* text = CallThis<String*>(kFtpResponse, Ptr(dialog->ftp), &response);
+        String* text = CallThis<String*>(S3RE_CALL(kFtpResponse, Menu_FtpResponseText), Ptr(dialog->ftp), &response);
         const char* prefix = Text(dialog, kTextResponse);
         String joined;
-        using ConcatFn = String*(__fastcall*)(String*, const char*, const String*);
-        reinterpret_cast<ConcatFn>(kConcatLeft)(&joined, prefix, text);
-        CallThis<String*>(kAssignSubstr, message, static_cast<const String*>(&joined), 0u, msvc6::detail::Npos());
+        S3RE_CALL(kConcatLeft, msvc6::String_ConcatCharsLeft2)(&joined, prefix, text);
+        CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), message,
+                          static_cast<const String*>(&joined), 0u, msvc6::detail::Npos());
         EraseAndTidy(&joined);
         EraseAndTidy(&response);
         return;
@@ -228,8 +274,9 @@ void BuildErrorMessage(DownloadDialog* dialog, String* message) {
         constructed = kTextModuleNotFound;
     } else {
         String response;
-        String* text = CallThis<String*>(kFtpResponse, Ptr(dialog->ftp), &response);
-        CallThis<String*>(kAssignSubstr, message, static_cast<const String*>(text), 0u, msvc6::detail::Npos());
+        String* text = CallThis<String*>(S3RE_CALL(kFtpResponse, Menu_FtpResponseText), Ptr(dialog->ftp), &response);
+        CallThis<String*>(S3RE_CALL(kAssignSubstr, msvc6::String_AssignSubstr), message,
+                          static_cast<const String*>(text), 0u, msvc6::detail::Npos());
         EraseAndTidy(&response);
         return;
     }
@@ -256,21 +303,25 @@ std::uint32_t __fastcall CDownloadDialog_OnPoll(std::uintptr_t self, void*, std:
     String message;
     Empty(&message);
     std::uint32_t lock = 0;
-    CallThis<void*>(kLockConstruct, &lock, CallThis<void*>(kGetLock, Ptr(dialog->sharedData)));
+    CallThis<void*>(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+                    CallThis<void*>(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Ptr(dialog->sharedData)));
     SetProgressLine(dialog);
-    if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(kFtpEnded, Ptr(dialog->ftp))) != 0) {
+    if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(S3RE_CALL(kFtpEnded, Menu_FtpByte8C), Ptr(dialog->ftp))) !=
+        0) {
         if (Error(dialog) == 0) {
-            CallThis<std::uint32_t>(kPostCommand, Ptr(Element(dialog)), kDoneCommand, 0u);
+            CallThis<std::uint32_t>(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), Ptr(Element(dialog)),
+                                    kDoneCommand, 0u);
         } else {
             BuildErrorMessage(dialog, &message);
-            CallThis<std::uint32_t>(kShowMessageBox, Ptr(dialog->drawThread), static_cast<const String*>(&message),
-                                    kShowFlag);
-            CallThis<std::uint32_t>(kPostCommand, Ptr(Element(dialog)), kFailedCommand, 0u);
+            CallThis<std::uint32_t>(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), Ptr(dialog->drawThread),
+                                    static_cast<const String*>(&message), kShowFlag);
+            CallThis<std::uint32_t>(S3RE_CALL(kPostCommand, CScreenElement_PostCommand), Ptr(Element(dialog)),
+                                    kFailedCommand, 0u);
         }
     }
-    CallThis<std::uint32_t>(kLockDestroy, &lock);
-    CallThis<String*>(kErase, &message, 0u, msvc6::detail::Npos());
-    return CallThis<std::uint32_t>(kTidy, &message, 1u);
+    CallThis<std::uint32_t>(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
+    CallThis<String*>(S3RE_CALL(kErase, msvc6::String_Erase), &message, 0u, msvc6::detail::Npos());
+    return CallThis<std::uint32_t>(S3RE_CALL(kTidy, msvc6::String_Tidy), &message, 1u);
 }
 
 using PollFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t sender);

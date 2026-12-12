@@ -26,6 +26,8 @@
 // byte is never read. Unwinding (funcinfo 0x678640): the temporaries
 // (_Tidy_free 0x401d20; ~string 0x401b60 around SetText).
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -40,7 +42,35 @@
 #include <cstdio>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+void __fastcall String_TidyFree(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// ui/map_select_fill_list.cpp
+std::uint32_t __fastcall CMapSelectDialog_FillMapList(std::uintptr_t self, void*);
+// ui/map_select_open.cpp
+std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(std::uintptr_t self, void*);
+// ui/map_select_type_tabs.cpp
+std::uint32_t __fastcall CMapSelectDialog_UpdateMapTypeTabs(std::uintptr_t self, void*);
+// ui/ui_dropdown_text.cpp
+std::uint32_t __fastcall CEditControl_SetText(std::uintptr_t self, void*, std::uint32_t text);
+// ui/ui_list_items.cpp
+std::uint32_t __fastcall CDropdown_SetSelection(std::uintptr_t self, void*, std::uint32_t index);
+// ui/ui_list_selection.cpp
+std::uint32_t __fastcall CListBox_SelectString(std::uintptr_t self, void*, std::uint32_t text,
+                                               std::uint32_t ensureVisible);
 
 namespace {
 
@@ -86,15 +116,11 @@ String* StringAt(std::uintptr_t self, std::size_t offset) {
     return reinterpret_cast<String*>(self + offset);  // raw-ok: the dialog's string members
 }
 
-using CompareFn = std::int32_t(__fastcall*)(const String* self, void* edx, std::uint32_t pos, std::uint32_t n0,
-                                            const char* s, std::uint32_t count);
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 using ThrowFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line);
 
 bool Equals(const String* directory, const char* chars, std::uint32_t count) {
-    return reinterpret_cast<CompareFn>(kCompareChars)(directory, nullptr, 0, directory->len, chars, count) == 0;
+    return S3RE_CALL(kCompareChars, msvc6::String_CompareChars)(directory, nullptr, 0, directory->len, chars, count) ==
+           0;
 }
 bool EqualsStatic(const String* directory, const String& name) {
     const char* chars = name.ptr != nullptr ? name.ptr : g_stringNullBuffer.get();
@@ -113,7 +139,8 @@ std::uint32_t MapType(const String* directory) {
             return i + 1;
         }
     }
-    reinterpret_cast<ThrowFn>(kAssert)(texts::kInvalidDirectory, texts::kNetdialogsFile, kInvalidDirectoryLine);
+    S3RE_CALL(kAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidDirectory, texts::kNetdialogsFile,
+                                                    kInvalidDirectoryLine);
     return 0;  // not reached
 }
 
@@ -124,17 +151,16 @@ struct Frame {
 };
 
 void Unwind(Frame& frame, int state) {
-    using StringFn = void(__fastcall*)(String* self, void* edx);
     switch (state) {
     case 2:
-        reinterpret_cast<StringFn>(kStringTidyFree)(&frame.copy, nullptr);
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.copy, nullptr);
         [[fallthrough]];
     case 1:
-        reinterpret_cast<StringFn>(kStringTidyFree)(&frame.text, nullptr);
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.text, nullptr);
         [[fallthrough]];
     case 0:
     case 4:
-        reinterpret_cast<StringFn>(kStringTidyFree)(&frame.result, nullptr);
+        S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree)(&frame.result, nullptr);
         break;
     case 3:
         msvc6::String_Destroy(&frame.result, nullptr);
@@ -163,16 +189,17 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
     msvc6::String_AssignSubstr(StringAt(self, kDirectory), nullptr, directory, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(StringAt(self, kName), nullptr, name, 0, msvc6::detail::Npos());
     Dword(self, kMap) = static_cast<std::uint32_t>(map);
-    const auto chunk = static_cast<std::uintptr_t>(reinterpret_cast<Thiscall2>(kGetChunk)(map, nullptr, kChunkId, 0));
+    const auto chunk = static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(S3RE_CALL(
+        kGetChunk, CMapFile_GetChunk)(reinterpret_cast<game::fileformats::CMapFile*>(map), nullptr, kChunkId, 0)));
     if (chunk != 0) {
         std::memcpy(reinterpret_cast<void*>(self + kChunk), reinterpret_cast<const void*>(chunk), kChunkBytes);
     }
     char number[16];
     std::snprintf(number, sizeof(number), "%u", Dword(self, kChunkNumber));
-    reinterpret_cast<Thiscall1>(kSetSelection)(self + kDropdownA, nullptr,
-                                               (Dword(self, kChunkA) - kChunkABase) >> kChunkAShift);
-    reinterpret_cast<Thiscall1>(kSetSelection)(self + kDropdownB, nullptr, Dword(self, kChunkB));
-    reinterpret_cast<Thiscall1>(kSetSelection)(self + kDropdownC, nullptr, Dword(self, kChunkC));
+    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownA, nullptr,
+                                                     (Dword(self, kChunkA) - kChunkABase) >> kChunkAShift);
+    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownB, nullptr, Dword(self, kChunkB));
+    S3RE_CALL(kSetSelection, CDropdown_SetSelection)(self + kDropdownC, nullptr, Dword(self, kChunkC));
 
     Frame frame;
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
@@ -193,8 +220,8 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
         msvc6::String_Tidy(&frame.copy, nullptr, 1);
         msvc6::String_Tidy(&frame.text, nullptr, 1);
         state = 3;
-        reinterpret_cast<Thiscall1>(kSetText)(self + kEdit, nullptr,
-                                              static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
+        S3RE_CALL(kSetText, CEditControl_SetText)(
+            self + kEdit, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&frame.result)));
         state = 4;
         msvc6::String_Destroy(&frame.result, nullptr);  // the inlined erase() and _Tidy(true)
         state = -1;
@@ -203,12 +230,12 @@ std::uint32_t __fastcall CMapSelectDialog_SetCurrentMap(std::uintptr_t self, voi
             Unwind(frame, state);
         }
     }
-    reinterpret_cast<Thiscall0>(kFillMapList)(self, nullptr);
-    reinterpret_cast<Thiscall0>(kUpdateTabs)(self, nullptr);
-    reinterpret_cast<Thiscall2>(kSelectString)(self + kMapList, nullptr,
-                                               static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(self, kName))),
-                                               1);
-    reinterpret_cast<Thiscall0>(kOpenSelected)(self, nullptr);
+    S3RE_CALL(kFillMapList, CMapSelectDialog_FillMapList)(self, nullptr);
+    S3RE_CALL(kUpdateTabs, CMapSelectDialog_UpdateMapTypeTabs)(self, nullptr);
+    S3RE_CALL(kSelectString, CListBox_SelectString)(
+        self + kMapList, nullptr, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(StringAt(self, kName))),
+        1);
+    S3RE_CALL(kOpenSelected, CMapSelectDialog_OpenSelectedMap)(self, nullptr);
     *reinterpret_cast<std::uint8_t*>(self + kBusy) = 0;  // raw-ok: the dialog's busy flag
     return 0;
 }

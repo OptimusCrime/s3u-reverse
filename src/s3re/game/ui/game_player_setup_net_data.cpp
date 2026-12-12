@@ -31,6 +31,7 @@
 // then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
 // player SendSetup's.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
@@ -47,7 +48,38 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Split(String* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/directx_play.cpp
+std::uint32_t __fastcall DirectX_CPlayer_GetName(void* self, void*);
+// net/lobby_memory_block.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);
+// net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_ReadMessageDword12(void* self, void*);
+std::uint32_t __fastcall Lobby_ReadMessageDword4(void* self, void*);
+std::uint32_t __fastcall Lobby_ReadMessageDword8(void* self, void*);
+// net/net_help_types.cpp
+std::uint32_t __fastcall CLMPlayerdata_ClanPack(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_ConstructFromData(std::uintptr_t self, void*, std::uint32_t data,
+                                                         std::uint32_t size);
+std::uint32_t __fastcall CLMPlayerdata_IsFlagSet(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_Text(std::uintptr_t self, void*, std::uint32_t resultAddress);
+std::uint32_t __fastcall CLMPlayerdata_Value4(std::uintptr_t self, void*);
+std::uint32_t __fastcall CLMPlayerdata_Value5(std::uintptr_t self, void*);
+// net/net_player_setup_chat.cpp
+std::uint32_t __fastcall DirkPlayer_SendSetup(std::uintptr_t self, void*);
+// ui/game_player_setup_net_data.cpp
+std::uint32_t __fastcall DirkPlayer_ReadNetPlayerData(void* self, void*);
+// ui/game_settings_local_player.cpp
+void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 
 namespace {
 
@@ -71,12 +103,15 @@ constexpr std::size_t kMessageBytes = 0x18;                  // the CLMPlayerdat
 
 using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 using Member3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
 
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
-std::uint32_t Call1(std::uintptr_t fn, void* self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call0(F fn, void* self) {
+    return reinterpret_cast<Member0>(fn)(self, nullptr);
+}
+template <typename F>
+std::uint32_t Call1(F fn, void* self, std::uint32_t a) {
     return reinterpret_cast<Member1>(fn)(self, nullptr, a);
 }
 
@@ -89,7 +124,7 @@ void AssignText(String* to, String* local) {
         // The original's unwind action: runs while the exception unwinds,
         // after the inner frames (e.g. a failed check's strings).
         if (AbnormalTermination()) {
-            Call0(kStringDestroy, local);
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), local);
         }
     }
 }
@@ -97,24 +132,25 @@ void AssignText(String* to, String* local) {
 // The fields read from the message (EH state 0: a throw destroys it).
 void CopyFields(DirkPlayer* setup, void* message) {
     __try {
-        setup->flag54 = static_cast<std::uint8_t>(Call0(kPlayerdataIsFlagSet, message));
-        setup->value58 = Call0(kReadMessageDword4, message);
-        setup->party70 = Call0(kReadMessageDword12, message);
-        setup->request74 = Call0(kPlayerdataValue4, message);
-        setup->race6c = Call0(kReadMessageDword8, message);
-        setup->version = Call0(kPlayerdataValue5, message);
-        setup->clan = Call0(kPlayerdataClanPack, message);
+        setup->flag54 =
+            static_cast<std::uint8_t>(Call0(S3RE_CALL(kPlayerdataIsFlagSet, CLMPlayerdata_IsFlagSet), message));
+        setup->value58 = Call0(S3RE_CALL(kReadMessageDword4, Lobby_ReadMessageDword4), message);
+        setup->party70 = Call0(S3RE_CALL(kReadMessageDword12, Lobby_ReadMessageDword12), message);
+        setup->request74 = Call0(S3RE_CALL(kPlayerdataValue4, CLMPlayerdata_Value4), message);
+        setup->race6c = Call0(S3RE_CALL(kReadMessageDword8, Lobby_ReadMessageDword8), message);
+        setup->version = Call0(S3RE_CALL(kPlayerdataValue5, CLMPlayerdata_Value5), message);
+        setup->clan = Call0(S3RE_CALL(kPlayerdataClanPack, CLMPlayerdata_ClanPack), message);
         String local{};
-        const auto* text = reinterpret_cast<String*>(static_cast<std::uintptr_t>(Call1(kPlayerdataText, message,
-                                                                                         Ptr(&local))));
+        const auto* text = reinterpret_cast<String*>(
+            static_cast<std::uintptr_t>(Call1(S3RE_CALL(kPlayerdataText, CLMPlayerdata_Text), message, Ptr(&local))));
         AssignText(&setup->textBC, const_cast<String*>(text));
         // The local destroyed, inlined: _Split, erase(0, npos), _Tidy(true).
-        Call0(kStringSplit, &local);
+        Call0(S3RE_CALL(kStringSplit, msvc6::String_Split), &local);
         msvc6::String_Erase(&local, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&local, nullptr, 1);
     } __finally {
         if (AbnormalTermination()) {
-            Call0(kGenericDestroy, message);
+            Call0(S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy), message);
         }
     }
 }
@@ -130,9 +166,10 @@ std::uint32_t ReadInto(DirkPlayer* setup) {
         return 0;
     }
     alignas(4) std::uint8_t message[kMessageBytes];
-    reinterpret_cast<Member2>(kPlayerdataConstruct)(message, nullptr, Ptr(data), size);
+    S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(reinterpret_cast<std::uintptr_t>(message), nullptr,
+                                                                     Ptr(data), size);
     CopyFields(setup, message);
-    return Call0(kGenericDestroy, message);
+    return Call0(S3RE_CALL(kGenericDestroy, Lobby_CLMGeneric_Destroy), message);
 }
 
 }  // namespace
@@ -186,15 +223,16 @@ std::uint32_t __fastcall DirkPlayer_TakePlayer(void* self, void*, DirkPlayer* ot
     setup->party70 = other->party70;
     setup->version = other->version;
     setup->clan = other->clan;
-    Call1(kSetupSetType, other, kTypeHuman);
-    const std::uint32_t eax = Call0(kSetupSendSetup, setup);
+    Call1(S3RE_CALL(kSetupSetType, DirkPlayer_SetType), other, kTypeHuman);
+    const std::uint32_t eax = Call0(S3RE_CALL(kSetupSendSetup, DirkPlayer_SendSetup), setup);
     if (setup->net_player == 0) {
         return eax;
     }
-    const auto* const name = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(
-        Call0(kPlayerGetName, reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)))));
+    const auto* const name = reinterpret_cast<const String*>(
+        static_cast<std::uintptr_t>(Call0(S3RE_CALL(kPlayerGetName, DirectX_CPlayer_GetName),
+                                          reinterpret_cast<void*>(static_cast<std::uintptr_t>(setup->net_player)))));
     msvc6::String_AssignSubstr(&setup->text18, nullptr, name, 0, msvc6::detail::Npos());
-    return Call0(kSetupReadNetPlayerData, setup);
+    return Call0(S3RE_CALL(kSetupReadNetPlayerData, DirkPlayer_ReadNetPlayerData), setup);
 }
 
 using TakePlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, DirkPlayer* other);

@@ -18,6 +18,7 @@
 //   its block freed when there is one, WCExcept's vtable). Callers: the
 //   drawer's peer messages, CNetThread::OnStart and the network code.
 
+#include "game/call.h"
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
@@ -33,20 +34,32 @@
 #include <utility>
 #include <vector>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/skiplist_nodes2.cpp
+void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/folded_getters.cpp
+std::uint32_t __fastcall GetMemberDword10(void* self, void*);
+std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_ConstructBare(void* self, void*, std::uint32_t capacity);
+// ui/game_settings_vectors.cpp
+std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self, void*, std::uint32_t n);
 
 namespace {
 
-using IntVectorConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity, std::uint32_t grow);
-using BareConstructFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t capacity);
-using IndexCheckFn = std::int32_t(__fastcall*)(PlayerSetupVector* self, void* edx, std::int32_t index);
-using ResizeClampFn = std::uint32_t(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t length);
 using SetupGetterFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, const std::uint32_t* value,
                                           std::int32_t occurrence, std::int32_t* index);
-using InsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                              const std::uint32_t* value);
-using BaseCopyFn = void*(__fastcall*)(watcom::VectorBase* self, void* edx, const watcom::VectorBase* from);
 using NotifyFn = void(__fastcall*)(PlayerSetupVector* self, void* edx, std::uint32_t argument);
 constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (verified)
 constexpr std::uintptr_t kBareIntConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity) (verified)
@@ -78,7 +91,8 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
     if (length != 0) {
         return SetupAt(vector, index < 0 ? 0 : last);
     }
-    if (vector->capacity == 0 && reinterpret_cast<ResizeClampFn>(kResizeClamp)(vector, nullptr, 1) == 0) {
+    if (vector->capacity == 0 && S3RE_CALL(kResizeClamp, PlayerVector_ResizeClampLength)(
+                                     reinterpret_cast<watcom::VectorBase*>(vector), nullptr, 1) == 0) {
         return SetupAt(vector, 0);
     }
     const auto* vtable = reinterpret_cast<const NotifyFn*>(vector->vtable);
@@ -95,29 +109,31 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
                                                                    watcom::VectorBase* result) {
     GameLock lock(self->lock);
     watcom::VectorBase local;
-    reinterpret_cast<IntVectorConstructFn>(kIntVectorConstruct)(&local, nullptr, kLocalCapacity, kLocalGrow);
+    S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct)(&local, nullptr, kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_int;
     PlayerSetupVector* setups = &self->player_setups;
     for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
-        const std::int32_t checked = reinterpret_cast<IndexCheckFn>(kIndexCheck)(setups, nullptr,
-                                                                                 static_cast<std::int32_t>(i));
-        if (reinterpret_cast<SetupGetterFn>(kSetupType)(SetupAt(setups, checked), nullptr) != kTypeLocal) {
+        const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
+            reinterpret_cast<watcom::VectorBase*>(setups), nullptr, static_cast<std::int32_t>(i));
+        if (S3RE_CALL_AS(kSetupType, GetMemberDword5C, SetupGetterFn)(SetupAt(setups, checked), nullptr) !=
+            kTypeLocal) {
             continue;
         }
-        const std::uint32_t id =
-            reinterpret_cast<SetupGetterFn>(kSetupNetId)(InlinedAt(setups, static_cast<std::int32_t>(i)), nullptr);
+        const std::uint32_t id = S3RE_CALL_AS(kSetupNetId, GetMemberDword10, SetupGetterFn)(
+            InlinedAt(setups, static_cast<std::int32_t>(i)), nullptr);
         std::int32_t position = 0;
         if (local.length != 0) {
             const auto* vtable = reinterpret_cast<const std::uintptr_t*>(static_cast<std::uintptr_t>(local.vtable));
             reinterpret_cast<FindFn>(vtable[kFindSlot])(&local, nullptr, &id, kInsertPosition, &position);
         }
-        reinterpret_cast<InsertAtFn>(kInsertAt)(&local, nullptr, position, &id);
+        S3RE_CALL(kInsertAt, watcom::WordVectorInsertAt)(&local, nullptr, position,
+                                                         reinterpret_cast<std::uint32_t>(&id));
     }
-    reinterpret_cast<BareConstructFn>(kBareIntConstruct)(result, nullptr, 0);
+    S3RE_CALL(kBareIntConstruct, WCIntVector_ConstructBare)(result, nullptr, 0);
     result->length = 0;
     result->grow = 0;
     result->vtable = vtables::kWCValSortedVector_int;
-    reinterpret_cast<BaseCopyFn>(kBaseCopy)(result, nullptr, &local);
+    S3RE_CALL(kBaseCopy, watcom::VectorBaseCopy_4732f0)(result, nullptr, &local);
     result->grow = local.grow;
     result->length = result->data != 0 ? local.length : 0;
     // 0x434e5d: the local destroyed (~WCBareVectorBase<int> inlined).

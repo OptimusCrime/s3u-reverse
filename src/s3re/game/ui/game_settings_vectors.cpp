@@ -73,6 +73,8 @@
 // Known difference: an exception thrown by a copy constructor (only out of
 // memory) is not unwound like the original's frames do.
 
+#include "game/call.h"
+#include "watcom/ptr_vector.h"
 #include "game/debug_log.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -86,7 +88,18 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/game_settings_vectors.cpp
+std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+void __fastcall PlayerBareVector_CopyContents(watcom::VectorBase* self, void*, const watcom::VectorBase* from);
 
 namespace {
 
@@ -242,7 +255,8 @@ void CopyGrowAndLength(VectorBase* v, const VectorBase* from) {
 
 void CopyPlayers(VectorBase* v, const VectorBase* from) {
     using CopyContentsFn = void(__fastcall*)(VectorBase*, void*, const VectorBase*);
-    reinterpret_cast<CopyContentsFn>(0x004a13d0)(v, nullptr, from);
+    S3RE_CALL(0x004a13d0, PlayerBareVector_CopyContents)(reinterpret_cast<watcom::VectorBase*>(v), nullptr,
+                                                         reinterpret_cast<const watcom::VectorBase*>(from));
 }
 
 // resize(0), and a positive length cleared when that succeeded.
@@ -383,8 +397,8 @@ std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) 
             return 0;
         }
         const std::uint32_t capacity = ids->capacity + ids->grow;
-        using PtrResizeFn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
-        if (reinterpret_cast<PtrResizeFn>(0x00429a00)(ids, nullptr, capacity) == 0) {
+        if (S3RE_CALL(0x00429a00, watcom::PtrVector_Resize)(reinterpret_cast<watcom::PtrVector*>(ids), nullptr,
+                                                            capacity) == 0) {
             return 0;
         }
         if (ids->length > capacity) {
@@ -507,7 +521,8 @@ std::int32_t __fastcall TeamVector_Index(VectorBase* self, void*, std::int32_t i
 // Purpose: Changes how many player setups the vector has room for and
 // shortens its used length to that (the public resize of the vector).
 std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase* self, void*, std::uint32_t n) {
-    const std::uint32_t result = reinterpret_cast<VectorResizeFn>(kPlayerVectorResize)(self, nullptr, n);
+    const std::uint32_t result =
+        S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
     if (result != 0 && self->length > n) {
         self->length = n;
     }

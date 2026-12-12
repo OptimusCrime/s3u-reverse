@@ -41,6 +41,9 @@
 // step 4's lock, EH state 83); a throwing member destructor doesn't run the
 // rest (the original's unwind would).
 
+#include "game/call.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -54,17 +57,60 @@
 #include <cstring>
 #include <iterator>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_44e240(VectorBase* self, void*);
+// watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_44d290(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_44d690(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_44db90(VectorBase* self, void*);
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, void*, std::uint32_t n);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/string.cpp
+String* __fastcall String_AssignSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
+void __fastcall String_Destroy(String* self, void*);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/game_config_lobby.cpp
+void __fastcall GameConfig_SetLobbyLogin(GameConfig* self, void*, std::uint32_t flag, const msvc6::String* a,
+                                         const msvc6::String* b, std::uint32_t c);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// net/menu_shared_data.cpp
+void __fastcall CMenuSharedData_DisconnectFromLobby(MenuSharedData* self, void*);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// net/net_small.cpp
+std::uint32_t __fastcall Menu_FtpCloseHandle(std::uintptr_t self, void*);
+// ui/controls.cpp
+std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
 
 namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-using Member4 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c, std::uint32_t d);
 
 constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;   // CScreenGroup::~CScreenGroup
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl
@@ -117,13 +163,16 @@ constexpr std::uintptr_t kString260 = 0x260;
 constexpr std::uintptr_t kString284 = 0x284;
 constexpr std::uint32_t kVectorLength = 0x14;
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
-std::uint32_t Call1(std::uintptr_t function, std::uintptr_t self, std::uint32_t a) {
+template <typename F>
+std::uint32_t Call1(F function, std::uintptr_t self, std::uint32_t a) {
     return reinterpret_cast<Member1>(function)(self, nullptr, a);
 }
-std::uint32_t Call2(std::uintptr_t function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
+template <typename F>
+std::uint32_t Call2(F function, std::uintptr_t self, std::uint32_t a, std::uint32_t b) {
     return reinterpret_cast<Member2>(function)(self, nullptr, a, b);
 }
 
@@ -140,8 +189,8 @@ std::uint32_t Address(const void* p) {
 }
 
 void EraseString(std::uintptr_t address) {
-    Call2(kStringErase, address, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, address, 1);
+    Call2(S3RE_CALL(kStringErase, msvc6::String_Erase), address, 0, msvc6::detail::Npos());
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), address, 1);
 }
 
 // The member kinds (each followed by ~CScreenElement on the element unless
@@ -206,18 +255,30 @@ constexpr Member kLobbyMembers[] = {
 void DestroyMember(std::uintptr_t self, const Member& m) {
     const std::uintptr_t element = self - m.offset;
     switch (m.kind) {
-    case Kind::StaticText: Call0(kStringDestroy, element + 0x28); break;
-    case Kind::ErasedStaticText: EraseString(element + 0x28); break;
-    case Kind::TextButton:
-        Call0(kStringDestroy, element - 0x18);
-        Call0(kButtonDestroy, element - 0x24);
-        break;
-    case Kind::ButtonBelow: Call0(kButtonDestroy, element - 0x10); break;
-    case Kind::ButtonBelow18: Call0(kButtonDestroy, element - 0x18); break;
-    case Kind::Control: Call0(m.destructor, element); break;
-    case Kind::Only: Call0(m.destructor, element); return;
+        case Kind::StaticText:
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element + 0x28);
+            break;
+        case Kind::ErasedStaticText:
+            EraseString(element + 0x28);
+            break;
+        case Kind::TextButton:
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), element - 0x18);
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x24);
+            break;
+        case Kind::ButtonBelow:
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x10);
+            break;
+        case Kind::ButtonBelow18:
+            Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - 0x18);
+            break;
+        case Kind::Control:
+            Call0(m.destructor, element);
+            break;
+        case Kind::Only:
+            Call0(m.destructor, element);
+            return;
     }
-    Call0(kElementDestroy, element);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
 }
 
 // Step 1.
@@ -234,24 +295,28 @@ void RestoreVtables(std::uintptr_t self) {
 // Step 4's empty strings (0x441a65..0x441b51): made from "" like the
 // framework's string(text) constructor chain does.
 void MakeEmptyString(msvc6::String* s, std::uint8_t* allocatorA, std::uint8_t* allocatorB) {
-    Call1(kStringTidy, Address(s), 0);
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(s), 0);
     msvc6::String fromText{};
     msvc6::String copy{};
-    const std::uint32_t text = Call2(kStringFromText, Address(&fromText), static_cast<std::uint32_t>(texts::kEmpty.address()),
-                                     Address(allocatorA));
-    const std::uint32_t whole = reinterpret_cast<Member4>(kStringFromSubstr)(Address(&copy), nullptr, text, 0,
-                                                                             0xffffffffu, Address(allocatorB));
-    reinterpret_cast<Member3>(kStringAssignSubstr)(Address(s), nullptr, whole, 0, msvc6::detail::Npos());
-    Call1(kStringTidy, Address(&copy), 1);
-    Call1(kStringTidy, Address(&fromText), 1);
+    const std::uint32_t text = Call2(S3RE_CALL(kStringFromText, msvc6::String_FromText), Address(&fromText),
+                                     static_cast<std::uint32_t>(texts::kEmpty.address()), Address(allocatorA));
+    const std::uint32_t whole = reinterpret_cast<std::uint32_t>(S3RE_CALL(kStringFromSubstr, msvc6::String_FromSubstr)(
+        reinterpret_cast<msvc6::String*>(Address(&copy)), nullptr, reinterpret_cast<const msvc6::String*>(text), 0,
+        0xffffffffu, reinterpret_cast<const std::uint8_t*>(Address(allocatorB))));
+    S3RE_CALL(kStringAssignSubstr, msvc6::String_AssignSubstr)(reinterpret_cast<msvc6::String*>(Address(s)), nullptr,
+                                                               reinterpret_cast<const msvc6::String*>(whole), 0,
+                                                               msvc6::detail::Npos());
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&copy), 1);
+    Call1(S3RE_CALL(kStringTidy, msvc6::String_Tidy), Address(&fromText), 1);
 }
 
 // Step 4 (0x441a32..0x441bbb).
 void ClearLobbyLogin(std::uintptr_t self) {
     std::uint32_t lock[2] = {};  // Win32::CLock
-    Call1(kLockConstruct, Address(lock), Call0(kGetLock, Dword(self - kSharedData)));
+    Call1(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), Address(lock),
+          Call0(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), Dword(self - kSharedData)));
     __try {
-        Call0(kDisconnectFromLobby, Dword(self - kSharedData));
+        Call0(S3RE_CALL(kDisconnectFromLobby, CMenuSharedData_DisconnectFromLobby), Dword(self - kSharedData));
         // The allocator bytes: two uninitialized bytes of the original's frame
         // (the strings are freed again); ours 0.
         std::uint8_t allocators[2] = {};
@@ -259,16 +324,18 @@ void ClearLobbyLogin(std::uintptr_t self) {
         MakeEmptyString(&a, &allocators[0], &allocators[1]);
         msvc6::String b{};
         MakeEmptyString(&b, &allocators[1], &allocators[0]);
-        reinterpret_cast<Member4>(kSetLobbyLogin)(static_cast<std::uintptr_t>(g_config.address()), nullptr, 0,
-                                                  Address(&b), Address(&a), 0);
+        S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin)(
+            reinterpret_cast<game::GameConfig*>(static_cast<std::uintptr_t>(g_config.address())), nullptr, 0,
+            reinterpret_cast<const msvc6::String*>(Address(&b)), reinterpret_cast<const msvc6::String*>(Address(&a)),
+            0);
         EraseString(Address(&b));
         EraseString(Address(&a));
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 83
-            Call0(kLockDestroy, Address(lock));
+            Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(lock));
         }
     }
-    Call0(kLockDestroy, Address(lock));
+    Call0(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), Address(lock));
 }
 
 // Step 5 (0x441bc0..0x441c04).
@@ -278,7 +345,7 @@ void CloseTransfer(std::uintptr_t self) {
     if (Dword(self - kTransfer) == 0) {
         return;
     }
-    Call0(kFtpCloseHandle, Dword(self - kTransfer));
+    Call0(S3RE_CALL(kFtpCloseHandle, Menu_FtpCloseHandle), Dword(self - kTransfer));
     {
         const std::uintptr_t transfer = Dword(self - kTransfer);
         const std::uintptr_t base = transfer + Displacement(transfer);
@@ -302,17 +369,17 @@ S3RE_HOOK(0x00441850, CLobbyDialog_Destroy, Member0, Original_CLobbyDialog_Destr
 std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
     RestoreVtables(self);
     for (const std::uintptr_t list : kGroupLists) {
-        Call1(kGroupResize, self - list, 0);
+        Call1(S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_BareResize), self - list, 0);
         Dword(self - list + kVectorLength) = 0;
     }
-    Call1(kPlayerResize, self - kPlayerList, 0);
+    Call1(S3RE_CALL(kPlayerResize, watcom::LobbyPlayerVector_BareResize), self - kPlayerList, 0);
     Dword(self - kPlayerList + kVectorLength) = 0;
-    Call1(kChatResize, self - kChatList, 0);
+    Call1(S3RE_CALL(kChatResize, watcom::LobbyPrivateChatVector_BareResize), self - kChatList, 0);
     Dword(self - kChatList + kVectorLength) = 0;
     for (const std::uintptr_t offset : kSubDialogs) {
         const std::uintptr_t dialog = self - offset;
         const std::uintptr_t element = dialog + 4 + Displacement(dialog + 4);  // (dialog is never 0)
-        Call2(kShowChild, self - kGroupPart, 0, static_cast<std::uint32_t>(element));
+        Call2(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), self - kGroupPart, 0, static_cast<std::uint32_t>(element));
     }
     if (*reinterpret_cast<const std::uint8_t*>(self - kLoggedOn) != 0) {
         ClearLobbyLogin(self);
@@ -321,23 +388,23 @@ std::uint32_t __fastcall CLobbyDialog_Destroy(std::uintptr_t self, void*) {
 
     // Step 6.
     Dword(self - kStatusMessages) = vtables::kWCOrderedVectorBase_CStatusMessage;
-    Call0(kStatusVectorDestroy, self - kStatusMessages);
-    Call0(kStringDestroy, self - kString260);
+    Call0(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_44e240), self - kStatusMessages);
+    Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), self - kString260);
     EraseString(self - kString284);
     Dword(self - kChatList) = vtables::kWCOrderedVectorBase_CPrivateChat;
-    Call0(kChatVectorDestroy, self - kChatList);
+    Call0(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90), self - kChatList);
     Dword(self - kPlayerList) = vtables::kWCSortedVectorBase_LobbyCPlayer;
-    Call0(kPlayerVectorDestroy, self - kPlayerList);
+    Call0(S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290), self - kPlayerList);
     for (auto it = std::rbegin(kGroupLists); it != std::rend(kGroupLists); ++it) {
         Dword(self - *it) = vtables::kWCSortedVectorBase_CGroup;
-        Call0(kGroupVectorDestroy, self - *it);
+        Call0(S3RE_CALL(kGroupVectorDestroy, watcom::ElementVectorDestructor_44d690), self - *it);
     }
     for (const Member& m : kLobbyMembers) {
         DestroyMember(self, m);
     }
     const std::uintptr_t part = self - kGroupControl;
-    Call0(kScreenGroupDestroy, part - kGroupControlSize != 0 ? part : 0x80);
-    return Call0(kControlDestroy, part - 0x7c);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), part - kGroupControlSize != 0 ? part : 0x80);
+    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), part - 0x7c);
 }
 
 // ---------------------------------------------------------------------------

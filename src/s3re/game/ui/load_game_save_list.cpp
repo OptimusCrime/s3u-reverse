@@ -46,6 +46,9 @@
 
 #include <excpt.h>  // AbnormalTermination, used by ui/inline_message_kit.h
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "watcom/ptr_vector.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
@@ -63,7 +66,54 @@
 #include <cstdio>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall GameChunkVector_FixIndex(VectorBase* self, void*, std::uint32_t index);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
+std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
+// watcom/vector_insert.cpp
+std::uint32_t __fastcall ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+}  // namespace s3re::watcom
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/host_crt_files.cpp
+std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle);
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// fileformats/map_file_io.cpp
+game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
+                                                           std::uint32_t rethrow);
+void __fastcall CMapFile_Close(game::fileformats::CMapFile* self, void*);
+void __fastcall CMapFile_Destruct(game::fileformats::CMapFile* self, void*);
+void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
+std::uint32_t __fastcall CListView_ScrollTo(std::uintptr_t self, void*, std::uint32_t line);
+// ui/ui_list_view_columns.cpp
+void __fastcall CListView_AddColumnWithTextId(std::uintptr_t self, void*, std::uint32_t textId, std::uint32_t type,
+                                              std::uint32_t width, std::uint32_t a, std::uint32_t listener);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_AddLine(std::uintptr_t self, void*, std::uint32_t height, std::uint32_t flag);
+// ui/ui_list_view_setters.cpp
+void __fastcall CListView_SetCellText(std::uintptr_t self, void*, std::uint32_t line, std::uint32_t column,
+                                      const msvc6::String* text);
 
 namespace {
 
@@ -137,14 +187,13 @@ constexpr Campaign kCampaigns[] = {
 };
 constexpr std::size_t kInlinedCheckCampaign = 7;  // its element check is inlined
 
-using ConcatCstrFn = String*(__fastcall*)(String* result, const String* left, const char* right);
 
 // The two joined paths' temporaries: `joined` = left + right (operator+;
 // nothing to undo when it throws), then target = string(joined, 0, -1)
 // with joined destroyed (~string) on unwinding (EH states 0 and 4).
 void JoinInto(String* target, String* joined, const String* left, const char* right) {
     const std::uint8_t allocator = 0;
-    reinterpret_cast<ConcatCstrFn>(kConcatCstr)(joined, left, right);
+    S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(joined, left, right);
     __try {
         msvc6::String_FromSubstr(target, nullptr, joined, 0, kAllChars, &allocator);
     } __finally {
@@ -164,7 +213,7 @@ std::uint32_t EraseThenTidy(String* s) {
             msg::TidyFree(s);
         }
     }
-    return CallThis(msg::kStringTidy, s, 1u);
+    return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), s, 1u);
 }
 
 // The inline string from `text` passed to `use`, then erased (the held and
@@ -196,12 +245,12 @@ std::uint32_t WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy c
             msg::TidyFree(&s);
         }
     }
-    return CallThis(msg::kStringTidy, &s, 1u);
+    return CallThis(S3RE_CALL(msg::kStringTidy, msvc6::String_Tidy), &s, 1u);
 }
 
 std::uintptr_t Header(std::uintptr_t self, std::uint32_t i) {
     auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
-    const std::uint32_t index = CallThis(kHeaderIndex, headers, i);
+    const std::uint32_t index = CallThis(S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex), headers, i);
     return static_cast<std::uintptr_t>(headers->data) + index * kHeaderBytes;
 }
 
@@ -220,33 +269,35 @@ void ReadSave(std::uintptr_t self, std::uintptr_t mapFile, const String* folder,
     // The path temporary (folder + name): ~string while the file is opened
     // (state 9), _Tidy_free while erased (state 10).
     String path{};
-    reinterpret_cast<ConcatCstrFn>(kConcatCstr)(&path, folder, fileName);
+    S3RE_CALL(kConcatCstr, msvc6::String_ConcatChars)(&path, folder, fileName);
     __try {
-        CallThis(kMapFileOpen, mapFile, &path, kOpenMode);
+        CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), mapFile, &path, kOpenMode);
     } __finally {
         if (AbnormalTermination()) {
             CallThis(msg::kStringDestroy, &path);
         }
     }
     EraseThenTidy(&path);
-    const std::uintptr_t chunk = CallThis(kMapFileGetChunk, mapFile, kHeaderChunk, 0u);
+    const std::uintptr_t chunk = CallThis(S3RE_CALL(kMapFileGetChunk, CMapFile_GetChunk), mapFile, kHeaderChunk, 0u);
     if (chunk != 0) {
         const std::int32_t version = Int(chunk, kHeaderVersion);
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
             auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
-            CallThis(kHeadersInsert, headers, headers->length, chunk);
+            CallThis(S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt), headers, headers->length, chunk);
             auto* names = reinterpret_cast<VectorBase*>(self + kNames);
-            WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct,
-                             [&](String* name) { CallThis(kNamesInsert, names, names->length, name); });
+            WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
+                CallThis(S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt), names, names->length, name);
+            });
         }
     }
-    CallThis(kMapFileClose, mapFile);
+    CallThis(S3RE_CALL(kMapFileClose, CMapFile_Close), mapFile);
 }
 
 void SetCell(std::uintptr_t self, std::uint32_t row, std::uint32_t column, const char* text, msg::HeldBy held,
              msg::CopyBy copy) {
-    WithInlineString(text, held, copy,
-                     [&](String* cell) { CallThis(kListSetCell, self + kListView, row, column, cell); });
+    WithInlineString(text, held, copy, [&](String* cell) {
+        CallThis(S3RE_CALL(kListSetCell, CListView_SetCellText), self + kListView, row, column, cell);
+    });
 }
 
 // Cell 1's mission label into `buffer` (unchanged from mission 72 on).
@@ -258,23 +309,25 @@ void FormatMission(std::uintptr_t self, std::uint32_t row, char* buffer) {
                 return;
             }
             const std::uintptr_t header = HeaderInlined(self, row);
-            const std::uint32_t name = CallThis(msg::kTextAddress, Field(self, kGraphics), campaign.text, msg::kAnyRace);
-            CallCdecl(kSprintf, buffer, texts::kMissionLabelFormat.c_str(), Int(header, kHeaderMission) - campaign.first + 1,
-                      name);
+            const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
+                                                Field(self, kGraphics), campaign.text, msg::kAnyRace);
+            CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
+                      Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
         }
         if (Int(Header(self, row), kHeaderMission) < campaign.end) {
             const std::uintptr_t header = Header(self, row);
-            const std::uint32_t name = CallThis(msg::kTextAddress, Field(self, kGraphics), campaign.text, msg::kAnyRace);
-            CallCdecl(kSprintf, buffer, texts::kMissionLabelFormat.c_str(), Int(header, kHeaderMission) - campaign.first + 1,
-                      name);
+            const std::uint32_t name = CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
+                                                Field(self, kGraphics), campaign.text, msg::kAnyRace);
+            CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), buffer, texts::kMissionLabelFormat.c_str(),
+                      Int(header, kHeaderMission) - campaign.first + 1, name);
             return;
         }
     }
 }
 
 void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
-    CallThis(kListAddRow, self + kListView, kAppendRow, 0u);
+    CallThis(S3RE_CALL(kListAddRow, CListView_AddLine), self + kListView, kAppendRow, 0u);
     const std::uint32_t when = CallCdecl(kLocalTime, Header(self, row) + kHeaderTime);
     CallCdecl(kStrftime, buffer, kTextBytes, texts::kDateFormat.c_str(), when);
     SetCell(self, row, 0, buffer, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
@@ -284,8 +337,9 @@ void FillRow(std::uintptr_t self, std::uint32_t row, char* buffer) {
         return;
     }
     if (Int(Header(self, row), kHeaderMission) == kMission98) {
-        const char* text = reinterpret_cast<const char*>(
-            CallThis(msg::kTextAddress, Field(self, kGraphics), kTextMission98, msg::kAnyRace));
+        const char* text =
+            reinterpret_cast<const char*>(CallThis(S3RE_CALL(msg::kTextAddress, CGraphicsData_TextAddress),
+                                                   Field(self, kGraphics), kTextMission98, msg::kAnyRace));
         SetCell(self, row, 1, text, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct);
         return;
     }
@@ -323,13 +377,13 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
         JoinInto(&pattern, &joinedPattern, &g_gameFolder.get(), texts::kSaveGamePattern.c_str());
         __try {
             EraseThenTidy(&joinedPattern);
-            CallThis(kMapFileConstruct, mapFileAt, 0u);
+            CallThis(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), mapFileAt, 0u);
             __try {
                 auto* names = reinterpret_cast<VectorBase*>(self + kNames);
-                CallThis(kNamesResize, names, 0u);
+                CallThis(S3RE_CALL(kNamesResize, watcom::StringVector_Resize), names, 0u);
                 names->length = 0;
                 auto* headers = reinterpret_cast<VectorBase*>(self + kHeaders);
-                CallThis(kHeadersResize, headers, 0u);
+                CallThis(S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize), headers, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
                 const auto handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, patternText, findData));
@@ -338,18 +392,20 @@ std::uint32_t __fastcall CLoadGameDialog_FillSaveGameList(std::uintptr_t self, v
                     do {
                         ReadSave(self, mapFileAt, &folder, fileName);
                     } while (CallCdecl(kFindNext, handle, findData) == 0);
-                    CallCdecl(kFindClose, handle);
+                    CallCdecl(S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose), handle);
                 }
                 const std::uintptr_t list = self + kListView;
-                CallThis(kListClear, list);
-                CallThis(kListAddColumn, list, kColumnDate, 0u, kColumnWidth, 0u, 0u);
-                CallThis(kListAddColumn, list, kColumnName, 0u, kColumnWidth, 0u, 0u);
+                CallThis(S3RE_CALL(kListClear, CListView_Clear), list);
+                CallThis(S3RE_CALL(kListAddColumn, CListView_AddColumnWithTextId), list, kColumnDate, 0u, kColumnWidth,
+                         0u, 0u);
+                CallThis(S3RE_CALL(kListAddColumn, CListView_AddColumnWithTextId), list, kColumnName, 0u, kColumnWidth,
+                         0u, 0u);
                 for (std::uint32_t row = 0; row < headers->length; ++row) {
                     FillRow(self, row, buffer);
                 }
-                CallThis(kListScrollTo, list, 0u);
+                CallThis(S3RE_CALL(kListScrollTo, CListView_ScrollTo), list, 0u);
             } __finally {
-                CallThis(kMapFileDestruct, mapFileAt);
+                CallThis(S3RE_CALL(kMapFileDestruct, CMapFile_Destruct), mapFileAt);
             }
         } __finally {
             if (AbnormalTermination()) {

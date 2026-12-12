@@ -19,6 +19,7 @@
 // for ~CLock of the shared data's lock (EH state 22); the assert's throw
 // leaves only the empty text behind (no allocation).
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -27,6 +28,12 @@
 #include "test/scene.h"
 
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -81,9 +88,8 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(std::uintptr_t self, voi
         ++slot;
     }
     if (slot == 3) {
-        using AssertFn = Dword(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        reinterpret_cast<AssertFn>(cs::kThrowAssert)(texts::kInvalidSender, texts::kLobbyDialogsFile,
-                                                     cs::kInvalidSenderLine);
+        S3RE_CALL(cs::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender, texts::kLobbyDialogsFile,
+                                                                 cs::kInvalidSenderLine);
         return 0;  // not reached: the assert throws
     }
     const Dword partner = Field<Dword>(self, cs::kSlotIds + 4 * slot);

@@ -62,6 +62,7 @@
 // ~CStaticText 0x41c580) and the local strings (~string 0x401b60 or
 // _Tidy_free 0x401d20) as the map gives them. Ours the same in a __finally.
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/dialog_construct_kit.h"
@@ -78,7 +79,48 @@
 #include <cstdio>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// framework/framework_small.cpp
+std::uint32_t __fastcall CGraphicsData_GuiImagePointer(void* self, void*, std::uint32_t out, std::uint32_t id);
+std::uint32_t __stdcall Lobby_ScaleBy4_44c450(std::uint32_t* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                              std::uint32_t d);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// ui/controls.cpp
+std::uintptr_t __fastcall CTextButton_Construct(std::uintptr_t self, void*, const RECT* rect, const msvc6::String* text,
+                                                std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CTextButton_ConstructTextId(std::uintptr_t self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
+                                                      std::uint32_t mostDerived);
+// ui/screen_element.cpp
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CDialog_SetCancelButton(std::uintptr_t self, void*, std::uint32_t button);
+std::uint32_t __fastcall CImageButton_SetGfxFile(std::uintptr_t self, void*, std::uint32_t file);
+std::uint32_t __fastcall CImageButton_SetImages(std::uintptr_t self, void*, std::uint32_t file, std::uint32_t normal,
+                                                std::uint32_t pressed, std::uint32_t hover);
+std::uint32_t __fastcall CTextButton_SetStyle(std::uintptr_t self, void*, std::uint32_t style);
+// ui/ui_group_children.cpp
+std::uint32_t __fastcall CScreenGroup_AddChild(std::uintptr_t self, void*, std::uint32_t child);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_ShowChild(std::uintptr_t self, void*, std::uint32_t show, std::uint32_t child);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
+// ui/ui_text_button_text.cpp
+std::uint32_t __fastcall CTextButton_SetText(std::uintptr_t self, void*, const msvc6::String* text);
 
 namespace {
 
@@ -302,8 +344,8 @@ bool ConfigFlag(std::uintptr_t getter) { return static_cast<std::uint8_t>(Config
 
 std::uint32_t Image(std::uintptr_t self, std::uint32_t id) {
     std::uint32_t slot = 0;
-    return *reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(CallThis(kGuiImage, Field(self, kGraphicsData), &slot, id)));
+    return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(
+        CallThis(S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), Field(self, kGraphicsData), &slot, id)));
 }
 
 // A member functor {vtable, owner, handler, 0, 0} (pointer to member with
@@ -320,7 +362,8 @@ void PutFunctor(std::uintptr_t self, std::size_t offset, std::uint32_t handler) 
 // TextAddress's text into a local string, SetText, the string destroyed.
 void SetOptionText(std::uintptr_t self, Frame& frame, volatile int& state, bool on) {
     const auto* const chars = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(
-        CallThis(kTextAddress, Field(self, kGraphicsData), on ? kOptionTextOn : kOptionTextOff, kAnyVariant)));
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), Field(self, kGraphicsData),
+                 on ? kOptionTextOn : kOptionTextOff, kAnyVariant)));
     MakeEmpty(&frame.text);
     const int base = on ? 28 : 33;
     state = base;
@@ -328,7 +371,7 @@ void SetOptionText(std::uintptr_t self, Frame& frame, volatile int& state, bool 
         AssignThroughTemporaries(frame, &frame.text, chars, state, base, base + 1, base + 2);
     }
     state = base + 3;
-    CallThis(kButtonSetText, self + kOptionButton, &frame.text);
+    CallThis(S3RE_CALL(kButtonSetText, CTextButton_SetText), self + kOptionButton, &frame.text);
     state = base + 4;
     DestroyInline(&frame.text, state, 26);
 }
@@ -354,28 +397,27 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         if (mostDerived != 0) {
             Field(self, kElementVbPtr) = vbtables::kCMainMenu;
             Field(self, kGroupVbPtr) = vbtables::kCMainMenu_group;
-            CallThis(kElementConstruct, self + kElement);
+            CallThis(S3RE_CALL(kElementConstruct, CScreenElement_Construct), self + kElement);
             builtBase = true;
             state = 0;
         }
         std::uint32_t backgroundSlot = 0;
-        const std::uint32_t background =
-            *reinterpret_cast<const std::uint32_t*>(CallThis(kGuiImage, graphicsData, &backgroundSlot,
-                                                             kBackgroundImage));
+        const std::uint32_t background = *reinterpret_cast<const std::uint32_t*>(CallThis(
+            S3RE_CALL(kGuiImage, CGraphicsData_GuiImagePointer), graphicsData, &backgroundSlot, kBackgroundImage));
         const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, RECT, std::uint32_t, std::uint32_t);
-        reinterpret_cast<DialogFn>(kDialogConstruct)(self, nullptr, screen, background, 0);
+        S3RE_CALL(kDialogConstruct, CDialog_Construct)(self, nullptr, screen, background, 0);
         Field(self, kGraphicsData) = graphicsData;
         state = 1;
         Field(self, kDrawThread) = drawThread;
 
         RECT rect{};
         const auto scale = [&](std::int32_t x, std::int32_t y, std::int32_t right, std::int32_t bottom) {
-            return CallThis(kScaleBy4, self, &rect, x, y, right, bottom);
+            return CallThis(S3RE_CALL(kScaleBy4, Lobby_ScaleBy4_44c450), self, &rect, x, y, right, bottom);
         };
         // A menu button with a text id: 20..63 wide, 8 high from `top`.
         const auto button = [&](std::size_t offset, std::int32_t top, std::uint32_t textId, int builtState) {
-            CallThis(kTextIdButton, self + offset, scale(20, top, 63, top + 8), textId, 0, kButtonGfx, 1);
+            CallThis(S3RE_CALL(kTextIdButton, CTextButton_ConstructTextId), self + offset, scale(20, top, 63, top + 8),
+                     textId, 0, kButtonGfx, 1);
             state = builtState;
         };
         button(kTutorialButton, 5, 0x900e9, 2);
@@ -388,7 +430,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         MakeEmpty(&frame.text);
         AssignThroughTemporaries(frame, &frame.text, texts::kBlah.c_str(), state, 6, 7, 8);
         state = 9;
-        CallThis(kTextButton, self + kOptionButton, scale(20, 45, 63, 53), &frame.text, 1, kButtonGfx, 1);
+        CallThis(S3RE_CALL(kTextButton, CTextButton_Construct), self + kOptionButton, scale(20, 45, 63, 53),
+                 &frame.text, 1, kButtonGfx, 1);
         state = 12;
         DestroyInline(&frame.text, state, 11);
 
@@ -405,7 +448,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         MakeEmpty(&frame.text2);
         AssignThroughTemporaries(frame, &frame.text2, texts::kEmpty.c_str(), state, 21, 22, 23);
         state = 24;
-        CallThis(kStaticTextConstruct, self + kTextField, scale(8, 143, 195, 149), &frame.text2, kStaticTextFlags);
+        CallThis(S3RE_CALL(kStaticTextConstruct, CStaticText_Construct), self + kTextField, scale(8, 143, 195, 149),
+                 &frame.text2, kStaticTextFlags);
         state = 27;
         DestroyInline(&frame.text2, state, 26);
 
@@ -432,18 +476,18 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
             Field(self, kBackground) =
                 Image(self, Config(kConfigDword28) == 0 ? kAmazonBackground : kAmazonBackground2);
             for (const std::size_t b : kButtons) {
-                CallThis(kSetGfxFile, self + b, kAmazonGfx);
+                CallThis(S3RE_CALL(kSetGfxFile, CImageButton_SetGfxFile), self + b, kAmazonGfx);
             }
         }
         if (ConfigFlag(kGfxGroup61)) {
             Field(self, kBackground) =
                 Image(self, Config(kConfigDword28) == 0 ? kGroup61Background : kGroup61Background2);
             for (const std::size_t b : kButtons) {
-                CallThis(kSetGfxFile, self + b, kGroup61Gfx);
+                CallThis(S3RE_CALL(kSetGfxFile, CImageButton_SetGfxFile), self + b, kGroup61Gfx);
             }
         }
         for (const std::size_t b : kButtons) {
-            CallThis(kSetStyle, self + b, kButtonStyle);
+            CallThis(S3RE_CALL(kSetStyle, CTextButton_SetStyle), self + b, kButtonStyle);
         }
 
         // 0x474f7a: the buttons' functors and results.
@@ -466,34 +510,34 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         Field(self, kQuitButton + 0x44) = 1;  // the quit button's result
 
         if (ConfigFlag(kHasAmazons) && !ConfigFlag(kHasMissionCD)) {
-            CallThis(kSetImages, self + kButton1f0, kAmazonGfx, 1, 1, kAnyVariant);
+            CallThis(S3RE_CALL(kSetImages, CImageButton_SetImages), self + kButton1f0, kAmazonGfx, 1, 1, kAnyVariant);
         }
 
         // 0x475034: the children.
         const std::uintptr_t group = self + kGroupPart;
-        CallThis(kAddChild, group, ElementOf(self, kTutorialButton));
-        CallThis(kAddChild, group, ElementOf(self, kButton15c));
+        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kTutorialButton));
+        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton15c));
         const std::uintptr_t element1f0 = ElementOf(self, kButton1f0);
         const bool show1f0 = ConfigFlag(kHasMissionCD) || ConfigFlag(kHasAmazons);
-        CallThis(kShowChild, group, show1f0 ? 1u : 0u, element1f0);
+        CallThis(S3RE_CALL(kShowChild, CScreenGroup_ShowChild), group, show1f0 ? 1u : 0u, element1f0);
         if (ConfigFlag(kHasAmazons)) {
-            CallThis(kAddChild, group, ElementOf(self, kButton284));
+            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton284));
         }
         if (ConfigFlag(kConfigByte15A)) {
-            CallThis(kAddChild, group, ElementOf(self, kButton5fc));
+            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, kButton5fc));
         }
         for (const std::size_t b : {kSinglePlayerButton, kLanButton, kButton4d4, kButton7b8, kHelpButton,
                                     kCreditsButton, kQuitButton, kOptionButton}) {
-            CallThis(kAddChild, group, ElementOf(self, b));
+            CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, ElementOf(self, b));
         }
-        CallThis(kAddChild, group, self + kTextField);
-        CallThis(kSetCancelButton, self, self + kQuitButton);
+        CallThis(S3RE_CALL(kAddChild, CScreenGroup_AddChild), group, self + kTextField);
+        CallThis(S3RE_CALL(kSetCancelButton, CDialog_SetCancelButton), self, self + kQuitButton);
 
         // 0x47524b: the version text, "Version %i.%2i" (C division).
         char version[1024];
         const std::int32_t number = g_versionNumber;
-        CallCdecl(kSprintf, version, texts::kVersionFormat.c_str(), number / kVersionDivisor,
-                  number % kVersionDivisor);
+        CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), version, texts::kVersionFormat.c_str(),
+                  number / kVersionDivisor, number % kVersionDivisor);
         frame.argument.allocator = 0;  // the original's unwritten frame byte (see the header)
         msvc6::detail::Clear(&frame.argument);
         state = 38;
@@ -509,8 +553,8 @@ std::uintptr_t __fastcall CMainMenu_Construct(std::uintptr_t self, void*, std::u
         TidyInline(&frame.chars);
         TidyInline(&frame.copy);
         state = 26;
-        using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, String);
-        reinterpret_cast<SetTextFn>(kStaticSetText)(self + kTextField, nullptr, frame.argument);  // takes it over
+        S3RE_CALL(kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + kTextField), nullptr,
+                                                       frame.argument);  // takes it over
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(self, frame, state, builtBase);

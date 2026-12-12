@@ -47,6 +47,7 @@
 // the shared data's lock (~CLock, EH state 7): the members built so far
 // stay undestroyed (the callees throw only on fatal errors).
 
+#include "game/call.h"
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/vtables.h"
@@ -61,6 +62,15 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+
+namespace s3re::game {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t background,
+                                            std::uint32_t mostDerived);
+// ui/ui_static_text.cpp
+std::uint32_t __fastcall CStaticText_SetText(void* self, void*, msvc6::String text);
+}  // namespace s3re::game
 
 namespace s3re::game::ui {
 
@@ -147,7 +157,6 @@ struct Rect {
 
 using DialogFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, Rect rect, std::uint32_t background,
                                             std::uint32_t mostDerived);
-using SetTextFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void*, String text);
 
 std::uint32_t Now() { return g_importTimeGetTime.get()(); }
 
@@ -164,8 +173,8 @@ void ConstructDialogBase(std::uintptr_t self, std::uintptr_t graphics) {
     Rect local{};
     const std::uint32_t scaled = CallThis(lsd::kScaleRect, self, Address(&local), 50, 40, 150, 90);
     const Rect rect = *reinterpret_cast<const Rect*>(static_cast<std::uintptr_t>(scaled));
-    reinterpret_cast<DialogFn>(lsd::kDialogConstruct)(self, nullptr, rect,
-                                                      *reinterpret_cast<const std::uint32_t*>(image), 0);
+    S3RE_CALL_AS(lsd::kDialogConstruct, CDialog_Construct, DialogFn)(self, nullptr, rect,
+                                                                     *reinterpret_cast<const std::uint32_t*>(image), 0);
 }
 
 // 0x43a939..0x43aa0f: the status text shows text 0x90061.
@@ -180,7 +189,8 @@ void ShowConnectingText(std::uintptr_t self) {
         // (The original copies through two temporaries sharing one buffer.)
         msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
     }
-    reinterpret_cast<SetTextFn>(lsd::kStaticSetText)(self + lsd::kStatusText, nullptr, argument);
+    S3RE_CALL(lsd::kStaticSetText, CStaticText_SetText)(reinterpret_cast<void*>(self + lsd::kStatusText), nullptr,
+                                                        argument);
 }
 
 }  // namespace

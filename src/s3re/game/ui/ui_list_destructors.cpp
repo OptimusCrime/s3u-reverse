@@ -39,6 +39,9 @@
 //   WCVectorBase<CLine> / <CColumn>, then their destructors 0x429480 /
 //   0x4290f0); then the CGroupControl part at this - 0x4e4.
 
+#include "game/call.h"
+#include "msvc6/string.h"
+#include "watcom/vector_base.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -49,7 +52,42 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/deleting_destructors.cpp
+std::uint32_t __fastcall CompleteDestructor_41e270(std::uintptr_t self, void*);
+// msvc6/string.cpp
+void __fastcall String_Destroy(String* self, void*);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*);
+// watcom/skiplist_ops.cpp
+std::uint32_t __fastcall WCSkipNonTempBase_Clear(void* self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ai/ai_constant_slots.cpp
+void NoOp();
+// ui/controls.cpp
+std::uint32_t __fastcall CButton_Destroy(std::uintptr_t self, void*);
+void __fastcall CControl_Destroy(std::uintptr_t self, void*);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_Destroy(void* self, void*);
+// ui/ui_control_destructors.cpp
+std::uint32_t __fastcall CGroupControl_Destroy(std::uintptr_t self, void*);
+std::uint32_t __fastcall CVScrollBar_Destroy(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListView_Clear(std::uintptr_t self, void*);
+// ui/ui_group_members.cpp
+std::uint32_t __fastcall CScreenGroup_Destroy(std::uintptr_t self, void*);
 
 namespace {
 
@@ -82,18 +120,19 @@ T& Field(std::uintptr_t self, std::ptrdiff_t offset) {  // raw-ok: members befor
     return *reinterpret_cast<T*>(self + offset);
 }
 
-std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
+template <typename F>
+std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Thiscall0>(function)(self, nullptr);
 }
 
 std::uint32_t DestroyGroupControl(std::uintptr_t self) {
-    Call0(kScreenGroupDestroy, self - kGroupControlSize != 0 ? self : 0x80);
-    return Call0(kControlDestroy, self - 0x7c);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), self - kGroupControlSize != 0 ? self : 0x80);
+    return Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), self - 0x7c);
 }
 
 void DestroyButton(std::uintptr_t element) {
-    Call0(kButtonDestroy, element - kButtonControlPart);
-    Call0(kElementDestroy, element);
+    Call0(S3RE_CALL(kButtonDestroy, CButton_Destroy), element - kButtonControlPart);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), element);
 }
 
 namespace vector_off {  // Watcom vectors
@@ -111,9 +150,10 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     const std::uintptr_t items = self - 0x24;
     Field<std::uint32_t>(items, 0) = vtables::kWCBareVectorBase_String;
     if (Field<std::uint32_t>(items, vector_off::kData) != 0) {
-        Call0(kNoOp, items);
+        Call0(S3RE_CALL(kNoOp, NoOp), items);
         for (std::int32_t i = 0; i < Field<std::int32_t>(items, vector_off::kFilled); ++i) {
-            Call0(kStringDestroy, Field<std::uint32_t>(items, vector_off::kData) + static_cast<std::uint32_t>(i) * kStringBytes);
+            Call0(S3RE_CALL(kStringDestroy, msvc6::String_Destroy),
+                  Field<std::uint32_t>(items, vector_off::kData) + static_cast<std::uint32_t>(i) * kStringBytes);
         }
         msvc6::GameOperatorDelete(reinterpret_cast<void*>(Field<std::uint32_t>(items, vector_off::kData)));
     }
@@ -122,8 +162,8 @@ std::uint32_t __fastcall CListBox_Destroy(std::uintptr_t self, void*) {
     for (int k = 0; k < 4; ++k) {
         DestroyButton(scrollBar - 0x5c - k * kButtonSpacing);
     }
-    Call0(kGroupControlDestroy, scrollBar - 0x23c);
-    Call0(kElementDestroy, scrollBar);
+    Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), scrollBar - 0x23c);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
     return DestroyGroupControl(self - 0x38c);
 }
 
@@ -133,12 +173,12 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     const std::uintptr_t listElement = self - 0x60;
     const std::uintptr_t items = listElement - 0x24;
     Field<std::uint32_t>(items, 0) = vtables::kWCValOrderedVector_String;
-    Call0(kStringVectorDestroy, items);
+    Call0(S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280), items);
     const std::uintptr_t scrollBar = listElement - 0x90;
-    Call0(kScrollBarDestroy, scrollBar);
-    Call0(kElementDestroy, scrollBar);
+    Call0(S3RE_CALL(kScrollBarDestroy, CVScrollBar_Destroy), scrollBar);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
     DestroyGroupControl(listElement - 0x38c);
-    Call0(kElementDestroy, listElement);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), listElement);
     DestroyButton(self - 0x4c4);
     const std::uintptr_t edit = self - 0x5b4;
     auto*& wide = Field<std::uint8_t*>(edit, 0x50);  // the wide text's buffer (count byte before it)
@@ -153,8 +193,8 @@ std::uint32_t __fastcall CDropdown_Destroy(std::uintptr_t self, void*) {
     wide = nullptr;
     Field<std::uint32_t>(edit, 0x54) = 0;
     Field<std::uint32_t>(edit, 0x58) = 0;
-    Call0(kControlDestroy, edit + 0x3c);
-    Call0(kElementDestroy, edit + 0x70);
+    Call0(S3RE_CALL(kControlDestroy, CControl_Destroy), edit + 0x3c);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), edit + 0x70);
     return DestroyGroupControl(edit);
 }
 
@@ -169,30 +209,30 @@ std::uint32_t __fastcall CListView_Destroy(std::uintptr_t self, void*) {
     Field<std::uint32_t>(object + 4, displacement()) = vtables::kCListView_element;
     const std::int32_t again = displacement();
     Field<std::int32_t>(object, again) = again - 0x598;  // the vtordisp before the element
-    Call0(kListViewClear, object);
+    Call0(S3RE_CALL(kListViewClear, CListView_Clear), object);
     const std::uintptr_t rows = self - 0x28;
-    Call0(kScreenGroupDestroy, rows);
-    Call0(kElementDestroy, rows);
+    Call0(S3RE_CALL(kScreenGroupDestroy, CScreenGroup_Destroy), rows);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), rows);
     const std::uintptr_t scrollBar = self - 0x110;
     DestroyButton(scrollBar - 0x5c);
-    Call0(kImageButtonVbaseDestroy, scrollBar - 0x13c);
-    Call0(kImageButtonVbaseDestroy, scrollBar - 0x1bc);
-    Call0(kImageButtonVbaseDestroy, scrollBar - 0x23c);
-    Call0(kGroupControlDestroy, scrollBar - 0x23c);
-    Call0(kElementDestroy, scrollBar);
+    Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x13c);
+    Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x1bc);
+    Call0(S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270), scrollBar - 0x23c);
+    Call0(S3RE_CALL(kGroupControlDestroy, CGroupControl_Destroy), scrollBar - 0x23c);
+    Call0(S3RE_CALL(kElementDestroy, CScreenElement_Destroy), scrollBar);
     const std::uintptr_t cells = self - 0x49c;
     Field<std::uint32_t>(cells, 0) = vtables::kWCSkipListBase_IntScreenElement;
     if (Field<std::uint32_t>(cells, 0x74) != 0) {
-        Call0(kNoOp, cells);
+        Call0(S3RE_CALL(kNoOp, NoOp), cells);
     }
-    Call0(kSkipListClear, cells);
+    Call0(S3RE_CALL(kSkipListClear, watcom::WCSkipNonTempBase_Clear), cells);
     Field<std::uint32_t>(cells, 0) = vtables::kWCExcept;
     const std::uintptr_t lines = self - 0x4b8;
     Field<std::uint32_t>(lines, 0) = vtables::kWCVectorBase_CLine;
-    Call0(kLineVectorDestroy, lines);
+    Call0(S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480), lines);
     const std::uintptr_t columns = self - 0x4d4;
     Field<std::uint32_t>(columns, 0) = vtables::kWCVectorBase_CColumn;
-    Call0(kColumnVectorDestroy, columns);
+    Call0(S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0), columns);
     return DestroyGroupControl(self - 0x4e4);
 }
 

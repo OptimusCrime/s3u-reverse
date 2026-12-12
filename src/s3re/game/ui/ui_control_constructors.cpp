@@ -84,6 +84,7 @@
 //   the element's background (+4) = -1; the up and down buttons' listeners
 //   (+0xf0, +0x170) = the callback, their elements added to the group.
 
+#include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -102,7 +103,34 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+struct SkipNonTempBase;
+// watcom/skiplist_base.cpp
+SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, void*, std::uint32_t probability,
+                                                        std::uint32_t levels, std::uint32_t allocatorArg);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/controls.cpp
+std::uintptr_t __fastcall CGroupControl_Construct(std::uintptr_t self, void*, RECT rect, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CImageButton_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t toggle,
+                                                 std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
+                                                 std::uint32_t hover, std::uint32_t mostDerived);
+std::uintptr_t __fastcall CScreenGroup_Construct(std::uintptr_t self, void*, const RECT* rect,
+                                                 std::uint32_t mostDerived);
+// ui/screen_element.cpp
+void* __fastcall CScreenElement_Construct(void* self, void*);
+// ui/ui_control_constructors.cpp
+std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, const RECT* rect, std::uint32_t,
+                                                std::uint32_t mostDerived);
+// ui/ui_list_view_lines.cpp
+std::uint32_t __fastcall CListView_LayoutLines(std::uintptr_t self, void*);
+// ui/ui_static_text.cpp
+void* __fastcall CStaticText_Construct(void* self, void*, const RECT* rect, const msvc6::String* text,
+                                       std::uint32_t font);
 
 namespace {
 
@@ -157,7 +185,7 @@ LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>
 void BuildVirtualBase(std::uintptr_t self, std::uint32_t vbtable, std::uint32_t groupVbtable, std::int32_t element) {
     Field<std::uint32_t>(self, off::kElementVbPtr) = vbtable;
     Field<std::uint32_t>(self, kGroupPartVbPtr) = groupVbtable;
-    CallAt<Thiscall0>(kElementConstruct)(self + element, nullptr);
+    S3RE_CALL(kElementConstruct, CScreenElement_Construct)(reinterpret_cast<void*>(self + element), nullptr);
 }
 
 void StoreVtables(std::uintptr_t self, std::uint32_t own, std::uint32_t group, std::uint32_t element,
@@ -286,7 +314,7 @@ std::uintptr_t __fastcall CDialog_Construct(std::uintptr_t self, void*, RECT rec
             builtBase = true;
             state = 0;
         }
-        CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, rect, 0);
+        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, rect, 0);
     } __finally {
         if (AbnormalTermination()) {
             UnwindBase(self, state, builtBase, kDialogElement);
@@ -311,13 +339,15 @@ std::uintptr_t __fastcall CProgressBar_Construct(std::uintptr_t self, void*, con
             builtBase = true;
             state = 0;
         }
-        CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, *rect, 0);
+        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
         state = kProgressBase;
         ui::MakeCaption(&caption, mostDerived);
         const RECT inner{Plus(rect->left, kProgressInset), Plus(rect->top, kProgressInset),
                          Minus(rect->right, kProgressInset), Minus(rect->bottom, kProgressInset)};
         state = kProgressCaptionAlive;
-        CallAt<Thiscall3>(kStaticTextConstruct)(self + kProgressText, nullptr, U(&inner), U(&caption), kProgressFont);
+        S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+            reinterpret_cast<void*>(self + kProgressText), nullptr, reinterpret_cast<const RECT*>(U(&inner)),
+            reinterpret_cast<const msvc6::String*>(U(&caption)), kProgressFont);
         ui::DestroyCaption(&caption);
         state = kProgressTextBuilt;
     } __finally {
@@ -362,13 +392,15 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
             builtBase = true;
             state = 0;
         }
-        CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, *rect, 0);
+        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
         state = kUpDownBase;
         Field<std::uint32_t>(self, kUpDownListener) = 0;
         ui::MakeCaption(&caption, mostDerived);
         const RECT text{rect->left, rect->top, Minus(rect->right, kSideButtonWidth), rect->bottom};
         state = kUpDownCaptionAlive;
-        CallAt<Thiscall3>(kStaticTextConstruct)(self + kUpDownText, nullptr, U(&text), U(&caption), kUpDownFont);
+        S3RE_CALL(kStaticTextConstruct, CStaticText_Construct)(
+            reinterpret_cast<void*>(self + kUpDownText), nullptr, reinterpret_cast<const RECT*>(U(&text)),
+            reinterpret_cast<const msvc6::String*>(U(&caption)), kUpDownFont);
         ui::DestroyCaption(&caption);
         state = kUpDownTextBuilt;
         using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
@@ -377,13 +409,13 @@ std::uintptr_t __fastcall CUpDown_Construct(std::uintptr_t self, void*, const RE
                                                              std::uint32_t hover, std::uint32_t mostDerived);
         const LONG middle = Plus(rect->top, rect->bottom) / 2;  // cdq; sub; sar: rounded toward 0
         const RECT up{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, middle};
-        CallAt<ButtonConstructFn>(kImageButtonConstruct)(self + kUpDownUp, nullptr, &up, 0, kUpImage, 0, 1, kNoFrame,
-                                                         1);
+        S3RE_CALL(kImageButtonConstruct, CImageButton_Construct)(self + kUpDownUp, nullptr, &up, 0, kUpImage, 0, 1,
+                                                                 kNoFrame, 1);
         state = kUpDownUpBuilt;
         const LONG downTop = Plus(rect->bottom, rect->top) / 2;
         const RECT down{Minus(rect->right, kSideButtonWidth), downTop, rect->right, rect->bottom};
-        CallAt<ButtonConstructFn>(kImageButtonConstruct)(self + kUpDownDown, nullptr, &down, 0, kDownImage, 0, 1,
-                                                         kNoFrame, 1);
+        S3RE_CALL(kImageButtonConstruct, CImageButton_Construct)(self + kUpDownDown, nullptr, &down, 0, kDownImage, 0,
+                                                                 1, kNoFrame, 1);
         Field<std::uint32_t>(self, kUpDownMin) = minimum;
         Field<std::uint32_t>(self, kUpDownValue) = minimum;
         Field<std::uint32_t>(self, kUpDownMax) = maximum;
@@ -428,7 +460,7 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
             builtBase = true;
             state = 0;
         }
-        CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, *rect, 0);
+        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
         state = kListBase;
         for (std::int32_t at = off::kSelectListener; at < kListenerEnd; at += 4) {
             Field<std::uint32_t>(self, at) = 0;
@@ -445,7 +477,8 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         Field<std::uint32_t>(lines, kVectorStep) = kGrowStep;
         Field<std::uint32_t>(lines, 0) = vtables::kListViewLines;
         state = kListLines;
-        CallAt<Thiscall3>(kSkipListConstruct)(self + off::kCells, nullptr, kSkipListLevels, kSkipListSize, 0);
+        S3RE_CALL(kSkipListConstruct, watcom::WCSkipNonTempBase_Construct)(
+            reinterpret_cast<watcom::SkipNonTempBase*>(self + off::kCells), nullptr, kSkipListLevels, kSkipListSize, 0);
         Field<std::uint32_t>(self, off::kCells) = vtables::kListViewCells;
         Field<std::uint32_t>(self, off::kHeaderHeight) = 0;
         Field<std::uint32_t>(self, off::kDefaultLineHeight) = lineHeight;
@@ -453,7 +486,8 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         Field<std::uint32_t>(self, off::kSelection) = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        CallAt<Thiscall3>(kScrollBarConstruct)(self + kScrollBar, nullptr, U(&bar), 0, 1);
+        S3RE_CALL(kScrollBarConstruct, CVScrollBar_Construct)(self + kScrollBar, nullptr,
+                                                              reinterpret_cast<const RECT*>(U(&bar)), 0, 1);
         state = kListScrollBar;
         SetCallback(self + kScrollCallback, vtables::kListViewScrollFunctor, self, kListViewOnScroll);
         SetCallback(self + kCellCallback, vtables::kListViewCellFunctor, self, kListViewOnCell);
@@ -461,7 +495,8 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         Field<std::uint8_t>(self, off::kNoHighlight) = static_cast<std::uint8_t>(flags & kNoHighlightFlag);
         Field<std::uint8_t>(self, off::kHeadersShown) = static_cast<std::uint8_t>((flags & kHeadersFlag) != 0);
         const RECT group = *rect;
-        CallAt<Thiscall2>(kScreenGroupConstruct)(self + kHeaderGroup, nullptr, U(&group), 1);
+        S3RE_CALL(kScreenGroupConstruct, CScreenGroup_Construct)(self + kHeaderGroup, nullptr,
+                                                                 reinterpret_cast<const RECT*>(U(&group)), 1);
         state = kListHeaderGroup;
         StoreVtables(self, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element,
                      kListViewElement);
@@ -479,7 +514,7 @@ std::uintptr_t __fastcall CListView_Construct(std::uintptr_t self, void*, const 
         AddChild(self, VirtualBase(self, kHeaderGroupVbPtr));
         SetFlag1F(VirtualBase(self, kScrollBarVbPtr));
         Field<std::uint32_t>(self, kScrollBarFunctor) = static_cast<std::uint32_t>(self + kScrollCallback);
-        CallAt<Thiscall0>(kLayoutLines)(self, nullptr);
+        S3RE_CALL(kLayoutLines, CListView_LayoutLines)(self, nullptr);
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
@@ -516,7 +551,7 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
             builtBase = true;
             state = 0;
         }
-        CallAt<GroupControlConstructFn>(kGroupControlConstruct)(self, nullptr, *rect, 0);
+        S3RE_CALL(kGroupControlConstruct, CGroupControl_Construct)(self, nullptr, *rect, 0);
         Field<std::uint32_t>(self, kScrollListener) = 0;
         using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, const RECT* rect,
                                                              std::uint32_t toggle, std::uint32_t file,
@@ -530,8 +565,8 @@ std::uintptr_t __fastcall CVScrollBar_Construct(std::uintptr_t self, void*, cons
         };
         for (int k = 0; k < 4; ++k) {
             state = 1 + k;  // the buttons built so far + 1
-            CallAt<ButtonConstructFn>(kImageButtonConstruct)(self + kScrollButtons[k], nullptr, &places[k], 0,
-                                                             kScrollImages[k], 0, 1, kNoFrame, 1);
+            S3RE_CALL(kImageButtonConstruct, CImageButton_Construct)(self + kScrollButtons[k], nullptr, &places[k], 0,
+                                                                     kScrollImages[k], 0, 1, kNoFrame, 1);
         }
         state = 5;
     } __finally {

@@ -70,6 +70,10 @@
 // or zeros. On an exception the original's unwinding frees the temporary
 // strings; ours frees the two vectors and the map file block only.
 
+#include "game/call.h"
+#include "game/fileformats/map_file.h"
+#include "game/net/menu_shared_layout.h"
+#include "watcom/ptr_vector.h"
 #include "game/ui/menu_thread_update.h"
 
 #include "game/globals.h"
@@ -92,7 +96,90 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::msvc6::rtti {
+struct TypeDescriptor;
+}  // namespace s3re::msvc6::rtti
+
+namespace s3re::msvc6 {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// msvc6/crt_format.cpp
+void __cdecl Crt_sprintf();
+// msvc6/crt_rtti.cpp
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const msvc6::rtti::TypeDescriptor* srcType,
+                               const msvc6::rtti::TypeDescriptor* targetType, std::int32_t isReference);
+// msvc6/string.cpp
+String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
+String* __fastcall String_Erase(String* self, void*, std::uint32_t pos, std::uint32_t n);
+String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
+                                     const std::uint8_t* allocator);
+std::int32_t __fastcall String_CompareChars(const String* self, void*, std::uint32_t pos, std::uint32_t n0,
+                                            const char* s, std::uint32_t count);
+}  // namespace s3re::msvc6
+
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// fileformats/map_file.cpp
+std::uint32_t __fastcall CMapFile_ReleaseChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                               std::uint32_t subIndex);
+std::uint8_t* __fastcall CMapFile_GetChunk(game::fileformats::CMapFile* self, void*, std::uint32_t type,
+                                           std::uint32_t subIndex);
+// fileformats/map_file_io.cpp
+game::fileformats::CMapFile* __fastcall CMapFile_Construct(game::fileformats::CMapFile* self, void*,
+                                                           std::uint32_t rethrow);
+void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
+// fileformats/map_party_setup.cpp
+std::uint32_t __fastcall CMapFile_ReadPartySetup(game::fileformats::CMapFile* self, void*, std::uint32_t subIndex,
+                                                 watcom::VectorBase* parties, watcom::VectorBase* computers,
+                                                 std::uint8_t* hasComputer);
+// framework/framework_small.cpp
+std::uint32_t __fastcall WCIntVector_Construct(void* self, void*, std::uint32_t capacity, std::uint32_t b);
+std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+// framework/game_config.cpp
+msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
+std::uint32_t __fastcall GameConfig_ClearStartMap(GameConfig* self, void*);
+std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);
+// framework/game_config_cd.cpp
+msvc6::String* __fastcall GameConfig_GetCDVideoDirectory(const GameConfig* self, void*, msvc6::String* result,
+                                                         std::int32_t which);
+// framework/game_config_fields.cpp
+std::uint32_t __fastcall GameConfig_Byte58(const GameConfig* self, void*);
+// framework/wait_times.cpp
+std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
+// framework/win32_errors.cpp
+void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
+// framework/win32_locks.cpp
+std::uint32_t __fastcall Win32_CLock_Destroy(void* self, void*);
+void* __fastcall Win32_CLock_Construct(void* self, void*, void* section);
+// graphics/graphics_helpers.cpp
+std::uint32_t __fastcall CGraphicsData_TextAddress(void* self, void*, std::uint32_t id, std::uint32_t variant);
+// net/menu_shared_data.cpp
+std::uint32_t __fastcall CMenuSharedData_UnlinkFromLobbyGame(MenuSharedData* self, void*);
+void* __fastcall CMenuSharedData_GetLock(MenuSharedData*, void*);
+// ui/menu_drawer_video.cpp
+std::uint32_t __fastcall MenuDrawer_PlayVideo(game::menus::CDrawer* self, void*, const msvc6::String* file);
+// ui/menu_thread_members.cpp
+std::uint32_t __fastcall MenuDrawThread_ExitMenus(std::uintptr_t self, void*, std::uint32_t code);
+std::uint32_t __fastcall MenuDrawThread_IsCDPresent(std::uintptr_t, void*, std::uint32_t value);
+std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(std::uintptr_t self, void*);
+std::uint32_t __fastcall MenuDrawThread_PopEvent(std::uintptr_t self, void*, std::uint32_t out);
+std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t c);
+std::uint32_t __fastcall MenuDrawer_DrawAndFlip(std::uintptr_t self, void*, std::uint32_t element);
+// ui/prompt_for_cd.cpp
+msvc6::String* __fastcall CDrawThread_PromptForCD(std::uintptr_t self, void*, msvc6::String* result,
+                                                  std::uint32_t fileKind, std::uint32_t embeddedCheck);
+// ui/screen_element.cpp
+std::uint32_t __fastcall CScreenElement_NeedsRedraw(void* self, void*);
+// ui/ui_dialog_globals.cpp
+std::uint32_t __cdecl Dialog_Shutdown();
+// ui/ui_screen_queue.cpp
+std::uint32_t __fastcall CScreen_ProcessQueuedMessage(std::uintptr_t self, void*);
 
 namespace {
 
@@ -198,22 +285,25 @@ std::uintptr_t ScreenPart(CDrawThread* self) { return Self(self) + offsetof(CDra
 
 std::uintptr_t ScreenElement(CDrawThread* self) { return ElementAt(Self(self) + kScreenVbPtr); }
 
-void ExitMenus(CDrawThread* self, std::uint32_t code) { CallThis(kExitMenus, self, code); }
+void ExitMenus(CDrawThread* self, std::uint32_t code) {
+    CallThis(S3RE_CALL(kExitMenus, MenuDrawThread_ExitMenus), self, code);
+}
 
-void ClearStartMap() { CallThis(kClearStartMap, g_config.address()); }
+void ClearStartMap() { CallThis(S3RE_CALL(kClearStartMap, GameConfig_ClearStartMap), g_config.address()); }
 
 void EraseAndFree(String* s) {
-    CallThis(kStringErase, s, 0, msvc6::detail::Npos());
+    CallThis(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
 // PromptForCD into a temporary: true when a CD path was chosen (not "").
 bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
     String path{};
-    const auto* result = reinterpret_cast<const String*>(CallThis(kPromptForCD, self, &path, cd, 1));
+    const auto* result =
+        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kPromptForCD, CDrawThread_PromptForCD), self, &path, cd, 1));
     const char* const empty = texts::kEmpty.c_str();
-    const bool chosen =
-        CallThis(kCompareChars, result, 0, result->len, empty, msvc6::detail::Length(empty)) != 0;
+    const bool chosen = CallThis(S3RE_CALL(kCompareChars, msvc6::String_CompareChars), result, 0, result->len, empty,
+                                 msvc6::detail::Length(empty)) != 0;
     EraseAndFree(&path);
     return chosen;
 }
@@ -223,7 +313,7 @@ std::uint32_t& Element(watcom::VectorBase& vector, std::uint32_t index) {
 }
 
 std::uint32_t Index(watcom::VectorBase& vector, std::uint32_t index) {
-    return CallThis(kIndexCheck, &vector, index);
+    return CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), &vector, index);
 }
 
 std::uint32_t NewMapFile() {
@@ -233,7 +323,7 @@ std::uint32_t NewMapFile() {
     }
     std::uint32_t file = 0;
     __try {
-        file = CallThis(kMapFileConstruct, block, 0);
+        file = CallThis(S3RE_CALL(kMapFileConstruct, CMapFile_Construct), block, 0);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::GameOperatorDelete(block);
@@ -246,15 +336,15 @@ std::uint32_t NewMapFile() {
 void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom::VectorBase& computers) {
     const std::uint32_t mapFile = NewMapFile();
     if (mapFile == 0) {
-        using ThrowFn = void(__fastcall*)(const char* text, const char* file, std::uint32_t line);
-        reinterpret_cast<ThrowFn>(kThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
-                                                     kLineMapFile);
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
+                                                             kLineMapFile);
     }
     String name{};
-    CallThis(kMapFileOpen, mapFile, CallThis(kStartMap, g_config.address(), &name), 1);
+    CallThis(S3RE_CALL(kMapFileOpen, CMapFile_Open), mapFile,
+             CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name), 1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
-    CallThis(kReadPartySetup, mapFile, 0, &players, &computers, &hasComputer);
+    CallThis(S3RE_CALL(kReadPartySetup, CMapFile_ReadPartySetup), mapFile, 0, &players, &computers, &hasComputer);
 
     // Every player is a computer but the human in party 0.
     const std::uint32_t* first = &Element(players, Index(players, 0));
@@ -266,8 +356,8 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
         Element(computers, to) = *from;
     }
 
-    const std::uint32_t mapName = CallThis(kStartMap, g_config.address(), &name);
-    const std::uint32_t amazons = CallThis(kHasAmazons, g_config.address());
+    const std::uint32_t mapName = CallThis(S3RE_CALL(kStartMap, GameConfig_StartMap), g_config.address(), &name);
+    const std::uint32_t amazons = CallThis(S3RE_CALL(kHasAmazons, GameConfig_HasAmazons), g_config.address());
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     CallThis(kNewGame, g_gameSettings.address(), 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons,
              0, kGoodsObjectiveMinutes);
@@ -275,9 +365,9 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
     EraseAndFree(&name);  // (the _Tidy inlined)
     // (0x493a9d: the containers' empty error hook 0x59f200 on g_gameSettings.)
 
-    if (CallThis(kGetChunk, mapFile, kSpecialChunk, 0) != 0) {
+    if (CallThis(S3RE_CALL(kGetChunk, CMapFile_GetChunk), mapFile, kSpecialChunk, 0) != 0) {
         self->unk144 = kSpecialMission;
-        CallThis(kReleaseChunk, mapFile, kSpecialChunk, 0);
+        CallThis(S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk), mapFile, kSpecialChunk, 0);
         self->menuState = kStateStartGame;
         ExitMenus(self, kExitStart);
         g_cdTriedFirst = -1;
@@ -301,16 +391,16 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
 
 void DestroyIntVector(watcom::VectorBase& vector) {
     vector.vtable = vtables::kWCVectorBase_int;
-    CallThis(kIntVectorDestroy, &vector);
+    CallThis(S3RE_CALL(kIntVectorDestroy, WCIntVector_Destroy), &vector);
 }
 
 // Step 1: the `-map` startup map.
 void StartStartupMap(CDrawThread* self) {
     watcom::VectorBase players{};
     watcom::VectorBase computers{};
-    CallThis(kIntVectorConstruct, &players, kVectorCapacity, kVectorGrow);
+    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &players, kVectorCapacity, kVectorGrow);
     players.vtable = vtables::kWCValOrderedVector_int;
-    CallThis(kIntVectorConstruct, &computers, kVectorCapacity, kVectorGrow);
+    CallThis(S3RE_CALL(kIntVectorConstruct, WCIntVector_Construct), &computers, kVectorCapacity, kVectorGrow);
     computers.vtable = vtables::kWCValOrderedVector_int;
     __try {
         StartStartupMapWith(self, players, computers);
@@ -324,25 +414,27 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    CallThis(kShutdown, ScreenElement(self));
+    CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), ScreenElement(self));
     String directory{};
     String file{};
     const auto* folder =
-        reinterpret_cast<const String*>(CallThis(kVideoDirectory, g_config.address(), &directory, kIntroVideoDirectory));
-    using ConcatFn = String*(__fastcall*)(String* self, const String* left, const char* right);
-    const String* path = reinterpret_cast<ConcatFn>(kConcatChars)(&file, folder, texts::kIntroVideoFile.c_str());
-    const std::uint32_t drawer = CallCdecl(kDynamicCast, self->drawer, 0, type_descriptor::kCGameDrawer,
-                                           type_descriptor::kMenusCDrawer, 0);
-    const std::uint32_t code = CallThis(kPlayVideo, drawer, path);
+        reinterpret_cast<const String*>(CallThis(S3RE_CALL(kVideoDirectory, GameConfig_GetCDVideoDirectory),
+                                                 g_config.address(), &directory, kIntroVideoDirectory));
+    const String* path =
+        S3RE_CALL(kConcatChars, msvc6::String_ConcatChars)(&file, folder, texts::kIntroVideoFile.c_str());
+    const std::uint32_t drawer = CallCdecl(S3RE_CALL(kDynamicCast, msvc6::Rtti_DynamicCast), self->drawer, 0,
+                                           type_descriptor::kCGameDrawer, type_descriptor::kMenusCDrawer, 0);
+    const std::uint32_t code = CallThis(S3RE_CALL(kPlayVideo, MenuDrawer_PlayVideo), drawer, path);
     EraseAndFree(&file);  // (erase inlined)
     EraseAndFree(&directory);
     if (static_cast<std::uint16_t>(code) == 0) {
         return;
     }
-    CallThis(kOnVideoFinished, self);
+    CallThis(S3RE_CALL(kOnVideoFinished, MenuDrawThread_OnVideoFinished), self);
     char text[0x800];
-    const std::uint32_t format = CallThis(kTextAddress, self->resources, kVideoErrorText, kAnyVariant);
-    CallCdecl(kSprintf, text, texts::kVideoErrorFormat.c_str(), format, code);
+    const std::uint32_t format =
+        CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), self->resources, kVideoErrorText, kAnyVariant);
+    CallCdecl(S3RE_CALL(kSprintf, msvc6::Crt_sprintf), text, texts::kVideoErrorFormat.c_str(), format, code);
     const std::uint8_t frameByte = 0;  // the original's unwritten frame byte
     String message{};
     message.allocator = frameByte;
@@ -354,18 +446,18 @@ void PlayIntroVideo(CDrawThread* self) {
     msvc6::String_AssignChars(&built, nullptr, text, msvc6::detail::Length(text));
     String copy{};
     const auto* copied = reinterpret_cast<const String*>(
-        CallThis(kStringSubstr, &copy, &built, 0, kAll, &frameByte));
+        CallThis(S3RE_CALL(kStringSubstr, msvc6::String_FromSubstr), &copy, &built, 0, kAll, &frameByte));
     msvc6::String_AssignSubstr(&message, nullptr, copied, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&built, nullptr, 1);
-    CallThis(kShowMessageBox, self, &message, 1);
+    CallThis(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), self, &message, 1);
     EraseAndFree(&message);
 }
 
 // Step 2: the start (state 13): the CD check and the intro video.
 void StartupVideo(CDrawThread* self) {
     const auto present = [self](std::uint32_t cd) {
-        return static_cast<std::uint8_t>(CallThis(kIsCDPresent, self, cd)) != 0;
+        return static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) != 0;
     };
     if (!present(0) && (present(1) || present(2) || present(3))) {
         self->menuState = kStateMainMenu;
@@ -396,14 +488,15 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             return;
         }
         while (ScreenHasMessages(self)) {
-            CallThis(kProcessQueuedMessage, ScreenPart(self));
+            CallThis(S3RE_CALL(kProcessQueuedMessage, CScreen_ProcessQueuedMessage), ScreenPart(self));
         }
         if (QueuedEvents(self) == 0) {
             continue;
         }
         Event popped;
-        event = *reinterpret_cast<const Event*>(static_cast<std::uintptr_t>(CallThis(kPopEvent, self, &popped)));
-        if (static_cast<std::uint8_t>(CallThis(kConfigByte58, g_config.address())) != 0 &&
+        event = *reinterpret_cast<const Event*>(
+            static_cast<std::uintptr_t>(CallThis(S3RE_CALL(kPopEvent, MenuDrawThread_PopEvent), self, &popped)));
+        if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kConfigByte58, GameConfig_Byte58), g_config.address())) != 0 &&
             static_cast<std::uint8_t>(event.d[0]) == kEventCodeIgnored) {
             continue;
         }
@@ -415,15 +508,17 @@ void DispatchEvents(CDrawThread* self, Event& event) {
 void FollowLobbyGame(CDrawThread* self) {
     const std::uintptr_t shared = self->unk0f0;
     std::uint32_t lock = 0;  // Win32::CLock
-    CallThis(kLockConstruct, &lock, CallThis(kGetLock, shared));
+    CallThis(S3RE_CALL(kLockConstruct, Win32_CLock_Construct), &lock,
+             CallThis(S3RE_CALL(kGetLock, CMenuSharedData_GetLock), shared));
     __try {
         if (Field(shared, kSharedNetState) == kNetStateGameStarts) {
             const std::uint32_t cd = static_cast<std::uint32_t>(g_cdUnk1c.get() | g_cdTriedFirst.get());
-            if (static_cast<std::uint8_t>(CallThis(kIsCDPresent, self, cd)) != 0) {
+            if (static_cast<std::uint8_t>(CallThis(S3RE_CALL(kIsCDPresent, MenuDrawThread_IsCDPresent), self, cd)) !=
+                0) {
                 if (self->menuState != kStateLobbyGame) {
                     ExitMenus(self, kExitStart);
                     if (Byte(shared, kSharedOnline) != 0) {
-                        CallThis(kUnlinkFromLobbyGame, shared);
+                        CallThis(S3RE_CALL(kUnlinkFromLobbyGame, CMenuSharedData_UnlinkFromLobbyGame), shared);
                     }
                     self->menuState = kStateLobbyGame;
                 }
@@ -432,7 +527,7 @@ void FollowLobbyGame(CDrawThread* self) {
             }
         }
     } __finally {
-        CallThis(kLockDestroy, &lock);
+        CallThis(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), &lock);
     }
 }
 
@@ -453,8 +548,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     std::uint32_t signalled = 0;
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
-        using WaitTimeFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
-        const std::uint32_t timeout = reinterpret_cast<WaitTimeFn>(kWaitTime)(kWaitKindMenu);
+        const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindMenu);
         signalled = CallThis(kWaitFor, Self(self) + kWaitables, timeout, 0);
     }
 
@@ -468,7 +562,7 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
 
     FollowLobbyGame(self);
 
-    std::uint32_t result = CallThis(kNeedsRedraw, ScreenElement(self));
+    std::uint32_t result = CallThis(S3RE_CALL(kNeedsRedraw, CScreenElement_NeedsRedraw), ScreenElement(self));
     if (static_cast<std::uint8_t>(result) == 0) {
         result = redraw;
         if (redraw == 0 && self->menuState != kStateMenusDone) {
@@ -478,7 +572,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     if (self->menuState == kStateVideo) {
         return result;
     }
-    return CallThis(kDrawAndFlip, self->drawer, ScreenElement(self));  // (the element looked up again)
+    return CallThis(S3RE_CALL(kDrawAndFlip, MenuDrawer_DrawAndFlip), self->drawer,
+                    ScreenElement(self));  // (the element looked up again)
 }
 
 // ---------------------------------------------------------------------------

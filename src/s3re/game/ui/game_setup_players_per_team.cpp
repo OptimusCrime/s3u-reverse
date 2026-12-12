@@ -28,6 +28,7 @@
 // Then UpdateGameTypeOptions 0x4887d0, UpdateControls 0x488dc0 (EAX =
 // its). No exception frame.
 
+#include "game/call.h"
 #include "game/tables.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/dialog_test_kit.h"
@@ -40,7 +41,23 @@
 #include <cstdint>
 #include <cstring>
 
+namespace s3re::watcom {
+// Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/ptr_vector.cpp
+std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+// ui/game_setup_read_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_ReadControls(std::uintptr_t self, void*);
+// ui/game_setup_type_options.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateGameTypeOptions(std::uintptr_t self, void*);
+// ui/game_setup_update_controls.cpp
+std::uint32_t __fastcall CGameSetupDialog_UpdateControls(std::uintptr_t self, void*);
+// ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListView_GetLineCount(std::uintptr_t self, void*);
 
 namespace {
 
@@ -72,7 +89,7 @@ std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value
 
 // The entry at the out-of-line checked index (the data read after the check).
 std::uint32_t& At(PtrVector* v, std::int32_t index) {
-    const std::uint32_t i = CallThis(kIndexCheck, v, index);
+    const std::uint32_t i = CallThis(S3RE_CALL(kIndexCheck, watcom::PtrVector_Index), v, index);
     return v->data[i];
 }
 
@@ -134,7 +151,9 @@ void UpdateSecondRow(std::uintptr_t self, std::int32_t row) {
     InlineAt(b, row, Grow::kResize) = Field(self, kDefaultB);
 }
 
-std::int32_t LineCount(std::uintptr_t self) { return AsInt(CallThis(kGetLineCount, self + kTeamList)); }
+std::int32_t LineCount(std::uintptr_t self) {
+    return AsInt(CallThis(S3RE_CALL(kGetLineCount, CListView_GetLineCount), self + kTeamList));
+}
 
 }  // namespace
 
@@ -153,7 +172,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(std::uintptr_t
     if (updating != 0) {
         return updating;  // AL; the rest of EAX is the caller's in the original
     }
-    CallThis(kReadControls, self);
+    CallThis(S3RE_CALL(kReadControls, CGameSetupDialog_ReadControls), self);
     if (sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam))) {
         for (std::int32_t row = 0; row < LineCount(self); ++row) {
             UpdateTeamRow(self, row);
@@ -163,8 +182,8 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(std::uintptr_t
             UpdateSecondRow(self, row);
         }
     }
-    CallThis(kUpdateGameTypeOptions, self);
-    return CallThis(kUpdateControls, self);
+    CallThis(S3RE_CALL(kUpdateGameTypeOptions, CGameSetupDialog_UpdateGameTypeOptions), self);
+    return CallThis(S3RE_CALL(kUpdateControls, CGameSetupDialog_UpdateControls), self);
 }
 
 // ---------------------------------------------------------------------------
