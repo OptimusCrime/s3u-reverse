@@ -38,6 +38,7 @@
 #include "game/net/lobby_session_handlers.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -49,6 +50,12 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(
+    void* self, void*, std::uint32_t value);                                // game/net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);    // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Construct(void* self, void*);  // game/net/lobby_client_objects.cpp
+}  // namespace s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CPlayer_ConstructFull(
     void* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
@@ -101,7 +108,8 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     std::uint32_t textBAddress = 0;
     std::uint32_t count = 0;
     if (h.shape == Shape::AddPlayer) {
-        Call(kStringFromChars, &empty, Address(texts::kEmpty.c_str()), 0xFFFFFFFFu);
+        Call(S3RE_CALL(kStringFromChars, msvc6::String_FromChars), &empty, Address(texts::kEmpty.c_str()),
+             0xFFFFFFFFu);
         c.Push(kStringDestroy, &empty);
         Call(h.readAddress, message, Address(&address));
         c.Push(kAddressDestroy, &address);
@@ -127,21 +135,21 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, std::uint32_t messag
     const std::uint32_t made = S3RE_CALL_AS(kPlayerFull, LobbyClient_CPlayer_ConstructFull, PlayerFullFn)(
         &player, nullptr, id, count, textAAddress, textBAddress, address, last);
     c.Push(kPlayerDestroy, &player);
-    Call(kGroupInsertPlayer, GroupAt(session, index), made);
+    Call(S3RE_CALL(kGroupInsertPlayer, LobbyClient_CGroup_InsertVector9c), GroupAt(session, index), made);
     c.Pop();
-    Call(kPlayerDestroy, &player);
+    Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
     if (h.shape == Shape::AddPlayer) {
         c.Pop();
-        Call(kStringDestroy, &textA);
+        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
         c.Pop();
-        Call(kStringDestroy, &empty);
+        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
     } else {
         // As the original's states: the second text's entry goes first, then
         // the first text is destroyed while it is still listed.
         c.Pop();
-        Call(kStringDestroy, &textA);
+        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
         c.Pop();
-        Call(kStringDestroy, &textB);
+        Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
     }
     return 0;
 }
@@ -152,7 +160,7 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, std::uint32_
     lobby::Player unused{};
     std::uint32_t eax = 0;
     Guarded(c, [&] {
-        Call(kPlayerDefault, &unused);
+        Call(S3RE_CALL(kPlayerDefault, LobbyClient_CPlayer_Construct), &unused);
         c.Push(kPlayerDestroy, &unused);
         if (sender != session->connectionArg) {
             AssertFromServer(h.conditionRecipe, h.fromServerLine);
@@ -163,7 +171,7 @@ std::uint32_t HandlePlayerToGroup(void* self, std::uint32_t sender, std::uint32_
         }
         AddPlayer(c, session, message, index, h);
         c.Pop();
-        eax = Call(kPlayerDestroy, &unused);
+        eax = Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &unused);
     });
     return eax;
 }

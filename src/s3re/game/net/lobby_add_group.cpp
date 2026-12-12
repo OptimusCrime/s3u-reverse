@@ -60,6 +60,7 @@
 // search strings' and the temporaries' allocator bytes are uninitialized
 // frame bytes in the original, 0 in ours (as the other handlers).
 
+#include "game/call.h"
 #include "game/net/lobby_group_search.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
@@ -75,6 +76,15 @@
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Construct(
+    void* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall StatusList_Append(void* self, void*, std::uint32_t value);  // watcom/lobby_containers.cpp
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -147,8 +157,9 @@ void Assert(const StringRecipe& fileRecipe, const GameText& condition, const Str
 
 void AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t value) {
     std::uint32_t status[3] = {};
-    const std::uint32_t made = Call(kStatusConstruct, status, category, 0, value);
-    Call(kStatusAppend, session->statusList, made);
+    const std::uint32_t made =
+        Call(S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct), status, category, 0, value);
+    Call(S3RE_CALL(kStatusAppend, watcom::StatusList_Append), session->statusList, made);
 }
 
 // The group the message describes; `use(made)` runs while it lives.

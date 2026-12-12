@@ -60,6 +60,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -70,6 +71,34 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall LobbyClient_CLobbyClientError_Construct(
+    void* self, void*, std::uint32_t text, std::uint32_t code,
+    std::uint32_t mostDerived);  // game/net/lobby_player_records.cpp
+::s3re::msvc6::String* __fastcall Lobby_CSocketAddress_GetText(
+    void* self, void*, ::s3re::msvc6::String* result, std::uint32_t withPort);  // game/net/lobby_address_text.cpp
+std::uint32_t __fastcall Lobby_CUDPSession_AddSender(void* self, void*,
+                                                     std::uint32_t address);  // game/net/lobby_udp_senders.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_OpenPlayer(void* self, void*,
+                                                         std::uint32_t key);  // game/net/protocol_index.cpp
+void* __fastcall Lobby_CLMCheckFileVersion_Construct(void* self, void*, std::uint32_t a, std::uint32_t b,
+                                                     std::uint32_t c);  // game/net/lobby_messages.cpp
+std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
+    void* self, void*, std::uint32_t key, void* message,
+    std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
+std::uint32_t __fastcall Lobby_CLMGeneric_Destroy(void* self, void*);  // game/net/lobby_memory_block.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(void* self,
+                                                                    void*);  // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Enter(void* self, void*);    // game/framework/win32_locks.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
+std::uint32_t __fastcall Win32_CCriticalSection_Leave(void* self, void*);  // game/framework/win32_locks.cpp
+}  // namespace s3re::game
+namespace s3re::watcom {
+std::uint32_t __fastcall SocketAddressVector_CheckIndex(::s3re::watcom::VectorBase* self, void*,
+                                                        std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
+                                             std::uint32_t n);  // watcom/string_vector.cpp
+}  // namespace s3re::watcom
 namespace s3re::msvc6 {
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
 }  // namespace s3re::msvc6
@@ -126,9 +155,9 @@ std::uint32_t __fastcall FreeBlock(std::uint32_t block, void*) {
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, s, 0, Npos());
+    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), s, 0, Npos());
     c.Pop();
-    Call(kStringTidy, s, 1);
+    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), s, 1);
 }
 
 // throw new CLobbyClientError(text, code, 1); `text` lives in the caller
@@ -141,13 +170,14 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
     std::uint32_t error = 0;
     if (block != nullptr) {
         text->allocator = allocator;
-        Call(kStringTidy, text, 0);
+        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), text, 0);
         c.Push(kStringTidyFree, text);
         AssignThroughTemporaries(c, text, message, how);
         c.Pop();
         flags = flags | built;
         c.PushIf(kStringDestroy, Address(text), &flags, built);
-        error = Call(kErrorConstruct, block, Address(text), code, kErrorFlag);
+        error = Call(S3RE_CALL(kErrorConstruct, LobbyClient_CLobbyClientError_Construct), block, Address(text),
+                     code, kErrorFlag);
     }
     c.PopTo(base);
     c.PushIf(kStringDestroy, Address(text), &flags, built);
@@ -159,7 +189,8 @@ void ThrowError(Cleanups& c, String* text, const char* message, FirstTemp how, s
 
 std::uint32_t AddressAt(LobbySession* session, std::uint32_t i) {
     auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
-    const std::uint32_t at = Call(kAddressCheckIndex, addresses, i);
+    const std::uint32_t at =
+        Call(S3RE_CALL(kAddressCheckIndex, watcom::SocketAddressVector_CheckIndex), addresses, i);
     return addresses->data + at * kAddressBytes;
 }
 
@@ -168,11 +199,12 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String text{};
-        Call(kAddressGetText, AddressAt(session, i), Address(&text), kWithPort);
+        Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText), AddressAt(session, i), Address(&text),
+             kWithPort);
         c.Push(kStringTidyFree, &text);
-        Call(kStringErase, &text, 0, Npos());
+        Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &text, 0, Npos());
         c.Pop();
-        Call(kStringTidy, &text, 1);
+        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &text, 1);
     }
 }
 
@@ -203,25 +235,28 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
     auto* const addresses = reinterpret_cast<VectorBase*>(session->vector60);
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
-        const std::uint32_t hostMade = Call(kAddressGetText, AddressAt(session, i), Address(&host), kWithPort);
+        const std::uint32_t hostMade = Call(S3RE_CALL(kAddressGetText, Lobby_CSocketAddress_GetText),
+                                            AddressAt(session, i), Address(&host), kWithPort);
         c.Push(kStringDestroy, &host);
         String line{};
         S3RE_CALL(kConcatTextString, msvc6::String_ConcatCharsLeft)(
             &line, texts::kSearchingIndexServer.c_str(),
             reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(hostMade)));
         c.Push(kStringTidyFree, &line);
-        Call(kStringErase, &line, 0, Npos());
+        Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &line, 0, Npos());
         c.Pop();
-        Call(kStringTidy, &line, 1);
+        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &line, 1);
         EraseAndFree(c, &host);
-        const std::uint32_t sender = Call(kAddSender, session, AddressAt(session, i));
-        Call(kOpenPlayer, session->connection, sender);
+        const std::uint32_t sender =
+            Call(S3RE_CALL(kAddSender, Lobby_CUDPSession_AddSender), session, AddressAt(session, i));
+        Call(S3RE_CALL(kOpenPlayer, Lobby_CLobbyProtocol_OpenPlayer), session->connection, sender);
         std::uint8_t request[0x20] = {};
-        const std::uint32_t made = Call(kRequestConstruct, request, args[0], args[1], args[2]);
+        const std::uint32_t made = Call(S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct), request,
+                                        args[0], args[1], args[2]);
         c.Push(kMessageUnwind, request);
-        Call(kSendMessage, session->connection, sender, made, 0);
+        Call(S3RE_CALL(kSendMessage, Lobby_CLobbyProtocol_SendMessage), session->connection, sender, made, 0);
         c.Pop();
-        Call(kMessageDestroy, request);
+        Call(S3RE_CALL(kMessageDestroy, Lobby_CLMGeneric_Destroy), request);
     }
 }
 
@@ -268,23 +303,24 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
     String errorText{};  // [ebp-28h] / [ebp-38h]
     std::uint32_t eax = 0;
     Guarded(cleanups, [&] {
-        if (static_cast<std::uint8_t>(Call(kIsConnectionLost, session)) != 0) {
+        if (static_cast<std::uint8_t>(
+                Call(S3RE_CALL(kIsConnectionLost, LobbyClient_CLobbySession_IsConnectionLost), session)) != 0) {
             ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::FromText, kCodeLost,
                        allocator, flags, kLostTextBuilt);
         }
-        Call(kEnter, session->lock);
+        Call(S3RE_CALL(kEnter, Win32_CCriticalSection_Enter), session->lock);
         cleanups.Push(kLeave, session->lock);  // catch (...) { Leave; throw; }
         std::uint8_t answered = 0;
         if (session->protocolPending == 0) {
             session->indexServer = 1;
             VectorBase* const fileList = reinterpret_cast<VectorBase*>(session->patchFiles);
-            Call(kStringsResize, fileList, 0);
+            Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), fileList, 0);
             fileList->length = 0;
             VectorBase* const versionList = reinterpret_cast<VectorBase*>(session->patchVersions);
-            Call(kStringsResize, versionList, 0);
+            Call(S3RE_CALL(kStringsResize, watcom::StringVector_Resize), versionList, 0);
             versionList->length = 0;
             VectorBase* const idList = reinterpret_cast<VectorBase*>(session->patchIds);
-            Call(kDwordsResize, idList, 0);
+            Call(S3RE_CALL(kDwordsResize, watcom::PtrVector_Resize), idList, 0);
             idList->length = 0;
             session->patchDword = 0;
             session->protocolPending = 1;
@@ -292,8 +328,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             void* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
                 // The catch (CSocketError* e) block.
-                const std::uint32_t code = Call(kErrorCode, caught);
-                const bool unresolved = code == kHostNotFound || Call(kErrorCode, caught) == kTryAgain;
+                const std::uint32_t code = Call(S3RE_CALL(kErrorCode, GetMemberDword18), caught);
+                const bool unresolved =
+                    code == kHostNotFound || Call(S3RE_CALL(kErrorCode, GetMemberDword18), caught) == kTryAgain;
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }
@@ -321,7 +358,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             *static_cast<std::uint32_t*>(Pointer(dword)) = session->patchDword;
         }
         cleanups.Pop();
-        eax = (Call(kLeave, session->lock) & ~0xFFu) | answered;
+        eax = (Call(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock) & ~0xFFu) | answered;
     });
     return eax;
 }

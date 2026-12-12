@@ -36,7 +36,9 @@
 // search strings' and the temporaries' allocator bytes are uninitialized
 // frame bytes in the original, 0 in ours (as the other handlers).
 
+#include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/netsession_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/lobby_session_handlers.h"
 #include "game/texts.h"
@@ -46,11 +48,40 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "test/stack_fill.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <vector>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                         std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall PrivateChatVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                                    std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t __fastcall GroupVector_RemoveAt(::s3re::watcom::VectorBase* self, void*,
+                                              std::uint32_t index);  // watcom/lobby_vector_members.cpp
+std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_vector_members.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
+                                           const void* other);  // game/framework/misc_helpers.cpp
+::s3re::game::framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(
+    void* self, void*);  // game/framework/directx_netsession.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_ConstructWithId(
+    void* self, void*, std::uint32_t id);  // game/net/lobby_client_objects.cpp
+std::uint32_t __fastcall LobbyClient_CPrivateChat_GetPartner(void* self,
+                                                             void*);      // game/net/lobby_client_records.cpp
+std::uint32_t __fastcall LobbyClient_CPlayer_Destroy(void* self, void*);  // game/net/lobby_player_records.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_RemovePlayer(void* self, void*,
+                                                         std::uint32_t player);  // game/net/lobby_group.cpp
+std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
+}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -79,14 +110,16 @@ VectorBase* ChatsOf(LobbySession* session) { return reinterpret_cast<VectorBase*
 
 // The chat `i` after the vector's index check (0x44db00).
 std::uint32_t ChatAt(VectorBase* chats, std::uint32_t i) {
-    const std::uint32_t at = Call(kChatIndexCheck, chats, i);
+    const std::uint32_t at = Call(S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex), chats, i);
     return chats->data + at * kPrivateChatBytes;
 }
 
 bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
     const std::uint32_t group = GroupAt(session, index);
     const std::uint32_t chat = ChatAt(chats, i);
-    return (Call(kEqualId, Call(kChatGroup, chat), group) & 0xff) != 0;
+    return (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
+                 Call(S3RE_CALL(kChatGroup, DirectX_CConnectionShortcut_GetServiceProvider), chat), group) &
+            0xff) != 0;
 }
 
 struct Options {
@@ -102,12 +135,16 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, std::uint32_t message
     std::uint32_t i = 0;
     while (i < chats->length) {
         if (ChatOfGroup(session, chats, index, i)) {
-            Call(kPlayerFromId, &partner, Call(kReadPlayerId, message));
+            Call(S3RE_CALL(kPlayerFromId, LobbyClient_CPlayer_ConstructWithId), &partner,
+                 Call(kReadPlayerId, message));
             c.Push(kPlayerDestroy, &partner);
             const std::uint32_t chat = ChatAt(chats, i);
-            const bool samePlayer = (Call(kEqualId, Call(kChatPartner, chat), Address(&partner)) & 0xff) != 0;
+            const bool samePlayer = (Call(S3RE_CALL(kEqualId, Lobby_EqualField4),
+                                          Call(S3RE_CALL(kChatPartner, LobbyClient_CPrivateChat_GetPartner), chat),
+                                          Address(&partner)) &
+                                     0xff) != 0;
             c.Pop();
-            Call(kPlayerDestroy, &partner);
+            Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &partner);
             if (samePlayer) {
                 const std::uint32_t playerId = Call(kReadPlayerId, message);
                 const std::uint32_t groupId = Call(kReadGroupId, message);
@@ -119,7 +156,8 @@ void ClosePartnerChats(Cleanups& c, LobbySession* session, std::uint32_t message
                 if (chats->length == 0) {
                     Call(kErrorHook, chats);
                 } else {
-                    Call(kChatRemoveAt, chats, Call(kChatIndexCheck, chats, i));
+                    Call(S3RE_CALL(kChatRemoveAt, watcom::PrivateChatVector_RemoveAt), chats,
+                         Call(S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex), chats, i));
                 }
                 continue;
             }
@@ -134,13 +172,14 @@ std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
     if (groups->length == 0) {
         Call(kErrorHook, groups);
     } else {
-        Call(kGroupRemoveAt, groups, Call(kGroupIndexCheck, groups, index));
+        Call(S3RE_CALL(kGroupRemoveAt, watcom::GroupVector_RemoveAt), groups,
+             Call(S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex), groups, index));
     }
     VectorBase* const chats = ChatsOf(session);
     std::uint32_t j = 0;
     while (j < chats->length) {
         if (ChatOfGroup(session, chats, index, j)) {
-            Call(kChatRemoveAtChecked, chats, j);
+            Call(S3RE_CALL(kChatRemoveAtChecked, watcom::PrivateChatVector_RemoveAtChecked), chats, j);
         } else {
             ++j;
         }
@@ -162,13 +201,14 @@ std::uint32_t HandleRemovePlayer(void* self, std::uint32_t sender, std::uint32_t
             AssertFailed({texts::kLobbyClientSourceFile.c_str(), kDefaultTemps, texts::kIndexFound.c_str(),
                           kDefaultTemps, kThrowSyncError, kIndexFoundLine});
         }
-        const std::uint32_t made = Call(kPlayerFromId, &player, Call(kReadPlayerId, message));
+        const std::uint32_t made = Call(S3RE_CALL(kPlayerFromId, LobbyClient_CPlayer_ConstructWithId), &player,
+                                        Call(kReadPlayerId, message));
         c.Push(kPlayerDestroy, &player);
-        Call(kGroupRemovePlayer, GroupAt(session, index), made);
+        Call(S3RE_CALL(kGroupRemovePlayer, LobbyClient_CGroup_RemovePlayer), GroupAt(session, index), made);
         c.Pop();
-        Call(kPlayerDestroy, &player);
+        Call(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), &player);
         ClosePartnerChats(c, session, message, index, options);
-        const std::uint32_t ownId = Call(kGetMember4, session->ownPlayer);
+        const std::uint32_t ownId = Call(S3RE_CALL(kGetMember4, Folded_GetMember4), session->ownPlayer);
         const std::uint32_t playerId = Call(kReadPlayerId, message);
         eax = playerId;
         if (playerId == ownId) {

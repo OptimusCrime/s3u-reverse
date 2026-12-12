@@ -47,6 +47,8 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/host_crt_iostream.h"
+#include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -59,6 +61,18 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::game {
+std::uint32_t __fastcall Lobby_CUDPSession_Open(void* self, void*,
+                                                std::uint32_t port);  // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall GetMemberDword18(void* self, void*);         // game/framework/win32_exception_copies.cpp
+void* __fastcall Lobby_CUDPSession_Construct(void* self, void*);      // game/net/lobby_udp_session.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_Start(void* self, void*,
+                                                     void* parent);  // game/framework/win32_thread_members.cpp
+}  // namespace s3re::game
+namespace s3re::msvc6::old_ios {
+::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ofstream_Ctor(
+    ::s3re::msvc6::old_ios::Ostream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -219,7 +233,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 // The inner try: true when the socket is open; else *caught is the error.
 bool TryOpen(std::uint32_t self, std::uint32_t port, void** caught) {
     __try {
-        Call(kSocketOpen, self, port);
+        Call(S3RE_CALL(kSocketOpen, Lobby_CUDPSession_Open), self, port);
         return true;
     } __except (SocketErrorFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
         return false;
@@ -234,7 +248,7 @@ void* OpenLoop(std::uint32_t self) {
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (Call(kErrorCode, error) != kAddressInUse) {
+        if (Call(S3RE_CALL(kErrorCode, GetMemberDword18), error) != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -245,7 +259,7 @@ void* OpenLoop(std::uint32_t self) {
 void OnSocketInitFailed(std::uint32_t self, void* error) {
     using DebugLogFn = void(__cdecl*)(const char* format, ...);
     S3RE_CALL_AS(kDebugLog, Hooked_DebugLog, DebugLogFn)(texts::kLogSocketInitFailed.c_str(),
-                                                         Call(kErrorCode, error));
+                                                         Call(S3RE_CALL(kErrorCode, GetMemberDword18), error));
     Field<std::uint8_t>(self, kConnectionLost) = 1;
     msvc6::DeleteCaughtException(error);
 }
@@ -291,7 +305,7 @@ S3RE_HOOK_NAKED(0x005c4930, LobbyClient_CLobbySession_Construct, SessionConstruc
 std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* frame, const std::uint32_t* /*args*/) {
     Cleanups c;
     Guarded(c, [&] {
-        Call(kUdpConstruct, self);
+        Call(S3RE_CALL(kUdpConstruct, Lobby_CUDPSession_Construct), self);
         c.Push(kUdpDestroy, self);
         Field<std::uint32_t>(self, kHandlerBase) = kHandlerVtableConstructing;
         Field<std::uint32_t>(self, kGuard) = 0;
@@ -320,11 +334,11 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         Field<std::uint32_t>(self, kValue1a4) = 0xFFFFFFFFu;
         auto& text = Field<String>(self, kString1a8);
         text.allocator = frame[kStringAllocatorAt];
-        Call(kStringTidy, &text, 0);
+        Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &text, 0);
         c.Push(kStringDestroy, &text);
         ConstructMember(c, self, kStrings1b8);
         Field<std::uint8_t>(self, kFlag1d4) = 0;
-        Call(kIfstreamConstruct, self + kIfstream, kIfstreamArg);
+        Call(S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor), self + kIfstream, kIfstreamArg);
         c.Push(kIfstreamDestroy, self + kIfstream);
         ConstructMember(c, self, kChatMessages230);
         Field<std::uint32_t>(self, 0) = kSessionVtable;
@@ -347,7 +361,8 @@ std::uint32_t __fastcall SessionConstructBody(std::uint32_t self, std::uint8_t* 
         if (Field<std::uint32_t>(self, kHelperThread) == 0) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        Call(kThreadStart, Field<std::uint32_t>(self, kHelperThread), AppVirtualBase());
+        Call(S3RE_CALL(kThreadStart, Win32_CMessagedThread_Start), Field<std::uint32_t>(self, kHelperThread),
+             AppVirtualBase());
     });
     return self;
 }

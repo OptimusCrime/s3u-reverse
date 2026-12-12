@@ -22,13 +22,30 @@
 // - ASSERT(index != -1): the file string default-constructed + two
 //   temporaries, the condition by string(text, -1); ThrowSyncError.
 
+#include "game/call.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/texts.h"
+#include "msvc6/string.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
+
+// Our replacements called here (S3RE_CALL, game/call.h).
+namespace s3re::watcom {
+std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
+                                                   std::uint32_t index);  // watcom/lobby_record_vectors.cpp
+}  // namespace s3re::watcom
+namespace s3re::game {
+void* __fastcall Lobby_CGroupEntry_Construct(void* self, void*);  // game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_ConstructFull(void* self, void*, std::uint32_t id, std::uint32_t unk28,
+                                                          std::uint32_t name, std::uint32_t text,
+                                                          std::uint32_t unk2c, std::uint32_t entry,
+                                                          std::uint32_t data,
+                                                          std::uint32_t size);  // game/net/lobby_group.cpp
+std::uint32_t __fastcall LobbyClient_CGroup_Destroy(void* self, void*);         // game/net/lobby_group.cpp
+}  // namespace s3re::game
 
 namespace s3re::game::lobby_handlers {
 
@@ -77,7 +94,7 @@ inline VectorBase* GroupsOf(LobbySession* session) {
 // The address of group `index` after the vector's index check (0x44d600).
 inline std::uint32_t GroupAt(LobbySession* session, std::uint32_t index) {
     VectorBase* const groups = GroupsOf(session);
-    const std::uint32_t at = Call(kGroupIndexCheck, groups, index);
+    const std::uint32_t at = Call(S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex), groups, index);
     return groups->data + at * kGroupBytes;
 }
 
@@ -104,10 +121,11 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, std::uint32_t
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
-    const std::uint32_t entryAddress = Call(kEntryConstruct, entry);
+    const std::uint32_t entryAddress = Call(S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct), entry);
     c.Push(kEntryDestroy, entry);
     const std::uint32_t id = Call(readId, message);
-    Call(kGroupConstruct, group, id, 0, Address(&second), Address(&first), 0, entryAddress, 0, 0);
+    Call(S3RE_CALL(kGroupConstruct, LobbyClient_CGroup_ConstructFull), group, id, 0, Address(&second),
+         Address(&first), 0, entryAddress, 0, 0);
     c.Push(kGroupDestroy, group);
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
@@ -119,17 +137,17 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, std::uint32_t
         }
     }
     c.Pop();
-    Call(kGroupDestroy, group);
+    Call(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group);
     c.Pop();
-    Call(kStringDestroy, entry + kEntryHostOffset);
+    Call(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), entry + kEntryHostOffset);
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, &second, 0, Npos());
+    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &second, 0, Npos());
     c.Pop();
-    Call(kStringTidy, &second, 1);
+    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &second, 1);
     c.Retarget(kStringTidyFree);
-    Call(kStringErase, &first, 0, Npos());
+    Call(S3RE_CALL(kStringErase, msvc6::String_Erase), &first, 0, Npos());
     c.Pop();
-    Call(kStringTidy, &first, 1);
+    Call(S3RE_CALL(kStringTidy, msvc6::String_Tidy), &first, 1);
     return index;
 }
 
