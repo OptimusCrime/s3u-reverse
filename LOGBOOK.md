@@ -46,11 +46,17 @@ started by hand it finds the game folder itself. Identical to the
 original in the host: recorded games (incl. the 8-player AI one, 3,000
 ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
 `check_random_map.py --against-original --host`), Debug and Release;
-menus and a menu-started game run. A lobby game in the host is identical to the original too (2026-12-12).
-**Next:** stage 3 (our own classes and calls: direct calls instead of
-original addresses, our vtables and globals; measure with
-`tools/standalone_deps.py`), plus `_INMM.dll` replaced by our own
-winmm/CD-music playback (done 2026-12-12). **User decisions 2026-12-12** (`docs/standalone_plan.md`
+menus and a menu-started game run. A lobby game in the host is identical to the original too (2026-12-12);
+the host plays the CD music itself (no `_INMM.dll`). **Stage 3 step 1
+(calls) round d done (2026-12-12):** 8,736 `S3RE_CALL` sites; the
+direct-call build (`--build x86-direct/Release`) replays and loads a
+savegame in the host identical to the original. **Next:** (1) finish the
+full Debug `--test` on main (the run on the merge of d5/d3/d2/d1 stopped
+at my 50-minute timeout after 1,888 tests, 0 failures); (2) the step 1
+leftovers (`docs/todo/known-differences.md`, "Standalone stage 3, step
+1"), then step 2 (compiler stubs, incl. deleting_destructors.cpp) and
+step 3 (vtables, mechanical first); measure with `standalone_deps.py
+--build x86-direct/Release`. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
 mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
@@ -144,13 +150,23 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - `s3re_image.dat` now in `%LOCALAPPDATA%\s3re\` (`S3RE_IMAGE_DATA`
   overrides; an existing file next to the host still wins for
   development builds); written under a temporary name and renamed.
-- Stage 3 step 1 ("calls") started: `S3RE_CALL` (game/call.h), preset
-  `x86-direct`, `tools/call_lint.py`; pilot replays identical in the host
-  (direct build). Round d1..d5 (worktrees wt-d1..wt-d5, branches
-  wip/calls-d1..d5; ui / net / framework+sound / ai+graphics+logic /
-  libraries+simulation) started 13:50, to hand back by 16:15; then merge,
-  build both presets, `--test`, replays with `--build x86-direct/Release
-  --host`, measure with `standalone_deps.py --build x86-direct/Release`.
+- Stage 3 step 1 ("calls"): `S3RE_CALL` / `S3RE_CALL_AS` (game/call.h;
+  the injected build still calls the address, so tests and emulator are
+  unchanged), preset `x86-direct`, `tools/call_lint.py` (in inventory
+  check; `--who`, `--left`), `--build x86-direct/Release` in the check
+  scripts. Round d1..d5 (ui 2,769 / net 2,177 / framework+sound 1,167 /
+  ai+graphics+logic 1,328 / libraries+simulation 1,283 sites), all
+  merged; each agent: both presets build, lint, filtered `--test`,
+  emulator `--changed` 0 mismatches (d5's emulator run caught a real
+  change: `rand() % 8` became unsigned through the replacement's return
+  type, fixed). After merging d5+d3+d2: direct build in the host REPLAY
+  OK and SAVE CHECK OK against the original; after all five, REPLAY OK
+  again. `standalone_deps.py --build x86-direct/Release`, game code,
+  original functions: 3,986 distinct / 45,761 uses (before the pilot,
+  injected build) -> 3,761 / 26,650 (much of the rest is test code inside
+  game files, counted as game, and the leftovers in the backlog).
+  Release-only test failures (34, also before the round) went to the
+  backlog.
 - `_INMM.dll` replaced in the host (src/host/cd_audio.cpp, stb_vorbis):
   same MCI calls as GOG's DLL in a menu-started game, probe output
   identical (`s3re_cdaudio_probe`). Found: the game reads MM_MCINOTIFY's

@@ -472,3 +472,41 @@ needs a decision.
   (0x463510 bare resize and 0x463dd0 copy: 0x60-byte elements with inlined
   MSVC 6 strings), Dirk::CPlayer's wstring members (0x49f620,
   0x49f750) and SendSetup 0x49fdf0. Small and medium ones first.
+
+## Standalone stage 3, step 1 (calls): leftovers (round d, 2026-12-12)
+
+The round converted 8,724 calls by address to `S3RE_CALL` /
+`S3RE_CALL_AS` (game/call.h). Left, from the agents' reports:
+- **Untyped sites:** about 1,100 `S3RE_CALL_AS` sites keep the old
+  hand-written type, and about 2,700 helper sites (`Call(k, ...)`,
+  `CallThis`, `CallAddress(S3RE_CALL(...))`, ...) take their type from the
+  helper. Correct (same ABI as before), but not checked against our
+  function's type. Make them typed where the replacement's signature
+  allows it (careful: a change of signedness or width changes behaviour,
+  e.g. `rand() % 8` became unsigned in d5 and the emulator caught it).
+- **Callees not declarable from other files:** their parameter types are
+  in an anonymous namespace (CUpDown, ButtonFields/ScrollBarFields,
+  ui_control_members types, Msvc6Tm/Msvc6File/FILE wrappers for
+  HostCrt_Fopen/Localtime/..., Win32_CTimer_*, DisplayOptions,
+  ClientArgs, DirectPlayName, GroupRecord/ChatMessage, LogicRecord24,
+  old_iostream's Ios). Move those structs to headers, then convert.
+- **Name clashes** between callee types and caller structs (`Message`,
+  `ClipRect`, `SurfaceDesc` in ui files).
+- **msvc6/deleting_destructors.cpp** (~196 `DeletingDestructor(0x...)`
+  sites) and the adjustor/jump thunks without a C++ definition: step 2
+  (compiler stubs).
+- **Byte-returning getters** called by address (GameSettings IsSavegame,
+  Option2A, ...): left because a uint8 return leaves EAX's upper bytes
+  different; needs a look at what the callers use.
+- **Calls registered only by tooling hooks** (0x431ab0 NewGame,
+  0x40d700 ReadSettings, WaitFor): name the real replacement, keeping the
+  tooling hook in the injected build.
+- **Addresses as data** (cleanup stacks, callbacks, function tables) and
+  **virtual calls**: step 3 (vtables) and later.
+- **Release-only test failures:** 34 in-process tests fail in the Release
+  build (before and after the round: HostEh, PngGamma, DirectDrawDevices,
+  SurfaceCopy, lobby readers, EventQueueOverflow, ...) and pass in Debug
+  (checked for 18 of them). Find out why (uninitialized stack/heap bytes
+  compared, optimizer-dependent EAX?) or document that --test is a Debug
+  check.
+

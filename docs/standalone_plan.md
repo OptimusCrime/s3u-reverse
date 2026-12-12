@@ -201,7 +201,12 @@ Remove the fixed addresses one kind at a time, each with a lint in
    file when no header has them (a wrong declaration fails to link).
    Pilot: mapgen, economy, world, operator new/delete and DebugLog; the
    direct build replays `fullgame-20261124-0055-seed10779` in the host
-   identical to the original (1,000 ticks).
+   identical to the original (1,000 ticks). Round d (2026-12-12, five
+   agents by folder): 8,736 sites in all; game code's references to
+   original functions in the direct build 3,761 distinct / 26,650 uses
+   (from 3,986 / 45,761); the direct build replays the full-game
+   recording and loads `slot 1.sav` in the host identical to the
+   original. Leftovers: `docs/todo/known-differences.md`.
 2. **Compiler stubs:** the table-driven static initializers, atexit
    registrations, thunks and deleting destructors become ordinary C++
    (static objects, virtual functions); they exist only because the
