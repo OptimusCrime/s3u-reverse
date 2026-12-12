@@ -128,6 +128,29 @@ std::wstring DirectoryOf(const std::wstring& path) {
     return slash == std::wstring::npos ? std::wstring(L".") : path.substr(0, slash);
 }
 
+// Where the image data file lives (user decision 2026-12-12): S3RE_IMAGE_DATA
+// if set; a file next to the host if one is there (development builds);
+// otherwise the user profile, %LOCALAPPDATA%\s3re\, so that the game also
+// runs from a folder it cannot write to (Program Files). Without
+// LOCALAPPDATA it falls back to the host's folder.
+std::wstring ImageDataPath(const std::wstring& selfDir) {
+    const std::wstring configured = Environment(L"S3RE_IMAGE_DATA");
+    if (!configured.empty()) {
+        return configured;
+    }
+    const std::wstring besideHost = selfDir + L"\\" + s3re::host::kImageDataFileName;
+    if (GetFileAttributesW(besideHost.c_str()) != INVALID_FILE_ATTRIBUTES) {
+        return besideHost;
+    }
+    const std::wstring localAppData = Environment(L"LOCALAPPDATA");
+    if (localAppData.empty()) {
+        return besideHost;
+    }
+    const std::wstring folder = localAppData + L"\\s3re";
+    CreateDirectoryW(folder.c_str(), nullptr);  // fails harmlessly when it exists
+    return folder + L"\\" + s3re::host::kImageDataFileName;
+}
+
 // Started by hand (no S3RE_HOST_IMAGE from s3re_launcher --host): the game
 // folder is S3RE_GAME_DIR or the one the build was configured with (as for
 // the launcher); the host starts itself again with the launcher's setup,
@@ -316,7 +339,7 @@ int main() {
                         &old)) {
         return Fail("VirtualProtect of the image range failed");
     }
-    const std::wstring dataPath = selfDir + L"\\" + s3re::host::kImageDataFileName;
+    const std::wstring dataPath = ImageDataPath(selfDir);
     if (LoadImageData(dataPath, expected)) {
         Log("s3re_host: S3.EXE's image data from %ls", dataPath.c_str());
     } else {

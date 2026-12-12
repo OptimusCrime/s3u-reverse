@@ -121,6 +121,12 @@ compatibility layer) and starts itself again there. A LAN game of two host insta
 --standalone --ticks 800`): host and guest traces identical on all 800
 ticks.
 
+**2026-12-12: a lobby game in the host.** `check_multiplayer.py --lobby
+--standalone --against-original --build Release` (our Go lobby server, two
+host instances, 1,500 ticks): host = guest, and ours = the original's
+traces on every tick. That run also made the data file in
+`%LOCALAPPDATA%\s3re\` (host: import run; guest: loaded it).
+
 ### The host's C runtime
 
 The `platform` functions the game reaches (88 called directly by our
@@ -155,8 +161,11 @@ S3.EXE, write the needed sections to a data file next to `s3re.exe`
 (or in the user's profile), and load that instead of S3.EXE. Small
 once stage 1 works.
 
-**Done (2026-12-11):** `s3re_image.dat` next to `s3re_host.exe`
-(format: `src/s3re/host/image_data.h`). When it is missing or made from
+**Done (2026-12-11):** `s3re_image.dat` (format:
+`src/s3re/host/image_data.h`); since 2026-12-12 in
+`%LOCALAPPDATA%\s3re\` (user decision), or `S3RE_IMAGE_DATA` if set, or
+next to `s3re_host.exe` if a file is already there (development builds);
+written under a temporary name and renamed, since instances share it. When it is missing or made from
 another build, the host reads S3.EXE (SHA-256 checked) and s3re.dll
 writes the file before it fills the code with int 3: the headers, every
 section but `.text` (trailing zeros left out), the two pieces of

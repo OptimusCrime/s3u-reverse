@@ -46,13 +46,14 @@ started by hand it finds the game folder itself. Identical to the
 original in the host: recorded games (incl. the 8-player AI one, 3,000
 ticks), a savegame, a random map (`check_replay.py` / `check_save.py` /
 `check_random_map.py --against-original --host`), Debug and Release;
-menus and a menu-started game run. **Next:** stage 3 (our own classes and
-calls: direct calls instead of original addresses, our vtables and
-globals; measure with `tools/standalone_deps.py`); a lobby game in the
-host (LAN works). **User decisions 2026-12-12** (`docs/standalone_plan.md`
+menus and a menu-started game run. A lobby game in the host is identical to the original too (2026-12-12).
+**Next:** stage 3 (our own classes and calls: direct calls instead of
+original addresses, our vtables and globals; measure with
+`tools/standalone_deps.py`), plus `_INMM.dll` replaced by our own
+winmm/CD-music playback. **User decisions 2026-12-12** (`docs/standalone_plan.md`
 "Decisions"): lobby game in the host first, then stage 3; `_INMM.dll`
 replaced by our own winmm/CD-music playback in stage 3; vtables
-mechanical first; `s3re_image.dat` moves to `%LOCALAPPDATA%\s3re\`. Coverage leftovers in the game code are
+mechanical first; `s3re_image.dat` is in `%LOCALAPPDATA%\s3re\` (done). Coverage leftovers in the game code are
 small (DrawValueBar, PanelCaption, ReleaseBuildingExtraTiles, the
 byte-10 flood fill, the ship-sunk effect; `python tools/whole_game.py
 summary` lists all).
@@ -133,6 +134,17 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-12 (74): decisions, lobby game in the host
+
+- User decisions for the standalone exe (docs/standalone_plan.md
+  "Decisions"): lobby in the host, then stage 3; replace `_INMM.dll`
+  now; vtables mechanical first; data file in the user profile.
+- `check_multiplayer.py --lobby --standalone --against-original` (2
+  players, 1,500 ticks, Release): PASS, ours = original.
+- `s3re_image.dat` now in `%LOCALAPPDATA%\s3re\` (`S3RE_IMAGE_DATA`
+  overrides; an existing file next to the host still wins for
+  development builds); written under a temporary name and renamed.
+
 ### 2026-12-11 (73): standalone exe, stages 1 and 2
 
 - Host C runtime by three parallel agents (iostream, heap/stdio/time/
@@ -190,26 +202,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   after fixing ChatEnter (tests `CLogicThread_ProcessEvents_ChatEnter*`).
   Tooling version 31. Evidence files switched to the wide layout (47 MB
   -> 2.7 MB, lossless).
-
-### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
-
-- `check_multiplayer.py --lobby --players 3 --against-original`: PASS
-  (all guests = host, ours = original, 1,500 ticks; server logs equal
-  apart from the GUID and one connection's close order); call counts
-  `lobby:tcpip-3p` (13,875 called).
-- **A game that ends:** launcher `--give-up-at TICK`
-  (tooling/give_up.cpp, tooling version 22): the local player sends
-  DestroyBuilding for each of its military buildings; check
-  `--give-up TICK` (first guest). It loses; both clients send the
-  end-of-game GameStatus (winner 0). With `--fixed-delay 40
-  --against-original`: PASS, identical server logs (winner 0, tick
-  690), call counts `lobby:tcpip-2p-giveup` (13,931 called).
-- **Map effects depend on the view:** without the fix host and guest
-  differed from tick 608 in about half the runs: MapEffect::MakeDrawRecord
-  0x544100 (draw side, original behaviour) sets an endless effect's
-  duration to 0 in the world when it is drawn; only the guest saw its
-  castle's destruction effect. Effects never feed back into the
-  simulation (every spawn's result is dropped), so the whole map-effect
-  table is now local view (`--trace-skip-local-view`, trace v6,
-  diff_world_dumps.py too).
-

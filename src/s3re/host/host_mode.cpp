@@ -321,14 +321,23 @@ void WriteImageDataIfAsked() {
         at += sizeof(range) + range.bytes;
         ++header.ranges;
     }
+    // Written under a temporary name and renamed when complete, so that a
+    // second instance starting meanwhile (the data file is shared in the
+    // user profile) never maps a half-written file.
+    char temporary[MAX_PATH + 32] = {};
+    std::snprintf(temporary, sizeof(temporary), "%s.%lu.tmp", path, GetCurrentProcessId());
     FILE* file = nullptr;
-    if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
-        S3RE_LOG("host: cannot write the image data file %s", path);
+    if (fopen_s(&file, temporary, "wb") != 0 || file == nullptr) {
+        S3RE_LOG("host: cannot write the image data file %s", temporary);
         return;
     }
-    const bool ok = std::fwrite(&header, sizeof(header), 1, file) == 1 &&
-                    std::fwrite(ranges.data(), 1, ranges.size(), file) == ranges.size();
-    std::fclose(file);
+    bool ok = std::fwrite(&header, sizeof(header), 1, file) == 1 &&
+              std::fwrite(ranges.data(), 1, ranges.size(), file) == ranges.size();
+    ok = std::fclose(file) == 0 && ok;
+    ok = ok && MoveFileExA(temporary, path, MOVEFILE_REPLACE_EXISTING) != 0;
+    if (!ok) {
+        DeleteFileA(temporary);
+    }
     S3RE_LOG("host: image data file %s %s: %u ranges, %u bytes, code checksum %016llx", path,
              ok ? "written" : "NOT written", header.ranges, static_cast<unsigned>(sizeof(header) + ranges.size()),
              static_cast<unsigned long long>(header.codeChecksum));

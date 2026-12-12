@@ -3,6 +3,28 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-10 (71): 3-player lobby game and a game that ends, against the original
+
+- `check_multiplayer.py --lobby --players 3 --against-original`: PASS
+  (all guests = host, ours = original, 1,500 ticks; server logs equal
+  apart from the GUID and one connection's close order); call counts
+  `lobby:tcpip-3p` (13,875 called).
+- **A game that ends:** launcher `--give-up-at TICK`
+  (tooling/give_up.cpp, tooling version 22): the local player sends
+  DestroyBuilding for each of its military buildings; check
+  `--give-up TICK` (first guest). It loses; both clients send the
+  end-of-game GameStatus (winner 0). With `--fixed-delay 40
+  --against-original`: PASS, identical server logs (winner 0, tick
+  690), call counts `lobby:tcpip-2p-giveup` (13,931 called).
+- **Map effects depend on the view:** without the fix host and guest
+  differed from tick 608 in about half the runs: MapEffect::MakeDrawRecord
+  0x544100 (draw side, original behaviour) sets an endless effect's
+  duration to 0 in the world when it is drawn; only the guest saw its
+  castle's destruction effect. Effects never feed back into the
+  simulation (every spawn's result is dropped), so the whole map-effect
+  table is now local view (`--trace-skip-local-view`, trace v6,
+  diff_world_dumps.py too).
+
 ### 2026-12-10 (70): lobby games through our server; full --test clean
 
 - LAN with computer players: `--computers 2`, our pair host = guest over
